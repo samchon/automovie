@@ -73,8 +73,8 @@ export function declareEquinePackSaddle(
           round: "trunk",
           plane: across,
           toward: { x: 0, y: -1, z: 0 },
-          from: { part: `pad-left-${last}`, align: { x: "max", y: "min" } },
-          to: { part: `pad-right-${last}`, align: { x: "max", y: "min" } },
+          from: { part: { path: ["pad-left"], feature: last }, align: { x: "max", y: "min" } },
+          to: { part: { path: ["pad-right"], feature: last }, align: { x: "max", y: "min" } },
           radius,
           segments,
         },
@@ -123,11 +123,11 @@ export function declareEquinePackSaddle(
               id: `breast-${side}`,
               ...strap,
               from: {
-                part: `breast-${sign > 0 ? 0 : chest - 1}`,
+                part: { path: ["breast"], feature: sign > 0 ? 0 : chest - 1 },
                 align: end,
               },
               to: {
-                part: `pad-${side}-${last}`,
+                part: { path: [`pad-${side}`], feature: last },
                 align: { x: "max", y: "max" },
               },
             },
@@ -136,7 +136,7 @@ export function declareEquinePackSaddle(
               ...strap,
               from: croup,
               to: {
-                part: `breeching-${sign > 0 ? 0 : last}`,
+                part: { path: ["breeching"], feature: sign > 0 ? 0 : last },
                 align: end,
               },
             },
@@ -160,7 +160,7 @@ export function declareEquinePackSaddle(
             kind: "surface",
             // The middle of the pad's outer face, `+X` forward along the back.
             at: {
-              part: `pad-${side}-${segments / 2}`,
+              part: { path: [`pad-${side}`], feature: segments / 2 },
               align: { x: "min", y: "max" },
               facing: {
                 out: { x: 0, y: 1, z: 0 },

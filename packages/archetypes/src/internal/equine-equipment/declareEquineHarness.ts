@@ -69,7 +69,7 @@ export function declareEquineHarness(d: IEquineTackProps<"harness" | "both">): I
     const toward = { x: sign, y: 0, z: 0 };
     /** A curved strap's end on this side, for one that begins on the left. */
     const endOf = (id: string): IAutoMovieModelAnchor => ({
-      part: `${id}-${left ? 0 : last}`,
+      part: { path: [id], feature: left ? 0 : last },
       align: { y: left ? "min" : "max" },
     });
     const bars: IBarRow[] = [
@@ -79,7 +79,7 @@ export function declareEquineHarness(d: IEquineTackProps<"harness" | "both">): I
         ...strap,
         radius,
         from: {
-          part: `collar-${left ? segments / 3 - 1 : segments - segments / 3}`,
+          part: { path: ["collar"], feature: left ? segments / 3 - 1 : segments - segments / 3 },
           align: { y: left ? "max" : "min" },
         },
         to: {
@@ -163,7 +163,7 @@ export function declareEquineHarness(d: IEquineTackProps<"harness" | "both">): I
     });
     const balls = [
       ball(EQUINE_HARNESS_ENDS.draft[side], ring, metal, {
-        part: `collar-${side}`,
+        part: { path: ["collar"], feature: side },
         align: { y: "min" },
       }),
       ball(EQUINE_HARNESS_ENDS.ring[side], ring, metal, {

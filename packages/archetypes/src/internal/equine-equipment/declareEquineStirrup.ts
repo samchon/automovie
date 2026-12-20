@@ -150,7 +150,7 @@ export function declareEquineStirrup({
 
   /** Where the leather leaves the barrel, midway between its two runs. */
   const leaves: IAutoMovieModelAnchor = {
-    part: `${runs[0].run}-${last}`,
+    part: { path: [runs[0].run], feature: last },
     align: { y: "max" },
     axes: "model",
     offset: { z: wrap },
@@ -185,7 +185,7 @@ export function declareEquineStirrup({
             from: { part: `${prefix}-bar`, align },
             to: { part: bearing, axes: "model", offset: { z } },
             radius: EQUINE_STIRRUP_LEATHER_RADIUS,
-            segments: segments,
+            segments,
             loose: true,
           },
         }),
@@ -209,7 +209,7 @@ export function declareEquineStirrup({
     lines: runs.map(({ run, z }) => ({
       id: `${run}-free`,
       ...leather,
-      from: { part: `${run}-${last}`, align: { y: "max" } },
+      from: { part: { path: [run], feature: last }, align: { y: "max" } },
       to: { part: bearing, axes: "model", offset: { z } },
       radius: EQUINE_STIRRUP_LEATHER_RADIUS,
     })),
