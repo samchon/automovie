@@ -32,7 +32,7 @@ export namespace AutoMovieMotionHumanExpression {
         parts: [{ type: "inputs", name: "expression", over: ["base"] }],
         policy: {
           decisive,
-          interrupts: { any: [{ window: { start: cut, end: 1 }, kind: "inertialize", entry: 0 }] },
+          interrupts: { any: [{ window: { start: cut, end: 1 }, kind: "inertialize", entry: 0, blend: 0.15 }] },
         },
       },
       binding: { timing, groups: { expression: work } },

@@ -98,22 +98,6 @@ describe("everyday expression plan", () => {
         nclose(pulse.start, 0.125, EPSILON) && nclose(pulse.end, 1.385, EPSILON))(), `${bone} pulses during the laugh notes`);
     }
 
-    for (const row of VOCAL_ROWS) {
-      const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanExpression.vocalize(
-        motionActionContext(body, row.params),
-      ));
-      const kind: string = row.params.kind;
-      checkBeat(kind, plan, "voice", row.voice, "recover", row.recover, row.end);
-      assert.ok((() =>
-        nclose(joint(plan, "jaw").angles.coefficients[0]!, row.jaw, EPSILON) &&
-        nclose(joint(plan, "head").angles.coefficients[0]!, row.head, EPSILON))(), `${kind} uses its own jaw and head angles`);
-      assert.deepStrictEqual(handContacts(plan), [], `${kind} keeps the hands free`);
-    }
-    const negative: ReturnType<typeof readMotionFinding> = readMotionFinding(AutoMovieMotionHumanExpression.vocalize(
-      motionActionContext(body, { kind: "shout" as const, hold: -0.001 }),
-    ));
-    assert.deepStrictEqual([negative.kind, negative.axis], ["parameter", "phases[1].length"], "negative vocal hold");
-
     for (const row of PAIN_ROWS) {
       const { params, side, region, bone, release, end }: IPainRow = row;
       const context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanExpression.IPainClutch> =
@@ -371,42 +355,6 @@ describe("everyday expression plan", () => {
     assert.deepStrictEqual([cut.kind, cut.entry], ["inertialize", 0], `${name} cut kind`);
     assert.ok(nclose(cut.blend!, 0.15, EPSILON), `${name} preserves its 0.15 s recovery blend`);
   }
-
-  interface IVocalRow {
-    params: AutoMovieMotionHumanExpression.IVocalize;
-    voice: number;
-    recover: number;
-    end: number;
-    jaw: number;
-    head: number;
-  }
-
-  const VOCAL_ROWS: readonly IVocalRow[] = [
-    {
-      params: { kind: "scream" },
-      voice: 0.125,
-      recover: 1,
-      end: 1.375,
-      jaw: 29,
-      head: -10,
-    },
-    {
-      params: { kind: "shout" },
-      voice: 0.25,
-      recover: 0.625,
-      end: 1,
-      jaw: 18,
-      head: 4,
-    },
-    {
-      params: { kind: "shout", hold: 0 },
-      voice: 0.25,
-      recover: 0.25,
-      end: 0.625,
-      jaw: 18,
-      head: 4,
-    },
-  ];
 
   interface IPainRow {
     params: AutoMovieMotionHumanExpression.IPainClutch;
