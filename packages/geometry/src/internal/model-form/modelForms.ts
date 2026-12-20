@@ -15,6 +15,7 @@ import { meshForm } from "./meshForm";
 import { ovalForm } from "./ovalForm";
 import { primitiveForm } from "./primitiveForm";
 import { radialForms } from "./radialForms";
+import { stoneForm } from "./stoneForm";
 
 export function modelForms({ shape, physical }: {
   readonly shape: IAutoMovieModelShape;
@@ -44,6 +45,7 @@ export function modelForms({ shape, physical }: {
       case "revolution":
       case "sweep": return { success: true, value: [meshForm(shape, physical)] };
       case "oval": return { success: true, value: [ovalForm(shape)] };
+      case "stone": return { success: true, value: [stoneForm(shape)] };
       case "bar":
       case "path":
       case "strut":

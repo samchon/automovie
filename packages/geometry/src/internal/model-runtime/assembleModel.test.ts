@@ -661,6 +661,34 @@ test("a trunk has distinct forward entry, final exit, nearest point and undomed 
   assert.ok(Math.abs(billet!.x - 0.5) < 1e-12 && Math.abs(billet!.y - Math.sqrt(3)) < 1e-12);
 });
 
+test("a seated stone shares its support, mass and ray exit at every diameter", (): void => {
+  const rock = (diameter: number, seed: string) => compile({ ...panel, joints: [],
+    parts: [{ id: "stone", shape: { type: "stone", seed, diameter } }],
+    connections: [{ parent: { part: null }, child: { part: "stone", align: { y: "min" } } }],
+    physics: { density: 2700, material: "stone", rests: "stone", ground: "concrete" },
+    sites: [{ id: "top", kind: "surface", at: { part: "stone", farthest: { x: 0, y: 1, z: 0 } } },
+      { id: "side", kind: "surface", at: { part: "stone", cast: { from: { part: "stone", align: { y: "center" } },
+        toward: { x: 0, y: 0, z: 1 }, stop: "exit" } } }],
+  });
+  const seed = "00000000000003ff";
+  const small = rock(0.5, seed);
+  const large = rock(1, seed);
+  const vertices = large.model.cells.get("stone")!.points;
+  assert.ok(vertices.filter((p) => p.y === 0).length >= 3);
+  for (const p of vertices) for (const q of vertices)
+    assert.ok(Math.hypot(p.x - q.x, p.z - q.z) <= 1 + 4 * Number.EPSILON);
+  assert.ok(Math.abs(Math.max(...vertices.map((p) => p.x)) - 0.5) < 1e-14);
+  assert.ok(Math.abs(Math.min(...vertices.map((p) => p.x)) + 0.5) < 1e-14);
+  assert.equal(large.contacts[0]!.point.y, Math.max(...vertices.map((p) => p.y)));
+  assert.ok(large.contacts[1]!.point.z > 0);
+  assert.ok(Math.abs(large.model.properties!.mass / small.model.properties!.mass - 8) < 1e-12);
+  assert.equal(large.scene.body!.friction, 0.57);
+  assert.equal(large.scene.body!.kineticFriction, 0.53);
+  assert.equal(large.key, rock(1, seed.toUpperCase()).key);
+  assert.notEqual(large.key, rock(1, "0000000000000000").key);
+  assert.throws(() => rock(1, "3ff"));
+});
+
 test("a ball distinguishes the actual support from the bulk and declared ground", (): void => {
   const ball: IModelInput = { ...panel, joints: [], sites: [],
     parts: [{ id: "ball", shape: { type: "sphere", radius: 0.12 } }],
