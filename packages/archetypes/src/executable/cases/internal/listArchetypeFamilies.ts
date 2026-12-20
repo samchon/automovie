@@ -1,4 +1,5 @@
 import { AIR_INPUTS } from "./AIR_INPUTS";
+import { BUILDING_INPUTS } from "./BUILDING_INPUTS";
 import { INSTRUMENT_INPUTS, MICROPHONE_INPUTS } from "./INSTRUMENT_INPUTS";
 import { LOAD_INPUTS } from "./LOAD_INPUTS";
 import { PROJECTILE_INPUTS } from "./PROJECTILE_INPUTS";
@@ -66,6 +67,23 @@ const VARIANTS: Readonly<
   AutoMovieArchetypeTray: {
     tray: { kind: "tray", ...TABLETOP_INPUTS.tray },
     basket: { kind: "basket", ...TABLETOP_INPUTS.basket },
+  },
+  AutoMovieArchetypeGate: {
+    turnstile: BUILDING_INPUTS.turnstile,
+    speedGate: BUILDING_INPUTS.speedGate,
+  },
+  AutoMovieArchetypeHandhold: {
+    pole: BUILDING_INPUTS.pole,
+    strap: BUILDING_INPUTS.strap,
+  },
+  AutoMovieArchetypeLadder: {
+    fixed: BUILDING_INPUTS.fixedLadder,
+    leaning: BUILDING_INPUTS.ladder,
+  },
+  AutoMovieArchetypeWindow: {
+    casement: BUILDING_INPUTS.casement,
+    hung: BUILDING_INPUTS.hung,
+    sliding: BUILDING_INPUTS.sliding,
   },
   AutoMovieArchetypeMirror: MIRROR_INPUTS,
   AutoMovieArchetypeSanitary: SANITARY_INPUTS,
@@ -147,6 +165,10 @@ const RECORDS: Readonly<Record<string, readonly string[]>> = {
 const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   AutoMovieArchetypeAircraft: AIR_INPUTS.aircraft,
   AutoMovieArchetypeHelicopter: AIR_INPUTS.helicopter,
+  AutoMovieArchetypeHatch: BUILDING_INPUTS.hatch,
+  AutoMovieArchetypeRamp: BUILDING_INPUTS.ramp,
+  AutoMovieArchetypeSaloonDoor: BUILDING_INPUTS.saloonDoor,
+  AutoMovieArchetypeStairs: BUILDING_INPUTS.stairs,
   AutoMovieArchetypeCart: { measurements: CART_SPECIMENS },
   AutoMovieArchetypeTap: PLUMBING_INPUTS.tap,
   AutoMovieArchetypeRock: { form: "irregular", outline: "0000000000000001" },

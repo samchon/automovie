@@ -1,3 +1,4 @@
+import { BUILDING_INPUTS } from "./internal/BUILDING_INPUTS";
 import { AutoMovieArchetypeLadder } from "../../models/architecture/structure/AutoMovieArchetypeLadder";
 import { AutoMovieArchetypeRamp } from "../../models/architecture/structure/AutoMovieArchetypeRamp";
 import { AutoMovieArchetypeStairs } from "../../models/architecture/building/AutoMovieArchetypeStairs";
@@ -9,7 +10,15 @@ import type { IArchetypeCase } from "./IArchetypeCase";
  */
 export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
   "stairs-flight": {
-    create: () => AutoMovieArchetypeStairs.create({ steps: 4 }),
+    create: () =>
+      AutoMovieArchetypeStairs.create(
+        {
+          location: { file: "src/executable/cases/buildingAccessCases.ts", line: 14, column: 7 },
+          ...BUILDING_INPUTS.stairs,
+          steps: 4,
+        },
+        1,
+      ),
     promises: [
       {
         name: "each nosing is one riser up from the last",
@@ -38,6 +47,7 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
   "stairs-stated-flight": {
     create: () =>
       AutoMovieArchetypeStairs.create({
+        location: { file: "src/executable/cases/buildingAccessCases.ts", line: 47, column: 7 },
         steps: 4,
         occupancy: "over50",
         riser: 0.15,
@@ -69,25 +79,57 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
   // A flight has 2 to 20 risers, a ladder 2 to 30 rungs, and ADA 405.2 lets a
   // ramp rise no steeper than 1 in 12.
   "stairs-of-one-riser": {
-    create: () => AutoMovieArchetypeStairs.create({ steps: 1 }),
+    create: () =>
+      AutoMovieArchetypeStairs.create(
+        {
+          location: { file: "src/executable/cases/buildingAccessCases.ts", line: 78, column: 7 },
+          ...BUILDING_INPUTS.stairs,
+          steps: 1,
+        },
+        1,
+      ),
     refused: true,
   },
   "stairs-of-21-risers": {
-    create: () => AutoMovieArchetypeStairs.create({ steps: 21 }),
+    create: () =>
+      AutoMovieArchetypeStairs.create(
+        {
+          location: { file: "src/executable/cases/buildingAccessCases.ts", line: 90, column: 7 },
+          ...BUILDING_INPUTS.stairs,
+          steps: 21,
+        },
+        1,
+      ),
     refused: true,
   },
   "ladder-of-31-rungs": {
     create: () =>
-      AutoMovieArchetypeLadder.create({ kind: "leaning", rungs: 31 }),
+      AutoMovieArchetypeLadder.create(
+        {
+          location: { file: "src/executable/cases/buildingAccessCases.ts", line: 102, column: 7 },
+          ...BUILDING_INPUTS.ladder,
+          rungs: 31,
+        },
+        1,
+      ),
     refused: true,
   },
   "ramp-steeper-than-1-in-12": {
-    create: () => AutoMovieArchetypeRamp.create({ slope: 1 / 10 }),
+    create: () =>
+      AutoMovieArchetypeRamp.create(
+        {
+          location: { file: "src/executable/cases/buildingAccessCases.ts", line: 114, column: 7 },
+          ...BUILDING_INPUTS.ramp,
+          slope: 1 / 10,
+        },
+        1,
+      ),
     refused: true,
   },
   "ramp-slope": {
     create: () =>
       AutoMovieArchetypeRamp.create({
+        location: { file: "src/executable/cases/buildingAccessCases.ts", line: 126, column: 7 },
         slope: 1 / 12,
         rise: 0.6,
         width: 1,
@@ -136,6 +178,7 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
   "ladder-leaning": {
     create: () =>
       AutoMovieArchetypeLadder.create({
+        location: { file: "src/executable/cases/buildingAccessCases.ts", line: 175, column: 7 },
         kind: "leaning",
         rungs: 8,
         spacing: 0.3,
@@ -212,6 +255,7 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
   "ladder-fixed": {
     create: () =>
       AutoMovieArchetypeLadder.create({
+        location: { file: "src/executable/cases/buildingAccessCases.ts", line: 245, column: 7 },
         kind: "fixed",
         rungs: 4,
         spacing: 0.3,

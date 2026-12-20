@@ -1,3 +1,4 @@
+import { BUILDING_INPUTS } from "./internal/BUILDING_INPUTS";
 import { AutoMovieArchetypeClimbingHold } from "../../models/architecture/structure/AutoMovieArchetypeClimbingHold";
 import { AutoMovieArchetypeHandhold } from "../../models/architecture/structure/AutoMovieArchetypeHandhold";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
@@ -8,7 +9,14 @@ const IN: number = AutoMovieArchetypeUnits.INCH;
 /** A pole and an overhead rail stand at the Duluth specification's 70 in. */
 export const handholdCases: Readonly<Record<string, IArchetypeCase>> = {
   "handhold-pole-70-in": {
-    create: () => AutoMovieArchetypeHandhold.create({ kind: "pole" }, 3),
+    create: () =>
+      AutoMovieArchetypeHandhold.create(
+        {
+          location: { file: "src/executable/cases/handholdCases.ts", line: 13, column: 7 },
+          ...BUILDING_INPUTS.pole,
+        },
+        3,
+      ),
     promises: [
       {
         name: "the pole rises 70 in",
@@ -30,7 +38,14 @@ export const handholdCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "handhold-strap-rail-70-in": {
-    create: () => AutoMovieArchetypeHandhold.create({ kind: "strap" }, 3),
+    create: () =>
+      AutoMovieArchetypeHandhold.create(
+        {
+          location: { file: "src/executable/cases/handholdCases.ts", line: 41, column: 7 },
+          ...BUILDING_INPUTS.strap,
+        },
+        3,
+      ),
     promises: [
       {
         name: "the overhead rail stands 70 in up",

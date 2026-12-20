@@ -1,3 +1,4 @@
+import { BUILDING_INPUTS } from "./internal/BUILDING_INPUTS";
 import { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
 import { AutoMovieArchetypeGate } from "../../models/architecture/building/AutoMovieArchetypeGate";
 import { AutoMovieArchetypeHatch } from "../../models/architecture/building/AutoMovieArchetypeHatch";
@@ -26,7 +27,14 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gate-turnstile-lane": {
-    create: () => AutoMovieArchetypeGate.create({ kind: "turnstile" }),
+    create: () =>
+      AutoMovieArchetypeGate.create(
+        {
+          location: { file: "src/executable/cases/openingCases.ts", line: 30, column: 7 },
+          ...BUILDING_INPUTS.turnstile,
+        },
+        1,
+      ),
     promises: [
       {
         name: "the cabinet's inner face stands half the passage from the lane's centre",
@@ -45,7 +53,14 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gate-speed-wings": {
-    create: () => AutoMovieArchetypeGate.create({ kind: "speedGate" }),
+    create: () =>
+      AutoMovieArchetypeGate.create(
+        {
+          location: { file: "src/executable/cases/openingCases.ts", line: 56, column: 7 },
+          ...BUILDING_INPUTS.speedGate,
+        },
+        1,
+      ),
     promises: [
       {
         name: "the two wings meet in the middle of the lane",
@@ -56,7 +71,14 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "hatch-curbs": {
-    create: () => AutoMovieArchetypeHatch.create({}),
+    create: () =>
+      AutoMovieArchetypeHatch.create(
+        {
+          location: { file: "src/executable/cases/openingCases.ts", line: 74, column: 7 },
+          ...BUILDING_INPUTS.hatch,
+        },
+        1,
+      ),
     promises: [
       {
         name: "the curbs leave 30 in clear along the hatch",
@@ -79,7 +101,14 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "saloon-door-swings": {
-    create: () => AutoMovieArchetypeSaloonDoor.create({}),
+    create: () =>
+      AutoMovieArchetypeSaloonDoor.create(
+        {
+          location: { file: "src/executable/cases/openingCases.ts", line: 104, column: 7 },
+          ...BUILDING_INPUTS.saloonDoor,
+        },
+        1,
+      ),
     state: { leftLeaf: 90, rightLeaf: 90 },
     promises: [
       {
@@ -95,7 +124,14 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "window-breaks-at-its-energy": {
     create: () =>
-      AutoMovieArchetypeWindow.create({ kind: "casement", fractureEnergy: 50 }),
+      AutoMovieArchetypeWindow.create(
+        {
+          location: { file: "src/executable/cases/openingCases.ts", line: 127, column: 7 },
+          ...BUILDING_INPUTS.casement,
+          fractureEnergy: 50,
+        },
+        1,
+      ),
     promises: [
       {
         name: "a hit under the calibrated energy breaks nothing",
@@ -110,7 +146,14 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "window-uncalibrated": {
-    create: () => AutoMovieArchetypeWindow.create({ kind: "casement" }),
+    create: () =>
+      AutoMovieArchetypeWindow.create(
+        {
+          location: { file: "src/executable/cases/openingCases.ts", line: 150, column: 7 },
+          ...BUILDING_INPUTS.casement,
+        },
+        1,
+      ),
     promises: [
       {
         name: "a pane with no calibration stays whole under any hit",

@@ -1,3 +1,4 @@
+import { BUILDING_INPUTS } from "../cases/internal/BUILDING_INPUTS";
 import { MIRROR_INPUTS } from "../cases/internal/MIRROR_INPUTS";
 import { WALL_INPUTS } from "../cases/internal/WALL_INPUTS";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
@@ -59,7 +60,13 @@ export function archetypeCaptureFixtures(): Readonly<Record<string, ArchetypeCap
         "window",
         AutoMovieArchetypeWindow.KINDS,
         (kind: AutoMovieArchetypeWindow.Kind): IAutoMovieModelDeclaration =>
-          AutoMovieArchetypeWindow.create({ kind }),
+          AutoMovieArchetypeWindow.create(
+            {
+              location: { file: "src/executable/internal/archetypeCaptureFixtures.ts", line: 63, column: 11 },
+              ...BUILDING_INPUTS[kind],
+            },
+            1,
+          ),
       ),
       ...archetypeCaptureKinds(
         "switch",
@@ -73,17 +80,43 @@ export function archetypeCaptureFixtures(): Readonly<Record<string, ArchetypeCap
         (kind: AutoMovieArchetypeControl.Kind): IAutoMovieModelDeclaration =>
           AutoMovieArchetypeControl.create({ kind }),
       ),
-      hatch: AutoMovieArchetypeHatch.create(),
+      hatch: AutoMovieArchetypeHatch.create(
+        {
+          location: { file: "src/executable/internal/archetypeCaptureFixtures.ts", line: 84, column: 14 },
+          ...BUILDING_INPUTS.hatch,
+        },
+        1,
+      ),
       beerTap: AutoMovieArchetypeBeerTap.create({ location: { file: "src/executable/internal/archetypeCaptureFixtures.ts", line: 75, column: 16 },  ...PLUMBING_INPUTS.beerTap }, 7),
     }),
     climbing: (): IArchetypeCaptureSubject => createStillArchetypeCaptureSubject({
-      stairs: AutoMovieArchetypeStairs.create({ steps: 8 }),
-      ramp: AutoMovieArchetypeRamp.create(),
+      stairs: AutoMovieArchetypeStairs.create(
+        {
+          location: { file: "src/executable/internal/archetypeCaptureFixtures.ts", line: 93, column: 15 },
+          ...BUILDING_INPUTS.stairs,
+          steps: 8,
+        },
+        1,
+      ),
+      ramp: AutoMovieArchetypeRamp.create(
+        {
+          location: { file: "src/executable/internal/archetypeCaptureFixtures.ts", line: 102, column: 13 },
+          ...BUILDING_INPUTS.ramp,
+        },
+        1,
+      ),
       ...archetypeCaptureKinds(
         "ladder",
         AutoMovieArchetypeLadder.KINDS,
         (kind: AutoMovieArchetypeLadder.Kind): IAutoMovieModelDeclaration =>
-          AutoMovieArchetypeLadder.create({ kind, rungs: 8 }),
+          AutoMovieArchetypeLadder.create(
+            {
+              location: { file: "src/executable/internal/archetypeCaptureFixtures.ts", line: 112, column: 11 },
+              ...(kind === "fixed" ? BUILDING_INPUTS.fixedLadder : BUILDING_INPUTS.ladder),
+              rungs: 8,
+            },
+            1,
+          ),
       ),
       ...archetypeCaptureKinds(
         "bar",
@@ -137,7 +170,13 @@ export function archetypeCaptureFixtures(): Readonly<Record<string, ArchetypeCap
         "gate",
         AutoMovieArchetypeGate.KINDS,
         (kind: AutoMovieArchetypeGate.Kind): IAutoMovieModelDeclaration =>
-          AutoMovieArchetypeGate.create({ kind }),
+          AutoMovieArchetypeGate.create(
+            {
+              location: { file: "src/executable/internal/archetypeCaptureFixtures.ts", line: 170, column: 11 },
+              ...BUILDING_INPUTS[kind],
+            },
+            1,
+          ),
       ),
       ...archetypeCaptureKinds(
         "machine",
@@ -151,12 +190,24 @@ export function archetypeCaptureFixtures(): Readonly<Record<string, ArchetypeCap
         "handhold",
         AutoMovieArchetypeHandhold.KINDS,
         (kind: AutoMovieArchetypeHandhold.Kind): IAutoMovieModelDeclaration =>
-          AutoMovieArchetypeHandhold.create({ kind }),
+          AutoMovieArchetypeHandhold.create(
+            {
+              location: { file: "src/executable/internal/archetypeCaptureFixtures.ts", line: 189, column: 11 },
+              ...BUILDING_INPUTS[kind],
+            },
+            1,
+          ),
       ),
       cellFront: AutoMovieArchetypeCellFront.create(
         AutoMovieArchetypeCellFront.REFERENCE,
       ),
-      saloonDoor: AutoMovieArchetypeSaloonDoor.create(),
+      saloonDoor: AutoMovieArchetypeSaloonDoor.create(
+        {
+          location: { file: "src/executable/internal/archetypeCaptureFixtures.ts", line: 202, column: 19 },
+          ...BUILDING_INPUTS.saloonDoor,
+        },
+        1,
+      ),
       ...archetypeCaptureKinds(
         "mirror",
         AutoMovieArchetypeMirror.KINDS,

@@ -1,4 +1,5 @@
 import { AIR_INPUTS } from "../cases/internal/AIR_INPUTS";
+import { BUILDING_INPUTS } from "../cases/internal/BUILDING_INPUTS";
 import { GYM_INPUTS } from "../cases/internal/GYM_INPUTS";
 import { INSTRUMENT_INPUTS, MICROPHONE_INPUTS } from "../cases/internal/INSTRUMENT_INPUTS";
 import { LOAD_INPUTS } from "../cases/internal/LOAD_INPUTS";
@@ -541,11 +542,18 @@ export function archetypeCaptureCatalog(): Readonly<
         "chest-drawn": { declaration: AutoMovieArchetypeStorage.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 478, column: 39 },  kind: "chest" }, 31), state: { drawer2: [0.3], drawer3: [0.15] } },
         "wardrobe-open": { declaration: AutoMovieArchetypeStorage.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 479, column: 41 },  kind: "wardrobe" }, 31), state: { leftDoor: [95], rightDoor: [45] } },
         "suitcase-drawn": { declaration: suitcase, state: openCaptureJoints(["telescope"]) },
-        "window-open": { declaration: AutoMovieArchetypeWindow.create({
-          kind: "casement",
-        }), state: {
-          sash: [60],
-        } },
+        "window-open": {
+          declaration: AutoMovieArchetypeWindow.create(
+            {
+              location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 545, column: 13 },
+              ...BUILDING_INPUTS.casement,
+            },
+            1,
+          ),
+          state: {
+            sash: [60],
+          },
+        },
         "book-open": { declaration: AutoMovieArchetypeStationery.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 493, column: 37 },
           ...STATIONERY_INPUTS.book,
         }), state: {
