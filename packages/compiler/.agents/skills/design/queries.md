@@ -17,7 +17,7 @@ Let declarations name the requested relationship. Let the service with all its i
 
 Distinguish an authored choice from a measured fact and a derived quantity. Keep the units, coordinate frame, side of an instant and source occurrence available when interpreting a result. Two occurrences can share a calculation while retaining distinct events, random draws and diagnostics.
 
-Report independent failures together where their inputs are available. Identify the failed operand, the observed value, the applicable limit and the action that can correct it. Avoid reporting a dependent failure as a second independent cause.
+Preserve the [findings](../../../../interface/.agents/skills/findings/SKILL.md) of the first refusing stage across query boundaries.
 
 Distinguish missing input, unsupported operation, proven infeasibility and an inconclusive search. A failed solve can select a declared recovery branch. Preserve that outcome when pruning unused branches. A successful preparation alone does not establish that a requested mesh, binding or motion can be published.
 

@@ -13,4 +13,5 @@ Return the achieved state, residuals and termination as data. The owning compile
 | --- | --- |
 | Solve a chain in closed form or apply joint ranges | [Kinematics](kinematics.md) |
 | Minimize a residual or energy, or project onto constraints | [Constrained solves](constraints.md) |
+| Distinguish touch, support and continuous clearance | [Contact and clearance](contact.md) |
 | Integrate bodies, joints and contacts or replay a record | [Simulation](simulation.md) |

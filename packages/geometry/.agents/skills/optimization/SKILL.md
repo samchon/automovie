@@ -9,6 +9,6 @@ The compiler selects and shares work. Use these cases to check its results throu
 
 | Task | Read |
 | --- | --- |
-| Check whether storing a result saves work | [Edits and cost](../../../../archetypes/.agents/skills/verification/reuse.md) |
+| Check whether storing a result saves work | [Edits and cost](../compiler/edits.md) |
 | Choose which geometry or physical data a request needs | [Queries](queries.md) |
 | Place parts at joint values and reuse their local shape | [Placement](placement.md) |

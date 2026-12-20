@@ -16,7 +16,7 @@ Apply this skill to compiler services. Use the [compiler ownership rules](../../
 | Fit a curve between poses or certify clearance and contact over an interval | [Fit and verify a path](paths.md) |
 | Prepare holds, blends or a simulated response for playback | [Playback](paths.md#prepare-playback) |
 | Retarget or select recorded motion | [Recorded motion](paths.md#use-recorded-motion) |
-| Measure preparation and sampling | [Measure the cost](../../../../motions/.agents/skills/verification/performance.md#measure-the-cost) |
+| Measure preparation and sampling | [Measure the cost](../verification/cost.md) |
 
 ## Prepare by input
 

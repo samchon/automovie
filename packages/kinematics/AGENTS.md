@@ -8,6 +8,7 @@ Follow [compiler ownership](../../.agents/skills/project/SKILL.md#compiler-owner
 | --- | --- |
 | Bind an action, agree on time or preserve state through a cut | [Motion compiler](.agents/skills/compiler/SKILL.md) |
 | Choose poses, fit paths or prepare playback | [Motion optimization](.agents/skills/optimization/SKILL.md) |
+| Verify execution order, sharing or cost | [Execution verification](.agents/skills/verification/SKILL.md) |
 | Check a composed action against its promise | [Motion verification](../motions/.agents/skills/verification/SKILL.md) |
 
 For solvers, joint constraints and simulated motion, read [dynamics](../physics/.agents/skills/dynamics/SKILL.md) and [numerics](../geometry/.agents/skills/numerics/SKILL.md).

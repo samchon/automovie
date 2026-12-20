@@ -15,7 +15,7 @@ Apply [3D modeling](../../../../../.agents/skills/3d-modeling/SKILL.md) to the r
 | [Hands and feet](extremities.md) | Fit digits, grips and support surfaces |
 | [Rig](rig.md) | Place joints, bind skin or correct deformation |
 | [Appearance](appearance.md) | Apply pigmentation, marks or hair |
-| [Construction and rigging](../../../../compiler/.agents/skills/optimization/construction.md) | Separate the cost of surface construction, binding and pose changes |
+| [One person across representations](identity.md) | Preserve anatomy across sketches, meshes and rigs or compare their costs |
 | [Preparation](preparation.md) | Select outputs, share rig work, or round, store or restore skin |
 
 ## Parameterization and formulas

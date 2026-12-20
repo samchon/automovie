@@ -1,18 +1,8 @@
-# Construction and rigging
+# Construction and placement
 
-Preserve the response to an edit. Matching one neutral specimen says little about whether breadth, depth or asymmetry still controls the intended surface.
+Share a neutral form across rigid placements. Preserve the response to an edit. A change to a section can affect adjacent lofts and the topology of a join. Reuse depends on which constraints still hold across that boundary.
 
-## Construction
-
-Human uses two-dimensional sketches to parameterize anatomy. The loft curves carry those constraints into the mesh. Judge an optimization across the entire conversion by the measurements, continuity and attachment boundaries it preserves.
-
-Share a neutral form across rigid placements. A change to a section can affect adjacent lofts and the topology of a join. Reuse depends on which constraints still hold across that boundary.
-
-## Rigging
-
-A binding relates the neutral surface to the same anatomical landmarks and joint frames used for motion. Equal dimensions alone cannot establish that correspondence. Preserve the identity of each contact surface as the body moves.
-
-Separate the cost of constructing the neutral mesh, binding it and evaluating a pose. For a site request, include every joint and coupling that can move it. Charge shared work once per configuration.
+For a site request, include every joint and coupling that can move it. Charge shared work once per configuration. For anatomical surfaces, preserve [one person across representations](../../../../human/.agents/skills/construction/identity.md).
 
 ## Placement
 

@@ -15,4 +15,4 @@ Preserve the action across changes of viewpoint and sampling rate. Bind the decl
 | Place an action, agree on a shared clock, transform rates or join moving actions | [Clocks](clocks.md) |
 | Share a value or settle a placement after an edit | [Reuse](reuse.md) |
 | Solve a pose, fit a path or prepare playback | [Motion optimization](../optimization/SKILL.md) |
-| Check what a plan exposes, shares and runs | [Plan comparison](../../../../motions/.agents/skills/verification/plans.md) |
+| Check what a plan exposes, shares and runs | [Plan comparison](../verification/plans.md) |

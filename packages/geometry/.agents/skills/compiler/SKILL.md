@@ -9,7 +9,7 @@ A model must answer questions about use before anyone draws it. Keep a part's lo
 
 | Task | Read |
 | --- | --- |
-| Check the benefit of sharing work | [Edits and cost](../../../../archetypes/.agents/skills/verification/reuse.md) |
+| Check the benefit of sharing work | [Edits and cost](edits.md) |
 | Trace a result, layout or shared input across instances | [Compiler inputs](plans.md) |
 | Reuse results after an edit | [Results across edits](plans.md#keep-results-across-edits) |
 | Choose the work a request needs or place parts | [Construction optimization](../optimization/SKILL.md) |
