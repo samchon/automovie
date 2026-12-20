@@ -8,7 +8,7 @@ import type {
   IAutoMovieUnavailableCollisionPair,
 } from "@automovie/interface";
 
-import { readNativePhysicalGeometryContact } from "../physical-geometry/readNativePhysicalGeometryContact";
+import { readPhysicalGeometryContactReceipt } from "../physical-geometry/readPhysicalGeometryContactReceipt";
 import { activeAllowances } from "./activeAllowances";
 import { classifyContact } from "./classifyContact";
 
@@ -77,7 +77,11 @@ export const measureScene: IAutoMovieCompilerInspection["scene"] = (request, exc
     compared[kind]++;
     return true;
   }
-  for (const { id, geometry, group, region } of request.parts) {
+  const order = (a: string, b: string): number => a < b ? -1 : a > b ? 1 : 0;
+  const comparePair = (a: IAutoMovieUnavailableCollisionPair, b: IAutoMovieUnavailableCollisionPair): number =>
+    order(a.first, b.first) || order(a.second, b.second);
+  // Fix traversal before charging the finite budget, including group and region ties.
+  for (const { id, geometry, group, region } of [...request.parts].sort((a, b) => order(a.id, b.id))) {
     if (!geometry) {
       unboundedParts.push(id);
       continue;
@@ -116,7 +120,12 @@ export const measureScene: IAutoMovieCompilerInspection["scene"] = (request, exc
       const margin: number = Math.max(x.margin, y.margin);
       let hit: IAutoMovieContactReceipt | null;
       try {
-        hit = readNativePhysicalGeometryContact(x.geometry.collider, y.geometry.collider, seconds, margin);
+        const firstCollider = x.geometry.collider;
+        const secondCollider = y.geometry.collider;
+        hit = readPhysicalGeometryContactReceipt(firstCollider, secondCollider, seconds, margin, x.bounds, y.bounds,
+          () => AutoMovieGeometryPhysics.prepareShapePairContact(firstCollider.shape, secondCollider.shape)(
+            firstCollider.pose, secondCollider.pose,
+          ));
       } catch {
         unavailablePairs.push({ first, second });
         continue;
@@ -142,6 +151,8 @@ export const measureScene: IAutoMovieCompilerInspection["scene"] = (request, exc
     } else compare(a, b);
     if (budgetExhausted) break pairs;
   }
+  findings.sort(comparePair);
+  unavailablePairs.sort(comparePair);
   return { findings, unboundedParts, proxyParts, unavailablePairs, internalGroups: [...internal.values()],
     budgetExhausted, compared };
 };

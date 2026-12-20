@@ -75,6 +75,13 @@ function row(count: number, axis: number, reversed: boolean): Float64Array {
 }
 
 describe("prepareSweepAndPrune", () => {
+  test("a tie after reversed motion has the same pair order as a fresh sweep", () => {
+    const sweep = prepareSweepAndPrune(3);
+    swept(sweep, row(3, 0, true));
+    const coincident = new Float64Array(18);
+    assert.deepEqual(swept(sweep, coincident), swept(prepareSweepAndPrune(3), coincident));
+  });
+
   test("reports exactly the overlapping pairs once each, over forward, reversed and shuffled frames", () => {
     const count: number = 147;
     const sweep = prepareSweepAndPrune(count);

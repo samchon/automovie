@@ -5,6 +5,7 @@ import type {
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
+import { representable } from "../xpbd/representable";
 import { insetSupport } from "./insetSupport";
 import { placementError } from "./placementError";
 
@@ -17,6 +18,11 @@ export const assessBalance: IAutoMovieCompilerInspection["balance"] = (input) =>
     ({ success: false, value: null, errors: [placementError(path, null, expected)] });
   const phases: Map<string, number> = new Map(pattern.limbs.map(({ bone, phase }) => [bone, phase]));
   if (!(gravity > 0 && maximumStep > 0 && margin >= 0 && inset >= 0 && swingDuration >= 0) ||
+      ![gravity, floor, maximumStep, margin, inset, swingDuration].every((v) => Math.abs(v) <= Number.MAX_VALUE) ||
+      !representable(center) || !representable(velocity) || (spin && !representable(spin)) ||
+      (pressure && !representable(pressure)) || !pattern.limbs.length ||
+      pattern.limbs.some(({ phase }) => !(phase >= 0 && phase < 1)) ||
+      supports.some((patch) => !representable(patch.position) || !patch.points.every(representable)) ||
       phases.size !== pattern.limbs.length || new Set(supports.map((patch) => patch.bone)).size !== supports.length ||
       supports.some(({ bone }) => !phases.has(bone)) || !Number.isInteger(pattern.minimumSupports) ||
       pattern.minimumSupports < 0 || pattern.minimumSupports > phases.size)
@@ -27,6 +33,8 @@ export const assessBalance: IAutoMovieCompilerInspection["balance"] = (input) =>
     x: center.x + (height > 0 ? velocity.x / omega : 0) + (spin?.x ?? 0), y: floor,
     z: center.z + (height > 0 ? velocity.z / omega : 0) + (spin?.z ?? 0),
   };
+  if (!representable(capturePoint) || (height > 0 && !(omega > 0 && omega <= Number.MAX_VALUE)))
+    return invalid("balance.capturePoint", "representable pendulum frequency and horizontal capture");
   const hull: ReturnType<typeof G.prepareConvexHull2D> = G.prepareConvexHull2D();
   const points: Vector[] = supports.flatMap((patch) => patch.points.map((p) => ({ ...p })));
   const polygon: Vector[] = hull(points);
@@ -45,6 +53,7 @@ export const assessBalance: IAutoMovieCompilerInspection["balance"] = (input) =>
   const target: Vector = swingDuration && pressure
     ? { ...V.addScaled(pressure, V.subtract(capturePoint, pressure), Math.exp(omega * swingDuration)), y: floor }
     : capturePoint;
+  if (!representable(target)) return invalid("balance.step", "a representable landing position");
   const grounded = supports.filter((patch) => patch.points.length);
   if (grounded.length <= pattern.minimumSupports) return result("unrecoverable");
   const direction: Vector = V.horizontal(V.subtract(target, center));

@@ -93,8 +93,12 @@ export function prepareSweepAndPrune(
         const p: number = order[i]!;
         const low: number = bounds[p * 6 + axis]!;
         let j: number = i - 1;
-        for (; j >= 0 && bounds[order[j]! * 6 + axis]! > low; --j)
-          order[j + 1] = order[j]!;
+        for (; j >= 0; --j) {
+          const previous: number = order[j]!;
+          const other: number = bounds[previous * 6 + axis]!;
+          if (other < low || (other === low && previous < p)) break;
+          order[j + 1] = previous;
+        }
         order[j + 1] = p;
       }
     for (let i: number = 0; i < count; ++i) {
