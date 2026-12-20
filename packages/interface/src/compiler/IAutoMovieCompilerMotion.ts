@@ -560,6 +560,7 @@ export declare namespace IAutoMovieCompilerMotion {
     | Required<IAutoMovieMotionFrameTargetRoot>
     | IAutoMovieMotionFrameTargetWorld
     | IAutoMovieCompilerMotion.IMidpoint
+    | IAutoMovieCompilerMotion.ISegment
     | IAutoMovieCompilerMotion.ICenterOfMass
     | IAutoMovieCompilerMotion.IBearing
     | IAutoMovieCompilerMotion.IPoint;
@@ -569,6 +570,20 @@ export declare namespace IAutoMovieCompilerMotion {
     readonly type: "midpoint";
     readonly performer: string;
     readonly bones: readonly [AutoMovieHumanoidBone, AutoMovieHumanoidBone];
+  }
+
+  /**
+   * Start at the first posed joint origin in world metres. Its +Y axis
+   * points toward the second joint origin. Refuse missing or coincident
+   * origins. The segment has no roll or forward axis.
+   *
+   * Compare two segments starting at the same joint with `tilt` to read
+   * the included angle in degrees.
+   */
+  export interface ISegment {
+    readonly type: "segment";
+    readonly performer: string;
+    readonly bones: readonly [from: AutoMovieHumanoidBone, to: AutoMovieHumanoidBone];
   }
 
   /**
