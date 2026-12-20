@@ -33,7 +33,9 @@ export namespace AutoMovieMotionHumanWardrobe {
     decisive: string,
     work: readonly IAutoMovieMotionHumanOperand[],
     require: IAutoMovieMotionHumanBase.IEntryRequirement,
+    family?: "dress" | "wardrobe",
   ): IPlay {
+    const release = [{ window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0 }] as const;
     return {
       name,
       law: {
@@ -42,7 +44,8 @@ export namespace AutoMovieMotionHumanWardrobe {
         parts: [{ type: "inputs", name: "work", over: ["base"] }],
         policy: {
           decisive,
-          interrupts: { any: [{ window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0 }] },
+          ...(family === undefined ? {} : { family }),
+          interrupts: family === "dress" ? { stand: release, walk: release } : { any: release },
         },
       },
       binding: { timing, groups: { work } },
@@ -305,6 +308,8 @@ export namespace AutoMovieMotionHumanWardrobe {
   export interface IDressRow extends Omit<IAutoMovieMotionHumanDress.IParams, "item">, IVisit, IPlacement {
     ready: IAutoMovieMotionFrameTarget;
     stroke: number;
+    /** Seconds steadying the seated item before the hands return. */
+    hold: number;
   }
 
   /** Seat a held hat at the crown with the opposite palm at the temple. */
@@ -439,15 +444,16 @@ export namespace AutoMovieMotionHumanWardrobe {
       phases: [
         { name: "approach", length: p.approach, event: false },
         { name: "ready", length: p.stroke },
-        { name: "stroke", length: p.recover },
+        { name: "stroke", length: p.hold, still: true },
+        { name: "relax", length: p.recover },
       ],
-      names: { ready: "strokeStart", end: "relax" },
+      names: { ready: "strokeStart" },
       ...(manner === undefined ? {} : { manner }),
     }, "stroke", [
       held(prop, hand, (side) => AutoMovieMotionHumanCustody.place<string>({
         prop, side, setback, retreat, via: "wear",
         target: { type: "wear", on: { type: "site", site } },
-        start: "start", time: "stroke", end: "relax",
+        start: "start", time: "stroke", end: "end",
         stages: [{
           type: "goal", start: "ready",
           goal: { effector: { type: "held", prop, site: "wear" }, target: p.ready, align: "frame" },
@@ -459,9 +465,9 @@ export namespace AutoMovieMotionHumanWardrobe {
           ? side === "left" ? "templeLeft" : "templeRight"
           : side === "left" ? "earLeft" : "earRight";
         return AutoMovieMotionHumanReach.arm<string>({
-          side, back: "relax",
+          side, back: "end",
           stages: [{
-            type: "goal", start: "stroke", touch: true,
+            type: "goal", start: "stroke", end: "relax", touch: true,
             goal: {
               effector: { type: "hand", side, surface: hat ? "palm" : "indexTip" },
               target: { type: "site", site: region }, align: "contact",
@@ -469,7 +475,7 @@ export namespace AutoMovieMotionHumanWardrobe {
           }],
         });
       }),
-    ], { held: [{ prop, ...(hand === undefined ? {} : { side: hand }) }] });
+    ], { held: [{ prop, ...(hand === undefined ? {} : { side: hand }) }] }, "dress");
   }
 
   /** Drive the staged garment's zip from its displayed position to the selected stop. */
@@ -488,6 +494,6 @@ export namespace AutoMovieMotionHumanWardrobe {
         mechanism: { type: "slide", along: "x", travel: p.kind === "closeZip" ? "forwardStop" : "rest" },
         time: "zipHeld", holdEnd: "strokeEnd", release: "strokeEnd", end: "relax",
       }),
-    ], { free: [p.side] });
+    ], { free: [p.side] }, "wardrobe");
   }
 }

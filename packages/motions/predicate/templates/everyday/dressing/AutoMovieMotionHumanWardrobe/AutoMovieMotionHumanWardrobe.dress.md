@@ -10,4 +10,4 @@ The author supplies the ready frame and approach distances. The compiler resolve
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The dress feature requires the wear socket and steadying hand to reach their respective regions at stroke.
+The dress feature requires the wear socket and steadying hand to reach their respective regions at stroke. The steadying hand stays in contact through the authored hold. Standing and walking may take over at relax before recovery ends.
