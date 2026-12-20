@@ -81,6 +81,8 @@ export type * from "./IAutoMovieModelReposeRequest";
 export type * from "./IAutoMovieModelReposeSample";
 export type * from "./IAutoMovieModelSiteExtentRequest";
 export type * from "./IAutoMovieModelSiteExtentSample";
+export type * from "./IAutoMovieModelSolidsRequest";
+export type * from "./IAutoMovieModelSolidsSample";
 export type * from "./IAutoMovieModelSiteRequest";
 export type * from "./IAutoMovieModelSiteSample";
 export type * from "./IAutoMovieModelSpanRequest";

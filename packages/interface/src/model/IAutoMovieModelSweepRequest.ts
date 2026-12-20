@@ -1,7 +1,12 @@
 import type { IAutoMoviePhysicalShape } from "../physics/IAutoMoviePhysicalShape";
 import type { IAutoMovieModelReader } from "./IAutoMovieModelReader";
 
-/** Check obstacles over the full unit phase of a joint transition. */
+/**
+ * Check moving parts against obstacles over the full joint transition.
+ *
+ * Exclude stationary supports. Refuse an uncertain interval that could
+ * precede the reported contact or invalidate a claim of clearance.
+ */
 export interface IAutoMovieModelSweepRequest {
   readonly type: "sweep";
   readonly start: IAutoMovieModelReader.IState;
