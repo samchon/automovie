@@ -6,6 +6,9 @@ import type { AutoMovieArchetypeRacket } from "../../models/sport/equipment/Auto
 export const RACKET_UNITS: Readonly<
   Record<AutoMovieArchetypeRacket.Dimension, AutoMovieModelUnit>
 > = {
+  thickness: "m",
+  rimWidth: "m",
+  neckRadius: "m",
   length: "m",
   headWidth: "m",
   headLength: "m",
