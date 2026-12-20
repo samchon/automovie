@@ -1,24 +1,26 @@
 import type { AutoMovieTextureBinding, IAutoMovieImage, IAutoMovieMaterial } from "@automovie/interface";
 
+import { OWN_SLOTS } from "../model-validation/OWN_SLOTS";
 import type { IModelRecord } from "./IModelRecord";
 
 /** Keep references to project assets intact while scoping every child-owned image and material. */
 export function nestedMaterials(
-  owner: string, child: IModelRecord, images: IAutoMovieImage[], materials: IAutoMovieMaterial[],
+  owner: string, child: IModelRecord, { images, materials, imageIds, materialIds }: {
+    images: IAutoMovieImage[]; materials: IAutoMovieMaterial[]; imageIds: Set<string>; materialIds: Set<string>;
+  },
 ): (material: string | null) => string | null {
   const assets = new Map<string, string>();
   const table = new Map<string, string>();
   for (const image of child.model.images) {
-    const id = unique(image.id, images);
+    const id = unique(image.id, imageIds);
     assets.set(image.id, id);
     images.push({ ...image, id });
   }
   for (const original of child.model.materials) {
     const value = structuredClone(original);
-    value.id = unique(original.id, materials);
+    value.id = unique(original.id, materialIds);
     table.set(original.id, value.id);
-    for (const key of ["baseColorTexture", "metallicRoughnessTexture", "normalTexture", "occlusionTexture",
-      "emissiveTexture", "thicknessTexture", "detailNormalTexture"] as const) {
+    for (const { field: key } of OWN_SLOTS) {
       const slot = value[key];
       if (slot != null) value[key] = texture(slot);
     }
@@ -41,9 +43,10 @@ export function nestedMaterials(
     return { ...slot, asset: assets.get(slot.asset) ?? slot.asset };
   }
 
-  function unique(name: string, list: readonly { id: string }[]): string {
+  function unique(name: string, ids: Set<string>): string {
     let id = JSON.stringify([owner, name]);
-    while (list.some((entry) => entry.id === id)) id = "#" + id;
+    while (ids.has(id)) id = "#" + id;
+    ids.add(id);
     return id;
   }
 }

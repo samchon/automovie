@@ -14,6 +14,7 @@ import type { IModelPiece } from "./IModelPiece";
 import type { IModelRecord } from "./IModelRecord";
 import { ModelIssues } from "./ModelIssues";
 import { invertFrame } from "./invertFrame";
+import { modelAssetNames } from "./modelAssetNames";
 import { modelEntity } from "./modelEntity";
 import { modelFragments } from "./modelFragments";
 import { modelJoints } from "./modelJoints";
@@ -32,6 +33,7 @@ export function assembleModel(
 ): IModelRecord {
   const layout: ReturnType<typeof placeModel> = placeModel(source, build, issues);
   const input = layout.input;
+  const assets = modelAssetNames(input);
   const materials: IAutoMovieMaterial[] = [...input.materials];
   const used: Set<string> = new Set(layout.placed.keys());
   const pieces: IModelPiece[] = [];
@@ -47,10 +49,10 @@ export function assembleModel(
     const { element, forms, frame, nested } = placement;
     if (nested) {
       mounts.push(placeAssembly(placement, nested,
-        { used, names, images, materials, pieces, features, cells, solids, surfaces, physical: !!physics }));
+        { ...assets, used, names, images, materials, pieces, features, cells, solids, surfaces, physical: !!physics }));
       continue;
     }
-    const material: string = modelMaterial(element, materials);
+    const material: string = modelMaterial(element, materials, assets.materialIds);
     const surface: AutoMovieModelMaterial | undefined = element.surface ?? physics?.material;
     for (const [index, form] of forms.entries()) {
       let id: string = name;

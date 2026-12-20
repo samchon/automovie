@@ -559,3 +559,23 @@ test("the moving string stays within one radius at each knot and between knots",
     previous = leader;
   }
 });
+
+test("nested images cannot silently replace a project texture", (): void => {
+  const material = { ...compile(panel).model.materials[0]!, baseColorTexture: "oak" };
+  const member = compile({ ...panel, materials: [material], parts: [
+    { ...panel.parts[0]!, material: material.id },
+  ] });
+  const parent: IModelInput = {
+    ...panel, joints: [], sites: [], connections: [], assemblies: { 0: member },
+    parts: [{ id: "unit", shape: { type: "assembly", model: { type: "reference", target: "model",
+      id: "panel", location: { file: "assembleModel.test.ts", line: 1, column: 1 } } } }],
+    physics: null,
+  };
+  assert.equal(compile(parent).model.materials[0]!.baseColorTexture, "oak");
+  assert.throws(() => compile({ ...parent, images: [{ id: "oak", mimeType: "image/png",
+    data: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+  }] }), /shadows project texture/);
+  assert.throws(() => compile({ ...panel, parts: [...panel.parts, {
+    id: "copy", shape: panel.parts[0]!.shape, material: "leaf",
+  }] }), /Missing material/);
+});

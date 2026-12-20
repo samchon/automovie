@@ -19,6 +19,7 @@ import { nestedMaterials } from "./nestedMaterials";
 export function placeAssembly(
   { element, frame, forms }: IModelPlacement, child: IModelRecord,
   output: {
+    materialIds: Set<string>; imageIds: Set<string>;
     used: Set<string>; names: Set<string>; images: IAutoMovieImage[]; materials: IAutoMovieMaterial[];
     pieces: IModelPiece[]; features: IAutoMovieModelProducts.IFeature[];
     cells: Map<string, IAutoMovieCompiledModel.ICell>; solids: Map<string, IAutoMoviePhysicalShape[]>;
@@ -26,7 +27,7 @@ export function placeAssembly(
   },
 ): (rig: ReturnType<typeof modelJoints>, contacts: IAutoMovieModelProducts.IContact[]) => void {
   const parent = element.id;
-  const material = nestedMaterials(parent, child, output.images, output.materials);
+  const material = nestedMaterials(parent, child, output);
   const ids = new Map<string, string>();
   const names = new Map<string, string>();
   for (const joint of child.joints) names.set(joint.id, allocate(output.names, joint.id));
