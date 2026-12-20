@@ -54,6 +54,7 @@ export function declareTrousers(
   const centre = ["rise", "crotch"];
   return {
     type: "garment",
+    location: { file: "src/internal/garment-trousers/declareTrousers.ts", line: 56, column: 5 },
     id: "trousers",
     name: "trousers",
     density: params.density ?? 1,

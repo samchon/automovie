@@ -29,6 +29,7 @@ export function declareBriefs(params: Underwear.IParams): IAutoMovieGarmentDecla
   const { waistToHips, waistToSeat, crossSeam, crossSeamFront } = measures;
   return {
     type: "garment",
+    location: { file: "src/internal/underwear/declareBriefs.ts", line: 31, column: 5 },
     id: "briefs",
     name: "briefs",
     density: params.support.fabric.density,

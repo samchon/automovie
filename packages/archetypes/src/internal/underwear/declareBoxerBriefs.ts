@@ -28,6 +28,7 @@ export function declareBoxerBriefs(
   const { measures } = params;
   return {
     type: "garment",
+    location: { file: "src/internal/underwear/declareBoxerBriefs.ts", line: 30, column: 5 },
     id: "boxerBriefs",
     name: "boxerBriefs",
     density: params.support.fabric.density,

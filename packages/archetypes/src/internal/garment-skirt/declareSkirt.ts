@@ -75,6 +75,7 @@ export function declareSkirt(
   });
   return {
     type: "garment",
+    location: { file: "src/internal/garment-skirt/declareSkirt.ts", line: 77, column: 5 },
     id: "skirt",
     name: "skirt",
     density,

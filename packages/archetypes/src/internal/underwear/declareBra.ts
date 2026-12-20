@@ -37,6 +37,7 @@ export function declareBra(params: Underwear.IParams): IAutoMovieGarmentDeclarat
   const { hpsToWaistBack } = params.measures;
   return {
     type: "garment",
+    location: { file: "src/internal/underwear/declareBra.ts", line: 39, column: 5 },
     id: "bra",
     name: "bra",
     density: params.support.fabric.density,

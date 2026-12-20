@@ -41,6 +41,7 @@ const CAP = ["cap", "cap.pitch", "cap.crown"] as const;
 export function declareShirt(params: Shirt.IParams): IAutoMovieGarmentDeclaration {
   return {
     type: "garment",
+    location: { file: "src/internal/garment-shirt/declareShirt.ts", line: 43, column: 5 },
     id: "shirt",
     name: "shirt",
     density: params.density,

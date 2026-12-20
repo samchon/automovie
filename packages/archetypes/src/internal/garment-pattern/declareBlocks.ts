@@ -23,6 +23,7 @@ export function declareBlocks(
 ): IAutoMovieGarmentDeclaration {
   return {
     type: "garment",
+    location: { file: "src/internal/garment-pattern/declareBlocks.ts", line: 25, column: 5 },
     id: "blocks",
     name: "blocks",
     density: null,
