@@ -52,10 +52,9 @@ import { humanSegmentLayout } from "./humanSegmentLayout";
 import { humanSegmentMasses } from "./humanSegmentMasses";
 import { humanSegmentProperties } from "./humanSegmentProperties";
 import { humanSegments } from "./humanSegments";
-import { humanSkinIdentity } from "./humanSkinIdentity";
+import { installModelSkin } from "./installModelSkin";
 import { bounds, placeDressingLayers } from "./placeDressingLayers";
 import { prepareModelSkin } from "./prepareModelSkin";
-import { skinRegistrationFailure } from "./skinRegistrationFailure";
 import { suppliedSection } from "./suppliedSection";
 import { suppliedWearer } from "./suppliedWearer";
 
@@ -64,6 +63,7 @@ export function installHumanModel(
   registry: IAutoMovieCompilerRegistry,
 ): (request: IAutoMovieCompilerRequest) => Pick<IAutoMovieCompilerModel, "product" | "encodeSkin" | "rings" | "polygonContacts"> {
   const cut: ReturnType<typeof AutoMovieGeometryGarment.install> = AutoMovieGeometryGarment.install(registry);
+  const registered: ReturnType<typeof installModelSkin> = installModelSkin(registry);
   const body: IQuery<IBody, "anthropometry"> = registry.register<IBody, IAutoMovieModelProducts.IAnthropometry, IAutoMovieModelReader.Finding, "content">({
     name: "human.anthropometry", keying: "content",
     execute: (_context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<IBody>): IProjection<"anthropometry"> =>
@@ -296,7 +296,7 @@ export function installHumanModel(
             skin: (): IProjection<"skin"> => {
               const prepared: IProjection<"skinPreparation"> = results.skinPreparation!();
               if (!prepared.success) return prepared;
-              return skinRegistrationFailure(prepared.value, "human.skin");
+              return registered.skin(context, prepared.value);
             },
             wearer: (): IProjection<"wearer"> => {
               const input: ISurface | undefined = surface();
@@ -612,15 +612,7 @@ export function installHumanModel(
         ),
       encodeSkin: (preparation: IAutoMovieModelProducts.ISkinPreparation) =>
         request.run<IAutoMovieModelProducts.ISkinArchive, IAutoMovieModelReader.Finding>(
-          {}, (context: IAutoMovieCompilerQueryContext) => {
-            if (humanSkinIdentity(context, preparation) !== preparation.identity)
-              return {
-                success: false, value: null,
-                errors: [humanFinding("human.encodeSkin", "reference", ["identity"],
-                  "the current preparation identity", "The resolved skin inputs have changed.")],
-              };
-            return skinRegistrationFailure(preparation, "human.encodeSkin");
-          },
+          {}, (context: IAutoMovieCompilerQueryContext) => registered.encode(context, preparation),
         ),
     };
   };
