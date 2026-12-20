@@ -5,6 +5,8 @@ import type {
   IAutoMovieEdit,
 } from "@automovie/interface";
 
+import type { IDatabase } from "./internal/database/IDatabase";
+
 /**
  * One database per host, initially addressing an empty anonymous module.
  *
@@ -16,6 +18,8 @@ import type {
  * 4140–4174 for preflight and fine-grained replacement.
  */
 export declare class AutoMovieCompiler {
+  private readonly database: IDatabase;
+
   constructor(options?: AutoMovieCompiler.IOptions);
 
   /** Append one declaration. A duplicate refuses with both locations. */
