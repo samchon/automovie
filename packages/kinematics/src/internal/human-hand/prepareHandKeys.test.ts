@@ -59,6 +59,25 @@ test("pointing holds the extended index and folded digits until withdrawal", () 
     assert.equal(result.value.read(t, false).joints.find((j) => j.bone === "leftIndexProximal")?.flexion, 12);
 });
 
+test("named shapes reuse the finger presets and add curl only to the four fingers", () => {
+  for (const [shape, thumb, index, rest] of [
+    ["point", [0, 40, 50], [1, 1, 1], [86, 96, 91]],
+    ["fist", [0, 40, 50], [86, 96, 91], [86, 96, 91]],
+    ["relaxed", [0, 25, 25], [36, 31, 21], [36, 31, 21]],
+    ["bridge", [0, 0, 0], [1, 1, 1], [1, 1, 1]],
+    ["flat", [0, 0, 0], [1, 1, 1], [1, 1, 1]],
+  ] as const) {
+    const track = prepareHandKeys(row, { type: "handShape", props: {
+      side: "left", shape, start: "touch", end: "open", curl: 1,
+    } }, root, entry, bones);
+    assert.ok(track.success);
+    for (const t of [1, 3, 1])
+      assert.deepEqual(track.value.read(t, false).joints.map((j) => j.flexion),
+        t === 1 ? [...thumb, ...index, ...rest, ...rest, ...rest] :
+          [0, 0, 0, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  }
+});
+
 test("a release opens only the specified hand and holds it past the last knot", () => {
   const part = { type: "handShape", props: { side: "left", shape: "flat", start: "open" } } as const;
   const result = prepareHandKeys(row, part, root, entry, [...bones, "rightIndexProximal", "leftHand"]);

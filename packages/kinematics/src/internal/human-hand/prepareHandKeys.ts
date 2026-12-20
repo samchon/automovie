@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanoidBone as Bone,
   IAutoMovieCompilerFinding as Finding,
   IAutoMovieJointPose,
+  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanHandSequenceContact as Contact,
   IAutoMovieMotionHumanHandSequencePose as Pose,
   IAutoMovieMotionHumanPartPoseKeys,
@@ -49,18 +50,29 @@ export function prepareHandKeys(
         "The angle or the time span exceeds the curve's range.", ["keys"]);
     return { success: true, value: track };
   }
+  // Keep the authored presets of HumanHandShape (c86e551ac2^) on both
+  // channels. Neutral-0 now places the extended thumb in the palm plane.
+  function preset(shape: IAutoMovieMotionHumanHand.Shape, curl = 0): Joints {
+    const folded = shape === "fist" || shape === "point";
+    const joints: Joints = {};
+    const finger = shape === "relaxed" ? [35, 30, 20] : [0, 0, 0];
+    const thumb = folded ? [0, 40, 50] : shape === "relaxed" ? [0, 25, 25] : [0, 0, 0];
+    const curled = [85, 95, 90];
+    for (const [name, segments] of Object.entries(chain)) {
+      const angles = name === "thumb" ? thumb :
+        folded && !(shape === "point" && name === "index") ? curled : finger;
+      const extra = name === "thumb" ? 0 : curl;
+      segments.forEach((bone, i) => { joints[bone] = [angles[i]! + extra, 0, 0]; });
+    }
+    return joints;
+  }
   if (part.type === "reachArm") {
     const { shape, stages, back } = part.props;
     const stage = stages[0];
     if (shape !== "point" || stages.length !== 1 || stage?.type !== "goal")
       return motionFailure("motion.hand", "service", shape ?? null, "a single pointing goal",
         "The hand shape needs a different digit track.", ["shape"]);
-    // Preserve the authored HumanHandShape point preset (c86e551ac2^).
-    const point: Joints = {};
-    for (const [name, bones] of Object.entries(chain)) {
-      const angles = name === "index" ? [0, 0, 0] : name === "thumb" ? [0, 40, 50] : [85, 95, 90];
-      bones.forEach((bone, i) => { point[bone] = [angles[i]!, 0, 0]; });
-    }
+    const point = preset(shape);
     const release = stage.end ?? back ?? "end";
     const keys = start === stage.start ? [] : [key(start, {}, true)];
     keys.push(key(stage.start, point, true));
@@ -70,15 +82,12 @@ export function prepareHandKeys(
   }
   if (part.type === "handShape") {
     const { shape, curl = 0, end } = part.props;
-    if (shape !== "flat") return motionFailure("motion.hand", "service", shape,
-      "a shape with calibrated angles or explicit digit poses",
-      "This named shape has no bound clinical joint angles.", ["shape"]);
-    // Canonical Human Neutral-0 extends the fingers in the palm plane and
-    // continues the thumb along its metacarpal (humanCanonicalBodyPrepare).
-    const selected: Bone[] = Object.values(chain).flat();
-    const flat: Joints = {};
-    for (const bone of selected) flat[bone] = [curl, 0, 0];
-    return bind([key(start, flat, true), key(end ?? "end", end === undefined ? flat : {}, true)], selected);
+    if (!["point", "fist", "relaxed", "flat", "bridge"].includes(shape))
+      return motionFailure("motion.hand", "service", shape, "a named hand shape",
+        "This named shape has no bound clinical joint angles.", ["shape"]);
+    const pose = preset(shape, curl);
+    return bind([key(start, pose, true), key(end ?? "end", end === undefined ? pose : {}, true)],
+      Object.values(chain).flat());
   }
 
   const { keys, back } = part.props;
