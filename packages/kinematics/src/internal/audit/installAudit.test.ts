@@ -189,6 +189,32 @@ test("a planted foot sliding on the ground breaches its action even if the mass 
   assert.equal(slip?.act, "stand");
   assert.equal(slip?.instance, 1);
   assert.ok(Math.abs(slip!.value - 0.1) < 1e-12);
+  const loose = result.value.findings.find((f) => f.check === "loose");
+  assert.ok(loose && Math.abs(loose.value - 0.1) < 1e-12 && loose.limit === 0.05);
+  assert.ok(!result.value.errors?.some((e) => e.axis === "loose" || e.axis === "speed"));
+});
+
+test("only an unplanted sole sliding inside the bearing band skates", () => {
+  for (const y of [0.005, 0.02]) {
+    const reader = take((t) => {
+      const x = -1 + t / 10;
+      return { ...person(), frames: [joint("hips", 0, 1), joint("leftFoot", x, y), joint("rightFoot", 1),
+        ...["heelLeft", "ballLeft", "toeLeft"].map((name) => ({ ...joint(name, x, y), type: "site" as const }))] };
+    }, [feet[1]!]);
+    const result = audit(reader).humanVerdicts(reader, rate);
+    assert.ok(result.success && !result.value.errors?.some((e) => e.axis === "skate"));
+    const skate = result.value.findings.find((f) => f.check === "skate");
+    if (y === 0.005) assert.ok(skate && Math.abs(skate.value - 0.1) < 1e-12);
+    else assert.equal(skate, undefined);
+  }
+});
+
+test("an instantaneous exchange samples the incoming capture point on the departing foot", () => {
+  const reader = take(() => person(), [{ ...feet[0]!, end: 0.5 }, { ...feet[1]!, start: 0.5 }]);
+  const result = audit(reader).audit(reader, rate);
+  assert.ok(result.success);
+  assert.equal(result.value[0]!.verdict.type, "sampled");
+  assert.deepEqual(result.value[0]!.samples, [0.5]);
 });
 
 test("raw maximum preserves sub-tolerance evidence and the report grades ROM independently of display", () => {

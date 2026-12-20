@@ -61,5 +61,5 @@ export function prepareContinuity(
     from = time;
     return true;
   }
-  return { observe, findings };
+  return { observe, findings, sample };
 }

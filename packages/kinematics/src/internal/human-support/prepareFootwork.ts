@@ -170,7 +170,21 @@ export function prepareFootwork(
       if (!(clearance > 0 && clearance <= Number.MAX_VALUE)) return fail("lift", "Invalid swing height.", "range");
     }
     const lift = slide ? 0 : clearance!;
-    const swing = supportSwing(foot.frame, next, leave, touch, lift);
+    // A tandem step passes the planted ankle at the entered stance width.
+    // The two monotone chords meet at the apex already in the reach proof.
+    let pass: Vector | undefined;
+    if (platform && !slide && rig.human) {
+      const other = side === "left" ? b : a;
+      const across = Q.rotateVector(root.rotation, { x: 1, y: 0, z: 0 });
+      const forward = Q.rotateVector(root.rotation, { x: 0, y: 0, z: 1 });
+      const width = V.dot(V.subtract(foot.initial.position, other.initial.position), across);
+      const startPoint = V.subtract(foot.frame.position, other.frame.position);
+      const endPoint = V.subtract(next.position, other.frame.position);
+      if (V.dot(startPoint, forward) <= 0 && V.dot(endPoint, forward) >= 0 &&
+          Math.abs(V.dot(endPoint, across)) < Math.abs(width))
+        pass = V.addScaled(other.frame.position, across, width);
+    }
+    const swing = supportSwing(foot.frame, next, leave, touch, lift, undefined, pass);
     if (!swing) return fail("steps", "Swing exceeds the representable time or distance range.", "range", index);
     foot.move({ start: leave, end: touch, swing, socket: socket.position }, next,
       platform?.support ?? target.support, lift);

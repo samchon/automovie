@@ -7,6 +7,7 @@ import type {
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
+import { FOOT_BEARING } from "../human-support/FOOT_BEARING";
 import { rigsOf } from "../performance/retainedRigs";
 import { sampleProp } from "../performance/sampleProp";
 import { humanSignature } from "./humanSignature";
@@ -50,8 +51,14 @@ export function readSupport(
     }
   } else point = signature.site(part)?.position;
   const world = Rigid.preparePoint(frame);
-  const patch = material?.patch?.length ? material.patch.map(world) :
+  let patch = material?.patch?.length ? material.patch.map(world) :
     material ? [world(material.point)] : support.kind === "ground" && support.point ? [world(support.point)] :
     point ? [point] : [];
+  if (!material && !(support.kind === "ground" && support.point) && contact.kind === "plant" &&
+      (part === "leftFoot" || part === "rightFoot") && !frame.rotation.x && !frame.rotation.z) {
+    const sole = signature.sockets(side);
+    const bearing = sole?.filter((p) => Math.abs(p.y - frame.position.y) <= FOOT_BEARING);
+    if (bearing?.length) patch = bearing.map((p) => ({ ...p, y: frame.position.y }));
+  }
   return { frame, point, anchor, local: point && local(point), patch };
 }

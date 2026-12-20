@@ -78,6 +78,27 @@ const step = {
 const walk = { type: "footwork", props: { start: "start", end: "end",
   on: "line", steps: [step], lift: { stature: 0.05 } } } as const;
 
+test("a tandem swing clears the line before passing the stance ankle", () => {
+  const foot = (side: "left" | "right", time: string, z: number) => ({
+    side, time, target: { ...step.target, transform: { ...root, position: { x: 0, y: 0, z } } },
+  });
+  const tandem = { ...walk, props: { ...walk.props, lift: 0.04, steps: [
+    foot("right", "load", 0.3), foot("left", "recover", 0.6), foot("right", "end", 0.9),
+  ] } };
+  let reads = 0;
+  const plan = prepareSupport(action(tandem), tandem, { ...rig(), human: true }, root, [], [], () => {
+    ++reads;
+    return root;
+  });
+  assert.ok(plan.success);
+  const right = (time: number) => plan.value.at(time, false).limbs.rightLeg!.point;
+  assert.ok(nclose(right(4.1).z, right(4).z, rounding));
+  assert.ok(nclose(right(5).x, -0.25, rounding));
+  assert.ok(nclose(right(5).z, 0.475, rounding));
+  assert.ok(nclose(right(6).x, 0, rounding));
+  assert.equal(reads, 1);
+});
+
 test("a footfall in the support frame retains its measured socket across seeks and cuts", () => {
   let reads = 0;
   const body = rig(() => ++reads);
