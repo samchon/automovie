@@ -208,6 +208,7 @@ test("one registered binding supplies detached archives, anatomical toes and mat
   const drawOnly = identify({ ...input, construction: { ...input.construction, detail: "draw" } });
   assert.ok(queries.wearer(context, drawOnly).success);
   assert.equal(queries.executions("human.skinWearer"), 1);
+  assert.equal(queries.executions("human.skinSurface"), 1);
   assert.equal(queries.executions("human.skin"), 1);
   assert.equal(identity, input.identity);
   assert.ok(verifyHumanPreparation(input, context.digest));
@@ -234,6 +235,9 @@ test("one registered binding supplies detached archives, anatomical toes and mat
   const result: ReturnType<typeof queries.skin> = queries.skin(context, input);
   assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
   const { bodyMesh, bind, model, joints, meshes, skeleton, coordinates } = result.value;
+  const buffers = readPreparedMeshBuffers(bodyMesh)!;
+  assert.deepEqual(wearer.value.neutral.positions, buffers.positions);
+  assert.deepEqual(wearer.value.neutral.indices, Uint32Array.from(buffers.indices!));
   assert.equal(bind, identity);
   assert.equal(skeleton, input.skeleton);
   const geometry: IAutoMovieGeometry = model.parts[0]!.geometry;

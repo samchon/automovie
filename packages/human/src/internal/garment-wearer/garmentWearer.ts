@@ -9,6 +9,7 @@ import type {
 
 import type { AutoMovieHumanGarmentWearer as Wearer } from "../../generation/body/measurement/AutoMovieHumanGarmentWearer";
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
+import { garmentWearerOwners } from "./garmentWearerOwners";
 import { garmentWearerSection } from "./garmentWearerSection";
 import { measureGarmentWearer } from "./measureGarmentWearer";
 import { refuseGarmentWearer } from "./refuseGarmentWearer";
@@ -30,13 +31,7 @@ export function garmentWearer(
     positions.length !== skin.coordinates.length
   )
     return refuseGarmentWearer("bodyMesh", positions.length, "Expected an indexed skin with source coordinates.");
-  // A wrist or digit can cross the waist plane without belonging to the torso.
-  // Paired lofts carry an anatomical side instead of a reflected chart.
-  // Keep the transition charts continuous across the seat and leg roots.
-  const allowed: boolean[] = skin.owners.map((name: string): boolean =>
-    /^(?:trunk|(?:band\.)?(?:leg|breast)|root\.arm)(?:\.mirror)?$/u.test(name) ||
-    /^(?:leg|gluteal|breast)\.(?:left|right)$/u.test(name) ||
-    /^blend\.(?:leg|gluteal|breast)\.(?:left|right)\.(?:trunk|leg\.(?:left|right))$/u.test(name));
+  const allowed = garmentWearerOwners(skin.owners);
   function joints(
     bones: readonly IAutoMovieResolvedBone[],
   ): IAutoMovieGarmentWearer["joints"] {

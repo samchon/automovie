@@ -15,3 +15,15 @@ export interface IRegisteredHumanConstruction {
   readonly frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>;
   readonly options: IPrepareHumanSkinOptions;
 }
+
+export namespace IRegisteredHumanConstruction {
+  /** Preserve the source precision without retaining millions of boxed chart entries. */
+  export interface IPacked extends Omit<IRegisteredHumanConstruction, "mesh"> {
+    readonly mesh: {
+      readonly positions: Float64Array;
+      readonly indices: Uint32Array;
+      readonly coordinates: Float64Array;
+      readonly owners: IRegisteredHumanConstruction["mesh"]["owners"];
+    };
+  }
+}

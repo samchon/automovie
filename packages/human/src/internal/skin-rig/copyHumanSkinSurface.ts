@@ -1,5 +1,8 @@
 import type { IAutoMovieConstructionRealization } from "@automovie/interface";
 
+import type { IRegisteredHumanConstruction } from "../registered-construction/IRegisteredHumanConstruction";
+import { markHumanSkinRows } from "./markHumanSkinRows";
+
 /**
  * Copy the indexed surface before evaluating any skin vertex fields.
  *
@@ -24,23 +27,14 @@ import type { IAutoMovieConstructionRealization } from "@automovie/interface";
  *   or -1 for each original row. The map is final and safe to retain.
  */
 export function copyHumanSkinSurface(
-  source: IAutoMovieConstructionRealization.IMesh,
+  source: IAutoMovieConstructionRealization.IMesh | IRegisteredHumanConstruction.IPacked["mesh"],
   onRemap?: (rawToRetained: Int32Array | null) => void,
 ): IAutoMovieConstructionRealization.IMesh & {
   readonly normalizedCoordinates: Float64Array;
   normalize(owner: number, station: number): number;
 } {
   const count: number = source.positions.length / 3;
-  const remap: Int32Array = new Int32Array(count);
-  let used: number = 0;
-  for (const vertex of source.indices) {
-    if (remap[vertex] === undefined)
-      throw new Error(`Skin triangle references a missing vertex ${vertex}.`);
-    if (remap[vertex] === 0) {
-      remap[vertex] = 1;
-      ++used;
-    }
-  }
+  const { remap, used } = markHumanSkinRows(count, source.indices);
   const minimum: Float64Array = new Float64Array(source.owners.length).fill(
     Infinity,
   );
@@ -60,7 +54,7 @@ export function copyHumanSkinSurface(
   if (used === count) {
     positions = Array.from(source.positions);
     indices = Array.from(source.indices);
-    coordinates = source.coordinates;
+    coordinates = Array.isArray(source.coordinates) ? source.coordinates : Array.from(source.coordinates);
     for (let i: number = 0; i < 3 * count; i += 3)
       measure(coordinates[i]!, coordinates[i + 1]!, coordinates[i + 2]!);
   } else {
@@ -85,7 +79,7 @@ export function copyHumanSkinSurface(
       coordinates[to + 1] = station;
       coordinates[to + 2] = source.coordinates[from + 2]!;
     }
-    indices = source.indices.map((v: number): number => remap[v]!);
+    indices = Array.from(source.indices, (v: number): number => remap[v]!);
   }
   const spans: Float64Array = maximum;
   for (let owner: number = 0; owner < spans.length; ++owner)

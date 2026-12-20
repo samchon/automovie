@@ -6,10 +6,14 @@ import { test } from "vitest";
 
 import { M_AVERAGE } from "../test/people/M_AVERAGE";
 
-test("an inline Human supplies one neutral archive for measurements and empty dressing", () => {
+test("an inline Human supplies one neutral surface without rigging for measurements and empty dressing", () => {
   const executions: string[] = [];
+  const evictions: string[] = [];
   const compiler = new AutoMovieCompiler({
-    observe: (event) => { if (event.type === "execute") executions.push(event.name); },
+    observe: (event) => {
+      if (event.type === "execute") executions.push(event.name);
+      if (event.type === "evict") evictions.push(event.name);
+    },
   });
   const location = { file: "wearer.ts", line: 1, column: 1 };
   const dressing = {
@@ -26,8 +30,10 @@ test("an inline Human supplies one neutral archive for measurements and empty dr
     assert.ok(neutral.value.indices.length > 0);
     assert.ok(neutral.value.joints.leftUpperLeg && neutral.value.joints.rightUpperLeg);
     assert.equal(result.value.layers.length, 0);
-    assert.equal(executions.filter((name) => name === "human.skin").length, 1);
-    assert.equal(executions.filter((name) => name === "human.skinWearer").length, 1);
+    const work = JSON.stringify({ executions, evictions });
+    assert.equal(executions.filter((name) => name === "human.skin").length, 0, work);
+    assert.equal(executions.filter((name) => name === "human.skinSurface").length, 1, work);
+    assert.equal(executions.filter((name) => name === "human.skinWearer").length, 1, work);
   } finally {
     compiler.close();
   }

@@ -1,6 +1,4 @@
 import {
-  AutoMovieGeometryDefaultJointAxes,
-  AutoMovieGeometryHumanoidJointAxes,
   AutoMovieGeometryMath,
   AutoMovieGeometryRigidTransform as R,
   AutoMovieGeometryVector3 as V,
@@ -10,10 +8,7 @@ import type {
   AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
   IAutoMovieBone,
-  IAutoMovieHumanJointTable,
   IAutoMovieHumanSharedSkeleton,
-  IAutoMovieJointAxes,
-  IAutoMovieJointConstraint,
   IAutoMovieModelProducts,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -21,7 +16,6 @@ import type {
 } from "@automovie/interface";
 
 import { humanHumanoid } from "../model/humanHumanoid";
-import { humanJointAxes } from "../model/humanJointAxes";
 import type { IRegisteredHumanSkinRig } from "./IRegisteredHumanSkinRig";
 
 // humanBindFindings pairs paths and stations before construction. Read them
@@ -69,16 +63,12 @@ export function registeredHumanSkinRig(
     bindings.set(carrier, { ...bindings.get(bone)!, joint: carrier });
     jointPositions.set(carrier, jointPositions.get(bone)!);
   }
-  const controls: ReturnType<typeof humanJointAxes> = humanJointAxes();
-  const jointAxes: IRegisteredHumanSkinRig["jointAxes"] = {};
   const bones: IAutoMovieBone[] = [];
   function pivotPosition(name: AutoMovieSkinJoint): IAutoMovieVector3 {
     const [x, y, z] = jointPositions.get(name)!;
     return { x, y, z };
   }
   for (const entry of projection.skeleton.bones) {
-    const { pivot, inverseBind } = bindings.get(entry.bone)!;
-    const channels: IAutoMovieHumanJointTable.IAxis[] | undefined = controls.get(pivot);
     // The normalized mesh starts in the native posture. Direct-parent
     // translations on the shared skeleton describe T and are only correct
     // there. Rebase each native pivot against its retained motion parent.
@@ -87,29 +77,10 @@ export function registeredHumanSkinRig(
     const bone: IAutoMovieBone = {
       ...entry, rest: { ...entry.rest, translation },
     };
-    if (channels) {
-      // Read canonical axes in the native mesh basis. In particular the
-      // elbow and knee bakes require their sourced flexion axes and limits.
-      const local: ReturnType<typeof R.prepareLocalDirection> = R.prepareLocalDirection(inverseBind);
-      const axes: IAutoMovieJointAxes = AutoMovieGeometryHumanoidJointAxes[entry.bone] ??
-        AutoMovieGeometryDefaultJointAxes;
-      const mapped: IAutoMovieJointAxes = {
-        ...axes, flexion: local(axes.flexion), abduction: local(axes.abduction), twist: local(axes.twist),
-      };
-      const constraint: IAutoMovieJointConstraint = { flexion: null, abduction: null, twist: null };
-      for (const { channel, range, direction } of channels) {
-        if (channel === "forward" || channel === "lateral") continue;
-        mapped[channel] = local(direction);
-        if (range) constraint[channel] = { min: range.min, max: range.max };
-      }
-      jointAxes[entry.bone] = mapped;
-      bone.axes = mapped;
-      bone.constraint = constraint;
-    }
     bones.push(bone);
   }
   return {
-    bindings, jointPositions, bilateral: true,
-    skeleton: { id, bones }, jointAxes, restFrames: {},
+    bindings, jointPositions,
+    skeleton: { id, bones },
   };
 }

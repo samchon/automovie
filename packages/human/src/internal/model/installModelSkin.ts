@@ -1,3 +1,4 @@
+import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
@@ -10,7 +11,8 @@ import type {
 } from "@automovie/interface";
 
 import { dressHumanSkin } from "../appearance-model/dressHumanSkin";
-import { garmentWearer } from "../garment-wearer/garmentWearer";
+import { garmentWearerOwners } from "../garment-wearer/garmentWearerOwners";
+import type { IRegisteredHumanConstruction } from "../registered-construction/IRegisteredHumanConstruction";
 import { constructRegisteredHuman } from "../registered-construction/constructRegisteredHuman";
 import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
 import { attachPreparedMeshBuffers } from "../skin-rig/archive/attachPreparedMeshBuffers";
@@ -20,7 +22,9 @@ import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuf
 import { viewPreparedMesh } from "../skin-rig/archive/viewPreparedMesh";
 import { attachRegisteredSkinTopology } from "../skin-rig/attachRegisteredSkinTopology";
 import { bindRegisteredHumanSkin } from "../skin-rig/bindRegisteredHumanSkin";
+import { markHumanSkinRows } from "../skin-rig/markHumanSkinRows";
 import { registeredBodyMesh } from "../skin-rig/registeredBodyMesh";
+import { registeredHumanSkinRig } from "../skin-rig/registeredHumanSkinRig";
 import { humanFinding } from "./humanFinding";
 import { humanSkinIdentity } from "./humanSkinIdentity";
 
@@ -61,9 +65,24 @@ interface IQueries {
 }
 
 export function installModelSkin(registry: IAutoMovieCompilerRegistry): IQueries {
+  const surface = registry.register<IPreparation, IRegisteredHumanConstruction.IPacked, IAutoMovieModelReader.Finding, "content">({
+    name: "human.skinSurface", keying: "content",
+    execute: (_context, key) => {
+      const result = constructRegisteredHuman(key.input, "human.skin");
+      if (!result.success) return result;
+      const { mesh, ...body } = result.value;
+      return { success: true, value: { ...body, mesh: {
+        positions: Float64Array.from(mesh.positions), indices: Uint32Array.from(mesh.indices),
+        coordinates: Float64Array.from(mesh.coordinates), owners: mesh.owners,
+      } } };
+    },
+  });
   const query = registry.register<IPreparation, IRegisteredArchive, IAutoMovieModelReader.Finding, "content">({
     name: "human.skin", keying: "content",
-    execute: (_context, key) => compile(key.input),
+    execute: (current, key) => {
+      const source = surface(current, key);
+      return source.success ? compile(key.input, source.value) : source;
+    },
   });
   function restore(archive: Uint8Array<ArrayBuffer>, input: IPreparation): IAutoMovieHumanPreparedSkin {
     const prepared: IAutoMovieHumanPreparedSkin = decodeHumanSkin(archive, input.identity, archive.byteLength);
@@ -163,20 +182,43 @@ export function installModelSkin(registry: IAutoMovieCompilerRegistry): IQueries
   const wearer = registry.register<IPreparation, IRegisteredWearer, IAutoMovieModelReader.Finding, "content">({
     name: "human.skinWearer", keying: "content",
     execute: (current, { input }) => {
-      const result = query(current, { type: "content", input });
+      const result = surface(current, { type: "content", input });
       if (!result.success) return result;
-      const binding = garmentWearer(restore(result.value.archive, input));
-      if (!binding.success) return {
+      const { mesh, skeleton, bind } = result.value;
+      const rig = registeredHumanSkinRig(skeleton, bind, input.identity);
+      const joints: IRegisteredWearer["neutral"]["joints"] = Object.fromEntries(
+        rig.skeleton.bones.map(({ bone }) => {
+          const [x, y, z] = rig.jointPositions.get(bone)!;
+          return [bone, { x, y, z }];
+        }),
+      );
+      const { leftUpperLeg: left, rightUpperLeg: right } = joints;
+      if (!joints.hips || !joints.chest || !left || !right || !(left.z < right.z) ||
+          ![left.x, left.y, left.z, right.x, right.y, right.z].every(Number.isFinite)) return {
         success: false, value: null,
-        errors: binding.errors.map((error) =>
-          humanFinding("human.wearer", "unsupported", ["wearer", error.path], error.expected, error.reason)),
+        errors: [humanFinding("human.wearer", "unsupported", ["wearer", "restBones"],
+          "native hip and thorax landmarks", "Missing or reflected native skin landmarks.")],
       };
-      // Preserve anatomical chart membership without returning a closure over the archive.
-      const { accepts, ...neutral } = binding.value.neutral;
+      // Retain the same indexed rows and binary32 positions as the drawing.
+      // Registered seams share their indices. Neutral tapes need no weights,
+      // expression targets, corrective network or encoded skin archive.
+      const { remap, used } = markHumanSkinRows(mesh.positions.length / 3, mesh.indices);
+      const allowed = garmentWearerOwners(mesh.owners);
+      const positions = new Float32Array(3 * used);
       const vertices: number[] = [];
-      for (let i = 0; i < neutral.positions.length / 3; ++i)
-        if (!accepts || accepts(i)) vertices.push(i);
-      return { success: true, value: { neutral, vertices } };
+      let next = 0;
+      for (let i = 0; i < remap.length; ++i) {
+        if (!remap[i]) continue;
+        remap[i] = next;
+        if (allowed[mesh.coordinates[3 * i]!]) vertices.push(next);
+        for (let axis = 0; axis < 3; ++axis)
+          positions[3 * next + axis] = mesh.positions[3 * i + axis]!;
+        ++next;
+      }
+      return { success: true, value: { vertices, neutral: {
+        positions, indices: used === remap.length ? mesh.indices : mesh.indices.map((index) => remap[index]!),
+        joints, orientation: { pelvis: Q.identity(), thorax: Q.identity() },
+      } } };
     },
   });
   return {
@@ -185,13 +227,11 @@ export function installModelSkin(registry: IAutoMovieCompilerRegistry): IQueries
   };
 }
 
-function compile(input: IPreparation): IResult<IRegisteredArchive> {
-  const source: ReturnType<typeof constructRegisteredHuman> = constructRegisteredHuman(input, "human.skin");
-  if (!source.success) return source;
+function compile(input: IPreparation, source: IRegisteredHumanConstruction.IPacked): IResult<IRegisteredArchive> {
   const { identity, construction } = input;
   let binding: ReturnType<typeof bindRegisteredHumanSkin>;
   try {
-    binding = bindRegisteredHumanSkin(source.value, identity);
+    binding = bindRegisteredHumanSkin(source, identity);
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
     return {
