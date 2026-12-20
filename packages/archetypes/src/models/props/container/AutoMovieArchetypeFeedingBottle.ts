@@ -1,7 +1,7 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import { FEEDING_BOTTLE_UNITS } from "../../../internal/container-geometry/FEEDING_BOTTLE_UNITS";

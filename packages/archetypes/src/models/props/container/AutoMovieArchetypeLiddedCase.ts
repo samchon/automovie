@@ -1,7 +1,8 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import type {
   AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import { LIDDED_CASE_BANDS } from "../../../internal/container-geometry/LIDDED_CASE_BANDS";

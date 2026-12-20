@@ -1,6 +1,10 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import { MICROPHONE_BANDS } from "../../internal/instrument-construction/MICROPHONE_BANDS";
 import { MICROPHONE_UNITS } from "../../internal/instrument-construction/MICROPHONE_UNITS";
 import { createMicrophoneArchetype } from "../../internal/instrument-construction/createMicrophoneArchetype";

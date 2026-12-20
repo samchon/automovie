@@ -1,5 +1,8 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
-import type { AutoMovieModelUnit } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { STILT_UNITS } from "../../internal/balance-apparatus/STILT_UNITS";
 import { createStilt } from "../../internal/balance-apparatus/createStilt";

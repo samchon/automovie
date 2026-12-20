@@ -1,5 +1,7 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-import type { IAutoMovieModelRoundSection } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelRoundSection,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeCyclingHelmet } from "../../models/props/equipment/AutoMovieArchetypeCyclingHelmet";
 import { CYCLING_HELMET_COLOR } from "./CYCLING_HELMET_COLOR";

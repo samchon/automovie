@@ -1,5 +1,9 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { POOL_EDGE_BANDS } from "../../../internal/field-and-court/POOL_EDGE_BANDS";
 import { POOL_EDGE_UNITS } from "../../../internal/field-and-court/POOL_EDGE_UNITS";

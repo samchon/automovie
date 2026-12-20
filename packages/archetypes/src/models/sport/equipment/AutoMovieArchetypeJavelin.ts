@@ -1,5 +1,9 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { JAVELIN_BANDS } from "../../../internal/sport-implements/JAVELIN_BANDS";
 import { JAVELIN_CORD_WIDTH } from "../../../internal/sport-implements/JAVELIN_CORD_WIDTH";

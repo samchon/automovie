@@ -1,5 +1,8 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-import type { AutoMovieModelUnit, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { LURE_UNITS } from "../../../internal/handheld-accessories/LURE_UNITS";
 import { createLureArchetype } from "../../../internal/handheld-accessories/createLureArchetype";

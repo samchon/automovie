@@ -1,5 +1,10 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-import type { AutoMovieModelUnit, IAutoMovieModelBand, IAutoMovieCompilerLocation, AutoMovieModelMaterial } from "@automovie/interface";
+import type {
+  AutoMovieModelMaterial,
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { ROCK_BANDS } from "../../internal/rock-geometry/ROCK_BANDS";
 import { ROCK_UNITS } from "../../internal/rock-geometry/ROCK_UNITS";

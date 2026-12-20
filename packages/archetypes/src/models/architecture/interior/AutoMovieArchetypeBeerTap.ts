@@ -1,5 +1,8 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
-import type { AutoMovieModelUnit } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { BEER_TAP_UNITS } from "../../../internal/plumbing-fixtures/BEER_TAP_UNITS";
 import { createBeerTap } from "../../../internal/plumbing-fixtures/createBeerTap";

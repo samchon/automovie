@@ -1,5 +1,8 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
-import type { AutoMovieModelUnit } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { SLED_MODELS } from "../../internal/training-apparatus/SLED_MODELS";
 import { SLED_UNITS } from "../../internal/training-apparatus/SLED_UNITS";

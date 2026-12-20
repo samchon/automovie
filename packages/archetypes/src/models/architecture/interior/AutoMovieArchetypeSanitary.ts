@@ -1,5 +1,8 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { SANITARY_BANDS } from "../../../internal/plumbing-fixtures/SANITARY_BANDS";
 import { SANITARY_CONSTRUCTION_LIFT } from "../../../internal/plumbing-fixtures/SANITARY_CONSTRUCTION_LIFT";

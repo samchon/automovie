@@ -1,5 +1,9 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { ROWING_MACHINE_BANDS } from "../../internal/training-apparatus/ROWING_MACHINE_BANDS";
 import { ROWING_MACHINE_LEGS } from "../../internal/training-apparatus/ROWING_MACHINE_LEGS";

@@ -1,5 +1,9 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { AXILLARY_CRUTCH_BANDS } from "../../../internal/handheld-accessories/AXILLARY_CRUTCH_BANDS";
 import { AXILLARY_CRUTCH_UNITS } from "../../../internal/handheld-accessories/AXILLARY_CRUTCH_UNITS";

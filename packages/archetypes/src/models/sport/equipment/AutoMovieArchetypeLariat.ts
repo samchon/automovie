@@ -1,5 +1,8 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
-import type { AutoMovieModelUnit } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { LARIAT_SEGMENTS } from "../../../internal/sport-implements/LARIAT_SEGMENTS";
 import { LARIAT_UNITS } from "../../../internal/sport-implements/LARIAT_UNITS";

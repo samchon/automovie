@@ -1,5 +1,9 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { JUMP_ROPE_BANDS } from "../../internal/training-apparatus/JUMP_ROPE_BANDS";
 import { JUMP_ROPE_CABLES } from "../../internal/training-apparatus/JUMP_ROPE_CABLES";

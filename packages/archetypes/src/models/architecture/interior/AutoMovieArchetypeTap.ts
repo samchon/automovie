@@ -1,5 +1,9 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { TAP_BANDS } from "../../../internal/plumbing-fixtures/TAP_BANDS";
 import { TAP_UNITS } from "../../../internal/plumbing-fixtures/TAP_UNITS";

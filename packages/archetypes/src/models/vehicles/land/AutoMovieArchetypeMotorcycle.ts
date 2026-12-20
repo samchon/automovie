@@ -1,7 +1,7 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import { MOTORCYCLE_LEAN } from "../../../internal/vehicle-structures/MOTORCYCLE_LEAN";

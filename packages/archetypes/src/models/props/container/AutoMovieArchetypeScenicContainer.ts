@@ -1,8 +1,8 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type {
-  IAutoMovieCompilerLocation,
   AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import { SCENIC_CONTAINER_BANDS } from "../../../internal/container-geometry/SCENIC_CONTAINER_BANDS";

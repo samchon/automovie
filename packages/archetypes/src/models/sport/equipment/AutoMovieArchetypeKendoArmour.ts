@@ -1,5 +1,8 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
-import type { AutoMovieModelUnit } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { KENDO_ARMOUR_UNITS } from "../../../internal/sport-implements/KENDO_ARMOUR_UNITS";
 import { createKendoArmourArchetype } from "../../../internal/sport-implements/createKendoArmourArchetype";

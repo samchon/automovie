@@ -1,5 +1,9 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { PULL_UP_BAR_BANDS } from "../../internal/training-apparatus/PULL_UP_BAR_BANDS";
 import { PULL_UP_BAR_UNITS } from "../../internal/training-apparatus/PULL_UP_BAR_UNITS";

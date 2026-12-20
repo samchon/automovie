@@ -1,8 +1,8 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import { KAYAK_PADDLE_BANDS } from "../../../internal/watercraft-geometry/KAYAK_PADDLE_BANDS";

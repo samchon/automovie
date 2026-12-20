@@ -1,5 +1,8 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
-import type { AutoMovieModelUnit } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { DUMBBELL_KINDS } from "../../internal/load-models/DUMBBELL_KINDS";
 import { DUMBBELL_UNITS } from "../../internal/load-models/DUMBBELL_UNITS";

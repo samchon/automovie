@@ -1,5 +1,9 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { EXERCISE_BIKE_BANDS } from "../../internal/training-apparatus/EXERCISE_BIKE_BANDS";
 import { EXERCISE_BIKE_FOOTPRINT } from "../../internal/training-apparatus/EXERCISE_BIKE_FOOTPRINT";

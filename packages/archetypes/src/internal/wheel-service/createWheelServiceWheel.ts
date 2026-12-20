@@ -1,6 +1,8 @@
-import type { IAutoMovieModelSite } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelSite,
+} from "@automovie/interface";
 
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeWheelService } from "../../models/vehicles/land/AutoMovieArchetypeWheelService";
 import { AXLE } from "../vehicle-structures/AXLE";
 import { WHEEL_SERVICE_SIZE } from "./WHEEL_SERVICE_SIZE";

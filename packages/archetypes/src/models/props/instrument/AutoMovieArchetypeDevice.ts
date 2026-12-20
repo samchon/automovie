@@ -1,6 +1,7 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import type {
   AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import { HANDHELD_DEVICE_MODELS } from "../../../internal/handheld-electronics/HANDHELD_DEVICE_MODELS";

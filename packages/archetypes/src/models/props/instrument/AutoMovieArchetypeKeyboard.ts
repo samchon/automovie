@@ -1,7 +1,7 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import { KEYBOARD_HARDWARE_MODELS } from "../../../internal/handheld-electronics/KEYBOARD_HARDWARE_MODELS";

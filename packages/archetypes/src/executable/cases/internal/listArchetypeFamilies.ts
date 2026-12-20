@@ -23,9 +23,11 @@ import { GYM_INPUTS } from "./GYM_INPUTS";
 import { MIRROR_INPUTS } from "./MIRROR_INPUTS";
 import { PLUMBING_INPUTS } from "./PLUMBING_INPUTS";
 import { SANITARY_INPUTS } from "./SANITARY_INPUTS";
-import type { IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { BICYCLE_INPUTS } from "./BICYCLE_INPUTS";
 import { CAR_INPUTS } from "./CAR_INPUTS";

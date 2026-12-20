@@ -1,5 +1,9 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { BOXING_GLOVE_BANDS } from "../../internal/training-apparatus/BOXING_GLOVE_BANDS";
 import { BOXING_GLOVE_CUFF } from "../../internal/training-apparatus/BOXING_GLOVE_CUFF";

@@ -1,5 +1,9 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { DISCUS_BANDS } from "../../../internal/sport-implements/DISCUS_BANDS";
 import { DISCUS_UNITS } from "../../../internal/sport-implements/DISCUS_UNITS";

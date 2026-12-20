@@ -1,5 +1,8 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieEnvironmentFurnishing } from "@automovie/interface";
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieEnvironmentFurnishing,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { createBenchArchetype } from "../load-models/createBenchArchetype";

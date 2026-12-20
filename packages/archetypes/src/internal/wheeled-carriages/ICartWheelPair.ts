@@ -1,5 +1,7 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-import type { AutoMovieModelMaterial } from "@automovie/interface";
+import type {
+  AutoMovieModelMaterial,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 

@@ -1,5 +1,9 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { HAMMER_THROW_BANDS } from "../../../internal/sport-implements/HAMMER_THROW_BANDS";
 import { HAMMER_THROW_UNITS } from "../../../internal/sport-implements/HAMMER_THROW_UNITS";

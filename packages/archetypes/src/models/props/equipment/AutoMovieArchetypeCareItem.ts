@@ -1,5 +1,8 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { GROOMING_PROP_DRAW_BANDS } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_BANDS";
 import { GROOMING_PROP_DRAW_KINDS } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_KINDS";

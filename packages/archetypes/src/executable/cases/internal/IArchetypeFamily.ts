@@ -1,7 +1,10 @@
-import type { IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelPublication,
+} from "@automovie/interface";
 
 import type { AutoMovieCompiler } from "@automovie/compiler";
-import type { IAutoMovieModelDeclaration, IAutoMovieModelPublication } from "@automovie/interface";
 
 /**
  * One public family as the sweep calls it: the producer and the bands of the

@@ -1,5 +1,9 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { GOAL_BUILD_NAMES } from "../../../internal/field-and-court/GOAL_BUILD_NAMES";
 import { GOAL_BUILD_NETS } from "../../../internal/field-and-court/GOAL_BUILD_NETS";

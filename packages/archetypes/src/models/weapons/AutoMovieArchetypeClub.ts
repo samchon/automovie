@@ -1,5 +1,9 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { createClubArchetype } from "../../internal/seeded-parameters/createClubArchetype";
 import { CLUB_BUILD_BANDS } from "../../internal/stage-prop-geometry/CLUB_BUILD_BANDS";

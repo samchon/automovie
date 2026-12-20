@@ -1,6 +1,6 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type {
   IAutoMovieModelAnchor,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";

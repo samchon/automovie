@@ -1,5 +1,8 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
-import type { AutoMovieModelUnit } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { POOL_WATER_UNITS } from "../../../internal/field-and-court/POOL_WATER_UNITS";
 import { createPoolWaterArchetype } from "../../../internal/field-and-court/createPoolWaterArchetype";

@@ -1,5 +1,9 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { LONG_CANE_BANDS } from "../../../internal/handheld-accessories/LONG_CANE_BANDS";
 import { LONG_CANE_UNITS } from "../../../internal/handheld-accessories/LONG_CANE_UNITS";

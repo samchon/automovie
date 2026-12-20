@@ -1,5 +1,9 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { WATER_POLO_GOAL_BANDS } from "../../../internal/field-and-court/WATER_POLO_GOAL_BANDS";
 import { WATER_POLO_GOAL_UNITS } from "../../../internal/field-and-court/WATER_POLO_GOAL_UNITS";

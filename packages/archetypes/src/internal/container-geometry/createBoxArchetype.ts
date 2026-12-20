@@ -1,5 +1,5 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type {
+  IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";

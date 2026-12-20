@@ -1,5 +1,8 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
-import type { IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { CRUTCH_BANDS } from "../../../internal/handheld-accessories/CRUTCH_BANDS";
 import { createCrutchArchetype } from "../../../internal/handheld-accessories/createCrutchArchetype";

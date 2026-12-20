@@ -1,5 +1,8 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import type { IStationeryDrawKindModels } from "../../../internal/handheld-accessories/IStationeryDrawKindModels";
 import type { IStationeryDrawParams } from "../../../internal/handheld-accessories/IStationeryDrawParams";

@@ -1,5 +1,8 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
-import type { AutoMovieModelUnit } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { STARTING_BLOCK_MODELS } from "../../../internal/track-apparatus/STARTING_BLOCK_MODELS";
 import { STARTING_BLOCK_UNITS } from "../../../internal/track-apparatus/STARTING_BLOCK_UNITS";

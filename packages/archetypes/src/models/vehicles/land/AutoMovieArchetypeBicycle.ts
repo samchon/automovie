@@ -1,7 +1,7 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
   IAutoMovieVehicle,
 } from "@automovie/interface";
 

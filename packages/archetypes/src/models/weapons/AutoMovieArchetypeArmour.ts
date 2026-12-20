@@ -1,12 +1,12 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieModelUnit,
   IAutoMovieBodyMeasure,
   IAutoMovieCompilerLocation,
   IAutoMovieCompilerReference,
-  IAutoMovieTransform,
   IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+  IAutoMovieTransform,
 } from "@automovie/interface";
 
 import { ARMOUR_BANDS } from "../../internal/costume-fittings/ARMOUR_BANDS";

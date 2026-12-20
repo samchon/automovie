@@ -1,9 +1,10 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieEnvironmentFurnishing } from "@automovie/interface";
-import { TABLE_BANDS } from "../table-geometry/TABLE_BANDS";
 import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieEnvironmentFurnishing,
   IAutoMovieEnvironmentPiece,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
+import { TABLE_BANDS } from "../table-geometry/TABLE_BANDS";
 
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { createRangeArchetype } from "../cabinet-and-appliance/createRangeArchetype";

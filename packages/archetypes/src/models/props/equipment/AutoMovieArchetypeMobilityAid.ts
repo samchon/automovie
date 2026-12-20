@@ -1,5 +1,8 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { INFUSION_STAND } from "../../../internal/mobility-aid-geometry/INFUSION_STAND";
 import { MOBILITY_AID_BANDS } from "../../../internal/mobility-aid-geometry/MOBILITY_AID_BANDS";

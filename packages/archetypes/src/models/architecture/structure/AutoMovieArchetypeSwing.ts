@@ -1,5 +1,8 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
-import type { AutoMovieModelUnit } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { SWING_UNITS } from "../../../internal/mounted-fixtures/SWING_UNITS";
 import { createSwingArchetype } from "../../../internal/mounted-fixtures/createSwingArchetype";

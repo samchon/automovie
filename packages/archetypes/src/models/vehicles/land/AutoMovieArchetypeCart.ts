@@ -1,10 +1,10 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type {
   AutoMovieModelMaterial,
   AutoMovieModelUnit,
-  IAutoMovieModelBand,
-  IAutoMovieModelFigures,
   IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelFigures,
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";

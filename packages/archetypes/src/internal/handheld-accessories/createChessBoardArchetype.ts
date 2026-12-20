@@ -1,5 +1,7 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-import type { IAutoMovieModelSite } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelSite,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeChessBoard } from "../../models/props/equipment/AutoMovieArchetypeChessBoard";
 import { CHESS_BOARD_FILES } from "./CHESS_BOARD_FILES";

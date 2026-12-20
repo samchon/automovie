@@ -1,8 +1,8 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-import { archetypeFamilyCompiler as compiler } from "./archetypeFamilyCompiler";
 import type {
   IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
 } from "@automovie/interface";
+import { archetypeFamilyCompiler as compiler } from "./archetypeFamilyCompiler";
 
 import { explainArchetypeRefusal } from "./explainArchetypeRefusal";
 

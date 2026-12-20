@@ -1,5 +1,9 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { RACKET_BANDS } from "../../../internal/racquet-geometry/RACKET_BANDS";
 import { RACKET_HEAD_COLORS } from "../../../internal/racquet-geometry/RACKET_HEAD_COLORS";

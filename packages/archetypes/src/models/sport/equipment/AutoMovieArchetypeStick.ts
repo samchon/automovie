@@ -1,5 +1,8 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { STICK_BUILD_BANDS } from "../../../internal/sport-implements/STICK_BUILD_BANDS";
 import { STICK_BUILD_UNITS } from "../../../internal/sport-implements/STICK_BUILD_UNITS";

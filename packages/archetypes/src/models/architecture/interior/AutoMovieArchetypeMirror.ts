@@ -1,5 +1,9 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-import type { AutoMovieModelUnit, IAutoMovieModelBand, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { MIRROR_BANDS } from "../../../internal/mounted-fixtures/MIRROR_BANDS";
 import { MIRROR_SIZES } from "../../../internal/mounted-fixtures/MIRROR_SIZES";

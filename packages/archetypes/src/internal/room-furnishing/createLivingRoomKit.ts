@@ -1,5 +1,6 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieEnvironmentFurnishing } from "@automovie/interface";
 import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieEnvironmentFurnishing,
   IAutoMovieEnvironmentPiece,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";

@@ -1,9 +1,9 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-import type { CarDimension } from "./CarDimension";
 import type {
   IAutoMovieModelAnchor,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
 } from "@automovie/interface";
+import type { CarDimension } from "./CarDimension";
 
 type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
 

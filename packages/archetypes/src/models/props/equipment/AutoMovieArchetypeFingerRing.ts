@@ -1,5 +1,9 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { FINGER_RING_BANDS } from "../../../internal/wearable-geometry/FINGER_RING_BANDS";
 import { FINGER_RING_UNITS } from "../../../internal/wearable-geometry/FINGER_RING_UNITS";

@@ -1,5 +1,8 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
-import type { AutoMovieModelUnit } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { SEESAW_UNITS } from "../../../internal/mounted-fixtures/SEESAW_UNITS";
 import { declareSeesawBeam } from "../../../internal/mounted-fixtures/declareSeesawBeam";

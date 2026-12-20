@@ -1,6 +1,8 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelAnchor,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 import type { CarDimension } from "./CarDimension";
-import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
 import { declareBars } from "../vehicle-structures/declareBars";
 import { CAR_LOOKS } from "./CAR_LOOKS";

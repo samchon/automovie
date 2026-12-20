@@ -1,7 +1,7 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import { BOX_LOAD } from "../../../internal/container-geometry/BOX_LOAD";

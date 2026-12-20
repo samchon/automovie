@@ -1,6 +1,8 @@
 import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-import type { IAutoMovieModelSite } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelSite,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeMop } from "../../models/props/tool/AutoMovieArchetypeMop";
 import { MOP_PAD } from "./MOP_PAD";
