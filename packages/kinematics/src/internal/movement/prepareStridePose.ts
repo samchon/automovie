@@ -1,4 +1,7 @@
-import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid,
+} from "@automovie/geometry";
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionPose as Pose,
@@ -7,7 +10,10 @@ import type {
 
 import type { IEntityClock } from "./IEntityClock";
 import type { IStrideClock } from "./IStrideClock";
+import { prepareLeggedAttention } from "./prepareLeggedAttention";
+import { prepareStrideFigures } from "./prepareStrideFigures";
 import { prepareStrideLimb } from "./prepareStrideLimb";
+import { prepareStrideLoad } from "./prepareStrideLoad";
 import { sampleRoute } from "./sampleRoute";
 
 export function prepareStridePose(
@@ -15,12 +21,18 @@ export function prepareStridePose(
   clock: IStrideClock,
   rig: IAutoMovieEntity.IPrepared,
   withers: number,
+  dimensions: NonNullable<IEntityClock.IInputs["dimensions"]>,
+  readPerformance?: Parameters<typeof prepareLeggedAttention>[5],
 ) {
   if (!(withers > 0 && withers <= Number.MAX_VALUE) || source.ground?.type !== "plane" ||
       !Number.isFinite(source.ground.height) || clock.gait.elevation || clock.gait.bob ||
       (source.neck && clock.gait.nod.range) || clock.route.legs.some((leg) => leg.curvature)) return null;
   const floor: number = source.ground.height;
   const rest = rig.pose({ root: { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() }, links: {}, travels: {} });
+  const figures = source.figures?.length ? prepareStrideFigures(source, clock, rig, withers, rest) : undefined;
+  const load = source.pull || source.lameness
+    ? prepareStrideLoad(source, clock, rig, rest, withers, dimensions) : undefined;
+  if (figures === null || load === null) return null;
   const limbs: NonNullable<ReturnType<typeof prepareStrideLimb>>[] = [];
   const writers = new Set<string>();
   const speed: number = sampleRoute(clock.route, clock.start).speed;
@@ -29,19 +41,35 @@ export function prepareStridePose(
     if (!effector || effector.chain.some((id) => writers.has(id))) return null;
     for (const id of effector.chain) writers.add(id);
     const read = prepareStrideLimb(rig, rest, effector, clock, clock.strides[0]!.footfalls[i]!,
-      speed, clock.gait.lift[limb.pair]! * withers, clock.gait.fold[limb.pair]!, source.table.follow[limb.pair]!);
+      speed, clock.gait.lift[limb.pair]! * withers, clock.gait.fold[limb.pair]!, source.table.follow[limb.pair]!,
+      figures?.foot);
     if (!read) return null;
     limbs.push(read);
   }
-  function support(t: number) {
-    const targets = limbs.map((read) => read(t));
+  const parents = new Map(rig.entity.rig.bones.map(bone => [bone.bone, bone.parent]));
+  for (const link of writers) {
+    const parent = parents.get(link);
+    if (parent) writers.add(parent);
+  }
+  const attention = prepareLeggedAttention(rig, source.attention ?? [],
+    clock.companion?.start ?? clock.start, clock.end, writers, readPerformance);
+  function support(t: number): Pose {
+    const frame = sampleRoute(clock.route, t).frame;
+    frame.position.y = floor;
+    const base: Pose = { root: frame, links: {}, travels: {} };
+    const body = load ? load(t, base) : base;
+    // Contact points stay in the course frame. Express them and the floor
+    // normal in the loaded trunk frame before intersecting reach spheres.
+    const changed = body.root !== frame;
+    const toBody = changed ? Rigid.preparePoint(Rigid.prepareRelative(body.root)(frame)) : undefined;
+    const up = changed ? Rigid.prepareLocalDirection(body.root)({ x: 0, y: 1, z: 0 }) : undefined;
+    const targets = limbs.map((read) => read(t, toBody, up));
     let drop: number = 0;
     for (const target of targets) {
       if (!target) throw new RangeError("A stance lies beyond the limb reach.");
       drop = Math.max(drop, target.sink);
     }
-    const frame = sampleRoute(clock.route, t).frame;
-    const links: Record<string, IAutoMovieQuaternion> = Object.create(null);
+    const links: Record<string, IAutoMovieQuaternion> = Object.assign(Object.create(null), body.links);
     // The unconstrained reach sphere is only an outer bound. Take the
     // largest clinical correction at each shared height, then refit every
     // foot at that same height. Never publish a partially fitted step.
@@ -49,13 +77,22 @@ export function prepareStridePose(
       let correction = 0;
       for (const target of targets) correction = Math.max(correction, target!.apply(drop, links));
       if (correction === 0) {
-        const root = { ...frame, position: { ...frame.position, y: floor - drop } };
-        return { root, links: { ...links }, travels: {} };
+        const position = body.root.position;
+        const root = { ...body.root, position: { ...position, y: position.y - drop } };
+        const fitted = { root, links: { ...links }, travels: body.travels };
+        return figures ? figures.pose(t, fitted) : fitted;
       }
       if (drop + correction === drop) break;
       drop += correction;
     }
     throw new RangeError("No shared body height reaches every contact at " + t + " s.");
   }
-  return { pose: (t: number): Pose => support(t), root: (t: number) => support(t).root };
+  function pose(t: number): Pose {
+    const fitted = support(t);
+    if (!attention.length) return fitted;
+    const links: Record<string, IAutoMovieQuaternion> = Object.assign(Object.create(null), fitted.links);
+    for (const window of attention) window.apply(t, fitted.root, links);
+    return { ...fitted, links: { ...links } };
+  }
+  return { pose, root: (t: number) => support(t).root, peaks: attention.map(window => window.peak) };
 }

@@ -9,6 +9,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import type { IStrideClock } from "./IStrideClock";
 import { prepareLeggedTarget } from "./prepareLeggedTarget";
 
 export function prepareLeggedSkin(
@@ -17,6 +18,7 @@ export function prepareLeggedSkin(
   end: number,
   root: (time: number) => IAutoMovieRigidTransform,
   read?: Parameters<typeof prepareLeggedTarget>[1],
+  clock?: IStrideClock,
 ): Moved.IBody["skin"] {
   if (!breath && !twitches.length) return undefined;
   const jerk = Sampling.prepareMinimumJerk();
@@ -34,6 +36,16 @@ export function prepareLeggedSkin(
   });
   const rest = breath?.rest;
   const flare = breath?.flare;
+  // Lafortuna et al. (1996), as selected by EquineRide.breathe. The
+  // steady gait has one breath per stride, fullest at the named landing.
+  const coupled = breath?.coupled;
+  const stride = clock?.strides[0];
+  const landing = stride && coupled?.gaits.includes(stride.gait)
+    ? stride.footfalls.find(foot => foot.effector === coupled.effector)
+    : undefined;
+  if (coupled && (!(coupled.depth >= 0 && Number.isFinite(coupled.depth)) ||
+      (stride && coupled.gaits.includes(stride.gait) && !landing)))
+    throw new RangeError("Coupled breathing needs a finite depth and a known landing.");
   if (rest && !(rest.rate > 0 && rest.depth >= 0 && Number.isFinite(rest.rate + rest.depth) &&
       (!flare || (flare.rate > 0 && flare.widen >= 0 && Number.isFinite(flare.rate + flare.widen)))))
     throw new RangeError("Invalid breath depth, rate or nostril widening.");
@@ -51,7 +63,11 @@ export function prepareLeggedSkin(
     let rate = rest.rate;
     let depth = rest.depth;
     let count = rest.rate * (time - start);
-    for (const effort of efforts) {
+    if (landing && coupled && clock) {
+      rate = 60 / clock.period;
+      depth = coupled.depth;
+      count = (time - clock.start) / clock.period - landing.touchdown + 0.5;
+    } else for (const effort of efforts) {
       if (time < effort.start) break;
       const share = (t: number) => Math.max(0, Math.min(1, (t - effort.start) / effort.duration));
       const u = share(time);

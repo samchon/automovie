@@ -17,6 +17,7 @@ import { channelValue } from "./channelValue";
 import { leverLaunch } from "./leverLaunch";
 import { prepareFlight } from "./prepareFlight";
 import { prepareEntityRig } from "./prepareEntityRig";
+import { prepareLeggedSkin } from "./prepareLeggedSkin";
 import { prepareStandingBody } from "./prepareStandingBody";
 import { prepareStridePose } from "./prepareStridePose";
 import { prepareWheels } from "./prepareWheels";
@@ -41,7 +42,8 @@ export function bindEntity(
     if (!entity || !clock.posture || source.ground.type !== "plane" || !Number.isFinite(source.ground.height))
       return null;
     return prepareStandingBody(entity, { ...clock.posture, table: source.table, attention: source.attention,
-      breath: source.breath, twitches: source.twitches }, source.ground.height, clock.route, inputs.dimensions?.withersHeight);
+      breath: source.breath, twitches: source.twitches }, source.ground.height, clock.route,
+      inputs.dimensions?.withersHeight, inputs.readPerformance);
   }
   const driven = new Set(channels.map((row) => row.link));
   const rig = entity ? prepareEntityRig(entity, driven) : null;
@@ -68,7 +70,8 @@ export function bindEntity(
     ? prepareWheels(clock.route, rig.prepared, inputs.gear, surface?.type === "plane" ? surface.height : undefined, driven)
     : null;
   const stride = source.type === "legged" && clock.stride && rig && inputs.dimensions?.withersHeight !== undefined
-    ? prepareStridePose(source, clock.stride, rig.prepared, inputs.dimensions.withersHeight)
+    ? prepareStridePose(source, clock.stride, rig.prepared, inputs.dimensions.withersHeight, inputs.dimensions,
+      inputs.readPerformance)
     : null;
   if ((source.type === "vehicle" && !wheels) || (source.type === "legged" && !stride)) return null;
   const offset: number = inputs.offset ?? 0;
@@ -143,6 +146,7 @@ export function bindEntity(
     if (Number.isFinite(end)) limits.add(end);
     for (const { roll } of channels) if (roll) limits.add(roll.start);
     if (wheels) for (const leg of clock.route!.legs) limits.add(leg.start);
+    if (stride) for (const peak of stride.peaks) limits.add(peak);
     if (stride) for (const foot of clock.stride!.strides[0]!.footfalls) {
       const period: number = clock.stride!.period;
       limits.add(start + period * foot.touchdown);
@@ -175,6 +179,7 @@ export function bindEntity(
   } : {};
   return {
     ...launch, start, end, pose, root, entity: entity ? structuredClone(entity) : undefined,
+    skin: source.type === "legged" ? prepareLeggedSkin(source, start, end, root, inputs.readPerformance, clock.stride) : undefined,
     cycles: wheels?.cycles ?? (clock.stride ? [strideCycle(clock.stride)] : []),
     instants: instants.map((row) => ({ ...row })),
     frame: (type, id, time) => rig ? rig.frame(pose(time), type, id) : null,

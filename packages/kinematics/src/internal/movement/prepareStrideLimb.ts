@@ -30,6 +30,8 @@ export function prepareStrideLimb(
   height: number,
   fold: number,
   follow: number,
+  figure?: (time: number, id: string, tip: IAutoMovieVector3, fold: number) =>
+    { tip: IAutoMovieVector3; fold: number },
 ) {
   const { chain, swingFold, id } = effector;
   if (!((chain.length === 2 || chain.length === 4 || chain.length === 5) &&
@@ -71,7 +73,11 @@ export function prepareStrideLimb(
   function local(q: IAutoMovieQuaternion, basis: IAutoMovieQuaternion): IAutoMovieQuaternion {
     return Q.multiply(Q.multiply(Q.inverse(basis), q), basis);
   }
-  return function target(t: number) {
+  return function target(
+    t: number,
+    toBody?: (point: IAutoMovieVector3) => IAutoMovieVector3,
+    up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 },
+  ) {
     const cycles: number = (t - phase) / clock.period;
     const elapsed: number = (cycles - Math.floor(cycles)) * clock.period;
     const swing: number = Math.max(0, (elapsed - duration) / (clock.period - duration));
@@ -79,25 +85,32 @@ export function prepareStrideLimb(
     const travel: number = speed * (duration / 2 - elapsed + smooth(swing) * clock.period);
     // The forward station is the chain attachment, not the standing
     // digit. Preserve the measured lateral offset from the attachment.
-    const tip: IAutoMovieVector3 = { x: sole.x, y: lift * height, z: parent.position.z + travel };
+    const step: IAutoMovieVector3 = { x: sole.x, y: lift * height, z: parent.position.z + travel };
+    const override = figure?.(t, id, step, peak * lift);
+    const destination = override?.tip ?? step;
+    const tip = toBody ? toBody(destination) : destination;
     const blade = offset ? Rotation.axisAngle({ x: 1, y: 0, z: 0 },
       -Math.atan2(travel, parent.position.y) * Rotation.RAD2DEG * follow) : Q.identity();
     const pivot = offset ? V.add(parent.position, Q.rotateVector(blade, arm)) : top.position;
-    const angle = peak && lift ? flex!(lift * peak) : null;
+    const turn = override?.fold ?? peak * lift;
+    if (turn && (!flex || (range && (turn < range.min || turn > range.max)))) return null;
+    const angle = turn ? flex!(turn) : null;
     const solver = angle ? prepareLimbIK(first, V.add(proximal,
       Q.rotateVector(local(angle, Q.inverse(hinge.rotation)), distal))) : bind;
     if (!solver.success) return null;
     const delta = V.subtract(tip, pivot);
-    const lateral: number = Math.hypot(delta.x, delta.z);
+    // The normal stays vertical in the world even when a load pitches the trunk.
+    const vertical = V.dot(delta, up);
+    const lateral = V.length(V.cross(delta, up));
     if (lateral > solver.maximum) return null;
     // Ozz 744eb9d9 samples/foot_ik/sample_foot_ik.cc:257-286 takes
     // the largest necessary pelvis drop. Intersect each reach sphere
     // with the vertical through its target before taking that maximum.
     const depth: number = Math.sqrt((solver.maximum - lateral) * (solver.maximum + lateral));
-    const sink: number = Math.max(0, -delta.y - depth);
+    const sink: number = Math.max(0, -vertical - depth);
     function apply(drop: number, rotations: Record<string, IAutoMovieQuaternion>): number {
       if (!solver.success) throw new RangeError("No stride solution for " + id + ".");
-      const point = { ...delta, y: delta.y + drop };
+      const point = V.addScaled(delta, up, drop);
       if (clinical) {
         const fixed: Record<string, IAutoMovieQuaternion> = {};
         if (offset) fixed[chain[0]!] = local(blade, parent.rotation);
@@ -107,8 +120,8 @@ export function prepareStrideLimb(
         // Intersect the reachable set's tangent at the closest point with
         // the vertical through the target. A compensating root drop can
         // only close a gap whose normal has a downward component.
-        const correction = V.dot(error, error) / -error.y;
-        if (!(correction > 0 && correction < -point.y))
+        const correction = V.dot(error, error) / -V.dot(error, up);
+        if (!(correction > 0 && correction < -V.dot(point, up)))
           throw new RangeError("No vertical adjustment reaches " + id + " at " + t +
             " s. Residual in metres " + JSON.stringify(error) + ".");
         return correction;
