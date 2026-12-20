@@ -71,12 +71,13 @@ export namespace AutoMovieArchetypeCueTable {
     | "footRightPocket";
 
   /**
-   * The free dimensions, metres unless stated:
+   * The table dimensions in metres unless stated.
    *
    * - `width`, `length`: the playing surface.
    * - `height`: the bed above the floor.
    * - `nose`: the cushion's nose above the bed, as a share of the ball's
    *   diameter.
+   * - `ballDiameter`: the regulation ball diameter.
    * - `rail`: a rail's width with its cushion.
    * - `mass`: kilograms.
    */
@@ -85,6 +86,7 @@ export namespace AutoMovieArchetypeCueTable {
     | "length"
     | "height"
     | "nose"
+    | "ballDiameter"
     | "rail"
     | "mass";
 

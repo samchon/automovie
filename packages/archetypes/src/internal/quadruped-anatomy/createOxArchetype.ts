@@ -13,11 +13,11 @@ export function createOxArchetype(
   params: AutoMovieArchetypeOx.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
-  CreateCohortQuadrupedAffordance | "horns" | "hind"
+  CreateCohortQuadrupedAffordance | "poll" | "horns" | "hind"
 > {
   const { withers, girth } = OX_BODY_MEASURES;
   const body = buildOxBody(params.rig);
-  return declareQuadrupedAnimal<"head" | "horns" | "hind">({
+  return declareQuadrupedAnimal<"poll" | "horns" | "hind">({
     ...params, seed, family: "ox", name: "Kathani working ox",
     cohort: "kathani-working-bullock",
     rows: [{

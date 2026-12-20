@@ -4,9 +4,12 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
+import { furnitureOptions } from "../furniture-geometry/furnitureOptions";
 import { BED_BANDS } from "./BED_BANDS";
 import { BED_UNITS } from "./BED_UNITS";
 import { MATTRESS_SIZES } from "./MATTRESS_SIZES";
+
+const OPTIONS = furnitureOptions(BED_BANDS);
 
 /** The dimensions of the bed family and a loose mattress's catalogue size. */
 export function drawBed(
@@ -17,7 +20,7 @@ export function drawBed(
   const option = (
     of: AutoMovieArchetypeBed.Kind,
   ): IAutoMovieModelOption<AutoMovieArchetypeBed.Dimension> => ({
-    bands: BED_BANDS[of],
+    ...OPTIONS[of],
     ...(of === "mattress" ? { choices: { size: { value: params.size, options: MATTRESS_SIZES } } } : {}),
   });
   const { width, length, height, thickness, overallLength, overallWidth, litter, rail, gap, clearance, mass } = params;

@@ -17,7 +17,7 @@ import { OX_CONSTRUCTION } from "./OX_CONSTRUCTION";
 export function declareOxHead(
   headRadius: number,
   track: number,
-): IQuadrupedFragment<"head" | "horns" | "hind"> {
+): IQuadrupedFragment<"poll" | "horns" | "hind"> {
   const { horn, ear } = OX_BODY_MEASURES;
   const hornRadius: number = horn * OX_CONSTRUCTION.hornRadius;
   const earRadius: number = ear * OX_CONSTRUCTION.earRadius;
@@ -76,7 +76,7 @@ export function declareOxHead(
     }),
     sites: [
       {
-        id: "head",
+        id: "poll",
         kind: "surface",
         direction: "normal",
         at: poll,

@@ -11,7 +11,7 @@ import { AutoMovieArchetypeQuadrupedEquipment } from "./AutoMovieArchetypeQuadru
 export namespace AutoMovieArchetypeOx {
   /**
    * A coarse Kathani working-ox reference with horns and authored equipment,
-   * declaring the roper's targets: `head` at the poll, `horns` between the
+   * declaring the roper's targets: `poll` at the top of the head, `horns` between the
    * horns' bases and `hind` between the hocks.
    *
    * @param params Authored whole-model kilograms, optional lead and yoke/pack
@@ -23,7 +23,7 @@ export namespace AutoMovieArchetypeOx {
     params: AutoMovieArchetypeOx.IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<
-    CreateCohortQuadrupedAffordance | "horns" | "hind"
+    CreateCohortQuadrupedAffordance | "poll" | "horns" | "hind"
   > {
     return createOxArchetype(params, seed);
   }

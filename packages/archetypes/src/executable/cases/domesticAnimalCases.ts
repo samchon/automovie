@@ -78,7 +78,7 @@ export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the horns' target stands above the head's",
         read: {
           type: "distance",
-          from: { site: "head" },
+          from: { site: "poll" },
           to: { site: "horns" },
           along: "y",
         },
@@ -88,7 +88,7 @@ export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the hind target stands behind the head's",
         read: {
           type: "distance",
-          from: { site: "head" },
+          from: { site: "poll" },
           to: { site: "hind" },
           along: "z",
         },
@@ -98,7 +98,7 @@ export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the hind target stands lower than the head's",
         read: {
           type: "distance",
-          from: { site: "head" },
+          from: { site: "poll" },
           to: { site: "hind" },
           along: "y",
         },
@@ -115,7 +115,7 @@ export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
           read: {
             type: "distance",
             from: { site: "hind" },
-            to: { site: "head" },
+            to: { site: "poll" },
             along: "z",
           },
         },

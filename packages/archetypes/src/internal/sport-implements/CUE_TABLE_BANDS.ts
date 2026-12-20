@@ -3,6 +3,7 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeCueTable } from "../../models/sport/court/AutoMovieArchetypeCueTable";
+import { CUE_TABLE_BALL } from "./CUE_TABLE_BALL";
 import { CUE_TABLE_WPA_SOURCE } from "./CUE_TABLE_WPA_SOURCE";
 
 /** The band of each cue table dimension. */
@@ -25,6 +26,7 @@ export const CUE_TABLE_BANDS: Readonly<
     CUE_TABLE_WPA_SOURCE,
   ),
   nose: AutoMovieArchetypeBand.of("", 0.625, 0.645, CUE_TABLE_WPA_SOURCE),
+  ballDiameter: AutoMovieArchetypeBand.metres(CUE_TABLE_BALL, CUE_TABLE_BALL, CUE_TABLE_WPA_SOURCE),
   rail: AutoMovieArchetypeBand.metres(
     4 * AutoMovieArchetypeUnits.INCH,
     7.5 * AutoMovieArchetypeUnits.INCH,

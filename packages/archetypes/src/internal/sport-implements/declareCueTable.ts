@@ -7,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCueTable } from "../../models/sport/court/AutoMovieArchetypeCueTable";
-import { CUE_TABLE_BALL } from "./CUE_TABLE_BALL";
 import { CUE_TABLE_MOUTH } from "./CUE_TABLE_MOUTH";
 
 /**
@@ -32,7 +31,11 @@ export function declareCueTable(
   // The bed lies 9 cm deep in the cabinet, an authored depth no rule states.
   const drop: number = 0.09;
   const tray = ({ operator: "+", left: { dimension: "height" }, right: -drop } as const);
-  const upstand = ({ operator: "+", left: { operator: "*", left: { dimension: "nose" }, right: CUE_TABLE_BALL }, right: drop } as const);
+  const upstand = {
+    operator: "+",
+    left: { operator: "*", left: { dimension: "nose" }, right: { dimension: "ballDiameter" } },
+    right: drop,
+  } as const;
   // One stretch of side cushion, from the corner pocket to the side pocket.
   const run = ({ operator: "+", left: { operator: "*", left: { dimension: "length" }, right: 0.5 }, right: -(corner + side / 2) } as const);
   const across = ({ operator: "+", left: { dimension: "width" }, right: -2 * corner } as const);

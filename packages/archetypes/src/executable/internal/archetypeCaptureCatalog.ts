@@ -1,3 +1,4 @@
+import { FURNITURE_INPUTS } from "../cases/internal/FURNITURE_INPUTS";
 import type { AutoMovieCompilerModel } from "@automovie/compiler";
 import { ACCESSORY_INPUTS } from "../cases/internal/ACCESSORY_INPUTS";
 import { AIR_INPUTS } from "../cases/internal/AIR_INPUTS";
@@ -327,7 +328,7 @@ export function archetypeCaptureCatalog(): Readonly<
           "seat",
           AutoMovieArchetypeSeat.KINDS,
           (kind: AutoMovieArchetypeSeat.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeSeat.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 228, column: 13 },  kind }, 31),
+            AutoMovieArchetypeSeat.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 228, column: 13 },  kind, ...FURNITURE_INPUTS.seat[kind] }, 31),
         ),
       ),
     furniture: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
@@ -336,7 +337,7 @@ export function archetypeCaptureCatalog(): Readonly<
           "bed",
           AutoMovieArchetypeBed.KINDS,
           (kind: AutoMovieArchetypeBed.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeBed.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 237, column: 13 },  kind }, 31),
+            AutoMovieArchetypeBed.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 237, column: 13 },  kind, ...FURNITURE_INPUTS.bed[kind] }, 31),
         ),
         ...archetypeCaptureKinds(
           "table",
@@ -348,7 +349,7 @@ export function archetypeCaptureCatalog(): Readonly<
           "storage",
           AutoMovieArchetypeStorage.KINDS,
           (kind: AutoMovieArchetypeStorage.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeStorage.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 249, column: 13 },  kind }, 31),
+            AutoMovieArchetypeStorage.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 249, column: 13 },  kind, ...FURNITURE_INPUTS.storage[kind] }, 31),
         ),
         ...archetypeCaptureKinds(
           "load",
@@ -772,8 +773,8 @@ export function archetypeCaptureCatalog(): Readonly<
         }, 31), state: {
           slide: [0.6],
         } },
-        "chest-drawn": { declaration: AutoMovieArchetypeStorage.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 478, column: 39 },  kind: "chest" }, 31), state: { drawer2: [0.3], drawer3: [0.15] } },
-        "wardrobe-open": { declaration: AutoMovieArchetypeStorage.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 479, column: 41 },  kind: "wardrobe" }, 31), state: { leftDoor: [95], rightDoor: [45] } },
+        "chest-drawn": { declaration: AutoMovieArchetypeStorage.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 478, column: 39 },  kind: "chest", ...FURNITURE_INPUTS.storage.chest }, 31), state: { drawer2: [0.3], drawer3: [0.15] } },
+        "wardrobe-open": { declaration: AutoMovieArchetypeStorage.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 479, column: 41 },  kind: "wardrobe", ...FURNITURE_INPUTS.storage.wardrobe }, 31), state: { leftDoor: [95], rightDoor: [45] } },
         "suitcase-drawn": { declaration: suitcase, state: openCaptureJoints(["telescope"]) },
         "window-open": {
           declaration: AutoMovieArchetypeWindow.create(
@@ -792,14 +793,14 @@ export function archetypeCaptureCatalog(): Readonly<
         }), state: {
           hinge: [150],
         } },
-        "car-doors-open": { declaration: captureCar("sedan", { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 491, column: 42 }), state: {
-          driverDoor: [65],
+        "car-doors-open": { declaration: captureCar("sedan", { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 491, column: 42 }), state: (contacts) => ({
+          ...openCaptureJoints(["driverDoor"])(contacts),
           passengerDoor: [30],
           wheel: [90],
-        } },
+        }) },
         "bicycle-quarter": { declaration: AutoMovieArchetypeBicycle.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 496, column: 43 },  ...BICYCLE_INPUTS }, 17), state: { crank: [90] } },
         "toilet-lid-down": { declaration: AutoMovieArchetypeSanitary.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 497, column: 43 },  ...SANITARY_INPUTS.toilet,
-        }), state: {
+        }, 7), state: {
           lid: [AutoMovieArchetypeSanitary.LIFT],
         } },
         "fridge-open": { declaration: AutoMovieArchetypeAppliance.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 501, column: 39 },  kind: "refrigerator",
