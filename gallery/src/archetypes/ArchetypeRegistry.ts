@@ -766,7 +766,7 @@ export namespace ArchetypeRegistry {
     createTransitBus: "compiler.motion.program",
     createBicycle: "AutoMovieMotionVehicle.drive",
     createMotorcycle: "AutoMovieMotionVehicle.drive",
-    createDoubleScull: "AutoMovieMotionVehicle.drive",
+    createDoubleScull: "AutoMovieMotionRowing.scull",
     createHorse: "AutoMovieMotionLegged.move",
     createPony: "AutoMovieMotionLegged.move",
     createDog: "AutoMovieMotionLegged.move",

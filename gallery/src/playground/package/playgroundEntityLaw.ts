@@ -51,7 +51,19 @@ export function playgroundEntityLaw(
   const reference = playMovement.reference(object.subject);
   const shape = (): IAutoMovieEntity => ({ ...Kinematics.entityFromModel(model), id: object.subject });
   function locate(finding: IAutoMovieError, at: IAutoMovieRigidTransform): IAutoMovieError {
-    if (finding.domain !== "constraint") return finding;
+    if (finding.domain === "motion") {
+      return {
+        ...finding,
+        performer: finding.performer || object.subject,
+        location: {
+          subject: object.subject,
+          act: law.name,
+          point: at.position,
+          ...finding.location,
+        },
+      };
+    }
+    if (finding.domain !== "constraint" && finding.domain !== "compiler") return finding;
     return {
       ...finding,
       location: {
@@ -304,6 +316,19 @@ function draw<Link extends string>(
   const links: Map<Link, IAutoMovieArticulatedRig.IBone<Link>> = new Map(
     plan.entity.rig.bones.map((bone) => [bone.bone, bone]),
   );
+  const entity: IAutoMovieEntity<Link> = plan.entity.bodies.length > 0
+    ? plan.entity
+    : {
+        ...plan.entity,
+        bodies: Kinematics.entityFromModel(model).bodies
+          .filter((item): boolean => links.has(item.link as Link))
+          .map((item): IAutoMovieLinkBody<Link> => ({
+            link: item.link as Link,
+            parts: item.parts,
+            shapes: item.shapes,
+            body: null,
+          })),
+      };
   const moved: Map<Link, boolean> = new Map();
   const driven = (id: Link): boolean => {
     const previous: boolean | undefined = moved.get(id);
@@ -314,13 +339,13 @@ function draw<Link extends string>(
     moved.set(id, result);
     return result;
   };
-  const partIds: Set<string> = new Set(plan.entity.bodies
+  const partIds: Set<string> = new Set(entity.bodies
     .filter((body: IAutoMovieLinkBody<Link>): boolean => driven(body.link))
     .flatMap((body: IAutoMovieLinkBody<Link>): readonly string[] => body.parts));
   const parts: IAutoMovieModelPart[] = model.parts.filter((part) => partIds.has(part.id));
   let drawParts: ((pose: IAutoMovieMotionPose<Link>) => readonly IAutoMovieModelPart[]) | undefined;
   if (parts.length !== 0) {
-    const admitted: IAutoMovieEntity.IPrepared<Link> = prepared ?? Kinematics.prepareEntity(plan.entity);
+    const admitted: IAutoMovieEntity.IPrepared<Link> = prepared ?? Kinematics.prepareEntity(entity);
     const project = Kinematics.prepareEntityDrawFromLinks(
       { ...model, parts },
       admitted.entity,

@@ -99,6 +99,10 @@ const PHONE_FRAME: IAutoMovieMotionFrameTarget = {
   x: { shares: { shoulderHalfWidth: -0.5 } },
   y: { metres: -0.05 },
   z: { shares: { forearm: 0.9 } },
+  facing: {
+    y: { x: 0, y: 0, z: -1 },
+    z: { x: 0, y: 1, z: 0 },
+  },
 };
 
 const FLINCH_POSE: AutoMovieMotionHumanReaction.IStartle = {

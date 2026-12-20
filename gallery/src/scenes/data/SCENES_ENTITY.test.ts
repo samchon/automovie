@@ -39,6 +39,8 @@ test("each public entity and legged law has a composition or a reason", (): void
       if (object.sheath !== undefined) staged.add("AutoMovieMotionProp.sheathe");
       if (object.worn !== undefined && "hip" in object.worn && object.worn.hip !== undefined)
         staged.add("AutoMovieMotionProp.hang");
+      if (object.worn !== undefined && !("bone" in object.worn) && !("hip" in object.worn))
+        staged.add("AutoMovieMotionProp.wear");
     }
   }
   const entityOwners = Object.entries(motions).filter(([name]) =>

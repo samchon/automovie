@@ -24,6 +24,14 @@ const WATCH_TARGET: IAutoMovieMotionFrameTarget = {
   z: { shares: { forearm: 0.85 } },
 };
 
+const PHONE_TARGET: IAutoMovieMotionFrameTarget = {
+  ...WATCH_TARGET,
+  facing: {
+    y: { x: 0, y: 0, z: -1 },
+    z: { x: 0, y: 1, z: 0 },
+  },
+};
+
 const SHOULDER_ORBIT = {
   enter: {
     duration: 0.35,
@@ -243,7 +251,7 @@ export const SCENES_PLACES: readonly IScene[] = [
           recover: 0.35,
           hand: "right",
           head: 22,
-          target: WATCH_TARGET,
+          target: PHONE_TARGET,
         }),
         act("look", {
           target: faceOf("ada"),
