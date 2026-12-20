@@ -81,7 +81,6 @@ import { deriveHumanTongueRig } from "./deriveHumanTongueRig";
 import { deriveHumanVisemeJaws } from "./deriveHumanVisemeJaws";
 import { deriveRegisteredHumanJaw } from "./deriveRegisteredHumanJaw";
 import { fillHumanMouthLining } from "./fillHumanMouthLining";
-import { humanSkinFaceAxes } from "./humanSkinFaceAxes";
 import { humanVisemeJoints } from "./humanVisemeJoints";
 import { prepareHumanJawRedistribution } from "./prepareHumanJawRedistribution";
 import { prepareHumanJawTargets } from "./prepareHumanJawTargets";
@@ -187,13 +186,9 @@ export function prepareHumanSkin(
       ],
     };
   }
-  const rig: IHumanDerivedSkinRig = registered
-    ? { ...registered, jointAxes: { ...registered.jointAxes, ...humanSkinFaceAxes(jaw) } }
-    : deriveHumanSkinSkeleton(frames, jaw, skeletonId, options.leftFrames);
-  if (registered)
-    for (const entry of rig.skeleton.bones)
-      if (entry.bone === "jaw" || entry.bone === "leftEye" || entry.bone === "rightEye")
-        entry.axes = rig.jointAxes[entry.bone]!;
+  const rig: IHumanDerivedSkinRig = deriveHumanSkinSkeleton(
+    frames, jaw, skeletonId, options.leftFrames, registered,
+  );
   const resolveRest: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose> = AutoMovieGeometryKinematicsOperations.prepareResolvePose(
     rig.skeleton,
     rig.jointAxes,

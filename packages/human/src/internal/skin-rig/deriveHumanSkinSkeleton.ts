@@ -47,12 +47,14 @@ const UNIT_SCALE: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
  * @param skeletonId The skeleton's id.
  * @param leftFrames Independent anatomical left frames in the same world basis.
  *   When absent, the right-side measurements also define the mirrored left.
+ * @param registered Keep the shared rig's native pivots and retained hierarchy.
  */
 export function deriveHumanSkinSkeleton(
   frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
   jaw: IHumanJawRig,
   skeletonId: string = "human-realistic",
   leftFrames?: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
+  registered?: Pick<IHumanDerivedSkinRig, "skeleton" | "jointPositions">,
 ): IHumanDerivedSkinRig {
   const { pelvis, left, right, headFrame, spineFrame, chestFrame, upperChestFrame, neckFrame, place } =
     deriveHumanSkinSkeleton.landmarks(frames, leftFrames);
@@ -435,7 +437,18 @@ export function deriveHumanSkinSkeleton(
   const byName: Map<AutoMovieHumanoidBone, IWorldBoneFrame> = new Map(
     worldBones.map((w): [AutoMovieHumanoidBone, IWorldBoneFrame] => [w.bone, w]),
   );
-  const bones: IAutoMovieBone[] = worldBones.map(
+  // Clinical rotations are local to each segment's anatomical frame.
+  // A registered rig supplies the origins and ancestry, including any
+  // collapsed thoracic links. Rebase against those parents in one pass.
+  const retained = registered ? registered.skeleton.bones.map(({ bone, parent }) => {
+    const entry = byName.get(bone);
+    const origin = registered.jointPositions.get(bone);
+    if (!entry || !origin) throw new Error(`Missing registered frame for ${bone}.`);
+    entry.parent = parent;
+    entry.frame = { ...entry.frame, origin };
+    return entry;
+  }) : worldBones;
+  const bones: IAutoMovieBone[] = retained.map(
     (entry: IWorldBoneFrame): IAutoMovieBone => {
       const parentEntry: IWorldBoneFrame | null =
         entry.parent === null ? null : (byName.get(entry.parent) ?? null);
@@ -451,20 +464,19 @@ export function deriveHumanSkinSkeleton(
 
   const jointAxes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
     {};
-  for (const entry of worldBones) jointAxes[entry.bone] = entry.axes;
+  for (const entry of retained) jointAxes[entry.bone] = entry.axes;
 
   // Keep only the registered origins the weight transfer and the eyes read.
-  const jointPositions: Map<AutoMovieSkinJoint, AutoMovieVector3Tuple> =
-    new Map();
-  for (const entry of worldBones)
-    jointPositions.set(entry.bone, [...entry.frame.origin]);
+  const jointPositions = registered?.jointPositions ??
+    new Map<AutoMovieSkinJoint, AutoMovieVector3Tuple>(retained.map((entry) =>
+      [entry.bone, [...entry.frame.origin]]));
 
   return {
     skeleton: { id: skeletonId, bones },
     jointAxes,
     restFrames,
     jointPositions,
-    ...(leftFrames === undefined ? {} : { bilateral: true }),
+    ...(leftFrames === undefined && !registered ? {} : { bilateral: true }),
   };
 }
 /**

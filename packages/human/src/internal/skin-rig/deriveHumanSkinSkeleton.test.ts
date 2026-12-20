@@ -15,6 +15,35 @@ import type { IHumanJawRig } from "./IHumanJawRig";
 import { deriveHumanJawRig } from "./deriveHumanJawRig";
 import { deriveHumanSkinSkeleton } from "./deriveHumanSkinSkeleton";
 
+test("registered clinical turns keep native arm elevation across a collapsed thorax", () => {
+  const frames = createHumanSkinTubeFrames();
+  const jaw = deriveHumanJawRig(frames.get("eye")!.origin, createHumanSkinTubeFace().mouth);
+  const source = deriveHumanSkinSkeleton(frames, jaw);
+  const registered = deriveHumanSkinSkeleton(frames, jaw, "registered", undefined, {
+    jointPositions: source.jointPositions,
+    skeleton: {
+      id: "registered",
+      bones: source.skeleton.bones.filter(({ bone }) => bone !== "upperChest")
+        .map((entry) => entry.parent === "upperChest" ? { ...entry, parent: "chest" } : entry),
+    },
+  });
+  assert.ok(registered.restFrames.rightUpperArm?.abduction?.neutral);
+  assert.equal(registered.skeleton.bones.some(({ bone }) => bone === "upperChest"), false);
+  function resolve(rig: IHumanDerivedSkinRig, flexion: number) {
+    const pose = AutoMovieGeometryKinematicsOperations.prepareResolvePose(
+      rig.skeleton, rig.jointAxes, rig.restFrames,
+    );
+    return pose({ skeleton: rig.skeleton.id, root: null, joints: [
+      { bone: "rightUpperArm", flexion, abduction: 0, twist: 0 },
+    ] }).find(({ bone }) => bone === "rightLowerArm")!.worldPosition;
+  }
+  for (const flexion of [0, 90, 180]) {
+    const a = resolve(source, flexion);
+    const b = resolve(registered, flexion);
+    assert.ok(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) < 1e-12);
+  }
+});
+
 test("both ends of each jaw range use one measurement per channel", (): void => {
   const frames: Map<string, IAutoMovieHumanSegmentFrame> = createHumanSkinTubeFrames();
   const jaw: IHumanJawRig = deriveHumanJawRig(
