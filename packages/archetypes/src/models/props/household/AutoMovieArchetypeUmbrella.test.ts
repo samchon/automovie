@@ -1,10 +1,17 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { ACCESSORY_INPUTS } from "../../../executable/cases/internal/ACCESSORY_INPUTS";
+import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
-import { assertArchetypeRefused } from "../../../internal/test/archetypes/assertArchetypeRefused";
+import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeUmbrella } from "./AutoMovieArchetypeUmbrella";
+
+const LOCATION = {
+  file: "src/models/props/household/AutoMovieArchetypeUmbrella.test.ts",
+  line: 10,
+  column: 1,
+} as const;
 
 describe("AutoMovieArchetypeUmbrella", (): void => {
   test("takes BLUNT's model whole: the classic 840 mm long, the exec 955 mm", (): void => {
@@ -12,32 +19,95 @@ describe("AutoMovieArchetypeUmbrella", (): void => {
       ["classic", 0.84, 0.66],
       ["exec", 0.955, 0.91],
     ] satisfies ["classic" | "exec", number, number][]) {
-      const umbrella = requireArchetypeFixture(AutoMovieArchetypeUmbrella.create({ model }, 2));
-      const y = archetypeExtent(umbrella, "y");
+      const publication = requireArchetypeFixture(
+        compiler.model.compile(
+          AutoMovieArchetypeUmbrella.create(
+            {
+              location: LOCATION,
+              model,
+              ...ACCESSORY_INPUTS.umbrella,
+            },
+            2,
+          ),
+        ),
+      );
+      const reader = requireArchetypeFixture(
+        compiler.model.prepare(publication),
+      );
+      const y = archetypeExtent(reader, "y");
       assert.ok(Math.abs(y.low) <= 1e-12 && Math.abs(y.high - length) <= 1e-12);
-      assert.equal(umbrella.body?.mass, mass);
+      assert.equal(publication.model.body?.mass, mass);
     }
   });
 
-  test("closes the hand on the 120 mm handle at the drawn grip diameter", (): void => {
-    const umbrella = requireArchetypeFixture(AutoMovieArchetypeUmbrella.create({ gripDiameter: 0.035 }));
-    const grip = umbrella.affordance("grip");
+  test("closes the hand on the 120 mm handle at the authored grip diameter and refuses non-positive grip diameters", (): void => {
+    const publication = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypeUmbrella.create({
+          location: LOCATION,
+          gripDiameter: 0.035,
+        }),
+      ),
+    );
+    const reader = requireArchetypeFixture(compiler.model.prepare(publication));
+    const grip = publication.model.affordances.find(({ id }) => id === "grip");
+    assert.ok(grip !== undefined);
     assert.equal(grip.aperture, 0.035);
     assert.equal(grip.length, 0.12);
     assert.ok(Math.abs(grip.frame.translation.y - 0.06) <= 1e-12);
-    assert.ok(Math.abs(archetypeExtent(umbrella, "x", ["handle"]).size - 0.035) <= 1e-12);
-    assertArchetypeRefused(AutoMovieArchetypeUmbrella.create({ gripDiameter: 0.05 }), { axis: "gripDiameter" });
+    assert.ok(
+      Math.abs(archetypeExtent(reader, "x", ["handle"]).size - 0.035) <= 1e-12,
+    );
+    const refused = compiler.model.compile(
+      AutoMovieArchetypeUmbrella.create({
+        location: LOCATION,
+        gripDiameter: 0,
+      }),
+    );
+    assert.equal(refused.success, false);
+    assert.ok(
+      refused.errors.some(({ segments }) => segments.includes("gripDiameter")),
+    );
   });
 
   test("furls the ribs on a runner when closed, and opens the canopy's full diameter under the shaft's top when open", (): void => {
-    const closed = requireArchetypeFixture(AutoMovieArchetypeUmbrella.create({ model: "classic" }));
-    assert.equal(closed.affordance("runner").kind, "slider");
-    assert.throws((): unknown => closed.affordance("canopy"));
-    const open = requireArchetypeFixture(AutoMovieArchetypeUmbrella.create({ model: "classic", open: true }));
-    assert.throws((): unknown => open.affordance("runner"));
-    const canopy = open.affordance("canopy");
+    const closed = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypeUmbrella.create({
+          location: LOCATION,
+          model: "classic",
+          ...ACCESSORY_INPUTS.umbrella,
+        }),
+      ),
+    );
+    const runner = closed.model.affordances.find(({ id }) => id === "runner");
+    assert.ok(runner !== undefined);
+    assert.equal(runner.kind, "slider");
+    assert.equal(
+      closed.model.affordances.find(({ id }) => id === "canopy"),
+      undefined,
+    );
+    const open = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypeUmbrella.create({
+          location: LOCATION,
+          model: "classic",
+          open: true,
+          ...ACCESSORY_INPUTS.umbrella,
+        }),
+      ),
+    );
+    const openReader = requireArchetypeFixture(compiler.model.prepare(open));
+    assert.equal(
+      open.model.affordances.find(({ id }) => id === "runner"),
+      undefined,
+    );
+    const canopy = open.model.affordances.find(({ id }) => id === "canopy");
+    assert.ok(canopy !== undefined);
     assert.equal(canopy.width, 1.2);
     assert.ok(Math.abs(canopy.frame.translation.y - 0.84) <= 1e-12);
-    assert.ok(Math.abs(archetypeExtent(open, "x", ["canopy"]).size - 1.2) <= 1e-12);
+    assert.ok(
+      Math.abs(archetypeExtent(openReader, "x", ["canopy"]).size - 1.2) <= 1e-12,
+    );
   });
 });

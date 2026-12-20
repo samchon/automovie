@@ -1,3 +1,4 @@
+import { ACCESSORY_INPUTS } from "./internal/ACCESSORY_INPUTS";
 import { WEARABLE_INPUTS } from "./internal/WEARABLE_INPUTS";
 import { AutoMovieArchetypeCyclingHelmet } from "../../models/props/equipment/AutoMovieArchetypeCyclingHelmet";
 import { AutoMovieArchetypeDiveMask } from "../../models/props/equipment/AutoMovieArchetypeDiveMask";
@@ -79,7 +80,15 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gear-snorkel": {
-    create: () => AutoMovieArchetypeSnorkel.create(),
+    create: () =>
+      AutoMovieArchetypeSnorkel.create({
+        location: {
+          file: "src/executable/cases/divingCases.ts",
+          line: 82,
+          column: 7,
+        },
+        ...ACCESSORY_INPUTS.snorkel,
+      }),
     promises: [
       {
         name: "the top stands the snorkel's length up",

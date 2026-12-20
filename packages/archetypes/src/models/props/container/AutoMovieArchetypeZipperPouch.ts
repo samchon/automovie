@@ -1,4 +1,8 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { createZipperPouchArchetype } from "../../../internal/handheld-accessories/createZipperPouchArchetype";
 
 /** Constructs the stationary zipper pouch from its recipe. */
@@ -14,17 +18,20 @@ export namespace AutoMovieArchetypeZipperPouch {
    * swing clear independently, behind the moving tab. This approximates a
    * flexible pouch mouth with rigid pieces.
    *
-   * @param params The scene id.
-   * @returns A closed pouch with tab, brace, stops and lip articulation.
+   * @param params Source location and optional scene id.
+   * @returns A closed pouch declaration with tab, brace, stops and lip articulation.
    */
   export function create(
-    params: AutoMovieArchetypeZipperPouch.IParams | undefined = undefined,
-  ): AutoMovieArchetype<string, never> {
+    params: AutoMovieArchetypeZipperPouch.IParams,
+  ): IAutoMovieModelDeclaration<string, never> {
     return createZipperPouchArchetype(params);
   }
 
   /** Authorable parameters for the zipper pouch producer. */
   export interface IParams {
+    /** Authoring source location. */
+    location: IAutoMovieCompilerLocation;
+
     /** The model id, unique in a scene; `zipper-pouch` when absent. */
     id?: string;
   }

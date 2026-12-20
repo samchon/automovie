@@ -1,10 +1,6 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeUmbrella } from "../../models/props/household/AutoMovieArchetypeUmbrella";
-import { combine } from "../model-laws/combine";
-import { UMBRELLA_BANDS } from "./UMBRELLA_BANDS";
 import { UMBRELLA_CANOPY } from "./UMBRELLA_CANOPY";
 import { UMBRELLA_HANDLE } from "./UMBRELLA_HANDLE";
 import { UMBRELLA_MODELS } from "./UMBRELLA_MODELS";
@@ -16,9 +12,15 @@ import { UMBRELLA_RUNNER_STRETCHER_AT } from "./UMBRELLA_RUNNER_STRETCHER_AT";
 import { UMBRELLA_SHAFT } from "./UMBRELLA_SHAFT";
 import { UMBRELLA_UNITS } from "./UMBRELLA_UNITS";
 
+type UmbrellaDimension =
+  | AutoMovieArchetypeUmbrella.Dimension
+  | "canopyRadius"
+  | "droop"
+  | "rib";
+
 type Declaration = IAutoMovieModelDeclaration<
   AutoMovieArchetypeUmbrella.Affordance,
-  AutoMovieArchetypeUmbrella.Dimension
+  UmbrellaDimension
 >;
 
 type Form = Required<
@@ -35,48 +37,84 @@ const NOTCH = { part: "shaft", align: { y: "max" } } as const;
 /** The runner's radius, which is also the ribs' distance from the axis, metres. */
 const RUNNER: number = 0.012;
 
+/** The opened rib's droop below horizontal, degrees. */
+const DROOP: number = 90 - UMBRELLA_RUNNER_OPEN;
+
 /** A stick umbrella standing on its handle, open or furled. */
 export function createUmbrellaArchetype(
-  params: AutoMovieArchetypeUmbrella.IParams = {},
+  params: AutoMovieArchetypeUmbrella.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeUmbrella.Affordance,
-  AutoMovieArchetypeUmbrella.Dimension
-> {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeUmbrella.Dimension,
-    { model: AutoMovieArchetypeUmbrella.Model }
-  >({
-    family: "umbrella",
-    units: UMBRELLA_UNITS,
-    seed,
-    fixed: params,
-    bands: UMBRELLA_BANDS,
-    choices: {
-      model: {
-        value: params.model,
-        options: {
-          classic: { figures: UMBRELLA_MODELS.classic },
-          exec: { figures: UMBRELLA_MODELS.exec },
-        },
-      },
-    },
-  });
-  if (!dimensions.success) return dimensions;
-  const { length, canopy, gripDiameter, mass } = dimensions.value
-    .values as Readonly<Record<AutoMovieArchetypeUmbrella.Dimension, number>>;
+): IAutoMovieModelDeclaration<AutoMovieArchetypeUmbrella.Affordance> {
   const open: boolean = params.open === true;
-  const form: Form = open ? declareCanopy(canopy) : declareFurled(canopy);
-  return AutoMovieArchetype.compile({
+  const form: Form = open ? declareCanopy() : declareFurled();
+  const gripDiameter = { dimension: "gripDiameter" } as const;
+  return {
+    type: "model",
+    location: params.location,
     id: params.id,
     name: open ? "open umbrella" : "umbrella",
-    dimensions: dimensions.value,
+    draw: {
+      family: "umbrella",
+      units: open
+        ? UMBRELLA_UNITS
+        : {
+            ...UMBRELLA_UNITS,
+            canopyRadius: "m",
+            droop: "degrees",
+            rib: "m",
+          },
+      seed,
+      fixed: params,
+      limits: {
+        gripDiameter: {
+          required: true,
+          minimum: 0,
+          maximum: null,
+          open: "minimum",
+          unit: "m",
+          source: "Measured umbrella handle grip diameter",
+        },
+      },
+      choices: {
+        model: {
+          value: params.model ?? (seed === undefined ? "classic" : undefined),
+          options: {
+            classic: {
+              figures: open
+                ? UMBRELLA_MODELS.classic
+                : { ...UMBRELLA_MODELS.classic, droop: DROOP },
+            },
+            exec: {
+              figures: open
+                ? UMBRELLA_MODELS.exec
+                : { ...UMBRELLA_MODELS.exec, droop: DROOP },
+            },
+          },
+        },
+      },
+      ...(open
+        ? {}
+        : {
+            laws: {
+              canopyRadius: {
+                operator: "*",
+                left: 0.5,
+                right: { dimension: "canopy" },
+              },
+              rib: {
+                type: "incline",
+                run: "canopyRadius",
+                angle: "droop",
+              },
+            },
+          }),
+    },
     parts: [
       {
         id: "handle",
         shape: {
           type: "cylinder",
-          radius: combine([0.5, gripDiameter]),
+          radius: { operator: "*", left: 0.5, right: gripDiameter },
           height: UMBRELLA_HANDLE,
         },
         color: "#3a2a1e",
@@ -86,7 +124,11 @@ export function createUmbrellaArchetype(
         shape: {
           type: "cylinder",
           radius: UMBRELLA_SHAFT,
-          height: combine([1, length], [-1, UMBRELLA_HANDLE]),
+          height: {
+            operator: "-",
+            left: { dimension: "length" },
+            right: UMBRELLA_HANDLE,
+          },
         },
         color: METAL,
       },
@@ -120,19 +162,24 @@ export function createUmbrellaArchetype(
       },
       ...form.sites,
     ],
-    physics: { mass, material: "composite", acoustic: "metal" },
-  });
+    physics: {
+      mass: { dimension: "mass" },
+      material: "composite",
+      acoustic: "metal",
+    },
+  };
 }
 
 /** The spread cloth, a disc of the open diameter under the shaft's top. */
-function declareCanopy(diameter: number): Form {
+function declareCanopy(): Form {
+  const diameter = { dimension: "canopy" } as const;
   return {
     parts: [
       {
         id: "canopy",
         shape: {
           type: "cylinder",
-          radius: combine([0.5, diameter]),
+          radius: { operator: "*", left: 0.5, right: diameter },
           height: UMBRELLA_CANOPY,
         },
         color: CLOTH,
@@ -156,20 +203,23 @@ function declareCanopy(diameter: number): Form {
 }
 
 /** The ribs hanging along the shaft, and the runner that raises them. */
-function declareFurled(canopy: number): Form {
-  // A rib is as long as makes the ribs opened to `OPEN` span the canopy: half
-  // the canopy over the cosine of the opened rib's droop below level.
-  const rib: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 0.5, powers: { canopy: 1 }, cosines: { droop: -1 } },
-      ],
-    },
-    { canopy, droop: combine([90, 1], [-1, UMBRELLA_RUNNER_OPEN]) },
-  );
-  const crank: number = combine([UMBRELLA_RUNNER_STRETCHER_AT, rib]);
-  const rod: number = combine([UMBRELLA_RUNNER_STRETCHER, rib]);
-  const drop: number = combine([-1, crank], [-1, rod]);
+function declareFurled(): Form {
+  const rib = { dimension: "rib" } as const;
+  const crank = {
+    operator: "*",
+    left: UMBRELLA_RUNNER_STRETCHER_AT,
+    right: rib,
+  } as const;
+  const rod = {
+    operator: "*",
+    left: UMBRELLA_RUNNER_STRETCHER,
+    right: rib,
+  } as const;
+  const drop = {
+    operator: "-",
+    left: { operator: "*", left: -1, right: crank },
+    right: rod,
+  } as const;
   return {
     parts: [
       {

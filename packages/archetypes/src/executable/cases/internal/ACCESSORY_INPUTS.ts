@@ -1,7 +1,9 @@
 import type { AutoMovieArchetypeChoppingBlock } from "../../../models/props/equipment/AutoMovieArchetypeChoppingBlock";
 import type { AutoMovieArchetypeCigarette } from "../../../models/props/equipment/AutoMovieArchetypeCigarette";
+import type { AutoMovieArchetypeSnorkel } from "../../../models/props/equipment/AutoMovieArchetypeSnorkel";
 import type { AutoMovieArchetypeCleaning } from "../../../models/props/household/AutoMovieArchetypeCleaning";
 import type { AutoMovieArchetypeFood } from "../../../models/props/household/AutoMovieArchetypeFood";
+import type { AutoMovieArchetypeUmbrella } from "../../../models/props/household/AutoMovieArchetypeUmbrella";
 
 /** Synthetic authored measurements for handheld accessory inspection fixtures. */
 export const ACCESSORY_INPUTS = {
@@ -24,6 +26,13 @@ export const ACCESSORY_INPUTS = {
       mass: 0.0009,
     } satisfies Omit<AutoMovieArchetypeCigarette.IParams, "location" | "id">,
   },
+  snorkel: {
+    length: 0.36,
+    mass: 0.15,
+  } satisfies Omit<AutoMovieArchetypeSnorkel.IParams, "location" | "id">,
+  umbrella: {
+    gripDiameter: 0.035,
+  } satisfies Omit<AutoMovieArchetypeUmbrella.IParams, "location" | "id">,
   food: {
     bread: {
       kind: "bread",

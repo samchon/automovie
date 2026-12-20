@@ -201,7 +201,15 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-palette": {
-    create: () => AutoMovieArchetypePalette.create({ kind: "palette" }),
+    create: () =>
+      AutoMovieArchetypePalette.create({
+        location: {
+          file: "src/executable/cases/personalCases.ts",
+          line: 194,
+          column: 7,
+        },
+        kind: "palette",
+      }),
     promises: [
       spans("x", "width"),
       spans("z", "depth"),
@@ -219,11 +227,27 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-sewing-cloth": {
-    create: () => AutoMovieArchetypePalette.create({ kind: "cloth" }),
+    create: () =>
+      AutoMovieArchetypePalette.create({
+        location: {
+          file: "src/executable/cases/personalCases.ts",
+          line: 222,
+          column: 7,
+        },
+        kind: "cloth",
+      }),
     promises: [spans("x", "width"), spans("z", "depth")],
   },
   "personal-ceremonial-ribbon": {
-    create: () => AutoMovieArchetypePalette.create({ kind: "ribbon" }),
+    create: () =>
+      AutoMovieArchetypePalette.create({
+        location: {
+          file: "src/executable/cases/personalCases.ts",
+          line: 234,
+          column: 7,
+        },
+        kind: "ribbon",
+      }),
     promises: [spans("x", "width"), spans("z", "depth")],
   },
   "personal-armour-cuirass": {

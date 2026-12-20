@@ -1,7 +1,9 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { SNORKEL_BANDS } from "../../../internal/handheld-accessories/SNORKEL_BANDS";
 import { SNORKEL_UNITS } from "../../../internal/handheld-accessories/SNORKEL_UNITS";
 import { createSnorkelArchetype } from "../../../internal/handheld-accessories/createSnorkelArchetype";
 
@@ -15,15 +17,14 @@ export namespace AutoMovieArchetypeSnorkel {
    * open end. When staging breathing through the mounted snorkel, keep the
    * posed `top` above the world water plane.
    *
-   * @param params Optional subject ID and fixed dimensions.
-   * @param seed Draws omitted dimensions within their bands. Omit it to use a
-   *   0.36 m barrel and 0.15 kg mass.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Source location, optional subject ID and authored dimensions.
+   * @param seed Optional stream identity for a surrounding composition.
+   * @returns The snorkel declaration.
    */
   export function create(
-    params: AutoMovieArchetypeSnorkel.IParams | undefined = undefined,
+    params: AutoMovieArchetypeSnorkel.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeSnorkel.Affordance,
     AutoMovieArchetypeSnorkel.Dimension
   > {
@@ -37,8 +38,11 @@ export namespace AutoMovieArchetypeSnorkel {
   /** Barrel rise in metres and snorkel mass in kilograms. */
   export type Dimension = "length" | "mass";
 
-  /** Optional scene ID and fixed values within the snorkel's dimension bands. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  /** Source location, optional scene ID and authored snorkel dimensions. */
+  export interface IParams extends Record<Dimension, number> {
+    /** Authoring source location. */
+    location: IAutoMovieCompilerLocation;
+
     /** Scene subject ID. Defaults to `snorkel`. */
     id?: string;
   }
@@ -47,8 +51,4 @@ export namespace AutoMovieArchetypeSnorkel {
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = SNORKEL_UNITS;
-
-  /** Staging bands for the rise and mass of one snorkel. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
-    SNORKEL_BANDS;
 }

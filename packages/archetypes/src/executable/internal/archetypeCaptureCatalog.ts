@@ -270,8 +270,23 @@ export function archetypeCaptureCatalog(): Readonly<
               1,
             ),
         ),
-        umbrella: AutoMovieArchetypeUmbrella.create(),
-        "umbrella-open": AutoMovieArchetypeUmbrella.create({ open: true }),
+        umbrella: AutoMovieArchetypeUmbrella.create({
+          location: {
+            file: "src/executable/internal/archetypeCaptureCatalog.ts",
+            line: 256,
+            column: 19,
+          },
+          ...ACCESSORY_INPUTS.umbrella,
+        }),
+        "umbrella-open": AutoMovieArchetypeUmbrella.create({
+          location: {
+            file: "src/executable/internal/archetypeCaptureCatalog.ts",
+            line: 264,
+            column: 26,
+          },
+          open: true,
+          ...ACCESSORY_INPUTS.umbrella,
+        }),
         ...archetypeCaptureKinds(
           "mobilityAid",
           AutoMovieArchetypeMobilityAid.KINDS,

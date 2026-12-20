@@ -240,10 +240,14 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "workshop-pottery-wheel": {
-    create: () => ({
-      success: true,
-      value: AutoMovieArchetypePotteryWheel.create(),
-    }),
+    create: () =>
+      AutoMovieArchetypePotteryWheel.create({
+        location: {
+          file: "src/executable/cases/workshopCases.ts",
+          line: 239,
+          column: 7,
+        },
+      }),
     promises: [RESTING, tops("head", "height")],
   },
   "workshop-folding-knife": {

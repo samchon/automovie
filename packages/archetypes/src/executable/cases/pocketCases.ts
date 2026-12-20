@@ -353,7 +353,14 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "pocket-scissors": {
-    create: () => AutoMovieArchetypeScissors.create(),
+    create: () =>
+      AutoMovieArchetypeScissors.create({
+        location: {
+          file: "src/executable/cases/pocketCases.ts",
+          line: 354,
+          column: 7,
+        },
+      }),
     promises: [spans("z", "length"), placed("tip", "z", "blade")],
   },
 };

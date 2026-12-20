@@ -167,17 +167,25 @@ export const carrierCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [RESTING, spans("x", "width"), spans("y", "height")],
   },
   "carrier-zipper-pouch-shut": {
-    create: () => ({
-      success: true,
-      value: AutoMovieArchetypeZipperPouch.create(),
-    }),
+    create: () =>
+      AutoMovieArchetypeZipperPouch.create({
+        location: {
+          file: "src/executable/cases/carrierCases.ts",
+          line: 171,
+          column: 7,
+        },
+      }),
     promises: [RESTING, tabAt(-1)],
   },
   "carrier-zipper-pouch-open": {
-    create: () => ({
-      success: true,
-      value: AutoMovieArchetypeZipperPouch.create(),
-    }),
+    create: () =>
+      AutoMovieArchetypeZipperPouch.create({
+        location: {
+          file: "src/executable/cases/carrierCases.ts",
+          line: 183,
+          column: 7,
+        },
+      }),
     state: { zipper: 0.18 },
     promises: [tabAt(1)],
   },

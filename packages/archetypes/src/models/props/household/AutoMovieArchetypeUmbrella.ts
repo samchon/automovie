@@ -1,7 +1,9 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { UMBRELLA_BANDS } from "../../../internal/handheld-accessories/UMBRELLA_BANDS";
 import { UMBRELLA_CANOPY } from "../../../internal/handheld-accessories/UMBRELLA_CANOPY";
 import { UMBRELLA_HANDLE } from "../../../internal/handheld-accessories/UMBRELLA_HANDLE";
 import { UMBRELLA_MODELS } from "../../../internal/handheld-accessories/UMBRELLA_MODELS";
@@ -25,20 +27,14 @@ export namespace AutoMovieArchetypeUmbrella {
    * (`AutoMovieArchetypeUmbrellaRunner`), so an act opens it. A folding
    * umbrella is not made: no maker read gives its shaft's open length.
    *
-   * @param params Whether it is open, its model, and any dimension the author
-   *   fixes.
-   * @param seed The seed that picks the model when none is given and draws
-   *   every dimension left free inside its band; absent, the first model and
-   *   the middle of each band.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Source location, open state, model and handle grip diameter.
+   * @param seed The seed that picks the model when omitted.
+   * @returns The umbrella declaration.
    */
   export function create(
-    params: AutoMovieArchetypeUmbrella.IParams | undefined = undefined,
+    params: AutoMovieArchetypeUmbrella.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
-    AutoMovieArchetypeUmbrella.Affordance,
-    AutoMovieArchetypeUmbrella.Dimension
-  > {
+  ): IAutoMovieModelDeclaration<AutoMovieArchetypeUmbrella.Affordance> {
     return createUmbrellaArchetype(params, seed);
   }
 
@@ -89,10 +85,16 @@ export namespace AutoMovieArchetypeUmbrella {
   > = UMBRELLA_UNITS;
 
   /**
-   * The parameters: whether it is open, and any free dimension fixed to a value
-   * inside its band.
+   * The parameters: source location, whether it is open, its model and the
+   * authored grip diameter.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** Authoring source location. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Handle grip diameter, metres. */
+    gripDiameter: number;
+
     /** Whether the canopy is open; closed when absent. */
     open?: boolean;
 
@@ -122,9 +124,4 @@ export namespace AutoMovieArchetypeUmbrella {
    * https://bluntumbrellas.com/pages/compare-model).
    */
   export const MODELS: Readonly<Record<Model, Figures>> = UMBRELLA_MODELS;
-
-  /** The band of each free dimension the models do not read. */
-  export const BANDS: Readonly<
-    Partial<Record<Dimension, IAutoMovieModelBand>>
-  > = UMBRELLA_BANDS;
 }

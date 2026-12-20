@@ -1,3 +1,5 @@
+import { ACCESSORY_INPUTS } from "./internal/ACCESSORY_INPUTS";
+import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
 import { CUP_INPUTS } from "./internal/DRINKWARE_INPUTS";
 import { TABLETOP_INPUTS } from "./internal/TABLETOP_INPUTS";
 import { AutoMovieArchetypeUmbrella } from "../../models/props/household/AutoMovieArchetypeUmbrella";
@@ -41,9 +43,23 @@ function umbrellaSpan(axis: "x" | "z"): IArchetypePromise.Bound {
 
 /** How far the furled umbrella's runner slides, as the model publishes it. */
 function umbrellaRunnerTravel(): number {
-  const umbrella = AutoMovieArchetypeUmbrella.create({ model: "classic" }, 2);
+  const umbrella = compiler.model.compile(
+    AutoMovieArchetypeUmbrella.create(
+      {
+        location: {
+          file: "src/executable/cases/containerCases.ts",
+          line: 45,
+          column: 5,
+        },
+        model: "classic",
+        ...ACCESSORY_INPUTS.umbrella,
+      },
+      2,
+    ),
+  );
   return umbrella.success
-    ? (umbrella.value.affordance("runner").travel ?? 0)
+    ? (umbrella.value.model.affordances.find(({ id }) => id === "runner")
+        ?.travel ?? 0)
     : 0;
 }
 
@@ -197,7 +213,19 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "container-umbrella-ribs-open": {
-    create: () => AutoMovieArchetypeUmbrella.create({ model: "classic" }, 2),
+    create: () =>
+      AutoMovieArchetypeUmbrella.create(
+        {
+          location: {
+            file: "src/executable/cases/containerCases.ts",
+            line: 204,
+            column: 7,
+          },
+          model: "classic",
+          ...ACCESSORY_INPUTS.umbrella,
+        },
+        2,
+      ),
     // The runner pushed to the end of its own slide opens the ribs.
     state: { runner: umbrellaRunnerTravel() },
     promises: [
@@ -268,7 +296,19 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "container-umbrella-ribs-furled": {
-    create: () => AutoMovieArchetypeUmbrella.create({ model: "exec" }, 2),
+    create: () =>
+      AutoMovieArchetypeUmbrella.create(
+        {
+          location: {
+            file: "src/executable/cases/containerCases.ts",
+            line: 280,
+            column: 7,
+          },
+          model: "exec",
+          ...ACCESSORY_INPUTS.umbrella,
+        },
+        2,
+      ),
     promises: [
       {
         name: "each rib hangs from the notch at the shaft's top",

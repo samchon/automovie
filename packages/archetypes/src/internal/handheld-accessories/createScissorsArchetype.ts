@@ -1,8 +1,6 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeScissors } from "../../models/props/tool/AutoMovieArchetypeScissors";
-import { combine } from "../model-laws/combine";
 import { SCISSORS_SIZE } from "./SCISSORS_SIZE";
 
 /**
@@ -10,27 +8,26 @@ import { SCISSORS_SIZE } from "./SCISSORS_SIZE";
  * origin. The upper blade and the thumb's ring turn on the lower blade.
  */
 export function createScissorsArchetype(
-  params: AutoMovieArchetypeScissors.IParams = {},
-): AutoMovieArchetype.IConstruction<
+  params: AutoMovieArchetypeScissors.IParams,
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeScissors.Affordance,
   AutoMovieArchetypeScissors.Dimension
 > {
-  const dimensions =
-    AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeScissors.Dimension>({
-      family: "scissors",
-      units: { length: "m", blade: "m", mass: "kg" },
-    });
-  if (!dimensions.success) return dimensions;
   const { length, blade, ring, opening, mass } = SCISSORS_SIZE;
   const leaf = { type: "box", width: 0.012, height: 0.002, depth: blade } as const;
   const loop = { type: "box", width: ring, height: 0.004, depth: ring } as const;
   const facing = { out: { x: 0, y: 1, z: 0 }, along: "z" } as const;
-  const handle: number = combine([1, blade], [-1, length]);
-  return AutoMovieArchetype.compile({
+  const handle: number = blade - length;
+  return {
+    type: "model",
+    location: params.location,
     id: params.id ?? "scissors",
     name: "scissors",
-    dimensions: dimensions.value,
-    derived: { length, blade, mass },
+    draw: {
+      family: "scissors",
+      units: { length: "m", blade: "m", mass: "kg" },
+      figures: { length, blade, mass },
+    },
     parts: [
       { id: "blade-lower", shape: leaf },
       { id: "ring-finger", shape: loop, color: "#20262e" },
@@ -87,10 +84,10 @@ export function createScissorsArchetype(
       {
         id: "cut",
         kind: "socket",
-        at: { part: null, offset: { z: combine([0.5, blade]) } },
+        at: { part: null, offset: { z: 0.5 * blade } },
       },
       { id: "tip", kind: "socket", at: { part: null, offset: { z: blade } } },
     ],
     physics: { mass, material: "steel" },
-  });
+  };
 }
