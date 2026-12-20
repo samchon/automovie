@@ -27,6 +27,21 @@ import { humanCenterline } from "./humanCenterline";
 export function humanObservedSkeleton(
   observations: readonly IAutoMovieHumanInput.IObservation[],
 ): IAutoMovieResult<IAutoMovieHumanSharedSkeleton, IAutoMovieHumanError, null> {
+  return registeredPaths(observations, "T");
+}
+
+/** Retain the native bind station frames without publishing a second rest rig. */
+export function humanBindPaths(
+  observations: readonly IAutoMovieHumanInput.IObservation[],
+): IAutoMovieResult<readonly IAutoMovieHumanSharedSkeleton.ILine[], IAutoMovieHumanError, null> {
+  const paths: ReturnType<typeof registeredPaths> = registeredPaths(observations, "bind");
+  return paths.success ? { success: true, value: paths.value.centerlines } : paths;
+}
+
+function registeredPaths(
+  observations: readonly IAutoMovieHumanInput.IObservation[],
+  posture: "bind" | "T",
+): IAutoMovieResult<IAutoMovieHumanSharedSkeleton, IAutoMovieHumanError, null> {
   const errors: IAutoMovieHumanError[] = [];
   const landmarks: Map<AutoMovieHumanJointName, ILandmark> = new Map();
   const bones: IAutoMovieHumanSharedSkeleton.IBone[] = [];
@@ -38,8 +53,8 @@ export function humanObservedSkeleton(
       const divisor: number = direction ? 1 : 1000;
       return { x: v.z / divisor, y: v.y / divisor, z: v.x / divisor };
     }
-    if (item.posture !== "T")
-      errors.push(humanParameterError("constraint", path + ".posture", "T", "Missing bind-to-rest registration."));
+    if (item.posture !== posture)
+      errors.push(humanParameterError("constraint", path + ".posture", posture, "Inconsistent observation posture."));
     if (!item.source.trim())
       errors.push(humanParameterError("constraint", path + ".source", "a measurement source", "Unattributed observation."));
     if (landmarks.has(item.joint))
@@ -90,6 +105,7 @@ export function humanObservedSkeleton(
       return;
     }
     centerlines.push({ id, region, side, stations });
+    if (posture === "bind") return;
     let previous: AutoMovieHumanJointName | null = parent;
     for (const [i, group] of groups.entries()) {
       const station: IAutoMovieHumanSharedSkeleton.IStation = stations[i]!;

@@ -7,7 +7,8 @@ import { humanAnthropometry } from "./humanAnthropometry";
 import { humanBranches } from "./humanBranches";
 import { humanCenterline } from "./humanCenterline";
 import { humanMotionMeasure } from "./humanMotionMeasure";
-import { humanObservedSkeleton } from "./humanObservedSkeleton";
+import { humanBindPaths, humanObservedSkeleton } from "./humanObservedSkeleton";
+import { humanRigObservations } from "./humanRigObservations";
 
 test("a bend bisects unit directions and transports the initial transverse", (): void => {
   const points: Parameters<typeof humanCenterline>[0] = [
@@ -40,6 +41,15 @@ test("T landmarks preserve units, parent order and coincident control identities
   });
   const result: ReturnType<typeof humanObservedSkeleton> = humanObservedSkeleton(observations);
   assert.ok(result.success);
+  const mixed: IAutoMovieHumanInput.IObservation[] = observations.flatMap(
+    (item: IAutoMovieHumanInput.IObservation): IAutoMovieHumanInput.IObservation[] =>
+      [{ ...item, radius: 20 }, { ...item, posture: "bind" }],
+  );
+  assert.deepEqual(humanRigObservations(mixed, "T"), observations);
+  const bind: ReturnType<typeof humanBindPaths> = humanBindPaths(humanRigObservations(mixed, "bind"));
+  assert.ok(bind.success);
+  assert.deepEqual(bind.value, result.value.centerlines);
+  assert.equal(humanBindPaths(humanRigObservations(mixed.slice(2), "bind")).success, false);
   const seen: Set<string> = new Set();
   for (const bone of result.value.bones) {
     assert.ok(bone.parent === null || seen.has(bone.parent));

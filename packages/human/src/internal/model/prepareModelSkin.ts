@@ -19,7 +19,9 @@ import { admitHumanJawIdentity } from "./admitHumanJawIdentity";
 import { admitSkinConstruction } from "./admitSkinConstruction";
 import { humanFinding } from "./humanFinding";
 import { humanJawRegistration } from "./humanJawRegistration";
+import { humanBindPaths } from "./humanObservedSkeleton";
 import { humanResult } from "./humanResult";
+import { humanRigObservations } from "./humanRigObservations";
 import { humanSkinIdentity } from "./humanSkinIdentity";
 import { humanSkinMeasurements } from "./humanSkinMeasurements";
 import { readHumanScope } from "./readHumanScope";
@@ -73,10 +75,17 @@ export function prepareModelSkin(
     head: parameters.child("head")!.value,
     ...(extremities ? { extremities } : {}),
   });
+  const observations: readonly IAutoMovieHumanInput.IObservation[] = human.field("observations")?.value ?? [];
   const rig: ReturnType<typeof skeleton> = skeleton(context, {
-    type: "content", input: human.field("observations")?.value ?? [],
+    type: "content", input: humanRigObservations(observations, "T"),
   });
+  const native: IAutoMovieHumanInput.IObservation[] = humanRigObservations(observations, "bind");
+  const bind: ReturnType<typeof humanBindPaths> | undefined = native.length ? humanBindPaths(native) : undefined;
   const errors: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] = [];
+  if (bind && !bind.success) {
+    const failure: ReturnType<typeof humanResult<never>> = humanResult<never>(producer, bind);
+    if (!failure.success) errors.push(...failure.errors);
+  }
   if (!anatomy.success) errors.push(...anatomy.errors);
   if (!resolved.success) {
     const failure: ReturnType<typeof humanResult<never>> = humanResult<never>(producer, resolved);
@@ -104,6 +113,7 @@ export function prepareModelSkin(
     return { success: false, value: null, errors };
   const input: Omit<IAutoMovieModelProducts.ISkinPreparation, "identity"> = {
     construction, parameters: resolved.value.parameters, skeleton: rig.value,
+    ...(bind?.success ? { bind: bind.value } : {}),
     ...(jaw ? { jaw: humanJawRegistration(jaw) } : {}),
   };
   return { success: true, value: { ...input, identity: humanSkinIdentity(context, input) } };

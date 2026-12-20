@@ -13,6 +13,7 @@ export function humanSkinIdentity(
     data: digestHumanSkinTables("construction"),
     parameters: input.parameters,
     skeleton: input.skeleton,
+    ...(input.bind ? { bind: input.bind } : {}),
     construction: input.construction,
     ...(input.jaw ? { jaw: input.jaw } : {}),
   });

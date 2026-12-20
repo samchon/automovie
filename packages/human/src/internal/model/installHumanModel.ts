@@ -33,6 +33,7 @@ import { humanLegEfforts } from "./humanLegEfforts";
 import { humanMotionMeasure } from "./humanMotionMeasure";
 import { humanObservedSkeleton } from "./humanObservedSkeleton";
 import { humanResult } from "./humanResult";
+import { humanRigObservations } from "./humanRigObservations";
 import { humanSkinIdentity } from "./humanSkinIdentity";
 import { placeDressingLayers } from "./placeDressingLayers";
 import { prepareModelSkin } from "./prepareModelSkin";
@@ -254,7 +255,7 @@ export function installHumanModel(
             skeleton: (): IProjection<"skeleton"> => {
               const member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieHumanInput> | undefined = find(context, source);
               if (!member) return unavailable("skeleton", "a registered Human");
-              return skeleton(context, { type: "content", input: member.field("observations")?.value ?? [] });
+              return skeleton(context, { type: "content", input: humanRigObservations(member.field("observations")?.value ?? [], "T") });
             },
             measure: (): IProjection<"measure"> => {
               const member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieHumanInput> | undefined = find(context, source);
