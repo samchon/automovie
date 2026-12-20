@@ -1,13 +1,12 @@
-import { AutoMovieArchetypeStageBallProp } from "@automovie/archetypes";
 import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
-import type { IAutoMovieMotionPerformance } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMovieMotionPerformance } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanJuggling } from "../../../templates/activity/exercise/AutoMovieMotionHumanJuggling";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
+import { need } from "./MissingMotionFeatureInput";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
@@ -16,32 +15,35 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
  * the first throw is at `juggling`, and the act is performed for the seconds
  * it was given, each hand holding its ball when the first throw starts.
  */
-export function jugglingFeatures(): readonly IMotionFeatureCase[] {
+export function jugglingFeatures(models?: { left: IAutoMovieModelDeclaration; right: IAutoMovieModelDeclaration }): readonly IMotionFeatureCase[] {
   return [
     {
       name: "juggling-two-balls-31",
-      location: { file: "packages/motions/src/executable/cases/feature/jugglingFeatures.ts", line: 23, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/jugglingFeatures.ts", line: 21, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
-      props: [ball("ballRight", -0.2), ball("ballLeft", 0.2)],
+      get props() {
+        const { left, right } = need(models, "Juggling needs both measured ball models and their body grips.");
+        return [ball("ballRight", -0.2, right), ball("ballLeft", 0.2, left)];
+      },
       composition: AutoMovieMotionHumanChain.subject("a")
         .play({
           id: "stand",
-          location: { file: "packages/motions/src/executable/cases/feature/jugglingFeatures.ts", line: 29, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/jugglingFeatures.ts", line: 30, column: 11 },
           ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
         })
         .play({
           id: "takeRight",
-          location: { file: "packages/motions/src/executable/cases/feature/jugglingFeatures.ts", line: 34, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/jugglingFeatures.ts", line: 35, column: 11 },
           ...AutoMovieMotionHumanHandling.pickUp({ prop: "ballRight", handle: "body", hand: "right", lift: 0 }),
         })
         .play({
           id: "takeLeft",
-          location: { file: "packages/motions/src/executable/cases/feature/jugglingFeatures.ts", line: 39, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/jugglingFeatures.ts", line: 40, column: 11 },
           ...AutoMovieMotionHumanHandling.pickUp({ prop: "ballLeft", handle: "body", hand: "left", lift: 0 }),
         })
         .play({
           id: "juggle",
-          location: { file: "packages/motions/src/executable/cases/feature/jugglingFeatures.ts", line: 44, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/jugglingFeatures.ts", line: 45, column: 11 },
           ...AutoMovieMotionHumanJuggling.juggle({
             pattern: "31",
             height: 0.5,
@@ -88,11 +90,11 @@ function at(event: string): IMotionFeatureCase.IEvent {
 }
 
 /** A ball lying at the hand's reach, `x` metres to its side. */
-function ball(subject: string, x: number): IAutoMovieMotionPerformance.IProp {
+function ball(subject: string, x: number, model: IAutoMovieModelDeclaration): IAutoMovieMotionPerformance.IProp {
   return AutoMovieMotionHumanObject.prop({
     id: subject,
-    location: { file: "packages/motions/src/executable/cases/feature/jugglingFeatures.ts", line: 94, column: 5 },
-    subject: requireArchetypeFixture(AutoMovieArchetypeStageBallProp.create({ id: subject })),
+    location: { file: "packages/motions/src/executable/cases/feature/jugglingFeatures.ts", line: 95, column: 5 },
+    subject: model,
     frame: { position: { x, y: 0.9, z: 0.1 }, rotation: AutoMovieGeometryQuaternion.identity() },
     fixed: false,
   });

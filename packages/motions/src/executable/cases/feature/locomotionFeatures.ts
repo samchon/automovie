@@ -1,13 +1,12 @@
 import { AutoMovieGeometrySpace, AutoMovieGeometryQuaternion } from "@automovie/geometry";
-import { AutoMovieArchetypeCane } from "@automovie/archetypes";
 
 import type {
+  IAutoMovieModelDeclaration,
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanWalkableFloor,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
@@ -22,6 +21,7 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
  * the order its law states.
  */
 export function locomotionFeatures(cane?: {
+  model: IAutoMovieModelDeclaration;
   clearance: number;
   reach: number;
   plantAt: number;
@@ -131,23 +131,24 @@ export function locomotionFeatures(cane?: {
       location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 130, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       get props() {
+        if (!cane) throw new MissingMotionFeatureInput("Missing cane model and station timing.");
         return [AutoMovieMotionHumanObject.prop({
           id: "cane",
-          location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 135, column: 11 },
-          subject: requireArchetypeFixture(AutoMovieArchetypeCane.create()),
+          location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 136, column: 11 },
+          subject: cane.model,
           frame: { position: CANE, rotation: AutoMovieGeometryQuaternion.identity() },
         })];
       },
       get composition() {
         if (!cane) throw new MissingMotionFeatureInput("Missing cane clearance, reach, plant and toe-off times.");
-        const { clearance, reach, ...timing } = cane;
+        const { clearance, reach, plantAt, stepAt, trailAt } = cane;
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "aidWalk",
-          location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 145, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 146, column: 11 },
           ...AutoMovieMotionHumanLocomotion.aidWalk({
             kind: "cane", hand: "right", clearance, reach,
             prop: "cane",
-            stations: [{ ...timing, x: 0, z: 1.5, duration: 4 }],
+            stations: [{ plantAt, stepAt, trailAt, x: 0, z: 1.5, duration: 4 }],
           }),
         });
       },
@@ -175,7 +176,7 @@ function stands(
 ): IMotionFeatureCase {
   return {
     name: `locomotion-${label}`,
-    location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 177, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 178, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     composition: chain,
     promises: [

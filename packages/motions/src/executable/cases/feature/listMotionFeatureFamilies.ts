@@ -3,6 +3,7 @@ import type { IMotionFeatureFamily } from "./IMotionFeatureFamily";
 
 /** Independent staging for cases whose inputs are supplied by the caller. */
 export interface IMotionFeatureStaging {
+  juggling?: Parameters<typeof import("./jugglingFeatures").jugglingFeatures>[0];
   floor?: Parameters<typeof import("./floorFeatures").floorFeatures>[0];
   stageFight?: Parameters<typeof import("./stageFightFeatures").stageFightFeatures>[0];
   bring?: Parameters<typeof import("./bringFeatures").bringFeatures>[0];
@@ -54,7 +55,7 @@ const FAMILIES: readonly Family[] = [
   ["climb", async () => (await import("./climbFeatures")).climbFeatures()],
   ["drill", async (stage) => (await import("./drillFeatures")).drillFeatures(stage.drill)],
   ["gaze", async () => (await import("./gazeFeatures")).gazeFeatures()],
-  ["juggling", async () => (await import("./jugglingFeatures")).jugglingFeatures()],
+  ["juggling", async (stage) => (await import("./jugglingFeatures")).jugglingFeatures(stage.juggling)],
   ["everyday", async () => (await import("./everydayFeatures")).everydayFeatures()],
   ["floorStretch", async () => (await import("./floorStretchFeatures")).floorStretchFeatures()],
   ["conditioning", async () => (await import("./conditioningFeatures")).conditioningFeatures()],
