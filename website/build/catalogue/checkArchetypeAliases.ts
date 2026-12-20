@@ -144,7 +144,7 @@ export function checkArchetypeAliases(): void {
   assert(sharedWheel);
   const wheelProps = PlaygroundObjects.props(sharedWheel.objects!, sharedWheel.performers);
   assert(wheelProps.success);
-  const installedWheel = wheelProps.value.props?.find(({ subject }) => subject === "wheel");
+  const installedWheel = wheelProps.value.props?.find(({ id }) => id === "wheel");
   assert(installedWheel?.mounted);
   assert.equal(installedWheel.mounted.prop, "hub");
   assert.equal(installedWheel.mounted.point, "mount");
@@ -411,11 +411,12 @@ export function checkArchetypeAliases(): void {
     ],
   };
   assert.deepEqual(SceneStatus.lacks(savedCar), []);
-  const stockSedan = AutoMovieArchetypeCar.create({ kind: "sedan" }, 3);
-  assert(stockSedan.success);
+  const stockSedan = compileDeclaration(
+    AutoMovieArchetypeCar.create({ location: CHECK_LOCATION, id: "car", kind: "sedan" }, 3),
+  );
   assert.deepEqual(
-    SceneArchetype.model(savedCar.objects![0]!),
-    stockSedan.value,
+    modelSnapshot(SceneArchetype.model(savedCar.objects![0]!)),
+    stockSedan,
   );
   const savedCarCode: string = formatSceneChain(
     savedCar,
@@ -423,6 +424,36 @@ export function checkArchetypeAliases(): void {
   );
   assert.match(savedCarCode, /archetypes\.AutoMovieArchetypeCar\.create\(/);
   assert.doesNotMatch(savedCarCode, /archetypes\.createCar\(/);
+  const bicycleParams = {
+    wheelDiameter: 0.687,
+    headAngle: 72.5,
+    forkOffset: 0.0475,
+    bottomBracket: 0.275,
+    crank: 0.1725,
+    stance: 0.16,
+    saddleHeight: 0.71,
+    seatAngle: 73,
+    saddleWidth: 0.145,
+    reach: 0.52,
+    handlebarWidth: 0.42,
+    gripDiameter: 0.023,
+    mass: 11,
+    chainstay: 0.42,
+    saddleLength: 0.27,
+    pedalWidth: 0.09,
+    pedalDepth: 0.08,
+    lean: 35,
+  } as const;
+  const motorcycleParams = {
+    seatWidth: 0.3,
+    seatDepth: 0.35,
+    gripDiameter: 0.022225,
+    forkRise: 0.2,
+    forkBack: 0.3,
+    pegRadius: 0.012,
+    footrestHeight: 0.34,
+  } as const;
+  const dinghyParams = { mass: 82 } as const;
   const savedVehicles: IPlaygroundComposition = {
     version: 3,
     seed: "saved-vehicles",
@@ -432,6 +463,7 @@ export function checkArchetypeAliases(): void {
       {
         subject: "bicycle",
         producer: "createBicycle",
+        params: bicycleParams,
         seed: 3,
         x: -1,
         z: 0,
@@ -441,6 +473,7 @@ export function checkArchetypeAliases(): void {
         subject: "motorcycle",
         producer: "createMotorcycle",
         kind: "motorcycle",
+        params: motorcycleParams,
         seed: 5,
         x: 1,
         z: 0,
@@ -458,6 +491,7 @@ export function checkArchetypeAliases(): void {
       {
         subject: "dinghy",
         producer: "createDinghy",
+        params: dinghyParams,
         seed: 7,
         x: 0,
         z: 4,
@@ -475,12 +509,12 @@ export function checkArchetypeAliases(): void {
   };
   assert.deepEqual(SceneStatus.lacks(savedVehicles), []);
   const bicycle = compileDeclaration(
-    AutoMovieArchetypeBicycle.create({ location: CHECK_LOCATION, id: "bicycle" }, 3),
+    AutoMovieArchetypeBicycle.create({ location: CHECK_LOCATION, id: "bicycle", ...bicycleParams }, 3),
   );
   assert.deepEqual(modelSnapshot(SceneArchetype.model(savedVehicles.objects![0]!)), bicycle);
   const motorcycle = compileDeclaration(
     AutoMovieArchetypeMotorcycle.create(
-      { location: CHECK_LOCATION, id: "motorcycle", kind: "motorcycle" },
+      { location: CHECK_LOCATION, id: "motorcycle", kind: "motorcycle", ...motorcycleParams },
       5,
     ),
   );
@@ -490,7 +524,7 @@ export function checkArchetypeAliases(): void {
   );
   for (const [index, declaration] of [
     [2, AutoMovieArchetypeBoat.create({ location: CHECK_LOCATION, id: "boat", kind: "rowboat" }, 7)],
-    [3, AutoMovieArchetypeDinghy.create({ location: CHECK_LOCATION, id: "dinghy" }, 7)],
+    [3, AutoMovieArchetypeDinghy.create({ location: CHECK_LOCATION, id: "dinghy", ...dinghyParams }, 7)],
     [4, AutoMovieArchetypeKayak.create({ location: CHECK_LOCATION, id: "kayak" }, 7)],
   ] as const) {
     assert.deepEqual(

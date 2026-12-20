@@ -313,7 +313,11 @@ export function profileVehiclePlans(cases: HumanCases): void {
   // to the same support through the whole ride.
   const seat = { site: target("seat"), duration: 2, share: 0 };
   const entry = [act("everydaySit", {
-    seat: { at: { x: 0, y: 0.48, z: -0.21 }, yaw: 0, depth: 0.22 }, hold: 0.25,
+    seat: { at: { x: 0, y: 0.48, z: -0.21 }, yaw: 0, depth: 0.22 },
+    descent: 0.9,
+    forward: 0.6,
+    settle: 0.5,
+    hold: 0.25,
   })];
   function cabin(): IVehicleStage {
     const leftGrip = { ...site("leftGrip", "bar", { x: 0.17, y: 0.92, z: 0.02 }), length: 0.16, aperture: 0.03 };

@@ -176,8 +176,8 @@ function footwork(cases: HumanCases): void {
       { name: "secondLand", length: 0.5, still: true },
     ],
     steps: [
-      { side: "left", leave: "firstLift", time: "firstLand", target: pose(0.1, 0, 0.22) },
-      { side: "right", time: "secondLand", target: pose(-0.1, 0, 0.22) },
+      { side: "left", event: "footfall1", leave: "firstLift", time: "firstLand", target: pose(0.1, 0, 0.22) },
+      { side: "right", event: "footfall2", time: "secondLand", target: pose(-0.1, 0, 0.22) },
     ],
   }), () => [support("beam", [])]);
   stage(cases, act("traverse", {
@@ -235,7 +235,7 @@ function footwork(cases: HumanCases): void {
       };
       return humanPlan([
         person("a", "f1", entry.x, entry.z, AutoMovieGeometryVector3.heading(outward), [
-          act("seatedTransitionsSit", { seat: point("bed", "rightSide"), hold: 0 }),
+          act("seatedTransitionsSit", { seat: point("bed", "rightSide"), descent: 0.9, forward: 0.6, settle: 0.5, hold: 0 }),
           act("lieOnSurface", {
             prop: "bed", edge: "rightSide", position: "supine", rise: false, stage: 1.5, hold: 1,
           }),
@@ -245,7 +245,7 @@ function footwork(cases: HumanCases): void {
   });
   stage(cases, act("trampolineBounce", {
     bed: { type: "root", entity: "bed" }, stiffness: { linear: 5000, cubic: 40000 },
-    keep: 0.5, push: 0.25, apex: 0.3, count: 2, seconds: 3,
+    keep: 0.5, push: 0.25, apex: 0.3, blend: 0.2, count: 2, seconds: 3,
   }), () => [{ id: "bed", location: profileEntityLocation, frame: pose(0, 0, 0), points: {} }]);
   cases.set("canopyDescent", humanPlan([{
     ...person("a", "m1", 0, 0, 0, [
@@ -359,7 +359,7 @@ function ropeSwing() {
         pivotPos.y - radius - 0.25 - (hips.y - 0.005),
         hips.z + hips.x,
       ),
-      rope: point("rope", "grip"), release, seconds: release + air + 0.35,
+      rope: point("rope", "grip"), blend: 0.2, release, seconds: release + air + 0.35,
     }),
   ])], [rigProp("rope", pivot.transform, [{
     ...grip,
@@ -376,7 +376,19 @@ export function profileSportPlans(): HumanCases {
   profileVehiclePlans(cases);
   cases.set("ropeSwing", { motions: ["ropeSwing"], actionCount: 1, prepare: ropeSwing });
   stage(cases, act("stageProp", {
-    beat: "figureEight", prop: "ribbon", mark: "tip", duration: 2,
+    performer: "a",
+    prop: "ribbon",
+    hand: "right",
+    frame: { type: "root" },
+    path: [
+      { time: "start", pose: { type: "root", entity: "ribbon" } },
+      { time: "stroke", pose: pose(-0.18, 1.35, 0.42) },
+      { time: "end", pose: { type: "root", entity: "ribbon" } },
+    ],
+    windup: 0.3,
+    approach: 0.5,
+    hold: 0.7,
+    recover: 0.5,
   }), () => [held("ribbon", "right", [site("tip", "surface", { x: 0, y: 0.055, z: 0 })])]);
   return cases;
 }
