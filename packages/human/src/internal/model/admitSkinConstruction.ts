@@ -6,12 +6,13 @@ import type {
 } from "@automovie/interface";
 
 import { humanFinding } from "./humanFinding";
+import { skinSamplingFindings } from "./skinSamplingFindings";
 
 /** Validate declared tessellation budgets before hashing or dispatching a child. */
 export function admitSkinConstruction(
   construction: IAutoMovieModelProducts.ISkinPreparation["construction"],
 ): IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] {
-  const errors: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] = [];
+  const errors = skinSamplingFindings(construction, "human.skinPreparation");
   function invalid(path: (string | number)[], expected: string): void {
     errors.push(humanFinding("human.skinPreparation", "range", path, expected, "Invalid construction tolerance."));
   }
@@ -43,11 +44,12 @@ export function admitSkinConstruction(
         else steps(window, part);
       }
   }
-  positive(construction.chord, ["chord"]);
   positive(construction.piecesChord, ["piecesChord"]);
-  for (const [name, chord] of Object.entries(construction.chords ?? {})) positive(chord, ["chords", name]);
-  for (const key of ["grid", "eyeGrid"] as const)
-    for (const [name, face] of Object.entries(construction[key] ?? {})) grid(face, [key, name]);
+  if (construction.construction !== "cage") {
+    for (const [name, chord] of Object.entries(construction.chords ?? {})) positive(chord, ["chords", name]);
+    for (const [name, face] of Object.entries(construction.grid ?? {})) grid(face, ["grid", name]);
+  }
+  for (const [name, face] of Object.entries(construction.eyeGrid ?? {})) grid(face, ["eyeGrid", name]);
   const mouth: typeof construction.mouth = construction.mouth;
   if (mouth) {
     positive(mouth.chord, ["mouth", "chord"]);

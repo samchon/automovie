@@ -69,12 +69,13 @@ export function prepareModelSkin(
   }
   if (!resolved.success) errors.push(...resolved.errors);
   if (rig && !rig.success) errors.push(...rig.errors);
+  const chord = skin.field("chord")?.value;
   const grid: IAutoMovieHumanConstructionInput["grid"] = skin.field("grid")?.value;
   const chords: IAutoMovieHumanConstructionInput["chords"] = skin.field("chords")?.value;
   const eyeGrid: IAutoMovieHumanConstructionInput["eyeGrid"] = skin.field("eyeGrid")?.value;
   const mouth: IAutoMovieHumanConstructionInput["mouth"] = skin.field("mouth")?.value;
   const construction: IAutoMovieModelProducts.ISkinPreparation["construction"] = {
-    chord: skin.field("chord")!.value,
+    ...(chord === undefined ? {} : { chord }),
     piecesChord: skin.field("piecesChord")!.value,
     detail: skin.field("detail")!.value,
     construction: skin.field("construction")?.value ?? "conic",

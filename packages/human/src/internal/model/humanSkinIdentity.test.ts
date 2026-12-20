@@ -46,6 +46,23 @@ test("skin preparation locates independent chord, station, phase and mouth error
   ]);
 });
 
+test("only conic bodies take sampling controls and both constructions need a piece tolerance", (): void => {
+  const input = { detail: "draw", piecesChord: 0.001 } as const;
+  const cage = { ...input, construction: "cage" } as const;
+  assert.deepEqual(admitSkinConstruction(cage), []);
+  assert.deepEqual(admitSkinConstruction({ ...input, chord: 0.001 }), []);
+  for (const conic of [input, { ...input, construction: "conic" } as const]) {
+    assert.deepEqual(admitSkinConstruction(conic).map(({ segments }) => segments), [["chord"]]);
+    for (const chord of [0, -1, NaN, Infinity])
+      assert.deepEqual(admitSkinConstruction({ ...conic, chord }).map(({ segments }) => segments), [["chord"]]);
+  }
+  assert.deepEqual(admitSkinConstruction({
+    ...cage, chord: 0.001, grid: { trunk: { phases: 12 } }, chords: { trunk: 0.002 }, piecesChord: 0,
+  }).map(({ segments }) => segments), [["chord"], ["grid", "trunk"], ["chords", "trunk"], ["piecesChord"]]);
+  assert.deepEqual(admitSkinConstruction({ ...cage, grid: {}, chords: {} }).map(({ segments }) => segments),
+    [["grid"], ["chords"]]);
+});
+
 test("a skin cannot borrow another head's opening or lateral limit", (): void => {
   const jaw: Parameters<typeof admitHumanJawIdentity>[1] = {
     type: "central-edge-ruler-v2", head: { mouthOpening: 48, mandibularLaterotrusion: 9 },

@@ -107,12 +107,18 @@ test("detached edits refuse before construction, while missing registration repo
   assert.ok(!missing.success);
   assert.ok(missing.errors.some((error) => error.reason.includes("native bind")));
   const cage: ReturnType<typeof queries.encode> = queries.encode(context, identify({
-    ...input, construction: { ...input.construction, construction: "cage" },
+    ...input, construction: {
+      ...input.construction, construction: "cage", grid: { trunk: { phases: 12 } }, chords: { trunk: 0.001 },
+    },
   }));
   assert.ok(!cage.success);
   assert.ok(cage.errors.every((error) => error.producer === "human.encodeSkin"));
-  assert.ok(cage.errors.some((error) => error.reason.includes("skin triangles")));
-  assert.ok(cage.errors.some((error) => error.reason.includes("eyelid margins")));
+  assert.deepEqual(cage.errors.slice(0, missing.errors.length).map(({ segments, reason }) => ({ segments, reason })),
+    missing.errors.map(({ segments, reason }) => ({ segments, reason })));
+  assert.ok(cage.errors.some(({ segments }) => segments.at(-1) === "hands"));
+  assert.ok(cage.errors.some(({ segments }) => segments.at(-1) === "feet"));
+  assert.deepEqual(cage.errors.slice(missing.errors.length).map(({ segments }) => segments),
+    [["chord"], ["grid", "trunk"], ["chords", "trunk"]]);
   assert.equal(cage.errors.some((error) => error.reason.includes("upperChest")), false);
 });
 
@@ -173,6 +179,7 @@ test("one registered binding supplies detached archives, anatomical toes and mat
   assert.equal(identity, input.identity);
   assert.ok(verifyHumanPreparation(input, context.digest));
   assert.ok(verifyHumanArchive(input, archive));
+  assert.ok(input.construction.chord);
   const general: string = digestHumanSkinSpec({
     revision: input.identity, specimenDigest: context.digest(input.parameters),
     chord: input.construction.chord, piecesChord: input.construction.piecesChord,
