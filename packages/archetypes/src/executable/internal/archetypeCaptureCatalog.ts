@@ -1,3 +1,4 @@
+import { TEXTILE_INPUTS } from "../cases/internal/TEXTILE_INPUTS";
 import { EQUID_INPUTS } from "../cases/internal/EQUID_INPUTS";
 import { LONG_TOOL_INPUTS } from "../cases/internal/LONG_TOOL_INPUTS";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
@@ -376,13 +377,13 @@ export function archetypeCaptureCatalog(): Readonly<
           "cloth",
           AutoMovieArchetypeCloth.MODELS,
           (model: AutoMovieArchetypeCloth.Model): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeCloth.create({ model }),
+            AutoMovieArchetypeCloth.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 380, column: 13 },  ...TEXTILE_INPUTS.cloth[model] }),
         ),
         ...archetypeCaptureKinds(
           "cord",
           AutoMovieArchetypeCord.MODELS,
           (model: AutoMovieArchetypeCord.Model): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeCord.create({ model }),
+            AutoMovieArchetypeCord.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 386, column: 13 },  ...TEXTILE_INPUTS.cord[model] }),
         ),
       }),
     // The honey bee at mid-stroke, and with its wings folded back.

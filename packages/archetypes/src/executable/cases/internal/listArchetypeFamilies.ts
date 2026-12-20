@@ -1,3 +1,4 @@
+import { TEXTILE_INPUTS } from "./TEXTILE_INPUTS";
 import { GYM_INPUTS } from "./GYM_INPUTS";
 import { MIRROR_INPUTS } from "./MIRROR_INPUTS";
 import { PLUMBING_INPUTS } from "./PLUMBING_INPUTS";
@@ -48,19 +49,12 @@ const VARIANTS: Readonly<
     kerb: { kind: "kerb" },
     step: { kind: "step", length: 1, mass: 60 },
   },
-  AutoMovieArchetypeCloth: {
-    towel: { model: "towel" },
-    sheet: { model: "sheet" },
-    flag: { model: "flag" },
-  },
+  AutoMovieArchetypeCloth: TEXTILE_INPUTS.cloth,
   AutoMovieArchetypeControl: {
     lever: { kind: "lever" },
     dial: { kind: "dial" },
   },
-  AutoMovieArchetypeCord: {
-    rope: { model: "rope" },
-    lace: { model: "lace" },
-  },
+  AutoMovieArchetypeCord: TEXTILE_INPUTS.cord,
   AutoMovieArchetypeDoor: {
     lever: { hardware: "lever" },
     knob: { hardware: "knob", grip: 0.055, projection: 0.065, latchTurn: 45 },
