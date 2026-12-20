@@ -277,6 +277,7 @@ function traverseRope(compiler: AutoMovieCompiler, observe: MotionObservation): 
     `the leading hand finishes at ${Math.max(...ends)} m instead of ${params.along} m`,
   );
   for (const entry of [resumed, after]) {
+    check(entry.entryBase === "hanging", entry.action + " must start hanging");
     const support = take.bearing(subject, { filmSecond: entry.entry });
     if (!support.success) assert.fail(JSON.stringify(support.errors));
     check(support.value.leftArm && support.value.rightArm && !support.value.trunk,

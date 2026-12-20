@@ -1,7 +1,9 @@
 import { AutoMovieArchetypeDog } from "@automovie/archetypes";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieExport } from "@automovie/exchange";
-import { playgroundLeggedMove } from "@automovie/gallery/compute";
+import { AutoMovieMotionQuadrupedGait } from "@automovie/motions";
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieExportFile,
   IAutoMovieExportSource,
   IAutoMovieModel,
@@ -12,33 +14,69 @@ import * as THREE from "three";
 
 /** Prepare one ride for the static bind control and both animated deliveries. */
 export function createExportCoat(): ICoat {
-  const dog: ReturnType<typeof AutoMovieArchetypeDog.create> =
-    AutoMovieArchetypeDog.create({ ...AutoMovieArchetypeDog.REFERENCE }, 1);
-  assert.ok(dog.success);
-  // The dog's table trots at this speed.
-  const ride: ReturnType<typeof playgroundLeggedMove> = playgroundLeggedMove(
-    dog.value,
-    {
-      start: { x: 0, z: 0, heading: 0 },
-      legs: [{ kind: "straight", length: 20 }],
-      cruise: 2.69,
-      startSpeed: 2.69,
-      endSpeed: 2.69,
-    },
-    "dog",
-  );
-  assert.ok(ride.success);
-  const path = ride.value;
-  const rest = dog.value;
+  const location: IAutoMovieCompilerLocation = { file: "createExportCoat.ts", line: 17, column: 3 };
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  const dog = AutoMovieArchetypeDog.create({
+    ...AutoMovieArchetypeDog.REFERENCE, id: "dog", location,
+  }, 1);
+  const submitted = compiler.replace([dog]);
+  if (!submitted.success) assert.fail(JSON.stringify(submitted.errors));
+  const reference = { type: "reference", target: dog.type, id: dog.id, location } as const;
+  const built = compiler.model.compile(dog);
+  if (!built.success) assert.fail(JSON.stringify(built.errors));
+  const scene = compiler.model.product(built.value, { type: "scene" });
+  if (!scene.success) assert.fail(JSON.stringify(scene.errors));
+  const rest = scene.value;
+  const modelReader = compiler.model.prepare(built.value, { tables: ["entityPose"], sites: [] });
+  if (!modelReader.success) assert.fail(JSON.stringify(modelReader.errors));
+  const reader = modelReader.value;
+  const program = compiler.motion.program({
+    type: "program", id: "trot", location,
+    parameters: [
+      { type: "leggedTiming", name: "course" },
+      { type: "leggedSupport", name: "support" },
+    ],
+    commands: [
+      { type: "solve", id: "timing", location, law: { type: "leggedTiming", timing: "course" } },
+      { type: "solve", id: "move", location, law: { type: "leggedMove", timing: "timing", support: "support" } },
+    ],
+    outputs: ["move"],
+  });
+  if (!program.success) assert.fail(JSON.stringify(program.errors));
   const duration = 0.4;
   const speed = 2.69;
+  const bound = program.value.bind([
+    {
+      type: "leggedTiming", name: "course",
+      value: {
+        type: "model", model: reference, tempo: 0,
+        table: AutoMovieMotionQuadrupedGait.dogTrot({
+          reference: 0.55, follow: { fore: 0.3, hind: 0.3 },
+          bob: 0, nod: { range: 0, timing: "bob" },
+          lift: { fore: 0.04, hind: 0.04 }, fold: { fore: 45, hind: 30 },
+        }),
+        trajectory: {
+          start: { x: 0, z: 0, heading: 0 },
+          legs: [{ kind: "straight", length: 20 }],
+          cruise: speed, startSpeed: speed, endSpeed: speed,
+        },
+      },
+    },
+    { type: "leggedSupport", name: "support", model: reference, ground: { type: "plane", height: 0 } },
+  ]);
+  compiler.close();
+  if (!bound.success) assert.fail(JSON.stringify(bound.errors));
+  const move = bound.value[0];
+  assert.ok(move?.type === "leggedMove");
+  if (!move.value.success) assert.fail(JSON.stringify(move.value.errors));
+  const { plan: path, footfalls } = move.value.value;
+  assert.equal(footfalls.strides[0]?.gait, "trot");
   // A contact analytically at the end may differ by a few binary64 steps.
   // Preserve the endpoint and the independent 0.2 second control explicitly.
   const times = Array.from(new Set([
     0, 0.2, duration,
-    ...path.instants.map(({ seconds }) => seconds).filter((t) => t > 0 && t < duration - Number.EPSILON * 2),
+    ...[...path.instants.map(({ time }) => time), ...footfalls.stances.flatMap(({ start, end }) => [start, end])].filter((t) => t > 0 && t < duration - Number.EPSILON * 2),
   ])).sort((a, b) => a - b);
-  const poses = new Map<number, number[][]>();
   const parts = rest.parts.map((part, index) => ({ part, index })).filter(
     ({ part }) => part.id !== "skin",
   );
@@ -56,22 +94,20 @@ export function createExportCoat(): ICoat {
       }))),
     ],
     sample(t: number): number[][] {
-      const known = poses.get(t);
-      if (known) return known;
       const { model, placement } = posed(t);
       const { x, y, z } = placement.translation;
       const row = [[x, y, z], ...parts.flatMap(({ index }) => {
         const { translation: p, rotation: q } = model.parts[index]!.transform!;
         return [[p.x, p.y, p.z], [q.x, q.y, q.z, q.w]];
       })];
-      poses.set(t, row);
       return row;
     },
   };
   function posed(t: number) {
-    const { archetype, placement } = path.at(t);
-    assert.ok(archetype);
-    return { model: archetype, placement };
+    const sample = reader.read({ type: "entityPose", pose: path.pose(t) });
+    if (!sample.success) assert.fail(JSON.stringify(sample.errors));
+    const { parts, placement } = sample.value;
+    return { model: { ...rest, parts: [...parts] }, placement };
   }
   const opening = posed(0);
   const vertices = measure(opening.model);
@@ -100,7 +136,7 @@ export function createExportCoat(): ICoat {
   // The legged pose sinks its root below the trajectory by its gait bob and
   // the legs' soft-reach cap. It stays at or below the floor and no more than
   // its withers height below it.
-  const sinkLimit: number = rest.dimensions.withersHeight!;
+  const sinkLimit: number = built.value.model.dimensions.withersHeight!;
   const moving = probes.flatMap((t) => {
     const { model, placement } = t === 0 ? opening : posed(t);
     const { translation: p, rotation: q, scale: s } = placement;
