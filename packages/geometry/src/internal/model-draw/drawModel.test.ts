@@ -35,6 +35,19 @@ test("cold draws are independent of option and dimension record insertion order"
   assert.deepEqual(drawModel(a), drawModel(b));
 });
 
+test("legacy provisional ranges cannot fix or narrow a measurement", (): void => {
+  const width = { provisional: true, unit: box.units.width!,
+    minimum: 1, maximum: 3, source: "estimate" };
+  const result: ReturnType<typeof drawModel> = drawModel({
+    ...box, seed: 7, bands: { ...box.bands, width },
+  });
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors[0]!.segments, ["bands", "width"]);
+  assert.ok(!drawModel({ ...box, seed: 7,
+    choices: { style: { options: { only: { narrows: { width } } } } },
+  }).success);
+});
+
 test("lesser spans retain units and both operands must be valid", (): void => {
   assert.deepEqual(modelArithmetic({ operator: "min", left: 3, right: { dimension: "depth" } },
     () => ({ value: 2, unit: "m" })), { value: 2, unit: "m" });

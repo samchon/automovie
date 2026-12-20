@@ -70,6 +70,7 @@ export function drawModel(draw: IAutoMovieModelDraw): IAutoMovieResult<
     try {
       const band: IAutoMovieModelBand = { ...modelBand(spec) };
       for (const narrow of narrows.get(name) ?? []) {
+        modelBand(narrow);
         if (narrow.unit !== unit) throw new RangeError("Narrowing uses the wrong unit");
         band.minimum = Math.max(band.minimum, narrow.minimum);
         band.maximum = Math.min(band.maximum, narrow.maximum);
