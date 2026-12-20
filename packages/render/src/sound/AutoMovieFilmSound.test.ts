@@ -1,7 +1,6 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieCorePopulationRuntime } from "@automovie/core";
 import { AutoMovieFilmSound } from "@automovie/film";
-import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryPopulationRuntime } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { nclose, throwsError, vclose } from "@automovie/config";
 import type { AutoMovieAcousticMaterial, AutoMovieHumanoidBone, IAutoMovieCompiledFormation, IAutoMovieCompiledShotSource, IAutoMovieFootfall, IAutoMovieFootPlant, IAutoMovieFormationMotion, IAutoMovieLowerFilmSoundEvents, IAutoMovieMixFilmSound, IAutoMovieModel, IAutoMoviePinStanceTargets, IAutoMovieProductionRoomTone, IAutoMovieProductionSoundCue, IAutoMovieProductionSoundEvent, IAutoMovieProductionSoundPlan, IAutoMovieProductionViseme, IAutoMovieRenderedProductionSound, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieShotContract, IAutoMovieShotEventContract, IAutoMovieSurface, IAutoMovieVector3 } from "@automovie/interface";
@@ -304,7 +303,7 @@ describe("AutoMovieFilmSound production density", (): void => {
     count: number,
     lateral: number,
   ): IAutoMovieCompiledFormation {
-    return AutoMovieCorePopulationRuntime.materializeCompiledFormation({
+    return AutoMovieGeometryPopulationRuntime.materializeCompiledFormation({
       formation: {
         id,
         model: `${id}-model`,
@@ -423,7 +422,7 @@ describe("AutoMovieFilmSound production density", (): void => {
         unit("large-unit", LARGE_COUNT, 0.03125),
       ],
       instanceSets: [
-        AutoMovieCorePopulationRuntime.materializeCompiledInstanceSet({
+        AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet({
           instanceSet: {
             id: "crowd",
             model: "crowd-model",
@@ -658,7 +657,7 @@ describe("AutoMovieFilmSound production spread", (): void => {
     interval: number;
     z: number;
   }): IAutoMovieCompiledFormation {
-    return AutoMovieCorePopulationRuntime.materializeCompiledFormation({
+    return AutoMovieGeometryPopulationRuntime.materializeCompiledFormation({
       formation: {
         id: props.id,
         model: `${props.id}-model`,

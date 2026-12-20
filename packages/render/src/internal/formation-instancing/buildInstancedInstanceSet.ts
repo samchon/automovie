@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryMath,
   AutoMovieGeometryPopulationFormation,
+  AutoMovieGeometryPopulationRuntime,
 } from "@automovie/geometry";
-import { AutoMovieCorePopulationRuntime } from "@automovie/core";
 import type {
   IAutoMovieColor,
   IAutoMovieCompiledFormationLod,
@@ -112,7 +112,7 @@ export function buildInstancedInstanceSet(
           trait.name,
       );
       const slotOf: (slot: number) => IAutoMovieInstanceSlot =
-        AutoMovieCorePopulationRuntime.prepareInstanceSlot(input.instanceSet);
+        AutoMovieGeometryPopulationRuntime.prepareInstanceSlot(input.instanceSet);
       const chunks: IInstanceChunkObject[] = input.instanceSet.chunks.map(
         (chunk: IAutoMovieInstanceChunk): IInstanceChunkObject => {
           // One pass admits each visible slot and assigns it to its prototype,

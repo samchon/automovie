@@ -1,4 +1,4 @@
-import { AutoMovieCorePlanting } from "@automovie/core";
+import { AutoMovieGeometryPlantingGrowthOperations } from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieMesh,
@@ -65,7 +65,7 @@ export function drawPlantingLevels(
           drawn.push({ ...old!, ...level });
           continue;
         }
-        const prepared = AutoMovieCorePlanting.prepareMeshPlanting({
+        const prepared = AutoMovieGeometryPlantingGrowthOperations.prepareMeshPlanting({
           plant,
           detail,
           ...(leaf === undefined ? {} : { leaf }),

@@ -1,4 +1,4 @@
-import { AutoMovieCorePopulationRuntime } from "@automovie/core";
+import { AutoMovieGeometryPopulationRuntime } from "@automovie/geometry";
 import type {
   IAutoMovieCompiledInstanceSet,
   IAutoMovieMaterial,
@@ -14,7 +14,7 @@ import type { IAutoMovieRenderInstanceSetViewerObject } from "../../scene/format
 
 /** Two oak-card members, one metre apart, 10 m in front of the origin. */
 const compiled: IAutoMovieCompiledInstanceSet =
-  AutoMovieCorePopulationRuntime.materializeCompiledInstanceSet({
+  AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet({
     instanceSet: {
       id: "sprigs",
       model: "card",

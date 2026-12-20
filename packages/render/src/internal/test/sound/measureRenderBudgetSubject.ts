@@ -1,4 +1,4 @@
-import { AutoMovieCoreRenderMeasure } from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieFilmRenderSemanticMask } from "@automovie/film";
 import assert from "node:assert/strict";
 import { IAutoMovieRenderInventory, type IAutoMovieRenderSubject } from "@automovie/interface";
@@ -12,10 +12,12 @@ export function measureRenderBudgetSubject(
 ): IAutoMovieRenderInventory {
   const mask = AutoMovieFilmRenderSemanticMask.deriveAutoMovieSemanticMask(subject);
   assert.ok(mask.success, JSON.stringify(mask));
-  const inventory = AutoMovieCoreRenderMeasure.measureAutoMovieRenderInventory({
-    subject,
-    mask: mask.value,
-  });
-  assert.ok(inventory.success, JSON.stringify(inventory));
-  return inventory.value;
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  try {
+    const inventory = compiler.film.inventory({ subject, mask: mask.value });
+    assert.ok(inventory.success, JSON.stringify(inventory));
+    return inventory.value;
+  } finally {
+    compiler.close();
+  }
 }

@@ -1152,9 +1152,6 @@ importers:
       '@automovie/compiler':
         specifier: workspace:^
         version: link:../compiler
-      '@automovie/core':
-        specifier: workspace:^
-        version: link:../core
       '@automovie/exchange':
         specifier: workspace:^
         version: link:../exchange

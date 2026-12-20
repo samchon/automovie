@@ -1,4 +1,4 @@
-import { AutoMovieCorePopulationRuntime } from "@automovie/core";
+import { AutoMovieGeometryPopulationRuntime } from "@automovie/geometry";
 import type { IAutoMovieCompiledShotSource } from "@automovie/interface";
 
 import { productionSoundTransform } from "./productionSoundTransform";
@@ -113,7 +113,7 @@ export function productionSoundCompiled(): IAutoMovieCompiledShotSource {
     },
     models: [],
     formations: [
-      AutoMovieCorePopulationRuntime.materializeCompiledFormation({
+      AutoMovieGeometryPopulationRuntime.materializeCompiledFormation({
         formation: {
           id: "formation",
           model: "formation-model",
@@ -133,7 +133,7 @@ export function productionSoundCompiled(): IAutoMovieCompiledShotSource {
       }),
     ],
     instanceSets: [
-      AutoMovieCorePopulationRuntime.materializeCompiledInstanceSet({
+      AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet({
         instanceSet: {
           id: "instances",
           model: "instance-model",
