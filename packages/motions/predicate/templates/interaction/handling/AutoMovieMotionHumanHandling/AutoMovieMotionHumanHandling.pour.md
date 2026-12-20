@@ -1,8 +1,12 @@
 # src/templates/interaction/handling/AutoMovieMotionHumanHandling.ts#AutoMovieMotionHumanHandling.pour
 
-## @evidence .agents/skills/contracts/templates.mdThe lip moves above the receiving mouth. The reach rotates it over the flow interval while custody continues.
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanHandling.pour binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+The lip moves above the receiving mouth. The reach rotates it over the flow interval while custody continues.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanHandling.pour binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

@@ -1,8 +1,12 @@
 # src/templates/activity/sport/AutoMovieMotionHumanSport.ts#AutoMovieMotionHumanSport.kickBall
 
-## @evidence .agents/skills/contracts/templates.mdThe selected instep targets the rear of the sphere along the heading or the directed line. The swing lasts 0.1 seconds before manner scaling. A launch uses the same line and the authored velocity.
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanSport.kickBall binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+The selected instep targets the rear of the sphere along the heading or the directed line. The swing lasts 0.1 seconds before manner scaling. A launch uses the same line and the authored velocity.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanSport.kickBall binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

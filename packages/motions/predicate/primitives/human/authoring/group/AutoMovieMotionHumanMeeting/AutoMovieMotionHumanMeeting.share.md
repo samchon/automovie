@@ -1,10 +1,16 @@
 # src/primitives/human/authoring/group/AutoMovieMotionHumanMeeting.ts#AutoMovieMotionHumanMeeting.share
 
-## @evidence .agents/skills/contracts/primitives.mdAll roles share a contact request. Each frame names a role, with width and dwell supplied separately.
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-## @evidence .agents/skills/contracts/primitives.mdAutoMovieMotionHumanMeeting.share binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+All roles share a contact request. Each frame names a role, with width and dwell supplied separately.
 
-## @evidence .agents/skills/contracts/primitives.mdAll roles share a contact request. Each frame names a role, with width and dwell supplied separately. The public SDK test "share brings both roles' palms together between the two bodies on one agreed clock, and dwell holds them for the kind's dwell, for each pairing of bodies", in `packages/motions/src/primitives/human/authoring/group/AutoMovieMotionHumanMeeting.test.ts`, plays a `handshake` and a `highFive`. Two performers stand 0.6 m apart face to face, `m-average` with `f-small` in both orders. Each plays its own role on one `agreed` clock: an approach `aimed` at its role's frame with the shared `width`, a contact of `dwell`, and a parting. A right-hand `reachArm` palm goal on the role's frame runs from the contact to the parting.
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+AutoMovieMotionHumanMeeting.share binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
+
+All roles share a contact request. Each frame names a role, with width and dwell supplied separately. The public SDK test "share brings both roles' palms together between the two bodies on one agreed clock, and dwell holds them for the kind's dwell, for each pairing of bodies", in `packages/motions/src/primitives/human/authoring/group/AutoMovieMotionHumanMeeting.test.ts`, plays a `handshake` and a `highFive`. Two performers stand 0.6 m apart face to face, `m-average` with `f-small` in both orders. Each plays its own role on one `agreed` clock: an approach `aimed` at its role's frame with the shared `width`, a contact of `dwell`, and a parting. A right-hand `reachArm` palm goal on the role's frame runs from the contact to the parting.
 
 Each case requires:
 

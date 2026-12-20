@@ -1,8 +1,12 @@
 # src/templates/interaction/handling/AutoMovieMotionHumanHandling.ts#AutoMovieMotionHumanHandling.takeFromCarrier
 
-## @evidence .agents/skills/contracts/templates.mdThe grip permits an extraction after closure even if there is no lift.
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanHandling.takeFromCarrier binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+The grip permits an extraction after closure even if there is no lift.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanHandling.takeFromCarrier binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

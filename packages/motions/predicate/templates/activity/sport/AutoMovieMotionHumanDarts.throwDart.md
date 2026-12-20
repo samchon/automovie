@@ -1,8 +1,12 @@
 # src/templates/activity/sport/AutoMovieMotionHumanDarts.ts#AutoMovieMotionHumanDarts.throwDart
 
-## @evidence .agents/skills/contracts/templates.mdArm keys in the entry frame meet the dart launch and opening hand at release. The compiler receives the board site and flight duration. An authored blend permits a cut to standing from relax.
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanDarts.throwDart binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+Arm keys in the entry frame meet the dart launch and opening hand at release. The compiler receives the board site and flight duration. An authored blend permits a cut to standing from relax.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanDarts.throwDart binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

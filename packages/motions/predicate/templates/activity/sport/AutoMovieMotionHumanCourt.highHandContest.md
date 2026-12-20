@@ -1,8 +1,12 @@
 # src/templates/activity/sport/AutoMovieMotionHumanCourt.ts#AutoMovieMotionHumanCourt.highHandContest
 
-## @evidence .agents/skills/contracts/templates.mdBoth shoulders carry the authored elbow, ready and raised marks in arm lengths. The two palms face forward and reflect the outward component. Both stay raised from stroke until relax.
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanCourt.highHandContest binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+Both shoulders carry the authored elbow, ready and raised marks in arm lengths. The two palms face forward and reflect the outward component. Both stay raised from stroke until relax.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanCourt.highHandContest binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

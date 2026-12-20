@@ -1,8 +1,12 @@
 # src/templates/activity/sport/AutoMovieMotionHumanSport.ts#AutoMovieMotionHumanSport.thighTrap
 
-## @evidence .agents/skills/contracts/templates.mdThe receiving foot leaves after gather and returns to its entered sole frame before settle. The front of the selected upper leg deflects the ball at the declared fraction with zero restitution.
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanSport.thighTrap binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+The receiving foot leaves after gather and returns to its entered sole frame before settle. The front of the selected upper leg deflects the ball at the declared fraction with zero restitution.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanSport.thighTrap binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

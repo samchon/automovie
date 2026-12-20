@@ -1,8 +1,12 @@
 # src/templates/interaction/handling/AutoMovieMotionHumanFingerActs.ts#AutoMovieMotionHumanFingerActs.dealCard
 
-## @evidence .agents/skills/contracts/templates.mdThe card reaches the authored destination at cardLanded and leaves the hand at cardDealt after the authored hold.
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanFingerActs.dealCard binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+The card reaches the authored destination at cardLanded and leaves the hand at cardDealt after the authored hold.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanFingerActs.dealCard binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

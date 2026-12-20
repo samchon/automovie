@@ -1,8 +1,12 @@
 # src/templates/activity/striking/AutoMovieMotionHumanStageFight.ts#AutoMovieMotionHumanStageFight.slap
 
-## @evidence .agents/skills/contracts/templates.mdThe open palm meets the live target during the authored contact window.
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanStageFight.slap binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+The open palm meets the live target during the authored contact window.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanStageFight.slap binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

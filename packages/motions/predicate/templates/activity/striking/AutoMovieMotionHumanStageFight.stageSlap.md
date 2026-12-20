@@ -1,8 +1,12 @@
 # src/templates/activity/striking/AutoMovieMotionHumanStageFight.ts#AutoMovieMotionHumanStageFight.stageSlap
 
-## @evidence .agents/skills/contracts/templates.mdThe pass is offset from the target by half a hand length with no touch demand.
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanStageFight.stageSlap binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+The pass is offset from the target by half a hand length with no touch demand.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanStageFight.stageSlap binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

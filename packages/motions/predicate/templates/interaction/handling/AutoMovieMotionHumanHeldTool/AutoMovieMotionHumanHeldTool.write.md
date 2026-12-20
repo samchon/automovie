@@ -1,8 +1,12 @@
 # src/templates/interaction/handling/AutoMovieMotionHumanHeldTool.ts#AutoMovieMotionHumanHeldTool.write
 
-## @evidence .agents/skills/contracts/templates.mdOne held-tip polyline starts above the sheet, passes each timed vertex in the sheet plane and lifts from strokeEnd. The entry requires the named hand to hold the tool.
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanHeldTool.write binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+One held-tip polyline starts above the sheet, passes each timed vertex in the sheet plane and lifts from strokeEnd. The entry requires the named hand to hold the tool.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanHeldTool.write binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

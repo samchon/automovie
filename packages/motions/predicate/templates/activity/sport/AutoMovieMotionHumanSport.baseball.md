@@ -1,8 +1,12 @@
 # src/templates/activity/sport/AutoMovieMotionHumanSport.ts#AutoMovieMotionHumanSport.baseball
 
-## @evidence .agents/skills/contracts/templates.mdThe pitcher-facing glove opposes the throwing hand. Catcher and ground positions retain their measured crouch targets. The moving grounder binds a named launching action. Batting uses the held or rehearsed address.
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanSport.baseball binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+The pitcher-facing glove opposes the throwing hand. Catcher and ground positions retain their measured crouch targets. The moving grounder binds a named launching action. Batting uses the held or rehearsed address.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanSport.baseball binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

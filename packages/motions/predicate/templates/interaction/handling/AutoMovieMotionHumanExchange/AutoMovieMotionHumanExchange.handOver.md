@@ -1,8 +1,12 @@
 # src/templates/interaction/handling/AutoMovieMotionHumanExchange.ts#AutoMovieMotionHumanExchange.handOver
 
-## @evidence .agents/skills/contracts/templates.mdThe giver offers the prop on the agreed clock and keeps the grip for a withdrawal or decline.
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanExchange.handOver binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+The giver offers the prop on the agreed clock and keeps the grip for a withdrawal or decline.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanExchange.handOver binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

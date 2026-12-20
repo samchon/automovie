@@ -1,8 +1,12 @@
 # src/primitives/human/authoring/gesture/AutoMovieMotionHumanGuard.ts#AutoMovieMotionHumanGuard.hold
 
-## @evidence .agents/skills/contracts/primitives.mdBind the requested glove or both gloves to live targets. The elbow follows its own pole when supplied. The other arm remains available when only one hand guards.
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-## @evidence .agents/skills/contracts/primitives.mdAutoMovieMotionHumanGuard.hold binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+Bind the requested glove or both gloves to live targets. The elbow follows its own pole when supplied. The other arm remains available when only one hand guards.
+
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+AutoMovieMotionHumanGuard.hold binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

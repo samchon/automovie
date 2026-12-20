@@ -1,8 +1,12 @@
 # src/templates/activity/striking/AutoMovieMotionHumanStageFight.ts#AutoMovieMotionHumanStageFight.stageHeadbutt
 
-## @evidence .agents/skills/contracts/templates.mdThe forehead follows a feint with authored speed and delivery share.
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanStageFight.stageHeadbutt binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+The forehead follows a feint with authored speed and delivery share.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanStageFight.stageHeadbutt binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

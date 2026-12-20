@@ -1,8 +1,12 @@
 # src/templates/carrier/AutoMovieMotionHumanVehicleRiding.ts#AutoMovieMotionHumanVehicleRiding.rideSeated
 
-## @evidence .agents/skills/contracts/templates.mdA seated or astride ride uses the selected carrier root or seat, both named footrests and a grip approach inside the ride duration. Posting and jump cues require a separate compiler law.
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanVehicleRiding.rideSeated binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+A seated or astride ride uses the selected carrier root or seat, both named footrests and a grip approach inside the ride duration. Posting and jump cues require a separate compiler law.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanVehicleRiding.rideSeated binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

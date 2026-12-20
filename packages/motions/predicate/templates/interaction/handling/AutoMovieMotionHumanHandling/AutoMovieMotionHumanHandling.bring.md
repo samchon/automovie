@@ -1,8 +1,12 @@
 # src/templates/interaction/handling/AutoMovieMotionHumanHandling.ts#AutoMovieMotionHumanHandling.bring
 
-## @evidence .agents/skills/contracts/templates.mdThe longest hand travel times the approaches to the authored marks.
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanHandling.bring binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+The longest hand travel times the approaches to the authored marks.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanHandling.bring binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

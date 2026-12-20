@@ -1,8 +1,12 @@
 # src/templates/activity/striking/AutoMovieMotionHumanStageFight.ts#AutoMovieMotionHumanStageFight.stagePalmStrike
 
-## @evidence .agents/skills/contracts/templates.mdThe named arm carries a feinted palm delivery to the authored share.
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanStageFight.stagePalmStrike binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+The named arm carries a feinted palm delivery to the authored share.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanStageFight.stagePalmStrike binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

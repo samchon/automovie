@@ -1,8 +1,12 @@
 # src/templates/activity/striking/AutoMovieMotionHumanStageFight.ts#AutoMovieMotionHumanStageFight.shove
 
-## @evidence .agents/skills/contracts/templates.mdOne or two authored palm targets share the same pressing interval.
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanStageFight.shove binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+One or two authored palm targets share the same pressing interval.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanStageFight.shove binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

@@ -1,8 +1,12 @@
 # src/templates/activity/sport/AutoMovieMotionHumanSport.ts#AutoMovieMotionHumanSport.header
 
-## @evidence .agents/skills/contracts/templates.mdThe forehead aims at the rear of the ball at the authored stroke. Omitting speed requests contact alone.
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanSport.header binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+The forehead aims at the rear of the ball at the authored stroke. Omitting speed requests contact alone.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanSport.header binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

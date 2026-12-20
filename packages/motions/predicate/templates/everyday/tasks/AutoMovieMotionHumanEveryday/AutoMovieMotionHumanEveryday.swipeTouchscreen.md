@@ -1,8 +1,12 @@
 # src/templates/everyday/tasks/AutoMovieMotionHumanEveryday.ts#AutoMovieMotionHumanEveryday.swipeTouchscreen
 
-## @evidence .agents/skills/contracts/templates.mdThe fingertip travels between authored shares of the named screen and withdraws.
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanEveryday.swipeTouchscreen binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+The fingertip travels between authored shares of the named screen and withdraws.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanEveryday.swipeTouchscreen binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

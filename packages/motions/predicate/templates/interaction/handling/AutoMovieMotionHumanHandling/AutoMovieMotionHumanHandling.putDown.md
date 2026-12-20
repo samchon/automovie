@@ -1,8 +1,12 @@
 # src/templates/interaction/handling/AutoMovieMotionHumanHandling.ts#AutoMovieMotionHumanHandling.putDown
 
-## @evidence .agents/skills/contracts/templates.mdCustody passes at placement. The release phase starts when the fingers finish opening.
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanHandling.putDown binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+Custody passes at placement. The release phase starts when the fingers finish opening.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanHandling.putDown binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

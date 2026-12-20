@@ -1,8 +1,12 @@
 # src/templates/everyday/tasks/AutoMovieMotionHumanEveryday.ts#AutoMovieMotionHumanEveryday.patSurface
 
-## @evidence .agents/skills/contracts/templates.mdA repeated palm stroke travels between an explicit clearance frame and the target.
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanEveryday.patSurface binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+A repeated palm stroke travels between an explicit clearance frame and the target.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanEveryday.patSurface binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

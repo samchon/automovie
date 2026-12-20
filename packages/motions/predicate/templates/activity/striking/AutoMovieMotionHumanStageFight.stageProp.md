@@ -1,8 +1,12 @@
 # src/templates/activity/striking/AutoMovieMotionHumanStageFight.ts#AutoMovieMotionHumanStageFight.stageProp
 
-## @evidence .agents/skills/contracts/templates.mdA held prop traces a supplied path on windup, approach, hold and recovery phases.
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanStageFight.stageProp binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+A held prop traces a supplied path on windup, approach, hold and recovery phases.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanStageFight.stageProp binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

@@ -1,8 +1,12 @@
 # src/templates/activity/sport/AutoMovieMotionHumanSport.ts#AutoMovieMotionHumanSport.slidingTackle
 
-## @evidence .agents/skills/contracts/templates.mdThe backward hip-first pitch carries a body-axis twist toward the selected hip. The slide takes the flight tangent at touchdown and must reach its friction stop within the authored settle time.
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanSport.slidingTackle binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+The backward hip-first pitch carries a body-axis twist toward the selected hip. The slide takes the flight tangent at touchdown and must reach its friction stop within the authored settle time.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanSport.slidingTackle binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

@@ -1,8 +1,12 @@
 # src/templates/everyday/tasks/AutoMovieMotionHumanEveryday.ts#AutoMovieMotionHumanEveryday.typeText
 
-## @evidence .agents/skills/contracts/templates.mdThe keyboard, text and one-based pause bind the same typing operation for timing and pressing.
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanEveryday.typeText binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+The keyboard, text and one-based pause bind the same typing operation for timing and pressing.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanEveryday.typeText binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

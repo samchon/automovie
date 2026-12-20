@@ -1,8 +1,12 @@
 # src/templates/activity/sport/AutoMovieMotionHumanSport.ts#AutoMovieMotionHumanSport.goalkeeperDive
 
-## @evidence .agents/skills/contracts/templates.mdThe standing push launches the body into a sagittal quarter turn. The selected side takes the landing and slides under the authored friction from the incoming tangent.
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanSport.goalkeeperDive binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+The standing push launches the body into a sagittal quarter turn. The selected side takes the landing and slides under the authored friction from the incoming tangent.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanSport.goalkeeperDive binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

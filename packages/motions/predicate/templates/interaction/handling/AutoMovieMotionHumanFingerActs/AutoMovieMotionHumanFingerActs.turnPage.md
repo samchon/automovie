@@ -1,8 +1,12 @@
 # src/templates/interaction/handling/AutoMovieMotionHumanFingerActs.ts#AutoMovieMotionHumanFingerActs.turnPage
 
-## @evidence .agents/skills/contracts/templates.mdThe hand grips page-edge and turns the attached hinge through the signed angle from pageHeld to pageTurned before releasing it.
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanFingerActs.turnPage binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+The hand grips page-edge and turns the attached hinge through the signed angle from pageHeld to pageTurned before releasing it.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanFingerActs.turnPage binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

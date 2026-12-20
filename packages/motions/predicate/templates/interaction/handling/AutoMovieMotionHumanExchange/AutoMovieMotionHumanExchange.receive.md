@@ -1,8 +1,12 @@
 # src/templates/interaction/handling/AutoMovieMotionHumanExchange.ts#AutoMovieMotionHumanExchange.receive
 
-## @evidence .agents/skills/contracts/templates.mdThe transfer binds the named handle and a carry target to the receiving hand. A declined offer has no receiving reach.
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanExchange.receive binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+The transfer binds the named handle and a carry target to the receiving hand. A declined offer has no receiving reach.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanExchange.receive binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

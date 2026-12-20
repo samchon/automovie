@@ -1,8 +1,12 @@
 # src/templates/activity/sport/AutoMovieMotionHumanSport.ts#AutoMovieMotionHumanSport.hammerTurn
 
-## @evidence .agents/skills/contracts/templates.mdEach whole turn uses its own heel, ball and returning sole targets and timed postures. The next heel takes the preceding turn’s exit. The optional implement continues from the holding hand at release.
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanSport.hammerTurn binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+Each whole turn uses its own heel, ball and returning sole targets and timed postures. The next heel takes the preceding turn’s exit. The optional implement continues from the holding hand at release.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanSport.hammerTurn binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

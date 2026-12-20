@@ -1,8 +1,12 @@
 # src/templates/interaction/handling/AutoMovieMotionHumanFingerActs.ts#AutoMovieMotionHumanFingerActs.countMoney
 
-## @evidence .agents/skills/contracts/templates.mdCustody places the held piece at its bearing site and retains the grip from pieceLanded to pieceCounted.
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanFingerActs.countMoney binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+Custody places the held piece at its bearing site and retains the grip from pieceLanded to pieceCounted.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanFingerActs.countMoney binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

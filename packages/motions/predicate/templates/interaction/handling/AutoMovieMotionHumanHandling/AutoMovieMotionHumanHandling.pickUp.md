@@ -1,8 +1,12 @@
 # src/templates/interaction/handling/AutoMovieMotionHumanHandling.ts#AutoMovieMotionHumanHandling.pickUp
 
-## @evidence .agents/skills/contracts/templates.mdThe hand closes on the named grip, lifts relative to the frozen prop origin and carries it upright.
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanHandling.pickUp binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+The hand closes on the named grip, lifts relative to the frozen prop origin and carries it upright.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanHandling.pickUp binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

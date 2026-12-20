@@ -1,8 +1,12 @@
 # src/templates/interaction/handling/AutoMovieMotionHumanPropActs.ts#AutoMovieMotionHumanPropActs.pushPull
 
-## @evidence .agents/skills/contracts/templates.mdThe load declares the Lett and McGill force level separately from the walking steps. A pull faces the entered heading, a drag walks along the path and a stationary press holds the original stance.
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanPropActs.pushPull binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+The load declares the Lett and McGill force level separately from the walking steps. A pull faces the entered heading, a drag walks along the path and a stationary press holds the original stance.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanPropActs.pushPull binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

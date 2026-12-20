@@ -1,8 +1,12 @@
 # src/templates/interaction/handling/AutoMovieMotionHumanHeldTool.ts#AutoMovieMotionHumanHeldTool.workHeld
 
-## @evidence .agents/skills/contracts/templates.mdThe held tool keeps its optional working pose through the full squeeze, dwell and return. The selected digit follows the driven site from squeeze to end.
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanHeldTool.workHeld binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+The held tool keeps its optional working pose through the full squeeze, dwell and return. The selected digit follows the driven site from squeeze to end.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanHeldTool.workHeld binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

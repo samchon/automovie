@@ -1,8 +1,12 @@
 # src/templates/activity/sport/AutoMovieMotionHumanSport.ts#AutoMovieMotionHumanSport.ballSport
 
-## @evidence .agents/skills/contracts/templates.mdCourt plays share the pass, dribble, ready and contest templates. Planted team skills use five stated body marks. A real throw releases through the marked point and a bounce pass aims the centre one radius above the floor.
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanSport.ballSport binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+Court plays share the pass, dribble, ready and contest templates. Planted team skills use five stated body marks. A real throw releases through the marked point and a bounce pass aims the centre one radius above the floor.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanSport.ballSport binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

@@ -1,8 +1,12 @@
 # src/templates/activity/striking/AutoMovieMotionHumanStageFight.ts#AutoMovieMotionHumanStageFight.propCue
 
-## @evidence .agents/skills/contracts/templates.mdThe named hand brings the held prop to a root-relative display pose and returns it to its entry pose.
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanStageFight.propCue binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+The named hand brings the held prop to a root-relative display pose and returns it to its entry pose.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanStageFight.propCue binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

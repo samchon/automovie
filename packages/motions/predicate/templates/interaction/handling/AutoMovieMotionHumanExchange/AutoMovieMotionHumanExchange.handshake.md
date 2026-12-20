@@ -1,8 +1,12 @@
 # src/templates/interaction/handling/AutoMovieMotionHumanExchange.ts#AutoMovieMotionHumanExchange.handshake
 
-## @evidence .agents/skills/contracts/templates.mdThe roles share a meeting and a clock. Only an agreed clasp includes a pump and closure.
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanExchange.handshake binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+The roles share a meeting and a clock. Only an agreed clasp includes a pump and closure.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanExchange.handshake binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

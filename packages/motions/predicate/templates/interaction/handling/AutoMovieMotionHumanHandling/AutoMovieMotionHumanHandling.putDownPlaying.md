@@ -1,8 +1,12 @@
 # src/templates/interaction/handling/AutoMovieMotionHumanHandling.ts#AutoMovieMotionHumanHandling.putDownPlaying
 
-## @evidence .agents/skills/contracts/templates.mdA chain-ready placement uses the same site, grip and opening interval as putDown.
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanHandling.putDownPlaying binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+A chain-ready placement uses the same site, grip and opening interval as putDown.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanHandling.putDownPlaying binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

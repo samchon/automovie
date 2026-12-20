@@ -1,8 +1,12 @@
 # src/templates/interaction/handling/AutoMovieMotionHumanPropActs.ts#AutoMovieMotionHumanPropActs.release
 
-## @evidence .agents/skills/contracts/templates.mdAn inherited release uses the named hand at open. A launcher adds speed through the projectile line without assigning another prop to the opening hand.
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanPropActs.release binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+An inherited release uses the named hand at open. A launcher adds speed through the projectile line without assigning another prop to the opening hand.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanPropActs.release binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

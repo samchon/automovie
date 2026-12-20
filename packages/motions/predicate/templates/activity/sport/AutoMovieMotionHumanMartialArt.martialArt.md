@@ -1,8 +1,12 @@
 # src/templates/activity/sport/AutoMovieMotionHumanMartialArt.ts#AutoMovieMotionHumanMartialArt.martialArt
 
-## @evidence .agents/skills/contracts/templates.mdThe moving foot travels to the authored mark and returns to its original sole site. Choku-zuki alternates the full extension and withdrawal poses starting on the right. Tai chi uses separate forward and return intervals over both soles. Linked forms require the actual two transfer keys.
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanMartialArt.martialArt binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+The moving foot travels to the authored mark and returns to its original sole site. Choku-zuki alternates the full extension and withdrawal poses starting on the right. Tai chi uses separate forward and return intervals over both soles. Linked forms require the actual two transfer keys.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanMartialArt.martialArt binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

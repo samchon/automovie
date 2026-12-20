@@ -1,8 +1,12 @@
 # src/templates/activity/sport/AutoMovieMotionHumanSport.ts#AutoMovieMotionHumanSport.relayPass
 
-## @evidence .agents/skills/contracts/templates.mdEach reach uses its measured transport before the shared film second. The open receiving palm faces backward and the incoming hand follows it live. A real baton changes hands at pass, with an optional takeover zone check.
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanSport.relayPass binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+Each reach uses its measured transport before the shared film second. The open receiving palm faces backward and the incoming hand follows it live. A real baton changes hands at pass, with an optional takeover zone check.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanSport.relayPass binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

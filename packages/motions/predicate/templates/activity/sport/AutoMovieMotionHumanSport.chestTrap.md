@@ -1,8 +1,12 @@
 # src/templates/activity/sport/AutoMovieMotionHumanSport.ts#AutoMovieMotionHumanSport.chestTrap
 
-## @evidence .agents/skills/contracts/templates.mdThe trunk carries the sternum to the marked point at trap and returns to standing. Spherical contact deflects with zero restitution to absorb normal speed.
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanSport.chestTrap binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+The trunk carries the sternum to the marked point at trap and returns to standing. Spherical contact deflects with zero restitution to absorb normal speed.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+AutoMovieMotionHumanSport.chestTrap binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
