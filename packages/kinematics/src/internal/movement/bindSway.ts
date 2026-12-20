@@ -63,7 +63,7 @@ export function bindSway(
     errors.push(movementFinding(occurrence, "travels.0.branches", links,
       "Drive each movable hinge exactly once and keep all other joints fixed."));
   if (errors.length || !field.success) return failure();
-  let rest: Readonly<Record<string, Frame>> | undefined;
+  let rest: Readonly<Partial<Record<string, Frame>>> | undefined;
   try {
     if (rig) rest = rig.prepared.links!(links)({ root: placement, links: {}, travels: {} });
   } catch (error) {
