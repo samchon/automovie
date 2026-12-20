@@ -16,6 +16,7 @@ export function samplePeak(
     "a representable covered sampling grid", "The requested grid or measurement cannot be represented.");
   if (grid && (!(grid.interval.start >= reader.interval.start && grid.interval.start <= grid.interval.end &&
     grid.interval.end <= reader.interval.end) ||
+    !((grid.interval.end - grid.interval.start) * grid.rate.numerator / grid.rate.denominator < 2 ** 32 - 1) ||
     ![grid.rate.numerator, grid.rate.denominator].every((n) => Number.isSafeInteger(n) && n > 0))) return invalid();
   let peak: Motion.IPeak | undefined;
   let previous = -Infinity;

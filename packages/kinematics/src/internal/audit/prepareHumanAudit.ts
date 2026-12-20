@@ -24,7 +24,7 @@ import { preparePairs } from "./preparePairs";
 import { prepareRange } from "./prepareRange";
 import { readSupport } from "./readSupport";
 
-export function prepareHumanAudit(reader: Reader, id: string, full: boolean) {
+export function prepareHumanAudit(reader: Reader, id: string, full: boolean, interval: Reader["interval"]) {
   const rig = rigsOf(reader)?.get(id);
   const profile = rig?.profile;
   const path = full ? prepareContinuity(reader, id, true) : undefined;
@@ -33,8 +33,9 @@ export function prepareHumanAudit(reader: Reader, id: string, full: boolean) {
     bone: segment.bone, lowest: Geometry.preparePhysicalShapeBoundsLowest(shape),
   }))) : undefined;
   const range = prepareRange(rig?.skeleton);
-  const actions = reader.actions.filter((a) => a.performer === id);
-  const contacts = reader.contacts.filter((c) => c.performer === id);
+  const actions = reader.actions.filter((a) => a.performer === id && a.interval.end >= interval.start &&
+    a.interval.start <= interval.end);
+  const contacts = reader.contacts.filter((c) => c.performer === id && c.end >= interval.start && c.start <= interval.end);
   const initial = new Map<Reader.IContact, Map<string, Vector>>();
   const worst = new Map<string, Human.IFinding>();
   const errors = new Map<string, IAutoMovieConstraintError>();
@@ -66,8 +67,8 @@ export function prepareHumanAudit(reader: Reader, id: string, full: boolean) {
       const { start, end } = row.interval;
       if (end < start || (row.decisive !== null && (row.decisive < start || row.decisive > end)))
         timing(start, row.action + " has an invalid interval or decisive instant.");
-      for (const instant of row.instants)
-        if (instant.filmSecond < start || instant.filmSecond > end)
+      for (const instant of [...row.instants, ...row.events])
+        if (!(start <= instant.filmSecond && instant.filmSecond <= end))
           timing(start, row.action + " has an out-of-range anchor " + instant.name + ".");
     }
     for (const c of contacts)
@@ -137,6 +138,9 @@ export function prepareHumanAudit(reader: Reader, id: string, full: boolean) {
     if (!full) return signature;
     if (path && !path.observe(time, signature.joints))
       for (const axis of ["jump", "turn"]) unresolved(axis, time, "A joint pose is missing or changed identity.");
+    const hips = signature.point("hips");
+    const priorHips = previousJoints?.get("hips");
+    const travel = hips && priorHips && V.subtract(hips, priorHips.position);
     if (previousJoints) for (const [name, frame] of signature.joints) {
       const before = previousJoints.get(name);
       if (!before) continue;
@@ -145,9 +149,7 @@ export function prepareHumanAudit(reader: Reader, id: string, full: boolean) {
       if (last && V.dot(last, move) < 0)
         unresolved("reversal", time, "The change of direction has no supported reversal limit.");
       lastMove.set(name, move);
-      const hips = signature.point("hips");
-      const priorHips = previousJoints.get("hips");
-      if (!hips || !priorHips || !V.equals(move, V.subtract(hips, priorHips)))
+      if (!travel || !V.equals(move, travel))
         unresolved("speed", time, "No supported relative joint speed ceiling is available for this motion.");
       if ((name === "leftFoot" || name === "rightFoot") && V.length(move) > 0 &&
           !feet.some((c) => c.part === name))
@@ -207,7 +209,7 @@ export function prepareHumanAudit(reader: Reader, id: string, full: boolean) {
       unresolved("balance", priorTime, "The capture point needs a neighbouring mass observation.");
     const failure = worst.get("balance");
     const error = errors.get("balance");
-    return { condition: ["human-balance", id], interval: reader.interval, samples, evidence: [],
+    return { condition: ["human-balance", id], interval, samples, evidence: [],
       verdict: failure ? { type: "violation", representation: "proxy", witness: { filmTime: failure.time } } :
         error ? { type: "undecided", representation: "proxy", reason: error.reason } :
           samples.length ? { type: "sampled" } : { type: "empty" },

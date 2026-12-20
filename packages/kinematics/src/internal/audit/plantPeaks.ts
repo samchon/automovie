@@ -18,47 +18,53 @@ export const plantPeaks: Motion["plantPeaks"] = (reader, { subject, rate }) => {
   if (![numerator, denominator].every((n) => n > 0 && Number.isSafeInteger(n)))
     return invalid("Invalid plant sampling rate.");
   const rig = rigsOf(reader)?.get(subject);
-  const events = new Map<number, Array<{
+  const plants: {
+    start: number;
+    end: number;
+    index: number;
+    time: number;
     action: string;
     part: "leftFoot" | "rightFoot";
     ground: boolean;
     anchors: Map<string, Vector>;
     held: Parameters<typeof soleContact>[2];
-  }>>();
+  }[] = [];
+  let count = 0;
   for (const c of reader.contacts) {
     if (c.performer !== subject || c.kind !== "plant" || (c.part !== "leftFoot" && c.part !== "rightFoot") ||
         c.end < reader.interval.start || c.start > reader.interval.end) continue;
     if (!(reader.interval.start <= c.start && c.start <= c.end && c.end <= reader.interval.end))
       return invalid("The plant is clipped or has an invalid interval.");
     const held = typeof c.socket === "string" ? c.socket : c.socket?.type === "named" ? c.socket.name : undefined;
-    const plant = { action: c.action, part: c.part, ground: c.support.kind === "ground",
-      held, anchors: new Map<string, Vector>() } as const;
-    let previous = -Infinity;
-    for (let i = 0; ; i++) {
-      const time = c.start + i * denominator / numerator;
-      if (time > c.end) break;
-      if (!(time > previous)) return invalid("Two plant samples round to the same second.");
-      const at = events.get(time);
-      if (at) at.push(plant);
-      else events.set(time, [plant]);
-      if (time === c.end) break;
-      previous = time;
-    }
+    // The recording schedule is indexed by ECMAScript array positions.
+    // Reject an unrepresentable union before reading any frame.
+    count += Math.floor((c.end - c.start) * numerator / denominator) + 1;
+    if (!(count < 2 ** 32) || (c.end > c.start && c.start + denominator / numerator === c.start))
+      return invalid("The plant schedule cannot be represented.");
+    plants.push({ start: c.start, end: c.end, time: c.start, index: 0, action: c.action,
+      part: c.part, ground: c.support.kind === "ground", held, anchors: new Map() });
   }
   let slip: Motion.IPlantPeak | null = null;
   let grounded: Motion.IPlantPeak | null = null;
-  if (!events.size) {
+  if (!plants.length) {
     const start = reader.read({ filmSecond: reader.interval.start });
     if (!start.success) return start;
     if (!start.value.performers.some((p) => p.id === subject)) return missing("No matching performer.");
   }
-  for (const filmSecond of [...events.keys()].sort((a, b) => a - b)) {
+  // Merge the current heads only. Simultaneous feet share the same pose.
+  for (;;) {
+    let filmSecond = Infinity;
+    for (const p of plants) if (p.time <= p.end) filmSecond = Math.min(filmSecond, p.time);
+    if (filmSecond === Infinity) break;
     const sample = reader.read({ filmSecond });
     if (!sample.success) return sample;
     const row = sample.value.performers.find((p) => p.id === subject);
     if (!row) return missing("The performer is absent during a plant.");
     const pose = humanSignature(row, rig);
-    for (const { action, part, ground, anchors, held } of events.get(filmSecond)!) {
+    for (const plant of plants) if (plant.time === filmSecond) {
+      const { action, part, ground, anchors, held } = plant;
+      plant.time = filmSecond === plant.end ? Infinity : plant.start + ++plant.index * denominator / numerator;
+      if (!(plant.time > filmSecond)) return invalid("Two plant samples round to the same second.");
       const chosen = soleContact(pose, part === "leftFoot" ? "Left" : "Right", held);
       if (!chosen) return missing("Missing sole evidence at " + filmSecond + ".");
       const { point, socket } = chosen;

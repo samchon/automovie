@@ -43,11 +43,12 @@ export function auditCast(
     for (const row of sample.value.performers) {
       const id = row.id;
       ids.add(id);
-      if (!(rigs?.get(id)?.human || row.clinical || row.motion || row.bones ||
-        reader.actions.some((a) => a.performer === id && (a.entryBase || a.exitBase)))) continue;
+      const human = rigs?.get(id)?.human ?? !!(row.clinical || row.motion || row.bones ||
+        reader.actions.some((a) => a.performer === id && (a.entryBase || a.exitBase)));
+      if (!human) continue;
       let person = people.get(id);
       if (!person) {
-        person = prepareHumanAudit(reader, id, full);
+        person = prepareHumanAudit(reader, id, full, interval);
         people.set(id, person);
         if (time !== interval.start) person.unresolved("balance", interval.start, "Missing opening observation.");
       }

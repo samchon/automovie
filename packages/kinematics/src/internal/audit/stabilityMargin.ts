@@ -1,7 +1,8 @@
 import { AutoMovieGeometryMath as Geometry, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieCompilerMotion as Motion } from "@automovie/interface";
+import type { IAutoMovieCompilerMotion as Motion, IAutoMoviePerformanceReader as Reader } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
+import { MotionEnvelope } from "../performance/MotionEnvelope";
 import { rigsOf } from "../performance/retainedRigs";
 import { capturePoint } from "./capturePoint";
 import { humanSignature } from "./humanSignature";
@@ -18,13 +19,38 @@ export const stabilityMargin: Motion["stabilityMargin"] = (reader, { subject, at
     "measured hip height, posed masses and both complete soles", reason);
   const rig = rigsOf(reader)?.get(subject);
   if (!rig?.hipHeight || !(rig.hipHeight > 0)) return missing("No measured neutral hip height.");
+  // A centred difference uses position continuity. Inspect both limits of
+  // each retained cut, including cuts that fall between the three samples.
+  const bound = MotionEnvelope.of(reader)?.bound(subject, { start, end });
+  if (!bound || bound.maximumSpeed === null || !bound.pieces.length)
+    return missing("The window has no retained continuous motion enclosure.");
+  const atBoundary = new Map<number, Reader.ISubject>();
+  for (const { filmSecond } of bound.boundaries) {
+    const exact = reader.read({ filmSecond });
+    if (!exact.success) return exact;
+    const observed = exact.value.performers.find((p) => p.id === subject);
+    if (!observed) return missing("No observed pose at a motion boundary.");
+    if (filmSecond === start || filmSecond === t || filmSecond === end) atBoundary.set(filmSecond, observed);
+    const root = observed.root;
+    for (const side of ["left", "right"] as const) {
+      if (side === "left" ? filmSecond === start : filmSecond === end) continue;
+      const limit = reader.read({ filmSecond, side });
+      if (!limit.success) return limit;
+      const other = limit.value.performers.find((p) => p.id === subject)?.root;
+      if (!other || !V.equals(root.position, other.position) || !V.equals(root.rotation, other.rotation) ||
+          root.rotation.w !== other.rotation.w)
+        return missing("A pose jumps inside the central difference window.");
+    }
+  }
   const poses = [];
   for (const instant of [{ filmSecond: start }, at, { filmSecond: end }]) {
-    const sample = reader.read(instant);
-    if (!sample.success) return sample;
-    const row = sample.value.performers.find((p) => p.id === subject);
-    if (!row || row.velocity === null || row.angularVelocity === null)
-      return missing("The pose or its rate is unavailable at " + instant.filmSecond + ".");
+    let row = "side" in instant && instant.side ? undefined : atBoundary.get(instant.filmSecond);
+    if (!row) {
+      const sample = reader.read(instant);
+      if (!sample.success) return sample;
+      row = sample.value.performers.find((p) => p.id === subject);
+    }
+    if (!row) return missing("The pose is unavailable at " + instant.filmSecond + ".");
     const pose = humanSignature(row, rig);
     const center = pose.centre();
     if (!center) return missing("The physical profile or a segment frame is missing.");

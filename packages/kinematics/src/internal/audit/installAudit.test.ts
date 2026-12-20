@@ -8,6 +8,10 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import type { IPlacedTrack } from "../performance/IPlacedTrack";
+import { MotionEnvelope } from "../performance/MotionEnvelope";
+import { prepareRootTracks } from "../performance/prepareRootTracks";
+import { retainedMotion } from "../performance/retainedMotion";
 import { preparePerformanceReader } from "../performance/preparePerformanceReader";
 import { entityVerdicts } from "./entityVerdicts";
 import { humanSignature } from "./humanSignature";
@@ -283,6 +287,7 @@ test("a held ball ignores heel travel, an ordinary plant remembers the heel thro
   ] });
   const ordinary = take(points, [{ ...contact, socket: undefined }]);
   const motion = audit(ordinary);
+  assert.ok(!motion.plantPeaks(ordinary, { ...request, rate: { numerator: 2 ** 52, denominator: 1 } }).success);
   const result = motion.plantPeaks(ordinary, request);
   assert.ok(result.success && result.value.slip && result.value.grounded);
   assert.equal(result.value.slip.filmSecond, 0.625);
@@ -304,16 +309,38 @@ test("two complete soles bound a signed stability margin at a covered central ob
   const soles = (x: number) => ({ ...person(), frames: [joint("hips", x, 1),
     site("heelLeft", 1, 0, -1), site("ballLeft", 1, 0, 0), site("toeLeft", 1, 0, 1),
     site("heelRight", -1, 0, -1), site("ballRight", -1, 0, 0), site("toeRight", -1, 0, 1)] });
-  const still = take(() => soles(0));
+  const channel = { type: "position", entity: "a", name: "root", frame: "world" } as const;
+  function tracked(x: number, tracks: IPlacedTrack[] = []): Reader {
+    const plan = prepareRootTracks(soles(x), [{ entryId: "a", id: "hip", partId: "hips", anchored: false,
+      material: null, frame, geometry: { kind: "sphere", radius: 0.125 },
+      bounds: { min: { x: -0.125, y: -0.125, z: -0.125 }, max: { x: 0.125, y: 0.125, z: 0.125 } } }], tracks, interval);
+    const reader = preparePerformanceReader({
+      actions: [], events: [], cues: [], contacts: [], simulations: [], interactions: [], custody: [],
+    }, interval, (instant) => {
+      const sample = plan.sample(instant);
+      return { success: true, value: { filmSecond: instant.filmSecond, performers: [sample.subject],
+        shapes: sample.shapes, effects: [], flights: [], inHand: [], groupContacts: [] } };
+    }, take(() => soles(x)));
+    Object.defineProperty(reader, retainedMotion, { value: new MotionEnvelope([plan]) });
+    return reader;
+  }
+  const still = tracked(0);
   const motion = audit(still);
   const request = { subject: "a", at: { filmSecond: 0.5 }, halfStep: 1 / 240, pendulumHipHeights: 1.34 };
   assert.equal(motion.stabilityMargin(still, request).value, 1);
-  assert.equal(motion.stabilityMargin(take(() => soles(2)), request).value, -1);
-  const leaving = motion.stabilityMargin(take((t) => soles(4 * (t - 0.5))), request);
+  assert.equal(motion.stabilityMargin(tracked(2), request).value, -1);
+  const moving = tracked(0, [{ performer: "a", action: "walk", start: 0, end: 1, stop: 1,
+    command: { type: "curve", start: "start", end: "end", shape: "linear",
+      keys: { type: "position", channel, from: origin, to: { ...origin, x: 4 } } } }]);
+  const leaving = motion.stabilityMargin(moving, request);
   assert.ok(leaving.success && leaving.value < 0);
   assert.ok(!motion.stabilityMargin(still, { ...request, at: { filmSecond: 0 } }).success);
   assert.ok(!motion.stabilityMargin(take(() => person()), request).success);
-  assert.ok(!motion.stabilityMargin(take(() => ({ ...soles(0), velocity: null })), request).success);
+  const jump = tracked(0, [{ performer: "a", action: "jump", start: 0.501, end: 1, stop: 1,
+    command: { type: "hold", start: "start", end: "end",
+      constant: { type: "position", channel, value: { ...origin, x: 1 } } } }]);
+  assert.ok(!motion.stabilityMargin(jump, request).success);
+  assert.ok(!motion.stabilityMargin(take(() => soles(0)), request).success);
 });
 
 test("a new shape in the left limit can witness a breach even when absent at the exact closing pose", () => {
