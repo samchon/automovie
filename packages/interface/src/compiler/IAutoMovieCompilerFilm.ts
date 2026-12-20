@@ -21,6 +21,7 @@ import type {
   IAutoMovieFilmShotKey,
   IAutoMovieFilmView,
   IAutoMovieInspectionCamera,
+  IAutoMovieMeasureRenderInventory,
   IAutoMovieMixFilmSound,
   IAutoMovieMotionTake,
   IAutoMovieMotionTakeAnchor,
@@ -31,6 +32,7 @@ import type {
   IAutoMoviePoseKeypoint,
   IAutoMovieProductionFrameRate,
   IAutoMovieProductionReader,
+  IAutoMovieRenderInventory,
   IAutoMovieSequence,
   IAutoMovieSequenceDisplay,
   IAutoMovieSequenceRenderTransitionSpan,
@@ -56,6 +58,14 @@ import type { IAutoMovieCompilerFilmUncertain } from "./IAutoMovieCompilerFilmUn
 
 /** Each operation requests only its dependencies from the current source. */
 export interface IAutoMovieCompilerFilm {
+  /**
+   * Attribute frame costs to the displayed subject and its rendering passes.
+   * Preserve a partial inventory when uncertainty prevents a complete bound.
+   */
+  inventory(
+    input: IAutoMovieMeasureRenderInventory.IProps,
+  ): IAutoMovieResult<IAutoMovieRenderInventory, IAutoMovieConstraintError, IAutoMovieRenderInventory | null>;
+
   readonly clock: IAutoMovieFilmFrameClock;
 
   /** Resolve staged lights at a shot-local second, preserving independent writes on refusal. */

@@ -22,6 +22,9 @@ export interface IAutoMovieCompilerModel {
    * Compile a registered model or an independent declaration.
    *
    * Resolve local dependencies in the current module without changing it.
+   * Report independent errors in declaration order with their part paths and
+   * current source chains. Skip checks that require a failed prerequisite.
+   * Compilation requires no renderer or graphics context.
    * For meshes used as solids for mass or collision, refuse open boundaries,
    * inconsistent winding and nonpositive volume. A display mesh alone makes
    * no claim of being a solid.
