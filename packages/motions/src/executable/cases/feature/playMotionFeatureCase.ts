@@ -13,7 +13,9 @@ export function playMotionFeatureCase(
   const { source } = stage;
   const ids = source.performers.map(({ id }) => id);
   return compiler.motion.prepare(source, {
-    shapes: ids, keypoints: ids, polygon: ids, frames: featureSites(feature.promises, ids[0]!),
+    shapes: ids, keypoints: ids, polygon: ids,
+    ...(feature.promises.some((promise) => promise.type === "refuse") ? {} : { mass: ids }),
+    frames: featureSites(feature.promises, ids[0]!),
   });
 }
 

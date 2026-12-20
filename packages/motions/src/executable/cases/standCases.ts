@@ -39,6 +39,7 @@ export function* standCases(
     const reader = requireValue(played);
     const at = { filmSecond: reader.interval.end };
     // An unavailable sole socket must not hide the independent alignment readings.
+    const balance = compiler.motion.prepare(source, { keypoints: ids, shapes: ids, mass: ids });
     const feet = compiler.motion.prepare(source, {
       frames: ids.flatMap((performer) => soles.map((site): Reader.IFrameRequest =>
         ({ type: "site", performer, path: [site] }))),
@@ -69,9 +70,14 @@ export function* standCases(
       check("ear within 3 cm of the hips' vertical", hips, head, "depth", -0.03, 0.03, reader);
       check("head level within 2 degrees", head, floor, "elevation", -2, 2, reader);
       // Winter (1995), quiet standing.
-      check("centre of mass 2 to 6 cm ahead of the ankles",
-        { type: "midpoint", performer, bones: ["leftFoot", "rightFoot"] },
-        { type: "centerOfMass", performer }, "depth", 0.02, 0.06, reader);
+      const balanceGate = "centre of mass 2 to 6 cm ahead of the ankles";
+      if (balance.success)
+        check(balanceGate,
+          { type: "midpoint", performer, bones: ["leftFoot", "rightFoot"] },
+          { type: "centerOfMass", performer }, "depth", 0.02, 0.06, balance.value);
+      else verdicts.push({
+        name: `${body.id} ${balanceGate}`, passed: false, detail: JSON.stringify(balance.errors),
+      });
       if (feet.success)
         for (const site of soles)
           check(`${site} within 5 mm of the floor`, floor,
@@ -88,7 +94,10 @@ export function* standCases(
         { time: at.filmSecond, label: "end" },
       ],
       verdicts,
-      diagnostics: [...(played.warnings ?? []), ...(feet.warnings ?? []), ...(feet.success ? [] : feet.errors)],
+      diagnostics: [
+        ...(played.warnings ?? []), ...(feet.warnings ?? []), ...(feet.success ? [] : feet.errors),
+        ...(balance.warnings ?? []), ...(balance.success ? [] : balance.errors),
+      ],
     });
   } catch (error) {
     yield {
