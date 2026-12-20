@@ -64,13 +64,21 @@ export function prepareShot(
   const reader: IAutoMoviePerformanceReader = prepared.value;
   const stage: IAutoMovieFilmView["environment"] = environment && request.environment.compile(environment).value;
   if (environment && !stage) return fault("scene", "The environment could not be compiled.");
-  let lighting: IAutoMovieEnvironmentLightSet | null = null;
-  if (stage) {
+  let lighting: IAutoMovieFilmView["lighting"] = null;
+  let draws: IAutoMovieFilmView["draws"] = [];
+  if (stage && display) {
+    const surfaces: ReturnType<IAutoMovieCompilerEnvironment["display"]> = request.environment.display(stage);
+    if (!surfaces.success) return fault("scene", "The environment surfaces are unavailable.");
+    draws = surfaces.value;
+  }
+  if (stage && shot.lightSet === null) {
+    const all: ReturnType<IAutoMovieCompilerEnvironment["lights"]> = request.environment.lights(stage);
+    if (!all.success) return fault("lightSet", "Unfiltered lighting is unavailable.");
+    lighting = all.value;
+  } else if (stage) {
     const sets: ReturnType<IAutoMovieCompilerEnvironment["lightSets"]> = request.environment.lightSets(stage);
     if (!sets.success) return fault("lightSet", "The environment light sets are unavailable.");
-    lighting = shot.lightSet === null ? sets.value.find((set: IAutoMovieEnvironmentLightSet): boolean => set.id === "") ??
-      (sets.value.length === 1 ? sets.value[0]! : null) :
-      sets.value.find((set: IAutoMovieEnvironmentLightSet): boolean => set.id === shot.lightSet) ?? null;
+    lighting = sets.value.find((set: IAutoMovieEnvironmentLightSet): boolean => set.id === shot.lightSet) ?? null;
   }
   if (shot.lightSet !== null && !lighting) return fault("lightSet", "Unknown light set.");
   const world: ReturnType<IAutoMovieCompilerEnvironment["collisionWorld"]> | null =
@@ -140,7 +148,7 @@ export function prepareShot(
     if (!(focus > 0 && Number.isFinite(focus))) return fault("focus", "Focus must lie in front of the actual camera.");
     return { success: true, value: {
       shotId: shot.id, shotSecond: second - start, performance: sample.value,
-      environment: stage, lighting, camera, projection: gate, focus, focusPoint, lens, settings, ...optics,
+      environment: stage, draws, lighting, camera, projection: gate, focus, focusPoint, lens, settings, ...optics,
     } };
   }
   return { success: true, value: { binding, reader, inputs, obstacles, pushes, read } };

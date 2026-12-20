@@ -1,0 +1,79 @@
+import type {
+  IAutoMovieCompilerFilm, IAutoMovieCompilerRequest, IAutoMovieEnvironmentCollisionShape, IAutoMovieFilmView,
+  IAutoMovieVector2, IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { filmQueries } from "../binding/filmQueries";
+import { axialDepth } from "../camera/axialDepth";
+import { blurDiameter } from "../camera/blurDiameter";
+import { picturePoint } from "../camera/picturePoint";
+import { regionPoints } from "../camera/regionPoints";
+import type { IShotReader } from "../reader/IShotReader";
+import { candidates } from "../reader/candidates";
+
+export function inspectSample(
+  request: IAutoMovieCompilerRequest,
+  queries: ReturnType<typeof filmQueries>,
+  check: IAutoMovieCompilerFilm.ICheck,
+  reader: IShotReader,
+  instant: Pick<IAutoMovieCompilerFilm.ISample, "filmSecond" | "productionSecond" | "origin">,
+): IAutoMovieCompilerFilm.ISample {
+  const { filmSecond, productionSecond, origin } = instant;
+  const result: ReturnType<typeof reader.read> = reader.read(filmSecond, origin.type === "terminal" ? "left" : undefined);
+  const sample: IAutoMovieCompilerFilm.ISample = { ...instant, result: "undecided", blocker: null, sweep: null };
+  if (!result.success) return sample;
+  const view: IAutoMovieFilmView = result.value;
+  const { shot } = reader.binding;
+  if (check.check === "exposure") return { ...sample, result: "passed" };
+  const region: typeof shot.subjects[number] | undefined = shot.subjects.find((item): boolean => item.id === check.target);
+  const points: IAutoMovieVector3[] | null = check.check === "clearance" ? [view.camera.position] :
+    region ? regionPoints(reader.inputs, view.performance, region.id) : null;
+  if (!points?.length) return sample;
+  if (check.check === "focus") {
+    for (const point of points) {
+      const blur: number | null = blurDiameter(view, axialDepth(view.camera, point));
+      if (blur === null) return sample;
+      if (blur > view.settings.circleOfConfusion) return { ...sample, result: "violated" };
+    }
+    return { ...sample, result: "passed" };
+  }
+  if (check.check === "framing") {
+    for (const point of points) {
+      const screen: IAutoMovieVector2 | null = picturePoint(view, point);
+      if (!screen) return { ...sample, result: "violated" };
+      for (const zone of [{ left: 0, top: 0, right: 1, bottom: 1 }, region?.hard, region?.dead])
+        if (zone && !(screen.x >= zone.left && screen.x <= zone.right && screen.y >= zone.top && screen.y <= zone.bottom))
+          return { ...sample, result: "violated" };
+    }
+    return { ...sample, result: "passed" };
+  }
+  if (check.representation !== "proxy") return sample;
+  const from: IAutoMovieVector3 = view.camera.position;
+  const radius: number = check.check === "visibility" ? 0 : shot.clearance.radius;
+  let exception: string | null = null;
+  let sweep: IAutoMovieCompilerFilm.ISweep | null = null;
+  for (const point of points) {
+    const shapes: IAutoMovieEnvironmentCollisionShape[] = candidates([...reader.obstacles, ...view.performance.shapes],
+      from, point, radius, check.check === "visibility" ? region?.performer : undefined);
+    for (const shape of shapes) {
+      const hit: ReturnType<typeof queries.check> = queries.check(request, { from, to: point, radius, shapes: [shape] });
+      if (!hit.success) return sample;
+      sweep = hit.value;
+      if (sweep.type === "uncertain") return { ...sample, sweep, blocker: shape.id };
+      if (sweep.type === "clear") continue;
+      const time: number = productionSecond ?? filmSecond;
+      if (check.check === "visibility" && check.occlusions?.some((allow): boolean =>
+        allow.blocker === shape.id && !!allow.reason.trim() && time >= allow.interval[0] && time < allow.interval[1])) {
+        exception = shape.id;
+        continue;
+      }
+      return { ...sample, result: "violated", blocker: shape.id, sweep };
+    }
+  }
+  if (check.check === "clearance")
+    for (const push of reader.pushes) {
+      if (push.second > filmSecond) break;
+      sweep = push.sweep;
+    }
+  return { ...sample, result: exception ? "excepted" : "passed", blocker: exception, sweep };
+}

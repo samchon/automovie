@@ -74,7 +74,7 @@ export class ProductionReader implements IAutoMovieProductionReader {
       const view: IFilmResult<IAutoMovieFilmView> =
         this.plays.get(entryId)!.read(displayTime(addTime(span.origin, local)), side);
       if (!view.success) return view;
-      layers.push({ type: "play", entryId, view: { ...view.value, shotSecond: displayTime(local) } });
+      layers.push({ type: "play", entryId, view: structuredClone({ ...view.value, shotSecond: displayTime(local) }) });
     }
     const outgoing: IAutoMovieFilmLayer = layers[0]!;
     if (layers.length === 1) return { success: true, value: { productionSecond, picture: outgoing } };
