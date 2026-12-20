@@ -1,0 +1,54 @@
+import type { IAutoMovieModelShape } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import type { IModelForm } from "./IModelForm";
+import { modelForms } from "./modelForms";
+
+function build(shape: IAutoMovieModelShape): readonly IModelForm[] {
+  const result: ReturnType<typeof modelForms> = modelForms({ shape, physical: true });
+  assert.ok(result.success, JSON.stringify(result));
+  return result.value;
+}
+
+test("the central opening of a square tube removes half-width squared from the section", (): void => {
+  const forms: readonly IModelForm[] = build({ type: "tube", segments: 4,
+    stations: [{ y: -1, outer: 2, inner: 1 }, { y: 1, outer: 2, inner: 1 }] });
+  assert.equal(forms.length, 4);
+  for (const form of forms) {
+    assert.ok(form.cell);
+    assert.ok(Math.abs(form.volume - 3) < 1e-12);
+    assert.equal(form.geometry, form.cell.geometry);
+    assert.ok(form.solid?.kind === "hull");
+    assert.equal(form.solid.hull, form.cell.hull);
+  }
+});
+
+test("a board with a through opening uses only occupied prisms", (): void => {
+  const forms: readonly IModelForm[] = build({ type: "extrusion", depth: 2,
+    outer: [{ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 4, y: 3 }, { x: 0, y: 3 }],
+    holes: [[{ x: 1, y: 1 }, { x: 3, y: 1 }, { x: 3, y: 2 }, { x: 1, y: 2 }]],
+  });
+  assert.ok(Math.abs(forms.reduce((sum: number, item: IModelForm): number => sum + item.volume, 0) - 20) < 1e-12);
+  for (const form of forms) assert.ok(form.cell!.hull.faces.some(({ normal, offset }) =>
+    normal.x * 2 + normal.y * 1.5 > offset));
+});
+
+test("primitive mass integrals follow the declared Y axis and positive cone base", (): void => {
+  const cone: IModelForm = build({ type: "cone", height: 4, radius: 1 })[0]!;
+  assert.equal(cone.centroid.y, 1);
+  assert.equal(cone.volume, 4 * Math.PI / 3);
+  assert.equal(cone.unit.y, 0.3);
+  const capsule: IModelForm = build({ type: "capsule", height: 2, radius: 1 })[0]!;
+  assert.ok(Math.abs(capsule.volume - 10 * Math.PI / 3) < 1e-14);
+  assert.deepEqual(build({ type: "box", width: 2, height: 4, depth: 6 })[0]!.unit,
+    { x: 52 / 12, y: 40 / 12, z: 20 / 12 });
+});
+
+test("a reversed station pair and a degenerate input triangle refuse construction", (): void => {
+  for (const shape of [
+    { type: "tube", segments: 6, stations: [{ y: 1, outer: 1 }, { y: 0, outer: 2 }] },
+    { type: "mesh", mesh: { positions: [0, 0, 0, 1, 0, 0, 2, 0, 0],
+      indices: [0, 1, 1], normals: null, uvs: null, skin: null } },
+  ] satisfies IAutoMovieModelShape[]) assert.ok(!modelForms({ shape, physical: false }).success);
+});

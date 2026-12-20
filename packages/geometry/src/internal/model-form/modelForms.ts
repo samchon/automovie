@@ -1,0 +1,59 @@
+import type {
+  IAutoMovieCompilerRegistry, IAutoMovieModelPoint, IAutoMovieModelReader,
+  IAutoMovieModelShape, IAutoMovieResult, IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { familyFinding } from "../family/familyFinding";
+import type { IModelForm } from "./IModelForm";
+import { convexForm } from "./convexForm";
+import { extrudedForms } from "./extrudedForms";
+import { linearForms } from "./linearForms";
+import { loftForms } from "./loftForms";
+import { masonryForms } from "./masonryForms";
+import { meshForm } from "./meshForm";
+import { primitiveForm } from "./primitiveForm";
+import { radialForms } from "./radialForms";
+
+export function modelForms({ shape, physical }: {
+  readonly shape: IAutoMovieModelShape;
+  readonly physical: boolean;
+}): IAutoMovieResult<readonly IModelForm[], IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
+  try {
+    switch (shape.type) {
+      case "box":
+      case "sphere":
+      case "capsule":
+      case "cylinder":
+      case "cone": return { success: true, value: [primitiveForm(shape)] };
+      case "mesh":
+      case "sheet":
+      case "revolution":
+      case "sweep": return { success: true, value: [meshForm(shape, physical)] };
+      case "bar":
+      case "path":
+      case "strut":
+      case "plate": return { success: true, value: linearForms(shape) };
+      case "tube":
+      case "ring":
+      case "torus":
+      case "ellipsoid":
+      case "dome": return { success: true, value: radialForms(shape) };
+      case "convex": return { success: true, value: [convexForm(
+        shape.points.map((p: IAutoMovieModelPoint): IAutoMovieVector3 => {
+          if ("part" in p) throw new RangeError("Resolve all convex hull anchors before construction");
+          return p;
+        }),
+      )] };
+      case "extrusion": return { success: true, value: extrudedForms(shape) };
+      case "loft": return { success: true, value: loftForms(shape) };
+      case "masonry": return { success: true, value: masonryForms(shape) };
+      default: return { success: false, value: null, errors: [familyFinding("model.form", "unsupported",
+        ["type"], shape.type, "This form has no independent verified material construction.",
+        "Supply its resolved drawing and physical cells separately.")] };
+    }
+  } catch (error) {
+    if (!(error instanceof Error)) throw error;
+    return { success: false, value: null, errors: [familyFinding("model.form", "range", [], shape.type,
+      error.message, "Correct the dimensions, topology or placement of this form.")] };
+  }
+}
