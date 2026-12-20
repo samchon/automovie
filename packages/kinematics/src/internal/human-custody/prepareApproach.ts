@@ -1,0 +1,32 @@
+import { AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieCompilerFinding,
+  IAutoMovieResult,
+  IAutoMovieRigidTransform as Frame,
+} from "@automovie/interface";
+
+import { motionFailure } from "../motion/motionFailure";
+import type { ICustodyAction } from "./ICustodyAction";
+import { gripFrame } from "./gripFrame";
+import { prepareRigidPath } from "./prepareRigidPath";
+
+export function prepareApproach(
+  context: ICustodyAction,
+  side: AutoMovieHumanSide,
+  start: number,
+  close: number,
+  target: Frame,
+): IAutoMovieResult<Frame, IAutoMovieCompilerFinding, null> {
+  const { row, base, rigs, arms } = context;
+  const { performer, action } = row;
+  const owner = base(performer, { filmSecond: start });
+  const entered = owner && gripFrame(rigs, owner, side);
+  if (!owner || !entered) return motionFailure("motion.custody", "reference", side,
+    "a measured grip on the entered hand", "The hand has no posed grip frame.");
+  const read = prepareRigidPath([{ time: start, pose: entered }, { time: close, pose: target }]);
+  if (!read) return motionFailure("motion.custody", "timing", action,
+    "positive approach time", "The hand cannot travel to the grip at one instant.");
+  arms.push({ performer, action, side, start, end: close, at: (instant) => read(instant.filmSecond) });
+  return { success: true, value: Rigid.prepareRelative(owner.root)(entered) };
+}

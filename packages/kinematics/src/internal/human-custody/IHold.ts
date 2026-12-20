@@ -1,0 +1,19 @@
+import type {
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieRigidTransform as Frame,
+} from "@automovie/interface";
+
+import type { IGripWindow } from "./IGripWindow";
+
+export interface IHold {
+  readonly index: number;
+  readonly prop: string;
+  readonly performer: string;
+  readonly grips: IGripWindow[];
+  readonly paths: {
+    readonly action: string;
+    readonly start: number;
+    readonly stop: number;
+    at(second: number, owner: Reader.ISubject): Frame;
+  }[];
+}

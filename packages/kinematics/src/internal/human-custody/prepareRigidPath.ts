@@ -9,6 +9,8 @@ import type { IFrameKey } from "./IFrameKey";
 
 // Drake a09e1934 common/trajectories/piecewise_pose.cc:27-40,62-65 and
 // test/piecewise_pose_test.cc:82-94 pair translation and slerp on one clock.
+// The right span owns a break (piecewise_trajectory.cc:54-82 and
+// test/piecewise_trajectory_test.cc:53-80).
 // Each rest-to-rest span uses Klampt 371bb984 Python/klampt/model/trajectory.py:2143-2145.
 export function prepareRigidPath(
   keys: readonly IFrameKey[],
