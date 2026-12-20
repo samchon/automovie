@@ -31,6 +31,7 @@ import { prepareHeldMove } from "./prepareHeldMove";
 import { prepareLaunchRelease } from "./prepareLaunchRelease";
 import { preparePlacement } from "./preparePlacement";
 import { publishHold } from "./publishHold";
+import { prepareHandlebars } from "../human-ride/prepareHandlebars";
 
 export function prepareCustody(
   snapshot: IPerformanceSnapshot,
@@ -47,6 +48,7 @@ export function prepareCustody(
   const actions: IHumanAction[] = [...(timing.humans ?? [])].sort((a, b) => a.row.entry - b.row.entry);
   const custody: Reader.ICustody[] = [...initial];
   const arms: IArmTrack[] = [];
+  const handlebars = new Map<Reader.IAction, NonNullable<ReturnType<typeof prepareHandlebars>>>();
   const goals: IGoalTrack[] = [];
   let driven: ReturnType<typeof drivenLimbs> | undefined;
   const contacts: Reader.IContact[] = [];
@@ -211,7 +213,7 @@ export function prepareCustody(
         if (!at) return motionFailure("motion.custody", "reference", prop, "an independent handle carrier",
           "No placement is available for the moving station.");
         const grasp = prepareGrasp(context, { ...part.props, take: false }, undefined, at, custody, contacts,
-          context.rowing?.hull === prop ? row.interval.end : terminal);
+          context.rowing?.hull === prop || context.handlebars?.id === prop ? row.interval.end : terminal);
         return grasp.success ? done : grasp;
       }
       if (!item || prop === undefined) return motionFailure("motion.custody", "reference", prop ?? null,
@@ -388,7 +390,7 @@ export function prepareCustody(
     const rowing = seat?.type === "site" && seat.entity && timing.entities?.some((item) =>
       item.performer === seat.entity && item.clock.route?.rowing)
       ? { hull: seat.entity, seat: seat.site } : undefined;
-    const context: ICustodyAction = {
+    let context: ICustodyAction = {
       rowing,
       bearing: bearing?.type === "held" ? bearing.prop : undefined,
       row, arms, props, rigs, moving, base: base ?? (() => undefined),
@@ -409,6 +411,13 @@ export function prepareCustody(
         }, rigs, props);
       },
     };
+    if (ride && !rowing) {
+      const bars = prepareHandlebars(context, parts);
+      if (bars) {
+        handlebars.set(row, bars);
+        context = { ...context, handlebars: bars };
+      }
+    }
     const before: number = errors.length;
     for (const [index, part] of parts.entries()) {
       if (dressed?.has(part)) continue;
@@ -461,6 +470,6 @@ export function prepareCustody(
     }
     return { success: true, value: null };
   }
-  return { success: true, value: { custody, arms, contacts, placed, goals,
+  return { success: true, value: { custody, arms, contacts, placed, goals, handlebars,
     attach: transfers.size ? attach : undefined } };
 }
