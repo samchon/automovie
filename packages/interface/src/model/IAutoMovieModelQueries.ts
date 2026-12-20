@@ -15,20 +15,20 @@ export interface IAutoMovieModelQueries {
    */
   compile(model: string | IAutoMovieModelDeclaration | IAutoMovieSuppliedModel | IAutoMovieModelQueries.IKey): IAutoMovieCompilerResult<
     IAutoMovieModelPublication,
-    IAutoMovieModelReader.Finding
+    IAutoMovieModelReader.Finding | "stale"
   >;
 
   /** Resolve only the requested rest product. An unavailable measurement refuses. */
   product<const Request extends IAutoMovieModelQueries.IProduct>(
     model: string | IAutoMovieModelPublication | IAutoMovieModelQueries.IKey,
     request: Request,
-  ): IAutoMovieCompilerResult<IAutoMovieModelProducts[Request["type"]], IAutoMovieModelReader.Finding>;
+  ): IAutoMovieCompilerResult<IAutoMovieModelProducts[Request["type"]], IAutoMovieModelReader.Finding | "stale">;
 
   /** Bind the named sites and tables to this immutable model occurrence. */
   prepare(
     model: string | IAutoMovieModelPublication | IAutoMovieModelQueries.IKey,
     request: IAutoMovieModelReader.IPreparation,
-  ): IAutoMovieCompilerResult<IAutoMovieModelReader, IAutoMovieModelReader.Finding>;
+  ): IAutoMovieCompilerResult<IAutoMovieModelReader, IAutoMovieModelReader.Finding | "stale">;
 }
 
 export namespace IAutoMovieModelQueries {

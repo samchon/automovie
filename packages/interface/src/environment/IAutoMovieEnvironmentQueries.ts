@@ -155,7 +155,7 @@ export namespace IAutoMovieEnvironmentQueries {
   }
 
   /** Each operation infers its result directly from the selected member. */
-  export type IRead<Key, Value> = (key: Key) => IAutoMovieCompilerResult<Value, AutoMovieEnvironmentFindingKind>;
+  export type IRead<Key, Value> = (key: Key) => IAutoMovieCompilerResult<Value, AutoMovieEnvironmentFindingKind | "stale">;
 
   /** One projection per qualified environment. */
   export type IProduct<Value> = IRead<IKey, Value>;

@@ -4,9 +4,9 @@ import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerResult,
   IAutoMovieDeclaration,
-  IAutoMovieEdit,
 } from "@automovie/interface";
 
+import type { IAutoMovieCompilerEdit } from "../../IAutoMovieCompilerEdit";
 import type { ISourcePin } from "./ISourcePin";
 
 /** A compiler-owned registry. Each host shares one database across entries. */
@@ -21,7 +21,7 @@ export interface IDatabase extends IAutoMovieCompilerRegistry {
    */
   submit(
     entry: string,
-    change: readonly IAutoMovieDeclaration[] | IAutoMovieEdit,
+    change: readonly IAutoMovieDeclaration[] | IAutoMovieCompilerEdit,
   ): IAutoMovieCompilerResult<boolean, AutoMovieCompilerFindingKind>;
 
   /** Freeze the current source until the caller releases it. */

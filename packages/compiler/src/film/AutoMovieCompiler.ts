@@ -17,7 +17,7 @@ export declare namespace AutoMovieCompiler {
   interface IQueries {
     readonly clock: IAutoMovieFilmFrameClock;
     /** Resolve the edit clock without preparing display surfaces. */
-    layout(key: IAutoMovieFilmSequenceKey): IAutoMovieCompilerResult<ILayout, AutoMovieFilmFindingKind>;
+    layout(key: IAutoMovieFilmSequenceKey): IAutoMovieCompilerResult<ILayout, AutoMovieFilmFindingKind | "stale">;
   }
 
   interface ILayout {

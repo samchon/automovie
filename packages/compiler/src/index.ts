@@ -2,10 +2,12 @@ import type {
   AutoMovieCompilerFindingKind,
   IAutoMovieCompilerResult,
   IAutoMovieDeclaration,
-  IAutoMovieEdit,
 } from "@automovie/interface";
 
+import type { IAutoMovieCompilerEdit } from "./IAutoMovieCompilerEdit";
 import type { IDatabase } from "./internal/database/IDatabase";
+
+export type { IAutoMovieCompilerEdit } from "./IAutoMovieCompilerEdit";
 
 /**
  * One database per host, initially addressing an empty anonymous module.
@@ -32,7 +34,7 @@ export declare class AutoMovieCompiler {
   remove(type: IAutoMovieDeclaration["type"], id: string): AutoMovieCompiler.Change;
 
   /** Commit disjoint changes together. Omitted roots remain in place. */
-  edit(change: IAutoMovieEdit): AutoMovieCompiler.Change;
+  edit(change: IAutoMovieCompilerEdit): AutoMovieCompiler.Change;
 
   /** Submit the entire ordered forest. Omitted roots disappear. Empty clears it. */
   replace(nodes: readonly IAutoMovieDeclaration[]): AutoMovieCompiler.Change;
@@ -70,7 +72,10 @@ export declare namespace AutoMovieCompiler {
   /** False means the accepted forest was unchanged and no revision advanced. */
   type Change = IAutoMovieCompilerResult<boolean, AutoMovieCompilerFindingKind>;
 
-  /** A read-only view of the same families. Released views refuse new requests. */
+  /**
+   * A read-only view of the same families. Released views refuse new requests
+   * with a stale finding. Previously prepared readers retain their own data.
+   */
   type IPin<Compiler extends AutoMovieCompiler> = Omit<Compiler, keyof AutoMovieCompiler> & {
     release(): void;
   };

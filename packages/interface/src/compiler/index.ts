@@ -11,4 +11,3 @@ export type * from "./IAutoMovieCompilerResult";
 export type * from "./IAutoMovieCompilerScope";
 export type * from "./IAutoMovieCompilerUse";
 export type * from "./IAutoMovieDeclaration";
-export type * from "./IAutoMovieEdit";
