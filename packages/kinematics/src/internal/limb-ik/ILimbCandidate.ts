@@ -7,6 +7,8 @@ export interface ILimbCandidate {
   readonly success: true;
   readonly upper: IAutoMovieQuaternion;
   readonly lower: IAutoMovieQuaternion;
+  /** Signed correction about the supplied hinge, only for a full-weight fit. */
+  readonly hingeDegrees?: number;
   readonly middle: IAutoMovieVector3;
   readonly end: IAutoMovieVector3;
   readonly reachError: number;

@@ -4,6 +4,7 @@ import {
   AutoMovieGeometryHumanoidJointAxes,
   AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometryKinematicsJointRotation as Joint,
+  AutoMovieGeometryMath as MathOps,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
@@ -42,15 +43,18 @@ function decoder(item: IAutoMovieBone, human: boolean) {
   const angles = Joint.prepareDecomposeJointRotation(axes, basis, { bone, constraint });
   const scan = constraint && Rom.prepareScanJointRom(bone, constraint);
   const undo = Q.inverse(rest.rotation);
+  function admit(joint: IAutoMovieJointPose, limits: Reader.ILimit[], rotation?: Rotation) {
+    scan?.(joint, (axis, actual, excess) => limits.push({ joint: bone, axis, requestedDegrees: actual,
+      appliedDegrees: actual, actualDegrees: actual, excessDegrees: excess }), rotation);
+    return joint;
+  }
   return {
+    axes, constraint, undo, admit,
     axis: V.scale(axes.flexion, basis?.flexion?.sign ?? 1),
     hinge: !!constraint?.flexion && !constraint.abduction,
     decode(parent: Rotation, world: Rotation, limits: Reader.ILimit[]): IAutoMovieJointPose {
       const rotation = Q.multiply(undo, Q.multiply(Q.inverse(parent), world));
-      const joint = { bone, ...angles(rotation) };
-      scan?.(joint, (axis, actual, excess) => limits.push({ joint: bone, axis, requestedDegrees: actual,
-        appliedDegrees: actual, actualDegrees: actual, excessDegrees: excess }), rotation);
-      return joint;
+      return admit({ bone, ...angles(rotation) }, limits, rotation);
     },
   };
 }
@@ -70,6 +74,19 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
   const a = decoder(first, !!rig.human);
   const b = decoder(second, !!rig.human);
   const c = decoder(tip, !!rig.human);
+  // For the canonical forearm the final elbow rotation and the first
+  // wrist rotation are coaxial. Factor this turn once, before either ROM
+  // scan. This is the coaxial case of Core's prepareSolveProjection
+  // (motion-distal-twist, lines 449-503), where the residual wrist twist
+  // is the exact solution. Off-axis offsets cannot use this identity.
+  const axis = b.axes.twist;
+  const wrist = Q.rotateVector(tip.rest.rotation, c.axes.twist);
+  const transfer = arm && b.hinge && b.constraint?.twist && c.constraint?.twist === null &&
+    b.axes.twistPlacement === "distal" && b.axes.rotationOrder !== "flexion-abduction-twist" &&
+    c.axes.twistPlacement !== "distal" && c.axes.rotationOrder !== "flexion-abduction-twist" &&
+    V.length(V.cross(tip.rest.translation, axis)) === 0 && V.length(V.cross(wrist, axis)) === 0;
+  const split = transfer ? Joint.prepareDecomposeJointRotation(c.axes, AutoMovieHumanoidRestFrame[end]) : null;
+  const sense = V.dot(wrist, axis) < 0 ? -1 : 1;
   return function fit(
     root: Frame, pose: IAutoMoviePose, bones: Bones,
     goal: Pick<Goal, "point" | "bend" | "rotation" | "contact" | "limits" | "reach">,
@@ -97,11 +114,24 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
       "a finite, nondegenerate limb and pole", "The goal has no resolved bend plane.", [limb, "bend"]);
     const proximal = Q.multiply(solution.upper, start.worldRotation);
     const distal = Q.multiply(Q.multiply(solution.upper, solution.lower), middle.worldRotation);
+    const target = goal.rotation && Q.multiply(inverse, goal.rotation);
     const limits: Reader.ILimit[] = [];
     const joints = new Map(pose.joints.map((joint) => [joint.bone, joint]));
     joints.set(upper, a.decode(parent, proximal, limits));
-    joints.set(lower, b.decode(proximal, distal, limits));
-    if (goal.rotation) joints.set(end, c.decode(distal, Q.multiply(inverse, goal.rotation), limits));
+    const prior = joints.get(lower);
+    if (target && split && solution.hingeDegrees !== undefined && (prior?.abduction ?? 0) === 0) {
+      const hand = split(Q.multiply(c.undo, Q.multiply(Q.inverse(distal), target)));
+      // The elbow bend is already signed about its clinical axis. Preserve
+      // the two locked coordinates exactly, even at 90 degrees of flexion.
+      joints.set(lower, b.admit({ bone: lower,
+        flexion: MathOps.shortestDegrees((prior?.flexion ?? 0) + solution.hingeDegrees),
+        abduction: 0, twist: MathOps.shortestDegrees((prior?.twist ?? 0) + sense * hand.twist),
+      }, limits));
+      joints.set(end, c.admit({ bone: end, ...hand, twist: 0 }, limits));
+    } else {
+      joints.set(lower, b.decode(proximal, distal, limits));
+      if (target) joints.set(end, c.decode(distal, target, limits));
+    }
     const updated = { ...pose, joints: [...joints.values()] };
     const posed = resolve(updated);
     const tipPose = posed[Index[end]]!;
@@ -130,7 +160,7 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
     const error = V.distance(actual.position, requested.position);
     const observation: Reader.ILimb = {
       limb, action, reach: goal.reach ?? "toward", branch: hinge?.branch ?? 0, swivel: 0,
-      twist: goal.rotation ? joints.get(end)!.twist : null, requested, actual, positionErrorMetres: error,
+      twist: goal.rotation ? joints.get(lower)!.twist : null, requested, actual, positionErrorMetres: error,
       orientationErrorDegrees: goal.rotation ? Q.angle(actual.rotation, goal.rotation) / Q.DEG2RAD : null,
       contacts, limits,
     };

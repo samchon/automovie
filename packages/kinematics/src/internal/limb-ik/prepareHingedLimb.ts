@@ -69,7 +69,8 @@ export function prepareHingedLimb(
       ? requested
       : requested - 2 * Math.PI * Math.round((requested - centre) / (2 * Math.PI));
     const applied: number = Math.max(low, Math.min(high, angle));
-    const elbow: IAutoMovieQuaternion = bend(applied * R.RAD2DEG);
+    const hingeDegrees = applied * R.RAD2DEG;
+    const elbow: IAutoMovieQuaternion = bend(hingeDegrees);
     const ray: IAutoMovieVector3 = V.add(first, Q.rotateVector(elbow, second));
     if (!(V.length(ray) > 0)) return { success: false, type: "direction" };
     // At either planar limit the elbow line loses its direction. The
@@ -79,7 +80,8 @@ export function prepareHingedLimb(
       : V.normalize(V.cross(V.normalize(ray), V.normalize(first)));
     if (!(V.length(current) > 0)) return { success: false, type: "pole" };
     const root: IAutoMovieQuaternion = R.aimPlane(ray, current, direction, normal, target.twistRadians);
-    return measureLimb(first, second, root, elbow, target, reachError, applied !== angle);
+    const measured = measureLimb(first, second, root, elbow, target, reachError, applied !== angle);
+    return measured.success && target.weight === 1 ? { ...measured, hingeDegrees } : measured;
   }
   return { success: true, minimum, maximum, place };
 }

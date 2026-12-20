@@ -18,6 +18,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { prepareLimbFit } from "../human-action/prepareLimbFit";
 import { prepareHumanTracks } from "../human-action/prepareHumanTracks";
 import { prepareHanging } from "../human-hanging/prepareHanging";
 import { type IRig, rigSite } from "../performance/retainedRigs";
@@ -200,4 +201,34 @@ test("a mount publishes the authored load on each grip and refuses a partial spl
   assert.equal(grips.find((c) => c.part === "leftHand")?.load, 0.25);
   assert.equal(grips.find((c) => c.part === "rightHand")?.load, 0.75);
 });
-
+for (const side of ["left", "right"] as const) {
+  test(`the ${side} forearm takes roll without moving the wrist or suppressing its limits`, () => {
+    const body = rig();
+    const solve = prepareLimbFit(body, `${side}Arm`)!;
+    const pose = { skeleton: "athlete", root: null, joints: [
+      { bone: `${side}LowerArm` as const, flexion: 30, abduction: null, twist: 45 },
+    ] };
+    const world = Rigid.prepareCompose(root);
+    const entered = body.resolve!(pose);
+    const elbow = world(rigSite(body, entered, `${side}LowerArm`)!);
+    for (const twist of [-60, 60, 120]) for (const flexion of [60, 90, 110]) {
+      const target = body.resolve!({ ...pose, joints: [
+        { bone: `${side}LowerArm`, flexion, abduction: null, twist },
+        { bone: `${side}Hand`, flexion: 15, abduction: -10, twist: null },
+      ] });
+      const hand = world(rigSite(body, target, `${side}Hand`)!);
+      const result = solve(root, pose, entered, {
+        point: hand.position, rotation: hand.rotation, bend: elbow.position, reach: "exact",
+      }, "roll");
+      assert.ok(result.value);
+      assert.equal(result.success, twist !== 120);
+      const observed = result.value.observation;
+      assert.ok(nclose(observed.twist!, twist, rounding));
+      assert.ok(observed.positionErrorMetres <= rounding);
+      assert.ok(observed.orientationErrorDegrees! <= rounding);
+      if (twist === 120)
+        assert.ok(observed.limits.some((l) => l.joint === `${side}LowerArm` && l.axis === "twist"));
+      assert.ok(!observed.limits.some((l) => l.joint === `${side}Hand`));
+    }
+  });
+}
