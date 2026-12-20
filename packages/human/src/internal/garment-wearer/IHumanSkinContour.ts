@@ -7,4 +7,7 @@ export interface IHumanSkinContour {
 
   /** The chords across the cut triangles, as pairs of `points`. */
   readonly chords: readonly (readonly [number, number])[];
+
+  /** Original triangle index of each chord, before component separation. */
+  readonly faces: readonly number[];
 }

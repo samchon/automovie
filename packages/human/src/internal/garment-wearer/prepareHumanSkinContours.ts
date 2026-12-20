@@ -47,19 +47,23 @@ export function prepareHumanSkinContours(
     const base: number = point.x * normal.x + point.y * normal.y + point.z * normal.z;
     const points: IAutoMovieVector3[] = [];
     const parents: number[] = [];
-    const chords: [number, number][] = [];
+    const chords: [number, number, number][] = [];
     const lookup: Map<number, number> = new Map();
     const root = (i: number): number => {
       while (parents[i] !== i) i = parents[i]!;
       return i;
     };
     const cross = (a: number, b: number): number => {
-      const key: number = Math.min(a, b) * count + Math.max(a, b);
+      // A plane through a vertex has one source point across all incident
+      // edges. Keep the half-open crossing convention along a coplanar edge.
+      const vertex: number | undefined = heights[a] === base ? a : heights[b] === base ? b : undefined;
+      const key: number = vertex === undefined ? Math.min(a, b) * count + Math.max(a, b) : -1 - vertex;
       const prior: number | undefined = lookup.get(key);
       if (prior !== undefined) return prior;
       const t: number = (heights[a]! - base) / (heights[a]! - heights[b]!);
-      const at = (axis: number): number =>
-        positions[3 * a + axis]! + t * (positions[3 * b + axis]! - positions[3 * a + axis]!);
+      const at = (axis: number): number => vertex === undefined
+        ? positions[3 * a + axis]! + t * (positions[3 * b + axis]! - positions[3 * a + axis]!)
+        : positions[3 * vertex + axis]!;
       lookup.set(key, points.length);
       parents.push(points.length);
       return points.push({ x: at(0), y: at(1), z: at(2) }) - 1;
@@ -73,19 +77,25 @@ export function prepareHumanSkinContours(
         if (heights[a]! < base !== heights[b]! < base) ends.push(cross(a, b));
       }
       if (ends.length !== 2) continue;
-      const [a, b] = ends as [number, number];
-      chords.push([a, b]);
+      const a: number = ends[0]!;
+      const b: number = ends[1]!;
+      if (a === b) continue;
+      chords.push([a, b, face]);
       parents[Math.max(root(a), root(b))] = Math.min(root(a), root(b));
     }
-    const groups: Map<number, { points: IAutoMovieVector3[]; chords: [number, number][] }> =
+    const groups: Map<number, { points: IAutoMovieVector3[]; chords: [number, number][]; faces: number[] }> =
       new Map();
     const local: number[] = points.map((one, i) => {
       const id: number = root(i);
-      const group = groups.get(id) ?? { points: [], chords: [] };
+      const group = groups.get(id) ?? { points: [], chords: [], faces: [] };
       groups.set(id, group);
       return group.points.push(one) - 1;
     });
-    for (const [a, b] of chords) groups.get(root(a))!.chords.push([local[a]!, local[b]!]);
+    for (const [a, b, face] of chords) {
+      const group = groups.get(root(a))!;
+      group.chords.push([local[a]!, local[b]!]);
+      group.faces.push(face);
+    }
     return [...groups.values()].filter((group) => group.points.length >= 3);
   };
 }
