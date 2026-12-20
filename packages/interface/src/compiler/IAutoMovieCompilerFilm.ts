@@ -388,6 +388,8 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly action: IAutoMoviePerformanceReader.IEvent | null;
     /** The originating track event, independent of any performer or action. */
     readonly cue: IAutoMoviePerformanceReader.ICue | null;
+    /** Original touchdown, distinct from a shot event with the same id. */
+    readonly footfall: IAutoMoviePerformanceReader.IFootfall | null;
     /** Physical occurrence before editing. Use shotSecond for shot-local windows. */
     readonly interaction: IAutoMoviePerformanceReader.IInteraction | null;
   }

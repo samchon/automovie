@@ -4,13 +4,13 @@ import type {
   IAutoMovieCompilerReader,
   IAutoMovieCompilerSelection,
 } from "../compiler";
-import type { IAutoMovieInteractionEvent } from "../cinematics";
+import type { IAutoMovieFootfall, IAutoMovieInteractionEvent } from "../cinematics";
 import type { IAutoMovieGarmentStretchFit } from "../garment";
 import type { IAutoMovieEnvironmentCollisionShape } from "../environment";
 import type { IAutoMovieCompilerFinding, IAutoMovieCompilerVerdict, IAutoMovieMotionError, IAutoMovieResult } from "../errors";
 import type { IAutoMovieRigidTransform, IAutoMovieTransform, IAutoMovieVector3 } from "../geometry";
 import type { IAutoMovieHumanPose, IAutoMovieHumanPoseProjection } from "../human";
-import type { IAutoMovieMesh } from "../model";
+import type { IAutoMovieCompiledModel, IAutoMovieMesh } from "../model";
 import type { IAutoMovieProjectileState } from "../physics";
 import type { IAutoMovieWorldBounds } from "../production";
 import type { IAutoMovieSoftBodySurface } from "../soft";
@@ -25,9 +25,14 @@ import type { IAutoMoviePerformanceSite } from "./IAutoMoviePerformanceSite";
 import type { IAutoMoviePerformanceWater } from "./IAutoMoviePerformanceWater";
 import type { IAutoMovieMotionOccurrence } from "./command/IAutoMovieMotionOccurrence";
 import type { AutoMovieHumanLimb } from "./human/body/AutoMovieHumanLimb";
+import type { IAutoMovieMotionHumanPerformance } from "./human/performance/IAutoMovieMotionHumanPerformance";
+import type { IAutoMovieMotionHumanPerformanceAim } from "./human/performance/IAutoMovieMotionHumanPerformanceAim";
 import type { IAutoMovieMotionHumanPreparedContact } from "./human/performance/IAutoMovieMotionHumanPreparedContact";
+import type { IAutoMovieMotionHumanPropFracture } from "./human/templates/interaction/IAutoMovieMotionHumanPropFracture";
+import type { IAutoMovieMotionHumanTether } from "./human/templates/interaction/IAutoMovieMotionHumanTether";
 import type { IAutoMovieMotionInterval } from "./schedule/IAutoMovieMotionInterval";
 import type { IAutoMovieMotionSample } from "./schedule/IAutoMovieMotionSample";
+import type { IAutoMovieMotionTarget } from "./target/IAutoMovieMotionTarget";
 
 /**
  * Prepared performance on the film clock.
@@ -51,10 +56,42 @@ export interface IAutoMoviePerformanceReader extends IAutoMovieCompilerReader<
   readonly custody: readonly IAutoMoviePerformanceReader.ICustody[];
   /** All contact windows, including brief grips missed by a frame grid. */
   readonly contacts: readonly IAutoMoviePerformanceReader.IContact[];
+  /** Swing-to-stance contacts only. An initial planted foot emits no touchdown. */
+  readonly footfalls: readonly IAutoMoviePerformanceReader.IFootfall[];
   /** Launch, strike, impact and reaction facts on the film clock. */
   readonly interactions: readonly IAutoMoviePerformanceReader.IInteraction[];
   /** Completed windows in declaration order. A refused window contributes no receipt. */
   readonly simulations: readonly IAutoMoviePerformanceReader.ISimulation[];
+
+  /** Read a declared tether between its moving endpoints, in world metres. */
+  tether(
+    prop: string,
+    id: string,
+    instant: IAutoMoviePerformanceReader.IInstant,
+  ): IAutoMovieResult<IAutoMovieMotionHumanTether.ISpan, IAutoMovieCompilerLocated<IAutoMovieMotionError>, null>;
+
+  /** Resolve upper-body support and custody at this instant. */
+  bearing(
+    performer: string,
+    instant: IAutoMoviePerformanceReader.IInstant,
+  ): IAutoMovieResult<IAutoMovieMotionHumanPerformance.IRhythmBearing, IAutoMovieCompilerLocated<IAutoMovieMotionError>, null>;
+
+  /** Read the world point and unit normal using the performer's retained pose. */
+  aim(
+    performer: string,
+    target: IAutoMovieMotionTarget,
+    instant: IAutoMoviePerformanceReader.IInstant,
+  ): IAutoMovieResult<IAutoMovieMotionHumanPerformanceAim.IResult, IAutoMovieCompilerLocated<IAutoMovieMotionError>, null>;
+
+  /** Return null before the named impact, for an absent hit or for an intact prop. */
+  fracture(
+    request: IAutoMoviePerformanceReader.IFracture,
+    instant: IAutoMoviePerformanceReader.IInstant,
+  ): IAutoMovieResult<
+    readonly IAutoMovieMotionHumanPropFracture.IPlaced<IAutoMovieCompiledModel>[] | null,
+    IAutoMovieCompilerFinding,
+    null
+  >;
 
   /** Packed world xyz metres in particle order. Refuse an absent domain. */
   soft(
@@ -236,6 +273,19 @@ export namespace IAutoMoviePerformanceReader {
   }
 
   type IRetained<Value> = { readonly [Key in keyof Value]: IRetained<Value[Key]> };
+
+  /** Use the struck prop's own model and a budget through its center of mass. */
+  export interface IFracture {
+    readonly subject: string;
+    readonly hit: string;
+    readonly budget: IAutoMovieMotionHumanPropFracture.IRequestBudget;
+  }
+
+  /** World-space touchdown before shot trimming or retiming. */
+  export interface IFootfall extends IRetained<Omit<IAutoMovieFootfall, "node" | "time">> {
+    readonly performer: string;
+    readonly filmSecond: number;
+  }
 
   /** The compiler samples the displayed grip and its displacement together. */
   export interface IContact extends IRetained<Omit<IAutoMovieMotionHumanPreparedContact, "inHand">> {
