@@ -33,6 +33,8 @@ export namespace AutoMovieMotionHumanCrossing {
       palmBearing: number;
       stepBearing: number;
       throughLanded: number;
+      /** Seconds to stand after the second landing and palm release. */
+      recovery?: number;
     };
   }
 
@@ -51,7 +53,7 @@ export namespace AutoMovieMotionHumanCrossing {
   export function prepareVault(
     props: IVault,
   ): IAutoMovieMotionHumanTimedOperation<
-    "planting" | "palmBearing" | "stepBearing" | "throughLanded",
+    "planting" | "palmBearing" | "stepBearing" | "throughLanded" | "bothLanded",
     ReturnType<typeof declareStepVault>
   > {
     const operation: ReturnType<typeof declareStepVault> = declareStepVault(props);
@@ -85,6 +87,9 @@ export namespace AutoMovieMotionHumanCrossing {
             name: "throughLanded",
             length: props.timing?.throughLanded ?? { type: "operation", operation, start: "throughLanded" },
           },
+          ...props.timing?.recovery === undefined ? [] : [{
+            name: "bothLanded" as const, length: props.timing.recovery,
+          }],
         ],
       },
       operation,
@@ -95,10 +100,11 @@ export namespace AutoMovieMotionHumanCrossing {
 function declareStepVault(
   props: AutoMovieMotionHumanCrossing.IVault,
 ): IAutoMovieMotionHumanPartSupport<
-  "start" | "palmBearing" | "stepBearing" | "throughLanded" | "end"
+  "start" | "palmBearing" | "stepBearing" | "throughLanded" | "bothLanded" | "end"
 > {
   const through: AutoMovieHumanSide = props.hand;
   const step: AutoMovieHumanSide = through === "left" ? "right" : "left";
+  const release = props.timing?.recovery === undefined ? "end" : "bothLanded";
 
   /** A place along the top's depth. */
   function top(share: number): IAutoMovieMotionFrameTargetSurfacePatch {
@@ -146,7 +152,7 @@ function declareStepVault(
           effector: { type: "hand", side: through },
           target: bearing(through, props.palmDepth),
           start: "palmBearing",
-          end: "end",
+          end: release,
         },
         {
           effector: { type: "foot", side: step },
@@ -162,7 +168,7 @@ function declareStepVault(
         {
           effector: { type: "foot", side: step },
           target: exit(step),
-          start: "end",
+          start: release,
         },
       ],
       keys: [{ time: "end", posture: props.landing }],
