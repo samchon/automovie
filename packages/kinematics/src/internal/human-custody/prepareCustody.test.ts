@@ -95,7 +95,7 @@ function hand(plan: ICustodyPlan, side: Side, second: number, left = false): Fra
 
 test("a held bearing advances by its tip and loads only after settling", () => {
   const effector = { type: "held", prop: "box", site: "foot" } as const;
-  function run(share: number, reads: number[]) {
+  function run(share: number, reads: number[], retained: IRetainedProps = props, bodies: Rigs = rigs) {
     return prepare([action("brace", 0, 3, [{
       type: "support", props: { ends: "standing", contacts: [
         { effector: { type: "foot", side: "left" } },
@@ -107,7 +107,7 @@ test("a held bearing advances by its tip and loads only after settling", () => {
     }, {
       type: "gripOn", props: { side: "right", time: "close", take: true,
         target: { type: "site", entity: "box", site: "R" } },
-    }], { close: 1, plant: 2, load: 2.5 })], props, rigs, reads);
+    }], { close: 1, plant: 2, load: 2.5 })], retained, bodies, reads);
   }
   const reads: number[] = [];
   const result = run(0.25, reads);
@@ -122,6 +122,21 @@ test("a held bearing advances by its tip and loads only after settling", () => {
   assert.deepEqual(result.value.contacts.filter((c) => c.kind === "grip").map((c) => [c.start, c.end, c.load]),
     [[1, 2.5, undefined], [2.5, 3, 0.25]]);
   for (const invalid of [NaN, 0, 1]) assert.ok(!run(invalid, []).success);
+  const bar: IRetainedProps = { ...props, participants: new Map([["box", {
+    subject: "box", frame: frame(0, 1, 1), points: {}, affordances: [{
+      id: "R", kind: "handle", symmetry: "round", aperture: 0.04, extent: null,
+      frame: { translation: frame(-0.25, 0, 0).position, rotation: origin.rotation, scale: { x: 1, y: 1, z: 1 } },
+    }],
+  }]]) };
+  const bodies: Rigs = new Map([["a", { parents: new Map(), human: true, sites: new Map([
+    ["gripRight", { bone: "rightHand", frame: origin }],
+    ["palmRight", { bone: "rightHand", frame: frame(0, -0.01, 0) }],
+  ]) }]]);
+  const tangent = run(0.25, [], bar, bodies);
+  assert.ok(tangent.success);
+  // The facing palm lies 10 mm above the socket and one radius above the axis.
+  for (const t of [1, 2.75, 1.5])
+    assert.ok(nclose(hand(tangent.value, "right", t).position.y, (t === 1.5 ? 1.125 : 1) + 0.01, 1e-12));
 });
 
 const pickup: IHumanAction = action("take", 0, 2, [{

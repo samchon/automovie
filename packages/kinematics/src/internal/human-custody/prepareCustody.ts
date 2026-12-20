@@ -374,7 +374,10 @@ export function prepareCustody(
         p.type === "custodyShare" || p.type === "custodyPlace" || p.type === "custodyTransfer" ||
         p.type === "custodyMove" || p.type === "custodyCarry" || (p.type === "claim" && p.props.role === "grip")))
       continue;
+    const support = parts.find((p) => p.type === "support");
+    const bearing = support?.props.contacts?.find((c) => c.effector.type === "held")?.effector;
     const context: ICustodyAction = {
+      bearing: bearing?.type === "held" ? bearing.prop : undefined,
       row, arms, props, rigs, moving, base: base ?? (() => undefined),
       times: new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond])),
       resolve(target, entry, prop, owner, time) {

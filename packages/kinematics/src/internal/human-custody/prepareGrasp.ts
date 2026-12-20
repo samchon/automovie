@@ -39,9 +39,9 @@ export function prepareGrasp(
       "a rigid prop site", "The grip needs a body or material contact solve.");
   const prop: string = target.entity;
   const live = request.take === false && !props.declarations.some((item) => item.id === prop);
-  const handle = live ? props.carrier?.(prop, target.site, { filmSecond: row.entry })
+  const raw = live ? props.carrier?.(prop, target.site, { filmSecond: row.entry })
     : props.sites.get(prop)?.get(target.site);
-  if (!handle) return motionFailure("motion.custody", "affordance", target.site,
+  if (!raw) return motionFailure("motion.custody", "affordance", target.site,
     "an oriented grip on " + prop, "The prop has no measured handle.", ["target", "site"]);
   if (request.take && release !== undefined) return motionFailure("motion.custody", "parameter", prop,
     "a take without a release", "Only a custody command can end a taken grip.", ["take"]);
@@ -69,6 +69,23 @@ export function prepareGrasp(
   const grip = rigs.get(performer)?.sites.get(socket);
   if (!grip || grip.bone !== side + "Hand") return motionFailure("motion.custody", "reference", socket,
     "a measured socket on the named hand", "The hand has no registered grip frame.", ["side"]);
+  const bar = context.bearing === prop && rigs.get(performer)?.human
+    ? props.participants?.get(prop)?.affordances?.find((s) => s.id === target.site) : undefined;
+  let handle: Frame = raw;
+  if (bar?.kind === "handle" && bar.symmetry === "round") {
+    const palm = rigs.get(performer)?.sites.get(side === "left" ? "palmLeft" : "palmRight");
+    const diameter = bar.aperture;
+    if (!palm || palm.bone !== grip.bone || diameter === undefined || !(diameter > 0 && Number.isFinite(diameter)))
+      return motionFailure("motion.custody", "affordance", target.site,
+        "a palm and a measured round support", "The tangent grip lacks a surface or diameter.");
+    // The palm meets the upper generator of the cylinder. Reverse
+    // the normal while keeping the fingers across the handle axis.
+    const surface: Frame = Rigid.prepareCompose(raw)({
+      position: { x: 0, y: diameter / 2, z: 0 },
+      rotation: side === "right" ? { x: 0, y: 0, z: 1, w: 0 } : { x: 1, y: 0, z: 0, w: 0 },
+    });
+    handle = Rigid.prepareCompose(surface)(Rigid.prepareRelative(palm.frame)(grip.frame));
+  }
   const owner = base(performer, { filmSecond: time });
   if (!owner) return motionFailure("motion.custody", "reference", performer,
     "the posed performer at closure", "The approach has no measured end posture.");

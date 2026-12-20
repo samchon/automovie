@@ -17,7 +17,12 @@ export function gripSites(actions: readonly IHumanAction[], id: string): readonl
     if (part.type === "handSequence" || part.type === "handDriveHeld") {
       if (part.props.prop !== undefined) select(part.props.side);
     } else if (part.type === "gripDrive") select(part.props.effector.side);
-    else if (part.type === "gripOn" || part.type === "custodyTool") select(part.props.side);
+    else if (part.type === "gripOn" || part.type === "custodyTool") {
+      select(part.props.side);
+      if (part.type === "gripOn" && parts.some((p) => p.type === "support" &&
+          p.props.contacts?.some((c) => c.effector.type === "held" && c.effector.prop === part.props.target.entity)))
+        sites.add(part.props.side === "left" ? "palmLeft" : "palmRight");
+    }
     else if (part.type === "custodyCradle") {
       select(part.props.crook);
       sites.add(part.props.crook === "left" ? "palmRight" : "palmLeft");
