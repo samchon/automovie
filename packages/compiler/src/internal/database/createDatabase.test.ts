@@ -1,0 +1,175 @@
+import type {
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieCompilerRequest,
+  IAutoMovieEnvironmentDeclaration,
+  IAutoMovieMotionDefinition,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import type { IAutoMovieCompilerExecution } from "../../session";
+import { guard } from "../test/guard";
+import { program } from "../test/program";
+import { query } from "../test/query";
+import { read } from "../test/read";
+import type { IDatabase } from "./IDatabase";
+import type { ISourcePin } from "./ISourcePin";
+import { createDatabase } from "./createDatabase";
+
+test("membership, optional fields, entry isolation and remove/recreate", () => {
+  const executed: string[] = [];
+  const db: IDatabase = createDatabase({ observe(event: IAutoMovieCompilerExecution): void {
+    if (event.type === "execute") executed.push(event.name);
+  } });
+  const name = query(db, "label", (context, id) => {
+    const member = context.member("program", id);
+    if (!member) return "missing";
+    const field = member.field("name");
+    return field ? field.value : "absent";
+  });
+  const run: IAutoMovieCompilerRequest["run"] = db.bind("entry", []);
+  function value(): string | null | undefined {
+    return run({}, (context) => ({ success: true, value: name(context, "a") })).value;
+  }
+  assert.equal(value(), "missing");
+  db.submit("entry", [program("a")]);
+  assert.equal(value(), "absent");
+  db.submit("entry", { add: [program("b")] });
+  assert.equal(value(), "absent");
+  assert.deepEqual(executed, ["label", "label"]);
+  db.submit("entry", { update: [{ ...program("a"), name: undefined }] });
+  assert.equal(value(), undefined);
+  const pin: ISourcePin = db.pin("entry");
+  const prior: IAutoMovieCompilerRequest["run"] = db.bind(pin, []);
+  db.submit("entry", { remove: [program("a")] });
+  db.submit("entry", { add: [program("a", "new")] });
+  assert.equal(value(), "new");
+  assert.equal(prior({}, (context) => ({ success: true, value: name(context, "a") })).value, undefined);
+  assert.equal(read(db, (context) => name(context, "a")), "missing");
+  pin.release();
+  const after = prior({}, () => assert.fail("released pin executed"));
+  assert.ok(!after.success);
+  assert.equal(after.errors[0].kind, "stale");
+  assert.equal(value(), "new");
+});
+
+test("verify in order, backdate equal output and propagate decreased durability", () => {
+  const events: string[] = [];
+  const db: IDatabase = createDatabase({ observe(e: IAutoMovieCompilerExecution): void {
+    if (e.type === "execute") events.push(e.name);
+  } });
+  const env: IAutoMovieEnvironmentDeclaration = {
+    type: "environment", id: "set", seed: 1, entries: [], location: program("set").location,
+  };
+  db.submit("", [env, program("a", "1")]);
+  const number = query(db, "number", (context, id) => Number(context.member("program", id)?.field("name")?.value));
+  const selected = query(db, "choose", (context, id) => {
+    const seed: number | undefined = context.member("environment", "set")?.field("seed")?.value;
+    return seed ? seed % 2 : number(context, id);
+  });
+  const parent = query(db, "parent", (context, id) => 2 * selected(context, id));
+  function result(): number {
+    return read(db, (context) => parent(context, "a"));
+  }
+  assert.equal(result(), 2);
+  db.submit("", { update: [program("a", "01")] });
+  assert.equal(result(), 2);
+  assert.deepEqual(events.splice(0), ["parent", "choose"]);
+  db.submit("", { update: [{ ...env, seed: 3 }] });
+  assert.equal(result(), 2);
+  assert.deepEqual(events.splice(0), ["choose"]);
+  db.submit("", { update: [{ ...env, seed: 0 }] });
+  assert.equal(result(), 2);
+  assert.deepEqual(events.splice(0), ["choose", "number", "parent"]);
+  db.submit("", { update: [program("a", "4")] });
+  assert.equal(result(), 8);
+  assert.deepEqual(events.splice(0), ["number", "choose", "parent"]);
+  db.submit("", { update: [env, program("a", "7")] });
+  assert.equal(result(), 2);
+  assert.deepEqual(events, ["choose", "parent"]);
+});
+
+test("a new lexical binding invalidates nearer misses independently of unrelated siblings", () => {
+  const db: IDatabase = createDatabase();
+  const outer: IAutoMovieMotionDefinition = program("inner", "parent");
+  const local: IAutoMovieMotionDefinition = program("inner", "local");
+  const root: IAutoMovieMotionDefinition = program("outer");
+  const lookup = query(db, "resolve", (context, id) =>
+    (context.member("program", id, [root, {type: "call", id: "use"}])
+      ?? context.member("program", id))?.field("name")?.value);
+  const nested: IAutoMovieMotionDefinition = { ...root, commands: [
+    { type: "call", id: "use", location: root.location, definition: local, bindings: [] },
+  ] };
+  for (const node of [root, nested, root]) {
+    db.submit("", [node, outer]);
+    assert.equal(read(db, (context) => lookup(context, "inner")), node === root ? "parent" : "local");
+  }
+});
+
+test("guards compare incremental, fresh, scoped and uncached results and count services", () => {
+  const rows: IAutoMovieMotionDefinition[][] = [[program("a", "A")], [program("a", "A"), program("b", "B")]];
+  guard<string[]>(rows, (db) => {
+    const label = query(db, "name", (ctx, id) => ctx.service("copy", String, ctx.member("program", id)?.field("name")?.value));
+    return (scope) => read(db, (ctx) => scope === "whole"
+      ? ctx.index("program").map((item) => label(ctx, item.id)) : [label(ctx, "a")]);
+  }, (whole) => whole.slice(0, 1), ["copy", "copy"]);
+  let counter: number = 0;
+  assert.throws(() => guard<number>(rows, (db) => {
+    const unstable = query(db, "unstable", () => ++counter);
+    return () => read(db, (ctx) => unstable(ctx, ""));
+  }, (n) => n, []), /non-deterministic/);
+  assert.throws(() => guard<number>(rows, (db) => {
+    const hidden = query(db, "hidden", () => db.snapshot("")!.roots.size);
+    return () => read(db, (ctx) => hidden(ctx, ""));
+  }, (n) => n, []), /incremental/);
+});
+
+test("untracked reads cannot be reused by parents across requests", () => {
+  const db: IDatabase = createDatabase();
+  let serial: number = 0;
+  const live = query(db, "live", (ctx) => {
+    ctx.untracked();
+    return ++serial;
+  });
+  const pair = query(db, "pair", (ctx) => [live(ctx, ""), live(ctx, "")]);
+  assert.deepEqual(read(db, (ctx) => pair(ctx, "")), [1, 1]);
+  assert.deepEqual(read(db, (ctx) => pair(ctx, "")), [2, 2]);
+  assert.equal(db.store.bytes, 0);
+});
+
+test("foreign contexts, expired projections, escaped handles, writes, cycles and name collisions throw", () => {
+  const db: IDatabase = createDatabase();
+  const other: IDatabase = createDatabase();
+  db.submit("", [program("x")]);
+  let count: number = 0;
+  const definition: IAutoMovieCompilerRegistry.IDefinition<string, number, never, "content"> = {
+    name: "guarded", keying: "content", execute: () => ({ success: true, value: ++count }),
+  };
+  const fetch = db.register(definition);
+  db.register(definition);
+  assert.throws(() => db.register({ ...definition }), /Duplicate/);
+  function access(ctx: IAutoMovieCompilerQueryContext): void {
+    fetch(ctx, { type: "content", input: "test" });
+  }
+  assert.throws(() => read(other, access), /Foreign/);
+  let later: () => void = () => assert.fail();
+  let expired: () => void = () => assert.fail();
+  read(db, (ctx) => {
+    const field = ctx.member("program", "x")!.field("commands")!;
+    later = (): void => access(ctx);
+    expired = (): void => { void field.value; };
+  });
+  assert.throws(later, /expired/);
+  assert.throws(expired, /Expired/);
+  assert.equal(count, 0);
+  const leak = query(db, "leak", (ctx) => ({ nested: [ctx.member("program", "x")] }));
+  assert.throws(() => read(db, (ctx) => leak(ctx, "")), /handle/);
+  const write = query(db, "write", () => db.submit("", []));
+  assert.throws(() => read(db, (ctx) => write(ctx, "")), /transaction/);
+  const loop: (ctx: IAutoMovieCompilerQueryContext, id: string) => number =
+    query<number>(db, "loop", (ctx, id) => loop(ctx, id));
+  assert.throws(() => read(db, (ctx) => loop(ctx, "")), /loop -> loop/);
+  read(db, access);
+  assert.equal(count, 1);
+});
