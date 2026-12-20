@@ -304,6 +304,7 @@ describe("prepared skin archive", (): void => {
     raw.write(JSON.stringify(header), 8);
     createHash("sha256").update(raw.subarray(0, -32)).digest().copy(raw, raw.length - 32);
     assert.throws(() => Skin.decode(raw, identity, maximumBytes), /bounds/u);
+    assert.equal(verifyHumanArchive({ identity }, raw), false);
   });
 
   test("restores the corrective network's binding and refuses a damaged one", (): void => {

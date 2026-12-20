@@ -8,9 +8,9 @@ import type {
 } from "@automovie/interface";
 
 import { restoreHumanSkin } from "../restoreHumanSkin";
+import { HumanSkinTensorReader } from "./HumanSkinTensorReader";
 import type { IHumanSkinDecodeOptions } from "./IHumanSkinDecodeOptions";
 import type { IHumanSkinTensor } from "./IHumanSkinTensor";
-import type { IHumanSkinTensorEncoding } from "./IHumanSkinTensorEncoding";
 import type { IHumanStoredSkin } from "./IHumanStoredSkin";
 import type { IPreparedMeshBuffers } from "./IPreparedMeshBuffers";
 import { admitStoredHumanJaw } from "./admitStoredHumanJaw";
@@ -19,8 +19,6 @@ import { decodeOctahedralNormals } from "./decodeOctahedralNormals";
 import { readSkinEnvelope } from "./readSkinEnvelope";
 import { restoreHumanSkinCorrectives } from "./restoreHumanSkinCorrectives";
 import { restoreHumanSkinRows } from "./restoreHumanSkinRows";
-import { skinTensorElementSize } from "./skinTensorElementSize";
-import { skinTensorType } from "./skinTensorType";
 import { unpackHumanSkinChart } from "./unpackHumanSkinChart";
 import { unpackHumanSkinPositions } from "./unpackHumanSkinPositions";
 
@@ -53,8 +51,7 @@ export function decodeHumanSkin(
   const storeBytes: Uint8Array = new Uint8Array(store);
   storeBytes.set(bytes.subarray(start, end));
   const storeView: DataView = new DataView(store);
-  let used: number = 0;
-  let count: number = 0;
+  const tensors: HumanSkinTensorReader = new HumanSkinTensorReader(header, store.byteLength);
   const stored: IHumanStoredSkin = JSON.parse(metadata.skin!, (
     key: string,
     value: unknown,
@@ -63,28 +60,10 @@ export function decodeHumanSkin(
     const record: Record<string, unknown> = value as Record<string, unknown>;
     if (record.negativeZero === true) return -0;
     if (typeof record.tensor !== "string") return value;
-    const name: `${string}.${number}` = `${key}.${count++}`;
-    const tensor: IHumanSkinTensor | undefined = header[name];
-    const encoding: IHumanSkinTensorEncoding | undefined =
-      typeof record.encoding === "string"
-        ? (record.encoding as IHumanSkinTensorEncoding)
-        : undefined;
-    if (
-      record.tensor !== name ||
-      tensor === undefined ||
-      !admitTensor(key, tensor.dtype, encoding)
-    )
-      throw new Error("Invalid prepared skin tensor reference");
-    const element: number = skinTensorElementSize(tensor.dtype);
+    const encoding: unknown = record.encoding;
+    const tensor: IHumanSkinTensor = tensors.read(key, record.tensor, encoding);
     const length: number = tensor.shape[0];
-    const begin: number = used + ((8 - (used % 8)) % 8);
-    const next: number = begin + length * element;
-    if (tensor.shape.length !== 1 || !Number.isSafeInteger(length) || length < 0 ||
-        tensor.data_offsets.length !== 2 ||
-        tensor.data_offsets[0] !== begin ||
-        tensor.data_offsets[1] !== next || next > store.byteLength)
-      throw new Error("Invalid prepared skin tensor bounds");
-    used = next;
+    const [begin, next]: [number, number] = tensor.data_offsets;
     if (encoding === "f64-chart")
       return unpackHumanSkinChart(storeBytes.subarray(begin, next), record.count, store.byteLength);
     if (encoding === "f32-planes")
@@ -166,8 +145,7 @@ export function decodeHumanSkin(
         return new Int8Array(store, begin, length);
     }
   });
-  if (used !== store.byteLength || count !== Object.keys(header).length - 1)
-    throw new Error("Unconsumed prepared skin data");
+  tensors.finish();
   if (
     stored.coordinates.length !== 0 &&
     stored.coordinates.length !== stored.bodyMesh.positions.length
@@ -241,38 +219,6 @@ function restoreSkin(
       ? {}
       : { correctives: restoreHumanSkinCorrectives(correctives, vertexCount) }),
   } as unknown as IAutoMovieMeshSkin;
-}
-
-/** Verify that a tensor's dtype and wire encoding are admitted for its field key. */
-function admitTensor(
-  key: string,
-  dtype: IHumanSkinTensor["dtype"],
-  encoding: IHumanSkinTensorEncoding | undefined,
-): boolean {
-  const base: IHumanSkinTensor["dtype"] | null = skinTensorType(key);
-  if (base === null) return false;
-  if (encoding === undefined) {
-    if (dtype === base) return true;
-    if (key === "boneIndices" && dtype === "U8") return true;
-    if (key === "indices" && dtype === "U16") return true;
-    return false;
-  }
-  switch (encoding) {
-    case "f64-chart":
-      return key === "coordinates" && dtype === "U8";
-    case "f32-planes":
-      return key === "positions" && dtype === "U8";
-    case "u16-norm":
-      return key === "weights" && dtype === "U16";
-    case "u8-norm":
-    case "sparse-u8-rgb":
-      return key === "colors" && dtype === "U8";
-    case "oct16":
-    case "snorm16-2":
-      return key === "normals" && dtype === "I16";
-    default:
-      return false;
-  }
 }
 
 /** Move one decoded mesh's typed base attributes behind lazy boxing accessors. */
