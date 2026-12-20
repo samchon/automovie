@@ -27,6 +27,8 @@ const dressing = {
   layers: [{ ...garment, cutFor: original, at: { type: "section", name: "waist" } }],
 } satisfies IAutoMovieDressing;
 const pose = { legs: { left: { knee: { flexion: 90 } }, right: {} } } satisfies IAutoMovieHumanPose;
+const oneSide = { legs: { left: { knee: { flexion: 90 } } } } satisfies IAutoMovieHumanInput.IPose;
+compiler.model.product(wearer, { type: "kinematics", pose: oneSide });
 compiler.model.product(wearer, { type: "control", path: "legs.left.knee.rotation", pose });
 compiler.model.product(wearer, {
   type: "kinematics", pose, joints: ["atlas", "leftScapula", "leftMidfoot", "leftToe2Distal"],

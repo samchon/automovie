@@ -142,6 +142,7 @@ export type * from "./IAutoMovieMotionHumanPartKneel";
 export type * from "./IAutoMovieMotionHumanPartLie";
 export type * from "./IAutoMovieMotionHumanPartLieDown";
 export type * from "./IAutoMovieMotionHumanPartLieOn";
+export type * from "./IAutoMovieMotionHumanPartLimb";
 export type * from "./IAutoMovieMotionHumanPartLookAt";
 export type * from "./IAutoMovieMotionHumanPartLookTilt";
 export type * from "./IAutoMovieMotionHumanPartLower";

@@ -70,6 +70,7 @@ import type { IAutoMovieMotionHumanPartKeepClear } from "./IAutoMovieMotionHuman
 import type { IAutoMovieMotionHumanPartKneel } from "./IAutoMovieMotionHumanPartKneel";
 import type { IAutoMovieMotionHumanPartLieDown } from "./IAutoMovieMotionHumanPartLieDown";
 import type { IAutoMovieMotionHumanPartLieOn } from "./IAutoMovieMotionHumanPartLieOn";
+import type { IAutoMovieMotionHumanPartLimb } from "./IAutoMovieMotionHumanPartLimb";
 import type { IAutoMovieMotionHumanPartLookAt } from "./IAutoMovieMotionHumanPartLookAt";
 import type { IAutoMovieMotionHumanPartLookTilt } from "./IAutoMovieMotionHumanPartLookTilt";
 import type { IAutoMovieMotionHumanPartLower } from "./IAutoMovieMotionHumanPartLower";
@@ -126,6 +127,7 @@ import type { IAutoMovieMotionHumanPartWarpRoot } from "./IAutoMovieMotionHumanP
 
 /** An operation supplied at activation after its enclosing clock succeeds. */
 export type IAutoMovieMotionHumanOperand<Instant extends string = string> =
+  | IAutoMovieMotionHumanPartLimb<Instant>
   | IAutoMovieMotionHumanPartBalanceLeanInto<Instant>
   | IAutoMovieMotionHumanPartMeetingLink<Instant>
   | IAutoMovieMotionHumanPartReachBoth<Instant>

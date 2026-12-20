@@ -1,3 +1,4 @@
+import type { AutoMovieHumanJointName } from "../../human";
 import type { IAutoMovieMotionHumanLimits } from "../human/law/IAutoMovieMotionHumanLimits";
 
 /** Narrow the joint ranges every operation fits within over an interval. */
@@ -7,6 +8,12 @@ export interface IAutoMovieMotionHumanPartJointLimits<
   /** Operation requested by a reached input. */
   readonly type: "jointLimits";
 
-  /** The narrowed ranges and their interval. */
-  readonly props: Omit<IAutoMovieMotionHumanLimits.INarrow<Instant>, "phases">;
+  /**
+   * Narrow selected axes in unwrapped clinical degrees. Equal endpoints
+   * lock an axis. Omitted axes retain their rig constraints, including
+   * pose-dependent limits. Never insert zero into the admitted range.
+   */
+  readonly props: Pick<IAutoMovieMotionHumanLimits.INarrow<Instant>, "start" | "end"> & {
+    readonly joints: Readonly<Partial<Record<AutoMovieHumanJointName, Partial<IAutoMovieMotionHumanLimits.IJoint>>>>;
+  };
 }

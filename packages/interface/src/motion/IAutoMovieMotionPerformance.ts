@@ -1,6 +1,6 @@
 import type { IAutoMovieCompilerNode, IAutoMovieCompilerUse } from "../compiler";
 import type { IAutoMovieEnvironmentDeclaration } from "../environment";
-import type { IAutoMovieHumanPose } from "../human";
+import type { IAutoMovieHumanInput } from "../human";
 import type { IAutoMoviePose } from "../pose";
 import type { IAutoMovieMotionPlacement } from "./IAutoMovieMotionPlacement";
 import type { IAutoMovieMotionSpawn } from "./IAutoMovieMotionSpawn";
@@ -59,7 +59,7 @@ export namespace IAutoMovieMotionPerformance {
     /** Refuse duplicate control of one placement or motion of a welded part. */
     readonly source: IAutoMovieMotionSpawn | IAutoMovieMotionPlacement;
     /** Omit for the subject's rest pose. */
-    readonly pose?: IAutoMoviePose | { readonly type: "clinical"; readonly pose: IAutoMovieHumanPose };
+    readonly pose?: IAutoMoviePose | { readonly type: "clinical"; readonly pose: IAutoMovieHumanInput.IPose };
     /** Same rig, independent traits and abilities. Missing required skills refuse. */
     readonly profile?: Pick<IAutoMovieMotionHumanPerformer,
       "proficiency" | "skills" | "dominance" | "attributes" | "style" | "ready"

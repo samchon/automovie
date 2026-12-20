@@ -2,6 +2,7 @@ import type {
   IAutoMovieHumanInput,
   IAutoMovieMotionBinding,
   IAutoMovieMotionDefinition,
+  IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPartReachBoth,
   IAutoMovieMotionHumanPartReachThread,
   IAutoMovieMotionMovementDrawn,
@@ -21,6 +22,93 @@ declare const hand: IAutoMovieMotionHumanPartReachBoth["props"]["left"];
 declare const orientation: IAutoMovieRigidTransform;
 const location = { file: "bell.ts", line: 1, column: 1 };
 const compiler = new AutoMovieCompiler();
+const clock = compiler.motion.program({
+  type: "program", id: "placed-clock", location,
+  parameters: [
+    { type: "seconds", name: "a", clock: "local" }, { type: "seconds", name: "b", clock: "local" },
+    { type: "placement", name: "placement" },
+  ],
+  commands: [{ type: "clock", source: "marks", id: "time", location, cuts: ["a", "b"], placement: "placement" }],
+  outputs: ["time"],
+});
+if (clock.success) {
+  // Project once. Local [0, 2] becomes film [10, 14].
+  const placed = clock.value.bind([
+    { type: "seconds", name: "a", value: 0 }, { type: "seconds", name: "b", value: 2 },
+    { type: "placement", name: "placement", value: { offset: 10, scale: 2 } },
+  ]);
+  if (placed.success)
+    for (const output of placed.value)
+      if (output.type === "clock") output.value.projected satisfies readonly number[];
+}
+const movement = compiler.motion.program({
+  type: "program", id: "travel", location, parameters: [{ type: "movement", name: "route" }],
+  commands: [{ type: "solve", id: "track", source: "track", location, law: { type: "movement", movement: "route" } }],
+  outputs: ["track"],
+});
+const start = { x: 0, y: 0, z: 0 };
+const end = { x: 2, y: 0, z: 0 };
+const velocity = { x: 1, y: 0, z: 0 };
+if (movement.success) {
+  movement.value.bind([{ type: "movement", name: "route", value: {
+    type: "entity", course: { type: "states", states: [
+      { time: 0, position: start, velocity }, { time: 1, position: velocity },
+      { time: 2, position: end, velocity },
+    ], limits: { maximum: 1 } },
+  } }]);
+  movement.value.bind([{ type: "movement", name: "route", value: {
+    type: "entity", course: { type: "path", path: { points: [start, end], join: "straight" },
+      run: [{ time: 0, distance: 0 }, { time: 1, distance: 1 }, { time: 2, distance: 1 }, { time: 3, distance: 2 }] },
+    travels: [{ type: "track", link: "arm", launch: 45, release: 1.5,
+      profile: { type: "minimum-jerk", from: 0, to: 90, start: 0, end: 2 } }],
+  } }]);
+}
+const flight = compiler.motion.program({
+  type: "program", id: "flight", location,
+  parameters: [
+    { type: "flightLaunch", name: "launch" }, { type: "flightPlane", name: "plane" },
+    { type: "flightBounce", name: "bounce" },
+  ],
+  commands: [
+    { type: "solve", id: "ball", source: "ball", location, law: { type: "flightLaunch", launch: "launch" } },
+    { type: "solve", id: "impact", source: "impact", location, law: { type: "flightImpact", flight: "ball", plane: "plane" } },
+    { type: "choice", id: "follow", source: "follow", location, selector: { type: "contact", slot: "impact" },
+      labels: ["hit", "miss", "refused"], cases: [
+        { label: "hit", call: {
+          type: "call", source: "bounce",
+          bindings: [{ type: "slot", slot: "impact", target: "input" }, { type: "input", source: "bounce", target: "law" }],
+          definition: {
+            type: "program", id: "continue", location,
+            parameters: [{ type: "flightImpact", name: "input" }, { type: "flightBounce", name: "law" }],
+            commands: [
+              { type: "receive", id: "hit", source: "hit", location, kind: "flightImpact", input: "input" },
+              { type: "solve", id: "next", source: "next", location, law: { type: "flightContinuation", impact: "hit", bounce: "law" } },
+            ],
+            outputs: ["next"],
+          },
+        } },
+        { label: "miss", call: { type: "call", source: "miss", bindings: [],
+          definition: { type: "program", id: "miss", location, parameters: [], commands: [], outputs: [] } } },
+        { label: "refused", call: { type: "call", source: "refused", bindings: [],
+          definition: { type: "program", id: "refusal", location, parameters: [], commands: [], outputs: [] } } },
+      ] },
+  ], outputs: ["impact", "follow"],
+});
+if (!flight.success) flight.errors.map(error => error.kind);
+const contact = { x: 0, y: 0.1, z: 0 };
+const fixed = {
+  type: "limb", props: {
+    limb: "rightArm", start: "press", end: "release", on: { type: "root", entity: "cart" },
+    goal: { point: end, bend: { x: 0, y: 1, z: 0 }, reach: "exact", planted: true, contact,
+      rotation: { x: 0, y: 0, z: 0, w: 1 }, limits: [{ contact, bound: 0 }], freedom: { type: "fixed" } },
+  },
+} satisfies IAutoMovieMotionHumanOperand;
+const rolled = {
+  ...fixed, props: { ...fixed.props, goal: { ...fixed.props.goal, rotation: { x: 1, y: 0, z: 0, w: 0 } } },
+} satisfies IAutoMovieMotionHumanOperand;
+// Same pivot, two contact positions 0.2 m apart. Neither goal admits a callback.
+// @ts-expect-error Goal selection is owned by the compiler.
+({ ...rolled.props.goal, family: { choose: () => 0 } } satisfies typeof rolled.props.goal);
 const bell = {
   type: "program", id: "pressBell", location,
   parameters: [
@@ -104,6 +192,10 @@ if (!prepared.success) {
 }
 if (prepared.success) {
   const take = prepared.value;
+  const reached = take.read({ filmSecond: 0.5 });
+  if (reached.success)
+    for (const subject of reached.value.performers)
+      subject.limbs.map(limb => [limb.positionErrorMetres, limb.orientationErrorDegrees, limb.contacts, limb.twist, limb.swivel]);
   const instant = { filmSecond: 0.5 };
   take.soft("cloth", instant);
   take.softRim("cloth", "hem", instant);

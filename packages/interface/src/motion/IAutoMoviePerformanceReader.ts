@@ -11,6 +11,7 @@ import type { IAutoMovieSoftBodySurface } from "../soft";
 import type { IAutoMovieMotionPerformance } from "./IAutoMovieMotionPerformance";
 import type { IAutoMovieMotionPlacement } from "./IAutoMovieMotionPlacement";
 import type { IAutoMovieMotionOccurrence } from "./command/IAutoMovieMotionOccurrence";
+import type { AutoMovieHumanLimb } from "./human/body/AutoMovieHumanLimb";
 import type { IAutoMovieMotionHumanPreparedContact } from "./human/performance/IAutoMovieMotionHumanPreparedContact";
 import type { IAutoMovieMotionInterval } from "./schedule/IAutoMovieMotionInterval";
 import type { IAutoMovieMotionSample } from "./schedule/IAutoMovieMotionSample";
@@ -146,6 +147,8 @@ export namespace IAutoMoviePerformanceReader {
     readonly bindings: readonly ISurface[];
     /** Coordinates and rates in the declared joint unit per film second. */
     readonly travel: readonly ITravel[];
+    /** Final forward-kinematic observations of the selected goals. */
+    readonly limbs: readonly ILimb[];
     /** Displayed textile layers from inside to outside. */
     readonly layers: readonly IAutoMovieSoftBodySurface[];
   }
@@ -167,6 +170,36 @@ export namespace IAutoMoviePerformanceReader {
     readonly value: number;
     readonly rate: number | null;
     readonly driven: boolean;
+  }
+
+  /** Separate end-joint, orientation and material-point errors after all layers. */
+  export interface ILimb {
+    readonly limb: AutoMovieHumanLimb;
+    readonly action: string;
+    readonly reach: "exact" | "toward";
+    readonly branch: number;
+    /** Degrees about the line from the root joint to the effector. */
+    readonly swivel: number;
+    /** Distal rotation about the forearm or lower leg, in degrees. */
+    readonly twist: number | null;
+    readonly requested: IAutoMovieRigidTransform;
+    readonly actual: IAutoMovieRigidTransform;
+    readonly positionErrorMetres: number;
+    readonly orientationErrorDegrees: number | null;
+    readonly contacts: readonly {
+      readonly requested: IAutoMovieVector3;
+      readonly actual: IAutoMovieVector3;
+      readonly errorMetres: number;
+      readonly boundMetres: number | null;
+    }[];
+    readonly limits: readonly {
+      readonly joint: string;
+      readonly axis: string;
+      readonly requestedDegrees: number;
+      readonly appliedDegrees: number;
+      readonly actualDegrees: number;
+      readonly excessDegrees: number;
+    }[];
   }
 
   export interface IContact extends Readonly<IAutoMovieMotionHumanPreparedContact> {
