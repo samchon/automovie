@@ -114,9 +114,13 @@ export function prepareTravelTrack(
     function goal(leg: ITravelLeg, swing: boolean): IAutoMovieHumanLimbGoal {
       const ankle: Vector = V.add(swing ? moving : stance, leg.ankle);
       if (swing) ankle.y += lift;
+      const planted: boolean = !swing || !flying;
       return {
         point: ankle, bend: V.add(root, leg.pole), rotation: { ...entry.rotation },
-        reach: "exact", planted: !swing || !flying,
+        reach: "exact", planted,
+        // The contact directly below the ankle shares the footfall's
+        // horizontal coordinates in this upright, level stance.
+        ...(planted ? { contact: { x: 0, y: -leg.ankle.y, z: 0 } } : {}),
       };
     }
     const velocity: Vector = V.scale(movement, rate / 2);
