@@ -46,6 +46,7 @@ describe("AutoMovieCliScaffold.create", (): void => {
         parse(files["pnpm-workspace.yaml"]!);
       const sdk: Record<string, string> = catalogs.automovie;
       assert.ok(sdk["@automovie/core"]);
+      assert.equal(sdk["@automovie/compiler"], sdk["@automovie/core"]);
       assert.equal(sdk["@automovie/exchange"], sdk["@automovie/core"]);
       const production: Record<string, string> = kind === "production"
         ? files
@@ -54,6 +55,8 @@ describe("AutoMovieCliScaffold.create", (): void => {
         dependencies?: Record<string, string>;
         devDependencies?: Record<string, string>;
       } = JSON.parse(production["package.json"]!);
+      assert.equal(manifest.dependencies?.["@automovie/compiler"], "catalog:automovie");
+      assert.equal(manifest.devDependencies?.["@automovie/compiler"], undefined);
       assert.equal(manifest.dependencies?.["@automovie/exchange"], "catalog:automovie");
       assert.equal(manifest.devDependencies?.["@automovie/exchange"], undefined);
       const skill: string = ".agents/skills/motion/";
