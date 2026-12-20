@@ -1,3 +1,4 @@
+import type { IAutoMovieMotionMateContact } from "./IAutoMovieMotionMateContact";
 import type { IAutoMovieMotionMateHip } from "./IAutoMovieMotionMateHip";
 import type { IAutoMovieMotionMateSegment } from "./IAutoMovieMotionMateSegment";
 import type { IAutoMovieMotionMateSocket } from "./IAutoMovieMotionMateSocket";
@@ -9,6 +10,7 @@ export interface IAutoMovieMotionMovementMate {
 
   /** The frames that meet and the room between the bodies. */
   readonly seat:
+    | IAutoMovieMotionMateContact
     | IAutoMovieMotionMateHip
     | IAutoMovieMotionMateSegment
     | IAutoMovieMotionMateSocket;

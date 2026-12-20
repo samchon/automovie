@@ -10,6 +10,12 @@ export interface IAutoMovieMotionHumanBaseClimbLine {
   line: IAutoMovieMotionFrameTargetSite;
 
   /**
+   * Require an uninterrupted hang on this line with the style's supports.
+   * The compiler obtains the actual grips and base from the preceding action.
+   */
+  entry?: "hanging";
+
+  /**
    * Metres the hands travel along the line, positive toward its +X. A crossing
    * entered hanging measures them from the leading hand.
    */

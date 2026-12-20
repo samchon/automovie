@@ -35,6 +35,7 @@ export type * from "./IAutoMovieMotionGuideLeader";
 export type * from "./IAutoMovieMotionGuideTrajectory";
 export type * from "./IAutoMovieMotionImprint";
 export type * from "./IAutoMovieMotionLoad";
+export type * from "./IAutoMovieMotionMateContact";
 export type * from "./IAutoMovieMotionMateHip";
 export type * from "./IAutoMovieMotionMateSegment";
 export type * from "./IAutoMovieMotionMateSocket";
