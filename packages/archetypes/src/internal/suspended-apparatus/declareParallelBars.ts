@@ -1,74 +1,65 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeParallelBars } from "../../models/gym/AutoMovieArchetypeParallelBars";
-import { PARALLEL_BARS_SET } from "./PARALLEL_BARS_SET";
-import { PARALLEL_BARS_UPRIGHT } from "./PARALLEL_BARS_UPRIGHT";
 
 /** Two level bars side by side, each on two uprights. */
 export function declareParallelBars(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeParallelBars.Dimension,
-    { kind: AutoMovieArchetypeParallelBars.Kind }
-  >,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeParallelBars.Dimension>,
+  params: AutoMovieArchetypeParallelBars.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeParallelBars.Affordance,
   AutoMovieArchetypeParallelBars.Dimension
 > {
-  const values = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeParallelBars.Dimension, number>
-  >;
-  const { height, length, diameter, mass } = values;
-  const dips: boolean = dimensions.choices.kind === "dipStation";
-  /** A share of one drawn figure, in metres. */
-  const part = (
-    name: AutoMovieArchetypeParallelBars.Dimension,
-    factor: number,
-  ): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor, powers: { [name]: 1 } }] },
-      values,
-    );
-  const end: number = part("length", 0.5);
-  const under: number = part("diameter", -0.5);
+  const height = { dimension: "height" } as const;
+  const length = { dimension: "length" } as const;
+  const diameter = { dimension: "diameter" } as const;
+  const rise = { dimension: "rise" } as const;
+  const spacing = { dimension: "spacing" } as const;
+  const mass = { dimension: "mass" } as const;
+  const posts = { dimension: "posts" } as const;
+  const upright = { dimension: "upright" } as const;
+  type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeParallelBars.Dimension>;
+  const dips = params.kind === "dipStation";
   const sides = [
-    { name: "left", bar: "barLeft", x: part("spacing", 0.5) },
-    { name: "right", bar: "barRight", x: part("spacing", -0.5) },
+    { name: "left", bar: "barLeft", x: { operator: "*", left: 0.5, right: spacing } },
+    { name: "right", bar: "barRight", x: { operator: "*", left: -0.5, right: spacing } },
   ] as const;
   const ends = [
-    { name: "front", z: part("length", 0.5 * PARALLEL_BARS_SET) },
-    { name: "back", z: part("length", -0.5 * PARALLEL_BARS_SET) },
+    { name: "front", z: { operator: "*", left: 0.5, right: posts } },
+    { name: "back", z: { operator: "*", left: -0.5, right: posts } },
   ] as const;
+  const across = { operator: "*", left: 0.5, right: diameter } as const;
+  const along = { operator: "*", left: 0.5, right: rise } as const;
+  const under = { operator: "*", left: -0.5, right: rise } as const;
   return {
-    id,
+    type: "model", location: params.location, id: params.id ?? "parallelBars",
     name: dips ? "dip station" : "parallel bars",
-    dimensions,
-    parts: sides.flatMap(({ name, x }): IAutoMovieModelElement[] => [
+    draw,
+    parts: sides.flatMap(({ name, x }): Part[] => [
       {
         id: `bar-${name}`,
         color: "#c9a36b",
         shape: {
-          type: "strut",
-          radius: part("diameter", 0.5),
+          ...(dips ? { type: "strut" as const, radius: across } :
+            { type: "oval" as const, across, along, sides: 32, latitudes: 1 }),
           from: {
             part: null,
-            offset: { x, y: height, z: part("length", -0.5) },
+            offset: { x, y: height, z: { operator: "*", left: -0.5, right: length } },
           },
-          to: { part: null, offset: { x, y: height, z: end } },
+          to: { part: null, offset: { x, y: height, z: { operator: "*", left: 0.5, right: length } } },
         },
       },
       ...ends.map(
-        (post): IAutoMovieModelElement => ({
+        (post): Part => ({
           id: `upright-${name}-${post.name}`,
           color: "#5a5f66",
           shape: {
             type: "strut",
-            radius: PARALLEL_BARS_UPRIGHT,
+            radius: upright,
             from: { part: null, offset: { x, z: post.z } },
             to: {
               part: `bar-${name}`,
@@ -82,7 +73,7 @@ export function declareParallelBars(
     sites: sides.map(({ name, bar }) => ({
       id: bar,
       kind: "bar",
-      symmetry: "round",
+      ...(dips ? { symmetry: "round" as const } : {}),
       at: {
         part: `bar-${name}`,
         axes: "model",

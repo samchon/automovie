@@ -1,10 +1,8 @@
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { PARALLEL_BARS_BANDS } from "../../internal/suspended-apparatus/PARALLEL_BARS_BANDS";
-import { PARALLEL_BARS_SET } from "../../internal/suspended-apparatus/PARALLEL_BARS_SET";
 import { PARALLEL_BARS_UNITS } from "../../internal/suspended-apparatus/PARALLEL_BARS_UNITS";
-import { PARALLEL_BARS_UPRIGHT } from "../../internal/suspended-apparatus/PARALLEL_BARS_UPRIGHT";
 import { createParallelBarsArchetype } from "../../internal/suspended-apparatus/createParallelBarsArchetype";
 
 /** Constructs the parallel bars archetype from its recipe. */
@@ -28,25 +26,36 @@ export namespace AutoMovieArchetypeParallelBars {
   /**
    * The free dimensions, metres unless stated:
    *
-   * - `height`: the bars' axes above the floor.
+   * - `height`: the bars' axes above the floor. `top` measures the upper edge.
    * - `length`: each bar's.
    * - `spacing`: between the two bars' axes.
-   * - `diameter`: a bar's thickness.
+   * - `diameter`: the lateral grip width. `rise` measures the vertical section.
    * - `mass`: kilograms.
    */
-  export type Dimension = "height" | "length" | "spacing" | "diameter" | "mass";
+  export type Dimension = "height" | "length" | "spacing" | "diameter" | "mass" | "rise" | "posts" | "upright" | "top";
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
    * its band.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
-    /** Which bars. */
-    kind: Kind;
-
-    /** The model's id, unique in a scene; `parallelBars` when absent. */
+  export type IParams = {
+    location: IAutoMovieCompilerLocation;
     id?: string;
-  }
+    mass: number;
+    /** Centre distance of the two rails and radius of each post in metres. */
+    spacing: number;
+    upright: number;
+  } & (
+    | { kind: "parallelBars" }
+    | {
+        kind: "dipStation";
+        /** Round rail diameter, axis height, length and post centre distance in metres. */
+        diameter: number;
+        height: number;
+        length: number;
+        posts: number;
+      }
+  );
 
   /**
    * Two level bars side by side to bear on with the hands: gymnastics' parallel
@@ -57,13 +66,13 @@ export namespace AutoMovieArchetypeParallelBars {
    * `barRight` are the bars' middles, on their axes, with `+Y` up.
    *
    * @param params The kind and any dimension the author fixes.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Selects any free catalogue dimensions.
+   * @returns A model declaration for the compiler.
    */
   export function create(
     params: AutoMovieArchetypeParallelBars.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeParallelBars.Affordance,
     AutoMovieArchetypeParallelBars.Dimension
   > {
@@ -73,14 +82,6 @@ export namespace AutoMovieArchetypeParallelBars {
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = ["dipStation", "parallelBars"];
 
-  /** An upright's radius, metres. An estimate, not read at a source. */
-  export const UPRIGHT: number = PARALLEL_BARS_UPRIGHT;
-
-  /**
-   * Where the uprights stand along each bar, as a share of its half length from
-   * the middle. An estimate, not read at a source.
-   */
-  export const SET: number = PARALLEL_BARS_SET;
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
