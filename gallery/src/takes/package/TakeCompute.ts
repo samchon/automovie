@@ -333,16 +333,11 @@ export namespace TakeCompute {
         }
         function record(): ITake | IRefusedTake {
           const textiles = textileSource?.record();
-          const endSample = ready.performance.read({ filmSecond: duration });
-          const endPerformers: ReadonlyMap<string, IAutoMoviePerformanceReader.ISubject> =
-            endSample.success
-              ? new Map(endSample.value.performers.map((performer) => [performer.id, performer]))
-              : new Map();
           const readers: ((
             seconds: number,
             performers: ReadonlyMap<string, IAutoMoviePerformanceReader.ISubject>,
           ) => SceneTrack.IPlacement[])[] =
-            objects.map(propReader(ready, sample, endPerformers));
+            objects.map(propReader(ready, sample));
           const lastFrame: number = AutoMovieRenderFrameGrid.last(duration, fps);
           const time = (frame: number): number => AutoMovieRenderFrameGrid.time(frame, duration, fps);
           // Bind every display, textile and reader before timing the first frame.
@@ -493,7 +488,6 @@ export namespace TakeCompute {
   function propReader(
     { performance, models, trajectories }: PlaygroundPerformance.IBuilt,
     observe: PlaygroundConstraintRefusal.ObserveSample,
-    endPerformers: ReadonlyMap<string, IAutoMoviePerformanceReader.ISubject>,
   ): (
     object: IPlaygroundComposition.IObject,
   ) => (
@@ -520,7 +514,13 @@ export namespace TakeCompute {
       };
       const propStateAt = (filmSecond: number): Record<string, number> => {
         const res = performance.propPose(subject, { filmSecond });
-        if (!res.success) return {};
+        for (const warning of res.warnings ?? [])
+          observe(PlaygroundConstraintRefusal.sampled(warning, subject, filmSecond, ORIGIN));
+        if (!res.success) {
+          for (const error of res.errors)
+            observe(PlaygroundConstraintRefusal.sampled(error, subject, filmSecond, ORIGIN));
+          throw new Error(res.errors.map((error) => error.reason).join("\n"));
+        }
         const travels: Record<string, number> = {};
         for (const [key, value] of Object.entries(res.value.travels))
           if (value !== undefined) travels[key] = value;
@@ -534,17 +534,29 @@ export namespace TakeCompute {
         for (const { joint, value } of performer.travel) travels[joint] = value;
         return travels;
       };
+      const sameState = (
+        a: Readonly<Record<string, number>> | undefined,
+        b: Readonly<Record<string, number>>,
+      ): boolean => {
+        if (a === undefined) return false;
+        const keys = Object.keys(b);
+        if (Object.keys(a).length !== keys.length) return false;
+        for (const key of keys) if (!Object.is(a[key], b[key])) return false;
+        return true;
+      };
+      const sourceModel: SceneArchetype.Model | null = models.get(subject) ?? null;
       const driven: boolean = isPerformer
-        ? Object.keys(performerTravels(endPerformers.get(subject))).length !== 0
-        : Object.keys(propStateAt(performance.interval.end)).length !== 0;
+        ? poseAt === undefined && sourceModel !== null &&
+          sourceModel.affordances.some((affordance) => (affordance.parts?.length ?? 0) > 0)
+        : Object.keys(propStateAt(performance.interval.start)).length !== 0;
       const model: SceneArchetype.Model | null = driven || poseAt !== undefined
-        ? models.get(subject) ?? null
+        ? sourceModel
         : null;
       const moving: Set<string> = new Set(ride?.linkParts);
       if (driven && model !== null)
         for (const affordance of model.affordances)
           for (const id of affordance.parts ?? []) moving.add(id);
-      let previous: string | undefined;
+      let previous: Readonly<Record<string, number>> | undefined;
       let parts: SceneTrack.IPlacement[] = [];
       return (
         seconds: number,
@@ -567,8 +579,7 @@ export namespace TakeCompute {
         if (model !== null && moving.size !== 0) {
           const state: Record<string, number> =
             sampledPerformer !== undefined ? performerTravels(sampledPerformer) : propStateAt(seconds);
-          const key: string | undefined = poseAt === undefined ? JSON.stringify(state) : undefined;
-          if (poseAt !== undefined || key !== previous) {
+          if (poseAt !== undefined || !sameState(previous, state)) {
             const sampled: IAutoMovieResult<SceneArchetype.Model, IAutoMovieError, null> | undefined =
               poseAt !== undefined || Object.keys(state).length === 0 ? undefined : prepareGalleryModel.pose(model, state);
             if (sampled !== undefined) {
@@ -592,7 +603,7 @@ export namespace TakeCompute {
                   rotation: transform?.rotation ?? { x: 0, y: 0, z: 0, w: 1 },
                 };
               });
-            previous = key;
+            previous = poseAt === undefined ? state : undefined;
           }
         }
         return [
