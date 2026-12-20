@@ -1,4 +1,5 @@
 import type {
+  AutoMovieCompilerSide,
   AutoMovieFilmFindingKind,
   IAutoMovieCameraError,
   IAutoMovieCompilerFinding,
@@ -173,7 +174,13 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly next: IAutoMovieCompilerFilm.ITransport;
     /** Actual placement time after grid selection or the exact closing limit. */
     readonly second: number;
-    readonly side: "left" | "right";
+    /**
+     * Omission selects the ordinary sample at this instant.
+     *
+     * Use a limit only for boundary presentation. At the exclusive end
+     * of a production only the left limit exists.
+     */
+    readonly side?: AutoMovieCompilerSide;
   }
 
   export interface ICue {

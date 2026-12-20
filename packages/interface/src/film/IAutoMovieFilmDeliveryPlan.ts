@@ -64,7 +64,13 @@ export namespace IAutoMovieFilmDeliveryPlan {
   export interface IProbe {
     /** Seconds on the segment output clock, before subtracting its origin. */
     readonly second: number;
-    readonly side: AutoMovieCompilerSide;
+    /**
+     * Omit for the value at this instant, including a terminal key.
+     *
+     * A limit is a separate probe. At a step, equal one-sided limits
+     * across two sources do not establish which value owns the key.
+     */
+    readonly side?: AutoMovieCompilerSide;
     /** Qualified source paths in binding order. */
     readonly channels: readonly (readonly string[])[];
   }
