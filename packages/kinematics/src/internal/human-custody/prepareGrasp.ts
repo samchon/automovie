@@ -17,6 +17,7 @@ import type { ICustodyAction } from "./ICustodyAction";
 import type { IHold } from "./IHold";
 import { heldFrame } from "./heldFrame";
 import { gripFrame } from "./gripFrame";
+import { bearingHandle } from "./bearingHandle";
 import { prepareApproach } from "./prepareApproach";
 import { prepareHeldStages } from "./prepareHeldStages";
 import { prepareHoldPath } from "./prepareHoldPath";
@@ -78,13 +79,7 @@ export function prepareGrasp(
     if (!palm || palm.bone !== grip.bone || diameter === undefined || !(diameter > 0 && Number.isFinite(diameter)))
       return motionFailure("motion.custody", "affordance", target.site,
         "a palm and a measured round support", "The tangent grip lacks a surface or diameter.");
-    // The palm meets the upper generator of the cylinder. Reverse
-    // the normal while keeping the fingers across the handle axis.
-    const surface: Frame = Rigid.prepareCompose(raw)({
-      position: { x: 0, y: diameter / 2, z: 0 },
-      rotation: side === "right" ? { x: 0, y: 0, z: 1, w: 0 } : { x: 1, y: 0, z: 0, w: 0 },
-    });
-    handle = Rigid.prepareCompose(surface)(Rigid.prepareRelative(palm.frame)(grip.frame));
+    handle = bearingHandle(raw, palm.frame, grip.frame, diameter, side);
   }
   const owner = base(performer, { filmSecond: time });
   if (!owner) return motionFailure("motion.custody", "reference", performer,
