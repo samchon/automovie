@@ -8,38 +8,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { HumanSurveyDimension } from "../parameter-resolution/inferHumanBody";
+import { STATIONS } from "./STATIONS";
+import { TAPES } from "./TAPES";
 
 type Joint = AutoMovieHumanJointName;
 type Name = keyof IAutoMovieBodyMeasure;
-
-export const STATIONS = {
-  hipHeight: ["leftUpperLeg", "rightUpperLeg"],
-  hipHalfWidth: ["leftUpperLeg", "rightUpperLeg"],
-  waistHeight: ["spine"],
-  chestHeight: ["chest"],
-  neckHeight: ["neck"],
-  headHeight: ["head"],
-  eyeHeight: ["leftEye", "rightEye"],
-  shoulderHeight: ["leftUpperArm", "rightUpperArm"],
-  shoulderHalfWidth: ["leftUpperArm", "rightUpperArm"],
-  upperArm: ["leftUpperArm", "leftLowerArm", "rightUpperArm", "rightLowerArm"],
-  forearm: ["leftLowerArm", "leftHand", "rightLowerArm", "rightHand"],
-  hand: ["leftHand", "leftMiddleDistal", "rightHand", "rightMiddleDistal"],
-  thigh: ["leftUpperLeg", "leftLowerLeg", "rightUpperLeg", "rightLowerLeg"],
-  shank: ["leftLowerLeg", "leftFoot", "rightLowerLeg", "rightFoot"],
-  ankleHeight: ["leftFoot", "rightFoot"],
-} as const satisfies Partial<Record<Name, readonly Joint[]>>;
-
-export const TAPES = {
-  stature: "stature",
-  chestDepth: "chestDepth",
-  chestBreadth: "chestBreadth",
-  upperArmRadius: "axillaryArmCircumference",
-  forearmRadius: "forearmCircumference",
-  thighRadius: "thighCircumference",
-  shankRadius: "calfCircumference",
-} as const satisfies Partial<Record<Name, HumanSurveyDimension | "stature" | "forearmCircumference">>;
 
 interface IStation {
   readonly joint: Joint;
@@ -81,7 +54,7 @@ interface IPairInput {
   readonly right: number | undefined;
 }
 
-export type IMeasureInput = IJointInput | ITapeInput | IMassInput | IHeadInput | IPairInput;
+type IMeasureInput = IJointInput | ITapeInput | IMassInput | IHeadInput | IPairInput;
 
 export function humanMeasureInput(
   member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieHumanInput>,

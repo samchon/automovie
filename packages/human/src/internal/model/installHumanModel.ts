@@ -35,8 +35,9 @@ import { humanPolygonModules } from "./humanPolygonModules";
 import { humanJointTable } from "./humanJointTable";
 import { humanKinematics } from "./humanKinematics";
 import { humanLegEfforts } from "./humanLegEfforts";
-import { type IMeasureInput, humanMeasureInput } from "./humanMeasureInput";
-import { humanBodyMeasure, humanMotionMeasure } from "./humanMotionMeasure";
+import { humanBodyMeasure } from "./humanBodyMeasure";
+import { humanMeasureInput } from "./humanMeasureInput";
+import { humanMotionMeasure } from "./humanMotionMeasure";
 import { humanObservedPaths, humanObservedSkeleton } from "./humanObservedSkeleton";
 import { humanPosePaths } from "./humanPosePaths";
 import { humanPolygon, humanPolygonBind } from "./humanPolygon";
@@ -137,6 +138,7 @@ export function installHumanModel(
     execute: (_context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<IAutoMovieHumanSharedSkeleton>): IProjection<"jointTable"> =>
       ({ success: true, value: humanJointTable(key.input) }),
   });
+  type IMeasureInput = ReturnType<typeof humanMeasureInput>;
   const dimension: IQuery<IMeasureInput, "bodyMeasure"> = registry.register<
     IMeasureInput, number, IAutoMovieModelReader.Finding, "content"
   >({

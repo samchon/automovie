@@ -122,6 +122,6 @@ export function inferHumanBody(
 }
 
 // These dimensions have no cross-field constraints with other predictions.
-export type HumanSurveyDimension =
+type HumanSurveyDimension =
   | "chestBreadth" | "chestDepth" | "axillaryArmCircumference"
   | "calfCircumference" | "thighCircumference";

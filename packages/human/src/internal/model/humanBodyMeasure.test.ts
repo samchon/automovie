@@ -5,7 +5,7 @@ import { test } from "vitest";
 
 import { estimateHumanBody } from "../parameter-resolution/estimateHumanBody";
 import { humanAnthropometry } from "./humanAnthropometry";
-import { humanBodyMeasure } from "./humanMotionMeasure";
+import { humanBodyMeasure } from "./humanBodyMeasure";
 
 test("armour reads measured radii without requiring an admissible survey or skeleton", (): void => {
   const tape = humanBodyMeasure({
