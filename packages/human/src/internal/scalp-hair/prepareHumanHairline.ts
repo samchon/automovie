@@ -31,16 +31,22 @@ import type { IHumanHairlineSkin } from "./IHumanHairlineSkin";
  *
  * @param skin Rest skin, +X forward and +Y up.
  * @param shape Hairline with a sourced boundary.
+ * @param eyes Height of the scalp's equator, in metres. The canonical head
+ *   places it midway between chin and vertex.
  * @returns Polar angle of the hairline from +Y at each azimuth, radians, given
  *   the head the meridian runs over.
  */
 export function prepareHumanHairline(
   skin: IHumanHairlineSkin,
   shape: "bellShaped" | "mShaped" | "round",
+  eyes?: number,
 ): (azimuth: number, trace: IHumanScalpTrace) => number {
   const line: IHumanHairline = HUMAN_HAIRLINE[shape === "mShaped" ? "mShaped" : "round"];
   const { centre, half, ear }: IFrame = frameHead(skin);
   const bell: number = shape === "bellShaped" ? BELL / half[1] : 0;
+  // Register the frontal rise to the same eye plane as the scalp meridians.
+  // The source's temple blend returns to the measured ear frame at the corner.
+  const offset: number = ((eyes ?? centre[1]) - centre[1]) / half[1];
 
   /** Height over the hairline's floor, in half heights of the head. */
   function rise(point: AutoMovieVector3Tuple): number {
@@ -48,7 +54,8 @@ export function prepareHumanHairline(
     const yn: number = (centre[0] - point[0]) / half[0];
     const zn: number = (point[1] - centre[1]) / half[1];
     const recession: number = line.recession * band((axn - 0.56) / 0.18) * clip((-0.12 - yn) / 0.3);
-    const front: number = line.front - line.corner * clip(pow(axn / 0.78, 1.75)) + recession +
+    const corner: number = clip(pow(axn / 0.78, 1.75));
+    const front: number = line.front + offset * (1 - corner) - line.corner * corner + recession +
       bell * band(axn / 0.16);
     const anterior: number = front -
       line.peakDepth * band((yn - ear.front - line.peak) / 0.22) * clip((axn - 0.52) / 0.18);

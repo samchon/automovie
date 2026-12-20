@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_HAIR_CARD } from "../hair-material/HUMAN_HAIR_CARD";
+import { HUMAN_HAIR_FOLD } from "./HUMAN_HAIR_FOLD";
 import type { IHumanHairStrands } from "./IHumanHairStrands";
 import { transportHumanHairSide } from "./transportHumanHairSide";
 
@@ -55,7 +56,7 @@ export function emitHumanHairCards(
       steps.push(direct(step));
     }
     if (steps.some((step: AutoMovieVector3Tuple, k: number): boolean =>
-      k > 0 && Vector.dot(steps[k - 1]!, step) <= FOLD)) continue;
+      k > 0 && Vector.dot(steps[k - 1]!, step) <= HUMAN_HAIR_FOLD)) continue;
     const base: number = positions.length / 3;
     let along: AutoMovieVector3Tuple = steps[0]!;
     let facing: AutoMovieVector3Tuple = [
@@ -99,9 +100,6 @@ export function emitHumanHairCards(
     throw new RangeError("A hair card left the representable range.");
   return { positions, normals, uvs, indices, skin: null };
 }
-
-/** Cosine of the turn at which `make_sections` refuses a card. */
-const FOLD: number = 0.02;
 
 function direct(vector: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
   return admit(Vector.unit(vector));

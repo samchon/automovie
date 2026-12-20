@@ -97,6 +97,17 @@ test("each zone ends where the source's closed form puts it", (): void => {
   }
 });
 
+test("the forehead follows the eyes while the ears and nape keep their own levels", (): void => {
+  const skin: ISkin = head(true);
+  const original: ReturnType<typeof prepareHumanHairline> = prepareHumanHairline(skin, "round");
+  for (const shift of [-0.01, 0.01]) {
+    const line: typeof original = prepareHumanHairline(skin, "round", CENTRE[1] + shift);
+    assert.ok(nclose(trace(0, line(0, trace))![1] - trace(0, original(0, trace))![1], shift, 1e-6));
+    for (const azimuth of [Math.PI / 2, Math.PI])
+      assert.equal(line(azimuth, trace), original(azimuth, trace));
+  }
+});
+
 test("a bell raises the round midline alone by its measured two centimetres", (): void => {
   const skin: ISkin = head(true);
   assert.ok(nclose(HALF[1] * (height(skin, "bellShaped", 0) - height(skin, "round", 0)), 0.02, 1e-7));

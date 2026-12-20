@@ -19,6 +19,7 @@ import { cutHumanHair } from "./cutHumanHair";
 import { emitHumanHairCards } from "./emitHumanHairCards";
 import { phaseHumanHairLock } from "./phaseHumanHairLock";
 import { prepareHumanBobComb } from "./prepareHumanBobComb";
+import { roundHumanHairTurns } from "./roundHumanHairTurns";
 import { shareHumanHairLength } from "./shareHumanHairLength";
 import { visitHumanScalpSites } from "./visitHumanScalpSites";
 
@@ -113,9 +114,11 @@ export function prepareHumanDrapedHair(
       );
       if (combed === null)
         throw new RangeError(`hair.length ${hair.length} mm is a level the bob cannot hang to.`);
-      lay(helix === null
+      const guide: number[] = helix === null
         ? combed
-        : curlHumanHair(cranium, combed, helix, root.phase, extent(combed)));
+        : curlHumanHair(cranium, combed, helix, root.phase, extent(combed));
+      roundHumanHairTurns(cranium, guide);
+      lay(guide);
     }
   } else {
     const flow: IHumanHairFlow = HUMAN_HAIR_FLOWS[
@@ -134,17 +137,21 @@ export function prepareHumanDrapedHair(
           position: root.position, normal: root.normal, length: axis, mean, steps, extent,
         });
       }
-      if (helix === null) return lay(comb(steps));
-      // The root's easing and the head take up some of the curl, so the axis
-      // runs on until the wound hair holds its whole length.
+      // Easing a curl or rounding a tight bend under an ear consumes arc.
+      // Run the comb on until the guide holds the full straightened length.
       for (let extent: number = steps; extent <= LONGEST * steps; extent *= 2) {
-        const guide: number[] | null = cutHumanHair(
-          curlHumanHair(cranium, comb(extent), helix!, root.phase, axis),
-          length,
-        );
+        const combed: number[] = comb(extent);
+        const laid: number[] = helix === null
+          ? combed
+          : curlHumanHair(cranium, combed, helix!, root.phase, axis);
+        const rounded: boolean = roundHumanHairTurns(cranium, laid);
+        // With no rounded turn the straight guide already holds its length.
+        if (helix === null && extent === steps && !rounded)
+          return lay(laid);
+        const guide: number[] | null = cutHumanHair(laid, length);
         if (guide !== null) return lay(guide);
       }
-      throw new Error("A wound guide never reaches its length.");
+      throw new Error("A draped guide never reaches its length.");
     });
   }
   const strands: IHumanHairStrands = {

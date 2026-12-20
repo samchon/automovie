@@ -97,3 +97,16 @@ test("a step through an ear turns toward the far side of it", (): void => {
   assert.ok(Vector.distance(end, Vector.combine([[1, from], [LENGTH, aim]])) < 1e-12);
   assert.equal(calls, 2);
 });
+
+test("a step under an overhang clears the segment even when its end is outside", (): void => {
+  const from: AutoMovieVector3Tuple = place(0.103, 0);
+  const to: AutoMovieVector3Tuple = place(0.108, 0);
+  const roof: ICranium = {
+    ...SPHERE,
+    obstruct: (_, end) => end[1] > CENTRE[1] + 0.104 ? place(0.106, 0) : null,
+  };
+  const end: AutoMovieVector3Tuple = clearHumanHairStep(roof, from, to, LENGTH, GAP);
+  assert.equal(roof.obstruct(from, end), null);
+  assert.ok(Vector.distance(CENTRE, end) >= RADIUS + GAP);
+  assert.ok(Math.abs(Vector.distance(from, end) - LENGTH) < 1e-12);
+});

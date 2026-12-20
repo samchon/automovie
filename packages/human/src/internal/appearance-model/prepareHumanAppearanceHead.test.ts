@@ -79,11 +79,16 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     const cranium: IHumanHairCranium = prepareHumanHairCranium(skin);
     const { points, starts }: IHumanScalpHair["strands"] = hair.strands;
     let inside: number = 0;
+    let crossings: number = 0;
     let steps: number = 0;
     let deepest: number = 0;
     const folded: string[] = [];
     for (let guide: number = 0; guide < hair.guides; ++guide)
       for (let k: number = starts[guide]! + 1; k < starts[guide + 1]!; ++k) {
+        if (cranium.obstruct(
+          [points[3 * k - 3]!, points[3 * k - 2]!, points[3 * k - 1]!],
+          [points[3 * k]!, points[3 * k + 1]!, points[3 * k + 2]!],
+        ) !== null) ++crossings;
         if (k > starts[guide]! + 1) {
           const last: AutoMovieVector3Tuple = difference(
             points, k - 1, [points[3 * k - 6]!, points[3 * k - 5]!, points[3 * k - 4]!]);
@@ -109,6 +114,7 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
       inside, 0,
       `${name}: ${inside} of ${steps} points lie inside the head, ${(1000 * deepest).toFixed(3)} mm at most.`,
     );
+    assert.equal(crossings, 0, `${name}: ${crossings} of ${steps} segments enter the skin.`);
     // A wide curl can catch on an ear. Elsewhere on the head no guide folds.
     const caught: Set<string> = new Set(folded.map((text) => text.split(" step")[0]!));
     assert.ok(caught.size <= 0.01 * hair.guides, `${name}: ${caught.size} guides fold: ${folded.join("; ")}.`);
