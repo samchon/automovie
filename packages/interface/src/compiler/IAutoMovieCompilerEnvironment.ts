@@ -18,6 +18,7 @@ import type {
   IAutoMovieEnvironmentWalkable,
   IAutoMovieExplicitInstanceTransform,
   IAutoMovieModel,
+  IAutoMovieModelPublication,
   IAutoMovieMotionHumanObstacle,
   IAutoMovieOpeningClearance,
   IAutoMoviePropSpec,
@@ -181,8 +182,22 @@ export declare namespace IAutoMovieCompilerEnvironment {
     readonly path: readonly [entry: string, ...owners: string[]];
     /** Set frame to world in metres. */
     readonly frame: IAutoMovieRigidTransform;
+    /** Set-local model bindings in declaration order, shared by all occurrences. */
+    readonly prototypes: readonly IPrototype[];
     /** Each translation and rotation is relative to the set frame. */
-    readonly transforms: readonly IAutoMovieExplicitInstanceTransform[];
+    readonly transforms: readonly IInstance[];
+  }
+
+  /** A resolved occurrence with no remaining random prototype choice. */
+  export interface IInstance extends IAutoMovieExplicitInstanceTransform {
+    /** Id in this set's prototype table. */
+    readonly prototype: string;
+  }
+
+  /** The retained model publication used to place each instance of this prototype. */
+  export interface IPrototype {
+    readonly id: string;
+    readonly model: IAutoMovieModelPublication;
   }
 
   /** Rest model with meshes, materials and images in this placement's frame. */

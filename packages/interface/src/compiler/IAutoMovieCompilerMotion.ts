@@ -32,6 +32,7 @@ import type {
   IAutoMovieMotionConditionVerdict,
   IAutoMovieMotionError,
   IAutoMovieMotionDefinition,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetRoot,
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanVerdicts,
@@ -248,6 +249,20 @@ export interface IAutoMovieCompilerMotion {
   diagnose(
     performance: IAutoMoviePerformanceReader.ISource,
   ): IAutoMovieResult<readonly IAutoMovieCompilerMotion.IOutcome[], IAutoMovieCompilerFinding, null>;
+
+  /**
+   * Resolve a live action target into a world frame at a retained instant.
+   *
+   * The subject supplies implicit body references and measured limb lengths.
+   * Refuse an unsupported target, missing observations or an unreachable
+   * point. Preserve the orientation of the target's declared frame.
+   */
+  frame(
+    performance: IAutoMoviePerformanceReader,
+    subject: string,
+    target: IAutoMovieMotionFrameTarget,
+    instant: IAutoMoviePerformanceReader.IInstant,
+  ): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieCompilerFinding, null>;
 
   /** Judge a condition on prepared movements or one performance. Refuse missing subjects. */
   judge(
