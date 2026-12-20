@@ -60,6 +60,7 @@ export type * from "./IAutoMovieMotionMovementLegged";
 export type * from "./IAutoMovieMotionMovementLeggedPose";
 export type * from "./IAutoMovieMotionMovementLine";
 export type * from "./IAutoMovieMotionMovementMate";
+export type * from "./IAutoMovieMotionMovementOccurrence";
 export type * from "./IAutoMovieMotionMovementOutput";
 export type * from "./IAutoMovieMotionMovementRecurring";
 export type * from "./IAutoMovieMotionMovementRigid";

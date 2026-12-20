@@ -5,6 +5,7 @@ export interface IAutoMovieCompilerFilmRetainedPlay {
   readonly type: "retained";
   readonly production: IAutoMovieProductionReader;
   readonly entryId: string;
+  readonly shotId?: never;
   readonly sequenceId?: never;
   readonly scope?: never;
 }

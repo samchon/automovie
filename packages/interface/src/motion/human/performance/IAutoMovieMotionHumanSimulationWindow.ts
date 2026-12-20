@@ -3,10 +3,10 @@ import type { IAutoMoviePhysicalSimulationInput } from "../../../physics";
 /** An explicit tracking window on the film clock. No output-rate coupling. */
 export interface IAutoMovieMotionHumanSimulationWindow {
   /** First film second of the window, its frame zero. */
-  start: number;
+  readonly start: number;
 
   /** Last film second. Refuse an interval incompatible with the requested step. */
-  end: number;
+  readonly end: number;
 
   /**
    * Integration step in film seconds.
@@ -19,10 +19,11 @@ export interface IAutoMovieMotionHumanSimulationWindow {
   readonly subjects: Readonly<Record<string, IAutoMovieMotionHumanSimulationWindow.ITracking>>;
 
   /**
-   * Performers whose tracking is withdrawn from the window's start; none when
-   * absent.
+   * Withdraw tracking at the start for these performers. Omit for none.
+   *
+   * A performer released here cannot also request release on contact.
    */
-  released?: readonly string[];
+  readonly released?: readonly string[];
 }
 
 export namespace IAutoMovieMotionHumanSimulationWindow {
@@ -32,6 +33,29 @@ export namespace IAutoMovieMotionHumanSimulationWindow {
     "rootStiffness" | "rootDamping" | "maximumRootForce" | "rootTorque" | "complianceDuration" | "complianceStrength"
   >, Pick<
     IAutoMoviePhysicalSimulationInput.ITarget,
-    "strength" | "jointStrength" | "releasedJointStrength" | "supportStrength" | "dynamicSegments"
-  > {}
+    "strength" | "jointStrength" | "supportStrength" | "dynamicSegments"
+  > {
+    /** Omit to keep tracking through contacts. */
+    readonly releaseOnContact?: IAutoMovieMotionHumanSimulationWindow.IRelease;
+    /** Post-release gains belong to the contact trigger. */
+    readonly releasedJointStrength?: never;
+  }
+
+  /**
+   * Withdraw tracking on the first positive impulse between the named sets.
+   *
+   * Both endpoints are inclusive local seconds. Local zero is the start of
+   * this simulation window. Withdrawal is irreversible within the window.
+   */
+  export interface IRelease extends Readonly<
+    IAutoMoviePhysicalSimulationInput.IBodyReleaseOnContact
+  > {
+    /**
+     * Replace the joint strength fractions after contact.
+     *
+     * Omission preserves existing joint overrides. With a replacement map,
+     * unlisted joints have zero strength. Each fraction must lie in [0, 1].
+     */
+    readonly releasedJointStrength?: Readonly<Record<string, number>>;
+  }
 }

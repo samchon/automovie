@@ -1,3 +1,4 @@
+import type { IAutoMovieCompilerLocated } from "../../compiler/IAutoMovieCompilerLocated";
 import type { IAutoMovieError } from "../../errors/IAutoMovieError";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
 import type { IAutoMovieMotionOccurrence } from "./IAutoMovieMotionOccurrence";
@@ -12,5 +13,9 @@ export interface IAutoMovieMotionFrameOutput {
   readonly occurrence: IAutoMovieMotionOccurrence;
 
   /** A transform reader in world metres or the source law's findings. */
-  readonly value: IAutoMovieResult<IAutoMovieMotionTransformTrack, IAutoMovieError, null>;
+  readonly value: IAutoMovieResult<
+    IAutoMovieMotionTransformTrack,
+    IAutoMovieCompilerLocated<IAutoMovieError>,
+    null
+  >;
 }

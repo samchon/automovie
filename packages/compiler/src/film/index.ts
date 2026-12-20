@@ -2,6 +2,7 @@ export type * from "./IAutoMovieCompilerFilmBreakpoint";
 export type * from "./IAutoMovieCompilerFilmClear";
 export type * from "./IAutoMovieCompilerFilmFrameSample";
 export type * from "./IAutoMovieCompilerFilmHit";
+export type * from "./IAutoMovieCompilerFilmInlineShot";
 export type * from "./IAutoMovieCompilerFilmOverlap";
 export type * from "./IAutoMovieCompilerFilmStartSample";
 export type * from "./IAutoMovieCompilerFilmTerminal";

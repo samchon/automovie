@@ -10,6 +10,7 @@ import type { IAutoMovieMotionMovementLegged } from "./IAutoMovieMotionMovementL
 import type { IAutoMovieMotionMovementLeggedPose } from "./IAutoMovieMotionMovementLeggedPose";
 import type { IAutoMovieMotionMovementLine } from "./IAutoMovieMotionMovementLine";
 import type { IAutoMovieMotionMovementMate } from "./IAutoMovieMotionMovementMate";
+import type { IAutoMovieMotionMovementOccurrence } from "./IAutoMovieMotionMovementOccurrence";
 import type { IAutoMovieMotionMovementRecurring } from "./IAutoMovieMotionMovementRecurring";
 import type { IAutoMovieMotionMovementRigid } from "./IAutoMovieMotionMovementRigid";
 import type { IAutoMovieMotionMovementSurface } from "./IAutoMovieMotionMovementSurface";
@@ -22,7 +23,7 @@ import type { IAutoMovieMotionMovementVehicle } from "./IAutoMovieMotionMovement
  * performer and action to reuse it.
  */
 export type IAutoMovieMotionMovement =
-  | IAutoMovieMotionMovement.IOccurrence
+  | IAutoMovieMotionMovementOccurrence
   | IAutoMovieMotionMovementClothClosure
   | IAutoMovieMotionMovementClothDressing
   | IAutoMovieMotionMovementClothFollow
@@ -39,14 +40,3 @@ export type IAutoMovieMotionMovement =
   | IAutoMovieMotionMovementRigid
   | IAutoMovieMotionMovementSurface
   | IAutoMovieMotionMovementVehicle;
-
-export namespace IAutoMovieMotionMovement {
-  /** The placed track or a named action on it. Cycles and ambiguity refuse. */
-  export interface IOccurrence {
-    readonly type: "occurrence";
-    readonly performer: string;
-    readonly action?: string;
-    /** Require a specific output when an action publishes multiple movements. */
-    readonly output?: string;
-  }
-}

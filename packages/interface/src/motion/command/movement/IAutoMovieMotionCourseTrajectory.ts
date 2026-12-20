@@ -5,8 +5,10 @@ export interface IAutoMovieMotionCourseTrajectory {
   /** The trajectory. */
   readonly type: "trajectory";
 
-  /** The authored trajectory. */
-  readonly trajectory: IAutoMovieMotionTrajectory.ITrajectory;
+  /** Route legs or positions at absolute film seconds. */
+  readonly trajectory:
+    | IAutoMovieMotionTrajectory.ITrajectory
+    | IAutoMovieMotionTrajectory.ITimed;
 
   /** Greatest bank, degrees; unlimited when absent. */
   readonly bank?: number;

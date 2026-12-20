@@ -29,6 +29,7 @@ import type { IAutoMovieCompilerFilmBreakpoint } from "./IAutoMovieCompilerFilmB
 import type { IAutoMovieCompilerFilmClear } from "./IAutoMovieCompilerFilmClear";
 import type { IAutoMovieCompilerFilmFrameSample } from "./IAutoMovieCompilerFilmFrameSample";
 import type { IAutoMovieCompilerFilmHit } from "./IAutoMovieCompilerFilmHit";
+import type { IAutoMovieCompilerFilmInlineShot } from "./IAutoMovieCompilerFilmInlineShot";
 import type { IAutoMovieCompilerFilmOverlap } from "./IAutoMovieCompilerFilmOverlap";
 import type { IAutoMovieCompilerFilmRetainedPlay } from "./IAutoMovieCompilerFilmRetainedPlay";
 import type { IAutoMovieCompilerFilmStartSample } from "./IAutoMovieCompilerFilmStartSample";
@@ -256,7 +257,11 @@ export declare namespace IAutoMovieCompilerFilm {
 
   export interface ICheck {
     readonly check: "framing" | "visibility" | "clearance" | "focus" | "exposure";
-    readonly subject: IAutoMovieFilmShotKey | IAutoMovieShot | IAutoMovieCompilerFilm.IPlay;
+    /** A standalone shot uses film seconds. A play selects one entry on the edit clock. */
+    readonly subject:
+      | IAutoMovieFilmShotKey
+      | IAutoMovieCompilerFilmInlineShot
+      | IAutoMovieCompilerFilm.IPlay;
     readonly target: string;
     /** Film seconds for an unedited shot, production seconds for a play. */
     readonly interval: readonly [start: number, end: number];

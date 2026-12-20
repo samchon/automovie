@@ -1,6 +1,7 @@
 import type { IAutoMovieCompilerNode } from "../../compiler";
-import type { IAutoMoviePerformanceDisplaySite, IAutoMoviePerformancePart, IAutoMoviePerformanceSite } from "../../motion";
-import type { IAutoMovieShotTarget } from "./IAutoMovieShotTarget";
+import type { IAutoMovieShotRegionDisplaySite } from "./IAutoMovieShotRegionDisplaySite";
+import type { IAutoMovieShotRegionPart } from "./IAutoMovieShotRegionPart";
+import type { IAutoMovieShotRegionSite } from "./IAutoMovieShotRegionSite";
 import type { IAutoMovieShotZone } from "./IAutoMovieShotZone";
 
 /** Performer points framed together. At least one joint or frame is required. */
@@ -24,7 +25,7 @@ export interface IAutoMovieShotRegion extends IAutoMovieCompilerNode {
 export namespace IAutoMovieShotRegion {
   /** Only a rigid part can name a feature. The region supplies the performer. */
   export type IFrame =
-    | Omit<IAutoMoviePerformancePart, "performer"> & IAutoMovieShotTarget.IOffset
-    | Omit<IAutoMoviePerformanceSite, "performer"> & IAutoMovieShotTarget.IOffset
-    | Omit<IAutoMoviePerformanceDisplaySite, "performer"> & IAutoMovieShotTarget.IOffset;
+    | IAutoMovieShotRegionDisplaySite
+    | IAutoMovieShotRegionPart
+    | IAutoMovieShotRegionSite;
 }

@@ -5,7 +5,7 @@ import type { IAutoMovieSteerCrowd } from "../../trajectory/IAutoMovieSteerCrowd
 import type { IAutoMovieMotionSpacingPace } from "./IAutoMovieMotionSpacingPace";
 import type { IAutoMovieMotionSpacingWalker } from "./IAutoMovieMotionSpacingWalker";
 import type { IAutoMovieMotionCourse } from "./IAutoMovieMotionCourse";
-import type { IAutoMovieMotionMovement } from "./IAutoMovieMotionMovement";
+import type { IAutoMovieMotionMovementOccurrence } from "./IAutoMovieMotionMovementOccurrence";
 
 /**
  * Performers on foot who head for their own goals and avoid one another and the
@@ -57,7 +57,7 @@ export namespace IAutoMovieMotionSpacingAvoiding {
   /** Footprints use local metres on a moving obstacle and world metres otherwise. */
   export interface IObstacle extends Omit<IAutoMovieMotionHumanObstacle, "motion"> {
     /** Film-clock root path or an existing placed movement. Omit for a fixed obstacle. */
-    readonly motion?: IAutoMovieMotionCourse | IAutoMovieMotionMovement.IOccurrence;
+    readonly motion?: IAutoMovieMotionCourse | IAutoMovieMotionMovementOccurrence;
   }
 
   /** One member and where they go. */

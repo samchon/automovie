@@ -1,3 +1,4 @@
+import type { IAutoMovieCompilerLocated } from "../../compiler/IAutoMovieCompilerLocated";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
 import type { IAutoMovieMotionFlightReader } from "./IAutoMovieMotionFlightReader";
 import type { IAutoMovieMotionOccurrence } from "./IAutoMovieMotionOccurrence";
@@ -12,5 +13,9 @@ export interface IAutoMovieMotionFlightLaunchOutput {
   readonly occurrence: IAutoMovieMotionOccurrence;
 
   /** The free flight or the physical findings that prevented its preparation. */
-  readonly value: IAutoMovieResult<IAutoMovieMotionFlightReader, IAutoMovieMotionProgramError, null>;
+  readonly value: IAutoMovieResult<
+    IAutoMovieMotionFlightReader,
+    IAutoMovieCompilerLocated<IAutoMovieMotionProgramError>,
+    null
+  >;
 }

@@ -31,6 +31,13 @@ export interface IAutoMovieMotionPerformance extends IAutoMovieCompilerNode {
   readonly type: "performance";
   /** Omit for independent motion. An unresolved support or fixture refuses. */
   readonly environment?: IAutoMovieCompilerUse<IAutoMovieEnvironmentDeclaration>;
+  /**
+   * Participants and their action bindings.
+   *
+   * The compiler solves coupled poses together. If it cannot establish
+   * compatible poses, it reports the affected actions without publishing
+   * the last iteration as a solution.
+   */
   readonly performers: readonly IAutoMovieMotionPerformance.IPerformer[];
   /** Named film-clock tracks independent of any action or edit. */
   readonly cues?: Readonly<Record<string, readonly IAutoMovieScheduleCue[] | IAutoMovieMotionHumanCueTrack>>;

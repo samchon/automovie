@@ -14,6 +14,8 @@ export interface IAutoMovieMotionPlan {
    * The compiler snapshots binding data and retains its program source.
    * Rebinding, including a refusal, never changes an earlier reader.
    * Resolve all declared outputs and mandatory effects in authored order.
+   * Each result locates its warnings, errors and nested solver findings
+   * at this invocation, including outputs recovered from a previous solve.
    *
    * @param inputs Named values and references for this placement.
    * @param options Select the placement context for performer and entity

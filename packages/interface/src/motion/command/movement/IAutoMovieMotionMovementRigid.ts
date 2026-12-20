@@ -35,6 +35,11 @@ export interface IAutoMovieMotionMovementRigid {
   /** What to report as cues; nothing when absent. */
   readonly watch?: readonly IAutoMovieMotionRigidWatch[];
 
-  /** The last film second; when every body rests, if absent. */
+  /**
+   * Last film second. Omit to stop when all bodies rest.
+   *
+   * The compiler controls integration and convergence. If it cannot
+   * establish the requested end condition, it reports a refusal.
+   */
   readonly end?: number;
 }

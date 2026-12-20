@@ -1,3 +1,4 @@
+import type { IAutoMovieCompilerLocated } from "../../compiler/IAutoMovieCompilerLocated";
 import type { IAutoMovieMotionError } from "../../errors/IAutoMovieMotionError";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
 import type { IAutoMovieMotionAgendaPlan } from "../schedule/IAutoMovieMotionAgendaPlan";
@@ -14,7 +15,7 @@ export interface IAutoMovieMotionAgendaOutput {
   /** The planned jobs and walks, or the refusals of the agenda and its routes. */
   readonly value: IAutoMovieResult<
     IAutoMovieMotionAgendaPlan,
-    IAutoMovieMotionError,
+    IAutoMovieCompilerLocated<IAutoMovieMotionError>,
     null
   >;
 }
