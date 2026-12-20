@@ -92,6 +92,7 @@ test("handshake forwards explicit transport pace, seconds and optional meeting.a
   assert.ok(reachOp?.type === "reachArm");
   const stage = reachOp.props.stages[0];
   assert.ok(stage?.type === "goal" && stage.goal.target.type === "meeting");
+  assert.equal(stage.goal.target.meeting.kind, "handshake");
   assert.deepEqual(stage.goal.target.meeting.at, at);
 });
 

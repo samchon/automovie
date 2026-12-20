@@ -576,7 +576,7 @@ const DEFAULT_BOTTLE_BODY: IAutoMovieBody = {
 
 const DEFAULT_LIFT: number = 0.08;
 
-const HANDOVER_SHARE: IAutoMovieMotionHumanMeeting.IShare = {
+const HANDOVER_SHARE: IAutoMovieMotionHumanMeeting.IShareOrdinary = {
   kind: "handover",
   prop: "bottle",
   roles: [
@@ -598,7 +598,7 @@ const DEFAULT_HANDOVER_MEETING: IAutoMovieMotionHumanMeeting.IShared = {
   dwell: 0.35,
 };
 
-const HANDSHAKE_SHARE: IAutoMovieMotionHumanMeeting.IShare = {
+const HANDSHAKE_SHARE: IAutoMovieMotionHumanMeeting.IShareOrdinary = {
   kind: "handshake",
   roles: [
     { name: "initiator", subject: "a", side: "right" },

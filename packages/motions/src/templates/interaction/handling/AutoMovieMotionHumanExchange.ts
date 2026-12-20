@@ -168,7 +168,7 @@ export namespace AutoMovieMotionHumanExchange {
     | {
         outcome: "offer" | "refuse";
         /** Optional shared contact frame for the offered handshake meeting. */
-        at?: IAutoMovieMotionHumanMeeting.IShare["at"];
+        at?: IAutoMovieMotionHumanMeeting.IShareOrdinary["at"];
       }
     | {
         outcome: "shake";
