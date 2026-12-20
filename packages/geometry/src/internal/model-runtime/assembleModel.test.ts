@@ -209,7 +209,9 @@ test("running gear and dry friction are resolved independently of unavailable pa
     modelProduct(record, { type: "friction", part: "leaf", against: "glass" }));
   assert.ok(!missing.success);
   assert.equal(missing.errors[0]!.value, "glass");
-  assert.deepEqual(missing.errors[0]!.segments, ["friction"]);
+  assert.equal(missing.errors[0]!.producer, "model.friction");
+  assert.equal(missing.errors[0]!.kind, "unsupported");
+  assert.deepEqual(missing.errors[0]!.segments, ["against"]);
   const pair = modelProduct(record, { type: "friction", part: "leaf", against: "wood" });
   assert.ok(pair && typeof pair === "object" && "static" in pair && pair.static === 0.5);
 });

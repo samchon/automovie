@@ -135,7 +135,9 @@ export function installModel(
       if (demand.type === "restExtent" || demand.type === "moment" || demand.type === "jointMoment" ||
         demand.type === "jointResistance" || demand.type === "drivenParts" || demand.type === "runningGear")
         return request.run({}, (context) => projection(context, { type: "content", input: { record: result.value, demand } }));
-      return modelAttempt("model.product", () => structuredClone(modelProduct(result.value, demand)));
+      const value = modelAttempt("model.product", () => structuredClone(modelProduct(result.value, demand)));
+      if (value.success) return value;
+      return request.run<never, Finding>({}, () => value);
     }
 
     function resolve(source: Source | IAutoMovieModelPublication, seed?: number, mounts: readonly string[] = []): Result<IModelRecord> {
