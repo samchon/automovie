@@ -8,7 +8,10 @@ import type { IRoute } from "./IRoute";
 export function routeProfile(
   source: Trajectory.ITrajectory, length: number, initial: number, final: number,
 ): IRoute.IProfile | null {
-  const { cruise, acceleration: a, deceleration: b } = source;
+  const { acceleration: a, deceleration: b } = source;
+  // As in buildMotionTrajectoryLegs, speed marks bound each stretch.
+  // Only a stop-to-stop stretch borrows the unmarked cruising speed.
+  const cruise = source.speeds && (initial || final) ? Math.max(initial, final) : source.cruise;
   if (!(initial >= 0 && final >= 0 && Math.max(initial, final) <= cruise)) return null;
   if (initial === cruise && final === cruise)
     return { type: "profile", initial, final, peak: cruise, ramp: 0, brake: 0 };

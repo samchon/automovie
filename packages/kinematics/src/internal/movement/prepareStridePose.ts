@@ -35,7 +35,11 @@ export function prepareStridePose(
   if (figures === null || load === null) return null;
   const limbs: NonNullable<ReturnType<typeof prepareStrideLimb>>[] = [];
   const writers = new Set<string>();
-  const steady = clock.route.legs.every(({ curvature, profile }) =>
+  if (clock.contacts && (source.lameness || source.breath?.coupled || clock.strides.some((stride) => {
+    const gait = source.table.gaits[stride.gait]!;
+    return gait.elevation || gait.bob || (source.neck && gait.nod.range);
+  }))) return null;
+  const steady = !clock.contacts && clock.route.legs.every(({ curvature, profile }) =>
     !curvature && profile.type === "profile" && !profile.ramp && !profile.brake);
   if (!steady && source.figures?.length) return null;
   const speed = steady ? sampleRoute(clock.route, clock.start).speed : undefined;
@@ -43,9 +47,16 @@ export function prepareStridePose(
     const effector = rig.entity.effectors.find((row) => row.id === limb.effector);
     if (!effector || effector.chain.some((id) => writers.has(id))) return null;
     for (const id of effector.chain) writers.add(id);
+    const changes = clock.contacts?.[i]?.map((contact, n) => {
+      const stride = clock.strides[Math.max(0, Math.min(n - 1, clock.strides.length - 1))]!;
+      const gait = source.table.gaits[stride.gait]!;
+      return { ...contact, height: gait.lift[limb.pair]! * withers, fold: gait.fold[limb.pair]! };
+    });
+    if (changes?.some((row, j) => !(row.height >= 0 && row.fold >= 0 && Number.isFinite(row.height + row.fold))
+      || (j && changes[j - 1]!.start + changes[j - 1]!.duration >= row.start))) return null;
     const read = prepareStrideLimb(rig, rest, effector, clock, clock.strides[0]!.footfalls[i]!,
       speed, clock.gait.lift[limb.pair]! * withers, clock.gait.fold[limb.pair]!, source.table.follow[limb.pair]!,
-      figures?.foot);
+      figures?.foot, changes);
     if (!read) return null;
     limbs.push(read);
   }

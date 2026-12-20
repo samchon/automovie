@@ -95,6 +95,32 @@ test("a measured footfall clock needs neither a model nor a ground reader", () =
   }
 });
 
+test("speed marks select measured gaits and seek on the same changing footfall clock", () => {
+  const walk = gait.table.gaits.walk!;
+  const table = { ...gait.table, order: ["walk", "trot"], gaits: {
+    walk: { ...walk, phases: { a: 0, b: 0.75 },
+      rows: [...walk.rows, { ...walk.rows[0]!, speed: 2 }] },
+    trot: { ...walk, change: { type: "speed" as const, speed: 1.5 },
+      rows: [1.5, 2].map(speed => ({ speed, stride: 0.5, deviation: 0, stance: 0.2 })) },
+  } };
+  const trajectory = { start: { x: 0, z: 0, heading: 0 }, cruise: 2, startSpeed: 1,
+    speeds: [1, 2], acceleration: 1,
+    legs: [{ kind: "straight" as const, length: 2 }, { kind: "straight" as const, length: 5.5 }] };
+  const clock = prepareMovementClock({ ...gait, model: reference, table, trajectory });
+  assert.ok(clock?.stride);
+  const { cycle, stances, instants } = publishFootfalls(clock.stride);
+  assert.equal(clock.end, 5);
+  assert.deepEqual(instants.filter(row => row.name.startsWith("gait:")), [{ name: "gait:walk-trot", time: 3 }]);
+  assert.equal(cycle.period(3), 0.5);
+  assert.equal(cycle.period(2.5), 1);
+  assert.equal(cycle.footfalls(3)[1]!.touchdown, 0);
+  assert.equal(cycle.footfalls(2.5)[1]!.touchdown, 0.75);
+  assert.equal(stances.find(row => row.effector === "b" && row.start === 2.75)!.end, 2.8125);
+  for (const time of [3.75, 3, 0.5, 5, 2.75, 3.75]) assert.equal(cycle.when(cycle.turns(time)), time);
+  assert.equal(prepareMovementClock({ ...gait, model: reference, trajectory,
+    table: { ...table, gaits: { ...table.gaits, trot: { ...table.gaits.trot, change: undefined } } } }), null);
+});
+
 test("the stance keeps its world contact during root travel and the swing clears the plane", () => {
   const animal = rig();
   for (const id of ["a", "b"]) {

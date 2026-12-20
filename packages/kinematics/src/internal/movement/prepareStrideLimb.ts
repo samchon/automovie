@@ -15,6 +15,7 @@ import type {
 import { prepareLimbIK } from "../limb-ik/prepareLimbIK";
 import type { IStrideClock } from "./IStrideClock";
 import { prepareClinicalLimb } from "./prepareClinicalLimb";
+import { routeIndex } from "./routeIndex";
 import { sampleRoute } from "./sampleRoute";
 import { stanceStation } from "./stanceStation";
 
@@ -35,9 +36,10 @@ export function prepareStrideLimb(
   follow: number,
   figure?: (time: number, id: string, tip: IAutoMovieVector3, fold: number) =>
     { tip: IAutoMovieVector3; fold: number },
+  changes?: readonly { start: number; duration: number; height: number; fold: number }[],
 ) {
   const { chain, swingFold, id } = effector;
-  if (!((chain.length === 2 || chain.length === 4 || chain.length === 5) &&
+  if (!((chain.length >= 2 && chain.length <= 5) &&
         chain.at(-1) === effector.link && height >= 0 && height <= Number.MAX_VALUE &&
         fold >= 0 && fold <= Number.MAX_VALUE && follow >= 0 && follow <= 1)) return null;
   const joints = chain.map((link) => rig.entity.rig.bones.find((row) => row.bone === link)?.joint);
@@ -75,7 +77,8 @@ export function prepareStrideLimb(
   // Place the foot at each stance midpoint once. A constant straight
   // has the same solution in local coordinates without a footprint table.
   const anchors = speed === undefined ? Array.from({ length: clock.strides.length + 3 }, (_, i) => {
-    const time = phase + (i - 1) * clock.period + duration / 2;
+    const row = changes?.[i];
+    const time = row ? row.start + row.duration / 2 : phase + (i - 1) * clock.period + duration / 2;
     const frame = sampleRoute(clock.route, time).frame;
     return Rigid.preparePoint(frame)({ x: sole.x, y: 0, z: station });
   }) : undefined;
@@ -91,23 +94,26 @@ export function prepareStrideLimb(
     up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 },
     localPoint?: (point: IAutoMovieVector3) => IAutoMovieVector3,
   ) {
-    const cycles: number = (t - phase) / clock.period;
-    const elapsed: number = (cycles - Math.floor(cycles)) * clock.period;
-    const swing: number = Math.max(0, (elapsed - duration) / (clock.period - duration));
+    const index = changes ? routeIndex(changes, t, row => row.start) : Math.floor((t - phase) / clock.period) + 1;
+    const row = changes?.[index];
+    const on = row?.start ?? phase + (index - 1) * clock.period;
+    const off = on + (row?.duration ?? duration);
+    const next = changes?.[index + 1]?.start ?? on + clock.period;
+    const swing: number = Math.max(0, (t - off) / (next - off));
     const lift: number = smooth(2 * Math.min(swing, 1 - swing));
-    const index = Math.floor(cycles) + 1;
     const planted = anchors && localPoint ? localPoint(swing
       ? V.addScaled(anchors[index]!, V.subtract(anchors[index + 1]!, anchors[index]!), smooth(swing))
       : anchors[index]!) : undefined;
-    const step: IAutoMovieVector3 = { x: planted?.x ?? sole.x, y: lift * height,
-      z: planted?.z ?? station + speed! * (duration / 2 - elapsed + smooth(swing) * clock.period) };
-    const override = figure?.(t, id, step, peak * lift);
+    const step: IAutoMovieVector3 = { x: planted?.x ?? sole.x, y: lift * (row?.height ?? height),
+      z: planted?.z ?? station + speed! * (duration / 2 - (t - on) + smooth(swing) * clock.period) };
+    const folded = (row ? row.fold * (swingFold?.direction ?? 1) : peak) * lift;
+    const override = figure?.(t, id, step, folded);
     const destination = override?.tip ?? step;
     const tip = toBody ? toBody(destination) : destination;
     const blade = offset ? Rotation.axisAngle({ x: 1, y: 0, z: 0 },
       -Math.atan2(tip.z - parent.position.z, parent.position.y) * Rotation.RAD2DEG * follow) : Q.identity();
     const pivot = offset ? V.add(parent.position, Q.rotateVector(blade, arm)) : top.position;
-    const turn = override?.fold ?? peak * lift;
+    const turn = override?.fold ?? folded;
     if (turn && (!flex || (range && (turn < range.min || turn > range.max)))) return null;
     const angle = turn ? flex!(turn) : null;
     const solver = angle ? prepareLimbIK(first, V.add(proximal,
