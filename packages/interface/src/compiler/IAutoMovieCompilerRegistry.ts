@@ -13,7 +13,7 @@ export interface IAutoMovieCompilerRegistry {
   ): (
     context: IAutoMovieCompilerQueryContext,
     key: Extract<IAutoMovieCompilerRegistry.IKey<Key>, { type: Mode }>,
-  ) => IAutoMovieCompilerRegistry.IResult<Value, Kind>;
+  ) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, null>;
 }
 
 export namespace IAutoMovieCompilerRegistry {
@@ -56,8 +56,6 @@ export namespace IAutoMovieCompilerRegistry {
     readonly location?: never;
   }
 
-  export type IResult<Value, Kind extends string> = IAutoMovieResult<Value, IRelative<Kind>, null>;
-
   /**
    * Backdate equal values separately from diagnostic provenance.
    * Salsa 72657530fc98 src/function/execute.rs lines 81–99 and
@@ -80,6 +78,6 @@ export namespace IAutoMovieCompilerRegistry {
     readonly execute: (
       context: IAutoMovieCompilerQueryContext,
       key: Extract<IKey<Key>, { type: Mode }>,
-    ) => IResult<Value, Kind>;
+    ) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, null>;
   }
 }

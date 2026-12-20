@@ -1,7 +1,7 @@
 import type {
   AutoMovieCompilerFindingKind,
-  IAutoMovieCompilerResult,
 } from "../compiler";
+import type { IAutoMovieCompilerFinding, IAutoMovieResult } from "../errors";
 import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMoviePhysicalShape } from "../physics/IAutoMoviePhysicalShape";
@@ -23,13 +23,13 @@ export interface IAutoMovieModelReader {
   read<Request extends IAutoMovieModelReader.IRequest>(
     request: Request,
     cursor: IAutoMovieModelReader.ICursor,
-  ): IAutoMovieModelReader.IResult<Request>;
+  ): IAutoMovieResult<IAutoMovieModelReader.ISampleOf<Request>, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>, null>;
 
   /** Share transforms for equal states. Preserve request order and failures. */
   batch<const Requests extends readonly IAutoMovieModelReader.IRequest[]>(
     requests: Requests,
     cursor: IAutoMovieModelReader.ICursor,
-  ): { readonly [Index in keyof Requests]: IAutoMovieModelReader.IResult<Requests[Index]> };
+  ): IAutoMovieModelReader.IBatch<Requests>;
 
   /** Frozen parent-first joint coordinates, even for site-only reads. */
   readonly joints: IAutoMovieModelProducts["joints"];
@@ -39,10 +39,15 @@ export interface IAutoMovieModelReader {
 
 export namespace IAutoMovieModelReader {
   /** A site read yields a frame even in a mixed batch. */
-  export type IResult<Request extends IRequest> = IAutoMovieCompilerResult<
-    Extract<ISample, { type: Request["type"] }>,
-    Finding
-  >;
+  export type ISampleOf<Request extends IRequest> = Extract<ISample, Pick<Request, "type">>;
+
+  export type IBatch<Requests extends readonly IRequest[]> = {
+    readonly [Index in keyof Requests]: IAutoMovieResult<
+      ISampleOf<Requests[Index]>,
+      IAutoMovieCompilerFinding<Finding>,
+      null
+    >;
+  };
 
   /** Unsupported services and exhausted proofs remain distinguishable. */
   export type Finding = AutoMovieCompilerFindingKind | "service" | "uncertain" | "closure" | "contact";

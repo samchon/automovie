@@ -2,7 +2,6 @@ import type {
   AutoMovieFilmFindingKind,
   IAutoMovieCameraError,
   IAutoMovieCompilerFinding,
-  IAutoMovieCompilerResult,
   IAutoMovieCompilerVerdict,
   IAutoMovieFilmDeliveryPlan,
   IAutoMovieFilmDeliveryReceipt,
@@ -22,81 +21,119 @@ import type {
   IAutoMovieSequenceDisplay,
   IAutoMovieShot,
   IAutoMovieShotSourceOutput,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 /** Each operation requests only its dependencies from the current source. */
 export interface IAutoMovieCompilerFilm {
   readonly clock: IAutoMovieFilmFrameClock;
+
   /** Detach the staged scene and resolved shot together, preserving scoped ids. */
   display(
     shot: string | IAutoMovieShot | IAutoMovieFilmShotKey,
     grid?: IAutoMovieCompilerFilm.IGrid,
-  ): IAutoMovieCompilerFilm.IResult<IAutoMovieShotSourceOutput>;
+  ): IAutoMovieResult<IAutoMovieShotSourceOutput, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
+
   /** Resolve the edit clock without preparing display surfaces. */
-  layout(sequence: IAutoMovieCompilerFilm.ISequence): IAutoMovieCompilerFilm.IResult<IAutoMovieSequenceDisplay>;
+  layout(
+    sequence: IAutoMovieCompilerFilm.ISequence,
+  ): IAutoMovieResult<IAutoMovieSequenceDisplay, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
+
   /** A standalone view. A push requiring a grid refuses without one. */
   view(
     shot: string | IAutoMovieShot | IAutoMovieFilmShotKey,
     filmSecond: number,
     grid?: IAutoMovieCompilerFilm.IGrid,
-  ): IAutoMovieCompilerFilm.IResult<IAutoMovieFilmView>;
+  ): IAutoMovieResult<IAutoMovieFilmView, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
+
   /** A sequence declaration is local to the call. A string selects a stored id. */
-  prepare(sequence: IAutoMovieCompilerFilm.ISequence): IAutoMovieCompilerFilm.IResult<IAutoMovieProductionReader>;
+  prepare(
+    sequence: IAutoMovieCompilerFilm.ISequence,
+  ): IAutoMovieResult<IAutoMovieProductionReader, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
+
   /** Resolve played occurrences before any picture computation. */
-  schedule(sequence: IAutoMovieCompilerFilm.ISequence): IAutoMovieCompilerFilm.IResult<IAutoMovieCompilerFilm.ISchedule>;
+  schedule(
+    sequence: IAutoMovieCompilerFilm.ISequence,
+  ): IAutoMovieResult<IAutoMovieCompilerFilm.ISchedule, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
+
   /** Resolve source cues, contacts and footfalls per play, including both blend sides. */
-  events(sequence: IAutoMovieCompilerFilm.ISequence): IAutoMovieCompilerFilm.IResult<readonly IAutoMovieCompilerFilm.IEvent[]>;
+  events(
+    sequence: IAutoMovieCompilerFilm.ISequence,
+  ): IAutoMovieResult<readonly IAutoMovieCompilerFilm.IEvent[], IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
+
   /** Advance a proposed transport state. Commit it only after placement succeeds. */
   playback(
     clock: IAutoMovieCompilerFilm.ITransport,
     elapsedWallSeconds: number,
-  ): IAutoMovieCompilerFilm.IResult<IAutoMovieCompilerFilm.IPlayback>;
+  ): IAutoMovieResult<IAutoMovieCompilerFilm.IPlayback, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
+
   /** Refuse an invalid clock before reading cues. Preserve individual failures in order. */
   audioStarts(
     clock: IAutoMovieCompilerFilm.ITransport,
     cues: readonly IAutoMovieCompilerFilm.ICue[],
     assets: readonly IAutoMovieCompilerFilm.IAsset[],
-  ): IAutoMovieCompilerFilm.IResult<readonly IAutoMovieCompilerFilm.IResult<IAutoMovieCompilerFilm.IStart | null>[]>;
+  ): IAutoMovieResult<
+    readonly IAutoMovieResult<IAutoMovieCompilerFilm.IStart | null, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>[],
+    IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>,
+    null
+  >;
+
   /** Grade a shot or a particular play. Preserve sampled and continuous evidence. */
-  inspect(request: IAutoMovieCompilerFilm.ICheck): IAutoMovieCompilerFilm.IResult<IAutoMovieCompilerFilm.IReport>;
+  inspect(
+    request: IAutoMovieCompilerFilm.ICheck,
+  ): IAutoMovieResult<IAutoMovieCompilerFilm.IReport, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
+
   /** Refuse a gap, an absent side or an entry inactive at this instant. */
   anchor(
     occurrence: IAutoMovieCompilerFilm.IPlay,
     productionSecond: number,
     side: IAutoMovieMotionTakeAnchor["side"],
-  ): IAutoMovieCompilerFilm.IResult<IAutoMovieCompilerFilm.IAnchor>;
+  ): IAutoMovieResult<IAutoMovieCompilerFilm.IAnchor, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
+
   /** Resolve a first save from a checked occurrence without requiring parent bytes. */
-  save(request: IAutoMovieCompilerFilm.ISave): IAutoMovieCompilerFilm.IResult<IAutoMovieMotionTake>;
+  save(
+    request: IAutoMovieCompilerFilm.ISave,
+  ): IAutoMovieResult<IAutoMovieMotionTake, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
+
   /** Verify version, anchor, events and provenance against the retained production. */
-  admit(request: IAutoMovieCompilerFilm.ITake): IAutoMovieCompilerFilm.IResult<IAutoMovieMotionTake>;
+  admit(
+    request: IAutoMovieCompilerFilm.ITake,
+  ): IAutoMovieResult<IAutoMovieMotionTake, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
+
   /** Verify parent bytes, lineage and the full played prefix through the join. */
-  branch(request: IAutoMovieCompilerFilm.IBranch): IAutoMovieCompilerFilm.IResult<IAutoMovieMotionTake>;
+  branch(
+    request: IAutoMovieCompilerFilm.IBranch,
+  ): IAutoMovieResult<IAutoMovieMotionTake, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
+
   /** Reserve captures and bind destination channels before exchange writes bytes. */
-  planDelivery(request: IAutoMovieFilmDeliveryPlan.IRequest): IAutoMovieCompilerFilm.IResult<IAutoMovieFilmDeliveryPlan>;
+  planDelivery(
+    request: IAutoMovieFilmDeliveryPlan.IRequest,
+  ): IAutoMovieResult<IAutoMovieFilmDeliveryPlan, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
+
   /** Check decoded knots and source probes. Return a revised plan if refinement is needed. */
   assessDelivery(
     plan: IAutoMovieFilmDeliveryPlan,
     decoded: IAutoMovieFilmDeliveryPlan.IContent,
-  ): IAutoMovieCompilerFilm.IResult<IAutoMovieFilmDeliveryReceipt | IAutoMovieFilmDeliveryPlan>;
+  ): IAutoMovieResult<IAutoMovieFilmDeliveryReceipt | IAutoMovieFilmDeliveryPlan, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 }
 
 export declare namespace IAutoMovieCompilerFilm {
-  type ISequence = string | IAutoMovieSequence | IAutoMovieFilmSequenceKey | IAutoMovieProductionReader;
+  export type ISequence = string | IAutoMovieSequence | IAutoMovieFilmSequenceKey | IAutoMovieProductionReader;
+
   /** The reader retains the exact production even after editing a same-named sequence. */
-  type IPlay = IAutoMovieFilmEntryKey | IRetainedPlay;
-  interface IRetainedPlay {
+  export type IPlay = IAutoMovieFilmEntryKey | IRetainedPlay;
+  export interface IRetainedPlay {
     readonly production: IAutoMovieProductionReader;
     readonly entryId: string;
   }
-  type IResult<Value> = IAutoMovieCompilerResult<Value, AutoMovieFilmFindingKind>;
 
-  interface IGrid {
+  export interface IGrid {
     readonly rate: IAutoMovieProductionFrameRate;
     /** First sample on the request's clock, in seconds. */
     readonly origin: number;
   }
 
-  interface ITransport {
+  export interface ITransport {
     readonly clock: "film" | "production";
     /** Transport seconds in the selected domain, including the review end. */
     readonly interval: readonly [start: number, end: number];
@@ -109,14 +146,14 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly playing: boolean;
   }
 
-  interface IPlayback {
+  export interface IPlayback {
     readonly next: ITransport;
     /** Actual placement time after grid selection or the exact closing limit. */
     readonly second: number;
     readonly side: "left" | "right";
   }
 
-  interface ICue {
+  export interface ICue {
     readonly id: string;
     readonly asset: string;
     readonly digest: string;
@@ -140,7 +177,7 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly pan: number;
   }
 
-  interface IAsset {
+  export interface IAsset {
     readonly asset: string;
     readonly digest: string;
     /** Decoded source seconds. */
@@ -148,7 +185,7 @@ export declare namespace IAutoMovieCompilerFilm {
   }
 
   /** An ended cue returns null. Missing or mismatched assets refuse only their cues. */
-  interface IStart extends Pick<ICue, "id" | "asset" | "digest" | "gain" | "pan"> {
+  export interface IStart extends Pick<ICue, "id" | "asset" | "digest" | "gain" | "pan"> {
     /** Wall seconds until the start. */
     readonly delay: number;
     /** Offset and remaining duration in source seconds. */
@@ -158,7 +195,7 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly playbackRate: number;
   }
 
-  interface ISchedule {
+  export interface ISchedule {
     readonly rate: IAutoMovieProductionFrameRate;
     /** Encoded frames only, in presentation order. */
     readonly frames: readonly IFrame[];
@@ -166,7 +203,7 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly terminal: number;
   }
 
-  interface IFrame {
+  export interface IFrame {
     /** Exact zero-based encoded index on the schedule rate. */
     readonly index: number;
     readonly productionSecond: number;
@@ -176,14 +213,14 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly sources: readonly ISource[];
   }
 
-  interface ISource {
+  export interface ISource {
     readonly entryId: string;
     readonly shotId: string;
     readonly shotSecond: number;
     readonly filmSecond: number;
   }
 
-  interface IEvent extends ISource {
+  export interface IEvent extends ISource {
     readonly id: string;
     readonly productionSecond: number;
     /** Null for a subframe occurrence outside the encoded frame range. */
@@ -197,7 +234,7 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly sound: IAutoMovieProductionSoundEvent | null;
   }
 
-  interface ICheck {
+  export interface ICheck {
     readonly check: "framing" | "visibility" | "clearance" | "focus" | "exposure";
     readonly subject: IAutoMovieFilmShotKey | IAutoMovieShot | IPlay;
     readonly target: string;
@@ -219,7 +256,7 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly terminal?: boolean;
   }
 
-  interface IReport {
+  export interface IReport {
     readonly request: ICheck;
     readonly verdict: IAutoMovieCompilerVerdict | { readonly type: "sampled" | "empty" };
     /**
@@ -232,7 +269,7 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly findings: readonly (IAutoMovieCameraError | IAutoMovieCompilerFinding)[];
   }
 
-  interface ISample {
+  export interface ISample {
     readonly filmSecond: number;
     readonly productionSecond: number | null;
     readonly origin:
@@ -244,19 +281,19 @@ export declare namespace IAutoMovieCompilerFilm {
   }
 
   /** Check the origin even for zero travel. Earlier uncertainty precludes a first hit. */
-  type ISweep =
+  export type ISweep =
     | { readonly type: "clear" }
     | { readonly type: "initial-overlap"; readonly obstacle: string }
     | { readonly type: "hit"; readonly obstacle: string; readonly safeFraction: number; readonly unsafeFraction: number }
     | { readonly type: "uncertain"; readonly interval: readonly [number, number]; readonly reason: string };
 
-  interface IAnchor extends ISource {
+  export interface IAnchor extends ISource {
     /** Preserve the version 1 entry index and shot-local sourceSeconds on disk. */
     readonly saved: IAutoMovieMotionTakeAnchor;
   }
 
   /** The host supplies these expectations independently of any saved bytes. */
-  interface IIdentity {
+  export interface IIdentity {
     readonly production: IAutoMovieProductionReader;
     readonly productionId: string;
     readonly take: string;
@@ -264,16 +301,16 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly provenance: IAutoMovieMotionTakeProvenance;
   }
 
-  interface ISave extends IIdentity {
+  export interface ISave extends IIdentity {
     readonly anchor: IAnchor;
   }
 
-  interface ITake extends IIdentity {
+  export interface ITake extends IIdentity {
     readonly artifact: Uint8Array;
     readonly file: IAutoMovieMotionTakeProvenance.IFile;
   }
 
-  interface IBranch extends IIdentity {
+  export interface IBranch extends IIdentity {
     readonly parent: ITake;
     readonly join: IAnchor;
     /** Omit to create a new branch with this identity. */

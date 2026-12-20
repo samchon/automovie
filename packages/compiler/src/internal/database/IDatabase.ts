@@ -1,9 +1,10 @@
 import type {
   AutoMovieCompilerFindingKind,
+  IAutoMovieCompilerFinding,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
-  IAutoMovieCompilerResult,
   IAutoMovieDeclaration,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IAutoMovieCompilerEdit } from "../../IAutoMovieCompilerEdit";
@@ -20,7 +21,7 @@ export interface IDatabase extends IAutoMovieCompilerRegistry {
   submit(
     entry: string,
     change: readonly IAutoMovieDeclaration[] | IAutoMovieCompilerEdit,
-  ): IAutoMovieCompilerResult<boolean, AutoMovieCompilerFindingKind>;
+  ): IAutoMovieResult<boolean, IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>, null>;
 
   /** Freeze the current source until the caller releases it. */
   pin(entry: string): ISourcePin;
@@ -32,8 +33,8 @@ export interface IDatabase extends IAutoMovieCompilerRegistry {
   request<Value, Kind extends string>(
     source: string | ISourcePin,
     use: IReportSite,
-    operation: (context: IAutoMovieCompilerQueryContext) => IAutoMovieCompilerRegistry.IResult<Value, Kind>,
-  ): IAutoMovieCompilerResult<Value, Kind | "stale">;
+    operation: (context: IAutoMovieCompilerQueryContext) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, null>,
+  ): IAutoMovieResult<Value, IAutoMovieCompilerFinding<Kind | "stale">, null>;
 
   /** Release retained memos and pins. Published readers keep owned data. */
   close(): void;

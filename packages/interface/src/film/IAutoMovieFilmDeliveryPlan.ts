@@ -1,5 +1,6 @@
 import type { IAutoMovieDeliveryCrop, IAutoMovieShot } from "../cinematics";
-import type { AutoMovieCompilerSide, IAutoMovieCompilerResult, IAutoMovieCompilerUse } from "../compiler";
+import type { AutoMovieCompilerSide, IAutoMovieCompilerUse } from "../compiler";
+import type { IAutoMovieCompilerFinding, IAutoMovieResult } from "../errors";
 import type { IAutoMovieExportEvaluation, IAutoMovieExportOptions, IAutoMovieExportProduction, IAutoMovieExportSelection, IAutoMovieExportTimeline } from "../export";
 import type { IAutoMovieGarmentCut } from "../garment";
 import type { IAutoMovieModelPublication } from "../model";
@@ -101,7 +102,7 @@ export namespace IAutoMovieFilmDeliveryPlan {
     /** Maximum bytes the consumer can retain until release. */
     readonly bytes: number;
     /** Only this entry's probes are valid. Copy borrowed rows before the next read. */
-    capture(probe: IProbe): IAutoMovieCompilerResult<readonly Float64Array[], AutoMovieFilmFindingKind | "stale">;
+    capture(probe: IProbe): IAutoMovieResult<readonly Float64Array[], IAutoMovieCompilerFinding<AutoMovieFilmFindingKind | "stale">, null>;
   }
 
   /**

@@ -8,7 +8,6 @@ export type * from "./IAutoMovieCompilerQueryContext";
 export type * from "./IAutoMovieCompilerReader";
 export type * from "./IAutoMovieCompilerReference";
 export type * from "./IAutoMovieCompilerRegistry";
-export type * from "./IAutoMovieCompilerResult";
 export type * from "./IAutoMovieCompilerScope";
 export type * from "./IAutoMovieCompilerSelection";
 export type * from "./IAutoMovieCompilerUse";

@@ -1,5 +1,6 @@
 import type { IAutoMovieSpaceObservationStation } from "../architecture/IAutoMovieSpaceObservationStation";
-import type { IAutoMovieCompilerResult, IAutoMovieCompilerSelection } from "../compiler";
+import type { IAutoMovieCompilerSelection } from "../compiler";
+import type { IAutoMovieCompilerFinding, IAutoMovieResult } from "../errors";
 import type { IAutoMoviePropSpec } from "../harness/IAutoMoviePropSpec";
 import type { IAutoMovieModel } from "../model";
 import type { IAutoMovieWorldBounds } from "../production/scene/IAutoMovieWorldBounds";
@@ -168,7 +169,7 @@ export namespace IAutoMovieEnvironmentQueries {
   }
 
   /** Each operation infers its result directly from the selected member. */
-  export type IRead<Key, Value> = (key: Key) => IAutoMovieCompilerResult<Value, AutoMovieEnvironmentFindingKind | "stale">;
+  export type IRead<Key, Value> = (key: Key) => IAutoMovieResult<Value, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
 
   /** One projection per qualified environment. */
   export type IProduct<Value> = IRead<IKey, Value>;

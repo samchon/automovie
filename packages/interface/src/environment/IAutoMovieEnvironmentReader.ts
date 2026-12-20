@@ -1,4 +1,5 @@
-import type { IAutoMovieCompilerReader, IAutoMovieCompilerResult } from "../compiler";
+import type { IAutoMovieCompilerReader } from "../compiler";
+import type { IAutoMovieCompilerFinding, IAutoMovieResult } from "../errors";
 import type { AutoMovieEnvironmentFindingKind } from "./AutoMovieEnvironmentFindingKind";
 import type { IAutoMovieEnvironmentAnchor } from "./IAutoMovieEnvironmentAnchor";
 import type { IAutoMovieEnvironmentGround } from "./IAutoMovieEnvironmentGround";
@@ -10,7 +11,7 @@ import type { IAutoMovieEnvironmentGround } from "./IAutoMovieEnvironmentGround"
 export interface IAutoMovieEnvironmentReader
   extends IAutoMovieCompilerReader<
     IAutoMovieEnvironmentGround.IPoint,
-    IAutoMovieCompilerResult<IAutoMovieEnvironmentGround | null, AutoMovieEnvironmentFindingKind>
+    IAutoMovieResult<IAutoMovieEnvironmentGround | null, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind>, null>
   > {
   /** Interned in request order. Pinocchio resolves frame ids before sampling. */
   readonly anchors: readonly IAutoMovieEnvironmentAnchor[];

@@ -1,9 +1,9 @@
-import type { AutoMovieCompilerSide, IAutoMovieCompilerReader, IAutoMovieCompilerResult, IAutoMovieCompilerSelection } from "../compiler";
+import type { AutoMovieCompilerSide, IAutoMovieCompilerReader, IAutoMovieCompilerSelection } from "../compiler";
 import type { IAutoMovieInteractionEvent } from "../cinematics";
 import type { IAutoMovieFluidSpraySample } from "../fluid";
 import type { IAutoMovieGarmentStretchFit } from "../garment";
 import type { IAutoMovieEnvironmentCollisionShape } from "../environment";
-import type { IAutoMovieCompilerVerdict, IAutoMovieMotionError, IAutoMovieResult } from "../errors";
+import type { IAutoMovieCompilerFinding, IAutoMovieCompilerVerdict, IAutoMovieMotionError, IAutoMovieResult } from "../errors";
 import type { IAutoMovieRigidTransform, IAutoMovieTransform, IAutoMovieVector3 } from "../geometry";
 import type { IAutoMovieHumanPose, IAutoMovieHumanPoseProjection } from "../human";
 import type { IAutoMovieMesh } from "../model";
@@ -27,7 +27,7 @@ import type { IAutoMovieMotionSample } from "./schedule/IAutoMovieMotionSample";
  */
 export interface IAutoMoviePerformanceReader extends IAutoMovieCompilerReader<
   IAutoMoviePerformanceReader.IInstant,
-  IAutoMovieCompilerResult<IAutoMoviePerformanceReader.ISample>
+  IAutoMovieResult<IAutoMoviePerformanceReader.ISample, IAutoMovieCompilerFinding, null>
 > {
   readonly interval: IAutoMovieMotionInterval;
   /** Occurrences in authored order, including each declared overlay. */

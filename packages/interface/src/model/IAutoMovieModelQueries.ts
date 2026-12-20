@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieCompilerResult,
   IAutoMovieCompilerSelection,
   IAutoMovieDeclaration,
 } from "../compiler";
+import type { IAutoMovieCompilerFinding, IAutoMovieResult } from "../errors";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanJointName, AutoMovieHumanPoseChannel, IAutoMovieHumanInput } from "../human";
 import type { IAutoMovieModelProducts } from "./IAutoMovieModelProducts";
@@ -16,21 +16,18 @@ export interface IAutoMovieModelQueries {
    * A string selects a submitted model. A declaration is local to this call.
    * Its dependencies resolve in the current forest without replacing any root.
    */
-  compile(model: IAutoMovieModelQueries.ISource): IAutoMovieCompilerResult<
-    IAutoMovieModelPublication,
-    IAutoMovieModelReader.Finding | "stale"
-  >;
+  compile(model: IAutoMovieModelQueries.ISource): IAutoMovieResult<IAutoMovieModelPublication, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
 
   /** Resolve only the requested rest product. An unavailable measurement refuses. */
   product<const Request extends IAutoMovieModelQueries.IProduct>(
     ...request: Request
-  ): IAutoMovieCompilerResult<IAutoMovieModelProducts[Request[1]["type"]], IAutoMovieModelReader.Finding | "stale">;
+  ): IAutoMovieResult<IAutoMovieModelProducts[Request[1]["type"]], IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
 
   /** Bind the named sites and tables to this immutable model occurrence. */
   prepare(
     model: IAutoMovieModelQueries.ISource | IAutoMovieModelPublication,
     request: IAutoMovieModelReader.IPreparation,
-  ): IAutoMovieCompilerResult<IAutoMovieModelReader, IAutoMovieModelReader.Finding | "stale">;
+  ): IAutoMovieResult<IAutoMovieModelReader, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
 }
 
 export namespace IAutoMovieModelQueries {

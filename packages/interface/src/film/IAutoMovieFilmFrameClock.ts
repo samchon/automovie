@@ -1,4 +1,4 @@
-import type { IAutoMovieCompilerResult } from "../compiler";
+import type { IAutoMovieCompilerFinding, IAutoMovieResult } from "../errors";
 import type {
   IAutoMovieProductionFrameBoundaryToGridTick,
   IAutoMovieProductionFrameRate,
@@ -15,30 +15,30 @@ export interface IAutoMovieFilmFrameClock {
   /** Decode positive safe-integer terms and return the reduced frame rate. */
   rate(
     framesPerSecond: readonly [numerator: number, denominator: number],
-  ): IAutoMovieCompilerResult<IAutoMovieProductionFrameRate, AutoMovieFilmFindingKind>;
+  ): IAutoMovieResult<IAutoMovieProductionFrameRate, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 
   /** Exact number of stream ticks in a frame. A fractional tick refuses. */
   ticksPerFrame(
     secondsPerTick: readonly [numerator: number, denominator: number],
     rate: IAutoMovieProductionFrameRate,
-  ): IAutoMovieCompilerResult<number, AutoMovieFilmFindingKind>;
+  ): IAutoMovieResult<number, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 
   /** Stream tick of a nonnegative frame boundary, including the end. */
   boundary(
     frame: number,
     ticksPerFrame: number,
-  ): IAutoMovieCompilerResult<number, AutoMovieFilmFindingKind>;
+  ): IAutoMovieResult<number, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 
   /** Decode an exact nonnegative stream boundary. Reject a partial frame. */
   frame(
     tick: number,
     ticksPerFrame: number,
-  ): IAutoMovieCompilerResult<number, AutoMovieFilmFindingKind>;
+  ): IAutoMovieResult<number, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 
   /** Round once on the destination grid. Nearest sends ties upward. */
   gridTick(
     request: IAutoMovieProductionFrameBoundaryToGridTick.IProps,
-  ): IAutoMovieCompilerResult<number, AutoMovieFilmFindingKind>;
+  ): IAutoMovieResult<number, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 
   /**
    * Rounded display seconds. Preserve frame and rate for identity, ordering,
@@ -47,11 +47,11 @@ export interface IAutoMovieFilmFrameClock {
   seconds(
     frame: number,
     rate: IAutoMovieProductionFrameRate,
-  ): IAutoMovieCompilerResult<number, AutoMovieFilmFindingKind>;
+  ): IAutoMovieResult<number, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 
   /** Encoded count for a positive output duration, nearest with ties upward. */
   frameCount(
     durationSeconds: number,
     rate: IAutoMovieProductionFrameRate,
-  ): IAutoMovieCompilerResult<number, AutoMovieFilmFindingKind>;
+  ): IAutoMovieResult<number, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 }

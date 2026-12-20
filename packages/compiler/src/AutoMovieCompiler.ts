@@ -1,94 +1,117 @@
 import type {
   AutoMovieCompilerFindingKind,
-  IAutoMovieCompilerResult,
+  IAutoMovieCompilerFinding,
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerScope,
   IAutoMovieDeclaration,
   IAutoMovieEnvironmentQueries,
   IAutoMovieModelQueries,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IAutoMovieCompilerEdit } from "./IAutoMovieCompilerEdit";
 import type { IAutoMovieCompilerStorage } from "./IAutoMovieCompilerStorage";
 import type { IAutoMovieCompilerFilm } from "./film";
-import type { IDatabase } from "./internal/database/IDatabase";
+import type { IDatabase } from "./internal/database";
 import type { IAutoMovieCompilerMotion } from "./motion";
 
 /**
- * One database per host, initially addressing an empty anonymous module.
+ * Compile independent declarations in one host session.
  *
- * All edits stage owned copies of mutable values. Check identities and field
- * constraints before committing one batch. On refusal the forest and all
- * earlier readers stay intact. A valid deletion can leave a reference missing.
- * Only reads needing it refuse. Reintroducing the id invalidates that miss.
- * See OpenUSD ab07024aeea8, pxr/usd/sdf/layer.cpp lines 2488–2508 and
- * 4140–4174 for preflight and fine-grained replacement.
+ * Start with an empty module. Each edit copies its inputs and returns whether
+ * the module changed. A refusal leaves the previous module and readers usable.
+ * Report independent errors in input order at the first failing stage.
+ * A missing reference prevents only reads that depend on it.
+ *
+ * Each family registers its queries on first access. Single-use declarations
+ * resolve against this module without changing it. Close the session after use.
  */
 export declare class AutoMovieCompiler {
   private readonly database: IDatabase;
 
   constructor(options?: AutoMovieCompiler.IOptions);
 
-  /** Each family installs its queries on first access in this database. */
+  /** Request static geometry, anatomy and rig data. */
   get model(): IAutoMovieModelQueries;
+
+  /** Resolve placements and their spatial relationships. */
   get environment(): IAutoMovieEnvironmentQueries;
+
+  /** Compose and sample performances without a camera or edit. */
   get motion(): IAutoMovieCompilerMotion;
+
+  /** Prepare shots, edits and delivery plans. */
   get film(): IAutoMovieCompilerFilm;
 
   /** Append one declaration. A duplicate refuses with both locations. */
-  add(node: IAutoMovieDeclaration): AutoMovieCompiler.Change;
+  add(
+    node: IAutoMovieDeclaration,
+  ): IAutoMovieResult<boolean, IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>, null>;
 
   /** Replace an existing root in place. A missing target refuses. */
-  update(node: IAutoMovieDeclaration): AutoMovieCompiler.Change;
+  update(
+    node: IAutoMovieDeclaration,
+  ): IAutoMovieResult<boolean, IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>, null>;
 
   /** Remove exactly this root. A missing target refuses. */
-  remove(type: IAutoMovieDeclaration["type"], id: string): AutoMovieCompiler.Change;
+  remove(
+    type: IAutoMovieDeclaration["type"], id: string,
+  ): IAutoMovieResult<boolean, IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>, null>;
 
   /** Commit disjoint changes together. Omitted roots remain in place. */
-  edit(change: IAutoMovieCompilerEdit): AutoMovieCompiler.Change;
+  edit(
+    change: IAutoMovieCompilerEdit,
+  ): IAutoMovieResult<boolean, IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>, null>;
 
   /** Submit the entire ordered forest. Omitted roots disappear. Empty clears it. */
-  replace(nodes: readonly IAutoMovieDeclaration[]): AutoMovieCompiler.Change;
+  replace(
+    nodes: readonly IAutoMovieDeclaration[],
+  ): IAutoMovieResult<boolean, IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>, null>;
 
-  /** Open another module in this database without changing the current view. */
+  /** Return a view of another entry without changing this view. */
   open(entry: string): this;
 
   /** Retain this source across edits. Release after multi-request work. */
   pin(): AutoMovieCompiler.IPin;
 
   /**
-   * Require an identity provider for persistence. Read it at entry and again
-   * at adoption. Warm a retained skin or performance from storage. Rebuild an
-   * absent or corrupt private object. Storage never changes the active entry.
-   * After all I/O, compare both bundle digests, runtime, session and pinned
-   * source and adopt in one synchronous turn without invoking user code
-   * between the final check and adoption. Closing or editing during the wait
-   * returns stale. User-authored take files always go through film admission.
+   * Restore or rebuild a product for the current entry.
+   *
+   * Requires an identity provider. Missing or corrupt bytes cause a rebuild.
+   * An edit, close or bundle change during storage work yields a stale finding.
+   * Adopt verified bytes only if the source and bundle still match at adoption.
+   * Admit user-authored takes through the film service.
    */
   archive(
     target: AutoMovieCompiler.IArchive,
     storage: IAutoMovieCompilerStorage,
-  ): Promise<IAutoMovieCompilerResult<AutoMovieCompiler.IAdoption, AutoMovieCompilerFindingKind | "stale" | "storage">>;
+  ): Promise<IAutoMovieResult<AutoMovieCompiler.IAdoption, IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind | "stale" | "storage">, null>>;
 
   /** Release database storage. Already prepared readers retain their data. */
   close(): void;
 }
 
 export declare namespace AutoMovieCompiler {
-  interface IAdoption {
+  export interface IAdoption {
     readonly type: "restored" | "rebuilt";
     /** Immutable address of the verified bytes adopted by this entry. */
     readonly address: string;
+    /**
+     * Verified payload size in bytes.
+     *
+     * @minimum 0
+     * @multipleOf 1
+     */
     readonly size: number;
   }
 
-  interface IArchive extends IAutoMovieCompilerScope {
+  export interface IArchive extends IAutoMovieCompilerScope {
     readonly type: "skin" | "performance";
     readonly id: string;
   }
 
   /** Omit options for ordinary in-memory use. */
-  interface IOptions {
+  export interface IOptions {
     /**
      * Retained memo capacity in bytes. Zero disables retention across requests.
      *
@@ -97,34 +120,38 @@ export declare namespace AutoMovieCompiler {
      */
     readonly capacity?: number;
     /**
-     * Hosts supporting live reload supply the currently loaded bundle identity.
-     * On change, retire bindings and memo eligibility before the next edit,
-     * pin or read. Old pins refuse. Existing readers keep their owned data.
-     * Omission means the loaded SDK is fixed for this instance's lifetime.
+     * Supply the current bundle identity for live reload and persistence.
+     *
+     * A changed identity invalidates pins and cached bindings. Prepared readers
+     * retain their data. Omission fixes one bundle for the session.
      */
     readonly identity?: (entry: string) => IAutoMovieCompilerStorage.IIdentity;
     /** Observe work independently of authored events. Omit for no telemetry. */
-    readonly observe?: (event: IExecution) => void;
+    readonly observe?: (event: AutoMovieCompiler.IExecution) => void;
   }
 
-  interface IExecution {
+  export interface IExecution {
     readonly type: "execute" | "reuse" | "verify" | "evict" | "service";
     readonly name: string;
     readonly entry: string;
     /** Only placement-sensitive operations have an occurrence. */
     readonly occurrence?: IAutoMovieCompilerRegistry.IOccurrence;
-    /** Accepted edit count within this entry, for comparing work traces. */
+    /**
+     * Committed changes within this entry. An unchanged edit advances nothing.
+     *
+     * @minimum 0
+     * @multipleOf 1
+     */
     readonly revision: number;
   }
 
-  /** False means the accepted forest was unchanged and no revision advanced. */
-  type Change = IAutoMovieCompilerResult<boolean, AutoMovieCompilerFindingKind>;
-
   /**
-   * A read-only view of the same families. Released views refuse new requests
-   * with a stale finding. Previously prepared readers retain their own data.
+   * Hold one source snapshot across a group of reads.
+   *
+   * Release it after success, refusal or cancellation. Later requests on
+   * this pin return a stale finding. Earlier readers retain their data.
    */
-  interface IPin extends Pick<AutoMovieCompiler, "model" | "environment" | "motion" | "film"> {
+  export interface IPin extends Pick<AutoMovieCompiler, "model" | "environment" | "motion" | "film"> {
     release(): void;
   }
 }

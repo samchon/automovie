@@ -1,8 +1,8 @@
 import type {
   AutoMovieCompilerSide,
   IAutoMovieCompilerReader,
-  IAutoMovieCompilerResult,
 } from "../compiler";
+import type { IAutoMovieCompilerFinding, IAutoMovieResult } from "../errors";
 import type { IAutoMovieProductionFrameRate } from "../production";
 import type { AutoMovieFilmFindingKind } from "./AutoMovieFilmFindingKind";
 import type { IAutoMovieFilmBlend } from "./IAutoMovieFilmBlend";
@@ -15,13 +15,13 @@ import type { IAutoMovieFilmLayer } from "./IAutoMovieFilmLayer";
  */
 export interface IAutoMovieProductionReader extends IAutoMovieCompilerReader<
   number,
-  IAutoMovieCompilerResult<IAutoMovieProductionReader.IFrame, AutoMovieFilmFindingKind>
+  IAutoMovieResult<IAutoMovieProductionReader.IFrame, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>
 > {
   readonly sequenceId: string;
   readonly rate: IAutoMovieProductionFrameRate;
   readonly duration: number;
   /** Address an encoded frame by integer index without a seconds round trip. */
-  frame(index: number): IAutoMovieCompilerResult<IAutoMovieProductionReader.IFrame, AutoMovieFilmFindingKind>;
+  frame(index: number): IAutoMovieResult<IAutoMovieProductionReader.IFrame, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
   /**
    * Present an exact limit. Left selects the outgoing side, right the incoming
    * side. Only the left limit exists at duration. Neither emits an event,
@@ -30,7 +30,7 @@ export interface IAutoMovieProductionReader extends IAutoMovieCompilerReader<
   present(
     second: number,
     side: AutoMovieCompilerSide,
-  ): IAutoMovieCompilerResult<IAutoMovieProductionReader.IFrame, AutoMovieFilmFindingKind>;
+  ): IAutoMovieResult<IAutoMovieProductionReader.IFrame, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 }
 
 export namespace IAutoMovieProductionReader {
