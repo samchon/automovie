@@ -20,6 +20,7 @@ import { readSkinEnvelope } from "./readSkinEnvelope";
 import { restoreHumanSkinCorrectives } from "./restoreHumanSkinCorrectives";
 import { restoreHumanSkinRows } from "./restoreHumanSkinRows";
 import { unpackHumanSkinChart } from "./unpackHumanSkinChart";
+import { unpackHumanSkinIndices } from "./unpackHumanSkinIndices";
 import { unpackHumanSkinPositions } from "./unpackHumanSkinPositions";
 
 /**
@@ -52,6 +53,9 @@ export function decodeHumanSkin(
   storeBytes.set(bytes.subarray(start, end));
   const storeView: DataView = new DataView(store);
   const tensors: HumanSkinTensorReader = new HumanSkinTensorReader(header, store.byteLength);
+  // All expanded index tensors together may occupy at most eight times
+  // the preceding payload. Sparse morph indices compress to tiny runs.
+  let packedIndices: number = 0;
   const stored: IHumanStoredSkin = JSON.parse(metadata.skin!, (
     key: string,
     value: unknown,
@@ -68,6 +72,15 @@ export function decodeHumanSkin(
       return unpackHumanSkinChart(storeBytes.subarray(begin, next), record.count, store.byteLength);
     if (encoding === "f32-planes")
       return unpackHumanSkinPositions(storeBytes.subarray(begin, next), record.count);
+    if (encoding === "u32-deltas") {
+      const indices = unpackHumanSkinIndices(
+        storeBytes.subarray(begin, next),
+        record.count,
+        2 * begin - packedIndices,
+      );
+      packedIndices += indices.length;
+      return indices;
+    }
     if (encoding === "u16-norm") {
       const source: Uint16Array = new Uint16Array(store, begin, length);
       const out: Float32Array = new Float32Array(length);

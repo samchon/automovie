@@ -59,6 +59,7 @@ for (const [name, person] of Object.entries({ F_AVERAGE, M_AVERAGE })) {
     const bytes = AutoMovieHumanPreparedSkin.encode(skin, id, 15 * 1024 * 1024);
     const decoded = AutoMovieHumanPreparedSkin.decode(bytes, id, bytes.length);
     assert.deepEqual(decoded.coordinates, skin.coordinates);
+    assert.deepEqual(decoded.bodyMesh.indices, skin.bodyMesh.indices);
     assert.equal(decoded.eyeMeshes.length, 2);
     assert.deepEqual(decoded.lidMargins, skin.lidMargins);
     assert.ok(decoded.lidMargins);

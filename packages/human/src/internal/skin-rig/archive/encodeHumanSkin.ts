@@ -18,6 +18,7 @@ import { PREPARED_SKIN_VERSION } from "./PREPARED_SKIN_VERSION";
 import { digestHumanSkinArchive } from "./digestHumanSkinArchive";
 import { encodeOctahedralNormalsInto } from "./encodeOctahedralNormalsInto";
 import { packHumanSkinChart } from "./packHumanSkinChart";
+import { packHumanSkinIndices } from "./packHumanSkinIndices";
 import { packHumanSkinPositions } from "./packHumanSkinPositions";
 import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
 import { skinTensorElementSize } from "./skinTensorElementSize";
@@ -111,6 +112,7 @@ export function encodeHumanSkin(
   const tensors: Record<string, IHumanSkinTensor> = {};
   const entries: IPlannedTensor[] = [];
   let size: number = 0;
+  let packedIndices: number = 0;
   const skin: string = JSON.stringify(stored, (
     key: string,
     value: unknown,
@@ -126,7 +128,9 @@ export function encodeHumanSkin(
       field,
       meshNormals.has(value),
       morphNormals.has(value),
+      2 * size - packedIndices,
     );
+    if (planned.encoding === "u32-deltas") packedIndices += field.length;
     const begin: number = size + ((8 - (size % 8)) % 8);
     size = begin + planned.length * skinTensorElementSize(planned.dtype);
     if (size + envelope > maximumBytes)
@@ -459,6 +463,7 @@ function planTensor(
   field: ArrayLike<number | null>,
   isMeshNormals: boolean,
   isMorphNormals: boolean,
+  remainingIndices: number,
 ): IPlannedTensor {
   const length: number = field.length;
   if (
@@ -479,6 +484,11 @@ function planTensor(
     return { field, dtype: "U8", length };
   if (key === "indices" && fitsUnsignedRange(field, 65535))
     return { field, dtype: "U16", length };
+  if (key === "indices" && length <= remainingIndices) {
+    const packed = packHumanSkinIndices(field);
+    if (packed !== null)
+      return { field: packed, dtype: "U8", length: packed.length, encoding: "u32-deltas", count: length };
+  }
   if (key === "weights" && fitsUnitInterval(field))
     return { field, dtype: "U16", length, encoding: "u16-norm" };
   if (key === "colors" && length % 3 === 0 && fitsUnitInterval(field)) {

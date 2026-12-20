@@ -74,6 +74,8 @@ Compare runs with the same `identity`. In the contact capture, also inspect `hum
 
 To inspect an archive with a safetensors reader, verify the last 32 bytes against the SHA-256 digest of the preceding bytes and pass only those preceding bytes to the reader. The header metadata gives the version, identity and serialized skin description. Each tensor name in the description points to one typed array. Preparation quantizes once: skin weights and morph deltas become float32 arrays, bone indices uint16, contact vertex regions int8, and the base attribute values round to single precision in place while keeping their plain-array contract. Tensor payloads begin at aligned offsets, and decoding views them inside the owned buffer copy instead of copying them again.
 
+Use `AutoMovieHumanPreparedSkin.decode` to inspect the original triangle and morph indices. A `u32-deltas` tensor stores a DEFLATE stream of four byte planes. Reassemble the planes from low to high, then sum successive differences modulo 2³² starting at zero. Use the field's `count` for the index count and the tensor's shape for the compressed byte count.
+
 When a change alters preparation output or its encoding, bump `PREPARED_SKIN_VERSION` and record the new synthetic archive digest in `encodeHumanSkin.test.ts`.
 
 ## Subject and part paths
