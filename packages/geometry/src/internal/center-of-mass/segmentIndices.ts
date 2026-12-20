@@ -1,7 +1,6 @@
-import { AutoMovieGeometrySkeletonBonesOperations } from "@automovie/geometry";
 import type { IAutoMovieResolveCenterOfMass } from "@automovie/interface";
 
-const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
+import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
 
 /*
  * Each segment's bone's index, in the model's order.

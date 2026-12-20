@@ -1,11 +1,10 @@
+import type { AutoMoviePhysicsMomentumOperations as Momentum } from "@automovie/physics";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieResolveCenterOfMass,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import type { IPosedBody } from "../body-momentum/IPosedBody";
 
 export interface IPreparedMassModel {
   /** The record's kind. */
@@ -30,7 +29,7 @@ export interface IPreparedMassModel {
    */
   readonly pose: (
     bones: IAutoMovieResolvedBones,
-  ) => IPosedBody;
+  ) => Momentum.IPosedBody;
 
   /**
    * The centre in the actual bones' common frame, metres: the same segmental

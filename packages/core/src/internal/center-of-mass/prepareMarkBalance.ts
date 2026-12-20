@@ -1,11 +1,12 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryArticulationOperations as Articulation,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMark,
   IAutoMovieMarkBalance,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { prepareHullMargin } from "./prepareHullMargin";
 
 const prepareConvexHull2D = AutoMovieGeometryMath.prepareConvexHull2D;
 
@@ -26,7 +27,7 @@ export function prepareMarkBalance(
     if (support.length === 0)
       throw new Error("markAutoMovieBalance: there is no support point");
     const hull: IAutoMovieVector3[] = hullOf(support);
-    const margin: number = prepareHullMargin(hull)(centre);
+    const margin: number = Articulation.prepareHullMargin(hull)(centre);
     const points: number[] = hull.flatMap(
       (point: IAutoMovieVector3): number[] => [point.x, point.y, point.z],
     );

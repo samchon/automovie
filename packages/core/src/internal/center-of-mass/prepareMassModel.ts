@@ -1,4 +1,9 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryArticulationOperations as Articulation,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type { AutoMoviePhysicsMomentumOperations as Momentum } from "@automovie/physics";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieCombinePhysicalMassProperties,
@@ -8,13 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IPosedBody } from "../body-momentum/IPosedBody";
-
 import type { IPreparedMassModel } from "./IPreparedMassModel";
-import { preparePosedSegmentBone } from "./preparePosedSegmentBone";
-import { prepareResolveCenterOfMassMean } from "./prepareResolveCenterOfMassMean";
-import { prepareResolveCenterOfMassPoint } from "./prepareResolveCenterOfMassPoint";
-import { segmentIndices } from "./segmentIndices";
 
 const copyQuaternion = AutoMovieGeometryQuaternion.copy;
 const multiply = AutoMovieGeometryQuaternion.multiply;
@@ -63,21 +62,21 @@ export function prepareMassModel(
       "The prepared mass model needs its positive segment mass sum",
     );
   const model: IAutoMovieResolveCenterOfMass.IModel = { mass, segments };
-  const indices: readonly number[] = segmentIndices(model);
+  const indices: readonly number[] = Articulation.segmentIndices(model);
   const mean: (
     read: (
       segment: IAutoMovieResolveCenterOfMass.ISegment,
       index: number,
     ) => IAutoMovieVector3,
   ) => IAutoMovieVector3 =
-    prepareResolveCenterOfMassMean(model);
+    Articulation.prepareResolveCenterOfMassMean(model);
   const places: readonly ((
     bone: IAutoMovieResolvedBone,
   ) => IAutoMovieVector3)[] = segments.map(
     (
       segment: IAutoMovieResolveCenterOfMass.ISegment,
     ): ((bone: IAutoMovieResolvedBone) => IAutoMovieVector3) =>
-      prepareResolveCenterOfMassPoint(segment),
+      Articulation.prepareResolveCenterOfMassPoint(segment),
   );
   const posed: readonly ((
     bones: IAutoMovieResolvedBones,
@@ -86,7 +85,7 @@ export function prepareMassModel(
       segment: IAutoMovieResolveCenterOfMass.ISegment,
       at: number,
     ): ((bones: IAutoMovieResolvedBones) => IAutoMovieResolvedBone) =>
-      preparePosedSegmentBone(segment, indices[at]!),
+      Articulation.preparePosedSegmentBone(segment, indices[at]!),
   );
   const bones: AutoMovieHumanoidBone[] = [];
   segments.forEach(
@@ -103,7 +102,7 @@ export function prepareMassModel(
     bones,
     pose: (
       resolved: IAutoMovieResolvedBones,
-    ): IPosedBody => {
+    ): Momentum.IPosedBody => {
       const parts: IAutoMovieCombinePhysicalMassProperties.IPart[] = [];
       const centre: IAutoMovieVector3 = mean(
         (

@@ -1,11 +1,10 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieResolveCenterOfMass,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
+import { rotateVector } from "../rotation/quaternion";
 
 export function prepareResolveCenterOfMassPoint(
   segment: IAutoMovieResolveCenterOfMass.ISegment,

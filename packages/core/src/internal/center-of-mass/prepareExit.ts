@@ -1,7 +1,8 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryArticulationOperations as Articulation,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-
-import { prepareHullMargin } from "./prepareHullMargin";
 
 const preparePointInHull = AutoMovieGeometryMath.preparePointInHull;
 
@@ -12,7 +13,7 @@ const preparePointInHull = AutoMovieGeometryMath.preparePointInHull;
  */
 export function prepareExit(
   hull: readonly IAutoMovieVector3[],
-  margin: (point: IAutoMovieVector3) => number = prepareHullMargin(hull),
+  margin: (point: IAutoMovieVector3) => number = Articulation.prepareHullMargin(hull),
 ): (point: IAutoMovieVector3, direction: IAutoMovieVector3) => number {
   const inside: (point: IAutoMovieVector3) => boolean =
     preparePointInHull(hull);

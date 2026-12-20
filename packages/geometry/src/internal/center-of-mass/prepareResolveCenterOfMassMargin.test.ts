@@ -58,3 +58,22 @@ describe("centre of mass and balance", () => {
     );
   });
 });
+
+test("reordered margin queries do not rebuild a support hull", (): void => {
+  let reads: number = 0;
+  const interior: IAutoMovieVector3 = { get x(): number { ++reads; return 0.5; }, y: 0, z: 0.5 };
+  const support = [...square, interior];
+  const margin = prepareResolveCenterOfMassMargin(support);
+  const prepared = reads;
+  assert.ok(prepared > 0);
+  const edge = { x: 1, y: 1, z: 0.5 };
+  const outside = { x: 2, y: 0, z: 0.5 };
+  close(margin(outside), -1);
+  close(margin(edge), 0);
+  close(margin(outside), -1);
+  assert.equal(reads, prepared);
+  const wider = prepareResolveCenterOfMassMargin([...support, { x: 2, y: 0, z: 0.5 }]);
+  assert.ok(reads > prepared);
+  close(wider(outside), 0);
+  close(margin(outside), -1);
+});

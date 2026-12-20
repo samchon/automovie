@@ -1,8 +1,7 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-const prepareNearestHullEdge = AutoMovieGeometryMath.prepareNearestHullEdge;
-const preparePointInHull = AutoMovieGeometryMath.preparePointInHull;
+import { prepareNearestHullEdge } from "../convex-hull/hullQueries/prepareNearestHullEdge";
+import { preparePointInHull } from "../convex-hull/hullQueries/preparePointInHull";
 
 /*
  * The signed margin of stability on a support hull: the plan distance to its

@@ -1,5 +1,6 @@
 export * from "./AutoMovieGeometryAffordanceAdmissionOperations";
 export * from "./AutoMovieGeometryAnimationChannelsOperations";
+export * from "./AutoMovieGeometryArticulationOperations";
 export * from "./AutoMovieGeometryBicubicAtlasOperations";
 export * from "./AutoMovieGeometryBinary64Operations";
 export * from "./AutoMovieGeometryBuiltSpaceObservationOperations";

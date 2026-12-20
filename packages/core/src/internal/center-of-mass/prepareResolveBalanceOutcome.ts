@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryArticulationOperations as Articulation,
   AutoMovieGeometryGravity,
   AutoMovieGeometryMath,
   AutoMovieGeometryVector3,
@@ -11,7 +12,6 @@ import type {
 } from "@automovie/interface";
 
 import { prepareExit } from "./prepareExit";
-import { prepareHullMargin } from "./prepareHullMargin";
 import { resolveCenterOfMassFrequency } from "./resolveCenterOfMassFrequency";
 
 const prepareConvexHull2D = AutoMovieGeometryMath.prepareConvexHull2D;
@@ -80,7 +80,7 @@ export function prepareResolveBalanceOutcome(
       velocity,
     );
     const hull: IAutoMovieVector3[] = hullOf(moment.support);
-    const margin = prepareHullMargin(hull);
+    const margin = Articulation.prepareHullMargin(hull);
     const exit = prepareExit(hull, margin);
     const push: IAutoMovieVector3 = horizontal(moment.impulse);
     const pushed: number = lengthVector3(push);

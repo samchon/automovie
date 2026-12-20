@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryArticulationOperations as Articulation,
   AutoMovieGeometryChainFitOperations as Fit,
   type AutoMovieGeometryDistalEndSwivelReadings,
   type AutoMovieGeometryDistalTwistSwivelRange,
@@ -10,6 +11,7 @@ import {
   AutoMovieGeometryRigOperations as Rig,
   AutoMovieGeometryTwoBoneReachOperations,
 } from "@automovie/geometry";
+import { AutoMoviePhysicsMomentumOperations as Momentum } from "@automovie/physics";
 import {
   type AutoMovieBodyRegion,
   type AutoMovieHumanDigit,
@@ -76,17 +78,6 @@ import { actionRegion as actionRegionOwner } from "../../internal/actor-targets/
 import { bodyRegionBones as bodyRegionBonesOwner } from "../../internal/actor-targets/bodyRegionBones";
 import { prepareArticulatedRig as prepareArticulatedRigOwner } from "../../internal/articulated-rig/prepareArticulatedRig";
 import { prepareArticulatedTravelRanges as prepareArticulatedTravelRangesOwner } from "../../internal/articulated-rig/prepareArticulatedTravelRanges";
-import type { IMomentumMeasure as IMomentumMeasureOwner } from "../../internal/body-momentum/IMomentumMeasure";
-import type { IPosedBody as IPosedBodyOwner } from "../../internal/body-momentum/IPosedBody";
-import type { IPrincipalMassFrame as IPrincipalMassFrameOwner } from "../../internal/body-momentum/IPrincipalMassFrame";
-import { prepareApplyMomentumTensor } from "../../internal/body-momentum/prepareApplyMomentumTensor";
-import { prepareResolveMomentum } from "../../internal/body-momentum/prepareResolveMomentum";
-import { prepareResolveMomentumBetween } from "../../internal/body-momentum/prepareResolveMomentumBetween";
-import { prepareResolveMomentumInertia } from "../../internal/body-momentum/prepareResolveMomentumInertia";
-import { prepareResolveMomentumParts } from "../../internal/body-momentum/prepareResolveMomentumParts";
-import { prepareResolveMomentumPose } from "../../internal/body-momentum/prepareResolveMomentumPose";
-import { prepareResolveMomentumRates } from "../../internal/body-momentum/prepareResolveMomentumRates";
-import { resolveMomentumPrincipal } from "../../internal/body-momentum/resolveMomentumPrincipal";
 import { prepareResolveBoneRates } from "../../internal/bone-rates/prepareResolveBoneRates";
 import { prepareSolveResolvedRate as prepareSolveResolvedRateOwner } from "../../internal/bone-rates/prepareSolveResolvedRate";
 import { CENTER_OF_MASS_PENDULUM } from "../../internal/center-of-mass/CENTER_OF_MASS_PENDULUM";
@@ -95,10 +86,6 @@ import { prepareMarkBalance } from "../../internal/center-of-mass/prepareMarkBal
 import { prepareMassModel } from "../../internal/center-of-mass/prepareMassModel";
 import { prepareResolveBalanceOutcome } from "../../internal/center-of-mass/prepareResolveBalanceOutcome";
 import { prepareResolveCenterOfMassExtrapolate } from "../../internal/center-of-mass/prepareResolveCenterOfMassExtrapolate";
-import { prepareResolveCenterOfMassMargin } from "../../internal/center-of-mass/prepareResolveCenterOfMassMargin";
-import { prepareResolveCenterOfMassMean } from "../../internal/center-of-mass/prepareResolveCenterOfMassMean";
-import { prepareResolveCenterOfMassPlace } from "../../internal/center-of-mass/prepareResolveCenterOfMassPlace";
-import { prepareResolveCenterOfMassPoint } from "../../internal/center-of-mass/prepareResolveCenterOfMassPoint";
 import { resolveCenterOfMass } from "../../internal/center-of-mass/resolveCenterOfMass";
 import { resolveCenterOfMassFrequency } from "../../internal/center-of-mass/resolveCenterOfMassFrequency";
 import { resolveCenterOfMassFromRig } from "../../internal/center-of-mass/resolveCenterOfMassFromRig";
@@ -903,7 +890,7 @@ export namespace AutoMovieCoreKinematics {
       | undefined
     )[],
   ) => IAutoMovieBodyMomentum {
-    return prepareResolveMomentumRates(model);
+    return Momentum.prepareResolveMomentumRates(model);
   }
 
   /**
@@ -2428,7 +2415,7 @@ export namespace AutoMovieCoreKinematics {
   export function prepareResolveAutoMovieCenterOfMassPlace(
     model: IAutoMovieResolveCenterOfMass.IModel,
   ): (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 {
-    return prepareResolveCenterOfMassPlace(model);
+    return Articulation.prepareResolveCenterOfMassPlace(model);
   }
   /**
    * Prepare one segment's bone-local centre posed in the bone's common frame, metres.
@@ -2442,7 +2429,7 @@ export namespace AutoMovieCoreKinematics {
   export function prepareResolveAutoMovieCenterOfMassPoint(
     segment: IAutoMovieResolveCenterOfMass.ISegment,
   ): (bone: IAutoMovieResolvedBone) => IAutoMovieVector3 {
-    return prepareResolveCenterOfMassPoint(segment);
+    return Articulation.prepareResolveCenterOfMassPoint(segment);
   }
   /**
    * Prepare the model's mass-weighted centre from already posed segment points.
@@ -2460,7 +2447,7 @@ export namespace AutoMovieCoreKinematics {
       index: number,
     ) => IAutoMovieVector3,
   ) => IAutoMovieVector3 {
-    return prepareResolveCenterOfMassMean(model);
+    return Articulation.prepareResolveCenterOfMassMean(model);
   }
   /**
    * Prepare the extrapolated centre of mass (XCoM) of Hof, Gazendam and Sinke (2005,
@@ -2495,7 +2482,7 @@ export namespace AutoMovieCoreKinematics {
   export function prepareResolveAutoMovieCenterOfMassMargin(
     support: readonly IAutoMovieVector3[],
   ): (point: IAutoMovieVector3) => number {
-    return prepareResolveCenterOfMassMargin(support);
+    return Articulation.prepareResolveAutoMovieCenterOfMassMargin(support);
   }
 
   /**
@@ -2537,7 +2524,7 @@ export namespace AutoMovieCoreKinematics {
     after: IAutoMovieResolvedBones,
     duration: number,
   ) => IAutoMovieBodyMomentum {
-    return prepareResolveMomentum(model);
+    return Momentum.prepareResolveMomentum(model);
   }
 
   /**
@@ -2547,18 +2534,18 @@ export namespace AutoMovieCoreKinematics {
    * owns this reduction and must not combine it with a different model or
    * mutate it while its interval or tensor is being read.
    */
-  export type IPosedBody = IPosedBodyOwner;
+  export type IPosedBody = Momentum.IPosedBody;
 
   /**
    * Linear/angular momentum at a measurement instant; the two-pose entry
    * measures at its interval's middle.
    */
-  export type IMomentumMeasure = IMomentumMeasureOwner;
+  export type IMomentumMeasure = Momentum.IMomentumMeasure;
 
   /**
    * A tensor's principal frame.
    */
-  export type IPrincipalMassFrame = IPrincipalMassFrameOwner;
+  export type IPrincipalMassFrame = Momentum.IPrincipalMassFrame;
   /**
    * Prepare to pose each segment and reduce its transformed centre in one ordered pass
    * through the mass model. The returned parts and centre serve interval
@@ -2571,7 +2558,7 @@ export namespace AutoMovieCoreKinematics {
   ): (
     bones: IAutoMovieResolvedBones,
   ) => AutoMovieCoreKinematics.IPosedBody {
-    return prepareResolveMomentumPose(model);
+    return Momentum.prepareResolveMomentumPose(model);
   }
   /**
    * Prepare to reduce the interval's momentum from two poses of the same model.
@@ -2606,7 +2593,7 @@ export namespace AutoMovieCoreKinematics {
     after: AutoMovieCoreKinematics.IPosedBody,
     duration: number,
   ) => AutoMovieCoreKinematics.IMomentumMeasure {
-    return prepareResolveMomentumBetween(model);
+    return Momentum.prepareResolveMomentumBetween(model);
   }
   /**
    * Prepare a body's inertia tensor at a posed state.
@@ -2618,7 +2605,7 @@ export namespace AutoMovieCoreKinematics {
   export function prepareResolveAutoMovieMomentumInertia(
     model: IAutoMovieResolveCenterOfMass.IModel,
   ): (bones: IAutoMovieResolvedBones) => number[][] {
-    return prepareResolveMomentumInertia(model);
+    return Momentum.prepareResolveMomentumInertia(model);
   }
   /**
    * Read the principal frame and moments of an inertia tensor.
@@ -2630,7 +2617,7 @@ export namespace AutoMovieCoreKinematics {
   export function resolveAutoMovieMomentumPrincipal(
     tensor: readonly (readonly number[])[],
   ): IAutoMoviePrincipalTensorFrame {
-    return resolveMomentumPrincipal(tensor);
+    return Momentum.resolveMomentumPrincipal(tensor);
   }
   /**
    * Prepare an inertia tensor's product with an angular velocity.
@@ -2641,7 +2628,7 @@ export namespace AutoMovieCoreKinematics {
   export function prepareApplyAutoMovieMomentumTensor(
     tensor: readonly (readonly number[])[],
   ): (v: IAutoMovieVector3) => IAutoMovieVector3 {
-    return prepareApplyMomentumTensor(tensor);
+    return Momentum.prepareApplyMomentumTensor(tensor);
   }
   /**
    * Prepare each segment's contribution to whole-body momentum.
@@ -2656,7 +2643,7 @@ export namespace AutoMovieCoreKinematics {
   ): (
     bones: IAutoMovieResolvedBones,
   ) => IAutoMovieCombinePhysicalMassProperties.IPart[] {
-    return prepareResolveMomentumParts(model);
+    return Momentum.prepareResolveMomentumParts(model);
   }
 
   /** The `props` argument of `prepareImmobileAxisSwivels`. */
