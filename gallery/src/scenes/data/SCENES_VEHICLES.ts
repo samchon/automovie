@@ -210,10 +210,12 @@ function carRide(): IScene {
             on: "car",
             duration,
             seat: role + "Seat",
-            placeFeet: true,
+            posture: "seat",
+            share: 0,
             ...(role === "driver"
               ? {
                   hands: { right: "rightSteeringGrip" },
+                  approach: 0.4,
                   feet: { left: "driverLeftRest", right: "accelerator" },
                 }
               : {
@@ -231,6 +233,7 @@ function carRide(): IScene {
               handle: role + "DoorHandle",
               duration: open,
               hand,
+              reach: 0.4,
             },
             { anchor: `${subject}:openDoor` },
           ),
@@ -356,9 +359,11 @@ function twoWheelRide(
           on: support.subject,
           duration: 10,
           seat: seatName,
+          posture: kind === "motorcycle" ? "astride" : "seat",
+          share: 0,
           hands: { left: "leftGrip", right: "rightGrip" },
+          approach: 0.4,
           feet,
-          ...(kind === "scooter" ? { placeFeet: true } : {}),
         }),
         ...(bicycle ? [leave] : []),
       ]),

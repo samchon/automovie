@@ -1143,7 +1143,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         act("sitCarried", { seat: seat("horse"), ...SEAT_TIMING, hold: 0.5 }),
         act(
           "rideSeated",
-          { on: "horse", duration: 10 },
+          { on: "horse", duration: 10, posture: "astride", share: 0 },
           {
             over: [
               act("look", {
@@ -1219,7 +1219,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           act("sitCarried", { seat: seat(`h${k}`), ...SEAT_TIMING, hold: 0.5 }),
           act(
             "rideSeated",
-            { on: `h${k}`, duration: CHARGE_RIDE, hands: { left: "leftRein" } },
+            { on: `h${k}`, duration: CHARGE_RIDE, posture: "astride", share: 0, hands: { left: "leftRein" }, approach: 0.4 },
             { over: [act("propCue", {
               performer: `r${k}`,
               prop: `s${k}`,

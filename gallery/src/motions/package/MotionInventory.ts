@@ -928,9 +928,16 @@ export namespace MotionInventory {
     };
   };
 
-  /** The inputs a template takes. */
+  /** The inputs a template takes, preserving both playable and refusal overloads. */
   type TemplateParams<T> =
-    T extends Builder<infer P> ? P : never;
+    T extends {
+      (params: infer P1): Play | IAutoMovieResult.IFailure<null, IAutoMovieMotionError>;
+      (params: infer P2): Play | IAutoMovieResult.IFailure<null, IAutoMovieMotionError>;
+    }
+      ? P1 | P2
+      : T extends Builder<infer P>
+        ? P
+        : never;
 
   type Names = typeof PUBLIC_NAMES;
 

@@ -55,7 +55,7 @@ export const SCENE_MOUNTED_ARCHERY: IScene = scene(
       ),
       act(
         "rideSeated",
-        { on: "horse", duration: 10.5 },
+        { on: "horse", duration: 10.5, posture: "astride", share: 0 },
         {
           over: [
             act("quiverDraw", {
