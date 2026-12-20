@@ -1,18 +1,22 @@
 import type {
-  IAutoMovieComposition,
-  IAutoMovieMotionHumanActionContext,
+  IAutoMovieCompilerLocation,
+  IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanOperationLength,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPlaying,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
-import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
+import { motionSession } from "./humanPerformance";
 import { checkMotionFeatureCase } from "../../../executable/cases/feature/checkMotionFeatureCase";
 import type { IMotionFeatureCase } from "../../../executable/cases/feature/IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "../../../executable/cases/feature/IMotionFeaturePromise";
 import type { IMotionCaptureCase } from "../../../executable/internal/IMotionCaptureCase";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+
+const location: IAutoMovieCompilerLocation = {
+  file: "packages/motions/src/internal/test/motions/playHumanOperand.ts", line: 111, column: 26,
+};
 
 /**
  * Play declared operations of one performer through the performance, twice,
@@ -30,6 +34,7 @@ import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoM
 export function playHumanOperand(props: playHumanOperand.IProps): string[] {
   return playHumanOperand.feature({
     name: props.name,
+    location: props.location ?? location,
     performers: props.performers ?? [{ subject: "a", body: "m-average" }],
     ...(props.props === undefined ? {} : { props: props.props }),
     composition: playHumanOperand.compose(props),
@@ -45,7 +50,7 @@ export namespace playHumanOperand {
    * @returns The findings, empty when none.
    */
   export function feature(feature: IMotionFeatureCase): string[] {
-    const first: IMotionCaptureCase = checkMotionFeatureCase(feature);
+    const first: IMotionCaptureCase = checkMotionFeatureCase(motionSession(), feature);
     const findings: string[] = [
       ...(first.diagnostics ?? [])
         .filter(({ severity }) => severity === "error")
@@ -54,7 +59,11 @@ export namespace playHumanOperand {
         .filter(({ passed }) => !passed)
         .map((verdict) => `${verdict.name}: ${verdict.detail}`),
     ];
-    const second: IMotionCaptureCase = checkMotionFeatureCase(feature);
+    const second: IMotionCaptureCase = checkMotionFeatureCase(motionSession(), feature);
+    assert.deepEqual(second.verdicts, first.verdicts);
+    assert.deepEqual(second.diagnostics, first.diagnostics);
+    assert.deepEqual(second.times, first.times);
+    assert.deepEqual(second.performers.map(({ id }) => id), first.performers.map(({ id }) => id));
     first.performers.forEach((performer, index): void => {
       for (const { time } of first.times)
         if (JSON.stringify(performer.pose(time)) !== JSON.stringify(second.performers[index]!.pose(time)))
@@ -95,31 +104,33 @@ export namespace playHumanOperand {
    * @returns The composition.
    */
   export function compose(
-    props: Pick<IProps, "phases" | "declare" | "subject" | "action" | "before" | "playing" | "alongside">,
-  ): IAutoMovieComposition {
-    const chain: AutoMovieMotionHumanChain = (props.before ?? ((chain) => chain))(AutoMovieMotionHumanChain.subject(props.subject ?? "a")).play({
-      ...props.playing,
-      name: props.action ?? "act",
-      template: (context: IAutoMovieMotionHumanActionContext<object>) => {
-        const operations: readonly unknown[] = props.declare();
-        return LAYER(context, {
-          timing: isPhases(props.phases)
-            ? {
-                phases: props.phases.map(({ length, ...phase }) => ({
-                  fixed: true,
-                  event: false,
-                  ...phase,
-                  length: typeof length === "function" ? length(operations) : length,
-                })),
-                names: {},
-              }
-            : props.phases,
-          groups: [[...operations]],
-        } as never);
+    props: Pick<IProps, "phases" | "declare" | "subject" | "action" | "before" | "playing" | "alongside" | "location">,
+  ): AutoMovieMotionHumanChainCore | readonly AutoMovieMotionHumanChainCore[] {
+    const prefix = AutoMovieMotionHumanChain.subject(props.subject ?? "a");
+    const track = props.before?.(prefix) ?? prefix;
+    const operations = props.declare();
+    const name = props.action ?? "act";
+    const chain = track.play({
+      name, id: props.playing?.anchor ?? name, location: props.location ?? location,
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "entered", props: {} },
+        parts: [{ type: "inputs", name: "operations", over: ["base"] }],
+        policy: {},
       },
-      params: {},
+      binding: {
+        timing: isPhases(props.phases)
+          ? {
+              phases: props.phases.map(({ length, ...phase }) => ({
+                fixed: true, event: false, ...phase,
+                length: typeof length === "function" ? length(operations) : length,
+              })),
+            }
+          : props.phases,
+        groups: { operations },
+      },
     });
-    return (props.alongside === undefined ? chain : chain.with(...props.alongside)).node;
+    return props.alongside === undefined ? chain : [chain, ...props.alongside.flat()];
   }
 
   /** One phase of the declared clock. */
@@ -131,7 +142,7 @@ export namespace playHumanOperand {
      * Seconds, or the length an operation declares, such as the approach that
      * ends as the hands meet a prop, given the declared operations.
      */
-    length: number | ((operations: readonly unknown[]) => IAutoMovieMotionHumanOperationLength);
+    length: number | ((operations: readonly IAutoMovieMotionHumanOperand[]) => IAutoMovieMotionHumanOperationLength);
 
     /** Whether no manner scales it; `true` when absent. */
     fixed?: boolean;
@@ -144,6 +155,7 @@ export namespace playHumanOperand {
   export interface IProps {
     /** The case's name, unique in kebab case. */
     name: string;
+    location?: IAutoMovieCompilerLocation;
 
     /**
      * The phases in order, or a clock the operations' own declaration states,
@@ -152,7 +164,7 @@ export namespace playHumanOperand {
     phases: readonly IPhase[] | IAutoMovieMotionHumanPhases.ISequence<string, string>;
 
     /** The operations, declared afresh for each play. */
-    declare: () => readonly unknown[];
+    declare: () => readonly IAutoMovieMotionHumanOperand[];
 
     /** What the operations promise, at least one. */
     promises: readonly IMotionFeaturePromise[];
@@ -173,16 +185,13 @@ export namespace playHumanOperand {
      * The performer's actions before the operations, such as taking up the
      * tool they use; none when absent.
      */
-    before?: (chain: AutoMovieMotionHumanChain) => AutoMovieMotionHumanChain;
+    before?: (chain: AutoMovieMotionHumanChainCore) => AutoMovieMotionHumanChainCore;
 
-    /**
-     * What the composition must know of the action before it is prepared,
-     * such as the prop it takes out of flight; nothing when absent.
-     */
-    playing?: Pick<IAutoMovieMotionHumanPlaying, "anchor" | "catching" | "reads">;
+    /** The placed id selected by an answering action. */
+    playing?: { anchor: string };
 
-    /** The other performers' actions, played alongside; none when absent. */
-    alongside?: readonly IAutoMovieComposition.IPart[];
+    /** One or more independently placed tracks. */
+    alongside?: readonly (AutoMovieMotionHumanChainCore | readonly AutoMovieMotionHumanChainCore[])[];
   }
 }
 
@@ -192,12 +201,3 @@ function isPhases(
 ): phases is readonly playHumanOperand.IPhase[] {
   return Array.isArray(phases);
 }
-
-/** One layer of declared operations over the entered body. */
-const LAYER = AutoMovieMotionCompiler.human<string, string>({
-  type: "human",
-  timing: { type: "input" },
-  base: { type: "entered", props: {} },
-  parts: [{ type: "inputs", index: 0, over: [0] }],
-  policy: {},
-});
