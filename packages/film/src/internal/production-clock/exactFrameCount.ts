@@ -4,10 +4,18 @@ import type { IPreparedFrameClock } from "./IPreparedFrameClock";
 // independently because large indices may alias after either division.
 export function exactFrameCount(clock: IPreparedFrameClock, duration: number): number | null {
   const fps: number = clock.rate.numerator / clock.rate.denominator;
+  const estimate: number = Math.round(duration * fps);
   let match: number | null = null;
   for (const time of [(i: number): number => clock.seconds(i)!, (i: number): number => i / fps]) {
     let low: number = 1;
     let high: number = Number.MAX_SAFE_INTEGER;
+    // Nearby indices establish a bracket for most edits. A wide clock
+    // falls back to the full search whenever multiplication loses a slot.
+    if (Number.isSafeInteger(estimate) && estimate > 0 && estimate < high &&
+      time(estimate - 1) < duration && time(estimate + 1) > duration) {
+      low = estimate;
+      high = estimate;
+    }
     while (low < high) {
       const mid: number = low + Math.floor((high - low) / 2);
       if (time(mid) < duration) low = mid + 1;

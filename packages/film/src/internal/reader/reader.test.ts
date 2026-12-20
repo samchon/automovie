@@ -35,6 +35,9 @@ test("keeps the opening sample apart from the encoded grid", (): void => {
   for (const numerator of [24, 30, 60]) {
     const grid = { origin: 0, rate: { numerator, denominator: 1 } };
     assert.equal(gridSamples(grid, [0, 1]).value?.length, numerator);
+    assert.deepEqual(gridSamples(grid, [1 / numerator, 2 / numerator]).value, [
+      { filmSecond: 1 / numerator, productionSecond: null, origin: { type: "frame", index: 1 } },
+    ]);
     assert.deepEqual(gridSamples(grid, [0.001, 0.005]).value, [
       { filmSecond: 0.001, productionSecond: null, origin: { type: "start" } },
     ]);

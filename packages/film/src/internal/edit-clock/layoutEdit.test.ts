@@ -44,6 +44,7 @@ test("extends both trims for a dissolve without extending the edit", (): void =>
   assert.equal(result.value.display.entries[1]?.play?.trim.start, 0.375);
   assert.equal(activeSpans(result.value, exactSeconds(0.75), false).length, 2);
   assert.equal(activeSpans(result.value, exactSeconds(1.5), false).length, 1);
+  assert.deepEqual(scheduleEdit(result.value).value?.deliveredCut.map((row) => row.liveFrames), [[0, 4], [4, 18]]);
   for (const offset of [0.75, 1.25])
     assert.equal(layoutEdit({ ...edit, entries: [
       { ...first, transition: { kind: "fade", inOffset: offset, outOffset: offset } },
@@ -84,4 +85,15 @@ test("restores the unique whole-frame opening for either NTSC spelling", (): voi
       assert.equal(frame?.sources[0]?.shotSecond, 0);
     }
   }
+});
+
+test("delivered ranges keep gaps and entries with no central encoded frame", (): void => {
+  const result: ReturnType<typeof layoutEdit> = layoutEdit({ ...edit, entries: [
+    { ...play, trim: { type: "seconds", start: 0, duration: 0.125 } },
+    { ...play, id: "b", trim: { type: "seconds", start: 0, duration: 0.125 } },
+    { type: "gap", id: "black", frames: 2, filler: { r: 0, g: 0, b: 0, a: 1, hex: null } },
+  ] }, sources);
+  assert.ok(result.success);
+  assert.deepEqual(scheduleEdit(result.value).value?.deliveredCut.map((row) => [row.type, row.liveFrames]),
+    [["play", [0, 1]], ["play", [1, 1]], ["gap", [1, 3]]]);
 });

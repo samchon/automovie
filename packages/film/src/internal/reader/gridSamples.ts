@@ -13,6 +13,7 @@ import { frameTime } from "../edit-clock/frameTime";
 import { localTime } from "../edit-clock/localTime";
 import { subtractTime } from "../edit-clock/subtractTime";
 import { prepareFrameClock } from "../production-clock/prepareFrameClock";
+import { editInstant } from "./editInstant";
 
 export function gridSamples(
   grid: IAutoMovieCompilerFilm.IGrid,
@@ -25,10 +26,8 @@ export function gridSamples(
     return refuse("film.grid", "clock", ["grid"], grid, "A finite increasing interval and positive frame rate",
       "Invalid requested grid.", "Specify a valid origin and grid rate.");
   const origin: IRatio = exactSeconds(grid.origin);
-  const a: IRatio = occurrence && start === occurrence.span.entry.activeStart ?
-    occurrence.span.activeStart : exactSeconds(start);
-  const b: IRatio = occurrence && end === occurrence.span.entry.activeEnd ?
-    occurrence.span.activeEnd : exactSeconds(end);
+  const a: IRatio = occurrence ? editInstant(occurrence.edit, start) : exactSeconds(start);
+  const b: IRatio = occurrence ? editInstant(occurrence.edit, end) : exactSeconds(end);
   const output: IEdit | undefined = occurrence && grid.origin === 0 &&
     occurrence.edit.display.rate.numerator === grid.rate.numerator &&
     occurrence.edit.display.rate.denominator === grid.rate.denominator ? occurrence.edit : undefined;
@@ -38,13 +37,14 @@ export function gridSamples(
   function index(time: IRatio): number | null {
     const delta: IRatio = subtractTime(time, origin);
     const rounded: number | null = delta.n < 0n ? 0 : frameIndex(delta, grid.rate, "ceiling");
-    if (rounded === null || !output) return rounded;
-    if (rounded > 0 && subtractTime(at(rounded - 1), time).n >= 0n) return rounded - 1;
-    return subtractTime(at(rounded), time).n < 0n ? rounded + 1 : rounded;
+    if (rounded === null) return null;
+    const target: number = displayTime(time);
+    if (rounded > 0 && displayTime(at(rounded - 1)) >= target) return rounded - 1;
+    return displayTime(at(rounded)) < target ? rounded + 1 : rounded;
   }
   const first: number | null = index(a);
   const last: number | null = index(b);
-  if (first === null || last === null || last - first >= 0xffffffff)
+  if (first === null || last === null || !Number.isSafeInteger(first) || !Number.isSafeInteger(last))
     return refuse("film.grid", "clock", ["interval"], interval, "Addressable sample indices",
       "Requested frame interval is too large.", "Choose a shorter interval.");
   const result: Pick<IAutoMovieCompilerFilm.ISample, "origin" | "filmSecond" | "productionSecond">[] = [];
@@ -56,7 +56,11 @@ export function gridSamples(
     });
   }
   const limit: number = output ? Math.min(last, output.count) : last;
-  if (first >= limit || subtractTime(at(first), a).n !== 0n) emit(a, null);
+  const extra: boolean = first >= limit || displayTime(at(first)) !== displayTime(a);
+  if (limit - first + Number(extra) > 0xffffffff)
+    return refuse("film.grid", "clock", ["interval"], interval, "Addressable samples including the opening",
+      "Requested frame interval is too large.", "Choose a shorter interval.");
+  if (extra) emit(a, null);
   for (let i: number = first; i < limit; ++i) emit(at(i), i);
   return { success: true, value: result };
 }

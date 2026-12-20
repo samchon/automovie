@@ -130,8 +130,8 @@ export function layoutEdit(
         subtractTime(active, addTime(exactSeconds(handle.inOffset), exactSeconds(handle.outOffset))).n <= 0n)
         fault(i, "transition", handle, "The blend consumes a whole active play.", "Shorten the transition.");
     if (previous && transition && previous.outOffset >= 0 && transition.inOffset >= 0 &&
-        previous.outOffset + transition.inOffset <= Number.MAX_VALUE &&
-        subtractTime(played, addTime(exactSeconds(previous.outOffset), exactSeconds(transition.inOffset))).n < 0n)
+        (previous.outOffset + transition.inOffset > Number.MAX_VALUE ||
+        subtractTime(played, addTime(exactSeconds(previous.outOffset), exactSeconds(transition.inOffset))).n < 0n))
       fault(i, "transition", transition, "Three pictures would be active together.", "Keep consecutive blends disjoint.");
     spans.push({
       start, end: cursor, activeStart, activeEnd, offset, speed, origin: source.start, markers: source.markers ?? [],
