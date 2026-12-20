@@ -54,6 +54,15 @@ test("octave stops require a usable length, whole step and representable interio
   ]);
 });
 
+test("a stop at the nut still reports a nonfinite octave at the authored field", (): void => {
+  const result: ReturnType<typeof drawModel> = drawModel({
+    family: "fingerboard", units: { scale: "m", nut: "m" }, fixed: { scale: 1 },
+    laws: { nut: { type: "octave", length: "scale", step: 0, octave: Infinity } },
+  });
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map((error) => error.segments), [["laws", "nut", "octave"]]);
+});
+
 test("a scale cannot depend on a stop that bounds its own input", (): void => {
   const result: ReturnType<typeof drawModel> = drawModel({
     family: "fingerboard", units: { width: "m", area: "m2", scale: "m", stop: "m", length: "m" },
