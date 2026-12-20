@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanBearing,
+  IAutoMovieMotionHumanGesture,
   IAutoMovieMotionHumanGraspUse,
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanPose,
@@ -9,6 +10,7 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanMeeting,
+  AutoMovieMotionHumanReach,
   type AutoMovieMotionHumanExpression,
   type AutoMovieMotionHumanReaction,
   type AutoMovieMotionHumanWorkout,
@@ -180,35 +182,74 @@ const WRESTLE_SHAKE: IAutoMovieMotionHumanMeeting.IShared =
     ],
   });
 
-/** Four pivot steps of 90 degrees about a dancer's floor mark. */
-function turnSteps(
-  x: number,
-  z: number,
-  startYaw: number,
-): readonly [AutoMovieMotionHumanWorkout.IStep, ...AutoMovieMotionHumanWorkout.IStep[]] {
-  const step = (index: number): AutoMovieMotionHumanWorkout.IStep => {
-    const yawRad = ((startYaw + (index + 1) * 90) * Math.PI) / 180;
-    const side = index % 2 === 0 ? "left" : "right";
-    const offset = side === "left" ? 0.12 : -0.12;
-    return {
-      leave: `leave${index + 1}`,
-      time: `step${index + 1}`,
-      side,
-      target: {
-        type: "world",
-        transform: {
-          position: {
-            x: x + offset * Math.cos(yawRad),
-            y: 0,
-            z: z - offset * Math.sin(yawRad),
+/**
+ * Follower's right palm connects live to the leader's raised left palm during
+ * the entry half of the underarm turn, staying connected across the seam.
+ */
+const UNDERARM_HAND_CONNECT_IN: IAutoMovieMotionHumanGesture.IStroke = {
+  clock: {
+    phases: [
+      { name: "prepare", length: 0.3, fixed: true, event: false },
+      { name: "strokeStart", length: 0, fixed: true },
+      { name: "strokeEnd", length: 0.7, still: true, fixed: true },
+      { name: "retract", length: 0, fixed: true },
+    ],
+  },
+  operations: [
+    AutoMovieMotionHumanReach.arm<IAutoMovieMotionHumanGesture.Instant>({
+      side: "right",
+      stages: [
+        {
+          type: "goal",
+          start: "strokeStart",
+          end: "end",
+          touch: true,
+          goal: {
+            effector: { type: "hand", side: "right", surface: "palm" },
+            target: { type: "site", entity: "lea", site: "palmLeft" },
+            align: "contact",
+            track: "live",
           },
-          rotation: { x: 0, y: Math.sin(yawRad / 2), z: 0, w: Math.cos(yawRad / 2) },
         },
-      },
-    };
-  };
-  return [step(0), step(1), step(2), step(3)];
-}
+      ],
+    }),
+  ],
+};
+
+/**
+ * Follower keeps her right palm connected to the leader's raised left palm
+ * through the exit half of the underarm turn, then retracts.
+ */
+const UNDERARM_HAND_CONNECT_OUT: IAutoMovieMotionHumanGesture.IStroke = {
+  clock: {
+    phases: [
+      { name: "prepare", length: 0, fixed: true, event: false },
+      { name: "strokeStart", length: 0, fixed: true },
+      { name: "strokeEnd", length: 0.7, still: true, fixed: true },
+      { name: "retract", length: 0.3, fixed: true },
+    ],
+  },
+  operations: [
+    AutoMovieMotionHumanReach.arm<IAutoMovieMotionHumanGesture.Instant>({
+      side: "right",
+      back: "end",
+      stages: [
+        {
+          type: "goal",
+          start: "start",
+          end: "retract",
+          touch: true,
+          goal: {
+            effector: { type: "hand", side: "right", surface: "palm" },
+            target: { type: "site", entity: "lea", site: "palmLeft" },
+            align: "contact",
+            track: "live",
+          },
+        },
+      ],
+    }),
+  ],
+};
 
 /** Regular planted bounce beats for a boxer's or wrestler's ready stance. */
 function bounceBeats(
@@ -462,13 +503,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
           effort: CLOSED_HOLD_EFFORT,
           rest: "entered",
         }),
-        act("dance", {
-          kind: "boxStep",
-          bpm: DANCE_BPM,
-          lead: 0.5,
-          lift: 0.04,
-          beats: turnSteps(0, 0, 0),
-        }),
+        act("walk", { to: to(0, 0), face: 180 }),
+        act("walk", { to: to(0, 0), face: 0 }),
         // The arch stays up while she turns under it, one beat a pivot step.
         act(
           "gesture",
@@ -502,24 +538,23 @@ export const SCENES_PARTNER: readonly IScene[] = [
           effort: CLOSED_HOLD_EFFORT,
           rest: "entered",
         }),
-        act("dance", {
-          kind: "boxStep",
-          bpm: DANCE_BPM,
-          lead: 0.5,
-          lift: 0.04,
-          beats: turnSteps(0, 0.45, 180),
-        }),
+        act("walk", { to: to(0, 0.45), face: 0 }),
+        act("walk", { to: to(0, 0.45), face: 180 }),
         // She turns under his raised left hand, her own right raised to it.
         act(
-          "dance",
+          "walk",
+          { to: to(0, 0.45), face: 0 },
           {
-            kind: "boxStep",
-            bpm: DANCE_BPM,
-            lead: 0.5,
-            lift: 0.04,
-            beats: turnSteps(0, 0.45, 180),
+            sync: { of: "dance-arch", event: "strokeStart" },
+            over: [act("gesture", UNDERARM_HAND_CONNECT_IN)],
           },
-          { sync: { of: "dance-arch", event: "strokeStart" } },
+        ),
+        act(
+          "walk",
+          { to: to(0, 0.45), face: 180 },
+          {
+            over: [act("gesture", UNDERARM_HAND_CONNECT_OUT)],
+          },
         ),
         act("sideShuffle", {
           travel: { x: -0.35, y: 0, z: 0 },

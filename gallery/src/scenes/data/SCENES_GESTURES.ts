@@ -9,6 +9,7 @@ import type { AutoMovieMotionHumanExpression } from "@automovie/motions";
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
 import type { IScene } from "../structures/IScene";
+import { HUSH } from "./HUSH";
 import { SceneBuild } from "./SceneBuild";
 
 const { act, mutual, object, person, scene, seat, to }: typeof SceneBuild =
@@ -168,16 +169,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
           ],
         }),
         // Hush: a fingertip held on the lips.
-        act("handToFace", {
-          approach: 0.4,
-          hold: 1,
-          recover: 0.4,
-          hand: "right",
-          region: "mouth",
-          contact: "touch",
-          arrival: "atMouth",
-          strokeSeconds: 0,
-        }),
+        act("gesture", HUSH),
         act("gestureStopPalm"),
       ]),
     ],

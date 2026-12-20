@@ -1,14 +1,19 @@
 import type {
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanEffectorHeld,
+  IAutoMovieMotionHumanGesture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type {
-  AutoMovieMotionHumanReaction,
-  AutoMovieMotionHumanSeatedTransitions,
+import {
+  AutoMovieMotionHumanCustody,
+  AutoMovieMotionHumanReach,
+  type AutoMovieMotionHumanReaction,
+  type AutoMovieMotionHumanSeatedTransitions,
 } from "@automovie/motions";
 
 import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
 import type { IScene } from "../structures/IScene";
+import { HUSH } from "./HUSH";
 import { SceneBuild } from "./SceneBuild";
 
 const { act, object, person, scene, seat, to, worn }: typeof SceneBuild =
@@ -53,6 +58,103 @@ const ASHTRAY: IAutoMovieMotionFrameTarget = {
     position: { x: -0.1, y: SceneBuild.COUNTER_TOP, z: 0.5 },
     rotation: { x: 0, y: 0, z: 0, w: 1 },
   },
+};
+
+/** Clearance frame 4 cm above the ashtray for tapping ash off the cigarette. */
+const ASHTRAY_ABOVE: IAutoMovieMotionFrameTarget = {
+  type: "offset",
+  of: ASHTRAY,
+  transform: {
+    position: { x: 0, y: 0.04, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  },
+};
+
+const CIG_FLAME: IAutoMovieMotionHumanEffectorHeld = {
+  type: "held",
+  prop: "cig",
+  site: "flame",
+};
+
+/** Two taps of the held cigarette flame onto the ashtray, then withdraw. */
+const TAP_ASH: IAutoMovieMotionHumanGesture.IStroke = {
+  clock: {
+    phases: [
+      { name: "prepare", length: 0.4, fixed: true, event: false },
+      { name: "strokeStart", length: 0.6, fixed: true },
+      { name: "strokeEnd", length: 0, still: true, fixed: true },
+      { name: "retract", length: 0.4, fixed: true },
+    ],
+  },
+  operations: [
+    AutoMovieMotionHumanReach.arm<IAutoMovieMotionHumanGesture.Instant>({
+      side: "right",
+      back: "end",
+      stages: [
+        {
+          type: "goal",
+          start: "strokeStart",
+          goal: { effector: CIG_FLAME, target: ASHTRAY_ABOVE, align: "contact" },
+        },
+        {
+          type: "stroke",
+          start: "strokeStart",
+          end: "strokeEnd",
+          count: 2,
+          stroke: {
+            type: "between",
+            from: { effector: CIG_FLAME, target: ASHTRAY_ABOVE, align: "contact" },
+            to: { effector: CIG_FLAME, target: ASHTRAY, align: "contact" },
+          },
+        },
+        {
+          type: "goal",
+          start: "strokeEnd",
+          end: "retract",
+          goal: { effector: CIG_FLAME, target: ASHTRAY_ABOVE, align: "contact" },
+        },
+      ],
+    }),
+    AutoMovieMotionHumanCustody.prepareCarry<IAutoMovieMotionHumanGesture.Instant>({
+      prop: "cig",
+      sides: ["right"],
+      start: "start",
+      end: "end",
+    }),
+  ],
+};
+
+/** Press the held cigarette flame onto the ashtray to stub it out, then withdraw. */
+const STUB_OUT: IAutoMovieMotionHumanGesture.IStroke = {
+  clock: {
+    phases: [
+      { name: "prepare", length: 0.4, fixed: true, event: false },
+      { name: "strokeStart", length: 0, fixed: true },
+      { name: "strokeEnd", length: 0.6, still: true, fixed: true },
+      { name: "retract", length: 0.4, fixed: true },
+    ],
+  },
+  operations: [
+    AutoMovieMotionHumanReach.arm<IAutoMovieMotionHumanGesture.Instant>({
+      side: "right",
+      back: "end",
+      stages: [
+        {
+          type: "goal",
+          start: "strokeStart",
+          end: "retract",
+          touch: true,
+          goal: { effector: CIG_FLAME, target: ASHTRAY, align: "contact" },
+        },
+      ],
+    }),
+    AutoMovieMotionHumanCustody.prepareCarry<IAutoMovieMotionHumanGesture.Instant>({
+      prop: "cig",
+      sides: ["right"],
+      start: "start",
+      end: "end",
+    }),
+  ],
 };
 
 const BRACE_IMPACT = { prepare: 0.5, hold: 1.5 } as const;
@@ -604,18 +706,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           prop: "cig",
           point: "mouth",
         }),
-        act("bring", {
-          hands: {
-            right: {
-              prop: "cig",
-              site: "flame",
-              target: ASHTRAY,
-              align: "contact",
-            },
-          },
-          width: 0.04,
-          hold: 0.3,
-        }),
+        act("gesture", TAP_ASH),
         act("smoke", {
           approach: 0.45,
           recover: 0.45,
@@ -623,18 +714,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           prop: "cig",
           point: "mouth",
         }),
-        act("bring", {
-          hands: {
-            right: {
-              prop: "cig",
-              site: "flame",
-              target: ASHTRAY,
-              align: "contact",
-            },
-          },
-          width: 0.04,
-          hold: 0.6,
-        }),
+        act("gesture", STUB_OUT),
         act("touch", {
           approach: 0.4,
           hold: 0.8,
@@ -1240,16 +1320,7 @@ export const SCENES_DAILY: readonly IScene[] = [
       person("yui", "m2", 0.4, 1.1, 200, [
         act("gestureBeckon"),
         act("gestureStopPalm"),
-        act("handToFace", {
-          approach: 0.4,
-          hold: 1,
-          recover: 0.4,
-          hand: "right",
-          region: "mouth",
-          contact: "touch",
-          arrival: "atMouth",
-          strokeSeconds: 0,
-        }),
+        act("gesture", HUSH),
         act("fingerSnap"),
         act("gestureCheer"),
       ]),

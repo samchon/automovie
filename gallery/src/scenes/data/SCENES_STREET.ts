@@ -1,17 +1,20 @@
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetWorld,
+  IAutoMovieMotionHumanGesture,
   IAutoMovieMotionHumanRun,
   IAutoMovieMotionHumanWalkParams,
   IAutoMovieMotionManner,
 } from "@automovie/interface";
-import type {
-  AutoMovieMotionHumanExpression,
-  AutoMovieMotionHumanReaction,
+import {
+  AutoMovieMotionHumanReach,
+  type AutoMovieMotionHumanExpression,
+  type AutoMovieMotionHumanReaction,
 } from "@automovie/motions";
 
 import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
 import type { IScene } from "../structures/IScene";
+import { HUSH } from "./HUSH";
 import { SceneBuild } from "./SceneBuild";
 
 const { act, at, person, scene, to }: typeof SceneBuild = SceneBuild;
@@ -126,6 +129,40 @@ const ONE_KNEE = {
   settle: 0.5,
   posture: { left: { hip: 90, knee: 90 }, right: { knee: 90 } },
 } as const;
+
+/** A right-hand salute at the right temple with the upper arm held level. */
+const SALUTE: IAutoMovieMotionHumanGesture.IStroke = {
+  clock: {
+    phases: [
+      { name: "prepare", length: 0.35, fixed: true, event: false },
+      { name: "strokeStart", length: 0, fixed: true },
+      { name: "strokeEnd", length: 1, still: true, fixed: true },
+      { name: "retract", length: 0.35, fixed: true },
+    ],
+  },
+  operations: [
+    AutoMovieMotionHumanReach.arm<IAutoMovieMotionHumanGesture.Instant>({
+      side: "right",
+      shape: "flat",
+      elbow: { type: "level" },
+      back: "end",
+      stages: [
+        {
+          type: "goal",
+          start: "strokeStart",
+          end: "retract",
+          touch: true,
+          goal: {
+            effector: { type: "hand", side: "right", surface: "indexTip" },
+            target: { type: "site", site: "templeRight" },
+            align: "contact",
+            track: "live",
+          },
+        },
+      ],
+    }),
+  ],
+};
 
 /**
  * A point at eye height on the street, as a shop window a passer-by looks at.
@@ -591,17 +628,8 @@ export const SCENES_STREET: readonly IScene[] = [
           fall: 0.3,
         }),
         act(
-          "handToFace",
-          {
-            approach: 0.4,
-            hold: 1,
-            recover: 0.4,
-            hand: "right",
-            region: "mouth",
-            contact: "touch",
-            arrival: "atMouth",
-            strokeSeconds: 0,
-          },
+          "gesture",
+          HUSH,
           { sync: { of: "ike-in", offset: 0.5 } },
         ),
         act("gestureBeckon", { hand: "left" }),
@@ -655,19 +683,7 @@ export const SCENES_STREET: readonly IScene[] = [
               hold: 1.5,
             }),
             act("stand", { hold: 0.6, sway: 0 }),
-            act("touch", {
-              approach: 0.35,
-              hold: 1,
-              withdraw: 0.35,
-              hands: [
-                {
-                  side: "right",
-                  surface: "indexTip",
-                  shape: "flat",
-                  target: { type: "site", site: "templeRight" },
-                },
-              ],
-            }),
+            act("gesture", SALUTE),
           ],
         ),
     ),
