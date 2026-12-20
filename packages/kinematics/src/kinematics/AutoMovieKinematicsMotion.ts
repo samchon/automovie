@@ -16,7 +16,12 @@ import { registerPhaseClock } from "../internal/performance/registerPhaseClock";
 import { installRecording } from "../internal/playback/installRecording";
 import { installSimulation } from "../internal/playback/installSimulation";
 import { installProgram } from "../internal/program/installProgram";
+import { constraintResult } from "../internal/rig/constraintResult";
+import { prepareExpression } from "../internal/rig/prepareExpression";
+import { preparePlayback } from "../internal/rig/preparePlayback";
+import { prepareRig } from "../internal/rig/prepareRig";
 import { validatePose } from "../internal/rig/validatePose";
+import { visemeChannels } from "../internal/rig/visemeChannels";
 
 function movements(
   source: IAutoMoviePerformanceReader.ISource | readonly IAutoMovieMotionMoved[],
@@ -39,6 +44,11 @@ export namespace AutoMovieKinematicsMotion {
       return {
         inspection: AutoMoviePhysicsInspection,
         validatePose,
+        prepareRig,
+        preparePlayback,
+        visemes: (input) => constraintResult("$input.visemes", () => visemeChannels(input)),
+        expression: (input) => constraintResult("$input.expression",
+          () => prepareExpression(input)(input.expression, input.visemes).weights),
         fitStanding: AutoMovieHumanPhysicalStandingPose.fit,
         prepareClip,
         simulate: bindSimulation(request),
