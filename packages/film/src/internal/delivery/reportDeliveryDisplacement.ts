@@ -1,5 +1,6 @@
 import type { IAutoMovieExportOutcome, IAutoMovieFilmDeliveryPlan } from "@automovie/interface";
 
+import { deliveryNodes } from "./deliveryNodes";
 import type { IDeliveryCapture } from "./IDeliveryCapture";
 
 // ACL rigid_shell_utils.h and the exchange reportGltfDisplacement corpus.
@@ -9,18 +10,16 @@ export function reportDeliveryDisplacement(
   resources: readonly IAutoMovieFilmDeliveryPlan.IResource[], document: string, capture: IDeliveryCapture,
   rotations: ReadonlyMap<number, number>, outcomes: IAutoMovieExportOutcome[],
 ): boolean {
-  const children: number[][] = [];
+  const children: (readonly number[])[] = [];
   const length: number[] = [];
   const scale: number[] = [];
-  for (const resource of resources) {
-    if (resource.type !== "node" || resource.path[0] !== document || resource.path[1] !== "nodes" ||
-      resource.property !== "record" || typeof resource.value !== "string") continue;
-    if (resource.path[2] !== String(children.length)) return false;
-    const node: { matrix?: number[]; translation?: number[]; scale?: number[]; children?: number[] } = JSON.parse(resource.value);
+  const table: ReturnType<typeof deliveryNodes> = deliveryNodes(resources, document);
+  if (!table) return false;
+  for (const node of table.nodes) {
     const { matrix: m, translation: t, scale: s } = node;
-    length.push(m ? Math.hypot(m[12]!, m[13]!, m[14]!) : t ? Math.hypot(...t) : 0);
+    length.push(m ? Math.hypot(m[12]!, m[13]!, m[14]!) : t ? Math.hypot(t[0]!, t[1]!, t[2]!) : 0);
     scale.push(m ? Math.max(Math.hypot(m[0]!, m[1]!, m[2]!), Math.hypot(m[4]!, m[5]!, m[6]!),
-      Math.hypot(m[8]!, m[9]!, m[10]!)) : s ? Math.max(...s) : 1);
+      Math.hypot(m[8]!, m[9]!, m[10]!)) : s ? Math.max(s[0]!, s[1]!, s[2]!) : 1);
     children.push(node.children ?? []);
   }
   if (!children.length) return true;
@@ -38,10 +37,7 @@ export function reportDeliveryDisplacement(
     if (law.path === "translation") length[channel.node] = maximum;
     else scale[channel.node] = maximum;
   }
-  const parents: Set<number> = new Set();
   for (const [i, list] of children.entries()) for (const child of list) {
-    if (!(Number.isSafeInteger(child) && child > i && child < children.length) || parents.has(child)) return false;
-    parents.add(child);
     length[child] = length[child]! * scale[i]!;
     scale[child] = scale[child]! * scale[i]!;
   }

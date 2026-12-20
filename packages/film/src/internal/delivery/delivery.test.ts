@@ -6,6 +6,8 @@ import { AutoMovieFilmFrameClock } from "../../operations/AutoMovieFilmFrameCloc
 import { DeliveryPlan } from "./DeliveryPlan";
 import type { IDeliverySpan } from "./IDeliverySpan";
 import { captureDelivery } from "./captureDelivery";
+import { deliveryTrackError } from "./deliveryTrackError";
+import { measureDeliveryInfluences } from "./measureDeliveryInfluences";
 import { deliverySpans } from "./deliverySpans";
 import { measureDelivery } from "./measureDelivery";
 
@@ -25,11 +27,11 @@ const span: IDeliverySpan = { entryId: "move", output: [0, 1], source: null, ori
   } };
 
 test("shares adaptive probes and preserves both endpoint limits within the exact sample budget", (): void => {
-  const capture: ReturnType<typeof captureDelivery> = captureDelivery(span, [binding], 19, 10000, options);
+  const capture: ReturnType<typeof captureDelivery> = captureDelivery(span, [binding], 19, options);
   assert.ok(capture.success);
   assert.equal(capture.value.samples, 19);
   assert.deepEqual(capture.value.channels[0]?.times, [0, 0.25, 0.5, 0.75, 1]);
-  assert.equal(captureDelivery(span, [binding], 18, 10000, options).success, false);
+  assert.equal(captureDelivery(span, [binding], 18, options).success, false);
   const expected: IAutoMovieFilmDeliveryPlan.IContent = { channels: capture.value.channels, resources: [] };
   const result: ReturnType<typeof measureDelivery> = measureDelivery(expected, structuredClone(expected), [capture.value], options, []);
   assert.ok(result.success && result.value.type === "accepted");
@@ -47,7 +49,7 @@ test("shares adaptive probes and preserves both endpoint limits within the exact
 });
 
 test("rejects a replaced probe and releases borrowed rows without retaining source aliases", (): void => {
-  const capture: ReturnType<typeof captureDelivery> = captureDelivery(span, [binding], 19, 10000, options);
+  const capture: ReturnType<typeof captureDelivery> = captureDelivery(span, [binding], 19, options);
   assert.ok(capture.success);
   const plan: DeliveryPlan = new DeliveryPlan({}, [capture.value], [], [], options,
     (data: IAutoMovieFilmDeliveryPlan.IContent): string => JSON.stringify(data));
@@ -67,9 +69,9 @@ test("checks the actual STEP state separately from the incoming limit", (): void
     { source: ["model", "rig"], path: "translation", times: [0, 0.5, 1], interpolation: "STEP" },
   ], sample: (t: number, side: "before" | "at" | "after"): number[][] =>
     [[t > 0.5 || (t === 0.5 && side !== "before") ? 1 : 0, 0, 0]] };
-  assert.equal(captureDelivery({ ...span, clip }, [binding], 7, 10000, options).success, true);
+  assert.equal(captureDelivery({ ...span, clip }, [binding], 7, options).success, true);
   assert.equal(captureDelivery({ ...span, clip: { ...clip, sample: (t: number): number[][] =>
-    [[t >= 0.5 ? 1 : 0, 0, 0]] } }, [binding], 7, 10000, options).success, false);
+    [[t >= 0.5 ? 1 : 0, 0, 0]] } }, [binding], 7, options).success, false);
 });
 
 test("holds the last encoded frame and captures one exact state for a one-frame clip", (): void => {
@@ -96,7 +98,7 @@ test("holds the last encoded frame and captures one exact state for a one-frame 
   assert.deepEqual(range(0).output, [0, 23 / 24]);
   const final: IDeliverySpan = range(23);
   const target: IAutoMovieFilmDeliveryPlan.IBinding = { ...binding, entryId: "0", path: ["0", ...binding.path.slice(1)] };
-  const captured: ReturnType<typeof captureDelivery> = captureDelivery(final, [target], 1, 10000, { ...options, budgets: [] });
+  const captured: ReturnType<typeof captureDelivery> = captureDelivery(final, [target], 1, { ...options, budgets: [] });
   assert.ok(captured.success);
   assert.deepEqual(sides, ["at"]);
   assert.deepEqual(captured.value.channels, [{ ...target, times: [0], values: [[23 / 24, 0, 0]], interpolation: "STEP" }]);
@@ -112,7 +114,7 @@ test("rejects zero rotations, ambiguous arcs and a nonpositive cubic control", (
   for (const row of [[0, 0, 0, 0], [0, 2, 0, 0]]) {
     const clip: IAutoMovieExportSource.IClip = { id: "move", duration: 1, channels: [channel],
       sample: (t: number): number[][] => [t ? row : [0, 0, 0, 1]] };
-    assert.equal(captureDelivery({ ...span, clip }, [rotation], 4, 10000, options).success, false);
+    assert.equal(captureDelivery({ ...span, clip }, [rotation], 4, options).success, false);
   }
   const calls: string[] = [];
   const scale: IAutoMovieFilmDeliveryPlan.IBinding = { ...binding, property: "scale", path: ["move", "model", "rig", "scale"] };
@@ -123,7 +125,7 @@ test("rejects zero rotations, ambiguous arcs and a nonpositive cubic control", (
       return [t ? 3 : 1, 0, 0];
     },
   }], sample: (): number[][] => [[1, 1, 1]] };
-  assert.equal(captureDelivery({ ...span, clip }, [scale], 6, 10000, options).success, false);
+  assert.equal(captureDelivery({ ...span, clip }, [scale], 6, options).success, false);
   assert.deepEqual(calls, ["0after", "1before"]);
 });
 
@@ -141,7 +143,7 @@ test("a spot uses one source, one clock and two distinct scalar destinations", (
     transform: { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } },
   }] } };
   function capture(spotPenumbra: number): ReturnType<typeof captureDelivery> {
-    return captureDelivery(shot, [pointer], 4, 10000, { ...options, target: { ...options.target,
+    return captureDelivery(shot, [pointer], 4, { ...options, target: { ...options.target,
       extensions: ["KHR_lights_punctual", "KHR_animation_pointer"], spotPenumbra } });
   }
   assert.equal(capture(0).success, false);
@@ -152,4 +154,61 @@ test("a spot uses one source, one clock and two distinct scalar destinations", (
     [prefix + "outerConeAngle", [0, 1], [[0.5], [0.75]]],
     [prefix + "innerConeAngle", [0, 1], [[0.375], [0.5625]]],
   ]);
+});
+
+test("returns the native acquisition refusal and sample count", (): void => {
+  const error = deliveryTrackError("revision", "revision", "v2", "v1", "Changed generation", "Reacquire");
+  const failed = captureDelivery({ ...span, clip: { ...span.clip!, sample: () => error } }, [binding], 19, options);
+  assert.ok(!failed.success);
+  assert.deepEqual(failed.errors, [{ ...error, sources: [], segments: ["move"], iterations: [] }]);
+  const limited = captureDelivery(span, [binding], 18, options);
+  assert.ok(!limited.success);
+  assert.equal(limited.errors[0]?.kind, "capacity");
+  assert.equal(limited.errors[0]?.value, 19);
+});
+
+test("preserves failed track observations for a contradiction or a budget violation", (): void => {
+  const scale: IAutoMovieFilmDeliveryPlan.IBinding = { ...binding, property: "scale", path: ["move", "model", "rig", "scale"] };
+  for (const at of [0.1, 0.5]) {
+    const clip: IAutoMovieExportSource.IClip = { id: "move", duration: 1, channels: [
+      { source: ["model", "rig"], path: "translation", times: [0, 1], interpolation: "LINEAR" },
+      { source: ["model", "rig"], path: "scale", times: [0, at, 1], interpolation: "LINEAR" },
+    ], sample: (t: number): number[][] => [[at === 0.1 ? 1 - t + 3 * t : t * t, 0, 0], [1, 1, 1]] };
+    const captured = captureDelivery({ ...span, clip }, [binding, scale], 7, options);
+    assert.ok(captured.success);
+    const content = { resources: [], channels: captured.value.channels };
+    const result = measureDelivery(content, { ...content, channels: content.channels.map((channel) =>
+      ({ ...channel, times: channel.times.map(Math.fround) })) }, [captured.value],
+    { ...options, budgets: [{ ...options.budgets[0]!, maximum: 0 }] }, []);
+    assert.ok(!result.success);
+    assert.equal(result.errors[0]?.kind, at === 0.1 ? "loss" : "binding");
+    assert.equal(result.errors[0]?.value, at === 0.1 ? Number.EPSILON : at);
+    const row = result.value?.[1]?.evidence[0];
+    assert.ok(row?.type === "measured");
+    assert.equal(row.maximum, at === 0.1 ? Number.EPSILON : 0.25);
+    assert.deepEqual(row.witness.slice(0, 4), ["observed-curve", "LINEAR", "local-second", String(at)]);
+  }
+});
+
+test("compares a packed skin at retained probes across clips of the same document", (): void => {
+  const identity: number[] = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+  const captures = ["move", "return"].map((entryId: string, i: number) => {
+    const clip: IAutoMovieExportSource.IClip = { id: entryId, duration: 1, channels: [
+      { source: ["model", "rig"], path: "translation", times: [0, 1], interpolation: "LINEAR" },
+    ], sample: (time: number): number[][] => [[time * (i + 1), 0, 0]] };
+    const result = captureDelivery({ ...span, entryId, clip }, [{ ...binding, entryId,
+      path: [entryId, ...binding.path.slice(1)] }], 5, options, true);
+    assert.ok(result.success);
+    return result.value;
+  });
+  const observations = measureDeliveryInfluences([{
+    document: "move", node: 0, joints: [0, 1], positions: Float32Array.of(0, 0, 0),
+    inverse: Float32Array.from([...identity, ...identity]),
+    source: { joints: ["hips", "spine"], weights: [0.75, 0.25, 0, 0], boneIndices: [0, 1, 0, 0] },
+    indices: [Uint8Array.of(0, 0, 0, 0)], weights: [Float32Array.of(1, 0, 0, 0)],
+  }], [0, 1].map((i): IAutoMovieFilmDeliveryPlan.IResource => ({
+    type: "node", path: ["move", "nodes", String(i)], property: "record", value: i ? "{}" : '{"children":[1]}',
+  })), captures);
+  assert.deepEqual(observations, [{ type: "measured", metric: "position-m", maximum: 0.5, bound: null,
+    witness: ["clip", "return", "second", "1", "at", "vertex", "0"] }]);
 });

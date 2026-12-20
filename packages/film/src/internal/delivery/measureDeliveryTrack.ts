@@ -10,7 +10,7 @@ import { verifyDeliveryObservations } from "./verifyDeliveryObservations";
 export function measureDeliveryTrack(
   capture: IDeliveryCapture, slot: number, streams: readonly IAutoMovieFilmDeliveryPlan.IChannel[],
   outcomes: IAutoMovieExportOutcome[],
-): boolean {
+): IAutoMovieExportError | null {
   const channel: IAutoMovieExportSource.IChannel = capture.laws[slot]!;
   const { start } = capture;
   const source: string[] = [...capture.prefix, ...channel.source, channel.path];
@@ -19,7 +19,7 @@ export function measureDeliveryTrack(
   if (capture.snapshot) {
     outcomes.push({ feature: "animation", source, status: "baked", destination: null,
       evidence: [{ type: "measured", metric, maximum: 0, bound: 0, witness: ["local-second", String(start)] }] });
-    return true;
+    return null;
   }
   const width: number = capture.rows[0]![slot]!.length;
   const samples: Map<number, number[][]> = new Map();
@@ -37,7 +37,8 @@ export function measureDeliveryTrack(
     }
     if (sampled) samples.set(time, [Array.from(tuple)]);
   }
-  if (keys.size !== required.size) return false;
+  if (keys.size !== required.size) return deliveryTrackError("interval", JSON.stringify(source), keys.size,
+    "Every required key", "A capture lost an authored knot.", "Rebuild the capture.");
   const track: IDeliveryTrack = { channel, width, metric, keys,
     ...(observed.length ? { observations: Float64Array.from(observed), observed: observed.length } : {}) };
   const times: Float32Array = Float32Array.from(streams[0]!.times);
@@ -63,7 +64,8 @@ export function measureDeliveryTrack(
     }
     const first: number = offset + (cubic ? width : 0);
     const distance: number = trackResidual(channel.path, data.subarray(first, first + width), keys.get(time)!);
-    if (!Number.isFinite(distance)) return false;
+    if (!Number.isFinite(distance)) return deliveryTrackError("binding", JSON.stringify(source), time,
+      "A finite distance", "The decoded key cannot be measured.", "Check the source and destination tuples.");
     if (distance > maximum) {
       maximum = distance;
       witness = time;
@@ -73,7 +75,7 @@ export function measureDeliveryTrack(
     const failure: IAutoMovieExportError | null = measureDeliveryRetiming(track, start, ordered, times, data,
       (time: number) => samples.get(time)?.[0] ?? deliveryTrackError("interval", "probe", time, "A retained pose",
         "The encoded knot has no source observation.", "Rebuild the delivery plan."));
-    if (failure) return false;
+    if (failure) return failure;
     if ((track.residual ?? 0) > maximum) {
       maximum = track.residual!;
       witness = track.witness!;
@@ -87,5 +89,5 @@ export function measureDeliveryTrack(
     evidence: [{ type: "measured", metric, maximum, bound: null,
       witness: [sampled ? "sampled-curve" : "declared-curve", channel.interpolation,
         "local-second", String(witness), "keys", String(ordered.length)] }] });
-  return !verifyDeliveryObservations(track, start, ordered, times, data, outcomes, index, samples, sampled ? 0 : -1);
+  return verifyDeliveryObservations(track, start, ordered, times, data, outcomes, index, samples, sampled ? 0 : -1);
 }

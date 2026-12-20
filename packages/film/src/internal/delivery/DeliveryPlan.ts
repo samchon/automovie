@@ -2,6 +2,7 @@ import type {
   IAutoMovieCompilerFilm, IAutoMovieExportOptions, IAutoMovieExportOutcome, IAutoMovieFilmDeliveryPlan,
 } from "@automovie/interface";
 
+import { refuse } from "../diagnostics/refuse";
 import type { IDeliveryCapture } from "./IDeliveryCapture";
 import { deliveryFailure } from "./deliveryFailure";
 import { measureDelivery } from "./measureDelivery";
@@ -9,6 +10,7 @@ import { measureDelivery } from "./measureDelivery";
 export class DeliveryPlan implements IAutoMovieFilmDeliveryPlan {
   public readonly type = "plan";
   public readonly expected: IAutoMovieFilmDeliveryPlan.IContent;
+  public readonly influences: IAutoMovieFilmDeliveryPlan["influences"];
   public readonly outcomes: readonly IAutoMovieExportOutcome[];
   public readonly segments: readonly IAutoMovieFilmDeliveryPlan.ISegment[];
   public readonly reservations: readonly IAutoMovieFilmDeliveryPlan.IReservation[];
@@ -24,8 +26,12 @@ export class DeliveryPlan implements IAutoMovieFilmDeliveryPlan {
     private readonly policy: Pick<IAutoMovieExportOptions, "allow" | "budgets">,
     digest: (content: IAutoMovieFilmDeliveryPlan.IContent) => string,
     projected: readonly IAutoMovieExportOutcome[] = [],
+    influences: IAutoMovieFilmDeliveryPlan["influences"] = [],
   ) {
     this.outcomes = structuredClone(projected);
+    this.influences = structuredClone(influences);
+    this.prior = structuredClone(prior);
+    this.policy = structuredClone(policy);
     this.captures = captures;
     this.expected = structuredClone({ resources, channels: captures.flatMap((capture: IDeliveryCapture) => capture.channels) });
     this.fingerprint = digest(this.expected);
@@ -43,7 +49,8 @@ export class DeliveryPlan implements IAutoMovieFilmDeliveryPlan {
         if (!capture || !reference || probe.second !== reference.second || probe.side !== reference.side ||
           probe.channels.length !== reference.channels.length || probe.channels.some((path: readonly string[], j: number): boolean =>
             path.length !== reference.channels[j]!.length || path.some((part: string, k: number): boolean => part !== reference.channels[j]![k])))
-          return deliveryFailure("The probe is foreign, modified or released.");
+          return refuse("film.delivery", "delivery", ["probe"], segment.entryId, "An active retained probe",
+            "The probe is foreign, modified or released.", "Use the original probe before releasing its reservation.");
         return { success: true, value: capture.rows[index]!.map((row: Float64Array): Float64Array => row.slice()) };
       },
     }));
@@ -51,11 +58,12 @@ export class DeliveryPlan implements IAutoMovieFilmDeliveryPlan {
 
   public assess(owner: object, decoded: IAutoMovieFilmDeliveryPlan.IContent,
     digest: (content: IAutoMovieFilmDeliveryPlan.IContent) => string): ReturnType<IAutoMovieCompilerFilm["assessDelivery"]> {
-    if (!this.captures || owner !== this.owner) return deliveryFailure("The plan belongs to a different source or is released.");
+    if (!this.captures || owner !== this.owner)
+      return deliveryFailure("The plan belongs to a different source or is released.", ["plan"], "revision");
     const captures: readonly IDeliveryCapture[] = this.captures;
     this.release();
     if (digest(this.expected) !== this.fingerprint || this.expected === decoded)
-      return deliveryFailure("The source reference changed or was passed back as decoded evidence.");
+      return deliveryFailure("The source reference changed or was passed back as decoded evidence.", ["decoded"], "identity");
     return measureDelivery(this.expected, decoded, captures, this.policy, this.prior);
   }
 

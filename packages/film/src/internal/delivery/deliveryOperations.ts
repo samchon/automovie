@@ -10,6 +10,7 @@ import type { IDeliverySpan } from "./IDeliverySpan";
 import { captureDelivery } from "./captureDelivery";
 import { deliveryFailure } from "./deliveryFailure";
 import { deliverySpans } from "./deliverySpans";
+import { measureDeliveryInfluences } from "./measureDeliveryInfluences";
 import { measureDelivery } from "./measureDelivery";
 import { staticDelivery } from "./staticDelivery";
 
@@ -25,21 +26,22 @@ export function deliveryOperations(request: IAutoMovieCompilerRequest, clock: IA
     const options: Omit<IAutoMovieExportOptions, "revision"> = input.type === "generation" ? input.request : input;
     const { limits } = options;
     if (![limits.samples, limits.captureBytes, limits.outputBytes].every((n: number): boolean => Number.isSafeInteger(n) && n > 0))
-      return deliveryFailure("Invalid output, sample or capture limits.");
+      return deliveryFailure("Invalid output, sample or capture limits.", ["limits"], "capacity");
     let resources: readonly IAutoMovieFilmDeliveryPlan.IResource[];
     let bindings: readonly IAutoMovieFilmDeliveryPlan.IBinding[] = [];
     let spans: readonly IDeliverySpan[];
     let outcomes: readonly IAutoMovieExportOutcome[] = [];
-    let bytes: number = 0;
+    const studies = input.type === "generation" ? input.influences ?? [] : [];
     if (input.type === "generation") {
       const { generation } = input;
       if (generation.revision !== input.request.revision || generation.metersPerUnit !== 1 ||
-        generation.basis !== "right-handed-y-up") return deliveryFailure("The generation revision, units or basis changed.");
-      bytes = generation.captureBytes;
+        generation.basis !== "right-handed-y-up") return deliveryFailure("The generation revision, units or basis changed.",
+          ["revision"], "revision", generation.revision);
+      const bytes: number = generation.captureBytes;
       if (!(Number.isSafeInteger(bytes) && bytes >= 0 && bytes <= limits.captureBytes))
-        return deliveryFailure("The acquired generation exceeds its capture reservation.");
+        return deliveryFailure("The acquired generation exceeds its capture reservation.", ["limits.captureBytes"], "capacity", bytes);
       const resolved: IDeliverySpan[] | null = deliverySpans(input.request, generation, clock);
-      if (!resolved) return deliveryFailure("Missing or ambiguous source occurrence, interval or clip.");
+      if (!resolved) return deliveryFailure("Missing or ambiguous source occurrence, interval or clip.", ["evaluation"], "interval");
       spans = resolved;
       bindings = input.bindings;
       outcomes = generation.outcomes;
@@ -48,7 +50,7 @@ export function deliveryOperations(request: IAutoMovieCompilerRequest, clock: IA
         if (outcome.status !== "preserved" && !options.allow.some((grant): boolean =>
           grant.feature === outcome.feature && grant.loss === outcome.status && (grant.source === null ||
             (grant.source.length === outcome.source.length && grant.source.every((part, i): boolean => part === outcome.source[i])))))
-          return deliveryFailure("An upstream loss has no matching authorization.", outcome.source);
+          return deliveryFailure("An upstream loss has no matching authorization.", outcome.source, "loss", outcome.feature);
     } else if (input.type === "model" && input.evaluation.type === "rest") {
       const entryId: string = input.model.model.id;
       const staticResources: ReturnType<typeof staticDelivery> = staticDelivery(entryId, input.model.model.parts);
@@ -60,26 +62,21 @@ export function deliveryOperations(request: IAutoMovieCompilerRequest, clock: IA
     for (const [i, resource] of resources.entries()) {
       if (!ids.has(resource.path[0]!) || !resource.property || !resource.path.every((part: string): boolean => !!part))
         return deliveryFailure("An unqualified resource is outside the selected occurrence.", ["resources", i]);
-      const value: typeof resource.value = resource.value;
-      if (typeof value === "string") bytes += new TextEncoder().encode(value).length;
-      else if (typeof value === "boolean") bytes += 1;
-      else if (value instanceof Uint8Array) bytes += value.byteLength;
-      else {
-        if (!value.every(Number.isFinite)) return deliveryFailure("A static resource has nonfinite values.");
-        bytes += value.length * Float64Array.BYTES_PER_ELEMENT;
-      }
-      if (bytes > limits.captureBytes) return deliveryFailure("Static resources exceed the capture budget.");
+      // Destination records and streams belong to the writer's output budget.
+      // The generation has already charged the detached source at acquisition.
+      if (Array.isArray(resource.value) && !resource.value.every(Number.isFinite))
+        return deliveryFailure("A static resource has nonfinite values.", resource.path, "resource");
     }
     const captures: IDeliveryCapture[] = [];
     let used: number = 0;
     let samples: number = 0;
     for (const span of spans) {
       const count: number = span.clip?.channels?.length ?? 0;
-      const captured: IFilmResult<IDeliveryCapture> = captureDelivery(span, bindings.slice(used, used + count),
-        limits.samples - samples, limits.captureBytes - bytes, options);
-      if (!captured.success) return captured;
+      const captured: ReturnType<typeof captureDelivery> = captureDelivery(span, bindings.slice(used, used + count),
+        limits.samples - samples, options, studies.some((study): boolean =>
+          study.document === (span.source ? span.entryId : spans[0]!.entryId)));
+      if (!captured.success) return { ...captured, value: structuredClone(outcomes) };
       samples += captured.value.samples;
-      bytes += captured.value.bytes;
       used += count;
       captures.push(captured.value);
     }
@@ -95,8 +92,11 @@ export function deliveryOperations(request: IAutoMovieCompilerRequest, clock: IA
     const measured: ReturnType<typeof measureDelivery> = measureDelivery({ resources, channels },
       { resources, channels: narrowed }, captures, options, outcomes);
     if (!measured.success) return measured;
-    const plan: DeliveryPlan = new DeliveryPlan(owner, captures, resources, structuredClone(outcomes),
-      structuredClone({ budgets: options.budgets, allow: options.allow }), digest, measured.value.outcomes);
+    const influences: ReturnType<typeof measureDeliveryInfluences> = measureDeliveryInfluences(studies, resources, captures);
+    if (!influences) return { ...deliveryFailure("Invalid palette, node hierarchy or packed influence.", ["influences"]),
+      value: structuredClone(measured.value.outcomes) };
+    const plan: DeliveryPlan = new DeliveryPlan(owner, captures, resources, outcomes,
+      { budgets: options.budgets, allow: options.allow }, digest, measured.value.outcomes, influences);
     return { success: true, value: plan };
   }
   return {
@@ -108,7 +108,7 @@ export function deliveryOperations(request: IAutoMovieCompilerRequest, clock: IA
       }
     },
     assessDelivery(plan, decoded): ReturnType<IAutoMovieCompilerFilm["assessDelivery"]> {
-      if (!(plan instanceof DeliveryPlan)) return deliveryFailure("Unknown delivery plan.");
+      if (!(plan instanceof DeliveryPlan)) return deliveryFailure("Unknown delivery plan.", ["plan"], "identity");
       try {
         return plan.assess(owner, decoded, digest);
       } catch (error) {

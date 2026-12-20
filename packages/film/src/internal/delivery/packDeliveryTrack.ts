@@ -1,5 +1,6 @@
-import type { IAutoMovieExportSource, IAutoMovieFilmDeliveryPlan } from "@automovie/interface";
+import type { IAutoMovieExportError, IAutoMovieExportSource, IAutoMovieFilmDeliveryPlan } from "@automovie/interface";
 
+import { deliveryTrackError } from "./deliveryTrackError";
 import { trackResidual } from "./trackResidual";
 
 // glTF f6925ecaa292 Specification.adoc:3400–3484. Endpoint derivatives
@@ -12,6 +13,7 @@ export function packDeliveryTrack(
   read: (time: number) => Float64Array,
   reserve: (bytes: number, samples: number) => boolean,
   editorial: boolean,
+  refuse: (error: IAutoMovieExportError) => void,
 ): IAutoMovieFilmDeliveryPlan.IChannel[] | null {
   const interpolation: IAutoMovieFilmDeliveryPlan.IStream["interpolation"] = keys.length === 1 ? "STEP" :
     track.interpolation === "sampled" ? "LINEAR" : track.interpolation;
@@ -59,7 +61,11 @@ export function packDeliveryTrack(
         source += previous[j]! * row[j]!;
         target += Math.fround(previous[j]!) * Math.fround(row[j]!);
       }
-      if (interpolation !== "STEP" && (!source || !target || (source < 0) !== (target < 0))) return null;
+      if (interpolation !== "STEP" && (!source || !target || (source < 0) !== (target < 0))) {
+        refuse(deliveryTrackError("interval", JSON.stringify(binding.path), t, "One unambiguous rotation arc",
+          "The rotation has an ambiguous or changed shortest path.", "Insert an intermediate orientation."));
+        return null;
+      }
       if (target < 0) for (let j: number = 0; j < 4; ++j) row[j] = -row[j]!;
     }
     values.push(row);
