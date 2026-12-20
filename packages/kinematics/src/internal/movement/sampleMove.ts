@@ -15,6 +15,7 @@ export function sampleMove(move: IEntityClock.IMove, time: number): IAutoMovieMo
   const u = dt / duration;
   const delta = to - from;
   switch (shape.type) {
+    case "lever": return shape.at(dt);
     case "rate": {
       const rate: number = (1 - u) * shape.initial + u * shape.final;
       return { value: from + dt * (shape.initial / 2 + rate / 2), rate,

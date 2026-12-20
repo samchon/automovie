@@ -5,6 +5,7 @@ import type { IEntityClock } from "./IEntityClock";
 import type { IRoute } from "./IRoute";
 import { channelValue } from "./channelValue";
 import { prepareFlight } from "./prepareFlight";
+import { prepareLever } from "./prepareLever";
 import { prepareMove } from "./prepareMove";
 import { prepareRateChannel } from "./prepareRateChannel";
 import { prepareRoute } from "./prepareRoute";
@@ -128,11 +129,26 @@ export function prepareEntityClock(source: Extract<IEntityClock["source"], { typ
         }
         break;
       }
+      case "lever": {
+        const move = prepareLever(travel, source.end);
+        if (!move || !add(travel.link, move) || !cue("release", travel.start) || !cue("launch", move.end))
+          return null;
+        break;
+      }
+      case "recoil": {
+        const { travel: distance, mass, shot, link, start } = travel;
+        // Equal and opposite launch momentum. Constant braking makes the
+        // average speed half the initial speed until the carriage stops.
+        const duration: number = 2 * distance / (shot.speed * (shot.mass / mass));
+        const end: number = start + duration;
+        if (![distance, mass, shot.speed, shot.mass].every((x) => Number.isFinite(x) && x > 0) ||
+            !(end > start) || !cue("fire", start) || !cue("recoilEnd", end) ||
+            !add(link, { start, end, from: 0, to: distance, shape: { type: "braked" } })) return null;
+        break;
+      }
       case "band":
       case "chainWave":
-      case "lever":
       case "planted":
-      case "recoil":
       case "rotors":
       case "stride":
       case "sway":

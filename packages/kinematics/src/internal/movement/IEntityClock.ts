@@ -2,6 +2,7 @@ import type { IAutoMovieGeometryPath } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionProfile,
   IAutoMovieMotionMovementEntity,
   IAutoMovieMotionMovementLegged,
   IAutoMovieMotionMovementVehicle,
@@ -57,6 +58,7 @@ export namespace IEntityClock {
       | { type: "jerk-limited"; profile: IJerkProfile }
       | { type: "trapezoid"; ramp: number; peak: number }
       | { type: "braked" }
+      | { type: "lever"; at: (seconds: number) => IAutoMovieMotionProfile.IState }
       | { type: "damped"; frequency: number };
   }
 }
