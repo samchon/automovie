@@ -36,6 +36,7 @@ export function prepareGoals(
   custody?: readonly Reader.ICustody[],
   locators?: IGoalContext["locators"],
   traceEntry?: IGoalContext["traceEntry"],
+  carriedDrives?: { row: Reader.IAction; part: Extract<IHumanAction.Part, { type: "gripDrive" }> }[],
 ): IAutoMovieResult<IPreparedGoals, IAutoMovieCompilerFinding, null> {
   const actors = new Set(subjects.map((actor) => actor.id));
   const actions = snapshot.timing.humans?.filter(({ row }) => actors.has(row.performer)) ?? [];
@@ -72,6 +73,13 @@ export function prepareGoals(
       if (!track.success) return track;
       if (track.value.start <= track.value.end) arms.push(track.value);
     } else if (part.type === "gripDrive") {
+      const { target } = part.props;
+      if (carriedDrives && target.type === "site" && target.entity && custody?.some((item) =>
+          item.prop === target.entity && item.bone && item.interval.start < row.interval.end &&
+          row.interval.start < item.interval.end)) {
+        carriedDrives.push({ row, part });
+        continue;
+      }
       const result = prepareGripDrive(context, meetings.value, row, part.props);
       if (!result.success) return result;
       arms.push(result.value.arm);

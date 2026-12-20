@@ -126,3 +126,31 @@ test("a slider's wrist follows the entered coordinate once in the joint's local 
     assert.equal(goal.value.point.x, offset.x - coordinate);
   }
 });
+
+test("a supplied slider riding its own link already includes the travel and needs no second pose", () => {
+  let reads = 0;
+  const slider: IGoalContext = {
+    ...context, props: {
+      ...context.props,
+      participants: new Map([["book", { subject: "book", frame, points: {}, affordances: [{
+        id: "edge", kind: "slider", rides: "edge", extent: null, travel: 0.5,
+        frame: { translation: zero, rotation: frame.rotation, scale: { x: 1, y: 1, z: 1 } },
+      }] }]]),
+      drives: { ...context.props.drives!, pose: () => assert.fail("the moving link already applied the slide") },
+      carrier(_id, name, instant) {
+        assert.equal(name, "edge");
+        ++reads;
+        return { ...frame, position: { ...zero, z: (instant.filmSecond - 1) / 4 } };
+      },
+    },
+  };
+  const result = prepareGripDrive(slider, new Map(), row, { ...grip, mechanism: { type: "slide", travel: 0.5 } });
+  assert.ok(result.success);
+  const before = reads;
+  for (const filmSecond of [2, 1, 2]) {
+    const goal = result.value.arm.at({ filmSecond }, subject);
+    assert.ok(goal.success && goal.value);
+    assert.deepEqual(goal.value.point, { x: -offset.x, y: 0, z: (filmSecond - 1) / 4 });
+  }
+  assert.equal(reads - before, 3);
+});

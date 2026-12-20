@@ -8,6 +8,7 @@ import type {
 
 import type { prepareGroupContacts } from "../group-contacts/prepareGroupContacts";
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { prepareGripDrive } from "../human-hand/prepareGripDrive";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPreparedFlights } from "../projectile-flight/IPreparedFlights";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
@@ -194,7 +195,7 @@ export function bindKinematicReader(
   function context(fits: Fits, prior?: Reader): IGoalContext {
     const fittedCarrier = carrier(fits);
     return {
-      actors: new Set(byId.keys()), rigs, custody: held.custody, terminal,
+      actors: new Set(byId.keys()), rigs, custody: held.custody, terminal, handlebars: held.handlebars,
       declarations: new Map(material.declarations.map((prop) => [prop.id, prop])),
       driven: new Map(),
       base: (id, instant) => base(id, instant, fits),
@@ -251,7 +252,7 @@ export function bindKinematicReader(
     }
     if (timing.humans?.some(({ parts }) => parts.some((part) => part.type === "ride" ||
         (part.type === "stand" && part.props.on !== undefined)))) {
-      const ride = prepareRide(snapshot, context(fits, prepareReader(fits, true)), contacts, mounted);
+      const ride = prepareRide(snapshot, context(fits, prepareReader(fits, true)), contacts, mounted, initial.value);
       if (!ride.success) return ride;
       const bound = carry(ride.value);
       if (!bound.success) return bound;
@@ -286,13 +287,28 @@ export function bindKinematicReader(
       const active = takes.size ? { ...snapshot, timing: { ...timing,
         humans: timing.humans?.filter((action) => takes.has(action) === take) } } : snapshot;
       const current = fits === initial.value ? before : context(fits, prepareReader(fits, true));
+      const carriedDrives: { row: Reader.IAction; part: Extract<IHumanAction.Part, { type: "gripDrive" }> }[] = [];
       const goals = prepareGoals(active, current.props, rigs, performers, current.base, held.custody, locators,
-        traceEntry(fits));
+        traceEntry(fits), carriedDrives);
       if (!goals.success) return goals;
       collect(goals.value);
       const attach = activeGrips !== grips.value && (take || !takes.size);
       if (attach) activeGrips = grips.value;
       if (attach || goals.value.arms.length) {
+        const combined = refit();
+        if (!combined.success) return combined;
+      }
+      // Bind the operating hand to the posed carrier, not to its entry
+      // stance. The prior reader has no dependency on the operating arm.
+      if (carriedDrives.length) {
+        const carried = context(fits);
+        for (const { row, part } of carriedDrives) {
+          const result = prepareGripDrive(carried, new Map(), row, part.props);
+          if (!result.success) return result;
+          arms.push(result.value.arm);
+          contacts.push(...result.value.contacts);
+          consumed.add(part);
+        }
         const combined = refit();
         if (!combined.success) return combined;
       }

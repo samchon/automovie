@@ -78,7 +78,11 @@ export function prepareGripDrive(
   const turn = mechanism.type === "turn" ? Q.prepareAxisAngle({ x: 0, y: 1, z: 0 }) : undefined;
   const radius: number | undefined = turn && drives.crankRadius(prop, target.site);
   const armOffset = radius === undefined ? undefined : { x: radius, y: 0, z: 0 };
-  const moving: IGoalContext = mechanism.type === "swing" ? context : {
+  // A supplied rig can put its operating site on the driven link itself.
+  // That frame includes travel already, unlike a fixed model pivot.
+  const riding = context.props.participants?.get(prop)?.affordances?.some((site) =>
+    site.id === target.site && site.rides === target.site);
+  const moving: IGoalContext = mechanism.type === "swing" || riding ? context : {
     ...context, props: { ...context.props, carrier(id, site, instant, selected) {
       const pivot = carrier?.(id, site, instant, selected);
       if (!pivot || id !== prop || site !== target.site) return pivot;
