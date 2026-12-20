@@ -12,7 +12,7 @@ import { inspectArchetypeModel } from "./inspectArchetypeModel";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
-const create = () => AutoMovieArchetypeTable.create({ location: { file: "src/executable/cases/internal/checkArchetypeCase.test.ts", line: 15, column: 22 },  kind: "bar" }, 3);
+const create = () => AutoMovieArchetypeTable.create({ location: { file: "src/executable/cases/internal/checkArchetypeCase.test.ts", line: 15, column: 22 },  kind: "bar", mass: 79, length: 1.8 }, 3);
 describe("inspectArchetypeModel", (): void => {
   it("finds nothing on a sound model", (): void => {
     const publication = requireArchetypeFixture(compiler.model.compile(create()));

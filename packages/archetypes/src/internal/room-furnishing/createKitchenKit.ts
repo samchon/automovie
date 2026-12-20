@@ -41,7 +41,7 @@ export function createKitchenKit(
       : ROOM_CLEARANCES.sharedWorkAisle
   ).depth;
   const refrigerator: IAutoMovieModelDeclaration = createRefrigeratorArchetype({ location }, seed);
-  const counter = createTableArchetype({ location, kind: "counter" }, seed);
+  const counter = createTableArchetype({ location, kind: "counter", length: params.counterLength, mass: params.counterMass }, seed);
   const range: IAutoMovieModelDeclaration = createRangeArchetype(
       { location, height: TABLE_BANDS.counter.height!.minimum },
       seed,

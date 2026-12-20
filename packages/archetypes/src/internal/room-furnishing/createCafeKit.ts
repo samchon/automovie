@@ -26,8 +26,8 @@ export function createCafeKit(
   params: AutoMovieArchetypeEnvironmentFurnishing.ICafeKitParams,
   seed?: number,
 ): IAutoMovieEnvironmentFurnishing {
-  const counter: IAutoMovieModelDeclaration = createTableArchetype({ location, kind: "serviceCounter" }, seed);
-  const table: IAutoMovieModelDeclaration = createTableArchetype({ location, kind: "dining" }, seed);
+  const counter: IAutoMovieModelDeclaration = createTableArchetype({ location, kind: "serviceCounter", mass: params.counterMass }, seed);
+  const table: IAutoMovieModelDeclaration = createTableArchetype({ location, kind: "dining", mass: params.tableMass }, seed);
   const chair: IAutoMovieModelDeclaration = createSeat({ location, kind: "dining" }, seed);
   const aisle: number = furnishingAisle(params);
   return declareFurnishing(params,

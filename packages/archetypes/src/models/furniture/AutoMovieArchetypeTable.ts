@@ -22,15 +22,15 @@ export namespace AutoMovieArchetypeTable {
    *
    * @example
    *   const counter = AutoMovieArchetypeTable.create({
-   *     kind: "serviceCounter",
+   *     location, kind: "serviceCounter", mass: 62,
    *     size: "length36",
    *   });
-   *   if (counter.success) counter.value.affordance("stack");
+   *   const publication = compiler.model.compile(counter);
    *
    * @param params The kind, optional catalogue size and fixed band dimensions.
    * @param seed Finite numeric seed for omitted band and catalogue choices.
-   *   Omit it for the first applicable record and each band's midpoint.
-   * @returns The admitted model or independent authored input findings.
+   *   Without a seed, specify all variable dimensions and choices.
+   * @returns The table declaration with its named sites.
    */
   export function create(
     params: AutoMovieArchetypeTable.IParams,
@@ -217,8 +217,7 @@ export namespace AutoMovieArchetypeTable {
     kind: K;
 
     /**
-     * A service counter's nominal length or a pupil desk's height. Unseeded
-     * defaults are 30 inches and 19 inches respectively.
+     * A service counter's nominal length or a pupil desk's height.
      */
     size?: IKindSizes[K];
 
@@ -227,23 +226,11 @@ export namespace AutoMovieArchetypeTable {
   }
 
   /**
-   * The band of each free dimension, by kind: every dimension's, except a
-   * service counter's length and a pupil desk's height, which are picked from
-   * `SIZES`.
+   * Sourced bands. Supply the installed mass except for the pupil desk,
+   * the run length of a desk, counter or bar and the coffee table height.
    */
-  export const BANDS: Readonly<
-    Record<
-      Exclude<Kind, "serviceCounter" | "pupilDesk">,
-      Readonly<Record<Dimension, IAutoMovieModelBand>>
-    > & {
-      serviceCounter: Readonly<
-        Record<Exclude<Dimension, "length">, IAutoMovieModelBand>
-      >;
-      pupilDesk: Readonly<
-        Record<Exclude<Dimension, "height">, IAutoMovieModelBand>
-      >;
-    }
-  > = TABLE_BANDS;
+  export const BANDS: Readonly<Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>> =
+    TABLE_BANDS;
 
   /**
    * An altar pedestal's size as shares of the top, the shape of

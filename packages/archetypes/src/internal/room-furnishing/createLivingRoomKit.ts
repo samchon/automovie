@@ -35,7 +35,7 @@ export function createLivingRoomKit(
 ): IAutoMovieEnvironmentFurnishing {
   const gap: number = params.tableGap ?? LIVING_ROOM_TABLE_GAP;
   const sofa: IAutoMovieModelDeclaration = createSeat({ location, kind: "sofa" }, seed);
-  const coffee: IAutoMovieModelDeclaration = createTableArchetype({ location, kind: "coffee" }, seed);
+  const coffee: IAutoMovieModelDeclaration = createTableArchetype({ location, kind: "coffee", height: params.coffeeHeight, mass: params.coffeeMass }, seed);
   const armchair: IAutoMovieModelDeclaration = createSeat({ location, kind: "armchair" }, seed);
   const bookcase: IAutoMovieModelDeclaration = createBookcaseArchetype({ location }, seed);
   /**

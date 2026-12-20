@@ -73,10 +73,25 @@ function drawTable(
   params: AutoMovieArchetypeTable.IParams,
   seed: number | undefined,
 ): IAutoMovieModelDraw<Dimension> {
+  const mass = {
+    minimum: 0, maximum: null, open: "minimum", required: true,
+    unit: "kg", source: "Weigh the assembled table without shipping materials.",
+  } as const;
+  const length = {
+    minimum: 0, maximum: null, open: "minimum", required: true,
+    unit: "m", source: "Measure the installed run of the top.",
+  } as const;
   const option = (
     kind: AutoMovieArchetypeTable.Kind,
   ): IAutoMovieModelOption<AutoMovieArchetypeTable.Dimension> => ({
     bands: TABLE_BANDS[kind],
+    limits: {
+      ...(kind === "pupilDesk" ? {} : { mass }),
+      ...(kind === "desk" || kind === "counter" || kind === "bar" ? { length } : {}),
+      ...(kind === "coffee" ? {
+        height: { ...length, minimum: TOP, source: "Overall height above the floor must exceed the slab thickness." },
+      } : {}),
+    },
     ...(TABLE_SIZES[kind] === undefined ? {} : { choices: {
       size: {
         value: params.size,
@@ -106,15 +121,7 @@ function drawTable(
           coffee: option("coffee"),
           bar: option("bar"),
           serviceCounter: option("serviceCounter"),
-          workbench: {
-            ...option("workbench"),
-            limits: {
-              mass: {
-                minimum: 0, maximum: null, open: "minimum", required: true,
-                unit: "kg", source: "Weigh the assembled bench without shipping materials.",
-              },
-            },
-          },
+          workbench: option("workbench"),
           pupilDesk: option("pupilDesk"),
           altar: option("altar"),
         },

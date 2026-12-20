@@ -73,7 +73,7 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
             id: "cafe",
             place: { on: ["land", "amenities", "cafe"] },
             type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 77, column: 13 }, content: AutoMovieArchetypeEnvironmentFurnishing.cafeKit({ file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 75, column: 145 },
-                {
+                { counterMass: 62, tableMass: 34, 
                   room: { width: 10, depth: 8 },
                   tables: 2,
                 },
@@ -185,7 +185,7 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
                     place: { kind: "wall", wall: "-z", offset: 0.4 },
                   },
                   coffee: {
-                    model: AutoMovieArchetypeTable.create({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 188, column: 28 },  kind: "coffee" }, 1016),
+                    model: AutoMovieArchetypeTable.create({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 188, column: 28 },  kind: "coffee", mass: 12, height: 0.43 }, 1016),
                     place: { kind: "facing", target: "sofa", distance: 0.45 },
                   },
                   mirror: {

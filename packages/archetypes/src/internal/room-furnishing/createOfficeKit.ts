@@ -32,7 +32,7 @@ export function createOfficeKit(
   params: AutoMovieArchetypeEnvironmentFurnishing.IOfficeKitParams,
   seed?: number,
 ): IAutoMovieEnvironmentFurnishing {
-  const desk: IAutoMovieModelDeclaration = createTableArchetype({ location, kind: "desk" }, seed);
+  const desk: IAutoMovieModelDeclaration = createTableArchetype({ location, kind: "desk", length: params.deskLength, mass: params.deskMass }, seed);
   const chair: IAutoMovieModelDeclaration = createSeat({ location, kind: "office" }, seed);
   const filing: IAutoMovieModelDeclaration = createDrawerUnitArchetype({ location, kind: "filingCabinet" }, seed);
   const bookcase: IAutoMovieModelDeclaration = createBookcaseArchetype({ location }, seed);

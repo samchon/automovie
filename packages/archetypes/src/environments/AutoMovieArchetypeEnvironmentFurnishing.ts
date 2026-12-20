@@ -22,6 +22,10 @@ import { createOfficeKit } from "../internal/room-furnishing/createOfficeKit";
 export namespace AutoMovieArchetypeEnvironmentFurnishing {
   /** The room layout and the positive integer count of the kit's repeated group. */
   export interface ICafeKitParams extends IAutoMovieFurnishingLayout {
+    /** Assembled mass in kilograms. */
+    readonly counterMass: number;
+    /** Assembled mass in kilograms. */
+    readonly tableMass: number;
     /**
      * Positive integer count of dining groups. A count the room cannot hold is
      * refused by the environment with the count that fits.
@@ -34,6 +38,10 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
 
   /** The room layout and the positive integer count of desks. */
   export interface IOfficeKitParams extends IAutoMovieFurnishingLayout {
+    /** Installed dimension in metres. */
+    readonly deskLength: number;
+    /** Assembled mass in kilograms. */
+    readonly deskMass: number;
     /**
      * Positive integer count of desk groups. A count the room cannot hold is
      * refused by the environment with the count that fits.
@@ -84,6 +92,10 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
 
   /** The room layout and the number of cooks the work aisle serves. */
   export interface IKitchenKitParams extends IAutoMovieFurnishingLayout {
+    /** Installed dimension in metres. */
+    readonly counterLength: number;
+    /** Assembled mass in kilograms. */
+    readonly counterMass: number;
     /** One or two cooks, choosing the NKBA work aisle. The default is 1. */
     readonly cooks?: 1 | 2;
   }
@@ -97,6 +109,10 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
 
   /** The room layout and the sofa-to-table gap. */
   export interface ILivingRoomKitParams extends IAutoMovieFurnishingLayout {
+    /** Installed dimension in metres. */
+    readonly coffeeHeight: number;
+    /** Assembled mass in kilograms. */
+    readonly coffeeMass: number;
     /**
      * Clear floor in metres between the sofa's and the coffee table's front
      * faces, and between the table and the armchairs. The default is
