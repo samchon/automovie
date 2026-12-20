@@ -1,4 +1,4 @@
-import type { IAutoMovieFilmFrameClock } from "@automovie/interface";
+import type { IAutoMovieFilmFrameClock, IAutoMovieFilmDeliveryPlan } from "@automovie/interface";
 import type {
   IAutoMovieExportError,
   IAutoMovieExportOutcome,
@@ -18,7 +18,8 @@ import { indexExportRecords } from "../admission/indexExportRecords";
 import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfBatch } from "./IGltfBatch";
 import type { IGltfEvaluation } from "./IGltfEvaluation";
-import type { IGltfSampleBudget } from "./IGltfSampleBudget";
+import type { IDeliveryDocument } from "./IDeliveryDocument";
+import { staticResources } from "./deliveryContent";
 import type { IGltfShot } from "./IGltfShot";
 import { prepareGltfAsset } from "./prepareGltfAsset";
 
@@ -36,9 +37,11 @@ export function prepareGltfBatch(
   catalog: IExportCatalog,
   policy: IExportPolicy,
   interruption: () => IAutoMovieExportError | null,
+  defer: (evaluate: () => void) => void,
+  retain: (plan: IAutoMovieFilmDeliveryPlan, identities: IDeliveryDocument[]) => void,
 ): IGltfBatch<IGltfAsset> {
   const request: IAutoMovieExportRequest = report.request;
-  const samples: IGltfSampleBudget = { calls: 0 };
+  const identities: IDeliveryDocument[] = [];
   const documents: IGltfBatch<IGltfAsset>["documents"] = [];
   const resources: Map<string, (bytes: Uint8Array<ArrayBuffer>) => void> = new Map();
   const shared: boolean = request.type === "production" &&
@@ -49,6 +52,7 @@ export function prepareGltfBatch(
     bakes: [],
     defaults: [],
     clips: [],
+    targets: [],
     geometry: shared ? new Map() : undefined,
     images: shared ? new Map() : undefined,
   };
@@ -60,12 +64,13 @@ export function prepareGltfBatch(
       outcomes,
       errors,
       catalog,
-      samples,
       evaluation,
     );
-    evaluate();
+    documents.push({ prefix: "", value });
+    identify(value, evaluation.targets[0]?.bindings[0]?.entryId ?? (request.type === "model" ? request.model : request.scene), 0);
+    evaluate(() => {});
     for (const [id, bind] of resources) pending.set(id, [bind]);
-    return { documents: [{ prefix: "", value }] };
+    return { documents };
   }
   const { frameRate, segments } = report.capture!.production!;
   const clock: IAutoMovieFilmFrameClock = catalog.compiler().film.clock;
@@ -178,6 +183,7 @@ export function prepareGltfBatch(
     };
     const findings: IAutoMovieExportOutcome[] = [];
     resources.clear();
+    evaluation.origin = String(binding.origin);
     const firstClip: number = evaluation.clips.length;
     const firstBake: number = evaluation.bakes.length;
     const value: IGltfAsset = prepareGltfAsset(
@@ -187,18 +193,18 @@ export function prepareGltfBatch(
       findings,
       errors,
       catalog,
-      samples,
       evaluation,
     );
+    identify(value, String(binding.origin), firstClip);
     for (let i: number = firstBake; i < evaluation.bakes.length; ++i)
       evaluation.bakes[i]!.unshift("shot", String(binding.origin));
     remaining -= value.buffer.length;
     if (firstClip < evaluation.clips.length) {
-      const run: () => IAutoMovieExportError | null = evaluation.clips[firstClip]!;
-      evaluation.clips[firstClip] = (): IAutoMovieExportError | null => {
+      const run: IGltfEvaluation["clips"][number] = evaluation.clips[firstClip]!;
+      evaluation.clips[firstClip] = (plan): IAutoMovieExportError | null => {
         const base: number = value.buffer.length;
         value.buffer.limit = base + remaining;
-        const error: IAutoMovieExportError | null = run();
+        const error: IAutoMovieExportError | null = run(plan);
         remaining -= value.buffer.length - base;
         return error;
       };
@@ -260,8 +266,7 @@ export function prepareGltfBatch(
   }
   evaluation.geometry?.clear();
   evaluation.images?.clear();
-  evaluate();
-  for (const append of collect) append();
+  evaluate((): void => { for (const append of collect) append(); });
   if (errors.length) return { documents };
   const bytes: Uint8Array<ArrayBuffer> = new TextEncoder().encode(
     JSON.stringify({
@@ -277,7 +282,14 @@ export function prepareGltfBatch(
     manifest: { name: "timeline.json", mimeType: "application/json", bytes },
   };
 
-  function evaluate(): void {
+  function identify(asset: IGltfAsset, entryId: string, firstClip: number): void {
+    identities.push({
+      entryId, accessors: asset.buffer.accessors.length, views: asset.buffer.views.length,
+      clips: evaluation.targets.slice(firstClip),
+    });
+  }
+
+  function evaluate(collect: () => void): void {
     // Report unpermitted bakes with the other static findings, in the
     // order the delivered outcomes would have had, before any provider read.
     const bakes: IAutoMovieExportOutcome[] = evaluation.bakes.map((
@@ -302,8 +314,73 @@ export function prepareGltfBatch(
       }
     }
     if (errors.length) return;
+    defer((): void => {
+      capture();
+      collect();
+    });
+  }
+
+  function capture(): void {
+    const film = catalog.compiler().film;
+    let providerError: IAutoMovieExportError | undefined;
+    function check(): void {
+      const stopped: IAutoMovieExportError | null = interruption();
+      if (stopped) throw new Error(stopped.reason);
+    }
+    const clips: IAutoMovieExportSource.IClip[] = generation.clips.map((clip): IAutoMovieExportSource.IClip => ({
+      ...clip,
+      channels: clip.channels?.map((channel): IAutoMovieExportSource.IChannel => ({
+        ...channel,
+        derivative: channel.derivative && ((time, side) => {
+          check();
+          const row = channel.derivative!(time, side);
+          check();
+          return row;
+        }),
+      })),
+      sample: clip.sample && ((time, side) => {
+        check();
+        const value = clip.sample!(time, side);
+        check();
+        if ("domain" in value) providerError = value;
+        return value;
+      }),
+    }));
+    let remainingBytes: number = request.limits.captureBytes - generation.captureBytes;
+    for (const { value } of documents) {
+      remainingBytes -= value.buffer.length;
+      for (const image of value.images) remainingBytes -= image.bytes.byteLength;
+      if (remainingBytes < 0) {
+        errors.push(exportError("capacity", "limits.captureBytes", request.limits.captureBytes,
+          "A bounded static capture", "The static streams exceed capture capacity.", "Reduce the selection."));
+        return;
+      }
+    }
+    const result: ReturnType<typeof film.planDelivery> = film.planDelivery({
+      type: "generation", request,
+      generation: {
+        revision: generation.revision, basis: generation.basis, metersPerUnit: generation.metersPerUnit,
+        captureBytes: generation.captureBytes, models: generation.models, scenes: generation.scenes,
+        props: generation.props, morphWeights: generation.morphWeights,
+        production: generation.production, resources: generation.resources, outcomes: generation.outcomes,
+        clips, release: () => generation.release(),
+      },
+      bindings: evaluation.targets.flatMap((target) => target.bindings),
+      resources: documents.flatMap(({ value }, i) => staticResources(value, identities[i]!)),
+    });
+    if (result.success) retain(result.value, identities);
+    const stopped = interruption();
+    if (stopped || providerError) {
+      errors.push(stopped ?? providerError!);
+      return;
+    }
+    if (!result.success) {
+      for (const issue of result.errors)
+        errors.push(exportError("binding", issue.path, null, issue.expected, issue.reason, issue.fix));
+      return;
+    }
     for (const run of evaluation.clips) {
-      const error: IAutoMovieExportError | null = run();
+      const error: IAutoMovieExportError | null = run(result.value);
       if (error) {
         errors.push(error);
         return;

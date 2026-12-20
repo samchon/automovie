@@ -5,8 +5,6 @@ import type { IGltfCamera } from "./IGltfCamera";
 import type { IGltfLight } from "./IGltfLight";
 import type { IGltfNode } from "./IGltfNode";
 import type { IGltfOptics } from "./IGltfOptics";
-import { fitsGltfProjection } from "./fitsGltfProjection";
-import { fitsGltfSpot } from "./fitsGltfSpot";
 
 /**
  * Resolve against the selected document, never an authored node ordinal.
@@ -22,18 +20,10 @@ export function resolveGltfOptics(
 ): IGltfOptics | undefined {
   const camera: number | undefined = node.camera;
   if (path === "yfov" && camera !== undefined) {
-    const { aspectRatio, znear, zfar } = asset.cameras[camera]!.perspective;
     return {
       pointer: `/cameras/${camera}/perspective/yfov`,
       metric: "angle-rad",
       width: 1,
-      prepare: (value: number[]): boolean =>
-        fitsGltfProjection(
-          Math.fround(value[0]!),
-          Math.fround(aspectRatio),
-          Math.fround(znear),
-          Math.fround(zfar),
-        ),
       apply: (value: number[]): void => {
         const current: IGltfCamera = asset.cameras[camera]!;
         asset.cameras[camera] = { ...current, perspective: { ...current.perspective, yfov: value[0]! } };
@@ -47,12 +37,6 @@ export function resolveGltfOptics(
   if (path === "coneAngle" && light.spot && penumbra !== undefined) return {
     pointer: prefix + "spot/outerConeAngle", inner: prefix + "spot/innerConeAngle",
     metric: "angle-rad", width: 2,
-    prepare: (value: number[]): boolean => {
-      const outer: number = value[0]!;
-      const inner: number = outer * (1 - penumbra);
-      value.push(inner);
-      return Math.fround(outer) <= Math.PI / 2 && fitsGltfSpot(outer, inner);
-    },
     apply: (value: number[]): void => {
       asset.lights[index] = { ...asset.lights[index]!,
         spot: { outerConeAngle: value[0]!, innerConeAngle: value[1]! } };
@@ -60,9 +44,6 @@ export function resolveGltfOptics(
   };
   if (path === "color") return {
     pointer: prefix + path, width: 3, metric: "linear-rgb",
-    prepare: (value: number[]): boolean => value.every(
-      (v: number): boolean => v === 0 || (v <= 1 && Math.fround(v) > 0),
-    ),
     apply: (value: number[]): void => {
       asset.lights[index] = { ...asset.lights[index]!, color: value };
     },
@@ -78,7 +59,6 @@ export function resolveGltfOptics(
       : light.type === "directional"
         ? "illuminance-lux"
         : "intensity-cd",
-    prepare: (value: number[]): boolean => (path === "intensity" && value[0] === 0) || Math.fround(value[0]!) > 0,
     apply: (value: number[]): void => {
       asset.lights[index] = { ...asset.lights[index]!, [path]: value[0]! };
     },

@@ -99,8 +99,6 @@ export function resolveGltfTracks(
         optics,
         width: optics.width,
         metric: optics.metric,
-        keys: new Map(),
-        cursor: 0,
       };
     }
     const width: number = path === "weights"
@@ -127,8 +125,6 @@ export function resolveGltfTracks(
       slot,
       node: index,
       width,
-      keys: new Map(),
-      cursor: 0,
       metric: path === "translation"
         ? "position-m"
         : path === "rotation"

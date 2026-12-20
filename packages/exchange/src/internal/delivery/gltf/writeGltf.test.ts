@@ -7,6 +7,8 @@ import { describe, test } from "vitest";
 import { checkGltfFiles } from "../../../internal/test/export/checkGltfFiles";
 import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfBuffer } from "./IGltfBuffer";
+import type { IDeliveryDocument } from "./IDeliveryDocument";
+import { deliveryContent, staticResources } from "./deliveryContent";
 import { planGltfAttribute } from "./planGltfAttribute";
 import { planGltfLayout } from "./planGltfLayout";
 import { writeGltf } from "./writeGltf";
@@ -41,6 +43,20 @@ function pack(asset: IGltfAsset, format: "gltf" | "glb"): IAutoMovieExportFile[]
 }
 
 describe("portable glTF packing", (): void => {
+  test.each(["glb", "gltf"] as const)("reads static evidence from the actual %s payload", (format): void => {
+    const asset: IGltfAsset = triangle("source");
+    const identity: IDeliveryDocument = {
+      entryId: "source", clips: [], accessors: asset.buffer.accessors.length, views: asset.buffer.views.length,
+    };
+    const expected = staticResources(asset, identity);
+    const files = pack(asset, format);
+    assert.deepEqual(deliveryContent(files, identity).resources, expected);
+    const buffer = files.at(-1)!.bytes;
+    const start: number = format === "glb" ? new DataView(buffer.buffer, buffer.byteOffset).getUint32(12, true) + 28 : 0;
+    buffer[start] = buffer[start]! ^ 1;
+    assert.notDeepEqual(deliveryContent(files, identity).resources, expected);
+  });
+
   test("refuses metadata that JSON would silently replace with null", (): void => {
     for (const value of [Infinity, NaN, -Infinity]) {
       const asset: IGltfAsset = triangle("x");

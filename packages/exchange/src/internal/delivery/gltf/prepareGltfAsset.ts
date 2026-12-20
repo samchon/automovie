@@ -29,7 +29,6 @@ import type { IGltfMaterial } from "./IGltfMaterial";
 import type { IGltfMaterialExtensions } from "./IGltfMaterialExtensions";
 import type { IGltfReduction } from "./IGltfReduction";
 import type { IGltfRig } from "./IGltfRig";
-import type { IGltfSampleBudget } from "./IGltfSampleBudget";
 import type { IGltfTextureInfo } from "./IGltfTextureInfo";
 import { bindGltfSkin } from "./bindGltfSkin";
 import { isClosedGltfVolume } from "./isClosedGltfVolume";
@@ -48,7 +47,6 @@ export function prepareGltfAsset(
   outcomes: IAutoMovieExportOutcome[],
   errors: IAutoMovieExportError[],
   catalog: IExportCatalog,
-  samples: IGltfSampleBudget,
   evaluation: IGltfEvaluation,
 ): IGltfAsset {
   const initial: number = errors.length;
@@ -118,7 +116,7 @@ export function prepareGltfAsset(
   if (asset.roots.length === 0 && errors.length === initial)
     refuse("scene", "The selection has no deliverable nodes.");
   if (request.evaluation.type !== "rest")
-    prepareGltfAnimation(asset, request, catalog.clips, outcomes, samples, studies, errors, evaluation);
+    prepareGltfAnimation(asset, request, catalog.clips, outcomes, studies, errors, evaluation);
   return asset;
 
   function refuse(path: string, reason: string): void {

@@ -5,6 +5,7 @@ import type {
   IAutoMovieExportDelivery,
   IAutoMovieExportError,
   IAutoMovieExportFile,
+  IAutoMovieFilmDeliveryPlan,
   IAutoMovieExportOutcome,
   IAutoMovieExportPrepared,
   IAutoMovieExportReport,
@@ -19,6 +20,8 @@ import type { IExportPolicy } from "../admission/IExportPolicy";
 import { checkExportPolicy } from "../admission/checkExportPolicy";
 import { compareExportOutcomes } from "../admission/compareExportOutcomes";
 import { exportError } from "../admission/exportError";
+import type { IDeliveryDocument } from "./IDeliveryDocument";
+import { deliveryContent } from "./deliveryContent";
 import type { IGltfBatch } from "./IGltfBatch";
 import type { IGltfLayout } from "./IGltfLayout";
 import { planGltfLayout } from "./planGltfLayout";
@@ -33,6 +36,8 @@ export function createExportAdmission(
   policy: IExportPolicy,
   catalog: IExportCatalog,
 ): IAutoMovieExportAdmission {
+  let delivery: IAutoMovieFilmDeliveryPlan | undefined;
+  let identities: IDeliveryDocument[] = [];
   let started: boolean = false;
   let transferred: boolean = false;
   let layout: IGltfBatch<IGltfLayout> | null = null;
@@ -72,6 +77,7 @@ export function createExportAdmission(
       const pending: Map<string, ((bytes: Uint8Array<ArrayBuffer>) => void)[]> = new Map();
       if (interrupted()) return failure(errors);
       const outcomes: IAutoMovieExportOutcome[] = [];
+      let capture: (() => void) | undefined;
       const batch: ReturnType<typeof prepareGltfBatch> = prepareGltfBatch(
         report,
         generation,
@@ -81,8 +87,44 @@ export function createExportAdmission(
         catalog,
         policy,
         interruption,
+        (evaluate): void => { capture = evaluate; },
+        (plan, documents): void => { delivery = plan; identities = documents; },
       );
       clearCatalog();
+      if (interrupted()) return failure(errors);
+      if (errors.length > 0) return failure(errors);
+      for (const resource of report.resources) {
+        const bindings: ((bytes: Uint8Array<ArrayBuffer>) => void)[] | undefined = pending.get(
+          resource.id,
+        );
+        if (bindings === undefined) continue;
+        if (interrupted()) return failure(errors);
+        let bytes: Uint8Array | null;
+        try {
+          bytes =
+            resolve === undefined ? null : await resolve(structuredClone(resource));
+        } catch {
+          bytes = null;
+        }
+        if (interrupted()) return failure(errors);
+        const owned: Uint8Array<ArrayBuffer> | null = bytes !== null && bytes.length === resource.bytes
+          ? new Uint8Array(bytes)
+          : null;
+        if (
+          owned === null ||
+          AutoMovieGeometryPicture.digestAutoMovieBytes(owned) !== resource.digest
+        )
+          errors.push(exportError("resource", "resources", resource.id, "The captured bytes",
+            "The resource is unavailable or its length or digest changed.",
+            "Resolve the admitted resource revision."));
+        else for (const bind of bindings) bind(owned);
+        pending.delete(resource.id);
+      }
+      if (pending.size > 0)
+        errors.push(exportError("resource", "resources", pending.size, "Admitted image references",
+          "The prepared asset contains undeclared images.", "Capture the full image closure."));
+      if (errors.length > 0) return failure(errors);
+      capture?.();
       if (interrupted()) return failure(errors);
       if (report.request.required.length) {
         const missing: Set<AutoMovieExportFeature> = new Set(
@@ -115,37 +157,6 @@ export function createExportAdmission(
       }
       audit =
         { ...report, activeCamera: report.request.type === "production" ? undefined : batch.documents[0]?.value.activeCamera, outcomes };
-      if (errors.length > 0) return failure(errors);
-      for (const resource of report.resources) {
-        const bindings: ((bytes: Uint8Array<ArrayBuffer>) => void)[] | undefined = pending.get(
-          resource.id,
-        );
-        if (bindings === undefined) continue;
-        if (interrupted()) return failure(errors);
-        let bytes: Uint8Array | null;
-        try {
-          bytes =
-            resolve === undefined ? null : await resolve(structuredClone(resource));
-        } catch {
-          bytes = null;
-        }
-        if (interrupted()) return failure(errors);
-        const owned: Uint8Array<ArrayBuffer> | null = bytes !== null && bytes.length === resource.bytes
-          ? new Uint8Array(bytes)
-          : null;
-        if (
-          owned === null ||
-          AutoMovieGeometryPicture.digestAutoMovieBytes(owned) !== resource.digest
-        )
-          errors.push(exportError("resource", "resources", resource.id, "The captured bytes",
-            "The resource is unavailable or its length or digest changed.",
-            "Resolve the admitted resource revision."));
-        else for (const bind of bindings) bind(owned);
-        pending.delete(resource.id);
-      }
-      if (pending.size > 0)
-        errors.push(exportError("resource", "resources", pending.size, "Admitted image references",
-          "The prepared asset contains undeclared images.", "Capture the full image closure."));
       if (errors.length > 0) return failure(errors);
       let total: number = batch.manifest?.bytes.length ?? 0;
       const documents: IGltfBatch<IGltfLayout>["documents"] = [];
@@ -183,13 +194,16 @@ export function createExportAdmission(
   function write(): IAutoMovieResult<IAutoMovieExportDelivery, IAutoMovieExportError, IAutoMovieExportReport> {
     const errors: IAutoMovieExportError[] = [];
     try {
-      if (layout === null || !active()) {
+      if (layout === null || !delivery || !active()) {
         errors.push(expired());
         return failure(errors);
       }
       const plan: IGltfBatch<IGltfLayout> = layout;
       layout = null;
       const files: IAutoMovieExportFile[] = [];
+      const channels: IAutoMovieFilmDeliveryPlan.IChannel[] = [];
+      const resources: IAutoMovieFilmDeliveryPlan.IResource[] = [];
+      let index: number = 0;
       const transferredImages: Set<Uint8Array> = new Set();
       // Consume in delivery order and release each plan's intermediate
       // streams as its file takes ownership of the packed bytes.
@@ -199,6 +213,17 @@ export function createExportAdmission(
         const emitted: ReturnType<typeof writeGltf> = writeGltf(value);
         if (!Array.isArray(emitted) || !active()) {
           errors.push(Array.isArray(emitted) ? expired() : emitted);
+          return failure(errors);
+        }
+        try {
+          const decoded = deliveryContent(emitted, identities[index++]!);
+          for (const channel of decoded.channels) channels.push(channel);
+          for (const resource of decoded.resources) resources.push(resource);
+        } catch (cause) {
+          errors.push(exportError("binding", prefix + emitted[0]!.name, null,
+            "A readable glTF document and its complete resident buffers",
+            cause instanceof Error ? cause.message : "The delivery could not be decoded.",
+            "Rebuild the destination from the same generation."));
           return failure(errors);
         }
         for (const file of emitted) {
@@ -215,6 +240,13 @@ export function createExportAdmission(
             });
           }
         }
+      }
+      const film = catalog.compiler().film;
+      const receipt = film.assessDelivery(delivery, { channels, resources });
+      if (!receipt.success) {
+        for (const issue of receipt.errors)
+          errors.push(exportError("binding", issue.path, null, issue.expected, issue.reason, issue.fix));
+        return failure(errors);
       }
       if (plan.manifest) files.push(plan.manifest);
       releaseSafely(errors);
@@ -260,7 +292,13 @@ export function createExportAdmission(
     generation = null;
     clearCatalog();
     layout = null;
-    release();
+    try {
+      delivery?.release();
+      delivery = undefined;
+      identities = [];
+    } finally {
+      release();
+    }
   }
 
   function clearCatalog(): void {
