@@ -22,4 +22,4 @@ Rebind references after a layout change. Move a parent without changing the mode
 
 Compare a rebuilt part per consumer. Relocating a solid can preserve the weight used in normalization while changing its contribution to the first moment.
 
-[Check edits and cost](../verification/reuse.md) against fresh construction.
+[Check edits and cost](../../../../archetypes/.agents/skills/verification/reuse.md) against fresh construction.

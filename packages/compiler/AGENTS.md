@@ -4,6 +4,14 @@
 
 Own sessions, database storage, dependency tracking, caches and their private types here. Supply each family with the registration and read operations it needs. Put the minimal shared contracts for these operations in `@automovie/interface` when they cross package boundaries.
 
+Start with the [compiler purpose](.agents/skills/design/SKILL.md).
+
+| Task | Skill |
+| --- | --- |
+| Trace a screenplay request to a query, its owner and a prepared reader | [Design](.agents/skills/design/SKILL.md) |
+| Select work, reduce a solve or reuse a result across edits | [Optimization](.agents/skills/optimization/SKILL.md) |
+| Check the public result, dependency trace or cost of a change | [Verification](.agents/skills/verification/SKILL.md) |
+
 Expose the entire public SDK through `src/index.ts`. Consumers import only from `@automovie/compiler`. Never add another public entry or export a package subpath.
 
 | Requested family | Implementation |

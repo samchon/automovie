@@ -6,6 +6,7 @@ Read each applicable skill before starting.
 
 | Task | Skill |
 | --- | --- |
+| Transfer a calculation and retire the old path | [Calculation ownership](.agents/skills/transfer/SKILL.md) |
 | Decide a sign, bound an error, isolate roots or keep results reproducible | [Numerics](../geometry/.agents/skills/numerics/SKILL.md) |
 | Construct, publish or query curves, surfaces, solids and meshes | [Geometry](../geometry/.agents/skills/geometry/SKILL.md) |
 | Solve chains, apply joint ranges, minimize under constraints or integrate physical responses | [Dynamics](../physics/.agents/skills/dynamics/SKILL.md) |

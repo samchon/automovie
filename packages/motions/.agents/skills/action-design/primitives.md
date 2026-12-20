@@ -12,7 +12,7 @@ A primitive returns data that states one outcome several actions need.
 6. Return the declaration.
 7. Check that the primitive [exposes its work](../verification/plans.md#expose-the-work).
 
-When no combination expresses the outcome, follow the [missing capability rule](principle.md#when-a-capability-is-missing) and [extend the owning compiler service](../compiler/declarations.md#add-an-operation). State the missing behavior independently of the requesting action.
+When no combination expresses the outcome, follow the [missing capability rule](principle.md#when-a-capability-is-missing) and [extend the owning compiler service](../../../../kinematics/.agents/skills/compiler/declarations.md#add-an-operation). State the missing behavior independently of the requesting action.
 
 ## Declare each part
 
