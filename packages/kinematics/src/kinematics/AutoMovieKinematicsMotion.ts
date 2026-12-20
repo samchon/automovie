@@ -11,6 +11,8 @@ import { AutoMoviePhysicsInspection } from "@automovie/physics";
 import { installAudit } from "../internal/audit/installAudit";
 import { judgeCondition } from "../internal/audit/judgeCondition";
 import { prepareClip } from "../internal/clip/prepareClip";
+import { presentation } from "../internal/effect-runtime/presentation";
+import { pinStance } from "../internal/motion-planting/pinStance";
 import { installPerformance } from "../internal/performance/installPerformance";
 import { registerPhaseClock } from "../internal/performance/registerPhaseClock";
 import { installRecording } from "../internal/playback/installRecording";
@@ -48,6 +50,8 @@ export namespace AutoMovieKinematicsMotion {
         prepareRig,
         preparePlayback,
         prepareScene,
+        pinStance,
+        ...presentation,
         visemes: (input) => constraintResult("$input.visemes", () => visemeChannels(input)),
         expression: (input) => constraintResult("$input.expression",
           () => prepareExpression(input)(input.expression, input.visemes).weights),
