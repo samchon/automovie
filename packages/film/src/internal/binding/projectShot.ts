@@ -43,17 +43,20 @@ export function projectShot(
     performers.push(performer.id);
     if (performer.source.type !== "spawn") continue;
     const use: typeof performer.source.subject = performer.source.subject;
-    if (use.type === "model" || use.type === "supplied-model" ||
-      (use.type === "reference" && (use.target === "model" || use.target === "supplied-model")))
-      models.push({ id: performer.id, selection: findScope(context, use.type === "reference" ? use.target : use.type,
+    if (use.type !== "reference" && use.type !== "model" && use.type !== "supplied-model") continue;
+    const target = use.type === "reference" ? use.target : use.type;
+    if (target === "model" || target === "supplied-model")
+      models.push({ id: performer.id, selection: findScope(context, target,
         use, [...eachOwner(performance), { type: "performer", id: performer.id }]) });
   }
   for (const prop of source.field("props")?.value ?? []) {
     props.push(prop.id);
     const use: typeof prop.subject = prop.subject;
-    if (use && (use.type === "model" || use.type === "supplied-model" ||
-      (use.type === "reference" && (use.target === "model" || use.target === "supplied-model"))))
-      models.push({ id: prop.id, selection: findScope(context, use.type === "reference" ? use.target : use.type,
+    if (!use) continue;
+    if (use.type !== "reference" && use.type !== "model" && use.type !== "supplied-model") continue;
+    const target = use.type === "reference" ? use.target : use.type;
+    if (target === "model" || target === "supplied-model")
+      models.push({ id: prop.id, selection: findScope(context, target,
         use, [...eachOwner(performance), { type: "prop", id: prop.id }]) });
   }
   return {

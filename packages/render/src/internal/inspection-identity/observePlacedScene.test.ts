@@ -1,4 +1,3 @@
-import { AutoMovieGeometryPhysics } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -111,9 +110,7 @@ test("observes a placed scene", (): void => {
       },
     ],
   };
-  const received = AutoMovieGeometryPhysics.prepareSamplePhysicalContactEvents(
-    receipt,
-  )(time.filmTime)[0]!;
+  const received = receipt.samples![0]!;
   const edge = {
     kind: "step",
     path: "lantern.transform",

@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieHumanVisemeWeights,
-  IAutoMovieExpression,
-} from "@automovie/interface";
+import type { IAutoMovieHumanVisemeWeights } from "@automovie/interface";
 
 import type { IPlayer } from "./IPlayer";
 
@@ -25,8 +22,8 @@ export function updatePlayer(
     player.lastUpdateSeconds === null
       ? 0
       : Math.max(0, t - player.lastUpdateSeconds);
-  const sampled: IAutoMovieExpression = player.sampleMotion(t);
-  const sample: IAutoMovieExpression = player.play({
+  const sampled: ReturnType<IPlayer["sampleMotion"]> = player.sampleMotion(t);
+  const sample: ReturnType<IPlayer["play"]> = player.play({
     pose: sampled.pose,
     expression: sampled.expression,
     ...(visemes === undefined ? {} : { visemes }),

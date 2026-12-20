@@ -21,7 +21,12 @@ export function productionSound(production: ProductionReader): IAutoMovieMixFilm
   const events: IAutoMovieProductionSoundEvent[] = [];
   const errors: IAutoMovieConstraintError[] = [];
   const source = production.bound.sequence.propagationProfile;
-  const profile: IAutoMovieSoundPropagationProfile | undefined = source && structuredClone(source);
+  const profile: IAutoMovieSoundPropagationProfile | undefined = source && {
+    ...source,
+    distanceGain: { ...source.distanceGain },
+    spectral: { ...source.spectral },
+    assumptions: [...source.assumptions],
+  };
   const failures: readonly IAutoMovieConstraintError[] = profile ? soundPropagationProfileFindings(profile) : [];
   for (const finding of failures) errors.push({ ...finding, path: finding.path.replace("$input.profile", "$input.propagationProfile") });
   const fps: number = edit.display.rate.numerator / edit.display.rate.denominator;

@@ -1,7 +1,6 @@
 import type { IAutoMovieCompilerFilm, IAutoMovieMotionTakeAnchor, IAutoMovieProductionReader } from "@automovie/interface";
 
 import type { IBinding } from "../binding/IBinding";
-import type { ISpan } from "../edit-clock/ISpan";
 import { displayTime } from "../edit-clock/displayTime";
 import type { ProductionReader } from "../reader/ProductionReader";
 

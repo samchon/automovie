@@ -48,7 +48,7 @@ function performer(
       type: "joint", performer: id, path: [name],
       world: { translation: { ...point, x: point.x + dx }, rotation, scale: { x: 1, y: 1, z: 1 } },
     })),
-    bones: null, motion: null, clinical: null, velocity: null, angularVelocity: null,
+    bones: null, polygon: null, motion: null, clinical: null, velocity: null, angularVelocity: null,
     surfaces: [], bindings: [], travel: [], limbs: [], layers: [], coverage: null,
   };
 }
@@ -62,7 +62,7 @@ test("shares one performance sample across stiff, guarded, brief, deliberately h
       read({ filmSecond }) {
         ++reads;
         return { success: true, value: {
-          filmSecond, shapes: [], flights: [], inHand: [], effects: [],
+          filmSecond, shapes: [], flights: [], inHand: [], effects: [], groupContacts: [],
           performers: [
             performer("stiff", ATTENTION_BONES, 5),
             performer("guard", ATHLETIC_GUARD_BONES),
@@ -90,7 +90,7 @@ test("keeps both inclusive reporting thresholds around an intentional hold", ():
       interval,
       read({ filmSecond }) {
         return { success: true, value: {
-          filmSecond, shapes: [], flights: [], inHand: [], effects: [], performers: [performer("actor", ATTENTION_BONES)],
+          filmSecond, shapes: [], flights: [], inHand: [], effects: [], groupContacts: [], performers: [performer("actor", ATTENTION_BONES)],
         } };
       },
     },
@@ -107,7 +107,7 @@ test("locates both unavailable subjects and unprepared joints on the original fi
       interval,
       read({ filmSecond }) {
         return { success: true, value: {
-          filmSecond, shapes: [], flights: [], inHand: [], effects: [], performers: [performer("incomplete", {})],
+          filmSecond, shapes: [], flights: [], inHand: [], effects: [], groupContacts: [], performers: [performer("incomplete", {})],
         } };
       },
     },

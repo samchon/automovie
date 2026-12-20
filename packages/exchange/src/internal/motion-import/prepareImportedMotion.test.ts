@@ -1,6 +1,5 @@
 import {
   AutoMovieGeometryHumanoidJointAxes,
-  AutoMovieGeometryMotionSampling,
   AutoMovieGeometryQuaternion as Quaternion,
 } from "@automovie/geometry";
 import { AutoMovieCompiler } from "@automovie/compiler";
@@ -63,6 +62,23 @@ function resolver(
       const sample = reader.read({ pose });
       assert.ok(sample.success);
       return sample.value.bones;
+    };
+  } finally {
+    compiler.close();
+  }
+}
+
+/** Read the imported clip on the same playback path as a recorded motion. */
+function sampler(motion: IAutoMovieMotion): (time: number) => IAutoMoviePose {
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  try {
+    const clip = compiler.motion.preparePlayback(motion);
+    assert.ok(clip.success);
+    const reader = clip.value;
+    return (time: number): IAutoMoviePose => {
+      const sample = reader.read(time);
+      assert.ok(sample.success);
+      return sample.value.pose;
     };
   } finally {
     compiler.close();
@@ -138,8 +154,7 @@ function deviation(
   fraction: number,
 ): IDeviation {
   const resolve: ReturnType<typeof resolver> = resolver(source);
-  const sample: ReturnType<typeof AutoMovieGeometryMotionSampling.prepareSamplePose> =
-    AutoMovieGeometryMotionSampling.prepareSamplePose(motion);
+  const sample: ReturnType<typeof sampler> = sampler(motion);
   let worst: IDeviation = { distance: 0, bone: "hips", key: 0 };
   for (const [key, time] of MOTION_FIXTURE_TIMES.entries()) {
     const next: number | undefined = MOTION_FIXTURE_TIMES[key + 1];
@@ -292,8 +307,7 @@ describe("prepareImportedMotion", (): void => {
     for (const track of fixture.tracks) track.interpolation = "STEP";
     const { source, motion }: IAutoMovieMotionImport.IPrepared = prepare(fixture);
     const resolve: ReturnType<typeof resolver> = resolver(source);
-    const sample: ReturnType<typeof AutoMovieGeometryMotionSampling.prepareSamplePose> =
-      AutoMovieGeometryMotionSampling.prepareSamplePose(motion);
+    const sample: ReturnType<typeof sampler> = sampler(motion);
     for (const [key, time] of MOTION_FIXTURE_TIMES.entries()) {
       const wanted: Map<AutoMovieHumanoidBone, IAutoMovieVector3> = expected(key, 0);
       const next: number | undefined = MOTION_FIXTURE_TIMES[key + 1];

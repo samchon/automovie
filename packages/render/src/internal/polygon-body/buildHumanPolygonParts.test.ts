@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieHumanBindBone } from "@automovie/interface";
@@ -14,11 +15,22 @@ function boneAt(name: string): IAutoMovieHumanBindBone {
   return bone;
 }
 
+function ringModules(): Parameters<typeof buildHumanPolygonParts>[0] {
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  try {
+    const rings = compiler.model.rings(fixture.bones);
+    assert.ok(rings.success);
+    return rings.value.modules;
+  } finally {
+    compiler.close();
+  }
+}
+
 describe("buildHumanPolygonParts", (): void => {
   test("adds each ring module once and returns the head module's group, mesh and bounds", (): void => {
     const added: string[] = [];
     const head: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.3, 0.2));
-    const result: ReturnType<typeof buildHumanPolygonParts> = buildHumanPolygonParts(fixture, boneAt, (bone: IAutoMovieHumanBindBone): THREE.Group => {
+    const result: ReturnType<typeof buildHumanPolygonParts> = buildHumanPolygonParts(ringModules(), boneAt, (bone: IAutoMovieHumanBindBone): THREE.Group => {
       added.push(bone.bone);
       const group: THREE.Group = new THREE.Group();
       group.add(bone.bone === "head" ? head : new THREE.Mesh());
@@ -39,7 +51,7 @@ describe("buildHumanPolygonParts", (): void => {
 
   test("refuses a head module without a mesh", (): void => {
     assert.throws(
-      (): unknown => buildHumanPolygonParts(fixture, boneAt, (): THREE.Group => new THREE.Group()),
+      (): unknown => buildHumanPolygonParts(ringModules(), boneAt, (): THREE.Group => new THREE.Group()),
       /requires the head module's mesh/u,
     );
   });

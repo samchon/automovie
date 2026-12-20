@@ -1,5 +1,4 @@
 import { AutoMovieFilmRenderNode } from "@automovie/film";
-import type { IAutoMovieFilmView } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderFlamesObject } from "../../scene/lighting/IAutoMovieRenderFlamesObject";

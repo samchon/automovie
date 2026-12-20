@@ -61,6 +61,7 @@ describe("prepareFilmCollisionMotion", (): void => {
   });
 
   test("takes the scheduled output frame and clamps the start at zero", (): void => {
+    const PLAYBACK = { production: createTestProduction([{ shot: "walk", duration: 2 }], 10) };
     const time = { filmTime: 0, outputFrame: 0 };
     const motion = prepareFilmCollisionMotion(
       { production: { playback: PLAYBACK }, geometry: { contact }, fps: 10, sample: { time, mode: "viewer", place } },

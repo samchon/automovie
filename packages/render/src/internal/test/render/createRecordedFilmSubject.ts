@@ -1,6 +1,7 @@
+import { createTestProduction } from "../engine/createTestProduction";
 import type {
   IAutoMovieFilmOptics,
-  IAutoMovieSequenceDisplay,
+  IAutoMovieProductionReader,
 } from "@automovie/interface";
 import type {
   AutoMovieRenderDrawFilm,
@@ -25,7 +26,7 @@ import * as THREE from "three";
  */
 export function createRecordedFilmSubject(props: {
   /** The transition into shot B, or null for a hard cut. */
-  transition: IAutoMovieSequenceDisplay["shots"][number]["transition"];
+  transition: { kind: "crossDissolve" | "fade"; duration: number } | null;
 
   /** Whether the subject supplies `seekShot`. */
   seekShot: boolean;
@@ -34,15 +35,14 @@ export function createRecordedFilmSubject(props: {
   optics: boolean;
 }): createRecordedFilmSubject.IDouble {
   const calls: createRecordedFilmSubject.ICall[] = [];
-  const sequence: IAutoMovieSequenceDisplay = {
-    id: "seq",
-    name: null,
-    fps: 24,
-    shots: [
-      { shot: "shot:a", trim: { start: 1, duration: 2 }, transition: null },
-      { shot: "shot:b", trim: null, transition: props.transition },
-    ],
-  };
+  const production: IAutoMovieProductionReader = createTestProduction([
+    {
+      shot: "shot:a", start: 1, duration: 2 - (props.transition?.duration ?? 0),
+      dissolve: props.transition?.kind === "crossDissolve" ? props.transition.duration : undefined,
+      fade: props.transition?.kind === "fade" ? props.transition.duration : undefined,
+    },
+    { shot: "shot:b", duration: 4 },
+  ]);
   const scene: THREE.Scene = new THREE.Scene();
   scene.background = new THREE.Color(0x203040);
   const hero: THREE.Mesh = new THREE.Mesh(
@@ -52,8 +52,8 @@ export function createRecordedFilmSubject(props: {
   hero.name = "hero";
   hero.position.set(-1, 0, -5);
   scene.add(hero);
-  const start: number = props.transition === null ? 2 : 1;
-  const runtime: number = props.transition === null ? 6 : 5;
+  const start: number = production.layout.entries[1]!.start;
+  const runtime: number = production.duration;
   function show(shot: string): void {
     hero.position.x = shot === "shot:a" ? -1 : 1;
     scene.updateMatrixWorld(true);
@@ -66,14 +66,7 @@ export function createRecordedFilmSubject(props: {
       fps: 24,
       width: 64,
       height: 36,
-      sequence,
-      cut: {
-        runtime,
-        entries: [
-          { entry: 0, shot: "shot:a", start: 0, played: 2, offset: 1 },
-          { entry: 1, shot: "shot:b", start, played: 4, offset: 0 },
-        ],
-      },
+      production,
       seek: async (seconds: number): Promise<void> => {
         calls.push({ name: "seek", shot: null, numbers: [seconds] });
         show(seconds < start ? "shot:a" : "shot:b");

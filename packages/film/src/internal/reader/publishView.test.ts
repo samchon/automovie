@@ -8,7 +8,7 @@ import { publishView } from "./publishView";
 test("keeps the owned motion read while detaching the shared camera and shot tables", (): void => {
   const view: IAutoMovieFilmView = {
     shotId: "one", shotSecond: 1,
-    performance: { performers: [], filmSecond: 4, shapes: [], flights: [], inHand: [], effects: [] },
+    performance: { performers: [], filmSecond: 4, shapes: [], flights: [], inHand: [], effects: [], groupContacts: [] },
     environment: null, draws: [], lighting: null, flames: [], practicalSurfaces: [], surfaceGraphics: [], fonts: [],
     camera: { position: { x: 0, y: 1, z: 5 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
     projection: { left: -1, right: 1, bottom: -1, top: 1, near: 1, far: 20 },
