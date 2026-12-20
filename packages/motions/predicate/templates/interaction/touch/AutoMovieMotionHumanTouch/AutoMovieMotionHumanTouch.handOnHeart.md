@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. It composes the touch action with the `HUMAN_TOUCH_EMBLEM_HAND_ON_HEART` preset so the right palm holds on the left chest; the preset values are merged into the touch parameters before `playTouch` builds the reach, hold and return layers.
+The right palm reaches the left chest with the fingers flat.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The only call is `src/internal/touch-contact/playTouch.ts#playTouch` with a literal parameter spread from `src/internal/hand-object-interaction/touch-presets/HUMAN_TOUCH_EMBLEM_HAND_ON_HEART.ts#HUMAN_TOUCH_EMBLEM_HAND_ON_HEART`; no calculation is made here, and the Motion compiler solves the touch motion.
+The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanTouch.handOnHeart: Motion template. It composes the touch action with the `HUMAN_TOUCH_EMBLEM_HAND_ON_HEART` preset so the right palm holds on the left chest; the preset values are merged into the touch parameters before `playTouch` builds the reach, hold and return layers. The feature case `touch-hand-on-heart` in `packages/motions/src/executable/cases/feature/touchFeatures.ts` plays `handOnHeart` after a stand. It requires `ready` to come no later than `relax`, and the right palm to meet the left chest within the shared site tolerance from `ready` to `relax`.
+AutoMovieMotionHumanTouch.handOnHeart requests this outcome. AutoMovieMotionHumanTouch.test.ts requests program admission and inspects meeting roles and offset goals. Displayed contact still requires playback verification.
