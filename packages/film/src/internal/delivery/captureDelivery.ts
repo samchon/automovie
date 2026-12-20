@@ -19,10 +19,11 @@ export function captureDelivery(
   const { clip, entryId, output, source, origin, localStart, localEnd } = span;
   const probes: IAutoMovieFilmDeliveryPlan.IProbe[] = [];
   const rows: Float64Array[][] = [];
+  const offsets: number[] = [];
   const channels: IAutoMovieFilmDeliveryPlan.IChannel[] = [];
   const segment: IAutoMovieFilmDeliveryPlan.ISegment = { entryId, output, source, origin, probes };
   if (!clip) return bindings.length ? deliveryFailure("Static span has animation targets.") :
-    { success: true, value: { segment, channels, rows, bytes: 0, samples: 0, sampled: [] } };
+    { success: true, value: { segment, channels, rows, offsets, bytes: 0, samples: 0, sampled: [] } };
   const tracks: readonly IAutoMovieExportSource.IChannel[] | undefined = clip.channels;
   if (!tracks || !clip.sample || tracks.length !== bindings.length)
     return deliveryFailure("A composed evaluation or channel binding is missing.");
@@ -46,7 +47,7 @@ export function captureDelivery(
     }
   }
   const times: number[] = [...cuts].sort((a: number, b: number): number => a - b);
-  const paths: (readonly string[])[] = bindings.map((b: IAutoMovieFilmDeliveryPlan.IBinding): readonly string[] => b.path);
+  const paths: (readonly string[])[] = bindings.map((b: IAutoMovieFilmDeliveryPlan.IBinding): readonly string[] => [...b.path]);
   let samples: number = 0;
   let bytes: number = 0;
   const knots: Float64Array[][] = [];
@@ -86,6 +87,7 @@ export function captureDelivery(
       probes.push({ second: t === localEnd ? output[1] : origin + relative,
         channels: paths, ...(side === "at" ? {} : { side: side === "before" ? "left" : "right" }) });
       rows.push(copied);
+      offsets.push(relative);
     }
   }
   const observations: Map<number, readonly Float64Array[]> = new Map();
@@ -109,9 +111,10 @@ export function captureDelivery(
     observations.set(time, copy);
     probes.push({ second: origin + (time - localStart), channels: paths });
     rows.push(copy);
+    offsets.push(time - localStart);
     return copy;
   }
-  if (!refineDelivery(tracks, times, selected, options, sample))
+  if (times.length > 1 && !refineDelivery(tracks, times, selected, options, sample))
     return deliveryFailure("A sampled curve could not be resolved within its evaluation and capture budgets.");
   const refined: number[] = [...selected.keys()].sort((a: number, b: number): number => a - b);
   previous = -Infinity;
@@ -143,9 +146,10 @@ export function captureDelivery(
         values.push([...left, ...tuple, ...right]);
       } else values.push(Array.from(tuple));
     }
-    channels.push({ ...bindings[i]!, interpolation, times: keys.map((t: number): number => t - localStart), values });
+    channels.push({ ...bindings[i]!, path: paths[i]!, interpolation, times: keys.map((t: number): number => t - localStart), values });
   }
   const sampled: number[] = [];
-  for (const [index, track] of tracks.entries()) if (track.interpolation === "sampled") sampled.push(index);
-  return { success: true, value: { segment, channels, rows, bytes, samples, sampled } };
+  if (times.length > 1)
+    for (const [index, track] of tracks.entries()) if (track.interpolation === "sampled") sampled.push(index);
+  return { success: true, value: { segment, channels, rows, offsets, bytes, samples, sampled } };
 }

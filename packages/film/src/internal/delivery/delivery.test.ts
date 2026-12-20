@@ -2,9 +2,11 @@ import type { IAutoMovieExportOptions, IAutoMovieExportSource, IAutoMovieFilmDel
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieFilmFrameClock } from "../../operations/AutoMovieFilmFrameClock";
 import { DeliveryPlan } from "./DeliveryPlan";
 import type { IDeliverySpan } from "./IDeliverySpan";
 import { captureDelivery } from "./captureDelivery";
+import { deliverySpans } from "./deliverySpans";
 import { measureDelivery } from "./measureDelivery";
 
 const options: Omit<IAutoMovieExportOptions, "revision"> = {
@@ -62,4 +64,35 @@ test("checks the actual STEP state separately from the incoming limit", (): void
   assert.equal(captureDelivery({ ...span, clip }, [binding], 7, 10000, options).success, true);
   assert.equal(captureDelivery({ ...span, clip: { ...clip, sample: (t: number): number[][] =>
     [[t >= 0.5 ? 1 : 0, 0, 0]] } }, [binding], 7, 10000, options).success, false);
+});
+
+test("holds the last encoded frame and captures one exact state for a one-frame clip", (): void => {
+  const sides: string[] = [];
+  const generation: IAutoMovieExportSource.IGeneration = {
+    basis: "right-handed-y-up", metersPerUnit: 1, revision: "v", captureBytes: 0,
+    scenes: [], models: [], resources: [], outcomes: [], release(): void {},
+    clips: [{ ...span.clip!, sample(t: number, side: "before" | "at" | "after"): number[][] {
+      sides.push(side);
+      return [[t, 0, 0]];
+    } }],
+    production: { id: "film", frames: 24, frameRate: { numerator: 24, denominator: 1 },
+      segments: [{ start: 0, end: 24, scene: "stage", binding: {
+        shot: "shot", camera: null, origin: 0, aspectRatio: 1, clip: "move", topology: "constant",
+      } }] },
+  };
+  const clock: AutoMovieFilmFrameClock = new AutoMovieFilmFrameClock();
+  function range(start: number): IDeliverySpan {
+    const spans: IDeliverySpan[] | null = deliverySpans({ ...options, type: "production", production: "film",
+      revision: "v", evaluation: { type: "range", start, end: 24 } }, generation, clock);
+    assert.ok(spans && spans.length === 1);
+    return spans[0]!;
+  }
+  assert.deepEqual(range(0).output, [0, 23 / 24]);
+  const final: IDeliverySpan = range(23);
+  const target: IAutoMovieFilmDeliveryPlan.IBinding = { ...binding, entryId: "0", path: ["0", ...binding.path.slice(1)] };
+  const captured: ReturnType<typeof captureDelivery> = captureDelivery(final, [target], 1, 10000, { ...options, budgets: [] });
+  assert.ok(captured.success);
+  assert.deepEqual(sides, ["at"]);
+  assert.deepEqual(captured.value.channels, [{ ...target, times: [0], values: [[23 / 24, 0, 0]], interpolation: "STEP" }]);
+  assert.deepEqual(captured.value.segment.probes, [{ second: 23 / 24, channels: [target.path] }]);
 });

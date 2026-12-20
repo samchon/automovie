@@ -19,16 +19,21 @@ export function deliverySpans(
     const range: typeof request.evaluation = request.evaluation;
     const first: number = range.type === "frame" ? range.frame : range.start;
     const limit: number = range.type === "frame" ? range.frame + 1 : range.end;
-    if (!(first >= 0 && first < limit && limit <= edit.frames)) return null;
+    if (!(Number.isSafeInteger(first) && Number.isSafeInteger(limit) && first >= 0 && first < limit && limit <= edit.frames))
+      return null;
+    let next: number = first;
     for (const segment of edit.segments) {
       const a: number = Math.max(first, segment.start);
       const b: number = Math.min(limit, segment.end);
       if (b <= a) continue;
+      if (a !== next) return null;
+      next = b;
       const shot: IAutoMovieExportSource.IShot | undefined = segment.binding;
       if (!shot || shot.topology !== "constant") return null;
       const clip: IAutoMovieExportSource.IClip | null = shot.clip === null ? null : clips.get(shot.clip) ?? null;
       if (shot.clip !== null && !clip) return null;
-      const last: number = range.type === "frame" ? a : b;
+      // The manifest holds the final encoded frame until the exclusive end.
+      const last: number = b - 1;
       const start: number | null = clock.seconds(a, edit.frameRate).value;
       const end: number | null = clock.seconds(last, edit.frameRate).value;
       const localStart: number | null = clock.seconds(a, edit.frameRate, shot.origin, shot.outputStartSeconds).value;
@@ -42,6 +47,7 @@ export function deliverySpans(
         origin + localStart * rate, origin + localEnd * rate,
       ], origin: start, localStart, localEnd });
     }
+    if (next !== limit) return null;
   } else {
     const id: string = request.type === "model" ? request.model : request.scene;
     if (request.type === "model" ? !generation.models.some((model): boolean => model.id === id) :

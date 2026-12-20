@@ -99,7 +99,7 @@ export function measureDelivery(
       let maximum: number = 0;
       let witness: number = 0;
       for (const [i, probe] of capture.segment.probes.entries()) {
-        const tuple: readonly number[] = decodeTuple(channel, probe.second - capture.segment.origin, probe.side);
+        const tuple: readonly number[] = decodeTuple(channel, capture.offsets[i]!, probe.side);
         const residual: number = trackResidual(property, capture.rows[i]![j]!, tuple);
         if (!Number.isFinite(residual)) return deliveryFailure("The decoded sample is not finite.", reference.path);
         if (residual > maximum) {
