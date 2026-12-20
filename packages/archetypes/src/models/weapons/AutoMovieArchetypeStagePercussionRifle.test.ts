@@ -6,7 +6,7 @@ import { requireArchetypeFixture } from "../../internal/seeded-parameters/requir
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeStagePercussionRifle } from "./AutoMovieArchetypeStagePercussionRifle";
 
-const compiler = AutoMovieCompiler.create();
+const compiler = new AutoMovieCompiler();
 const GUN = requireArchetypeFixture(
   compiler.model.compile(
     AutoMovieArchetypeStagePercussionRifle.create({
@@ -18,7 +18,9 @@ const GUN = requireArchetypeFixture(
     }),
   ),
 );
-const READER = requireArchetypeFixture(compiler.model.prepare(GUN));
+const READER = requireArchetypeFixture(
+  compiler.model.prepare(GUN, { tables: ["extent"], sites: [] }),
+);
 
 test("seats the cap on the nipple's top, a centimetre ahead of the breech", (): void => {
   const socket = GUN.model.affordances.find((site) => site.id === "nipple")!

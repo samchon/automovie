@@ -30,7 +30,7 @@ describe("AutoMovieArchetypeStagePouch", (): void => {
     const reader = requireArchetypeFixture(
       compiler.model.prepare(publication, {
         tables: ["extent"],
-        sites: model.model.affordances.map(({ id }) => id),
+        sites: model.affordances.map(({ id }) => id),
       }),
     );
     const boxX = archetypeExtent(reader, "x", ["box"]);
@@ -41,11 +41,11 @@ describe("AutoMovieArchetypeStagePouch", (): void => {
     assert.ok(Math.abs(boxX.size - 1.6 * AutoMovieArchetypeUnits.INCH) <= 1e-12);
     assert.ok(Math.abs(boxY.size - 5.8 * AutoMovieArchetypeUnits.INCH) <= 1e-12);
     assert.ok(Math.abs(boxZ.size - 7.7 * AutoMovieArchetypeUnits.INCH) <= 1e-12);
-    const slotIds = model.model.affordances
+    const slotIds = model.affordances
       .filter(({ id }) => id.startsWith("slot"))
       .map(({ id }) => id);
     assert.equal(slotIds.length, 20);
-    const lid = model.model.affordances.find(({ id }) => id === "lid")!;
+    const lid = model.affordances.find(({ id }) => id === "lid")!;
     assert.equal(lid.kind, "hinge");
     assert.equal(lid.travel, COSTUME_INPUTS.pouch.flapOpen);
     assert.deepEqual(inspectArchetypeModel(compiler, publication), []);
@@ -61,7 +61,7 @@ describe("AutoMovieArchetypeStagePouch", (): void => {
       ),
     );
     assert.equal(
-      seven.model.model.affordances.filter(({ id }) => id.startsWith("slot"))
+      seven.model.affordances.filter(({ id }) => id.startsWith("slot"))
         .length,
       7,
     );

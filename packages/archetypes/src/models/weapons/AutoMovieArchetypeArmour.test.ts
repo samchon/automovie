@@ -53,7 +53,7 @@ describe("costume armour producers", (): void => {
     ];
     for (const declaration of declarations) {
       const publication = requireArchetypeFixture(compiler.model.compile(declaration));
-      const wear = publication.model.model.affordances.find(({ id }) => id === "wear");
+      const wear = publication.model.affordances.find(({ id }) => id === "wear");
       assert.ok(wear !== undefined, `${declaration.name} wear socket`);
       assert.equal(wear.kind, "socket");
       assert.deepEqual(wear.frame.translation, { x: 0, y: 0, z: 0 });

@@ -28,7 +28,7 @@ function build(declaration: IAutoMovieModelDeclaration) {
   const reader = requireArchetypeFixture(
     compiler.model.prepare(publication, {
       tables: ["extent"],
-      sites: model.model.affordances.map(({ id }) => id),
+      sites: model.affordances.map(({ id }) => id),
     }),
   );
   return { publication, model, reader };
@@ -45,7 +45,7 @@ function out(
   built: ReturnType<typeof build>,
   site: "socket" | "belt",
 ): IAutoMovieVector3 {
-  const affordance = built.model.model.affordances.find(({ id }) => id === site)!;
+  const affordance = built.model.affordances.find(({ id }) => id === site)!;
   return AutoMovieGeometryQuaternion.rotateVector(affordance.frame.rotation, {
     x: 0,
     y: 1,
@@ -79,7 +79,7 @@ describe("AutoMovieArchetypeWeaponLoop", (): void => {
     near(walls.size, built.model.dimensions.length!, "walls' height");
     near(built.model.properties!.mass, built.model.dimensions.mass!, "mass");
 
-    const socket = built.model.model.affordances.find(({ id }) => id === "socket")!
+    const socket = built.model.affordances.find(({ id }) => id === "socket")!
       .frame.translation;
     near(socket.x, 0, "socket x");
     near(socket.y, walls.high, "socket at the opening's top");
@@ -96,7 +96,7 @@ describe("AutoMovieArchetypeWeaponLoop", (): void => {
       archetypeExtent(built.reader, "x", ["wallRight"]).low,
       "strap on the wearer's side of the walls",
     );
-    const belt = built.model.model.affordances.find(({ id }) => id === "belt")!;
+    const belt = built.model.affordances.find(({ id }) => id === "belt")!;
     near(belt.frame.translation.x, strap.x.low, "belt on the strap's wearer face");
     near(belt.frame.translation.y, strap.y.high, "belt at the strap's top");
     near(out(built, "belt").x, -1, "belt faces the wearer");
@@ -123,7 +123,7 @@ describe("AutoMovieArchetypeWeaponLoop", (): void => {
       near(archetypeExtent(built.reader, "y").high, walls.high, "nothing above the sleeve");
       near((strap.low + strap.high) / 2, (walls.low + walls.high) / 2, "strap centred");
       assert.ok(strap.low >= walls.low && strap.high <= walls.high, "strap inside the sleeve");
-      const belt = built.model.model.affordances.find(({ id }) => id === "belt")!;
+      const belt = built.model.affordances.find(({ id }) => id === "belt")!;
       near(belt.frame.translation.y, (walls.low + walls.high) / 2, "belt at the middle");
       near(out(built, "belt").x, -1, "belt faces the wearer");
       assert.deepEqual(inspectArchetypeModel(compiler, built.publication), []);

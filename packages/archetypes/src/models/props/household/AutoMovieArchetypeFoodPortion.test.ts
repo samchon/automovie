@@ -25,7 +25,7 @@ describe("AutoMovieArchetypeFoodPortion", (): void => {
         ),
       );
       const reader = requireArchetypeFixture(
-        compiler.model.prepare(publication),
+        compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
       );
       const y = archetypeExtent(reader, "y");
       assert.ok(Math.abs(y.low) <= 1e-12);
@@ -63,7 +63,9 @@ describe("AutoMovieArchetypeFoodPortion", (): void => {
         }),
       ),
     );
-    const reader = requireArchetypeFixture(compiler.model.prepare(publication));
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
     assert.ok(Math.abs(archetypeExtent(reader, "x").size - 0.12) <= 1e-12);
     assert.ok(Math.abs(archetypeExtent(reader, "z").size - 0.08) <= 1e-12);
     assert.ok(Math.abs(archetypeExtent(reader, "y").size - 0.02) <= 1e-12);

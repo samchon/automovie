@@ -8,7 +8,7 @@ import { requireArchetypeFixture } from "../../../internal/seeded-parameters/req
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypePourVessel } from "./AutoMovieArchetypePourVessel";
 
-const compiler = AutoMovieCompiler.create();
+const compiler = new AutoMovieCompiler();
 const LOCATION: IAutoMovieCompilerLocation = {
   file: "src/models/props/container/AutoMovieArchetypePourVessel.test.ts",
   line: 1,
@@ -42,7 +42,9 @@ test("stands the floor on the ground, closes the wall on it and opens the mouth 
         AutoMovieArchetypePourVessel.create({ location: LOCATION, kind }, 1),
       ),
     );
-    const reader = requireArchetypeFixture(compiler.model.prepare(publication));
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
     const floor = archetypeExtent(reader, "y", ["floor"]);
     const wall = archetypeExtent(reader, "y", WALL);
     const mouth = publication.model.affordances.find(
@@ -77,7 +79,9 @@ test("hooks the handle's loop behind the vessel at mid-height, its stubs reachin
         AutoMovieArchetypePourVessel.create({ location: LOCATION, kind }, 1),
       ),
     );
-    const reader = requireArchetypeFixture(compiler.model.prepare(publication));
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
     const height: number = archetypeExtent(reader, "y", WALL).high;
     const bar = (axis: "x" | "y" | "z") =>
       archetypeExtent(reader, axis, ["handle"]);

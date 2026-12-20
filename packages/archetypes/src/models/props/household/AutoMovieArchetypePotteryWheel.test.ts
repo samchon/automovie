@@ -20,7 +20,9 @@ describe("AutoMovieArchetypePotteryWheel", (): void => {
         AutoMovieArchetypePotteryWheel.create({ location: LOCATION }),
       ),
     );
-    const reader = requireArchetypeFixture(compiler.model.prepare(publication));
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
     const head = publication.model.affordances.find(({ id }) => id === "head");
     assert.ok(head !== undefined);
     assert.ok(Math.abs(head.frame.translation.y - 0.45) <= 1e-12);
@@ -47,7 +49,9 @@ describe("AutoMovieArchetypePotteryWheel", (): void => {
         }),
       ),
     );
-    const reader = requireArchetypeFixture(compiler.model.prepare(publication));
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
     assert.equal(publication.model.id, "wheel");
     const raise = publication.model.affordances.find(({ id }) => id === "raise");
     const outside = publication.model.affordances.find(

@@ -50,7 +50,7 @@ describe("AutoMovieArchetypeSledgehammer", (): void => {
         ),
       );
       const reader = requireArchetypeFixture(
-        compiler.model.prepare(publication),
+        compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
       );
       assert.ok(Math.abs(archetypeExtent(reader, "y").high - length) <= 1e-12);
       assert.ok(
@@ -82,7 +82,9 @@ describe("AutoMovieArchetypeSledgehammer", (): void => {
     assert.ok(
       refused.errors.some(({ segments }) =>
         segments.some((segment) =>
-          ["mass", "headMass", "length", "constraints"].includes(segment),
+          ["mass", "headMass", "length", "constraints"].includes(
+            String(segment),
+          ),
         ),
       ),
     );
@@ -116,7 +118,9 @@ describe("AutoMovieArchetypeSledgehammer", (): void => {
         ),
       ),
     );
-    const reader = requireArchetypeFixture(compiler.model.prepare(publication));
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
     const head = {
       x: archetypeExtent(reader, "x", ["head"]),
       y: archetypeExtent(reader, "y", ["head"]),
@@ -190,7 +194,9 @@ describe("AutoMovieArchetypeSledgehammer", (): void => {
         ),
       ),
     );
-    const reader = requireArchetypeFixture(compiler.model.prepare(publication));
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
     const head = {
       x: archetypeExtent(reader, "x", ["head"]),
       y: archetypeExtent(reader, "y", ["head"]),

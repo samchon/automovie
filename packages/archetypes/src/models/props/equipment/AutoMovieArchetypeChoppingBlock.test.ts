@@ -30,7 +30,7 @@ describe("AutoMovieArchetypeChoppingBlock", (): void => {
         ),
       );
       const reader = requireArchetypeFixture(
-        compiler.model.prepare(publication),
+        compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
       );
       const y = archetypeExtent(reader, "y");
       const x = archetypeExtent(reader, "x");
@@ -64,7 +64,9 @@ describe("AutoMovieArchetypeChoppingBlock", (): void => {
         }),
       ),
     );
-    const reader = requireArchetypeFixture(compiler.model.prepare(publication));
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
     assert.ok(Math.abs(archetypeExtent(reader, "x").size - 2 * inside) <= 1e-12);
     const refused = compiler.model.compile(
       AutoMovieArchetypeChoppingBlock.create({

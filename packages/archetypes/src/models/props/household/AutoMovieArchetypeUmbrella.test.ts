@@ -32,11 +32,11 @@ describe("AutoMovieArchetypeUmbrella", (): void => {
         ),
       );
       const reader = requireArchetypeFixture(
-        compiler.model.prepare(publication),
+        compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
       );
       const y = archetypeExtent(reader, "y");
       assert.ok(Math.abs(y.low) <= 1e-12 && Math.abs(y.high - length) <= 1e-12);
-      assert.equal(publication.model.body?.mass, mass);
+      assert.equal(publication.model.properties.mass, mass);
     }
   });
 
@@ -49,7 +49,9 @@ describe("AutoMovieArchetypeUmbrella", (): void => {
         }),
       ),
     );
-    const reader = requireArchetypeFixture(compiler.model.prepare(publication));
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
     const grip = publication.model.affordances.find(({ id }) => id === "grip");
     assert.ok(grip !== undefined);
     assert.equal(grip.aperture, 0.035);
@@ -97,7 +99,9 @@ describe("AutoMovieArchetypeUmbrella", (): void => {
         }),
       ),
     );
-    const openReader = requireArchetypeFixture(compiler.model.prepare(open));
+    const openReader = requireArchetypeFixture(
+      compiler.model.prepare(open, { tables: ["extent"], sites: [] }),
+    );
     assert.equal(
       open.model.affordances.find(({ id }) => id === "runner"),
       undefined,

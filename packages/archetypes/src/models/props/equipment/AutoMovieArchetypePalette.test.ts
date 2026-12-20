@@ -22,7 +22,7 @@ describe("AutoMovieArchetypePalette", (): void => {
         ),
       );
       const reader = requireArchetypeFixture(
-        compiler.model.prepare(publication),
+        compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
       );
       const x = archetypeExtent(reader, "x");
       const y = archetypeExtent(reader, "y");
@@ -64,7 +64,7 @@ describe("AutoMovieArchetypePalette", (): void => {
         ),
       );
       const reader = requireArchetypeFixture(
-        compiler.model.prepare(publication),
+        compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
       );
       const x = archetypeExtent(reader, "x");
       const face = publication.model.affordances.find(({ id }) => id === "face");

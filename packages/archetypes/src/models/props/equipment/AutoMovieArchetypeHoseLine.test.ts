@@ -19,7 +19,9 @@ describe("AutoMovieArchetypeHoseLine", (): void => {
         AutoMovieArchetypeHoseLine.create({ location: LOCATION }),
       ),
     );
-    const reader = requireArchetypeFixture(compiler.model.prepare(publication));
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
     assert.equal(publication.model.id, "hose");
     const { bore, length } = publication.model.dimensions;
     assert.ok(bore !== undefined && length !== undefined);
@@ -59,7 +61,9 @@ describe("AutoMovieArchetypeHoseLine", (): void => {
         AutoMovieArchetypeHoseLine.create({ location: LOCATION, id: "line" }),
       ),
     );
-    const reader = requireArchetypeFixture(compiler.model.prepare(publication));
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
     assert.equal(publication.model.id, "line");
     const grip = publication.model.affordances.find(
       ({ id }) => id === "nozzle",
@@ -96,7 +100,9 @@ describe("AutoMovieArchetypeHoseLine", (): void => {
         AutoMovieArchetypeHoseLine.create({ location: LOCATION }),
       ),
     );
-    const reader = requireArchetypeFixture(compiler.model.prepare(publication));
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
     const flex = publication.model.affordances.find(({ id }) => id === "flex");
     const nozzleSite = publication.model.affordances.find(
       ({ id }) => id === "nozzle",

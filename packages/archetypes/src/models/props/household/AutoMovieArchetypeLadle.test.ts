@@ -44,7 +44,9 @@ describe("AutoMovieArchetypeLadle", (): void => {
         }),
       ),
     );
-    const reader = requireArchetypeFixture(compiler.model.prepare(publication));
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
     const bowl = archetypeExtent(reader, "y", ["bowl"]);
     assert.ok(Math.abs(bowl.high - LENGTH) <= 1e-12, "the bowl's far side");
     assert.ok(

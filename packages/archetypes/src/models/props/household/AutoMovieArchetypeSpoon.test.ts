@@ -43,7 +43,7 @@ describe("AutoMovieArchetypeSpoon", (): void => {
         ),
       );
       const reader = requireArchetypeFixture(
-        compiler.model.prepare(publication),
+        compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
       );
       const {
         length: resolvedLength,
@@ -92,7 +92,7 @@ describe("AutoMovieArchetypeSpoon", (): void => {
         ),
       );
       const reader = requireArchetypeFixture(
-        compiler.model.prepare(publication),
+        compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
       );
       const bowl = archetypeExtent(reader, "y", ["bowl"]);
       const face = publication.model.affordances.find(({ id }) => id === "face");

@@ -14,7 +14,7 @@ import { archetypeDrawOnce } from "../../internal/test/archetypes/archetypeDrawO
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeSword } from "./AutoMovieArchetypeSword";
 
-const compiler = AutoMovieCompiler.create();
+const compiler = new AutoMovieCompiler();
 const LOCATION: IAutoMovieCompilerLocation = {
   file: "src/models/weapons/AutoMovieArchetypeSword.test.ts",
   line: 1,
@@ -94,7 +94,7 @@ test("keeps catalogued swords inside their cited dimensions over 200 seeds", ():
         ),
       );
       const reader = requireArchetypeFixture(
-        compiler.model.prepare(publication),
+        compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
       );
       return { publication, reader };
     },

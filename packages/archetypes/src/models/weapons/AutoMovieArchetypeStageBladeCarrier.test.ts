@@ -26,7 +26,7 @@ function build(declaration: IAutoMovieModelDeclaration) {
   const reader = requireArchetypeFixture(
     compiler.model.prepare(publication, {
       tables: ["extent"],
-      sites: model.model.affordances.map(({ id }) => id),
+      sites: model.affordances.map(({ id }) => id),
     }),
   );
   return { publication, model, reader };
@@ -43,7 +43,7 @@ function out(
   built: ReturnType<typeof build>,
   site: "mouth" | "belt",
 ): IAutoMovieVector3 {
-  const affordance = built.model.model.affordances.find(({ id }) => id === site)!;
+  const affordance = built.model.affordances.find(({ id }) => id === site)!;
   return AutoMovieGeometryQuaternion.rotateVector(affordance.frame.rotation, {
     x: 0,
     y: 1,
@@ -102,14 +102,14 @@ describe("AutoMovieArchetypeStageBladeCarrier", (): void => {
           `${label} throat centred over the body across Z`,
         );
 
-        const mouth = built.model.model.affordances.find(({ id }) => id === "mouth")!;
+        const mouth = built.model.affordances.find(({ id }) => id === "mouth")!;
         assert.equal(mouth.kind, "socket");
         near(mouth.frame.translation.x, (throat.x.low + throat.x.high) / 2, `${label} mouth x`);
         near(mouth.frame.translation.y, throat.y.high, `${label} mouth on the throat's top`);
         near(mouth.frame.translation.z, (throat.z.low + throat.z.high) / 2, `${label} mouth z`);
         near(out(built, "mouth").y, 1, `${label} mouth faces up`);
 
-        const belt = built.model.model.affordances.find(({ id }) => id === "belt")!;
+        const belt = built.model.affordances.find(({ id }) => id === "belt")!;
         assert.equal(belt.kind, "hook");
         near(belt.frame.translation.x, throat.x.low, `${label} hook on the throat's wearer face`);
         near(belt.frame.translation.y, (throat.y.low + throat.y.high) / 2, `${label} hook at the throat's middle`);

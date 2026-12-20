@@ -19,7 +19,9 @@ describe("AutoMovieArchetypeScissors", (): void => {
         AutoMovieArchetypeScissors.create({ location: LOCATION }),
       ),
     );
-    const reader = requireArchetypeFixture(compiler.model.prepare(publication));
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
     const { length, blade } = publication.model.dimensions;
     assert.ok(length !== undefined && blade !== undefined);
     const z = archetypeExtent(reader, "z");
@@ -47,7 +49,9 @@ describe("AutoMovieArchetypeScissors", (): void => {
         AutoMovieArchetypeScissors.create({ location: LOCATION, id: "shears" }),
       ),
     );
-    const reader = requireArchetypeFixture(compiler.model.prepare(publication));
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
     assert.equal(publication.model.id, "shears");
     for (const [id, ring] of [
       ["fingerRing", "ring-finger"],

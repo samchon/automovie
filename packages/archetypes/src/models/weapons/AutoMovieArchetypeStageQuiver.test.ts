@@ -28,7 +28,7 @@ describe("AutoMovieArchetypeStageQuiver", (): void => {
     const { length, diameter, slots } = model.dimensions;
     assert.ok(length !== undefined && diameter !== undefined && slots !== undefined);
     const site = (id: string) =>
-      model.model.affordances.find((entry) => entry.id === id)!;
+      model.affordances.find((entry) => entry.id === id)!;
     assert.deepEqual(site("socket").frame.translation, { x: 0, y: length, z: 0 });
     assert.deepEqual(site("belt").frame.translation, {
       x: -diameter / 2,

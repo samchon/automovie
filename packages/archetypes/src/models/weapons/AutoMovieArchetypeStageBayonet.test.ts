@@ -9,7 +9,7 @@ import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent"
 import { AutoMovieArchetypeLongGun } from "./AutoMovieArchetypeLongGun";
 import { AutoMovieArchetypeStageBayonet } from "./AutoMovieArchetypeStageBayonet";
 
-const compiler = AutoMovieCompiler.create();
+const compiler = new AutoMovieCompiler();
 const LOCATION: IAutoMovieCompilerLocation = {
   file: "src/models/weapons/AutoMovieArchetypeStageBayonet.test.ts",
   line: 1,
@@ -25,14 +25,18 @@ test("slides its socket over the musket's barrel with half a millimetre to spare
       }),
     ),
   );
-  const musketReader = requireArchetypeFixture(compiler.model.prepare(musket));
+  const musketReader = requireArchetypeFixture(
+    compiler.model.prepare(musket, { tables: ["extent"], sites: [] }),
+  );
   const radius: number = archetypeExtent(musketReader, "x", ["barrel"]).size / 2;
   const bayonet = requireArchetypeFixture(
     compiler.model.compile(
       AutoMovieArchetypeStageBayonet.create({ location: LOCATION }),
     ),
   );
-  const bayonetReader = requireArchetypeFixture(compiler.model.prepare(bayonet));
+  const bayonetReader = requireArchetypeFixture(
+    compiler.model.prepare(bayonet, { tables: ["extent"], sites: [] }),
+  );
   const axis = bayonet.model.affordances.find((site) => site.id === "socket")!
     .frame.translation;
   for (const [side, along] of [
@@ -56,7 +60,9 @@ test("opens the socket at the crank's rear end, hung from the crank's top, and h
       AutoMovieArchetypeStageBayonet.create({ location: LOCATION }),
     ),
   );
-  const reader = requireArchetypeFixture(compiler.model.prepare(bayonet));
+  const reader = requireArchetypeFixture(
+    compiler.model.prepare(bayonet, { tables: ["extent"], sites: [] }),
+  );
   const mouth = bayonet.model.affordances.find((site) => site.id === "socket")!
     .frame.translation;
   const crank = archetypeExtent(reader, "z", ["crank"]);

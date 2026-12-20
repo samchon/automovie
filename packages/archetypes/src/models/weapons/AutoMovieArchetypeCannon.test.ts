@@ -12,7 +12,7 @@ import { requireArchetypeFixture } from "../../internal/seeded-parameters/requir
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeCannon } from "./AutoMovieArchetypeCannon";
 
-const compiler = AutoMovieCompiler.create();
+const compiler = new AutoMovieCompiler();
 const LOCATION: IAutoMovieCompilerLocation = {
   file: "src/models/weapons/AutoMovieArchetypeCannon.test.ts",
   line: 1,

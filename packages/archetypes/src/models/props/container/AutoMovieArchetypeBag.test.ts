@@ -13,7 +13,7 @@ import { AutoMovieArchetypeBag } from "./AutoMovieArchetypeBag";
 
 type Kind = "suitcase" | "briefcase" | "toolbox" | "handbag" | "duffel";
 
-const compiler = AutoMovieCompiler.create();
+const compiler = new AutoMovieCompiler();
 const LOCATION: IAutoMovieCompilerLocation = {
   file: "src/models/props/container/AutoMovieArchetypeBag.test.ts",
   line: 1,
@@ -32,7 +32,9 @@ const bag = archetypeDrawOnce((kind: Kind, seed: number) => {
       ),
     ),
   );
-  const reader = requireArchetypeFixture(compiler.model.prepare(publication));
+  const reader = requireArchetypeFixture(
+    compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+  );
   return { publication, reader };
 });
 

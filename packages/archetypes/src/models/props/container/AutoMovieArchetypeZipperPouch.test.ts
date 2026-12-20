@@ -20,7 +20,9 @@ describe("AutoMovieArchetypeZipperPouch", (): void => {
         AutoMovieArchetypeZipperPouch.create({ location: LOCATION }),
       ),
     );
-    const reader = requireArchetypeFixture(compiler.model.prepare(publication));
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
     const zipper = publication.model.affordances.find(
       ({ id }) => id === "zipper",
     );
@@ -60,7 +62,9 @@ describe("AutoMovieArchetypeZipperPouch", (): void => {
         }),
       ),
     );
-    const reader = requireArchetypeFixture(compiler.model.prepare(publication));
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
     assert.equal(publication.model.id, "pouch");
     const stem = archetypeExtent(reader, "x", ["slider-stem"]);
     const zipper = publication.model.affordances.find(
@@ -121,7 +125,9 @@ describe("AutoMovieArchetypeZipperPouch", (): void => {
         AutoMovieArchetypeZipperPouch.create({ location: LOCATION }),
       ),
     );
-    const reader = requireArchetypeFixture(compiler.model.prepare(publication));
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
     const tab = archetypeExtent(reader, "y", ["tab"]);
     const stem = archetypeExtent(reader, "z", ["slider-stem"]);
     for (const [id, face, normal] of [

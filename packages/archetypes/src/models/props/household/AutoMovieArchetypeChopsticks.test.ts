@@ -29,7 +29,9 @@ describe("AutoMovieArchetypeChopsticks", (): void => {
         AutoMovieArchetypeChopsticks.create({ location: LOCATION }),
       ),
     );
-    const reader = requireArchetypeFixture(compiler.model.prepare(publication));
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
     assert.ok(
       Math.abs(archetypeExtent(reader, "z", ["lower"]).size - LENGTH) <= 1e-12,
     );
@@ -92,7 +94,7 @@ describe("AutoMovieArchetypeChopsticks", (): void => {
     const upper = publication.model.parts.find(
       (part): boolean => part.id === "upper",
     );
-    assert.ok(upper !== undefined);
+    assert.ok(upper !== undefined && upper.transform !== null);
     const along: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
       upper.transform.rotation,
       { x: 0, y: 1, z: 0 },
@@ -122,7 +124,7 @@ function axisAt(
   z: number,
 ): IAutoMovieVector3 {
   const upper = parts.find((part): boolean => part.id === "upper");
-  assert.ok(upper !== undefined);
+  assert.ok(upper !== undefined && upper.transform !== null);
   const along: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
     upper.transform.rotation,
     { x: 0, y: 1, z: 0 },

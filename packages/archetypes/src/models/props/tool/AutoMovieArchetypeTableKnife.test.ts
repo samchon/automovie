@@ -61,7 +61,7 @@ describe("AutoMovieArchetypeTableKnife", (): void => {
         ),
       );
       const reader = requireArchetypeFixture(
-        compiler.model.prepare(publication),
+        compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
       );
       const drawn = archetypeExtent(reader, "y", ["blade"]);
       assert.ok(Math.abs(drawn.high - length) <= 1e-12, `${model} length`);
@@ -98,7 +98,7 @@ describe("AutoMovieArchetypeTableKnife", (): void => {
         ),
       );
       const reader = requireArchetypeFixture(
-        compiler.model.prepare(publication),
+        compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
       );
       const face = publication.model.affordances.find(({ id }) => id === "face");
       const grip = publication.model.affordances.find(({ id }) => id === "grip");

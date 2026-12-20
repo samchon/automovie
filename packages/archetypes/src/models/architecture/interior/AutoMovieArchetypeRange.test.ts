@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeRange } from "./AutoMovieArchetypeRange";
 
 const LOCATION = {
@@ -14,18 +15,19 @@ describe("AutoMovieArchetypeRange", (): void => {
   it("sets each zone at the hob's height, the same as the whole top", (): void => {
     for (const height of [0.85, 0.92])
       for (const seed of [1, 2]) {
-        const range = compiler.model.compile(
-          AutoMovieArchetypeRange.create({ location: LOCATION, height }, seed),
+        const publication = requireArchetypeFixture(
+          compiler.model.compile(
+            AutoMovieArchetypeRange.create({ location: LOCATION, height }, seed),
+          ),
         );
-        assert.ok(range.success, `height ${height} seed ${seed}`);
-        const topSite = range.value.model.affordances.find(
+        const topSite = publication.model.affordances.find(
           ({ id }) => id === "top",
         );
         assert.ok(topSite !== undefined);
         const top = topSite.frame.translation.y;
         assert.ok(Math.abs(top - height) < 1e-9, `top at height ${height}`);
         for (const id of ["zone1", "zone2", "zone3", "zone4"] as const) {
-          const zone = range.value.model.affordances.find(
+          const zone = publication.model.affordances.find(
             (entry) => entry.id === id,
           );
           assert.ok(zone !== undefined, id);

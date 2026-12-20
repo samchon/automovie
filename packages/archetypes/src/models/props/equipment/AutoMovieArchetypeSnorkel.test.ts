@@ -30,7 +30,7 @@ describe("AutoMovieArchetypeSnorkel", (): void => {
         ),
       );
       const reader = requireArchetypeFixture(
-        compiler.model.prepare(publication),
+        compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
       );
       const barrel = archetypeExtent(reader, "y", ["barrel"]);
       const topAffordance = publication.model.affordances.find(
@@ -61,7 +61,9 @@ describe("AutoMovieArchetypeSnorkel", (): void => {
         }),
       ),
     );
-    const reader = requireArchetypeFixture(compiler.model.prepare(publication));
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
     const wearAffordance = publication.model.affordances.find(
       ({ id }) => id === "wear",
     );

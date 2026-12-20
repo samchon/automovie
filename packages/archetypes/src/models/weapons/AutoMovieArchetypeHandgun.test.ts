@@ -8,7 +8,7 @@ import { FIREARM_SIEGE_INPUTS } from "../../executable/cases/internal/FIREARM_SI
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeHandgun } from "./AutoMovieArchetypeHandgun";
 
-const compiler = AutoMovieCompiler.create();
+const compiler = new AutoMovieCompiler();
 const LOCATION: IAutoMovieCompilerLocation = {
   file: "src/models/weapons/AutoMovieArchetypeHandgun.test.ts",
   line: 1,

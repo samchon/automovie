@@ -34,14 +34,14 @@ test("holds the pistol's socket at the chosen ride above the belt, the pouch han
     const reader = requireArchetypeFixture(
       compiler.model.prepare(publication, {
         tables: ["extent"],
-        sites: compiled.model.affordances.map(({ id }) => id),
+        sites: compiled.affordances.map(({ id }) => id),
       }),
     );
     const depth: number | undefined = compiled.dimensions.depth;
     assert.ok(depth !== undefined);
-    const socket = compiled.model.affordances.find(({ id }) => id === "socket")!
+    const socket = compiled.affordances.find(({ id }) => id === "socket")!
       .frame.translation;
-    const belt = compiled.model.affordances.find(({ id }) => id === "belt")!
+    const belt = compiled.affordances.find(({ id }) => id === "belt")!
       .frame.translation;
     const pouch = archetypeExtent(reader, "y", ["pouch"]);
     const across = archetypeExtent(reader, "x", ["pouch"]);

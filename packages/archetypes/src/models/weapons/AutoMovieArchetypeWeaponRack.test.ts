@@ -26,7 +26,7 @@ function build(declaration: IAutoMovieModelDeclaration) {
   const reader = requireArchetypeFixture(
     compiler.model.prepare(publication, {
       tables: ["extent"],
-      sites: model.model.affordances.map(({ id }) => id),
+      sites: model.affordances.map(({ id }) => id),
     }),
   );
   return { publication, model, reader };
@@ -43,7 +43,7 @@ function out(
   built: ReturnType<typeof build>,
   site: AutoMovieArchetypeWeaponRack.Affordance,
 ): IAutoMovieVector3 {
-  const affordance = built.model.model.affordances.find(({ id }) => id === site)!;
+  const affordance = built.model.affordances.find(({ id }) => id === site)!;
   return AutoMovieGeometryQuaternion.rotateVector(affordance.frame.rotation, {
     x: 0,
     y: 1,
@@ -92,7 +92,7 @@ describe("AutoMovieArchetypeWeaponRack", (): void => {
       };
       for (const k of [1, 2, 3, 4, 5, 6] as const) {
         const x: number = left + (k - 0.5) * pitch;
-        const slot = built.model.model.affordances.find(
+        const slot = built.model.affordances.find(
           ({ id }) => id === `slot${k}`,
         )!;
         assert.equal(slot.kind, "surface");
@@ -108,7 +108,7 @@ describe("AutoMovieArchetypeWeaponRack", (): void => {
           `${model} slot${k} z`,
         );
         near(out(built, `slot${k}`).y, 1, `${model} slot${k} faces up`);
-        const notch = built.model.model.affordances.find(
+        const notch = built.model.affordances.find(
           ({ id }) => id === `rail${k}`,
         )!;
         near(notch.frame.translation.x, x, `${model} rail${k} over its slot`);

@@ -32,7 +32,7 @@ describe("AutoMovieArchetypeCigarette", (): void => {
         ),
       );
       const reader = requireArchetypeFixture(
-        compiler.model.prepare(publication),
+        compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
       );
       const filterExtent = archetypeExtent(reader, "z", ["filter"]);
       const paperExtent = archetypeExtent(reader, "z", ["paper"]);
@@ -89,7 +89,9 @@ describe("AutoMovieArchetypeCigarette", (): void => {
         }),
       ),
     );
-    const reader = requireArchetypeFixture(compiler.model.prepare(publication));
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
     const grip = publication.model.affordances.find(({ id }) => id === "grip");
     assert.ok(grip !== undefined);
     const paper = archetypeExtent(reader, "z", ["paper"]);

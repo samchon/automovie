@@ -41,7 +41,9 @@ function saw(blade: number) {
       }),
     ),
   );
-  const reader = requireArchetypeFixture(compiler.model.prepare(publication));
+  const reader = requireArchetypeFixture(
+    compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+  );
   const {
     length,
     blade: resolvedBlade,

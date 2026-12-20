@@ -24,7 +24,9 @@ describe("AutoMovieArchetypeFireExtinguisher", (): void => {
         AutoMovieArchetypeFireExtinguisher.create({ location: LOCATION }),
       ),
     );
-    const reader = requireArchetypeFixture(compiler.model.prepare(publication));
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
     const valve = archetypeExtent(reader, "z", ["valve"]);
     const handle = archetypeExtent(reader, "z", ["handle"]);
     const grip = publication.model.affordances.find(({ id }) => id === "handle");
@@ -59,7 +61,9 @@ describe("AutoMovieArchetypeFireExtinguisher", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(declaration),
     );
-    const reader = requireArchetypeFixture(compiler.model.prepare(publication));
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
     assert.equal(publication.model.id, "unit");
     const y = archetypeExtent(reader, "y");
     assert.ok(
@@ -98,7 +102,9 @@ describe("AutoMovieArchetypeFireExtinguisher", (): void => {
         AutoMovieArchetypeFireExtinguisher.create({ location: LOCATION }),
       ),
     );
-    const reader = requireArchetypeFixture(compiler.model.prepare(publication));
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
     const tip = publication.model.affordances.find(
       ({ id }) => id === "leverTip",
     );

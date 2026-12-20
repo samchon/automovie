@@ -65,7 +65,9 @@ describe("AutoMovieArchetypeStagePrimingWire", (): void => {
         ),
       ),
     );
-    const reader = requireArchetypeFixture(compiler.model.prepare(publication));
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
     const ring = archetypeExtent(reader, "y", ["ring"]);
     const stem = archetypeExtent(reader, "y", ["stem"]);
     assert.ok(

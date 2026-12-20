@@ -24,7 +24,7 @@ describe("AutoMovieArchetypeLighter", (): void => {
         ),
       );
       const reader = requireArchetypeFixture(
-        compiler.model.prepare(publication),
+        compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
       );
       const y = archetypeExtent(reader, "y");
       assert.ok(
@@ -61,7 +61,9 @@ describe("AutoMovieArchetypeLighter", (): void => {
         AutoMovieArchetypeLighter.create({ location: LOCATION, model: "J26" }),
       ),
     );
-    const reader = requireArchetypeFixture(compiler.model.prepare(publication));
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
     const body = archetypeExtent(reader, "y", ["body"]);
     const grip = publication.model.affordances.find(({ id }) => id === "grip");
     const wheel = publication.model.affordances.find(

@@ -9,7 +9,7 @@ import { requireArchetypeFixture } from "../../internal/seeded-parameters/requir
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeLongGun } from "./AutoMovieArchetypeLongGun";
 
-const compiler = AutoMovieCompiler.create();
+const compiler = new AutoMovieCompiler();
 const LOCATION: IAutoMovieCompilerLocation = {
   file: "src/models/weapons/AutoMovieArchetypeLongGun.test.ts",
   line: 1,
@@ -45,7 +45,9 @@ test("ends every receiver where the barrel starts, the barrel its drawn length t
         ),
       ),
     );
-    const reader = requireArchetypeFixture(compiler.model.prepare(publication));
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
     const receiver = archetypeExtent(reader, "z", ["receiver"]);
     const barrel = archetypeExtent(reader, "z", ["barrel"]);
     const muzzle = publication.model.affordances.find(

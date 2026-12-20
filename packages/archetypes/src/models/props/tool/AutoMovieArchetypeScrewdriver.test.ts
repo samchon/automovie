@@ -45,7 +45,9 @@ describe("AutoMovieArchetypeScrewdriver", (): void => {
         }),
       ),
     );
-    const reader = requireArchetypeFixture(compiler.model.prepare(publication));
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
     const shank = archetypeExtent(reader, "y", ["shank"]);
     assert.ok(Math.abs(shank.high - LENGTH) <= 1e-12, "the tip");
     assert.ok(Math.abs(shank.low - (LENGTH - SHANK)) <= 1e-12, "the shank's root");
@@ -70,7 +72,9 @@ describe("AutoMovieArchetypeScrewdriver", (): void => {
         }),
       ),
     );
-    const reader = requireArchetypeFixture(compiler.model.prepare(publication));
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
     const face = publication.model.affordances.find(({ id }) => id === "face");
     const grip = publication.model.affordances.find(({ id }) => id === "grip");
     assert.ok(face !== undefined && grip !== undefined);

@@ -28,7 +28,7 @@ describe("AutoMovieArchetypeCleaning", (): void => {
         ),
       );
       const reader = requireArchetypeFixture(
-        compiler.model.prepare(publication),
+        compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
       );
       const face = publication.model.affordances.find(({ id }) => id === "face");
       assert.ok(face !== undefined);
@@ -69,7 +69,7 @@ describe("AutoMovieArchetypeCleaning", (): void => {
         ),
       );
       const reader = requireArchetypeFixture(
-        compiler.model.prepare(publication),
+        compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
       );
       const y = archetypeExtent(reader, "y");
       const hold = publication.model.affordances.find(({ id }) => id === "grip");

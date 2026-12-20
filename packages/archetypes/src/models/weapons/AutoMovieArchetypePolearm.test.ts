@@ -10,7 +10,7 @@ import { archetypeDrawOnce } from "../../internal/test/archetypes/archetypeDrawO
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypePolearm } from "./AutoMovieArchetypePolearm";
 
-const compiler = AutoMovieCompiler.create();
+const compiler = new AutoMovieCompiler();
 const LOCATION: IAutoMovieCompilerLocation = {
   file: "src/models/weapons/AutoMovieArchetypePolearm.test.ts",
   line: 1,
@@ -55,7 +55,7 @@ test("grips a lance behind its centre of mass, so its steel head carries the poi
 });
 
 test("draws catalogued spearheads inside their cited lengths over 200 seeds", (): void => {
-  const spear = archetypeDrawOnce((seed: number) => {
+  const spear = archetypeDrawOnce((_kind: "spear", seed: number) => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypePolearm.create(
@@ -64,7 +64,9 @@ test("draws catalogued spearheads inside their cited lengths over 200 seeds", ()
         ),
       ),
     );
-    const reader = requireArchetypeFixture(compiler.model.prepare(publication));
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
     return { publication, reader };
   });
   assert.deepEqual(
@@ -75,7 +77,7 @@ test("draws catalogued spearheads inside their cited lengths over 200 seeds", ()
         maximum: 0.54,
         source: "catalogued spearheads",
         measure: (seed: number): number =>
-          archetypeExtent(spear(seed).reader, "y", ["head"]).size,
+          archetypeExtent(spear("spear", seed).reader, "y", ["head"]).size,
         tolerance: 1e-6,
       },
       {
@@ -84,7 +86,7 @@ test("draws catalogued spearheads inside their cited lengths over 200 seeds", ()
         maximum: 2.5798,
         source: "published spear mass",
         measure: (seed: number): number =>
-          spear(seed).publication.model.properties.mass,
+          spear("spear", seed).publication.model.properties.mass,
         tolerance: 1e-6,
       },
     ]),

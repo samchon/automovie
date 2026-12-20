@@ -6,7 +6,7 @@ import { requireArchetypeFixture } from "../../internal/seeded-parameters/requir
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeStageMatchlock } from "./AutoMovieArchetypeStageMatchlock";
 
-const compiler = AutoMovieCompiler.create();
+const compiler = new AutoMovieCompiler();
 const GUN = requireArchetypeFixture(
   compiler.model.compile(
     AutoMovieArchetypeStageMatchlock.create({
@@ -18,7 +18,9 @@ const GUN = requireArchetypeFixture(
     }),
   ),
 );
-const READER = requireArchetypeFixture(compiler.model.prepare(GUN));
+const READER = requireArchetypeFixture(
+  compiler.model.prepare(GUN, { tables: ["extent"], sites: [] }),
+);
 
 test("holds the match's burning end over the pan's footprint, above its socket", (): void => {
   const end = GUN.model.affordances.find((site) => site.id === "match")!.frame

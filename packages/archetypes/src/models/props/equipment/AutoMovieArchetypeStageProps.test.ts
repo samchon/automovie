@@ -32,7 +32,7 @@ function build(declaration: IAutoMovieModelDeclaration) {
   const { model } = publication;
   const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
     tables: ["extent", "direction", "pose"],
-    sites: model.model.affordances.map(({ id }) => id),
+    sites: publication.model.affordances.map(({ id }) => id),
   }));
   return { publication, model, reader };
 }

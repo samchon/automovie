@@ -11,7 +11,7 @@ import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent"
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeShield } from "./AutoMovieArchetypeShield";
 
-const compiler = AutoMovieCompiler.create();
+const compiler = new AutoMovieCompiler();
 const LOCATION: IAutoMovieCompilerLocation = {
   file: "src/models/weapons/AutoMovieArchetypeShield.test.ts",
   line: 1,
@@ -34,7 +34,9 @@ test("sets the grip bar against the board's back", (): void => {
         ),
       ),
     );
-    const reader = requireArchetypeFixture(compiler.model.prepare(publication));
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
     assert.ok(
       Math.abs(
         archetypeExtent(reader, "z", ["grip"]).high -
@@ -55,7 +57,9 @@ test("slings the shield from behind its backmost grip or strap", (): void => {
         ),
       ),
     );
-    const reader = requireArchetypeFixture(compiler.model.prepare(publication));
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
     const slung = publication.model.affordances.find(
       (site) => site.id === "slung",
     )!;
@@ -68,7 +72,7 @@ test("slings the shield from behind its backmost grip or strap", (): void => {
 
 test("draws catalogued bucklers inside their cited diameters and weights over 200 seeds", (): void => {
   const { INCH, OUNCE, POUND } = AutoMovieArchetypeUnits;
-  const buckler = archetypeDrawOnce((seed: number) => {
+  const buckler = archetypeDrawOnce((_kind: "buckler", seed: number) => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeShield.create(
@@ -77,7 +81,9 @@ test("draws catalogued bucklers inside their cited diameters and weights over 20
         ),
       ),
     );
-    const reader = requireArchetypeFixture(compiler.model.prepare(publication));
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
     return { publication, reader };
   });
   assert.deepEqual(
@@ -88,7 +94,7 @@ test("draws catalogued bucklers inside their cited diameters and weights over 20
         maximum: 20.75 * INCH,
         source: "Wallace Collection A315, A316",
         measure: (seed: number): number =>
-          archetypeExtent(buckler(seed).reader, "y", ["board"]).size,
+          archetypeExtent(buckler("buckler", seed).reader, "y", ["board"]).size,
         tolerance: 1e-6,
       },
       {
@@ -97,7 +103,7 @@ test("draws catalogued bucklers inside their cited diameters and weights over 20
         maximum: 3 * POUND + 13 * OUNCE,
         source: "Wallace Collection A315, A316",
         measure: (seed: number): number =>
-          buckler(seed).publication.model.properties.mass,
+          buckler("buckler", seed).publication.model.properties.mass,
         tolerance: 1e-6,
       },
     ]),
