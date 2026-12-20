@@ -1,0 +1,86 @@
+import type { IAutoMovieJointPose, IAutoMoviePerformanceReader as Reader } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { admitHandCustody } from "./admitHandCustody";
+import { prepareHandKeys } from "./prepareHandKeys";
+
+const root = { position: { x: 3, y: 1, z: 2 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+const row = { instants: ["start", "touch", "hold", "open", "end"].map((name, filmSecond) => ({ name, filmSecond })) };
+const bones = [
+  "leftThumbMetacarpal", "leftThumbProximal", "leftThumbDistal",
+  "leftIndexProximal", "leftIndexIntermediate", "leftIndexDistal",
+  "leftMiddleProximal", "leftMiddleIntermediate", "leftMiddleDistal",
+  "leftRingProximal", "leftRingIntermediate", "leftRingDistal",
+  "leftLittleProximal", "leftLittleIntermediate", "leftLittleDistal",
+] as const;
+const entry: IAutoMovieJointPose[] = [{ bone: "leftIndexProximal", flexion: 12, abduction: 2, twist: null }];
+
+test("omitted fingers stay still across passing keys and return to their own entry angles", () => {
+  const result = prepareHandKeys(row, { type: "handSequence", props: {
+    side: "left", back: "end", keys: [
+      { time: "touch", digits: [{ type: "pose", digit: "index", flexion: [45, 60, 20], spread: 5 }] },
+      { time: "hold", digits: [{ type: "pose", digit: "thumb", flexion: [15, 30, 10], spread: 8 }] },
+      { time: "open", stop: true, digits: [
+        { type: "pose", digit: "index", flexion: [10, 5, 0] },
+        { type: "pose", digit: "thumb", flexion: [25, 40, 30] },
+      ] },
+    ],
+  } }, root, entry, bones);
+  assert.ok(result.success);
+  const track = result.value;
+  for (const t of [1.5, 2, 1, 1.75]) {
+    const sample = track.read(t, false);
+    assert.equal(sample.frame, null);
+    assert.equal(sample.joints.length, 6);
+    const index = sample.joints.find((joint) => joint.bone === "leftIndexProximal");
+    assert.equal(index?.flexion, 45);
+    assert.equal(index?.abduction, 5);
+  }
+  assert.equal(track.read(2, false).joints.find((j) => j.bone === "leftThumbMetacarpal")?.abduction, 8);
+  assert.equal(track.read(2, false).joints.find((j) => j.bone === "leftThumbProximal")?.flexion, 30);
+  assert.equal(track.read(4, true).joints.find((j) => j.bone === "leftIndexProximal")?.flexion, 12);
+  assert.ok(track.jointRates(3, true).every((joint) => joint.flexion === 0));
+  assert.ok(track.jointRates(2, false).some((joint) => joint.bone === "leftThumbDistal" && joint.flexion! > 0));
+});
+
+test("a release opens only the specified hand and holds it past the last knot", () => {
+  const part = { type: "handShape", props: { side: "left", shape: "flat", start: "open" } } as const;
+  const result = prepareHandKeys(row, part, root, entry, [...bones, "rightIndexProximal", "leftHand"]);
+  assert.ok(result.success);
+  assert.equal(result.value.start, 3);
+  for (const t of [5, 3, 3.5]) {
+    const sample = result.value.read(t, false);
+    assert.equal(sample.joints.length, 15);
+    assert.ok(sample.joints.every((joint) => joint.bone.startsWith("left") && joint.flexion === 0));
+  }
+  assert.equal(prepareHandKeys(row, part, root, entry, bones.slice(1)).success, false);
+});
+
+test("a digit cannot have conflicting prescriptions or missing time", () => {
+  const pose = { type: "pose", digit: "index", flexion: [20, 15, 5] } as const;
+  for (const key of [{ time: "touch", digits: [pose, pose] }, { time: "missing", digits: [pose] }]) {
+    const result = prepareHandKeys(row, { type: "handSequence", props: {
+      side: "left", keys: [key],
+    } }, root, entry, bones);
+    assert.ok(!result.success);
+  }
+});
+
+test("a held sequence needs the same rigid socket until the end of the action", () => {
+  const hold: Reader.ICustody = { carrier: "a", site: "gripLeft", prop: "inhaler", bone: "leftHand",
+    frame: root, moving: false, interval: { start: 0, end: 4 } };
+  const rigs = new Map([["a", { parents: new Map(), sites: new Map([
+    ["gripLeft", { bone: "leftHand" as const, frame: root }],
+  ]) }]]);
+  function accepts(item: Reader.ICustody): boolean {
+    return admitHandCustody({ rigs, custody: [item] }, { performer: "a", interval: { start: 1, end: 4 } },
+      { side: "left", prop: "inhaler", keys: [{ time: "touch", digits: [
+        { type: "pose", digit: "index", flexion: [20, 15, 5] },
+      ] }] }).success;
+  }
+  assert.ok(accepts(hold));
+  assert.ok(!accepts({ ...hold, site: "gripRight" }));
+  assert.ok(!accepts({ ...hold, moving: true }));
+  assert.ok(!accepts({ ...hold, interval: { start: 0, end: 3 } }));
+});
