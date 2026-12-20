@@ -29,7 +29,8 @@ describe("hulls of one published size", (): void => {
   test("keep the Pungo 120's, the dinghy's and the double scull's figures for any seed", (): void => {
     for (const seed of [undefined, 1, 7]) {
       const kayak = requireArchetypeFixture(
-        compiler.model.compile(AutoMovieArchetypeKayak.create({ location: { file: "src/executable/cases/waterCraftModels.test.ts", line: 32, column: 32 }, }, seed)),NEWLINE      ).model;
+        compiler.model.compile(AutoMovieArchetypeKayak.create({ location: { file: "src/executable/cases/waterCraftModels.test.ts", line: 32, column: 32 }, }, seed)),
+      ).model;
       near(kayak.dimensions.length!, 3.66, "kayak length", 1e-12);
       near(kayak.dimensions.beam!, 0.74, "kayak beam", 1e-12);
       near(kayak.dimensions.cockpitWidth!, 0.56, "cockpit", 1e-12);
@@ -49,7 +50,8 @@ describe("hulls of one published size", (): void => {
         1e-12,
       );
       const scull = requireArchetypeFixture(
-        compiler.model.compile(AutoMovieArchetypeDoubleScull.create({ location: { file: "src/executable/cases/waterCraftModels.test.ts", line: 52, column: 32 }, }, seed)),NEWLINE      ).model;
+        compiler.model.compile(AutoMovieArchetypeDoubleScull.create({ location: { file: "src/executable/cases/waterCraftModels.test.ts", line: 53, column: 32 }, }, seed)),
+      ).model;
       assert.equal(scull.dimensions.length, 9.4);
       assert.equal(scull.dimensions.oarLength, 2.9);
     }
@@ -59,7 +61,8 @@ describe("hulls of one published size", (): void => {
 describe("a kayak paddle", (): void => {
   test("turns its tips away from the shaft and its thumbs toward the middle", (): void => {
     const paddle = requireArchetypeFixture(
-      compiler.model.compile(AutoMovieArchetypeKayakPaddle.create({ location: { file: "src/executable/cases/waterCraftModels.test.ts", line: 62, column: 30 },  length: 2.4 }, 1)),NEWLINE    ).model;
+      compiler.model.compile(AutoMovieArchetypeKayakPaddle.create({ location: { file: "src/executable/cases/waterCraftModels.test.ts", line: 64, column: 30 }, length: 2.4 }, 1)),
+    ).model;
     for (const [side, sign] of [
       ["left", 1],
       ["right", -1],
@@ -76,7 +79,8 @@ describe("a kayak paddle", (): void => {
     }
     for (const seed of [1, 2, 3]) {
       const length: number = requireArchetypeFixture(
-        compiler.model.compile(AutoMovieArchetypeKayakPaddle.create({ location: { file: "src/executable/cases/waterCraftModels.test.ts", line: 79, column: 32 }, }, seed)),NEWLINE      ).model.dimensions.length!;
+        compiler.model.compile(AutoMovieArchetypeKayakPaddle.create({ location: { file: "src/executable/cases/waterCraftModels.test.ts", line: 82, column: 32 }, }, seed)),
+      ).model.dimensions.length!;
       assert.ok(length >= 2.2 && length <= 2.6, `${length}`);
     }
   });
@@ -102,7 +106,7 @@ describe("a scenic ship", (): void => {
 
 describe("a wheelchair", (): void => {
   const chair = requireArchetypeFixture(
-    compiler.model.compile(AutoMovieArchetypeWheelchair.create({ location: { file: "src/executable/cases/waterCraftModels.test.ts", line: 109, column: 28 },  model: "ergo3-410-7" }, 1)),
+    compiler.model.compile(AutoMovieArchetypeWheelchair.create({ location: { file: "src/executable/cases/waterCraftModels.test.ts", line: 109, column: 28 }, model: "ergo3-410-7" }, 1)),
   ).model;
 
   test("builds its read row whole, feet on the footplates and arms at the seat's sides", (): void => {
@@ -128,7 +132,7 @@ describe("a wheelchair", (): void => {
   test("gives a handrim only to a self-propelled chair", (): void => {
     assert.ok(chair.affordances.some(({ id }) => id === "leftRim"));
     const transport = requireArchetypeFixture(
-      compiler.model.compile(AutoMovieArchetypeWheelchair.create({ location: { file: "src/executable/cases/waterCraftModels.test.ts", line: 135, column: 30 },  kind: "transport" }, 1)),
+      compiler.model.compile(AutoMovieArchetypeWheelchair.create({ location: { file: "src/executable/cases/waterCraftModels.test.ts", line: 135, column: 30 }, kind: "transport" }, 1)),
     ).model;
     assert.ok(transport.affordances.every(({ id }) => !id.endsWith("Rim")));
   });
