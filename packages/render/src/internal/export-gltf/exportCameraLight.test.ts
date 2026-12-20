@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { type GLTF, GLTFLoader } from "#three-addon/loaders/GLTFLoader";
-import { AutoMovieCoreResolve } from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieExport } from "@automovie/exchange";
 import type {
   IAutoMovieClip,
@@ -17,7 +17,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 import * as THREE from "three";
-import { describe, test } from "vitest";
+import { describe, onTestFinished, test } from "vitest";
 
 import { AutoMovieRenderExport } from "../../delivery";
 
@@ -225,6 +225,8 @@ describe("staged camera and light delivery", (): void => {
   });
 
   test("binds both sides of a cropped camera cut with inherited light and visible focus loss", async (): Promise<void> => {
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+    onTestFinished((): void => compiler.close());
     const crop: NonNullable<AutoMovieRenderExport.IStage["crop"]> = {
       left: 0.125, top: 0, right: 0.875, bottom: 1,
     };
@@ -240,8 +242,8 @@ describe("staged camera and light delivery", (): void => {
           models: [], resources: [], opening: stage().lights, release(): void {},
           advance(entry: AutoMovieRenderExport.IEntry, opening: IAutoMovieLight[]): IAutoMovieLight[] {
             assert.equal(entry.shot, "first");
-            const resolved: ReturnType<typeof AutoMovieCoreResolve.resolveShotLighting> =
-              AutoMovieCoreResolve.resolveShotLighting({ lights: opening, seconds: 1, clips: [{
+            const resolved: ReturnType<typeof compiler.film.lighting> =
+              compiler.film.lighting({ lights: opening, seconds: 1, clips: [{
                 id: "carry", duration: 1, loop: "none", name: null, tracks: [{
                   channel: { kind: "pointer", pointer: "/lights/key/intensity", valueType: "scalar" },
                   interpolation: "step", times: [0, 1], values: [30, 48],

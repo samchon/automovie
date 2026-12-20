@@ -1,12 +1,12 @@
-import { AutoMovieCoreResolve } from "@automovie/core";
-import type { IAutoMovieClip, IAutoMovieLight } from "@automovie/interface";
+import { AutoMovieCompiler } from "@automovie/compiler";
+import type { IAutoMovieClip, IAutoMovieLight, IAutoMovieShotLightingInput } from "@automovie/interface";
 import * as THREE from "three";
 
 import { applySceneLightState } from "../environment-lighting/applySceneLightState";
 
 /**
  * Drive scene lights from a shot's `lightMotions`: evaluate the clips at
- * `seconds` through the engine's {@link resolveShotLighting} and write each
+ * `seconds` through `compiler.film.lighting` and write each
  * resolved light onto the `THREE.Light` that `resolve` returns for its
  * **id**.
  *
@@ -37,14 +37,14 @@ export function applySceneLightMotion(
   clips: readonly IAutoMovieClip[],
   seconds: number,
   resolve: (light: string) => THREE.Light | undefined,
-): ReturnType<typeof AutoMovieCoreResolve.resolveShotLighting> {
-  const resolved: ReturnType<typeof AutoMovieCoreResolve.resolveShotLighting> = AutoMovieCoreResolve.resolveShotLighting(
-    {
-      lights,
-      clips,
-      seconds,
-    },
-  );
+): IAutoMovieShotLightingInput.IResult {
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  let resolved: IAutoMovieShotLightingInput.IResult;
+  try {
+    resolved = compiler.film.lighting({ lights, clips, seconds });
+  } finally {
+    compiler.close();
+  }
   for (const light of resolved.value) {
     const target: THREE.Light | undefined = resolve(light.id);
     if (target === undefined) continue;
