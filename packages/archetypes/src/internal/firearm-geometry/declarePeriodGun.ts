@@ -92,7 +92,7 @@ export function declarePeriodGun<Id extends string>(
         child: { part: "stock", align: { y: "max", z: "min" } },
       },
       {
-        parent: { ...rear, offset: { y: -0.02 } },
+        parent: { ...rear, offset: { y: -0.02 }, turn: {} },
         child: { part: "fore-stock", align: { z: "min" } },
       },
       {

@@ -76,7 +76,7 @@ export function createDoubleScullArchetype(
     draw,
     runningGear: DOUBLE_SCULL_VEHICLE,
     parts: [
-      declareHullWall(
+      ...declareHullWall(
         "shell",
         DOUBLE_SCULL_PAINT,
         [...aft, ...fore].map(([z, half, keel]) => ({

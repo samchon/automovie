@@ -194,7 +194,7 @@ export function declareExerciseBike(
         child: { part: "saddle", align: { y: "max" } },
       },
       ...sides.map(({ side, sign }) => ({
-        parent: { part: `crank-${side}`, axes: "model" as const, align: { y: "max" } as const },
+        parent: { part: `crank-${side}`, axes: "model" as const, align: { y: "max" } as const, turn: {} },
         child: {
           part: `pedal-${side}`,
           align: { x: sign === 1 ? "min" : "max", y: "max" } as const,

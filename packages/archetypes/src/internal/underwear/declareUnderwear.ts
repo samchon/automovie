@@ -33,19 +33,26 @@ export function declareUnderwear(
   underwear: IAutoMovieHumanUnderwear,
 ): IAutoMovieGarmentStretchSet {
   const { bottom, top, color } = underwear;
+  const layers = [bottom, top].flatMap((name) =>
+    name === "none"
+      ? []
+      : [
+          {
+            name,
+            color,
+            garment: GARMENTS[name](location, params),
+            support: params.support,
+          },
+        ],
+  );
+  const chosen = new Set<string>(layers.map(({ name }) => name));
   return {
-    layers: [bottom, top].flatMap((name) =>
-      name === "none"
-        ? []
-        : [
-            {
-              name,
-              color,
-              garment: GARMENTS[name](location, params),
-              support: params.support,
-            },
-          ],
-    ),
-    coverage: UNDERWEAR_COVERAGE,
+    layers,
+    coverage: {
+      ...UNDERWEAR_COVERAGE,
+      regions: UNDERWEAR_COVERAGE.regions.filter((region) =>
+        region.by.some((layer) => chosen.has(layer)),
+      ),
+    },
   };
 }
