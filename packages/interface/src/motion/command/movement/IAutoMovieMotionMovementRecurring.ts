@@ -1,4 +1,6 @@
+import type { IAutoMovieMotionMovementLeggedAct } from "./IAutoMovieMotionMovementLeggedAct";
 import type { IAutoMovieMotionMovementLeggedPose } from "./IAutoMovieMotionMovementLeggedPose";
+import type { IAutoMovieMotionMovementLeggedSpans } from "./IAutoMovieMotionMovementLeggedSpans";
 
 /**
  * Acts an animal repeats by habit while it stands, each as often as it was
@@ -34,6 +36,12 @@ export interface IAutoMovieMotionMovementRecurring {
 
 /** Parts of {@link IAutoMovieMotionMovementRecurring}. */
 export namespace IAutoMovieMotionMovementRecurring {
+  /** Each occurrence places a fresh copy of the complete local clock. */
+  export type IForm =
+    | IAutoMovieMotionMovementLeggedAct
+    | IAutoMovieMotionMovementLeggedPose
+    | IAutoMovieMotionMovementLeggedSpans;
+
   /** One act and how often it comes. */
   export interface IAct {
     /**
@@ -42,7 +50,7 @@ export namespace IAutoMovieMotionMovementRecurring {
      *
      * @minItems 1
      */
-    readonly forms: readonly IAutoMovieMotionMovementLeggedPose[];
+    readonly forms: readonly IAutoMovieMotionMovementRecurring.IForm[];
 
     /** How often it comes. */
     readonly often: IRate | IShare;
@@ -57,7 +65,7 @@ export namespace IAutoMovieMotionMovementRecurring {
      * The movement's forms in it, drawn equally often and timed to the state's
      * length; empty while it only stands.
      */
-    readonly forms: readonly IAutoMovieMotionMovementLeggedPose[];
+    readonly forms: readonly IAutoMovieMotionMovementRecurring.IForm[];
 
     /**
      * The share of seconds in it that it goes on into the next second.

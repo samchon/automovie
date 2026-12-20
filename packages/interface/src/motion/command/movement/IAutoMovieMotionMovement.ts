@@ -7,7 +7,9 @@ import type { IAutoMovieMotionMovementFluid } from "./IAutoMovieMotionMovementFl
 import type { IAutoMovieMotionMovementGroup } from "./IAutoMovieMotionMovementGroup";
 import type { IAutoMovieMotionMovementHitch } from "./IAutoMovieMotionMovementHitch";
 import type { IAutoMovieMotionMovementLegged } from "./IAutoMovieMotionMovementLegged";
+import type { IAutoMovieMotionMovementLeggedAct } from "./IAutoMovieMotionMovementLeggedAct";
 import type { IAutoMovieMotionMovementLeggedPose } from "./IAutoMovieMotionMovementLeggedPose";
+import type { IAutoMovieMotionMovementLeggedSpans } from "./IAutoMovieMotionMovementLeggedSpans";
 import type { IAutoMovieMotionMovementLine } from "./IAutoMovieMotionMovementLine";
 import type { IAutoMovieMotionMovementMate } from "./IAutoMovieMotionMovementMate";
 import type { IAutoMovieMotionMovementOccurrence } from "./IAutoMovieMotionMovementOccurrence";
@@ -33,7 +35,9 @@ export type IAutoMovieMotionMovement =
   | IAutoMovieMotionMovementGroup
   | IAutoMovieMotionMovementHitch
   | IAutoMovieMotionMovementLegged
+  | IAutoMovieMotionMovementLeggedAct
   | IAutoMovieMotionMovementLeggedPose
+  | IAutoMovieMotionMovementLeggedSpans
   | IAutoMovieMotionMovementLine
   | IAutoMovieMotionMovementMate
   | IAutoMovieMotionMovementRecurring
