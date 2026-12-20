@@ -2,12 +2,13 @@ import type {
   IAutoMovieAffordance, IAutoMovieModelSite, IAutoMovieTransform, IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareRelative } from "../rigid-transforms/rigidTransform/prepareRelative";
 import { compose } from "../rigid-transforms/transform/compose";
 import { facing } from "../rigid-transforms/transform/facing";
 import { rotateVector } from "../rotation/quaternion";
 import { add, cross, dot, length, normalize, scale, subtract } from "../vectors/vector3";
 import type { IModelPlacement } from "./IModelPlacement";
-import { invertFrame } from "./invertFrame";
+import { modelPartForms } from "./modelPartForms";
 import { siteCover } from "./siteCover";
 import { siteFace } from "./siteFace";
 import { modelPartName } from "./modelPartName";
@@ -74,14 +75,19 @@ export function modelSite(
   }
   if (cover || outline === "face" || (site.kind === "stack-top" && !extent)) {
     const support = part === null ? undefined : layout.placed.get(part);
-    if (!support || support.forms.length !== 1) throw new RangeError("A support needs one carrying face");
-    const local = invertFrame(frame);
-    const face = siteFace(compose(local, support.frame), support.forms[0]!, false);
+    if (!support || !at.part) throw new RangeError("A support needs one carrying face");
+    const forms = modelPartForms(support, at.part);
+    if (forms.length !== 1) throw new RangeError("A support needs one carrying face");
+    const local = prepareRelative({ position: frame.translation, rotation: frame.rotation });
+    const up = rotateVector(frame.rotation, { x: 0, y: 1, z: 0 });
+    // The site and carrier origins were independently rounded on their way to model space.
+    const originError = Number.EPSILON * (Math.abs(up.x * frame.translation.x) +
+      Math.abs(up.y * frame.translation.y) + Math.abs(up.z * frame.translation.z));
+    const face = siteFace(local, support.frame, forms[0]!, false, originError);
     const area = cover ? siteCover(face, cover.clear.flatMap((id) => {
       const wall = layout.placed.get(id);
       if (!wall) throw new RangeError(`Missing wall ${id}`);
-      const relative = compose(local, wall.frame);
-      return wall.forms.map((form) => siteFace(relative, form, true));
+      return wall.forms.map((form) => siteFace(local, wall.frame, form, true, originError));
     })) : face.reverse();
     if (site.kind === "stack-top") result.extent = area;
     else {

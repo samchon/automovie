@@ -42,7 +42,7 @@ test("a measured head can be placed by the shaft whose mass it determines", (): 
     connections: [{ parent: { part: "shaft", align: { y: "max" } }, child: { part: "head" } }],
   });
   assert.equal(record.model.masses.shaft, 2);
-  assert.equal(record.model.parts[0]!.transform.translation.y, 2);
+  assert.equal(record.model.parts[0]!.transform!.translation.y, 2);
   const shaft = record.model.parts[1]!.geometry;
   assert.ok(shaft.type === "primitive" && shaft.shape.type === "cylinder");
   assert.equal(shaft.shape.radius, Math.sqrt(1 / (100 * Math.PI)));
@@ -63,6 +63,27 @@ test("two heads share the residual steel mass and solve the cubic for their own 
     assert.equal(geometry.shape.radius, 1);
     assert.equal(geometry.shape.height, 2);
   }
+});
+
+test("a bar cannot carry an independent mass conflicting with the one used to size it", (): void => {
+  const result = modelAttempt("model.assembly", () => compile({ ...panel, joints: [], sites: [], connections: [],
+    parts: [{ id: "rod", mass: 12, shape: { type: "strut", radius: { density: 100, mass: 9 },
+      from: { part: null }, to: { part: null, offset: { y: 2 } } } }],
+  }));
+  assert.ok(!result.success);
+  assert.match(result.errors[0]!.reason, /sizing mass/);
+});
+
+test("a distant tilted support keeps its local face but refuses a resolved gap", (): void => {
+  const placed = (gap: number): IModelRecord => compile({ ...panel, joints: [],
+    parts: [{ id: "cap", shape: { type: "box", width: 0.03, height: 0.01, depth: 0.04 } }],
+    connections: [{ parent: { part: null, offset: { x: 1e8, y: 1e8 }, turn: { z: 35 } }, child: { part: "cap" } }],
+    sites: [{ id: "top", kind: "stack-top", at: { part: "cap", align: { y: "max" }, offset: { y: gap } } }],
+  });
+  assert.equal(placed(0).model.affordances[0]!.extent!.length, 4);
+  const failed = modelAttempt("model.assembly", () => placed(1e-5));
+  assert.ok(!failed.success);
+  assert.match(failed.errors[0]!.reason, /coincide/);
 });
 
 test("the largest centered support rectangle respects every repeated wall", (): void => {
