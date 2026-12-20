@@ -36,14 +36,18 @@ export function inspectArchetypeModel(
       }
     }
   }
-  for (const id of sites)
-    for (const share of [0, 1]) {
+  for (const { id, kind, width, depth, height, length } of model.affordances) {
+    const linear = ["bar", "handle", "ledge", "rein"].includes(kind);
+    const area = ["seat", "surface", "pedal", "stirrup", "aperture", "cavity"].includes(kind);
+    const across = linear ? length : area ? width : undefined;
+    const second = kind === "aperture" ? height : area ? depth : undefined;
+    for (const share of across === undefined && second === undefined ? [undefined] : [0, 1]) {
       const site = reader.read({
         type: "site",
         state: {},
         id,
-        u: share,
-        v: share,
+        u: across === undefined ? undefined : share,
+        v: second === undefined ? undefined : share,
         placement: {
           translation: { x: 0, y: 0, z: 0 },
           rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -53,6 +57,7 @@ export function inspectArchetypeModel(
       for (const reason of explain(site))
         findings.push('"' + id + '" at ' + share + ": " + reason);
     }
+  }
   return findings;
 }
 

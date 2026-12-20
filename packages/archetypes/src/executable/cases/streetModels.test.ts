@@ -1,5 +1,8 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
+import type { IAutoMovieModelPublication } from "@automovie/interface";
+import { OBSTACLE_INPUTS } from "./internal/OBSTACLE_INPUTS";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { AutoMovieArchetypeBollard } from "../../models/architecture/structure/AutoMovieArchetypeBollard";
 import { AutoMovieArchetypeCrowdBarrier } from "../../models/architecture/structure/AutoMovieArchetypeCrowdBarrier";
@@ -76,19 +79,36 @@ describe("a bollard", (): void => {
   });
 });
 
+const obstacleCompiler = new AutoMovieCompiler();
+afterAll(() => obstacleCompiler.close());
+
+function obstacleSpan(
+  publication: IAutoMovieModelPublication,
+  axis: "x" | "y" | "z",
+  parts: readonly string[] | null = null,
+): readonly [number, number] {
+  const reader = requireArchetypeFixture(
+    obstacleCompiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+  );
+  const { min, max } = requireArchetypeFixture(reader.read({
+    type: "extent", state: {}, parts, along: { x: 0, y: 0, z: 0, [axis]: 1 },
+  }));
+  return [min, max];
+}
+
 describe("a crowd barrier", (): void => {
   const barrier = requireArchetypeFixture(
-    AutoMovieArchetypeCrowdBarrier.create({}, 9),
+    obstacleCompiler.model.compile(AutoMovieArchetypeCrowdBarrier.create({ location: { file: "src/executable/cases/streetModels.test.ts", line: 101, column: 36 }, ...OBSTACLE_INPUTS.crowdBarrier }, 9)),
   );
-  const { length, tube, spacing } = barrier.dimensions;
+  const { length, tube, spacing } = barrier.model.dimensions;
   const inner: number = length! - 2 * tube!;
   const centre = (id: string): number => {
-    const [low, high] = span(barrier, "x", [id]);
+    const [low, high] = obstacleSpan(barrier, "x", [id]);
     return (low + high) / 2;
   };
 
   test("spaces as many pickets as fit evenly between its two posts", (): void => {
-    const pickets = barrier.parts.filter(({ id }) => id.startsWith("picket-"));
+    const pickets = barrier.model.parts.filter(({ id }) => id.startsWith("picket-"));
     const count: number = Math.floor(inner / spacing!) - 1;
     assert.equal(pickets.length, count);
     const at: number[] = pickets
@@ -97,7 +117,7 @@ describe("a crowd barrier", (): void => {
     at.forEach((x: number, k: number): void =>
       near(x, -inner / 2 + (inner * (k + 1)) / (count + 1), `picket ${k}`, 1e-9),
     );
-    const posts = barrier.parts
+    const posts = barrier.model.parts
       .filter(({ id }) => id.startsWith("post-"))
       .map(({ id }) => centre(id));
     assert.equal(posts.length, 2);
@@ -106,7 +126,7 @@ describe("a crowd barrier", (): void => {
   });
 
   test("grips its top rail along the length between the posts", (): void => {
-    const rail = barrier.affordance("rail");
+    const rail = barrier.model.affordances.find((site) => site.id === "rail")!;
     assert.equal(rail.kind, "bar");
     near(rail.aperture!, tube!, "diameter", 1e-12);
     near(rail.length!, inner, "length", 1e-9);

@@ -1,5 +1,8 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
+import type { IAutoMovieModelPublication } from "@automovie/interface";
+import { OBSTACLE_INPUTS } from "./internal/OBSTACLE_INPUTS";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { AutoMovieArchetypeWall } from "../../models/architecture/building/AutoMovieArchetypeWall";
 import { AutoMovieArchetypeCrosstie } from "../../models/architecture/structure/AutoMovieArchetypeCrosstie";
@@ -220,25 +223,42 @@ describe("a wall", (): void => {
   });
 });
 
+const obstacleCompiler = new AutoMovieCompiler();
+afterAll(() => obstacleCompiler.close());
+
+function obstacleSpan(
+  publication: IAutoMovieModelPublication,
+  axis: "x" | "y" | "z",
+  parts: readonly string[] | null = null,
+): readonly [number, number] {
+  const reader = requireArchetypeFixture(
+    obstacleCompiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+  );
+  const { min, max } = requireArchetypeFixture(reader.read({
+    type: "extent", state: {}, parts, along: { x: 0, y: 0, z: 0, [axis]: 1 },
+  }));
+  return [min, max];
+}
+
 describe("a crosstie", (): void => {
   test("lies on the ground before the origin with its top and front ledge on its upper face", (): void => {
     for (const seed of [1, 2, 3]) {
       const tie = requireArchetypeFixture(
-        AutoMovieArchetypeCrosstie.create({}, seed),
+        obstacleCompiler.model.compile(AutoMovieArchetypeCrosstie.create({ location: { file: "src/executable/cases/fixtureModels.test.ts", line: 247, column: 40 }, ...OBSTACLE_INPUTS.crosstie }, seed)),
       );
-      const { length, height, width } = tie.dimensions;
-      const [left, right] = span(tie, "x");
-      const [low, high] = span(tie, "y");
-      const [back, front] = span(tie, "z");
+      const { length, height, width } = tie.model.dimensions;
+      const [left, right] = obstacleSpan(tie, "x");
+      const [low, high] = obstacleSpan(tie, "y");
+      const [back, front] = obstacleSpan(tie, "z");
       near(right - left, length!, "length", 1e-12);
       near(low, 0, "ground", 1e-12);
       near(high, height!, "height", 1e-12);
       near(back, 0, "back face", 1e-12);
       near(front, width!, "width", 1e-12);
-      const top = tie.affordance("top");
+      const top = tie.model.affordances.find((site) => site.id === "top")!;
       near(top.frame.translation.y, height!, "top height", 1e-12);
       assert.equal(top.depth, width);
-      const edge = tie.affordance("edge");
+      const edge = tie.model.affordances.find((site) => site.id === "edge")!;
       near(edge.frame.translation.z, width!, "ledge at the front", 1e-12);
       assert.equal(edge.length, length);
     }
@@ -246,7 +266,7 @@ describe("a crosstie", (): void => {
 });
 
 describe("rope stanchions", (): void => {
-  // Lavi's stanchion: 40 in posts 6 ft apart on 14.5 in bases with a 1.5 in rope.
+  // Test installation: 40 in posts 6 ft apart on 14.5 in bases with a 1.5 in rope.
   const LENGTH: number = 72 * INCH;
   const HEIGHT: number = 40 * INCH;
   const POST: number = 2.75 * INCH;
@@ -255,25 +275,25 @@ describe("rope stanchions", (): void => {
 
   test("stand their posts on their bases and grip each shaft at mid height", (): void => {
     const stanchions = requireArchetypeFixture(
-      AutoMovieArchetypeRopeStanchions.create({}, 3),
+      obstacleCompiler.model.compile(AutoMovieArchetypeRopeStanchions.create({ location: { file: "src/executable/cases/fixtureModels.test.ts", line: 278, column: 38 }, ...OBSTACLE_INPUTS.ropeAndPosts }, 3)),
     );
-    const thickness: number = AutoMovieArchetypeRopeStanchions.BASE_THICKNESS;
+    const thickness: number = OBSTACLE_INPUTS.ropeAndPosts.plate;
     for (const [id, x] of [
       ["leftPost", LENGTH / 2],
       ["rightPost", -LENGTH / 2],
     ] as const) {
-      const [baseLow, baseHigh] = span(stanchions, "y", [`${id}-base`]);
+      const [baseLow, baseHigh] = obstacleSpan(stanchions, "y", [`${id}-base`]);
       near(baseLow, 0, `${id} on the ground`);
       near(baseHigh, thickness, `${id} base thickness`);
-      const [left, right] = span(stanchions, "x", [`${id}-base`]);
+      const [left, right] = obstacleSpan(stanchions, "x", [`${id}-base`]);
       near(right - left, BASE, `${id} base diameter`);
       near((left + right) / 2, x, `${id} base centre`);
-      const [low, high] = span(stanchions, "y", [`${id}-post`]);
+      const [low, high] = obstacleSpan(stanchions, "y", [`${id}-post`]);
       near(low, thickness, `${id} post foot`);
       near(high, HEIGHT, `${id} post top`);
-      const [inner, outer] = span(stanchions, "x", [`${id}-post`]);
+      const [inner, outer] = obstacleSpan(stanchions, "x", [`${id}-post`]);
       near(outer - inner, POST, `${id} post diameter`);
-      const grip = stanchions.affordance(id);
+      const grip = stanchions.model.affordances.find((site) => site.id === id)!;
       near(grip.frame.translation.x, x, `${id} grip x`);
       near(grip.frame.translation.y, HEIGHT / 2, `${id} grip height`);
       near(grip.frame.translation.z, BASE / 2, `${id} grip z`);
@@ -284,12 +304,12 @@ describe("rope stanchions", (): void => {
 
   test("hang the rope with its top at the post tops between the shafts", (): void => {
     const stanchions = requireArchetypeFixture(
-      AutoMovieArchetypeRopeStanchions.create({}, 3),
+      obstacleCompiler.model.compile(AutoMovieArchetypeRopeStanchions.create({ location: { file: "src/executable/cases/fixtureModels.test.ts", line: 307, column: 38 }, ...OBSTACLE_INPUTS.ropeAndPosts }, 3)),
     );
-    const [left, right] = span(stanchions, "x", ["rope"]);
+    const [left, right] = obstacleSpan(stanchions, "x", ["rope"]);
     near(right - left, LENGTH - POST, "rope run");
-    near(span(stanchions, "y", ["rope"])[1], HEIGHT, "rope top");
-    const rope = stanchions.affordance("rope");
+    near(obstacleSpan(stanchions, "y", ["rope"])[1], HEIGHT, "rope top");
+    const rope = stanchions.model.affordances.find((site) => site.id === "rope")!;
     near(rope.frame.translation.x, 0, "rope x");
     near(rope.frame.translation.y, HEIGHT - ROPE / 2, "rope y");
     near(rope.frame.translation.z, BASE / 2, "rope z");
@@ -302,15 +322,15 @@ describe("a sandbag", (): void => {
   test("lies on the ground with a carrying handle across each end's top", (): void => {
     for (const seed of [1, 2]) {
       const bag = requireArchetypeFixture(
-        AutoMovieArchetypeSandbag.create({}, seed),
+        obstacleCompiler.model.compile(AutoMovieArchetypeSandbag.create({ location: { file: "src/executable/cases/fixtureModels.test.ts", line: 325, column: 40 }, ...OBSTACLE_INPUTS.sandbag }, seed)),
       );
-      const { length, height, width } = bag.dimensions;
-      near(span(bag, "y")[0], 0, "ground");
+      const { length, height, width } = bag.model.dimensions;
+      near(obstacleSpan(bag, "y")[0], 0, "ground");
       for (const [id, sign] of [
         ["leftEnd", 1],
         ["rightEnd", -1],
       ] as const) {
-        const handle = bag.affordance(id);
+        const handle = bag.model.affordances.find((site) => site.id === id)!;
         assert.deepEqual(handle.frame.translation, {
           x: (sign * length!) / 2,
           y: height,
@@ -318,7 +338,7 @@ describe("a sandbag", (): void => {
         });
         assert.equal(handle.length, width);
       }
-      assert.equal(bag.affordance("top").frame.translation.y, height);
+      assert.equal(bag.model.affordances.find((site) => site.id === "top")!.frame.translation.y, height);
     }
   });
 });
