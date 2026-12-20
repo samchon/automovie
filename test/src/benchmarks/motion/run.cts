@@ -1,3 +1,4 @@
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import type * as Archetypes from "@automovie/archetypes";
 import type * as Core from "@automovie/core";
 import type * as Geometry from "@automovie/geometry";
@@ -86,6 +87,7 @@ interface ICompilableModule extends NodeJS.Module {
 }
 
 interface IEngineSources {
+  Compiler: typeof AutoMovieCompiler;
   core: typeof Core;
   geometry: typeof Geometry;
   physics: typeof Physics;
@@ -233,16 +235,7 @@ interface IInstancedTracksSource {
 interface ICollisionSyncSource {
   render: typeof Render;
   THREE: typeof THREE;
-  canonical: {
-    prepare(
-      params: IAutoMovieHumanParameters,
-      options: IAutoMovieHumanCanonicalBody.IPrepareOptions,
-    ): IAutoMovieHumanCanonicalBody.IBody;
-    prepareDisplay(
-      body: IAutoMovieHumanCanonicalBody.IBody,
-    ): IAutoMovieHumanCanonicalBody.IDisplay;
-    REFLECTION: readonly number[];
-  };
+  Compiler: typeof AutoMovieCompiler;
   person: { params: IAutoMovieHumanParameters; mass: number };
   /** The persistent collision world's work since the last read, from the collision-sync probe. */
   collisionFrame: () => ICollisionSyncFrame;
@@ -1939,23 +1932,23 @@ async function measureCollisionSync(
     }),
   );
   print("start", { workload, count, inputHash });
-  const { THREE, render, canonical } = source;
-  const body = canonical.prepare(source.person.params, {
-    mass: source.person.mass,
-    id: "m-average",
-  });
-  const display = canonical.prepareDisplay(body);
-  const rest = display.bones.map(
-    (bone: IAutoMovieHumanBindBone): IAutoMovieHumanBonePlacement => ({
-      bone: bone.bone,
-      position: {
-        x: bone.position[0],
-        y: bone.position[1],
-        z: bone.position[2],
-      },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-    }),
+  const { THREE, render, Compiler } = source;
+  const compiler: AutoMovieCompiler = new Compiler();
+  const human = {
+    type: "human" as const, id: "m-average",
+    location: { file: "benchmarks/motion/run.cts", line: 1934, column: 3 },
+    parameters: source.person.params, massKg: source.person.mass,
+  };
+  const polygon = compiler.model.product(human, { type: "polygon" });
+  if (!polygon.success) throw new Error(JSON.stringify(polygon.errors));
+  const profile = compiler.model.product(human, { type: "profile" });
+  if (!profile.success) throw new Error(JSON.stringify(profile.errors));
+  const contacts = compiler.model.polygonContacts(
+    profile.value, polygon.value.parts.map(({ id }) => id),
   );
+  compiler.close();
+  if (!contacts.success) throw new Error(JSON.stringify(contacts.errors));
+  const template = render.AutoMovieRenderPreparedModel.prepare(polygon.value);
   const columns = Math.ceil(Math.sqrt(count));
   const duration = (frameCount - 1) / filmFps;
   // Golden-ratio phases offset by the seed, so neighbours never sway together.
@@ -1971,18 +1964,15 @@ async function measureCollisionSync(
       const camera = new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 200);
       camera.position.set(0, 1.5, columns * spacing + 4);
       camera.lookAt(0, 1, 0);
-      const drawings: Render.AutoMovieRenderHumanPolygon.IDrawing[] = [];
+      const drawings: ReturnType<typeof template.instantiate>[] = [];
       const placed: { actor: THREE.Object3D; reflection: THREE.Object3D; x: number; z: number; phase: number }[] = [];
       for (let index = 0; index < count; ++index) {
-        const drawing = render.AutoMovieRenderHumanPolygon.build(
-          { bones: display.bones, posed: rest },
-          { profile: body.profile },
-        );
+        const drawing = template.instantiate();
         drawings.push(drawing);
-        const figure = new THREE.Group();
-        figure.matrixAutoUpdate = false;
-        figure.matrix.fromArray([...canonical.REFLECTION]);
-        figure.add(drawing.object);
+        const figure = drawing.model.object;
+        render.AutoMovieRenderCollisionSource.bindPolygonBody(
+          figure, drawing.model.parts, contacts.value,
+        );
         const actor = new THREE.Group();
         actor.name = `actor-${index}`;
         actor.add(figure);
@@ -2012,6 +2002,7 @@ async function measureCollisionSync(
         },
         dispose: (): void => {
           for (const drawing of drawings) drawing.dispose();
+          template.dispose();
           scene.clear();
         },
       };
@@ -2835,6 +2826,7 @@ async function runWorkload(
   const load = measure(() => {
     const benchmark = loadSources(observe);
     const engine: IEngineSources = {
+      Compiler: fromRoot("./packages/compiler/src/index.ts").AutoMovieCompiler,
       core: fromRoot("./packages/core/src/index.ts"),
       geometry: fromRoot("./packages/geometry/src/index.ts"),
       physics: fromRoot("./packages/physics/src/index.ts"),
@@ -2872,9 +2864,6 @@ async function runWorkload(
     }
     if (workload === "collision-sync") {
       assert(diagnostics !== undefined, "The collision-sync workload reads its probe");
-      const canonical = fromRoot("./packages/human/src/skeleton/body/AutoMovieHumanCanonicalBody.ts") as {
-        AutoMovieHumanCanonicalBody: ICollisionSyncSource["canonical"];
-      };
       const peopleModule = benchmark("../../internal/people/MOTION_HUMAN_PEOPLE.ts") as {
         MOTION_HUMAN_PEOPLE: Record<string, ICollisionSyncSource["person"]>;
       };
@@ -2882,7 +2871,7 @@ async function runWorkload(
         kind: "collision-sync" as const,
         render: fromRoot("./packages/render/src/index.ts") as typeof Render,
         THREE: fromRunner("three") as typeof THREE,
-        canonical: canonical.AutoMovieHumanCanonicalBody,
+        Compiler: engine.Compiler,
         person: peopleModule.MOTION_HUMAN_PEOPLE["m-average"]!,
         collisionFrame: diagnostics.collisionFrame,
       };
