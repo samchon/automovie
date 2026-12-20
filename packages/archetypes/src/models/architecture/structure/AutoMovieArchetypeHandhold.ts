@@ -1,10 +1,11 @@
 import type {
   AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { HANDHOLD_BANDS } from "../../../internal/building-access/HANDHOLD_BANDS";
 import { HANDHOLD_STRAPS } from "../../../internal/building-access/HANDHOLD_STRAPS";
 import { HANDHOLD_UNITS } from "../../../internal/building-access/HANDHOLD_UNITS";
@@ -30,15 +31,22 @@ export namespace AutoMovieArchetypeHandhold {
   export type Affordance = "pole" | "rail" | "strap";
 
   /**
-   * The free dimensions, metres unless stated:
+   * The dimensions, metres unless stated:
    *
    * - `height`: the pole's top, or the overhead rail's height, above the floor.
    * - `diameter`: the pole's or the rail's section.
    * - `length`: a strap's from the rail to its loop's foot, its model's.
-   * - `mass`: kilograms; a strap's is its model's, the strap's alone, the rail
-   *   being the vehicle's.
+   * - `run`: the overhead rail span a strap hangs from.
+   * - `tape`: the strap tape's square cross-section width and thickness.
+   * - `mass`: kilograms; a pole's is authored and a strap's is its model's.
    */
-  export type Dimension = "height" | "diameter" | "length" | "mass";
+  export type Dimension =
+    | "height"
+    | "diameter"
+    | "length"
+    | "run"
+    | "tape"
+    | "mass";
 
   /**
    * The straps read: HAPPICH's 625 and 673 mm straps, each with its three
@@ -53,12 +61,15 @@ export namespace AutoMovieArchetypeHandhold {
     | "673 mm, 160 g";
 
   /**
-   * The parameters: the kind, and any free dimension fixed to a value inside
-   * its band.
+   * The parameters: the kind, required authored dimensions for that kind
+   * (`mass` for `pole`; `run` and `tape` for `strap`), and any banded dimension
+   * fixed to a value inside its band.
    */
   export interface IParams extends Partial<
     Record<Exclude<Dimension, "length">, number>
   > {
+    readonly location: IAutoMovieCompilerLocation;
+
     /** Which handhold. */
     kind: Kind;
 
@@ -80,17 +91,16 @@ export namespace AutoMovieArchetypeHandhold {
    * overhead rail, a bar, and `strap` the loop's foot, a handle. Standing on
    * the moving floor is not modelled, so the hold is built for static use.
    *
-   * @param params The kind, a strap's model and any dimension the author fixes.
-   * @param seed The seed that draws a strap's model when it is not given and
-   *   every dimension left free inside its band; absent, the first strap and
-   *   the middle of each band.
-   * @returns The admitted model or independent authored input findings.
-
+   * @param params The kind, required authored dimensions, optional strap model
+   *   and any banded dimension the author fixes.
+   * @param seed Compiler seed for free measurements and options. Supply all
+   *   free inputs when no enclosing seed is available.
+   * @returns A model declaration for the compiler.
    */
   export function create(
     params: AutoMovieArchetypeHandhold.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeHandhold.Affordance,
     AutoMovieArchetypeHandhold.Dimension
   > {
@@ -106,9 +116,9 @@ export namespace AutoMovieArchetypeHandhold {
   > = HANDHOLD_UNITS;
 
   /**
-   * The straps read, metres and kilograms, the default first, each with its
-   * length and its mass with one of its clamping pieces: HAPPICH Halteschlaufen
-   * / Straps catalogue (02/2018): straps 625 mm long for mounting without a rotary catch lock (p.
+   * The straps read, metres and kilograms, each with its length and its mass
+   * with one of its clamping pieces: HAPPICH Halteschlaufen / Straps catalogue
+   * (02/2018): straps 625 mm long for mounting without a rotary catch lock (p.
    * 76) and 673 mm with one (p. 78), each +/-4 mm, weighing 100, 125 or 150 g
    * and 110, 135 or 160 g by clamping piece, the loop 200 mm
    * (https://www.hug-technik.com/media/e0/f3/9f/1688027593/2.8.4._Halteschlaufen.pdf).

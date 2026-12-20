@@ -1,15 +1,13 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
   IAutoMovieModelRepeat,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStairs } from "../../models/architecture/building/AutoMovieArchetypeStairs";
-import type { IStairsChoices } from "./IStairsChoices";
 import { STAIRS_CLEARANCE } from "./STAIRS_CLEARANCE";
 import { STAIRS_EXTENSION } from "./STAIRS_EXTENSION";
 import { STAIRS_LANDING } from "./STAIRS_LANDING";
@@ -24,52 +22,43 @@ import { STAIRS_LANDING } from "./STAIRS_LANDING";
  * the slope's cosine lower.
  */
 export function declareStairs(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeStairs.Dimension,
-    IStairsChoices
-  >,
-  id: string | undefined,
+  params: AutoMovieArchetypeStairs.IParams,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeStairs.Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStairs.Affordance,
   AutoMovieArchetypeStairs.Dimension
 > {
-  const { riser, tread, width, railHeight, railDiameter, steps, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeStairs.Dimension, number>
-    >;
-  const { rail } = dimensions.choices;
-  const law = (
-    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
-    values: Parameters<typeof AutoMovieCoreModelCompiler.derive>[1],
-    most?: number,
-  ): number => AutoMovieCoreModelCompiler.derive({ terms, most }, values);
-  const landing: number = law(
-    [{ factor: 1, powers: { width: 1 } }],
-    { width },
-    STAIRS_LANDING,
-  );
-  const radius: number = law([{ factor: 0.5, powers: { railDiameter: 1 } }], {
-    railDiameter,
-  });
-  const squares: number = law(
-    [
-      { factor: 1, powers: { riser: 2 } },
-      { factor: 1, powers: { tread: 2 } },
-    ],
-    { riser, tread },
-  );
-  const slant: number = law([{ factor: 1, powers: { squares: 0.5 } }], {
-    squares,
-  });
-  const axis: number = law(
-    [
-      { factor: 1, powers: { railHeight: 1 } },
-      { factor: -1, powers: { radius: 1, slant: 1, tread: -1 } },
-    ],
-    { railHeight, radius, slant, tread },
-  );
-  const fall: number = law([{ factor: -1, powers: { riser: 1 } }], { riser });
-  const back: number = law([{ factor: -1, powers: { tread: 1 } }], { tread });
+  type Node<T> = IAutoMovieModelDeclaration.INode<
+    T,
+    AutoMovieArchetypeStairs.Dimension
+  >;
+  type Length = IAutoMovieModelDeclaration.IBind<
+    number,
+    AutoMovieArchetypeStairs.Dimension
+  >;
+  const { id = "stairs", location, rail = "both", steps: stepCount = 12 } = params;
+  const steps = { dimension: "steps" } as const;
+  const riser = { dimension: "riser" } as const;
+  const tread = { dimension: "tread" } as const;
+  const width = { dimension: "width" } as const;
+  const railHeight = { dimension: "railHeight" } as const;
+  const railDiameter = { dimension: "railDiameter" } as const;
+  const slant = { dimension: "slant" } as const;
+  const mass = { dimension: "mass" } as const;
+
+  const landing: Length = { operator: "min", left: width, right: STAIRS_LANDING };
+  const radius: Length = { operator: "*", left: 0.5, right: railDiameter };
+  const axis: Length = {
+    operator: "-",
+    left: railHeight,
+    right: {
+      operator: "*",
+      left: radius,
+      right: { operator: "/", left: slant, right: tread },
+    },
+  };
+  const fall: Length = { operator: "*", left: -1, right: riser };
+  const back: Length = { operator: "*", left: -1, right: tread };
 
   const color: string = "#b9b4a8";
   const nosing = {
@@ -79,17 +68,14 @@ export function declareStairs(
   // Step `k` is a bar from the floor up to the height `k * riser` on the middle
   // of its tread, one riser and one tread beyond the step before. The landing
   // stands at the last step's far edge.
-  const parts: IAutoMovieModelElement[] = [
+  const parts: Node<IAutoMovieModelElement>[] = [
     {
       id: "landing",
       color,
       shape: {
         type: "box",
         width,
-        height: law([{ factor: 1, powers: { steps: 1, riser: 1 } }], {
-          steps,
-          riser,
-        }),
+        height: { operator: "*", left: steps, right: riser },
         depth: landing,
       },
     },
@@ -113,24 +99,22 @@ export function declareStairs(
       },
     },
   ];
-  const connections: IAutoMovieModelConnection[] = [
+  const connections: Node<IAutoMovieModelConnection>[] = [
     {
       parent: { part: "step", copy: "last", align: { y: "min", z: "max" } },
       child: { part: "landing", align: { y: "min", z: "min" } },
     },
   ];
-  const repeats: IAutoMovieModelRepeat[] = [
+  const repeats: Node<IAutoMovieModelRepeat>[] = [
     {
       parts: ["step"],
       first: 1,
-      count: law([{ factor: 1, powers: { steps: 1 } }, { factor: -1 }], {
-        steps,
-      }),
+      count: { operator: "-", left: steps, right: 1 },
       at: {
         part: null,
         offset: {
           y: riser,
-          z: law([{ factor: 0.5, powers: { tread: 1 } }], { tread }),
+          z: { operator: "*", left: 0.5, right: tread },
         },
       },
       course: { type: "offset", offset: { y: riser, z: tread } },
@@ -144,9 +128,9 @@ export function declareStairs(
       ],
     },
   ];
-  const sites: IAutoMovieModelSite<AutoMovieArchetypeStairs.Affordance>[] = [
+  const sites: Node<IAutoMovieModelSite<AutoMovieArchetypeStairs.Affordance>>[] = [
     {
-      id: `step${steps}`,
+      id: `step${stepCount}`,
       kind: "ledge",
       at: { part: "landing", align: { y: "max", z: "min" }, facing: nosing },
       length: width,
@@ -165,13 +149,11 @@ export function declareStairs(
     { side: "right", sign: -1, edge: "min" },
   ] as const) {
     if (rail !== "both" && rail !== side) continue;
-    const x: number = law(
-      [
-        { factor: -sign * STAIRS_CLEARANCE },
-        { factor: -sign, powers: { radius: 1 } },
-      ],
-      { radius },
-    );
+    const x: Length = {
+      operator: "-",
+      left: -sign * STAIRS_CLEARANCE,
+      right: { operator: "*", left: sign, right: radius },
+    };
     const foot = {
       part: "step-1",
       align: { x: edge, y: "min", z: "min" },
@@ -208,25 +190,21 @@ export function declareStairs(
       },
       grip: "power",
       aperture: railDiameter,
-      length: law([{ factor: 1, powers: { steps: 1, slant: 1 } }], {
-        steps,
-        slant,
-      }),
+      length: { operator: "*", left: steps, right: slant },
     });
   }
   return {
+    type: "model",
     id,
+    location,
     name: "stairs",
-    dimensions,
+    draw,
     parts,
     connections,
     repeats,
     sites,
     physics: {
-      mass: law([{ factor: 1, powers: { mass: 1, steps: 1 } }], {
-        mass,
-        steps,
-      }),
+      mass: { operator: "*", left: mass, right: steps },
       material: "composite",
       acoustic: "wood",
     },

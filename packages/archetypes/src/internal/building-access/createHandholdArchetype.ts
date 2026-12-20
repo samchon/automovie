@@ -1,36 +1,65 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDraw,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeHandhold } from "../../models/architecture/structure/AutoMovieArchetypeHandhold";
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { HANDHOLD_BANDS } from "./HANDHOLD_BANDS";
 import { HANDHOLD_STRAPS } from "./HANDHOLD_STRAPS";
 import { HANDHOLD_UNITS } from "./HANDHOLD_UNITS";
-import type { IHandholdChoices } from "./IHandholdChoices";
 import { declareHandhold } from "./declareHandhold";
 
-/** Draw and compile an upright grab pole or a hanging strap. */
+/** Declare an upright grab pole or a hanging strap. */
 export function createHandholdArchetype(
   params: AutoMovieArchetypeHandhold.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeHandhold.Affordance,
   AutoMovieArchetypeHandhold.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeHandhold.Dimension,
-    IHandholdChoices
-  >({
+  const { height, diameter, run, tape, mass } = params;
+  const draw: IAutoMovieModelDraw<AutoMovieArchetypeHandhold.Dimension> = {
     family: "handhold",
     units: HANDHOLD_UNITS,
-    seed,
-    fixed: params,
+    ...(seed === undefined ? {} : { seed }),
+    fixed: { height, diameter, run, tape, mass },
     choices: {
       kind: {
         value: params.kind,
         options: {
-          pole: { bands: HANDHOLD_BANDS.pole },
+          pole: {
+            bands: HANDHOLD_BANDS.pole,
+            limits: {
+              mass: {
+                required: true,
+                minimum: 0,
+                maximum: null,
+                open: "minimum",
+                unit: "kg",
+                source: "Positive authored grab-pole mass",
+              },
+            },
+          },
           strap: {
             bands: HANDHOLD_BANDS.strap,
+            limits: {
+              run: {
+                required: true,
+                minimum: 0,
+                maximum: null,
+                open: "minimum",
+                unit: "m",
+                source: "Positive authored overhead rail span",
+              },
+              tape: {
+                required: true,
+                minimum: 0,
+                maximum: null,
+                open: "minimum",
+                unit: "m",
+                source: "Positive authored strap tape width and thickness",
+              },
+            },
             choices: {
               strap: { value: params.strap, options: HANDHOLD_STRAPS },
             },
@@ -38,9 +67,6 @@ export function createHandholdArchetype(
         },
       },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareHandhold(dimensions.value, params.id),
-  );
+  };
+  return declareHandhold(params, draw);
 }

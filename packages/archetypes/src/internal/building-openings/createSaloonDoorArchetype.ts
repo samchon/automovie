@@ -1,34 +1,47 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDraw,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeSaloonDoor } from "../../models/architecture/building/AutoMovieArchetypeSaloonDoor";
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
-import type { ISaloonDoorChoices } from "./ISaloonDoorChoices";
 import { SALOON_DOOR_BANDS } from "./SALOON_DOOR_BANDS";
 import { SALOON_DOOR_OPENINGS } from "./SALOON_DOOR_OPENINGS";
 import { SALOON_DOOR_UNITS } from "./SALOON_DOOR_UNITS";
 import { declareSaloonDoor } from "./declareSaloonDoor";
 
-/** Draw and compile two independently hinged leaves across an opening. */
+/** Declare two independently hinged leaves across an opening. */
 export function createSaloonDoorArchetype(
-  params: AutoMovieArchetypeSaloonDoor.IParams = {},
+  params: AutoMovieArchetypeSaloonDoor.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeSaloonDoor.Affordance,
   AutoMovieArchetypeSaloonDoor.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeSaloonDoor.Dimension,
-    ISaloonDoorChoices
-  >({
+  const { height, thickness, gap, mass } = params;
+  const draw: IAutoMovieModelDraw<AutoMovieArchetypeSaloonDoor.Dimension> = {
     family: "saloonDoor",
     units: SALOON_DOOR_UNITS,
-    seed,
-    fixed: params,
+    ...(seed === undefined ? {} : { seed }),
+    fixed: { height, thickness, gap, mass },
     bands: SALOON_DOOR_BANDS,
+    limits: {
+      gap: {
+        required: true,
+        minimum: 0,
+        maximum: null,
+        unit: "m",
+        source: "Nonnegative authored clearance from floor to saloon leaves",
+      },
+      mass: {
+        required: true,
+        minimum: 0,
+        maximum: null,
+        open: "minimum",
+        unit: "kg",
+        source: "Positive authored mass of the paired saloon door leaves",
+      },
+    },
     choices: { size: { value: params.size, options: SALOON_DOOR_OPENINGS } },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareSaloonDoor(dimensions.value, params.id),
-  );
+  };
+  return declareSaloonDoor(params, draw);
 }

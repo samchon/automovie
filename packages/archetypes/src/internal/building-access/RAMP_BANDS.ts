@@ -1,14 +1,12 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRamp } from "../../models/architecture/structure/AutoMovieArchetypeRamp";
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { RAMP_ADA } from "./RAMP_ADA";
 
 /**
- * Accepts slope 1:20 to 1:12, rise 0.15 to 0.76 m, width 0.915 to 1.2 m and
- * mass 200 to 600 kg, including both ends.
+ * Accepts slope 1:20 to 1:12 and rise 0.15 to 0.76 m, including both ends.
  */
-export const RAMP_BANDS: Readonly<Record<AutoMovieArchetypeRamp.Dimension, IAutoMovieModelBand>> = {
+export const RAMP_BANDS: Readonly<Record<"slope" | "rise", IAutoMovieModelBand>> = {
   slope: AutoMovieArchetypeBand.of(
     "",
     1 / 20,
@@ -20,19 +18,5 @@ export const RAMP_BANDS: Readonly<Record<AutoMovieArchetypeRamp.Dimension, IAuto
     0.15,
     0.76,
     `${RAMP_ADA} 405.6, a run rises at most 30 in (760 mm); 405.8 requires handrails above 6 in (150 mm), taken as the least rise worth a ramp`,
-  ),
-  width: AutoMovieArchetypeBand.of(
-    "m",
-    0.915,
-    1.2,
-    `${RAMP_ADA} 405.5, clear width at least 36 in (915 mm); the upper end is an estimate`,
-    true,
-  ),
-  mass: AutoMovieArchetypeBand.of(
-    "kg",
-    200,
-    600,
-    AutoMovieArchetypeBand.TYPICAL_MASS,
-    true,
   ),
 };

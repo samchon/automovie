@@ -1,8 +1,5 @@
-import { AutoMovieGeometryGravity } from "@automovie/geometry";
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { WINDOW_BANDS } from "../../../internal/building-openings/WINDOW_BANDS";
 import { WINDOW_UNITS } from "../../../internal/building-openings/WINDOW_UNITS";
 import { createWindowArchetype } from "../../../internal/building-openings/createWindowArchetype";
@@ -45,6 +42,12 @@ export namespace AutoMovieArchetypeWindow {
    * pane fracture calibration.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    readonly location: IAutoMovieCompilerLocation;
+    mass: number;
+    width: number;
+    height: number;
+    sillHeight: number;
+
     /** Selects the sash structure, travel axis and applicable bands. */
     kind: Kind;
 
@@ -69,31 +72,24 @@ export namespace AutoMovieArchetypeWindow {
    *
    * @param params Required kind, optional scene ID, applicable measurements and
    *   optional simulated pane fracture calibration.
-   * @param seed Numeric seed for omitted measurements. With no seed, the frame
-   *   opening is 0.9 metres wide by 1.05 metres high.
-   * @returns The admitted model or findings about the authored inputs.
+   * @param seed Compiler seed for free measurements and options. Supply all
+   *   free inputs when no enclosing seed is available.
+   * @returns A model declaration for the compiler.
    */
   export function create(
     params: AutoMovieArchetypeWindow.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeWindow.Affordance,
     AutoMovieArchetypeWindow.Dimension
   > {
     return createWindowArchetype(params, seed);
   }
 
-  /**
-   * Historical pane-test reference energy, in joules. A simulated pane uses the
-   * scene's independently authored `fractureEnergy` calibration.
-   *
+  /** Historical bag-test energy in foot-pounds. Supply pane calibration separately in joules.
    * @see https://iibec.org/publication-post/on-the-weakening-of-weathered-window-glass-and-its-effect-on-human-impact-resistance-two-fatality-case-studies/
    */
-  export const BREAKING: number =
-    25 *
-    AutoMovieArchetypeUnits.FOOT *
-    AutoMovieArchetypeUnits.POUND *
-    AutoMovieGeometryGravity.STANDARD;
+  export const BAG_TEST_FOOT_POUNDS: number = 25;
 
   /** The three accepted sash kinds in casement, hung and sliding order. */
   export const KINDS: readonly Kind[] = ["casement", "hung", "sliding"];
@@ -104,8 +100,8 @@ export namespace AutoMovieArchetypeWindow {
   > = WINDOW_UNITS;
 
   /**
-   * Applicable dimensions by sash kind. Casements draw a swing angle and
-   * sliding kinds draw a linear travel.
+   * Applicable dimensions by sash kind. Casements require a swing angle and
+   * sliding kinds require linear travel.
    */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>

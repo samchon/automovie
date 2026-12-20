@@ -1,10 +1,9 @@
-import type {
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration,
   AutoMovieModelUnit,
   IAutoMovieModelBand,
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { GATE_BANDS } from "../../../internal/building-openings/GATE_BANDS";
 import { GATE_PASSAGES } from "../../../internal/building-openings/GATE_PASSAGES";
 import { GATE_UNITS } from "../../../internal/building-openings/GATE_UNITS";
@@ -21,14 +20,14 @@ export namespace AutoMovieArchetypeGate {
    *
    * @param params Required gate kind, optional lane selection and scene ID, and
    *   applicable dimensions. The default ID is `gate`.
-   * @param seed Numeric seed for omitted settings. Omission uses lane `457` for
-   *   a turnstile or `615` for a speed gate and the band midpoints.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Compiler seed for free measurements and options. Supply all
+   *   free inputs when no enclosing seed is available.
+   * @returns A model declaration for the compiler.
    */
   export function create(
     params: AutoMovieArchetypeGate.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeGate.Affordance,
     AutoMovieArchetypeGate.Dimension
   > {
@@ -57,9 +56,9 @@ export namespace AutoMovieArchetypeGate {
 
   /**
    * Lane span, cabinet width, height and length, barrier height and turnstile
-   * arm reach and diameter in metres. Mass is in kilograms.
+   * arm reach and diameter in metres. Supply wing thickness for a speed gate. Mass is in kilograms.
    */
-  export type Dimension =
+  export type Dimension = "wing"
     | "passage"
     | "width"
     | "height"
@@ -81,6 +80,9 @@ export namespace AutoMovieArchetypeGate {
   export interface IParams extends Partial<
     Record<Exclude<Dimension, "passage">, number>
   > {
+    readonly location: IAutoMovieCompilerLocation;
+    mass: number;
+
     /** Selects the cabinet and barrier arrangement and its measurement bands. */
     kind: Kind;
 

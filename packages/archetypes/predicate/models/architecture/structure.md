@@ -142,15 +142,15 @@ The source function `AutoMovieArchetypeFireHydrant.create` builds the hydrant wi
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The helper `createHandholdArchetype` declares the handhold family's dimensions, parts, connections, sites, materials and mass properties and uses model-compiler draw, derive and compile services.
+The helper `createHandholdArchetype` returns a plain model declaration of the handhold family's height and diameter bands, HAPPICH strap choices, authored pole mass and strap rail/tape limits, parts, connections, sites and physics for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The `AutoMovieArchetypeHandhold.create` path through `createHandholdArchetype` reaches only genuine model-compiler services with no moved or hidden calculation.
+The `AutoMovieArchetypeHandhold.create` path through `createHandholdArchetype` and `declareHandhold` assembles AST data and direct authored parameter expressions only, leaving drawing, resolution and compilation to the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeHandhold.create` builds an upright pole or a strap loop hanging from an overhead rail; `handholdCases.ts`'s "handhold-pole-70-in" checks the 70 in pole, "handhold-strap-rail-70-in" checks the rail height and strap hanging below it, `AutoMovieArchetypeHandhold.test.ts` checks that seeded poles keep and span 49 CFR 38.29's 1.25-to-1.5 in diameters, `handholdStraps.test.ts` checks all six HAPPICH strap drops and masses, and `archetypeFamilies.test.ts` checks default, band extrema and refusals.
+The source function `AutoMovieArchetypeHandhold.create` declares an upright pole or a strap loop hanging from an overhead rail; `AutoMovieArchetypeHandhold.test.ts` checks that seeded poles keep and span 49 CFR 38.29's 1.25-to-1.5 in diameters, checks HAPPICH strap drop and mass, and checks refusals for missing or cross-kind authored inputs through the model compiler.
 
 # src/models/architecture/structure/AutoMovieArchetypeJerseyBarrier.ts#AutoMovieArchetypeJerseyBarrier.create
 
@@ -184,15 +184,15 @@ The source function `AutoMovieArchetypeKerb.create` builds a road kerb or free-s
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The helper `createLadderArchetype` declares the ladder family's dimensions, parts, connections, joints, fragments, sites, materials and mass properties and uses model-compiler draw, derive and compile services.
+The helper `createLadderArchetype` returns a plain model declaration of the ladder family's rung and spacing bands, authored OSHA width, rung diameter and mass limits, rail struts, repeated rungs, sites and physics for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The `AutoMovieArchetypeLadder.create` path through `createLadderArchetype` reaches only genuine model-compiler services with no moved or hidden calculation.
+The `AutoMovieArchetypeLadder.create` path through `createLadderArchetype` and `declareLadder` assembles AST data only and expresses the leaning 1:4 ratio through compiler `until` anchors and rail-aligned site facings with no local pitch calculation.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeLadder.create` builds fixed or leaning ladders with numbered rung and rail grips; `buildingAccessCases.ts`'s "ladder-leaning" checks mass, rung contact facing, rail length, rung spacing and width, rail spacing and foot angle, "ladder-fixed" checks top-rung height and plumb rungs, "ladder-of-31-rungs" refuses its upper bound, `AutoMovieArchetypeLadder.test.ts` checks every rung one spacing above the last, each rail outside the rungs' clear width on its own side, and the refusal of 1, 31 and 2.5 rungs against the whole 2-to-30 band, and `archetypeFamilies.test.ts` checks default, band extrema and refusals.
+The source function `AutoMovieArchetypeLadder.create` declares fixed or leaning ladders with numbered rung and rail grips; `AutoMovieArchetypeLadder.test.ts` checks rung spacing along the 1:4 leaning ratio, plumb fixed rungs, each rail outside the rungs' clear width on its own side, rail length, and refusals of invalid rung counts and sub-minimum OSHA widths through the model compiler.
 
 # src/models/architecture/structure/AutoMovieArchetypeLampPost.ts#AutoMovieArchetypeLampPost.create
 
@@ -254,15 +254,15 @@ The source function `AutoMovieArchetypePayStation.create` builds the parking pay
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The helper `createRampArchetype` declares the ramp family's dimensions, parts, connections, sites, materials and mass properties and uses model-compiler draw, derive and compile services.
+The helper `createRampArchetype` returns a plain model declaration of the ramp family's ADA slope and rise bands, authored width and mass limits, compiler `run` arithmetic and `distance` law for `length`, incline plate, support, landing, sites and physics for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The `AutoMovieArchetypeRamp.create` path through `createRampArchetype` reaches only genuine model-compiler services with no moved or hidden calculation.
+The `AutoMovieArchetypeRamp.create` path through `createRampArchetype` and `declareRamp` assembles AST data and delegates horizontal run, inclined length and surface placement to the model compiler without local calculation.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeRamp.create` builds the straight incline and level top landing with its slope, top and landing contacts; `buildingAccessCases.ts`'s "ramp-slope" checks the 1-in-12 incline angle, top at its rise, landing height and no corner under the floor, "ramp-steeper-than-1-in-12" refuses a steeper slope, `AutoMovieArchetypeRamp.test.ts` checks the slope contact at mid-incline with its normal square to the rise over the run, the top at the run's end, the incline's upper face in the slope, and the landing standing on the floor from the run's end, level with the rise and ADA 405.7.3's 1525 mm long, and `archetypeFamilies.test.ts` checks default, band extrema and refusals.
+The source function `AutoMovieArchetypeRamp.create` declares the straight incline and level top landing with its slope, top and landing contacts; `AutoMovieArchetypeRamp.test.ts` checks the compiler-resolved run and length, the slope contact at mid-incline with its normal square to the rise over the run, the top at the run's end, the incline's upper face in the slope, the landing standing on the floor from the run's end, level with the rise and ADA 405.7.3's 1525 mm long, and refusals of narrow widths and nonpositive mass through the model compiler.
 
 # src/models/architecture/structure/AutoMovieArchetypeRopeStanchions.ts#AutoMovieArchetypeRopeStanchions.create
 

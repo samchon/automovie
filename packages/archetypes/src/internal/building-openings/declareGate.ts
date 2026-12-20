@@ -1,33 +1,32 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGate } from "../../models/architecture/building/AutoMovieArchetypeGate";
-import { GATE_ESTIMATES } from "./GATE_ESTIMATES";
 import { GATE_WING_FOOT } from "./GATE_WING_FOOT";
-import type { IGateChoices } from "./IGateChoices";
 
 /**
  * Cabinets beside a lane: one at `-X` with an arm for a turnstile, or one on
  * either side with a wing each for a speed gate, the wings meeting mid-lane.
  */
 export function declareGate(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeGate.Dimension,
-    IGateChoices
-  >,
-  id: string | undefined,
+  params: AutoMovieArchetypeGate.IParams,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeGate.Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeGate.Affordance,
   AutoMovieArchetypeGate.Dimension
 > {
-  const { kind, lane } = dimensions.choices;
-  const { passage, width, height, length, barrier, reach, arm, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeGate.Dimension, number>
-    >;
+  const { kind, lane, id = "gate", location } = params;
+  const passage = { dimension: "passage" } as const;
+  const width = { dimension: "width" } as const;
+  const height = { dimension: "height" } as const;
+  const length = { dimension: "length" } as const;
+  const barrier = { dimension: "barrier" } as const;
+  const reach = { dimension: "reach" } as const;
+  const arm = { dimension: "arm" } as const;
+  const wing = { dimension: "wing" } as const;
+  const mass = { dimension: "mass" } as const;
   const turnstile: boolean = kind === "turnstile";
   const sides = (
     [
@@ -35,14 +34,13 @@ export function declareGate(
       { name: "right", sign: -1, inner: "max", outer: "min" },
     ] as const
   ).filter(({ name }) => !turnstile || name === "right");
-  const law = (
-    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
-  ): number =>
-    AutoMovieCoreModelCompiler.derive({ terms }, { passage, barrier, arm });
+  const label: string = turnstile ? "turnstile" : "speed gate";
   return {
+    type: "model",
     id,
-    name: `${turnstile ? "turnstile" : "speed gate"} ${lane} mm`,
-    dimensions,
+    location,
+    name: lane === undefined ? label : `${label} ${lane} mm`,
+    draw,
     parts: [
       ...sides.map(({ name }) => ({
         id: `cabinet-${name}`,
@@ -56,7 +54,7 @@ export function declareGate(
               color: "#55595f",
               shape: {
                 type: "strut" as const,
-                radius: law([{ factor: 0.5, powers: { arm: 1 } }]),
+                radius: { operator: "*" as const, left: 0.5, right: arm },
                 from: {
                   part: "cabinet-right",
                   align: { x: "max" as const, y: "min" as const },
@@ -75,12 +73,13 @@ export function declareGate(
             color: "#d6e6ef",
             shape: {
               type: "box" as const,
-              width: law([{ factor: 0.5, powers: { passage: 1 } }]),
-              height: law([
-                { factor: 1, powers: { barrier: 1 } },
-                { factor: -GATE_WING_FOOT },
-              ]),
-              depth: GATE_ESTIMATES.wing,
+              width: { operator: "*" as const, left: 0.5, right: passage },
+              height: {
+                operator: "-" as const,
+                left: barrier,
+                right: GATE_WING_FOOT,
+              },
+              depth: wing,
             },
           }))),
     ],
@@ -88,7 +87,9 @@ export function declareGate(
       {
         parent: {
           part: null,
-          offset: { x: law([{ factor: sign * 0.5, powers: { passage: 1 } }]) },
+          offset: {
+            x: { operator: "*" as const, left: sign * 0.5, right: passage },
+          },
         },
         child: { part: `cabinet-${name}`, align: { x: inner, y: "min" as const } },
       },

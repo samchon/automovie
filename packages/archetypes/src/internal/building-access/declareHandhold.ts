@@ -1,14 +1,10 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHandhold } from "../../models/architecture/structure/AutoMovieArchetypeHandhold";
-import { HALF } from "../model-laws/HALF";
-import { HANDHOLD_ESTIMATES } from "./HANDHOLD_ESTIMATES";
 import { HANDHOLD_LOOP } from "./HANDHOLD_LOOP";
-import type { IHandholdChoices } from "./IHandholdChoices";
 
 /**
  * A pole from the floor to the overhead rail's height, or a tape hanging from a
@@ -16,28 +12,28 @@ import type { IHandholdChoices } from "./IHandholdChoices";
  * the loop's foot is the grip.
  */
 export function declareHandhold(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeHandhold.Dimension,
-    IHandholdChoices
-  >,
-  id: string | undefined,
+  params: AutoMovieArchetypeHandhold.IParams,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeHandhold.Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeHandhold.Affordance,
   AutoMovieArchetypeHandhold.Dimension
 > {
-  const { height, diameter, length, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeHandhold.Dimension, number>
-  >;
-  const { run, tape } = HANDHOLD_ESTIMATES;
-  const radius: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { diameter: 1 } }] },
-    { diameter },
-  );
-  if (dimensions.choices.kind === "pole")
+  const { kind, strap, id = "handhold", location } = params;
+  const height = { dimension: "height" } as const;
+  const diameter = { dimension: "diameter" } as const;
+  const length = { dimension: "length" } as const;
+  const run = { dimension: "run" } as const;
+  const tape = { dimension: "tape" } as const;
+  const mass = { dimension: "mass" } as const;
+  const radius = { operator: "*", left: 0.5, right: diameter } as const;
+
+  if (kind === "pole")
     return {
+      type: "model",
       id,
+      location,
       name: "grab pole",
-      dimensions,
+      draw,
       parts: [
         {
           id: "pole",
@@ -68,10 +64,13 @@ export function declareHandhold(
       ],
       physics: { mass, material: "steel", acoustic: "metal" },
     };
+
   return {
+    type: "model",
     id,
-    name: `hanging strap ${dimensions.choices.strap}`,
-    dimensions,
+    location,
+    name: strap === undefined ? "hanging strap" : `hanging strap ${strap}`,
+    draw,
     parts: [
       {
         id: "rail",
@@ -83,17 +82,14 @@ export function declareHandhold(
           from: {
             part: null,
             offset: {
-              x: AutoMovieCoreModelCompiler.derive(
-                { terms: [{ factor: -0.5, powers: { run: 1 } }] },
-                { run },
-              ),
+              x: { operator: "*", left: -0.5, right: run },
               y: height,
             },
           },
           to: {
             part: null,
             offset: {
-              x: AutoMovieCoreModelCompiler.derive(HALF, { a: run }),
+              x: { operator: "*", left: 0.5, right: run },
               y: height,
             },
           },
@@ -106,15 +102,7 @@ export function declareHandhold(
           type: "box",
           width: tape,
           // The tape ends half the loop above the grip.
-          height: AutoMovieCoreModelCompiler.derive(
-            {
-              terms: [
-                { factor: 1, powers: { length: 1 } },
-                { factor: -HANDHOLD_LOOP / 2 },
-              ],
-            },
-            { length },
-          ),
+          height: { operator: "-", left: length, right: HANDHOLD_LOOP / 2 },
           depth: tape,
         },
       },
@@ -146,12 +134,7 @@ export function declareHandhold(
         at: {
           part: "strap",
           align: { y: "min" },
-          offset: {
-            y: AutoMovieCoreModelCompiler.derive(
-              { terms: [{ factor: -0.5, powers: { loop: 1 } }] },
-              { loop: HANDHOLD_LOOP },
-            ),
-          },
+          offset: { y: -HANDHOLD_LOOP / 2 },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
         grip: "hook",

@@ -1,41 +1,36 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSaloonDoor } from "../../models/architecture/building/AutoMovieArchetypeSaloonDoor";
-import type { ISaloonDoorChoices } from "./ISaloonDoorChoices";
 import { SALOON_DOOR_SWING } from "./SALOON_DOOR_SWING";
 
 /** Two leaves that meet mid-opening, each on its own double-acting hinge. */
 export function declareSaloonDoor(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeSaloonDoor.Dimension,
-    ISaloonDoorChoices
-  >,
-  id: string | undefined,
+  params: AutoMovieArchetypeSaloonDoor.IParams,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeSaloonDoor.Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeSaloonDoor.Affordance,
   AutoMovieArchetypeSaloonDoor.Dimension
 > {
-  const { opening, height, thickness, gap, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeSaloonDoor.Dimension, number>
-    >;
-  const law = (
-    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
-  ): number =>
-    AutoMovieCoreModelCompiler.derive({ terms }, { opening, height, gap });
-  const half: number = law([{ factor: 0.5, powers: { opening: 1 } }]);
+  const { id = "saloonDoor", location, size } = params;
+  const opening = { dimension: "opening" } as const;
+  const height = { dimension: "height" } as const;
+  const thickness = { dimension: "thickness" } as const;
+  const gap = { dimension: "gap" } as const;
+  const mass = { dimension: "mass" } as const;
+  const half = { operator: "*", left: 0.5, right: opening } as const;
   const leaves = [
     { part: "leaf-left", hinge: "leftLeaf", push: "leftPush", sign: 1, jamb: "max" },
     { part: "leaf-right", hinge: "rightLeaf", push: "rightPush", sign: -1, jamb: "min" },
   ] as const;
   return {
+    type: "model",
     id,
-    name: `saloon doors for a ${dimensions.choices.size} opening`,
-    dimensions,
+    location,
+    name: size === undefined ? "saloon doors" : `saloon doors for a ${size} opening`,
+    draw,
     parts: leaves.map(({ part }) => ({
       id: part,
       color: "#8a5a2b",
@@ -45,7 +40,7 @@ export function declareSaloonDoor(
       parent: {
         part: null,
         offset: {
-          x: law([{ factor: sign * 0.5, powers: { opening: 1 } }]),
+          x: { operator: "*", left: sign * 0.5, right: opening },
           y: gap,
         },
       },
@@ -84,10 +79,7 @@ export function declareSaloonDoor(
         kind: "aperture",
         at: { part: null },
         width: opening,
-        height: law([
-          { factor: 1, powers: { gap: 1 } },
-          { factor: 1, powers: { height: 1 } },
-        ]),
+        height: { operator: "+", left: gap, right: height },
       },
     ],
     physics: { mass, material: "composite", acoustic: "wood" },

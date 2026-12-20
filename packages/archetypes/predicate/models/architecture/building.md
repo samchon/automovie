@@ -86,29 +86,29 @@ The source function `AutoMovieArchetypeEscalator.tread` compiles the moving trea
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The helper `createGateArchetype` declares the gate family's dimensions, parts, connections, joints, fragments, sites, materials and mass properties and delegates drawing, derivation and compilation to the model compiler.
+The helper `createGateArchetype` returns a plain model declaration of the gate family's bands, authored mass and speed-gate wing limits, passage choices, parts, connections, sites and physics for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The `AutoMovieArchetypeGate.create` path through `createGateArchetype` reaches only genuine model-compiler services and keeps no hidden calculation.
+The `AutoMovieArchetypeGate.create` path through `createGateArchetype` and `declareGate` assembles AST data and direct authored parameter expressions only, leaving drawing, resolution and compilation to the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeGate.create` builds the turnstile and speed-gate kinds with their lane widths, cabinets and swinging wings; `archetypeFamilies.test.ts` checks its default, band extrema and refusals, `openingCases.ts` checks the cabinet clearance and wing meeting cases, and `openingModels.test.ts` checks the published lane widths, the cabinet and passage heights, the arm's and wings' heights and the top over the middle of the -X cabinet.
+The source function `AutoMovieArchetypeGate.create` declares the turnstile and speed-gate kinds with their catalogue lane widths, cabinets, arm or wings, and authored mass and wing thickness; `openingModels.test.ts` checks the published lane widths, cabinet and passage heights, arm and wing heights, `-X` cabinet top placement, and speed-gate/turnstile wing refusals through the model compiler.
 
 # src/models/architecture/building/AutoMovieArchetypeHatch.ts#AutoMovieArchetypeHatch.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The helper `createHatchArchetype` declares the hatch family's dimensions, parts, connections, joints, fragments, sites, materials and mass properties and delegates drawing, derivation and compilation to the model compiler.
+The helper `createHatchArchetype` returns a plain model declaration of the hatch family's Bilco mass band, curbs, cover, hinge joint, sites and physics for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The `AutoMovieArchetypeHatch.create` path through `createHatchArchetype` reaches only genuine model-compiler services and keeps no hidden calculation.
+The `AutoMovieArchetypeHatch.create` path through `createHatchArchetype` and `declareHatch` assembles AST data and direct arithmetic on cited Bilco dimensions only, leaving drawing, resolution and compilation to the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeHatch.create` builds the roof hatch's curbs, cover and hinge; `archetypeFamilies.test.ts` checks its default, band extrema and refusals, `openingCases.ts` checks the 30 by 36 inch clear curbs and resting cover, and `openingModels.test.ts` checks the cover hinge at the outer curb edge, the four curbs 12 in from the floor, the cover on their tops over their outer faces, the push over the whole clear opening and the opening at the ladder curb.
+The source function `AutoMovieArchetypeHatch.create` declares the roof hatch's 30 by 36 in clear curbs, cover, 70-degree hinge and contacts; `openingModels.test.ts` checks the cover hinge at the outer curb edge, the four curbs 12 in from the floor, the cover on their tops over their outer faces, the push over the whole clear opening, authored mass, and the opening at the ladder curb through the model compiler.
 
 # src/models/architecture/building/AutoMovieArchetypeMovingWalkway.ts#AutoMovieArchetypeMovingWalkway.create
 
@@ -142,29 +142,29 @@ The source function `AutoMovieArchetypeMovingWalkway.belt` builds the moving pal
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The helper `createSaloonDoorArchetype` declares the saloon-door family's dimensions, parts, connections, joints, fragments, sites, materials and mass properties and delegates drawing, derivation and compilation to the model compiler.
+The helper `createSaloonDoorArchetype` returns a plain model declaration of the saloon-door family's catalogue openings, leaf bands, authored floor gap and mass limits, parts, connections, double-acting hinges, sites and physics for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The `AutoMovieArchetypeSaloonDoor.create` path through `createSaloonDoorArchetype` reaches only genuine model-compiler services and keeps no hidden calculation.
+The `AutoMovieArchetypeSaloonDoor.create` path through `createSaloonDoorArchetype` and `declareSaloonDoor` assembles AST data and direct authored parameter expressions only, leaving drawing, resolution and compilation to the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeSaloonDoor.create` builds the paired saloon leaves and their two-way swing; `archetypeFamilies.test.ts` checks its default, band extrema and refusals, `openingCases.ts` checks the quarter-turn leaf extent in the lane, and `openingModels.test.ts` checks the leaf dimensions, the 125-degree two-way travel, every maker's 30, 32 and 36 in opening, the 18 to 24 in floor gap, and each leaf's quarter turn out by its width and back by its width less its thickness.
+The source function `AutoMovieArchetypeSaloonDoor.create` declares the paired saloon leaves and their 125-degree two-way swing; `openingModels.test.ts` checks the 40 by 3/4 in leaf dimensions, 125-degree two-way travel, every maker's 30, 32 and 36 in opening, authored floor gaps and negative-gap refusal, and each leaf's quarter turn out by its width and back by its width less its thickness through the model compiler.
 
 # src/models/architecture/building/AutoMovieArchetypeStairs.ts#AutoMovieArchetypeStairs.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The helper `createStairsArchetype` declares the stair family's dimensions, parts, connections, joints, fragments, sites, materials and mass properties and delegates drawing, derivation and compilation to the model compiler.
+The helper `createStairsArchetype` returns a plain model declaration of the stair family's bands, occupancy choices, authored tread and mass limits, compiler `distance` law for `slant`, repeated steps, rails, sites and physics for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The `AutoMovieArchetypeStairs.create` path through `createStairsArchetype` reaches only genuine model-compiler services and keeps no hidden calculation.
+The `AutoMovieArchetypeStairs.create` path through `createStairsArchetype` and `declareStairs` assembles AST data and delegates step slant and geometry resolution to the model compiler without local calculation.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeStairs.create` builds a flight whose risers and run are bounded by its 2-to-`STEPS` count. `AutoMovieArchetypeStairs.test.ts` checks each nosing one riser up and one tread on, the landing as deep as the flight is wide up to IBC 1011.6's 48 in, each rail's gripping top the rail height above every nosing and 1.5 in in from the flight's edge, rails only on the side asked for, and the refusal of 1, 21 and 2.5 risers against the whole 2-to-20 band. `buildingAccessCases.ts`'s "stairs-flight" and "stairs-stated-flight" check the nosing rise and run, the mass and the rail's 12 in level extension, and "stairs-of-one-riser" and "stairs-of-21-risers" refuse the band's outsides. `archetypeFamilies.test.ts` checks its default, band extrema and refusals, and `AutoMovieArchetypeEnvironment.passage.test.ts` checks the admitted and refused flight counts through the public environment contract.
+The source function `AutoMovieArchetypeStairs.create` declares a flight whose risers are bounded by its 2-to-`STEPS` count and whose tread meets IBC 1011.5.2; `AutoMovieArchetypeStairs.test.ts` checks each nosing one riser up and one tread on, the landing as deep as the flight is wide up to IBC 1011.6's 48 in, compiler-resolved `slant`, each rail's gripping top the rail height above every nosing and 1.5 in in from the flight's edge, rails only on the side asked for, and refusals of invalid riser counts, narrow treads and nonpositive mass through the model compiler.
 
 # src/models/architecture/building/AutoMovieArchetypeWall.ts#AutoMovieArchetypeWall.create
 
@@ -184,12 +184,12 @@ The source function `AutoMovieArchetypeWall.create` builds the wall face, bonded
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The helper `createWindowArchetype` declares the window family's dimensions, parts, connections, joints, fragments, sites, materials and mass properties and delegates drawing, derivation and compilation to the model compiler.
+The helper `createWindowArchetype` returns a plain model declaration of the window family's handle-height band, authored opening, sill, mass, sash travel or swing and optional fracture limits, parts, connections, joint, fragments, sites and physics for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The `AutoMovieArchetypeWindow.create` path through `createWindowArchetype` reaches only genuine model-compiler services and keeps no hidden calculation.
+The `AutoMovieArchetypeWindow.create` path through `createWindowArchetype` and `declareWindow` assembles AST data and direct authored parameter expressions only, leaving drawing, resolution, fracture and compilation to the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeWindow.create` builds the casement, sash and other window kinds with their calibrable pane fracture; `archetypeFamilies.test.ts` checks its default, band extrema and refusals, `openingCases.ts` checks the calibrated and uncalibrated pane breaks, and `openingModels.test.ts` checks the bag-test energy, the sash filling the stated width and height above the sill with the pane filling the clear space between its stiles and rails at both size ends of every kind, the break of the pane alone keeping every part and kilogram once, the opened sash carrying pane and handle by kind, every kind's uncalibrated pane staying whole, every kind's refusal of a `fractureEnergy` of 0 or -1 under that author axis with its open range above 0 J, and the broken-window motion.
+The source function `AutoMovieArchetypeWindow.create` declares casement, hung and sliding windows with optional pane fracture calibration; `openingModels.test.ts` checks the 25 ft-lb bag-test reference, the sash filling the stated width and height above the sill with the pane filling the clear space between its stiles and rails at both size ends of every kind, the break of the pane alone keeping every part and kilogram once, the opened sash carrying pane and handle by kind, every kind's uncalibrated pane staying whole, every kind's refusal of a `fractureEnergy` of 0 or -1 with its open range above 0 J, and the posed broken-window remainder through the model compiler.

@@ -13,5 +13,6 @@ export const GATE_UNITS: Readonly<
   barrier: "m",
   reach: "m",
   arm: "m",
+  wing: "m",
   mass: "kg",
 };
