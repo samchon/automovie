@@ -369,6 +369,17 @@ export interface IAutoMovieCompilerMotion {
   ): IAutoMovieResult<IAutoMovieCompilerMotion.IPeak, IAutoMovieCompilerFinding, null>;
 
   /**
+   * Close an isolated hand around a sphere using the retained subject's
+   * flat palm, phalanx capsules and joint limits. The wrist is free. This
+   * observation neither moves the subject nor establishes arm reachability.
+   * Refuse missing material or range evidence.
+   */
+  powerGrip(
+    performance: IAutoMoviePerformanceReader,
+    request: IAutoMovieCompilerMotion.IPowerGripRequest,
+  ): IAutoMovieResult<IAutoMovieCompilerMotion.IPowerGrip, IAutoMovieCompilerFinding, null>;
+
+  /**
    * Project the selected bones' physical shapes onto a world axis.
    * Refuse an empty selection, missing colliders or unavailable poses.
    */
@@ -615,6 +626,53 @@ export declare namespace IAutoMovieCompilerMotion {
     /** World point defining its direction, in metres. */
     readonly to: IAutoMovieVector3;
     readonly direction: "along" | "across";
+  }
+
+  /** A sphere and a grasp frame following IAutoMovieMotionHumanGrasp.ITarget. */
+  export interface IPowerGripRequest {
+    readonly subject: string;
+    readonly side: "left" | "right";
+    /** World centre in metres. */
+    readonly centre: IAutoMovieVector3;
+    /** Positive physical radius in metres, independent of the opening. */
+    readonly radius: number;
+    /** Unit world direction of the palm normal into the sphere. */
+    readonly approach: IAutoMovieVector3;
+    /** Unit wrapped axis toward the thumb, perpendicular to the approach. */
+    readonly axis: IAutoMovieVector3;
+    /** Positive opening in metres. Set the palm half this far back from the centre. */
+    readonly width: number;
+    /** Positive flexion search step in degrees. */
+    readonly step: number;
+  }
+
+  /** Fitted wrist and the five digits in thumb, index, middle, ring, little order. */
+  export interface IPowerGrip {
+    /** World transform of the hand at the wrist. */
+    readonly wrist: IAutoMovieRigidTransform;
+    /** Distance from the flat palm material point to the centre minus radius, in metres. */
+    readonly standOff: number;
+    readonly digits: readonly IPowerDigit[];
+  }
+
+  /** Signed clearances in metres. Negative values indicate penetration. */
+  export interface IPowerDigit {
+    readonly digit: "Thumb" | "Index" | "Middle" | "Ring" | "Little";
+    /** Minimum gap reported by the closing solver. */
+    readonly gap: number;
+    /** Independently measured minimum capsule gap from the final joint pose. */
+    readonly measuredGap: number;
+    /** Clinical angles in proximal to distal order. */
+    readonly joints: readonly IPowerJoint[];
+  }
+
+  /** Clinical rotation and upper flexion limit in degrees. */
+  export interface IPowerJoint {
+    readonly bone: AutoMovieHumanoidBone;
+    readonly flexion: number;
+    readonly abduction: number;
+    readonly twist: number;
+    readonly maximum: number;
   }
 
   /** Signed support of physical shapes at a single instant or across a sampling grid. */
