@@ -50,11 +50,12 @@ export function prepareGrasp(
     "an oriented grip on " + prop, "The prop has no measured handle.", ["target", "site"]);
   if (request.take && release !== undefined) return motionFailure("motion.custody", "parameter", prop,
     "a take without a release", "Only a custody command can end a taken grip.", ["take"]);
+  const site = props.participants?.get(prop)?.affordances?.find((s) => s.id === target.site);
   if (target.along || (request.along !== undefined && request.along !== 0.5) || request.offset ||
       (request.use && (!request.take || held || context.bearing === prop)) ||
       request.elbow || request.digits || request.beneath || request.recourse?.length ||
-      request.carrierRecourse?.length || request.arrive === "moving" || request.place ||
-      (request.freedom && request.freedom.type !== "fixed") || request.grip)
+      (request.carrierRecourse?.length && context.bearing) || request.arrive === "moving" || request.place ||
+      (request.freedom && request.freedom.type !== "fixed") || (request.grip && request.grip !== site?.grip))
     return motionFailure("motion.custody", "service", prop,
       "a rigid grip at the measured centre", "The grip needs an additional grasp or motion law.");
   const start = request.start === undefined ? row.entry : times.get(request.start);
@@ -76,8 +77,7 @@ export function prepareGrasp(
   const grip = rig?.sites.get(socket);
   if (!rig || !grip || grip.bone !== side + "Hand") return motionFailure("motion.custody", "reference", socket,
     "a measured socket on the named hand", "The hand has no registered grip frame.", ["side"]);
-  const bar = context.bearing === prop && rigs.get(performer)?.human
-    ? props.participants?.get(prop)?.affordances?.find((s) => s.id === target.site) : undefined;
+  const bar = context.bearing === prop && rig.human ? site : undefined;
   let handle: Frame = raw;
   const course = props.bearingCourses?.get(row);
   if (course?.prop === prop && course.handle) handle = course.handle;
@@ -100,7 +100,6 @@ export function prepareGrasp(
     "a driven contact without transport", "The moving handle needs its own attachment law.");
   let fitted: IAutoMoviePose | undefined;
   if (request.use) {
-    const site = props.participants?.get(prop)?.affordances?.find((s) => s.id === target.site);
     const use = prepareUseHandle(rig, owner, side, action, entry, raw, grip.frame,
       props.sites.get(prop)?.get(request.use.tip), request.use, site?.symmetry, site?.aperture);
     if (!use.success) return use;
