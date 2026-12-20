@@ -253,7 +253,8 @@ test("a posed solid gap follows the carrying joint and rejects a missing part", 
 });
 
 test("a posed fragment keeps its handle, mass and spin after an impossible intervening impact", (): void => {
-  const record = compile({ ...panel, physics: { mass: 14, material: "wood", outcome: { fracture: 80 } },
+  const record = compile({ ...panel, physics: { mass: 14, material: "wood", rests: "wood", ground: "wood",
+    restitution: 0.4, drag: { area: 6, coefficient: 1 }, outcome: { fracture: 80, passLoss: 0.5 } },
     parts: [...panel.parts, { id: "frame", shape: { type: "box", width: 1, height: 1, depth: 1 } }],
     connections: [...panel.connections, { parent: { part: null, offset: { x: 4 } }, child: { part: "frame" } }],
     fragments: [{ id: "door", parts: ["leaf"] }],
@@ -293,7 +294,16 @@ test("a posed fragment keeps its handle, mass and spin after an impossible inter
   assert.deepEqual(scene.parts, leaf.parts);
   assert.deepEqual(scene.materials, leaf.materials);
   assert.deepEqual(scene.affordances, leaf.affordances);
-  assert.equal(scene.body!.contact?.fracture, undefined);
+  assert.ok(record.scene.body!.drag);
+  for (const part of [split.remainder!, leaf]) {
+    assert.equal(part.contact, null);
+    assert.equal(part.drag, null);
+    assert.equal(part.restitution, null);
+    assert.equal(part.friction, null);
+    assert.equal(part.kineticFriction, null);
+  }
+  for (const part of [scene, remainder])
+    assert.deepEqual(Object.keys(part.body!).sort(), ["centerOfMass", "mass"]);
   scene.parts.length = 0;
   assert.deepEqual(impact(80, 2), at);
 });

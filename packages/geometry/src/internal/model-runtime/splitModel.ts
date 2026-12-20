@@ -71,11 +71,11 @@ export function splitModel(
 
   function scene(piece: IAutoMovieCompiledModel, id: string | null): IAutoMovieModel {
     const { mass, centerOfMass } = piece.properties!;
-    const { parts, materials, images, affordances, contact } = piece;
+    const { parts, materials, images, affordances } = piece;
     return {
       id: JSON.stringify([model.id, id]), name: piece.name, origin: "generated",
       parts, materials, images, affordances, skeleton: null, asset: null,
-      body: { ...record.scene.body, mass, centerOfMass, ...(contact && { contact }) },
+      body: { mass, centerOfMass },
       ...(piece.acoustic && { acoustic: piece.acoustic }),
     };
   }
@@ -98,9 +98,11 @@ export function splitModel(
     } };
     measures.push(properties);
     const ids: string[] = group.parts.map((part) => part.id);
-    const { fracture: _threshold, ...contact } = model.contact!;
+    // The intact reference area, ground patch and impact measurements
+    // describe a different body. No piece inherits them from the split.
     return { ...model, properties, parts: group.parts, affordances: group.sites, entity: null,
-      fractures: [], contact, spans: [], stems: {}, dimensions: { ...model.dimensions, mass },
+      fractures: [], contact: null, drag: null, restitution: null, friction: null, kineticFriction: null,
+      spans: [], stems: {}, dimensions: { ...model.dimensions, mass },
       masses: Object.fromEntries(ids.filter((id) => Object.hasOwn(model.masses, id)).map((id) => [id, model.masses[id]!])),
       surfaces: Object.fromEntries(ids.filter((id) => Object.hasOwn(model.surfaces, id)).map((id) => [id, model.surfaces[id]!])),
       cells: new Map(ids.filter((id) => model.cells.has(id)).map((id) => [id, model.cells.get(id)!])),
