@@ -6,7 +6,7 @@ import type { AutoMovieArchetypePullUpBar } from "../../models/gym/AutoMovieArch
 export const PULL_UP_BAR_UNITS: Readonly<
   Record<AutoMovieArchetypePullUpBar.Dimension, AutoMovieModelUnit>
 > = {
-  height: "m",
+  upright: "m", height: "m",
   length: "m",
   diameter: "m",
   mass: "kg",

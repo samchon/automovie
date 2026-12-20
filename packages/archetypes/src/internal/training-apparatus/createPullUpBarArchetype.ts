@@ -1,27 +1,38 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypePullUpBar } from "../../models/gym/AutoMovieArchetypePullUpBar";
 import { PULL_UP_BAR_BANDS } from "./PULL_UP_BAR_BANDS";
 import { PULL_UP_BAR_UNITS } from "./PULL_UP_BAR_UNITS";
 import { declarePullUpBar } from "./declarePullUpBar";
 
-/** Draw and compile a gym's pull-up bar or gymnastics' horizontal bar. */
+/** Declare a gym's pull-up bar or gymnastics' horizontal bar. */
 export function createPullUpBarArchetype(
   params: AutoMovieArchetypePullUpBar.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypePullUpBar.Affordance,
   AutoMovieArchetypePullUpBar.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypePullUpBar.Dimension,
-    { kind: AutoMovieArchetypePullUpBar.Kind }
-  >({
+  return declarePullUpBar({
     family: "pullUpBar",
     units: PULL_UP_BAR_UNITS,
     seed,
-    fixed: params,
+    fixed: {
+      height: params.height, length: params.length, diameter: params.diameter,
+      upright: params.upright, mass: params.mass,
+    },
+    limits: {
+      upright: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured post radius." },
+      mass: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "kg", source: "Weighed assembly." },
+      ...(params.kind === "gym" ? {
+        height: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Installed axis height." },
+        length: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Clear span between posts." },
+        diameter: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured shaft diameter." },
+      } as const : {}),
+    },
+    constraints: [{
+      terms: { diameter: 1, upright: -2 }, maximum: 0,
+      reason: "Each post must carry the full width of the bar end.",
+    }],
     choices: {
       kind: {
         value: params.kind,
@@ -31,9 +42,5 @@ export function createPullUpBarArchetype(
         },
       },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declarePullUpBar(dimensions.value, params.id),
-  );
+  }, params);
 }

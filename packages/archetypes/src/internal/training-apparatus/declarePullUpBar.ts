@@ -1,46 +1,33 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePullUpBar } from "../../models/gym/AutoMovieArchetypePullUpBar";
-import { PULL_UP_BAR_UPRIGHT } from "./PULL_UP_BAR_UPRIGHT";
 
 /** A round bar along X, level between two uprights just outside its ends. */
 export function declarePullUpBar(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypePullUpBar.Dimension,
-    { kind: AutoMovieArchetypePullUpBar.Kind }
-  >,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypePullUpBar.Dimension>,
+  params: AutoMovieArchetypePullUpBar.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypePullUpBar.Affordance,
   AutoMovieArchetypePullUpBar.Dimension
 > {
-  const values = dimensions.values as Readonly<
-    Record<AutoMovieArchetypePullUpBar.Dimension, number>
-  >;
-  const { height, length, diameter, mass } = values;
-  // A place along the bar: a share of its length, and a gap beyond that.
-  const along = (factor: number, gap: number = 0): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor, powers: { length: 1 } }, { factor: gap }] },
-      values,
-    );
-  const radius: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1 / 2, powers: { diameter: 1 } }] },
-    values,
-  );
+  const height = { dimension: "height" } as const;
+  const length = { dimension: "length" } as const;
+  const diameter = { dimension: "diameter" } as const;
+  const mass = { dimension: "mass" } as const;
+  const upright = { dimension: "upright" } as const;
+  const radius = { operator: "*", left: 0.5, right: diameter } as const;
   const uprights = [
-    { name: "left", x: along(1 / 2, PULL_UP_BAR_UPRIGHT) },
-    { name: "right", x: along(-1 / 2, -PULL_UP_BAR_UPRIGHT) },
+    { name: "left", side: 1 },
+    { name: "right", side: -1 },
   ] as const;
   return {
-    id,
-    name: dimensions.choices.kind === "gym" ? "pull-up bar" : "horizontal bar",
-    dimensions,
+    type: "model", location: params.location, id: params.id ?? "pullUpBar",
+    name: params.kind === "gym" ? "pull-up bar" : "horizontal bar",
+    draw,
     parts: [
       {
         id: "bar",
@@ -48,19 +35,20 @@ export function declarePullUpBar(
         shape: {
           type: "strut",
           radius,
-          from: { part: null, offset: { x: along(-1 / 2), y: height } },
-          to: { part: null, offset: { x: along(1 / 2), y: height } },
+          from: { part: null, offset: { x: { operator: "*", left: -0.5, right: length }, y: height } },
+          to: { part: null, offset: { x: { operator: "*", left: 0.5, right: length }, y: height } },
         },
       },
       ...uprights.map(
-        ({ name, x }): IAutoMovieModelElement => ({
+        ({ name, side }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypePullUpBar.Dimension> => ({
+
           id: `upright-${name}`,
           color: "#5a5f66",
           shape: {
             type: "strut",
-            radius: PULL_UP_BAR_UPRIGHT,
-            from: { part: null, offset: { x } },
-            to: { part: null, offset: { x, y: height } },
+            radius: upright,
+            from: { part: null, offset: { x: { operator: "*", left: side * 0.5, right: length } }, reach: { x: { operator: "*", left: side, right: upright } } },
+            to: { part: null, offset: { x: { operator: "*", left: side * 0.5, right: length }, y: height }, reach: { x: { operator: "*", left: side, right: upright }, y: radius } },
           },
         }),
       ),

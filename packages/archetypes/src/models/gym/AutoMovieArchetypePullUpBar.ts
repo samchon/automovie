@@ -1,9 +1,8 @@
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { PULL_UP_BAR_BANDS } from "../../internal/training-apparatus/PULL_UP_BAR_BANDS";
 import { PULL_UP_BAR_UNITS } from "../../internal/training-apparatus/PULL_UP_BAR_UNITS";
-import { PULL_UP_BAR_UPRIGHT } from "../../internal/training-apparatus/PULL_UP_BAR_UPRIGHT";
 import { createPullUpBarArchetype } from "../../internal/training-apparatus/createPullUpBarArchetype";
 
 /** Constructs the pull up bar archetype from its recipe. */
@@ -17,13 +16,13 @@ export namespace AutoMovieArchetypePullUpBar {
    * take it from below at any place along its length.
    *
    * @param params The kind and any dimension the author fixes.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Selects any free catalogue dimensions.
+   * @returns A model declaration for the compiler.
    */
   export function create(
     params: AutoMovieArchetypePullUpBar.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypePullUpBar.Affordance,
     AutoMovieArchetypePullUpBar.Dimension
   > {
@@ -41,8 +40,6 @@ export namespace AutoMovieArchetypePullUpBar {
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = ["gym", "horizontalBar"];
 
-  /** An upright's radius, metres. An estimate, not read at a source. */
-  export const UPRIGHT: number = PULL_UP_BAR_UPRIGHT;
 
   /**
    * The affordance ids: `bar`, the bar's middle on its axis, `+Y` up, hung from
@@ -58,7 +55,7 @@ export namespace AutoMovieArchetypePullUpBar {
    * - `diameter`: the bar's thickness.
    * - `mass`: kilograms.
    */
-  export type Dimension = "height" | "length" | "diameter" | "mass";
+  export type Dimension = "height" | "length" | "diameter" | "mass" | "upright";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -69,13 +66,16 @@ export namespace AutoMovieArchetypePullUpBar {
    * The parameters: the kind, and any free dimension fixed to a value inside
    * its band.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
-    /** Which bar. */
-    kind: Kind;
-
-    /** The model's id, unique in a scene; `pullUpBar` when absent. */
+  export type IParams = Partial<Record<Dimension, number>> & {
+    location: IAutoMovieCompilerLocation;
     id?: string;
-  }
+    /** Radius of either post in metres. */
+    upright: number;
+    mass: number;
+  } & (
+    | { kind: "gym"; height: number; length: number; diameter: number }
+    | { kind: "horizontalBar" }
+  );
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
