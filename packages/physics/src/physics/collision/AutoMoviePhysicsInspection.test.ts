@@ -46,3 +46,23 @@ test("interior affine contact survives endpoint separation, proxy status and bud
   assert.equal(inspection.sweep({ ...request, second: sphere(4, 4) }).value.type, "clear");
   assert.equal(inspection.sweep({ ...request, first: { ...request.first, basis: "proxy" } }).value.type, "proxy");
 });
+
+test("clearance signs use exact affine endpoints and radii, including a rounded tangent", () => {
+  function line(x: number, radius: number): Sweep.ISpan {
+    const a = { ...zero, x };
+    const b = { ...a, y: 1 };
+    return { a0: a, a1: a, b0: b, b1: b, radius, basis: "displayed" };
+  }
+  const request = { first: line(0, 0.5), second: line(1, 0.5),
+    startSeconds: 0, endSeconds: 1, maxIntervals: 1, maxPenetration: 0 };
+  assert.equal(inspection.sweep(request).value.type, "clear");
+  assert.equal(inspection.sweep({ ...request, first: line(0, 0.5 + Number.EPSILON / 2) }).value.type, "confirmed");
+  assert.equal(inspection.sweep({ ...request, second: line(1, 0.5 - Number.EPSILON / 4) }).value.type, "clear");
+  const skew = { ...request.second, a0: { x: 0, y: 0.5, z: -1 }, a1: { x: 0, y: 0.5, z: -1 },
+    b0: { x: 0, y: 0.5, z: 1 }, b1: { x: 0, y: 0.5, z: 1 } };
+  assert.equal(inspection.sweep({ ...request, second: skew }).value.type, "confirmed");
+  const almost = line(0, 1);
+  // The exact sum exceeds 1, but subtracting these operands loses the smaller radius.
+  assert.equal(inspection.sweep({ ...request, first: line(1, Number.MIN_VALUE), second: almost }).value.type,
+    "deferred");
+});
