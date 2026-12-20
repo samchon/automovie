@@ -759,7 +759,10 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-rack-squat": {
-    create: () => AutoMovieArchetypeRack.create({ width: 1.1, rest: 1.3 }, 1),
+    create: () => AutoMovieArchetypeRack.create({
+      location: { file: "src/executable/cases/gymCases.ts", line: 762, column: 19 },
+      ...GYM_INPUTS.rack, pin: 12,
+    }, 1),
     promises: [
       {
         name: "the bar's axis rests at the stated rest height",

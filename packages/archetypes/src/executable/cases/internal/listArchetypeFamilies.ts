@@ -119,6 +119,7 @@ const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   AutoMovieArchetypeCart: { measurements: CART_SPECIMENS },
   AutoMovieArchetypeTap: PLUMBING_INPUTS.tap,
   AutoMovieArchetypeRock: { form: "irregular", outline: "0000000000000001" },
+  AutoMovieArchetypeRack: GYM_INPUTS.rack,
   AutoMovieArchetypeBench: GYM_INPUTS.bench,
   AutoMovieArchetypeBarbell: GYM_INPUTS.barbell,
   AutoMovieArchetypeKettlebell: GYM_INPUTS.kettlebell,
