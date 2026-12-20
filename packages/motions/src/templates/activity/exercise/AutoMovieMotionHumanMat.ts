@@ -1,654 +1,627 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanBinding,
   IAutoMovieMotionHumanConditioning,
   IAutoMovieMotionHumanCustody,
-  IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanGymMachine,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanSideRule,
-  IAutoMovieMotionHumanSupport,
+  IAutoMovieMotionHumanPartSupport,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPose,
   IAutoMovieMotionTarget,
   IAutoMovieMotionTargetProp,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IMatRow } from "../../../internal/exercise-floor/IMatRow";
-import { MAT_POSES } from "../../../internal/exercise-floor/MAT_POSES";
-import { MAT_PUSH_UP_ROWS } from "../../../internal/exercise-floor/MAT_PUSH_UP_ROWS";
-import { MAT_ROWS } from "../../../internal/exercise-floor/MAT_ROWS";
-import type { MatFamily } from "../../../internal/exercise-floor/MatFamily";
-import { burpee as jumpFromPlank } from "../../../internal/exercise-floor/burpee";
-import { hipThrust as thrustHips } from "../../../internal/exercise-floor/hipThrust";
-import { matStances } from "../../../internal/exercise-floor/matStances";
-import { performLayered } from "../../../internal/layered-action/performLayered";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
-import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
-import { AutoMovieMotionHumanTerrain } from "../../locomotion/terrain/AutoMovieMotionHumanTerrain";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
-/**
- * Floor exercises on a mat, each an ordered set of supported stances
- * ({@link AutoMovieMotionHumanTerrain.support}).
- *
- * Every exercise rests in one support: the straight-arm front support on palms
- * and toes, lying on the back with the knees bent, the leaning seat, or hands
- * and knees. From standing the body crouches onto its palms (`palms`) and steps
- * back into the front support (`stepBack`, `plank`), sits (`seated`) and lies
- * back (`lying`) or leans with the hands free (`sat`), or kneels (`kneeled`). A
- * body that enters resting in the exercise's own support starts there. Unless
- * `stay` is set it comes up (`crouched`) and stands at `stood`. A move takes a
- * second unless stated otherwise (provisional).
- */
+type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
+
+type IContact = Omit<IAutoMovieMotionHumanBase.ISupportContact<string>, "start" | "end">;
+type IKey = IAutoMovieMotionHumanBase.ISupportKey<string>;
+type IPhase = IAutoMovieMotionHumanPhases.IPhase;
+
+/** Bodyweight and loaded exercises with one clock for all bearing surfaces. */
 export namespace AutoMovieMotionHumanMat {
-  /**
-   * Plant both palms, kick to a long plank, lower to the chest, press and jump.
-   *
-   * @param context The standing entry with foot and palm stations and the
-   *   authored seconds.
-   * @returns The burpees, decided at the last `landed<n>`.
-   * @see https://www.crossfit.com/essentials/the-burpee
-   * @mechanics delegated
-   */
-  export function burpee(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanConditioning.IBurpee>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return jumpFromPlank(context);
+  /** Plant the hands, kick back, touch the chest down, press, tuck and jump. */
+  export function burpee(props: IAutoMovieMotionHumanConditioning.IBurpee): IPlay {
+    const { timing, palms, toes, footLift } = props;
+    return play("burpee", [
+      { name: "enter", length: timing.enter },
+      { name: "palms", length: timing.stretch },
+      { name: "plank", length: timing.lower },
+      { name: "chest", length: timing.hold },
+      { name: "press", length: timing.press },
+      { name: "tuck", length: timing.tuck },
+      { name: "drive", length: timing.drive },
+      { name: "takeoff", length: timing.fly },
+      { name: "landed", length: timing.absorb },
+      { name: "absorbed", length: timing.return },
+      { name: "stood", length: 0 },
+    ], {
+      contacts: [
+        ...(["left", "right"] as const).flatMap(
+          (side): IAutoMovieMotionHumanBase.ISupportContact<string>[] => [
+            { effector: { type: "foot", side }, start: "enter", end: "palms", lift: footLift },
+            { effector: { type: "hand", side }, target: palms[side], start: "palms", end: "drive" },
+            {
+              effector: { type: "foot", side, point: "toe" },
+              target: toes[side], start: "plank", end: "tuck", lift: footLift,
+            },
+            { effector: { type: "foot", side }, start: "drive", end: "takeoff", lift: footLift },
+            { effector: { type: "foot", side }, start: "landed", end: "next" },
+          ],
+        ),
+        { effector: { type: "chest" }, target: props.floor, start: "chest", end: "press" },
+      ],
+      keys: [
+        { time: "enter", posture: "entered" },
+        { time: "palms", posture: props.crouch },
+        { time: "plank", posture: props.plank },
+        { time: "chest", posture: props.bottom, stop: true },
+        { time: "press", posture: props.bottom, stop: true },
+        { time: "tuck", posture: props.plank },
+        { time: "drive", posture: props.crouch },
+        { time: "takeoff", posture: "entered" },
+        { time: "landed", posture: "entered" },
+        { time: "absorbed", posture: props.crouch },
+        { time: "stood", posture: "entered" },
+      ],
+      balance: "free", ends: "standing",
+      flights: [{ start: "takeoff", end: "landed" }],
+    }, `landed${props.count}`, {
+      count: props.count, first: "enter", last: "absorbed", boundary: "next",
+    });
   }
 
-  /**
-   * Lie onto a bench with a held bar, take its second grip, lower and press.
-   *
-   * The back bears on the bench and both feet keep their places. The bar's shaft
-   * rests on the chest through each pause.
-   *
-   * @param context The standing lifter, bench, bar and authored bar poses.
-   * @returns The presses, decided at `locked`.
-   * @see https://www.powerlifting.sport/about-ipf/disciplines
-   * @mechanics delegated
-   */
-  export function benchPress(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGymMachine.IBenchPress>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const {
-      count,
-      on,
-      prop,
-      lead,
-      supportGrip,
-      frame,
-      chest,
-      lockout,
-      enter,
-      lower,
-      hold,
-      press,
-    }: IAutoMovieMotionHumanGymMachine.IBenchPress = context.params;
-    const reps: readonly number[] = Array.from(
-      { length: count },
-      (_, index) => index + 1,
-    );
+  /** Keep the entered lead grip, take the second grip and pause the shaft against the sternum. */
+  export function benchPress(props: IAutoMovieMotionHumanGymMachine.IBenchPress): IPlay {
+    const { prop, lead, frame, supportGrip, lockout, chest, count, on } = props;
     const rested: Pick<IAutoMovieMotionHumanCustody.IKey, "against" | "pose"> = {
       pose: chest,
       against: { site: supportGrip, target: { type: "site", site: "sternum" } },
     };
-    return performLayered<string>(context, {
-      decisive: "locked",
-      timing: {
-        phases: [
-          { name: "prepare", length: enter, fixed: true },
-          ...reps.flatMap((n) => [
-            { name: `lower${n}`, length: lower, fixed: true },
-            { name: `chest${n}`, length: hold, fixed: true },
-            { name: `press${n}`, length: press, fixed: true },
-          ]),
-          { name: "locked", length: 0, fixed: true },
-        ],
+    const supine: IAutoMovieMotionHumanPose.IBodyShape = {
+      pitch: -90, joints: { spine: { flexion: 0 }, chest: { flexion: 0 } },
+    };
+    return {
+      name: "benchPress",
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", name: "bench", operation: "support" },
+        parts: [{ type: "input", name: "bar", operation: "custodyMove", over: ["base"] }],
+        policy: { decisive: "locked" },
       },
-      body: [
-          AutoMovieMotionHumanBase.support<string>({
-            contacts: [
-              ...(["left", "right"] as const).map(
-                (side): IAutoMovieMotionHumanBase.ISupportContact<string> => ({
-                  effector: { type: "foot", side, point: "sole" },
-                }),
-              ),
-              {
-                effector: { type: "back" },
-                target: {
-                  type: "site",
-                  entity: on.subject,
-                  site: on.point ?? "surface",
-                },
-                start: "lower1",
-              },
-            ],
-            keys: [
-              { time: "lower1", posture: BENCH_LYING },
-              { time: "end", posture: BENCH_LYING },
-            ],
-            balance: "free",
-            ends: "lying",
-          }),
-      ],
-      limbs: [
-          AutoMovieMotionHumanCustody.move<string>({
-            prop,
-            frame,
-            lead,
+      binding: {
+        cycle: { count, first: "lower", last: "press", boundary: "next" },
+        timing: { phases: [
+          { name: "prepare", length: props.enter, fixed: true },
+          { name: "lower", length: props.lower, fixed: true },
+          { name: "chest", length: props.hold, fixed: true },
+          { name: "press", length: props.press, fixed: true },
+          { name: "locked", length: 0 },
+        ] },
+        operands: {
+          bench: {
+            type: "support",
+            props: {
+              contacts: [...feet, { effector: { type: "back" }, target: on, start: "lower1" }],
+              keys: [{ time: "lower1", posture: supine }, { time: "end", posture: supine }],
+              balance: "free", ends: "lying",
+            },
+          },
+          bar: AutoMovieMotionHumanCustody.move<string>({
+            prop, frame, lead,
             path: [
-              { time: "lower1", pose: lockout },
-              ...reps.flatMap((n): IAutoMovieMotionHumanCustody.IKey<string>[] => [
-                { time: `chest${n}`, ...rested },
-                { time: `press${n}`, ...rested },
-                { time: n === count ? "locked" : `lower${n + 1}`, pose: lockout },
-              ]),
+              { time: "lower", pose: lockout },
+              { time: "chest", ...rested },
+              { time: "press", ...rested },
+              { time: "locked", pose: lockout },
             ],
-            turnsAbout: supportGrip,
-            recourse: [],
+            turnsAbout: supportGrip, recourse: [],
             support: {
               side: AutoMovieMotionHumanDominance.other(lead),
-              site: supportGrip,
-              freedom: { type: "fixed" },
-              start: "lower1",
+              site: supportGrip, freedom: { type: "fixed" }, start: "lower1",
             },
           }),
-      ],
-    });
+        },
+      },
+    };
   }
 
-  /** A set of repetitions. */
-  export interface ISet {
-    /**
-     * Positive whole repetitions.
-     * @minimum 1
-     * @multipleOf 1
-     */
+  export interface IHipThrust {
     count: number;
-
-    /**
-     * Seconds each repetition's top is held still, at least zero; none when absent.
-     *
-     * @minimum 0
-     */
-    hold?: number;
-
-    /** Stay in the exercise's support at the end; come up and stand when absent. */
-    stay?: boolean;
-  }
-
-  /** A supported hip thrust set at a bench. */
-  export interface IHipThrust extends Pick<ISet, "count" | "hold"> {
-    /** The level bench edge that bears the upper back. */
     on: IAutoMovieMotionTargetProp;
-    /** Seconds to lower from standing into the ready position. */
     enter: number;
-    /** Seconds of the hip extension in each repetition. */
     rise: number;
-    /** Seconds of the hip flexion in each repetition. */
+    hold?: number;
     lower: number;
-    /** Seconds to return to standing. */
     recover: number;
-    /** The angle of the lowered trunk above horizontal, in degrees. */
+    /** Lowered trunk elevation above horizontal, in degrees. */
     loweredAngle: number;
   }
 
-  /**
-   * Lower onto a bench edge, drive the hips up with both feet planted, and
-   * stand after the last repetition.
-   *
-   * The upper back bears at the same point throughout the set. Each `thrust<i>`
-   * opens the hips and each `lower<i>` returns to the authored trunk angle.
-   *
-   * @param context The standing performer, bench edge and authored seconds.
-   * @returns The set, decided at the last `thrust<i>`.
-   * @mechanics delegated
-   */
-  export function hipThrust(
-    context: IAutoMovieMotionHumanActionContext<IHipThrust>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return thrustHips(context);
+  /** Keep the upper back on the edge until the last descent ends. */
+  export function hipThrust(props: IHipThrust): IPlay {
+    const low: IAutoMovieMotionHumanPose.IBodyShape = {
+      pitch: props.loweredAngle - 90, joints: {},
+    };
+    const high: IAutoMovieMotionHumanPose.IBodyShape = {
+      pitch: -90,
+      joints: { leftUpperLeg: { flexion: 0 }, rightUpperLeg: { flexion: 0 } },
+    };
+    return play("hipThrust", [
+      { name: "enter", length: props.enter },
+      { name: "benchOn", length: 0 },
+      { name: "rise", length: props.rise },
+      ...(props.hold === undefined ? [] : [{ name: "thrust", length: props.hold }]),
+      { name: "lower", length: props.lower },
+      { name: "recover", length: props.recover },
+      { name: "stood", length: 0 },
+    ], {
+      contacts: [...feet, { effector: { type: "back" }, target: props.on, start: "benchOn", end: "recover" }],
+      keys: [
+        { time: "rise", posture: low, stop: true },
+        ...(props.hold === undefined ? [] : [{ time: "thrust", posture: high, stop: true }]),
+        { time: "lower", posture: high, stop: true },
+        { time: "recover", posture: low, stop: true },
+        { time: "stood", posture: "entered" },
+      ],
+      balance: "free", ends: "standing",
+    }, `thrust${props.count}`, {
+      count: props.count, first: "rise", last: "lower", boundary: "next",
+    }, props.hold === undefined ? { lower: "thrust" } : {});
   }
 
-  /**
-   * The push-up's variant: `standard`, the hands under the shoulders; `wide`,
-   * the hands set wide; `pike`, the hips raised to a right angle so the head
-   * lowers between the hands; `incline`, the palms on a raised surface ahead;
-   * `decline`, the toes on a raised surface behind.
-   */
+  /** A long front support, entered and left one foot at a time. */
+  export interface IFront {
+    lead: AutoMovieHumanSide;
+    palms: number;
+    stepBack: number;
+    plank: number;
+    /** Seconds to step in and rise. Omit to remain supported. */
+    exit?: IExit;
+  }
+
+  export interface IExit {
+    stepIn: number;
+    crouch: number;
+    stand: number;
+  }
+
+  export interface IPlank extends IFront {
+    hold: number;
+  }
+
+  export interface ISidePlank extends IPlank {
+    side: AutoMovieHumanSide;
+    turn: number;
+    return: number;
+  }
+
   export type PushUpVariant = "standard" | "wide" | "pike" | "incline" | "decline";
 
-  /** A set of push-ups. */
-  export interface IPushUp {
-    /**
-     * Positive whole repetitions.
-     * @minimum 1
-     * @multipleOf 1
-     */
+  export type IPushUp = IPush & (
+    | { variant: "wide"; spread: number }
+    | { variant: "incline" | "decline"; on: IAutoMovieMotionTarget }
+    | { variant: "standard" | "pike" }
+  );
+
+  export interface IPush extends IFront {
     count: number;
-
-    /** The variant; `standard` when absent. */
-    variant?: PushUpVariant;
-
-    /**
-     * The raised surface an `incline` set's palms or a `decline` set's toes
-     * bear on, such as a bench's top. Only those two variants read it, and both
-     * need it.
-     */
-    on?: IAutoMovieMotionTarget;
-
-    /**
-     * Stay in the push-up's support at the end, for a plank or another set to
-     * follow; step in and stand when absent.
-     */
-    stay?: boolean;
+    lower: number;
+    press: number;
+    /** Desired elbow flexion at the low point, in degrees. */
+    elbow: number;
   }
 
-  /** A held straight-arm side plank. */
-  export interface ISidePlank {
-    /** Seconds held still on the one arm, greater than zero. */
-    hold: number;
-
-    /** The hand that bears, and the foot that steps first; the dominant hand's side when absent. */
-    side?: AutoMovieHumanSide;
-
-    /** Stay in the front support at the end; step in and stand when absent. */
-    stay?: boolean;
+  /** Both wrists bear under straight arms until the hold ends. */
+  export function plank(props: IPlank): IPlay {
+    return front("plank", props, [
+      { name: "plank", length: props.hold },
+    ], [
+      { time: "plank", posture: straight, stop: true },
+      { time: "held", posture: straight, stop: true },
+    ], "held");
   }
 
-  /** One round of the sun salutation. */
-  export interface ISunSalutation {
-    /**
-     * Seconds the downward dog is held still, at least zero; none when absent.
-     *
-     * @minimum 0
-     */
-    hold?: number;
-
-    /** Stay in the downward dog at the end; step in and stand when absent. */
-    stay?: boolean;
+  /** Turn onto the named palm and outer foot, then return to both palms. */
+  export function sidePlank(props: ISidePlank): IPlay {
+    const { side } = props;
+    const posture: IAutoMovieMotionHumanPose.IBodyShape = {
+      roll: side === "left" ? -90 : 90,
+      joints: {
+        [`${side}LowerArm`]: { flexion: 0 },
+        leftLowerLeg: { flexion: 0 }, rightLowerLeg: { flexion: 0 },
+      },
+    };
+    return front("sidePlank", props, [
+      { name: "plank", length: props.turn },
+      { name: "sided", length: props.hold },
+      { name: "held", length: props.return },
+    ], [
+      { time: "plank", posture: straight },
+      { time: "sided", posture, stop: true },
+      { time: "held", posture, stop: true },
+      { time: "returned", posture: straight },
+    ], "returned", undefined, side);
   }
 
-  /** A held straight-arm plank. */
-  export interface IPlank {
-    /** Seconds held still, greater than zero. */
-    hold: number;
-
-    /** Stay in the front support at the end; step in and stand when absent. */
-    stay?: boolean;
+  /** Lower on the same palm and toe stations that carry the press. */
+  export function pushUp(props: IPushUp): IPlay {
+    const pike: boolean = props.variant === "pike";
+    const top: IAutoMovieMotionHumanPose.IBodyShape = pike ? {
+      joints: {
+        ...straight.joints,
+        leftUpperLeg: { flexion: 90 }, rightUpperLeg: { flexion: 90 },
+      },
+    } : straight;
+    const bottom: IAutoMovieMotionHumanPose.IBodyShape = {
+      ...top,
+      joints: {
+        ...top.joints,
+        leftLowerArm: { flexion: props.elbow },
+        rightLowerArm: { flexion: props.elbow },
+        ...(props.variant === "wide" ? {
+          leftUpperArm: { abduction: props.spread },
+          rightUpperArm: { abduction: props.spread },
+        } : {}),
+      },
+    };
+    return front("pushUp", props, [
+      { name: "plank", length: 0 },
+      { name: "lower", length: props.lower },
+      { name: "bottom", length: props.press },
+      { name: "top", length: 0 },
+    ], [
+      { time: "plank", posture: top },
+      { time: "bottom", posture: bottom, stop: true },
+      { time: "top", posture: top, stop: true },
+    ], "rested", {
+      count: props.count, first: "lower", last: "top", boundary: "next",
+    }, undefined, props);
   }
 
-  /**
-   * Do a set of push-ups in one of their variants.
-   *
-   * Each repetition lowers the chest to `bottom<i>` and presses back to
-   * `top<i>`, one-based. The `wide` elbows flare to 55° at the bottom (after the
-   * wide base of Cogley et al. 2005). The `pike` set first raises the hips at
-   * `piked` and returns to the front support at `rested`. An `incline` set
-   * bends onto its palms on `on` and ends stepping in under them (`upright`). A
-   * `decline` set takes the front support on the floor (`floorPlank`) and lifts
-   * the feet one by one onto `on` (`footUp`, `plank`). The angles are
-   * provisional, after ACSM's Guidelines, 11th ed.
-   *
-   * @param context The standing or floor entry and the set.
-   * @returns The set.
-   * @mechanics delegated
-   */
-  export function pushUp(
-    context: IAutoMovieMotionHumanActionContext<IPushUp>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const { variant = "standard", on, ...params }: IPushUp = context.params;
-    return set(context, MAT_ROWS[MAT_PUSH_UP_ROWS[variant]], params, on);
-  }
-
-  /**
-   * Hold a straight-arm side plank on one hand.
-   *
-   * From the front support the body turns a quarter onto the bearing arm at
-   * `sided` with the feet stacked, holds still until `held`, and comes back down
-   * onto both palms at `plank`.
-   *
-   * @param context The standing or floor entry and the hold.
-   * @returns The side plank.
-   * @mechanics delegated
-   */
-  export function sidePlank(
-    context: IAutoMovieMotionHumanActionContext<ISidePlank>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const { side, hold, stay }: ISidePlank = context.params;
-    return planned(context, {
-      family: "front",
-      work: (bearing) => matStances.side(bearing, hold),
-      stay,
-      lead: side ?? { type: "dominant", limb: "hand" },
-    });
-  }
-
-  /**
-   * Hold a straight-arm plank on the floor.
-   *
-   * The body goes into the front support, then holds it still until `held`.
-   *
-   * @param context The standing or floor entry and the hold.
-   * @returns The plank.
-   * @mechanics delegated
-   */
-  export function plank(
-    context: IAutoMovieMotionHumanActionContext<IPlank>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const { hold, stay }: IPlank = context.params;
-    return planned(context, {
-      family: "front",
-      work: () => matStances.still("front", hold),
-      stay,
-      lead: STEP,
-    });
-  }
-
-  /**
-   * Do mountain climbers in the front support.
-   *
-   * Each repetition drives the left knee toward the chest at `left<i>`, back
-   * at `leftBack<i>`, then the right at `right<i>` and `rightBack<i>`, 0.4 s
-   * each.
-   *
-   * @param context The standing or floor entry and the set.
-   * @returns The set.
-   * @mechanics delegated
-   */
-  export function mountainClimber(
-    context: IAutoMovieMotionHumanActionContext<ISet>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return set(context, MAT_ROWS.mountainClimber, context.params);
-  }
-
-  /**
-   * Do crunches lying on the back, knees bent.
-   *
-   * Each repetition curls the shoulders off the floor at `curl<i>` and lays
-   * them back at `lower<i>`.
-   *
-   * @param context The standing or floor entry and the set.
-   * @returns The set.
-   * @mechanics delegated
-   */
-  export function crunch(
-    context: IAutoMovieMotionHumanActionContext<ISet>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return set(context, MAT_ROWS.crunch, context.params);
-  }
-
-  /**
-   * Do sit-ups lying on the back, knees bent.
-   *
-   * Each repetition brings the trunk up toward the knees at `up<i>` and lays
-   * it back at `down<i>`, 1.2 s each.
-   *
-   * @param context The standing or floor entry and the set.
-   * @returns The set.
-   * @mechanics delegated
-   */
-  export function sitUp(
-    context: IAutoMovieMotionHumanActionContext<ISet>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return set(context, MAT_ROWS.sitUp, context.params);
-  }
-
-  /**
-   * Do bicycle crunches lying on the back.
-   *
-   * The shoulders curl and the feet leave the floor; each repetition turns
-   * the trunk toward the left knee drawn in at `left<i>` and the right at
-   * `right<i>`, and the body lies back with the soles down at `rested`.
-   *
-   * @param context The standing or floor entry and the set.
-   * @returns The set.
-   * @mechanics delegated
-   */
-  export function bicycleCrunch(
-    context: IAutoMovieMotionHumanActionContext<ISet>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return set(context, MAT_ROWS.bicycleCrunch, context.params);
-  }
-
-  /**
-   * Raise the straight legs lying on the back.
-   *
-   * Each repetition raises the legs square to the floor at `raise<i>` and
-   * lowers them straight at `lower<i>`, 1.2 s each; the knees bend back to
-   * the soles at `rested`.
-   *
-   * @param context The standing or floor entry and the set.
-   * @returns The set.
-   * @mechanics delegated
-   */
-  export function lyingLegRaise(
-    context: IAutoMovieMotionHumanActionContext<ISet>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return set(context, MAT_ROWS.lyingLegRaise, context.params);
-  }
-
-  /**
-   * Bridge the hips lying on the back, knees bent.
-   *
-   * Each repetition lifts the hips in line with the thighs at `bridge<i>` and
-   * lowers them at `lower<i>`.
-   *
-   * @param context The standing or floor entry and the set.
-   * @returns The set.
-   * @mechanics delegated
-   */
-  export function gluteBridge(
-    context: IAutoMovieMotionHumanActionContext<ISet>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return set(context, MAT_ROWS.gluteBridge, context.params);
-  }
-
-  /**
-   * Turn side to side in the leaning seat.
-   *
-   * Each repetition turns the trunk and the clasped hands to the left at
-   * `left<i>` and to the right at `right<i>`, 0.6 s each, and the trunk faces
-   * ahead again at `rested`.
-   *
-   * @param context The standing or floor entry and the set.
-   * @returns The set.
-   * @mechanics delegated
-   */
-  export function russianTwist(
-    context: IAutoMovieMotionHumanActionContext<ISet>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return set(context, MAT_ROWS.russianTwist, context.params);
-  }
-
-  /**
-   * Reach an arm and the other leg out on hands and knees.
-   *
-   * Each repetition reaches the right arm ahead and the left leg back at
-   * `reachRight<i>`, returns at `returnRight<i>`, then the other pair at
-   * `reachLeft<i>` and `returnLeft<i>`, 1.2 s each.
-   *
-   * @param context The standing or floor entry and the set.
-   * @returns The set.
-   * @mechanics delegated
-   */
-  export function birdDog(
-    context: IAutoMovieMotionHumanActionContext<ISet>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return set(context, MAT_ROWS.birdDog, context.params);
-  }
-
-  /**
-   * Flow through one round of the sun salutation (K. Pattabhi Jois, Yoga
-   * Mala, 1999, Surya Namaskara A).
-   *
-   * From standing the arms rise overhead at `raised`, and the body folds over
-   * straight legs onto the palms (`palms`) and steps back into the front support
-   * (`stepBack`, `plank`). It lowers at `lowered`, lifts the chest at `upward`,
-   * raises the hips into the downward dog at `downward` and holds it to
-   * `downwardHeld`. Unless `stay` is set the feet step in (`stepIn`, `folded`)
-   * and the body rises with the arms overhead (`reached`) and stands (`stood`).
-   * Entered in the front support, it starts lowering. The raised arms, the fold
-   * and the upward dog go to the ends of the performer's own ranges (Iyengar,
-   * Light on Yoga, 1966).
-   *
-   * @param context The standing or floor entry and the round.
-   * @returns The round.
-   * @mechanics delegated
-   */
-  export function sunSalutation(
-    context: IAutoMovieMotionHumanActionContext<ISunSalutation>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const { hold = 0, stay = false }: ISunSalutation = context.params;
-    return AutoMovieMotionHumanTerrain.support({
-      ...context,
-      params: {
-        sided: {
-          by: STEP,
-          left: matStances.salute(hold, stay, "left"),
-          right: matStances.salute(hold, stay, "right"),
+  function front(
+    name: string,
+    props: IFront,
+    work: readonly IPhase[],
+    keys: readonly IKey[],
+    done: string,
+    cycle?: IAutoMovieMotionHumanBinding.ICycle,
+    bearing?: AutoMovieHumanSide,
+    push?: IPushUp,
+  ): IPlay {
+    const exit = props.exit;
+    const hands = push?.variant === "incline" ? { target: push.on } : {};
+    const toes = push?.variant === "decline" ? { target: push.on } : {};
+    return play(name, [
+      { name: "enter", length: props.palms },
+      { name: "palms", length: props.stepBack },
+      { name: "stepBack", length: props.plank },
+      ...work,
+      ...(exit === undefined ? [{ name: done, length: 0 }] : [
+        { name: done, length: exit.stepIn },
+        { name: "stepIn", length: exit.crouch },
+        { name: "crouched", length: exit.stand },
+        { name: "stood", length: 0 },
+      ]),
+    ], {
+      contacts: (["left", "right"] as const).flatMap(
+        (side): IAutoMovieMotionHumanBase.ISupportContact<string>[] => {
+          const first: boolean = side === props.lead;
+          const free: boolean = bearing !== undefined && side !== bearing;
+          const palm: IContact = { effector: { type: "hand", side }, ...hands };
+          const toe: IContact = { effector: { type: "foot", side, point: "toe" }, ...toes };
+          const leave = exit === undefined ? {} : { end: "crouched" };
+          const step = exit === undefined ? {} : { end: first ? done : "stepIn" };
+          return [
+            { effector: { type: "foot", side }, end: first ? "palms" : "stepBack" },
+            { ...palm, start: "palms", ...(free ? { end: "plank" } : leave) },
+            { ...toe, start: first ? "stepBack" : "plank", ...(free ? { end: "plank" } : step) },
+            ...(free ? [
+              { ...palm, start: done, ...leave },
+              { ...toe, start: done, ...step },
+            ] : []),
+            ...(exit === undefined ? [] : [{
+              effector: { type: "foot" as const, side }, start: first ? "stepIn" : "crouched",
+            }]),
+          ];
         },
+      ),
+      keys: exit === undefined ? keys : [...keys, { time: "stood", posture: "entered" }],
+      ends: exit === undefined ? "leaning" : "standing",
+    }, bearing === undefined ? done : "sided", cycle);
+  }
+
+
+  /** Seconds for each transition, with a separate hold in downward dog. */
+  export interface ISunSalutation {
+    lead: AutoMovieHumanSide;
+    raise: number;
+    fold: number;
+    stepBack: number;
+    plank: number;
+    lower: number;
+    upward: number;
+    downward: number;
+    hold: number;
+    elbow: number;
+    exit?: { stepIn: number; fold: number; reach: number; stand: number };
+  }
+
+  /** Fold, step back one foot at a time, lower and flow through both dogs. */
+  export function sunSalutation(props: ISunSalutation): IPlay {
+    const { exit, lead } = props;
+    const full: IAutoMovieMotionHumanPose.IRangeShare = { type: "jointRange", share: 1 };
+    const raised: IAutoMovieMotionHumanPose.IBodyShape = {
+      joints: { leftUpperArm: { flexion: full }, rightUpperArm: { flexion: full } },
+    };
+    const folded: IAutoMovieMotionHumanPose.IBodyShape = {
+      joints: {
+        leftUpperLeg: { flexion: full }, rightUpperLeg: { flexion: full },
+        leftLowerLeg: { flexion: 0 }, rightLowerLeg: { flexion: 0 },
+      },
+    };
+    const downward: IAutoMovieMotionHumanPose.IBodyShape = {
+      joints: { ...folded.joints, ...raised.joints },
+    };
+    return play("sunSalutation", [
+      { name: "enter", length: props.raise },
+      { name: "raised", length: props.fold },
+      { name: "palms", length: props.stepBack },
+      { name: "stepBack", length: props.plank },
+      { name: "plank", length: props.lower },
+      { name: "lowered", length: props.upward },
+      { name: "upward", length: props.downward },
+      { name: "downward", length: props.hold },
+      { name: "downwardHeld", length: exit === undefined ? 0 : exit.stepIn },
+      ...(exit === undefined ? [] : [
+        { name: "stepIn", length: exit.fold },
+        { name: "folded", length: exit.reach },
+        { name: "reached", length: exit.stand },
+        { name: "stood", length: 0 },
+      ]),
+    ], {
+      contacts: (["left", "right"] as const).flatMap(
+        (side): IAutoMovieMotionHumanBase.ISupportContact<string>[] => [
+          { effector: { type: "foot", side }, end: side === lead ? "palms" : "stepBack" },
+          {
+            effector: { type: "hand", side }, start: "palms",
+            ...(exit === undefined ? {} : { end: "folded" }),
+          },
+          {
+            effector: { type: "foot", side, point: "toe" },
+            start: side === lead ? "stepBack" : "plank",
+            ...(exit === undefined ? {} : { end: side === lead ? "downwardHeld" : "stepIn" }),
+          },
+          ...(exit === undefined ? [] : [{
+            effector: { type: "foot" as const, side }, start: side === lead ? "stepIn" : "folded",
+          }]),
+        ],
+      ),
+      keys: [
+        { time: "raised", posture: raised },
+        { time: "palms", posture: folded },
+        { time: "plank", posture: straight },
+        { time: "lowered", posture: { both: { elbow: props.elbow } } },
+        { time: "upward", posture: { joints: {
+          spine: { flexion: { type: "jointRange", share: -1 } },
+          chest: { flexion: { type: "jointRange", share: -1 } },
+          leftLowerArm: { flexion: 0 }, rightLowerArm: { flexion: 0 },
+        } } },
+        { time: "downward", posture: downward, stop: true },
+        { time: "downwardHeld", posture: downward, stop: true },
+        ...(exit === undefined ? [] : [
+          { time: "folded", posture: folded },
+          { time: "reached", posture: raised },
+          { time: "stood", posture: "entered" as const },
+        ]),
+      ],
+      ends: exit === undefined ? "leaning" : "standing",
+    }, "downward");
+  }
+
+  /** Authored accents in a floor set. The compiler fits these preferences to the bearings. */
+  export interface ISet {
+    count: number;
+    enter: number;
+    out: number;
+    back: number;
+    /** Seconds of contact at the return before the next effort. */
+    reset: number;
+    hold: number;
+    /** Seconds to rise after resting. Omit to stay down. */
+    recover?: number;
+    rest: IAutoMovieMotionHumanPose.IBodyShape;
+    effort: IAutoMovieMotionHumanPose.IBodyShape;
+  }
+
+  /** Curl the shoulders off the floor, keeping the seat and feet down. */
+  export function crunch(props: ISet): IPlay {
+    return set("crunch", props, "curl", "lower", [seat, ...feet], [seat, back, ...feet]);
+  }
+
+  /** Rise to the seated position before lowering the back. */
+  export function sitUp(props: ISet): IPlay {
+    return set("sitUp", props, "up", "down", [seat, ...feet], [seat, back, ...feet]);
+  }
+
+  /** Keep the back and feet down and lift the pelvis. */
+  export function gluteBridge(props: ISet): IPlay {
+    return set("gluteBridge", props, "bridge", "lower", [back, ...feet], [seat, back, ...feet]);
+  }
+
+  /** Raise both straight legs together over the supported pelvis. */
+  export function lyingLegRaise(props: ISet): IPlay {
+    return set("lyingLegRaise", props, "raise", "lower", [seat, back], [seat, back], {
+      ...props.effort, pitch: -90,
+      joints: {
+        ...props.effort.joints,
+        leftUpperLeg: { flexion: 90 }, rightUpperLeg: { flexion: 90 },
+        leftLowerLeg: { flexion: 0 }, rightLowerLeg: { flexion: 0 },
       },
     });
   }
 
-  /** Repeat a row between its opening and its rest. */
+  /** Alternate a left and right torso turn above the seat. */
+  export function russianTwist(props: ISet): IPlay {
+    return alternating("russianTwist", props, [seat, ...feet]);
+  }
+
+  /** Alternate the tucked knee with both shoulders and feet off the floor. */
+  export function bicycleCrunch(props: ISet): IPlay {
+    return alternating("bicycleCrunch", props, [seat]);
+  }
+
+  /** Draw each knee forward in turn, bearing on both hands and the opposite toes. */
+  export function mountainClimber(props: ISet): IPlay {
+    return diagonal("mountainClimber", props, "left", "leftBack", "right", "rightBack",
+      [leftHand, rightHand, rightToe], [leftHand, rightHand, leftToe],
+      [leftHand, rightHand, leftToe, rightToe]);
+  }
+
+  /** Reach the right hand and left leg together, then exchange diagonals. */
+  export function birdDog(props: ISet): IPlay {
+    return diagonal("birdDog", props, "reachRight", "returnRight", "reachLeft", "returnLeft",
+      [leftHand, rightKnee], [rightHand, leftKnee],
+      [leftHand, rightHand, leftKnee, rightKnee]);
+  }
+
   function set(
-    context: IAutoMovieMotionHumanActionContext,
-    row: IMatRow,
-    { count, hold = 0, stay }: ISet,
-    on?: IAutoMovieMotionTarget,
-  ): ReturnType<typeof AutoMovieMotionHumanTerrain.support> {
-    return planned(context, {
-      family: row.family,
-      work: () => [
-        ...(row.open === undefined ? [] : [matStances.once(row.open)]),
-        ...matStances.repeat(count, row.cycle, hold),
-        ...(row.close === true
-          ? [{ ...matStances.rest(row.family), duration: 1, event: "rested" }]
-          : []),
-      ],
-      stay,
-      on,
-      lead: STEP,
+    name: string, props: ISet, high: string, low: string,
+    working: readonly IContact[], resting: readonly IContact[],
+    effort: IAutoMovieMotionHumanPose.IBodyShape = props.effort,
+  ): IPlay {
+    return row(name, props, [
+      { name: "move", length: props.out },
+      { name: high, length: props.hold },
+      { name: "return", length: props.back },
+      { name: low, length: props.reset },
+    ], [
+      { time: "move", posture: props.rest, stop: true },
+      { time: high, posture: effort, stop: true },
+      { time: "return", posture: effort, stop: true },
+      { time: low, posture: props.rest, stop: true },
+    ], [
+      { time: "move", contacts: working },
+      { time: low, contacts: resting },
+    ], high);
+  }
+
+  function alternating(name: string, props: ISet, contacts: readonly IContact[]): IPlay {
+    return row(name, props, [
+      { name: "turn", length: props.out },
+      { name: "left", length: props.hold },
+      { name: "across", length: props.back },
+      { name: "right", length: props.hold },
+      { name: "centre", length: props.reset },
+    ], [
+      { time: "left", posture: props.effort, mirrored: true, stop: true },
+      { time: "across", posture: props.effort, mirrored: true, stop: true },
+      { time: "right", posture: props.effort, stop: true },
+      { time: "centre", posture: props.effort, stop: true },
+      { time: "next", posture: props.rest },
+    ], [{ time: "turn", contacts }], "right");
+  }
+
+  function diagonal(
+    name: string, props: ISet, first: string, one: string, second: string, two: string,
+    a: readonly IContact[], b: readonly IContact[], rest: readonly IContact[],
+  ): IPlay {
+    return row(name, props, [
+      { name: "move", length: props.out },
+      { name: first, length: props.hold },
+      { name: "backFirst", length: props.back },
+      { name: one, length: props.reset },
+      { name: "exchange", length: props.out },
+      { name: second, length: props.hold },
+      { name: "backSecond", length: props.back },
+      { name: two, length: props.reset },
+    ], [
+      { time: "move", posture: props.rest },
+      { time: first, posture: props.effort },
+      { time: "backFirst", posture: props.effort },
+      { time: one, posture: props.rest },
+      { time: "exchange", posture: props.rest },
+      { time: second, posture: props.effort, mirrored: true },
+      { time: "backSecond", posture: props.effort, mirrored: true },
+      { time: two, posture: props.rest },
+    ], [
+      { time: "move", contacts: a },
+      { time: one, contacts: rest },
+      { time: "exchange", contacts: b },
+      { time: two, contacts: rest },
+    ], second);
+  }
+
+  function row(
+    name: string, props: ISet, phases: readonly [IPhase, ...IPhase[]],
+    keys: readonly IKey[], stances: readonly IAutoMovieMotionHumanPartSupport.IStance<string>[],
+    decisive: string,
+  ): IPlay {
+    return play(name, [
+      { name: "enter", length: props.enter },
+      ...phases,
+      ...(props.recover === undefined ? [] : [
+        { name: "recover", length: props.recover },
+        { name: "stood", length: 0 },
+      ]),
+    ], {
+      stances: props.recover === undefined ? stances : [...stances, { time: "stood", contacts: feet }],
+      keys: props.recover === undefined ? keys : [...keys, { time: "stood", posture: "entered" }],
+      ...(props.recover === undefined ? {} : { ends: "standing" }),
+    }, `${decisive}${props.count}`, {
+      count: props.count, first: phases[0].name, last: phases[phases.length - 1]!.name, boundary: "next",
     });
   }
 
-  /** An exercise between the way into its support and the way out. */
-  interface IPlanned {
-    /** The support it rests in. */
-    family: MatFamily;
-
-    /** The exercise's own stances, by the side that leads. */
-    work: (lead: AutoMovieHumanSide) => readonly IAutoMovieMotionHumanSupport.IStance[];
-
-    /** Stay in the support at the end. */
-    stay?: boolean;
-
-    /** The raised surface it bears on. */
-    on?: IAutoMovieMotionTarget;
-
-    /** The foot that steps first on the way in and out, or what decides it. */
-    lead: AutoMovieHumanSide | IAutoMovieMotionHumanSideRule;
-  }
-
-  /** Enter the support, do the work and stand unless the body stays. */
-  function planned(
-    context: IAutoMovieMotionHumanActionContext,
-    { family, work, stay = false, on, lead }: IPlanned,
-  ): ReturnType<typeof AutoMovieMotionHumanTerrain.support> {
-    const stances = (side: AutoMovieHumanSide): IAutoMovieMotionHumanBase.ISupportStances => ({
-      enter: matStances.enter(family, side),
-      stances: [...work(side), ...(stay ? [] : matStances.leave(family, side))],
-      on,
-    });
-    return AutoMovieMotionHumanTerrain.support({
-      ...context,
-      params:
-        typeof lead === "string"
-          ? stances(lead)
-          : { sided: { by: lead, left: stances("left"), right: stances("right") } },
-    });
+  function play(
+    name: string,
+    phases: readonly IPhase[],
+    props: IAutoMovieMotionHumanPartSupport<string>["props"],
+    decisive: string,
+    cycle?: IAutoMovieMotionHumanBinding.ICycle,
+    names?: Readonly<Record<string, string>>,
+  ): IPlay {
+    return {
+      name,
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", name: "body", operation: "support" },
+        parts: [], policy: { decisive },
+      },
+      binding: {
+        timing: {
+          phases: phases.map((phase) => ({ ...phase, fixed: true })),
+          ...(names === undefined ? {} : { names }),
+        },
+        ...(cycle === undefined ? {} : { cycle }),
+        operands: { body: { type: "support", props } },
+      },
+    };
   }
 }
 
-/** The foot that steps first into and out of a support on both feet. */
-const STEP: IAutoMovieMotionHumanSideRule = { type: "dominant", limb: "foot" };
+const feet: readonly IContact[] = [
+  { effector: { type: "foot", side: "left", point: "sole" } },
+  { effector: { type: "foot", side: "right", point: "sole" } },
+];
 
-const BENCH_LYING: IAutoMovieMotionHumanExerciseKey.IKey = {
-  pitch: -90,
-  roll: 0,
-  yaw: 0,
-  lift: 0,
+const straight: IAutoMovieMotionHumanPose.IBodyShape = {
   joints: {
-    ...MAT_POSES.hook.joints,
-    spine: [0, 0, 0],
-    chest: [0, 0, 0],
-    leftUpperLeg: [5, 10, 0],
-    rightUpperLeg: [5, 10, 0],
-    leftLowerLeg: [115, 0, 0],
-    rightLowerLeg: [115, 0, 0],
+    leftLowerArm: { flexion: 0 }, rightLowerArm: { flexion: 0 },
+    leftLowerLeg: { flexion: 0 }, rightLowerLeg: { flexion: 0 },
+    leftUpperLeg: { flexion: 0 }, rightUpperLeg: { flexion: 0 },
+    spine: { flexion: 0 }, chest: { flexion: 0 },
   },
 };
+const seat: IContact = { effector: { type: "pelvis", point: "seat" } };
+const back: IContact = { effector: { type: "back" } };
+const leftHand: IContact = { effector: { type: "hand", side: "left" } };
+const rightHand: IContact = { effector: { type: "hand", side: "right" } };
+const leftKnee: IContact = { effector: { type: "knee", side: "left" } };
+const rightKnee: IContact = { effector: { type: "knee", side: "right" } };
+const leftToe: IContact = { effector: { type: "foot", side: "left", point: "toe" } };
+const rightToe: IContact = { effector: { type: "foot", side: "right", point: "toe" } };
