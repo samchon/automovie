@@ -1,18 +1,23 @@
 import type {
-  IAutoMovieEntity,
+  IAutoMovieMotionLoad,
   IAutoMovieMotionMovementEntity,
   IAutoMovieMotionProfileJerkLimited,
   IAutoMovieMotionProfileMinimumJerk,
-  IAutoMovieMotionProp,
   IAutoMovieMotionTravelTrack,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 /** Motor-driven actions on authored machine rigs. */
 export namespace AutoMovieMotionMachine {
+  /** A fixed machine and its world placement. */
+  interface IPlaced {
+    model: NonNullable<IAutoMovieMotionMovementEntity["model"]>;
+    placement: IAutoMovieRigidTransform;
+  }
+
   /** A bounded motor stroke on a rig with authored follower couplings. */
   export interface IStroke<Link extends string>
-    extends Omit<IAutoMovieMotionProp.IArticulateProps<Link>, "tracks"> {
+    extends IPlaced {
     /** Motor joint, in degrees for a hinge or metres for a slide. */
     motor: Link;
 
@@ -34,10 +39,10 @@ export namespace AutoMovieMotionMachine {
   export type ITick = Omit<IAutoMovieMotionProfileMinimumJerk, "type">;
 
   /** A machine moving a separate payload between two resting contacts. */
-  export interface IHandling<Machine extends string, Load extends string>
-    extends Omit<IAutoMovieMotionProp.IArticulateProps<Machine>, "tracks"> {
+  export interface IHandling<Machine extends string>
+    extends IPlaced {
     /** The payload goes from this world placement to the release pose. */
-    load: IAutoMovieEntity<Load>;
+    load: IAutoMovieMotionLoad["model"];
 
     /** The payload's world pose before it is taken. */
     loadPlacement: IAutoMovieRigidTransform;
@@ -88,7 +93,7 @@ export namespace AutoMovieMotionMachine {
   ): IAutoMovieMotionMovementEntity {
     return {
       type: "entity",
-      entity: props.entity,
+      model: props.model,
       course: { type: "placement", placement: props.placement },
       travels: [
         {
@@ -107,7 +112,7 @@ export namespace AutoMovieMotionMachine {
   ): IAutoMovieMotionMovementEntity {
     return {
       type: "entity",
-      entity: props.entity,
+      model: props.model,
       course: { type: "placement", placement: props.placement },
       travels: props.ticks.map(
         (tick: ITick, index: number): IAutoMovieMotionTravelTrack => ({
@@ -124,36 +129,36 @@ export namespace AutoMovieMotionMachine {
    * Reach for a payload, carry it and set it down. The machine takes it at
    * `grip` and lets go at `release`.
    */
-  export function pickAndPlace<Machine extends string, Load extends string>(
-    props: IHandling<Machine, Load>,
+  export function pickAndPlace<Machine extends string>(
+    props: IHandling<Machine>,
   ): IAutoMovieMotionMovementEntity {
-    const { entity, placement, start, approach, carry, retreat } = props;
+    const { model, placement, start, approach, carry, retreat } = props;
     const phases: readonly IHandlingPhase<Machine>[] = [approach, ...carry, retreat];
     return {
       type: "entity",
-      entity,
+      model,
       course: { type: "placement", placement },
       travels: phases.flatMap(
         ({ end, moves }: IHandlingPhase<Machine>, index: number): IAutoMovieMotionTravelTrack[] =>
           moves.map(
-            ({ link, from, to }: IJointMove<Machine>): IAutoMovieMotionTravelTrack => ({
+            ({ link, from, to }: IJointMove<Machine>, joint: number): IAutoMovieMotionTravelTrack => ({
               type: "track",
               link,
               profile: {
                 type: "minimum-jerk",
-                start: phases[index - 1]?.end ?? start,
+                start: index === 0 ? start : phases[index - 1]!.end,
                 end,
                 from,
                 to,
               },
-              ...(index === 0 ? { finish: "grip" } : {}),
-              ...(index === carry.length ? { finish: "release" } : {}),
+              ...(joint === 0 && index === 0 ? { finish: "grip" } : {}),
+              ...(joint === 0 && index === carry.length ? { finish: "release" } : {}),
             }),
           ),
       ),
       loads: [
         {
-          entity: props.load,
+          model: props.load,
           placement: props.loadPlacement,
           holder: props.holder,
           take: "grip",

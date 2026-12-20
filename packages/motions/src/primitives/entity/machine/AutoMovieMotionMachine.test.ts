@@ -1,7 +1,5 @@
 import { AutoMovieArchetypePaper } from "@automovie/archetypes";
-import { AutoMovieCoreEntity } from "@automovie/core";
 import type {
-  IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -9,17 +7,18 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieMotionMachine } from "./AutoMovieMotionMachine";
-import { playMovement, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
+import {
+  type IMovementModel,
+  movementModel,
+  playMovement,
+  playMovementRig,
+} from "../../../internal/test/motions/entity/playMovement";
 import { movementRig } from "../../../internal/test/motions/movementRig";
-import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 
 // The stock folded map's one hinge stands for a motor joint.
-const rig = (): IAutoMovieEntity =>
-  AutoMovieCoreEntity.fromModel(
-    requireArchetypeFixture(
-      AutoMovieArchetypePaper.create({ format: "foldedMap" }),
-    ),
-  );
+const rig: IMovementModel = movementModel(
+  AutoMovieArchetypePaper.create({ format: "foldedMap" }),
+);
 const placement: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
   rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -29,12 +28,13 @@ const placement: IAutoMovieRigidTransform = {
 test("a stroke drives the motor joint between its stops and announces them", (): void => {
   const plan: IAutoMovieMotionEntityPlan = playMovementRig(
     AutoMovieMotionMachine.stroke({
-      entity: rig(),
+      model: rig.reference,
       placement,
       motor: "fold",
       stroke: { from: 0, to: 90, start: 1, rate: 90, acceleration: 180, jerk: 720 },
       announce: true,
     }),
+    rig,
   );
   const depart = plan.instants.find((i) => i.name === "depart");
   const arrive = plan.instants.find((i) => i.name === "arrive");
@@ -48,7 +48,7 @@ test("a stroke drives the motor joint between its stops and announces them", ():
 test("a clock steps its motor through each tick", (): void => {
   const plan: IAutoMovieMotionEntityPlan = playMovementRig(
     AutoMovieMotionMachine.clock({
-      entity: rig(),
+      model: rig.reference,
       placement,
       motor: "fold",
       ticks: [
@@ -56,6 +56,7 @@ test("a clock steps its motor through each tick", (): void => {
         { start: 2, end: 2.25, from: 30, to: 60 },
       ],
     }),
+    rig,
   );
   assert.deepEqual(
     plan.instants.map((instant) => instant.name),
@@ -70,23 +71,29 @@ test("pickAndPlace takes the load at grip, carries it and releases it", (): void
   const zero = { x: 0, y: 0, z: 0 };
   const xAxis = { x: 1, y: 0, z: 0 };
   const yAxis = { x: 0, y: 1, z: 0 };
-  const machine = movementRig.entity("crane", [
+  const machine: IMovementModel = movementModel(movementRig.entity("crane", [
     movementRig.bone("base", null, zero, { type: "fixed" }),
     movementRig.bone("trolley", "base", zero, movementRig.prismatic(xAxis, 0, 2)),
     movementRig.bone("hoist", "trolley", zero, movementRig.prismatic(yAxis, 0, 2)),
-  ]);
-  const load = movementRig.entity("parcel", [
+  ]));
+  const load: IMovementModel = movementModel(movementRig.entity("parcel", [
     movementRig.bone("base", null, zero, { type: "fixed" }),
-  ]);
+  ]));
   const moved = playMovement(
     AutoMovieMotionMachine.pickAndPlace({
-      entity: machine,
+      model: machine.reference,
       placement: { position: zero, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-      load,
+      load: load.reference,
       loadPlacement: { position: { x: 0, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
       holder: "hoist",
       start: 0,
-      approach: { end: 1, moves: [{ link: "hoist", from: 2, to: 1 }] },
+      approach: {
+        end: 1,
+        moves: [
+          { link: "hoist", from: 2, to: 1 },
+          { link: "trolley", from: 1, to: 0 },
+        ],
+      },
       carry: [
         { end: 2, moves: [{ link: "hoist", from: 1, to: 2 }] },
         { end: 3, moves: [{ link: "trolley", from: 0, to: 2 }] },
@@ -94,11 +101,13 @@ test("pickAndPlace takes the load at grip, carries it and releases it", (): void
       ],
       retreat: { end: 5, moves: [{ link: "hoist", from: 1, to: 2 }] },
     }),
+    machine,
+    load,
   );
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
   assert.equal(moved.value.bodies.length, 2);
   const names = moved.value.bodies[0]!.instants.map(({ name }) => name);
-  assert.ok(names.includes("grip") && names.includes("release"), `${names}`);
+  assert.deepEqual(names, ["grip", "release"]);
   assert.notDeepEqual(
     moved.value.bodies[1]!.pose(0).root,
     moved.value.bodies[1]!.pose(3).root,
