@@ -81,7 +81,9 @@ describe("a cobble and a boulder", (): void => {
           assert.ok(!pair.success);
           assert.equal(pair.errors[0]!.kind, "unsupported");
           assert.equal(pair.errors[0]!.value, "concrete");
-          assert.equal(pair.errors[0]!.segments.at(-1), "against");
+          assert.equal(pair.errors[0]!.producer, "model.friction");
+          assert.deepEqual(pair.errors[0]!.segments, ["against"]);
+          assert.ok(pair.errors[0]!.path.endsWith(".against"));
         }
         const body = requireArchetypeFixture(compiler.model.product(rock, { type: "body" }));
         assert.ok(body && body.mass > 0);
@@ -124,6 +126,9 @@ describe("a cobble and a boulder", (): void => {
       assert.ok(!pair.success);
       assert.equal(pair.errors[0]!.kind, "unsupported");
       assert.equal(pair.errors[0]!.value, "stone");
+      assert.equal(pair.errors[0]!.producer, "model.friction");
+      assert.deepEqual(pair.errors[0]!.segments, ["against"]);
+      assert.ok(pair.errors[0]!.path.endsWith(".against"));
     }
     assert.equal(requireArchetypeFixture(compiler.model.product(slab, { type: "body" }))?.mass, 240);
   });
