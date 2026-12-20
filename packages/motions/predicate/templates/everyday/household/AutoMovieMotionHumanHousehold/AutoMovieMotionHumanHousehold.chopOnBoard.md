@@ -6,7 +6,7 @@ Motion template. It composes a held kitchen knife's single downward-and-forward 
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It calls `src/internal/held-surface-actions/prepareHumanBoardChop.ts#prepareHumanBoardChop`, which constructs only literal pose records and the custodyMove operand bound to the precompiled `BOARD_CHOP` template. The Motion compiler solves the knife, grip and arm motion.
+The knife follows the three board-relative keys. The compiler resolves the held path.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

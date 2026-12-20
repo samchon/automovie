@@ -1,192 +1,149 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHandSequenceContact,
   IAutoMovieMotionHumanHandSequencePose,
-  IAutoMovieMotionHumanPlaying,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieResult,
+  IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { prepareHumanBoardChop } from "../../../internal/held-surface-actions/prepareHumanBoardChop";
-import { prepareHumanDishWash } from "../../../internal/held-surface-actions/prepareHumanDishWash";
-import { prepareHumanLaundryLoad } from "../../../internal/household-placement/prepareHumanLaundryLoad";
-import { prepareHumanInhalerAction } from "../../../internal/physical-care/prepareHumanInhalerAction";
-import { prepareHumanMedicineAction } from "../../../internal/physical-care/prepareHumanMedicineAction";
-import { prepareHumanDroppedObject } from "../../../internal/prop-custody/prepareHumanDroppedObject";
+import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
-/** Household action templates staged on the performer's entry supports. */
+/** Household actions on the performer's entered supports. */
 export namespace AutoMovieMotionHumanHousehold {
-  /**
-   * Set one held laundry bundle into an open washer or basket.
-   *
-   * Enter within reach of the opening with a rigid bundle in one hand. Its
-   * placement site reaches the receiving frame at `loaded`, stays through the
-   * dwell, and leaves the hand at `released`. The hand then retracts. The scene
-   * provides the clear opening and any fabric deformation. Skill and seed
-   * preserve the supplied cue lengths and destination.
-   *
-   * @param context The entry grip, receiving frame and cue lengths.
-   * @returns The placement and release, decisive at `loaded`.
-   * @throws {Error} For missing custody or placement site,
-   *   an unreachable destination or invalid phase lengths.
-   * @see https://producthelp.whirlpool.com/Laundry/Washers/Product_Info/Washer_Tips_and_Tricks/Preventing_Damaged_Clothing_in_a_Top_Load_HE_Washer
-   * @mechanics delegated
-   */
-  export function loadLaundry(
-    context: IAutoMovieMotionHumanActionContext<ILoadLaundry>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareHumanLaundryLoad(context);
-  }
+  export type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
 
-  /**
-   * The laundry placement as a playing of a scene.
-   *
-   * @param params The bundle, receiving frame and placement timing.
-   * @returns The playing.
-   */
-  export function loadLaundryPlaying(
-    params: ILoadLaundry,
-  ): IAutoMovieMotionHumanPlaying<ILoadLaundry> {
+  function action(
+    name: string,
+    decisive: string,
+    phases: IAutoMovieMotionHumanPhases.IPhase<string>[],
+    work: readonly IAutoMovieMotionHumanOperand[],
+  ): IPlay {
     return {
-      name: "loadLaundry",
-      template: loadLaundry,
-      params,
+      name,
+      law: {
+        type: "human",
+        timing: { type: "input" },
+        base: { type: "entered", props: {} },
+        parts: [{ type: "inputs", name: "work", over: ["base"] }],
+        policy: { decisive },
+      },
+      binding: { timing: { phases }, groups: { work } },
     };
   }
 
-  /**
-   * Scrub a supported dish with one out-and-back pass of a held sponge.
-   *
-   * Stage the dish within reach. Supply sponge poses in its frame with the
-   * cleaning face against the dish at `scrubStart`, `scrubTurn` and `scrubEnd`.
-   * The return pass ends at the first contact pose. The sponge then lifts to
-   * the clear pose by the end and stays held. The scene supplies water and any
-   * change in the dish's appearance. Skill and seed preserve the keys and clock.
-   *
-   * @param context The sponge grip, dish frame, sponge poses and cue lengths.
-   * @returns The prepared sponge course, decisive at `scrubStart`.
-   * @throws {Error} For missing custody, an unavailable
-   *   frame, a sponge pose beyond the arm's fit or invalid phase lengths.
-   * @see https://www.fda.gov/media/164194/download#page=130
-   * @mechanics delegated
-   */
-  export function washDish(
-    context: IAutoMovieMotionHumanActionContext<IWashDish>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareHumanDishWash(context);
+  /** Seat the bundle at its base site, steady it, then release and retract. */
+  export function loadLaundry(p: ILoadLaundry): IPlay {
+    return action("loadLaundry", "loaded", [
+      { name: "approach", length: p.approachSeconds, fixed: true, event: false },
+      { name: "loaded", length: p.dwellSeconds, fixed: true },
+      { name: "released", length: p.retractSeconds, fixed: true },
+    ], [
+      AutoMovieMotionHumanCustody.place({
+        prop: p.bundle, side: p.side, via: p.baseSite,
+        target: { type: "rest", on: p.receiving }, freedom: { type: "fixed" },
+        start: "start", time: "loaded", holdEnd: "released", end: "end",
+      }),
+    ]);
   }
 
-  /**
-   * Stage one downward-and-forward chopping stroke with a held kitchen knife.
-   *
-   * Author the knife poses in the board frame. The knife reaches the raised
-   * pose at `raised`, meets the board at `cut`, and lifts clear by the end.
-   * Stage the ingredient and free hand clear of the stroke. The scene handles
-   * the ingredient's change at `cut`. Skill and seed preserve the poses and
-   * the fixed clock.
-   *
-   * @param context The knife grip, board frame, knife poses and cue lengths.
-   * @returns The prepared stroke, decisive at `cut`, with the knife still held.
-   * @throws {Error} For missing custody, an unavailable
-   *   board frame, an unreachable knife pose or invalid phase lengths.
-   * @see https://ext.vt.edu/content/pubs_ext_vt_edu/en/FST/FST-268/FST-268.html
-   * @mechanics delegated
-   */
-  export function chopOnBoard(
-    context: IAutoMovieMotionHumanActionContext<IChopOnBoard>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareHumanBoardChop(context);
+  /** Scrub out and back against the dish before lifting the sponge clear. */
+  export function washDish(p: IWashDish): IPlay {
+    return action("washDish", "scrubStart", [
+      { name: "approach", length: p.approachSeconds, fixed: true, event: false },
+      { name: "scrubStart", length: p.outSeconds, fixed: true },
+      { name: "scrubTurn", length: p.backSeconds, fixed: true },
+      { name: "scrubEnd", length: p.liftSeconds, fixed: true },
+    ], [
+      AutoMovieMotionHumanCustody.move({
+        prop: p.sponge, lead: p.side, frame: p.dish,
+        path: [
+          { time: "scrubStart", pose: p.contact },
+          { time: "scrubTurn", pose: p.far },
+          { time: "scrubEnd", pose: p.contact },
+          { time: "end", pose: p.clear },
+        ],
+      }),
+    ]);
   }
 
-  /**
-   * Raise a held medicine cup to the lips, tip it, and lower it.
-   *
-   * Supply cup poses in a frame near the mouth. Its rim reaches the lips at
-   * `atLips`, tips at `tipped`, and stays tipped through `lower`. The cup stays
-   * in hand. Use `tipped` to cue the scene's contents and swallow. Skill and
-   * seed preserve the authored poses and clock.
-   *
-   * @param context The cup grip, mouth frame, cup poses and cue lengths.
-   * @returns The prepared cup course, decisive at `tipped`.
-   * @throws {Error} For missing custody, an unavailable
-   *   mouth frame, an unreachable cup pose or invalid phase lengths.
-   * @see https://www.accessdata.fda.gov/drugsatfda_docs/label/2009/022011s002lbl.pdf#page=21
-   * @mechanics delegated
-   */
-  export function takeMedicine(
-    context: IAutoMovieMotionHumanActionContext<ITakeMedicine>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareHumanMedicineAction(context);
+  /** Raise the knife, cut on the board and lift clear without releasing it. */
+  export function chopOnBoard(p: IChopOnBoard): IPlay {
+    return action("chopOnBoard", "cut", [
+      { name: "raise", length: p.raiseSeconds, fixed: true, event: false },
+      { name: "raised", length: p.cutSeconds, fixed: true },
+      { name: "cut", length: p.liftSeconds, fixed: true },
+    ], [
+      AutoMovieMotionHumanCustody.move({
+        prop: p.knife, lead: p.side, frame: p.board,
+        path: [
+          { time: "raised", pose: p.raised },
+          { time: "cut", pose: p.cut },
+          { time: "end", pose: p.clear },
+        ],
+      }),
+    ]);
   }
 
-  /**
-   * Raise an uncapped inhaler to the lips, key its pressing digit, and lower it.
-   *
-   * Enter with the inhaler held. Its mouthpiece reaches the lips at `sealed`.
-   * The supplied digit reaches the pressed key at `actuated` and returns to
-   * its entry angles by `lower`, while the device stays at the mouth. The
-   * inhaler then lowers in the same grip. Use `actuated` to cue the device and
-   * breathing in the scene. Skill and seed preserve the authored cues.
-   *
-   * @param context The inhaler grip, mouth frame, poses, digit and cue lengths.
-   * @returns The prepared inhaler and digit tracks, decisive at `actuated`.
-   * @throws {Error} For missing custody, an unavailable
-   *   frame, an unreachable pose, invalid phase lengths or an infeasible key.
-   * @see https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/219622Orig1s000lbl.pdf#page=31
-   * @mechanics delegated
-   */
-  export function useInhaler(
-    context: IAutoMovieMotionHumanActionContext<IUseInhaler>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareHumanInhalerAction(context);
+  /** Tip the held cup at the lips and dwell before lowering it. */
+  export function takeMedicine(p: ITakeMedicine): IPlay {
+    return action("takeMedicine", "tipped", [
+      { name: "raise", length: p.raiseSeconds, fixed: true, event: false },
+      { name: "atLips", length: p.tipSeconds, fixed: true },
+      { name: "tipped", length: p.dwellSeconds, fixed: true },
+      { name: "lower", length: p.lowerSeconds, fixed: true },
+    ], [
+      AutoMovieMotionHumanCustody.move({
+        prop: p.cup, lead: p.side, frame: p.mouth,
+        path: [
+          { time: "atLips", pose: p.atLips },
+          { time: "tipped", pose: p.tipped },
+          { time: "lower", pose: p.tipped },
+          { time: "end", pose: p.lowered },
+        ],
+      }),
+    ]);
   }
 
-  /**
-   * Let a held prop slip from the hand and fall.
-   *
-   * The grip ends at `dropped`. The prop inherits its displayed velocity at
-   * release and then follows the take's flight. The hand relaxes over the
-   * remaining phase. Use this for the failed fumble outcome that ends in a
-   * drop. Skill and seed preserve the authored release cue.
-   *
-   * @param context The entry grip and the hold and opening cue lengths.
-   * @returns The grip window, opening hand and prop launch, decisive at `dropped`.
-   * @throws {Error} For missing custody or invalid lengths.
-   * @see https://openstax.org/books/university-physics-volume-1/pages/3-5-free-fall
-   * @mechanics delegated
-   */
-  export function dropObject(
-    context: IAutoMovieMotionHumanActionContext<IDropObject>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareHumanDroppedObject(context);
+  /** Keep the mouthpiece sealed throughout the digit press and return. */
+  export function useInhaler(p: IUseInhaler): IPlay {
+    return action("useInhaler", "actuated", [
+      { name: "raise", length: p.raiseSeconds, fixed: true, event: false },
+      { name: "sealed", length: p.pressSeconds, fixed: true },
+      { name: "actuated", length: p.releaseSeconds, fixed: true },
+      { name: "lower", length: p.lowerSeconds, fixed: true },
+    ], [
+      AutoMovieMotionHumanCustody.move({
+        prop: p.inhaler, lead: p.side, frame: p.mouth,
+        path: [
+          { time: "sealed", pose: p.sealed },
+          { time: "lower", pose: p.sealed },
+          { time: "end", pose: p.lowered },
+        ],
+      }),
+      AutoMovieMotionHumanHand.sequence({
+        side: p.side, prop: p.inhaler, start: "sealed", back: "lower",
+        keys: [{ time: "actuated", digits: [p.press], stop: true }],
+      }),
+    ]);
+  }
+
+  /** Release at the displayed grip velocity and relax the hand as the prop falls. */
+  export function dropObject(p: IDropObject): IPlay {
+    return action("dropObject", "dropped", [
+      { name: "hold", length: p.holdSeconds, fixed: true, event: false },
+      { name: "dropped", length: p.openSeconds, fixed: true },
+    ], [
+      AutoMovieMotionHumanCustody.prepareLaunch({
+        prop: p.prop, sides: [p.side], time: "dropped", aim: { type: "inherit" },
+      }),
+      AutoMovieMotionHumanHand.shape({
+        side: p.side, start: "dropped", shape: "relaxed",
+      }),
+    ]);
   }
 
   /** One laundry placement into an open receptacle. */

@@ -6,7 +6,7 @@ Motion template. It composes a held sponge's scrubbing round trip through author
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It calls `src/internal/held-surface-actions/prepareHumanDishWash.ts#prepareHumanDishWash`, which emits only the literal path pose records and custodyMove declaration bound to the precompiled `DISH_WASH` template. The Motion compiler solves the sponge, hand and arm path.
+The sponge returns to the same authored contact pose before lifting. The compiler binds the grip and dish frame.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

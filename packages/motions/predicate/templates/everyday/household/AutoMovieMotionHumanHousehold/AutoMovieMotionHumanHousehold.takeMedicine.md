@@ -6,7 +6,7 @@ Motion template. It composes a held medicine cup's raise, tip, dwell and lower t
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It calls `src/internal/physical-care/prepareHumanMedicineAction.ts#prepareHumanMedicineAction`, which only builds the literal custodyMove pose path and binds the authored phase lengths to the precompiled `MEDICINE` template. The Motion compiler solves the cup, hand and head approach.
+The cup path repeats the tipped pose at the start of lowering. The compiler binds the mouth frame.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
