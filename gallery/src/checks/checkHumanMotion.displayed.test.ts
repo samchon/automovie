@@ -40,6 +40,7 @@ describe("checkHumanMotion displayedCast", () => {
       ],
       { subjects: ["a", "b"], time: (frame: number): number => frame * 0.5 },
       orders,
+      false,
     );
     assert.ok(encoded.packed.success && encoded.packed.value !== null);
     const cast = checkHumanMotion.displayedCast({
@@ -100,7 +101,7 @@ describe("checkHumanMotion displayedCast", () => {
     assert.ok(shifted.value.findings.some((finding) => finding.check === "floor"));
 
     // 3. Relative ROM violation (180-degree knee hyper-twist) fails without live clinical fallback.
-    const halfTurn = AutoMovieGeometryQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, Math.PI);
+    const halfTurn = { x: 1, y: 0, z: 0, w: 0 } as const;
     const twisted = readPerformance.humanVerdicts(played.performance, rate, interval, {
       read(seconds: number) {
         return base.read(seconds).map((entry) => ({

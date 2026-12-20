@@ -36,13 +36,12 @@ test("the held chopsticks' pinch travel stays within its admitted interval at ev
   const declaration = {
     ...model.declaration,
     id: "sticks",
-    affordances: [
-      ...(model.declaration.affordances ?? []),
+    sites: [
+      ...(model.declaration.sites ?? []),
       {
         id: "indexPad",
         kind: "surface" as const,
-        frame: { translation: grip.frame.translation, rotation: ORIGIN.rotation, scale: { x: 1, y: 1, z: 1 } },
-        extent: null,
+        at: { part: null, offset: grip.frame.translation },
         rides: "pinch",
       },
     ],

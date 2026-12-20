@@ -72,10 +72,11 @@ describe("sceneAffordanceFrame", () => {
         return {
           success: true,
           value: {
-            frame: {
+            root: {
               position: { x: filmSecond, y: 2, z: -filmSecond },
               rotation: IDENTITY_ROTATION,
             },
+            links: {},
             travels: {},
           },
         };
@@ -134,10 +135,11 @@ describe("sceneAffordanceFrame", () => {
       propPose: (_id: string, { filmSecond }: IAutoMoviePerformanceReader.IInstant) => ({
         success: true,
         value: {
-          frame: {
+          root: {
             position: { x: 0, y: 1, z: filmSecond },
             rotation: IDENTITY_ROTATION,
           },
+          links: {},
           travels: { slide: 0.5 * filmSecond },
         },
       }),

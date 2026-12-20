@@ -121,7 +121,7 @@ export function playgroundClothExchange(
   const attempt = PlaygroundConstraintRefusal.located(
     playMovement(AutoMovieMotionCloth.capsuleExchange({
       domain, start: 0, prop: { type: "reference", target: "supplied-model", id: capsule.subject, location: playMovement.location }, velocity, from: playgroundEntityLaw.placement(capsule),
-      pins: new Array<typeof pinned>(maxSteps + 1).fill(pinned),
+      pins: pinned,
     }), {
       roots: [{
         type: "supplied-model", id: capsule.subject, location: playMovement.location,

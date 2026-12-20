@@ -76,7 +76,7 @@ export namespace checkWardrobeFootwear {
     const segments = readPerformance.actions(performance, "actor", false);
     const authored = composition.performers
       .find(({ subject }) => subject === "actor")!
-      .actions.filter((action) => action.overlay !== true);
+      .actions;
     const on = thread(segments, authored, "footwearOn");
     const off = thread(segments, authored, "footwearOff");
     assert(on && off, "the actor puts the shoe on and takes it off");

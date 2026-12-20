@@ -339,7 +339,7 @@ function checkRide(
   );
   assert(authored, `${label}: authored rideSeated params`);
   const params: IAutoMovieMotionHumanRide.IParams =
-    authored.params as IAutoMovieMotionHumanRide.IParams;
+    authored.params as unknown as IAutoMovieMotionHumanRide.IParams;
   const handDistance = prepareBoneDistance(actor.body, actor.subject);
   const sides = (["left", "right"] as const).map((side) => {
     const rest = params.feet?.[side];

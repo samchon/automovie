@@ -239,7 +239,7 @@ describe("PlaygroundObjects", (): void => {
       version: 3,
       seed: "source-binding-collision",
       performers: [person("readResult", "m1", 1, 0, 0, [
-        act("everydaySit", { seat: seat("warnings"), hold: 0.5 }),
+        act("everydaySit", { seat: seat("warnings"), descent: 0.6, forward: 0.15, settle: 0.25, hold: 0.5 }),
       ])],
       mutuals: [],
       objects: [

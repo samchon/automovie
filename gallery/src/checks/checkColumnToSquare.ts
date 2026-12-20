@@ -2,6 +2,7 @@ import { AutoMovieGeometryBoneIndex, AutoMovieGeometryQuaternion } from "@automo
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
+import { readPerformance } from "../takes/package/readPerformance";
 import { checkSceneTakes } from "./checkSceneTakes";
 
 /**
@@ -15,9 +16,7 @@ export const checkColumnToSquare: checkSceneTakes.IReader = {
     const guides = baked.timeline.tracks.map(({ subject, spans }) => {
       const move = spans[0]!.events.find(({ name }) => name === "move");
       assert.ok(move);
-      const read = performance.preparePerformer(subject).prepareBones([
-        "hips", "rightLowerLeg", "rightFoot",
-      ]);
+      const read = readPerformance.bones(performance, subject);
       const corner = spans[1]!;
       assert.ok(Math.abs(corner.from - 12) <= 1e-6, "all guides leave the line on count 24");
       return {

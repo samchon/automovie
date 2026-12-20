@@ -27,7 +27,6 @@ import {
   AutoMovieMotionMachine,
   AutoMovieMotionProp,
   AutoMovieMotionQuadruped,
-  AutoMovieMotionQuadrupedGait,
   AutoMovieMotionRail,
   AutoMovieMotionRotorcraft,
   AutoMovieMotionSnake,
@@ -39,6 +38,7 @@ import type { IPlaygroundComposition } from "../structures/IPlaygroundCompositio
 import type { IPlaygroundEntityLaw } from "../structures/IPlaygroundEntityLaw";
 import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
 import { playMovement } from "./playMovement";
+import { playgroundLeggedMove } from "./playgroundLeggedMove";
 import { playgroundSail } from "./playgroundSail";
 
 /** Bind storable arguments to the public law and prepare its displayed model. */
@@ -362,6 +362,6 @@ function quadruped(
 ): playgroundEntityLaw.IPlan {
   return display(declare({
     model: playMovement.reference(subject),
-    table: AutoMovieMotionQuadrupedGait.TABLES[animal.archetype as AutoMovieMotionQuadrupedGait.Kind],
+    table: playgroundLeggedMove.gaitTable(animal.archetype),
   }));
 }

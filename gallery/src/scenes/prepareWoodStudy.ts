@@ -37,7 +37,7 @@ export function prepareWoodStudy(study: IWoodStudy): prepareWoodStudy.IPlaced {
       position: { ...study.origin },
       rotation: { x: 0, y: 0, z: 0, w: 1 },
     },
-    entries: [{ id: "terrain", content: terrain }],
+    entries: [{ type: "place", id: "terrain", location: LOCATION, content: terrain }],
   });
   const compiler = new AutoMovieCompiler();
   let heightAt: (x: number, z: number) => number;

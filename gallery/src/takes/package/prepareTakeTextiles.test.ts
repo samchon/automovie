@@ -20,6 +20,7 @@ function makeSurface(domain: string, step: number, y: number): IAutoMovieSoftBod
       normals: [0, 1, 0, 0, 1, 0, 0, 1, 0],
       indices: [0, 1, 2],
       uvs: [0, 0, 1, 0, 0, 1],
+      skin: null,
     },
     bounds: {
       min: { x: 0, y, z: 0 },
@@ -114,9 +115,9 @@ describe("prepareTakeTextiles", () => {
     const prepared = prepareTakeTextiles(built, [], []);
     assert.equal(prepared.success, false);
     assert.equal(prepared.errors.length, 3);
-    assert.ok(prepared.errors.some((error) => error.path === "missing-surface" && error.axis === "effects"));
-    assert.ok(prepared.errors.some((error) => error.path === "thin-cord" && error.axis === "soft.contact.thickness"));
-    assert.ok(prepared.errors.some((error) => error.path === "raw-textile" && error.axis === "soft"));
+    assert.ok(prepared.errors.some((error) => error.domain === "constraint" && error.path === "missing-surface" && error.axis === "effects"));
+    assert.ok(prepared.errors.some((error) => error.domain === "constraint" && error.path === "thin-cord" && error.axis === "soft.contact.thickness"));
+    assert.ok(prepared.errors.some((error) => error.domain === "constraint" && error.path === "raw-textile" && error.axis === "soft"));
   });
 
   test("reports missing cloth data during sampling instead of synthesizing a surface", () => {

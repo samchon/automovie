@@ -14,6 +14,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 import {
+  AutoMovieMotionEquineGait,
   AutoMovieMotionLegged,
   AutoMovieMotionQuadrupedGait,
 } from "@automovie/motions";
@@ -116,6 +117,46 @@ export namespace playgroundLeggedMove {
     restLinks: Readonly<Record<AutoMovieQuadrupedLink, IAutoMovieRigidTransform>>;
   }
 
+  export type QuadrupedSpecies = keyof typeof AutoMovieMotionQuadrupedGait.WALK | "horse";
+
+  const REFERENCE_HEIGHT: Readonly<Record<QuadrupedSpecies, number>> = {
+    horse: 1.6,
+    dog: 0.55,
+    cat: 0.25,
+    camel: 1.85,
+    ox: 1.2,
+  };
+
+  const CONTRALATERAL_LAG: Readonly<Record<QuadrupedSpecies, number>> = {
+    horse: 0.25,
+    dog: 0.15,
+    cat: 0.206,
+    camel: 0.14293928555816957,
+    ox: 0.22450064886615764,
+  };
+
+  /** Build the staged lateral walk table for a quadruped archetype species. */
+  export function gaitTable(archetype: string): AutoMovieMotionQuadrupedGait.ITable {
+    const kind: QuadrupedSpecies =
+      archetype in REFERENCE_HEIGHT ? (archetype as QuadrupedSpecies) : "horse";
+    const lag = CONTRALATERAL_LAG[kind];
+    return AutoMovieMotionQuadrupedGait.walk({
+      reference: REFERENCE_HEIGHT[kind],
+      rows: kind === "horse" ? AutoMovieMotionEquineGait.WALK : AutoMovieMotionQuadrupedGait.WALK[kind],
+      phases: {
+        leftFore: 0,
+        rightFore: 0.5,
+        leftHind: 1 - lag,
+        rightHind: 0.5 - lag,
+      },
+      bob: 0,
+      nod: { range: 0, timing: "support" },
+      lift: { fore: 0.04, hind: 0.04 },
+      fold: { fore: 45, hind: 30 },
+      follow: { fore: 0.3, hind: 0.3 },
+    });
+  }
+
   /** A solo walk and a draft team declare the same gait. */
   export function inputs(
     animal: ArchetypeRegistry.Model,
@@ -123,7 +164,7 @@ export namespace playgroundLeggedMove {
     subject: string,
   ): AutoMovieMotionLegged.IMove<string, string, AutoMovieQuadrupedLink> {
     return {
-      table: AutoMovieMotionQuadrupedGait.TABLES[animal.archetype as AutoMovieMotionQuadrupedGait.Kind],
+      table: gaitTable(animal.archetype),
       model: playMovement.reference(subject),
       trajectory,
       neck: "neck",

@@ -136,7 +136,10 @@ export namespace readPerformance {
       const result = performance.propPose(id, { filmSecond });
       if (!result.success)
         throw new Error(result.errors.map((error) => error.reason).join("\n"));
-      return { ...result.value.travels };
+      const travels: Record<string, number> = {};
+      for (const [key, value] of Object.entries(result.value.travels))
+        if (value !== undefined) travels[key] = value;
+      return travels;
     };
   }
 
@@ -413,7 +416,17 @@ export namespace readPerformance {
       const rig = compiler.motion.prepareRig({ skeleton: humanoid.value.skeleton });
       if (!rig.success)
         throw new Error(rig.errors.map((error) => error.reason).join("\n"));
-      const rest = rig.value.read({ pose: {} });
+      const rest = rig.value.read({
+        pose: {
+          skeleton: humanoid.value.skeleton.id,
+          root: {
+            translation: { x: 0, y: 0, z: 0 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+            scale: { x: 1, y: 1, z: 1 },
+          },
+          joints: [],
+        },
+      });
       if (!rest.success)
         throw new Error(rest.errors.map((error) => error.reason).join("\n"));
       const positions: (IAutoMovieVector3 | undefined)[] = [];
@@ -440,11 +453,18 @@ export namespace readPerformance {
   export function colliderSegments(
     body: string,
     id: string = body,
-  ): readonly { bone: AutoMovieHumanoidBone; shapes: readonly IAutoMoviePhysicalShape[] }[] {
+  ): readonly {
+    bone: AutoMovieHumanoidBone;
+    offset: IAutoMovieVector3;
+    rotation: IAutoMovieRigidTransform["rotation"];
+    shapes: readonly IAutoMoviePhysicalShape[];
+  }[] {
     const byBone = solids(body, id);
+    const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    const identity: IAutoMovieRigidTransform["rotation"] = { x: 0, y: 0, z: 0, w: 1 };
     return (Object.entries(byBone) as [AutoMovieHumanoidBone, readonly IAutoMoviePhysicalShape[]][])
       .filter(([, shapes]) => shapes.length > 0)
-      .map(([bone, shapes]) => ({ bone, shapes }));
+      .map(([bone, shapes]) => ({ bone, offset: origin, rotation: identity, shapes }));
   }
 
   /** Bind a body's compiler collider segments to place them on any resolved world bones. */

@@ -162,23 +162,23 @@ function checkTake(
     shapes: people,
     mass: people,
   });
-  assert.ok(shaped.success, shaped.success ? undefined : JSON.stringify(shaped.errors));
+  if (!shaped.success) throw new Error(JSON.stringify(shaped.errors));
   const verdicts = readPerformance.humanVerdicts(shaped.value.performance, FILM_FPS);
-  assert.ok(verdicts.success, verdicts.success ? undefined : JSON.stringify(verdicts.errors));
+  if (!verdicts.success) throw new Error(JSON.stringify(verdicts.errors));
   for (const { first: a, second: b } of PAIRS) {
     const pairKey = `${a}+${b}`;
     const reverseKey = `${b}+${a}`;
-    const partnerFinding = verdicts.value.findings.find(
+    const hit = verdicts.value.findings.find(
       (finding) =>
         finding.check === "partner" &&
         (finding.subject === pairKey || finding.subject === reverseKey) &&
         finding.value > TOUCH,
     );
-    if (partnerFinding !== undefined)
+    if (hit !== undefined)
       assert.fail(
-        `${partnerFinding.where} penetrates by ${partnerFinding.value} m at ${partnerFinding.time} s. ` +
+        `${hit.where} penetrates by ${hit.value} m at ${hit.time} s. ` +
           [a, b].map((subject: string): string =>
-            describeSupport(film, subject, partnerFinding.time),
+            describeSupport(film, subject, hit.time),
           ).join(". "),
       );
   }

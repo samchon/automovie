@@ -17,9 +17,10 @@ export type TextileSoftDomain =
   | {
     readonly type: "lattice";
     readonly lattice: { readonly columns: number };
-    readonly contact?: { readonly thickness?: number };
+    readonly contact?: { readonly thickness?: number } | null;
   }
   | { readonly type: "indexed-cloth" }
+  | { readonly type: "layer" }
   | { readonly type: "clothFollow"; readonly cloth: TextileSoftDomain }
   | {
     readonly type: Exclude<SoftPropDomain["type"], "lattice" | "indexed-cloth" | "clothFollow">;
@@ -78,7 +79,7 @@ export function prepareTakeTextiles(
     const staff = objects.find((object) => object.subject === subject)?.soft?.staff;
     const sewn: boolean = garments.some((garment) => garment.subject === subject);
     const columns = domain.type === "lattice" ? domain.lattice.columns : undefined;
-    const cordRadius = columns === 1 ? domain.contact?.thickness : undefined;
+    const cordRadius = domain.type === "lattice" && columns === 1 ? domain.contact?.thickness : undefined;
     if (columns === 1 && cordRadius === undefined) {
       errors.push(PlaygroundConstraintRefusal.finding(
         subject, "soft.contact.thickness", cordRadius,

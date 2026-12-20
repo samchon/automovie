@@ -41,7 +41,7 @@ function read(played: checkSceneTakes.IPlayed): void {
   const atStep = contacts.filter(({ start, end }) => start <= stepTime && stepTime < end);
   assert(
     atStep.some(({ part }) => part === "leftFoot") &&
-      atStep.some(({ part }) => part === "rightLowerLeg" || part === "rightKnee"),
+      atStep.some(({ part }) => part === "rightLowerLeg"),
     `${label}: the left foot and right knee bear at step`,
   );
   assert(

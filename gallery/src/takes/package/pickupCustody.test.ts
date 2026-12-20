@@ -6,7 +6,6 @@ import {
   AutoMovieGeometryRigidTransform,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import { AutoMovieArchetypeBox } from "@automovie/archetypes";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -44,7 +43,6 @@ describe("pickup custody from the real entry", () => {
   function carrying(action: SceneBuild.Action): IPlaygroundComposition {
     const y: number = 1.073;
     const z: number = 0.288;
-    const bands = AutoMovieArchetypeBox.BANDS;
     return {
       version: 3,
       seed: action.name,
@@ -54,7 +52,7 @@ describe("pickup custody from the real entry", () => {
         action,
       ])],
       objects: [object("load", "createBox", undefined, 0, z, 0, y, {
-        width: bands.width.minimum, height: bands.height.minimum, depth: bands.depth.minimum,
+        width: 0.25, height: 0.2, depth: 0.25, mass: 0.5,
       })],
       mutuals: [],
     };
@@ -62,10 +60,13 @@ describe("pickup custody from the real entry", () => {
 
   /** The carry's destination and level arrival, as the study authors them. */
   const CARRY = {
+    performer: "a",
     prop: "load",
     leftSite: "left",
     rightSite: "right",
-    to: to(0, 1.5),
+    seconds: 2.5,
+    hold: 0.2,
+    route: { target: { type: "world", transform: { position: to(0, 1.5), rotation: IDENTITY } } },
     arrival: { position: { x: 0, y: 1.073, z: 0.288 + 1.5 }, rotation: IDENTITY },
   } as const;
 
@@ -73,8 +74,13 @@ describe("pickup custody from the real entry", () => {
     ["carryBox", act("carryBox", CARRY)],
     ["carry", act("carry", { ...CARRY, type: "box" })],
     ["turn", act("turn", {
-      prop: "load", leftSite: "left", rightSite: "right",
-      facing: { type: "yaw", yaw: 90 }, seconds: 5,
+      performer: "a",
+      prop: "load",
+      leftSite: "left",
+      rightSite: "right",
+      facing: 90,
+      seconds: 5,
+      hold: 0.2,
     })],
   ];
 
@@ -101,7 +107,7 @@ describe("pickup custody from the real entry", () => {
       seed: "washDish",
       performers: [person("a", "m1", 0, 0, 0, [
         act("stand", { hold: 0.3 }),
-        act("pickUp", { prop: "item", handle: "grip", hand: "right" }),
+        act("pickUp", { prop: "item", handle: "grip", hand: "right", lift: 0.05 }),
         act("washDish", {
           sponge: "item", side: "right",
           dish: { type: "world", transform: pose(-0.15, shelf - 0.055, 0.35) },

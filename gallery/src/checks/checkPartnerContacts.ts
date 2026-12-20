@@ -234,7 +234,7 @@ export namespace checkPartnerContacts {
     for (const performer of composition.performers) {
       const { subject } = performer;
       const segments = readPerformance.actions(performance, subject, false);
-      const authoredQueue = performer.actions.filter((action) => action.overlay !== true);
+      const authoredQueue = performer.actions;
       const seen = new Map<string, number>();
       for (const segment of segments) {
         const key = `${segment.program}/${segment.action}`;
@@ -368,7 +368,6 @@ function react(input: ILanding, ready: number): string[] {
     const seen: Map<string, number> = new Map<string, number>();
     const segments = readPerformance.actions(performance, performer.subject, false);
     for (const action of performer.actions) {
-      if (action.overlay === true) continue;
       const id: string = action.anchor ?? action.name;
       const key: string = `${action.name}/${id}`;
       const occurrence: number = seen.get(key) ?? 0;
