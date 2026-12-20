@@ -22,6 +22,7 @@ import { prepareRootTracks } from "../performance/prepareRootTracks";
 import { boundHuman } from "../performance/boundHuman";
 import type { IRig } from "../performance/retainedRigs";
 import type { IHumanAction } from "./IHumanAction";
+import { prepareArmPath } from "./prepareArmPath";
 import { prepareGoalFits } from "./prepareGoalFits";
 import { prepareGripGoals } from "./prepareGripGoals";
 import { prepareHumanTracks } from "./prepareHumanTracks";
@@ -50,6 +51,24 @@ function rig(locked = false): IRig {
   return { skeleton, sites: new Map(), parents: new Map(skeleton.bones.map(({ bone, parent }) => [bone, parent])),
     resolve: (pose) => K.indexResolvedBones(resolve(pose)) };
 }
+
+test("a held tool unwinds through neutral controls with one FK per random seek", () => {
+  const resolve = rig().resolve!;
+  const key = (twist: number): IAutoMoviePose => ({ ...rest, joints: [
+    { bone: "rightUpperArm", flexion: 0, abduction: 0, twist },
+  ] });
+  let calls = 0;
+  const path = prepareArmPath("right", (pose) => {
+    ++calls;
+    return resolve(pose);
+  }, 0, 1, key(-40), key(-72), undefined, true);
+  assert.equal(calls, 0);
+  const midpoint = AutoMovieHumanoidRestFrame.rightUpperArm?.twist?.neutral ?? 0;
+  for (const [t, expected] of [[1, -72], [0.5, 0.75 * midpoint - 14], [0, -40], [1, -72]] as const)
+    assert.equal(path(t, rest, frame).pose.joints[0]!.twist, expected);
+  assert.equal(calls, 4);
+  assert.ok(path.rates.get("rightUpperArm")! >= 72 * Math.PI / 180);
+});
 
 test("pickup and refits bind each rig and limb only once inside their reader", () => {
   const base = rig();

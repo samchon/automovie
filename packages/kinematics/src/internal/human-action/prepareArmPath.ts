@@ -19,6 +19,7 @@ export function prepareArmPath(
   opening: IAutoMoviePose | undefined,
   closure: IAutoMoviePose | undefined,
   contact?: IAutoMovieVector3,
+  unwind = false,
 ) {
   const arm = [`${side}UpperArm`, `${side}LowerArm`, `${side}Hand`] as const;
   const elbow = Index[arm[1]], hand = Index[arm[2]];
@@ -33,6 +34,16 @@ export function prepareArmPath(
       const neutral = AutoMovieHumanoidRestFrame[bone]?.[name]?.neutral ?? 0;
       const from = a?.[name] ?? neutral;
       const delta = (b?.[name] ?? neutral) - from;
+      // Let the elbow swing out while the tool turns. The two inner
+      // cubic Bezier controls are neutral, so twist stays inside the
+      // clinical range. Derivative controls bound every seek.
+      if (unwind && bone === arm[0] && name === "twist" && delta !== 0) {
+        const left = from - neutral;
+        const right = left + delta;
+        travel += 3 * Math.max(Math.abs(left), Math.abs(right));
+        const slope = 3 * left;
+        return (u: number) => u === 1 ? from + delta : from + u * (-slope + u * (slope + u * delta));
+      }
       travel += Math.abs(delta);
       return (u: number) => from + u * delta;
     }

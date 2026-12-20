@@ -89,6 +89,7 @@ export function prepareReach(
     return wristOf(context.base(performer, instant));
   }
   let traceBase: Reader.ISubject | undefined;
+  let carry: Reader.ISubject | undefined;
   const approaches = new Map<number, (second: number) => Frame>();
   const departures: Frame[] = [];
   let departure = start;
@@ -116,6 +117,7 @@ export function prepareReach(
       const incoming = (context.traceEntry ?? context.base)(performer, { filmSecond: start,
         side: start > 0 ? "left" : "right" });
       if (incoming && "success" in incoming) return incoming;
+      carry = incoming;
       previous = wristOf(incoming);
       if (!previous) return motionFailure("motion.reach", "reference", performer,
         "the incoming wrist", "The held trace has no measured entry.", [action, side, i]);
@@ -199,11 +201,16 @@ export function prepareReach(
     back === end && release < end;
   const free = !repeat && stages.length === 1 && !elbow && !enteredWrist && !held && (local || offer || world) &&
     back === end && start < prepared[0]!.start && release < end;
+  // Outside a single circular stroke the tool leaves and returns to the
+  // measured carry. Its path within the stroke remains fully constrained.
+  const returning = carry && setup && !elbow && stages.length === 1 &&
+    back === end && start < prepared[0]!.start && release < end;
   return { success: true, value: {
     performer, action, held, limb: `${side}Arm`, start, end, contacts,
-    freeArm: free || keyed ? { arrival: prepared[0]!.start, release, fixed: !keyed && (offer || world),
+    freeArm: free || keyed || returning ? { arrival: prepared[0]!.start, release, fixed: !keyed && (offer || world),
       stages: keyed ? prepared : undefined,
-      base: (instant) => context.base(performer, instant) } : undefined,
+      base: (instant) => returning && (instant.filmSecond === start || instant.filmSecond === end)
+        ? carry : context.base(performer, instant) } : undefined,
     at(instant, owner) {
       const t = instant.filmSecond;
       if (t < start || t > end) return { success: true, value: null };
