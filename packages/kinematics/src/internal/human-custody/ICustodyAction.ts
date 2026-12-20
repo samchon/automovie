@@ -17,6 +17,7 @@ export interface ICustodyAction {
   readonly times: ReadonlyMap<string, number>;
   readonly arms: IArmTrack[];
   base(performer: string, instant: Reader.IInstant): Reader.ISubject | undefined;
-  resolve(target: IAutoMovieMotionFrameTarget, entry: Frame, prop: string, owner: Reader.ISubject):
+  moving(target: IAutoMovieMotionFrameTarget): boolean;
+  resolve(target: IAutoMovieMotionFrameTarget, entry: Frame, prop: string, owner: Reader.ISubject, time: number):
     IAutoMovieResult<Frame, IAutoMovieCompilerFinding, null>;
 }

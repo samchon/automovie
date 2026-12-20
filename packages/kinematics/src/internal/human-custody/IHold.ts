@@ -9,6 +9,7 @@ export interface IHold {
   readonly index: number;
   readonly prop: string;
   readonly performer: string;
+  requiredUntil: number;
   readonly grips: IGripWindow[];
   readonly paths: {
     readonly action: string;

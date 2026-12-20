@@ -47,17 +47,26 @@ export function preparePlacement(
         (support.end !== undefined && times.get(support.end) !== release))))
     return motionFailure("motion.custody", "service", prop,
       "a rigid placement with simultaneous release", "The destination needs another support or clearance law.");
-  const measured = row.defaults.find((use) => use.key === "place.setback")?.value;
-  const setback = request.setback ?? measured;
-  const retreat = request.retreat ?? setback;
-  if (setback !== 0 || typeof retreat !== "number" || !(retreat >= 0))
+  if (context.moving(target.on)) return motionFailure("motion.custody", "service", prop,
+    "a stationary destination", "The prop would need a moving support after release.");
+  function distance(value: typeof request.setback): number | undefined {
+    if (typeof value === "number") return value;
+    if (value && (!("type" in value) || value.type !== "default" || value.key !== "place.setback" ||
+        value.share !== undefined || value.load !== undefined)) return undefined;
+    const use = row.defaults.find((use) => use.key === "place.setback");
+    return use && use.source.type !== "provisional" && use.unit === "m" && typeof use.value === "number"
+      ? use.value : undefined;
+  }
+  const setback = distance(request.setback);
+  const retreat = request.retreat === undefined ? setback : distance(request.retreat);
+  if (setback !== 0 || retreat === undefined || !Number.isFinite(retreat) || retreat < 0)
     return motionFailure("motion.custody", "service", prop, "a direct approach and a measured retreat in metres",
       "No supported setback or withdrawal distance was supplied.");
   const owner = base(row.performer, { filmSecond: start });
   const entry = owner && heldFrame(hold, owner, start, rigs);
   if (!owner || !entry) return motionFailure("motion.custody", "reference", prop,
     "a posed hand before placement", "The held frame cannot be read.");
-  const result = context.resolve(target.on, entry, prop, owner);
+  const result = context.resolve(target.on, entry, prop, owner, time);
   if (!result.success) return result;
   const site: Frame | undefined = via === undefined ? undefined : props.sites.get(prop)?.get(via);
   if (via !== undefined && !site) return motionFailure("motion.custody", "reference", via,

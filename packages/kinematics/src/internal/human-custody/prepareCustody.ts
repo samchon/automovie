@@ -2,6 +2,7 @@ import { AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide as Side,
   IAutoMovieCompilerFinding,
+  IAutoMovieMotionFrameTarget,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
@@ -48,7 +49,7 @@ export function prepareCustody(
     if (!local || held.has(row.prop)) return motionFailure("motion.custody", "reference", row.prop,
       "one measured initial grip", "The initial hold is ambiguous or lacks its affordance.");
     const hold: IHold = {
-      index, performer: row.carrier, prop: row.prop, paths: [],
+      index, performer: row.carrier, prop: row.prop, paths: [], requiredUntil: row.interval.start,
       grips: [{ ...row.interval, side: hand.side, site: hand.site, local }],
     };
     held.set(row.prop, hold);
@@ -68,6 +69,21 @@ export function prepareCustody(
       side === "left" || (side === undefined && t === terminal)
         ? start < t && t <= end : start <= t && t < end);
     return found ? structuredClone(found.pose) : null;
+  }
+
+  function moving(target: IAutoMovieMotionFrameTarget | undefined): boolean {
+    if (!target || target.type === "world") return false;
+    switch (target.type) {
+      case "offset": return moving(target.of);
+      case "proportional":
+        return moving(target.of) || moving(target.toward) || moving(target.x?.from) ||
+          moving(target.y?.from) || moving(target.z?.from);
+      case "root":
+      case "site":
+      case "link":
+        return target.entity === undefined || !declarations.has(target.entity);
+      default: return true;
+    }
   }
 
   function bind(
@@ -144,7 +160,8 @@ export function prepareCustody(
       const { entity, site, side, start, end } = part.props;
       const from = times.get(start);
       const until = end === "after" ? row.interval.end : times.get(end);
-      if (from === undefined || until === undefined || from > until)
+      if (from === undefined || until === undefined || from > until ||
+          from < row.interval.start || until > row.interval.end)
         return motionFailure("motion.custody", "timing", site,
           "an ordered site claim", "The claimed handle has no bound interval.");
       const hold = held.get(entity);
@@ -152,6 +169,7 @@ export function prepareCustody(
           g.site === site && (!side || g.side === side) && g.start <= from && g.end >= until))
         return motionFailure("motion.custody", "reference", site,
           "an entered grip on the claimed handle", "A site claim supplies no grip geometry.");
+      hold.requiredUntil = Math.max(hold.requiredUntil, until);
       return done;
     }
     if (part.type !== "custodyCarry" && part.type !== "custodyMove" && part.type !== "moveHeld" &&
@@ -173,6 +191,7 @@ export function prepareCustody(
           "distinct hands holding this prop", "The requested carry does not match the grips.");
       if (orientation === "upright") return motionFailure("motion.custody", "service", prop,
         "a level world path", "The moving hand alone cannot guarantee an upright attitude.");
+      hold.requiredUntil = Math.max(hold.requiredUntil, b);
       return done;
     }
     if (part.type !== "custodyPlace") return prepareHeldMove(context, hold, part);
@@ -188,12 +207,20 @@ export function prepareCustody(
 
   const errors: IAutoMovieCompilerFinding[] = [];
   for (const { row, parts } of actions) {
+    if (!parts.some((p) => p.type === "gripOn" || p.type === "moveHeld" ||
+        p.type === "custodyLaunch" || p.type === "custodyShare" || p.type === "custodyPlace" ||
+        p.type === "custodyMove" || p.type === "custodyCarry" || (p.type === "claim" && p.props.role === "grip")))
+      continue;
     const context: ICustodyAction = {
-      row, arms, props, rigs, base: base ?? (() => undefined),
+      row, arms, props, rigs, moving, base: base ?? (() => undefined),
       times: new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond])),
-      resolve(target, entry, prop, owner) {
+      resolve(target, entry, prop, owner, time) {
         return resolveFrame(owner, target, (id, site) => {
           const fixed = declarations.get(id);
+          if (!fixed) {
+            const actor = props.carrier?.(id, site, { filmSecond: time }, id === owner.id ? owner : undefined);
+            if (actor) return { success: true, value: actor };
+          }
           const root = id === prop ? entry : fixed?.fixed ? fixed.frame : undefined;
           const local = site === undefined ? undefined : props.sites.get(id)?.get(site);
           if (!root || (site !== undefined && !local))
@@ -209,6 +236,11 @@ export function prepareCustody(
         errors.push({ ...error, segments: ["performers", row.performer, "actions", row.action,
           "parts", index, "props", ...error.segments] });
     }
+  }
+  for (const hold of history) {
+    if (hold.requiredUntil > custody[hold.index]!.interval.end)
+      errors.push(...motionFailure("motion.custody", "conflict", hold.prop,
+        "a grip through the claimed interval", "Release cuts short a carry or handle claim.").errors);
   }
   if (errors.length) return { success: false, value: null, errors };
   for (const hold of history) publishHold(hold, actions, arms, contacts);

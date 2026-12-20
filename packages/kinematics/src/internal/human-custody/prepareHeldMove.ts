@@ -34,9 +34,9 @@ export function prepareHeldMove(
     const lead: Side | undefined = part.type === "moveHeld" ? part.held.side : part.props.lead;
     const support = part.props.support;
     const opposite: Side | undefined = part.type === "custodyMove" ? part.props.support?.side
-      : lead === undefined ? undefined : lead === "left" ? "right" : "left";
+      : support && hold.grips.find((g) => g.site === support.site)?.side;
     if ((part.type === "moveHeld" && part.held.performer !== row.performer) ||
-        !hold.grips.some((g) => (!lead || lead === g.side) && g.start <= start) ||
+        !hold.grips.some((g) => g.side !== opposite && (!lead || lead === g.side) && g.start <= start) ||
         (support && (!opposite || opposite === lead ||
           !hold.grips.some((g) => g.side === opposite && g.site === support.site && g.start <= first))))
       return motionFailure("motion.custody", "reference", hold.prop,
@@ -51,8 +51,8 @@ export function prepareHeldMove(
   if (!relative && frame.type !== "world")
     return motionFailure("motion.custody", "service", frame.type,
       "a world or performer frame", "The path needs a separate moving carrier.");
-  const local = Rigid.prepareRelative(owner.root);
-  const entered: Frame = relative ? local(entry) : entry;
+  const entered: Frame = relative ? Rigid.prepareRelative(owner.root)(entry) : entry;
+  const world = frame.type === "world" ? Rigid.prepareCompose(frame.transform) : undefined;
   const keys: IFrameKey[] = [];
   if (first > start) keys.push({ time: start, pose: entered });
   for (const key of path) {
@@ -63,14 +63,18 @@ export function prepareHeldMove(
       "a measured surface contact", "This key needs a contact offset.");
     let pose: Frame;
     if ("type" in key.pose) {
-      const result = context.resolve(key.pose, entry, hold.prop, owner);
+      const at = time === start ? owner : base(row.performer, { filmSecond: time });
+      if (!at) return motionFailure("motion.custody", "reference", key.time,
+        "a performer at the key", "The path frame cannot be read.");
+      const result = context.resolve(key.pose, entry, hold.prop, at, time);
       if (!result.success) return result;
-      pose = relative ? local(result.value) : result.value;
-    } else pose = frame.type === "world" ? Rigid.prepareCompose(frame.transform)(key.pose) : key.pose;
+      pose = relative ? Rigid.prepareRelative(at.root)(result.value) : result.value;
+    } else pose = world ? world(key.pose) : key.pose;
+    const a = pose.rotation, b = entered.rotation;
     if (time === start && (pose.position.x !== entered.position.x || pose.position.y !== entered.position.y ||
-        pose.position.z !== entered.position.z || pose.rotation.x !== entered.rotation.x ||
-        pose.rotation.y !== entered.rotation.y || pose.rotation.z !== entered.rotation.z ||
-        pose.rotation.w !== entered.rotation.w))
+        pose.position.z !== entered.position.z ||
+        (!(a.x === b.x && a.y === b.y && a.z === b.z && a.w === b.w) &&
+         !(a.x === -b.x && a.y === -b.y && a.z === -b.z && a.w === -b.w))))
       return motionFailure("motion.custody", "conflict", hold.prop, "a continuous entry pose",
         "The first key would teleport the held prop.");
     keys.push({ time, pose });

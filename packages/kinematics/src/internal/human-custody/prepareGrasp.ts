@@ -57,22 +57,31 @@ export function prepareGrasp(
       (held.paths.at(-1)?.stop ?? held.grips[0]!.start) > time))
     return motionFailure("motion.custody", "conflict", prop,
       "a free hand and a distinct handle", "This grip conflicts with an existing hold.");
-  const owner = base(performer, { filmSecond: time });
-  const entry = held && owner ? heldFrame(held, owner, time, rigs) : rest;
   const socket = side === "left" ? "gripLeft" : "gripRight";
   const grip = rigs.get(performer)?.sites.get(socket);
-  if (!owner || !grip || !entry) return motionFailure("motion.custody", "reference", socket,
-    "a measured hand and a placed prop", "The grip lacks a hand socket or a supported placement.");
+  if (!grip || grip.bone !== side + "Hand") return motionFailure("motion.custody", "reference", socket,
+    "a measured socket on the named hand", "The hand has no registered grip frame.", ["side"]);
+  const owner = base(performer, { filmSecond: time });
+  if (!owner) return motionFailure("motion.custody", "reference", performer,
+    "the posed performer at closure", "The approach has no measured end posture.");
+  const entry = held ? heldFrame(held, owner, time, rigs) : rest;
+  if (!entry) return motionFailure("motion.custody", "reference", prop,
+    "a measured placement at closure", "The prop has no available grip target.");
   const targetFrame: Frame = Rigid.prepareCompose(entry)(handle);
   const approach = prepareApproach(context, side, start, time, targetFrame);
   if (!approach.success) return approach;
+  // The performance ends on its left limit. The hand arrives but no
+  // outgoing grip is displayed at a closure on that boundary.
+  if (time === terminal && !stages?.length) return { success: true, value: null };
   if (release !== undefined || (request.take === false && !held)) {
     if (held || stages?.length) return motionFailure("motion.custody", "service", prop,
       "a stationary contact", "The temporary grip needs a moving support.");
-    arms.push({ performer, action, side, start: time, end, at: () => targetFrame });
-    contacts.push({ performer, action, part: side === "left" ? "leftHand" : "rightHand",
-      kind: "grip", counterpart: prop, start: time, end,
-      support: { kind: "prop", subject: prop, point: target.site, carries: false } });
+    if (time < end) {
+      arms.push({ performer, action, side, start: time, end, at: () => targetFrame });
+      contacts.push({ performer, action, part: side === "left" ? "leftHand" : "rightHand",
+        kind: "grip", counterpart: prop, start: time, end,
+        support: { kind: "prop", subject: prop, point: target.site, carries: false } });
+    }
     if (back !== undefined) {
       const exit = base(performer, { filmSecond: returned, side: "left" });
       if (!exit) return motionFailure("motion.custody", "reference", back,
@@ -83,7 +92,9 @@ export function prepareGrasp(
     }
     return { success: true, value: null };
   }
-  const hold: IHold = held ?? { index: custody.length, prop, performer, grips: [], paths: [] };
+  const hold: IHold = held ?? {
+    index: custody.length, prop, performer, grips: [], paths: [], requiredUntil: time,
+  };
   const keys = prepareHeldStages(context, owner, prop, entry, time, stages);
   if (!keys.success) return keys;
   const moved = prepareHoldPath(hold, row, keys.value, false, base);

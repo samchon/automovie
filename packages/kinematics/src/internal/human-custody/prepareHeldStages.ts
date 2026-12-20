@@ -40,7 +40,14 @@ export function prepareHeldStages(
       return motionFailure("motion.custody", "service", target.name,
         "measured trunk clearance and the carry elbow angle",
         "The carrying socket cannot be inferred from the lift distance.");
-    const result = context.resolve(target, entry, prop, owner);
+    const moving = context.moving(target);
+    if (moving && end > time && goal.track !== "frozen")
+      return motionFailure("motion.custody", "service", prop,
+        "a frozen target", "Holding this target requires tracking a moving carrier.");
+    const at = moving && time !== start ? context.base(owner.id, { filmSecond: time }) : owner;
+    if (!at) return motionFailure("motion.custody", "reference", stage.start,
+      "a posed performer at the stage", "The target has no opening frame.");
+    const result = context.resolve(target, entry, prop, at, time);
     if (!result.success) return result;
     let pose: Frame = goal.offset ? Rigid.prepareCompose(result.value)(goal.offset) : result.value;
     if (effector.site !== undefined) {

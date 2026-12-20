@@ -23,8 +23,8 @@ function frame(x: number, y: number, z: number): Frame {
 const origin: Frame = frame(0, 0, 0);
 const rigs: Rigs = new Map([["a", {
   parents: new Map(), sites: new Map([
-    ["gripLeft", { bone: "leftHand", frame: origin }],
-    ["gripRight", { bone: "rightHand", frame: origin }],
+    ["gripLeft", { bone: "leftHand" as const, frame: origin }],
+    ["gripRight", { bone: "rightHand" as const, frame: origin }],
   ]),
 }]]);
 const props: IRetainedProps = {
@@ -155,7 +155,42 @@ test("a joint release closes the incoming grip exactly once and leaves no restin
   assert.equal(result.value.arms.some((arm) => arm.end > 4), false);
   assert.equal(result.value.placed("box", { filmSecond: 5 }), null);
   assert.equal(send([launch, launch]).success, false);
+  const early = send([...carry.parts, launch]);
+  assert.ok(!early.success);
+  assert.equal(early.errors[0]!.kind, "conflict");
   assert.equal(send([{ ...launch, props: { ...launch.props, sides: ["right"] } }]).success, false);
+});
+
+test("an initial grip follows a root-relative move with a key named in world space", () => {
+  const retained: IRetainedProps = {
+    ...props, declarations: [{ ...props.declarations[0]!, held: { subject: "a", side: "right", site: "R" } }],
+  };
+  const result = prepare([action("raise", 3, 4, [{
+    type: "custodyMove", props: {
+      prop: "box", lead: "right", frame: { type: "root" },
+      path: [{ time: "start", pose: { position: frame(0, 1, 0).position, rotation: { x: 0, y: 0, z: 0, w: -1 } } },
+        { time: "end", pose: { type: "world", transform: frame(0, 2, 1) } }],
+    },
+  }])], retained);
+  assert.ok(result.success);
+  assert.equal(result.value.custody.length, 1);
+  assert.deepEqual(result.value.custody[0]!.interval, { start: 0, end: 8 });
+  assert.ok(vclose(hand(result.value, "right", 3.5).position, { x: -0.25, y: 1.5, z: 0.5 }, 1e-12));
+  assert.ok(vclose(hand(result.value, "right", 4).position, { x: -0.25, y: 2, z: 1 }, 1e-12));
+});
+
+test("a second pickup ends the rest at the new closure and uses the deposited frame", () => {
+  const result = prepare([pickup, secondHand, carry, place, action("takeAgain", 7, 8, [{
+    type: "gripOn", props: {
+      target: { type: "site", entity: "box", site: "R" }, side: "right", time: "close",
+    },
+  }], { close: 7.5 })]);
+  assert.ok(result.success);
+  const plan = result.value;
+  assert.deepEqual(plan.custody.map((row) => row.interval), [{ start: 1, end: 6 }, { start: 7.5, end: 8 }]);
+  assert.ok(plan.placed("box", { filmSecond: 7.5, side: "left" }));
+  assert.equal(plan.placed("box", { filmSecond: 7.5 }), null);
+  assert.ok(vclose(hand(plan, "right", 7.5).position, { x: -0.25, y: 0.5, z: 2 }, 1e-12));
 });
 
 test("a shared pickup drives both grips through a lift and a slide without creating another owner", () => {
@@ -166,7 +201,7 @@ test("a shared pickup drives both grips through a lift and a slide without creat
       path: [{ time: "close", pose: frame(0, 1, 1) }, { time: "end", pose: frame(0, 2, 1) }],
     },
   }], { close: 1 }), action("slide", 2, 3, [{
-    type: "moveHeld", held: { prop: "box", performer: "a", axis: "prop", side: "right" },
+    type: "moveHeld", held: { prop: "box", performer: "a", axis: "prop" },
     props: {
       frame: { type: "world", transform: origin }, support: { site: "L", freedom: { type: "fixed" } },
       path: [{ time: "start", pose: { type: "root", entity: "box" } },
@@ -178,6 +213,14 @@ test("a shared pickup drives both grips through a lift and a slide without creat
   assert.equal(result.value.custody.length, 1);
   assert.ok(nclose(hand(result.value, "right", 1.5).position.y, 1.5, 1e-12));
   assert.ok(vclose(hand(result.value, "left", 2.5).position, { x: 0.75, y: 2, z: 1 }, 1e-12));
+});
+
+test("a closure on the terminal boundary contributes only its incoming hand path", () => {
+  const result = prepare([action("take", 7, 8, secondHand.parts.slice())]);
+  assert.ok(result.success);
+  assert.equal(result.value.custody.length, 0);
+  assert.equal(result.value.contacts.length, 0);
+  assert.ok(vclose(hand(result.value, "left", 8, true).position, { x: 0.25, y: 1, z: 1 }, 1e-12));
 });
 
 test("an unmeasured grip, absent handle and conflicting take remain distinct refusals", () => {
