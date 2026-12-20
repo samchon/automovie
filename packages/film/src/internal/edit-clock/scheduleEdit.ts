@@ -20,7 +20,7 @@ export function scheduleEdit(edit: IEdit): ReturnType<IAutoMovieCompilerFilm["sc
     )] };
   const frames: IAutoMovieCompilerFilm.IFrame[] = [];
   for (let index: number = 0; index < edit.count; ++index) {
-    const t: IRatio = frameTime(index, edit.display.rate);
+    const t: IRatio = edit.boundaries.get(index) ?? frameTime(index, edit.display.rate);
     const active: ISpan[] = activeSpans(edit, t, false);
     const first: string = active[0]!.entry.entryId;
     const sources: IAutoMovieCompilerFilm.ISource[] = [];

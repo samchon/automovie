@@ -25,7 +25,9 @@ export function editInstant(edit: IEdit, second: number): IRatio {
   const index: number | null = frameIndex(t, edit.display.rate, "nearest");
   if (index !== null) {
     const frame: IRatio = frameTime(index, edit.display.rate);
-    if (displayTime(frame) === second) return frame;
+    if (displayTime(frame) === second ||
+      index / (edit.display.rate.numerator / edit.display.rate.denominator) === second)
+      return edit.boundaries.get(index) ?? frame;
   }
   return t;
 }

@@ -41,7 +41,7 @@ export class ProductionReader implements IAutoMovieProductionReader {
     if (!Number.isSafeInteger(index) || index < 0 || index >= this.bound.edit.count)
       return refuse("film.frame", "clock", ["index"], index, "An encoded frame index",
         "This index is outside the schedule.", "Select a frame from the encoded schedule.");
-    return this.picture(frameTime(index, this.bound.edit.display.rate));
+    return this.picture(this.bound.edit.boundaries.get(index) ?? frameTime(index, this.bound.edit.display.rate));
   }
 
   public read(second: number): ReturnType<IAutoMovieProductionReader["read"]> {

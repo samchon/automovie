@@ -29,9 +29,18 @@ export function gridSamples(
     occurrence.span.activeStart : exactSeconds(start);
   const b: IRatio = occurrence && end === occurrence.span.entry.activeEnd ?
     occurrence.span.activeEnd : exactSeconds(end);
+  const output: IEdit | undefined = occurrence && grid.origin === 0 &&
+    occurrence.edit.display.rate.numerator === grid.rate.numerator &&
+    occurrence.edit.display.rate.denominator === grid.rate.denominator ? occurrence.edit : undefined;
+  function at(i: number): IRatio {
+    return output?.boundaries.get(i) ?? addTime(origin, frameTime(i, grid.rate));
+  }
   function index(time: IRatio): number | null {
     const delta: IRatio = subtractTime(time, origin);
-    return delta.n < 0n ? 0 : frameIndex(delta, grid.rate, "ceiling");
+    const rounded: number | null = delta.n < 0n ? 0 : frameIndex(delta, grid.rate, "ceiling");
+    if (rounded === null || !output) return rounded;
+    if (rounded > 0 && subtractTime(at(rounded - 1), time).n >= 0n) return rounded - 1;
+    return subtractTime(at(rounded), time).n < 0n ? rounded + 1 : rounded;
   }
   const first: number | null = index(a);
   const last: number | null = index(b);
@@ -46,8 +55,8 @@ export function gridSamples(
       origin: at === null ? { type: "start" } : { type: "frame", index: at },
     });
   }
-  const limit: number = occurrence ? Math.min(last, occurrence.edit.count) : last;
-  if (first >= limit || subtractTime(addTime(origin, frameTime(first, grid.rate)), a).n !== 0n) emit(a, null);
-  for (let i: number = first; i < limit; ++i) emit(addTime(origin, frameTime(i, grid.rate)), i);
+  const limit: number = output ? Math.min(last, output.count) : last;
+  if (first >= limit || subtractTime(at(first), a).n !== 0n) emit(a, null);
+  for (let i: number = first; i < limit; ++i) emit(at(i), i);
   return { success: true, value: result };
 }

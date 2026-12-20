@@ -67,3 +67,21 @@ test("preserves exact NTSC gaps and refuses unaddressable schedules separately",
     }
   }
 });
+
+test("restores the unique whole-frame opening for either NTSC spelling", (): void => {
+  const fps: number = 24000 / 1001;
+  for (const duration of [9 / fps, 9009 / 24000, 9.5 / fps]) {
+    const result: ReturnType<typeof layoutEdit> = layoutEdit({
+      ...edit, rate: { numerator: 24000, denominator: 1001 },
+      entries: [{ ...play, playbackRate: 1, trim: { type: "seconds", start: 0, duration } },
+        { ...play, id: "b", playbackRate: 1, trim: null }],
+    }, sources);
+    assert.ok(result.success);
+    const frame = scheduleEdit(result.value).value?.frames[9];
+    assert.equal(frame?.live, duration === 9.5 / fps ? "a" : "b");
+    if (duration !== 9.5 / fps) {
+      assert.equal(frame?.productionSecond, duration);
+      assert.equal(frame?.sources[0]?.shotSecond, 0);
+    }
+  }
+});

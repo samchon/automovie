@@ -10,6 +10,7 @@ import type {
 
 import { filmFinding } from "../diagnostics/filmFinding";
 import type { IPreparedFrameClock } from "../production-clock/IPreparedFrameClock";
+import { exactFrameCount } from "../production-clock/exactFrameCount";
 import { prepareFrameClock } from "../production-clock/prepareFrameClock";
 import type { IEdit } from "./IEdit";
 import type { IRatio } from "./IRatio";
@@ -156,5 +157,18 @@ export function layoutEdit(
     id: sequence.id, name: sequence.name, rate: clock.rate, duration: displayTime(cursor),
     entries: spans.map((span: ISpan): IAutoMovieSequenceDisplay.IEntry => span.entry),
   };
-  return { success: true, value: { display, spans, count } };
+  const boundaries: Map<number, IRatio> = new Map();
+  for (const span of spans)
+    for (const time of [span.start, span.activeStart, span.activeEnd, span.end]) {
+      const displayed: number = displayTime(time);
+      const index: number | null = displayed === 0 ? 0 : exactFrameCount(clock, displayed);
+      if (index === null) continue;
+      const other: IRatio | undefined = boundaries.get(index);
+      if (other && subtractTime(other, time).n !== 0n) {
+        fault(-1, "entries", displayed, "Distinct cuts identify one encoded boundary.", "Use distinct boundary times.");
+        return { success: false, value: null, errors };
+      }
+      boundaries.set(index, time);
+    }
+  return { success: true, value: { display, spans, count, boundaries } };
 }
