@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRandom as Random } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieCompilerRegistry as Registry,
@@ -12,6 +13,7 @@ import type { IHumanAction } from "../human-action/IHumanAction";
 import type { readDefence } from "../human-strike/readDefence";
 import type { IHumanSelection } from "../human-selection/IHumanSelection";
 import { prepareHumanDraw } from "../human-selection/prepareHumanDraw";
+import { responseDelay } from "../human-selection/responseDelay";
 import { motionFailure } from "../motion/motionFailure";
 import { motionFinding } from "../motion/motionFinding";
 import type { IPerformanceCall } from "./IPerformanceCall";
@@ -70,7 +72,7 @@ export function schedulePerformance(
     const call: IPerformanceCall | undefined = index.get(key.performer)?.get(key.action);
     return call ? place(call) : [];
   }
-  function when(at: Performance.IStart): number | null {
+  function when(at: Performance.IStart, call: IPerformanceCall): number | null {
     if (typeof at === "number") return at;
     if (at.type === "join") {
       let last: number = 0;
@@ -81,10 +83,29 @@ export function schedulePerformance(
       }
       return last;
     }
-    if (at.latency !== undefined) return null;
+
     const actions: readonly Reader.IAction[] = at.type === "instant"
       ? lookup({ performer: at.performer, action: at.anchor }) : [];
-    return resolveInstant({ actions, cues, interactions: [] }, at);
+    const time = resolveInstant({ actions, cues, interactions: [] }, at);
+    if (time === null || at.latency === undefined) return time;
+    const actor = selection?.performers[call.index];
+    if (at.latency !== "reaction" && at.latency.spread === 0) return time + responseDelay(at.latency, undefined);
+    const stream = actor?.seed;
+    const seed = stream === undefined
+      ? undefined : Random.deriveSeed(String(stream), call.performer, call.action.id, "latency");
+    const profile = at.latency === "reaction" ? actor?.profile : undefined;
+    let anticipation = 0;
+    if (at.type === "cue" && at.latency === "reaction") {
+      beatIndex ??= indexBeatCues(cues);
+      const warnings = beatIndex.get(JSON.stringify([at.track, at.event + "Caution"]));
+      if (warnings?.rows.some((cue) => cue.index === at.index && cue.filmSecond < time - (at.offset ?? 0))) {
+        const skill = profile?.proficiency;
+        if (!skill) return null;
+        anticipation = skill.axes?.anticipation ?? (skill.type === "level"
+          ? { novice: 0, amateur: 1 / 3, trained: 2 / 3, elite: 1 }[skill.level] : skill.p);
+      }
+    }
+    return time + responseDelay(at.latency, seed, profile?.attributes?.morale, anticipation);
   }
   const starts = new Map<IPerformanceCall, number>();
   function startOf(call: IPerformanceCall): number | null {
@@ -98,7 +119,7 @@ export function schedulePerformance(
     if (parent && !chain.length) return null;
     const opening = !chain.length ? 0 : action.overlay === undefined
       ? chain[chain.length - 1]!.interval.end : chain[0]!.interval.start;
-    const time = action.at === undefined ? opening : when(action.at);
+    const time = action.at === undefined ? opening : when(action.at, call);
     if (time === null || !Number.isFinite(time) || time < opening) return null;
     starts.set(call, time);
     return time;
@@ -229,7 +250,7 @@ export function schedulePerformance(
     let targets: Map<string, number> | undefined;
     for (const pin of action.pins ?? []) {
       targets ??= new Map();
-      const target = when(pin.at);
+      const target = when(pin.at, call);
       if (target === null || !Number.isFinite(target))
         return refuse("reference", "The pin cue is unresolved.", "pins");
       if (targets.has(pin.name) && targets.get(pin.name) !== target)
@@ -237,7 +258,7 @@ export function schedulePerformance(
       targets.set(pin.name, target);
     }
     const start: number | null = action.at === undefined ? targets?.get("start") ?? opening
-      : starts.get(call) ?? when(action.at);
+      : starts.get(call) ?? when(action.at, call);
     if (start === null || !Number.isFinite(start)) return refuse("reference", "The start cue is unresolved.", "at");
     if (start < opening) return refuse("timing", "The action overlaps its predecessor.", "at");
     starts.set(call, start);

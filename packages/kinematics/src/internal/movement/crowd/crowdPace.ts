@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IRig } from "../../performance/retainedRigs";
-import { readHumanNormalQuantile } from "./readHumanNormalQuantile";
+import { responseDelay } from "../../human-selection/responseDelay";
 
 /**
  * Froude speed and onset from 7d7e401303 prepareGroupDesiredSpeed and human-response/latency.
@@ -29,14 +29,6 @@ export function crowdPace(
   const speed: number = Math.sqrt((pace.gait === "walk" ? 0.25 : 1.3) * Gravity.STANDARD *
     (rig.measures?.get("hipHeight") ?? NaN)) * share *
     effect(effects?.fatigue.pace, rig.attributes?.fatigue ?? 0) * effect(fear?.speed, morale);
-  let delay: number = 0;
-  if (latency === "reaction") {
-    // HUMAN_REACTION_BANDS.heard and Phi(-2), 7d7e401303 seeded-variation.
-    const draw: number = Random.createRandom(Random.deriveSeed(pace.seed, "group", subject, "latency")).float(0);
-    const tail: number = 0.022750131948179195;
-    const z: number = readHumanNormalQuantile(tail + draw * (1 - 2 * tail));
-    const sigma: number = Math.sqrt(Math.log(1 + 0.207 ** 2));
-    delay = Math.max(0.1, 0.183 * Math.exp(sigma * z - sigma * sigma / 2) * (1.3 + (1 - 1.3) * morale));
-  } else if (latency) delay = Math.max(0, latency.mean + latency.spread * normal("latency"));
+  const delay = latency ? responseDelay(latency, Random.deriveSeed(pace.seed, "group", subject, "latency"), morale) : 0;
   return { speed, start: start + delay, herding: fear ? effect(fear.herding, morale) : 0 };
 }
