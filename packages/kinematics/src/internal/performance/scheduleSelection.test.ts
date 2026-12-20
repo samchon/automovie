@@ -32,6 +32,30 @@ function call(performer: string, binding: Binding<string, string>, at: number): 
   };
 }
 
+test("shuffle steps close after both feet land and stay inside the action", () => {
+  function shuffle(count: number, type: "step" | "drag", overlap: boolean) {
+    const a: IPerformanceCall = call("a", {
+      timing: { phases: [
+        { name: "lead", length: 1 }, { name: "follow", length: 2 }, { name: "hold", length: 3 },
+      ] },
+      decisive: "step1", omitPhaseEvents: true,
+      groups: { parts: [{ type: "stepShuffle", props: {
+        count, start: "lead", end: "follow", travel: { x: 1, y: 0, z: 0 },
+        follow: { type, start: overlap ? "lead" : "follow", end: "hold" },
+      } }] },
+    }, 2);
+    return schedulePerformance(context, clock, ["a"], [a], []);
+  }
+  for (const result of [shuffle(2, "step", false), shuffle(2, "drag", true)]) {
+    assert.ok(result.success);
+    const row = result.value.actions[0]!;
+    assert.equal(row.decisive, 5);
+    assert.deepEqual(row.events.map(({ name, filmSecond }) => [name, filmSecond]), [["step1", 5], ["step2", 8]]);
+  }
+  for (const result of [shuffle(3, "step", false), shuffle(1, "step", true), shuffle(0, "drag", false)])
+    assert.ok(!result.success && result.errors[0]!.kind === "timing");
+});
+
 test("holder selection sees a later-listed performer's closure at the entry seam", () => {
   const a = call("a", { sided: {
     by: { type: "holder", prop: "load", of: "b" },

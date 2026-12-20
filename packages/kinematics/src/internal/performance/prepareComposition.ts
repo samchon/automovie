@@ -24,6 +24,7 @@ import type { IStanceClock } from "../human-stance/IStanceClock";
 import { prepareStanceClock } from "../human-stance/prepareStanceClock";
 import { stanceEntry } from "../human-stance/stanceEntry";
 import { mergeOperationClock } from "./mergeOperationClock";
+import { mergeShuffleClock } from "./mergeShuffleClock";
 import { prepareStepClock } from "../human-step-over/prepareStepClock";
 import { prepareAerialClock } from "../human-aerial/prepareAerialClock";
 import type { IAerialClock } from "../human-aerial/IAerialClock";
@@ -121,13 +122,14 @@ export function prepareComposition(
   const station = (id: string, site?: string) =>
     facts?.stations.find((item) => item.id === id && item.site === site)?.frame;
   const stairs = parts.find((item) => item.type === "stepClimb");
+  const shuffle = parts.find((item) => item.type === "stepShuffle");
   const transition = parts.find((item) => item.type === "stanceSupport");
   const stepOver = parts.find((item) => item.type === "stepOver");
   const push = parts.find((item) => item.type === "flightTakeoff");
   const flight = parts.find((item) => item.type === "flight" || item.type === "flightFall");
   const airborne = push || flight || parts.some((item) => item.type === "flightLand");
   if (Number(!!airborne) + parts.filter((item) => item.type === "travel" || item.type === "stepOver" ||
-      item.type === "stepClimb" || item.type === "stanceSupport").length > 1)
+      item.type === "stepClimb" || item.type === "stepShuffle" || item.type === "stanceSupport").length > 1)
     return motionFailure("motion.action", "conflict", input.performer, "one root trajectory",
       "The composition requests more than one independent root motion.");
   let climb: IClimbClock | undefined;
@@ -247,6 +249,10 @@ export function prepareComposition(
     phases = mergeOperationClock(phases.value, operation, !!binding?.omitPhaseEvents);
     if (!phases.success) return phases;
   }
+  if (shuffle) {
+    phases = mergeShuffleClock(phases.value, shuffle, !operation && !!binding?.omitPhaseEvents);
+    if (!phases.success) return phases;
+  }
   if (!operation && timing.type === "sequence" && phases.value.seconds === 0)
     return motionFailure("motion.phase", "timing", 0, "a positive sequence duration",
       "Every phase in the sequence has zero length.", ["timing", "props", "phases"]);
@@ -276,7 +282,7 @@ export function prepareComposition(
     interrupts: binding?.interrupts ?? policy.interrupts ?? {},
     accepts: binding?.accepts ?? policy.accepts, overlay: policy.overlay, physical: policy.physical,
     physicalWindow: policy.physicalWindow, yields: binding?.yields ?? policy.yields,
-    events: !operation && binding?.omitPhaseEvents ? [] : phases.value.events.map((row) =>
+    events: !operation && !shuffle && binding?.omitPhaseEvents ? [] : phases.value.events.map((row) =>
       ({ name: row.name, time: row.filmSecond })),
     tracks: [], inputs: [], contacts: [], claims: [], defaults: [], variations: [], holds: [], wears: [],
     mounts: [], drives: [], launches: [], cues, weapons: [], limits: [], forces: [], flights: 0,
