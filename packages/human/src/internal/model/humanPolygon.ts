@@ -1,12 +1,12 @@
 import type {
   AutoMovieHumanJointName,
   IAutoMovieCompilerRegistry,
+  IAutoMovieHumanBindBone,
   IAutoMovieHumanInput,
   IAutoMovieHumanSharedSkeleton,
   IAutoMovieModel,
   IAutoMovieModelPart,
   IAutoMovieModelReader,
-  IAutoMovieResolveHumanoidRingModules,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -15,17 +15,16 @@ import { humanFinding } from "./humanFinding";
 import type { humanRings } from "./humanRings";
 import { humanPolygonMesh } from "./humanPolygonMesh";
 
-/** Draw the rest modules on the registered T stations, without fitting another rig. */
-export function humanPolygon(
+/** Read the registered T stations and calipers before any ring or mesh work. */
+export function humanPolygonBind(
   rig: IAutoMovieHumanSharedSkeleton,
   observations: readonly IAutoMovieHumanInput.IObservation[],
-  rings: (bones: readonly IAutoMovieResolveHumanoidRingModules.IBone[]) => ReturnType<typeof humanRings>,
-): IAutoMovieResult<IAutoMovieModel, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
+): IAutoMovieResult<readonly IAutoMovieHumanBindBone[], IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
   const measured: Map<AutoMovieHumanJointName, IAutoMovieHumanInput.IObservation> = new Map();
   for (const item of observations) if (item.posture === "T") measured.set(item.joint, item);
   const parents: Map<AutoMovieHumanJointName, AutoMovieHumanJointName | null> = new Map();
   for (const bone of rig.bones) parents.set(bone.bone, bone.parent);
-  const bones: IAutoMovieResolveHumanoidRingModules.IBone[] = [];
+  const bones: IAutoMovieHumanBindBone[] = [];
   const errors: ReturnType<typeof humanFinding>[] = [];
   for (const line of rig.centerlines)
     for (const [i, station] of line.stations.entries())
@@ -37,7 +36,7 @@ export function humanPolygon(
             (joint.endsWith("Hand") && !positive(item.wristRadius)) ||
             (joint.endsWith("Foot") && !item.foot) ||
             (item.foot && (!positive(item.foot.heelBreadth) || !positive(item.foot.ballBreadth)))) {
-          errors.push(humanFinding("human.polygon", "unsupported", ["observations"],
+          errors.push(humanFinding("human.polygonBind", "unsupported", ["observations"],
             "a positive radius and applicable trunk, wrist or foot measurements", `Incomplete T section for ${joint}.`));
           continue;
         }
@@ -61,7 +60,13 @@ export function humanPolygon(
         });
       }
   if (errors.length) return { success: false, value: null, errors };
-  const resolved = rings(bones);
+  return { success: true, value: bones };
+}
+
+/** Triangulate the same sections used for the display and collision drawing. */
+export function humanPolygon(
+  resolved: ReturnType<typeof humanRings>,
+): IAutoMovieResult<IAutoMovieModel, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
   if (!resolved.success) return resolved;
   const parts: IAutoMovieModelPart[] = [];
   try {
@@ -79,7 +84,7 @@ export function humanPolygon(
   } };
 }
 
-type Triple = readonly [number, number, number];
+type Triple = [number, number, number];
 
 function human(v: IAutoMovieVector3): Triple {
   return [v.z, v.y, v.x];

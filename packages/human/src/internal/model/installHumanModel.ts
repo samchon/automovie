@@ -37,7 +37,7 @@ import { humanLegEfforts } from "./humanLegEfforts";
 import { humanMotionMeasure } from "./humanMotionMeasure";
 import { humanObservedPaths, humanObservedSkeleton } from "./humanObservedSkeleton";
 import { humanPosePaths } from "./humanPosePaths";
-import { humanPolygon } from "./humanPolygon";
+import { humanPolygon, humanPolygonBind } from "./humanPolygon";
 import { humanResult } from "./humanResult";
 import { humanRings } from "./humanRings";
 import { humanRigObservations } from "./humanRigObservations";
@@ -83,10 +83,19 @@ export function installHumanModel(
     name: "human.polygonContacts", keying: "content",
     execute: (_context, key) => humanPolygonContacts(key.input),
   });
+  const bind: IQuery<IPolygon, "polygonBind"> = registry.register<
+    IPolygon, IAutoMovieModelProducts["polygonBind"], IAutoMovieModelReader.Finding, "content"
+  >({
+    name: "human.polygonBind", keying: "content",
+    execute: (_context, key) => humanPolygonBind(key.input.rig, key.input.observations),
+  });
   const polygon: IQuery<IPolygon, "polygon"> = registry.register<IPolygon, IAutoMovieModelProducts["polygon"], IAutoMovieModelReader.Finding, "content">({
     name: "human.polygon", keying: "content",
-    execute: (context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<IPolygon>): IProjection<"polygon"> =>
-      humanPolygon(key.input.rig, key.input.observations, (bones) => rings(context, { type: "content", input: bones })),
+    execute: (context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<IPolygon>): IProjection<"polygon"> => {
+      const bones = bind(context, key);
+      if (!bones.success) return bones;
+      return humanPolygon(rings(context, { type: "content", input: bones.value }));
+    },
   });
   const humanoid: IQuery<IAutoMovieHumanSharedSkeleton, "humanoid"> = registry.register<
     IAutoMovieHumanSharedSkeleton, IAutoMovieModelProducts.IHumanoid, IAutoMovieModelReader.Finding, "content"
@@ -284,6 +293,14 @@ export function installHumanModel(
               if (!result.success) return result;
               const id = find(context, source)!.id;
               return { success: true, value: { ...result.value, skeleton: { ...result.value.skeleton, id } } };
+            },
+            polygonBind: (): IProjection<"polygonBind"> => {
+              const rig = results.skeleton!();
+              if (!rig.success) return rig;
+              const observations = find(context, source)!.field("observations")?.value ?? [];
+              return bind(context, { type: "content", input: {
+                rig: rig.value, observations: observations.filter((item) => item.posture === "T"),
+              } });
             },
             polygonModules: (): IProjection<"polygonModules"> => {
               if (demand.type !== "polygonModules") return unavailable("polygonModules", "a module request");

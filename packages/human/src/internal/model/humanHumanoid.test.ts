@@ -9,6 +9,7 @@ import type {
 import { test } from "vitest";
 
 import { humanHumanoid } from "./humanHumanoid";
+import { humanPolygonBind } from "./humanPolygon";
 import { humanPolygonModules } from "./humanPolygonModules";
 
 /** A single registered path with centres on the canonical left axis. */
@@ -68,4 +69,23 @@ test("the bent elbow carries its distal mesh without changing the bind topology"
   for (const [i, expected] of [1, 0, 2, 2, 0, 2, 1, 1, 2].entries())
     assert.ok(Math.abs(bent.value[0]!.positions[i]! - expected) < 1e-12);
   assert.equal(humanPolygonModules(body, mesh, { skeleton: "other", root: null, joints: [] }).success, false);
+});
+
+test("a bind reads observed radii in the joint frame without building a mesh", () => {
+  const arm = path(["leftUpperArm", "leftLowerArm"]);
+  const line = arm.centerlines[0]!;
+  const rig = { ...arm, centerlines: [{ ...line, stations: [
+    ...line.stations,
+    { ...line.stations[1]!, id: "armEnd", joints: [], position: { x: 3, y: 0, z: 0 } },
+  ] }] };
+  const observed = arm.bones.map(({ bone }, i) => ({
+    joint: bone, source: "test", posture: "T" as const, frame: "forward-up-left-mm" as const,
+    center: { x: 0, y: 0, z: 1000 * (i + 1) }, radius: 30,
+  }));
+  assert.equal(humanPolygonBind(rig, observed.slice(0, 1)).success, false);
+  const bind = humanPolygonBind(rig, observed);
+  assert.ok(bind.success);
+  assert.deepEqual(bind.value[1], {
+    bone: "leftLowerArm", parent: "leftUpperArm", radius: 0.03, position: [0, 0, 2], tip: [0, 0, 3],
+  });
 });
