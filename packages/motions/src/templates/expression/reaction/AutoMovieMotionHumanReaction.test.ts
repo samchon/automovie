@@ -24,6 +24,7 @@ const location: IAutoMovieCompilerLocation = {
 
 interface IStaging {
   body?: IMotionHumanPerson;
+  shapes?: readonly string[];
   forces?: IAutoMovieMotionPerformance["forces"];
   frames?: IAutoMoviePerformanceReader.IRequest["frames"];
   props?: IAutoMovieMotionPerformance["props"];
@@ -42,7 +43,10 @@ function prepare(play: Reaction.IPlay, staging: IStaging = {}) {
         subject: { type: "human", id: "body", location, parameters: body.params },
       },
     }],
-  }, frames === undefined ? {} : { frames });
+  }, {
+    ...(frames === undefined ? {} : { frames }),
+    ...(staging.shapes === undefined ? {} : { shapes: staging.shapes }),
+  });
 }
 
 function perform(play: Reaction.IPlay, staging?: IStaging): IAutoMoviePerformanceReader {
@@ -71,7 +75,7 @@ function positions(reader: IAutoMoviePerformanceReader, time: number) {
 
 test.each([F_SMALL, M_AVERAGE, M_TALL])("seat and feet meet the floor before the back lands, body %#", (body) => {
   const reader = perform(Reaction.knockdown({ seated: 0.45, roll: 0.65, hold: 1 }), {
-    body, frames: [site("seat"), site("heelLeft"), site("heelRight")],
+    body, shapes: ["a"], frames: [site("seat"), site("heelLeft"), site("heelRight")],
   });
   const seated = cue(reader, "seated");
   const down = cue(reader, "down");
@@ -90,6 +94,18 @@ test.each([F_SMALL, M_AVERAGE, M_TALL])("seat and feet meet the floor before the
   const landing = positions(reader, seated);
   assert.equal(landing.length, 3);
   for (const point of landing) assert.ok(Math.abs(point.y) <= 0.01);
+  const shapes = readPerformance(reader, seated).shapes;
+  for (const parts of [
+    ["hips", "leftUpperLeg", "rightUpperLeg"],
+    ["leftLowerLeg", "leftFoot", "leftToes"],
+    ["rightLowerLeg", "rightFoot", "rightToes"],
+  ]) {
+    const heights = shapes
+      .filter(({ entryId, partId }) => entryId === "a" && partId !== null && parts.includes(partId))
+      .map(({ bounds }) => bounds.min.y);
+    assert.ok(heights.length > 0, parts.join(", "));
+    assert.ok(Math.abs(Math.min(...heights)) <= 0.01, parts.join(", "));
+  }
 });
 
 test("the capture window starts at the disturbance and refuses an uncaught impulse", () => {

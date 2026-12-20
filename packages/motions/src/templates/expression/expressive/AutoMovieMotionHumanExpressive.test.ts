@@ -87,11 +87,21 @@ test("letters pass in order and the final shape holds across seeks and seeds", (
   }
 });
 
+function requireEntryRefusal(result: ReturnType<typeof prepare>, requirement: "held" | "free"): void {
+  assert.ok(!result.success);
+  const finding = result.errors[0]!;
+  assert.equal(finding.kind, requirement === "held" ? "participant" : "conflict");
+  assert.deepEqual(finding.segments.slice(-3), ["require", requirement, 0]);
+}
+
 test("coincident letter keys and an occupied signing hand refuse", () => {
-  assert.equal(prepare(Expressive.fingerspell({
+  const coincident = prepare(Expressive.fingerspell({
     ...phrase, letters: [{ ...phrase.letters[0], duration: 0 }, phrase.letters[1]!],
-  })).success, false);
-  assert.equal(prepare(Expressive.fingerspell(phrase), "left").success, false);
+  }));
+  assert.ok(!coincident.success);
+  assert.equal(coincident.errors[0]!.kind, "parameter");
+  assert.match(coincident.errors[0]!.path, /keys\[1\]\.time/);
+  requireEntryRefusal(prepare(Expressive.fingerspell(phrase), "left"), "free");
 });
 
 test("the palm reaches an imaginary wall without support and returns", () => {
@@ -112,9 +122,11 @@ test("the palm reaches an imaginary wall without support and returns", () => {
     const gap = Math.hypot(palm.x - position.x, palm.y - position.y, palm.z - position.z);
     assert.equal(gap <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE, time !== 2);
   }
-  assert.equal(prepare(Expressive.mimeWall({
+  const unreachable = prepare(Expressive.mimeWall({
     ...mime, wall: { type: "world", transform: { rotation, position: { ...position, z: 100 } } },
-  })).success, false);
+  }));
+  assert.ok(!unreachable.success);
+  assert.equal(unreachable.errors[0]!.kind, "reach");
 });
 
 test("a reveal retains the opposite grip and refuses a missing or misplaced coin", () => {
@@ -132,6 +144,6 @@ test("a reveal retains the opposite grip and refuses a missing or misplaced coin
     support.kind === "prop" && support.subject === "coin"));
   for (const time of [0.5, 0, 0.25, 1, 0.75, 0.5])
     fingers(reader, time, 4, time === 0 || time === 1 ? 8 : 0);
-  assert.equal(prepare(play).success, false);
-  assert.equal(prepare(play, "right").success, false);
+  requireEntryRefusal(prepare(play), "held");
+  requireEntryRefusal(prepare(play, "right"), "held");
 });
