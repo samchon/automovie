@@ -14,6 +14,7 @@ import type { IModelPiece } from "./IModelPiece";
 import type { IModelRecord } from "./IModelRecord";
 import { ModelIssues } from "./ModelIssues";
 import { invertFrame } from "./invertFrame";
+import { modelEntity } from "./modelEntity";
 import { modelFragments } from "./modelFragments";
 import { modelJoints } from "./modelJoints";
 import { modelMass } from "./modelMass";
@@ -68,7 +69,8 @@ export function assembleModel(
     }
   }
   const { masses, properties, moments } = modelMass(input, layout, pieces);
-  const { joints, affordances, owners } = modelJoints(input, layout, pieces);
+  const assembly = modelJoints(input, layout, pieces);
+  const { joints, affordances, owners } = assembly;
   const contacts: IAutoMovieModelProducts.IContact[] = [];
   for (const [i, site] of input.sites.entries()) {
     let value: IAutoMovieAffordance;
@@ -94,10 +96,11 @@ export function assembleModel(
   );
   const drag = physics?.drag;
   const acoustic = physics?.acoustic ?? acousticClass(physics?.material);
+  const entity = input.entity || input.runningGear ? modelEntity(input, layout, pieces, assembly, moments, solids) : null;
   const model: IAutoMovieCompiledModel = {
     id: input.id, name: input.name, archetype: input.family, parts, materials, images: [...input.images],
     affordances, cells, masses, properties, surfaces: Object.fromEntries(surfaces),
-    entity: null, material: physics?.material ?? null, contact: physics?.outcome ?? null,
+    entity, material: physics?.material ?? null, contact: physics?.outcome ?? null,
     friction: null, kineticFriction: null, restitution: physics?.restitution ?? null,
     ...(acoustic ? { acoustic } : {}),
     drag: !drag ? null : { coefficient: drag.coefficient,
@@ -113,11 +116,13 @@ export function assembleModel(
   };
   const scene: IAutoMovieModel = {
     id: model.id, name: model.name, origin: "generated", parts, materials, images: model.images, body,
-    skeleton: null, affordances, asset: null, ...(model.acoustic ? { acoustic: model.acoustic } : {}),
+    skeleton: null, ...(entity && { entity }), affordances, asset: null, ...(model.acoustic ? { acoustic: model.acoustic } : {}),
   };
-  const { id: _id, ...content } = model;
+  // Link masses and unbounded slot capacities are derived from the same finite parts and sites.
+  const { id: _id, entity: _entity, ...content } = model;
+  const rig = entity ? { bones: entity.rig.bones, profile: entity.profile, effectors: entity.effectors } : null;
   const mechanism = input.runningGear ? { vehicle: input.runningGear } : {};
-  return { key: digest({ content, joints, features, solids, ...mechanism }), ...mechanism, model, scene, joints, contacts, features,
+  return { key: digest({ content, rig, joints, features, solids, ...mechanism }), ...mechanism, model, scene, joints, contacts, features,
     moments, solids: Object.fromEntries(solids), links: Object.fromEntries(links) };
 
   function endpoint(end: IAutoMovieModelLine.IEnd): IAutoMovieCompiledModel.ILineEnd {

@@ -17,6 +17,7 @@ export function modelJoints(
 ): {
   joints: IAutoMovieModelProducts.IJoint[];
   affordances: IAutoMovieAffordance[];
+  frames: Map<string, IAutoMovieTransform>;
   owners: Map<string, string>;
 } {
   const owners: Map<string, string> = new Map();
@@ -25,6 +26,17 @@ export function modelJoints(
   const active: Set<string> = new Set();
   const joints: IAutoMovieModelProducts.IJoint[] = [];
   const affordances: IAutoMovieAffordance[] = [];
+  const spins: Set<string> = new Set();
+  const gear = input.runningGear;
+  if (gear && gear.type !== "hull") {
+    if (gear.type === "towed") {
+      for (const id of [...gear.wheels, ...gear.steered.front, ...gear.steered.rear]) spins.add(id);
+    } else {
+      for (const wheel of gear.wheels) spins.add(wheel.spin);
+      if (gear.type === "tracked") for (const belt of gear.belts)
+        for (const shoe of belt.shoes) spins.add(shoe);
+    }
+  }
   for (const joint of input.joints) {
     inputs.set(joint.id, joint);
     for (const name of joint.carries) {
@@ -33,7 +45,7 @@ export function modelJoints(
     }
   }
   for (const joint of input.joints) visit(joint.id);
-  return { joints, affordances, owners };
+  return { joints, affordances, owners, frames };
 
   function visit(id: string): IAutoMovieTransform {
     const done = frames.get(id);
@@ -69,7 +81,8 @@ export function modelJoints(
         : linear ? { x: 0, y: -1, z: 0 } : y;
       const reverse: number = joint.kind === "wheel" ? travel ?? 0 : joint.reverse ?? 0;
       if ((travel ?? 0) < 0 || reverse < 0) throw new RangeError(`Negative travel at ${id}`);
-      const range: [number, number] | null = travel === undefined && (joint.kind === "crank" || !!follows)
+      const rolling: boolean = spins.has(id) && !linear && travel === 360;
+      const range: [number, number] | null = rolling || (travel === undefined && (joint.kind === "crank" || !!follows))
         ? null : [reverse ? -reverse : 0, travel ?? 0];
       axes.push({ channel: "travel", direction, unit: linear ? "m" : "deg", range });
       affordances.push({ ...spec, frame, extent: null, parts, ...(parent ? { rides: parent } : {}),

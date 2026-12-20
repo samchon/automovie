@@ -101,6 +101,7 @@ test("running gear and dry friction are resolved independently of unavailable pa
     carries: [], travel: 360,
   })), runningGear: { type: "differential", rear: { along: "z", from: "left" }, wheels } });
   assert.deepEqual(modelProduct(record, { type: "runningGear" }), { type: "differential", rear: 0.2, wheels });
+  assert.deepEqual(record.model.entity?.rig.bones.map((bone) => bone.joint.type), ["fixed", "continuous", "continuous"]);
   const absent = modelAttempt("model.product", () =>
     modelProduct({ ...record, joints: [] }, { type: "runningGear" }));
   assert.ok(!absent.success);
@@ -267,4 +268,26 @@ test("a missing group member cannot silently transfer its weight to a surviving 
   assert.throws(() => compile({ ...panel, physics: { material: "wood", mass: Number.MAX_VALUE },
     connections: [{ child: { part: "leaf" }, parent: { part: null, offset: { x: 2 } } }],
   }), /first moment/);
+});
+
+test("an authored joint carries its colliders, sites and mass in a single link frame", (): void => {
+  const record = compile({ ...panel, entity: { effectors: [] },
+    joints: [{ id: "hinge", kind: "hinge", at: { part: null, offset: { x: 0.25 } }, carries: ["leaf"], travel: 90 }] });
+  const entity = record.model.entity!;
+  assert.deepEqual(entity.bodies.map((body) => body.link), ["hinge"]);
+  const body = entity.bodies[0]!;
+  assert.equal(body.body.mass, 12);
+  assert.equal(body.body.centerOfMass!.x, 0.75);
+  assert.equal(body.shapes[0]!.transform.position.x, 0.75);
+  assert.equal(entity.sites.find((site) => site.id === "pull")!.affordance.frame.translation.x, 1.75);
+  assert.deepEqual(entity.slots, [{ site: "pull", roles: ["grip"], capacity: 1, load: Infinity }]);
+  const reader = modelReader(record, { tables: ["entityPose", "pose"], sites: [] });
+  const root = { position: identity().translation, rotation: identity().rotation };
+  const [motion, model] = reader.batch([
+    { type: "entityPose", pose: { root, travels: { hinge: 90 }, links: {} } },
+    { type: "pose", state: { hinge: [90] } },
+  ]);
+  assert.ok(motion.success && model.success);
+  assert.ok(Math.abs(motion.value.parts[0]!.transform!.translation.z + 0.75) < 1e-12);
+  assert.deepEqual(motion.value.parts[0]!.transform, model.value.parts[0]!.transform);
 });
