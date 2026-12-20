@@ -1,3 +1,4 @@
+import { AutoMovieHumanPhysicalStandingPose } from "@automovie/human";
 import type {
   IAutoMovieCompilerMotion as Motion,
   IAutoMovieCompilerRegistry,
@@ -15,6 +16,7 @@ import { registerPhaseClock } from "../internal/performance/registerPhaseClock";
 import { installRecording } from "../internal/playback/installRecording";
 import { installSimulation } from "../internal/playback/installSimulation";
 import { installProgram } from "../internal/program/installProgram";
+import { validatePose } from "../internal/rig/validatePose";
 
 function movements(
   source: IAutoMoviePerformanceReader.ISource | readonly IAutoMovieMotionMoved[],
@@ -36,6 +38,8 @@ export namespace AutoMovieKinematicsMotion {
       const { diagnostic, ...performance } = bindPerformance(request);
       return {
         inspection: AutoMoviePhysicsInspection,
+        validatePose,
+        fitStanding: AutoMovieHumanPhysicalStandingPose.fit,
         prepareClip,
         simulate: bindSimulation(request),
         ...bindProgram(request),
