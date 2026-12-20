@@ -34,6 +34,8 @@ function rig(locked = false): IRig {
   }
   const skeleton: IAutoMovieSkeleton = { id: rest.skeleton, bones: [
     bone("hips", null, 0, 0.9),
+    bone("rightUpperArm", "hips", 0, 0), bone("rightLowerArm", "rightUpperArm", -0.3, 0),
+    bone("rightHand", "rightLowerArm", -0.3, 0),
     bone("rightUpperLeg", "hips", -0.1, 0), bone("rightLowerLeg", "rightUpperLeg", 0, -0.4),
     bone("rightFoot", "rightLowerLeg", 0, -0.4),
     bone("leftUpperLeg", "hips", 0.1, 0), bone("leftLowerLeg", "leftUpperLeg", 0, -0.4),
@@ -43,6 +45,24 @@ function rig(locked = false): IRig {
   return { skeleton, sites: new Map(), parents: new Map(skeleton.bones.map(({ bone, parent }) => [bone, parent])),
     resolve: (pose) => K.indexResolvedBones(resolve(pose)) };
 }
+
+test("a reachable grip swivels away from a pole that would overbend the wrist", () => {
+  const body: IRig = { ...rig(), human: true };
+  const target = body.resolve!({ ...rest, joints: [
+    { bone: "rightLowerArm", flexion: 90, abduction: 0, twist: 35 },
+  ] });
+  const hand = target[Index.rightHand]!;
+  const world = Rigid.preparePoint(frame);
+  const solve = prepareLimbFit(body, "rightArm")!;
+  const result = solve(frame, rest, body.resolve!(rest), {
+    point: world(hand.worldPosition), rotation: hand.worldRotation, reach: "exact",
+    bend: world({ ...hand.worldPosition, x: 0 }),
+  }, "grasp");
+  assert.ok(result.success, JSON.stringify(result.value?.observation));
+  assert.ok(result.value.observation.positionErrorMetres < 1e-12);
+  assert.ok(result.value.observation.orientationErrorDegrees! <= 0.01);
+  assert.deepEqual(result.value.observation.limits, []);
+});
 
 test("an exact straight entry reuses displayed bones and checks contact without inventing a bend plane", () => {
   const body = rig();
@@ -179,8 +199,8 @@ test("the 0.4 second standing prefix keeps touchdown instants on the native step
     return plantPeaks(reader, { subject: "a", rate: { numerator: 24, denominator: 1 } });
   }
   const measured = peaks(contacts);
-  assert.ok(measured.success && measured.value.slip && measured.value.grounded);
-  assert.ok(measured.value.slip.value <= 0.001 && measured.value.grounded.value <= 0.001);
+  assert.ok(measured.success && measured.value.slip && measured.value.grounded, JSON.stringify(measured));
+  assert.ok(measured.value.slip.value <= 0.001 && measured.value.grounded.value <= 0.001, JSON.stringify(measured.value));
   const free = peaks([]);
   assert.ok(free.success);
   assert.deepEqual(free.value, { slip: null, grounded: null });
