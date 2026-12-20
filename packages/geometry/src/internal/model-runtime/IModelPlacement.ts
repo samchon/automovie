@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieModelElement, IAutoMovieTransform,
+  IAutoMovieModelElement, IAutoMovieSweepSurface, IAutoMovieTransform,
 } from "@automovie/interface";
 
 import type { IModelForm } from "../model-form/IModelForm";
@@ -11,5 +11,7 @@ export interface IModelPlacement {
   readonly forms: readonly IModelForm[];
   readonly nested?: IModelRecord;
   readonly bend?: ReturnType<typeof bendModel>;
+  /** Exists during placement only. Compiled records contain no surface closures. */
+  surface?: IAutoMovieSweepSurface;
   frame: IAutoMovieTransform;
 }

@@ -126,6 +126,38 @@ test("an elastic strut binds its tip, hand, line and child joint to the measured
   assert.throws(() => compile({ ...pole, joints: [{ ...pole.joints[0]!, id: "bend2" }] }));
 });
 
+test("a loft station intersects the actual tapered face at a fractional section", (): void => {
+  const beam: IModelInput = { ...panel, connections: [], joints: [],
+    parts: [{ id: "beam", shape: { type: "loft", outer: [
+      { y: 0, radius: 1, segments: 4 }, { y: 2, radius: 3, segments: 4 },
+    ] } }],
+    sites: [{ id: "edge", kind: "surface", at: { part: "beam", station: { section: 0.5, angle: 45 } } }],
+  };
+  const { point, normal } = compile(beam).contacts[0]!;
+  assert.ok(Math.hypot(point.x - 1, point.y - 1, point.z - 1) < 1e-12);
+  assert.ok(Math.abs(normal.y + 1 / Math.sqrt(3)) < 1e-12);
+  assert.throws(() => compile({ ...beam, sites: [{ id: "end", kind: "surface", at: {
+    part: "beam", station: { section: 2 },
+  } }] }));
+});
+
+test("a polar sweep station finds a wall between polygon corner parameters", (): void => {
+  const record = compile({ ...panel, connections: [], joints: [], physics: null,
+    parts: [{ id: "rail", drawn: true, shape: { type: "sweep", shading: "smooth", sweep: {
+      spine: { points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 3, z: 0 }], normal: { x: 1, y: 0, z: 0 } },
+      correspondence: "parameter", stations: [{ at: 0, section: { type: "polygon", points: [
+        { x: -1, y: -1 }, { x: 1, y: -1 }, { x: 1, y: 1 }, { x: -1, y: 1 },
+      ] } }],
+    } } }],
+    sites: [{ id: "wall", kind: "surface", at: { part: "rail", station: { at: 0.5, angle: 0 } } },
+      { id: "axis", kind: "surface", at: { part: "rail", station: { at: 0.5 } } }],
+  });
+  const [wall, axis] = record.contacts;
+  assert.ok(Math.hypot(wall!.point.x - 1, wall!.point.y - 1.5, wall!.point.z) < 1e-12);
+  assert.ok(wall!.normal.x > 1 - 1e-12);
+  assert.ok(Math.hypot(axis!.point.x, axis!.point.y - 1.5, axis!.point.z) < 1e-12);
+});
+
 test("a drawn crown attaches a single foliage mesh and weighs just its physical carrier", (): void => {
   const crown: IModelInput = { ...panel, joints: [], sites: [],
     parts: [...panel.parts,

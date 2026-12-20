@@ -2,7 +2,7 @@ import type {
   IAutoMovieModelPoint, IAutoMovieModelShapeLoft, IAutoMovieProfilePoint, IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { cross, dot, length, subtract } from "../vectors/vector3";
+import { add, cross, dot, length, scale, subtract } from "../vectors/vector3";
 import type { IModelForm } from "./IModelForm";
 import { convexForm } from "./convexForm";
 import { radialDirections } from "./radialDirections";
@@ -17,9 +17,15 @@ export function loftForms(shape: IAutoMovieModelShapeLoft): IModelForm[] {
     (row: IAutoMovieVector3[]): boolean => row.length !== count))
     throw new RangeError("Loft section sizes differ");
   const forms: IModelForm[] = [];
+  const rows = inner ? [] : outer.map((points) => {
+    const p = points[0]!;
+    const delta = points.reduce((sum, q) => add(sum, subtract(q, p)), { x: 0, y: 0, z: 0 });
+    return { centre: add(p, scale(delta, 1 / points.length)), points };
+  });
   for (let row: number = 1; row < outer.length; ++row) {
     if (!inner) {
-      forms.push(convexForm([...outer[row - 1]!, ...outer[row]!]));
+      forms.push({ ...convexForm([...outer[row - 1]!, ...outer[row]!]),
+        sections: [rows[row - 1]!, rows[row]!] });
       continue;
     }
     for (let i: number = 0; i < count - (shape.closed ? 0 : 1); ++i) {

@@ -22,10 +22,12 @@ import type { expandModel } from "./expandModel";
 import { extrusionEdge } from "./extrusionEdge";
 import { extrusionLimb } from "./extrusionLimb";
 import { floorContact } from "./floorContact";
+import { loftStation } from "./loftStation";
 import { modelSurfaceFrame } from "./modelSurfaceFrame";
 import { modelPartForms } from "./modelPartForms";
 import { modelPartName } from "./modelPartName";
 import { placementExtent } from "./placementExtent";
+import { sweepStation } from "./sweepStation";
 import { turnToPlane } from "./turnToPlane";
 
 // build123d fce780c8c0 src/build123d/geometry.py (Location, Rotation).
@@ -124,8 +126,13 @@ export function modelAnchor(
     if (placed?.element.shape.type !== "extrusion" || feature !== undefined)
       throw new RangeError("An edge station requires the original extrusion outline");
     frame = compose(placed.frame, extrusionEdge(placed.element.shape.outer, anchor.station));
+  } else if (anchor.station && "section" in anchor.station) {
+    if (!placed || placed.element.shape.type !== "loft" || feature !== undefined)
+      throw new RangeError("Section stations require the complete solid loft");
+    frame = loftStation(placed, anchor.station);
   } else if (anchor.station && "at" in anchor.station && placed && !("edge" in anchor.station)) {
-    frame = barStation(placed, anchor.station);
+    frame = placed.element.shape.type === "sweep"
+      ? sweepStation(placed, anchor.station) : barStation(placed, anchor.station);
   } else if (anchor.touch) {
     frame = floorContact(frame, forms, resolve(anchor.touch.about), anchor.touch.most);
   } else if (anchor.station || anchor.stands)

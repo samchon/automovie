@@ -11,6 +11,10 @@ export interface IModelForm {
   readonly twigs?: IGrowthTwigs;
   readonly stem?: IAutoMovieMotionBranch;
   readonly track?: ISpatialPathTable;
+  readonly sections?: readonly [
+    { centre: IAutoMovieVector3; points: readonly IAutoMovieVector3[] },
+    { centre: IAutoMovieVector3; points: readonly IAutoMovieVector3[] },
+  ];
   readonly geometry: IAutoMovieGeometry;
   readonly frame: IAutoMovieTransform;
   readonly cell?: IAutoMovieCompiledModel.ICell;
