@@ -111,6 +111,8 @@ export function schedulePerformance(
   const events: Reader.IEvent[] = actions.flatMap((row) => row.events)
     .filter((event) => event.filmSecond >= 0 && event.filmSecond < end)
     .sort((a, b) => a.filmSecond - b.filmSecond);
-  const value: IPerformanceTiming = { interval: { start: 0, end }, performers, actions, cues, events, interactions: [] };
+  const value: IPerformanceTiming = { interval: { start: 0, end }, performers, actions, cues, events, interactions: [],
+    calls: calls.map(({ index, ordinal, action }) => ({ index, ordinal, action: action.id })),
+  };
   return errors.length ? { success: false, value, errors } : { success: true, value };
 }

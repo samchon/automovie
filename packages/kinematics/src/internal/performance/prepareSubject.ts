@@ -9,7 +9,6 @@ import type {
   IAutoMovieCompilerRequest,
   IAutoMovieEnvironment,
   IAutoMovieEnvironmentCollisionShape,
-  IAutoMovieHumanBonePlacement,
   IAutoMovieMesh,
   IAutoMovieModelProducts,
   IAutoMovieModelSiteSample,
@@ -22,6 +21,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
+import { prepareRetargetRig } from "../clip/prepareRetargetRig";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 
@@ -84,25 +84,57 @@ export function prepareSubject(
     };
   }
   const frames: Reader.IFrame[] = [];
-  const requests: readonly Reader.IFrameRequest[] = demand.frames?.filter((f) => f.performer === id) ?? [];
+  const requests: Reader.IFrameRequest[] = demand.frames?.filter((f) => f.performer === id) ?? [];
+  const projected: Map<string, IAutoMovieRigidTransform> = new Map();
+  const keypoints: boolean = demand.keypoints?.includes(id) === true;
+  if (clinical) {
+    for (const bone of clinical.projection.posed) projected.set(bone.bone, bone);
+  } else if (keypoints || (motion && requests.some((frame) => frame.type === "joint"))) {
+    const scene: IAutoMovieResult<IAutoMovieModelProducts["scene"], IAutoMovieCompilerFinding, null> =
+      request.model.product(model, { type: "scene" });
+    if (!scene.success) return scene;
+    const { skeleton } = scene.value;
+    if (skeleton) {
+      const rig: ReturnType<typeof prepareRetargetRig> = prepareRetargetRig(skeleton);
+      if (rig) {
+        const posed = rig.frames(motion?.pose ?? { skeleton: skeleton.id, root: null, joints: [] });
+        for (const { bone } of skeleton.bones) projected.set(bone, posed.get(bone)!);
+      } else if (motion) return motionFailure("motion.frame", "parameter", id,
+        "a compatible skeleton", "The pose cannot be projected onto this rig.");
+    }
+  }
+  if (keypoints) for (const name of projected.keys())
+    if (!requests.some((frame) => frame.type === "joint" && frame.path.length === 1 && frame.path[0] === name))
+      requests.push({ performer: id, type: "joint", path: [name] });
   if (requests.length) {
+    for (const frame of requests) {
+      if (frame.type !== "part" && frame.path.length !== 1)
+        return motionFailure("motion.frame", "reference", frame.path.join("/"),
+          "a frame in the selected rig", "Nested paths cannot be resolved by their final name alone.");
+      if (frame.type === "display-site" && (motion || clinical || row.skins))
+        return motionFailure("motion.frame", "service", frame.path[0],
+          "a corrected display binding", "The deformed site requires its surface binding.");
+    }
     const sites: string[] = requests.filter((f) => f.type === "site" || f.type === "display-site")
       .map((f) => f.path[f.path.length - 1]!);
-    const prepared: ReturnType<Model["prepare"]> = request.model.prepare(model, {
-      tables: sites.length ? ["site"] : [], sites,
-    });
-    if (!prepared.success) return prepared;
-    const reader: IAutoMovieModelReader = prepared.value;
+    let reader: IAutoMovieModelReader | undefined;
     const joints: Map<string, IAutoMovieTransform> = new Map();
-    for (const joint of reader.joints) {
-      const parent: IAutoMovieTransform | undefined = joint.parent === null ? placement : joints.get(joint.parent);
-      if (parent) joints.set(joint.id, Transform.compose(parent, joint.rest));
+    if (sites.length || requests.some((f) => f.type === "joint" && !projected.has(f.path[0]))) {
+      const prepared: ReturnType<Model["prepare"]> = request.model.prepare(model, {
+        tables: sites.length ? ["site"] : [], sites,
+      });
+      if (!prepared.success) return prepared;
+      reader = prepared.value;
+      for (const joint of reader.joints) {
+        const parent: IAutoMovieTransform | undefined = joint.parent === null ? placement : joints.get(joint.parent);
+        if (parent) joints.set(joint.id, Transform.compose(parent, joint.rest));
+      }
     }
     for (const frame of requests) {
       const name: string = frame.path[frame.path.length - 1]!;
       let world: IAutoMovieTransform | undefined;
       if (frame.type === "joint") {
-        const bone: IAutoMovieHumanBonePlacement | undefined = clinical?.projection.posed.find((p) => p.bone === name);
+        const bone: IAutoMovieRigidTransform | undefined = projected.get(name);
         world = bone ? Transform.compose(placement, Transform.of(bone.position, bone.rotation)) : joints.get(name);
       } else if (frame.type === "part") {
         const features: IAutoMovieResult<IAutoMovieModelProducts["features"], IAutoMovieCompilerFinding, null> =
@@ -113,7 +145,7 @@ export function prepareSubject(
         if (matches.length === 1) world = Transform.compose(placement, matches[0]!.frame);
       } else {
         const result: IAutoMovieResult<IAutoMovieModelSiteSample, IAutoMovieCompilerFinding, null> =
-          reader.read({ type: "site", id: name, state: {}, placement });
+          reader!.read({ type: "site", id: name, state: {}, placement });
         if (!result.success) return result;
         world = result.value.frame;
       }
