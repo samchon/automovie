@@ -69,6 +69,9 @@ export interface IAutoMovieMotionHumanBinding<
   /** The clock this occurrence declares, read by an `input` timing. */
   readonly timing?: IAutoMovieMotionHumanPhases.ISequence<Phase, Alias>;
 
+  /** Repeat one contiguous range of the bound input clock within this action. */
+  readonly cycle?: IAutoMovieMotionHumanBinding.ICycle<Phase>;
+
   /** Overrides in seconds for the named phases of a declared sequence. */
   readonly lengths?: Readonly<Partial<Record<Phase, number>>>;
 
@@ -83,6 +86,43 @@ export interface IAutoMovieMotionHumanBinding<
 }
 
 export namespace IAutoMovieMotionHumanBinding {
+  /**
+   * One authored cycle on an input timing. Repeat the inclusive phase range
+   * in order after binding lengths and before scheduling. Keep the prefix and
+   * suffix once. Append the one-based decimal iteration to each local phase
+   * and alias, including on the first pass. Refuse collisions with any other
+   * instant. Outside the cycle use the published name, e.g. `finish2` for
+   * the second finish. Keep zero-based iteration paths in findings.
+   *
+   * Repeat the contiguous local rows of drive.keys, support.keys,
+   * support.stances and custodyMove.path by their time. Repeat support
+   * contacts, selfContacts and flights starting on a local instant through
+   * a local end or the boundary. Resolve references within each row against
+   * that iteration. Preserve a continuous hold across adjacent identical
+   * stances. A whole-action contact without a start stays a single hold.
+   * Refuse ambiguous references and unsupported operands before publication.
+   */
+  export interface ICycle<Phase extends string = string> {
+    /**
+     * Complete passes through the range.
+     *
+     * @type int64
+     * @minimum 1
+     * @maximum 9007199254740991
+     */
+    readonly count: number;
+    /** First phase of the range, before suffixing. */
+    readonly first: Phase;
+    /** Last phase of the range, which may also be the first. */
+    readonly last: Phase;
+    /**
+     * Local name for the next pass's opening, or the original successor
+     * on the final pass (end when there is no successor). Reserve a distinct
+     * nonblank name. It emits no additional event.
+     */
+    readonly boundary: string;
+  }
+
   /** Locate one partner's declared action without importing its live context. */
   export interface IPartner {
     readonly performer: string;

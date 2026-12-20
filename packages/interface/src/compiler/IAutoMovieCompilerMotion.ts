@@ -540,7 +540,7 @@ export declare namespace IAutoMovieCompilerMotion {
 
   /**
    * Mass-weighted centre of the performer's posed segments in world metres,
-   * without axes. Require the physical profile and all segment frames.
+   * without axes. Require complete segment masses and all segment frames.
    */
   export interface ICenterOfMass {
     readonly type: "centerOfMass";
@@ -572,8 +572,10 @@ export declare namespace IAutoMovieCompilerMotion {
   /** Signed support of a posed set of physical shapes at one instant. */
   export interface IBoneExtent {
     readonly subject: string;
-    readonly bones: readonly AutoMovieHumanoidBone[];
-    readonly at: IAutoMoviePerformanceReader.IInstant;
+    /** Select every physical segment or a nonempty list of bones. Exclude simulation-only shapes. */
+    readonly bones: "all" | readonly AutoMovieHumanoidBone[];
+    /** Return extrema over the selected samples. No continuous bound is implied. */
+    readonly at: IAutoMoviePerformanceReader.IInstant | IAutoMovieCompilerMotion.ISampling;
     /** Unit world direction. Use +Y to read heights above world zero. */
     readonly along: IAutoMovieVector3;
   }
