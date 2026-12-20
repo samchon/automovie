@@ -3,6 +3,8 @@ import type { IMotionFeatureFamily } from "./IMotionFeatureFamily";
 
 /** Independent staging for cases whose inputs are supplied by the caller. */
 export interface IMotionFeatureStaging {
+  fasten?: Parameters<typeof import("./fastenFeatures").fastenFeatures>[0];
+  jacket?: Parameters<typeof import("./jacketFeatures").jacketFeatures>[0];
   helmet?: Parameters<typeof import("./helmetFeatures").helmetFeatures>[0];
   dress?: Parameters<typeof import("./dressFeatures").dressFeatures>[0];
   writing?: Parameters<typeof import("./writingFeatures").writingFeatures>[0];
@@ -123,7 +125,7 @@ const FAMILIES: readonly Family[] = [
   ["medal", async () => (await import("./medalFeatures")).medalFeatures()],
   ["floor", async () => (await import("./floorStationFeatures")).floorStationFeatures()],
   ["lineWalk", async () => (await import("./lineWalkFeatures")).lineWalkFeatures()],
-  ["fasten", async () => (await import("./fastenFeatures")).fastenFeatures()],
+  ["fasten", async (stage) => (await import("./fastenFeatures")).fastenFeatures(stage.fasten)],
   ["ring", async () => (await import("./ringFeatures")).ringFeatures()],
   ["propCue", async () => (await import("./propCueFeatures")).propCueFeatures()],
   ["violin", async () => (await import("./violinFeatures")).violinFeatures()],
@@ -135,7 +137,7 @@ const FAMILIES: readonly Family[] = [
   ["bring", async (stage) => (await import("./bringFeatures")).bringFeatures(stage.bring)],
   ["sportField", async (stage) => (await import("./sportFieldFeatures")).sportFieldFeatures(stage.sportField)],
   ["writing", async (stage) => (await import("./writingFeatures")).writingFeatures(stage.writing)],
-  ["jacket", async () => (await import("./jacketFeatures")).jacketFeatures()],
+  ["jacket", async (stage) => (await import("./jacketFeatures")).jacketFeatures(stage.jacket)],
   ["ride", async (stage) => (await import("./rideFeatures")).rideFeatures(stage.ride)],
   ["relay", async () => (await import("./relayFeatures")).relayFeatures()],
   ["carrierTake", async (stage) => (await import("./carrierTakeFeatures")).carrierTakeFeatures(stage.carrierTake)],
