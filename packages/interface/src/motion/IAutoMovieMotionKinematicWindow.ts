@@ -6,6 +6,7 @@ export interface IAutoMovieMotionKinematicWindow
   extends Readonly<IAutoMoviePerformanceModeKinematic>,
     Pick<IAutoMovieMotionHumanSimulationWindow, "start" | "end"> {
   readonly step?: never;
+  readonly world?: never;
   readonly subjects?: never;
   readonly released?: never;
 }

@@ -332,6 +332,19 @@ export interface IAutoMovieCompilerMotion {
     request: IAutoMovieCompilerMotion.IFrameComparison,
   ): IAutoMovieResult<IAutoMovieCompilerMotion.IPeak, IAutoMovieCompilerFinding, null>;
 
+  /**
+   * Read the largest sampled excess over the default Human joint limits.
+   *
+   * Keep the unrounded excess in degrees before applying any reporting
+   * tolerance. Return zero when all observed joints are within their limits.
+   * Break ties at the earliest sample and refuse missing pose evidence.
+   */
+  rangePeak(
+    performance: IAutoMoviePerformanceReader,
+    subject: string,
+    sampling: IAutoMovieCompilerMotion.ISampling,
+  ): IAutoMovieResult<IAutoMovieCompilerMotion.IPeak, IAutoMovieCompilerFinding, null>;
+
   /** Bind externally recorded particles to panel charts without running a cloth solve. */
   garment(
     input: IAutoMovieCompilerMotion.IGarment,

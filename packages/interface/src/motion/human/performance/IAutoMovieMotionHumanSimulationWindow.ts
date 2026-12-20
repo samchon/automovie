@@ -15,6 +15,9 @@ export interface IAutoMovieMotionHumanSimulationWindow {
    */
   readonly step: number;
 
+  /** Gravity, support domain and explicit solver budgets for this window. */
+  readonly world: IAutoMovieMotionHumanSimulationWindow.IWorld;
+
   /** One policy per participating performer, keyed by performer id. */
   readonly subjects: Readonly<Record<string, IAutoMovieMotionHumanSimulationWindow.ITracking>>;
 
@@ -27,6 +30,24 @@ export interface IAutoMovieMotionHumanSimulationWindow {
 }
 
 export namespace IAutoMovieMotionHumanSimulationWindow {
+  /**
+   * Physical settings independent of the participating bodies.
+   *
+   * The window supplies the duration and step. Preserve the solver's units
+   * and limits and refuse an absent floor domain before allocating frames.
+   */
+  export interface IWorld extends Readonly<Pick<
+    IAutoMoviePhysicalSimulationInput.IInput,
+    | "gravity"
+    | "floor"
+    | "floorBounds"
+    | "maximumSteps"
+    | "maximumSegments"
+    | "substeps"
+    | "checkpointEvery"
+    | "yieldEvery"
+  >> {}
+
   /** Gains retain the physics service units. Missing support requires refusal. */
   export interface ITracking extends Pick<
     IAutoMoviePhysicalSimulationInput.IBody,
