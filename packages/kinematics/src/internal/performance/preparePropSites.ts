@@ -2,6 +2,8 @@ import type {
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerModel,
   IAutoMovieCompilerRequest,
+  IAutoMovieMotionHumanProp as Prop,
+  IAutoMovieMotionHumanSheath as Sheath,
   IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
@@ -12,6 +14,7 @@ import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 import type { IRetainedProps } from "./retainedProps";
 import { wornOrigin } from "./wornOrigin";
+import { stageSheath } from "./stageSheath";
 
 export function preparePropSites(
   request: IAutoMovieCompilerRequest,
@@ -27,6 +30,8 @@ export function preparePropSites(
     if (result.value.sphere) spheres.set(id, result.value.sphere);
   }
   const declarations = [...props];
+  const pairs = new Set(props.flatMap(({ mate }) => mate?.type === "socket" ? [mate.carrier, mate.blade] : []));
+  const participants = new Map<string, Prop>();
   const sites = new Map<string, Map<string, Frame>>();
   for (const [index, prop] of props.entries()) {
     const { id, subject, mounted, held, worn, mate } = prop;
@@ -45,6 +50,8 @@ export function preparePropSites(
         { type: "performance", id: selection.id }, { type: "prop", id }] };
     const available = request.model.product(model, { type: "affordances" });
     if (!available.success) return available;
+    if (pairs.has(id)) participants.set(id, { subject: id, frame: prop.frame, points: prop.points,
+      affordances: available.value, worn: prop.worn, mounted: prop.mounted, held: prop.held, fixed: prop.fixed });
     const frames = new Map<string, Frame>();
     for (const item of available.value)
       frames.set(item.id, { position: item.frame.translation, rotation: item.frame.rotation });
@@ -57,5 +64,19 @@ export function preparePropSites(
         offset: wornOrigin(worn.offset, anchor) } };
     }
   }
-  return { success: true, value: { declarations, sites, bodies, spheres } };
+  const sheaths = new Map<string, Sheath.IStaging>();
+  for (const [index, { mate, id }] of declarations.entries()) {
+    if (mate?.type !== "socket") continue;
+    const carrier = participants.get(mate.carrier);
+    const blade = participants.get(id);
+    const staged = carrier && blade && stageSheath(carrier, blade, mate);
+    if (!staged) return motionFailure("motion.prop", "parameter", id,
+      "a carrier mouth and a blade with an axial tip, handle and positive clearance",
+      "Cannot stage the blade in its carrier.", ["props", index, "mate"]);
+    sheaths.set(id, staged);
+    const frames = sites.get(mate.carrier)!;
+    for (const item of staged.carrier.affordances!)
+      if (!frames.has(item.id)) frames.set(item.id, { position: item.frame.translation, rotation: item.frame.rotation });
+  }
+  return { success: true, value: { declarations, sites, bodies, spheres, sheaths } };
 }

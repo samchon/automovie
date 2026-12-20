@@ -310,9 +310,14 @@ export function prepareSubject(
   }
   const shapes: IAutoMovieEnvironmentCollisionShape[] = [];
   const balance = demand.mass?.includes(id) && demand.shapes?.includes(id);
-  if (human && (row.measures?.length || balance)) {
+  const seats = snapshot.props.flatMap(({ mate }) =>
+    mate?.type === "segment" && mate.wearer === id ? [mate.bone] : []);
+  const hip = snapshot.props.some(({ mate }) => mate?.type === "hip" && mate.wearer === id);
+  if (human && (row.measures?.length || balance || seats.length)) {
     retained ??= { parents: new Map(), sites, human: true };
     const names = new Set(row.measures);
+    if (seats.includes("head")) names.add("stature");
+    if (seats.includes("leftHand") || seats.includes("rightHand")) names.add("hand");
     if (balance) {
       names.add("hipHeight");
       names.add("stature");
@@ -325,7 +330,7 @@ export function prepareSubject(
     }
     retained = { ...retained, measures, hipHeight: measures.get("hipHeight"), stature: measures.get("stature") };
   }
-  if ((shaped || mass || physical) && retained && human && bones) {
+  if ((shaped || mass || physical || hip) && retained && human && bones) {
     if (physical) {
       const profile = request.model.product(human, { type: "profile" });
       if (!profile.success) return profile;
@@ -334,7 +339,7 @@ export function prepareSubject(
       const body = request.model.product(human, { type: "humanSegments" });
       if (!body.success) return body;
       retained = { ...retained, segments: body.value };
-    } else if (!marker) {
+    } else if (!marker || hip) {
       const solids = request.model.product(human, { type: "solids" });
       if (!solids.success) return solids;
       const geometry = carrierGeometry(retained.parents, solids.value);

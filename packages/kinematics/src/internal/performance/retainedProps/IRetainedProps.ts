@@ -1,4 +1,4 @@
-import type { IAutoMoviePerformanceReader as Reader, IAutoMovieRigidTransform } from "@automovie/interface";
+import type { IAutoMovieMotionHumanSheath, IAutoMoviePerformanceReader as Reader, IAutoMovieRigidTransform } from "@automovie/interface";
 
 import type { IDrives } from "../../human-drive/IDrives";
 import type { IFlightBody } from "../../projectile-flight/IFlightBody";
@@ -6,6 +6,7 @@ import type { IPreparedFlights } from "../../projectile-flight/IPreparedFlights"
 import type { IPerformanceSnapshot } from "../IPerformanceSnapshot";
 
 export interface IRetainedProps {
+  readonly sheaths?: ReadonlyMap<string, IAutoMovieMotionHumanSheath.IStaging>;
   readonly drives?: IDrives;
   readonly bodies?: ReadonlyMap<string, IFlightBody>;
   readonly spheres?: ReadonlyMap<string, NonNullable<IFlightBody["sphere"]>>;

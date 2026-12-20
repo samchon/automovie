@@ -11,6 +11,7 @@ import type {
 import { motionFailure } from "../motion/motionFailure";
 import type { IRetainedProps } from "./retainedProps";
 import type { Rigs } from "./retainedRigs";
+import { wearerSeat } from "./wearerSeat";
 
 /** Bind every rigid attachment once, in carrier coordinates, without sampling a film grid. */
 export function initialCustody(
@@ -44,6 +45,13 @@ export function initialCustody(
         mounted.point, "an oriented mount", "The prop mount is missing.", ["props", index, "mounted"]);
       custody.push({ interval, prop: id, carrier: mounted.prop, site: mounted.point, bone: null,
         moving: false, frame: mounted.offset });
+    } else if (mate?.type === "hip" || mate?.type === "segment") {
+      const bone = mate.type === "hip" ? "hips" : mate.bone;
+      const rig = rigs.get(mate.wearer);
+      const frame = rig?.parents.has(bone) && wearerSeat(rig, mate);
+      if (!frame) return motionFailure("motion.prop", "parameter", id,
+        "a measured carrier and valid seat", "Cannot place this piece on the wearer.", ["props", index, "mate"]);
+      custody.push({ interval, prop: id, carrier: mate.wearer, site: bone, bone, moving: false, frame });
     } else if (mate?.type === "contact") {
       const region = rigs.get(mate.wearer)?.sites.get(mate.region);
       const socket = props.sites.get(id)?.get(mate.site);
