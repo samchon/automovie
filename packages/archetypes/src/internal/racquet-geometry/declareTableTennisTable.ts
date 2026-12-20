@@ -1,7 +1,7 @@
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
@@ -13,11 +13,11 @@ import { TABLE_TENNIS_TABLE_WIDTH } from "./TABLE_TENNIS_TABLE_WIDTH";
 
 /** A top on four legs, its net across the middle. */
 export function declareTableTennisTable(
-  dimensions: IAutoMovieModelDimensions<never>,
-  id: string | undefined,
+  params: Pick<AutoMovieArchetypeTableTennisTable.IParams, "id" | "location">,
+  draw: IAutoMovieModelDraw<"mass">,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeTableTennisTable.Affordance,
-  never
+  "mass"
 > {
   const top: number = 0.025;
   const leg: number = 0.05;
@@ -28,9 +28,11 @@ export function declareTableTennisTable(
     { name: "leg-right-far", x: "max", z: "max", sideways: -1, endways: -1 },
   ] as const;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "tableTennisTable",
     name: "table tennis table",
-    dimensions,
+    draw,
     parts: [
       {
         id: "top",
@@ -105,7 +107,6 @@ export function declareTableTennisTable(
         at: { part: "top", align: { y: "max", z: "max" } },
       },
     ],
-    // A competition table's assembly mass, nominal; it never moves.
-    physics: { mass: 130, material: "wood" },
+    physics: { mass: { dimension: "mass" }, material: "wood" },
   };
 }

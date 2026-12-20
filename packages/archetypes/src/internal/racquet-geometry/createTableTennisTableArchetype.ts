@@ -1,24 +1,25 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeTableTennisTable } from "../../models/sport/court/AutoMovieArchetypeTableTennisTable";
 import { declareTableTennisTable } from "./declareTableTennisTable";
 
-/** Compile a table tennis table at the ITTF Laws' dimensions. */
+/** Declare a table tennis table at the ITTF Laws' dimensions. */
 export function createTableTennisTableArchetype(
-  params: AutoMovieArchetypeTableTennisTable.IParams = {},
+  params: AutoMovieArchetypeTableTennisTable.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeTableTennisTable.Affordance,
-  never
+  "mass"
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<never>({
+  return declareTableTennisTable(params, {
     family: "tableTennisTable",
-    units: {},
+    units: { mass: "kg" },
+    fixed: { mass: params.mass },
+    limits: {
+      mass: {
+        minimum: 0, maximum: null, open: "minimum", unit: "kg", required: true,
+        source: "Weigh the table, supports and net together.",
+      },
+    },
     seed,
   });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareTableTennisTable(dimensions.value, params.id),
-  );
 }
