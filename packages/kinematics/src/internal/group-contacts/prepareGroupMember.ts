@@ -26,7 +26,7 @@ export function prepareGroupMember(
   const motion: IGroupTrack["groupMotion"] = track.groupMotion;
   if (!motion || !(motion.speed >= 0 && motion.spin >= 0)) return null;
   // A performer shared with a marker group cannot use its marker as a body.
-  if (!marker && rig.human && !rig.profile && !rig.segments) return null;
+  if (!marker && rig.human && !rig.profile && !rig.segments && !rig.geometry) return null;
   const entry: IGroupMember["entry"] = track.sample({ filmSecond: start });
   const { bones, root } = entry.subject;
   if (!bones || !entry.shapes.length) return null;

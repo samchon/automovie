@@ -72,7 +72,7 @@ export function installAudit(
           for (const row of sample.value.performers) members.add(row.id);
         }
         const ids = [...members];
-        const shaped = performance.prepare(source, { shapes: ids, keypoints: ids });
+        const shaped = performance.prepare(source, { shapes: ids, keypoints: ids, mass: ids });
         if (!shaped.success) return shaped;
         reader = shaped.value;
       }

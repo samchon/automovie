@@ -18,7 +18,7 @@ import { samplePeak } from "./samplePeak";
 
 type Observation = Frame | { point: Vector; normal?: Vector };
 
-export const compareFrames: Motion["compareFrames"] = (reader, { first, second, firstAt, at, measure }) => {
+export const compareFrames: Motion["compareFrames"] = (reader, { first, second, firstAt, at, measure, extremum }) => {
   const bearings = new Map<Motion.IBearing, Observation>();
   for (const [key, ref] of [["first", first], ["second", second]] as const) {
     if (ref.type !== "bearing" || bearings.has(ref)) continue;
@@ -123,5 +123,5 @@ export const compareFrames: Motion["compareFrames"] = (reader, { first, second, 
     const v = normal(b);
     if (!u || !v || !(V.length(u) > 0 && V.length(v) > 0)) return null;
     return V.angleBetween(u, measure === "opposition" ? V.scale(v, -1) : v) / Q.DEG2RAD;
-  });
+  }, extremum);
 };

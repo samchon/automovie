@@ -30,6 +30,8 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
+import { supportSites } from "../human-support/supportSites";
+import { carrierGeometry } from "./carrierGeometry";
 import { clinicalBones } from "./clinicalBones";
 import { goalFrames } from "../human-goals/goalSites";
 import { gripSites } from "../human-action/gripSites";
@@ -125,6 +127,10 @@ export function prepareSubject(
   const sites = new Map<string, { bone: AutoMovieHumanoidBone; frame: IAutoMovieRigidTransform }>();
   const names = new Set(requests.filter((r) => r.type === "site").map((r) => r.path[0]));
   const actions = snapshot.timing.humans ?? [];
+  const ownActions = actions.filter((action) => action.row.performer === id);
+  const mass = demand.mass?.includes(id) || ownActions.some((action) => action.parts.some((part) =>
+    part.type === "support" && part.props.balance !== "free" && !!part.props.keys?.length));
+  for (const action of ownActions) for (const name of supportSites(action)) names.add(name);
   const goals = goalFrames(actions, id);
   for (const name of goals.sites) names.add(name);
   for (const name of gripSites(actions, id)) names.add(name);
@@ -154,7 +160,7 @@ export function prepareSubject(
   }
   if (polygon && !human) return motionFailure("motion.frame", "parameter", id,
     "a canonical human", "Only Human supplies polygon bind slots.");
-  if (animated || (shaped && human) || recording || keypoints || polygon || carries ||
+  if (animated || ((shaped || mass || physical) && human) || recording || keypoints || polygon || carries ||
       (human && (names.size || goals.links.length || row.measures?.length)) || requests.some((frame) => frame.type === "joint")) {
     let display: IRig["display"];
     let skeleton: IAutoMovieSkeleton | null | undefined;
@@ -167,7 +173,7 @@ export function prepareSubject(
         if (!bind.success) return bind;
         display = AutoMovieHumanModel.prepareDisplay(rig.value, bind.value);
       }
-      const soles = snapshot.timing.humans?.some((a) => a.row.performer === id && (a.travel ||
+      const soles = (mass && shaped) || snapshot.timing.humans?.some((a) => a.row.performer === id && (a.travel ||
         a.parts.some((part) => part.type === "contact" && part.props.kind === "plant")))
         ? ["heelLeft", "ballLeft", "toeLeft", "heelRight", "ballRight", "toeRight"] : [];
       for (const site of new Set([...names, ...soles])) {
@@ -256,9 +262,10 @@ export function prepareSubject(
     }
   }
   const shapes: IAutoMovieEnvironmentCollisionShape[] = [];
-  if (retained && human && (row.measures?.length || (!marker && (shaped || physical)))) {
+  const balance = demand.mass?.includes(id) && demand.shapes?.includes(id);
+  if (retained && human && (row.measures?.length || balance)) {
     const names = new Set(row.measures);
-    if (!marker && (shaped || physical)) {
+    if (balance) {
       names.add("hipHeight");
       names.add("stature");
     }
@@ -270,20 +277,27 @@ export function prepareSubject(
     }
     retained = { ...retained, measures, hipHeight: measures.get("hipHeight"), stature: measures.get("stature") };
   }
-  if ((shaped || physical) && retained && human && bones) {
+  if ((shaped || mass || physical) && retained && human && bones) {
     if (physical) {
       const profile = request.model.product(human, { type: "profile" });
       if (!profile.success) return profile;
-      retained = { ...retained, profile: profile.value };
-    } else if (!marker) {
+      retained = { ...retained, profile: profile.value, segments: profile.value };
+    } else if (mass) {
       const body = request.model.product(human, { type: "humanSegments" });
       if (!body.success) return body;
       retained = { ...retained, segments: body.value };
+    } else if (!marker) {
+      const solids = request.model.product(human, { type: "solids" });
+      if (!solids.success) return solids;
+      const geometry = carrierGeometry(retained.parents, solids.value);
+      if (!geometry) return motionFailure("motion.frame", "reference", id,
+        "posed carriers for all solids", "A query collider has no matching physical bone.");
+      retained = { ...retained, geometry };
     }
     const segments = !shaped ? [] : marker ? [{ bone: marker.bone, shapes: [{
       id: "marker", kind: "sphere" as const, radius: marker.radius, material: "",
       transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-    }] }] : (retained.profile ?? retained.segments)!.segments;
+    }] }] : (retained.geometry ?? retained.segments)!.segments;
     for (const segment of segments) {
       const local = rigSite(retained, bones, segment.bone);
       if (!local && segment.shapes.length) return motionFailure("motion.frame", "reference", segment.bone,

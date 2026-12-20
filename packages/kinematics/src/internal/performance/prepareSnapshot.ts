@@ -93,7 +93,7 @@ export function prepareSnapshot(
       skins: demand.display?.includes(id) ? row.child("skins")?.value : undefined,
     });
   }
-  for (const id of [...(demand.display ?? []), ...(demand.shapes ?? []), ...(demand.keypoints ?? []), ...(demand.polygon ?? []),
+  for (const id of [...(demand.display ?? []), ...(demand.shapes ?? []), ...(demand.mass ?? []), ...(demand.keypoints ?? []), ...(demand.polygon ?? []),
     ...(demand.frames ?? []).map((frame) => frame.performer)])
     if (!ids.includes(id)) return motionFailure("motion.prepare", "reference", id,
       "a selected performer", "The requested projection belongs to another performer.");

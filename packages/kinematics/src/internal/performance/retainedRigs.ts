@@ -12,6 +12,8 @@ import type {
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
+import type { IBodyGeometry } from "./IBodyGeometry";
+
 export const retainedRigs: unique symbol = Symbol("retainedRigs");
 
 export interface IRig {
@@ -21,6 +23,7 @@ export interface IRig {
   readonly human?: boolean;
   readonly skeleton?: IAutoMovieSkeleton;
   readonly resolve?: (pose: IAutoMoviePose) => IAutoMovieResolvedBones;
+  readonly geometry?: IBodyGeometry;
   readonly segments?: IAutoMovieModelProducts.IHumanSegments;
   readonly profile?: IAutoMoviePhysicalProfile;
   readonly parents: ReadonlyMap<Bone, Bone | null>;

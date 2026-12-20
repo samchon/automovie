@@ -8,6 +8,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { carrierGeometry } from "../performance/carrierGeometry";
 import type { IPlacedTrack } from "../performance/IPlacedTrack";
 import { MotionEnvelope } from "../performance/MotionEnvelope";
 import { prepareRootTracks } from "../performance/prepareRootTracks";
@@ -393,4 +394,35 @@ test("posed segment mass and extents require no simulation materials or joint dr
     at: { filmSecond: 0 }, along: { ...origin, x: 1 } });
   assert.ok(extent.success);
   assert.deepEqual(extent.value, { min: 1.875, max: 2.125 });
+});
+
+test("geometry-only projections skip nonphysical parents and share one sampled grid", () => {
+  const geometry = carrierGeometry(new Map([
+    ["hips", null], ["spine", "hips"], ["chest", "spine"],
+  ]), { hips: [shape], chest: [shape] });
+  assert.ok(geometry);
+  assert.deepEqual(geometry.joints, [{ parent: "hips", child: "chest" }]);
+  const rig = { parents: new Map(), sites: new Map(), geometry };
+  const reads: number[] = [];
+  const reader = preparePerformanceReader({
+    actions: [action], events: [], cues: [], contacts: [], simulations: [], interactions: [], custody: [],
+  }, interval, ({ filmSecond: t }) => {
+    reads.push(t);
+    return { success: true, value: { filmSecond: t, performers: [{ ...person(),
+      frames: [joint("hips", t, 1), joint("chest", 2 - t, 2)] }],
+      shapes: [], effects: [], flights: [], inHand: [], groupContacts: [],
+    } };
+  }, undefined, undefined, undefined, new Map([["a", rig]]));
+  const measurement = { subject: "a", bones: "all", at: { interval, rate }, along: { ...origin, x: 1 } } as const;
+  const motion = audit(reader);
+  assert.deepEqual(motion.boneExtent(reader, measurement).value, { min: -0.125, max: 2.125 });
+  assert.deepEqual(reads, [0, 0.5, 1]);
+  assert.equal(humanSignature(person(), rig).centre(), null);
+  assert.equal(motion.boneExtent(reader, { ...measurement, bones: ["spine"] }).success, false);
+  const minimum = motion.compareFrames(reader, {
+    first: { type: "joint", performer: "a", path: ["hips"] },
+    second: { type: "joint", performer: "a", path: ["chest"] },
+    at: measurement.at, extremum: "minimum", measure: "horizontal",
+  });
+  assert.deepEqual(minimum.value, { value: 0, filmSecond: 1 });
 });

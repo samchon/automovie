@@ -10,6 +10,7 @@ export function samplePeak(
   reader: Reader,
   at: Motion.IFrameComparison["at"],
   measure: (sample: Reader.ISample, instant: Reader.IInstant) => number | null,
+  extremum: Motion.IFrameComparison["extremum"] = "maximum",
 ): ReturnType<Motion["compareFrames"]> {
   const grid = "interval" in at ? at : null;
   const invalid = () => motionFailure(producer, "range", null,
@@ -33,7 +34,7 @@ export function samplePeak(
     if (value === null) return motionFailure(producer, "reference", filmSecond,
       "retained observations", "A required measurement is absent or ambiguous.");
     if (!(Math.abs(value) <= Number.MAX_VALUE)) return invalid();
-    if (!peak || value > peak.value) peak = { value, filmSecond };
+    if (!peak || (extremum === "minimum" ? value < peak.value : value > peak.value)) peak = { value, filmSecond };
     if (!grid || filmSecond === grid.interval.end) break;
   }
   return peak ? { success: true, value: peak } : invalid();

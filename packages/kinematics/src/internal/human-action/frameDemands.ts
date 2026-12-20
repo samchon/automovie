@@ -25,6 +25,16 @@ export function frameDemands(
       if ("at" in value) visit(value.at, value.roles[0].subject);
       return;
     }
+    if ("type" in value && value.type === "footwork" && "props" in value) {
+      const props = value.props;
+      if (props && typeof props === "object" && "steps" in props && Array.isArray(props.steps) &&
+          props.steps.some((step) => !step.slide) && "lift" in props && props.lift && typeof props.lift === "object" &&
+          "stature" in props.lift && props.lift.stature) {
+        const dimensions = measures.get(actor) ?? new Set<keyof IAutoMovieBodyMeasure>();
+        dimensions.add("stature");
+        measures.set(actor, dimensions);
+      }
+    }
     if ("type" in value && value.type === "proportional") {
       for (const component of ["x", "y", "z"]) {
         const length: unknown = Reflect.get(value, component);

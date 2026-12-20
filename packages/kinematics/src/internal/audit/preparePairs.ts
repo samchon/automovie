@@ -1,12 +1,13 @@
 import { AutoMovieGeometryPhysics as Geometry } from "@automovie/geometry";
 import type {
-  IAutoMovieModelProducts,
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
+import type { IBodyGeometry } from "../performance/IBodyGeometry";
+
 export function preparePairs(
-  first: IAutoMovieModelProducts.IHumanSegments,
-  second: IAutoMovieModelProducts.IHumanSegments | null,
+  first: IBodyGeometry,
+  second: IBodyGeometry | null,
   selected?: ReadonlySet<string>,
 ) {
   const pairs: {

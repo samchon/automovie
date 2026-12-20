@@ -25,14 +25,14 @@ const forward = { x: 0, y: 0, z: 1 };
 const yaw = Q.prepareAxisAngle(up);
 const pitch = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
 
-function joint(actor: Reader.ISubject, name: Bone): Vector | undefined {
+function joint(actor: Pick<Reader.ISubject, "id" | "root" | "bones" | "frames">, name: Bone): Vector | undefined {
   const local = actor.bones?.[Index[name]];
   if (local) return Rigid.preparePoint(actor.root)(local.worldPosition);
   return actor.frames.find((row) => row.type === "joint" &&
     row.path.length === 1 && row.path[0] === name)?.world.translation;
 }
 
-function extended(actor: Reader.ISubject, line: Frame, target: Extract<Target, { type: "extended" }>): Result {
+function extended(actor: Pick<Reader.ISubject, "id" | "root" | "bones" | "frames">, line: Frame, target: Extract<Target, { type: "extended" }>): Result {
   const { share, side, limb } = target;
   if (!(share > 0 && share <= 1)) return motionFailure("motion.frame", "range", share,
     "a positive limb share at most one", "The requested reach share is invalid.");
@@ -59,7 +59,7 @@ function extended(actor: Reader.ISubject, line: Frame, target: Extract<Target, {
 }
 
 export function resolveFrame(
-  actor: Reader.ISubject,
+  actor: Pick<Reader.ISubject, "id" | "root" | "bones" | "frames">,
   target: Target,
   locate: (id: string, name?: string) => Result,
   rigs?: Rigs,

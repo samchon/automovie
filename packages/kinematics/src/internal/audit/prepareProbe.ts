@@ -16,7 +16,7 @@ export function prepareProbe(
   self: boolean,
 ) {
   const rig = rigsOf(reader)?.get(request.subject);
-  const profile = rig?.segments ?? rig?.profile;
+  const profile = rig?.geometry ?? rig?.segments ?? rig?.profile;
   const selected = new Set<string>(request.bones);
   if (!profile || !selected.size || request.bones.some((name) =>
     !profile.segments.some((s) => s.bone === name && s.shapes.length))) return null;
