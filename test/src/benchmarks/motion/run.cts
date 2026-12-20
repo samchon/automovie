@@ -1,7 +1,6 @@
 import type { MotionObservation } from "./workloads/MotionObservation";
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import type * as Archetypes from "@automovie/archetypes";
-import type * as Core from "@automovie/core";
 import type * as Geometry from "@automovie/geometry";
 import type * as Physics from "@automovie/physics";
 import type * as Gallery from "@automovie/gallery";
@@ -87,7 +86,6 @@ interface ICompilableModule extends NodeJS.Module {
 
 interface IEngineSources {
   Compiler: typeof AutoMovieCompiler;
-  core: typeof Core;
   geometry: typeof Geometry;
   physics: typeof Physics;
 }
@@ -1073,14 +1071,22 @@ function measureFormation(
   { engine, render, archetypes, THREE }: IFormationSource,
 ): void {
   const workload = "formations";
-  const fixture = measure(() =>
-    archetypes.AutoMovieArchetypeBox.create({ id: "crowd-proxy" }, seed),
-  );
-  const construction = fixture.value;
-  if (!construction.success)
-    throw new Error(`Crowd proxy construction failed: ${JSON.stringify(construction.errors)}`);
-  const model = construction.value;
-  assert(model !== null, "The admitted crowd proxy has no model");
+  const fixture = measure(() => {
+    const compiler = new engine.Compiler();
+    try {
+      const carton = archetypes.AutoMovieArchetypeBox.create({
+        id: "crowd-proxy",
+        location: { file: "run.cts", line: 1077, column: 7 },
+        width: 0.4, height: 0.3, depth: 0.3, mass: 0.6,
+      }, seed);
+      const result = compiler.model.product(carton, { type: "scene" });
+      if (!result.success) throw new Error(JSON.stringify(result.errors));
+      return result.value;
+    } finally {
+      compiler.close();
+    }
+  });
+  const model = fixture.value;
   const files = Math.min(20, count);
   const design: IAutoMovieFormationDesign = {
     id: "crowd",
@@ -1114,7 +1120,7 @@ function measureFormation(
   const inputHash = hash(JSON.stringify({ model, design, slotMotions }));
   print("start", { workload, count, inputHash });
   const compile = measure(() =>
-    engine.core.AutoMovieCorePopulationRuntime.materializeCompiledFormation({
+    engine.geometry.AutoMovieGeometryPopulationRuntime.materializeCompiledFormation({
       formation: design,
       models: new Map([[model.id, model]]),
     }),
@@ -2352,7 +2358,7 @@ function measureStagedCrowd(
         effector.geometry.point,
         support.geometry.point,
       );
-      assert.ok(gap <= engine.core.AutoMovieCoreFilmTolerance.SITE);
+      assert.ok(gap <= 0.005);
       assert.ok(
         engine.geometry.AutoMovieGeometryVector3.dot(effector.geometry.normal, support.geometry.normal) < 0,
       );
@@ -2769,7 +2775,6 @@ async function runWorkload(
     const benchmark = loadSources(observe);
     const engine: IEngineSources = {
       Compiler: fromRoot("./packages/compiler/src/index.ts").AutoMovieCompiler,
-      core: fromRoot("./packages/core/src/index.ts"),
       geometry: fromRoot("./packages/geometry/src/index.ts"),
       physics: fromRoot("./packages/physics/src/index.ts"),
     };

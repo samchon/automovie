@@ -2,11 +2,11 @@ import {
   AutoMovieGeometryBoneIndex,
   AutoMovieGeometryPhysics,
   AutoMovieGeometryPopulationFormation,
+  AutoMovieGeometryPopulationRuntime,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryTransform,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import { AutoMovieCoreFilmTolerance, AutoMovieCorePopulationRuntime } from "@automovie/core";
 import { AutoMovieMotionComposition } from "@automovie/motions";
 import {
   SCENES_COMBAT,
@@ -236,7 +236,7 @@ export namespace StagedCrowdScenario {
         typeof value === "object" && value !== null &&
         "time" in value && typeof value.time === "number" &&
         "distance" in value && typeof value.distance === "number" &&
-        value.time > 3 && value.time < 6 && value.distance < -AutoMovieCoreFilmTolerance.SELF
+        value.time > 3 && value.time < 6 && value.distance < -0.01
       ) {
         attempted.value.pose(people[0]!.subject)(value.time);
         return { time: value.time, distance: value.distance };
@@ -253,7 +253,7 @@ export namespace StagedCrowdScenario {
         [body, backgroundModel(body, body, true)],
         [`${body}-far`, backgroundModel(`${body}-far`, body, false)],
       ]);
-      const compiled = AutoMovieCorePopulationRuntime.materializeCompiledFormation(
+      const compiled = AutoMovieGeometryPopulationRuntime.materializeCompiledFormation(
         { formation: design, models },
       );
       return AutoMovieRenderFormation.buildInstancedFormation({
