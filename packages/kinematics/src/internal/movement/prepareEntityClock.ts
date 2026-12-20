@@ -15,6 +15,7 @@ import { prepareMove } from "./prepareMove";
 import { prepareRateChannel } from "./prepareRateChannel";
 import { prepareRoute } from "./prepareRoute";
 import { prepareSail } from "./prepareSail";
+import { prepareWings } from "./prepareWings";
 
 export function prepareEntityClock(
   source: Extract<IEntityClock["source"], { type: "entity" }>,
@@ -57,6 +58,7 @@ export function prepareEntityClock(
   let states: IEntityClock["states"];
   let banked: IEntityClock["banked"];
   let sail: IEntityClock["sail"];
+  let wings: IEntityClock["wings"];
   if (course?.type === "sail" || course?.type === "planing") {
     if (source.start === undefined || source.end === undefined) return null;
     const plan = prepareSail(course, source.start, source.end);
@@ -214,6 +216,12 @@ export function prepareEntityClock(
             !add(link, { start, end, from: 0, to: distance, shape: { type: "braked" } })) return null;
         break;
       }
+      case "wings": {
+        const plan = prepareWings(travel);
+        if (!plan || wings) return null;
+        wings = plan;
+        break;
+      }
       case "band":
       case "chainWave":
       case "planted":
@@ -222,13 +230,13 @@ export function prepareEntityClock(
       case "sway":
       case "swing":
       case "trail":
-      case "wave":
-      case "wings": return null;
+      case "wave": return null;
     }
   }
   const start = source.start ?? (first === Infinity ? 0 : first);
   const end = source.end ?? (last === -Infinity ? start : last);
-  if (!Number.isFinite(start) || !(end >= start) || source.travels?.length && !source.model) return null;
+  if (!Number.isFinite(start) || !(end >= start) || (source.travels?.length && !source.model &&
+      (!wings || wings.wings.shoulders || source.travels.length !== 1))) return null;
   const ordered: IEntityClock.IChannel[] = [...channels.values()];
   const driven = new Set(channels.keys());
   for (const drive of rates) {
@@ -253,6 +261,6 @@ export function prepareEntityClock(
       ordered.push({ link, initial: 0, moves: [], roll });
     }
   }
-  return { start, end, source, channels: ordered, path, route, flight, jet, orbit, states, banked, sail,
+  return { start, end, source, channels: ordered, path, route, flight, jet, orbit, states, banked, sail, wings,
     instants: instants.filter((item) => item.time >= start && item.time <= end).sort((a, b) => a.time - b.time) };
 }

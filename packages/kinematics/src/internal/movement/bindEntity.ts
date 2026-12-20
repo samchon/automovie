@@ -27,6 +27,7 @@ import { prepareStandingBody } from "./prepareStandingBody";
 import { prepareStridePose } from "./prepareStridePose";
 import { prepareSingleTrack } from "./prepareSingleTrack";
 import { prepareWheels } from "./prepareWheels";
+import { bindWings } from "./bindWings";
 import { routeIndex } from "./routeIndex";
 import { sampleMove } from "./sampleMove";
 import { sampleRoute } from "./sampleRoute";
@@ -55,6 +56,8 @@ export function bindEntity(
       inputs.dimensions?.withersHeight, inputs.readPerformance);
   }
   const driven = new Set(channels.map((row) => row.link));
+  const wings = clock.wings && bindWings(clock.wings, entity, driven, start, end);
+  if (wings === null) return null;
   const boom = clock.sail?.boom;
   if (boom !== undefined) {
     if (!entity || driven.has(boom)) return null;
@@ -97,8 +100,10 @@ export function bindEntity(
     : source.type === "vehicle" && rig && clock.route
     ? prepareWheels(clock.route, rig.prepared, inputs.gear, height, driven)
     : null;
-  const stride = source.type === "legged" && clock.stride && rig && inputs.dimensions?.withersHeight !== undefined
-    ? prepareStridePose(source, clock.stride, rig.prepared, inputs.dimensions.withersHeight, inputs.dimensions,
+  const withers = inputs.dimensions?.withersHeight ??
+    (source.type === "legged" && source.table.scaling === "absolute" ? source.table.reference : undefined);
+  const stride = source.type === "legged" && clock.stride && rig && withers !== undefined
+    ? prepareStridePose(source, clock.stride, rig.prepared, withers, inputs.dimensions ?? {},
       inputs.readPerformance)
     : null;
   if ((source.type === "vehicle" && !wheels) || (source.type === "legged" && !stride)) return null;
@@ -163,6 +168,7 @@ export function bindEntity(
   }
   function values(t: number): Record<string, number> {
     const travels: Record<string, number> = Object.create(null);
+    wings?.drive(t, travels);
     for (const row of channels) {
       const { link, roll } = row;
       travels[link] = roll ? (t <= roll.start ? 0 : (travels[roll.along]! - roll.initial) * roll.scale)
@@ -217,7 +223,7 @@ export function bindEntity(
   return {
     ...launch, start, end, pose, root, entity: entity ? structuredClone(entity) : undefined,
     skin: source.type === "legged" ? prepareLeggedSkin(source, start, end, root, inputs.readPerformance, clock.stride) : undefined,
-    cycles: wheels?.cycles ?? (clock.stride ? [strideCycle(clock.stride)] : []),
+    cycles: wheels?.cycles ?? wings?.cycles ?? (clock.stride ? [strideCycle(clock.stride)] : []),
     instants: instants.map((row) => ({ ...row })),
     frame: (type, id, time) => rig ? rig.frame(pose(time), type, id) : null,
     rate(time) {

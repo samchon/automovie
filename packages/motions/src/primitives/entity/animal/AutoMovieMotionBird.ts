@@ -21,7 +21,7 @@ export namespace AutoMovieMotionBird {
       IAutoMovieMotionMovementGait,
       "type" | "cues" | "table" | "transition"
     > {
-    /** The height at which the gait rows were measured, in metres. */
+    /** Standing leg height of the walking rig, in metres. */
     reference: number;
 
     /** The species' gait data. Walking rows bear for at least half a stride. */
@@ -81,6 +81,7 @@ export namespace AutoMovieMotionBird {
       ...movement,
       table: {
         reference,
+        scaling: "absolute",
         order: ["walk"],
         limbs: [
           { effector: "leftFoot", pair: "legs", side: "left" },
