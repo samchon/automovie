@@ -1,27 +1,45 @@
-import { AutoMovieArchetypeCar } from "@automovie/archetypes";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieExport } from "@automovie/exchange";
 import type {
   IAutoMovieExportFile,
   IAutoMovieExportSource,
+  IAutoMovieCompilerFinding,
+  IAutoMovieModel,
   IAutoMovieModelPart,
+  IAutoMovieModelPoseSample,
+  IAutoMovieModelProducts,
+  IAutoMovieResult,
+  IAutoMovieVehicleAckermann,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
+
+import { exportSedan } from "../../fixtures/e2e-template-sdk/internal/exportSedan";
 
 /** Roll a compiled sedan a quarter turn, carrying both tyres and hubs. */
 export async function createExportVehicle(
   format: "gltf" | "glb",
 ): Promise<IVehicleDelivery> {
-  const built: ReturnType<typeof AutoMovieArchetypeCar.create> =
-    AutoMovieArchetypeCar.create({ kind: "sedan", model: "corolla" }, 42);
-  assert.ok(built.success);
-  const car: typeof built.value = built.value;
-  const chassis: ReturnType<typeof AutoMovieArchetypeCar.vehicle> = AutoMovieArchetypeCar.vehicle(
-    car,
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  const built: ReturnType<typeof compiler.model.compile> = compiler.model.compile(exportSedan());
+  if (!built.success) assert.fail(JSON.stringify(built.errors));
+  const scene: IAutoMovieResult<IAutoMovieModel, IAutoMovieCompilerFinding, null> =
+    compiler.model.product(built.value, { type: "scene" });
+  const gear: IAutoMovieResult<IAutoMovieModelProducts["runningGear"], IAutoMovieCompilerFinding, null> =
+    compiler.model.product(built.value, { type: "runningGear" });
+  const reader: ReturnType<typeof compiler.model.prepare> = compiler.model.prepare(
+    built.value, { tables: ["pose"], sites: [] },
   );
+  compiler.close();
+  if (!scene.success) assert.fail(JSON.stringify(scene.errors));
+  if (!gear.success) assert.fail(JSON.stringify(gear.errors));
+  if (!reader.success) assert.fail(JSON.stringify(reader.errors));
+  const car: IAutoMovieModel = scene.value;
+  const chassis: IAutoMovieModelProducts["runningGear"] = gear.value;
+  assert.equal(chassis.type, "ackermann");
   const radius: number = chassis.wheels[0]!.radius;
   const indices: number[] = [];
   for (const { spin } of chassis.wheels)
-    for (const id of car.affordance(spin).parts!) {
+    for (const id of built.value.model.affordances.find((site) => site.id === spin)!.parts!) {
       const index: number = car.parts.findIndex(
         (part: IAutoMovieModelPart): boolean => part.id === id,
       );
@@ -40,9 +58,14 @@ export async function createExportVehicle(
     ],
     sample(t: number): number[][] {
       const angle: number = 90 * t;
-      const pose: ReturnType<typeof car.articulate> = car.articulate({
-        frontLeftSpin: angle, frontRightSpin: angle, rearLeftSpin: angle, rearRightSpin: angle,
-      });
+      const pose: IAutoMovieResult<IAutoMovieModelPoseSample, IAutoMovieCompilerFinding, null> =
+        reader.value.read({
+          type: "pose",
+          state: {
+            frontLeftSpin: [angle], frontRightSpin: [angle],
+            rearLeftSpin: [angle], rearRightSpin: [angle],
+          },
+        });
       assert.ok(pose.success);
       return [[0, 0, radius * Math.PI / 2 * t], ...indices.map((
         index: number,
@@ -119,6 +142,6 @@ export async function createExportVehicle(
 
 interface IVehicleDelivery {
   files: readonly IAutoMovieExportFile[];
-  chassis: ReturnType<typeof AutoMovieArchetypeCar.vehicle>;
+  chassis: IAutoMovieVehicleAckermann;
   parts: number;
 }
