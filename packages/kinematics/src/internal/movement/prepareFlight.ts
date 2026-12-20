@@ -5,6 +5,7 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieConstraintError,
   IAutoMovieMotionCourseFlight,
   IAutoMovieMotionFrameSample,
   IAutoMovieVector3,
@@ -167,7 +168,9 @@ function sample(phase: IPhase, second: number): IState {
 }
 
 /** Plan the phases once and retain both leg boundaries for shaft drives. */
-export function prepareFlight(props: IAutoMovieMotionCourseFlight) {
+export function prepareFlight(
+  props: IAutoMovieMotionCourseFlight, report?: (finding: IAutoMovieConstraintError) => void,
+) {
   const phases: IPhase[] = [];
   const legs: { start: number; end: number }[] = [];
   const instants: { label: string; time: number }[] = [];
@@ -185,6 +188,7 @@ export function prepareFlight(props: IAutoMovieMotionCourseFlight) {
   let time: number = startTime;
   let distance = 0;
   let failure: true | undefined;
+  let unreachable = false;
   let trim = props.incidence ?? 0;
   function phase(
     length: number,
@@ -210,6 +214,7 @@ export function prepareFlight(props: IAutoMovieMotionCourseFlight) {
       accel > props.acceleration * (1 + 1e-12) ||
       -accel > props.deceleration * (1 + 1e-12)
     ) {
+      unreachable = duration > 0 && Number.isFinite(duration);
       failure = true;
       return;
     }
@@ -381,7 +386,18 @@ export function prepareFlight(props: IAutoMovieMotionCourseFlight) {
         break;
       }
     }
-    if (failure) break;
+    if (failure) {
+      if (!unreachable || !report || (leg.type !== "climb" && leg.type !== "turn" && leg.type !== "loop")) return null;
+      report({ domain: "constraint", kind: "physics", severity: "error",
+        path: "$input.course.legs[" + i + "].speed", value: leg.speed,
+        location: { filmTime: time, point: { ...position } },
+        expected: "A speed reachable under the declared acceleration and braking limits.",
+        reason: "The remaining flight distance cannot accommodate this speed change.",
+        fix: "Lengthen this leg or reduce the speed change." });
+      if (!phases.length) return null;
+      instants.pop();
+      return { start: startTime, end: time, phases, legs, instants };
+    }
     legs.push({ start, end: time });
   }
   if (failure || !phases.length) return null;

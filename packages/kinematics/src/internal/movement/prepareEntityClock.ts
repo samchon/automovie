@@ -21,6 +21,7 @@ export function prepareEntityClock(
   source: Extract<IEntityClock["source"], { type: "entity" }>,
   trajectory?: IEntityClock.IInputs["trajectory"],
   overlap?: (index: number, start: number, available: number) => void,
+  reportFlight?: Parameters<typeof prepareFlight>[1],
 ): IEntityClock | null {
   const { course } = source;
   const channels = new Map<string, { link: string; initial: number; moves: IEntityClock.IMove[] }>();
@@ -91,7 +92,7 @@ export function prepareEntityClock(
           !cue("contract" + i, begin) || !cue("refill" + i, cutoff) || !cue("coast" + i, coast)) return null;
     }
   } else if (course?.type === "flight") {
-    const plan = prepareFlight(course);
+    const plan = prepareFlight(course, reportFlight);
     if (!plan) return null;
     flight = plan;
     include(plan.start, plan.end);

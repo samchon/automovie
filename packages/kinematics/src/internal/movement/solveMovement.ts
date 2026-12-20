@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieCompilerRequest,
+  IAutoMovieConstraintError,
   IAutoMovieMotionMovement,
   IAutoMovieMotionMovementFluid,
   IAutoMovieMotionMovementOutput,
@@ -10,6 +11,7 @@ import type {
 
 import { AutoMoviePhysicsFluid as Fluid } from "@automovie/physics";
 
+import { readMotionTrajectoryLegErrors } from "../motion-path/timing/readMotionTrajectoryLegErrors";
 import { retainedPropsOf } from "../performance/retainedProps";
 import { bindAttachment } from "./bindAttachment";
 import { bindCloth } from "./bindCloth";
@@ -115,7 +117,20 @@ export function solveMovement(
     return bindWave(request, occurrence, movement);
   const carrier = movement.type === "entity" && movement.loads?.length
     ? { ...movement, loads: undefined } : movement;
-  const result = bindMovement(request, occurrence, carrier, { readPerformance });
+  let problems: IAutoMovieConstraintError[] | undefined;
+  const result = bindMovement(request, occurrence, carrier, { readPerformance,
+    reportFlight: carrier.type === "entity" && carrier.course?.type === "flight"
+      ? (issue) => { problems = [issue]; } : undefined });
+  // A failed route has no value to sample. Diagnose the original declaration
+  // only on failure so a valid ride never pays for a second validation pass.
+  if (!result.success && carrier.type === "vehicle" && carrier.guide.type === "trajectory" &&
+      carrier.guide.trajectory.kind !== "timed" && result.errors.some((issue) => issue.axis === "movement"))
+    problems = readMotionTrajectoryLegErrors(carrier.guide.trajectory);
+  if (problems?.length) return { type: "movement", occurrence, value: {
+    success: false, value: result.success ? { bodies: [result.value] } : null,
+    errors: problems.map((issue) => ({ ...issue, sources: [], iterations: occurrence.iterations,
+      segments: [...occurrence.path, ...issue.path.replace(/^\$input\./, "").replace(/\[(\d+)\]/g, ".$1").split(".")] })),
+  } };
   if (!result.success) return { type: "movement", occurrence, value: {
     ...result,
     errors: result.errors.map((error) => error.source?.domain === "constraint" && error.source.kind === "temporal"

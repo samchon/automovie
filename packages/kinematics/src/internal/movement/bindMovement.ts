@@ -22,7 +22,8 @@ export function bindMovement(
   occurrence: IAutoMovieMotionOccurrence,
   source: IEntityClock["source"],
   options: { stride?: IStrideClock; dimensions?: IEntityClock.IInputs["dimensions"]; ackermann?: boolean;
-    readPerformance?: IEntityClock.IInputs["readPerformance"] } = {},
+    readPerformance?: IEntityClock.IInputs["readPerformance"];
+    reportFlight?: Parameters<typeof prepareEntityClock>[3] } = {},
 ): IAutoMovieResult<IAutoMovieMotionMoved.IBody, IAutoMovieCompilerLocated<IAutoMovieMotionError>, null> {
   type Finding = IAutoMovieCompilerLocated<IAutoMovieMotionError>;
   const errors: Finding[] = [];
@@ -109,7 +110,7 @@ export function bindMovement(
         source: { domain: "constraint", kind: "temporal", severity: "error", path, value: start, reason,
           segments, sources: finding.sources, iterations: finding.iterations,
           expected: "non-overlapping joint tracks", fix: "Begin this track at or after " + available + " seconds." } });
-    })
+    }, options.reportFlight)
     : prepareMovementClock(source, inputs.dimensions?.withersHeight, options.stride, inputs.trajectory);
   if (errors.length) return { success: false, value: null, errors };
   if (source.type === "legged" && "type" in source.trajectory) {
