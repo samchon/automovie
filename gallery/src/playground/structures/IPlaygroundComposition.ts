@@ -1,4 +1,5 @@
 import type {
+  AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   IAutoMovieIntent,
   IAutoMovieMotionHumanChainCore,
@@ -326,7 +327,7 @@ export namespace IPlaygroundComposition {
     subject: string;
 
     /** The bone it rides, such as `hips`. */
-    bone: string;
+    bone: AutoMovieHumanoidBone;
 
     /** Its frame in the bone's posed frame: metres and a unit quaternion. */
     offset: IWearOffset;

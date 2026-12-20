@@ -4,6 +4,7 @@ import {
 } from "@automovie/human";
 import type {
   IAutoMovieHumanCanonicalBody,
+  IAutoMovieHumanInput,
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanBody } from "@automovie/motions";
@@ -21,6 +22,17 @@ import { PLAYGROUND_BODIES } from "../data/PLAYGROUND_BODIES";
  * composition first names it, and kept for the life of the page.
  */
 export namespace PlaygroundBodies {
+  /** Declare a gallery subject without predicting missing landmarks or age. */
+  export function source(body: string, id: string): IAutoMovieHumanInput {
+    if (!has(body)) throw new Error(`Unknown gallery body ${body}.`);
+    const entry = PLAYGROUND_BODIES[body]!;
+    const { pose: _pose, ...parameters } = entry.parameters;
+    return {
+      type: "human", id, parameters, massKg: entry.mass,
+      location: { file: "gallery/src/playground/data/PLAYGROUND_BODIES.ts", line: 1, column: 1 },
+    };
+  }
+
   /** One prepared body. */
   export interface IPrepared {
     /** The canonical body, which the polygon man is drawn from. */

@@ -282,7 +282,7 @@ export namespace playgroundEntityLaw {
   }
 
   /** A staged object's rigid root placement. */
-  export function placement(object: IPlaygroundComposition.IObject): IAutoMovieRigidTransform {
+  export function placement(object: Pick<IPlaygroundComposition.IObject, "x" | "y" | "z" | "yaw" | "rotation">): IAutoMovieRigidTransform {
     return {
       position: { x: object.x, y: object.y ?? 0, z: object.z },
       rotation: object.rotation ?? yaw(object.yaw),

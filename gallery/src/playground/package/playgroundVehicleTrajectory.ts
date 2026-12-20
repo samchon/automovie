@@ -8,7 +8,6 @@ import type {
   IAutoMovieMotionTrajectory,
   IAutoMovieError,
   IAutoMovieResult,
-  IAutoMovieMotionHumanProp,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
 } from "@automovie/interface";
@@ -25,8 +24,8 @@ import type { playgroundWaterLaw } from "./playgroundWaterLaw";
 
 /**
  * Adapt an authored vehicle or ridden-animal trajectory to the performance's native
- * moving prop and its articulation tracks. Root, grips and the take share one
- * sampled native ride. Prop tracks retain the final wheel and control
+ * moving performer. Root, grips and the take share one
+ * sampled native ride. Movement profiles retain the final wheel and control
  * positions. A trajectory or a joint key at action instants the composition has not
  * placed yet has not begun or is not yet met: the vehicle holds at its start,
  * and its trajectory publishes no instants.
@@ -34,7 +33,7 @@ import type { playgroundWaterLaw } from "./playgroundWaterLaw";
  * @param object The vehicle and its placed trajectory.
  * @param model The same stationary archetype passed to the prop.
  * @param oceans The named surfaces available to a hull.
- * @returns The trajectory reader and its tracks, absent for a stationary scene
+ * @returns The trajectory reader and movement, absent for a stationary scene
  *   prop.
  */
 export function playgroundVehicleTrajectory(
@@ -129,7 +128,6 @@ export function playgroundVehicleTrajectory(
     }
     return sample;
   }
-  const articulations = [...new Set([...Object.keys(at(0).state), ...travels.map((track) => track.link)])];
   let composed:
     | IPosedSample
     | undefined;
@@ -197,13 +195,6 @@ export function playgroundVehicleTrajectory(
                 seconds: instant.seconds,
               }),
             ),
-    tracks: articulations.map(
-      (articulation: string): IAutoMovieMotionHumanProp.ITrack => ({
-        articulation,
-        start: 0,
-        travel: (seconds: number): number => at(seconds).state[articulation] ?? 0,
-      }),
-    ),
   };
   return { success: true, value, warnings: prepared.warnings };
 }
@@ -251,8 +242,6 @@ export namespace playgroundVehicleTrajectory {
      */
     instants: IPlaygroundComposition.ICue[];
 
-    /** Each articulation's travel over the film. */
-    tracks: IAutoMovieMotionHumanProp.ITrack[];
   }
 }
 

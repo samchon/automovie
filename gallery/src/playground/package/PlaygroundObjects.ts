@@ -1,27 +1,19 @@
-import {
-  AutoMovieGeometryQuaternion,
-  AutoMovieGeometryRigidTransform,
-  AutoMovieGeometryTransform,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieConstraintError,
   IAutoMovieError,
   IAutoMovieErrorAlternatives,
   IAutoMovieResult,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanObject,
-  IAutoMovieMotionHumanProp,
-  IAutoMovieTransform,
+  IAutoMovieMotionPerformance,
 } from "@automovie/interface";
 import * as motions from "@automovie/motions";
-import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import { fittedBone } from "../../scenes/package/fittedBone";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
 import { PlaygroundBodies } from "./PlaygroundBodies";
+import { playgroundEntityLaw } from "./playgroundEntityLaw";
 import { playMovement } from "./playMovement";
 import { playgroundVehicleTrajectory } from "./playgroundVehicleTrajectory";
 import type { playgroundWaterLaw } from "./playgroundWaterLaw";
@@ -38,7 +30,8 @@ import type { playgroundWaterLaw } from "./playgroundWaterLaw";
  * (`IAutoMovieMotionHumanSeated.ISeat.carrier`), so the sitter moves with it.
  */
 export namespace PlaygroundObjects {
-  type IPlacement = IAutoMovieMotionHumanObject.IPlacement;
+  type IPlacement = motions.AutoMovieMotionHumanObject.IPlacement;
+  type Prop = IAutoMovieMotionPerformance.IProp;
 
   interface IReferenceRefusal extends IAutoMovieConstraintError {
     readonly feasible: IAutoMovieErrorAlternatives;
@@ -46,7 +39,8 @@ export namespace PlaygroundObjects {
 
   /** Staged props and the source models used by their action references. */
   export interface IPrepared {
-    props: IAutoMovieMotionHumanProp[] | undefined;
+    props: Prop[] | undefined;
+    moving: IAutoMovieMotionPerformance.IPerformer[];
     models: ReadonlyMap<string, SceneArchetype.Model>;
     /** The same posed rides that supply the performance's contacts. */
     trajectories: ReadonlyMap<string, playgroundVehicleTrajectory.ITrajectory | undefined>;
@@ -62,7 +56,7 @@ export namespace PlaygroundObjects {
   /** A costume piece built to its wearer and where it is worn. */
   interface IFitting {
     model: SceneArchetype.Model;
-    worn: NonNullable<IAutoMovieMotionHumanProp["worn"]>;
+    mate: NonNullable<Prop["mate"]>;
   }
 
   /**
@@ -85,7 +79,7 @@ export namespace PlaygroundObjects {
   ): IAutoMovieResult<IPrepared, IAutoMovieError> {
     const models = new Map<string, SceneArchetype.Model>();
     const trajectories: Map<string, playgroundVehicleTrajectory.ITrajectory | undefined> = new Map();
-    if (objects.length === 0) return { success: true, value: { props: undefined, models, trajectories } };
+    if (objects.length === 0) return { success: true, value: { props: undefined, moving: [], models, trajectories } };
     const errors: IAutoMovieError[] = [];
     const warnings: IAutoMovieError[] = [];
     const human: typeof motions.AutoMovieMotionHumanObject =
@@ -145,11 +139,10 @@ export namespace PlaygroundObjects {
 
     // An object worn at the start rides the wearer's bone until a hand
     // draws it, as `IAutoMovieMotionHumanProp.worn` says.
-    const made: IAutoMovieMotionHumanProp[] = staged.map(
-      ({ object, fitting, rest }): IAutoMovieMotionHumanProp => {
+    const made: Prop[] = staged.map(
+      ({ object, fitting }): Prop => {
         if (object.soft !== undefined) {
-          const flat = (): IAutoMovieMotionHumanProp =>
-            human.prop(object.subject, rest, placement(object));
+          const flat = (): Prop => human.prop(placement(object));
           if (
             object.worn !== undefined || object.fixed === true ||
             object.mounted !== undefined || object.sheath !== undefined ||
@@ -175,69 +168,74 @@ export namespace PlaygroundObjects {
               return flat();
             }
           }
-          return human.textile(object.subject, rest, placement(object), object.soft);
+          return human.textile(placement(object), object.soft);
         }
         const travel: playgroundVehicleTrajectory.ITrajectory | undefined = travelOf(object.subject);
         if (travel !== undefined && travel.gaits.length > 0)
           gaits[`${object.subject}:gaits`] = travel.gaits;
         if (travel !== undefined && travel.instants.length > 0)
           gaits[`${object.subject}:trajectory`] = travel.instants;
-        const initiallyPlaced: IAutoMovieMotionHumanProp = {
-          ...human.prop(object.subject, rest, placement(object), travel?.movement),
-          ...(object.mounted === undefined ? {} : { mounted: object.mounted }),
-          // The ride turns its own joints; authored keys add theirs.
-          ...(object.joints === undefined ? {} : { tracks: travel?.tracks }),
-        };
-        if (fitting !== undefined) return { ...initiallyPlaced, worn: fitting.worn };
+        const initiallyPlaced = human.prop(placement(object));
+        if (fitting !== undefined) return { ...initiallyPlaced, mate: fitting.mate };
         if (object.worn === undefined || !("bone" in object.worn)) return initiallyPlaced;
-        const worn = wear(object.subject, object.worn, performers, rest);
-        if (!worn.success) {
-          errors.push(...worn.errors);
+        const { subject, bone, contact, hip, offset } = object.worn;
+        if (!performers.some((person) => person.subject === subject && PlaygroundBodies.has(person.body))) {
+          errors.push(PlaygroundConstraintRefusal.finding(
+            object.subject, "worn.subject", subject,
+            `No performer named ${subject} with an installed body can wear ${object.subject}.`,
+            "Name a placed performer with an installed body as the wearer.",
+          ));
           return initiallyPlaced;
         }
-        return { ...initiallyPlaced, worn: worn.value };
+        if (hip && (bone !== "hips" || contact)) {
+          errors.push(PlaygroundConstraintRefusal.finding(
+            object.subject, "worn.bone", bone,
+            "A hip hang requires the hips and cannot also follow a surface contact.",
+            "Use one placement on the hips.",
+          ));
+          return initiallyPlaced;
+        }
+        if (hip) return {
+          ...initiallyPlaced,
+          mate: motions.AutoMovieMotionProp.hang(subject, { ...hip, rotation: offset.rotation }).seat,
+        };
+        if (contact) return {
+          ...initiallyPlaced,
+          mate: { type: "contact", wearer: subject, bone, region: contact.region, site: contact.site, offset },
+        };
+        return { ...initiallyPlaced, worn: { subject, bone, offset } };
       },
     );
 
-    // A blade seated in a carrier object is staged with it by `HumanSheath`,
-    // which adds the carrier's seat and entry and mounts the blade.
-    const bySubject: ReadonlyMap<string, number> = new Map(
-      staged.map(({ object }, index) => [object.subject, index]),
-    );
-    staged.forEach(
-      ({ object }: IStaged, index: number): void => {
-        if (object.sheath === undefined) return;
-        const carrier: number | undefined = bySubject.get(object.sheath.carrier);
-        if (carrier === undefined) {
-          errors.push(PlaygroundConstraintRefusal.finding(
-            object.subject, "sheath.carrier", object.sheath.carrier,
-            `The composition does not place the carrier ${object.sheath.carrier}.`,
-            "Name the placed carrier or remove its attachment.",
-          ));
-          return;
-        }
-        const staging = PlaygroundConstraintRefusal.located(
-          playMovement(motions.AutoMovieMotionProp.sheathe(
-            made[carrier]!,
-            made[index]!,
-            {
-              mouth: object.sheath.mouth,
-              tip: object.sheath.tip,
-              handle: object.sheath.handle,
-              clearance: object.sheath.clearance,
-            },
-          )),
-          object.subject,
-        );
-        warnings.push(...(staging.warnings ?? []));
-        if (!staging.success) errors.push(...staging.errors);
-        const seated = staging.value?.sheath;
-        if (seated === undefined) return;
-        made[carrier] = seated.carrier;
-        made[index] = seated.blade;
-      },
-    );
-    const value: IPrepared = { props: made, models, trajectories };
+    // A moving object owns one performer id. A seat on that performer can
+    // be referenced directly, including by an independently carried blade.
+    const moving: IAutoMovieMotionPerformance.IPerformer[] = [];
+    const props: Prop[] = [];
+    for (const [index, { object }] of staged.entries()) {
+      const movement = trajectories.get(object.subject)?.movement;
+      if (movement) {
+        moving.push(playMovement.performer(object.subject, movement));
+        continue;
+      }
+      const prop = made[index]!;
+      const sheath = object.sheath;
+      if (!sheath) {
+        props.push(prop);
+        continue;
+      }
+      const { carrier, ...socket } = sheath;
+      if (!indexed.has(carrier)) {
+        errors.push(PlaygroundConstraintRefusal.finding(
+          object.subject, "sheath.carrier", carrier,
+          `The composition does not place the carrier ${carrier}.`,
+          "Name the placed carrier or remove its attachment.",
+        ));
+        props.push(prop);
+        continue;
+      }
+      props.push({ ...prop, mate: motions.AutoMovieMotionProp.sheathe(carrier, object.subject, socket).seat });
+    }
+    const value: IPrepared = { props, moving, models, trajectories };
     return errors.length === 0
       ? { success: true, value, warnings }
       : { success: false, value, errors, warnings };
@@ -290,7 +288,7 @@ export namespace PlaygroundObjects {
       if (named.length === 1)
         return kind === "aperture"
           ? motions.AutoMovieMotionHumanObject.aperture(subject, id)
-          : motions.AutoMovieMotionHumanObject.prepareSeat(rest, id, subject);
+          : motions.AutoMovieMotionHumanObject.prepareSeat(subject, id);
       const finding: IAutoMovieConstraintError = PlaygroundConstraintRefusal.finding(
         subject, path, id,
         `The object ${subject} does not resolve the authored ${kind}.`,
@@ -337,146 +335,70 @@ export namespace PlaygroundObjects {
     const errors: IAutoMovieError[] = [];
     const warnings: IAutoMovieError[] = [];
     const covered: Map<string, Set<AutoMovieHumanoidBone>> = new Map();
-    for (const object of objects) {
-      if (!SceneArchetype.fits(object)) continue;
-      const { subject } = object.worn;
-      const person: IPlaygroundComposition.IPerformer | undefined = performers.find(
-        (candidate: IPlaygroundComposition.IPerformer): boolean => candidate.subject === subject,
-      );
-      if (person === undefined || !PlaygroundBodies.has(person.body)) {
-        errors.push(PlaygroundConstraintRefusal.finding(
-          object.subject, "worn.subject", subject,
-          `No performer named ${subject} with an installed body can wear ${object.subject}.`,
-          "Name a placed performer with an installed body as the wearer.",
-        ));
-        continue;
+    if (!objects.some(SceneArchetype.fits)) return { success: true, value: fitted };
+    const compiler = new AutoMovieCompiler();
+    try {
+      for (const object of objects) {
+        if (!SceneArchetype.fits(object)) continue;
+        const { subject } = object.worn;
+        const person: IPlaygroundComposition.IPerformer | undefined = performers.find(
+          (candidate: IPlaygroundComposition.IPerformer): boolean => candidate.subject === subject,
+        );
+        if (person === undefined || !PlaygroundBodies.has(person.body)) {
+          errors.push(PlaygroundConstraintRefusal.finding(
+            object.subject, "worn.subject", subject,
+            `No performer named ${subject} with an installed body can wear ${object.subject}.`,
+            "Name a placed performer with an installed body as the wearer.",
+          ));
+          continue;
+        }
+        const measured = compiler.model.product(PlaygroundBodies.source(person.body, subject), { type: "measure" });
+        warnings.push(...(measured.warnings ?? []));
+        if (!measured.success) {
+          errors.push(...measured.errors);
+          continue;
+        }
+        const built = PlaygroundConstraintRefusal.located(
+          SceneArchetype.prepare(object, measured.value), object.subject,
+        );
+        warnings.push(...(built.warnings ?? []));
+        if (!built.success) {
+          errors.push(...built.errors);
+          continue;
+        }
+        const taken: Set<AutoMovieHumanoidBone> = covered.get(subject) ?? new Set();
+        covered.set(subject, taken);
+        const bone = fittedBone(object, object.worn, taken);
+        if (!bone.success) {
+          errors.push(...bone.errors);
+          continue;
+        }
+        const model: SceneArchetype.Model = built.value;
+        const { height } = model.dimensions;
+        fitted.set(object.subject, {
+          model,
+          mate: motions.AutoMovieMotionProp.wear({
+            wearer: subject, bone: bone.value,
+            ...(height === undefined ? {} : { height }),
+          }).seat,
+        });
       }
-      const body: IAutoMovieMotionHumanBody = PlaygroundBodies.get(person.body).body;
-      const built = PlaygroundConstraintRefusal.located(
-        SceneArchetype.prepare(object, body.measure), object.subject,
-      );
-      warnings.push(...(built.warnings ?? []));
-      if (!built.success) {
-        errors.push(...built.errors);
-        continue;
-      }
-      const taken: Set<AutoMovieHumanoidBone> = covered.get(subject) ?? new Set();
-      covered.set(subject, taken);
-      const bone = fittedBone(object, object.worn, taken);
-      if (!bone.success) {
-        errors.push(...bone.errors);
-        continue;
-      }
-      const model: SceneArchetype.Model = built.value;
-      const { height } = model.dimensions;
-      const seated = PlaygroundConstraintRefusal.located(
-        playMovement(motions.AutoMovieMotionProp.wear({
-          body,
-          bone: bone.value,
-          ...(height === undefined ? {} : { height }),
-        })),
-        object.subject,
-      );
-      warnings.push(...(seated.warnings ?? []));
-      if (!seated.success) {
-        errors.push(...seated.errors);
-        continue;
-      }
-      fitted.set(object.subject, {
-        model,
-        worn: { subject, bone: bone.value, offset: seated.value.seat! },
-      });
+    } finally {
+      compiler.close();
     }
     return errors.length === 0
       ? { success: true, value: fitted, warnings }
       : { success: false, value: fitted, errors, warnings };
   }
 
-  /**
-   * An object's wear at an offset as the performance takes it: a carrier that
-   * hangs at its wearer's hip (`IWornPlaced.hip`) placed on that performer's
-   * own body (`AutoMovieMotionProp.hang`), any other wear as given.
-   */
-  function wear(
-    subject: string,
-    worn: IPlaygroundComposition.IWornPlaced,
-    performers: readonly IPlaygroundComposition.IPerformer[],
-    model: SceneArchetype.Model,
-  ): IAutoMovieResult<NonNullable<IAutoMovieMotionHumanProp["worn"]>, IAutoMovieError, null> {
-    const person = performers.find((performer) => performer.subject === worn.subject);
-    if (person === undefined || !PlaygroundBodies.has(person.body))
-      return PlaygroundConstraintRefusal.unavailable(
-        subject, "worn.subject", worn.subject,
-        `No performer named ${worn.subject} with an installed body can wear ${subject}.`,
-        "Name a placed performer with an installed body as the wearer.",
-      );
-    const body = PlaygroundBodies.get(person.body).body;
-    const bone = body.skeleton.bones.find((candidate) => candidate.bone === worn.bone)?.bone;
-    if (bone === undefined || (worn.hip !== undefined && bone !== "hips"))
-      return PlaygroundConstraintRefusal.unavailable(
-        subject, "worn.bone", worn.bone,
-        `The placement cannot wear ${subject} on ${worn.bone}.`,
-        worn.hip === undefined ? "Use a bone of the wearer's rig." : "Hang a hip carrier on the hips.",
-      );
-    let offset = worn.offset;
-    if (worn.contact !== undefined) {
-      const region = body.surfaces.regions[worn.contact.region];
-      if (region === undefined || region.bone !== bone)
-        return PlaygroundConstraintRefusal.unavailable(
-          subject, "worn.contact.region", worn.contact.region,
-          `${worn.contact.region} cannot fit a prop on ${bone}.`,
-          "Choose a surface region attached to the worn placement's bone.",
-        );
-      let site: IAutoMovieTransform;
-      try {
-        site = model.affordance(worn.contact.site).frame;
-      } catch (error) {
-        if (!ArchetypeRegistry.isArchetypeError(error)) throw error;
-        return { success: false, value: null, errors: [{
-          ...error,
-          location: { ...error.location, subject: error.location?.subject ?? subject },
-        }] };
-      }
-      const facing = AutoMovieGeometryTransform.facing(
-        AutoMovieGeometryVector3.add(region.point, worn.offset.position),
-        AutoMovieGeometryVector3.scale(region.normal, -1),
-        AutoMovieGeometryQuaternion.rotateVector(worn.offset.rotation, AutoMovieGeometryTransform.axis(site, "x")),
-      );
-      offset = AutoMovieGeometryRigidTransform.prepareCompose({
-        position: facing.translation, rotation: facing.rotation,
-      })(AutoMovieGeometryRigidTransform.inverse({ position: site.translation, rotation: site.rotation }));
-    } else if (worn.hip !== undefined) {
-      const hung = PlaygroundConstraintRefusal.located(
-        playMovement(motions.AutoMovieMotionProp.hang(
-          body,
-          { ...worn.hip, rotation: worn.offset.rotation },
-        )),
-        subject,
-      );
-      if (!hung.success) return { ...hung, value: null };
-      offset = hung.value.seat!;
-    }
-    return { success: true, value: { subject: worn.subject, bone, offset } };
-  }
-
-  /**
-   * Where an object rests: a heading on its floor point, or its whole rotation
-   * as a world frame, the two forms `AutoMovieMotionHumanObject.Placement`
-   * takes, and whether it is a fixture.
-   */
+  /** Preserve an authored world placement and resolve named model sites at playback. */
   function placement(object: IPlaygroundComposition.IObject): IPlacement {
-    const fixed =
-      object.fixed === true ? { fixed: true } : {};
-    return object.rotation === undefined
-      ? {
-          at: { x: object.x, y: object.y ?? 0, z: object.z },
-          yaw: object.yaw,
-          ...fixed,
-        }
-      : {
-          position: { x: object.x, y: object.y ?? 0, z: object.z },
-          rotation: object.rotation,
-          ...fixed,
-        };
+    return {
+      id: object.subject, location: playMovement.location,
+      subject: playMovement.reference(object.subject),
+      frame: playgroundEntityLaw.placement(object),
+      ...(object.fixed === true ? { fixed: true } : {}),
+      ...(object.mounted ? { mounted: object.mounted } : {}),
+    };
   }
 }

@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
-import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
+import { playMovement } from "./playMovement";
+import { playgroundEntityLaw } from "./playgroundEntityLaw";
 import { describe, test } from "vitest";
 
 import { MotionInventory } from "../../motions/package/MotionInventory";
@@ -20,7 +23,7 @@ describe("PlaygroundObjects", (): void => {
       object("chair", "createSeat", "dining", 2, 0),
     ], []);
     assert(!result.success && result.value !== null);
-    assert.deepEqual(result.value.props?.map(({ subject }) => subject), ["chair"]);
+    assert.deepEqual(result.value.props?.map(({ id }) => id), ["chair"]);
     assert(result.value.models.has("chair"));
     assert(!result.value.models.has("unknown-seat"));
     const [finding] = result.errors;
@@ -41,7 +44,7 @@ describe("PlaygroundObjects", (): void => {
     }], []);
     assert(!result.success);
     const [placed] = result.value.props ?? [];
-    assert.equal(placed?.subject, prop.subject);
+    assert.equal(placed?.id, prop.subject);
     assert.equal(placed?.worn, undefined);
     assert(result.value.models.has(prop.subject));
     assert.deepEqual(
@@ -76,7 +79,7 @@ describe("PlaygroundObjects", (): void => {
       performers,
     );
     assert(staged.success && staged.value.props !== undefined);
-    const props: IAutoMovieMotionHumanProp[] = staged.value.props;
+    const props = staged.value.props;
     const expected = [
       { wearer: "ser", bone: "head" },
       { wearer: "ser", bone: "chest" },
@@ -84,8 +87,10 @@ describe("PlaygroundObjects", (): void => {
     ];
     expected.forEach(
       ({ wearer, bone }, i: number): void => {
-        assert.equal(props[i]!.worn?.subject, wearer, `${objects[i]!.subject} wearer`);
-        assert.equal(props[i]!.worn?.bone, bone, `${objects[i]!.subject} bone`);
+        const seat = props[i]!.mate;
+        assert.ok(seat?.type === "segment");
+        assert.equal(seat.wearer, wearer, `${objects[i]!.subject} wearer`);
+        assert.equal(seat.bone, bone, `${objects[i]!.subject} bone`);
       },
     );
     assert.notDeepEqual(
@@ -93,11 +98,34 @@ describe("PlaygroundObjects", (): void => {
       staged.value.models.get("ada-cuirass")?.dimensions,
       "each cuirass is built to its own body",
     );
-    assert.notDeepEqual(
-      props[1]!.worn?.offset,
-      props[2]!.worn?.offset,
-      "each cuirass hangs on its own body",
-    );
+    const compiler = new AutoMovieCompiler();
+    try {
+      const roots = compiler.replace([...staged.value.models.values()].map((model) => model.declaration));
+      assert.ok(roots.success);
+      const participants = performers.map((person) => ({
+        id: person.subject, location: playMovement.location, actions: [],
+        source: {
+          type: "spawn" as const,
+          frame: playgroundEntityLaw.placement(person),
+          subject: PlaygroundBodies.source(person.body, person.subject),
+        },
+      }));
+      const prepared = compiler.motion.prepare({
+        type: "performance", id: "costumes", location: playMovement.location,
+        performers: participants, props,
+      });
+      assert.ok(prepared.success);
+      const offsets = participants.map(({ id, source }) => {
+        const placed = prepared.value.prop(`${id}-cuirass`, { filmSecond: 0 });
+        assert.ok(placed.success);
+        return AutoMovieGeometryRigidTransform.prepareCompose(
+          AutoMovieGeometryRigidTransform.inverse(source.frame),
+        )(placed.value);
+      });
+      assert.notDeepEqual(offsets[0], offsets[1], "each cuirass hangs on its own body");
+    } finally {
+      compiler.close();
+    }
 
     const duplicate = PlaygroundObjects.props(
       [...objects, SceneBuild.fitted("ser-mail", "mail", "ser")],
@@ -105,7 +133,7 @@ describe("PlaygroundObjects", (): void => {
     );
     assert(!duplicate.success);
     const admitted: string[] = objects.map(({ subject }) => subject);
-    assert.deepEqual(duplicate.value.props?.map(({ subject }) => subject), admitted);
+    assert.deepEqual(duplicate.value.props?.map(({ id }) => id), admitted);
     assert.deepEqual([...duplicate.value.models.keys()], admitted);
     const [finding] = duplicate.errors;
     assert(finding);
@@ -188,7 +216,7 @@ describe("PlaygroundObjects", (): void => {
     );
     assert(!partial.success);
     assert.deepEqual([...partial.value.models.keys()], ["helmet"]);
-    assert.deepEqual(partial.value.props?.map(({ subject }) => subject), ["helmet"]);
+    assert.deepEqual(partial.value.props?.map(({ id }) => id), ["helmet"]);
     assert.equal(partial.errors[0]?.location?.subject, "cuirass");
   });
 
@@ -251,13 +279,32 @@ describe("PlaygroundObjects", (): void => {
       objects.map((object) => object === stored ? blade : object),
       composition.performers,
     );
-    assert(!result.success && result.value !== null);
-    const [finding] = result.errors;
-    assert(finding?.domain === "motion" && finding.kind === "affordance");
-    assert.equal(finding.path, "mouth");
-    assert.equal(finding.value, "absent");
-    const staged = result.value.props?.find(({ subject }) => subject === blade.subject);
+    const staged = result.value.props?.find(({ id }) => id === blade.subject);
     assert(staged);
     assert.equal(staged.mounted, undefined);
+    assert.equal(staged.mate?.type, "socket");
+    const compiler = new AutoMovieCompiler();
+    try {
+      const roots = compiler.replace([...result.value.models.values()].map((model) => model.declaration));
+      assert.ok(roots.success);
+      const prepared = compiler.motion.prepare({
+        type: "performance", id: "missing-mouth", location: playMovement.location,
+        performers: composition.performers.map((person) => ({
+          id: person.subject, location: playMovement.location, actions: [],
+          source: {
+            type: "spawn", subject: PlaygroundBodies.source(person.body, person.subject),
+            frame: playgroundEntityLaw.placement(person),
+          },
+        })),
+        props: result.value.props,
+      });
+      assert(!prepared.success);
+      const finding = prepared.errors.find((error) => error.domain === "motion" && error.kind === "affordance");
+      assert(finding);
+      assert.equal(finding.path, "mouth");
+      assert.equal(finding.value, "absent");
+    } finally {
+      compiler.close();
+    }
   });
 });

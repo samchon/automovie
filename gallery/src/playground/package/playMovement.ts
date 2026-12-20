@@ -4,6 +4,7 @@ import type {
   IAutoMovieCompilerReference,
   IAutoMovieDeclaration,
   IAutoMovieError,
+  IAutoMovieMotionDefinition,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionMoved,
   IAutoMovieMotionMovement,
@@ -28,15 +29,7 @@ export function playMovement(
     const submitted = compiler.replace(inputs.roots ?? []);
     if (!submitted.success) return { ...submitted, value: null };
     const warnings: IAutoMovieError[] = [...(submitted.warnings ?? [])];
-    const program = compiler.motion.program({
-      type: "program", id: "movement", location: playMovement.location,
-      parameters: [{ type: "movement", name: "movement" }],
-      commands: [{
-        type: "solve", id: "move", source: "move", location: playMovement.location,
-        law: { type: "movement", movement: "movement" },
-      }],
-      outputs: ["move"],
-    });
+    const program = compiler.motion.program(playMovement.program);
     warnings.push(...(program.warnings ?? []));
     if (!program.success) return { ...program, warnings };
     const bound = program.value.bind([
@@ -69,6 +62,31 @@ export namespace playMovement {
   export const location: IAutoMovieCompilerLocation = {
     file: "gallery/src/playground/package/playMovement.ts", line: 29, column: 21,
   };
+
+  /** Reuse the same movement parameter for solo inspection and a staged performer. */
+  export const program: IAutoMovieMotionDefinition = {
+    type: "program", id: "movement", location,
+    parameters: [{ type: "movement", name: "movement" }],
+    commands: [{
+      type: "solve", id: "move", source: "move", location,
+      law: { type: "movement", movement: "movement" },
+    }],
+    outputs: ["move"],
+  };
+
+  export function performer(id: string, movement: IAutoMovieMotionMovement): IAutoMovieMotionPerformance.IPerformer {
+    return {
+      id, location,
+      source: {
+        type: "spawn", subject: reference(id),
+        frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      },
+      actions: [{
+        id: "ride", location, program,
+        bindings: [{ type: "movement", name: "movement", value: movement }],
+      }],
+    };
+  }
 
   export function reference(id: string): IAutoMovieCompilerReference<"model"> {
     return { type: "reference", target: "model", id, location };
