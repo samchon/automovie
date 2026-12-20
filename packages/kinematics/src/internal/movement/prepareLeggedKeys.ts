@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCompilerQueryContext as Context,
   IAutoMovieMotionLegged as Legged,
   IAutoMovieMotionMovementLeggedAct as Act,
   IAutoMovieMotionMovementLeggedPose as Pose,
@@ -9,7 +10,7 @@ import type {
 // AutoMovie 7d7e401303, motion-compiler/movement/compileLeggedPoseKeys.ts.
 // Project the local clock once, preserving exact endpoints at shared seams.
 export function prepareLeggedKeys(
-  source: Act | Pose | Spans,
+  source: Context.IData<Act | Pose | Spans>,
   trajectoryEnd?: number,
 ): Pick<Pose, "keys" | "shakes"> | null {
   const keys: Legged.IPoseKey[] = [];

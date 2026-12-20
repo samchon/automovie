@@ -1,5 +1,6 @@
 import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
 import type {
+  IAutoMovieCompilerQueryContext as Context,
   IAutoMovieEntity,
   IAutoMovieJoint,
   IAutoMovieMotionMovementLeggedAct as Act,
@@ -9,9 +10,10 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { prepareLeggedKeys } from "./prepareLeggedKeys";
+import { prepareRoute } from "./prepareRoute";
 import { prepareStandingBody } from "./prepareStandingBody";
 
-const subject: Act.ISubject = {
+const subject: Context.IData<Act.ISubject> = {
   model: { type: "reference", target: "supplied-model", id: "rig" },
   start: 10, ground: { type: "plane", height: 2 },
   table: { reference: 1, scaling: "absolute", hysteresis: 0, order: [], gaits: {},
@@ -117,4 +119,39 @@ test("a keyed shift preserves the contacts and rejects an unreachable target", (
   assert.throws(() => prepareStandingBody(animal(), { table: subject.table, keys: [
     { time: 1, posture: "stand" }, { time: 2, posture: "stand", shift: { x: 0, y: 5, z: 0 } },
   ] }, 2), /Unreachable standing contact/);
+});
+
+test("the seated pelvis lands on its moving support and rises without moving the forefoot", () => {
+  const rig = animal();
+  rig.rig.bones.find((row) => row.bone === "a")!.rest.translation.z = 1;
+  rig.effectors.push({ id: "seat", kind: "pelvis", chain: [], link: "body",
+    contact: { position: { x: 0, y: 0.2, z: 0 }, rotation: Q.identity() } });
+  const route = prepareRoute({ start: { x: 0, z: 0, heading: 0 }, cruise: 1, startSpeed: 1,
+    endSpeed: 1, legs: [{ kind: "straight", length: 4 }] });
+  assert.ok(route);
+  const body = prepareStandingBody(rig, { table: subject.table, keys: [
+    { time: 0, posture: "stand", stop: true }, { time: 1, posture: "sit", stop: true },
+    { time: 3, posture: "sit", stop: true }, { time: 4, posture: "stand", stop: true },
+  ] }, 2, route);
+  assert.ok(body);
+  for (const t of [1, 3, 2, 0, 4]) {
+    const fore = body.frame("effector", "a", t)!.position;
+    const pelvis = body.frame("effector", "seat", t)!.position;
+    assert.ok(Math.abs(fore.y - 2) < 1e-12 && Math.abs(fore.z - (t + 1)) < 1e-12);
+    assert.ok(Math.abs(pelvis.y - (t === 0 || t === 4 ? 2.2 : 2)) < 1e-12);
+  }
+});
+
+test("the raised pair follows the pitched trunk while the opposite pair stays planted", () => {
+  for (const posture of ["rear", "buck"] as const) {
+    const rig = animal();
+    rig.rig.bones.find((row) => row.bone === "a")!.rest.translation.z = 1;
+    const rear: boolean = posture === "rear";
+    const body = prepareStandingBody(rig, { table: subject.table, keys: [
+      { time: 0, posture: "stand" }, { time: 1, posture, pitch: rear ? 30 : -30 },
+    ] }, 2);
+    assert.ok(body);
+    assert.ok(Math.abs(body.frame("effector", rear ? "b" : "a", 1)!.position.y - 2) < 1e-12);
+    assert.ok(body.frame("effector", rear ? "a" : "b", 1)!.position.y > 2.5);
+  }
 });
