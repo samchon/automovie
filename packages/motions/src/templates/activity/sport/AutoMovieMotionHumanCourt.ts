@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSideRule,
   IAutoMovieMotionManner,
+  IAutoMovieMotionPerformance,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -31,7 +32,7 @@ import { declareCourtShot } from "../../../internal/court-basketball/declareCour
 import { playCourtShot } from "../../../internal/court-basketball/playCourtShot";
 import { playDribble } from "../../../internal/court-basketball/playDribble";
 import { playHighHandContest } from "../../../internal/court-basketball/playHighHandContest";
-import { playStageCatch } from "../../../internal/court-basketball/playStageCatch";
+import { AutoMovieMotionHumanThrowing } from "./AutoMovieMotionHumanThrowing";
 import { performLayered } from "../../../internal/layered-action/performLayered";
 import { floorPoint } from "../../../internal/locomotion/floorPoint";
 
@@ -208,8 +209,11 @@ export namespace AutoMovieMotionHumanCourt {
 
   /** A one-hand reception using the ball's catching grip. */
   export interface IStageCatchOneHand {
-    /** The earlier playing's anchor, with one launch of `ball`. */
-    partner: string;
+    /** The action with one launch of the named ball. */
+    partner: IAutoMovieMotionPerformance.IActionKey;
+
+    /** Seconds to absorb the incoming motion and hold the ball. */
+    give: number;
 
     /** A portable ball or rigid prop with a matching spherical one-hand grip. */
     ball: string;
@@ -248,26 +252,11 @@ export namespace AutoMovieMotionHumanCourt {
    * the receiver and yields the catching arm and hand.
    *
    * The hand takes the ball at `contact`, and `secured` marks where the give
-   * has absorbed the incoming motion. At a neutral tempo the action lasts
-   * 1.15 s after the contact. Stand, walk and a new throw or pass can cut in
-   * from `secured`.
-   *
-   * Play it with a `catching` reservation for the ball and the selected hands
-   * while the performance lays out the incoming flight.
-   *
-   * @param context The receiver, launch anchor, ball, hand and flight time.
-   * @returns The reception, `contact` decisive.
-   * @see https://github.com/samchon/automovie/blob/4a1f3b0dff4de81455e0301ab6e64f818a33db6d/packages/motions/src/throwing/internal/stageCatch.ts
-   * @mechanics delegated
+   * has absorbed the incoming motion. The intercept identifies the receiving
+   * hands for the flight solver. A new throw can enter from `secured`.
    */
-  export function stageCatch(
-    context: IAutoMovieMotionHumanActionContext<IStageCatch>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return playStageCatch(context);
+  export function stageCatch(props: IStageCatch): AutoMovieMotionHumanThrowing.IPlay {
+    return { ...AutoMovieMotionHumanThrowing.catchObject(props), name: "stageCatch" };
   }
 
   /**

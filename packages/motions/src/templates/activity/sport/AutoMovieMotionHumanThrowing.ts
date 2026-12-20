@@ -12,6 +12,7 @@ import type {
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanStep } from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanIntercept } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanIntercept";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
@@ -155,6 +156,8 @@ export namespace AutoMovieMotionHumanThrowing {
   }
 
   export interface ICatch {
+    /** Omit for paired palms. */
+    hand?: AutoMovieHumanSide;
     partner: IAutoMovieMotionPerformance.IActionKey;
     ball: string;
     /** Requested seconds after launch, or the earliest reachable meeting. */
@@ -163,8 +166,14 @@ export namespace AutoMovieMotionHumanThrowing {
     give: number;
   }
 
-  /** Time the approach from the same two-palm intercept used for the catch. */
+  /** Time the approach from the same intercept used for the catch. */
   export function catchObject(props: ICatch): IPlay {
+    const flight = {
+      prop: props.ball,
+      against: props.partner,
+      ...(props.intercept === undefined ? {} : { after: props.intercept }),
+      start: "start", time: "contact", end: "end",
+    };
     const secured: readonly IAutoMovieMotionHumanInterruptRow[] = [
       { window: { start: "secured", end: 1 }, kind: "inertialize", entry: 0 },
     ];
@@ -198,12 +207,70 @@ export namespace AutoMovieMotionHumanThrowing {
           ],
         },
         operands: {
-          catch: AutoMovieMotionHumanIntercept.takePaired({
-            prop: props.ball,
-            against: props.partner,
-            ...(props.intercept === undefined ? {} : { after: props.intercept }),
-            start: "start", time: "contact", end: "end",
+          catch: props.hand === undefined
+            ? AutoMovieMotionHumanIntercept.takePaired(flight)
+            : AutoMovieMotionHumanIntercept.take({ ...flight, side: props.hand }),
+        },
+      },
+    };
+  }
+
+  /** A fielding stance, its clock in seconds and its angles in degrees. */
+  export interface IGrounder {
+    side: AutoMovieHumanSide;
+    set: number;
+    hold: number;
+    relax: number;
+    knee: number;
+    pitch: number;
+    grounder: {
+      partner: IAutoMovieMotionPerformance.IActionKey;
+      ball: string;
+      glove?: string;
+    };
+  }
+
+  /** Receive the hit at the bottom of the crouch while the feet stay planted. */
+  export function fieldGrounder(props: IGrounder): IPlay {
+    const { grounder, side, knee, pitch, set, hold, relax } = props;
+    const reception = { prop: grounder.ball, against: grounder.partner, side, time: "ready" };
+    return {
+      name: "fieldGrounder",
+      law: {
+        type: "human",
+        timing: { type: "input" },
+        base: { type: "stand", props: {} },
+        parts: [
+          { type: "input", name: "crouch", operation: "trunkCrouch", over: ["base"], as: "low" },
+          { type: "input", name: "receive", operation: "intercept", over: ["base", "low"] },
+        ],
+        policy: {
+          family: "baseball",
+          decisive: "ready",
+          interrupts: { any: [{ window: { start: "ready", end: 1 }, kind: "inertialize", entry: 0 }] },
+        },
+      },
+      binding: {
+        timing: {
+          phases: [
+            { name: "set", length: set, fixed: true },
+            { name: "ready", length: hold, fixed: true, still: true },
+            { name: "relax", length: relax, fixed: true },
+          ],
+        },
+        operands: {
+          crouch: AutoMovieMotionHumanTrunk.crouch({
+            start: "start", end: "end",
+            rise: { start: "start", end: "ready" },
+            fall: { start: "relax", end: "end" },
+            depth: { type: "knee", degrees: knee, heels: "flat" },
+            pitch,
           }),
+          receive: grounder.glove === undefined
+            ? AutoMovieMotionHumanIntercept.take(reception)
+            : AutoMovieMotionHumanIntercept.takeGloved({
+                ...reception, target: { type: "worn", prop: grounder.glove, site: "pocket" },
+              }),
         },
       },
     };

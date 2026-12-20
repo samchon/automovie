@@ -56,3 +56,33 @@ test("the catch reads the same named launch for its clock and its two palms", ()
     ],
   });
 });
+
+test("one hand receives a launched apple and a worn pocket receives a grounder", (): void => {
+  const partner = { performer: "picker", action: "ky-throw" };
+  const catchAction = occurrence("receiver", AutoMovieMotionHumanThrowing.catchObject({
+    partner, hand: "right", ball: "apple", intercept: 0.5, give: 1.15,
+  }));
+  const binding = catchAction.bindings[0];
+  assert.ok(binding?.type === "human");
+  const grip = binding.binding?.operands?.catch;
+  assert.ok(grip?.type === "intercept");
+  assert.deepEqual(grip.props.against, partner);
+  assert.equal(grip.props.after, 0.5);
+  assert.deepEqual(grip.props.receiver, { type: "grip", side: "right" });
+
+  const hit = { performer: "batter", action: "hit" };
+  const fielder = occurrence("fielder", AutoMovieMotionHumanThrowing.fieldGrounder({
+    side: "left", set: 0.6, hold: 1.8, relax: 0.5, knee: 55, pitch: 30,
+    grounder: { partner: hit, ball: "baseball", glove: "fielder-glove" },
+  }));
+  const field = fielder.bindings[0];
+  assert.ok(field?.type === "human");
+  const receive = field.binding?.operands?.receive;
+  assert.ok(receive?.type === "intercept");
+  assert.equal(receive.props.time, "ready");
+  assert.deepEqual(receive.props.against, hit);
+  assert.deepEqual(receive.props.receiver, {
+    type: "pocket", side: "left",
+    target: { type: "worn", prop: "fielder-glove", site: "pocket" },
+  });
+});
