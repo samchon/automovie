@@ -1,10 +1,12 @@
-import { AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMoviePhysicsPhysicalGeometry } from "@automovie/physics";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { onTestFinished, test } from "vitest";
 
 import type { IAutoMoviePreparePhysicalGeometry, IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
+
+import { createHumanPolygonFixture } from "../test/human/createHumanPolygonFixture";
 
 import { AutoMovieRenderInspection } from "../../index";
 import { isBlockingInspectionFinding } from "../delivery-verification/isBlockingInspectionFinding";
@@ -244,7 +246,11 @@ void test("lets two parts of one jointed body pass into each other only within i
   // 0.1 m icosahedra are drawn surfaces whose facets lie within 1.3 mm of the
   // sphere, so their depths stay on their side of the give.
   const geometry = await AutoMoviePhysicsPhysicalGeometry.prepare();
-  const give = AutoMovieCoreKinematics.HUMANOID_SKIN_GIVE;
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  onTestFinished((): void => compiler.close());
+  const rings: ReturnType<typeof compiler.model.rings> = compiler.model.rings(createHumanPolygonFixture().bones);
+  assert.ok(rings.success);
+  const give: number = rings.value.give;
   const disposables: { dispose(): void }[] = [];
   const observe = (make: () => THREE.BufferGeometry, span: number, overlap: number, declared: boolean) => {
     const root = new THREE.Scene();

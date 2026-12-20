@@ -1,4 +1,3 @@
-import { AutoMovieCoreKinematics } from "@automovie/core";
 import type { IAutoMoviePhysicalProfile } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -9,7 +8,7 @@ import { bindCollisionJointedBody } from "../collision-inspection/bindCollisionJ
  *
  * The placed-scene check (`AutoMovieRenderCollisionSource.bindJointedBody`)
  * receives the parts, the part pairs the contact profile never lets collide,
- * and the human skin's give (`AutoMovieCoreKinematics.HUMANOID_SKIN_GIVE`,
+ * and the human skin's give (`model.rings`,
  * the motion tangle audit's limit), so the check skips the excluded pairs,
  * grades every other pair of the body within the give as a resting contact
  * and beyond it as an error.
@@ -30,12 +29,14 @@ import { bindCollisionJointedBody } from "../collision-inspection/bindCollisionJ
  *
  * @param root The drawing's root.
  * @param parts The drawn part mesh of each emitted bone.
+ * @param give The contact allowance of the resolved ring modules.
  * @param profile The body's contact profile.
  */
 export function declareHumanPolygonBody(
   root: THREE.Object3D,
   parts: ReadonlyMap<string, THREE.Mesh>,
   profile: IAutoMoviePhysicalProfile,
+  give: number,
 ): void {
   const segmentIndex: Map<string, number> = new Map();
   let segmentCount: number = 0;
@@ -103,6 +104,6 @@ export function declareHumanPolygonBody(
   bindCollisionJointedBody(root, {
     parts: [...parts.values()],
     exclusions,
-    give: AutoMovieCoreKinematics.HUMANOID_SKIN_GIVE,
+    give,
   });
 }

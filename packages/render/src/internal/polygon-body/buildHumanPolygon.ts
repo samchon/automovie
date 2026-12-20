@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanBindBone,
@@ -37,7 +38,7 @@ import { validateHumanPolygonColors } from "./validateHumanPolygonColors";
  * Every module is procedural and comes from the skeleton alone: joint
  * positions, tips and skin girth radii, never the Human's skin surfaces, so the
  * polygon figure keeps working however the realistic skin is built. The
- * engine's `resolveHumanoidRingModules` owns the rings and their
+ * engine's `model.rings` owns the rings and their
  * points, which the physical profile also takes its colliders from. Modules use
  * eight-sided sections at their selected levels. Joint spans set torso, palm
  * and foot breadth; girth radii set thickness; the neck runs from the neck
@@ -237,8 +238,17 @@ export function buildHumanPolygon(
   let headBox: THREE.Box3;
   let headAnchors: AutoMovieRenderHumanPolygon.IDrawingHead["anchors"];
   try {
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+    let rings: ReturnType<typeof compiler.model.rings>;
+    try {
+      rings = compiler.model.rings(output.bones);
+    } finally {
+      compiler.close();
+    }
+    if (!rings.success)
+      throw new Error("Cannot draw polygon ring modules", { cause: rings.errors });
     ({ headObject, headMesh, headBox } = buildHumanPolygonParts(
-      output,
+      rings.value.modules,
       boneAt,
       add,
     ));
@@ -259,7 +269,7 @@ export function buildHumanPolygon(
     }
     setPartColors(options.partColors);
     if (options.profile !== undefined)
-      declareHumanPolygonBody(object, partMeshes, options.profile);
+      declareHumanPolygonBody(object, partMeshes, options.profile, rings.value.give);
     applyPose = prepareHumanPolygonPose(
       object,
       bindings,

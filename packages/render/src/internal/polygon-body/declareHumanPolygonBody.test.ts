@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
-import { AutoMovieCoreKinematics } from "@automovie/core";
+import { describe, onTestFinished, test } from "vitest";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMoviePhysicalProfile, IAutoMoviePhysicalSegment } from "@automovie/interface";
 import * as THREE from "three";
+
+import { createHumanPolygonFixture } from "../test/human/createHumanPolygonFixture";
 
 import { readCollisionJointedBody } from "../collision-inspection/readCollisionJointedBody";
 import type { AutoMovieRenderCollisionSource } from "../../scene/assembly/AutoMovieRenderCollisionSource";
@@ -36,12 +38,16 @@ describe("declareHumanPolygonBody", (): void => {
     const root: THREE.Group = new THREE.Group();
     const parts: Map<string, THREE.Mesh> = new Map(["hips", "chest", "head", "tail"].map((name: string): [string, THREE.Mesh] => [name, new THREE.Mesh()]));
     root.add(...parts.values());
-    declareHumanPolygonBody(root, parts, profile);
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+    onTestFinished((): void => compiler.close());
+    const rings: ReturnType<typeof compiler.model.rings> = compiler.model.rings(createHumanPolygonFixture().bones);
+    assert.ok(rings.success);
+    declareHumanPolygonBody(root, parts, profile, rings.value.give);
     const body: AutoMovieRenderCollisionSource.IJointedBody | undefined = readCollisionJointedBody(root);
     assert.ok(body !== undefined);
     assert.deepEqual(body.parts, [...parts.values()]);
     // Only the declared pair; a part on no profile segment takes part in no exclusion.
     assert.deepEqual(body.exclusions, [[parts.get("hips"), parts.get("chest")]]);
-    assert.equal(body.give, AutoMovieCoreKinematics.HUMANOID_SKIN_GIVE);
+    assert.equal(body.give, rings.value.give);
   });
 });
