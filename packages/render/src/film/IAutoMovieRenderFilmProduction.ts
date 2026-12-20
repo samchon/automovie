@@ -2,6 +2,7 @@ import type {
   IAutoMovieActingRhythmError,
   IAutoMovieActionEvent,
   IAutoMovieCompiledEffect,
+  IAutoMovieCompilerFilm,
   IAutoMovieConstraintError,
   IAutoMovieContactReceipt,
   IAutoMovieDeliveryContentAudit,
@@ -106,6 +107,15 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
    * Capture and delivery read full verdicts. A confirmed violation blocks delivery.
    */
   humanPerformance?: () => VerdictSource;
+
+  /**
+   * Request attention-pose observations for a retained performance on this
+   * film's clock. Paths identify the displayed subjects in inspection reports.
+   */
+  attention?: {
+    readonly input: IAutoMovieCompilerFilm.IAttention;
+    readonly paths: Readonly<Record<string, string>>;
+  };
 
   /**
    * Supply the performers' action events on the film's clock.

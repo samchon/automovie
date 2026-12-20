@@ -167,29 +167,15 @@ export function selectFilmSubject<VerdictSource>(
                 film.durationSeconds,
                 diagnosticFrame,
               ))(filmTime, window, exact);
-      let attentionFindings:
-        | { readonly reader: ReturnType<typeof detectHumanAttentionPose> }
-        | undefined;
+      const attention = production.attention;
+      let attentionFindings: ReturnType<typeof detectHumanAttentionPose> | undefined;
       const attentionDiagnostics: ReturnType<typeof projectMotionDiagnostics> | undefined =
-        readPerformance === undefined
+        attention === undefined
           ? undefined
-          : (
-              filmTime: number,
-              window?: IAutoMovieInspectionDiagnostics.IInterval,
-              exact?: boolean,
-            ): ReturnType<ReturnType<typeof projectMotionDiagnostics>> => {
-              attentionFindings ??= {
-                reader: detectHumanAttentionPose(
-                  source(readPerformance),
-                  film.fps,
-                  film.durationSeconds,
-                  diagnosticFrame,
-                ),
-              };
-              return attentionFindings.reader === undefined
-                ? { findings: [], coverage: [] }
-                : attentionFindings.reader(filmTime, window, exact);
-            };
+          : (filmTime, window, exact) =>
+              (attentionFindings ??= detectHumanAttentionPose(attention, diagnosticFrame))(
+                filmTime, window, exact,
+              );
       const readHumanPerformance: (() => unknown) | undefined =
         readPerformance === undefined
           ? undefined
@@ -296,9 +282,9 @@ export function selectFilmSubject<VerdictSource>(
                 seconds: number,
               ): void => beforeDraw(renderer, clamp(seconds)),
             }),
-        ...(readPerformance === undefined ? {} : {
+        ...(readPerformance === undefined && attention === undefined ? {} : {
           prepareInspection(mode: "preflight" | "draw"): void {
-            source(readPerformance);
+            if (readPerformance !== undefined) source(readPerformance);
             if (mode === "draw") {
               verdicts?.();
               attentionDiagnostics?.(0);

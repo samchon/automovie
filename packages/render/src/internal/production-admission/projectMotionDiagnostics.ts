@@ -1,6 +1,7 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
+import { appendProjectedIntervals } from "./appendProjectedIntervals";
 import { prepareDiagnosticFrame } from "./prepareDiagnosticFrame";
 import type { IProjectedMotionInterval } from "./IProjectedMotionInterval";
 
@@ -98,28 +99,7 @@ export function projectMotionDiagnostics(
         findings.push(finding);
       }
     }
-    for (
-      const { finding, summary, firstFrame, endFrame, witnessFrame } of
-      intervals
-    ) {
-      const span: IAutoMovieInspectionDiagnostics.IInterval = finding.witness.interval!;
-      if (
-        window !== undefined
-          ? span.end < window.start || span.start >= window.end
-          : exact
-            ? filmTime < span.start || filmTime > span.end
-            : frame < firstFrame || frame > endFrame
-      ) continue;
-      const second: number | undefined = finding.witness.time?.filmTime;
-      const witnessHere: boolean =
-        second === undefined ||
-        (window !== undefined
-          ? second >= window.start && second < window.end
-          : exact
-            ? second === filmTime
-            : witnessFrame === frame);
-      findings.push(witnessHere ? finding : summary);
-    }
+    appendProjectedIntervals(findings, intervals, filmTime, frame, window, exact);
     return {
       findings,
       coverage: findings.map((

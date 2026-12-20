@@ -1,101 +1,37 @@
-import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
 import assert from "node:assert/strict";
-
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
-  IAutoMovieVector3,
-} from "@automovie/interface";
 import { describe, test } from "vitest";
 
 import { isBlockingInspectionFinding } from "../delivery-verification/isBlockingInspectionFinding";
+import { createTestProduction } from "../test/engine/createTestProduction";
 import { detectHumanAttentionPose } from "./detectHumanAttentionPose";
-
-const IDENTITY_ROT = { x: 0, y: 0, z: 0, w: 1 };
-
-function makeBones(positions: Partial<Record<AutoMovieHumanoidBone, IAutoMovieVector3>>): IAutoMovieResolvedBones {
-  const out: (IAutoMovieResolvedBone | undefined)[] = [];
-  for (const [name, pos] of Object.entries(positions)) {
-    const bone: AutoMovieHumanoidBone = name as AutoMovieHumanoidBone;
-    const idx: number = AutoMovieGeometryBoneIndex[bone];
-    out[idx] = {
-      bone,
-      worldPosition: pos!,
-      worldRotation: IDENTITY_ROT,
-      localRotation: IDENTITY_ROT,
-    };
-  }
-  return out;
-}
-
-const ATTENTION_BONES: IAutoMovieResolvedBones = makeBones({
-  hips: { x: 0, y: 0.95, z: 0 },
-  chest: { x: 0, y: 1.38, z: 0 },
-  leftUpperArm: { x: -0.2, y: 1.42, z: 0 },
-  leftLowerArm: { x: -0.21, y: 1.12, z: 0 },
-  leftHand: { x: -0.22, y: 0.85, z: 0 },
-  rightUpperArm: { x: 0.2, y: 1.42, z: 0 },
-  rightLowerArm: { x: 0.21, y: 1.12, z: 0 },
-  rightHand: { x: 0.22, y: 0.85, z: 0 },
-  leftUpperLeg: { x: -0.1, y: 0.92, z: 0 },
-  leftLowerLeg: { x: -0.1, y: 0.48, z: 0 },
-  leftFoot: { x: -0.1, y: 0.06, z: 0 },
-  rightUpperLeg: { x: 0.1, y: 0.92, z: 0 },
-  rightLowerLeg: { x: 0.1, y: 0.48, z: 0 },
-  rightFoot: { x: 0.1, y: 0.06, z: 0 },
-});
-
-const ATHLETIC_GUARD_BONES: IAutoMovieResolvedBones = makeBones({
-  hips: { x: 0, y: 0.78, z: 0 },
-  chest: { x: 0, y: 1.18, z: 0.14 },
-  leftUpperArm: { x: -0.22, y: 1.22, z: 0.14 },
-  leftLowerArm: { x: -0.42, y: 1.1, z: 0.3 },
-  leftHand: { x: -0.5, y: 1.18, z: 0.48 },
-  rightUpperArm: { x: 0.22, y: 1.22, z: 0.14 },
-  rightLowerArm: { x: 0.42, y: 1.1, z: 0.3 },
-  rightHand: { x: 0.5, y: 1.18, z: 0.48 },
-  leftUpperLeg: { x: -0.16, y: 0.76, z: 0 },
-  leftLowerLeg: { x: -0.22, y: 0.44, z: 0.18 },
-  leftFoot: { x: -0.26, y: 0.06, z: 0.02 },
-  rightUpperLeg: { x: 0.16, y: 0.76, z: 0 },
-  rightLowerLeg: { x: 0.22, y: 0.44, z: 0.18 },
-  rightFoot: { x: 0.26, y: 0.06, z: 0.02 },
-});
+import { prepareDiagnosticFrame } from "./prepareDiagnosticFrame";
+import { projectAttentionSpans } from "./projectAttentionSpans";
 
 describe("detectHumanAttentionPose", (): void => {
-  test("warns non-blockingly when a performer holds a rigid upright attention pose for >= 1.5 s and ignores athletic stances or declared holds", (): void => {
-    const source = {
-      start: 0,
-      end: 4,
-      paths: {
-        stiff: "actor.stiff",
-        guard: "actor.guard",
-        brief: "actor.brief",
-        beat: "actor.beat",
+  test("reports a missing performer instead of certifying an empty observation", (): void => {
+    const production = createTestProduction([{ shot: "studio", duration: 4 }]);
+    const performance = production.performance("play-0");
+    assert.ok(performance.success);
+    const read = detectHumanAttentionPose({
+      input: {
+        performance: performance.value,
+        subjects: ["missing"],
+        interval: { start: 0, end: 4 },
+        holds: [{ subject: "missing", start: 1, end: 2 }],
       },
-      rhythm: {
-        holds: [{ subject: "beat", start: 0, end: 4 }],
-      },
-      performance: {
-        end: 4,
-        performers: [
-          { subject: "stiff" },
-          { subject: "guard" },
-          { subject: "brief" },
-          { subject: "beat" },
-        ],
-        bones: (subject: string) => (t: number): IAutoMovieResolvedBones => {
-          if (subject === "guard") return ATHLETIC_GUARD_BONES;
-          if (subject === "brief") return t < 1.0 ? ATTENTION_BONES : ATHLETIC_GUARD_BONES;
-          return ATTENTION_BONES;
-        },
-      },
-    };
+      paths: { missing: "actor.missing" },
+    }, prepareDiagnosticFrame(30, 4));
+    const refused = read(2);
+    assert.ok(refused.findings.length > 0);
+    assert.ok(refused.findings.every((finding) => finding.source?.reason === finding.message));
+    assert.ok(refused.findings.some(isBlockingInspectionFinding));
+  });
 
-    const read = detectHumanAttentionPose(source, 30, 4);
-    assert.ok(read !== undefined);
-
+  test("shows the nonblocking warning over its span and the marker only at its witness", (): void => {
+    const read = projectAttentionSpans([{
+      subject: "stiff", start: 0, end: 4, duration: 4, limit: 1.5,
+      point: { x: 0, y: 1.38, z: 0 },
+    }], { stiff: "actor.stiff" }, prepareDiagnosticFrame(30, 4));
     const endSample = read(4);
     assert.equal(endSample.findings.length, 1);
     const finding = endSample.findings[0]!;
@@ -111,5 +47,10 @@ describe("detectHumanAttentionPose", (): void => {
     const midSample = read(2);
     assert.equal(midSample.findings.length, 1);
     assert.equal(midSample.findings[0]!.witness.point, undefined);
+    assert.deepEqual(finding.witness.measurements, [{ name: "duration", value: 4, limit: 1.5, unit: "s" }]);
+    assert.equal(read(119 / 30, undefined, true).findings[0]!.witness.point, undefined);
+    assert.deepEqual(read(119 / 30).findings, endSample.findings);
+    assert.equal(read(3, { start: 3, end: 4 }).findings[0]!.witness.point, undefined);
+    assert.deepEqual(read(4, { start: 4, end: 4.1 }).findings, endSample.findings);
   });
 });
