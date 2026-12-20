@@ -360,3 +360,20 @@ test("a new shape in the left limit can witness a breach even when absent at the
   assert.ok(result.success && result.value.verdict.type === "violation");
   assert.deepEqual(result.value.evidence.find((e) => e.shapes[1] === "late")?.domain, { filmSecond: 1, side: "left" });
 });
+
+test("bearing projection keeps the origin and the signs of forward and transverse offsets", () => {
+  const reader = take(() => person());
+  const motion = audit(reader);
+  const from = { x: 1, y: 2, z: 5 };
+  const first = { type: "bearing", from, to: { x: 1, y: 37, z: 7 }, direction: "along" } as const;
+  const second = { type: "point", point: { x: 4, y: 7, z: 1 } } as const;
+  const props = { first, second, measure: "projection", at: { filmSecond: 0 } } as const;
+  assert.equal(motion.compareFrames(reader, props).value?.value, -4);
+  assert.equal(motion.compareFrames(reader, { ...props,
+    first: { ...first, direction: "across" } }).value?.value, 3);
+  assert.equal(motion.compareFrames(reader, { ...props,
+    first: { ...first, to: { ...from, x: 3 }, direction: "across" } }).value?.value, 4);
+  assert.equal(motion.compareFrames(reader, { ...props, first: { ...first, to: { ...from, y: 3 } } }).success, false);
+  assert.equal(motion.compareFrames(reader, { ...props, first: second }).success, false);
+  assert.equal(motion.compareFrames(reader, { ...props, first: { ...second, normal: origin } }).success, false);
+});

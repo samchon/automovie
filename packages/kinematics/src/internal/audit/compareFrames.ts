@@ -19,6 +19,19 @@ import { samplePeak } from "./samplePeak";
 type Observation = Frame | { point: Vector; normal?: Vector };
 
 export const compareFrames: Motion["compareFrames"] = (reader, { first, second, firstAt, at, measure }) => {
+  const bearings = new Map<Motion.IBearing, Observation>();
+  for (const [key, ref] of [["first", first], ["second", second]] as const) {
+    if (ref.type !== "bearing" || bearings.has(ref)) continue;
+    const x = ref.to.x - ref.from.x;
+    const z = ref.to.z - ref.from.z;
+    const length = Math.hypot(x, z);
+    if (!(length > 0 && Number.isFinite(length) && Number.isFinite(ref.from.y) && Number.isFinite(ref.to.y)))
+      return motionFailure("motion.compareFrames", "parameter", null,
+        "a finite, nonzero horizontal direction", "The points do not define a horizontal bearing.", [key]);
+    bearings.set(ref, { point: ref.from, normal: ref.direction === "along"
+      ? { x: x / length, y: 0, z: z / length }
+      : { x: z / length, y: 0, z: -x / length } });
+  }
   const poses = new WeakMap<Reader.ISubject, ReturnType<typeof humanSignature>>();
   function signature(row: Reader.ISubject) {
     let value = poses.get(row);
@@ -29,6 +42,7 @@ export const compareFrames: Motion["compareFrames"] = (reader, { first, second, 
     return value;
   }
   function frame(ref: Motion.ComparisonFrame, sample: Reader.ISample, instant: Reader.IInstant): Observation | null {
+    if (ref.type === "bearing") return bearings.get(ref) ?? null;
     if (ref.type === "world") return ref.transform;
     if (ref.type === "point") return ref;
     if (ref.type === "root") {
@@ -80,6 +94,13 @@ export const compareFrames: Motion["compareFrames"] = (reader, { first, second, 
     if (measure === "horizontal") return V.horizontalDistance(p, q);
     if (measure === "rise") return q.y - p.y;
     if (measure === "depth") return q.z - p.z;
+    if (measure === "projection") {
+      const axis = normal(a);
+      if (!axis) return null;
+      const size = Math.hypot(axis.x, axis.y, axis.z);
+      if (!(size > 0 && Number.isFinite(size))) return null;
+      return V.dot(V.subtract(q, p), { x: axis.x / size, y: axis.y / size, z: axis.z / size });
+    }
     if (measure === "elevation") {
       const up = normal(b);
       if (!("rotation" in a) || !up || !(V.length(up) > 0)) return null;
