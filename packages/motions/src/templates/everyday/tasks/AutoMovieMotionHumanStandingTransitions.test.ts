@@ -167,6 +167,8 @@ test("each lead crosses the fixed kerb while the other foot bears", () => {
     const finish = second(action, "trailContact");
     assert.ok(off < land && land <= trail && trail < finish);
     assert.deepEqual([off, land, trail, finish, action.interval.end], [0.25, 0.875, 1, 1.75, 2]);
+    const end = readPerformance(reader, action.interval.end).performers[0]!;
+    assert.ok(nclose(end.root.position.z, crossingInput.advance, AutoMovieGeometryFilmToleranceOperations.FILM_SITE));
     assert.equal(action.exitBase, "standing");
     assert.equal(action.decisive, finish);
     const mid = (off + land) / 2;
@@ -183,7 +185,10 @@ test("each lead crosses the fixed kerb while the other foot bears", () => {
 
 for (const next of [
   AutoMovieMotionHumanEveryday.stand({ hold: 1 }),
-  AutoMovieMotionHumanGait.walk({ to: { x: 0, y: 0, z: 2 } }),
+  AutoMovieMotionHumanGait.walk({
+    to: { x: 0, y: 0, z: 2 },
+    steps: { lead: "left", length: 0.3, period: 0.5, swing: 0.8, lift: 0.04 },
+  }),
 ]) {
   function interrupt(name: "trailToeOff" | "trailContact") {
     return perform(actor(Standing.stepOver(crossingInput), next, {
@@ -206,7 +211,12 @@ for (const next of [
     assert.equal(crossing.interval.end, contact);
     assert.equal(successor.entry, contact);
     assert.equal(successor.action, next.name);
-    readPerformance(reader, contact);
+    const complete = success(perform(actor(Standing.stepOver(crossingInput)), [kerb()]));
+    assert.ok(vclose(
+      readPerformance(reader, contact).performers[0]!.root.position,
+      readPerformance(complete, contact).performers[0]!.root.position,
+      AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+    ));
     readPerformance(reader, successor.interval.end);
   });
 }
