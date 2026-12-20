@@ -115,13 +115,23 @@ export function bindPerformance(
     const local = sites.get(id)?.get(site);
     return local && Rigid.prepareCompose(frame)(local);
   }
+  function frozen(id: string, site: string | undefined, entry: number) {
+    if (drives.has(id)) return drives.at(id, site, { filmSecond: entry });
+    const prop = props.value?.declarations.find((item) => item.id === id);
+    if (!prop || prop.fixed) return station(id, site, entry);
+    if (prop.held || prop.worn || prop.mounted || prop.mate || prop.tracks?.length || prop.soft || prop.softSpan)
+      return undefined;
+    if (!site) return prop.frame;
+    const local = sites.get(id)?.get(site);
+    return local && Rigid.prepareCompose(prop.frame)(local);
+  }
   const plans: ReturnType<typeof prepareRootTracks>[] = [];
   const pending = new Set<IHumanAction.Part>();
   for (const row of performers) {
     const tracks = prepareEntityTracks(request, row, timing);
     if (!tracks.success) return tracks;
     const rig = rigs.get(row.id);
-    const animation = prepareHumanTracks(row, rig, timing.humans ?? [], pending, station);
+    const animation = prepareHumanTracks(row, rig, timing.humans ?? [], pending, station, frozen);
     if (!animation.success) return animation;
     if (rig && animation.value.airborne.length) rigs.set(row.id, { ...rig, airborne: animation.value.airborne });
     plans.push(prepareRootTracks(row, shapes, timing.tracks, timing.interval, tracks.value, rig, animation.value));
@@ -139,11 +149,20 @@ export function bindPerformance(
   if (!groups && !domains)
     Object.defineProperty(reader, retainedMotion, { value: new MotionEnvelope(plans, selection, reader) });
   const errors = [...(groups && !groups.success ? groups.errors : []), ...(native.success ? [] : native.errors)];
+  let end = interval.end;
+  for (const { row, force } of timing.humans ?? []) {
+    if (!force?.refusal || row.entry + force.push > row.interval.end) continue;
+    errors.push(force.refusal);
+    end = Math.min(end, row.entry + force.push);
+  }
+  if (end < interval.start) return { success: false, value: null, errors };
   for (const action of passages) {
     const proof = prepareKeepClear(action, reader, { snapshot, request });
     if (!proof.success) errors.push(...proof.errors);
   }
-  const window = domains || passages.length ? selectWindow(reader, demand, !recording, !!passages.length) : native;
+  const limited = end < interval.end ? { ...demand, interval: { start: interval.start, end } } : demand;
+  const window = domains || passages.length || limited !== demand
+    ? selectWindow(reader, limited, !recording, !!passages.length) : native;
   if (!window.value) return window;
   return errors.length ? { success: false, errors, value: window.value } : window;
 }
