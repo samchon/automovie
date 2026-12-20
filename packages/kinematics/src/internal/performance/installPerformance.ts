@@ -26,7 +26,7 @@ type Selection = IAutoMovieCompilerSelection<"performance">;
 type Timing = IAutoMovieResult<IPerformanceTiming, IAutoMovieCompilerFinding, IPerformanceTiming | null>;
 type Methods = Pick<Motion, "extent" | "instant" | "eventWindow" | "diagnose" | "branch" |
   "playbackWindow" | "shapeWindow"> & {
-    prepare(source: Reader.ISource, demand?: Reader.IRequest): IAutoMovieResult<Reader, IAutoMovieCompilerFinding, null>;
+    prepare(source: Reader.ISource, demand?: Reader.IRequest, recording?: boolean): IAutoMovieResult<Reader, IAutoMovieCompilerFinding, null>;
     diagnostic: Motion["prepare"];
   };
 
@@ -67,14 +67,14 @@ export function installPerformance(
       return request.run({ selection, local: typeof source !== "string" && "type" in source ? source : undefined },
         (context) => readTiming(context, selection, clock));
     }
-    function prepare(source: Reader.ISource, demand: Reader.IRequest = {}):
+    function prepare(source: Reader.ISource, demand: Reader.IRequest = {}, recording: boolean = false):
       IAutoMovieResult<Reader, IAutoMovieCompilerFinding, null> {
       if (typeof source !== "string" && "read" in source) return selectWindow(source, demand);
       const selection: Selection = select(source);
       const scope: Request = typeof source !== "string" && "type" in source ? request.with(source) : request;
       const result = scope.run({ selection }, (context) =>
         snapshot(context, { type: "content", input: { selection, demand } }));
-      return result.success ? bindPerformance(scope, result.value, demand) : result;
+      return result.success ? bindPerformance(scope, result.value, demand, recording) : result;
     }
     return {
       prepare,

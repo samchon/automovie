@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerEnvironment,
   IAutoMovieCompilerFinding,
@@ -17,11 +18,14 @@ import { preparePropSites } from "./preparePropSites";
 import { prepareRootTracks } from "./prepareRootTracks";
 import { prepareSubject } from "./prepareSubject";
 import { retainedMotion } from "./retainedMotion";
+import { type IRig, projectPolygon, rigSite } from "./retainedRigs";
+import { initialCustody } from "./initialCustody";
 
 export function bindPerformance(
   request: IAutoMovieCompilerRequest,
   snapshot: IPerformanceSnapshot,
   demand: Reader.IRequest,
+  recording: boolean = false,
 ): IAutoMovieResult<Reader, IAutoMovieCompilerFinding, null> {
   const { timing, environment, selection } = snapshot;
   const interval: Reader["interval"] = demand.interval ?? timing.interval;
@@ -38,6 +42,7 @@ export function bindPerformance(
     placements = compiled.value.placements;
   }
   const performers: Reader.ISubject[] = [];
+  const rigs = new Map<string, IRig>();
   const shapes: IAutoMovieEnvironmentCollisionShape[] = [];
   const used: Set<string> = new Set();
   for (const row of snapshot.performers) {
@@ -47,8 +52,9 @@ export function bindPerformance(
         "one controller per placement", "Two performers control the same placed instance.");
       used.add(identity);
     }
-    const prepared: ReturnType<typeof prepareSubject> = prepareSubject(request, snapshot, row, demand, placements);
+    const prepared = prepareSubject(request, snapshot, row, demand, placements, recording);
     if (!prepared.success) return prepared;
+    if (prepared.value.rig) rigs.set(row.id, prepared.value.rig);
     performers.push(prepared.value.subject);
     shapes.push(...prepared.value.shapes);
   }
@@ -75,7 +81,7 @@ export function bindPerformance(
         "The released or forced tracks need an admitted physical solve.", ["simulations", i]);
     simulations.push({ window, duration });
   }
-  const ids: Set<string> = new Set(performers.map((row) => row.id));
+  const ids: Set<string> = new Set(demand.performers ?? timing.performers);
   const plans: ReturnType<typeof prepareRootTracks>[] = [];
   for (const row of performers) {
     const tracks = prepareEntityTracks(request, row, timing);
@@ -86,21 +92,41 @@ export function bindPerformance(
   const order = demand.performers?.map((id) => byId.get(id)!);
   const props = preparePropSites(request, snapshot);
   if (!props.success) return props;
+  const custody = initialCustody(props.value, rigs, timing.interval);
+  if (!custody.success) return custody;
   const reader: Reader = preparePerformanceReader({
     actions: timing.actions.filter((row) => ids.has(row.performer)),
     events: timing.events.filter((event) => ids.has(event.performer)),
     cues: timing.cues, interactions: timing.interactions,
-    custody: [], contacts: [], simulations,
+    custody: custody.value, contacts: [], simulations,
   }, interval, (instant) => {
-    const rows = plans.map((plan) => plan.sample(instant));
+    const rows = plans.map((plan) => {
+      const row = plan.sample(instant);
+      const { id, bones, root } = row.subject;
+      const rig = rigs.get(id);
+      return { ...row, subject: { ...row.subject,
+        polygon: rig && bones ? projectPolygon(rig, root, bones) : null,
+        bones: recording || demand.keypoints?.includes(id) ? bones : null,
+      } };
+    });
     return { success: true, value: {
       filmSecond: instant.filmSecond, performers: order
         ? order.map((index) => structuredClone(rows[index]!.subject))
         : structuredClone(rows.map((row) => row.subject)),
       shapes: structuredClone(rows.flatMap((row) => row.shapes)),
-      flights: [], inHand: [], effects: [],
+      flights: [], inHand: [], effects: [], groupContacts: [],
     } };
-  }, undefined, props.value);
+  }, undefined, {
+    ...props.value,
+    carrier(id, site, instant, selected) {
+      const rig = rigs.get(id);
+      const index = byId.get(id);
+      if (!rig || index === undefined) return undefined;
+      const subject = selected?.bones ? selected : plans[index]!.sample(instant).subject;
+      const local = subject.bones && rigSite(rig, subject.bones, site);
+      return local ? Rigid.prepareCompose(selected?.root ?? subject.root)(local) : undefined;
+    },
+  }, undefined, rigs.size ? rigs : undefined);
   if (!snapshot.forces.length && !snapshot.props.length)
     Object.defineProperty(reader, retainedMotion, { value: new MotionEnvelope(plans, selection) });
   return { success: true, value: reader };

@@ -1,0 +1,47 @@
+import { AutoMovieGeometryBoneIndex as Index, AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
+import type { AutoMovieHumanModel } from "@automovie/human";
+import type {
+  AutoMovieHumanoidBone as Bone,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform as Frame,
+} from "@automovie/interface";
+
+export const retainedRigs: unique symbol = Symbol("retainedRigs");
+
+export interface IRig {
+  readonly parents: ReadonlyMap<Bone, Bone | null>;
+  readonly sites: ReadonlyMap<string, { bone: Bone; frame: Frame }>;
+  readonly display?: ReturnType<typeof AutoMovieHumanModel.prepareDisplay>;
+}
+
+export type Rigs = ReadonlyMap<string, IRig>;
+
+export function rigSite(
+  rig: IRig,
+  bones: IAutoMovieResolvedBones,
+  name: string,
+): Frame | undefined {
+  const site = rig.sites.get(name);
+  const bone = site ? bones[Index[site.bone]] : bones.find((row) => row?.bone === name);
+  if (!bone) return undefined;
+  const frame = { position: bone.worldPosition, rotation: bone.worldRotation };
+  return site ? Rigid.prepareCompose(frame)(site.frame) : frame;
+}
+
+export function projectPolygon(
+  rig: IRig, root: Frame, bones: IAutoMovieResolvedBones,
+): Reader.ISubject["polygon"] {
+  if (!rig.display) return null;
+  const world = Rigid.prepareCompose(root);
+  return rig.display.posed(bones.map((bone) => {
+    if (!bone) return undefined;
+    const pose = world({ position: bone.worldPosition, rotation: bone.worldRotation });
+    return { ...bone, worldPosition: pose.position, worldRotation: pose.rotation };
+  }));
+}
+
+export function rigsOf(reader: Reader): Rigs | undefined {
+  const bound: Reader & { readonly [retainedRigs]?: Rigs } = reader;
+  return bound[retainedRigs];
+}

@@ -2,11 +2,14 @@ import {
   AutoMovieGeometryHumanoidJointAxes,
   AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryPhysics,
+  AutoMovieGeometryRotationOperations as Rotation,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryTransform as Transform,
 } from "@automovie/geometry";
-import { AutoMovieHumanoidRestFrame } from "@automovie/human";
+import { AutoMovieHumanModel, AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidSocket,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerModel as Model,
   IAutoMovieCompilerRequest,
@@ -29,6 +32,18 @@ import type {
 import { clinicalBones } from "./clinicalBones";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
+import { type IRig, rigSite } from "./retainedRigs";
+
+const sockets: ReadonlySet<string> = new Set([
+  "gripLeft", "gripRight", "fistLeft", "fistRight", "palmLeft", "palmRight",
+  "soleLeft", "soleRight", "heelLeft", "heelRight", "toeLeft", "toeRight",
+  "ballLeft", "ballRight", "instepLeft", "instepRight", "seat", "back",
+] satisfies AutoMovieHumanoidSocket[]);
+
+function humanSite(name: string): name is Model.IHumanoidSite["site"] {
+  return /^(?:thumb|index|middle|ring|little)(?:Tip|Pad)(?:Left|Right)$/.test(name) ||
+    sockets.has(name) || Object.hasOwn(K.HUMANOID_SURFACE_REGION_TABLE, name);
+}
 
 /** Bind only demanded projections. Every retained frame and solid is already in world metres. */
 export function prepareSubject(
@@ -37,7 +52,9 @@ export function prepareSubject(
   row: IPerformanceSnapshot["performers"][number],
   demand: Reader.IRequest,
   placements: readonly IAutoMovieEnvironment.IPlacement[],
+  recording: boolean = false,
 ): IAutoMovieResult<{
+  readonly rig?: IRig;
   readonly subject: Reader.ISubject;
   readonly shapes: readonly IAutoMovieEnvironmentCollisionShape[];
 }, IAutoMovieCompilerFinding, null> {
@@ -93,12 +110,41 @@ export function prepareSubject(
   const projected: Map<string, IAutoMovieRigidTransform> = new Map();
   const keypoints: boolean = demand.keypoints?.includes(id) === true;
   let bones: Reader.ISubject["bones"] = null;
-  if (keypoints || requests.some((frame) => frame.type === "joint")) {
+  let retained: IRig | undefined;
+  const polygon = demand.polygon?.includes(id);
+  const sites = new Map<string, { bone: AutoMovieHumanoidBone; frame: IAutoMovieRigidTransform }>();
+  const names = new Set(requests.filter((r) => r.type === "site").map((r) => r.path[0]));
+  const carries = snapshot.props.some((p) => p.worn?.subject === id || p.held?.subject === id ||
+    (p.mate && p.mate.type !== "socket" && p.mate.wearer === id));
+  for (const { mate } of snapshot.props)
+    if (mate?.type === "contact" && mate.wearer === id) names.add(mate.region);
+  for (const { held } of snapshot.props)
+    if (held?.subject === id) names.add(held.side === "left" ? "gripLeft" : "gripRight");
+  const human = typeof model !== "string" && "target" in model && model.target === "human"
+    ? { target: "human" as const, id: model.id, scope: model.scope } : undefined;
+  if (polygon && !human) return motionFailure("motion.frame", "parameter", id,
+    "a canonical human", "Only Human supplies polygon bind slots.");
+  if (recording || keypoints || polygon || carries || (human && names.size) || requests.some((frame) => frame.type === "joint")) {
+    let display: IRig["display"];
     let skeleton: IAutoMovieSkeleton | null | undefined;
-    if (typeof model !== "string" && "target" in model && model.target === "human") {
-      const rig = request.model.product({ target: "human", id: model.id, scope: model.scope }, { type: "humanoid" });
+    if (human) {
+      const rig = request.model.product(human, { type: "humanoid" });
       if (!rig.success) return rig;
       skeleton = rig.value.skeleton;
+      if (polygon) {
+        const bind = request.model.product(human, { type: "polygonBind" });
+        if (!bind.success) return bind;
+        display = AutoMovieHumanModel.prepareDisplay(rig.value, bind.value);
+      }
+      for (const site of names) {
+        if (!humanSite(site)) return motionFailure("motion.frame", "reference", site,
+          "a measured socket or region", "The Human site name is unknown.");
+        const result = request.model.product(human, { type: "humanoidSite", site });
+        if (!result.success) return result;
+        const { bone, point, normal, forward } = result.value;
+        sites.set(site, { bone, frame: { position: point, rotation: Rotation.aimPlane(
+          { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }, normal, forward, 0) } });
+      }
     } else {
       const scene = request.model.product(model, { type: "scene" });
       if (!scene.success) return scene;
@@ -108,7 +154,10 @@ export function prepareSubject(
       const posed: IAutoMovieResolvedBone[] = clinical ? clinicalBones(skeleton, clinical.projection)
         : K.prepareResolvePose(skeleton, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame)(
           motion?.pose ?? { skeleton: skeleton.id, root: null, joints: [] });
-      if (keypoints) bones = K.indexResolvedBones(posed);
+      bones = K.indexResolvedBones(posed);
+      const declared = new Map(skeleton.bones.map(({ bone, parent }) => [bone, parent]));
+      const parents = new Map(posed.map(({ bone }) => [bone, declared.get(bone) ?? null]));
+      retained = { parents, sites, display };
       for (const bone of posed)
         projected.set(bone.bone, { position: bone.worldPosition, rotation: bone.worldRotation });
     }
@@ -125,13 +174,13 @@ export function prepareSubject(
         return motionFailure("motion.frame", "service", frame.path[0],
           "a corrected display binding", "The deformed site requires its surface binding.");
     }
-    const sites: string[] = requests.filter((f) => f.type === "site" || f.type === "display-site")
+    const modelSites: string[] = requests.filter((f) => (!human && f.type === "site") || f.type === "display-site")
       .map((f) => f.path[f.path.length - 1]!);
     let reader: IAutoMovieModelReader | undefined;
     const joints: Map<string, IAutoMovieTransform> = new Map();
-    if (sites.length || requests.some((f) => f.type === "joint" && !projected.has(f.path[0]))) {
+    if (modelSites.length || requests.some((f) => f.type === "joint" && !projected.has(f.path[0]))) {
       const prepared: ReturnType<Model["prepare"]> = request.model.prepare(model, {
-        tables: sites.length ? ["site"] : [], sites,
+        tables: modelSites.length ? ["site"] : [], sites: modelSites,
       });
       if (!prepared.success) return prepared;
       reader = prepared.value;
@@ -146,6 +195,9 @@ export function prepareSubject(
       if (frame.type === "joint") {
         const bone: IAutoMovieRigidTransform | undefined = projected.get(name);
         world = bone ? Transform.compose(placement, Transform.of(bone.position, bone.rotation)) : joints.get(name);
+      } else if (human && frame.type === "site") {
+        const local = retained && bones && rigSite(retained, bones, name);
+        if (local) world = Transform.compose(placement, Transform.of(local.position, local.rotation));
       } else if (frame.type === "part") {
         const features: IAutoMovieResult<IAutoMovieModelProducts["features"], IAutoMovieCompilerFinding, null> =
           request.model.product(model, { type: "features" });
@@ -198,10 +250,10 @@ export function prepareSubject(
     }
   }
   return { success: true, value: {
-    shapes,
+    shapes, rig: retained,
     subject: {
-      id, root, placement: source.type === "placement" ? source : null, frames, motion, clinical, bones,
-      velocity: { x: 0, y: 0, z: 0 }, angularVelocity: { x: 0, y: 0, z: 0 },
+      id, root, placement: source.type === "placement" ? source : null, frames, motion, clinical, bones, polygon: null,
+      velocity: null, angularVelocity: null,
       surfaces, bindings, travel: [], limbs: [], layers: [], coverage: null,
     },
   } };

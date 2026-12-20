@@ -1,9 +1,7 @@
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerMotion as Motion,
   IAutoMovieCompilerRequest as Request,
   IAutoMoviePerformanceReader as Reader,
-  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
@@ -13,30 +11,15 @@ import { decodePhysicalArchive } from "./physicalArchive";
 import { publishSimulation } from "./publishSimulation";
 import { recordingSchedule } from "./recordingSchedule";
 
-// three.js 7817146 examples/jsm/loaders/GLTFLoader.js:2181-2261.
-// Keep exact key values, linear translation and shortest-arc rotations.
-function readTrack(track: Motion.ITrack, time: number): IAutoMovieRigidTransform {
-  const { filmSeconds: times, frames } = track;
-  let i: number = 0;
-  let j: number = times.length - 1;
-  while (i < j) {
-    const mid: number = Math.ceil((i + j) / 2);
-    if (times[mid]! <= time) i = mid;
-    else j = mid - 1;
-  }
-  const a: IAutoMovieRigidTransform = frames[i]!;
-  if (time === times[i] || i === frames.length - 1) return structuredClone(a);
-  const b: IAutoMovieRigidTransform = frames[i + 1]!;
-  const t: number = (time - times[i]!) / (times[i + 1]! - times[i]!);
-  return { position: V.prepareLerp(a.position, b.position)(t), rotation: Q.prepareSlerp(a.rotation, b.rotation)(t) };
-}
+import { rigsOf } from "../performance/retainedRigs";
+import { articulatedTracks, bindTracks } from "./articulatedTracks";
 
 export function installRecording(
   request: Request,
   prepare: ReturnType<ReturnType<typeof installPerformance>>["prepare"],
 ): Pick<Motion, "record" | "replay" | "encodeSimulation" | "decodeSimulation"> {
   const record: Motion["record"] = (source, rates, demand) => {
-    const result = prepare(source, demand);
+    const result = prepare(source, demand, true);
     if (!result.success) return { ...result, value: null };
     if (!result.value) return motionFailure("motion.record", "service", null, "a prepared reader", "No reader.");
     const reader: Reader = result.value;
@@ -57,6 +40,7 @@ export function installRecording(
       samples.set(filmSecond, sample.value);
     }
     const terminal: Reader.ISample = samples.get(reader.interval.end)!;
+    const rigs = rigsOf(reader);
     const decoded: Motion.IDecoded[] = [];
     const binding = { actions: reader.actions, cues: reader.cues, contacts: reader.contacts,
       simulations: reader.simulations, interval: reader.interval, opening: samples.get(reader.interval.start) };
@@ -64,14 +48,17 @@ export function installRecording(
       const { rate, filmSeconds } = schedule;
       const tracks: Motion.ITrack[] = [];
       for (const [i, subject] of terminal.performers.entries()) {
-        const frames: IAutoMovieRigidTransform[] = [];
+        const rows: Reader.ISubject[] = [];
         for (const time of filmSeconds) {
           const row = samples.get(time)!.performers[i];
           if (row?.id !== subject.id) return motionFailure("motion.record", "reference", subject.id,
             "a continuous performer track", "The performer is missing from an interior sample.");
-          frames.push(structuredClone(row.root));
+          rows.push(row);
         }
-        tracks.push({ performer: subject.id, joint: "root", filmSeconds: [...filmSeconds], frames });
+        const bound = articulatedTracks(rows, filmSeconds, rigs?.get(subject.id));
+        if (!bound) return motionFailure("motion.record", "reference", subject.id,
+          "a continuous joint hierarchy", "The recorded set of bones changes in this schedule.");
+        tracks.push(...bound);
       }
       const effects = filmSeconds.map((filmSecond) => ({
         filmSecond, samples: structuredClone(samples.get(filmSecond)!.effects),
@@ -108,6 +95,13 @@ export function installRecording(
         "matching source, rate, track order and complete samples", "Decoded playback differs from its bound source.");
       const reader = rebuilt.value.reader;
       const data = structuredClone(decoded);
+      const rigs = rigsOf(reader);
+      const groups: Motion.ITrack[][] = [];
+      for (const track of data.tracks) {
+        if (track.joint === "root") groups.push([]);
+        groups[groups.length - 1]!.push(track);
+      }
+      const playback = groups.map((rows) => bindTracks(rows, rigs?.get(rows[0]!.performer)));
       return { success: true, value: preparePerformanceReader({ ...reader, custody: data.custody },
         reader.interval, (instant) => {
           const sample = reader.read(instant);
@@ -115,11 +109,9 @@ export function installRecording(
           const effects = data.effects.find((row) => row.filmSecond === instant.filmSecond);
           return { success: true, value: { ...sample.value,
             effects: effects ? structuredClone(effects.samples) : sample.value.effects,
-            performers: sample.value.performers.map((subject, i) => ({
-              ...subject, root: readTrack(data.tracks[i]!, instant.filmSecond),
-            })),
+            performers: sample.value.performers.map((subject, i) => playback[i]!(subject, instant.filmSecond)),
           } };
-        }, reader) };
+        }, reader, undefined, "replay") };
     },
     encodeSimulation(source, index, maximumBytes) {
       const prepared = prepare(source);

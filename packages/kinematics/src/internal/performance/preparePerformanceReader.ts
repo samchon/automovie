@@ -11,6 +11,7 @@ import { motionFailure } from "../motion/motionFailure";
 
 import { retainedProps, retainedPropsOf, type IRetainedProps } from "./retainedProps";
 import { prepareProjections } from "./prepareProjections";
+import { retainedRigs, rigsOf, type Rigs } from "./retainedRigs";
 
 export function preparePerformanceReader(
   data: Pick<Reader, "actions" | "events" | "cues" | "custody" | "contacts" | "interactions" | "simulations"> & Partial<Pick<Reader, "footfalls">>,
@@ -18,7 +19,8 @@ export function preparePerformanceReader(
   sample: Reader["read"],
   domains?: Reader,
   props: IRetainedProps | undefined = domains ? retainedPropsOf(domains) : undefined,
-  join?: number,
+  join?: number | "replay",
+  rigs: Rigs | undefined = domains ? rigsOf(domains) : undefined,
 ): Reader {
   const { start, end } = interval;
   function read(instant: Reader.IInstant): ReturnType<Reader["read"]> {
@@ -43,7 +45,8 @@ export function preparePerformanceReader(
     interactions: data.interactions, simulations: data.simulations,
     events: data.events.filter((event) => event.filmSecond >= start && event.filmSecond < end),
     footfalls: (data.footfalls ?? []).filter((row) => row.filmSecond >= start && row.filmSecond < end),
-    ...prepareProjections(data, props, read, domains, join),
+    ...prepareProjections(data, props, read, join === "replay" ? undefined : domains,
+      join === "replay" ? undefined : join, end),
     read,
     batch(instants) {
       const byTime: Map<number, Map<Reader.IInstant["side"],
@@ -66,5 +69,6 @@ export function preparePerformanceReader(
     softLoad: domains ? (prop, performer, side, instant) => domains.softLoad(prop, performer, side, instant) : missing,
   };
   if (props) Object.defineProperty(reader, retainedProps, { value: props });
+  if (rigs) Object.defineProperty(reader, retainedRigs, { value: rigs });
   return reader;
 }

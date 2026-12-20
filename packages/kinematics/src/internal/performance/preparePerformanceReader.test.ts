@@ -17,7 +17,7 @@ test("samples include the closing pose and events exclude its boundary", () => {
     })),
   }, { start: 1, end: 2 }, ({ filmSecond }) => {
     calls.push(filmSecond);
-    return { success: true, value: { filmSecond, performers: [], shapes: [], flights: [], effects: [], inHand: [] } };
+    return { success: true, value: { filmSecond, performers: [], shapes: [], flights: [], effects: [], groupContacts: [], inHand: [] } };
   });
   assert.deepEqual(reader.events.map((row) => row.filmSecond), [1]);
   assert.ok(!reader.read({ filmSecond: 1, side: "left" }).success);
@@ -35,14 +35,14 @@ test("project retained prop points, supported arms and a slack line on the same 
   const frame = { position: origin, rotation: { ...origin, w: 1 } };
   const up = { ...origin, y: 1 };
   const subject: Reader.ISubject = {
-    id: "a", root: frame, placement: null, frames: [], motion: null, clinical: null, bones: null,
+    id: "a", root: frame, placement: null, frames: [], motion: null, clinical: null, polygon: null, bones: null,
     velocity: origin, angularVelocity: origin, surfaces: [], bindings: [], travel: [], limbs: [],
     layers: [], coverage: null,
   };
   const reader = preparePerformanceReader({
     actions: [], events: [], cues: [], custody: [], contacts: [], interactions: [], simulations: [],
   }, { start: 0, end: 1 }, ({ filmSecond }) => ({ success: true, value: {
-    filmSecond, performers: [subject], shapes: [], flights: [], effects: [], inHand: [],
+    filmSecond, performers: [subject], shapes: [], flights: [], effects: [], groupContacts: [], inHand: [],
   } }), undefined, { sites: new Map([["bob", new Map([["socket", { ...frame, position: up }]])]]), declarations: [
     { id: "rod", frame, held: undefined, points: { tip: { point: up, normal: up } }, tethers: [
       { id: "line", from: "tip", to: { prop: "bob", point: "hook" }, length: { kind: "free", metres: 3 } },

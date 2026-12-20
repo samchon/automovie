@@ -27,7 +27,7 @@ const track: IPlacedTrack = {
 function body(id: string, x: number, tracks: IPlacedTrack[]) {
   const subject: Reader.ISubject = {
     id, root: frame(x), placement: null, frames: [], velocity: vector(0), angularVelocity: vector(0),
-    clinical: null, bones: null, motion: null, layers: [], travel: [], limbs: [], bindings: [], surfaces: [], coverage: null,
+    clinical: null, polygon: null, bones: null, motion: null, layers: [], travel: [], limbs: [], bindings: [], surfaces: [], coverage: null,
   };
   const shape: Shape = { id, entryId: id, partId: "solid", frame: frame(x), material: null,
     geometry: { kind: "sphere", radius: 0.05 }, anchored: false, bounds: { min: vector(x), max: vector(x) } };
@@ -46,7 +46,7 @@ test("a linear root reaches 10 m/s and crosses a blocker between clear endpoints
   }, interval, (instant) => {
     const rows = plans.map((plan) => plan.sample(instant));
     return { success: true, value: { ...instant, performers: rows.map((row) => row.subject),
-      shapes: rows.flatMap((row) => row.shapes), effects: [], inHand: [], flights: [] } };
+      shapes: rows.flatMap((row) => row.shapes), effects: [], groupContacts: [], inHand: [], flights: [] } };
   });
   Object.defineProperty(reader, retainedMotion, { value: envelope });
   const assessment = installAudit({ prepare: () => ({ success: true, value: reader }) })

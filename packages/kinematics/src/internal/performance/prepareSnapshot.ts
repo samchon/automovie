@@ -33,7 +33,15 @@ export function prepareSnapshot(
     return { ...subject, scope: path };
   }
   const ids: readonly string[] = demand.performers ?? timing.value.performers;
-  for (const id of new Set(ids)) {
+  const props = (root.field("props")?.value ?? []).map((prop) => prop.subject
+    ? { ...prop, subject: subjectAt(prop.subject, "prop", prop.id) } : prop);
+  const dependencies = new Set(ids);
+  for (const { held, worn, mate } of props) {
+    if (held) dependencies.add(held.subject);
+    if (worn) dependencies.add(worn.subject);
+    if (mate && mate.type !== "socket") dependencies.add(mate.wearer);
+  }
+  for (const id of dependencies) {
     const row: Context.IProjection<Performance.IPerformer> | undefined = rows.named(id);
     if (!row) return motionFailure("motion.prepare", "reference", id, "a declared performer",
       "A requested performer is absent.");
@@ -44,12 +52,10 @@ export function prepareSnapshot(
       skins: demand.display?.includes(id) ? row.child("skins")?.value : undefined,
     });
   }
-  for (const id of [...(demand.display ?? []), ...(demand.shapes ?? []), ...(demand.keypoints ?? []),
+  for (const id of [...(demand.display ?? []), ...(demand.shapes ?? []), ...(demand.keypoints ?? []), ...(demand.polygon ?? []),
     ...(demand.frames ?? []).map((frame) => frame.performer)])
     if (!ids.includes(id)) return motionFailure("motion.prepare", "reference", id,
       "a selected performer", "The requested projection belongs to another performer.");
-  const props = (root.field("props")?.value ?? []).map((prop) => prop.subject
-    ? { ...prop, subject: subjectAt(prop.subject, "prop", prop.id) } : prop);
   return { success: true, value: {
     selection, timing: timing.value, performers,
     environment: performers.some((row) => row.source.type === "placement") ? root.field("environment")?.value : undefined,
