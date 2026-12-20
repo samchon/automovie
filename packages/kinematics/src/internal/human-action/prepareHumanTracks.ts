@@ -15,6 +15,7 @@ import { isBar } from "../human-bar/isBar";
 import { prepareBar } from "../human-bar/prepareBar";
 import { prepareLieDown } from "../human-floor/prepareLieDown";
 import { prepareTumbleTrack } from "../human-tumble/prepareTumbleTrack";
+import { prepareLongRoll } from "../human-tumble/prepareLongRoll";
 import { prepareFollow } from "../human-follow/prepareFollow";
 import { prepareAnswerForce } from "../human-force/prepareAnswerForce";
 import { prepareHanging } from "../human-hanging/prepareHanging";
@@ -105,6 +106,8 @@ export function prepareHumanTracks(
     if (leans && !leans.success) return leans;
     const assistance = pending && rig && prepareReachLean(action, rig, placement, entered, fixed);
     for (const part of assistance ? [assistance, ...parts] : parts) {
+      if (part.type === "lie" && row.entryBase === "lying" &&
+          parts.some((p) => p.type === "tumble" && p.props.axis === "long")) continue;
       if (part.type === "cue" || (part.type === "intercept" && action.intercept)) continue;
       if (pending && (part.type === "drive" || part.type === "keepClear")) continue;
       if (part.type === "keepClear") return motionFailure("motion.clearance", "service", row.action,
@@ -182,6 +185,9 @@ export function prepareHumanTracks(
           : part.type === "support" && isBar(action, part)
             ? prepareBar(action, part, rig, placement, entered, contacts, fixed)
           : drop ? prepareHangingRelease(action, rig, placement, entered, contacts, fixed)
+          : (part.type === "lieDown" && row.entryBase === "lying") ||
+            (part.type === "tumble" && part.props.axis === "long")
+            ? prepareLongRoll(action, part, rig, placement, entered)
           : part.type === "lieDown" ? prepareLieDown(action, part, rig, placement, entered)
           : part.type === "tumble" && action.tumble ? prepareTumbleTrack(action.tumble, action, part, rig, placement, entered)
           : part.type === "answerForce" ? prepareAnswerForce(action, part, rig, placement, entered)

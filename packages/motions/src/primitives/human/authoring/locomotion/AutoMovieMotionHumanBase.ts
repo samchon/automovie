@@ -748,7 +748,7 @@ export namespace AutoMovieMotionHumanBase {
     });
     return {
       clock: {
-        phases: [{ name: "rolling", length: { type: "operation", operation } }],
+        phases: [{ name: "rolling", length: props.seconds }],
         manner: props.manner,
       },
       operation,

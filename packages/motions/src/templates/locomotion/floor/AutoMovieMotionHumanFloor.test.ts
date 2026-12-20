@@ -132,7 +132,7 @@ test("a turn via the left side and a longitudinal half turn follow a prone entry
   const reader = perform([
     AutoMovieMotionHumanFloor.lieStill({ ...transfer, kind: "prone" }),
     AutoMovieMotionHumanFloor.turnOver({ ...transfer, via: "left", to: "supine" }),
-    AutoMovieMotionHumanFloor.logRoll({ type: "halfTurns", halfTurns: 1, toward: "right" }),
+    AutoMovieMotionHumanFloor.logRoll({ type: "halfTurns", halfTurns: 1, toward: "right", seconds: transfer.stage }),
   ]);
   const [down, turn, roll] = reader.actions;
   assert.ok(down && turn && roll);
@@ -140,7 +140,18 @@ test("a turn via the left side and a longitudinal half turn follow a prone entry
   assert.ok(cue(down, "handsDown") < cue(down, "prone"));
   assert.ok(cue(turn, "lateralLeft") < cue(turn, "supine"));
   assert.ok(cue(roll, "rolling") < cue(roll, "rolled"));
+  assert.ok(Math.abs(cue(roll, "rolling") + transfer.stage - cue(roll, "rolled")) < 1e-12);
   assert.equal(cue(roll, "rolled"), cue(roll, "settled"));
+  const sample = (filmSecond: number) => {
+    const value = reader.read({ filmSecond });
+    if (!value.success) assert.fail(JSON.stringify(value.errors));
+    return value.value.performers[0]!;
+  };
+  const first = sample(cue(roll, "rolling")), last = sample(cue(roll, "rolled"));
+  // After turning over from prone, the performer's right faces world +X.
+  assert.ok(last.frames[0]!.world.translation.x > first.frames[0]!.world.translation.x);
+  const chest = ({ root: { rotation: q } }: typeof first) => 2 * (q.y * q.z - q.w * q.x);
+  assert.ok(chest(first) > 0 && chest(last) < 0);
 });
 
 test("both transverse turns pass over the back before returning to the feet", () => {

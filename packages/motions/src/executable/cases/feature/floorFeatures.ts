@@ -29,6 +29,7 @@ interface IFloorStage {
   still?: Transfer;
   supineSeconds?: number;
   turnSeconds?: number;
+  logRollSeconds?: number;
   sitOnFloor?: Sitting;
   sitCrossLegged?: Sitting;
   sitSideways?: Sitting;
@@ -289,7 +290,8 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
           return lying(a(), stage.supineSeconds).play({
             id: "logRoll",
             location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 289, column: 13 },
-            ...AutoMovieMotionHumanFloor.logRoll({ type: "halfTurns", toward: "left", halfTurns }),
+            ...AutoMovieMotionHumanFloor.logRoll({ type: "halfTurns", toward: "left", halfTurns,
+              seconds: need(stage.logRollSeconds, "A log roll needs its duration.") }),
           });
         },
         promises: [
@@ -310,7 +312,8 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
         return lying(a(), stage.supineSeconds).play({
           id: "logRoll",
           location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 310, column: 11 },
-          ...AutoMovieMotionHumanFloor.logRoll({ type: "to", toward: "left", to: ROLL_TO }),
+          ...AutoMovieMotionHumanFloor.logRoll({ type: "to", toward: "left", to: ROLL_TO,
+            seconds: need(stage.logRollSeconds, "A log roll needs its duration.") }),
         });
       },
       promises: [

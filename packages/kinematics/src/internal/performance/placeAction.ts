@@ -88,7 +88,7 @@ export function placeAction(
   let localRoot: IHumanAction | undefined;
   function movesRoot(item: IHumanAction): boolean {
     return !!item.tumble || !!item.travel || !!item.step || !!item.climb || !!item.aerial || item.parts.some((part) =>
-      part.type === "lieDown" || part.type === "standUp" || part.type === "answerForce" ||
+      part.type === "lieDown" || part.type === "tumble" || part.type === "standUp" || part.type === "answerForce" ||
       (part.type === "support" && !!part.props.keys?.length) || part.type === "poseKeys" &&
       (!part.props.channels || part.props.channels.includes("root")));
   }
@@ -191,8 +191,8 @@ export function placeAction(
       const { output, clock: phases } = prepared.value;
       const part: IAutoMovieMotionHumanPrepared | null = output.value.value;
       if (part) {
-        const turn = prepared.value.parts.find((p) => p.type === "tumble");
-        const tumble = turn && prepareTumbleClock(turn, travelEntry(), call.bar?.()?.rig);
+        const turn = prepared.value.parts.find((p) => p.type === "tumble" && p.props.axis !== "long");
+        const tumble = turn?.type === "tumble" ? prepareTumbleClock(turn, travelEntry(), call.bar?.()?.rig) : undefined;
         if (tumble && !tumble.success) {
           errors.push(...tumble.errors);
           return null;

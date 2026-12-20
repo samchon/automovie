@@ -34,6 +34,9 @@ export namespace IAutoMovieMotionHumanLogRoll {
 
   /** The fields every log-roll variant shares. */
   export interface IBase {
+    /** Authored duration of the complete roll, in local seconds before manner scaling. */
+    seconds: number;
+
     /** The side of the body rolled toward. */
     toward: AutoMovieHumanSide;
 

@@ -288,7 +288,7 @@ describe("AutoMovieMotionHumanBase", () => {
       { name: "risen", length: 0.3, fixed: true },
     ]);
 
-    const logRoll = Base.prepareLogRoll({ type: "halfTurns", toward: "left", halfTurns: 2 });
+    const logRoll = Base.prepareLogRoll({ type: "halfTurns", toward: "left", halfTurns: 2, seconds: 2 });
     assert.equal(logRoll.operation.type, "tumble");
     admit(logRoll.operation, logRoll.clock.phases);
 
