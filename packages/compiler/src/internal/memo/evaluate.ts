@@ -40,7 +40,10 @@ export function evaluate(
         if (inputChanged(request, read)) return false;
       } else {
         const child: IMemo = store.memos.get(read.id)!;
-        const current: IMemo = evaluate(request, child.id, store.queries.get(child.name)!, child.key, false);
+        // Shared branches can reuse verification, but each parent has its own change threshold.
+        const current: IMemo = child.verified === forest.revision && !request.stack.has(child.id)
+          ? child
+          : evaluate(request, child.id, store.queries.get(child.name)!, child.key, false);
         if (current.untracked || current.changed > memo.verified) return false;
       }
     }

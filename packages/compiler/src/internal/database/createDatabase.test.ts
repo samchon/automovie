@@ -10,7 +10,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
 import type { IAutoMovieCompilerExecution } from "../../session";
 import { box } from "../test/box";
@@ -259,6 +259,27 @@ test("verify in order, backdate equal output and propagate decreased durability"
   db.submit("", { update: [env, program("a", "7")] });
   assert.equal(result(), 2);
   assert.deepEqual(events, ["choose", "parent"]);
+});
+
+test("verify a shared dependency once across all branches of an edit", (): void => {
+  const db = createDatabase();
+  const leaf = query(db, "leaf", (ctx, id) => Number(ctx.member("program", id)?.field("name")?.value));
+  const branch = query(db, "branch", (ctx, id) => leaf(ctx, "x") + Number(id));
+  const sum = query(db, "sum", (ctx) => {
+    let total = 0;
+    for (let i = 0; i < 32; ++i) total += branch(ctx, String(i));
+    return total;
+  });
+  assert.ok(db.submit("", [program("x", "3")]).success);
+  assert.equal(read(db, (ctx) => sum(ctx, "")), 592);
+  assert.ok(db.submit("", { add: [program("other")] }).success);
+  const lookups = vi.spyOn(db.store.queries, "get");
+  assert.equal(read(db, (ctx) => sum(ctx, "")), 592);
+  assert.equal(lookups.mock.calls.filter(([name]) => name === "leaf").length, 1);
+  lookups.mockRestore();
+  assert.ok(db.submit("", { update: [program("x", "6")] }).success);
+  assert.equal(read(db, (ctx) => sum(ctx, "")), 688);
+  db.close();
 });
 
 test("an edit verifies only the dependencies that can change a derived answer", (): void => {
