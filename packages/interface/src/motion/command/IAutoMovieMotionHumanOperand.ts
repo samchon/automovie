@@ -126,6 +126,7 @@ import type { IAutoMovieMotionHumanPartTyping } from "./IAutoMovieMotionHumanPar
 import type { IAutoMovieMotionHumanPartVoice } from "./IAutoMovieMotionHumanPartVoice";
 import type { IAutoMovieMotionHumanPartWarpEffector } from "./IAutoMovieMotionHumanPartWarpEffector";
 import type { IAutoMovieMotionHumanPartWarpRoot } from "./IAutoMovieMotionHumanPartWarpRoot";
+import type { IAutoMovieMotionHumanPartWithdraw } from "./IAutoMovieMotionHumanPartWithdraw";
 
 /** An operation supplied at activation after its enclosing clock succeeds. */
 export type IAutoMovieMotionHumanOperand<Instant extends string = string> =
@@ -256,4 +257,5 @@ export type IAutoMovieMotionHumanOperand<Instant extends string = string> =
   | IAutoMovieMotionHumanPartTyping<Instant>
   | IAutoMovieMotionHumanPartVoice<Instant>
   | IAutoMovieMotionHumanPartWarpEffector<Instant>
-  | IAutoMovieMotionHumanPartWarpRoot<Instant>;
+  | IAutoMovieMotionHumanPartWarpRoot<Instant>
+  | IAutoMovieMotionHumanPartWithdraw<Instant>;

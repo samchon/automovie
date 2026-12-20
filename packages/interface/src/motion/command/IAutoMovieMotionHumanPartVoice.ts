@@ -6,7 +6,8 @@ import type { IAutoMovieMotionHumanHand } from "../human/hand/IAutoMovieMotionHu
  * The compiler resolves pitches against the tuning and selects playable
  * assignments across each chord. Stopping and sounding a fretted note share
  * one string. An open string needs no stopping contact. Refuse an unplayable
- * note at its original index.
+ * note at its original index. Publish `press1` at the first key depression
+ * or sounding contact, independently of an earlier stopping contact.
  *
  * @template Instant The instants of the enclosing action.
  */

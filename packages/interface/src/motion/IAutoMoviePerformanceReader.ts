@@ -339,6 +339,7 @@ export namespace IAutoMoviePerformanceReader {
     readonly interval: IAutoMovieMotionInterval;
     readonly prop: string;
     readonly carrier: string;
+    /** Carrier socket, such as gripLeft or gripRight for a holding hand. */
     readonly site: string;
     /** Prop to carrier site in metres. */
     readonly frame: {

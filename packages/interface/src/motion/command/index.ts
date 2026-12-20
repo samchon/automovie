@@ -206,6 +206,7 @@ export type * from "./IAutoMovieMotionHumanPartVoice";
 export type * from "./IAutoMovieMotionHumanPartWalkSchedule";
 export type * from "./IAutoMovieMotionHumanPartWarpEffector";
 export type * from "./IAutoMovieMotionHumanPartWarpRoot";
+export type * from "./IAutoMovieMotionHumanPartWithdraw";
 export type * from "./IAutoMovieMotionHumanPreparedTiming";
 export type * from "./IAutoMovieMotionHumanSeatOffset";
 export type * from "./IAutoMovieMotionHumanSequenceTiming";
