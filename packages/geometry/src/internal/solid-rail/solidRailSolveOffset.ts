@@ -45,7 +45,19 @@ export function solidRailSolveOffset(
           [d[1], j.v],
         ]),
       ) / chord;
-    if (!(rate > 0 && Number.isFinite(rate))) return accepted;
+    if (!Number.isFinite(rate)) return accepted;
+    if (rate <= 0) {
+      if (accepted !== null) return accepted;
+      // A changing chart speed can carry the tangent estimate past a
+      // chord maximum. Search back toward the last rising sample even
+      // when the chord has already fallen below the target. The turn
+      // bounds the search only. Acceptance still needs a rising chord
+      // within tolerance on this ray.
+      upper = l;
+      l = lower + (upper - lower) / 2;
+      if (!(l > lower && l < upper)) return null;
+      continue;
+    }
     if (accepted !== null) return Math.abs(miss) <= tolerance ? l : accepted;
     // The chord grows along the forward ray. Once it crosses the target,
     // bisect whenever Newton would leave the remaining interval.

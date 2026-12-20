@@ -17,6 +17,41 @@ const circle = (l: number): IAutoMovieSolidSurface.IJet => ({
 const line = (l: number): IAutoMovieSolidSurface.IJet => ({ p: [2 * l, 0, 0], u: [2, 0, 0], v: [0, 1, 0], uu: [0, 0, 0], uv: [0, 0, 0], vv: [0, 0, 0] });
 
 describe("solidRailSolveOffset", () => {
+  test("finds the rising chord when a varying chart speed carries the first trial beyond the turn", () => {
+    // A unit circle at angle l + a l² has initial speed one. At l = 1
+    // both trials recede, one above and one below the requested chord.
+    for (const a of [4, 5]) {
+      let reads: number = 0;
+      const along = (l: number): IAutoMovieSolidSurface.IJet => {
+        ++reads;
+        assert.ok(l >= 0 && l <= 1);
+        const jet: IAutoMovieSolidSurface.IJet = circle(l + a * l * l);
+        const speed: number = 1 + 2 * a * l;
+        return {
+          ...jet,
+          u: [jet.u[0] * speed, jet.u[1] * speed, 0],
+          uu: [
+            jet.uu[0] * speed * speed + 2 * a * jet.u[0],
+            jet.uu[1] * speed * speed + 2 * a * jet.u[1],
+            0,
+          ],
+        };
+      };
+      const root: number | null = solidRailSolveOffset(along, [1, 0], [1, 0, 0], 1, 40, 1e-12);
+      assert.ok(root !== null && Math.abs(root + a * root * root - Math.PI / 3) < 1e-12);
+      assert.ok(reads <= 42); // Origin, iteration budget and optional final correction.
+      reads = 0;
+      assert.equal(solidRailSolveOffset(along, [1, 0], [1, 0, 0], 1, 1, 1e-12), null);
+      assert.equal(reads, 2);
+    }
+    let straight: number = 0;
+    assert.equal(solidRailSolveOffset((l: number): IAutoMovieSolidSurface.IJet => {
+      ++straight;
+      return line(l);
+    }, [1, 0], [0, 0, 0], 2, 40, 1e-12), 1);
+    assert.equal(straight, 2);
+  });
+
   test("keeps a bracketed chord on the forward ray when Newton overshoots", () => {
     // A straight rail with a smoothstep change of speed. At l=1 the
     // distance is 3 and the speed is 1, so Newton would step to -1.
