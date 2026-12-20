@@ -45,6 +45,10 @@ import { humanPolygon, humanPolygonBind } from "./humanPolygon";
 import { humanResult } from "./humanResult";
 import { humanRings } from "./humanRings";
 import { humanRigObservations } from "./humanRigObservations";
+import { humanSegmentGeometry } from "./humanSegmentGeometry";
+import { humanSegmentLayout } from "./humanSegmentLayout";
+import { humanSegmentMasses } from "./humanSegmentMasses";
+import { humanSegments } from "./humanSegments";
 import { humanSkinIdentity } from "./humanSkinIdentity";
 import { bounds, placeDressingLayers } from "./placeDressingLayers";
 import { prepareModelSkin } from "./prepareModelSkin";
@@ -126,6 +130,34 @@ export function installHumanModel(
   >({
     name: "human.humanoid", keying: "content",
     execute: (_context, key) => ({ success: true, value: humanHumanoid(key.input, "human") }),
+  });
+  const solids = registry.register<
+    ISolids, Parameters<typeof humanSegments>[0], IAutoMovieModelReader.Finding, "content"
+  >({
+    name: "human.segmentGeometry", keying: "content",
+    execute: (context, key) => {
+      const surface = rings(context, { type: "content", input: key.input.bones });
+      if (!surface.success) return surface;
+      return humanSegmentGeometry({
+        layout: key.input.layout, joints: key.input.joints, modules: surface.value.modules,
+      });
+    },
+  });
+  const segments = registry.register<
+    ISegments, IAutoMovieModelProducts.IHumanSegments, IAutoMovieModelReader.Finding, "content"
+  >({
+    name: "human.humanSegments", keying: "content",
+    execute: (context, key) => {
+      const { rig, bones, observations, massKg, prior } = key.input;
+      const person = humanoid(context, { type: "content", input: rig });
+      if (!person.success) return person;
+      const layout = humanSegmentLayout(person.value);
+      const measured = humanSegmentMasses(layout.map(({ bone }) => bone), observations, massKg, prior);
+      if (!measured.success) return measured;
+      const geometry = solids(context, { type: "content", input: { layout, joints: person.value.joints, bones } });
+      if (!geometry.success) return geometry;
+      return humanSegments(geometry.value, measured.value);
+    },
   });
   const modules: IQuery<IModules, "polygonModules"> = registry.register<
     IModules, IAutoMovieModelProducts["polygonModules"], IAutoMovieModelReader.Finding, "content"
@@ -477,12 +509,30 @@ export function installHumanModel(
                 joints: joints.value, prior, sex: anatomy.child("sex")?.value, stature: anatomy.child("stature")?.value,
               } });
             },
+            humanSegments: (): IProjection<"humanSegments"> => {
+              const member = find(context, source);
+              if (!member) return unavailable("humanSegments", "a registered Human");
+              const observations = member.field("segmentMasses")?.value;
+              if (!observations?.length)
+                return unavailable("humanSegments", "measured masses for every physical carrier, including the fingers");
+              const rig = results.skeleton!();
+              if (!rig.success) return rig;
+              const bones = bind(context, { type: "content", input: {
+                rig: rig.value, observations: (member.field("observations")?.value ?? []).filter((item) => item.posture === "T"),
+              } });
+              if (!bones.success) return bones;
+              const result = segments(context, { type: "content", input: {
+                rig: rig.value, bones: bones.value, observations,
+                massKg: member.field("massKg")?.value, prior: member.field("prior")?.value,
+              } });
+              return result.success ? { success: true, value: { ...result.value, id: member.id } } : result;
+            },
             profile: (): IProjection<"profile"> => {
               const joints: IProjection<"jointTable"> = results.jointTable!();
               if (!joints.success) return joints;
               const errors: ReturnType<typeof humanDriveFindings> = humanDriveFindings(joints.value);
               if (errors.length) return { success: false, value: null, errors };
-              return unavailable("profile", "registered segment masses, inertias and collision solids");
+              return unavailable("profile", "sourced joint controller gains and skin contact material responses");
             },
             control: (): IProjection<"control"> => {
               if (demand.type !== "control") return unavailable("control", "a channel");
@@ -561,6 +611,20 @@ interface IModules extends IAutoMovieCompilerModel.IPolygonModules {
 interface IPolygon {
   readonly rig: IAutoMovieHumanSharedSkeleton;
   readonly observations: readonly IAutoMovieHumanInput.IObservation[];
+}
+
+interface ISolids {
+  readonly layout: ReturnType<typeof humanSegmentLayout>;
+  readonly joints: IAutoMovieModelProducts.IHumanoid["joints"];
+  readonly bones: IAutoMovieModelProducts["polygonBind"];
+}
+
+interface ISegments {
+  readonly rig: IAutoMovieHumanSharedSkeleton;
+  readonly bones: IAutoMovieModelProducts["polygonBind"];
+  readonly observations: readonly IAutoMovieHumanInput.ISegmentMass[];
+  readonly massKg: number | undefined;
+  readonly prior: IAutoMovieHumanSurveyPrior | undefined;
 }
 
 interface IPose {
