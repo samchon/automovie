@@ -17,7 +17,7 @@ import { movementRig } from "../../../internal/test/motions/movementRig";
 
 // The stock folded map's one hinge stands for a motor joint.
 const rig: IMovementModel = movementModel(
-  AutoMovieArchetypePaper.create({ location: { file: "packages/motions/src/primitives/entity/machine/AutoMovieMotionMachine.test.ts", line: 20, column: 3 }, format: "foldedMap" }),
+  AutoMovieArchetypePaper.create({ location: { file: "packages/motions/src/primitives/entity/machine/AutoMovieMotionMachine.test.ts", line: 20, column: 3 }, format: "foldedMap", thickness: 0.007, mass: 0.089 }, 1),
 );
 const placement: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },

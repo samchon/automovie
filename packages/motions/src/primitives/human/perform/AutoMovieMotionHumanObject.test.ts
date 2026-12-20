@@ -252,7 +252,7 @@ test("grip sockets turn with their own hands and worn objects follow their named
 });
 
 test("a staged towel supplies the material for the authored particle grid", () => {
-  const subject = AutoMovieArchetypeCloth.create({ location: { file: "packages/motions/src/primitives/human/perform/AutoMovieMotionHumanObject.test.ts", line: 248, column: 19 }, id: "cloth", model: "towel" });
+  const subject = AutoMovieArchetypeCloth.create({ location: { file: "packages/motions/src/primitives/human/perform/AutoMovieMotionHumanObject.test.ts", line: 255, column: 19 }, id: "cloth", model: "towel", width: 0.7, length: 1.35, thickness: 0.0045, arealMass: 0.55 });
   const towel = AutoMovieMotionHumanObject.textile({
     id: "towel", location, subject,
     frame: { position: { x: 0, y: 1.17, z: 0.3 }, rotation: movementRig.ORIGIN.rotation },
