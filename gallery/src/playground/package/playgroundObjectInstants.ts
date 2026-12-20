@@ -1,6 +1,5 @@
 import { AutoMovieKinematicsScheduleCut } from "@automovie/kinematics";
-import type { IAutoMovieConstraintError, IAutoMovieIntent, IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
-import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
+import type { IAutoMovieConstraintError, IAutoMovieIntent, IAutoMoviePerformanceReader, IAutoMovieResult } from "@automovie/interface";
 
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
@@ -243,20 +242,55 @@ export namespace playgroundObjectInstants {
    */
   export function placed(
     composition: IPlaygroundComposition,
-    performance: AutoMovieMotionHumanPerformance,
+    performance: IAutoMoviePerformanceReader,
     blocked: Blocked,
-  ): IAutoMovieResult<IPlacement, IAutoMovieMotionError> {
+  ): IAutoMovieResult<IPlacement, IAutoMovieConstraintError> {
     const times = new Map<IPlaygroundComposition.IInstant, number>();
-    const errors: IAutoMovieMotionError[] = [];
-    const warnings: IAutoMovieMotionError[] = [];
+    const errors: IAutoMovieConstraintError[] = [];
     const objects: IPlaygroundComposition.IObject[] = composition.objects ?? [];
     for (const instant of new Set(pending(composition, blocked))) {
-      const found = performance.time(instant);
-      if (found.success) times.set(instant, found.value);
-      else errors.push(...found.errors);
-      warnings.push(...(found.warnings ?? []));
+      const offset: number = instant.offset ?? 0;
+      const cue = performance.cues.find(
+        (candidate) =>
+          candidate.track === instant.of &&
+          candidate.event === instant.event &&
+          candidate.index === 0,
+      );
+      if (cue !== undefined) {
+        times.set(instant, cue.filmSecond + offset);
+        continue;
+      }
+      const event = performance.events.filter(
+        (candidate) => candidate.anchor === instant.of && candidate.name === instant.event,
+      )[0];
+      if (event !== undefined) {
+        times.set(instant, event.filmSecond + offset);
+        continue;
+      }
+      const action = performance.actions.find((candidate) => candidate.action === instant.of);
+      const anchor = action?.instants.find((candidate) => candidate.name === instant.event);
+      if (anchor !== undefined) {
+        times.set(instant, anchor.filmSecond + offset);
+        continue;
+      }
+      if (action !== undefined && instant.event === "start") {
+        times.set(instant, action.entry + offset);
+        continue;
+      }
+      if (action !== undefined && instant.event === "end") {
+        times.set(instant, action.interval.end + offset);
+        continue;
+      }
+      errors.push(
+        PlaygroundConstraintRefusal.finding(
+          instant.of,
+          "object.cue",
+          instant,
+          `The cue ${instant.of}:${instant.event} is unavailable on the performance clock.`,
+          "Reference an emitted action event or cue track.",
+        ),
+      );
     }
-    const findings = warnings.length === 0 ? {} : { warnings };
     let resolved = 0;
     function second(subject: string, at: IPlaygroundComposition.Seconds): IPlaygroundComposition.Seconds {
       if (typeof at === "number") return at;
@@ -316,8 +350,8 @@ export namespace playgroundObjectInstants {
     };
     const value: IPlacement = { composition: placedComposition, resolved };
     return errors.length === 0
-      ? { success: true, value, ...findings }
-      : { success: false, value, errors, ...findings };
+      ? { success: true, value }
+      : { success: false, value, errors };
   }
 
   function* pending(
