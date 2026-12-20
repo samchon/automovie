@@ -23,7 +23,7 @@ export function faceRestFeatures(): readonly IMotionFeatureCase[] {
       "atEyes",
       [
         meets("indexTipRight", "noseBridge", "atEyes"),
-        ],
+      ],
     ),
     habit(
       "face-apply-cream",
@@ -32,7 +32,7 @@ export function faceRestFeatures(): readonly IMotionFeatureCase[] {
       [
         meets("palmRight", "cheekRight", "atFace"),
         meets("palmLeft", "cheekLeft", "atFace"),
-        ],
+      ],
     ),
     habit(
       "face-blow-nose",
@@ -66,7 +66,7 @@ export function faceRestFeatures(): readonly IMotionFeatureCase[] {
       "atWatch",
       [
         raised("leftHand", "atWatch"),
-        ],
+      ],
     ),
     habit(
       "face-check-phone",
@@ -74,7 +74,7 @@ export function faceRestFeatures(): readonly IMotionFeatureCase[] {
       "atSheet",
       [
         raised("rightHand", "atSheet"),
-        ],
+      ],
     ),
     habit(
       "face-selfie",
@@ -82,7 +82,7 @@ export function faceRestFeatures(): readonly IMotionFeatureCase[] {
       "atCamera",
       [
         raised("rightHand", "atCamera"),
-        ],
+      ],
     ),
     habit(
       "face-fan-self",

@@ -52,7 +52,7 @@ export function sceneFeatures(): readonly IMotionFeatureCase[] {
       ],
     },
     {
-      // The mug is set down 0.4 m to the side and the hand lets it go.
+      // The mug is set down 0.2 m to the side and the hand lets it go.
       name: "scene-clear-mug",
       location: { file: "packages/motions/src/executable/cases/feature/sceneFeatures.ts", line: 57, column: 7 },
       performers: [LISTENER],

@@ -1,5 +1,10 @@
-import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
-import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion, AutoMovieGeometryTransform } from "@automovie/geometry";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieCompilerLocation,
+  IAutoMovieMotionPerformance,
+  IAutoMovieMotionHumanProp,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanDarts } from "../../../templates/activity/sport/AutoMovieMotionHumanDarts";
@@ -16,23 +21,23 @@ export function dartFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "darts-throw-right",
-      location: { file: "packages/motions/src/executable/cases/feature/dartFeatures.ts", line: 19, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/dartFeatures.ts", line: 24, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [dart(), board()],
       composition: AutoMovieMotionHumanChain.subject("a")
         .play({
           id: "stand",
-          location: { file: "packages/motions/src/executable/cases/feature/dartFeatures.ts", line: 25, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/dartFeatures.ts", line: 30, column: 11 },
           ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
         })
         .play({
           id: "take",
-          location: { file: "packages/motions/src/executable/cases/feature/dartFeatures.ts", line: 30, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/dartFeatures.ts", line: 35, column: 11 },
           ...AutoMovieMotionHumanHandling.pickUp({ prop: "dart", handle: "grip", hand: "right", lift: 0 }),
         })
         .play({
           id: "throw",
-          location: { file: "packages/motions/src/executable/cases/feature/dartFeatures.ts", line: 35, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/dartFeatures.ts", line: 40, column: 11 },
           ...AutoMovieMotionHumanDarts.throwDart({
             dart: "dart",
             side: "right",
@@ -135,23 +140,39 @@ function dart(): IAutoMovieMotionHumanProp {
  * A board on the wall with its bull 1.73 m up and 2.37 m ahead, the throwing
  * distance and height of the sport's rules.
  */
-function board(): IAutoMovieMotionHumanProp {
+function board(): IAutoMovieMotionPerformance.IProp {
+  const location: IAutoMovieCompilerLocation = { file: "packages/motions/src/executable/cases/feature/dartFeatures.ts", line: 144, column: 3 };
+  const contact: IAutoMovieAffordance = toolCaseContact(
+    "bull",
+    "surface",
+    { x: 0, y: 0, z: 0 },
+    { x: 0, y: 0, z: -1 },
+    { x: 1, y: 0, z: 0 },
+  );
   return {
-    subject: "board",
+    id: "board", location,
     frame: {
       position: { x: 0, y: 1.73, z: 2.37 },
       rotation: AutoMovieGeometryQuaternion.identity(),
     },
     points: {},
-    shapes: [],
-    affordances: [
-      toolCaseContact(
-        "bull",
-        "surface",
-        { x: 0, y: 0, z: 0 },
-        { x: 0, y: 0, z: -1 },
-        { x: 1, y: 0, z: 0 },
-      ),
-    ],
+    subject: {
+      type: "supplied-model", id: "board", location,
+      source: {
+        type: "rig",
+        entity: {
+          profile: null,
+          rig: {
+            id: "board",
+            bones: [{
+              bone: "board", parent: null, joint: { type: "fixed" },
+              rest: AutoMovieGeometryTransform.identity(),
+            }],
+          },
+          bodies: [], slots: [], effectors: [],
+          sites: [{ id: contact.id, link: "board", affordance: contact }],
+        },
+      },
+    },
   };
 }

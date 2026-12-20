@@ -1,7 +1,12 @@
-import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion, AutoMovieGeometryTransform } from "@automovie/geometry";
 import { AutoMovieArchetypeSideDrum } from "@automovie/archetypes";
 
-import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieCompilerLocation,
+  IAutoMovieMotionPerformance,
+  IAutoMovieMotionHumanProp,
+} from "@automovie/interface";
 
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -18,12 +23,12 @@ export function percussionFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "percussion-side-drum",
-      location: { file: "packages/motions/src/executable/cases/feature/percussionFeatures.ts", line: 21, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/percussionFeatures.ts", line: 26, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [drum(), stick()],
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "strike",
-        location: { file: "packages/motions/src/executable/cases/feature/percussionFeatures.ts", line: 26, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/percussionFeatures.ts", line: 31, column: 9 },
         ...AutoMovieMotionHumanPercussion.sideDrumStrike({ drum: "drum", stick: "stick", hand: "right" }),
       }),
       promises: [
@@ -53,12 +58,12 @@ export function percussionFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "percussion-cymbal",
-      location: { file: "packages/motions/src/executable/cases/feature/percussionFeatures.ts", line: 56, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/percussionFeatures.ts", line: 61, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [cymbal(), stick()],
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "strike",
-        location: { file: "packages/motions/src/executable/cases/feature/percussionFeatures.ts", line: 61, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/percussionFeatures.ts", line: 66, column: 9 },
         ...AutoMovieMotionHumanPercussion.cymbalStrike({ cymbal: "cymbal", stick: "stick", hand: "right" }),
       }),
       promises: [
@@ -90,34 +95,50 @@ export function percussionFeatures(): readonly IMotionFeatureCase[] {
 }
 
 /** A mounted cymbal's level near edge, 1 m up before the right hand. */
-function cymbal(): IAutoMovieMotionHumanProp {
+function cymbal(): IAutoMovieMotionPerformance.IProp {
+  const location: IAutoMovieCompilerLocation = { file: "packages/motions/src/executable/cases/feature/percussionFeatures.ts", line: 99, column: 3 };
+  const contact: IAutoMovieAffordance = toolCaseContact(
+    "edge",
+    "surface",
+    { x: 0, y: 0, z: 0 },
+    { x: 0, y: 1, z: 0 },
+    { x: 1, y: 0, z: 0 },
+  );
   return {
-    subject: "cymbal",
+    id: "cymbal", location,
     frame: {
       position: { x: -0.15, y: 1, z: 0.45 },
       rotation: AutoMovieGeometryQuaternion.identity(),
     },
     points: {},
     fixed: true,
-    shapes: [],
-    affordances: [
-      toolCaseContact(
-        "edge",
-        "surface",
-        { x: 0, y: 0, z: 0 },
-        { x: 0, y: 1, z: 0 },
-        { x: 1, y: 0, z: 0 },
-      ),
-    ],
+    subject: {
+      type: "supplied-model", id: "cymbal", location,
+      source: {
+        type: "rig",
+        entity: {
+          profile: null,
+          rig: {
+            id: "cymbal",
+            bones: [{
+              bone: "cymbal", parent: null, joint: { type: "fixed" },
+              rest: AutoMovieGeometryTransform.identity(),
+            }],
+          },
+          bodies: [], slots: [], effectors: [],
+          sites: [{ id: contact.id, link: "cymbal", affordance: contact }],
+        },
+      },
+    },
   };
 }
 
 /** The drum on a fixed stand, its head 0.9 m up before the right hand. */
-function drum(): IAutoMovieMotionHumanProp {
+function drum(): IAutoMovieMotionPerformance.IProp {
   const model = requireArchetypeFixture(AutoMovieArchetypeSideDrum.create());
   return AutoMovieMotionHumanObject.prop({
     id: "drum",
-    location: { file: "packages/motions/src/executable/cases/feature/percussionFeatures.ts", line: 120, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/percussionFeatures.ts", line: 141, column: 5 },
     subject: model,
     frame: { position: {
       x: -0.15,

@@ -1,10 +1,14 @@
-import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion, AutoMovieGeometryTransform } from "@automovie/geometry";
 import {
   AutoMovieArchetypeBarbell,
   AutoMovieArchetypeBench,
 } from "@automovie/archetypes";
 
-import type { IAutoMovieMotionPerformance } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieCompilerLocation,
+  IAutoMovieMotionPerformance,
+} from "@automovie/interface";
 
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -23,12 +27,12 @@ export function benchFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "bench-hip-thrust",
-      location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 26, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 30, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [bench()],
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "thrusts",
-        location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 31, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 35, column: 9 },
         ...AutoMovieMotionHumanMat.hipThrust({
           on: { kind: "prop", subject: "bench", point: "edge" },
           count: 2,
@@ -80,20 +84,20 @@ function benchPressCase(): IMotionFeatureCase {
   });
   return {
     name: "bench-press",
-    location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 83, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 87, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     props: [
       AutoMovieMotionHumanObject.prop({
         id: "bench",
-        location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 88, column: 9 },
-        subject: AutoMovieArchetypeBench.create({ location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 89, column: 51 },}),
+        location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 92, column: 9 },
+        subject: AutoMovieArchetypeBench.create({ location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 93, column: 51 },}),
         frame: { position: { x: 0, y: 0, z: -0.65 }, rotation: AutoMovieGeometryQuaternion.identity() },
         fixed: true,
       }),
       {
         ...AutoMovieMotionHumanObject.prop({
           id: "bar",
-          location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 96, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 100, column: 11 },
           subject: requireArchetypeFixture(AutoMovieArchetypeBarbell.create({ kind: "mens" })),
           frame: { position: { x: 0, y: 0.9, z: 0.2 }, rotation: AutoMovieGeometryQuaternion.identity() },
         }),
@@ -102,7 +106,7 @@ function benchPressCase(): IMotionFeatureCase {
     ],
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: "press",
-      location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 105, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 109, column: 7 },
       ...AutoMovieMotionHumanMat.benchPress({
         count: 1,
         on: { kind: "prop", subject: "bench", point: "surface" },
@@ -150,8 +154,16 @@ function benchPressCase(): IMotionFeatureCase {
 
 /** A bench whose level edge stands behind the lifter, 0.42 m up. */
 function bench(): IAutoMovieMotionPerformance.IProp {
+  const location: IAutoMovieCompilerLocation = { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 157, column: 3 };
+  const contact: IAutoMovieAffordance = toolCaseContact(
+    "edge",
+    "ledge",
+    { x: 0, y: 0, z: 0 },
+    { x: 0, y: 1, z: 0 },
+    { x: 1, y: 0, z: 0 },
+  );
   return {
-    subject: "bench",
+    id: "bench", location,
     frame: {
       position: { x: 0, y: 0.42, z: -0.45 },
       rotation: AutoMovieGeometryQuaternion.identity(),
@@ -159,15 +171,23 @@ function bench(): IAutoMovieMotionPerformance.IProp {
     points: {
       edge: { point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 1, z: 0 } },
     },
-    shapes: [],
-    affordances: [
-      toolCaseContact(
-        "edge",
-        "ledge",
-        { x: 0, y: 0, z: 0 },
-        { x: 0, y: 1, z: 0 },
-        { x: 1, y: 0, z: 0 },
-      ),
-    ],
+    subject: {
+      type: "supplied-model", id: "bench", location,
+      source: {
+        type: "rig",
+        entity: {
+          profile: null,
+          rig: {
+            id: "bench",
+            bones: [{
+              bone: "bench", parent: null, joint: { type: "fixed" },
+              rest: AutoMovieGeometryTransform.identity(),
+            }],
+          },
+          bodies: [], slots: [], effectors: [],
+          sites: [{ id: contact.id, link: "bench", affordance: contact }],
+        },
+      },
+    },
   };
 }
