@@ -6,7 +6,7 @@ Drive the named edge from the authored windup through the target on the selected
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Weapon.strike takes the authored frame, direction, speed, outcome and clock. The compiler fits the approach, contact and recovery.
+Weapon.strike binds the windup to `strokeStart`, contact to `stroke` and positive follow to `strokeEnd`. A permitted take leaves the edge at the authored meeting.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

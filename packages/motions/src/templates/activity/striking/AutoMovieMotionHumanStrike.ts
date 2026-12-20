@@ -137,10 +137,15 @@ export namespace AutoMovieMotionHumanStrike {
     hold: number;
   }
 
-  function meet(name: string, p: IBlade, line: Target | IMeeting, timing: Timing): Play {
+  function meet(
+    name: string, p: IBlade, line: Target | IMeeting, timing: Timing,
+    takenBy?: IAutoMovieMotionPerformance.IActionKey,
+  ): Play {
     const target: Target = "type" in line ? line : { type: "against", part: "wielded", ...line };
     return movement(name, timing, "stroke",
-      Base.entered({ require: { held: [{ prop: p.blade, side: p.side }] } }), [
+      Base.entered({ require: { held: [{
+        prop: p.blade, side: p.side, ...(takenBy === undefined ? {} : { takenBy }),
+      }] } }), [
         Custody.tool({
           prop: p.blade, side: p.side, from: p.axis.from, tip: p.axis.to,
           ...(p.axis.edge === undefined ? {} : { edge: p.axis.edge }),
@@ -179,7 +184,7 @@ export namespace AutoMovieMotionHumanStrike {
   export function taken({ against, share, until, ...blade }: ITaken): Play {
     return meet("taken", blade, { against, share }, { phases: [
       { name: "stroke", length: { type: "until", against: until, event: "end" }, fixed: true },
-    ] });
+    ] }, against);
   }
 
   type Gloves = Guard.IHold<string>["targets"];
@@ -235,14 +240,20 @@ export namespace AutoMovieMotionHumanStrike {
 
   /** Stage the windup, bend and travel direction in the target frame. */
   export interface IBlow extends Omit<IAutoMovieMotionHumanWeapon.IStrike,
-    "limb" | "effector" | "start" | "time" | "end" | "peak" | "speed" | "through" | "windup" | "taken"> {
+    "limb" | "effector" | "start" | "time" | "end" | "peak" | "speed" | "through" | "windup" | "taken"
+    | "throughTime" | "windupTime"> {
     speed: number;
     through: IAutoMovieVector3;
     windup: IAutoMovieMotionHumanReach.IWindup;
-    /** Seconds to the windup, from windup to impact and back to guard. */
+    /** Fix the lead for a staged stance. Otherwise read it at entry. */
+    lead?: AutoMovieHumanSide;
+    /** Seconds to chamber, from chamber to impact, through the target and back to guard. */
     preparation: number;
     delivery: number;
+    followSeconds: number;
     recovery: number;
+    /** Travel past contact in metres. Set both follow values to zero for a stop. */
+    follow: number;
     /** Support, turn or clinch on launch, chamber, impact and recovered. */
     body: Stance;
     layers?: readonly Operand[];
@@ -280,33 +291,36 @@ export namespace AutoMovieMotionHumanStrike {
   type Surface = "fist" | "handBack" | "palm" | "elbow" | "forehead" | "knee" | "shin" | "heel" | "sole" | "ball";
 
   function blow(name: string, p: IBlow, role: Role, surface: Surface, technique: string): Play {
-    const { body, layers = [], preparation, delivery, recovery, ...drive } = p;
-    function strike(side: AutoMovieHumanSide): Operand {
-      if (surface === "forehead") return Weapon.strike({
-        ...drive, effector: { type: "head", point: "forehead" },
-        start: "launch", time: "impact", end: "end",
-      });
-      const leg: boolean = surface === "knee" || surface === "shin" ||
-        surface === "heel" || surface === "sole" || surface === "ball";
+    const { body, layers = [], preparation, delivery, followSeconds, recovery, lead, ...drive } = p;
+    const clock = {
+      start: "launch", windupTime: "chamber", time: "impact", end: "end",
+      ...(drive.follow === 0 ? {} : { throughTime: "through" }),
+    };
+    function strike(side: AutoMovieHumanSide, point: Exclude<Surface, "forehead">): Operand {
+      const leg: boolean = point === "knee" || point === "shin" ||
+        point === "heel" || point === "sole" || point === "ball";
       const effector: IAutoMovieMotionHumanEffector =
-        surface === "elbow" || surface === "knee" || surface === "shin"
-          ? { type: surface, side }
-          : surface === "heel" || surface === "sole" || surface === "ball"
-            ? { type: "foot", side, point: surface }
-            : { type: "hand", side, surface };
+        point === "elbow" || point === "knee" || point === "shin"
+          ? { type: point, side }
+          : point === "heel" || point === "sole" || point === "ball"
+            ? { type: "foot", side, point }
+            : { type: "hand", side, surface: point };
       return Weapon.strike({
-        ...drive, effector, start: "launch", time: "impact", end: "end",
+        ...drive, ...clock, effector,
         limb: leg ? (side === "left" ? "leftLeg" : "rightLeg") : (side === "left" ? "leftArm" : "rightArm"),
       });
     }
-    const deliveryPart: Operand = surface === "forehead" ? strike("left") : {
-      type: "sided", by: Guard.stance(role), left: strike("left"), right: strike("right"),
-    };
+    const deliveryPart: Operand = surface === "forehead"
+      ? Weapon.strike({ ...drive, ...clock, effector: { type: "head", point: "forehead" } })
+      : lead === undefined
+        ? { type: "sided", by: Guard.stance(role), left: strike("left", surface), right: strike("right", surface) }
+        : strike(role === "lead" ? lead : lead === "left" ? "right" : "left", surface);
     return movement(name, {
       phases: [
         { name: "launch", length: preparation, fixed: true },
         { name: "chamber", length: delivery, fixed: true },
-        { name: "impact", length: recovery, fixed: true },
+        { name: "impact", length: followSeconds, fixed: true },
+        { name: "through", length: recovery, fixed: true },
       ],
       names: { chamber: technique, end: "recovered" },
     }, "impact", body, [...layers, deliveryPart]);
@@ -318,6 +332,7 @@ export namespace AutoMovieMotionHumanStrike {
       ...p,
       layers: [...(p.layers ?? []), Guard.hold({
         start: "start", end: "end", hand: hand === "lead" ? "rear" : "lead", targets: gloves,
+        ...(p.lead === undefined ? {} : { lead: p.lead }),
       })],
     }, hand, technique === "palmHeel" ? "palm" : technique === "backfist" ? "handBack" : "fist", technique);
   }
@@ -502,7 +517,7 @@ export namespace AutoMovieMotionHumanStrike {
     return {
       ...sideKick({
         ...props,
-        recovery: props.delivery,
+        recovery: props.delivery - props.followSeconds,
         body: Base.support({
           contacts, balance: "free", ends: "standing",
           flights: [{ start: "chamber", end: "end" }],

@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Drive the working point through the target on the authored line and recover.
+Drive the working point along the authored line and recover, or stop at the staged parry meeting and let the blade be carried aside.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 

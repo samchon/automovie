@@ -92,7 +92,8 @@ export namespace AutoMovieMotionHumanFencing {
 
   /** Author the target frame, contact speed in m/s and phase lengths in seconds. */
   export interface IAttack extends Omit<IAutoMovieMotionHumanWeapon.IStrike,
-    "limb" | "effector" | "start" | "time" | "end" | "peak" | "speed" | "through" | "taken"> {
+    "limb" | "effector" | "start" | "time" | "end" | "peak" | "speed" | "through" | "taken"
+    | "windup" | "swing" | "windupTime" | "throughTime"> {
     blade?: string;
     /** The handle that defines the working line. Defaults to grip. */
     handle?: string;
@@ -100,6 +101,8 @@ export namespace AutoMovieMotionHumanFencing {
     speed: number;
     through: IAutoMovieVector3;
     delivery: number;
+    /** Travel in metres after contact and time to the turn in seconds. */
+    follow: number;
     followSeconds: number;
     recovery: number;
     taken?: never;
@@ -121,16 +124,22 @@ export namespace AutoMovieMotionHumanFencing {
   }
 
   /** The windup and target-local direction stage the named cut line. */
-  export interface ICut extends IThrust {
+  export interface ILine {
     from: IAutoMovieMotionHumanSword.Line;
     edge?: string;
     swing: number;
     windup: { target: IAutoMovieMotionFrameTarget };
+    /** Seconds to the start of delivery from the entered hold. */
+    windupSeconds: number;
   }
 
+  export interface ICut extends IThrust, ILine {}
+
+  export interface ITakenCut extends ITaken, ILine {}
+
   /** Drive the edge through the target from the chosen windup. */
-  export function cut({ edge = "edge", tip = "point", from, ...attack }: ICut): IPlay {
-    return stroke("cut", attack, tip, from, edge);
+  export function cut({ edge = "edge", tip = "point", from, windupSeconds, windup, swing, ...attack }: ICut | ITakenCut): IPlay {
+    return stroke("cut", attack, tip, from, { edge, windupSeconds, windup, swing });
   }
 
   /** Drive the point along the authored line. */
@@ -138,8 +147,11 @@ export namespace AutoMovieMotionHumanFencing {
     return stroke("thrust", attack, tip, "thrust");
   }
 
-  function stroke(name: string, attack: IAttack | ITaken, tip: string, line: string, edge?: string): IPlay {
+  function stroke(
+    name: string, attack: IAttack | ITaken, tip: string, line: string, cut?: Omit<ILine, "from">,
+  ): IPlay {
     const { blade, side, delivery, followSeconds, recovery, footwork, handle = "grip", ...drive } = attack;
+    const edge: string | undefined = cut?.edge;
     return {
       name,
       law: {
@@ -153,6 +165,7 @@ export namespace AutoMovieMotionHumanFencing {
       binding: {
         timing: {
           phases: [
+            ...(cut === undefined ? [] : [{ name: "prepare", length: cut.windupSeconds, fixed: true }]),
             { name: "strokeStart", length: delivery, fixed: true },
             { name: "stroke", length: followSeconds, fixed: true },
             { name: "strokeEnd", length: attack.taken ? 0 : attack.recovery, fixed: true },
@@ -169,7 +182,9 @@ export namespace AutoMovieMotionHumanFencing {
             effector: blade === undefined
               ? { type: "hand", side, surface: "fist" }
               : { type: "held", prop: blade, site: edge ?? tip },
-            start: "strokeStart", time: "stroke",
+            start: "start", time: "stroke",
+            ...(cut === undefined ? {} : { windupTime: "strokeStart", windup: cut.windup, swing: cut.swing }),
+            ...(drive.follow === 0 ? {} : { throughTime: "strokeEnd" }),
             ...(recovery === undefined ? {} : { end: "end" }),
           }),
         ] },
