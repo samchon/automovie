@@ -129,6 +129,19 @@ describe("a tracked ride with the coaster car", (): void => {
     assert.equal(platforms.length, 1);
   });
 
+  test("checks the entire return track against the platform, including between its endpoints", () => {
+    function returning(x: number) {
+      return declare({ path: { join: "straight", points: [
+        { x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 10 },
+        { x, y: 0, z: 10 }, { x, y: 0, z: 0 },
+      ] } });
+    }
+    compile(returning(8));
+    const errors = refuse(returning(1));
+    assert.equal(errors[0]!.path, "$.entries.ride.content.stations.platform");
+    assert.match(errors[0]!.reason, /swept car envelope/);
+  });
+
   test("refuses a car that names no boarding surface", (): void => {
     const errors = refuse(declare({ boarding: "absent" }));
     assert.ok(
