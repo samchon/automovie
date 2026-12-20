@@ -1,7 +1,7 @@
 import type { QuadrupedProportionsLimbValues } from "./QuadrupedProportionsLimbValues";
 
 /**
- * Mass shares, percent of body mass as a study prints them, for the trunk,
+ * Fractions of the complete model mass for the trunk,
  * the neck, the head, the tail and each limb's four bones.
  */
 export interface IQuadrupedProportionsMassShares {

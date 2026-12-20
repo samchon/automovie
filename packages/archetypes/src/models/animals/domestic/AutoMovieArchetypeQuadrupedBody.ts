@@ -22,7 +22,7 @@ import type { QuadrupedScapulaBone } from "../../../internal/quadruped-anatomy/Q
  * The trunk and the hindquarters are the barrel, an oval capsule whose
  * section's perimeter is the heart girth. A species differs from another only
  * by its `IBody`: bone lengths and standing angles as fractions of the height
- * at the withers and degrees, mass shares as percentages, and the few shapes
+ * at the withers and degrees, mass shares as fractions, and the few shapes
  * of the head, neck and tail.
  */
 export namespace AutoMovieArchetypeQuadrupedBody {
@@ -200,9 +200,9 @@ export namespace AutoMovieArchetypeQuadrupedBody {
     croup?: Readonly<IQuadrupedProportionsCroup>;
 
     /**
-     * Optional measured mass shares, percent of body mass as printed;
-     * normalized by their sum. Without shares the whole animal has one density,
-     * a coarse approximation.
+     * Optional fractions of the complete model mass, including equipment.
+     * Without shares, the compiler allocates the mass left after explicit
+     * component weights in proportion to volume.
      */
     mass?: Readonly<IQuadrupedProportionsBodyMass>;
 

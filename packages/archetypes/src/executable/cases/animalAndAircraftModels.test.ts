@@ -191,6 +191,7 @@ describe("a grooming brush", (): void => {
       near(span.low, low, part);
       near(span.high, high, part);
     }
+    assert.ok(brush.model.properties);
     near(brush.model.properties.mass, 0.2, "mass");
     const up = (site: string) => requireArchetypeFixture(reader.read({
       type: "direction", state: {}, from: { site, axis: "y" },

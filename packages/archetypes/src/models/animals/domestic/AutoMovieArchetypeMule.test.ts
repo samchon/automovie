@@ -14,7 +14,7 @@ test("preserves both measured mule cohorts without assigning ears from sex", () 
     assert.equal(model.archetype, AutoMovieArchetypeMule.ARCHETYPE);
     assert.equal(model.dimensions.withersHeight, figures.withersHeight);
     assert.equal(model.dimensions.girth, figures.girth);
-    assert.equal(model.properties.mass, figures.mass);
+    assert.equal(model.properties?.mass, figures.mass);
     assert.equal(model.dimensions.earWidth, EQUID_INPUTS.mule.body.head.ears === undefined
       ? undefined : EQUID_INPUTS.mule.body.head.ears.width * figures.withersHeight);
     assert.ok(model.affordances.some(({ id }) => id === "saddle"));

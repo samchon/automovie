@@ -2,16 +2,14 @@ import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domes
 import { HORSE_BACK } from "./HORSE_BACK";
 import { HORSE_BUTTOCK } from "./HORSE_BUTTOCK";
 import { HORSE_LENGTHS } from "./HORSE_LENGTHS";
-import { HORSE_MASS_SHARES } from "./HORSE_MASS_SHARES";
 import { HORSE_STANCE } from "./HORSE_STANCE";
 
 /** The horse's body: the shared quadruped body's proportions and shapes. */
-export const HORSE_BODY: AutoMovieArchetypeQuadrupedBody.IBody = {
+export const HORSE_BODY: Omit<AutoMovieArchetypeQuadrupedBody.IBody, "mass"> = {
   lengths: HORSE_LENGTHS,
   stance: HORSE_STANCE,
   back: HORSE_BACK,
   buttock: HORSE_BUTTOCK,
-  mass: { ...HORSE_MASS_SHARES, withers: 0 },
   withers: 0.05,
   neck: { root: 0.06, radius: 0.08 },
   head: {
