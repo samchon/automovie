@@ -1,0 +1,168 @@
+import type {
+  IAutoMovieCompilerFinding,
+  IAutoMovieCompilerLocated,
+  IAutoMovieCompilerSelection,
+  IAutoMovieCompilerVerdict,
+  IAutoMovieMotionError,
+  IAutoMovieMotionDefinition,
+  IAutoMovieMotionInterval,
+  IAutoMovieMotionPerformance,
+  IAutoMovieMotionPlan,
+  IAutoMoviePerformanceReader,
+  IAutoMoviePhysicalCoupledTargetError,
+  IAutoMoviePhysicalSimulationError,
+  IAutoMovieProductionFrameRate,
+  IAutoMovieResult,
+  IAutoMovieRigidTransform,
+} from "..";
+
+import type { IAutoMovieCompilerEmpty } from "./IAutoMovieCompilerEmpty";
+import type { IAutoMovieCompilerSampled } from "./IAutoMovieCompilerSampled";
+
+/** Kinematics independent of a scene, camera or edit. */
+export interface IAutoMovieCompilerMotion {
+  /** A supplied program is local to the call. A string resolves a submitted id. */
+  program(
+    program: string | IAutoMovieMotionDefinition | IAutoMovieCompilerSelection<"program">,
+  ): IAutoMovieResult<IAutoMovieMotionPlan, IAutoMovieCompilerFinding, null>;
+
+  /** Film interval of one performer or the whole performance when omitted. */
+  extent(
+    performance: IAutoMoviePerformanceReader.ISource,
+    performerId?: string,
+  ): IAutoMovieResult<IAutoMovieMotionInterval, IAutoMovieCompilerFinding, null>;
+
+  /** Resolve either an action occurrence or a track cue, including unreferenced tracks. */
+  instant(
+    performance: IAutoMoviePerformanceReader.ISource,
+    cue: IAutoMovieMotionPerformance.ICue,
+  ): IAutoMovieResult<number, IAutoMovieCompilerMotion.IFinding, null>;
+
+  /** Prepare a full performance or selected tracks with their dependencies. */
+  prepare(
+    performance: IAutoMoviePerformanceReader.ISource,
+    request?: IAutoMoviePerformanceReader.IRequest,
+  ): IAutoMovieResult<IAutoMoviePerformanceReader, IAutoMovieCompilerMotion.IFinding, IAutoMoviePerformanceReader | null>;
+
+  /** Inspect all independent actions, including those after a dropped action. */
+  diagnose(
+    performance: IAutoMoviePerformanceReader.ISource,
+  ): IAutoMovieResult<readonly IAutoMovieCompilerMotion.IOutcome[], IAutoMovieCompilerFinding, null>;
+
+  /** Assess the entire performance. Passing samples alone cannot establish a proof. */
+  audit(
+    performance: IAutoMoviePerformanceReader.ISource,
+    rate: IAutoMovieProductionFrameRate,
+  ): IAutoMovieResult<readonly IAutoMovieCompilerMotion.ICheck[], IAutoMovieCompilerFinding, null>;
+
+  /** Read only the selected tracks, their ancestors and interpolation support. */
+  playbackWindow(
+    window: IAutoMoviePerformanceReader.IWindow,
+  ): IAutoMovieResult<IAutoMoviePerformanceReader, IAutoMovieCompilerFinding, null>;
+
+  /** Include corrected display geometry and its motion on the same interval. */
+  shapeWindow(
+    window: IAutoMoviePerformanceReader.IWindow,
+  ): IAutoMovieResult<IAutoMoviePerformanceReader, IAutoMovieCompilerFinding, null>;
+  boundWindow(
+    window: IAutoMoviePerformanceReader.IWindow,
+  ): IAutoMovieResult<IAutoMoviePerformanceReader.IBound, IAutoMovieCompilerFinding, null>;
+  eventWindow(
+    performance: IAutoMoviePerformanceReader.ISource,
+    interval: IAutoMovieMotionInterval,
+  ): IAutoMovieResult<readonly IAutoMoviePerformanceReader.IEvent[], IAutoMovieCompilerFinding, null>;
+  inspect(
+    performance: IAutoMoviePerformanceReader.ISource,
+    request: IAutoMoviePerformanceReader.IInspection,
+  ): IAutoMovieResult<IAutoMoviePerformanceReader.IAssessment, IAutoMovieCompilerFinding, null>;
+
+  /** Reuse preparation across rates and include the exact terminal pose. */
+  record(
+    performance: IAutoMoviePerformanceReader.ISource,
+    rates: readonly IAutoMovieProductionFrameRate[],
+    request?: IAutoMoviePerformanceReader.IRequest,
+  ): IAutoMovieResult<IAutoMovieCompilerMotion.IRecording, IAutoMovieCompilerMotion.IFinding, IAutoMovieCompilerMotion.IPreview | null>;
+
+  /** Check coverage, source and track order, then reconstruct held props. */
+  replay(
+    recording: IAutoMovieCompilerMotion.IRecording,
+    decoded: IAutoMovieCompilerMotion.IDecoded,
+  ): IAutoMovieResult<IAutoMoviePerformanceReader, IAutoMovieCompilerFinding, null>;
+}
+
+export declare namespace IAutoMovieCompilerMotion {
+  /** Resolve the current caller chain on both native and structural failures. */
+  export type IFinding =
+    | IAutoMovieCompilerFinding
+    | IAutoMovieCompilerMotion.IPlacedError
+    | IAutoMovieCompilerLocated<IAutoMoviePhysicalCoupledTargetError>
+    | IAutoMovieCompilerLocated<IAutoMoviePhysicalSimulationError>;
+
+  export type IPlacedError = IAutoMovieCompilerLocated<IAutoMovieMotionError>;
+
+  /** A diagnostic row grants no playback or publication rights. */
+  export interface IOutcome {
+    readonly performer: string;
+    readonly action: string;
+    /** Native findings preserve the action, occurrence, axis, value and feasible range. */
+    readonly findings: readonly IAutoMovieCompilerMotion.IPlacedError[];
+    /** A failed row has no played span. Dependent skips identify firstDroppedAction. */
+    readonly outcome: IAutoMovieResult<IAutoMoviePerformanceReader.IAction, IAutoMovieCompilerFinding, null>;
+  }
+
+  export interface ICheck {
+    readonly condition: string;
+    readonly interval: IAutoMovieMotionInterval;
+    readonly samples: readonly number[];
+    readonly verdict: IAutoMovieCompilerVerdict | IAutoMovieCompilerSampled | IAutoMovieCompilerEmpty;
+    readonly evidence: readonly IAutoMoviePerformanceReader.IEvidence[];
+    readonly findings: readonly IAutoMovieCompilerFinding[];
+  }
+
+  export interface IPreview {
+    readonly reader: IAutoMoviePerformanceReader;
+    readonly schedules: readonly IAutoMovieCompilerMotion.ISchedule[];
+    readonly terminal: IAutoMoviePerformanceReader.ISample;
+  }
+
+  export interface IRecording extends IAutoMovieCompilerMotion.IPreview {
+    /** Compiler-computed identity covering the source, bind, placement and schedules. */
+    readonly source: string;
+  }
+
+  /** Match each rate, instant, link, attachment and particle before playback. */
+  export interface IDecoded {
+    readonly source: string;
+    readonly rate: IAutoMovieProductionFrameRate;
+    readonly tracks: readonly IAutoMovieCompilerMotion.ITrack[];
+    readonly custody: readonly IAutoMoviePerformanceReader.ICustody[];
+    /** Independently decoded meshes and spray. Check every scheduled frame and domain step. */
+    readonly effects: readonly IAutoMovieCompilerMotion.IEffects[];
+    readonly particles: readonly IAutoMovieCompilerMotion.IParticles[];
+  }
+
+  export interface IEffects {
+    readonly filmSecond: number;
+    readonly samples: readonly IAutoMoviePerformanceReader.IEffect[];
+  }
+
+  export interface IParticles {
+    readonly prop: string;
+    readonly filmSecond: number;
+    /** Packed world xyz metres in the source's physical vertex order. */
+    readonly positions: readonly number[];
+  }
+
+  export interface ISchedule {
+    readonly rate: IAutoMovieProductionFrameRate;
+    readonly filmSeconds: readonly number[];
+  }
+
+  export interface ITrack {
+    readonly performer: string;
+    readonly joint: string;
+    readonly filmSeconds: readonly number[];
+    /** Child to parent in metres. The root is relative to world. */
+    readonly frames: readonly IAutoMovieRigidTransform[];
+  }
+}

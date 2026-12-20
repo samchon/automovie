@@ -80,12 +80,13 @@ export namespace IAutoMovieCompilerRegistry {
     /** Placement keys include enclosing calls and each repeat ordinal. */
     readonly keying: Mode;
     /**
-     * Report each retained owner and its full allocation size.
+     * Report additional storage retained outside the returned data.
      *
-     * Views report their backing buffer separately. The database counts shared owners once
-     * until eviction or release of the last memo retaining them.
+     * The database counts ordinary data and the entire backing allocation of
+     * each view automatically. Report any other owner at its full byte size.
+     * Shared owners count once until the last retaining memo is released.
      */
-    readonly allocations: (value: Value, retain: (owner: object, bytes: number) => void) => void;
+    readonly allocations?: (value: Value, retain: (owner: object, bytes: number) => void) => void;
     /**
      * Attach current sources at each use.
      *

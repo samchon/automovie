@@ -9,6 +9,12 @@ import type { IAutoMovieDeclaration } from "./IAutoMovieDeclaration";
  * lines 228–242 and src/active_query.rs lines 107–162.
  */
 export interface IAutoMovieCompilerQueryContext {
+  /** Content identity of projected data, excluding caller metadata. */
+  digest(value: unknown): string;
+
+  /** Canonical encoded size of projected data in bytes. */
+  size(value: unknown): number;
+
   /** One exact scope, root if omitted. Lexical search records each nearer miss. */
   member<Type extends IAutoMovieDeclaration["type"]>(
     type: Type,
