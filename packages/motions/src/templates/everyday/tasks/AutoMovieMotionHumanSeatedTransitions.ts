@@ -61,6 +61,7 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
           interrupts: {
             stand: [{ window: { start: 0, end: "seatContact" }, kind: "inertialize", entry: 0 }],
             rise: cut("seatContact"), shift: cut("seated"),
+            crossAnkleOverKnee: cut("seated"),
           },
         },
       },
@@ -151,7 +152,10 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
         type: "human", timing: { type: "input" },
         base: AutoMovieMotionHumanBase.requireStationarySeatAndFeet(),
         parts: [{ type: "inputs", name: "leg", over: ["base"] }],
-        policy: { decisive, interrupts: { rise: cut(down), [name]: cut(down) } },
+        policy: {
+          decisive, interrupts: { rise: cut(down), [name]: cut(down) },
+          ...(name === "crossAnkleOverKnee" ? { accepts: { sit: cut("seated") } } : {}),
+        },
       },
       binding: { timing, groups: { leg: [movement] } },
     };
