@@ -1,12 +1,12 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type {
   AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { DRINKWARE_BANDS } from "../../../internal/tableware-geometry/DRINKWARE_BANDS";
 import { DRINKWARE_BREAKING } from "../../../internal/tableware-geometry/DRINKWARE_BREAKING";
-import { DRINKWARE_LOOP } from "../../../internal/tableware-geometry/DRINKWARE_LOOP";
 import { DRINKWARE_MODELS } from "../../../internal/tableware-geometry/DRINKWARE_MODELS";
 import { DRINKWARE_UNITS } from "../../../internal/tableware-geometry/DRINKWARE_UNITS";
 import { createDrinkwareArchetype } from "../../../internal/tableware-geometry/createDrinkwareArchetype";
@@ -28,14 +28,13 @@ export namespace AutoMovieArchetypeDrinkware {
    * ceramic, water bottles use plastic, and the other empty vessels use glass.
    *
    * @param params The kind, optional catalogue record, fill and dimensions.
-   * @param seed Seed for omitted catalogue choices and band values. Omit it to
-   *   use the first applicable record and each band midpoint.
-   * @returns The admitted model or findings about the authored inputs.
+   * @param seed Seed for omitted catalogue choices and band values. 
+   * @returns The vessel declaration with grips and optional breakage.
    */
   export function create(
     params: AutoMovieArchetypeDrinkware.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeDrinkware.Affordance,
     AutoMovieArchetypeDrinkware.Dimension
   > {
@@ -49,7 +48,7 @@ export namespace AutoMovieArchetypeDrinkware {
    * sturdier and does their fracture-threshold suffice to break the human
    * skull?, J. Forensic Leg. Med. 16(3):138-142, 2009, abstract,
    * https://britglass.org.uk/knowledge-base/digital-library-and-information-services/are-full-or-empty-beer-bottles-sturdier-and).
-   * These two fill endpoints publish fracture thresholds in the model.
+   * Supply a threshold only for the matching half-litre test specimen.
    */
   export const BREAKING: Readonly<Record<number, number>> =
     DRINKWARE_BREAKING;
@@ -123,6 +122,9 @@ export namespace AutoMovieArchetypeDrinkware {
     | "stemDiameter"
     | "baseDiameter"
     | "neckDiameter"
+    | "neckHeight"
+    | "wall"
+    | "fullContents"
     | "mass"
     | "fill";
 
@@ -144,6 +146,15 @@ export namespace AutoMovieArchetypeDrinkware {
   > {
     /** Which vessel. */
     kind: K;
+    location: IAutoMovieCompilerLocation;
+    /** Bottom and side wall thickness in metres. */
+    wall: number;
+    /** Required for a filled vessel. Mass of a full charge in kilograms. */
+    fullContents?: number;
+    /** Straight neck above the shoulder in metres, required for bottles. */
+    neckHeight?: number;
+    /** An impact threshold measured on this beer bottle at this fill, joules. */
+    fracture?: K extends "beerBottle" ? number : never;
 
     /** A beer bottle's model; drawn from the seed when absent. */
     model?: IKindModels[K];
@@ -152,23 +163,11 @@ export namespace AutoMovieArchetypeDrinkware {
     id?: string;
 
     /**
-     * Finite fraction of capacity from zero to one, empty by default. Adds one
-     * kilogram per litre of modeled contents.
+     * Finite fraction of the full contents, from zero to one. Empty by default.
      */
     fill?: number;
   }
 
-  /**
-   * A mug's and a cup's handle bands: the loop admitting the women's to the
-   * men's two fingers, and the industrial-handle analogue bar, as `BANDS`
-   * holds them for both kinds.
-   */
-  export const LOOP: Readonly<
-    Record<
-      "handleDiameter" | "handleOpening" | "handleLoop",
-      IAutoMovieModelBand
-    >
-  > = DRINKWARE_LOOP;
 
   /** A model's read figures, by dimension. */
   export type Figures = Readonly<Partial<Record<Dimension, number>>>;
@@ -194,7 +193,7 @@ export namespace AutoMovieArchetypeDrinkware {
      * The longneck beer bottles read: O-I's 30416, 30242 and 30001, and Berlin
      * Packaging's Long Neck SE 330 ml.
      */
-    beerBottle: "oi30416" | "oi30242" | "oi30001" | "berlinSE330";
+    beerBottle: "specimen" | "oi30416" | "oi30242" | "oi30001" | "berlinSE330";
 
     /** None: a water bottle has no read models. */
     waterBottle: never;
@@ -210,7 +209,7 @@ export namespace AutoMovieArchetypeDrinkware {
   export type Model = IKindModels[Kind];
 
   /**
-   * Each kind's models whole, the default first, height, body diameter and
+   * Each kind's models whole, height, body diameter and
    * mass: O-I's 30416 222.9 x 60.9 mm and 205 g, 30242 222.4 x 60.4 mm and 285
    * g, 30001 209 x 61.3 mm and 210 g (O-I Beer and Cider Bottle Selection 2017,
    * pp. 5-6,

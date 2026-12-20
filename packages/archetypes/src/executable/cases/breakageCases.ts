@@ -1,3 +1,4 @@
+import { impactBottle, MUG_INPUTS } from "./internal/DRINKWARE_INPUTS";
 import { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
 import { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
 import type { IArchetypeCase } from "./IArchetypeCase";
@@ -9,7 +10,7 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 export const breakageCases: Readonly<Record<string, IArchetypeCase>> = {
   "breakage-beer-bottle-empty": {
     create: () =>
-      AutoMovieArchetypeDrinkware.create({ kind: "beerBottle", fill: 0 }),
+      AutoMovieArchetypeDrinkware.create({ location: { file: "src/executable/cases/breakageCases.ts", line: 13, column: 7 },  ...impactBottle(0) }),
     promises: [
       {
         name: "an empty bottle holds at 39 J",
@@ -25,7 +26,7 @@ export const breakageCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "breakage-beer-bottle-full": {
     create: () =>
-      AutoMovieArchetypeDrinkware.create({ kind: "beerBottle", fill: 1 }),
+      AutoMovieArchetypeDrinkware.create({ location: { file: "src/executable/cases/breakageCases.ts", line: 29, column: 7 },  ...impactBottle(1) }),
     promises: [
       {
         name: "a full bottle holds at 29 J",
@@ -41,7 +42,7 @@ export const breakageCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "breakage-beer-bottle-undeclared-fill": {
     create: () =>
-      AutoMovieArchetypeDrinkware.create({ kind: "beerBottle", fill: 0.5 }),
+      AutoMovieArchetypeDrinkware.create({ location: { file: "src/executable/cases/breakageCases.ts", line: 45, column: 7 },  ...impactBottle(0.5) }),
     promises: [
       {
         name: "a fill with no calibrated energy never breaks",
@@ -51,7 +52,7 @@ export const breakageCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "breakage-mug": {
-    create: () => AutoMovieArchetypeDrinkware.create({ kind: "mug" }),
+    create: () => AutoMovieArchetypeDrinkware.create({ location: { file: "src/executable/cases/breakageCases.ts", line: 55, column: 19 },  ...MUG_INPUTS }),
     promises: [
       {
         name: "a mug declares no break and never breaks",

@@ -1,3 +1,4 @@
+import { CUP_INPUTS } from "./internal/DRINKWARE_INPUTS";
 import { AutoMovieArchetypeUmbrella } from "../../models/props/household/AutoMovieArchetypeUmbrella";
 import { AutoMovieArchetypeTray } from "../../models/props/household/AutoMovieArchetypeTray";
 import { AutoMovieArchetypeBowl } from "../../models/props/container/AutoMovieArchetypeBowl";
@@ -501,12 +502,12 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "container-cup-fill-above-full": {
-    create: () => AutoMovieArchetypeDrinkware.create({ kind: "cup", fill: 1.5 }),
+    create: () => AutoMovieArchetypeDrinkware.create({ location: { file: "src/executable/cases/containerCases.ts", line: 505, column: 19 },  ...CUP_INPUTS, fill: 1.5 }),
     refused: true,
   },
   "container-cup-fill-below-empty": {
     create: () =>
-      AutoMovieArchetypeDrinkware.create({ kind: "cup", fill: -0.5 }),
+      AutoMovieArchetypeDrinkware.create({ location: { file: "src/executable/cases/containerCases.ts", line: 510, column: 7 },  ...CUP_INPUTS, fill: -0.5 }),
     refused: true,
   },
 };
