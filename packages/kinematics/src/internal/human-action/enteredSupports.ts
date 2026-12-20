@@ -32,7 +32,8 @@ export function enteredSupports(
   }
   if (row.overlay !== null || !(interval.start < interval.end)) return { success: true, value: [] };
   if (parts.some((p) => p.type === "support" || p.type === "ride" || p.type === "footwork" ||
-      p.type === "travel" || p.type === "stepClimb" || p.type === "stepOver" ||
+      p.type === "footSlide" || p.type === "footPlant" ||
+      p.type === "travel" || p.type === "stepClimb" || p.type === "stepOver" || p.type === "stepShuffle" ||
       p.type === "flightFall" || p.type === "flight" || p.type === "flightLand" || p.type === "flightTakeoff"))
     return { success: true, value: [] };
   const contacts: Reader.IContact[] = [];
@@ -42,8 +43,7 @@ export function enteredSupports(
         body === `${releaseArm}LowerArm` || body === `${releaseArm}UpperArm`)) continue;
     // A replacement contact or a new support law publishes its own spans.
     if (parts.some((p) => (p.type === "contact" && p.props.part === body) ||
-        (p.type === "limb" && body === p.props.limb.replace("Leg", "Foot").replace("Arm", "Hand")) ||
-        (p.type === "footPlant" && body === `${p.props.side}Foot`))) continue;
+        (p.type === "limb" && body === p.props.limb.replace("Leg", "Foot").replace("Arm", "Hand")))) continue;
     if (parts.some((p) => {
       if (p.type !== "poseKeys") return false;
       const { channels, keys, frame } = p.props;
