@@ -25,13 +25,24 @@ export function buildHumanCage(
 ): IHumanCage & Pick<IPrepareHumanSkinOptions, "lidMargins"> {
   const cage: IHumanCage = { vertices: [], faces: [], loops: new Map(), tapes: new Map() };
   const trunk = humanCageSurface(body, "trunk");
-  const marks = body.standing.trunk!;
+  // Read named planes from the same loft that supplies the vertices.
+  // An arm whose axilla has no separate trunk knot retains its arm landmark.
+  const marks = {
+    crotch: body.prepared.body!.trunk.views.perineum.y,
+    buttock: trunk.site("buttock"),
+    highHip: trunk.site("topHip"),
+    waist: trunk.site("waist"),
+    fold: trunk.site("underbust"),
+    bust: trunk.site("chest"),
+    axilla: body.prepared.trunk!.sections.has("axilla")
+      ? trunk.site("axilla") : body.standing.trunk!.axilla,
+  };
   const anatomy = body.prepared.params.body.anatomy;
   const join: number = body.prepared.neckConnection.boundary.y;
   // The shared neck connection ends the exposed torso before its buried
   // support dome. The first complete pelvis ring stands above the crotch.
   const heights: number[] = humanCageStations([
-    (marks.crotch + marks.buttock) / 2, marks.buttock, (marks.buttock + marks.waist) / 2,
+    (marks.crotch + marks.buttock) / 2, marks.buttock, marks.highHip,
     marks.waist, marks.fold, marks.bust, marks.axilla, join,
   ], 8);
   heights.pop();
@@ -47,7 +58,7 @@ export function buildHumanCage(
   const ribs: number[][] = loftHumanCage(cage, heights, 32, trunk.at, ports);
   for (const [site, y, target] of [
     ["hip", marks.buttock, anatomy.hipCircumference],
-    ["highHip", (marks.buttock + marks.waist) / 2, anatomy.highHipCircumference],
+    ["highHip", marks.highHip, anatomy.highHipCircumference],
     ["waist", marks.waist, anatomy.waistCircumference],
     ["underbust", marks.fold, anatomy.underbustCircumference],
     ["chest", marks.bust, anatomy.chestCircumference],

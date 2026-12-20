@@ -13,6 +13,7 @@ import type { IHumanBodyDefinition } from "../body-anatomy/body-anatomy/IHumanBo
 import { humanBodyLawCompose } from "../body-anatomy/body-law/humanBodyLawCompose";
 import { humanBodyLawSourcesFromDefinition } from "../body-anatomy/body-law/humanBodyLawSourcesFromDefinition";
 import { humanBodyPreparationBodyInput } from "../body-anatomy/body-preparation/humanBodyPreparationBodyInput";
+import { humanMassInterimSeat } from "../body-anatomy/mass-interim/humanMassInterimSeat";
 import { humanSpineStations } from "../kinematics/skeleton-law/humanSpineStations";
 import { humanFinding } from "../model/humanFinding";
 import { humanTrunkLandmarksAxisAt } from "../trunk/trunk-landmarks/humanTrunkLandmarksAxisAt";
@@ -75,7 +76,22 @@ export function registeredHumanSources(
     body.value.trunk.views, producer,
   );
   if (!sketch.success) return sketch;
-  body.value.trunk.views = sketch.value;
+  const chart = body.value.trunk;
+  if (chart.views !== sketch.value) {
+    // Keep the apex offset relative to the chest wall. Both the trunk
+    // and the two bound legs must sample the same relocated seat field.
+    if (chart.breast) {
+      const before = chart.views.sites.find((s) => s.site === "chest")!;
+      const after = sketch.value.sites.find((s) => s.site === "chest")!;
+      const [x, , z] = chart.breast.target;
+      chart.breast = { ...chart.breast, target: [x + (after.back - before.back), after.y, z] };
+    }
+    if (chart.seat && chart.views.perineum.y !== sketch.value.perineum.y)
+      chart.seat = humanMassInterimSeat(
+        definition.measures, source.limbs.legs.scale, sketch.value.perineum.y,
+      );
+    chart.views = sketch.value;
+  }
   source.body = body.value;
   const standing: IAutoMovieHumanBodyCalibration = {
     stature: source.stature, chains: [], events: [], poles: [], apertures: [],
@@ -93,6 +109,8 @@ export function registeredHumanSources(
       head: head.value,
       standing,
       anatomy: { bones: paired.value, hands: { left: left.value.hand, right: right.value.hand } },
+      // The original solution records the measurement frame. The placed
+      // loft and ports consume the registered views above.
       trunkPlacement: { solution: trunk.value, calibration: standing },
     },
   });

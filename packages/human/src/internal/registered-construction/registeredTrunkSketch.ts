@@ -70,7 +70,13 @@ export function registeredTrunkSketch(
     const sectionBox: IAutoMovieViewSection.IBox = site.sectionBox ?? {
       extents: [halfDepth, site.half, halfDepth, site.half],
     };
-    const [centre, height]: AutoMovieVector3Tuple = place(site.back + sectionBox.extents[2], site.y);
+    // A shared neck ring is a head-owned boundary. The bind admission
+    // already requires an unchanged neck base, even when the seat lies
+    // below it on the last moving segment.
+    const pinned: boolean = site.site === "neck" && views.connection !== undefined;
+    const [centre, height]: AutoMovieVector3Tuple = pinned
+      ? [site.back + sectionBox.extents[2], site.y, 0]
+      : place(site.back + sectionBox.extents[2], site.y);
     const back: number = centre - sectionBox.extents[2];
     const front: number = back + (sectionBox.extents[0] + sectionBox.extents[2]);
     if (!(height > previous && front > back) || ![height, front, back].every(Number.isFinite))
@@ -80,7 +86,7 @@ export function registeredTrunkSketch(
           "ordered sections of finite depth", "The bind folds the trunk sketch.", site.site)],
       };
     previous = height;
-    sites.push({ ...site, y: height, front, back, sectionBox });
+    sites.push(pinned ? site : { ...site, y: height, front, back, sectionBox });
   }
   return {
     success: true,
