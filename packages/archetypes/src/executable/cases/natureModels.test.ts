@@ -62,15 +62,22 @@ describe("a plant drawn without a seed", (): void => {
 });
 
 describe("a cobble and a boulder", (): void => {
+  const compiler = new AutoMovieCompiler();
+  afterAll(() => compiler.close());
   // Stone on concrete: 0.57 static, 0.53 kinetic.
   test("are stone resting at stone's friction pair on concrete", (): void => {
     for (const kind of ["cobble", "boulder"] as const) {
       const rock = requireArchetypeFixture(
-        AutoMovieArchetypeRock.create({ kind }, 1),
+        compiler.model.compile(AutoMovieArchetypeRock.create({
+          location: { file: "src/executable/cases/natureModels.test.ts", line: 71, column: 32 },
+          kind, form: "irregular", outline: "0000000000000001", ground: "concrete",
+        }, 1)),
       );
-      assert.equal(rock.surface("stone"), "stone", kind);
-      assert.equal(rock.body!.friction, 0.57, kind);
-      assert.equal(rock.body!.kineticFriction, 0.53, kind);
+      const body = requireArchetypeFixture(compiler.model.product(rock, { type: "body" }));
+      assert.ok(body);
+      assert.equal(rock.model.surfaces.stone, "stone", kind);
+      assert.equal(body.friction, 0.57, kind);
+      assert.equal(body.kineticFriction, 0.53, kind);
     }
   });
 });

@@ -438,7 +438,10 @@ export function archetypeCaptureCatalog(): Readonly<
           "rock",
           AutoMovieArchetypeRock.KINDS,
           (kind: AutoMovieArchetypeRock.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeRock.create({ kind }),
+            AutoMovieArchetypeRock.create({
+              location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 441, column: 13 },
+              kind, form: "irregular", outline: "0000000000000001",
+            }, 1),
         ),
         ...archetypeCaptureKinds(
           "fireRing",

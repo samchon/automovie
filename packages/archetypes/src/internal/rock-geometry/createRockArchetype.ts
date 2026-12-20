@@ -1,44 +1,86 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeRock } from "../../models/nature/AutoMovieArchetypeRock";
-import type { IRockChoices } from "./IRockChoices";
 import { ROCK_BANDS } from "./ROCK_BANDS";
 import { ROCK_UNITS } from "./ROCK_UNITS";
-import { declareRock } from "./declareRock";
 
-/** Draw and compile a loose stone. */
+/** Declare a loose stone. */
 export function createRockArchetype(
   params: AutoMovieArchetypeRock.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeRock.Affordance,
   AutoMovieArchetypeRock.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeRock.Dimension,
-    IRockChoices
-  >({
-    family: "rock",
-    units: ROCK_UNITS,
-    seed,
-    fixed: params,
-    choices: {
-      kind: {
-        value: params.kind,
-        options: {
-          cobble: { bands: ROCK_BANDS.cobble },
-          boulder: { bands: ROCK_BANDS.boulder },
+  const { kind, form } = params;
+  const diameter = { dimension: "diameter" } as const;
+  const radius = { operator: "*", left: 0.5, right: diameter } as const;
+  const density = { operator: "*", left: 1000, right: { dimension: "gravity" } } as const;
+  return {
+    type: "model", id: params.id ?? "rock", name: kind, location: params.location,
+    draw: {
+      family: "rock", units: ROCK_UNITS, seed, fixed: { ...params },
+      choices: {
+        kind: {
+          value: kind,
+          options: {
+            cobble: { bands: ROCK_BANDS.cobble },
+            boulder: { bands: ROCK_BANDS.boulder },
+          },
         },
-      },
-      form: {
-        value: params.form ?? "irregular",
-        options: { ball: {}, irregular: {} },
+        form: { value: form, options: { ball: {}, irregular: {} } },
       },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareRock(dimensions.value, params.id, seed ?? 0),
-  );
+    parts: [{
+      id: "stone", color: "#7d7a74", surface: "stone",
+      shape: params.form === "ball"
+        ? { type: "sphere", radius }
+        : { type: "stone", diameter, seed: params.outline },
+    }],
+    connections: [
+      { parent: { part: null }, child: { part: "stone", align: { y: "min" } } },
+    ],
+    sites:
+      kind === "cobble"
+        ? [
+            {
+              id: "grip",
+              kind: "handle",
+              symmetry: "round",
+              at: {
+                part: "stone",
+                align: { x: "centroid", y: "centroid", z: "centroid" },
+                facing: {
+                  out: { x: -1, y: 0, z: 0 },
+                  along: { x: 0, y: 1, z: 0 },
+                },
+              },
+              grip: "power",
+              aperture: diameter,
+            },
+          ]
+        : [
+            {
+              id: "top",
+              kind: "surface",
+              at: {
+                part: "stone",
+                farthest: { x: 0, y: 1, z: 0 },
+              },
+            },
+            {
+              id: "side",
+              kind: "surface",
+              at: {
+                part: "stone",
+                cast: {
+                  from: { part: "stone", align: { y: "center" } },
+                  toward: { x: 0, y: 0, z: 1 },
+                  stop: "exit",
+                },
+                facing: { out: { x: 0, y: 0, z: 1 } },
+              },
+            },
+          ],
+    physics: { density, material: "stone", rests: "stone", ground: params.ground },
+  };
 }
