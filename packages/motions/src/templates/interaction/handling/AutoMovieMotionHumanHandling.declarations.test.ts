@@ -78,3 +78,26 @@ test("both bottle transfer roles share approach timing, contact width and author
     type: "until", against: { performer: "a", action: "give" }, event: "offered", after: 0,
   });
 });
+
+test("a moving sheath retains its slider, socket and supporting hand through withdrawal", () => {
+  const from = { prop: "sheath", aperture: "mouth", point: "seat", slider: "travel", slide: "rider" };
+  const pull = { handle: "throat", turn: 15 };
+  const draw = AutoMovieMotionHumanHandling.drawFromCarrier({ prop: "blade", hand: "left", from, pull });
+  assert.deepEqual(draw.binding?.groups?.work, [{
+    type: "withdraw", props: { prop: "blade", hand: "left", from, pull, start: "start", end: "end" },
+  }]);
+  assert.deepEqual(draw.binding?.timing?.names, { end: "drawn" });
+});
+
+test("the first sounding contact splits the score without a second fingering request", () => {
+  const play = AutoMovieMotionHumanHandling.harp({
+    prop: "harp", duration: 3,
+    notes: [{ pitch: 60, time: 0, duration: 0.25 }, { pitch: 64, time: 1, duration: 0.25 }],
+  });
+  const operation = { type: "input", name: "score" };
+  const phases = play.binding?.timing?.phases;
+  assert.deepEqual(phases?.[0]?.length, { type: "operation", operation, end: "press1" });
+  assert.deepEqual(phases?.[1]?.length, { type: "operation", operation, start: "press1" });
+  assert.equal(play.binding?.operands?.score?.type, "voice");
+  assert.deepEqual(play.binding?.groups?.accompaniment, []);
+});

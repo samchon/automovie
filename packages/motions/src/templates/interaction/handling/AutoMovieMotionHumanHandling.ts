@@ -282,9 +282,9 @@ export namespace AutoMovieMotionHumanHandling {
 
   /** Draw a held object from the carrier's seat to its opening. */
   export function drawFromCarrier(
-    props: Omit<IAutoMovieMotionHumanDrawFromCarrier, "pull"> & { hand: AutoMovieHumanSide },
+    props: IAutoMovieMotionHumanDrawFromCarrier,
   ): IPlay {
-    const { from, prop, hand } = props;
+    const { from } = props;
     const opening: IAutoMovieMotionFrameTargetSite = { type: "site", entity: from.prop, site: from.aperture };
     return action("drawFromCarrier", {
       phases: [{
@@ -296,14 +296,7 @@ export namespace AutoMovieMotionHumanHandling {
       }],
       names: { end: "drawn" },
     }, [{
-      type: "custodyMove",
-      props: {
-        prop, lead: hand, frame: opening,
-        path: [{
-          time: "end",
-          pose: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-        }],
-      },
+      type: "withdraw", props: { ...props, start: "start", end: "end" },
     }], { decisive: "drawn" });
   }
 
@@ -333,13 +326,13 @@ export namespace AutoMovieMotionHumanHandling {
     ] }, work, { decisive: "brought" });
   }
 
-  /** State the approach and total duration separately from the note onsets. */
+  /** Time the approach through the first sounding contact of the same score. */
   export function play(
-    props: IAutoMovieMotionHumanPlay & { approach: number; duration: number },
+    props: IAutoMovieMotionHumanPlay & { duration: number },
   ): IPlay {
-    const { approach, duration, pedal, support, ...passage } = props;
+    const { duration, pedal, support, ...passage } = props;
     const voice = AutoMovieMotionHumanHand.voice({ ...passage, start: "start", time: "play", end: "end" });
-    const work: IAutoMovieMotionHumanOperand[] = [voice];
+    const work: IAutoMovieMotionHumanOperand[] = [];
     if (support !== undefined)
       work.push({
         type: "contact",
@@ -353,21 +346,39 @@ export namespace AutoMovieMotionHumanHandling {
         },
       });
     if (pedal !== undefined) work.push(AutoMovieMotionHumanFoot.pedal(pedal));
-    return action("play", { phases: [
-      { name: "approach", length: approach, fixed: true, event: false },
-      {
-        name: "play", fixed: true,
-        length: {
-          type: "operation",
-          operation: AutoMovieMotionHumanHand.voice({ ...passage, start: "start", time: "start" }),
+    return {
+      name: "play",
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "entered", props: {} },
+        parts: [
+          { type: "input", name: "score", operation: "voice", over: ["base"] },
+          { type: "inputs", name: "accompaniment", over: ["base"] },
+        ],
+        policy: { decisive: "play" },
+      },
+      binding: {
+        operands: { score: voice },
+        groups: { accompaniment: work },
+        timing: {
+          phases: [
+            {
+              name: "approach", fixed: true, event: false,
+              length: { type: "operation", operation: { type: "input", name: "score" }, end: "press1" },
+            },
+            {
+              name: "play", fixed: true,
+              length: { type: "operation", operation: { type: "input", name: "score" }, start: "press1" },
+            },
+            { name: "recover", length: { type: "at", time: duration }, event: false, fixed: true },
+          ],
         },
       },
-      { name: "recover", length: { type: "at", time: duration }, event: false, fixed: true },
-    ] }, work, { decisive: "play" });
+    };
   }
 
   /** Pluck open strings by their named pitches. */
-  export function harp({ prop, ...props }: IHarp & { approach: number; duration: number }): IPlay {
+  export function harp({ prop, ...props }: IHarp & { duration: number }): IPlay {
     return play({ ...props, instrument: { type: "strings", prop } });
   }
 
