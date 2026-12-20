@@ -21,13 +21,14 @@ import type { IDriveTrack } from "./IDriveTrack";
 export function prepareDriveTrack(
   inputs: readonly IDriveInput[],
   axis: Model.IAxis,
+  initial: number = 0,
 ): Result<IDriveTrack, Finding, null> {
   const spans: IDriveSpan[] = [];
   const errors: Finding[] = [];
-  let exit: number = 0;
+  let exit: number = initial;
   let until: number = -Infinity;
-  let min: number = 0;
-  let max: number = 0;
+  let min: number = initial;
+  let max: number = initial;
   for (const { row, keys, path, minimumJerk } of inputs) {
     const { start, end } = row.interval;
     const times: Map<string, number | null> = new Map();
@@ -118,14 +119,14 @@ export function prepareDriveTrack(
       const index: number = firstAfter(second);
       const span: IDriveSpan | undefined = spans[index];
       if (span && span.start <= second) return span.at(second);
-      return index ? spans[index - 1]!.exit : 0;
+      return index ? spans[index - 1]!.exit : initial;
     },
     sample(second) {
       const index: number = firstAfter(second);
       const span: IDriveSpan | undefined = spans[index];
       const previous: IDriveSpan | undefined = spans[index - 1];
       const active: IDriveSpan | undefined = span && span.start <= second ? span : undefined;
-      const value: number = active ? active.at(second) : previous?.exit ?? 0;
+      const value: number = active ? active.at(second) : previous?.exit ?? initial;
       const right: number = active ? active.rate(second) : 0;
       const left: number = active && active.start < second ? right :
         previous?.end === second ? previous.rate(second) : 0;

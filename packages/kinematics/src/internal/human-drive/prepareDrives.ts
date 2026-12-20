@@ -46,14 +46,17 @@ export function prepareDrives(
 
   const errors: Finding[] = [];
   const drives: Map<string, IDrivenProp> = new Map();
+  for (const { id, travels } of props.declarations)
+    if (travels && Object.keys(travels).length && !inputs.has(id)) inputs.set(id, []);
   for (const [id, operations] of inputs) {
     const prop = props.declarations.find((item) => item.id === id);
     const subject = prop?.subject;
     if (!prop || !subject || !request) {
-      const first: IOperation = operations[0]!;
-      const field = first.part.type === "drive" ? ["prop"] : ["target", "entity"];
+      const first = operations[0];
+      const path = first ? [...first.path, ...(first.part.type === "drive" ? ["prop"] : ["target", "entity"])]
+        : ["props", id, "travels"];
       errors.push(...motionFailure("motion.drive", prop ? "service" : "reference", id,
-        "a staged prop with an articulated model", "The drive has no bound model.", [...first.path, ...field]).errors);
+        "a staged prop with an articulated model", "The drive has no bound model.", path).errors);
       continue;
     }
     const source: Model.ISource = subject.type === "reference"
@@ -84,7 +87,7 @@ export function prepareDrives(
       rows.push(input);
       joints.set(articulation, rows);
     }
-    if (!joints.size) continue;
+    if (!joints.size && !prop.travels) continue;
     for (const rows of joints.values()) rows.sort((a, b) => a.row.entry - b.row.entry);
     const result: Result<IDrivenProp, Finding, null> = bindDrivenProp(prop, model.value, joints);
     if (result.success) drives.set(id, result.value);

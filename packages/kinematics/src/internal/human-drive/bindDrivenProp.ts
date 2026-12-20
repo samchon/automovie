@@ -24,8 +24,13 @@ export function bindDrivenProp(
   const tracks: Map<string, IDriveTrack> = new Map();
   const joints: Map<string, Model.IJoint> = new Map(model.joints.map((joint) => [joint.id, joint]));
   const errors: Finding[] = [];
-  for (const [id, rows] of inputs) {
-    const path: (string | number)[] = [...rows[0]!.path, "articulation"];
+  const entries = new Map(Object.entries(prop.travels ?? {}));
+  const ids: Set<string> = new Set([...entries.keys(), ...inputs.keys()]);
+  const dependent = new Set(model.affordances.filter((item) => item.follows).map((item) => item.id));
+  for (const id of ids) {
+    const rows = inputs.get(id) ?? [];
+    const path: (string | number)[] = entries.has(id) ? ["props", prop.id, "travels", id]
+      : [...rows[0]!.path, "articulation"];
     if (prop.tracks?.some((item) => item.articulation === id))
       errors.push(...motionFailure("motion.drive", "conflict", id, "one source of travel",
         "A prop track already controls this articulation.", path).errors);
@@ -35,7 +40,19 @@ export function bindDrivenProp(
         "a single-axis articulation on " + prop.id, "This joint cannot take one travel coordinate.", path).errors);
       continue;
     }
-    const track: Result<IDriveTrack, Finding, null> = prepareDriveTrack(rows, joint.axes[0]!);
+    const axis: Model.IAxis = joint.axes[0]!;
+    const initial = entries.get(id);
+    if (entries.has(id)) {
+      if (dependent.has(id)) errors.push(...motionFailure("motion.drive", "conflict", id,
+        "an independent entry coordinate", "The transmission owns this link's travel.", path).errors);
+      if (initial === undefined || !(Math.abs(initial) <= Number.MAX_VALUE &&
+          (!axis.range || (initial >= axis.range[0] && initial <= axis.range[1])))) {
+        errors.push(...motionFailure("motion.drive", "range", id,
+          "an entry within the joint range", "The initial coordinate exceeds the available travel.", path).errors);
+        continue;
+      }
+    }
+    const track: Result<IDriveTrack, Finding, null> = prepareDriveTrack(rows, axis, initial);
     if (track.success) tracks.set(id, track.value);
     else errors.push(...track.errors);
   }

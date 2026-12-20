@@ -1,0 +1,90 @@
+import { AutoMovieGeometryTransform as Transform } from "@automovie/geometry";
+import type {
+  IAutoMovieModelProducts as Model,
+  IAutoMoviePerformanceReader as Reader,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import type { IDriveModel } from "../human-drive/IDriveModel";
+import { bindDrivenProp } from "../human-drive/bindDrivenProp";
+import { prepareDriveTrack } from "../human-drive/prepareDriveTrack";
+import { bindGripMechanism } from "./bindGripMechanism";
+
+const row: Reader.IAction = {
+  performer: "a", action: "work", program: "drive", occurrence: { root: "work", path: [], iterations: [] },
+  role: null, overlay: null, entry: 0, interval: { start: 0, end: 4 }, entryBase: "standing", exitBase: "standing",
+  defaults: [], variations: [], requested: undefined, decisive: null, events: [],
+  instants: ["start", "held", "middle", "turned", "end"].map((name, filmSecond) => ({ name, filmSecond })),
+};
+const frame = { position: { x: 1, y: 2, z: 3 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+const hinge: Model.IJoint = {
+  id: "leaf", kind: "hinge", parent: null, rest: Transform.identity(), parts: [],
+  axes: [{ channel: "travel", unit: "deg", range: [0, 180], direction: { x: 0, y: 1, z: 0 } }],
+};
+const book: IDriveModel = {
+  joints: [hinge], affordances: [
+    { id: "edge", kind: "handle", grip: "precision", aperture: 0.001, symmetry: "none",
+      frame: Transform.identity(), extent: null, rides: "leaf" },
+  ], solids: null, validate: () => [], site: () => undefined, frames: () => undefined,
+};
+const swing = {
+  target: { type: "site", entity: "book", site: "edge" },
+  effector: { type: "hand", side: "right", surface: "grip" },
+  mechanism: { type: "swing", angle: 150, toward: "hinge" },
+  time: "held", holdEnd: "turned", release: "turned", end: "end",
+} as const;
+
+test("cutting a turning page preserves its achieved angle and incoming rate", () => {
+  const result = bindGripMechanism(book, { ...row, interval: { start: 0, end: 2 } }, swing, []);
+  assert.ok(result.success);
+  const track = prepareDriveTrack([result.value.input], hinge.axes[0]!, 10);
+  assert.ok(track.success);
+  // The symmetric two-second stroke covers half its 150 degrees at the cut.
+  // Its quintic has a peak rate of 15/8 times the mean (Flash and Hogan).
+  assert.equal(track.value.at(3), 85);
+  assert.equal(track.value.at(0), 10);
+  assert.equal(track.value.sample(2).left, 140.625);
+  assert.equal(track.value.sample(2).right, 0);
+  assert.ok(track.value.speed(row.interval) >= 140.625);
+  assert.equal(track.value.at(1.5), 25.52734375);
+  assert.equal(track.value.at(2), 85);
+});
+
+test("a grip cannot operate an absent hinge or release before the motion ends", () => {
+  assert.ok(!bindGripMechanism({ ...book, joints: [] }, row, swing, []).success);
+  assert.ok(!bindGripMechanism(book, row, { ...swing, release: "middle" }, []).success);
+  const bound = bindGripMechanism(book, row, swing, []);
+  assert.ok(bound.success);
+  assert.ok(!prepareDriveTrack([bound.value.input], hinge.axes[0]!, 40).success);
+});
+
+test("a staged slider holds its entry coordinate until driven to either absolute stop", () => {
+  const slider: IDriveModel = {
+    ...book,
+    joints: [{ ...hinge, kind: "slider", id: "zip", axes: [
+      { channel: "travel", unit: "m", range: [0, 0.12], direction: { x: 1, y: 0, z: 0 } },
+    ] }],
+    affordances: [{ id: "zip", kind: "slider", frame: Transform.identity(), extent: null }],
+    frames(ids, state, root) {
+      return { state, frames: ids.map(() => ({ ...root, position: { x: state.zip![0]!, y: 0, z: 0 } })) };
+    },
+  };
+  const prop = { id: "jacket", points: {}, frame, travels: { zip: 0.05 } };
+  const rest = bindDrivenProp(prop, slider, new Map());
+  assert.ok(rest.success);
+  assert.equal(rest.value.travels(10).zip, 0.05);
+  assert.equal(rest.value.station("zip")?.({ filmSecond: 0 })?.root.position.x, 0.05);
+  for (const travel of ["forwardStop", "rest"] as const) {
+    const grip = bindGripMechanism(slider, row, {
+      ...swing, target: { type: "site", entity: "jacket", site: "zip" }, mechanism: { type: "slide", travel },
+    }, []);
+    assert.ok(grip.success);
+    const result = bindDrivenProp(prop, slider, new Map([[grip.value.articulation, [grip.value.input]]]));
+    assert.ok(result.success);
+    assert.equal(result.value.travels(4).zip, travel === "rest" ? 0 : 0.12);
+    assert.equal(result.value.travels(1).zip, 0.05);
+  }
+  for (const travels of [{ zip: 0.13 }, { unknown: 0 }])
+    assert.ok(!bindDrivenProp({ ...prop, travels }, slider, new Map()).success);
+});
