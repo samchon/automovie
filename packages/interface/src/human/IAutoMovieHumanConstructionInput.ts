@@ -34,18 +34,30 @@ export interface IAutoMovieHumanConstructionInput extends IAutoMovieCompilerNode
 export namespace IAutoMovieHumanConstructionInput {
   /** A window follows its named ports when supplied. */
   export interface IGrid extends IAutoMovieConstructionRealization.IFaceGrid {
-    readonly windows?: readonly (IAutoMovieConstructionRealization.IFaceGridWindow & {
-      readonly ports?: readonly string[];
-    })[];
+    readonly windows?: readonly IAutoMovieHumanConstructionInput.IWindow[];
+  }
+
+  export interface IWindow extends IAutoMovieConstructionRealization.IFaceGridWindow {
+    readonly ports?: readonly string[];
   }
 
   /** Mouth overrides apply only to the requested surfaces. */
   export interface IMouth {
-    /** Positive chord tolerance in metres. */
+    /**
+     * Chord tolerance in metres.
+     *
+     * @exclusiveMinimum 0
+     */
     readonly chord: number;
-    /** @multipleOf 4 */
+    /**
+     * Columns around the collar.
+     *
+     * @multipleOf 4
+     */
     readonly collarColumns?: number;
     /**
+     * Rows along the collar.
+     *
      * @exclusiveMinimum 0
      * @multipleOf 1
      */

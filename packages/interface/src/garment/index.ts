@@ -1,4 +1,5 @@
 export type * from "./IAutoMovieDressing";
+export type * from "./IAutoMovieDressingSurface";
 export type * from "./IAutoMovieGarmentClosure";
 export type * from "./IAutoMovieGarmentCut";
 export type * from "./IAutoMovieGarmentDart";
@@ -18,6 +19,7 @@ export type * from "./IAutoMovieGarmentProduct";
 export type * from "./IAutoMovieGarmentRim";
 export type * from "./IAutoMovieGarmentSeam";
 export type * from "./IAutoMovieGarmentSection";
+export type * from "./IAutoMovieGarmentSectionMeasure";
 export type * from "./IAutoMovieGarmentSpan";
 export type * from "./IAutoMovieGarmentStitch";
 export type * from "./IAutoMovieGarmentStretchFit";

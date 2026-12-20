@@ -67,7 +67,9 @@ export namespace IAutoMovieModelReader {
   export type IState = Readonly<Record<string, readonly number[]>>;
 
   /**
-   * Pose-dependent operations. Site placement maps model metres to world
+   * Pose-dependent operations.
+   *
+   * Site placement maps model metres to world
    * metres. Repose supplies model-space contact frames. A sweep interpolates
    * travel coordinates from start to end over unit phase.
    */

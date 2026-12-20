@@ -9,9 +9,7 @@ import type { IAutoMovieHumanPreparedSkinJaw } from "./skin/IAutoMovieHumanPrepa
 /** Shared identity for the polygon figure, fitted garments and detailed skin. */
 export interface IAutoMovieHumanInput extends IAutoMovieCompilerNode {
   readonly type: "human";
-  readonly parameters: Omit<IAutoMovieHumanParameters, "pose"> & {
-    readonly pose?: IAutoMovieHumanInput.IPose;
-  };
+  readonly parameters: IAutoMovieHumanInput.IParameters;
   /** Omission requests observed measurements only. Refuse missing required data. */
   readonly prior?: IAutoMovieHumanSurveyPrior;
   /** Independent landmarks before drawing or fitting a surface. */
@@ -21,8 +19,14 @@ export interface IAutoMovieHumanInput extends IAutoMovieCompilerNode {
 }
 
 export namespace IAutoMovieHumanInput {
+  export interface IParameters extends Omit<IAutoMovieHumanParameters, "pose"> {
+    readonly pose?: IAutoMovieHumanInput.IPose;
+  }
+
   /**
-   * Sparse clinical pose. An omitted side selects clinical zero, exactly as
+   * Sparse clinical pose.
+   *
+   * An omitted side selects clinical zero, exactly as
    * an empty side does. A rig coordinate left at bind rest is a separate
    * request expressed by a null axis of a joint pose.
    */

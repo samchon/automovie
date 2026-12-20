@@ -30,10 +30,10 @@ export namespace IAutoMovieEnvironmentLightSet {
     readonly light: IAutoMovieLight;
 
     /** Null for a source without a visible body. */
-    readonly practical: IPractical | null;
+    readonly practical: IAutoMovieEnvironmentLightSet.IPractical | null;
 
     /** Only properties supported by this kind, including their numeric domains. */
-    readonly channels: readonly IChannel[];
+    readonly channels: readonly IAutoMovieEnvironmentLightSet.IChannel[];
   }
 
   /** Binding to a fixed emitter on a model. OSM2World AttachmentConnector.java:86–105. */

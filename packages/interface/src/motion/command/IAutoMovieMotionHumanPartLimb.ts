@@ -45,13 +45,15 @@ export namespace IAutoMovieMotionHumanPartLimb {
     readonly end: Instant;
     /**
      * Point, bend and rotation use this moving frame or world when absent.
+     *
      * Contact and limit points remain effector-local, in metres.
      */
     readonly on?: IAutoMovieMotionFrameTarget;
     readonly goal: IAutoMovieMotionHumanPartLimb.IGoal;
     /**
-     * Named alternatives shared across limbs and instants. Choose the same
-     * alternative id for every participant, or refuse the complete hold.
+     * Named alternatives shared across limbs and instants.
+     *
+     * Choose the same alternative id for every participant, or refuse the complete hold.
      */
     readonly alternatives?: IAutoMovieMotionHumanPartLimb.IAlternatives;
   }

@@ -5,7 +5,9 @@ import type { IAutoMovieEnvironmentAnchor } from "./IAutoMovieEnvironmentAnchor"
 import type { IAutoMovieEnvironmentGround } from "./IAutoMovieEnvironmentGround";
 
 /**
- * Prepared rest geometry. O3DE TerrainSystem.cpp:583–613 separates a miss from
+ * Prepared rest geometry.
+ *
+ * O3DE TerrainSystem.cpp:583–613 separates a miss from
  * a height. Batch reads preserve individual results and request order.
  */
 export interface IAutoMovieEnvironmentReader

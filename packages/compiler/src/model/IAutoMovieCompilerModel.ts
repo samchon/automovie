@@ -45,7 +45,7 @@ export declare namespace IAutoMovieCompilerModel {
   /** Typed selection or one-shot declaration. */
   export type IInput<Tag extends IAutoMovieDeclaration["type"]> =
     | IAutoMovieCompilerSelection<Tag>
-    | Extract<IAutoMovieDeclaration, { type: Tag }>;
+    | Extract<IAutoMovieDeclaration, Record<"type", Tag>>;
 
   /** Additional inputs required by the state or material being measured. */
   export interface IArguments {

@@ -10,7 +10,9 @@ import type { IAutoMovieFilmFiller } from "./IAutoMovieFilmFiller";
 import type { IAutoMovieFilmLayer } from "./IAutoMovieFilmLayer";
 
 /**
- * Immutable playback. Single and batch reads take production seconds in
+ * Immutable playback.
+ *
+ * Single and batch reads take production seconds in
  * [0, duration). Preserve request order and any individual refusals.
  */
 export interface IAutoMovieProductionReader extends IAutoMovieCompilerReader<
@@ -23,7 +25,9 @@ export interface IAutoMovieProductionReader extends IAutoMovieCompilerReader<
   /** Address an encoded frame by integer index without a seconds round trip. */
   frame(index: number): IAutoMovieResult<IAutoMovieProductionReader.IFrame, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
   /**
-   * Present an exact limit. Left selects the outgoing side, right the incoming
+   * Present an exact limit.
+   *
+   * Left selects the outgoing side, right the incoming
    * side. Only the left limit exists at duration. Neither emits an event,
    * appends an encoded frame nor creates a take.
    */

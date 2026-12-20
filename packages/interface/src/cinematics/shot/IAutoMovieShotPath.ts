@@ -16,8 +16,9 @@ export interface IAutoMovieShotPath {
   readonly rotation?: IAutoMovieQuaternion;
 
   /**
-   * Increasing shot times covering every requested instant. Distance is
-   * linear between keys. Extrapolation and out-of-path distances refuse.
+   * Increasing shot times covering every requested instant.
+   *
+   * Distance is linear between keys. Extrapolation and out-of-path distances refuse.
    *
    * @minItems 2
    */

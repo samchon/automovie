@@ -8,8 +8,9 @@ export interface IAutoMovieMotionHumanSideRuleHolder {
   readonly prop: string;
 
   /**
-   * The person whose hand holds it, read from the prop's displayed holder as
-   * the action is entered; the performer when absent.
+   * The person holding the prop when the action starts.
+   *
+   * Read the displayed holder. Omit to use the performer.
    */
   readonly of?: string;
 

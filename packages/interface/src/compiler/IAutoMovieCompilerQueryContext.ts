@@ -3,8 +3,9 @@ import type { IAutoMovieCompilerOwner } from "./IAutoMovieCompilerOwner";
 import type { IAutoMovieDeclaration } from "./IAutoMovieDeclaration";
 
 /**
- * Request-local access to projections of one forest. Track successful and
- * missing reads in their original order. Salsa 72657530fc98, src/input.rs
+ * Request-local access to projections of one forest.
+ *
+ * Track successful and missing reads in their original order. Salsa 72657530fc98, src/input.rs
  * lines 228–242 and src/active_query.rs lines 107–162.
  */
 export interface IAutoMovieCompilerQueryContext {
@@ -13,13 +14,13 @@ export interface IAutoMovieCompilerQueryContext {
     type: Type,
     id: string,
     scope?: readonly IAutoMovieCompilerOwner[],
-  ): IAutoMovieCompilerQueryContext.IMember<Extract<IAutoMovieDeclaration, { type: Type }>> | undefined;
+  ): IAutoMovieCompilerQueryContext.IMember<Extract<IAutoMovieDeclaration, Record<"type", Type>>> | undefined;
 
   /** Track membership and order independently of each member's fields. */
   index<Type extends IAutoMovieDeclaration["type"]>(
     type: Type,
     scope?: readonly IAutoMovieCompilerOwner[],
-  ): readonly IAutoMovieCompilerQueryContext.IMember<Extract<IAutoMovieDeclaration, { type: Type }>>[];
+  ): readonly IAutoMovieCompilerQueryContext.IMember<Extract<IAutoMovieDeclaration, Record<"type", Type>>>[];
 
   /** Make external observations request-local, even without an intervening edit. */
   untracked(): void;
@@ -31,6 +32,7 @@ export interface IAutoMovieCompilerQueryContext {
 export namespace IAutoMovieCompilerQueryContext {
   /**
    * Project data without authored source positions, including inline nodes.
+   *
    * Writable buffers are detached from input storage before crossing this boundary.
    */
   export type IData<Value> = Value extends ArrayBufferView | ArrayBuffer

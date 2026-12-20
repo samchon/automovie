@@ -6,7 +6,7 @@ import type { IAutoMovieGarmentSum } from "./IAutoMovieGarmentSum";
 import type { IAutoMovieGarmentTangent } from "./IAutoMovieGarmentTangent";
 import type { IAutoMovieCompilerNode } from "../compiler";
 import type { IAutoMovieVector2 } from "../geometry/primitive/IAutoMovieVector2";
-import type { IAutoMovieGarmentSection } from "./IAutoMovieGarmentSection";
+import type { IAutoMovieGarmentSectionMeasure } from "./IAutoMovieGarmentSectionMeasure";
 import type { IAutoMovieGarmentClosure } from "./IAutoMovieGarmentClosure";
 import type { IAutoMovieGarmentLimit } from "./IAutoMovieGarmentLimit";
 import type { IAutoMovieGarmentNotch } from "./IAutoMovieGarmentNotch";
@@ -97,20 +97,13 @@ export namespace IAutoMovieGarmentDeclaration {
   export type Formula =
     | number
     | string
-    | IAutoMovieGarmentDeclaration.ISectionMeasure
+    | IAutoMovieGarmentSectionMeasure
     | IAutoMovieGarmentSum
     | IAutoMovieGarmentProduct
     | IAutoMovieGarmentLeast
     | IAutoMovieGarmentMost
     | IAutoMovieGarmentLeastBy
     | IAutoMovieGarmentTangent;
-
-  /** Refuse a missing section instead of estimating a girth from a size label. */
-  export interface ISectionMeasure {
-    readonly type: "section";
-    readonly section: string;
-    readonly arc: Exclude<keyof IAutoMovieGarmentSection, "center">;
-  }
 
   /** A number, or the name of a figure. */
   export type Amount = number | string;

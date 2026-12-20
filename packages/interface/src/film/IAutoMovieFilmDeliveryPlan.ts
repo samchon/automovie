@@ -83,8 +83,9 @@ export namespace IAutoMovieFilmDeliveryPlan {
   }
 
   /**
+   * Target a supported property of a bound destination.
+   *
    * glTF-Validator 40a561dad1bf khr_animation_pointer.dart lines 52–59.
-   * A pointer must resolve to a supported property of a bound destination.
    */
   export type IChannel = IAutoMovieFilmDeliveryNode | IAutoMovieFilmDeliveryPointer;
 

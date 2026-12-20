@@ -2,6 +2,7 @@ import type { IAutoMovieCompilerLocation } from "../../compiler";
 
 /**
  * Closed screen rectangle containing the whole projected region.
+ *
  * Godot 7c97c297793c rect2.h:134–143. Coordinates grow right and down.
  */
 export interface IAutoMovieShotZone {

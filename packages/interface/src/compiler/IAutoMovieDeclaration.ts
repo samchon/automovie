@@ -7,7 +7,9 @@ import type { IAutoMovieMotionDefinition, IAutoMovieMotionPerformance } from "..
 import type { IAutoMovieScene } from "../scene";
 
 /**
- * One independently editable root. An entry is an ordered forest of these
+ * One independently editable root.
+ *
+ * An entry is an ordered forest of these
  * nodes, including the empty forest. Inline declarations belong to their
  * enclosing occurrence. References resolve in the same entry.
  */

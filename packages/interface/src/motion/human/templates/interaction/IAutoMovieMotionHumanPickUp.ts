@@ -22,6 +22,7 @@ export namespace IAutoMovieMotionHumanPickUp {
 
     /**
      * Fraction along the grip band in the wrapped axis direction.
+     *
      * Omission requests the midpoint.
      *
      * @minimum 0
@@ -33,8 +34,9 @@ export namespace IAutoMovieMotionHumanPickUp {
     hand?: AutoMovieHumanSide;
 
     /**
-     * Rise in metres after grasping. Zero requests a grip in place.
-     * Omission requests clearance of the support without a prescribed rise.
+     * Rise in metres after grasping.
+     *
+     * Zero requests a grip in place. Omission requests clearance of the support without a prescribed rise.
      *
      * @minimum 0
      */

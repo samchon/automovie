@@ -69,7 +69,9 @@ export interface IAutoMovieMotionHumanComposition<
   readonly independentPrefix?: number;
 
   /**
-   * Parts run in authored order. Name any outcome needed elsewhere with
+   * Parts run in authored order.
+   *
+   * Name any outcome needed elsewhere with
    * "as". Names are unique across stages and parts. Refuse missing, duplicate
    * and forward references before running an operation.
    */

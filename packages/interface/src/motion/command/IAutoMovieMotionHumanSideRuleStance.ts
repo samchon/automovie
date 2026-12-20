@@ -6,6 +6,7 @@ export interface IAutoMovieMotionHumanSideRuleStance {
 
   /**
    * The foot that stands farther along the heading, or the other one.
+   *
    * A lifted foot leads a foot that bears.
    */
   readonly foot: "lead" | "rear";

@@ -1,9 +1,10 @@
 import type { IAutoMovieMotionPerformance } from "../IAutoMovieMotionPerformance";
 
 /**
- * The performer's side that another placed action strikes: the struck
- * region's own side, or for a central region the side the acting limb comes
- * in on.
+ * The side struck by another placed action.
+ *
+ * Use the struck region's own side. For a central region use the side from
+ * which the acting limb approaches.
  */
 export interface IAutoMovieMotionHumanSideRuleIncoming {
   readonly type: "incoming";

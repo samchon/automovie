@@ -7,8 +7,9 @@ import type { IAutoMovieCompilerQueryContext } from "./IAutoMovieCompilerQueryCo
 /** Injected into domain installers. It grants no access to sessions or edits. */
 export interface IAutoMovieCompilerRegistry {
   /**
-   * Return a tracked call bound to this definition. Reject name collisions
-   * and foreign or expired contexts before executing any domain code.
+   * Return a tracked call bound to this definition.
+   *
+   * Reject name collisions and foreign or expired contexts before executing any domain code.
    */
   register<Key, Value, Kind extends string, Mode extends "content" | "occurrence">(
     definition: IAutoMovieCompilerRegistry.IDefinition<Key, Value, Kind, Mode>,
@@ -20,8 +21,9 @@ export interface IAutoMovieCompilerRegistry {
 
 export namespace IAutoMovieCompilerRegistry {
   /**
-   * Content requests never carry a call site. Occurrence requests retain
-   * the full lexical and repeat identity. Reject a mismatch with the
+   * Content requests never carry a call site.
+   *
+   * Occurrence requests retain the full lexical and repeat identity. Reject a mismatch with the
    * registered definition before invoking the service.
    */
   export type IKey<Key> = IAutoMovieCompilerContentKey<Key> | IAutoMovieCompilerOccurrenceKey<Key>;
@@ -34,6 +36,7 @@ export namespace IAutoMovieCompilerRegistry {
 
   /**
    * Only a path relative to the evaluated node may enter a shared memo.
+   *
    * The outer request supplies the current use's rendered path, source chain,
    * iteration choices and film witness, including for nested causes.
    */
@@ -41,9 +44,10 @@ export namespace IAutoMovieCompilerRegistry {
     /** Resolve offending inputs from segments at publication. Cache measurements only. */
     readonly value: null | boolean | string | number | readonly number[];
     /**
-     * Hops from the parent's occurrence, including each independently
-     * nested cause. Follow references in the request's own source map.
-     * A repeat ordinal here is local to that hop, never its caller's.
+     * Hops from the parent occurrence for each nested cause.
+     *
+     * Follow references in the request's own source map. A repeat ordinal
+     * belongs to that hop, independently of its caller.
      */
     readonly via?: readonly IAutoMovieCompilerRegistry.IHop[];
     readonly path: "";
@@ -67,6 +71,7 @@ export namespace IAutoMovieCompilerRegistry {
 
   /**
    * Backdate equal values separately from diagnostic provenance.
+   *
    * Salsa 72657530fc98 src/function/execute.rs lines 81–99 and
    * tests/accumulated_backdate.rs lines 39–83.
    */
@@ -75,14 +80,16 @@ export namespace IAutoMovieCompilerRegistry {
     /** Placement keys include enclosing calls and each repeat ordinal. */
     readonly keying: Mode;
     /**
-     * Report each retained owner and its full allocation size. Views report
-     * their backing buffer separately. The database counts shared owners once
+     * Report each retained owner and its full allocation size.
+     *
+     * Views report their backing buffer separately. The database counts shared owners once
      * until eviction or release of the last memo retaining them.
      */
     readonly allocations: (value: Value, retain: (owner: object, bytes: number) => void) => void;
     /**
-     * Attach current sources at each use. Reject retained request handles
-     * transitively, including in successful values and diagnostic payloads.
+     * Attach current sources at each use.
+     *
+     * Reject retained request handles transitively, including in successful values and diagnostic payloads.
      */
     readonly execute: (
       context: IAutoMovieCompilerQueryContext,

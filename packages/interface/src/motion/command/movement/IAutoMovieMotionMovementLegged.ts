@@ -54,8 +54,9 @@ export namespace IAutoMovieMotionMovementLegged {
     readonly breath?: IAutoMovieMotionLeggedBreath;
 
     /**
-     * Ground that gives way under its feet, poles its swing clears and extra
-     * swing height; firm and clear when absent.
+     * Yielding terrain, poles and extra swing height.
+     *
+     * Omission selects firm ground with no obstacles.
      */
     readonly footing?: IAutoMovieMotionLeggedFooting;
 

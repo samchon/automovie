@@ -2,6 +2,7 @@ import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVe
 
 /**
  * A course in world coordinates or a rail in its owning part's frame.
+ *
  * The compiler measures arc distance in metres independently of the spline
  * parameter and transports the starting frame along the tangent.
  *

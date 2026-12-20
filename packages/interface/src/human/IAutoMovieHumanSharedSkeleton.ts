@@ -4,9 +4,10 @@ import type { AutoMovieSkinHelperBone } from "../skeleton/AutoMovieSkinHelperBon
 import type { AutoMovieHumanJointName } from "./construction/AutoMovieHumanJointName";
 
 /**
- * One T-pose for both drawings in right-handed metres, +Y up, +Z forward,
- * +X left. Parent-first composition follows Momentum's
- * momentum/character/skeleton_state.cpp:86–121.
+ * One T-pose for both drawings.
+ *
+ * Use right-handed metres, +Y up, +Z forward, +X left. Parent-first
+ * composition follows Momentum's momentum/character/skeleton_state.cpp:86–121.
  */
 export interface IAutoMovieHumanSharedSkeleton {
   /** Anatomical joints in parent-first order, including eyes and jaw. */
@@ -51,7 +52,7 @@ export namespace IAutoMovieHumanSharedSkeleton {
     /** Null for a central path. */
     readonly side: "left" | "right" | null;
     /** Noncoincident successive positions. */
-    readonly stations: readonly IStation[];
+    readonly stations: readonly IAutoMovieHumanSharedSkeleton.IStation[];
   }
 
   /** Transported frame, following three.js src/extras/core/Curve.js:338–418. */

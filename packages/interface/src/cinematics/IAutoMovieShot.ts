@@ -13,8 +13,9 @@ import type {
 } from "./shot";
 
 /**
- * A camera setup over one performance. OpenTimelineIO 363d71e8a986
- * clip.cpp:161–189 and Blender a9adc6870907 DNA_camera_types.h:177–269.
+ * A camera setup over one performance.
+ *
+ * OpenTimelineIO 363d71e8a986 clip.cpp:161–189 and Blender a9adc6870907 DNA_camera_types.h:177–269.
  */
 export interface IAutoMovieShot extends IAutoMovieCompilerNode {
   readonly type: "shot";

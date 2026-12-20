@@ -32,8 +32,9 @@ import type { IAutoMovieModelAnchor } from "./declaration/IAutoMovieModelAnchor"
 import type { IAutoMovieModelJoint } from "./declaration/IAutoMovieModelJoint";
 
 /**
- * Result types indexed by independent product query. Requesting one never
- * implies computing the others. See Drake's AnchorFrames and Newton's
+ * Result types indexed by independent product query.
+ *
+ * Requesting one never implies computing the others. See Drake's AnchorFrames and Newton's
  * MeshAdjacencyData in newton/_src/geometry/mesh.py.
  */
 export interface IAutoMovieModelProducts {
@@ -155,8 +156,9 @@ export namespace IAutoMovieModelProducts {
   };
 
   /**
-   * One anatomical rig, with a separate bind per shape and detail. Coordinate
-   * and contact products must be explicitly available for their respective reads.
+   * One anatomical rig, with a separate bind per shape and detail.
+   *
+   * Coordinate and contact products must be explicitly available for their respective reads.
    */
   export interface ISkin extends Pick<IAutoMovieHumanPreparedSkin,
     "model" | "bodyMesh" | "eyeMeshes" | "mouthMeshes" | "constructionDiagnostics" | "pieceDiagnostics"

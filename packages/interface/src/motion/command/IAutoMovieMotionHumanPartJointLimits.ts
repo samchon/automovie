@@ -9,8 +9,9 @@ export interface IAutoMovieMotionHumanPartJointLimits<
   readonly type: "jointLimits";
 
   /**
-   * Narrow selected axes in unwrapped clinical degrees. Equal endpoints
-   * lock an axis. Omitted axes retain their rig constraints, including
+   * Narrow selected axes in unwrapped clinical degrees.
+   *
+   * Equal endpoints lock an axis. Omitted axes retain their rig constraints, including
    * pose-dependent limits. Never insert zero into the admitted range.
    */
   readonly props: IAutoMovieMotionHumanPartJointLimits.IProps<Instant>;

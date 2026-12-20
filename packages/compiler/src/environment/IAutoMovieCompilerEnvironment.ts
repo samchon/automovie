@@ -63,8 +63,9 @@ export interface IAutoMovieCompilerEnvironment {
   ): IAutoMovieResult<IAutoMovieEnvironmentCollisionWorld, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
 
   /**
-   * Stable candidate order including touching bounds. Compare complete shapes
-   * and frames when backdating. Physics performs the actual test.
+   * Stable candidate order including touching bounds.
+   *
+   * Compare complete shapes and frames when backdating. Physics performs the actual test.
    * Jolt QuadTree.cpp:1137–1188 and AABox.h:164–168.
    */
   collisionWithin(

@@ -261,8 +261,10 @@ export declare namespace IAutoMovieCompilerFilm {
     /** Film seconds for an unedited shot, production seconds for a play. */
     readonly interval: readonly [start: number, end: number];
     /**
-     * Null requires continuous evidence. Otherwise origin and interval are
-     * both on the subject's clock, including the phase of the selected play.
+     * Null requires continuous evidence.
+     *
+     * Otherwise both origin and interval use the subject's clock, including the
+     * phase of the selected play.
      */
     readonly grid: IAutoMovieCompilerFilm.IGrid | null;
     readonly representation: "proxy" | "display";
@@ -283,8 +285,9 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly request: IAutoMovieCompilerFilm.ICheck;
     readonly verdict: IAutoMovieCompilerVerdict | IAutoMovieCompilerSampled | IAutoMovieCompilerEmpty;
     /**
-     * Intersect play frames with actual encoded indices. Retain a required
-     * off-grid start independently, even if no encoded frame is in the span.
+     * Intersect play frames with actual encoded indices.
+     *
+     * Retain a required off-grid start even if the span has no encoded frame.
      */
     readonly samples: readonly IAutoMovieCompilerFilm.ISample[];
     /** Time domains on the film clock, with actual shapes and limit sides. */

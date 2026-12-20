@@ -16,8 +16,9 @@ export interface IAutoMovieMotionHumanOperationLength {
   readonly type: "operation";
 
   /**
-   * Time an inline request or the named operand of this action. A named
-   * read shares its preparation with the part even after copying the AST.
+   * Time an inline request or the named operand of this action.
+   *
+   * A named read shares its preparation with the part even after copying the AST.
    * Refuse a missing operand or a cycle through the enclosing phase.
    */
   readonly operation: IAutoMovieMotionHumanOperand | IAutoMovieMotionHumanOperationInput;

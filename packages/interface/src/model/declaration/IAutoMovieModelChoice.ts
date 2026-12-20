@@ -11,7 +11,9 @@ export interface IAutoMovieModelChoice<
   Name extends string = string,
 > {
   /**
-   * The author's choice. An unresolved choice needs a draw seed. A name
+   * The author's choice.
+   *
+   * An unresolved choice needs a draw seed. A name
    * outside `options` is refused with those that exist.
    */
   value?: Name | undefined;

@@ -150,8 +150,9 @@ export namespace IAutoMovieModelDeclaration {
   }
 
   /**
-   * Only numeric parameters accept named quantities. A reference retains the
-   * destination's units. Mesh buffers and nested declarations own their data.
+   * Only numeric parameters accept named quantities.
+   *
+   * A reference retains the destination's units. Mesh buffers and nested declarations own their data.
    * The compiler rejects a mismatched unit or unresolved shared dimension.
    */
   export type IBind<Value, Dimension extends string> =
@@ -177,6 +178,7 @@ export namespace IAutoMovieModelDeclaration {
 
   /**
    * Ordinary arithmetic over the same placement's chosen dimensions.
+   *
    * Addition and subtraction require matching units. A literal beside a
    * dimension in a sum uses that dimension's unit. Literal factors are
    * dimensionless. Reject incompatible results, zero divisors and overflow.

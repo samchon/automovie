@@ -48,7 +48,7 @@ export namespace IAutoMovieEnvironmentRouteGraph {
     readonly length: number;
 
     /** Directed world centreline with ordered support and clearance changes. */
-    readonly sections: readonly ISection[];
+    readonly sections: readonly IAutoMovieEnvironmentRouteGraph.ISection[];
 
     /** Moving fixture controlling passage, null for an unconditional link. */
     readonly fixtureId: string | null;

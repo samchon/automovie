@@ -35,7 +35,9 @@ export namespace IAutoMovieEnvironmentGround {
     readonly spaceId: string;
 
     /**
-     * Restrict to one patch. Otherwise take the topmost support. An authored
+     * Restrict to one patch.
+     *
+     * Otherwise take the topmost support. An authored
      * finish owns its rim over the substrate. Unresolved ties refuse.
      */
     readonly surfaceId?: string;

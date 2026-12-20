@@ -45,7 +45,7 @@ export namespace IAutoMovieEnvironmentWalkable {
     readonly holes: readonly (readonly IAutoMovieVector3[])[];
 
     /** Portal ids and traversable sections for this agent only. */
-    readonly openings: readonly IOpening[];
+    readonly openings: readonly IAutoMovieEnvironmentWalkable.IOpening[];
   }
 
   /** A clear section clipped to the region. */

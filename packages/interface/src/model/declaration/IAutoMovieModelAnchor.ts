@@ -317,8 +317,9 @@ export namespace IAutoMovieModelAnchor {
     section: number;
 
     /**
-     * Direction around the section in degrees, from the first axis toward
-     * the second. Present, the origin lies on the surface.
+     * Angle in degrees from the first section axis toward the second.
+     *
+     * When supplied, place the origin on the surface.
      */
     angle?: number;
     /** Oriented section axes in the part frame. Omit for an XZ section only. */

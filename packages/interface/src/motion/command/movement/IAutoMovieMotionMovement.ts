@@ -16,8 +16,10 @@ import type { IAutoMovieMotionMovementSurface } from "./IAutoMovieMotionMovement
 import type { IAutoMovieMotionMovementVehicle } from "./IAutoMovieMotionMovementVehicle";
 
 /**
- * Inline movements are independent occurrences even when authored with
- * the same object. Reuse a placed result explicitly by performer and action.
+ * Inline movements have independent occurrences.
+ *
+ * Reusing one object still places it twice. Address a placed result by
+ * performer and action to reuse it.
  */
 export type IAutoMovieMotionMovement =
   | IAutoMovieMotionMovement.IOccurrence

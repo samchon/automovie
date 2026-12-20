@@ -43,8 +43,9 @@ export interface IAutoMovieMotionManner {
   pace?: number;
 
   /**
-   * Skill in [0, 1] for a declared skill-dependent range. Without a supported
-   * range the compiler refuses the requested offset. It changes nothing at
+   * Skill in [0, 1] for a declared skill-dependent range.
+   *
+   * Without a supported range the compiler refuses the requested offset. It changes nothing at
    * `variation` 0. Omit it to keep the performer's timing skill for duration
    * and path skill for spatial extent.
    *

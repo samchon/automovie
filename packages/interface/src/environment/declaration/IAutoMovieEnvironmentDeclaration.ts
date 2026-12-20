@@ -14,8 +14,9 @@ export interface IAutoMovieEnvironmentDeclaration extends IAutoMovieCompilerNode
   readonly type: "environment";
 
   /**
-   * Seed of the noise and planting. Unseeded random requests refuse.
-   * The compiler derives streams from entry identities in their owner scopes.
+   * Seed of the noise and planting.
+   *
+   * Unseeded random requests refuse. The compiler derives streams from entry identities in their owner scopes.
    */
   seed?: number;
 

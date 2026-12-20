@@ -64,13 +64,14 @@ export namespace IAutoMovieMotionPerformance {
     /** Refuse duplicate control of one placement or motion of a welded part. */
     readonly source: IAutoMovieMotionSpawn | IAutoMovieMotionPlacement;
     /**
-     * Select independent surface demands on this same rig. Each reference
-     * must match its role and the source human, including through a dressing.
+     * Select independent surface demands on this same rig.
+     *
+     * Each reference must match its role and the source human, including through a dressing.
      * Omitted roles use only what the source already supplies.
      */
     readonly skins?: {
       readonly [Role in IAutoMovieHumanConstructionInput["detail"]]?: IAutoMovieCompilerUse<
-        IAutoMovieHumanConstructionInput & { readonly detail: Role }
+        IAutoMovieHumanConstructionInput & Readonly<Record<"detail", Role>>
       >;
     };
     /** Omit for the subject's rest pose. */

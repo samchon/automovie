@@ -41,7 +41,9 @@ export interface IAutoMovieFilmFrameClock {
   ): IAutoMovieResult<number, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 
   /**
-   * Rounded display seconds. Preserve frame and rate for identity, ordering,
+   * Rounded display seconds.
+   *
+   * Preserve frame and rate for identity, ordering,
    * grid conversion and sampling. Distinct frames can round to the same value.
    */
   seconds(
