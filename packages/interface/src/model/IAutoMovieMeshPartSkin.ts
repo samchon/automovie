@@ -8,13 +8,11 @@ import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransf
  *
  * A vertex follows `Σ w·(P_j(t)·B_j⁻¹)` applied to its rest position, where
  * `P_j` is joint part `j`'s current model-space placement and `B_j` its stored
- * bind, as glTF stores a skin's inverse bind matrices and a skeleton its
- * bones' `rest`. The bind is stored because posing rewrites a part's
- * `transform` (`AutoMovieCoreEntity.prepareDraw`, an archetype's `reposed`),
- * so a posed model no longer holds its rest. A joint part's static scale
- * cancels in `P_j(t)·B_j⁻¹`, so every blended transform is rigid. The
- * part-skinned part itself stays where the model has it: it rides no link
- * body (`IAutoMovieLinkBody.parts`), which would move it a second time.
+ * bind. An `entityPose` read supplies posed parts in rest order and keeps
+ * their binds unchanged. A joint part's static scale cancels in
+ * `P_j(t)·B_j⁻¹`. Each such transform is rigid, though their weighted
+ * matrix sum can deform the surface. The mesh itself rides no link body.
+ * Apply the separate world placement once after posing.
  *
  * Both influence arrays are grouped in fours per vertex (glTF's
  * four-influences convention): vertex `i` is influenced by

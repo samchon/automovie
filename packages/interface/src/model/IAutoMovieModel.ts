@@ -15,17 +15,9 @@ import type { IAutoMovieModelPart } from "./IAutoMovieModelPart";
 import type { IAutoMovieVisemeJoint } from "./IAutoMovieVisemeJoint";
 
 /**
- * A 3D model: the riggable subject that poses, motions and expressions drive.
- *
- * It unifies two kinds of animated subject:
- *
- * - A **character** is a model with a humanoid `skeleton`; poses and motions
- * articulate its bones. - An **object / prop** is a model with `skeleton:
- * null`; it has geometry and materials but no joints, and moves as a whole.
- *
- * A model bundles its geometry (`parts`), rig (`skeleton`, optional) and
- * `materials` behind one id; downstream layers cite it by `id`. Opaque vertex
- * arrays are not authored by hand.
+ * A scene model groups geometry, materials and rig bindings under one id.
+ * A humanoid pose uses the skeleton. An articulated prop or animal can move
+ * its parts through an entity rig even when the humanoid skeleton is null.
  */
 export interface IAutoMovieModel {
   /**
@@ -44,27 +36,22 @@ export interface IAutoMovieModel {
   parts: IAutoMovieModelPart[];
 
   /**
-   * The humanoid rig: bones, hierarchy, rest pose and anatomical ROM. `null`
-   * for a non-articulated object or prop; a model with a skeleton is a
-   * character, one without is an object.
+   * Humanoid bones, hierarchy, rest pose and anatomical ranges of motion.
+   * Null when the model has no humanoid rig.
    */
   skeleton: IAutoMovieSkeleton | null;
 
   /**
-   * The model as an entity of any kind: its typed rig, link bodies, contact
-   * sites, slots and effectors (`IAutoMovieEntity`), which motion laws read for
-   * non-humanoid subjects. Its parts ride their links through
-   * `IAutoMovieLinkBody.parts`. When absent, the engine lowers the model's
-   * `skeleton` and articulation affordances into one
-   * (`AutoMovieCoreEntity.fromModel`).
+   * Rig, link bodies, contact sites, slots and effectors for entity motion.
+   * Each link body names the parts it carries. A supplied scene without this
+   * field supplies no entity. A model declaration can request one through
+   * its entity, running gear or ball joints.
    */
   entity?: IAutoMovieEntity;
 
   /**
-   * Authored mass, centre and contact properties, or `null` when absent. `null`
-   * behaviour is helper-specific: free-fall skips it, collision analysis uses
-   * documented defaults, and centre estimation can still use primitive
-   * geometry.
+   * Mass, centre and contact properties. A null body supplies no mass.
+   * Geometry and contact sites remain available independently.
    */
   body: IAutoMovieBody | null;
 
