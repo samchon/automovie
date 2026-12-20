@@ -1,39 +1,46 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionHumanMovingSupport } from "./AutoMovieMotionHumanMovingSupport";
-import { humanTemplateFixture } from "../../internal/test/motions/humanTemplateFixture";
-import { readMotionFinding } from "../../internal/test/motions/readMotionFinding";
+import { humanPerformer, motionSession } from "../../internal/test/motions/humanPerformance";
+import { AutoMovieMotionHumanMovingSupport as Deck } from "./AutoMovieMotionHumanMovingSupport";
 
-const SITE = (entity: string, site: string) => ({ type: "site" as const, entity, site });
+const location = {
+  file: "packages/motions/src/templates/carrier/AutoMovieMotionHumanMovingSupport.test.ts",
+  line: 13, column: 10,
+};
 
-/** ride refuses a moving carrier whose deck is not staged. */
-test("moving support ride refuses an unstaged moving deck", async (): Promise<void> => {
-  const fixture = await humanTemplateFixture();
-  const result = AutoMovieMotionHumanMovingSupport.ride(
-    fixture.context({ carrier: "deck", duration: 1.5 }),
-  );
+function missingDeck(action: ReturnType<typeof Deck.ride>): void {
+  const result = motionSession().motion.prepare({
+    type: "performance", id: "no-deck", location,
+    performers: [humanPerformer(location, "passenger", [action])],
+  });
   assert.ok(!result.success);
-  const finding = readMotionFinding(result);
-  assert.ok(finding.path.length > 0);
+  assert.ok(result.errors.some((finding) =>
+    finding.path.length > 0 && JSON.stringify(finding).includes("deck"),
+  ), JSON.stringify(result.errors));
+}
+
+test("a rigid ride identifies its missing carrier", () => {
+  const ride = Deck.ride({ carrier: "deck", duration: 1.5, sway: 0 });
+  const stance = ride.binding?.operands?.deck;
+  assert.ok(stance?.type === "stand");
+  assert.equal(stance.props.on, "deck");
+  assert.equal(stance.props.sway, 0);
+  missingDeck(ride);
 });
 
-/** supportTransfer refuses destination deck plants that are not staged. */
-test("moving support supportTransfer refuses an unstaged destination deck", async (): Promise<void> => {
-  const fixture = await humanTemplateFixture();
-  assert.throws(
-    () => AutoMovieMotionHumanMovingSupport.supportTransfer(
-      fixture.context({
-        approach: 0.2,
-        transfer: 0.2,
-        settle: 0.2,
-        lead: "left",
-        onto: {
-          left: SITE("deck", "leftFoot"),
-          right: SITE("deck", "rightFoot"),
-        },
-      } as never),
-    ),
-    /no prop named deck/,
-  );
+test("boarding retains both live foot targets and refuses the missing deck", () => {
+  const transfer = Deck.supportTransfer({
+    approach: 0.2, transfer: 0.2, settle: 0.2, lead: "left",
+    onto: {
+      left: { type: "site", entity: "deck", site: "leftFoot" },
+      right: { type: "site", entity: "deck", site: "rightFoot" },
+    },
+  });
+  const board = transfer.binding?.operands?.cross;
+  assert.ok(board?.type === "board");
+  assert.equal(board.props.time, "lead");
+  assert.equal(board.props.end, "boarded");
+  assert.equal(transfer.binding?.interrupts?.rideMovingSupport?.[0]?.window.start, "boarded");
+  missingDeck(transfer);
 });
