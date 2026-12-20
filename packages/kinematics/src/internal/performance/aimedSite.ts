@@ -15,7 +15,8 @@ export function aimedSite(length: Context.IData<IAutoMovieMotionHumanPhasesAimed
   const { effector, side } = reach;
   if (effector && (effector.type !== "hand" || effector.side !== side)) return;
   const surface = effector?.surface ?? "palm";
-  if (surface !== "palm" && surface !== "grip") return;
+  // A fingertip or pad has its own measured station on the distal bone.
+  if (surface === "wrist" || surface === "fist" || surface === "handBack") return;
   const socket = `${surface}${side === "left" ? "Left" : "Right"}` as const;
   return { entity, site, socket, side };
 }

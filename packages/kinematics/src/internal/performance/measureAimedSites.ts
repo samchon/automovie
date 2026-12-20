@@ -26,7 +26,8 @@ export function measureAimedSites(
     targets.find((item) => item.id === entity && item.site === site && (initial || item.fixed));
   let bones: IAutoMovieResolvedBones | undefined;
   let body: ReturnType<NonNullable<IPerformanceCall["bar"]>>;
-  let root: IAutoMovieRigidTransform | undefined;
+  let place: ReturnType<typeof Rigid.preparePoint> | undefined;
+  let origin: { socket: string; point: IAutoMovieRigidTransform["position"] } | undefined;
   let phases: IPhaseRequest["sequence"]["phases"][number][] | undefined;
   // An operation often returns along the same reach after its stroke.
   let previous: { target: Target; socket: string; reach: number } | undefined;
@@ -56,13 +57,20 @@ export function measureAimedSites(
     const width = typeof length.target === "number" ? length.target : target.aperture;
     if (width === undefined || (typeof length.target !== "number" && !(width > 0))) continue;
     if (previous?.target !== target || previous.socket !== aim.socket) {
-      root ??= call.entry?.();
-      body ??= call.bar?.();
-      if (!root || !body?.rig.resolve || !body.rig.skeleton) break;
-      bones ??= body.bones ?? body.rig.resolve({ skeleton: body.rig.skeleton.id, root: null, joints: [...body.joints] });
-      const source = rigSite(body.rig, bones, aim.socket);
-      if (!source) continue;
-      const reach: number = V.distance(Rigid.preparePoint(root)(source.position), target.frame.position);
+      if (origin?.socket !== aim.socket) {
+        if (!place) {
+          const root = call.entry?.();
+          if (!root) break;
+          place = Rigid.preparePoint(root);
+        }
+        body ??= call.bar?.();
+        if (!body?.rig.resolve || !body.rig.skeleton) break;
+        bones ??= body.bones ?? body.rig.resolve({ skeleton: body.rig.skeleton.id, root: null, joints: [...body.joints] });
+        const source = rigSite(body.rig, bones, aim.socket);
+        if (!source) continue;
+        origin = { socket: aim.socket, point: place(source.position) };
+      }
+      const reach: number = V.distance(origin.point, target.frame.position);
       previous = { target, socket: aim.socket, reach };
     }
     phases ??= [...sequence.phases];

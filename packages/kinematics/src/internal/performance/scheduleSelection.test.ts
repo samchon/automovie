@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IPerformanceCall } from "./IPerformanceCall";
+import { measureAimedSites } from "./measureAimedSites";
 import { prepareBarRig } from "./prepareBarRig";
 import { prepareComposition } from "./prepareComposition";
 import { registerPhaseClock } from "./registerPhaseClock";
@@ -75,6 +76,44 @@ test("later aimed phases share the action's entry pose and never borrow a future
   assert.ok(run(0, { first: 1, later: 2 }).success);
   assert.equal(solves, 1);
   assert.equal(projections, 1);
+});
+
+test("alternate touches measure the entered fingertip once across distinct targets", () => {
+  const frame = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const rig = prepareBarRig({
+    actor: "a",
+    skeleton: { id: "person", bones: [{ bone: "hips", parent: null, constraint: null, rest: Transform.identity() }] },
+    sites: [{ name: "indexTipLeft", bone: "hips", frame: { ...frame, position: { x: 1, y: 0, z: 0 } } }],
+  });
+  let reads = 0;
+  let solves = 0;
+  const sites = new Map(rig.sites);
+  sites.get = (name) => { ++reads; return rig.sites.get(name); };
+  const phases = Array.from({ length: 64 }, (_, i) => ({
+    name: "touch" + i,
+    length: {
+      type: "aimed", target: 0,
+      reach: { type: "effector", side: "left", limb: "leftArm",
+        effector: { type: "hand", side: "left", surface: "indexTip" },
+        target: { type: "site", entity: "panel", site: String(i % 2) } },
+    },
+  } as const));
+  const a: IPerformanceCall = {
+    ...call("a", { timing: { phases }, groups: { parts: [] } }, 0),
+    entry: () => ({ ...frame, position: { x: 2, y: 0, z: 0 } }),
+    bar: () => ({ joints: [], rig: { ...rig, sites, resolve: (pose) => {
+      ++solves;
+      return rig.resolve!(pose);
+    } } }),
+    facts: { stations: [], measures: [], targets: [4, 5].map((x, i) => ({
+      id: "panel", site: String(i), fixed: true, frame: { ...frame, position: { x, y: 0, z: 0 } },
+    })) },
+  };
+  const result = measureAimedSites({ phases }, a, 0);
+  for (const [i, phase] of result.phases.entries())
+    assert.deepEqual(phase.length, { type: "aimed", target: 0, reach: 1 + i % 2 });
+  assert.equal(solves, 1);
+  assert.equal(reads, 1);
 });
 
 test("only a stationary closure at the seam preserves the tool tip for the next reach", () => {
