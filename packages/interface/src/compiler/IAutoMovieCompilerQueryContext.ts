@@ -41,7 +41,9 @@ export namespace IAutoMovieCompilerQueryContext {
    *
    * Writable buffers are detached from input storage before crossing this boundary.
    */
-  export type IData<Value> = Value extends ArrayBufferView | ArrayBuffer
+  export type IData<Value> = Value extends
+    | string | number | boolean | bigint | symbol | null | undefined
+    | ArrayBufferView | ArrayBuffer
     ? Value
     : Value extends readonly unknown[]
       ? { readonly [Index in keyof Value]: IAutoMovieCompilerQueryContext.IData<Value[Index]> }
