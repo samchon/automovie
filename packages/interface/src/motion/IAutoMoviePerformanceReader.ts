@@ -364,7 +364,12 @@ export namespace IAutoMoviePerformanceReader {
   }
 
   /** The compiler samples the displayed grip and its displacement together. */
-  export interface IContact extends IRetained<Omit<IAutoMovieMotionHumanPreparedContact, "inHand">> {
+  export interface IContact
+    extends IRetained<Omit<IAutoMovieMotionHumanPreparedContact, "inHand" | "start" | "end">> {
+    /** Opening in film seconds after clipping to the action. */
+    readonly start: number;
+    /** Closing in film seconds after clipping to the action. */
+    readonly end: number;
     readonly performer: string;
     readonly action: string;
     readonly counterpart: string | null;

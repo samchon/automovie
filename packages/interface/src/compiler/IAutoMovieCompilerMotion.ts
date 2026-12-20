@@ -358,6 +358,31 @@ export interface IAutoMovieCompilerMotion {
   ): IAutoMovieResult<IAutoMovieCompilerMotion.IProjection, IAutoMovieCompilerFinding, null>;
 
   /**
+   * Measure foot slip and deviation from the ground during declared plants.
+   *
+   * Start a grid at each plant opening and include the end only if on the
+   * grid. Use the declared pivot or select the lowest heel, ball or toe,
+   * retaining the earlier socket in that order for ties within one micrometre.
+   * Keep the earliest peak and refuse missing samples or a lost plant opening.
+   */
+  plantPeaks(
+    performance: IAutoMoviePerformanceReader,
+    request: IAutoMovieCompilerMotion.IPlantRequest,
+  ): IAutoMovieResult<IAutoMovieCompilerMotion.IPlantPeaks, IAutoMovieCompilerFinding, null>;
+
+  /**
+   * Measure the extrapolated centre of mass against the XZ convex hull of
+   * both feet's heel, ball and toe points. Return signed metres, positive
+   * inside. Use standard gravity and a centred difference of world positions.
+   * Refuse missing evidence, a discontinuous or incomplete sampling window,
+   * or a degenerate support hull.
+   */
+  stabilityMargin(
+    performance: IAutoMoviePerformanceReader,
+    request: IAutoMovieCompilerMotion.IStabilityRequest,
+  ): IAutoMovieResult<number, IAutoMovieCompilerFinding, null>;
+
+  /**
    * Read the largest sampled excess over the default Human joint limits.
    *
    * Keep the unrounded excess in degrees before applying any reporting
@@ -585,6 +610,42 @@ export declare namespace IAutoMovieCompilerMotion {
   export interface IPeak {
     readonly value: number;
     readonly filmSecond: number;
+  }
+
+  /** Sample the subject's retained foot plants at the specified frame rate. */
+  export interface IPlantRequest {
+    readonly subject: string;
+    readonly rate: IAutoMovieProductionFrameRate;
+  }
+
+  /** Identify the plant responsible for a measured peak in metres. */
+  export interface IPlantPeak extends IPeak {
+    readonly action: string;
+    readonly part: "leftFoot" | "rightFoot";
+  }
+
+  /** A null peak means no eligible plant exists for that measurement. */
+  export interface IPlantPeaks {
+    /** Maximum XZ displacement from each socket's first selection in its plant. */
+    readonly slip: IPlantPeak | null;
+    /** Maximum absolute world Y of the selected socket on ground plants only. */
+    readonly grounded: IPlantPeak | null;
+  }
+
+  /** Parameters for a two-foot stability observation. */
+  export interface IStabilityRequest {
+    readonly subject: string;
+    readonly at: IAutoMoviePerformanceReader.IInstant;
+    /**
+     * Seconds to either side of the observation for centre of mass velocity.
+     * @exclusiveMinimum 0
+     */
+    readonly halfStep: number;
+    /**
+     * Pendulum length in multiples of the subject's measured neutral hip height.
+     * @exclusiveMinimum 0
+     */
+    readonly pendulumHipHeights: number;
   }
 
   /** Recorded particle positions with independent drawing vertices at chart seams. */
