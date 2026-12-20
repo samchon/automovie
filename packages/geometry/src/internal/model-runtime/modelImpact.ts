@@ -7,6 +7,8 @@ import { add, cross, dot, scale, subtract } from "../vectors/vector3";
 export function modelImpact(
   pieces: readonly IAutoMovieCompiledModel.IMassProperties[], hit: IAutoMovieCompiledModel.IHit,
 ): Pick<IAutoMovieCompiledModel.ISplit, "velocity" | "angularVelocity"> {
+  if (![hit.energy, ...Object.values(hit.momentum), ...Object.values(hit.at ?? {})].every(Number.isFinite))
+    throw new RangeError("Nonfinite impact");
   let mass: number = 0;
   let first: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const spin: IAutoMovieCompiledModel.IInertia = { xx: 0, yy: 0, zz: 0, xy: 0, yz: 0, xz: 0 };
@@ -21,10 +23,11 @@ export function modelImpact(
   let energy: number = dot(hit.momentum, velocity) / 2;
   if (hit.at) {
     const arm = subtract(hit.at, scale(first, 1 / mass));
+    if (!Object.values(arm).every(Number.isFinite)) throw new RangeError("Nonfinite lever arm");
     const moment = cross(arm, hit.momentum);
     const { xx, yy, zz, xy, yz, xz } = spin;
     const turn = solve3([xx, xy, xz], [xy, yy, yz], [xz, yz, zz], [moment.x, moment.y, moment.z]);
-    if (!turn) throw new RangeError("Impact has indeterminate spin");
+    if (!turn || !turn.every(Number.isFinite)) throw new RangeError("Impact has indeterminate spin");
     angularVelocity = { x: turn[0], y: turn[1], z: turn[2] };
     energy += dot(moment, angularVelocity) / 2;
   }

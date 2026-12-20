@@ -147,6 +147,18 @@ test("a posed fragment keeps its handle, mass and spin after an impossible inter
   assert.deepEqual(impact(80, 2), at);
 });
 
+test("an inclined cast stops at the first forward plane or sphere", (): void => {
+  const record = compile({ ...panel, sites: [{
+    id: "head", kind: "handle", at: { part: "leaf", cast: {
+      from: { part: null, turn: { x: -35 } },
+      stop: [{ distance: 5, from: { part: null } }, { plane: { part: null, offset: { y: 1 } } }],
+    } },
+  }] });
+  const { translation } = record.model.affordances.find((a) => a.id === "head")!.frame;
+  assert.ok(Math.abs(translation.y - 1) < 1e-12);
+  assert.ok(Math.abs(translation.z + 1 / Math.tan(55 * Math.PI / 180)) < 1e-12);
+});
+
 test("a missing group member cannot silently transfer its weight to a surviving part", (): void => {
   assert.throws(() => compile({ ...panel, physics: {
     material: "wood", mass: 12, shares: [{ parts: ["leaf", "absent"], mass: 12 }],

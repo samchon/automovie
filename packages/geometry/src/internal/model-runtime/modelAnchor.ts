@@ -13,6 +13,7 @@ import { of } from "../rigid-transforms/transform/of";
 import { inverse, multiply, prepareFromEuler, rotateVector } from "../rotation/quaternion";
 import { add, dot, scale, subtract } from "../vectors/vector3";
 import type { IModelPlacement } from "./IModelPlacement";
+import { castModelAnchor } from "./castModelAnchor";
 import { modelPartName } from "./modelPartName";
 import { placementExtent } from "./placementExtent";
 
@@ -64,6 +65,8 @@ export function modelAnchor(
         base[axis] = min[axis] + t * (max[axis] - min[axis]);
       }
     }
+  } else if (anchor.cast) {
+    frame = castModelAnchor(anchor.cast, frame, resolve);
   } else if (anchor.farthest) {
     let best: number = -Infinity;
     for (const form of forms) {
@@ -81,7 +84,7 @@ export function modelAnchor(
   } else if (anchor.station && "at" in anchor.station && anchor.station.angle === undefined) {
     const { min, max } = bounds();
     base.y = min.y + anchor.station.at * (max.y - min.y);
-  } else if (anchor.station || anchor.cast || anchor.nearest || anchor.limb || anchor.stands || anchor.touch)
+  } else if (anchor.station || anchor.nearest || anchor.limb || anchor.stands || anchor.touch)
     throw new RangeError("The requested anchor needs a resolved section or surface");
   let position: IAutoMovieVector3 = add(frame.translation, rotateVector(frame.rotation, base));
   if (anchor.spread) {
