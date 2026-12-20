@@ -2,6 +2,8 @@
 
 ## What to test
 
+Each engine and compiler package owns the evidence for its guarantees. Exercise each law and its failure boundaries directly with independent inputs. A scene or a catalog entry can reveal a missing case. Keep the regression at the owner even if the catalog later drops that example.
+
 Write unit tests for non-trivial behavior that can break:
 
 - algorithms, numerical and geometric invariants, and conservation laws;
@@ -27,6 +29,8 @@ For a [reused buffer](../convention.md#design-and-implementation), repeat a call
 For [static validation](../convention.md#public-sdk), combine independent faults with a check blocked by one fault. Assert the full ordered findings and absence of live effects.
 
 ## Work-count guards
+
+For each optimization, pair a correctness check with a bound on the work performed. Include a case that must skip the work and a change that must trigger it. A matching result alone can hide needless computation, and a low count can hide a stale result.
 
 Guard fixed preparation and bounded work deterministically. Require zero re-preparation during time sampling across repeated, reversed, shuffled or interleaved reads, and require a changed dependency to expose a stale result. Count preparations, reads or rebuilds through counting getters or typed readers on existing inputs, never through test-only production parameters or wall-clock `ms` assertions.
 

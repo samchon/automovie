@@ -234,6 +234,32 @@ test("verify in order, backdate equal output and propagate decreased durability"
   assert.deepEqual(events, ["choose", "parent"]);
 });
 
+test("switching equal sources replaces dependencies without rebuilding the consumer", (): void => {
+  const executions: string[] = [];
+  const db: IDatabase = createDatabase({ observe(event: IAutoMovieCompilerExecution): void {
+    if (event.type === "execute") executions.push(event.name);
+  } });
+  db.submit("", [program("selector", "left"), program("left", "red"), program("right", "red")]);
+  const selected = query<string>(db, "selected", (context, id) => {
+    const target = context.member("program", id)!.field("name")!.value!;
+    return context.member("program", target)!.field("name")!.value!;
+  });
+  const label = query<string>(db, "label", (context, id) => selected(context, id).toUpperCase());
+  function check(expected: string, work: string[]): void {
+    assert.equal(read(db, (context) => label(context, "selector")), expected);
+    assert.deepEqual(executions.splice(0), work);
+  }
+  check("RED", ["label", "selected"]);
+  db.submit("", { update: [program("selector", "right")] });
+  check("RED", ["selected"]);
+  db.submit("", { update: [program("left", "green")] });
+  check("RED", []);
+  db.submit("", { update: [program("right", "blue")] });
+  check("BLUE", ["selected", "label"]);
+  check("BLUE", []);
+  db.close();
+});
+
 test("a new lexical binding invalidates nearer misses independently of unrelated siblings", (): void => {
   const db: IDatabase = createDatabase();
   const outer: IAutoMovieMotionDefinition = program("inner", "parent");
