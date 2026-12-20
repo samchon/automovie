@@ -54,7 +54,7 @@ test("a loaded hand omits its free gesture while retaining its custody branch", 
   const cue = { type: "cue", props: { entity: "a", name: "signal", time: "hold" } } as const;
   const a = call("a", { timing: { phases: [{ name: "hold", length: 1 }] }, groups: { parts: [
     { type: "freeHand", side: "right", operation: cue },
-    { type: "holdsProp", prop: "load", side: "right", then: cue },
+    { type: "holdsProp", prop: "load", side: "right", operation: cue },
   ] } }, 0);
   const result = schedulePerformance(context, clock, ["a"], [a], [], {
     performers: [{ id: "a" }], props: [{ id: "load", held: { subject: "a", side: "right", site: "handle" } }],

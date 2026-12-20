@@ -22,7 +22,7 @@ export function selectHumanPart(
       if (!state.props.some((item) => item.id === prop))
         return motionFailure("motion.selection", "participant", prop, "a staged prop",
           "The grip condition names an absent prop.", [...path, "prop"]);
-      const branch: "then" | "otherwise" = state.hands(state.performer)[side].has(prop) ? "then" : "otherwise";
+      const branch: "operation" | "otherwise" = state.hands(state.performer)[side].has(prop) ? "operation" : "otherwise";
       path.push(branch);
       current = current[branch];
     } else if (current.type === "freeHand") {

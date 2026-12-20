@@ -13,7 +13,7 @@ const right: Operand = { type: "custodyCradle", props: { prop: "load", crook: "r
 const cradle: Operand = { type: "sided", by: { type: "holder", prop: "load" }, left, right };
 const cover: Operand = { type: "freeHand", side: "right",
   operation: { type: "cue", props: { entity: "peer", name: "wave", time: "end" } } };
-const carry: Operand = { type: "holdsProp", prop: "load", side: "right", then: right };
+const carry: Operand = { type: "holdsProp", prop: "load", side: "right", operation: right };
 const take: Operand = { type: "gripOn", props: {
   target: { type: "site", entity: "load", site: "handle" }, side: "right", time: "close", take: true,
 } };
