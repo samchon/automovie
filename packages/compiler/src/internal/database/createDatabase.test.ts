@@ -176,6 +176,21 @@ test("isolate an exposure edit from the model and program nested under a play", 
   assert.deepEqual(calls, ["body", "motion", "gain", "gain"]);
 });
 
+test("only mutually exclusive part options may share an id", (): void => {
+  const db = createDatabase();
+  const model = box();
+  const part = model.parts[0];
+  const small = { ...part, when: { axis: "size", option: "small" } };
+  const large = { ...part, when: { axis: "size", option: "large" } };
+  const blue = { ...part, when: { axis: "color", option: "blue" } };
+  assert.ok(db.submit("", [{ ...model, parts: [small, large] }]).success);
+  for (const parts of [[small, large, large], [small, blue], [part, large], [small, part]]) {
+    const result = db.submit("", [{ ...model, parts }]);
+    assert.ok(!result.success);
+    assert.equal(result.errors[0].kind, "duplicate");
+  }
+});
+
 test("named projections survive reordering while ordinal projections follow the new slot", (): void => {
   const db: IDatabase = createDatabase();
   const model: IAutoMovieModelDeclaration = box();

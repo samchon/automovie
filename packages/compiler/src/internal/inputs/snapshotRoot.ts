@@ -81,17 +81,36 @@ export function snapshotRoot(
     try {
       if (Array.isArray(value)) {
         const ids: Map<string, IAutoMovieCompilerLocation> = siblings ?? new Map();
+        // Only one option of a model axis can contribute a given part.
+        let variants: Map<string, { axis: string; options: Map<string, IAutoMovieCompilerLocation> }> | undefined;
         return value.map((child: unknown, index: number): unknown => {
           path.push(index);
           const copy: unknown = visit(child, field);
           if (copy && typeof copy === "object" && "id" in copy && typeof copy.id === "string"
               && scopes.has(copy) && !("type" in copy && declarationType(copy.type))) {
             const location: IAutoMovieCompilerLocation = locations.get(copy) ?? sources[sources.length - 1];
-            const first: IAutoMovieCompilerLocation | undefined = ids.get(copy.id);
+            const previousLocation = ids.get(copy.id);
+            let first: IAutoMovieCompilerLocation | undefined = previousLocation;
+            if (field === "parts" && scope.at(-1)?.type === "model" && "when" in copy
+                && copy.when && typeof copy.when === "object"
+                && "axis" in copy.when && typeof copy.when.axis === "string"
+                && "option" in copy.when && typeof copy.when.option === "string") {
+              const { axis, option } = copy.when;
+              if (!first) {
+                variants ??= new Map();
+                variants.set(copy.id, { axis, options: new Map([[option, location]]) });
+              } else {
+                const group = variants?.get(copy.id);
+                if (group?.axis === axis) {
+                  first = group.options.get(option);
+                  if (!first) group.options.set(option, location);
+                }
+              }
+            }
             if (first !== undefined)
               errors.push(finding("duplicate", [...segments, ...path, "id"], [first, location], copy.id,
                 "Distinct sibling ids", "Another sibling has this id.", "Rename one sibling."));
-            else ids.set(copy.id, location);
+            else if (!previousLocation) ids.set(copy.id, location);
           }
           path.pop();
           return copy;
