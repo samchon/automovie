@@ -1,5 +1,5 @@
 import { AutoMovieCompiler, type IAutoMovieCompilerStorage } from "@automovie/compiler";
-import type { IAutoMovieCompilerFinding, IAutoMovieCompilerMotion } from "@automovie/interface";
+import type { IAutoMovieCompilerFinding } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -112,23 +112,36 @@ test("misses and hits emit each ordered stage warning once and keep silent stage
           }),
         });
         try {
-          const session: AutoMovieCompiler = compiler.open(entry);
-          const submit: AutoMovieCompiler["replace"] = session.replace.bind(session);
-          const adopt: AutoMovieCompiler["archive"] = session.archive.bind(session);
-          const record: IAutoMovieCompilerMotion["record"] = session.motion.record.bind(session.motion);
-          compiler.open = () => session;
-          session.replace = (nodes) => ({
-            ...submit(nodes), warnings: stages.includes("submit") ? [warning("submit")] : [],
-          });
-          session.archive = async (target, store) => ({
-            ...await adopt(target, store), warnings: stages.includes("adopt") ? [warning("adopt")] : [],
-          });
-          session.motion.record = (...args) => ({
-            ...record(...args), warnings: stages.includes("record") ? [warning("record")] : [],
-          });
+          const source: Parameters<typeof loadMotionArchive>[0] = {
+            open(id: string) {
+              const session: AutoMovieCompiler = compiler.open(id);
+              return {
+                replace(nodes) {
+                  const result: ReturnType<typeof session.replace> = session.replace(nodes);
+                  return stages.includes("submit")
+                    ? { ...result, warnings: [...(result.warnings ?? []), warning("submit")] }
+                    : result;
+                },
+                async archive(target, store) {
+                  const result: Awaited<ReturnType<typeof session.archive>> = await session.archive(target, store);
+                  return stages.includes("adopt")
+                    ? { ...result, warnings: [...(result.warnings ?? []), warning("adopt")] }
+                    : result;
+                },
+                motion: {
+                  record(...args) {
+                    const result: ReturnType<typeof session.motion.record> = session.motion.record(...args);
+                    return stages.includes("record")
+                      ? { ...result, warnings: [...(result.warnings ?? []), warning("record")] }
+                      : result;
+                  },
+                },
+              };
+            },
+          };
           const lines: string[] = [];
           const result: IMotionArchive = await loadMotionArchive(
-            compiler, storage, entry, "exports.default = " + JSON.stringify({
+            source, storage, entry, "exports.default = " + JSON.stringify({
               declarations: [takePerformance(1)], performance: "trial",
               rates: [{ numerator: 24, denominator: 1 }],
             }),

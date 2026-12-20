@@ -6,16 +6,23 @@ import type { IMotionArchive } from "./IMotionArchive";
 import type { IMotionModule } from "./IMotionModule";
 import { runMotionBundle } from "./runMotionBundle";
 
+/** The host needs only these operations on the session for this entry. */
+interface IMotionSession {
+  readonly replace: AutoMovieCompiler["replace"];
+  readonly archive: AutoMovieCompiler["archive"];
+  readonly motion: Pick<IAutoMovieCompilerMotion, "record">;
+}
+
 /** Keep private query bytes on the server. Publish only detached schedules. */
 export async function loadMotionArchive(
-  compiler: AutoMovieCompiler,
+  compiler: { open(entry: string): IMotionSession },
   storage: IAutoMovieCompilerStorage,
   entry: string,
   bundle: string,
   write: (line: string) => void = console.error,
 ): Promise<IMotionArchive> {
   const source: IMotionModule = await runMotionBundle(entry, bundle, write);
-  const session: AutoMovieCompiler = compiler.open(entry);
+  const session: IMotionSession = compiler.open(entry);
   const submitted: ReturnType<AutoMovieCompiler["replace"]> =
     session.replace(source.declarations);
   for (const warning of submitted.warnings ?? []) write(JSON.stringify(warning));
