@@ -6,7 +6,7 @@ import { AutoMovieMotionHumanTool } from "./AutoMovieMotionHumanTool";
 test("the hammer uses one stroke for the arm and the operation clock", () => {
   const on = { type: "site", entity: "board", site: "nail" } as const;
   const { clock, operation } = AutoMovieMotionHumanTool.cycles({
-    side: "right", prop: "hammer", tool: "hammer", count: 4, on,
+    side: "right", prop: "hammer", tool: "hammer", count: 4, on, windup: 45, cycleSeconds: 1,
   });
   const work = clock.phases[1]?.length;
   assert.ok(work && typeof work === "object" && work.type === "operation");
@@ -15,8 +15,9 @@ test("the hammer uses one stroke for the arm and the operation clock", () => {
   assert.ok(stage && stage.type === "stroke");
   assert.equal(stage.stroke, work.operation.props.stroke);
   assert.equal(stage.count, 4);
+  assert.equal(work.operation.props.cycleSeconds, 1);
   assert.equal(stage.events, "contact");
-  assert.deepEqual(stage.stroke, { type: "pivot", goal: on, about: "wrist", angle: 70 });
+  assert.deepEqual(stage.stroke, { type: "pivot", goal: on, about: "wrist", angle: 45 });
 });
 
 test("both axe hands follow the same contact names and shaft slide", () => {

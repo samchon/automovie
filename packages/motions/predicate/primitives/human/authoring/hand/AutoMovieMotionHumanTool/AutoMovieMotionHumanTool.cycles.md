@@ -6,7 +6,7 @@ Motion primitive. It returns a timed `reachArm` operation whose clock opens the 
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-It calls `src/internal/tool-use/declareHumanToolClock.ts#declareHumanToolClock` and `src/internal/tool-use/declareHumanToolArm.ts#declareHumanToolArm`; both build declarations through `src/internal/tool-use/declareHumanToolStroke.ts#declareHumanToolStroke`, which selects literal stroke data and relative targets, and `src/internal/tool-use/faceHumanToolWork.ts#faceHumanToolWork`, which attaches authored pitch data. No pose or fit is computed here.
+The author supplies the work frame, cycle period and tool-specific motion. The arm and operation length share the declared stroke. The hammer fixture uses the measured wrist excursion in Leventhal et al. (PMC2901240) and the 2 Hz trial in Petrič et al. (doi:10.3389/fncom.2017.00045).
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

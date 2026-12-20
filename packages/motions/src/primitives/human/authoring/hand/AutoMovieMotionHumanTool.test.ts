@@ -25,7 +25,9 @@ describe("AutoMovieMotionHumanTool", () => {
         props: [laid("hammer", AutoMovieArchetypeHammer.create({ location: { file: "packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanTool.test.ts", line: 25, column: 32 }, id: "tool", length: 0.3302, gripDiameter: 0.035, mass: 0.675, headMass: 0.448 }, 1))],
         composition: (() => {
           const { clock, operation } = AutoMovieMotionHumanTool.cycles({
-            tool: "hammer",
+            // Leventhal et al., PMC2901240, Results (wrist excursion).
+            // Petrič et al., doi:10.3389/fncom.2017.00045, 2 Hz condition.
+            tool: "hammer", windup: 70, cycleSeconds: 1 / 2,
             prop: "hammer",
             side: "right",
             on: { type: "world", transform: { position: WORK, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
@@ -64,7 +66,7 @@ describe("AutoMovieMotionHumanTool", () => {
         name: `tool-two-handed-${body}-${side}`,
         location,
         performers: [{ subject: "a", body }],
-        props: [laid("axe", AutoMovieArchetypeForestAxe.create({ location: { file: "packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanTool.test.ts", line: 67, column: 29 }, id: "tool", pollInset: 0.02 }, 1), side)],
+        props: [laid("axe", AutoMovieArchetypeForestAxe.create({ location: { file: "packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanTool.test.ts", line: 69, column: 29 }, id: "tool", pollInset: 0.02 }, 1), side)],
         composition: playHumanOperand.compose({
           phases: clock,
           declare: () => [...wielded("axe", side), operation],
@@ -90,7 +92,7 @@ describe("AutoMovieMotionHumanTool", () => {
         name,
         location,
         performers: [{ subject: "a", body: "m-average" }],
-        props: [laid("axe", AutoMovieArchetypeForestAxe.create({ location: { file: "packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanTool.test.ts", line: 93, column: 29 }, id: "tool", pollInset: 0.02 }, 1))],
+        props: [laid("axe", AutoMovieArchetypeForestAxe.create({ location: { file: "packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanTool.test.ts", line: 95, column: 29 }, id: "tool", pollInset: 0.02 }, 1))],
         composition: playHumanOperand.compose({
           phases: clock,
           declare: () => [...wielded("axe", "right"), operation],
@@ -180,217 +182,42 @@ interface Work {
   relax?: number;
 }
 
+/** Stage each test stroke against its named work marks on a counted beat. */
 function workKeys({
-  stroke,
-  side,
-  at,
-  to,
+  stroke, side, at, to,
 }: Work & { side: AutoMovieHumanSide }): readonly [
   AutoMovieMotionHumanTool.IKey,
   ...AutoMovieMotionHumanTool.IKey[],
 ] {
-  const lead: AutoMovieHumanSide = side === "left" ? "right" : "left";
-  const leadward: 1 | -1 = lead === "left" ? 1 : -1;
-  const work: IAutoMovieMotionFrameTarget = {
-    type: "between",
-    a: world(at),
-    b: { type: "root" },
-    share: 0,
-    axes: "root",
+  type Key = AutoMovieMotionHumanTool.IKey;
+  const opposite = side === "left" ? "right" : "left";
+  // Give each change of direction one count at the approach tempo.
+  const seconds = 0.4;
+  const raised: Key = {
+    name: "raised", seconds, site: "grip", free: true, slide: 1 / 2,
+    target: { type: "place", name: "shoulder", side: stroke === "side" ? side : opposite },
   };
-  const shoulder: IAutoMovieMotionFrameTarget = {
-    type: "place",
-    name: "shoulder",
-    side: lead,
+  const contact: Key = {
+    name: "contact", seconds, site: "face", target: world(at), free: true, slide: 1 / 4,
   };
-  const hips: IAutoMovieMotionFrameTarget = { type: "link", link: "hips" };
   switch (stroke) {
-    case "chop":
-      return [
-        {
-          name: "raised",
-          seconds: 0.56,
-          site: "grip",
-          target: {
-            type: "proportional",
-            of: shoulder,
-            axes: "heading",
-            y: { metres: 0.15 },
-            yaw: 150 * leadward,
-            pitch: -66,
-          },
-          slide: 0.6,
-        },
-        {
-          name: "contact",
-          seconds: 1.04,
-          site: "face",
-          target: work,
-          free: true,
-          slide: 0.1,
-        },
-      ];
-    case "swing":
-      return [
-        {
-          name: "raised",
-          seconds: 0.63,
-          site: "grip",
-          target: {
-            type: "proportional",
-            of: shoulder,
-            axes: "heading",
-            y: { metres: 0.15 },
-            yaw: 150 * leadward,
-            pitch: -66,
-          },
-          slide: 0.55,
-        },
-        {
-          name: "contact",
-          seconds: 1.17,
-          site: "face",
-          target: work,
-          free: true,
-          slide: 0.12,
-        },
-      ];
     case "side":
-      return [
-        {
-          name: "raised",
-          seconds: 0.56,
-          site: "grip",
-          target: {
-            type: "proportional",
-            of: shoulder,
-            axes: "heading",
-            y: { metres: -0.1 },
-            yaw: 114 * leadward,
-            pitch: -9,
-          },
-          slide: 0.4,
-        },
-        {
-          name: "contact",
-          seconds: 1.04,
-          site: "face",
-          target: work,
-          free: true,
-          slide: 0.15,
-        },
-      ];
+    case "swing":
+    case "chop":
+      return [raised, contact];
     case "dig":
+      if (to === undefined) throw new Error("Dig needs a heap mark.");
       return [
-        {
-          name: "raised",
-          seconds: 0.45,
-          site: "face",
-          target: { type: "proportional", of: work, y: { metres: 0.08 }, pitch: 62 },
-          slide: 0.55,
-        },
-        {
-          name: "contact",
-          seconds: 0.3,
-          site: "face",
-          target: { type: "proportional", of: work, pitch: 62 },
-          slide: 0.55,
-        },
-        {
-          name: "drive",
-          seconds: 0.45,
-          site: "face",
-          target: { type: "proportional", of: work, y: { metres: -0.15 }, pitch: 62 },
-          slide: 0.55,
-        },
-        {
-          name: "lever",
-          seconds: 0.6,
-          site: "face",
-          target: { type: "proportional", of: work, y: { metres: -0.12 }, pitch: 28 },
-          slide: 0.55,
-        },
-        {
-          name: "lift",
-          seconds: 0.45,
-          site: "face",
-          target: {
-            type: "proportional",
-            of: hips,
-            axes: "heading",
-            y: { metres: -0.15 },
-            z: { metres: 0.55 },
-            pitch: 9,
-          },
-          slide: 0.55,
-        },
-        {
-          name: "throw",
-          seconds: 0.75,
-          site: "face",
-          target: {
-            type: "proportional",
-            of: hips,
-            axes: "heading",
-            toward:
-              to === undefined
-                ? {
-                    type: "proportional",
-                    of: { type: "root" },
-                    axes: "heading",
-                    x: { metres: leadward },
-                  }
-                : world(to),
-            y: { metres: 0.05 },
-            z: { metres: 0.7 },
-            pitch: -6,
-          },
-          slide: 0.55,
-        },
+        raised, contact,
+        { ...raised, name: "lever", target: { type: "link", link: "hips" } },
+        { ...raised, name: "lift" },
+        { ...contact, name: "throw", target: world(to) },
       ];
     case "rake":
-      return [
-        {
-          name: "raised",
-          seconds: 0.16,
-          site: "face",
-          target: {
-            type: "proportional",
-            of: work,
-            y: { metres: 0.1 },
-            z: { metres: 0.25 },
-            pitch: 32,
-          },
-          slide: 0.5,
-        },
-        {
-          name: "contact",
-          seconds: 0.8,
-          site: "face",
-          target: { type: "proportional", of: work, z: { metres: 0.25 }, pitch: 32 },
-          slide: 0.5,
-        },
-        {
-          name: "pull",
-          seconds: 0.24,
-          site: "face",
-          target: { type: "proportional", of: work, z: { metres: -0.25 }, pitch: 32 },
-          slide: 0.5,
-        },
-        {
-          name: "carry",
-          seconds: 0.4,
-          site: "face",
-          target: {
-            type: "proportional",
-            of: work,
-            y: { metres: 0.1 },
-            z: { metres: -0.25 },
-            pitch: 32,
-          },
-          slide: 0.5,
-        },
-      ];
+      return [raised, contact, {
+        ...contact, name: "pull",
+        target: { type: "between", a: world(at), b: { type: "root" }, axes: "root", share: 1 / 2 },
+      }];
   }
 }
 

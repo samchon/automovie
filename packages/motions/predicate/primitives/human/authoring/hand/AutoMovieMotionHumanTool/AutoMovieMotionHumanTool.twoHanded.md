@@ -6,7 +6,7 @@ Motion primitive. It returns a timed `reachBoth` operation for a long tool's cho
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-It calls `src/internal/tool-use/declareHumanLongTool.ts#declareHumanLongTool`, which reads the stroke key table from `src/internal/tool-use/listHumanLongToolKeys.ts#listHumanLongToolKeys` and builds literal goals, phases and a `reachBoth` operation. The key table is authored stroke data; no body-dependent position, clearance or timing is calculated.
+Each authored key gives one phase, a target for the held tool and a grip station along the shaft. Both arms reference the same instant. The compiler resolves the shaft and poses.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

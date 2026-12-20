@@ -1,7 +1,6 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanEffectorHeld,
   IAutoMovieMotionHumanPartReachArm,
@@ -11,7 +10,6 @@ import type {
   IAutoMovieMotionHumanRepeat,
   IAutoMovieMotionHumanTimedOperation,
   IAutoMovieMotionHumanTool,
-  IAutoMovieMotionHumanTraceCircle,
 } from "@automovie/interface";
 
 type Phase = "approach" | "ready" | "recover";
@@ -19,12 +17,16 @@ type LongPhase = Phase | `${AutoMovieMotionHumanTool.IKey["name"]}${number}`;
 
 /** Repeated work with a tool the performer holds by its grip. */
 export namespace AutoMovieMotionHumanTool {
-  /** Give the work its actual orientation. Stirring also needs the vessel rim. */
+  /** State a cycle period in seconds and the complete work geometry. */
   export type ICycles = Omit<IAutoMovieMotionHumanTool.ICycles, "count" | "tool" | "on"> & {
     count: number;
+    cycleSeconds: number;
+    on: IAutoMovieMotionFrameTarget;
   } & (
-    | { tool: "hammer" | "saw" | "screwdriver"; on: IAutoMovieMotionFrameTarget }
-    | { tool: "stir"; on: IAutoMovieMotionFrameTargetSite & { entity: string } }
+    | { tool: "hammer"; windup: number }
+    | { tool: "saw"; from: IAutoMovieMotionFrameTarget; to: IAutoMovieMotionFrameTarget }
+    | { tool: "screwdriver"; turn: number }
+    | { tool: "stir"; path: Extract<IAutoMovieMotionHumanRepeat.IStroke, { type: "trace" }>["path"] }
   );
 
   /** A shared stroke drives the work phase and its numbered contacts. */
@@ -207,101 +209,36 @@ interface IHumanToolStroke {
   /** How many cycles. */
   count: number;
 
-  /** Seconds of one cycle; the default repeat pace when absent. */
-  cycleSeconds?: number;
+  /** Seconds from one contact to the next. */
+  cycleSeconds: number;
 }
 
-/**
- * State where a tool's face meets its work, the cycle it repeats there and how
- * long one cycle lasts.
- *
- * @see Leventhal et al. 2010, J Hand Surg Am 35:1097: a hammer's 70 degree windup
- * @see Petrič et al. 2017, Front Comput Neurosci 11:45: hammering at 2 Hz
- * @see Starke and Baber 2017, PLOS ONE 12:e0173281, experiment 5: sawing at 2 Hz
- *   with strokes of half the forearm
- * @see Bano, Mallick and Khan 2013, Int J Ergonomics 4:1: a comfortable 60 degree
- *   turn, 30 each way
- */
-function describeStroke({
-  tool,
-  prop,
-  on,
-  count,
-}: AutoMovieMotionHumanTool.ICycles): IHumanToolStroke {
+/** Bind the same physical face to the work mark and the repeated stroke. */
+function describeStroke(props: AutoMovieMotionHumanTool.ICycles): IHumanToolStroke {
+  const { prop, on, count, cycleSeconds } = props;
   const effector: IAutoMovieMotionHumanEffectorHeld = {
-    type: "held",
-    prop,
-    site: "face",
+    type: "held", prop, site: "face",
+    ...(props.tool === "stir" ? { axis: { from: "grip", to: "face" } } : {}),
   };
-  const work: IAutoMovieMotionFrameTarget = on;
   const goal: IAutoMovieMotionHumanEffectorGoal = {
-    effector,
-    target: work,
-    align: "contact",
+    effector, target: on, align: props.tool === "stir" ? "frame" : "contact",
   };
-  switch (tool) {
+  const work = { goal, count, cycleSeconds };
+  switch (props.tool) {
     case "hammer":
+      return { ...work, stroke: { type: "pivot", goal: on, about: "wrist", angle: props.windup } };
+    case "saw":
       return {
-        goal,
-        stroke: { type: "pivot", goal: work, about: "wrist", angle: 70 },
-        count,
-        cycleSeconds: 0.5,
-      };
-    case "saw": {
-      return {
-        goal,
+        ...work,
         stroke: {
           type: "between",
-          from: { ...goal, target: alongSaw(work, -0.25) },
-          to: { ...goal, target: alongSaw(work, 0.25) },
+          from: { ...goal, target: props.from },
+          to: { ...goal, target: props.to },
         },
-        count,
-        cycleSeconds: 0.5,
       };
-    }
     case "screwdriver":
-      return {
-        goal,
-        stroke: { type: "twist", effector, angle: 30 },
-        count,
-      };
-    case "stir": {
-      const spoon: IAutoMovieMotionHumanEffectorHeld = {
-        ...effector,
-        axis: { from: "grip", to: "face" },
-      };
-      const rim: IAutoMovieMotionFrameTargetSite = {
-        type: "site",
-        entity: on.entity,
-        site: "rim",
-      };
-      const bowl: IAutoMovieMotionFrameTarget = {
-        type: "between",
-        a: on,
-        b: rim,
-        axes: "world",
-      };
-      const circle: IAutoMovieMotionHumanTraceCircle = {
-        type: "circle",
-        radius: { site: rim, measure: "radius" },
-      };
-      return {
-        goal: {
-          effector: spoon,
-          target: { type: "proportional", of: bowl, pitch: 90 },
-          align: "frame",
-        },
-        stroke: { type: "trace", effector: spoon, path: circle, frame: bowl },
-        count,
-      };
-    }
+      return { ...work, stroke: { type: "twist", effector, angle: props.turn } };
+    case "stir":
+      return { ...work, stroke: { type: "trace", effector, path: props.path, frame: on } };
   }
-}
-
-/** A point of the cut a share of the forearm along the blade. */
-function alongSaw(
-  of: IAutoMovieMotionFrameTarget,
-  forearm: number,
-): IAutoMovieMotionFrameTarget {
-  return { type: "proportional", of, z: { shares: { forearm } } };
 }
