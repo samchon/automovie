@@ -1,184 +1,74 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEscalator } from "../../models/architecture/building/AutoMovieArchetypeEscalator";
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { ESCALATOR_BANDS } from "./ESCALATOR_BANDS";
-import { ESCALATOR_LANDING } from "./ESCALATOR_LANDING";
-import { ESCALATOR_PITCH } from "./ESCALATOR_PITCH";
-import { ESCALATOR_PLATE } from "./ESCALATOR_PLATE";
-import { ESCALATOR_RAIL_OFFSET } from "./ESCALATOR_RAIL_OFFSET";
 import { ESCALATOR_UNITS } from "./ESCALATOR_UNITS";
 import { inclinesEscalator } from "./inclinesEscalator";
 
-/** A place across the step band and above the steps, metres. */
-type Place = (x: number, y: number) => IAutoMovieModelAnchor;
+type Dimension = AutoMovieArchetypeEscalator.Dimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
+type Place = (x: Value, y: Value) => Anchor;
 
-interface IChoices {
-  incline: `${AutoMovieArchetypeEscalator.Incline}`;
-  speed?: `${AutoMovieArchetypeEscalator.Speed}`;
-}
-
-/** An escalator's landings, step band and handrails between two floors. */
+/** Fixed plates, step runs and rail centre lines for a storey. */
 export function createEscalatorArchetype(
-  params: AutoMovieArchetypeEscalator.IParams = {},
-  seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeEscalator.Affordance,
-  AutoMovieArchetypeEscalator.Dimension
-> {
-  const { incline = 30, speed = 0.5, id, ...fixed } = params;
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeEscalator.Dimension,
-    IChoices
-  >({
-    family: "escalator",
-    units: ESCALATOR_UNITS,
-    seed,
-    fixed,
-    bands: ESCALATOR_BANDS,
-    choices: {
-      incline: {
-        value: `${incline}`,
-        options: inclinesEscalator(speed, fixed.rise),
-      },
-    },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(declareEscalator(dimensions.value, id));
-}
+  params: AutoMovieArchetypeEscalator.IParams,
+  seed: number,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeEscalator.Affordance, Dimension> {
+  const { incline = 30, speed = 0.5, plate, landing, railOffset, railDiameter } = params;
+  const flat = { dimension: "flat" } as const;
+  const width = { dimension: "width" } as const;
+  const upper = { dimension: "upperRadius" } as const;
+  const lower = { dimension: "lowerRadius" } as const;
+  const side: Value = { operator: "*", left: 0.5, right: width };
+  const otherSide: Value = { operator: "*", left: -0.5, right: width };
+  const rail: Value = { operator: "+", left: side, right: railOffset };
+  const across: Value = { operator: "*", left: 2, right: rail };
 
-function declareEscalator(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeEscalator.Dimension,
-    IChoices
-  >,
-  id: string | undefined,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeEscalator.Affordance,
-  AutoMovieArchetypeEscalator.Dimension
-> {
-  const d = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeEscalator.Dimension, number>
-  >;
-  // EN 115-1 as KONE 5.7 and 5.9 state it: two horizontal steps at 0.5 m/s up to a 6 m
-  // rise, three up to 0.65 m/s or above a 6 m rise, four above 0.65 m/s.
-  const { speed } = dimensions.choices;
-  const law = (
-    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
-    values: Parameters<typeof AutoMovieCoreModelCompiler.derive>[1],
-  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
-  // Two steps, one more above 0.6 m/s or above a 6 m rise, counted once, and
-  // one more above 0.7 m/s.
-  const level: number = law(
-    [
-      { factor: 2 },
-      { factor: 1, above: { speed: 0.6 } },
-      { factor: 1, above: { rise: 6 } },
-      { factor: -1, above: { speed: 0.6, rise: 6 } },
-      { factor: 1, above: { speed: 0.7 } },
-    ],
-    { speed: Number(speed), rise: d.rise },
-  );
-  const flat: number = law(
-    [{ factor: ESCALATOR_PITCH, powers: { level: 1 } }],
-    { level },
-  );
-  const rail: number = law(
-    [
-      { factor: 0.5, powers: { width: 1 } },
-      { factor: ESCALATOR_RAIL_OFFSET },
-    ],
-    { width: d.width },
-  );
-  const side: number = law([{ factor: 0.5, powers: { width: 1 } }], {
-    width: d.width,
-  });
-  const otherSide: number = law([{ factor: -0.5, powers: { width: 1 } }], {
-    width: d.width,
-  });
-  const across: number = law([{ factor: 2, powers: { rail: 1 } }], { rail });
-  // The upper transition's centre stands its radius below the rise and off the
-  // inclined run, on the line that runs both radii off the lower one's centre.
-  const centre: IAutoMovieModelAnchor = {
+  // The ray tangent to both transitions meets the upper centre's height.
+  const centre: Anchor = {
     part: null,
     cast: {
       from: {
         part: null,
-        offset: { y: d.lowerRadius, z: flat },
-        turn: {
-          x: law([{ factor: 90 }, { factor: -1, powers: { incline: 1 } }], {
-            incline: d.incline,
-          }),
-        },
-        reach: {
-          z: law(
-            [
-              { factor: 1, powers: { lowerRadius: 1 } },
-              { factor: 1, powers: { upperRadius: 1 } },
-            ],
-            { lowerRadius: d.lowerRadius, upperRadius: d.upperRadius },
-          ),
-        },
+        offset: { y: lower, z: flat },
+        turn: { x: 90 - incline },
+        reach: { z: { operator: "+", left: lower, right: upper } },
       },
       stop: {
         plane: {
           part: null,
-          offset: {
-            y: law(
-              [
-                { factor: 1, powers: { rise: 1 } },
-                { factor: -1, powers: { upperRadius: 1 } },
-              ],
-              { rise: d.rise, upperRadius: d.upperRadius },
-            ),
-          },
+          offset: { y: { operator: "-", left: { dimension: "rise" }, right: upper } },
         },
       },
     },
   };
-  // A point beside the lower steps and the upper steps, metres along each.
-  const low =
-    (z: number): Place =>
-    (x, y) => ({ part: null, offset: { x, y, z } });
-  const high =
-    (z: number): Place =>
-    (x, y) => ({
-      ...centre,
-      offset: {
-        x,
-        y: law(
-          [
-            { factor: 1, powers: { upperRadius: 1 } },
-            { factor: 1, powers: { above: 1 } },
-          ],
-          { upperRadius: d.upperRadius, above: y },
-        ),
-        z,
-      },
-    });
+  const low = (z: Value): Place => (x, y) => ({ part: null, offset: { x, y, z } });
+  const high = (z: Value): Place => (x, y) => ({
+    ...centre,
+    offset: { x, y: { operator: "+", left: upper, right: y }, z },
+  });
   const runs = [
     { run: "lower", from: low(0), to: low(flat) },
     { run: "incline", from: low(flat), to: high(0) },
     { run: "upper", from: high(0), to: high(flat) },
   ];
-  const landings = declareBoxes(
+  const landings = declareBoxes<Dimension>(
     (
       [
         ["lowerLanding", low(0), "max"],
         ["upperLanding", high(flat), "min"],
       ] as const
-    ).map(([landing, at, comb]) => ({
-      id: landing,
-      size: [across, ESCALATOR_PLATE, ESCALATOR_LANDING],
+    ).map(([id, at, comb]) => ({
+      id,
+      size: [across, plate, landing],
       on: at(0, 0),
       by: { y: "max", z: comb },
       color: "#8a8f96",
@@ -189,14 +79,23 @@ function declareEscalator(
     ["right", -1],
   ] as const;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "escalator",
     name: "escalator",
-    dimensions,
-    derived: { level },
+    draw: {
+      family: "escalator",
+      units: ESCALATOR_UNITS,
+      seed,
+      fixed: { rise: params.rise, width: params.width, handrail: params.handrail, mass: params.mass },
+      bands: { width: ESCALATOR_BANDS.width, handrail: ESCALATOR_BANDS.handrail },
+      limits: { mass: { unit: "kg", minimum: 0, open: "minimum", maximum: null, required: true, source: "Installed mass" } },
+      choices: { incline: { value: String(incline), options: inclinesEscalator(speed) } },
+    },
     parts: [
       ...landings.parts,
       ...runs.map(
-        ({ run, from, to }): IAutoMovieModelElement => ({
+        ({ run, from, to }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
           id: `${run}Steps`,
           // The incline meets the level runs vertically, not square to the slope.
           shape: run === "incline"
@@ -205,24 +104,22 @@ function declareEscalator(
                 outer: [from, to].map((at) => [
                   at(otherSide, 0),
                   at(side, 0),
-                  at(side, -ESCALATOR_PLATE),
-                  at(otherSide, -ESCALATOR_PLATE),
+                  at(side, -plate),
+                  at(otherSide, -plate),
                 ]),
               }
-            : { type: "box", width: d.width, height: ESCALATOR_PLATE, depth: flat },
+            : { type: "box", width, height: plate, depth: flat },
           color: "#4b5058",
         }),
       ),
-      ...declareBars(
+      ...declareBars<Dimension>(
         sides.flatMap(([side, sign]) => {
-          const x: number = law([{ factor: sign, powers: { rail: 1 } }], {
-            rail,
-          });
+          const x: Value = { operator: "*", left: sign, right: rail };
           return runs.map(({ run, from, to }) => ({
             id: `${side}${run}Rail`,
-            radius: 0.04,
-            from: from(x, d.handrail),
-            to: to(x, d.handrail),
+            radius: railDiameter / 2,
+            from: from(x, { dimension: "handrail" }),
+            to: to(x, { dimension: "handrail" }),
             color: "#111111",
           }));
         }),
@@ -231,7 +128,7 @@ function declareEscalator(
     connections: [
       ...landings.connections,
       ...runs.filter(({ run }) => run !== "incline").map(
-        ({ run, from }): IAutoMovieModelConnection => ({
+        ({ run, from }): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, Dimension> => ({
           parent: from(0, 0),
           child: { part: `${run}Steps`, align: { y: "max", z: "min" } },
         }),
@@ -239,13 +136,13 @@ function declareEscalator(
     ],
     sites: [
       ...(["lowerLanding", "upperLanding"] as const).map(
-        (landing) =>
+        (id) =>
           ({
-            id: landing,
+            id,
             kind: "surface",
-            at: { part: landing, align: { y: "max" } },
-            width: d.width,
-            depth: ESCALATOR_LANDING,
+            at: { part: id, align: { y: "max" } },
+            width,
+            depth: landing,
           }) as const,
       ),
       ...sides.map(
@@ -264,10 +161,10 @@ function declareEscalator(
               },
             },
             length: flat,
-            aperture: 0.08,
+            aperture: railDiameter,
           }) as const,
       ),
     ],
-    physics: { mass: d.mass, material: "steel" },
+    physics: { mass: { dimension: "mass" }, material: "steel" },
   };
 }

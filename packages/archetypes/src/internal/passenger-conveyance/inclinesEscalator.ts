@@ -1,55 +1,51 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelOption } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEscalator } from "../../models/architecture/building/AutoMovieArchetypeEscalator";
 import { ESCALATOR_BANDS } from "./ESCALATOR_BANDS";
+import { ESCALATOR_PITCH } from "./ESCALATOR_PITCH";
 
 type Option = IAutoMovieModelOption<AutoMovieArchetypeEscalator.Dimension>;
 
-/** The step band rating that gives each pair of transition radii (KONE 5.9). */
-const SLOW: Option = { figures: { upperRadius: 1, lowerRadius: 1 } };
+/** EN 115-1 horizontal run and transition radii (KONE 5.7 and 5.9). */
+function landing(level: number, upperRadius: number, lowerRadius: number) {
+  return { level, flat: level * ESCALATOR_PITCH, upperRadius, lowerRadius };
+}
 
-const RATINGS: Readonly<Record<`${AutoMovieArchetypeEscalator.Speed}`, Option>> =
-  {
-    "0.5": SLOW,
-    "0.65": { figures: { upperRadius: 1.5, lowerRadius: 1 } },
-    "0.75": { figures: { upperRadius: 2.6, lowerRadius: 2 } },
-  };
+const rise = { ...ESCALATOR_BANDS.rise, required: true } as const;
+const low: Option = {
+  limits: { rise: { ...rise, maximum: 6 } },
+  figures: landing(2, 1, 1),
+};
+const ratings: Readonly<Record<string, Option>> = {
+  "0.5": {
+    choices: {
+      storey: {
+        options: {
+          low,
+          high: {
+            limits: { rise: { ...rise, minimum: 6, open: "minimum" } },
+            figures: landing(3, 1, 1),
+          },
+        },
+      },
+    },
+  },
+  "0.65": { limits: { rise }, figures: landing(3, 1.5, 1) },
+  "0.75": { limits: { rise }, figures: landing(4, 2.6, 2) },
+};
 
-/**
- * The inclinations, each with the rises and the ratings it is built for. EN
- * 115-1 allows 35 degrees only up to a 6 m rise at 0.5 m/s, so an author who
- * fixes a greater rise or a faster rating is not offered it, and asking for it
- * is refused at `incline`.
- *
- * @param speed The rating the author asks for.
- * @param rise The rise the author fixes, if any.
- */
+/** Only the low-rise 0.5 m/s configuration permits a 35 degree incline. */
 export function inclinesEscalator(
   speed: AutoMovieArchetypeEscalator.Speed,
-  rise: number | undefined,
-): Record<`${AutoMovieArchetypeEscalator.Incline}`, Option> {
-  const value = `${speed}` as const;
-  const steep: boolean =
-    AutoMovieCoreModelCompiler.fits(speed, { minimum: 0.5, maximum: 0.5 }) &&
-    (rise === undefined || AutoMovieCoreModelCompiler.fits(rise, { maximum: 6 }));
+): Readonly<Record<string, Option>> {
+  const value = String(speed);
+  const choices = { speed: { value, options: ratings } };
   return {
-    "27.3": {
-      figures: { incline: 27.3 },
-      choices: { speed: { value, options: RATINGS } },
+    "27.3": { figures: { incline: 27.3 }, choices },
+    "30": { figures: { incline: 30 }, choices },
+    "35": {
+      figures: { incline: 35 },
+      choices: { speed: { value, options: { "0.5": low } } },
     },
-    "30": {
-      figures: { incline: 30 },
-      choices: { speed: { value, options: RATINGS } },
-    },
-    ...(steep
-      ? {
-          "35": {
-            figures: { incline: 35 },
-            bands: { rise: { ...ESCALATOR_BANDS.rise, maximum: 6 } },
-            choices: { speed: { value, options: { "0.5": SLOW } } },
-          },
-        }
-      : {}),
-  } as Record<`${AutoMovieArchetypeEscalator.Incline}`, Option>;
+  };
 }
