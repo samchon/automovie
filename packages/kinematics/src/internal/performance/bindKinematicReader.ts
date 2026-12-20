@@ -116,9 +116,6 @@ export function bindKinematicReader(
     catches?: ReadonlyMap<string, IInterceptPlan>, published: Reader["contacts"] = contacts): Reader {
     const custody = catches ? [...held.custody, ...Array.from(catches.values(), (item) => item.custody)] : held.custody;
     const gripContacts = catches ? carrying(custody, published) : gripsInHand;
-    const placed: IRetainedProps["placed"] = catches
-      ? (id, instant) => catches.get(id)?.placed(id, instant) ?? held.placed(id, instant)
-      : held.placed;
     const complete = full || domains;
     const actors = complete ? undefined : order;
     const visible = actors && !groups ? [...new Set(actors)] : plans.map((_, index) => index);
@@ -165,7 +162,7 @@ export function bindKinematicReader(
         flights: flights?.read(instant) ?? [], inHand, effects: [],
         groupContacts: groups?.read(instant, sampled) ?? [],
       } };
-    }, undefined, { ...material, terminal, releases: flights?.releases, placed, carrier: carrier(fits) }, undefined, rigs.size ? rigs : undefined);
+    }, undefined, { ...material, terminal, releases: flights?.releases, placed: held.placed, carrier: carrier(fits) }, undefined, rigs.size ? rigs : undefined);
   }
   const arms: IGoalTrack[] = [...(held.goals ?? [])];
   const initial = prepareGoalFits(mergeGrips(grips.value, arms), rigs, terminal);

@@ -30,6 +30,7 @@ import { interceptPrefix } from "../performance/interceptPrefix";
 import { prepareRootTracks } from "../performance/prepareRootTracks";
 import { registerPhaseClock } from "../performance/registerPhaseClock";
 import { retainedPropsOf } from "../performance/retainedProps";
+import { selectWindow } from "../performance/selectWindow";
 import { schedulePerformance } from "../performance/schedulePerformance";
 import { preparePerformanceReader } from "../performance/preparePerformanceReader";
 import { rigSite, type IRig } from "../performance/retainedRigs";
@@ -290,7 +291,7 @@ test("the actual release clocks one receiver and transfers the ball at the right
     interval: { start: 2.625, end: 3 }, instants: [], events: [], decisive: 2.625 };
   const full: IPerformanceSnapshot = { ...declared, releaseOnly: false,
     timing: { ...snapshot.timing, actions: [row, catchRow.row, settled, { ...settled, overlay: "gesture" }], humans: [...declared.timing.humans!, catchRow] } };
-  const ready = bindKinematicReader(full, { performers: [] }, source);
+  const ready = bindKinematicReader(full, { performers: ["b"], keypoints: ["b"] }, source);
   assert.ok(ready.success);
   const reader = ready.value;
   assert.deepEqual(reader.custody.map(({ carrier, interval }) => [carrier, interval.start, interval.end]),
@@ -308,6 +309,31 @@ test("the actual release clocks one receiver and transfers the ball at the right
     const ball = reader.prop("ball", instant);
     // Rigid composition and IK roundoff for a metre-scale shoulder and wrist.
     assert.ok(ball.success && vclose(ball.value.position, { x: 0, y: 1, z: 2 }, 1e-12));
+  }
+  const projected = selectWindow(reader, { performers: [], interval: { start: 2.375, end: 2.875 } });
+  assert.ok(projected.success);
+  const grip = reader.custody[1]!;
+  assert.equal(grip.site, "palmLeft");
+  for (const instant of [
+    { filmSecond: 2.5, side: "right" }, { filmSecond: 2.625, side: "left" },
+    { filmSecond: 2.625, side: "right" }, { filmSecond: 2.75, side: "right" },
+  ] as const) {
+    const displayed = reader.read(instant);
+    assert.ok(displayed.success);
+    const owner = displayed.value.performers[0]!;
+    assert.ok(owner.bones);
+    const palm = Rigid.prepareCompose(owner.root)(rigSite(rig, owner.bones, grip.site)!);
+    const expected = Rigid.prepareCompose(palm)(grip.frame);
+    for (const view of [reader, projected.value]) {
+      const sample = view.read(instant);
+      assert.ok(sample.success);
+      assert.equal(sample.value.inHand.length, 1);
+      const contact = view.contacts[sample.value.inHand[0]!.contact]!;
+      assert.equal(contact.action, instant.filmSecond < 2.625 || instant.side === "left" ? "catch" : "rest");
+      assert.equal(contact.region, grip.site);
+      assert.equal(contact.part, grip.bone);
+      assert.deepEqual(view.prop("ball", instant).value, expected);
+    }
   }
   const changed = { ...source, props: { ...source.props, bodies: new Map([["ball",
     { body: null, sphere: { ...launch.sphere!, radius: 0.25 } }]]) } };
