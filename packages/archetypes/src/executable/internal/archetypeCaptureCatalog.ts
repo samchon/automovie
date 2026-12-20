@@ -290,11 +290,47 @@ export function archetypeCaptureCatalog(): Readonly<
           (kind: AutoMovieArchetypeBarrel.Kind): IAutoMovieModelDeclaration =>
             AutoMovieArchetypeBarrel.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 269, column: 13 },  ...LOAD_INPUTS[kind] }, 31),
         ),
-        highChair: AutoMovieArchetypeHighChair.create(),
-        lectern: AutoMovieArchetypeLectern.create(),
-        console: AutoMovieArchetypeConsole.create(),
-        safe: AutoMovieArchetypeSafe.create(),
-        showcase: AutoMovieArchetypeShowcase.create(),
+        highChair: AutoMovieArchetypeHighChair.create({
+          location: {
+            file: "src/executable/internal/archetypeCaptureCatalog.ts",
+            line: 292,
+            column: 20,
+          },
+          mass: 3.25,
+        }),
+        lectern: AutoMovieArchetypeLectern.create({
+          location: {
+            file: "src/executable/internal/archetypeCaptureCatalog.ts",
+            line: 300,
+            column: 18,
+          },
+          mass: 22.5,
+        }),
+        console: AutoMovieArchetypeConsole.create(
+          {
+            location: {
+              file: "src/executable/internal/archetypeCaptureCatalog.ts",
+              line: 309,
+              column: 18,
+            },
+            mass: 85,
+          },
+          1,
+        ),
+        safe: AutoMovieArchetypeSafe.create({
+          location: {
+            file: "src/executable/internal/archetypeCaptureCatalog.ts",
+            line: 320,
+            column: 15,
+          },
+        }),
+        showcase: AutoMovieArchetypeShowcase.create({
+          location: {
+            file: "src/executable/internal/archetypeCaptureCatalog.ts",
+            line: 327,
+            column: 19,
+          },
+        }),
       }),
     ...archetypeCaptureFixtures(),
     vehicles: (): IArchetypeCaptureSubject =>

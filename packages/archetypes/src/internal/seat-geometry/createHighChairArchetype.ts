@@ -1,14 +1,14 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
   IAutoMovieModelElement,
+  IAutoMovieModelLimit,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeHighChair } from "../../models/furniture/AutoMovieArchetypeHighChair";
 import { HIGH_CHAIR_BANDS } from "./HIGH_CHAIR_BANDS";
 import { HIGH_CHAIR_UNITS } from "./HIGH_CHAIR_UNITS";
+
+type Dimension = AutoMovieArchetypeHighChair.Dimension;
 
 /** A leg's diameter and the seat shell's thickness, estimates, metres. */
 const LEG: number = 0.025;
@@ -21,59 +21,59 @@ const LEGS = [
   ["leg-4", -1, "min", -1, "min"],
 ] as const;
 
+const MASS_LIMIT: IAutoMovieModelLimit<Dimension> = {
+  minimum: 0,
+  maximum: null,
+  open: "minimum",
+  required: true,
+  unit: "kg",
+  source: "Supply the measured empty high chair mass in kilograms.",
+};
+
 /** A high chair whose legs splay from the seat's corners to its footprint. */
 export function createHighChairArchetype(
-  params: AutoMovieArchetypeHighChair.IParams = {},
+  params: AutoMovieArchetypeHighChair.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeHighChair.Affordance,
-  AutoMovieArchetypeHighChair.Dimension
-> {
-  const dimensions = AutoMovieCoreModelCompiler.draw({
-    family: "highChair",
-    units: HIGH_CHAIR_UNITS,
-    seed,
-    fixed: params,
-    bands: HIGH_CHAIR_BANDS,
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareHighChair(dimensions.value, params.id),
-  );
-}
-
-function declareHighChair(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeHighChair.Dimension,
-    object
-  >,
-  id: string | undefined,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeHighChair.Affordance,
-  AutoMovieArchetypeHighChair.Dimension
+  Dimension
 > {
-  const { width, depth, height, seatHeight, seatWidth, seatDepth, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeHighChair.Dimension, number>
-    >;
-  const law = (
-    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
-  ): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms },
-      { width, depth, height, seatHeight },
-    );
-  const back: number = law([
-    { factor: 1, powers: { height: 1 } },
-    { factor: -1, powers: { seatHeight: 1 } },
-  ]);
+  const width = { dimension: "width" } as const;
+  const depth = { dimension: "depth" } as const;
+  const height = { dimension: "height" } as const;
+  const seatHeight = { dimension: "seatHeight" } as const;
+  const seatWidth = { dimension: "seatWidth" } as const;
+  const seatDepth = { dimension: "seatDepth" } as const;
+  const back: IAutoMovieModelDeclaration.IArithmetic<Dimension> = {
+    operator: "-",
+    left: height,
+    right: seatHeight,
+  };
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "highChair",
     name: "high chair",
-    dimensions,
+    draw: {
+      family: "highChair",
+      units: HIGH_CHAIR_UNITS,
+      seed,
+      fixed: params,
+      bands: HIGH_CHAIR_BANDS,
+      limits: { mass: MASS_LIMIT },
+    },
     parts: [
       ...LEGS.map(
-        ([leg, sx, x, sz, z]): IAutoMovieModelElement => ({
+        ([
+          leg,
+          sx,
+          x,
+          sz,
+          z,
+        ]): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelElement,
+          Dimension
+        > => ({
           id: leg,
           shape: {
             type: "strut",
@@ -81,15 +81,17 @@ function declareHighChair(
             from: {
               part: null,
               offset: {
-                x: law([
-                  { factor: 0.5 * sx, powers: { width: 1 } },
-                  { factor: (-0.5 * sx) * LEG },
-                ]),
+                x: {
+                  operator: "+",
+                  left: { operator: "*", left: 0.5 * sx, right: width },
+                  right: -0.5 * sx * LEG,
+                },
                 y: LEG / 2,
-                z: law([
-                  { factor: 0.5 * sz, powers: { depth: 1 } },
-                  { factor: (-0.5 * sz) * LEG },
-                ]),
+                z: {
+                  operator: "+",
+                  left: { operator: "*", left: 0.5 * sz, right: depth },
+                  right: -0.5 * sz * LEG,
+                },
               },
             },
             to: { part: "seat", align: { x, y: "min", z } },
@@ -138,6 +140,10 @@ function declareHighChair(
         depth: seatDepth,
       },
     ],
-    physics: { mass, material: "composite", acoustic: "plastic" },
+    physics: {
+      mass: { dimension: "mass" },
+      material: "composite",
+      acoustic: "plastic",
+    },
   };
 }

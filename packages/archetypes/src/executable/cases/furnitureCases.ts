@@ -132,7 +132,17 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "furniture-bookcase": {
-    create: () => AutoMovieArchetypeBookcase.create({}, 4),
+    create: () =>
+      AutoMovieArchetypeBookcase.create(
+        {
+          location: {
+            file: "src/executable/cases/furnitureCases.ts",
+            line: 138,
+            column: 7,
+          },
+        },
+        4,
+      ),
     promises: [
       ...[1, 2, 3, 4].map(
         (k: number): IArchetypePromise => ({
@@ -225,7 +235,15 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "furniture-safe-right-hinge": {
-    create: () => AutoMovieArchetypeSafe.create({ hinge: "right" }),
+    create: () =>
+      AutoMovieArchetypeSafe.create({
+        location: {
+          file: "src/executable/cases/furnitureCases.ts",
+          line: 244,
+          column: 7,
+        },
+        hinge: "right",
+      }),
     promises: [
       {
         name: "the door fills the opening up to the left stile",
@@ -279,7 +297,15 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "furniture-safe-left-hinge": {
-    create: () => AutoMovieArchetypeSafe.create({ hinge: "left" }),
+    create: () =>
+      AutoMovieArchetypeSafe.create({
+        location: {
+          file: "src/executable/cases/furnitureCases.ts",
+          line: 303,
+          column: 7,
+        },
+        hinge: "left",
+      }),
     promises: [
       {
         name: "the door fills the opening up to the left stile",
@@ -313,7 +339,15 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
     ).map(([model, inches, pounds]): [string, IArchetypeCase] => [
       `furniture-showcase-${model.replace("/", "-")}`,
       {
-        create: () => AutoMovieArchetypeShowcase.create({ model }),
+        create: () =>
+          AutoMovieArchetypeShowcase.create({
+            location: {
+              file: "src/executable/cases/furnitureCases.ts",
+              line: 342,
+              column: 11,
+            },
+            model,
+          }),
         promises: [
           {
             name: `the ${model} case is ${inches} in wide`,
@@ -354,7 +388,18 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
     ]),
   ),
   "furniture-storage-filing-cabinet": {
-    create: () => AutoMovieArchetypeStorage.create({ kind: "filingCabinet" }, 4),
+    create: () =>
+      AutoMovieArchetypeStorage.create(
+        {
+          location: {
+            file: "src/executable/cases/furnitureCases.ts",
+            line: 396,
+            column: 7,
+          },
+          kind: "filingCabinet",
+        },
+        4,
+      ),
     promises: [
       {
         name: "the four drawers stand at the middles of four equal bays",
@@ -391,7 +436,18 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "furniture-storage-filing-cabinet-drawn": {
-    create: () => AutoMovieArchetypeStorage.create({ kind: "filingCabinet" }, 4),
+    create: () =>
+      AutoMovieArchetypeStorage.create(
+        {
+          location: {
+            file: "src/executable/cases/furnitureCases.ts",
+            line: 438,
+            column: 7,
+          },
+          kind: "filingCabinet",
+        },
+        4,
+      ),
     state: {
       drawer1: 23.5 * INCH,
       drawer2: 23.5 * INCH,
@@ -417,7 +473,19 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
       return [
         `furniture-locker-${model}`,
         {
-          create: () => AutoMovieArchetypeStorage.create({ kind: "locker", model }, 4),
+          create: () =>
+            AutoMovieArchetypeStorage.create(
+              {
+                location: {
+                  file: "src/executable/cases/furnitureCases.ts",
+                  line: 472,
+                  column: 13,
+                },
+                kind: "locker",
+                model,
+              },
+              4,
+            ),
           promises: [
             {
               name: `a ${model} locker is ${width} in wide (Lyon 5042)`,
@@ -465,7 +533,18 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
     }),
   ),
   "furniture-console": {
-    create: () => AutoMovieArchetypeConsole.create({}, 2),
+    create: () =>
+      AutoMovieArchetypeConsole.create(
+        {
+          location: {
+            file: "src/executable/cases/furnitureCases.ts",
+            line: 530,
+            column: 7,
+          },
+          mass: 85,
+        },
+        2,
+      ),
     promises: [
       {
         name: "the work surface stands against the equipment bay's front",
@@ -557,7 +636,18 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "furniture-lectern": {
-    create: () => AutoMovieArchetypeLectern.create({}, 2),
+    create: () =>
+      AutoMovieArchetypeLectern.create(
+        {
+          location: {
+            file: "src/executable/cases/furnitureCases.ts",
+            line: 625,
+            column: 7,
+          },
+          mass: 22.5,
+        },
+        2,
+      ),
     promises: [
       {
         name: "the reading plane runs from the front ledge to the top site",
@@ -593,7 +683,18 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "furniture-high-chair": {
-    create: () => AutoMovieArchetypeHighChair.create({}, 2),
+    create: () =>
+      AutoMovieArchetypeHighChair.create(
+        {
+          location: {
+            file: "src/executable/cases/furnitureCases.ts",
+            line: 672,
+            column: 7,
+          },
+          mass: 3.25,
+        },
+        2,
+      ),
     promises: [
       standsOnFloor("leg-"),
       {

@@ -1,75 +1,56 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeSafe } from "../../models/furniture/AutoMovieArchetypeSafe";
 import { SAFE_BANDS } from "./SAFE_BANDS";
 import { SAFE_UNITS } from "./SAFE_UNITS";
+
+type Dimension = AutoMovieArchetypeSafe.Dimension;
 
 const STEEL: string = "#2f3236";
 
 /** A closed steel safe with its back at model Z zero. */
 export function createSafeArchetype(
-  params: AutoMovieArchetypeSafe.IParams = {},
-  seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeSafe.Affordance,
-  AutoMovieArchetypeSafe.Dimension
-> {
-  const dimensions = AutoMovieCoreModelCompiler.draw({
-    family: "safe",
-    units: SAFE_UNITS,
-    seed,
-    fixed: params,
-    bands: SAFE_BANDS,
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(declareSafe(dimensions.value, params));
-}
-
-function declareSafe(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeSafe.Dimension,
-    object
-  >,
   params: AutoMovieArchetypeSafe.IParams,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeSafe.Affordance,
-  AutoMovieArchetypeSafe.Dimension
-> {
-  const { height, width, depth, clearHeight, clearWidth, door, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeSafe.Dimension, number>
-    >;
+  seed?: number,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeSafe.Affordance, Dimension> {
   const right: boolean = params.hinge !== "left";
-  const law = (
-    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
-  ): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms },
-      { height, width, depth, clearHeight, clearWidth, door },
-    );
-  const body: number = law([
-    { factor: 1, powers: { depth: 1 } },
-    { factor: -1, powers: { door: 1 } },
-  ]);
-  const stile: number = law([
-    { factor: 0.5, powers: { width: 1 } },
-    { factor: -0.5, powers: { clearWidth: 1 } },
-  ]);
-  const rail: number = law([
-    { factor: 0.5, powers: { height: 1 } },
-    { factor: -0.5, powers: { clearHeight: 1 } },
-  ]);
+  const height = { dimension: "height" } as const;
+  const width = { dimension: "width" } as const;
+  const depth = { dimension: "depth" } as const;
+  const clearHeight = { dimension: "clearHeight" } as const;
+  const clearWidth = { dimension: "clearWidth" } as const;
+  const door = { dimension: "door" } as const;
+  const body: IAutoMovieModelDeclaration.IArithmetic<Dimension> = {
+    operator: "-",
+    left: depth,
+    right: door,
+  };
+  const stile: IAutoMovieModelDeclaration.IArithmetic<Dimension> = {
+    operator: "*",
+    left: 0.5,
+    right: { operator: "-", left: width, right: clearWidth },
+  };
+  const rail: IAutoMovieModelDeclaration.IArithmetic<Dimension> = {
+    operator: "*",
+    left: 0.5,
+    right: { operator: "-", left: height, right: clearHeight },
+  };
   return {
-    id: params.id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "safe",
     name: "gun safe",
-    dimensions,
+    draw: {
+      family: "safe",
+      units: SAFE_UNITS,
+      seed,
+      fixed: params,
+      bands: SAFE_BANDS,
+    },
     parts: [
       {
         id: "body",
@@ -78,7 +59,12 @@ function declareSafe(
         surface: "steel",
       },
       ...["stile-left", "stile-right"].map(
-        (id): IAutoMovieModelElement => ({
+        (
+          id,
+        ): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelElement,
+          Dimension
+        > => ({
           id,
           shape: {
             type: "box",
@@ -91,7 +77,12 @@ function declareSafe(
         }),
       ),
       ...["rail-top", "rail-bottom"].map(
-        (id): IAutoMovieModelElement => ({
+        (
+          id,
+        ): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelElement,
+          Dimension
+        > => ({
           id,
           shape: {
             type: "box",
@@ -149,6 +140,10 @@ function declareSafe(
         carries: ["door"],
       },
     ],
-    physics: { mass, material: "steel", rests: "steel" },
+    physics: {
+      mass: { dimension: "mass" },
+      material: "steel",
+      rests: "steel",
+    },
   };
 }

@@ -1,9 +1,10 @@
 import type {
   AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { HIGH_CHAIR_BANDS } from "../../internal/seat-geometry/HIGH_CHAIR_BANDS";
 import { HIGH_CHAIR_UNITS } from "../../internal/seat-geometry/HIGH_CHAIR_UNITS";
 import { createHighChairArchetype } from "../../internal/seat-geometry/createHighChairArchetype";
@@ -24,9 +25,9 @@ export namespace AutoMovieArchetypeHighChair {
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
-    params: AutoMovieArchetypeHighChair.IParams | undefined = undefined,
+    params: AutoMovieArchetypeHighChair.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeHighChair.Affordance,
     AutoMovieArchetypeHighChair.Dimension
   > {
@@ -55,18 +56,21 @@ export namespace AutoMovieArchetypeHighChair {
     HIGH_CHAIR_UNITS;
 
   /**
-   * Optional object ID and fixed values in the ANTILOP bands. Equal geometric
-   * endpoints select the recorded measurement.
+   * Source location, required mass, optional object ID and fixed values in the
+   * ANTILOP bands. Equal geometric endpoints select the recorded measurement.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** Where the production declares this model. */
+    readonly location: IAutoMovieCompilerLocation;
+
+    /** Empty high chair mass, kilograms. */
+    mass: number;
+
     /** Scene object ID, defaulting to `highChair`. */
     id?: string;
   }
 
-  /**
-   * Recorded ANTILOP footprint and seat geometry with a provisional empty mass
-   * interval.
-   */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
+  /** Recorded ANTILOP footprint and seat geometry. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
     HIGH_CHAIR_BANDS;
 }

@@ -1,6 +1,10 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { LECTERN_BANDS } from "../../internal/table-geometry/LECTERN_BANDS";
 import { LECTERN_UNITS } from "../../internal/table-geometry/LECTERN_UNITS";
 import { createLecternArchetype } from "../../internal/table-geometry/createLecternArchetype";
@@ -24,9 +28,9 @@ export namespace AutoMovieArchetypeLectern {
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
-    params: AutoMovieArchetypeLectern.IParams | undefined = undefined,
+    params: AutoMovieArchetypeLectern.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeLectern.Affordance,
     AutoMovieArchetypeLectern.Dimension
   > {
@@ -54,18 +58,21 @@ export namespace AutoMovieArchetypeLectern {
     LECTERN_UNITS;
 
   /**
-   * Optional scene object ID and fixed values from the Safco lectern's
-   * applicable bands.
+   * Source location, required mass, optional scene object ID and fixed values
+   * from the Safco lectern's applicable bands.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** Where the production declares this model. */
+    readonly location: IAutoMovieCompilerLocation;
+
+    /** Empty lectern mass, kilograms. */
+    mass: number;
+
     /** Scene object ID, defaulting to `lectern`. */
     id?: string;
   }
 
-  /**
-   * Fixed reading width, depth, rear height and slope, with a provisional empty
-   * mass interval.
-   */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
+  /** Fixed published reading width, depth, rear height and slope. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
     LECTERN_BANDS;
 }
