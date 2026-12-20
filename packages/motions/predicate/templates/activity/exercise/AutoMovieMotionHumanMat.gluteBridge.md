@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Runs glute bridges through set using the cited MAT_ROWS.gluteBridge row and authored set options, returning the prepared set.
+Lift the pelvis above the floor between back and foot supports, then restore seat contact.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-gluteBridge passes the mat row and options to set, which creates matStances stance declarations and calls Terrain.support; the compiler resolves the hip bridge, planted feet and return to rest.
+The compiler fits the requested hip extension over the unchanged bearings.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanMat.gluteBridge declares: Runs glute bridges through set using the cited MAT_ROWS.gluteBridge row and authored set options, returning the prepared set. The public SDK feature cases in packages/motions/src/executable/cases/feature/matFeatures.ts ("pushUp", "sidePlank", "mat-sun-salutation") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.
+See `src/executable/cases/feature/matFeatures.ts`. Check the hips rise in both repetitions. This SDK case is unverified.

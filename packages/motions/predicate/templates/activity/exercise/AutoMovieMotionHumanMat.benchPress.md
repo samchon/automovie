@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Runs a bench press through the cached benchPressMotion composition, declaring prepare, lower, chest, press and locked phases with a Base.support body layer holding the bench and a Custody.move bar layer, returning the prepared result.
+Keep the back on the bench and the feet planted while both grips move one bar between lockout and chest contact.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-benchPress compiles its composition once with AutoMovieMotionCompiler.human, constructs literal repetition and custody path records from authored posture options, support grip and count, and delegates the bar, back contact and arm path to the compiler; no pose, grip or bar path is computed here.
+The compiler repeats the custody path and resolves shaft contact against the sternum.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanMat.benchPress declares: Runs a bench press through the cached benchPressMotion composition, declaring prepare, lower, chest, press and locked phases with a Base.support body layer holding the bench and a Custody.move bar layer, returning the prepared result. The public SDK feature cases in packages/motions/src/executable/cases/feature/benchFeatures.ts ("bench-hip-thrust", "thrusts", "bench-press") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.
+See `src/executable/cases/feature/benchFeatures.ts`. Check the lower, chest, press and locked cues and vertical bar travel. This SDK case is unverified.

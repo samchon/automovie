@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Runs a supported knee-raise set through parallel and barSet on the authored bars with the authored repetition row and mount or drop behavior, returning the prepared set.
+Support the body on both palms and raise the thighs between the bars.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-supportedKneeRaise builds only the knee-raise repetition from cited BAR_POSES support and supportKnees data and hands palm contacts, phase declarations and compilation to parallel, barSet and performLayered; no leg lift or support posture is computed in this template.
+The compiler binds the hand stations and repeats the authored leg movement.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanBar.supportedKneeRaise declares: Runs a supported knee-raise set through parallel and barSet on the authored bars with the authored repetition row and mount or drop behavior, returning the prepared set. The public SDK feature cases in packages/motions/src/executable/cases/feature/barFeatures.ts ("pullUp", "bar-hanging-knee-raise", "hangingKneeRaise") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.
+See `src/executable/cases/feature/barFeatures.ts`. Check alternating raise and lower cues and both palm bearings. This SDK case is unverified.

@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Runs crunches through set using the cited MAT_ROWS.crunch row and the authored set options, returning the prepared set.
+Lift the shoulders while the feet and seat stay down, then restore back contact.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-crunch hands the mat row and authored options to set, which builds literal stance descriptions with matStances and calls Terrain.support to compile; the compiler resolves the supine foot placement, shoulder curl and rest.
+The compiler fits the authored curl around the bearing points.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanMat.crunch declares: Runs crunches through set using the cited MAT_ROWS.crunch row and the authored set options, returning the prepared set. The public SDK feature cases in packages/motions/src/executable/cases/feature/matFeatures.ts ("pushUp", "sidePlank", "mat-sun-salutation") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.
+See `src/executable/cases/feature/matFeatures.ts`. Check the upper chest rises at each curl. This SDK case is unverified.

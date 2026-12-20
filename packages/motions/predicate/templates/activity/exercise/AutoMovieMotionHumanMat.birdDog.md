@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Runs bird-dog repetitions through set using the cited MAT_ROWS.birdDog row and authored set options, returning the prepared set.
+Reach one hand and the opposite leg, return to all fours and exchange sides.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-birdDog feeds the row and options to set, which builds matStances and calls Terrain.support; the compiler resolves the alternating arm and leg reaches, return and hands-and-knees supports.
+The compiler fits each diagonal support and mirrors the other reach.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanMat.birdDog declares: Runs bird-dog repetitions through set using the cited MAT_ROWS.birdDog row and authored set options, returning the prepared set. The public SDK feature cases in packages/motions/src/executable/cases/feature/matFeatures.ts ("pushUp", "sidePlank", "mat-sun-salutation") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.
+See `src/executable/cases/feature/matFeatures.ts`. Check both hands travel forward and return in each cycle. This SDK case is unverified.

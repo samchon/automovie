@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Runs sit-ups through set using the cited MAT_ROWS.sitUp row and authored set options, composing the movement around Terrain.support and returning the prepared set.
+Raise the trunk from a supported back to a seated posture and lie back down.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-sitUp delegates to set, where matStances and Terrain.support only turn the row data, count, hold and stay into stance and support declarations; the compiler computes the trunk rise, rest and planted foot contacts.
+The compiler fits the posture to the seat and feet and restores back contact.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanMat.sitUp declares: Runs sit-ups through set using the cited MAT_ROWS.sitUp row and authored set options, composing the movement around Terrain.support and returning the prepared set. The public SDK feature cases in packages/motions/src/executable/cases/feature/matFeatures.ts ("pushUp", "sidePlank", "mat-sun-salutation") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.
+See `src/executable/cases/feature/matFeatures.ts`. Check upper chest height at each up and down cue. This SDK case is unverified.
