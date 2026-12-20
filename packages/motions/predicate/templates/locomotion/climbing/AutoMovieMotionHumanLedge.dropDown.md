@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Drops from a ledge through hangDrop, which declares a fall and a two-foot landing on hold, release and land phases and returns the prepared drop.
+Delegates to `AutoMovieMotionHumanLadderTreeClimb.dropFromBranch` with `dropDown` action and policy identity, composing `AutoMovieMotionHumanFlight.fall` and `AutoMovieMotionHumanFlight.land` from an entered hanging base.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-dropDown forwards the authored branch-drop context to hangDrop, which only creates literal Flight.fall and Flight.land operands from holdSeconds and binds them to its module-constant AutoMovieMotionCompiler.human composition; the compiler computes the fall and landing.
+The template binds only the authored hold and recovery durations and named fall/landing operands without solving release height, fall duration or landing absorption.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanLedge.dropDown declares: Drops from a ledge through hangDrop, which declares a fall and a two-foot landing on hold, release and land phases and returns the prepared drop. The public SDK feature cases in packages/motions/src/executable/cases/feature/climbFeatures.ts ("climb-ledge-hang", "hang", "climb-scramble-ledge") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.
+AutoMovieMotionHumanLedge.test.ts verifies the `dropDown` identity, hanging entry requirement and public compiler program admission.
