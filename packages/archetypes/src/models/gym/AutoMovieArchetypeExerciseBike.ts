@@ -1,16 +1,8 @@
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { EXERCISE_BIKE_BANDS } from "../../internal/training-apparatus/EXERCISE_BIKE_BANDS";
-import { EXERCISE_BIKE_BRACKET } from "../../internal/training-apparatus/EXERCISE_BIKE_BRACKET";
 import { EXERCISE_BIKE_FOOTPRINT } from "../../internal/training-apparatus/EXERCISE_BIKE_FOOTPRINT";
-import { EXERCISE_BIKE_GRIP } from "../../internal/training-apparatus/EXERCISE_BIKE_GRIP";
-import { EXERCISE_BIKE_PEDAL } from "../../internal/training-apparatus/EXERCISE_BIKE_PEDAL";
-import { EXERCISE_BIKE_REACH } from "../../internal/training-apparatus/EXERCISE_BIKE_REACH";
-import { EXERCISE_BIKE_SADDLE } from "../../internal/training-apparatus/EXERCISE_BIKE_SADDLE";
-import { EXERCISE_BIKE_SETBACK } from "../../internal/training-apparatus/EXERCISE_BIKE_SETBACK";
-import { EXERCISE_BIKE_STANCE } from "../../internal/training-apparatus/EXERCISE_BIKE_STANCE";
-import { EXERCISE_BIKE_TUBE } from "../../internal/training-apparatus/EXERCISE_BIKE_TUBE";
 import { EXERCISE_BIKE_UNITS } from "../../internal/training-apparatus/EXERCISE_BIKE_UNITS";
 import { createExerciseBikeArchetype } from "../../internal/training-apparatus/createExerciseBikeArchetype";
 
@@ -27,14 +19,14 @@ export namespace AutoMovieArchetypeExerciseBike {
    * and above the bracket, and holds `leftGrip` and `rightGrip` at the
    * handlebar's ends.
    *
-   * @param params Any dimension the author fixes.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Measured machine and contact dimensions.
+   * @param seed Selects any free catalogue dimensions.
+   * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeExerciseBike.IParams | undefined = undefined,
+    params: AutoMovieArchetypeExerciseBike.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeExerciseBike.Affordance,
     AutoMovieArchetypeExerciseBike.Dimension
   > {
@@ -46,30 +38,6 @@ export namespace AutoMovieArchetypeExerciseBike {
    * manual's specifications.
    */
   export const FOOTPRINT: Readonly<IFootprint> = EXERCISE_BIKE_FOOTPRINT;
-
-  /** The bottom bracket's height above the floor, metres: an estimate. */
-  export const BRACKET: number = EXERCISE_BIKE_BRACKET;
-
-  /** The posts' radius, metres: an estimate. */
-  export const TUBE: number = EXERCISE_BIKE_TUBE;
-
-  /** The saddle behind the bracket, metres: an estimate. */
-  export const SETBACK: number = EXERCISE_BIKE_SETBACK;
-
-  /** The handlebar ahead of the bracket, metres: an estimate. */
-  export const REACH: number = EXERCISE_BIKE_REACH;
-
-  /** The saddle's length, metres: an estimate. */
-  export const SADDLE: number = EXERCISE_BIKE_SADDLE;
-
-  /** The handlebar's diameter, metres: an estimate. */
-  export const GRIP: number = EXERCISE_BIKE_GRIP;
-
-  /** The pedals' stance, metres: an estimate. */
-  export const STANCE: number = EXERCISE_BIKE_STANCE;
-
-  /** Each pedal's plate, metres: as `AutoMovieArchetypeBicycle`'s. */
-  export const PEDAL: Readonly<IPedal> = EXERCISE_BIKE_PEDAL;
 
   /**
    * The affordance ids:
@@ -103,6 +71,20 @@ export namespace AutoMovieArchetypeExerciseBike {
     | "handlebarWidth"
     | "saddleWidth"
     | "crank"
+    | "bracket"
+    | "reach"
+    | "setback"
+    | "stance"
+    | "grip"
+    | "hand"
+    | "pedalWidth"
+    | "pedalDepth"
+    | "pedalThickness"
+    | "saddleDepth"
+    | "saddleThickness"
+    | "baseHeight"
+    | "tube"
+    | "crankRadius"
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
@@ -110,15 +92,15 @@ export namespace AutoMovieArchetypeExerciseBike {
     Record<Dimension, AutoMovieModelUnit>
   > = EXERCISE_BIKE_UNITS;
 
-  /** The parameters: any free dimension fixed to a value inside its band. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  /** Measured machine and contact dimensions. */
+  export interface IParams extends Record<Exclude<Dimension, "mass">, number> {
+    location: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `exerciseBike` when absent. */
     id?: string;
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
-    EXERCISE_BIKE_BANDS;
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> = EXERCISE_BIKE_BANDS;
 
   /** The bike's floor footprint, the shape of `FOOTPRINT`. */
   export interface IFootprint {
