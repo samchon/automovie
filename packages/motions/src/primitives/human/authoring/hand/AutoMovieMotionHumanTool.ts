@@ -38,7 +38,7 @@ export namespace AutoMovieMotionHumanTool {
     | {
         tool: "stir";
         path: Extract<IAutoMovieMotionHumanRepeat.IStroke, { type: "trace" }>["path"];
-        /** Authored working-point orientation/position offset in the `on` frame (e.g. +120° X for a downward-inclined shaft). */
+        /** Authored working-point orientation/position offset in the `on` frame (e.g. +112.5° X for a downward-inclined shaft). */
         offset?: IAutoMovieRigidTransform;
       }
   );
@@ -95,6 +95,7 @@ export namespace AutoMovieMotionHumanTool {
         type: "reachArm",
         props: {
           side: props.side,
+          ...(props.tool === "hammer" ? { recourse: ["lean"] } : {}),
           stages: [
             { type: "goal", goal, start: "ready" },
             {

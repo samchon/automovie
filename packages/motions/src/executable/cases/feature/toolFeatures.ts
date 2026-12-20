@@ -262,7 +262,7 @@ const DEFAULT_CYCLES: Readonly<Record<IAutoMovieMotionHumanToolWork.Kind, AutoMo
     path: { type: "circle", radius: 0.055, turns: 1, start: "near" },
     offset: {
       position: { x: 0, y: 0, z: 0 },
-      rotation: { x: Math.sqrt(3) / 2, y: 0, z: 0, w: 0.5 },
+      rotation: { x: Math.sin((112.5 * Math.PI) / 360), y: 0, z: 0, w: Math.cos((112.5 * Math.PI) / 360) },
     },
     count: 4,
     cycleSeconds: 0.7,
