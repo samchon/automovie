@@ -21,6 +21,8 @@ export function preparePickup(
   const { skeleton, resolve } = rig;
   if (!pickup || !rig.human || !skeleton || !resolve) return;
   const { opening, closure } = pickup;
+  if (pickup.fitted)
+    return prepareArmPath(side, resolve, start, end, opening.motion?.pose, pickup.fitted, grip.position);
   const arm = [`${side}UpperArm`, `${side}LowerArm`, `${side}Hand`] as const;
   const elbow = Index[arm[1]];
   const middle = closure.bones?.[elbow];

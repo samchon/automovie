@@ -3,6 +3,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieCompilerFinding,
   IAutoMoviePerformanceReader as Reader,
+  IAutoMoviePose,
   IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
@@ -19,6 +20,7 @@ export function prepareApproach(
   close: number,
   target: Frame,
   closure?: Reader.ISubject,
+  fitted?: IAutoMoviePose,
 ): IAutoMovieResult<Frame, IAutoMovieCompilerFinding, null> {
   const { row, base, rigs, arms } = context;
   const { performer, action } = row;
@@ -30,6 +32,6 @@ export function prepareApproach(
   if (!read) return motionFailure("motion.custody", "timing", action,
     "positive approach time", "The hand cannot travel to the grip at one instant.");
   arms.push({ performer, action, side, start, end: close,
-    pickup: closure && { opening: owner, closure }, at: (instant) => read(instant.filmSecond) });
+    pickup: closure && { opening: owner, closure, fitted }, at: (instant) => read(instant.filmSecond) });
   return { success: true, value: Rigid.prepareRelative(owner.root)(entered) };
 }

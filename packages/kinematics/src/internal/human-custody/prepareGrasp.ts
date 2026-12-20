@@ -7,6 +7,7 @@ import {
 import type {
   IAutoMovieCompilerFinding,
   IAutoMoviePerformanceReader as Reader,
+  IAutoMoviePose,
   IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
@@ -22,6 +23,7 @@ import { prepareApproach } from "./prepareApproach";
 import { prepareHeldStages } from "./prepareHeldStages";
 import { prepareHoldPath } from "./prepareHoldPath";
 import { prepareRigidPath } from "./prepareRigidPath";
+import { prepareUseHandle } from "./prepareUseHandle";
 
 export function prepareGrasp(
   context: ICustodyAction,
@@ -47,7 +49,8 @@ export function prepareGrasp(
   if (request.take && release !== undefined) return motionFailure("motion.custody", "parameter", prop,
     "a take without a release", "Only a custody command can end a taken grip.", ["take"]);
   if (target.along || (request.along !== undefined && request.along !== 0.5) || request.offset ||
-      request.use || request.elbow || request.digits || request.beneath || request.recourse?.length ||
+      (request.use && (!request.take || held || context.bearing === prop)) ||
+      request.elbow || request.digits || request.beneath || request.recourse?.length ||
       request.carrierRecourse?.length || request.arrive === "moving" || request.place ||
       (request.freedom && request.freedom.type !== "fixed") || request.grip)
     return motionFailure("motion.custody", "service", prop,
@@ -67,8 +70,9 @@ export function prepareGrasp(
     return motionFailure("motion.custody", "conflict", prop,
       "a free hand and a distinct handle", "This grip conflicts with an existing hold.");
   const socket = side === "left" ? "gripLeft" : "gripRight";
-  const grip = rigs.get(performer)?.sites.get(socket);
-  if (!grip || grip.bone !== side + "Hand") return motionFailure("motion.custody", "reference", socket,
+  const rig = rigs.get(performer);
+  const grip = rig?.sites.get(socket);
+  if (!rig || !grip || grip.bone !== side + "Hand") return motionFailure("motion.custody", "reference", socket,
     "a measured socket on the named hand", "The hand has no registered grip frame.", ["side"]);
   const bar = context.bearing === prop && rigs.get(performer)?.human
     ? props.participants?.get(prop)?.affordances?.find((s) => s.id === target.site) : undefined;
@@ -90,6 +94,15 @@ export function prepareGrasp(
   const drive = props.drives?.has(prop) ? props.drives : undefined;
   if (drive && (held || request.take !== false)) return motionFailure("motion.custody", "service", prop,
     "a driven contact without transport", "The moving handle needs its own attachment law.");
+  let fitted: IAutoMoviePose | undefined;
+  if (request.use) {
+    const site = props.participants?.get(prop)?.affordances?.find((s) => s.id === target.site);
+    const use = prepareUseHandle(rig, owner, side, action, entry, raw, grip.frame,
+      props.sites.get(prop)?.get(request.use.tip), request.use, site?.symmetry, site?.aperture);
+    if (!use.success) return use;
+    handle = use.value.handle;
+    fitted = use.value.pose;
+  }
   const atHandle = (instant: Reader.IInstant) => live ? props.carrier?.(prop, target.site, instant)
     : drive ? drive.at(prop, target.site, instant, entry)
     : Rigid.prepareCompose(entry)(handle);
@@ -124,7 +137,7 @@ export function prepareGrasp(
     return { success: true, value: held };
   }
   const approach = prepareApproach(context, side, start, time, targetFrame,
-    request.take && !held && !live && !drive ? owner : undefined);
+    (request.take || bar) && !held && !live && !drive ? owner : undefined, fitted);
   if (!approach.success) return approach;
   // The performance ends on its left limit. The hand arrives but no
   // outgoing grip is displayed at a closure on that boundary.

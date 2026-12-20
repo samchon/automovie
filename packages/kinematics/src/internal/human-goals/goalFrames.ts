@@ -39,6 +39,11 @@ export function goalFrames(actions: readonly IHumanAction[], id: string) {
   }
   for (const { row, parts } of actions) {
     for (const part of parts) {
+      if (part.type === "gripOn" && row.performer === id) {
+        const at = part.props.use?.at;
+        if (at === "mouth" || (typeof at === "object" && at.type === "mouth")) sites.add("mouth");
+        else if (typeof at === "object" && at.region) sites.add(at.region);
+      }
       if (part.type === "limb" && part.props.on) visit(part.props.on, row.performer);
       if (part.type === "handSequence")
         for (const key of part.props.keys) for (const digit of key.digits)
