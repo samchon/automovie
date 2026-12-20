@@ -24,7 +24,7 @@ export namespace StanceVerdicts {
    * abduction and twist, or zeros when the pose omits the joint.
    */
   export function joint(
-    reader: IAutoMoviePerformanceReader,
+    reader: Pick<IAutoMoviePerformanceReader, "read">,
     subject: string,
     bone: AutoMovieHumanoidBone,
     filmSecond: number,
@@ -41,7 +41,10 @@ export namespace StanceVerdicts {
    * and `middle -> distal`, in degrees (180 for a straight limb).
    */
   export function included(
-    { motion, reader }: IPlayback,
+    { motion, reader }: {
+      readonly motion: Pick<IAutoMovieCompilerMotion, "compareFrames">;
+      readonly reader: IAutoMoviePerformanceReader;
+    },
     subject: string,
     proximal: AutoMovieHumanoidBone,
     middle: AutoMovieHumanoidBone,
@@ -61,7 +64,10 @@ export namespace StanceVerdicts {
    * in degrees.
    */
   export function includedRange(
-    { motion, reader }: IPlayback,
+    { motion, reader }: {
+      readonly motion: Pick<IAutoMovieCompilerMotion, "compareFrames">;
+      readonly reader: IAutoMoviePerformanceReader;
+    },
     subject: string,
     proximal: AutoMovieHumanoidBone,
     middle: AutoMovieHumanoidBone,

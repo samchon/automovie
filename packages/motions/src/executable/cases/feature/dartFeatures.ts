@@ -1,43 +1,55 @@
-import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion, AutoMovieGeometryTransform } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieBody,
   IAutoMovieCompilerLocation,
   IAutoMovieMotionPerformance,
-  IAutoMovieMotionHumanProp,
+  IAutoMovieQuaternion,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanDarts } from "../../../templates/activity/sport/AutoMovieMotionHumanDarts";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
+import { rigidCaptureProp } from "../internal/rigidCaptureProp";
 import { toolCaseContact } from "../internal/toolCaseContact";
+import { need } from "./MissingMotionFeatureInput";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+
+export interface IDartStage {
+  dart?: IAutoMovieBody;
+}
 
 /**
  * A dart stays in the throwing hand up to the release, then leaves it and
  * travels toward the board.
  */
-export function dartFeatures(): readonly IMotionFeatureCase[] {
+export function dartFeatures(stage: IDartStage = {}): readonly IMotionFeatureCase[] {
   return [
     {
       name: "darts-throw-right",
-      location: { file: "packages/motions/src/executable/cases/feature/dartFeatures.ts", line: 24, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/dartFeatures.ts", line: 30, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
-      props: [dart(), board()],
+      get props() {
+        return [
+          dart(need(stage.dart, "Dart throw needs a measured dart body.")),
+          board(),
+        ];
+      },
       composition: AutoMovieMotionHumanChain.subject("a")
         .play({
           id: "stand",
-          location: { file: "packages/motions/src/executable/cases/feature/dartFeatures.ts", line: 30, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/dartFeatures.ts", line: 41, column: 11 },
           ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
         })
         .play({
           id: "take",
-          location: { file: "packages/motions/src/executable/cases/feature/dartFeatures.ts", line: 35, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/dartFeatures.ts", line: 46, column: 11 },
           ...AutoMovieMotionHumanHandling.pickUp({ prop: "dart", handle: "grip", hand: "right", lift: 0 }),
         })
         .play({
           id: "throw",
-          location: { file: "packages/motions/src/executable/cases/feature/dartFeatures.ts", line: 40, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/dartFeatures.ts", line: 51, column: 11 },
           ...AutoMovieMotionHumanDarts.throwDart({
             dart: "dart",
             side: "right",
@@ -91,32 +103,33 @@ function at(event: string): IMotionFeatureCase.IEvent {
  * A 0.15 m dart at the right hand's reach, its point along +Z, taken by its
  * barrel from above.
  */
-function dart(): IAutoMovieMotionHumanProp {
-  return {
-    subject: "dart",
-    frame: {
-      position: { x: -0.22, y: 0.95, z: 0.15 },
-      rotation: AutoMovieGeometryQuaternion.identity(),
+function dart(body: IAutoMovieBody): IAutoMovieMotionPerformance.IProp {
+  return rigidCaptureProp(
+    {
+      id: "dart",
+      location: { file: "packages/motions/src/executable/cases/feature/dartFeatures.ts", line: 108, column: 5 },
+      frame: {
+        position: { x: -0.22, y: 0.95, z: 0.15 },
+        rotation: IDENTITY,
+      },
+      points: {},
     },
-    points: {},
-    shapes: [
+    "dart",
+    body,
+    [
       {
         id: "barrel",
         material: "brass",
         transform: {
           position: { x: 0, y: 0, z: 0 },
-          rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({
-            x: 1,
-            y: 0,
-            z: 0,
-          })(90),
+          rotation: QUARTER_X,
         },
         kind: "capsule",
         radius: 0.004,
         halfLength: 0.07,
       },
     ],
-    affordances: [
+    [
       toolCaseContact(
         "grip",
         "handle",
@@ -133,7 +146,7 @@ function dart(): IAutoMovieMotionHumanProp {
         { x: 1, y: 0, z: 0 },
       ),
     ],
-  };
+  );
 }
 
 /**
@@ -141,7 +154,7 @@ function dart(): IAutoMovieMotionHumanProp {
  * distance and height of the sport's rules.
  */
 function board(): IAutoMovieMotionPerformance.IProp {
-  const location: IAutoMovieCompilerLocation = { file: "packages/motions/src/executable/cases/feature/dartFeatures.ts", line: 144, column: 3 };
+  const location: IAutoMovieCompilerLocation = { file: "packages/motions/src/executable/cases/feature/dartFeatures.ts", line: 155, column: 3 };
   const contact: IAutoMovieAffordance = toolCaseContact(
     "bull",
     "surface",
@@ -153,7 +166,7 @@ function board(): IAutoMovieMotionPerformance.IProp {
     id: "board", location,
     frame: {
       position: { x: 0, y: 1.73, z: 2.37 },
-      rotation: AutoMovieGeometryQuaternion.identity(),
+      rotation: IDENTITY,
     },
     points: {},
     subject: {
@@ -166,7 +179,7 @@ function board(): IAutoMovieMotionPerformance.IProp {
             id: "board",
             bones: [{
               bone: "board", parent: null, joint: { type: "fixed" },
-              rest: AutoMovieGeometryTransform.identity(),
+              rest: { translation: { x: 0, y: 0, z: 0 }, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } },
             }],
           },
           bodies: [], slots: [], effectors: [],
@@ -176,3 +189,6 @@ function board(): IAutoMovieMotionPerformance.IProp {
     },
   };
 }
+
+const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+const QUARTER_X: IAutoMovieQuaternion = { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 };

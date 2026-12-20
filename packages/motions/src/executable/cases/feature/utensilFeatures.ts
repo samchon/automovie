@@ -1,4 +1,4 @@
-import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion, AutoMovieGeometryTransform } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import {
   AutoMovieArchetypeFork,
   AutoMovieArchetypeMop,
@@ -192,7 +192,7 @@ function worked(stage: IUtensilStage): IMotionFeatureCase[] {
         const knife = AutoMovieArchetypeTableKnife.create(input.knife);
         return {
           model: knife, site: "face",
-          frame: AutoMovieGeometryTransform.of(RIGHT_BENCH, IDENTITY),
+          frame: { translation: RIGHT_BENCH, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } },
           place: () => ({ props: [
             placed("tool", knife, RIGHT_BENCH),
             placed("steady", AutoMovieArchetypeFork.create(input.fork), LEFT_BENCH),
@@ -326,9 +326,9 @@ function worked(stage: IUtensilStage): IMotionFeatureCase[] {
             turned: pose(0, 0, 0, yawed(40)),
             firstSeconds: 0.4,
             finishSeconds: 0.35,
-          });
+          }),
+        });
       },
-      }),
       promises: [
         {
           type: "meet",
@@ -659,9 +659,17 @@ function drill(subject: string, input: NonNullable<IUtensilStage["drill"]>, wher
   );
 }
 
-const yawed = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
-const tilted = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
-const IDENTITY: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.identity();
+function yawed(degrees: number): IAutoMovieQuaternion {
+  const half = (degrees * Math.PI) / 360;
+  return { x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) };
+}
+
+function tilted(degrees: number): IAutoMovieQuaternion {
+  const half = (degrees * Math.PI) / 360;
+  return { x: Math.sin(half), y: 0, z: 0, w: Math.cos(half) };
+}
+
+const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
 /** The one person. */
 const PERFORMER: IMotionFeatureCase.IPerformer = { subject: "a", body: "m-average" };

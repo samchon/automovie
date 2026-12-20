@@ -1,22 +1,40 @@
-import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
+  IAutoMovieBody,
   IAutoMovieMotionHumanConduct,
-  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanInstrumentStroke,
+  IAutoMovieMotionPerformance,
+  IAutoMovieQuaternion,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import { AutoMovieMotionHumanMusic } from "../../../templates/performance/music/AutoMovieMotionHumanMusic";
+import { rigidCaptureProp } from "../internal/rigidCaptureProp";
 import { toolCaseContact } from "../internal/toolCaseContact";
+import { need } from "./MissingMotionFeatureInput";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
+
+type Ictus = IAutoMovieMotionHumanInstrumentStroke.IIctus;
+type ConductBase = Pick<AutoMovieMotionHumanMusic.IConduct, "frame" | "size" | "rise" | "lead">;
+
+export interface IMusicStage {
+  baton?: IAutoMovieBody;
+  conduct?: ConductBase & {
+    down: Ictus;
+    up: Ictus;
+    out: Ictus;
+    inward: Ictus;
+  };
+}
 
 /**
  * A held baton beats a bar: its ictuses come in order, the point travels from
  * one to the next and the hand keeps the grip.
  */
-export function musicFeatures(): readonly IMotionFeatureCase[] {
+export function musicFeatures(stage: IMusicStage = {}): readonly IMotionFeatureCase[] {
   return METERS.map(([meter, beats]): IMotionFeatureCase => {
     const ictuses: string[] = Array.from(
       { length: beats },
@@ -24,25 +42,38 @@ export function musicFeatures(): readonly IMotionFeatureCase[] {
     );
     return {
       name: `music-conduct-${beats}-beats`,
-      location: { file: "packages/motions/src/executable/cases/feature/musicFeatures.ts", line: 27, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/musicFeatures.ts", line: 44, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
-      props: [baton()],
-      composition: AutoMovieMotionHumanChain.subject("a")
-        .play({
-          id: "stand",
-          location: { file: "packages/motions/src/executable/cases/feature/musicFeatures.ts", line: 33, column: 11 },
-          ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
-        })
-        .play({
-          id: "take",
-          location: { file: "packages/motions/src/executable/cases/feature/musicFeatures.ts", line: 38, column: 11 },
-          ...AutoMovieMotionHumanHandling.pickUp({ prop: "baton", handle: "grip", hand: "right", lift: 0 }),
-        })
-        .play({
-          id: "conduct",
-          location: { file: "packages/motions/src/executable/cases/feature/musicFeatures.ts", line: 43, column: 11 },
-          ...AutoMovieMotionHumanMusic.conduct({ baton: "baton", meter, bars: 1, bpm: 96 }),
-        }),
+      get props() {
+        return [baton(need(stage.baton, "Conducting needs a measured baton body."))];
+      },
+      get composition() {
+        const figure = need(
+          stage.conduct,
+          "Conducting needs baton frames, rebound size, rise, lead and beat ictuses.",
+        );
+        const params: AutoMovieMotionHumanMusic.IConduct = meter === "2/4"
+          ? { baton: "baton", bars: 1, bpm: 96, frame: figure.frame, size: figure.size, rise: figure.rise, lead: figure.lead, meter, down: figure.down, up: figure.up }
+          : meter === "3/4"
+            ? { baton: "baton", bars: 1, bpm: 96, frame: figure.frame, size: figure.size, rise: figure.rise, lead: figure.lead, meter, down: figure.down, out: figure.out, up: figure.up }
+            : { baton: "baton", bars: 1, bpm: 96, frame: figure.frame, size: figure.size, rise: figure.rise, lead: figure.lead, meter, down: figure.down, inward: figure.inward, out: figure.out, up: figure.up };
+        return AutoMovieMotionHumanChain.subject("a")
+          .play({
+            id: "stand",
+            location: { file: "packages/motions/src/executable/cases/feature/musicFeatures.ts", line: 61, column: 13 },
+            ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
+          })
+          .play({
+            id: "take",
+            location: { file: "packages/motions/src/executable/cases/feature/musicFeatures.ts", line: 66, column: 13 },
+            ...AutoMovieMotionHumanHandling.pickUp({ prop: "baton", handle: "grip", hand: "right", lift: 0 }),
+          })
+          .play({
+            id: "conduct",
+            location: { file: "packages/motions/src/executable/cases/feature/musicFeatures.ts", line: 71, column: 13 },
+            ...AutoMovieMotionHumanMusic.conduct(params),
+          });
+      },
       promises: [
         { type: "order", instants: ictuses },
         ...ictuses.slice(1).map(
@@ -69,32 +100,33 @@ export function musicFeatures(): readonly IMotionFeatureCase[] {
 }
 
 /** A 0.35 m baton at the right hand's reach, its tip along +Z. */
-function baton(): IAutoMovieMotionHumanProp {
-  return {
-    subject: "baton",
-    frame: {
-      position: { x: -0.22, y: 0.95, z: 0.15 },
-      rotation: AutoMovieGeometryQuaternion.identity(),
+function baton(body: IAutoMovieBody): IAutoMovieMotionPerformance.IProp {
+  return rigidCaptureProp(
+    {
+      id: "baton",
+      location: { file: "packages/motions/src/executable/cases/feature/musicFeatures.ts", line: 106, column: 5 },
+      frame: {
+        position: { x: -0.22, y: 0.95, z: 0.15 },
+        rotation: IDENTITY,
+      },
+      points: {},
     },
-    points: {},
-    shapes: [
+    "baton",
+    body,
+    [
       {
         id: "shaft",
         material: "wood",
         transform: {
           position: { x: 0, y: 0, z: 0.14 },
-          rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({
-            x: 1,
-            y: 0,
-            z: 0,
-          })(90),
+          rotation: QUARTER_X,
         },
         kind: "capsule",
         radius: 0.004,
         halfLength: 0.17,
       },
     ],
-    affordances: [
+    [
       toolCaseContact(
         "grip",
         "handle",
@@ -111,8 +143,11 @@ function baton(): IAutoMovieMotionHumanProp {
         { x: 1, y: 0, z: 0 },
       ),
     ],
-  };
+  );
 }
+
+const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+const QUARTER_X: IAutoMovieQuaternion = { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 };
 
 /** Each meter and its beats in a bar. */
 const METERS: readonly (readonly [
