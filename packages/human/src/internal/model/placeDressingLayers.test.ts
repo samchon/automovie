@@ -9,6 +9,7 @@ import type {
 import { test } from "vitest";
 
 import { admitDressingLayers } from "./admitDressingLayers";
+import { bindDressingFit } from "./bindDressingFit";
 import { placeDressingLayers } from "./placeDressingLayers";
 
 const surface: IAutoMovieModelProducts["wearer"] = {
@@ -51,4 +52,22 @@ test("cloth support admission reports independent errors by layer", (): void => 
   assert.deepEqual(errors[1]!.segments, ["layers", 0, "stretch"]);
   assert.equal(errors[2]!.kind, "duplicate");
   assert.deepEqual(errors[3]!.segments, ["layers", 1, "color"]);
+});
+
+test("fit verifies the drawn rigid translation and rejects deformation or rounding", (): void => {
+  const placed: ReturnType<typeof placeDressingLayers> = placeDressingLayers(surface, [layer], [cut], {});
+  assert.ok(placed.success);
+  const fit: ReturnType<typeof bindDressingFit> = bindDressingFit(
+    surface, [{ ...layer, color: "#ff0000" }], placed.value, undefined,
+  );
+  assert.ok(fit.success);
+  const draw: Float32Array = new Float32Array(9);
+  const posed: number[] = Array.from(surface.positions, (value: number): number => value + 2);
+  fit.value.layers[0]!.positions.fill(20);
+  assert.ok(fit.value.update(posed, [draw]).success);
+  assert.deepEqual([...draw], [2, 2, 3, 3, 2, 3, 2, 3, 3]);
+  posed[0] = 1;
+  assert.equal(fit.value.update(posed, [draw]).success, false);
+  assert.equal(fit.value.update(Array.from(surface.positions, (value: number): number => value + 2 ** 25), [draw]).success, false);
+  assert.equal(fit.value.update(surface.positions, []).success, false);
 });

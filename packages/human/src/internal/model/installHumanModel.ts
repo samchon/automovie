@@ -21,6 +21,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { bindDressingFit } from "./bindDressingFit";
 import { dressingCuts } from "./dressingCuts";
 import { humanAnthropometry } from "./humanAnthropometry";
 import { humanDriveFindings } from "./humanDriveFindings";
@@ -151,6 +152,14 @@ export function installHumanModel(
                 errors: [...(cuts.success ? [] : cuts.errors), ...(neutral.success ? [] : neutral.errors)],
               };
               return placeDressingLayers(neutral.value, layers, cuts.value, surface()?.sections ?? {});
+            },
+            fit: (): IProjection<"fit"> => {
+              const placed: IProjection<"layers"> = results.layers!();
+              if (!placed.success) return placed;
+              const neutral: IProjection<"wearer"> = results.wearer!();
+              if (!neutral.success) return neutral;
+              const member: ReturnType<typeof dressing> = dressing()!;
+              return bindDressingFit(neutral.value, member.field("layers")!.value, placed.value, member.field("coverage")?.value);
             },
             dressed: (): IProjection<"dressed"> => {
               const placed: IProjection<"layers"> = results.layers!();
