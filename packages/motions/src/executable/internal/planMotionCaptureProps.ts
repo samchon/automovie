@@ -125,77 +125,51 @@ function planMotionCaptureInstants(
   }));
 }
 
-const DRIFT = 0x7b4fa8;
-
-/** Format the case's already measured points for the draw page and legend. */
 function markMotionCaptureCase(
-  props: IAutoMovieMotionHumanMotionCaptureOverlays,
+  overlays: IAutoMovieMotionHumanMotionCaptureOverlays,
 ): IAutoMovieMark[] {
-  // A kind per colour, labelled by the overlays drawn in it.
-  const colors: Record<number, "trail" | "target" | "trail and target"> = {};
-  for (const trail of props.trails)
-    if (trail.points.length !== 0) colors[trail.color] = "trail";
-  for (const target of props.targets)
-    colors[target.color] =
-      colors[target.color] === undefined || colors[target.color] === "target"
-        ? "target"
-        : "trail and target";
-  const kinds: Record<number, Pick<IAutoMovieMark, "kind" | "label">> = {};
-  for (const [color, used] of Object.entries(colors)) {
-    const hex: string = Number(color).toString(16).padStart(6, "0");
-    kinds[Number(color)] = {
-      kind: `case/${hex}`,
-      label: `${used} ${hex}`,
-    };
-  }
-  function flat(points: readonly IAutoMovieVector3[]): number[] {
-    return points.flatMap((p: IAutoMovieVector3): number[] => [p.x, p.y, p.z]);
-  }
-
   const marks: IAutoMovieMark[] = [];
-  for (const [index, trail] of props.trails.entries()) {
-    if (trail.points.length === 0) continue;
+  // A colour has a single legend entry even when a target and its trail share it.
+  const labels = new Map<number, Set<string>>();
+  function add(
+    role: string,
+    index: string,
+    color: number,
+    shape: IAutoMovieMark.IShape,
+    flagged: boolean,
+  ): void {
+    const names = labels.get(color) ?? new Set<string>();
+    names.add(role);
+    labels.set(color, names);
     marks.push({
-      path: `case/trail/${index}`,
-      ...kinds[trail.color]!,
-      color: trail.color,
-      shape:
-        trail.points.length === 1
-          ? { type: "points", points: flat(trail.points) }
-          : { type: "polyline", points: flat(trail.points), closed: false },
-      flagged: false,
-      anchor: null,
+      path: `case/${role}/${index}`,
+      kind: `case/${color.toString(16).padStart(6, "0")}`,
+      label: role, color, shape, flagged, anchor: null,
     });
   }
-  for (const [index, target] of props.targets.entries())
-    marks.push({
-      path: `case/target/${index}`,
-      ...kinds[target.color]!,
-      color: target.color,
-      shape: { type: "points", points: flat([target.at]) },
-      flagged: false,
-      anchor: null,
-    });
-  for (const [index, set] of props.drift.entries()) {
-    const within: IAutoMovieVector3[] = [];
-    const beyond: IAutoMovieVector3[] = [];
-    for (const sample of set.samples)
-      (sample.drift > set.limit ? beyond : within).push(sample.at);
-    for (const [flagged, samples] of [
-      [false, within],
-      [true, beyond],
-    ] as const) {
-      if (samples.length === 0) continue;
-      marks.push({
-        path: `case/drift/${index}/${flagged ? "beyond" : "within"}`,
-        kind: "case/drift",
-        label: "drift",
-        color: DRIFT,
-        shape: { type: "points", points: flat(samples) },
-        flagged,
-        anchor: null,
-      });
-    }
+  for (const [index, trail] of overlays.trails.entries()) {
+    if (!trail.points.length) continue;
+    const points = trail.points.flatMap(({ x, y, z }) => [x, y, z]);
+    add("trail", String(index), trail.color, trail.points.length === 1
+      ? { type: "points", points }
+      : { type: "polyline", points, closed: false }, false);
   }
+  for (const [index, target] of overlays.targets.entries()) {
+    const { at: { x, y, z }, radius: r, color } = target;
+    // The three diameters show the authored tolerance in each orthographic view.
+    add("target", String(index), color, r === 0
+      ? { type: "points", points: [x, y, z] }
+      : { type: "segments", points: [
+          x - r, y, z, x + r, y, z,
+          x, y - r, z, x, y + r, z,
+          x, y, z - r, x, y, z + r,
+        ] }, false);
+  }
+  // Use the drift swatch from the capture renderer's stampDrawLegend test.
+  for (const [group, { samples, limit }] of overlays.drift.entries())
+    for (const [index, { at: { x, y, z }, drift }] of samples.entries())
+      add("drift", `${group}/${index}`, 0x7b4fa8,
+        { type: "points", points: [x, y, z] }, drift > limit);
+  for (const mark of marks) mark.label = [...labels.get(mark.color)!].join(" / ");
   return marks;
 }
