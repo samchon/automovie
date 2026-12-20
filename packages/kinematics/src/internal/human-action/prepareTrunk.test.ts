@@ -100,6 +100,42 @@ test("hip-relative turns saturate the chest, preserve head facing and never accu
   assert.equal(prepareHumanTracks(actor, rig, [action(turn(81))]).success, false);
 });
 
+test("a hand contact freezes the lean direction once and holds both feet through recovery", () => {
+  const reaction = action({ type: "trunkLean", props: {
+    start: "start", end: "end", share: "hips", angle: 10, shift: 0.05,
+    rise: { start: "start", end: "peak" }, fall: { start: "release", end: "end" },
+    toward: { type: "target", target: { type: "site", entity: "partner", site: "indexTipRight" }, away: true },
+  } });
+  const touch = action({ type: "reachArm", props: { side: "right", stages: [{
+    type: "goal", start: "start", end: "release", touch: true,
+    goal: { effector: { type: "hand", side: "right", surface: "indexTip" },
+      target: { type: "site", entity: "a", site: "chestLeft" }, track: "live" },
+  }] } });
+  const partner = { ...touch, row: { ...touch.row, performer: "partner" } };
+  let reads = 0;
+  const material: IRig = { ...rig, sites: new Map([["chestLeft", {
+    bone: "chest", get frame() {
+      ++reads;
+      return { position: { x: 0.05, y: 0, z: 0.1 }, rotation: actor.root.rotation };
+    },
+  }]]) };
+  assert.ok(!prepareHumanTracks(actor, material, [reaction]).success);
+  const plan = prepareHumanTracks(actor, material, [reaction, partner]);
+  assert.ok(plan.success);
+  for (const t of [2, 0.4, 2.4, 1, 3, 1]) {
+    const sample = plan.value.at(t, true);
+    assert.deepEqual(sample.errors, []);
+    const world = Rigid.preparePoint(sample.route!.root);
+    for (const foot of [Index.leftFoot, Index.rightFoot])
+      assert.ok(vclose(world(sample.bones![foot]!.worldPosition), actor.bones![foot]!.worldPosition, 1e-12));
+    if (t === 1) {
+      const chest = world(sample.bones![Index.chest]!.worldPosition);
+      assert.ok(chest.x < 0 && chest.z < 0);
+    }
+  }
+  assert.equal(reads, 1);
+});
+
 test("a standing shift and a knee crouch keep both ankles fixed throughout the descent", () => {
   const parts: IHumanAction.Part[] = [
     { type: "trunkLean", props: { ...span, toward: { type: "heading", azimuth: 180 }, angle: 15, shift: 0.08 } },

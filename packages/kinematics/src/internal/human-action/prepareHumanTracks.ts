@@ -35,6 +35,7 @@ import { motionFailure } from "../motion/motionFailure";
 import type { IRetainedProps } from "../performance/retainedProps";
 import type { IRig } from "../performance/retainedRigs";
 import type { IHumanAction } from "./IHumanAction";
+import { prepareContactLean } from "./prepareContactLean";
 import { prepareLeanSequence } from "./prepareLeanSequence";
 import { prepareLimbFit } from "./prepareLimbFit";
 import { prepareLook } from "./prepareLook";
@@ -157,7 +158,8 @@ export function prepareHumanTracks(
         part.type === "flightFall" || part.type === "flightLand";
       if (air && flying) continue;
       const foot = part.type === "footPlant" || part.type === "footSlide" || part.type === "stepShuffle";
-      const ground = part.type === "lieDown" || part.type === "answerForce";
+      const reaction = part.type === "trunkLean" && part.props.toward?.type === "target" && part.props.share === "hips";
+      const ground = part.type === "lieDown" || part.type === "answerForce" || reaction;
       if ((part.type === "support" || part.type === "footwork" || foot || ground ||
           part.type === "stepOver" || part.type === "stepClimb" || air) &&
           rig?.skeleton && rig.resolve) {
@@ -174,6 +176,7 @@ export function prepareHumanTracks(
           : drop ? prepareHangingRelease(action, rig, placement, entered, contacts, fixed)
           : part.type === "lieDown" ? prepareLieDown(action, part, rig, placement, entered)
           : part.type === "answerForce" ? prepareAnswerForce(action, part, rig, placement, entered)
+          : reaction ? prepareContactLean(action, part, actions, rig, placement, entered)
           : part.type === "support" || part.type === "footwork" || foot
           ? prepareSupport(action, part, rig, placement, entered, contacts,
             part.type === "footPlant" && frozen ? (id, site) => frozen(id, site, row.entry) : fixed, props)
