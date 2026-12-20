@@ -343,7 +343,7 @@ describe("AutoMovieArchetypeEnvironment.passage spans", (): void => {
     assert.ok(!fitted.success, "a deck wider than the doorway was fitted");
     assert.deepEqual(
       fitted.errors.map(({ path }) => path),
-      ["entries.span.content.width"],
+      ["$.entries.span.content.width"],
     );
     for (const from of [
       ["house", "ground", "door"],

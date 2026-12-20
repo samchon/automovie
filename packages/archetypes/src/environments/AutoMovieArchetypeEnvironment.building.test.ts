@@ -468,6 +468,23 @@ describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
     assert.ok(!family.success);
     assert.equal(family.errors.length, 1);
     assert.match(family.errors[0]!.path, /door.*latchTurn/);
+    assert.equal(invalid.type, "building");
+    const level = invalid.levels[0]!;
+    const door = level.openings![0]!;
+    const fill = door.fill;
+    assert.equal(fill.type, "model");
+    const model = fill.model;
+    if (model.type === "reference") assert.fail("Expected an inline door");
+    const ref = { type: "reference" as const, target: model.type, id: model.id, location: model.location };
+    const repeated = compose([{
+      id: "house", type: "place", location: model.location,
+      content: { ...invalid, levels: [{ ...level, openings: [
+        door, ...["east", "west"].map((id) => ({ ...door, id, fill: { ...fill, model: ref } })),
+      ] }] },
+    }]);
+    assert.ok(!repeated.success);
+    assert.deepEqual(repeated.errors.map((e) => e.path).sort(), ["door", "east", "west"].map((id) =>
+      family.errors[0]!.path.replace(".openings.door.", ".openings." + id + ".")));
     const far = compose([
       {
         id: "house",

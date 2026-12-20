@@ -37,16 +37,21 @@ export function environmentBuilding(
   const emit: (() => void)[] = [];
   const path = ["entries", id, "content"];
   const slab: number = body.slabThickness;
-  if (frame.rotation.x || frame.rotation.z || !(body.wallThickness > 0 && slab > 0 && body.levels.length))
-    throw new EnvironmentFault(path, "A building needs an upright frame, storeys and positive wall and slab thickness");
+  if (frame.rotation.x || frame.rotation.z) throw new EnvironmentFault(path, "Keep the building upright");
+  if (!body.levels.length) throw new EnvironmentFault([...path, "levels"], "A building needs a storey");
+  for (const key of ["wallThickness", "slabThickness"] as const)
+    if (!(body[key] > 0)) throw new EnvironmentFault([...path, key], "Expected positive thickness");
   const world = prepareCompose(frame);
   const point = preparePoint(frame);
   let top: number = 0;
   const levels = body.levels.map((level, index) => {
     const y: number = level.elevation ?? top;
-    if (!(level.height > 0) || (index && y < top) || !level.id ||
+    const field = [...path, "levels", level.id];
+    if (index && y < top) throw new EnvironmentFault([...field, "elevation"], "Storeys overlap by " + (top - y) + " m");
+    if (!(level.height > 0)) throw new EnvironmentFault([...field, "height"], "Expected positive storey height");
+    if (!level.id ||
       (level.id === "stairs" && body.stairs?.length) || body.levels.slice(0, index).some((l) => l.id === level.id))
-      throw new EnvironmentFault([...path, "levels", level.id], "Invalid storey name, height or elevation");
+      throw new EnvironmentFault(field, "Invalid storey name");
     top = y + level.height + 2 * slab;
     return { level, y, plan: buildingWalls(id, body, level) };
   });
@@ -65,7 +70,9 @@ export function environmentBuilding(
       const center: V = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y, z: (Math.min(...zs) + Math.max(...zs)) / 2 };
       publish(key, world(environmentFrame(center)));
       const inside: V[][] = rings.map((ring) => plan.inset(room, ring).map((p) => ({ ...p, y })));
-      const cells = roomCells(local, inside.map((ring) => ring.map(point)), level.height);
+      // Architectural stations measure clearance from wall centrelines.
+      // Walkable patches and furniture still use the inset floor.
+      const cells = roomCells(local, rings.map((ring) => ring.map((p) => point({ ...p, y }))), level.height);
       record.spaces.push({ id: local, kind: "room", parent: owner, cells });
       const lower: V[][] = flights.filter((f) => f.to === local).map((f) => f.cut);
       const upper: V[][] = flights.filter((f) => f.from === local).map((f) => f.cut);
@@ -107,9 +114,17 @@ export function environmentBuilding(
       } });
       cuts.set(wall, []);
     }
+    const names = new Set(plan.rooms.keys());
     for (const opening of level.openings ?? []) {
       const name: string = level.id + "/" + opening.id;
       const at = [...field, "openings", opening.id];
+      if (names.has(opening.id)) throw new EnvironmentFault(at, "Duplicate room or opening id");
+      names.add(opening.id);
+      for (const side of ["from", "to"] as const) {
+        const room = opening.wall[side];
+        if (room !== null && !plan.rooms.has(room))
+          throw new EnvironmentFault([...at, "wall", side], "Unknown room " + room);
+      }
       const walls = plan.find(opening.wall);
       if (walls.length !== 1) throw new EnvironmentFault([...at, "wall"], "Name exactly one straight wall");
       const wall = walls[0]!;

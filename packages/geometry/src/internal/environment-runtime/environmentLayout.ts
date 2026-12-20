@@ -11,6 +11,7 @@ import { restExtent } from "../model-runtime/restExtent";
 import { inverse, prepareCompose } from "../rigid-transforms/rigidTransform";
 import { of } from "../rigid-transforms/transform/of";
 import { EnvironmentFault } from "./EnvironmentFault";
+import { buildingRecord } from "./buildingRecord";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
@@ -128,6 +129,11 @@ export function environmentLayout(
         if (!(body.height > 0)) throw new EnvironmentFault(["entries", id, "content", "height"], "Expected positive height");
         const { scene, shapes } = environmentMass(qualify([id, "facade"]), body);
         built([id, "facade"], frame, scene, shapes, body.finish.material);
+        const record = buildingRecord(owner);
+        record.models.push(scene);
+        record.elements.push({ id: "facade", kind: "facade", space: null, model: scene.id,
+          parent: owner, transform: of(frame.position, frame.rotation) });
+        state.buildings.push(record);
         break;
       }
       case "passage": environmentPassage(builder, id, body); break;
