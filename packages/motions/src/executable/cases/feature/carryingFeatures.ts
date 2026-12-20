@@ -24,6 +24,7 @@ import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 
 interface ICarryingStage {
+  box?: Omit<AutoMovieArchetypeBox.IParams, "location" | "sideHandles">;
   tray?: IAutoMovieModelDeclaration;
   kettlebell?: Omit<AutoMovieArchetypeKettlebell.IParams, "location" | "id"> & { seed?: number };
   carryTiming?: Pick<AutoMovieMotionHumanCarrying.ITabletop, "seconds" | "hold">;
@@ -48,7 +49,9 @@ export function carryingFeatures(stage: ICarryingStage = {}): readonly IMotionFe
       name: "carry-box",
       location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 36, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
-      props: [box()],
+      get props() {
+        return [box(stage.box)];
+      },
       get composition() {
         const timing = need(stage.carryTiming, "Carrying a box needs authored travel and hold seconds.");
         return take("left", "right")
@@ -98,7 +101,9 @@ export function carryingFeatures(stage: ICarryingStage = {}): readonly IMotionFe
       name: "carry-generic-box",
       location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 78, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
-      props: [box()],
+      get props() {
+        return [box(stage.box)];
+      },
       get composition() {
         const timing = need(stage.carryTiming, "Carrying a generic box needs authored travel and hold seconds.");
         return take("left", "right")
@@ -123,7 +128,9 @@ export function carryingFeatures(stage: ICarryingStage = {}): readonly IMotionFe
       name: "carry-lift-two-hand",
       location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 99, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
-      props: [box()],
+      get props() {
+        return [box(stage.box)];
+      },
       get composition() {
         const hold = need(stage.hold, "Two-hand carry actions need an authored arrival hold in seconds.");
         return take("left", "right")
@@ -150,7 +157,9 @@ export function carryingFeatures(stage: ICarryingStage = {}): readonly IMotionFe
       name: "carry-set-down-two-hand",
       location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 122, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
-      props: [box()],
+      get props() {
+        return [box(stage.box)];
+      },
       get composition() {
         const on = need(stage.setDownOn, "Setting down a two-hand load needs an authored resting surface target.");
         const hold = need(stage.hold, "Two-hand carry actions need an authored arrival hold in seconds.");
@@ -193,7 +202,9 @@ export function carryingFeatures(stage: ICarryingStage = {}): readonly IMotionFe
       name: "carry-slide-on-surface",
       location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 160, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
-      props: [box()],
+      get props() {
+        return [box(stage.box)];
+      },
       get composition() {
         const hold = need(stage.hold, "Two-hand carry actions need an authored arrival hold in seconds.");
         return take("left", "right")
@@ -221,7 +232,9 @@ export function carryingFeatures(stage: ICarryingStage = {}): readonly IMotionFe
       name: "carry-turn-in-place",
       location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 184, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
-      props: [box()],
+      get props() {
+        return [box(stage.box)];
+      },
       get composition() {
         const hold = need(stage.hold, "Two-hand carry actions need an authored arrival hold in seconds.");
         return take("left", "right")
@@ -275,7 +288,9 @@ export function carryingFeatures(stage: ICarryingStage = {}): readonly IMotionFe
         name,
         location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 234, column: 9 },
         performers: [{ subject: "a", body: "m-average" }],
-        props: [box()],
+        get props() {
+        return [box(stage.box)];
+      },
         get composition() {
           const spec = need(
             stage.walkWithLoad?.[key],
@@ -527,17 +542,15 @@ function take(left: string, right: string): AutoMovieMotionHumanChainCore {
 }
 
 /** An empty carton with two side handles, at the staged hold. */
-function box(): IAutoMovieMotionPerformance.IProp {
-  const bands = AutoMovieArchetypeBox.BANDS;
+function box(spec?: ICarryingStage["box"]): IAutoMovieMotionPerformance.IProp {
+  const params = need(spec, "Carrying a box needs measured width, height, depth, and mass.");
   return AutoMovieMotionHumanObject.prop({
     id: "load",
     location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 485, column: 5 },
     subject: AutoMovieArchetypeBox.create({
+      ...params,
       location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 487, column: 9 },
       sideHandles: true,
-      width: bands.width.minimum,
-      height: bands.height.minimum,
-      depth: bands.depth.minimum,
     }),
     frame: { position: HELD, rotation: UPRIGHT },
   });

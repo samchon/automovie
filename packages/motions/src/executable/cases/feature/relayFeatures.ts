@@ -6,7 +6,7 @@ import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import { need } from "./need";
 
 interface IRelayStage {
-  start?: Omit<Parameters<typeof AutoMovieMotionHumanSport.athletics>[0], "hold">;
+  start?: AutoMovieMotionHumanSport.ISprintStart;
 }
 
 /**
@@ -31,7 +31,11 @@ function mimedPass(stage: IRelayStage): IMotionFeatureCase {
     .play({
       id: "athletics",
       location: { file: "packages/motions/src/executable/cases/feature/relayFeatures.ts", line: 27, column: 7 },
-      ...AutoMovieMotionHumanSport.athletics({ ...start, hold: 1.3 }),
+      ...AutoMovieMotionHumanSport.athletics(
+        start.on !== undefined
+          ? { ...start, hold: 1.3 }
+          : { ...start, hold: 1.3 },
+      ),
     })
     .play({
       id: "sprint",

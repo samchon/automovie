@@ -25,7 +25,7 @@ import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/han
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import { need } from "./need";
 
-type GolfBallParams = Omit<Extract<AutoMovieArchetypeBall.IParams, { kind: "golf" }>, "location" | "kind">;
+type GolfBallParams = Omit<AutoMovieArchetypeBall.IParams, "location" | "kind">;
 type GolfClubParams = Omit<AutoMovieArchetypeGolfClub.IParams, "location" | "kind"> & { seed?: number };
 
 interface IGolfStage {
