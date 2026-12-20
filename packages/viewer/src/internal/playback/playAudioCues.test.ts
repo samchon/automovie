@@ -67,6 +67,7 @@ describe("playAudioCues", (): void => {
       createGain: (): GainNode => {
         const entry: IStarted = started[started.length - 1]!;
         const node = {
+          disconnect: (): void => {},
           name: "gain",
           gain: {
             set value(value: number) {
@@ -83,6 +84,7 @@ describe("playAudioCues", (): void => {
       createStereoPanner: (): StereoPannerNode => {
         const entry: IStarted = started[started.length - 1]!;
         const node = {
+          disconnect: (): void => {},
           name: "panner",
           pan: {
             set value(value: number) {
@@ -103,26 +105,31 @@ describe("playAudioCues", (): void => {
     const bufferC = { duration: 4 } as unknown as AudioBuffer;
     const playback = playAudioCues({
       context,
-      decoded: { a: bufferA, b: bufferB, c: bufferC },
+      decoded: {
+        a: { buffer: bufferA, digest: "one" },
+        b: { buffer: bufferB, digest: "two" },
+        c: { buffer: bufferC, digest: "three" },
+      },
       cues: [
-        { asset: "a", seconds: 0, gain: 0.5, offsetSeconds: 1 },
-        { asset: "missing", seconds: 4, gain: 1 },
-        { asset: "b", seconds: 5, gain: 0.8, durationSeconds: 2, rate: 0.5, pan: -0.75 },
-        { asset: "c", seconds: 0, gain: 1, durationSeconds: 1 },
+        { id: "a", clock: "film", digest: "one", asset: "a", start: 0, gain: 0.5, offset: 1, duration: null, rate: 1, pan: 0 },
+        { id: "missing", clock: "film", digest: "missing", asset: "missing", start: 4, gain: 1, duration: null, rate: 1, offset: 0, pan: 0 },
+        { id: "b", clock: "film", digest: "two", asset: "b", start: 5, gain: 0.8, duration: 2, rate: 0.5, pan: -0.75, offset: 0 },
+        { id: "c", clock: "film", digest: "three", asset: "c", start: 0, gain: 1, duration: 1, rate: 1, offset: 0, pan: 0 },
       ],
-      seconds: 2,
-      rate: 2,
+      clock: {
+        clock: "film", interval: [0, 20], second: 2, rate: 2,
+        grid: null, mode: "once", playing: true,
+      },
     });
 
     assert(!playback.success && playback.value !== null);
-    assert.equal(playback.errors[0]?.path, "cues[1].asset");
+    assert.equal(playback.errors[0]?.path, "$input.cues[1].asset");
     const stop = playback.value;
     assert.equal(started.length, 2);
     assert.equal(started[0]!.buffer, bufferA);
     assert.equal(started[0]!.playbackRate, 2);
     assert.equal(started[0]!.gain, 0.5);
     assert.equal(started[0]!.pan, 0);
-    // start.delay=0, start.offset=3, start.duration=3.5, source duration = 3.5 * 2 = 7
     assert.deepEqual(started[0]!.startArgs, [10, 3, 7]);
     assert.deepEqual(started[0]!.chain, ["gain", "panner", "destination"]);
 
@@ -130,7 +137,6 @@ describe("playAudioCues", (): void => {
     assert.equal(started[1]!.playbackRate, 1);
     assert.equal(started[1]!.gain, 0.8);
     assert.equal(started[1]!.pan, -0.75);
-    // start.delay=1.5, start.offset=0, start.duration=1, source duration = 1 * 1 = 1
     assert.deepEqual(started[1]!.startArgs, [11.5, 0, 1]);
     assert.deepEqual(started[1]!.chain, ["gain", "panner", "destination"]);
 

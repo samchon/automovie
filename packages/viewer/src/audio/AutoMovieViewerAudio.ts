@@ -1,5 +1,7 @@
 import type {
-  IAutoMovieConstraintError,
+  AutoMovieFilmFindingKind,
+  IAutoMovieCompilerFilm,
+  IAutoMovieCompilerFinding,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -9,58 +11,30 @@ import type { IAutoMovieViewerAudioCue } from "./IAutoMovieViewerAudioCue";
 
 /** Owns the Viewer audio planning and Web Audio playback operations. */
 export namespace AutoMovieViewerAudio {
-  /** Inputs for planning the cue starts audible from a film instant. */
+  /** Decoded source lengths and revisions for one transport placement. */
   export interface IPlanPlaybackRequest {
-    /** The film's audio cues. */
-    cues: readonly IAutoMovieViewerAudioCue[];
-    /** Film second playback begins at. */
-    seconds: number;
-    /**
-     * Positive film seconds per wall second.
-     *
-     * @exclusiveMinimum 0
-     */
-    rate: number;
-    /** Decoded source lengths in seconds, keyed by asset id. */
-    lengths: Readonly<Record<string, number>>;
+    readonly cues: readonly IAutoMovieViewerAudioCue[];
+    readonly clock: IAutoMovieCompilerFilm.ITransport;
+    readonly assets: readonly IAutoMovieCompilerFilm.IAsset[];
   }
 
-  /** Inputs for starting the cues that sound from a film instant. */
-  export interface IPlayCuesRequest {
-    /** Web Audio context that owns playback nodes. */
-    context: BaseAudioContext;
-    /** Decoded buffers keyed by asset id. */
-    decoded: Readonly<Record<string, AudioBuffer>>;
-    /** The film's audio cues. */
-    cues: readonly IAutoMovieViewerAudioCue[];
-    /** Film second playback begins at. */
-    seconds: number;
-    /** Film seconds per wall second. */
-    rate: number;
+  /** A decoded buffer and the digest of its source bytes. */
+  export interface IDecoded {
+    readonly buffer: AudioBuffer;
+    readonly digest: string;
   }
 
-  /** One source start in the playback plan. */
-  export interface IStart {
-    /** Source id. */
-    asset: string;
-    /** Wall seconds from now until it starts. */
-    delay: number;
-    /** Source seconds it starts from. */
-    offset: number;
-    /** Wall seconds it sounds. */
-    duration: number;
-    /** Linear gain. */
-    gain: number;
-    /**
-     * Equal-power pan in [-1, 1].
-     *
-     * @minimum -1
-     * @maximum 1
-     */
-    pan: number;
-    /** Source seconds per wall second. */
-    playbackRate: number;
+  /** The caller owns the context and decoded buffers. */
+  export interface IPlayCuesRequest extends Omit<IPlanPlaybackRequest, "assets"> {
+    readonly context: BaseAudioContext;
+    readonly decoded: Readonly<Record<string, IDecoded>>;
   }
+
+  /** Delay is in wall seconds. Offset and duration are in source seconds. */
+  export type IStart = IAutoMovieCompilerFilm.IStart;
+
+  /** A transport or per-cue refusal from the compiler. */
+  export type IFinding = IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>;
 
   /** Stops and disconnects each started source at most once. */
   export type Stop = () => void;
@@ -74,11 +48,10 @@ export namespace AutoMovieViewerAudio {
    * @param request Cues, film instant, transport rate and source lengths.
    * @returns One start per available sounding cue, in cue order, with a
    *   finding for each missing asset. Failure has no value if no cue can play.
-   * @throws {Error} When the transport rate is not positive.
    */
   export function planPlayback(
     request: AutoMovieViewerAudio.IPlanPlaybackRequest,
-  ): IAutoMovieResult<IStart[], IAutoMovieConstraintError, IStart[] | null> {
+  ): IAutoMovieResult<IStart[], IFinding, IStart[] | null> {
     return planAudioPlayback(request);
   }
 
@@ -90,11 +63,11 @@ export namespace AutoMovieViewerAudio {
    * @param request Context, decoded buffers, cues, film instant and rate.
    * @returns The operation that stops the started sources and any authored
    *   findings. If failure left no source to play, the value is null.
-   * @throws {Error} When the transport rate is not positive or Web Audio fails.
+   * @throws {Error} When Web Audio fails.
    */
   export function playCues(
     request: AutoMovieViewerAudio.IPlayCuesRequest,
-  ): IAutoMovieResult<Stop, IAutoMovieConstraintError, Stop | null> {
+  ): IAutoMovieResult<Stop, IFinding, Stop | null> {
     return playAudioCues(request);
   }
 }
