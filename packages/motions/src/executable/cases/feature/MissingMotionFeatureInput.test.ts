@@ -2,21 +2,37 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { affordanceFeatures } from "./affordanceFeatures";
+import { archeryFeatures } from "./archeryFeatures";
 import { catchFeatures } from "./catchFeatures";
 import { checkMotionFeatureCase } from "./checkMotionFeatureCase";
+import { crossbowFeatures } from "./crossbowFeatures";
 import { dressFeatures } from "./dressFeatures";
-import { helmetFeatures } from "./helmetFeatures";
+import { exchangeFeatures } from "./exchangeFeatures";
+import { faceRestFeatures } from "./faceRestFeatures";
+import { fastenFeatures } from "./fastenFeatures";
+import { firearmFeatures } from "./firearmFeatures";
 import { floorFeatures } from "./floorFeatures";
+import { handlingFeatures } from "./handlingFeatures";
+import { helmetFeatures } from "./helmetFeatures";
 import { householdFeatures } from "./householdFeatures";
+import { martialArtFeatures } from "./martialArtFeatures";
+import { musicFeatures } from "./musicFeatures";
+import { reachArmFeatures } from "./reachArmFeatures";
+import { reachFeatures } from "./reachFeatures";
 import { rideFeatures } from "./rideFeatures";
+import { rifleFeatures } from "./rifleFeatures";
 import { socialFeatures } from "./socialFeatures";
-import { strikeFeatures } from "./strikeFeatures";
-import { surfaceFeatures } from "./surfaceFeatures";
-import { writingFeatures } from "./writingFeatures";
 import { sportFeatures } from "./sportFeatures";
 import { sportFieldFeatures } from "./sportFieldFeatures";
 import { sportStrikeFeatures } from "./sportStrikeFeatures";
+import { strikeFeatures } from "./strikeFeatures";
+import { surfaceFeatures } from "./surfaceFeatures";
 import { throwFeatures } from "./throwFeatures";
+import { toolFeatures } from "./toolFeatures";
+import { touchFeatures } from "./touchFeatures";
+import { weaponFeatures } from "./weaponFeatures";
+import { writingFeatures } from "./writingFeatures";
 
 test("absent chest-pass staging fails before any attempt to play the catch", () => {
   const unstaged = [...catchFeatures({}), ...throwFeatures({})];
@@ -166,6 +182,60 @@ test("strike, surface and social feature cases build admitted authored programs 
         assert.equal(admitted.success, true, `${feature.name}:${action.id}: ${admitted.success ? "" : JSON.stringify(admitted.errors)}`);
       }
     }
+  } finally {
+    compiler.close();
+  }
+});
+
+test("stabilized interaction, weapon, reach, touch, music, face and martial feature cases build admitted programs and models", () => {
+  const rows = [
+    ...affordanceFeatures(),
+    ...handlingFeatures(),
+    ...toolFeatures(),
+    ...fastenFeatures(),
+    ...archeryFeatures(),
+    ...crossbowFeatures(),
+    ...firearmFeatures(),
+    ...rifleFeatures(),
+    ...reachFeatures(),
+    ...reachArmFeatures(),
+    ...touchFeatures(),
+    ...musicFeatures(),
+    ...faceRestFeatures(),
+    ...weaponFeatures(),
+    ...exchangeFeatures(),
+    ...martialArtFeatures(),
+  ];
+  assert.ok(rows.length > 100);
+  const compiler = new AutoMovieCompiler();
+  try {
+    const failures: string[] = [];
+    const checkedModels = new Set<string>();
+    for (const feature of rows) {
+      for (const prop of feature.props ?? []) {
+        if (prop.subject?.type === "model") {
+          const key = `${feature.name}:${prop.id}:${prop.subject.id}`;
+          if (!checkedModels.has(key)) {
+            checkedModels.add(key);
+            const model = compiler.model.prepare(prop.subject, { tables: [], sites: [] });
+            if (!model.success)
+              failures.push(`${feature.name}:${prop.id}: ${model.errors.map((e) => `${e.path}:${e.reason}`).join("; ")}`);
+          }
+        }
+      }
+      const composition = feature.composition;
+      const tracks = Array.isArray(composition) ? composition : [composition];
+      assert.ok(tracks.length > 0, feature.name);
+      const actions = tracks.flatMap((track) => track.actions);
+      assert.ok(actions.length > 0, feature.name);
+      for (const action of actions) {
+        assert.equal(action.program.type, "program", `${feature.name}:${action.id}`);
+        const admitted = compiler.motion.program(action.program);
+        if (!admitted.success)
+          failures.push(`${feature.name}:${action.id}: ${admitted.errors.map((e) => `${e.path}:${e.reason}`).join("; ")}`);
+      }
+    }
+    assert.deepEqual(failures, []);
   } finally {
     compiler.close();
   }

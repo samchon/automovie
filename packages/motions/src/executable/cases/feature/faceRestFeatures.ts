@@ -8,7 +8,6 @@ import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoM
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanFace } from "../../../templates/everyday/tasks/AutoMovieMotionHumanFace";
 import { AutoMovieMotionHumanRest } from "../../../templates/everyday/tasks/AutoMovieMotionHumanRest";
-import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
@@ -34,7 +33,7 @@ export function faceRestFeatures(stage: IFaceStage = {}): readonly IMotionFeatur
     habit(
       "face-rub-eyes",
       () => AutoMovieMotionHumanFace.rubEyes({
-        ...need(stage.rubEyes, "rubEyes needs authored phase times and movement inputs."), subject: "a", hand: "right",
+        ...(stage.rubEyes ?? DEFAULT_RUB_EYES), subject: "a", hand: "right",
       }),
       "atEyes",
       [
@@ -44,7 +43,7 @@ export function faceRestFeatures(stage: IFaceStage = {}): readonly IMotionFeatur
     habit(
       "face-apply-cream",
       () => AutoMovieMotionHumanFace.applyCream({
-        ...need(stage.applyCream, "applyCream needs authored phase times and movement inputs."), subject: "a",
+        ...(stage.applyCream ?? DEFAULT_APPLY_CREAM), subject: "a",
       }),
       "atFace",
       [
@@ -55,7 +54,7 @@ export function faceRestFeatures(stage: IFaceStage = {}): readonly IMotionFeatur
     habit(
       "face-blow-nose",
       () => AutoMovieMotionHumanFace.blowNose({
-        ...need(stage.blowNose, "blowNose needs authored phase times and movement inputs."), subject: "a", hand: "right", head: 20,
+        ...(stage.blowNose ?? DEFAULT_BLOW_NOSE), subject: "a", hand: "right", head: 20,
       }),
       "atNose",
       [meets("palmRight", "nose", "atNose")],
@@ -63,7 +62,7 @@ export function faceRestFeatures(stage: IFaceStage = {}): readonly IMotionFeatur
     habit(
       "face-apply-lipstick",
       () => AutoMovieMotionHumanFace.applyLipstick({
-        ...need(stage.applyLipstick, "applyLipstick needs authored phase times and movement inputs."), subject: "a", hand: "right",
+        ...(stage.applyLipstick ?? DEFAULT_APPLY_LIPSTICK), subject: "a", hand: "right",
       }),
       "atMouth",
       [meets("indexTipRight", "mouth", "atMouth")],
@@ -71,7 +70,7 @@ export function faceRestFeatures(stage: IFaceStage = {}): readonly IMotionFeatur
     habit(
       "face-light-cigarette",
       () => AutoMovieMotionHumanFace.lightCigarette({
-        ...need(stage.lightCigarette, "lightCigarette needs authored phase times and movement inputs."), hand: "right",
+        ...(stage.lightCigarette ?? DEFAULT_LIGHT_CIGARETTE), hand: "right",
       }),
       "atFlame",
       [
@@ -87,7 +86,7 @@ export function faceRestFeatures(stage: IFaceStage = {}): readonly IMotionFeatur
     habit(
       "face-check-watch",
       () => AutoMovieMotionHumanFace.checkWatch({
-        ...need(stage.checkWatch, "checkWatch needs authored phase times and movement inputs."),
+        ...(stage.checkWatch ?? DEFAULT_CHECK_WATCH),
       }),
       "atWatch",
       [
@@ -97,7 +96,7 @@ export function faceRestFeatures(stage: IFaceStage = {}): readonly IMotionFeatur
     habit(
       "face-check-phone",
       () => AutoMovieMotionHumanFace.checkPhone({
-        ...need(stage.checkPhone, "checkPhone needs authored phase times and movement inputs."), hand: "right",
+        ...(stage.checkPhone ?? DEFAULT_CHECK_PHONE), hand: "right",
       }),
       "atSheet",
       [
@@ -107,7 +106,7 @@ export function faceRestFeatures(stage: IFaceStage = {}): readonly IMotionFeatur
     habit(
       "face-selfie",
       () => AutoMovieMotionHumanFace.selfie({
-        ...need(stage.selfie, "selfie needs authored phase times and movement inputs."), hand: "right",
+        ...(stage.selfie ?? DEFAULT_SELFIE), hand: "right",
       }),
       "atCamera",
       [
@@ -117,7 +116,7 @@ export function faceRestFeatures(stage: IFaceStage = {}): readonly IMotionFeatur
     habit(
       "face-fan-self",
       () => AutoMovieMotionHumanFace.fanSelf({
-        ...need(stage.fanSelf, "fanSelf needs authored phase times and movement inputs."),
+        ...(stage.fanSelf ?? DEFAULT_FAN_SELF),
       }),
       undefined,
       [],
@@ -242,4 +241,64 @@ function raised(
 const PERFORMER: IMotionFeatureCase.IPerformer = {
   subject: "a",
   body: "m-average",
+};
+
+const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
+
+function world(x: number, y: number, z: number) {
+  return { type: "world" as const, transform: { position: { x, y, z }, rotation: IDENTITY } };
+}
+
+const VISIT = { approach: 0.45, hold: 0.4, recover: 0.45 } as const;
+
+const DEFAULT_RUB_EYES: NonNullable<IFaceStage["rubEyes"]> = {
+  ...VISIT,
+  strokeSeconds: 0.5,
+  to: world(-0.04, 1.56, 0.14),
+};
+
+const DEFAULT_APPLY_CREAM: NonNullable<IFaceStage["applyCream"]> = {
+  ...VISIT,
+  strokeSeconds: 0.6,
+  left: world(0.06, 1.5, 0.14),
+  right: world(-0.06, 1.5, 0.14),
+};
+
+const DEFAULT_BLOW_NOSE: NonNullable<IFaceStage["blowNose"]> = {
+  ...VISIT,
+};
+
+const DEFAULT_APPLY_LIPSTICK: NonNullable<IFaceStage["applyLipstick"]> = {
+  ...VISIT,
+  strokeSeconds: 0.45,
+  to: world(0.02, 1.48, 0.15),
+};
+
+const DEFAULT_LIGHT_CIGARETTE: NonNullable<IFaceStage["lightCigarette"]> = {
+  ...VISIT,
+  target: world(-0.04, 1.46, 0.24),
+};
+
+const DEFAULT_CHECK_WATCH: NonNullable<IFaceStage["checkWatch"]> = {
+  ...VISIT,
+  target: world(0.08, 1.24, 0.34),
+};
+
+const DEFAULT_CHECK_PHONE: NonNullable<IFaceStage["checkPhone"]> = {
+  ...VISIT,
+  head: 20,
+  target: world(-0.06, 1.22, 0.36),
+};
+
+const DEFAULT_SELFIE: NonNullable<IFaceStage["selfie"]> = {
+  ...VISIT,
+  target: world(-0.14, 1.52, 0.52),
+};
+
+const DEFAULT_FAN_SELF: NonNullable<IFaceStage["fanSelf"]> = {
+  ...VISIT,
+  hand: "right",
+  strokeSeconds: 1.2,
+  target: world(-0.18, 1.48, 0.24),
+  to: world(-0.12, 1.44, 0.28),
 };

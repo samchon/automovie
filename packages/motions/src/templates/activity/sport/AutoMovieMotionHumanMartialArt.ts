@@ -109,7 +109,7 @@ export namespace AutoMovieMotionHumanMartialArt {
               { effector: { type: "foot", side: p.lead === "left" ? "right" : "left", point: "sole" } },
               { effector: foot, end: "step", lift: p.lift },
               { effector: foot, target: p.target, start: "ready", end: "relax", lift: p.lift },
-              { effector: foot, start: "returned",
+              { effector: foot, start: "returned", lift: p.lift,
                 target: { type: "site", site: p.lead === "left" ? "soleLeft" : "soleRight" } },
             ],
           }),

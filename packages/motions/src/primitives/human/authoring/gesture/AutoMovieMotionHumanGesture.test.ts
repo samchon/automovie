@@ -72,4 +72,19 @@ describe("AutoMovieMotionHumanGesture.prepareStroke", () => {
     } as const;
     assert.equal(AutoMovieMotionHumanGesture.prepareStroke(authored), authored);
   });
+
+  test("palmsTogether forwards explicit approach seconds and transport pace without defaults", (): void => {
+    const pace = { amount: 0.6, seconds: 1 };
+    const paced = AutoMovieMotionHumanGesture.prepareStroke({
+      kind: "palmsTogether",
+      site: SITE,
+      hold: 0.5,
+      approach: pace,
+      retract: 0.35,
+    });
+    const prep = paced.clock.phases[0]?.length;
+    assert.ok(typeof prep === "object" && prep.type === "transport");
+    assert.deepEqual(prep.pace, pace);
+    assert.equal(paced.clock.phases[3]?.length, 0.35);
+  });
 });

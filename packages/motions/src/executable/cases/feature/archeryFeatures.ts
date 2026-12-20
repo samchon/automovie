@@ -1,7 +1,10 @@
-import { AutoMovieArchetypeBow } from "@automovie/archetypes";
+import { AutoMovieArchetypeArrow, AutoMovieArchetypeBow } from "@automovie/archetypes";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetAimed,
   IAutoMovieMotionPerformance,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
@@ -12,7 +15,6 @@ import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/Au
 import { AutoMovieMotionHumanArchery } from "../../../templates/archery/AutoMovieMotionHumanArchery";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
-import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
 interface IArcheryStage {
@@ -33,7 +35,7 @@ interface IArcheryStage {
 export function archeryFeatures(stage: IArcheryStage = {}): readonly IMotionFeatureCase[] {
   const equipment = (): readonly IAutoMovieMotionPerformance.IProp[] => [
     bow(),
-    arrow(need(stage.arrow, "Archery needs an arrow model declaration with nock, nockGrip and tip sites.")),
+    arrow(stage.arrow ?? DEFAULT_ARROW_MODEL),
   ];
   const nockTiming = stage.nock ?? NOCK_TIMING;
   const setup = () => ready(stage);
@@ -102,7 +104,7 @@ export function archeryFeatures(stage: IArcheryStage = {}): readonly IMotionFeat
             id: "drawBow",
             location: { file: "packages/motions/src/executable/cases/feature/archeryFeatures.ts", line: 96, column: 13 },
             ...AutoMovieMotionHumanArchery.drawBow({
-              ...need(stage.drawBow, "Drawing the bow needs an aimed line and raise, draw and hold durations."),
+              ...(stage.drawBow ?? DEFAULT_DRAW_BOW),
               bow: "bow",
             }),
           });
@@ -136,7 +138,7 @@ export function archeryFeatures(stage: IArcheryStage = {}): readonly IMotionFeat
             id: "drawBow",
             location: { file: "packages/motions/src/executable/cases/feature/archeryFeatures.ts", line: 130, column: 13 },
             ...AutoMovieMotionHumanArchery.drawBow({
-              ...need(stage.drawBow, "Loosing needs draw-bow line and raise, draw and hold durations."),
+              ...(stage.drawBow ?? DEFAULT_DRAW_BOW),
               bow: "bow",
             }),
           })
@@ -144,7 +146,7 @@ export function archeryFeatures(stage: IArcheryStage = {}): readonly IMotionFeat
             id: "loose",
             location: { file: "packages/motions/src/executable/cases/feature/archeryFeatures.ts", line: 138, column: 13 },
             ...AutoMovieMotionHumanArchery.loose({
-              ...need(stage.loose, "Loosing needs an aimed line and delay, release and follow-through durations."),
+              ...(stage.loose ?? DEFAULT_LOOSE),
               bow: "bow",
               arrow: "arrow",
               speed: ARROW_SPEED,
@@ -221,7 +223,10 @@ function bow(): IAutoMovieMotionPerformance.IProp {
       location: { file: "packages/motions/src/executable/cases/feature/archeryFeatures.ts", line: 202, column: 7 },
       kind: "horseBow",
       model: "warrior",
-    }),
+      depth: 0.032,
+      nockHeight: 0.01,
+      riserLength: 0.25,
+    }, 1),
     frame: { position: { x: 0.25, y: 1.0, z: 0.3 }, rotation: IDENTITY },
     fixed: false,
   });
@@ -255,6 +260,47 @@ const QUIVER_DRAW_STAGE = {
 } as const;
 
 const NOCK_TIMING = { duration: 0.4, hold: 0.15, release: 0.16 } as const;
+
+const AIM_LINE: IAutoMovieMotionFrameTargetAimed = {
+  type: "aimed",
+  at: { type: "world", transform: { position: { x: 0, y: 1.55, z: 0 }, rotation: IDENTITY } },
+  toward: { type: "world", transform: { position: { x: 0, y: 1.55, z: 10 }, rotation: IDENTITY } },
+  roll: {
+    type: "world",
+    transform: {
+      position: { x: 0, y: 1.55, z: 0 },
+      rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90),
+    },
+  },
+};
+
+const DEFAULT_DRAW_BOW: NonNullable<IArcheryStage["drawBow"]> = {
+  line: AIM_LINE,
+  raise: 0.5,
+  draw: 0.8,
+  hold: 0.3,
+};
+
+const DEFAULT_LOOSE: NonNullable<IArcheryStage["loose"]> = {
+  line: AIM_LINE,
+  delay: 0.1,
+  release: 0.15,
+  followThrough: 0.4,
+};
+
+const ARROW_LOCATION: IAutoMovieCompilerLocation = {
+  file: "packages/motions/src/executable/cases/feature/archeryFeatures.ts",
+  line: 270,
+  column: 7,
+};
+
+const DEFAULT_ARROW_MODEL: IAutoMovieModelDeclaration = AutoMovieArchetypeArrow.create({
+  location: ARROW_LOCATION,
+  model: "westminster",
+  length: 0.78,
+  pinch: 0.04,
+  id: "arrow",
+}, 1);
 
 /**
  * The arrow's speed off a Turkish horn war bow of 72.1 lb at 28 in with a

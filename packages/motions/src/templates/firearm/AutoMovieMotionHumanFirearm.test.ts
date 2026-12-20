@@ -33,6 +33,9 @@ const { position: ZERO, rotation: IDENTITY } = movementRig.ORIGIN;
 const SITE_TOL: number = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
 type Prop = IAutoMovieMotionPerformance.IProp;
 
+/** Pistol grip orientation: gripRight +X (fingers) along barrel +Z, +Y (palm) inward +X, +Z (thumb) up +Y. */
+const GRIP_FORWARD = { x: -0.5, y: -0.5, z: -0.5, w: 0.5 } as const;
+
 /** A stage pistol with grip, rear sight, front sight and muzzle sites. */
 function pistolProp(held: boolean): Prop {
   const forward = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90);
@@ -45,7 +48,7 @@ function pistolProp(held: boolean): Prop {
         kind: "handle",
         symmetry: "none",
         extent: null,
-        frame: { translation: ZERO, rotation: IDENTITY, scale: ONE },
+        frame: { translation: ZERO, rotation: GRIP_FORWARD, scale: ONE },
       },
     },
     {
@@ -109,12 +112,21 @@ function roundProp(): Prop {
   });
 }
 
+/** Aim orientation whose +Y follows world +Z (forward) and +Z follows world +Y (up). */
+const AIM_FORWARD = AutoMovieGeometryQuaternion.multiply(
+  AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(180),
+  AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90),
+);
+
 function sightTarget(y: number, pitchDegrees = 0): IAutoMovieMotionFrameTarget {
   return {
     type: "world",
     transform: {
-      position: { x: -0.05, y, z: 0.6 },
-      rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(pitchDegrees),
+      position: { x: -0.16, y, z: 0.45 },
+      rotation: AutoMovieGeometryQuaternion.multiply(
+        AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(pitchDegrees),
+        AIM_FORWARD,
+      ),
     },
   };
 }
@@ -142,7 +154,7 @@ function cue(reader: IAutoMoviePerformanceReader, actionName: string, eventName:
 describe("AutoMovieMotionHumanFirearm", () => {
   const DRAW_CARRY: IAutoMovieMotionFrameTarget = {
     type: "world",
-    transform: { position: { x: -0.2, y: 1.1, z: 0.2 }, rotation: IDENTITY },
+    transform: { position: { x: -0.2, y: 1.12, z: 0.32 }, rotation: GRIP_FORWARD },
   };
 
   test("draw takes the pistol grip and lifts it 15 cm clear", () => {

@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanPartSided,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPhasesBeat,
+  IAutoMovieMotionHumanPhasesPaced,
   IAutoMovieMotionHumanPhasesTransport,
   IAutoMovieMotionHumanTimedOperation,
   IAutoMovieVector3,
@@ -163,7 +164,20 @@ export namespace AutoMovieMotionHumanInstrumentStroke {
     stick,
     surface,
     height,
-  }: IAutoMovieMotionHumanInstrumentStroke.IStickStroke): IAutoMovieMotionHumanTimedOperation<
+    raise,
+    fall: fallTiming,
+    rebound,
+    recover,
+  }: IAutoMovieMotionHumanInstrumentStroke.IStickStroke & {
+    /** Seconds or steady pace to raise the stick. Omit for compiler transport timing. */
+    raise?: number | IAutoMovieMotionHumanPhasesPaced.IPace;
+    /** Seconds or steady pace to strike the surface. Omit for compiler transport timing. */
+    fall?: number | IAutoMovieMotionHumanPhasesPaced.IPace;
+    /** Seconds or steady pace to rebound to the raised height. Omit to match `fall`. */
+    rebound?: number | IAutoMovieMotionHumanPhasesPaced.IPace;
+    /** Seconds or steady pace to return the arm. Omit to match `raise`. */
+    recover?: number | IAutoMovieMotionHumanPhasesPaced.IPace;
+  }): IAutoMovieMotionHumanTimedOperation<
     HumanStickPhase,
     IAutoMovieMotionHumanPartReachArm<HumanStickPhase | "end">
   > {
@@ -195,13 +209,24 @@ export namespace AutoMovieMotionHumanInstrumentStroke {
       type: "transport",
       reach: { type: "frames", from: raised, to: surface },
     };
+    const resolve = (
+      authored: number | IAutoMovieMotionHumanPhasesPaced.IPace | undefined,
+      base: IAutoMovieMotionHumanPhasesTransport,
+    ): IAutoMovieMotionHumanPhases.Length =>
+      authored === undefined
+        ? base
+        : typeof authored === "number"
+          ? authored
+          : { ...base, pace: authored };
+    const raiseLength: IAutoMovieMotionHumanPhases.Length = resolve(raise, travel);
+    const fallLength: IAutoMovieMotionHumanPhases.Length = resolve(fallTiming, fall);
     return {
       clock: {
         phases: [
-          { name: "raise", length: travel, event: false },
-          { name: "ready", length: fall },
-          { name: "contact1", length: fall },
-          { name: "recover", length: travel },
+          { name: "raise", length: raiseLength, event: false },
+          { name: "ready", length: fallLength },
+          { name: "contact1", length: rebound === undefined ? fallLength : resolve(rebound, fall) },
+          { name: "recover", length: recover === undefined ? raiseLength : resolve(recover, travel) },
         ],
       },
       operation: {

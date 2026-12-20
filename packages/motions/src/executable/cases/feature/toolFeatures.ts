@@ -15,13 +15,13 @@ import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/han
 import { AutoMovieMotionHumanToolUse } from "../../../templates/interaction/handling/AutoMovieMotionHumanToolUse";
 import { rigidCaptureProp } from "../internal/rigidCaptureProp";
 import { toolCaseContact } from "../internal/toolCaseContact";
-import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 
 interface IToolStage {
   tools?: Partial<Record<IAutoMovieMotionHumanToolWork.Kind, IAutoMovieBody>>;
   lift?: number;
+  pickUp?: Pick<AutoMovieMotionHumanHandling.IPickUp, "reach" | "gripClosed" | "liftOff" | "lifted">;
   cycles?: Partial<Record<IAutoMovieMotionHumanToolWork.Kind, AutoMovieMotionHumanTool.ICycles>>;
 }
 
@@ -48,15 +48,16 @@ function work(
     location: { file: "packages/motions/src/executable/cases/feature/toolFeatures.ts", line: 53, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     get props() {
-      const body = need(stage.tools?.[tool], `Tool ${tool} needs a measured rigid body.`);
+      const body: IAutoMovieBody = stage.tools?.[tool] ?? DEFAULT_TOOL_BODIES[tool];
       const props: IAutoMovieMotionPerformance.IProp[] = [heldTool(tool, BENCH, body)];
       if (stirring)
         props.push(pot({ x: point.x, y: point.y - 0.1, z: point.z }));
       return props;
     },
     get composition() {
-      const lift = need(stage.lift, `tool-${tool} needs authored pickup lift in metres.`);
-      const params = need(stage.cycles?.[tool], `tool-${tool} needs authored cycleSeconds and ${tool} stroke geometry.`);
+      const lift: number = stage.lift ?? DEFAULT_LIFT;
+      const pickUpTiming = stage.pickUp ?? DEFAULT_PICK_UP;
+      const params: AutoMovieMotionHumanTool.ICycles = stage.cycles?.[tool] ?? DEFAULT_CYCLES[tool];
       return AutoMovieMotionHumanChain.subject("a")
         .play({
           id: "stand",
@@ -71,6 +72,7 @@ function work(
             handle: "grip",
             hand: "right",
             lift,
+            ...pickUpTiming,
             use: {
               tip: "face",
               line: tool === "saw" || tool === "screwdriver" ? "forearm" : "square",
@@ -205,3 +207,73 @@ const WORKS: readonly [IAutoMovieMotionHumanToolWork.Kind, IAutoMovieVector3][] 
 
 /** Where each tool's butt lies on the bench beside the right hand. */
 const BENCH: IAutoMovieVector3 = { x: -0.2, y: 0.9, z: 0.3 };
+
+function world(position: IAutoMovieVector3) {
+  return { type: "world" as const, transform: { position, rotation: IDENTITY } };
+}
+
+/** Synthetic authored rigid body parameters for the four hand-tool fixtures. */
+const DEFAULT_TOOL_BODIES: Readonly<Record<IAutoMovieMotionHumanToolWork.Kind, IAutoMovieBody>> = {
+  hammer: { mass: 0.675, centerOfMass: { x: 0, y: 0.22, z: 0.01 } },
+  saw: { mass: 0.45, centerOfMass: { x: 0, y: 0.18, z: 0.02 } },
+  stir: { mass: 0.06, centerOfMass: { x: 0, y: 0.14, z: 0 } },
+  screwdriver: { mass: 0.14, centerOfMass: { x: 0, y: 0.14, z: 0 } },
+};
+
+const DEFAULT_LIFT: number = 0.08;
+
+const DEFAULT_PICK_UP: NonNullable<IToolStage["pickUp"]> = {
+  reach: 0.35,
+  gripClosed: 0.12,
+  liftOff: 0.25,
+  lifted: 0.3,
+};
+
+/** Synthetic authored four-cycle tool inputs with explicit approach and recovery seconds. */
+const DEFAULT_CYCLES: Readonly<Record<IAutoMovieMotionHumanToolWork.Kind, AutoMovieMotionHumanTool.ICycles>> = {
+  hammer: {
+    tool: "hammer",
+    prop: "tool",
+    side: "right",
+    on: world({ x: -0.2, y: 0.85, z: 0.5 }),
+    count: 4,
+    cycleSeconds: 0.5,
+    windup: 70,
+    approach: 0.4,
+    recover: 0.4,
+  },
+  saw: {
+    tool: "saw",
+    prop: "tool",
+    side: "right",
+    on: world({ x: -0.2, y: 0.85, z: 0.5 }),
+    from: world({ x: -0.2, y: 0.85, z: 0.42 }),
+    to: world({ x: -0.2, y: 0.85, z: 0.58 }),
+    count: 4,
+    cycleSeconds: 0.6,
+    approach: 0.4,
+    recover: 0.4,
+  },
+  stir: {
+    tool: "stir",
+    prop: "tool",
+    side: "right",
+    on: { type: "site", entity: "pot", site: "inside" },
+    path: { type: "circle", radius: 0.055, turns: 1, start: "near" },
+    count: 4,
+    cycleSeconds: 0.7,
+    approach: 0.4,
+    recover: 0.4,
+  },
+  screwdriver: {
+    tool: "screwdriver",
+    prop: "tool",
+    side: "right",
+    on: world({ x: -0.2, y: 1.15, z: 0.55 }),
+    turn: 90,
+    count: 4,
+    cycleSeconds: 0.5,
+    approach: 0.4,
+    recover: 0.4,
+  },
+};

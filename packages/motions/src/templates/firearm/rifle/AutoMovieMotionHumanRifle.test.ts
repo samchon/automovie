@@ -39,6 +39,12 @@ const { position: ZERO, rotation: IDENTITY } = movementRig.ORIGIN;
 const SITE_TOL: number = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
 type Prop = IAutoMovieMotionPerformance.IProp;
 
+/** Trigger grip orientation: gripRight +X (fingers) along bore +Z, +Y (palm) inward +X, +Z (thumb) up +Y. */
+const GRIP_FORWARD = { x: -0.5, y: -0.5, z: -0.5, w: 0.5 } as const;
+
+/** Support-hand fore-end orientation: gripLeft -X (fingers) along bore +Z, +Y (palm) up +Y, +Z (thumb) outward +X. */
+const FORE_END_LEFT = { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 } as const;
+
 /** A percussion rifle fixture with butt, grip, foreEnd, custom forward grip and muzzle sites. */
 function rifleProp(id: string, holder: string, x: number): Prop {
   const forward = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90);
@@ -62,7 +68,7 @@ function rifleProp(id: string, holder: string, x: number): Prop {
         kind: "handle",
         symmetry: "none",
         extent: null,
-        frame: { translation: { x: 0, y: 0, z: 0.28 }, rotation: IDENTITY, scale: ONE },
+        frame: { translation: { x: 0, y: 0, z: 0.28 }, rotation: GRIP_FORWARD, scale: ONE },
       },
     },
     {
@@ -73,7 +79,7 @@ function rifleProp(id: string, holder: string, x: number): Prop {
         kind: "handle",
         symmetry: "round",
         extent: null,
-        frame: { translation: { x: 0, y: 0, z: 0.56 }, rotation: IDENTITY, scale: ONE },
+        frame: { translation: { x: 0, y: 0, z: 0.44 }, rotation: FORE_END_LEFT, scale: ONE },
       },
     },
     {
@@ -84,7 +90,7 @@ function rifleProp(id: string, holder: string, x: number): Prop {
         kind: "handle",
         symmetry: "round",
         extent: null,
-        frame: { translation: { x: 0, y: 0, z: 0.64 }, rotation: IDENTITY, scale: ONE },
+        frame: { translation: { x: 0, y: 0, z: 0.54 }, rotation: FORE_END_LEFT, scale: ONE },
       },
     },
     {
@@ -112,12 +118,21 @@ function rifleProp(id: string, holder: string, x: number): Prop {
   });
 }
 
+/** Aim orientation whose +Y follows world +Z (bore forward) and +Z follows world +Y (up). */
+const BORE_FORWARD = AutoMovieGeometryQuaternion.multiply(
+  AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(180),
+  AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90),
+);
+
 function buttGoal(y: number, pitchDegrees = 0): IAutoMovieMotionFrameTarget {
   return {
     type: "world",
     transform: {
-      position: { x: -0.14, y, z: 0.14 },
-      rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(pitchDegrees),
+      position: { x: -0.14, y, z: 0.02 },
+      rotation: AutoMovieGeometryQuaternion.multiply(
+        AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(pitchDegrees),
+        BORE_FORWARD,
+      ),
     },
   };
 }
@@ -172,13 +187,13 @@ function performerOf(track: AutoMovieMotionHumanChainCore, x: number): IAutoMovi
 
 describe("AutoMovieMotionHumanRifle", () => {
   test("makeReady and presentRifle grip the explicit fore-end site without nearest", () => {
-    const ready = Rifle.makeReady({ rifle: "rifle", goal: READY_GOAL, yaw: 20, raise: 0.5, hold: 0.5 });
-    const present = Rifle.presentRifle({ rifle: "rifle", goal: AIM_GOAL, yaw: 25, raise: 0.6, hold: 0.5 });
+    const ready = Rifle.makeReady({ rifle: "rifle", goal: READY_GOAL, yaw: -20, raise: 0.5, hold: 0.5 });
+    const present = Rifle.presentRifle({ rifle: "rifle", goal: AIM_GOAL, yaw: -25, raise: 0.6, hold: 0.5 });
     const custom = Rifle.presentRifle({
       rifle: "rifle",
       foreEnd: "forwardBand",
       goal: AIM_GOAL,
-      yaw: 25,
+      yaw: -25,
       raise: 0.6,
       hold: 0.5,
     });

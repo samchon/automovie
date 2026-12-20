@@ -53,7 +53,7 @@ function prepare(play: Tasks.IPlay, knit: boolean, held = true) {
     performers: [{
       ...humanPerformer(location, "a", [play]),
       pose: { type: "clinical", pose: { arms: { right: {
-        shoulder: { flexion: 35, abduction: 22, rotation: 0 }, elbow: { flexion: 75 },
+        shoulder: { flexion: 35, abduction: 22 }, elbow: { flexion: 75 },
       } } } },
     }],
   }, { frames: [{ type: "joint", performer: "a", path: ["rightHand"] }] });

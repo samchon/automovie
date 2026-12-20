@@ -215,19 +215,26 @@ export namespace AutoMovieMotionHumanFace {
   }
 
   /**
-   * Hold the mouthpiece at the lips over the published puff interval.
+   * Hold the mouthpiece at the lips over the published puff interval, or an explicit hold in seconds.
    * A mime supplies its grip frame because there is no measured mouthpiece.
    *
    * @see https://pmc.ncbi.nlm.nih.gov/articles/PMC6348467/
    * @see https://clinicaltrials.gov/study/NCT04844762?tab=results
    */
-  export function smoke(p: Omit<Hand, "hold"> & (
+  export function smoke(p: Omit<Hand, "hold"> & {
+    /**
+     * Explicit puff hold in seconds. Omit for the cited 1.6 to 2.1 s puff interval.
+     *
+     * @minimum 0
+     */
+    hold?: number;
+  } & (
     | { prop: string; point: string }
     | { prop?: never; target: Target }
   )): IPlay {
     const visit: Hand = {
       ...p,
-      hold: {
+      hold: p.hold ?? {
         type: "between", key: "smoke.puff", minimum: 1.6, maximum: 2.1,
         source: { type: "cited", citation: "Pennsylvania Adult Smoking Study, PMC6348467, mean puff duration and NCT04844762 results, roll-your-own arm, rounded mean puff duration." },
       },

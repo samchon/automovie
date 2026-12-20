@@ -70,6 +70,21 @@ test("a declined handshake has a shared clock and one reaching hand", () => {
   assert.deepEqual(a.binding?.groups?.clasp, []);
 });
 
+test("handshake forwards explicit transport pace and seconds to initiator approach and release", () => {
+  const pace = { amount: 0.7, seconds: 1 };
+  const play = AutoMovieMotionHumanExchange.handshake({
+    subject: "a", partner: "b", hand: "right", outcome: "offer", hold: 1,
+    approach: pace, release: 0.4,
+  });
+  occurrence("a", play);
+  const timing = play.law.timing;
+  assert.ok(timing.type === "agreed");
+  const phases = timing.roles.initiator?.props.phases ?? [];
+  assert.ok(typeof phases[0]?.length === "object" && phases[0].length.type === "transport");
+  assert.deepEqual(phases[0].length.pace, pace);
+  assert.equal(phases[3]?.length, 0.4);
+});
+
 test("typing keeps a one-based pause and the score leaves valid string choices to kinematics", () => {
   const pauseAfter = { key: 1, duration: 0.4 };
   const actor = occurrence("a", AutoMovieMotionHumanEveryday.typeText({

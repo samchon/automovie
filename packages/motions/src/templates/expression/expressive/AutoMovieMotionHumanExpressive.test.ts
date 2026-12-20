@@ -9,6 +9,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { movementModel } from "../../../internal/test/motions/entity/playMovement";
 import { humanPerformer, motionSession, readPerformance } from "../../../internal/test/motions/humanPerformance";
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import { AutoMovieMotionHumanExpressive as Expressive } from "./AutoMovieMotionHumanExpressive";
@@ -18,6 +19,32 @@ const location: IAutoMovieCompilerLocation = {
   line: 25,
   column: 10,
 };
+const ONE = { x: 1, y: 1, z: 1 } as const;
+
+function coinProp(held: AutoMovieHumanSide): IAutoMovieMotionPerformance.IProp {
+  const { position: zero, rotation: identity } = movementRig.ORIGIN;
+  const model = movementModel(movementRig.entity("coin-model", [
+    movementRig.bone("coin", null, zero, { type: "fixed" }),
+  ], {
+    sites: [{
+      id: "grip",
+      link: "coin",
+      affordance: {
+        id: "grip",
+        kind: "handle",
+        symmetry: "round",
+        extent: null,
+        frame: { translation: zero, rotation: identity, scale: ONE },
+      },
+    }],
+  }));
+  return {
+    id: "coin", location, frame: movementRig.ORIGIN,
+    subject: model.declaration,
+    points: { grip: { point: zero, normal: { x: 0, y: 1, z: 0 } } },
+    held: { subject: "a", side: held, site: "grip" },
+  };
+}
 
 function prepare(
   play: Expressive.IPlay,
@@ -25,11 +52,7 @@ function prepare(
   seed?: string,
 ) {
   const actor = humanPerformer(location, "a", [play]);
-  const props: IAutoMovieMotionPerformance.IProp[] = held === undefined ? [] : [{
-    id: "coin", location, frame: movementRig.ORIGIN,
-    points: { grip: { point: movementRig.ORIGIN.position, normal: { x: 0, y: 1, z: 0 } } },
-    held: { subject: "a", side: held, site: "grip" },
-  }];
+  const props: IAutoMovieMotionPerformance.IProp[] = held === undefined ? [] : [coinProp(held)];
   return motionSession().motion.prepare({
     type: "performance", id: "display", location, props,
     performers: [{

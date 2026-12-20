@@ -38,6 +38,8 @@ export namespace AutoMovieMotionHumanLocomotion {
   export type IAidWalk = Pick<IAutoMovieMotionHumanAidWalk.ICommon, "prop" | "origin"> & {
     reach: number;
     clearance: number;
+    /** Explicit swing-foot clearance above the floor between footfalls, metres. */
+    footLift?: number;
     stations: readonly [IStation, ...IStation[]];
   } & (
     | { kind: "walker"; trail: AutoMovieHumanSide }
@@ -153,7 +155,10 @@ export namespace AutoMovieMotionHumanLocomotion {
       land: (station: IAidStation, index: number) => string,
     ): IAutoMovieMotionHumanBase.ISupportContact<string>[] {
       return windows(
-        { effector: { type: "foot", side } },
+        {
+          effector: { type: "foot", side },
+          ...(params.footLift === undefined ? {} : { lift: params.footLift }),
+        },
         { type: "site", site: side === "left" ? "soleLeft" : "soleRight" },
         leave,
         land,
@@ -171,7 +176,7 @@ export namespace AutoMovieMotionHumanLocomotion {
       land: (station: IAidStation, index: number) => string,
     ): IAutoMovieMotionHumanBase.ISupportContact<string>[] {
       return [
-        { ...contact, end: leave(route[0]!, 0) },
+        { effector: contact.effector, end: leave(route[0]!, 0) },
         ...route.map((station, index) => ({
           ...contact,
           target: placed(entered, stations[index]!),

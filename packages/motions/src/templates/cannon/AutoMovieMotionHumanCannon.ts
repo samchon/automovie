@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPhasesAimed,
   IAutoMovieMotionManner,
   IAutoMovieMotionPerformance,
 } from "@automovie/interface";
@@ -16,11 +17,16 @@ import { AutoMovieMotionHumanHandling } from "../interaction/handling/AutoMovieM
 /** Five stations share one field gun. The compiler schedules each change of control. */
 export namespace AutoMovieMotionHumanCannon {
   type Play = AutoMovieMotionHumanAffordance.IPlay;
+  type ReachTiming = AutoMovieMotionHumanAffordance.ReachTiming;
 
   interface IStation {
     gun: string;
     socket?: string;
     hand: AutoMovieHumanSide;
+    /** Seconds or steady pace from entry to the station site. Omit for compiler aimed timing. */
+    reach?: ReachTiming;
+    /** Seconds or steady pace to withdraw the hand. Omit to match `reach`. */
+    relax?: ReachTiming;
     manner?: IAutoMovieMotionManner;
     balance?: IAutoMovieMotionHumanBalance;
   }
@@ -34,6 +40,24 @@ export namespace AutoMovieMotionHumanCannon {
      * @exclusiveMinimum 0
      */
     depth?: number;
+    /**
+     * Seconds for the bore stroke. Omit for compiler operation timing.
+     *
+     * @exclusiveMinimum 0
+     */
+    stroke?: number;
+    /**
+     * Linear insertion speed along the bore axis in metres per second.
+     *
+     * @exclusiveMinimum 0
+     */
+    speed?: number;
+    /**
+     * Full insert-and-withdraw cycle period in seconds.
+     *
+     * @exclusiveMinimum 0
+     */
+    cycleSeconds?: number;
   }
 
   export type ISponge = IBoreInsert;
@@ -42,7 +66,33 @@ export namespace AutoMovieMotionHumanCannon {
   export interface ILoad extends Pick<IStation, "gun" | "socket" | "hand"> {
     charge: string;
     via?: string;
-    /** Seconds from placement to open fingers. Omit for compiler grip timing. */
+    /** Seconds or steady pace to carry the charge to the socket. Omit for compiler aimed timing. */
+    carry?: ReachTiming;
+    /**
+     * Seconds from seating to finger release. Omit for `releaseSeconds` or compiler grip timing.
+     *
+     * @minimum 0
+     */
+    placed?: number;
+    /** Seconds or steady pace to withdraw the hand after releasing. Omit for compiler aimed timing. */
+    release?: ReachTiming;
+    /**
+     * Measured approach setback distance before seating, metres.
+     *
+     * @minimum 0
+     */
+    setback?: number;
+    /**
+     * Measured withdrawal retreat distance after releasing, metres.
+     *
+     * @minimum 0
+     */
+    retreat?: number;
+    /**
+     * Seconds from placement to open fingers. Omit for compiler grip timing.
+     *
+     * @minimum 0
+     */
     releaseSeconds?: number;
   }
 
@@ -56,6 +106,24 @@ export namespace AutoMovieMotionHumanCannon {
      * @exclusiveMinimum 0
      */
     depth?: number;
+    /**
+     * Seconds for the vent stroke. Omit for compiler operation timing.
+     *
+     * @exclusiveMinimum 0
+     */
+    stroke?: number;
+    /**
+     * Linear insertion speed along the vent axis in metres per second.
+     *
+     * @exclusiveMinimum 0
+     */
+    speed?: number;
+    /**
+     * Full insert-and-withdraw cycle period in seconds.
+     *
+     * @exclusiveMinimum 0
+     */
+    cycleSeconds?: number;
   }
 
   export interface IPrimeSeat extends Omit<ILoad, "charge"> {
@@ -79,6 +147,18 @@ export namespace AutoMovieMotionHumanCannon {
     kind: "elevate";
     /** Signed screw turn in degrees. */
     turn: number;
+    /**
+     * Seconds to close the grip on the screw handle before turning. Omit for compiler grip timing.
+     *
+     * @minimum 0
+     */
+    gripClosed?: number;
+    /**
+     * Seconds to turn the elevating screw. Omit for compiler operation timing.
+     *
+     * @exclusiveMinimum 0
+     */
+    stroke?: number;
   }
 
   export interface IPointTraverse extends IStation {
@@ -96,6 +176,18 @@ export namespace AutoMovieMotionHumanCannon {
   export interface IPullLanyard extends IStation {
     /** Metres from entry. Omit to pull to the toggle stop. */
     travel?: number;
+    /**
+     * Seconds to close the grip on the lanyard toggle before pulling. Omit for compiler grip timing.
+     *
+     * @minimum 0
+     */
+    gripClosed?: number;
+    /**
+     * Seconds to draw the lanyard toggle. Omit for compiler operation timing.
+     *
+     * @exclusiveMinimum 0
+     */
+    stroke?: number;
   }
 
   /** Sponge a field gun's bore and withdraw the staff. */
@@ -116,6 +208,11 @@ export namespace AutoMovieMotionHumanCannon {
         type: "insert", prop, tip, side: p.hand, withdraw: true,
         socket: { type: "site", entity: p.gun, site: p.socket ?? socket },
         ...(p.depth === undefined ? {} : { depth: p.depth }),
+        ...(p.reach === undefined ? {} : { reach: p.reach }),
+        ...(p.stroke === undefined ? {} : { stroke: p.stroke }),
+        ...(p.speed === undefined ? {} : { speed: p.speed }),
+        ...(p.cycleSeconds === undefined ? {} : { cycleSeconds: p.cycleSeconds }),
+        ...(p.relax === undefined ? {} : { relax: p.relax }),
         ...(p.manner === undefined ? {} : { manner: p.manner }),
         ...(p.balance === undefined ? {} : { balance: p.balance }),
       }),
@@ -128,6 +225,11 @@ export namespace AutoMovieMotionHumanCannon {
     const place: Play = AutoMovieMotionHumanHandling.putDown({
       type: "socket", prop: p.charge, hand: p.hand,
       onto: { prop: p.gun, point: p.socket ?? "muzzle", ...(p.via === undefined ? {} : { via: p.via }) },
+      ...(p.carry === undefined ? {} : { carry: p.carry }),
+      ...(p.placed === undefined ? {} : { placed: p.placed }),
+      ...(p.release === undefined ? {} : { release: p.release }),
+      ...(p.setback === undefined ? {} : { setback: p.setback }),
+      ...(p.retreat === undefined ? {} : { retreat: p.retreat }),
       ...(p.releaseSeconds === undefined ? {} : { releaseSeconds: p.releaseSeconds }),
     });
     return {
@@ -169,13 +271,20 @@ export namespace AutoMovieMotionHumanCannon {
   }
 
   function drive(
-    name: string, p: IStation, site: string, mechanism: AutoMovieMotionHumanAffordance.IDrive["mechanism"],
+    name: string,
+    p: IPointElevate | IPullLanyard,
+    site: string,
+    mechanism: AutoMovieMotionHumanAffordance.IDrive["mechanism"],
   ): Play {
     return {
       ...AutoMovieMotionHumanAffordance.operate({
         type: "drive", grip: true, mechanism,
         target: { type: "site", entity: p.gun, site: p.socket ?? site },
         effector: { type: "hand", side: p.hand, surface: "grip" },
+        ...(p.reach === undefined ? {} : { reach: p.reach }),
+        ...(p.gripClosed === undefined ? {} : { gripClosed: p.gripClosed }),
+        ...(p.stroke === undefined ? {} : { stroke: p.stroke }),
+        ...(p.relax === undefined ? {} : { relax: p.relax }),
         ...(p.manner === undefined ? {} : { manner: p.manner }),
         ...(p.balance === undefined ? {} : { balance: p.balance }),
       }),
@@ -188,11 +297,15 @@ export namespace AutoMovieMotionHumanCannon {
   ): Play {
     const target: IAutoMovieMotionFrameTargetSite = { type: "site", entity: p.gun, site: p.socket ?? site };
     const effector = { type: "hand" as const, side: p.hand, surface };
-    const reach: IAutoMovieMotionHumanPhases.Length = {
+    const reach: IAutoMovieMotionHumanPhasesAimed = {
       type: "aimed",
       reach: { type: "effector", side: p.hand, limb: `${p.hand}Arm`, effector, target },
       target: 0,
     };
+    const approachLength: IAutoMovieMotionHumanPhases.Length = timedReach(p.reach, reach);
+    const relaxLength: IAutoMovieMotionHumanPhases.Length = p.relax === undefined
+      ? approachLength
+      : timedReach(p.relax, reach);
     return {
       name,
       law: {
@@ -205,9 +318,9 @@ export namespace AutoMovieMotionHumanCannon {
         timing: {
           ...(p.manner === undefined ? {} : { manner: p.manner }),
           phases: [
-            { name: "approach", length: reach, event: false },
+            { name: "approach", length: approachLength, event: false },
             { name: "ready", length: p.hold, fixed: true },
-            { name: "relax", length: reach },
+            { name: "relax", length: relaxLength },
           ],
           names: { relax: "strokeEnd" },
         },
@@ -215,6 +328,7 @@ export namespace AutoMovieMotionHumanCannon {
           type: "reachArm",
           props: {
             side: p.hand, back: "end",
+            ...(surface === "indexTip" ? { shape: "point" as const } : {}),
             stages: [{
               type: "goal", start: "ready", end: "relax", touch: true,
               goal: { effector, target, align: "contact", track: "live" },
@@ -223,6 +337,16 @@ export namespace AutoMovieMotionHumanCannon {
         }] },
       },
     };
+  }
+
+  function timedReach(
+    authored: ReachTiming | undefined,
+    aimed: IAutoMovieMotionHumanPhasesAimed,
+  ): IAutoMovieMotionHumanPhases.Length {
+    if (authored === undefined) return aimed;
+    return typeof authored === "number"
+      ? authored
+      : { type: "transport", reach: aimed.reach, pace: authored };
   }
 
   export type CrewRole = "n1" | "n2" | "n3" | "gunner" | "n4";
@@ -297,6 +421,8 @@ export namespace AutoMovieMotionHumanCannon {
     const vent = p.coverHold === undefined ? chains.n3 : play(chains.n3, prime({
       kind: "cover", gun: p.vent.gun, hand: p.vent.hand, hold: p.coverHold,
       ...(p.vent.socket === undefined ? {} : { socket: p.vent.socket }),
+      ...("reach" in p.vent && p.vent.reach !== undefined ? { reach: p.vent.reach } : {}),
+      ...("relax" in p.vent && p.vent.relax !== undefined ? { relax: p.vent.relax } : {}),
     }), "cover").sync({
       type: "instant", performer: clean.subject, anchor: anchorPrefix + "sponge",
       name: "ready", calls: [], iterations: [],

@@ -16,7 +16,6 @@ import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/Au
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
-import { need } from "./need";
 
 interface IReachArmStage {
   cup?: Omit<Extract<AutoMovieArchetypeDrinkware.IParams, { kind: "cup" }>, "location" | "kind"> & { seed?: number };
@@ -769,7 +768,7 @@ function fixedStage(point: IAutoMovieVector3, start: string): IAutoMovieMotionHu
 
 /** A cup the left hand holds as the film opens. */
 function heldCup(spec?: IReachArmStage["cup"]): NonNullable<IMotionFeatureCase["props"]>[number] {
-  const { seed, ...cup } = need(spec, "reachArmFeatures held-cup case needs cup dimensions and mass.");
+  const { seed, ...cup } = spec ?? DEFAULT_CUP;
   return {
     ...AutoMovieMotionHumanObject.prop({
       id: "cup",
@@ -780,6 +779,16 @@ function heldCup(spec?: IReachArmStage["cup"]): NonNullable<IMotionFeatureCase["
     held: { subject: "a", side: "left", site: "body" },
   };
 }
+
+/** Synthetic authored ceramic cup dimensions for the held-cup reach case. */
+const DEFAULT_CUP: NonNullable<IReachArmStage["cup"]> = {
+  wall: 0.004,
+  handleDiameter: 0.008,
+  handleLoop: 0.025,
+  handleOpening: 0.018,
+  mass: 0.18,
+  seed: 1,
+};
 
 /** The grip met at the arm's own hang place, with the margin authored or not. */
 function hangStage(margin: IAutoMovieMotionHumanEffectorGoal["margin"]): IAutoMovieMotionHumanReach.IStage<string> {

@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanPartReachArm,
   IAutoMovieMotionHumanPartReachBoth,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPhasesPaced,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanRepeat,
   IAutoMovieMotionHumanTimedOperation,
@@ -17,11 +18,18 @@ type LongPhase = Phase | `${AutoMovieMotionHumanTool.IKey["name"]}${number}`;
 
 /** Repeated work with a tool the performer holds by its grip. */
 export namespace AutoMovieMotionHumanTool {
+  /** Explicit seconds or a steady pace over the compiler-measured tool travel. */
+  export type ReachTiming = number | IAutoMovieMotionHumanPhasesPaced.IPace;
+
   /** State a cycle period in seconds and the complete work geometry. */
   export type ICycles = Omit<IAutoMovieMotionHumanTool.ICycles, "count" | "tool" | "on"> & {
     count: number;
     cycleSeconds: number;
     on: IAutoMovieMotionFrameTarget;
+    /** Seconds or steady pace from entry to the first work mark. Omit for compiler aimed timing. */
+    approach?: ReachTiming;
+    /** Seconds or steady pace to return after the final cycle. Omit for compiler transport timing. */
+    recover?: ReachTiming;
   } & (
     | { tool: "hammer"; windup: number }
     | { tool: "saw"; from: IAutoMovieMotionFrameTarget; to: IAutoMovieMotionFrameTarget }
@@ -36,16 +44,23 @@ export namespace AutoMovieMotionHumanTool {
     const { goal, ...cycles } = describeStroke(props);
     const { stroke, count } = cycles;
     const face: IAutoMovieMotionFrameTarget = { type: "site", entity: props.prop, site: "face" };
+    const travel = { type: "frames", from: face, to: goal.target } as const;
+    const approachLength: IAutoMovieMotionHumanPhases.Length = props.approach === undefined
+      ? { type: "aimed", reach: travel, target: 0 }
+      : typeof props.approach === "number"
+        ? props.approach
+        : { type: "transport", reach: travel, pace: props.approach };
+    const recoverLength: IAutoMovieMotionHumanPhases.Length = props.recover === undefined
+      ? { type: "transport", reach: travel }
+      : typeof props.recover === "number"
+        ? props.recover
+        : { type: "transport", reach: travel, pace: props.recover };
     return {
       clock: {
         phases: [
           {
             name: "approach",
-            length: {
-              type: "aimed",
-              reach: { type: "frames", from: face, to: goal.target },
-              target: 0,
-            },
+            length: approachLength,
             event: false,
           },
           {
@@ -65,10 +80,7 @@ export namespace AutoMovieMotionHumanTool {
           },
           {
             name: "recover",
-            length: {
-              type: "transport",
-              reach: { type: "frames", from: face, to: goal.target },
-            },
+            length: recoverLength,
           },
         ],
         ...(props.manner === undefined ? {} : { manner: props.manner }),

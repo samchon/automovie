@@ -1,5 +1,7 @@
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
+import { AutoMovieArchetypeHandgun } from "@automovie/archetypes";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionPerformance,
@@ -10,7 +12,6 @@ import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoM
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanFirearm } from "../../../templates/firearm/AutoMovieMotionHumanFirearm";
 import type { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
-import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
 type Carriage = "aim" | "highReady" | "lowReady";
@@ -31,7 +32,7 @@ interface IFirearmStage {
  * hands surrender onto the head.
  */
 export function firearmFeatures(stage: IFirearmStage = {}): readonly IMotionFeatureCase[] {
-  const gun = () => pistol(need(stage.pistol, "Firearm cases need a pistol model declaration with grip and sight sites."));
+  const gun = () => pistol(stage.pistol ?? DEFAULT_PISTOL_MODEL);
   const heldGun = () => ({ ...gun(), held: { subject: "a", side: "right" as const, site: "grip" } });
   return [
     {
@@ -95,7 +96,7 @@ export function firearmFeatures(stage: IFirearmStage = {}): readonly IMotionFeat
             id: "present",
             location: { file: "packages/motions/src/executable/cases/feature/firearmFeatures.ts", line: 86, column: 13 },
             ...AutoMovieMotionHumanFirearm.present({
-              ...need(stage.present?.[carriage], `Presenting ${carriage} needs a sight goal frame and raise duration.`),
+              ...(stage.present?.[carriage] ?? DEFAULT_PRESENT[carriage]),
               gun: "gun",
               hold: 0.6,
             }),
@@ -120,7 +121,7 @@ export function firearmFeatures(stage: IFirearmStage = {}): readonly IMotionFeat
           id: "fire",
           location: { file: "packages/motions/src/executable/cases/feature/firearmFeatures.ts", line: 111, column: 11 },
           ...AutoMovieMotionHumanFirearm.fire({
-            ...need(stage.fire, "Firing a pistol needs goal, recoil frame and press, rise and recover durations."),
+            ...(stage.fire ?? DEFAULT_FIRE),
             gun: "gun",
           }),
         });
@@ -139,7 +140,7 @@ export function firearmFeatures(stage: IFirearmStage = {}): readonly IMotionFeat
           id: "surrender",
           location: { file: "packages/motions/src/executable/cases/feature/firearmFeatures.ts", line: 129, column: 11 },
           ...AutoMovieMotionHumanFirearm.surrender({
-            ...need(stage.surrender, "Surrender needs a raise duration."),
+            ...(stage.surrender ?? DEFAULT_SURRENDER),
             hold: 1.2,
           }),
         });
@@ -190,10 +191,28 @@ function pistol(subject: IAutoMovieModelDeclaration): IAutoMovieMotionPerformanc
 }
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+const GRIP_FORWARD: IAutoMovieQuaternion = { x: -0.5, y: -0.5, z: -0.5, w: 0.5 };
+const AIM_FORWARD: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
+  AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(180),
+  AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90),
+);
+
+function sightTarget(y: number, pitchDegrees: number): IAutoMovieMotionFrameTarget {
+  return {
+    type: "world",
+    transform: {
+      position: { x: -0.16, y, z: 0.45 },
+      rotation: AutoMovieGeometryQuaternion.multiply(
+        AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(pitchDegrees),
+        AIM_FORWARD,
+      ),
+    },
+  };
+}
 
 const DRAW_CARRY: IAutoMovieMotionFrameTarget = {
   type: "world",
-  transform: { position: { x: -0.2, y: 1.1, z: 0.2 }, rotation: IDENTITY },
+  transform: { position: { x: -0.2, y: 1.12, z: 0.32 }, rotation: GRIP_FORWARD },
 };
 
 const DRAW_STAGE = {
@@ -205,6 +224,38 @@ const DRAW_STAGE = {
 } as const;
 
 const HOLSTER_TIMING = { carry: 0.4, placed: 0.16, release: 0.35, setback: 0.05, retreat: 0.05 } as const;
+
+const DEFAULT_PRESENT: Readonly<Record<Carriage, Omit<AutoMovieMotionHumanFirearm.IPresent, "gun" | "hold">>> = {
+  aim: { goal: sightTarget(1.48, 0), raise: 0.6 },
+  highReady: { goal: sightTarget(1.36, -15), raise: 0.6 },
+  lowReady: { goal: sightTarget(1.22, 25), raise: 0.6 },
+};
+
+const DEFAULT_FIRE: NonNullable<IFirearmStage["fire"]> = {
+  goal: sightTarget(1.48, 0),
+  recoil: sightTarget(1.52, -10),
+  press: 0.1,
+  rise: 0.07,
+  recover: 0.25,
+};
+
+const DEFAULT_SURRENDER: NonNullable<IFirearmStage["surrender"]> = {
+  raise: 0.6,
+};
+
+const PISTOL_LOCATION: IAutoMovieCompilerLocation = {
+  file: "packages/motions/src/executable/cases/feature/firearmFeatures.ts",
+  line: 240,
+  column: 7,
+};
+
+const DEFAULT_PISTOL_MODEL: IAutoMovieModelDeclaration = AutoMovieArchetypeHandgun.create({
+  location: PISTOL_LOCATION,
+  frame: "fullSize",
+  gripDepth: 0.048,
+  triggerTravel: 0.012,
+  id: "gun",
+}, 1);
 
 /** How far `AutoMovieMotionHumanFirearm.draw` promises to lift the gun clear, metres. */
 const LIFT: number = 0.15;

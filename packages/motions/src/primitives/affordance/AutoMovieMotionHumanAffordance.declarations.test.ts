@@ -65,3 +65,44 @@ test("an inserted tip either comes back in custody or is placed at depth", () =>
     assert.equal(stroke.end, withdraw ? undefined : "home1");
   }
 });
+
+test("affordance declarations honor explicit reach pace, gripClosed, stroke and relax timings", () => {
+  const pace = { amount: 0.5, seconds: 1 };
+  const driven = AutoMovieMotionHumanAffordance.operate({
+    type: "drive",
+    target: { type: "site", entity: "panel", site: "knob" },
+    effector: { type: "hand", side: "right", surface: "grip" },
+    mechanism: { type: "turn", angle: 90 },
+    grip: true,
+    reach: pace,
+    gripClosed: 0.14,
+    stroke: 0.6,
+    relax: 0.35,
+  });
+  const phases = driven.binding?.timing?.phases ?? [];
+  assert.equal(typeof phases[0]?.length, "object");
+  assert.equal(typeof phases[0]?.length === "object" && phases[0].length.type, "transport");
+  assert.deepEqual(typeof phases[0]?.length === "object" && "pace" in phases[0].length ? phases[0].length.pace : undefined, pace);
+  assert.equal(phases[1]?.length, 0.14);
+  assert.equal(phases[2]?.length, 0.6);
+  assert.equal(phases[3]?.length, 0.35);
+
+  const inserted = AutoMovieMotionHumanAffordance.operate({
+    type: "insert",
+    prop: "pin",
+    tip: "tip",
+    depth: 0.04,
+    side: "right",
+    socket: { type: "site", entity: "block", site: "socket" },
+    withdraw: true,
+    reach: 0.4,
+    cycleSeconds: 0.5,
+    relax: 0.3,
+  });
+  const insertPhases = inserted.binding?.timing?.phases ?? [];
+  assert.equal(insertPhases[0]?.length, 0.4);
+  const op = insertPhases[1]?.length;
+  assert.ok(typeof op === "object" && op.type === "operation" && op.operation.type === "of");
+  assert.equal(op.operation.props.cycleSeconds, 0.5);
+  assert.equal(insertPhases[2]?.length, 0.3);
+});

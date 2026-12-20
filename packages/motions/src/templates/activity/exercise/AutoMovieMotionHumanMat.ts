@@ -327,7 +327,7 @@ export namespace AutoMovieMotionHumanMat {
               { ...toe, start: done, ...step },
             ] : []),
             ...(exit === undefined ? [] : [{
-              effector: { type: "foot" as const, side }, start: first ? "stepIn" : "crouched",
+              effector: { type: "foot" as const, side }, start: first ? "stepIn" : "crouched", lift: props.footLift,
             }]),
           ];
         },
@@ -400,7 +400,7 @@ export namespace AutoMovieMotionHumanMat {
             ...(exit === undefined ? {} : { end: side === lead ? "downwardHeld" : "stepIn" }),
           },
           ...(exit === undefined ? [] : [{
-            effector: { type: "foot" as const, side }, start: side === lead ? "stepIn" : "folded",
+            effector: { type: "foot" as const, side }, start: side === lead ? "stepIn" : "folded", lift: props.footLift,
           }]),
         ],
       ),
