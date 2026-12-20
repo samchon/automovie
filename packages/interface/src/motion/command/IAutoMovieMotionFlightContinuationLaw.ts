@@ -3,13 +3,8 @@ export interface IAutoMovieMotionFlightContinuationLaw {
   /** The selected flight law. */
   readonly type: "flightContinuation";
 
-  /**
-   * Earlier impact slot in the same definition.
-   *
-   * @minimum 0
-   * @multipleOf 1
-   */
-  readonly impact: number;
+  /** Id of the earlier impact command in this definition. */
+  readonly impact: string;
 
   /** Name of the bounce binding. */
   readonly bounce: string;

@@ -1,5 +1,4 @@
-import type { IAutoMovieEntity } from "../../entity/IAutoMovieEntity";
-import type { IAutoMovieVehicleAckermann } from "../../entity/IAutoMovieVehicleAckermann";
+import type { IAutoMovieCompilerReference } from "../../compiler";
 
 /** One vehicle rig and its Ackermann steering geometry. */
 export interface IAutoMovieMotionAckermannVehicleBinding {
@@ -9,15 +8,6 @@ export interface IAutoMovieMotionAckermannVehicleBinding {
   /** Name in the binding environment. */
   readonly name: string;
 
-  /** Finite revision. Advance it whenever the rig or steering parameters change. */
-  readonly generation: number;
-
-  /** Keep these inputs stable for every reader bound to this generation. */
-  readonly value: {
-    /** The vehicle with named links. */
-    readonly entity: IAutoMovieEntity<string>;
-
-    /** Steering, wheels and suspension on those links. */
-    readonly vehicle: IAutoMovieVehicleAckermann<string>;
-  };
+  /** Resolve both the rig and the steering geometry from one model. */
+  readonly model: IAutoMovieCompilerReference;
 }

@@ -3,11 +3,6 @@ export interface IAutoMovieMotionOperandSlot {
   /** Read another command. */
   readonly type: "slot";
 
-  /**
-   * Zero-based ordinal of an earlier scalar command.
-   *
-   * @minimum 0
-   * @multipleOf 1
-   */
-  readonly slot: number;
+  /** Id of an earlier scalar command in the current definition. */
+  readonly slot: string;
 }

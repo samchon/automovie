@@ -1,6 +1,7 @@
+import type { IAutoMovieCompilerReference } from "../../compiler";
 import type { IAutoMovieMotionLegged } from "../entity/legged/IAutoMovieMotionLegged";
 
-/** A legged entity and its current support generation. */
+/** A legged model and the layer beneath its feet. */
 export interface IAutoMovieMotionLeggedSupportBinding {
   /** The input category. */
   readonly type: "leggedSupport";
@@ -8,12 +9,12 @@ export interface IAutoMovieMotionLeggedSupportBinding {
   /** Name in the binding environment. */
   readonly name: string;
 
-  /** Revision of this binding. Advance it whenever an observed input changes. */
-  readonly generation: number;
-
-  /** Owned inputs, stable for this generation and its returned readers. */
-  readonly value: Pick<
+  readonly model: IAutoMovieCompilerReference;
+  /** Omit for unsupported motion. A contact requiring terrain then refuses. */
+  readonly ground?: { readonly environment: IAutoMovieCompilerReference; readonly space: string };
+  /** Omit for no additional neck, tail or lean requests. */
+  readonly posture?: Pick<
     IAutoMovieMotionLegged.IMove<string, string, string, string>,
-    "entity" | "neck" | "tail" | "lean" | "ground"
+    "neck" | "tail" | "lean"
   >;
 }

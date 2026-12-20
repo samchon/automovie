@@ -9,15 +9,15 @@ export interface IAutoMovieMotionPlan {
   /**
    * Bind one environment and prepare selected results in their own scopes.
    *
-   * Retain immutable timing and support inputs for the lifetime of any returned
-   * reader. A new generation may reuse unchanged prepared data. Treat published
-   * footfall and movement records as read-only, including their nested arrays.
+   * The compiler snapshots binding data and retains its program source.
+   * Rebinding, including a refusal, never changes an earlier reader.
+   * Resolve all declared outputs and mandatory effects in authored order.
    *
-   * @param inputs Named values and handles for this binding.
+   * @param inputs Named values and references for this placement.
    * @param onEvent Called once per reached event in execution order, even
    *   when selecting a scalar port. A later refusal leaves prior deliveries
    *   intact. The callback receives no receiver. A throw exits immediately
-   *   without committing this binding. A successful nested bind retains its newer generation.
+   *   without committing this binding. A successful nested bind remains valid.
    * @returns The requested outputs, or program findings with any outputs
    *   completed before a binding or execution failure. A law can refuse a
    *   well-bound request. Its outcome remains available as data for later

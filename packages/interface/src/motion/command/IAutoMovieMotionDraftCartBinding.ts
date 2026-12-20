@@ -1,6 +1,6 @@
-import type { IAutoMovieMotionAnimalDraft } from "../entity/animal/IAutoMovieMotionAnimalDraft";
+import type { IAutoMovieCompilerReference } from "../../compiler";
 
-/** A cart, its hitch and the support generation. */
+/** A cart coupled to the leader's posed hitch. */
 export interface IAutoMovieMotionDraftCartBinding {
   /** The input category. */
   readonly type: "draftCart";
@@ -8,9 +8,8 @@ export interface IAutoMovieMotionDraftCartBinding {
   /** Name in the binding environment. */
   readonly name: string;
 
-  /** Revision of this binding. Advance it whenever an observed input changes. */
-  readonly generation: number;
-
-  /** Owned inputs, stable for this generation and its returned readers. */
-  readonly value: IAutoMovieMotionAnimalDraft.ICart<string>;
+  /** Resolve the cart's links, wheels and drawbar as one towed model. */
+  readonly model: IAutoMovieCompilerReference;
+  /** Material site on the moving leader, evaluated on its film clock. */
+  readonly site: string;
 }

@@ -6,7 +6,7 @@ export interface IAutoMovieMotionCourseTrajectory {
   readonly type: "trajectory";
 
   /** The authored trajectory. */
-  readonly plan: IAutoMovieMotionTrajectory.IPlan;
+  readonly trajectory: IAutoMovieMotionTrajectory.ITrajectory;
 
   /** Greatest bank, degrees; unlimited when absent. */
   readonly bank?: number;

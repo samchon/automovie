@@ -1,19 +1,14 @@
 /** One authored use of a motion, independent of shared calculations. */
 export interface IAutoMovieMotionOccurrence {
-  /**
-   * Zero-based root ordinal in the program.
-   *
-   * @minimum 0
-   * @multipleOf 1
-   */
-  readonly root: number;
+  /** Stable root program id in the submitted scope. */
+  readonly root: string;
 
   /**
-   * Child ordinals from the root to the operation.
+   * Literal call and command ids from the root to the operation.
    *
    * @minItems 1
    */
-  readonly path: readonly number[];
+  readonly path: readonly string[];
 
   /** Zero-based iteration at each enclosing repeat, outermost first. */
   readonly iterations: readonly number[];
