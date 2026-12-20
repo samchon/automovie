@@ -1,4 +1,5 @@
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieClip,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerInspection,
@@ -8,12 +9,17 @@ import type {
   IAutoMovieCompilerVerdict,
   IAutoMovieConstraintError,
   IAutoMovieConstraintValidation,
+  IAutoMovieExpression,
+  IAutoMovieExpressionJoint,
   IAutoMovieFitHumanPhysicalStandingPose,
   IAutoMovieFormationPoseTake,
   IAutoMovieGait,
+  IAutoMovieHumanVisemeWeights,
   IAutoMovieHumanoidRetargetProps,
   IAutoMovieHumanoidRetargetResult,
   IAutoMovieImportedNodeMotionProps,
+  IAutoMovieJointAxes,
+  IAutoMovieLookAt,
   IAutoMovieLowerWaterFeature,
   IAutoMovieMotion,
   IAutoMovieMotionCondition,
@@ -24,6 +30,7 @@ import type {
   IAutoMovieMotionMoved,
   IAutoMovieMotionPerformance,
   IAutoMovieMotionPlan,
+  IAutoMovieMotionSample,
   IAutoMoviePerformanceReader,
   IAutoMoviePhysicalCoupledTargetError,
   IAutoMoviePhysicalPlayback,
@@ -33,12 +40,17 @@ import type {
   IAutoMoviePhysicalSimulationInput,
   IAutoMoviePose,
   IAutoMovieProductionFrameRate,
+  IAutoMovieResolvedBone,
   IAutoMovieResolveInput,
   IAutoMovieResolveOutput,
+  IAutoMovieRestFrame,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieSampledChannel,
   IAutoMovieSkeleton,
+  IAutoMovieSkeletonTopology,
+  IAutoMovieTransform,
+  IAutoMovieVisemeJoint,
   IAutoMovieWaterFeatureFrame,
 } from "..";
 
@@ -49,6 +61,11 @@ import type { IAutoMovieCompilerSampled } from "./IAutoMovieCompilerSampled";
 export interface IAutoMovieCompilerMotion {
   /** Measure independent world observations with the compiler's geometry queries. */
   readonly inspection: IAutoMovieCompilerInspection;
+
+  /** Prepare a skeleton and its expression bindings independently of any clip. */
+  prepareRig(
+    input: IAutoMovieCompilerMotion.IRig,
+  ): IAutoMovieResult<IAutoMovieCompilerMotion.IRigReader, IAutoMovieConstraintError, null>;
 
   /**
    * Bind local transforms, clips, limits and drivers once for repeated reads.
@@ -269,6 +286,48 @@ export interface IAutoMovieCompilerMotion {
 }
 
 export declare namespace IAutoMovieCompilerMotion {
+  /** Fixed inputs for applying successive sparse poses to one skeleton. */
+  export interface IRig {
+    readonly skeleton: IAutoMovieSkeleton;
+    /** Per-bone rotation axes for the supplied rig. */
+    readonly jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>;
+    /** Clinical neutral relative to rig rest. Omit for rig-space angles. */
+    readonly restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
+    /** Apply declared limits after expression and gaze when requested. */
+    readonly clampToRom?: boolean;
+    readonly expressionJoints?: readonly IAutoMovieExpressionJoint[];
+    readonly visemeJoints?: readonly IAutoMovieVisemeJoint[];
+    readonly lookAt?: IAutoMovieLookAt;
+    /** Route speech through the model's dedicated viseme targets. */
+    readonly visemeTargets?: boolean;
+  }
+
+  /** One independent read. Unspecified bones start at the bound rest pose. */
+  export interface IRigPose {
+    readonly pose: IAutoMoviePose;
+    readonly expression?: IAutoMovieExpression | null;
+    readonly visemes?: IAutoMovieHumanVisemeWeights;
+  }
+
+  /** The applied pose and its matching geometry and facial outputs. */
+  export interface IRigSample extends IAutoMovieMotionSample {
+    /** Parent-first, in the reader's reachable bone order. */
+    readonly bones: readonly IAutoMovieResolvedBone[];
+    /** Helper-local frames in skeleton helper order after driver evaluation. */
+    readonly helpers: readonly IAutoMovieTransform[];
+    /** Final expression and speech weights by display channel. */
+    readonly weights: ReadonlyMap<string, number>;
+  }
+
+  /** Retain the topology across reads and changes of the playing clip. */
+  export interface IRigReader extends IAutoMovieCompilerReader<
+    IAutoMovieCompilerMotion.IRigPose,
+    IAutoMovieResult<IAutoMovieCompilerMotion.IRigSample, IAutoMovieConstraintError, null>
+  > {
+    /** A detached view of the hierarchy used for this binding. */
+    readonly topology: IAutoMovieSkeletonTopology;
+  }
+
   /** Clip-local seconds select all channels at the same instant. */
   export interface IClipReader extends IAutoMovieCompilerReader<
     number,

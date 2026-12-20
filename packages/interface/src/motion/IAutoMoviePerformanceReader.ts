@@ -66,12 +66,14 @@ export interface IAutoMoviePerformanceReader extends IAutoMovieCompilerReader<
 
   /**
    * Read the prop's local-to-world frame through custody, handover and flight.
-   * Use the requested side at a discontinuity. Refuse an unknown prop or an
-   * instant outside the retained performance.
+   * Select an oriented site instead of the root by its name. A point and
+   * normal alone cannot establish roll. Refuse a missing frame, an unknown
+   * prop or an instant outside the retained performance.
    */
   prop(
     id: string,
     instant: IAutoMoviePerformanceReader.IInstant,
+    site?: string,
   ): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieCompilerLocated<IAutoMovieMotionError>, null>;
 
   /** Read a declared tether between its moving endpoints, in world metres. */

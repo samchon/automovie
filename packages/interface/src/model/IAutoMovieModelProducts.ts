@@ -181,7 +181,10 @@ export namespace IAutoMovieModelProducts {
     /** The motion and exchange skeleton in model metres. */
     readonly skeleton: IAutoMovieSkeleton;
     /** Parent-first joints including those without their own canonical bone. */
-    readonly joints: readonly IAutoMovieHumanCanonicalBody.IJoint[];
+    readonly joints: readonly Pick<
+      IAutoMovieHumanCanonicalBody.IJoint,
+      "bone" | "parent" | "carrier" | "position" | "tip"
+    >[];
   }
 
   /** Detached neutral inputs for constructing one skin in another process. */
