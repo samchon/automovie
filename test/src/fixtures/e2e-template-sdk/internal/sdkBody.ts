@@ -1,34 +1,14 @@
-import { AutoMovieHumanCanonicalBody } from "@automovie/human";
-import type {
-  IAutoMovieHumanCanonicalBody,
-  IAutoMovieMotionHumanBody,
-} from "@automovie/interface";
-import { AutoMovieMotionHumanBody } from "@automovie/motions";
+import type { IAutoMovieHumanInput } from "@automovie/interface";
 
 import { M_AVERAGE } from "../../../internal/people/M_AVERAGE";
 
-/**
- * A performer's motion body prepared the way an installed consumer prepares
- * one: the average man's Human parameters and mass (`M_AVERAGE`) through
- * `AutoMovieHumanCanonicalBody.prepare`, then
- * `AutoMovieMotionHumanBody.create`, both from their package entries.
- *
- * The SDK cases call it instead of reading a stored fixture because the
- * preparation path is part of what they verify; the folder also runs inside a
- * generated production against the packed packages, where no fixture exists.
- *
- * @param id The skeleton and profile id.
- * @returns A new body.
- */
-export function sdkBody(id: string): IAutoMovieMotionHumanBody {
-  const canonical: IAutoMovieHumanCanonicalBody.IBody =
-    AutoMovieHumanCanonicalBody.prepare(M_AVERAGE.params, {
-      id,
-      mass: M_AVERAGE.mass,
-    });
-  return AutoMovieMotionHumanBody.create(
-    canonical.skeleton,
-    canonical.profile,
-    canonical.anthropometry,
-  );
+/** Supply the measured record without inferring survey age or joint centres. */
+export function sdkBody(id: string): IAutoMovieHumanInput {
+  return {
+    type: "human",
+    id,
+    location: { file: "internal/people/M_AVERAGE.ts", line: 9, column: 1 },
+    parameters: M_AVERAGE.params,
+    massKg: M_AVERAGE.mass,
+  };
 }

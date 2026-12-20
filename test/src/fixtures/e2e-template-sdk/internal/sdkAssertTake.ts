@@ -1,11 +1,8 @@
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
-  IAutoMovieMotionHumanVerdicts,
-  IAutoMoviePose,
+  IAutoMovieCompilerMotion,
+  IAutoMoviePerformanceReader,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanVerdicts,
-  type AutoMovieMotionHumanPerformance,
-} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 
@@ -16,7 +13,7 @@ import assert from "node:assert/strict";
  * - Compare each subject's pose as exact JSON in forward, reverse and shuffled
  *   order. Include the 30 Hz grid, the last pose, action boundaries and events
  *   within each played interval.
- * - The shipped verdict report (`AutoMovieMotionHumanVerdicts.read`) over the
+ * - The shipped verdict report (`compiler.motion.audit`) over the
  *   whole take at 24 Hz is clean.
  * - The console line states the preparation milliseconds, the forward pass's
  *   sampling milliseconds and their sum over the take's duration. The ratio is
@@ -28,37 +25,40 @@ import assert from "node:assert/strict";
  */
 export function sdkAssertTake(
   label: string,
-  take: AutoMovieMotionHumanPerformance,
+  compiler: AutoMovieCompiler,
+  take: IAutoMoviePerformanceReader,
+  subjects: readonly string[],
   prepared: number,
 ): void {
-  assert.deepEqual(take.errors, [], label);
-  assert.ok(take.end > 0 && take.performers.length > 0, label);
-  const times: Set<number> = new Set([take.end]);
-  for (let i: number = 0; i / 30 < take.end; ++i) times.add(i / 30);
+  assert.equal(take.interval.start, 0, label);
+  assert.ok(take.interval.end > 0 && subjects.length > 0, label);
+  const times: Set<number> = new Set([take.interval.end]);
+  for (let i: number = 0; i / 30 < take.interval.end; ++i) times.add(i / 30);
   // Schedule events retain the full plan even when a cut ends the action early.
-  for (const entry of take.schedule.entries) {
-    const start: number = Math.max(0, entry.start);
-    const end: number = Math.min(take.end, entry.end);
+  for (const entry of take.actions) {
+    const start: number = Math.max(0, entry.interval.start);
+    const end: number = Math.min(take.interval.end, entry.interval.end);
     if (start > end) continue;
     times.add(start);
     times.add(end);
-    for (const { time } of entry.events ?? [])
+    for (const { filmSecond: time } of entry.events)
       if (start <= time && time <= end) times.add(time);
   }
   const seconds: number[] = [...times].sort(
     (a: number, b: number): number => a - b,
   );
-  const subjects = take.performers.map(({ subject }) => ({
-    subject,
-    poseAt: take.pose(subject),
-  }));
   const read = (order: readonly number[]): Map<string, string> => {
     const poses: Map<string, string> = new Map();
-    for (const t of order)
-      for (const { subject, poseAt } of subjects) {
-        const pose: IAutoMoviePose = poseAt(t);
-        poses.set(`${subject}@${t}`, JSON.stringify(pose));
+    for (const filmSecond of order) {
+      const sample: ReturnType<typeof take.read> = take.read({ filmSecond });
+      if (!sample.success) assert.fail(JSON.stringify(sample.errors));
+      assert.equal(sample.value.performers.length, subjects.length);
+      for (const performer of sample.value.performers) {
+        assert.ok(subjects.includes(performer.id));
+        assert.ok(performer.motion || performer.clinical, performer.id);
+        poses.set(performer.id + "@" + filmSecond, JSON.stringify(performer));
       }
+    }
     return poses;
   };
   const started: number = performance.now();
@@ -74,13 +74,13 @@ export function sdkAssertTake(
   const mixed: Map<string, string> = read(shuffled);
   const frames: number = seconds.length * subjects.length;
   assert.equal(forward.size, frames, label);
-  for (const { subject } of subjects)
+  for (const subject of subjects)
     assert.ok(
-      forward.has(`${subject}@${take.end}`),
-      `${label}: missing final pose for ${subject} at ${take.end} s`,
+      forward.has(`${subject}@${take.interval.end}`),
+      `${label}: missing final pose for ${subject} at ${take.interval.end} s`,
     );
   console.log(
-    `${label}: prepare ${prepared.toFixed(0)} ms, ${frames} samples ${sampled.toFixed(0)} ms (${((sampled / frames) * 1000).toFixed(0)} us each), take ${take.end.toFixed(2)} s, real-time ratio ${((prepared + sampled) / 1000 / take.end).toFixed(3)}`,
+    `${label}: prepare ${prepared.toFixed(0)} ms, ${frames} samples ${sampled.toFixed(0)} ms (${((sampled / frames) * 1000).toFixed(0)} us each), take ${take.interval.end.toFixed(2)} s, real-time ratio ${((prepared + sampled) / 1000 / take.interval.end).toFixed(3)}`,
   );
 
   const differing: string[] = [...forward]
@@ -95,13 +95,16 @@ export function sdkAssertTake(
     [],
   );
 
-  const report: IAutoMovieMotionHumanVerdicts.IReport =
-    AutoMovieMotionHumanVerdicts.read(take, 24, {
-      start: 0,
-      end: take.end,
-    });
-  TestValidator.predicate(
-    `${label} passes the take verdicts: ${report.clean ? "clean" : AutoMovieMotionHumanVerdicts.describe(report)}`,
-    report.clean,
-  );
+  const report: ReturnType<typeof compiler.motion.audit> =
+    compiler.motion.audit(take, { numerator: 24, denominator: 1 });
+  if (!report.success) assert.fail(JSON.stringify(report.errors));
+  assert.ok(report.value.length > 0, label);
+  for (const check of report.value) {
+    const verdict: IAutoMovieCompilerMotion.ICheck["verdict"] = check.verdict;
+    assert.deepEqual(check.findings, [], check.condition);
+    assert.ok(
+      verdict.type === "proof" || verdict.type === "sampled",
+      JSON.stringify(check),
+    );
+  }
 }

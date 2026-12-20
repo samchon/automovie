@@ -1,56 +1,36 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
-  IAutoMovieMotionError,
+  IAutoMovieCompilerLocation,
+  IAutoMovieCompilerMotion,
   IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanSegment,
-  IAutoMovieMotionHumanStand,
-  IAutoMovieMotionHumanTemplate,
-  IAutoMovieMotionTarget,
+  IAutoMovieMotionHumanComposition,
+  IAutoMovieMotionPerformance,
+  IAutoMoviePerformanceReader,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
-  AutoMovieMotionCompiler,
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanEveryday,
-  AutoMovieMotionHumanFrame,
-  AutoMovieMotionHumanHandFrame,
-  AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanReach,
 } from "@automovie/motions";
-import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 
 import { sdkAssertTake } from "./internal/sdkAssertTake";
 import { sdkBody } from "./internal/sdkBody";
 
-/**
- * Author and play a custom template and a specialized stand through the
- * public SDK.
- *
- * Scenarios:
- *
- * 1. The `pressBell` template adds a head look to the public authoring example.
- *    The bell lies 0.45 m ahead and 0.15 m right of a performer turned 30
- *    degrees, 1.25 m up. Play `quiet` (the shipped stand with zero sway),
- *    `pressBell`, and `quiet` under their own names. The decisive event is
- *    `press`, when the displayed right index fingertip is within 4 cm of the bell.
- * 2. Every pose read at 30 fps is the same in forward, reverse and shuffled
- *    order, the shipped verdict report is clean, and the real-time ratio is
- *    printed.
- * 3. Playing `quiet` twice with the same anchor yields a typed anchor refusal.
- * 4. A 5 s `pressBell` hold violates the authored 0.05 to 2 s range.
- *    Its template reports kind `parameter` on axis
- *    `hold`, the value, the accepted range and the fix, located on performer
- *    `a`'s first `pressBell`.
- */
+/** Bind a bell press, inspect its displayed fingertip and diagnose refused uses. */
 export function test_sdk_motion_author(): void {
-  const prepareBellPress: ReturnType<
-    typeof AutoMovieMotionCompiler.human<"reach" | "press" | "release">
-  > = AutoMovieMotionCompiler.human({
+  const location: IAutoMovieCompilerLocation = {
+    file: "test_sdk_motion_author.ts", line: 21, column: 1,
+  };
+  // Authored 30-degree heading and world landmark 0.45 m ahead, 0.15 m right.
+  const yaw: IAutoMovieQuaternion = { x: 0, y: 0.25881904510252074, z: 0, w: 0.9659258262890683 };
+  const bell: IAutoMovieVector3 = { x: 0.4950961894323342, y: 1.25, z: 0.6647114317029974 };
+  const target: IAutoMovieMotionFrameTarget = {
+    type: "world",
+    transform: { position: bell, rotation: yaw },
+  };
+  const law: IAutoMovieMotionHumanComposition<string, string> = {
     type: "human",
     timing: {
       type: "sequence",
@@ -64,236 +44,128 @@ export function test_sdk_motion_author(): void {
     },
     base: { type: "entered", props: {} },
     parts: [
-      { type: "input", operation: "reachArm", index: 0 },
-      { type: "input", operation: "lookAt", index: 1 },
+      { type: "input", operation: "reachArm", name: "arm" },
+      { type: "input", operation: "lookAt", name: "gaze" },
     ],
     policy: { decisive: "press" },
-  });
-
-  function pressBell(
-    context: IAutoMovieMotionHumanActionContext<IPressBell>,
-  ): ReturnType<IAutoMovieMotionHumanTemplate<IPressBell>> {
-    const hold: number = context.params.hold ?? 0.3;
-    if (hold < 0.05 || hold > 2)
-      return {
-        success: false,
-        value: null,
-        errors: [{
-          domain: "motion",
-          kind: "parameter",
-          severity: "error",
-          path: "hold",
-          performer: "",
-          act: "",
-          instance: 0,
-          axis: "hold",
-          value: hold,
-          feasible: { kind: "range", minimum: 0.05, maximum: 2, unit: "s" },
-          expected: "0.05 to 2 s",
-          reason: "The bell press must stay within its authored hold interval.",
-          fix: "Set the hold to 0.05 to 2 s.",
-        }],
-      };
-    const target: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanFrame.of({
-      target: context.params.bell,
-      facing: "entry",
-    });
-    return prepareBellPress(context, {
-      lengths: { press: hold },
-      operands: [
-        AutoMovieMotionHumanReach.arm({
-          side: "right",
-          shape: "point",
-          stages: [
-            {
-              type: "goal",
-              goal: {
-                effector: { type: "hand", side: "right", surface: "indexTip" },
-                target,
-                // Turn the fingertip's +Y into the bell and the palm down.
-                offset: {
-                  position: { x: 0, y: 0, z: 0 },
-                  rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({
-                    x: 1,
-                    y: 0,
-                    z: 0,
-                  })(90),
+  };
+  function input(hold: number = 0.3, after: string = "after"): IAutoMovieMotionPerformance {
+    const quiet = (id: string, seconds: number): IAutoMovieMotionPerformance.IAction =>
+      AutoMovieMotionHumanChain.subject("a").play({
+        id,
+        location,
+        ...AutoMovieMotionHumanEveryday.stand({ hold: seconds, sway: 0 }),
+        name: "quiet",
+      }).actions[0]!;
+    const press: IAutoMovieMotionPerformance.IAction = {
+      id: "ring",
+      location,
+      program: {
+        type: "program", id: "pressBell", location,
+        parameters: [
+          { type: "human", name: "actor" },
+          { type: "seconds", clock: "duration", name: "hold", minimum: 0.05, maximum: 2 },
+        ],
+        commands: [{ type: "compose", id: "action", location, input: "actor", law }],
+        outputs: ["action"],
+      },
+      bindings: [
+        { type: "seconds", name: "hold", value: hold },
+        {
+          type: "human", name: "actor", performer: "a",
+          binding: {
+            lengths: { press: hold },
+            operands: {
+              arm: {
+                type: "reachArm",
+                props: {
+                  side: "right", shape: "point", start: "start", back: "end",
+                  stages: [{
+                    type: "goal", start: "press", end: "release",
+                    goal: {
+                      effector: { type: "hand", side: "right", surface: "indexTip" },
+                      target,
+                      offset: {
+                        position: { x: 0, y: 0, z: 0 },
+                        rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
+                      },
+                    },
+                  }],
                 },
               },
-              start: "press",
-              end: "release",
+              gaze: {
+                type: "lookAt",
+                props: { start: "start", end: "end", target, recruit: "head" },
+              },
             },
-          ],
-          start: "start",
-          back: "end",
-        }),
-        {
-          type: "lookAt",
-          props: { start: "start", end: "end", target, recruit: "head" },
+          },
         },
       ],
-    });
-  }
-
-  function quiet(
-    context: IAutoMovieMotionHumanActionContext<
-      Omit<IAutoMovieMotionHumanStand.IParams, "sway">
-    >,
-  ): ReturnType<typeof AutoMovieMotionHumanEveryday.stand> {
-    return AutoMovieMotionHumanEveryday.stand({
-      ...context,
-      params: { ...context.params, sway: 0 },
-    });
-  }
-
-  // The performer stands at (0.4, 0, 0.2) turned 30 degrees about +Y; the
-  // bell is 0.45 m ahead and 0.15 m to its right (-X), 1.25 m up.
-  const yaw: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.prepareAxisAngle({
-    x: 0,
-    y: 1,
-    z: 0,
-  })(30);
-  const bell: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
-    { x: 0.4, y: 1.25, z: 0.2 },
-    AutoMovieGeometryQuaternion.rotateVector(yaw, { x: -0.15, y: 0, z: 0.45 }),
-  );
-  const target: IAutoMovieMotionTarget = {
-    kind: "point",
-    frame: "world",
-    at: bell,
-  };
-
-  const body: IAutoMovieMotionHumanBody = sdkBody("a");
-  function input(
-    press: IPressBell = { bell: target },
-    after: string = "after",
-  ): IAutoMovieMotionHumanPerformance.IInput {
+    };
     return {
-      seed: "sdk-author",
-      performers: [
-        {
-          subject: "a",
-          body,
-          at: { x: 0.4, y: 0, z: 0.2 },
-          yaw: 30,
-          proficiency: { type: "level", level: "trained" },
+      type: "performance", id: "sdk-author", location,
+      performers: [{
+        id: "a", location, seed: "sdk-author",
+        source: {
+          type: "spawn",
+          subject: sdkBody("a-body"),
+          frame: { position: { x: 0.4, y: 0, z: 0.2 }, rotation: yaw },
         },
-      ],
-      composition: AutoMovieMotionHumanChain.subject("a")
-        .play({
-          name: "quiet",
-          template: quiet,
-          params: { hold: 0.6 },
-          anchor: "settle",
-        })
-        .play({
-          name: "pressBell",
-          template: pressBell,
-          params: press,
-          anchor: "ring",
-        })
-        .play({
-          name: "quiet",
-          template: quiet,
-          params: { hold: 0.4 },
-          anchor: after,
-        }).node,
+        profile: { proficiency: { type: "level", level: "trained" } },
+        actions: [quiet("settle", 0.6), press, quiet(after, 0.4)],
+      }],
     };
   }
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  try {
+    const started: number = performance.now();
+    const played: ReturnType<typeof compiler.motion.prepare> = compiler.motion.prepare(input(), {
+      display: ["a"],
+      frames: [{ type: "display-site", performer: "a", path: ["indexTipRight"] }],
+    });
+    if (!played.success) assert.fail(JSON.stringify(played.errors));
+    const take: IAutoMoviePerformanceReader = played.value;
+    const prepared: number = performance.now() - started;
+    assert.deepEqual(take.actions.map(({ program }) => program), ["quiet", "pressBell", "quiet"]);
+    const ring: IAutoMoviePerformanceReader.IAction = take.actions[1]!;
+    const press: IAutoMoviePerformanceReader.IEvent | undefined = ring.events.find(({ name }) => name === "press");
+    assert.ok(press);
+    assert.equal(ring.decisive, press.filmSecond);
+    const sample: ReturnType<typeof take.read> = take.read({ filmSecond: press.filmSecond });
+    if (!sample.success) assert.fail(JSON.stringify(sample.errors));
+    const site: IAutoMoviePerformanceReader.IFrame = sample.value.performers[0]!.frames[0]!;
+    assert.equal(site.type, "display-site");
+    assert.deepEqual(site.path, ["indexTipRight"]);
+    const tip: IAutoMovieVector3 = site.world.translation;
+    assert.ok(Math.hypot(tip.x - bell.x, tip.y - bell.y, tip.z - bell.z) < 0.04);
+    sdkAssertTake("an authored template and a specialized stand", compiler, take, ["a"], prepared);
 
-  const started: number = performance.now();
-  const played: ReturnType<typeof AutoMovieMotionHumanPerformance.prepare> =
-    AutoMovieMotionHumanPerformance.prepare(input());
-  assert.ok(
-    played.success,
-    JSON.stringify(played.success ? [] : played.errors),
-  );
-  const take: AutoMovieMotionHumanPerformance = played.value;
-  const prepared: number = performance.now() - started;
+    const repeated: ReturnType<typeof compiler.motion.prepare> =
+      compiler.motion.prepare(input(0.3, "settle"));
+    assert.ok(!repeated.success);
+    assert.ok(repeated.errors.some((error) =>
+      error.kind === "parameter" && "axis" in error &&
+      error.axis === "anchor" && error.value === "settle",
+    ), JSON.stringify(repeated.errors));
 
-  const segments: readonly IAutoMovieMotionHumanSegment[] = take.segments("a");
-  TestValidator.equals(
-    "the specialized stand and authored template play under their own names",
-    segments.map(
-      (segment: IAutoMovieMotionHumanSegment): string => segment.name,
-    ),
-    ["quiet", "pressBell", "quiet"],
-  );
-  TestValidator.equals(
-    "the authored plan's decisive instant is the press",
-    segments[1]?.motion.decisive,
-    "press",
-  );
-  const pressed: ReturnType<typeof take.time> = take.time({
-    of: "ring",
-    event: "press",
-  });
-  assert.ok(
-    pressed.success,
-    JSON.stringify(pressed.success ? [] : pressed.errors),
-  );
-  const press: number = pressed.value;
-  const fingertip: IAutoMovieVector3 = AutoMovieMotionHumanHandFrame.prepareAt(
-    take,
-    "a",
-    "right",
-    "indexTip",
-  )(press).point;
-  const gap: number = AutoMovieGeometryVector3.distance(fingertip, bell);
-  TestValidator.predicate(
-    `the displayed right index fingertip is within 4 cm of the bell at the press: ${(gap * 100).toFixed(1)} cm`,
-    gap < 0.04,
-  );
-  sdkAssertTake("an authored template and a specialized stand", take, prepared);
-
-  const repeated: ReturnType<typeof AutoMovieMotionHumanPerformance.prepare> = AutoMovieMotionHumanPerformance.prepare(
-    input({ bell: target }, "settle"),
-  );
-  const collision: IAutoMovieMotionError | undefined = repeated.success
-    ? undefined
-    : repeated.errors[0];
-  TestValidator.predicate(
-    "a repeated playing anchor is refused",
-    collision !== undefined &&
-      collision.kind === "parameter" &&
-      collision.axis === "anchor" &&
-      collision.value === "settle",
-  );
-
-  const outside: ReturnType<typeof AutoMovieMotionHumanPerformance.prepare> = AutoMovieMotionHumanPerformance.prepare(
-    input({ bell: target, hold: 5 }),
-  );
-  const bounded: IAutoMovieMotionError | undefined = outside.success
-    ? undefined
-    : outside.errors[0];
-  TestValidator.predicate(
-    "an authored law refuses its parameter as a shipped one does",
-    bounded !== undefined &&
-      bounded.kind === "parameter" &&
-      bounded.axis === "hold" &&
-      bounded.value === 5 &&
-      bounded.feasible?.kind === "range" &&
-      bounded.feasible.minimum === 0.05 &&
-      bounded.feasible.maximum === 2 &&
-      bounded.performer === "a" &&
-      bounded.act === "pressBell" &&
-      bounded.instance === 1 &&
-      bounded.fix.includes("hold"),
-  );
-  TestValidator.equals(
-    "the refused press does not add a motion before the subsequent stand",
-    outside.value.segments("a").map(
-      ({ name }: IAutoMovieMotionHumanSegment): string => name,
-    ),
-    ["quiet", "quiet"],
-  );
-}
-
-/** The bell-press law's parameters. */
-interface IPressBell {
-  /** What the right index fingertip presses. */
-  bell: IAutoMovieMotionTarget;
-
-  /** How long the fingertip stays on the bell, seconds; 0.3 when absent. */
-  hold?: number;
+    const invalid: IAutoMovieMotionPerformance = input(5);
+    const outside: ReturnType<typeof compiler.motion.prepare> = compiler.motion.prepare(invalid);
+    assert.ok(!outside.success);
+    const report: ReturnType<typeof compiler.motion.diagnose> = compiler.motion.diagnose(invalid);
+    if (!report.success) assert.fail(JSON.stringify(report.errors));
+    const failed: IAutoMovieCompilerMotion.IOutcome | undefined = report.value.find((row) => row.action === "ring");
+    assert.ok(failed && !failed.outcome.success);
+    assert.equal(failed.outcome.value, null);
+    assert.ok(failed.findings.some((bounded) =>
+      bounded.kind === "parameter" && bounded.axis === "hold" && bounded.value === 5 &&
+      bounded.feasible?.kind === "range" && bounded.feasible.minimum === 0.05 &&
+      bounded.feasible.maximum === 2 && bounded.performer === "a" &&
+      bounded.act === "pressBell" && bounded.instance === 1 && bounded.fix.includes("hold"),
+    ), JSON.stringify(failed.findings));
+    assert.deepEqual(report.value.flatMap(({ outcome }) =>
+      outcome.success ? [outcome.value.program] : [],
+    ), ["quiet", "quiet"]);
+  } finally {
+    compiler.close();
+  }
 }
