@@ -169,7 +169,7 @@ export const SCENES_INTERACTION: readonly IScene[] = [
           recover: 0.45,
           duration: 2,
         }, { anchor: "pull-light" }),
-        act("rest", { left: "hip", right: "hip", hold: 1.6 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.6, approach: 0.35 }),
         act("look", lookAt(0, 0.5, 0.2, 1.0)),
         act("gesture", galleryGestureStroke({ kind: "shrug" })),
       ]),

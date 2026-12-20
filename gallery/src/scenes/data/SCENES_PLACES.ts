@@ -242,7 +242,7 @@ export const SCENES_PLACES: readonly IScene[] = [
         }),
         act("gestureBeckon", {}, { anchor: "door-beckon" }),
         act("openDoor", { door: "door", handle: "push", hand: "right", duration: 1.5, reach: 0.4 }),
-        act("rest", { left: "hip", right: "hip", hold: 1.6 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.6, approach: 0.35 }),
       ]),
       person("bea", "m1", 1.2, -1.5, 0, [
         act("checkPhone", {
@@ -369,7 +369,7 @@ export const SCENES_PLACES: readonly IScene[] = [
           recover: 0.25,
           orbits: [SHOULDER_ORBIT],
         }),
-        act("rest", { left: "hip", right: "hip", hold: 1 }),
+        act("rest", { left: "hip", right: "hip", hold: 1, approach: 0.35 }),
         act("gesture", galleryGestureStroke({ kind: "squareShoulders" })),
       ]),
     ],
@@ -421,7 +421,7 @@ export const SCENES_PLACES: readonly IScene[] = [
         }),
         act("gesture", galleryGestureStroke({ kind: "cheer" })),
         act("gesture", galleryGestureStroke({ kind: "clap", count: 4 })),
-        act("rest", { left: "hip", right: "hip", hold: 1.2 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.2, approach: 0.35 }),
         act("gesture", galleryGestureStroke({ kind: "wave", count: 2 })),
       ]),
       person("eve", "m1", 0.5, 0, 0, [

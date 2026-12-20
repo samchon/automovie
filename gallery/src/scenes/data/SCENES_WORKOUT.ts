@@ -1431,7 +1431,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       person("oz", "m2", 2.4, 0, 0, [
         highKneesDrill(4, 0.35),
         workoutBurpee(2.4),
-        act("rest", { left: "hip", right: "hip", hold: 1.2 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.2, approach: 0.35 }),
         highKneesDrill(4, 0.35),
       ]),
     ],
@@ -1727,7 +1727,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         }, { anchor: "heavy-sled" }),
         shoulderRoll(1),
         act("walk", { to: to(-1, -2) }),
-        act("rest", { left: "hip", right: "hip", hold: 1 }),
+        act("rest", { left: "hip", right: "hip", hold: 1, approach: 0.35 }),
       ]),
       // A farmer's walk, as farmers-carry lays it out: the bells stand before
       // her feet, and she sets them down before her feet on her return.

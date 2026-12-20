@@ -135,7 +135,7 @@ export const SCENES_UPPER: readonly IScene[] = [
           recover: 0.25,
           orbits: [SHOULDER_ORBIT, SHOULDER_ORBIT],
         }),
-        act("rest", { left: "hip", hold: 0.8 }),
+        act("rest", { left: "hip", hold: 0.8, approach: 0.35 }),
         act("touch", {
           approach: 0.35,
           hold: 0.25,
@@ -166,7 +166,7 @@ export const SCENES_UPPER: readonly IScene[] = [
     [
       person("tai", "f2", 0, 0, 0, [
         act("look", { target: world(0.18, 1, 0.3), rise: 0.3, hold: 0.4, fall: 0.3 }),
-        act("rest", { right: "chinRest", hold: 1 }),
+        act("rest", { right: "chinRest", hold: 1, approach: 0.35 }),
         act("pickUp", {
           prop: "hat",
           handle: "hold",
@@ -202,7 +202,7 @@ export const SCENES_UPPER: readonly IScene[] = [
 
         // A mirror would stand ahead of her: she checks the hat in it.
         act("look", { target: world(0, 1.6, 1.2), rise: 0.3, hold: 0.4, fall: 0.3 }),
-        act("rest", { left: "hip", hold: 0.8 }),
+        act("rest", { left: "hip", hold: 0.8, approach: 0.35 }),
         act("gestureChinLift"),
         act("gestureBow", { depth: 20 }),
         act("victorySign"),

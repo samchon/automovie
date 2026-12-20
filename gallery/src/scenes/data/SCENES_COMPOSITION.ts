@@ -100,7 +100,7 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
           until: { type: "share", ratio: 0.4 },
         }),
         act("walk", { to: to(0, 4) }),
-        act("rest", { left: "hip", right: "hip", hold: 1.6 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.6, approach: 0.35 }),
         act("selfAction", {
           kind: "neckRoll",
           approach: 0.25,
@@ -218,7 +218,7 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
       ]),
       person("tom", "m2", 1, 3, 180, [
         act("confront", { target: at("uma", "sternum") }, { anchor: "no-up" }),
-        act("rest", { left: "crossed", right: "crossed", hold: 1 }),
+        act("rest", { left: "crossed", right: "crossed", hold: 1, approach: 0.35, close: 0.14 }),
         act(
           "gesture",
           galleryGestureStroke({ kind: "point", target: at("uma", "face") }),

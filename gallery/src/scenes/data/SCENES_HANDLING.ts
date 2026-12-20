@@ -227,7 +227,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
         act("look", lookAt(-0.18, 1.05, 0.3, 0.4)),
         act("walk", { to: to(1.2, -0.6), face: 90 }),
         act("look", lookAt(2.6, 1.6, -0.6, 0.5)),
-        act("rest", { left: "hip", hold: 0.8 }),
+        act("rest", { left: "hip", hold: 0.8, approach: 0.35 }),
         act("gestureNod", { count: 1 }),
         act("walk", { to: to(0, 0), face: 0 }),
         act("regrasp", {

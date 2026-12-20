@@ -521,7 +521,7 @@ export const SCENES_DAILY: readonly IScene[] = [
       ]),
       person("cal", "m2", 3, -1, 0, [
         act("stroll", { to: to(0.6, 2.6), via: [to(2.2, 2.6)], ...STROLL }),
-        act("rest", { left: "claspedFront", right: "claspedFront", hold: 1.5 }),
+        act("rest", { left: "claspedFront", right: "claspedFront", hold: 1.5, approach: 0.35 }),
         act("gestureBeckon"),
       ]),
     ],
@@ -795,7 +795,7 @@ export const SCENES_DAILY: readonly IScene[] = [
             z: { metres: 0.1 },
           },
         }),
-        act("rest", { left: "pocket", right: "pocket", hold: 0.9 }),
+        act("rest", { left: "pocket", right: "pocket", hold: 0.9, approach: 0.35 }),
         act("look", {
           target: { type: "site", entity: "gus", site: "face" },
           rise: 0.3,
@@ -803,7 +803,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           fall: 0.3,
         }),
         act("gesturePalmsUp"),
-        act("rest", { left: "crossed", right: "crossed", hold: 1.1 }),
+        act("rest", { left: "crossed", right: "crossed", hold: 1.1, approach: 0.35, close: 0.14 }),
         act("gestureNod"),
         act("thinking", { hold: 1.1 }),
         act("stand", { hold: 0.75 }),

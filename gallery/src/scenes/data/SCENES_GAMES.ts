@@ -1231,7 +1231,7 @@ export const SCENES_GAMES: readonly IScene[] = [
             offset: -0.25,
           },
         }),
-        act("rest", { left: "hip", right: "hip", hold: 1 }),
+        act("rest", { left: "hip", right: "hip", hold: 1, approach: 0.35 }),
         act("dontKnow"),
       ]),
     ],
@@ -1250,7 +1250,7 @@ export const SCENES_GAMES: readonly IScene[] = [
     [
       person("kic", "m1", 0, 0, 0, [
         act("walk", { to: to(0, -1), face: 0 }),
-        act("rest", { left: "hip", right: "hip", hold: 1.8 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.8, approach: 0.35 }),
         act("look", {
           target: { type: "site", entity: "kee", site: "face" },
           rise: 0.3,
@@ -1302,7 +1302,7 @@ export const SCENES_GAMES: readonly IScene[] = [
       ]),
       person("def", "f1", 3, 3, 349, [
         bounceBeats(4),
-        act("rest", { left: "hip", right: "hip", hold: 1.2 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.2, approach: 0.35 }),
         bounceBeats(4),
         act("stand", { hold: 4.5 }),
         act(
@@ -1602,7 +1602,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           },
         ),
         act("jog", { to: to(4.5, -1.4), face: 90 }),
-        act("rest", { left: "hip", right: "hip", hold: 1.8 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.8, approach: 0.35 }),
         act("walk", { to: to(8, -1.4), face: 90 }),
         act("gesture", galleryGestureStroke({ kind: "fistPump", count: 2, pump: FIST_PUMP })),
       ]),
@@ -1646,7 +1646,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           },
         ),
         act("jog", { to: to(14.54, 2), face: 90 }),
-        act("rest", { left: "hip", right: "hip", hold: 1.8 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.8, approach: 0.35 }),
         act("walk", { to: to(18.34, 2), face: 90 }),
       ]),
       person("r3", "m2", 3.39, 0, 90, [
@@ -1692,7 +1692,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           },
         ),
         act("jog", { to: to(24.89, -1.4), face: 90 }),
-        act("rest", { left: "hip", right: "hip", hold: 1.8 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.8, approach: 0.35 }),
         act("walk", { to: to(26.19, -1.4), face: 90 }),
       ]),
       person("r4", "f2", 13.88, 0.42, 90, [
@@ -1762,11 +1762,11 @@ export const SCENES_GAMES: readonly IScene[] = [
       // The third keeps his distance until he comes in for the hand on the
       // shoulder.
       person("w2", "f1", 0.8, 0.3, 300, [
-        act("rest", { left: "hip", right: "hip", hold: 1.6 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.6, approach: 0.35 }),
         act("gestureClap"),
-        act("rest", { left: "hip", right: "hip", hold: 1.6 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.6, approach: 0.35 }),
         act("gestureClap"),
-        act("rest", { left: "hip", right: "hip", hold: 1.2 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.2, approach: 0.35 }),
         act(
           "fistBump",
           {
@@ -1780,11 +1780,11 @@ export const SCENES_GAMES: readonly IScene[] = [
           { anchor: "vl-bump-w2" },
         ),
         act("thumbsUp"),
-        act("rest", { left: "hip", right: "hip", hold: 1.6 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.6, approach: 0.35 }),
         act("gestureClap"),
       ]),
       person("w3", "m2", -1.6, 0.05, 90, [
-        act("rest", { left: "behindHead", right: "behindHead", hold: 0.8 }),
+        act("rest", { left: "behindHead", right: "behindHead", hold: 0.8, approach: 0.35 }),
         act("walk", { to: to(-0.56, 0.05), face: 90 }),
         act("firmPress", {
           side: "right",
@@ -1795,7 +1795,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         }),
         act("step", stepParams("back", 2)),
         act("gestureClap"),
-        act("rest", { left: "hip", right: "hip", hold: 1.2 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.2, approach: 0.35 }),
         act("thumbsUp"),
         act("gestureClap"),
       ]),
@@ -1854,7 +1854,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         ...leap(0, 4.6, 180),
         act("jog", { to: to(-0.8, 5.4), face: 180 }),
         act("gesture", galleryGestureStroke({ kind: "fistPump", count: 3, pump: FIST_PUMP })),
-        act("rest", { left: "hip", right: "hip", hold: 1.6 }),
+        act("rest", { left: "hip", right: "hip", hold: 1.6, approach: 0.35 }),
       ]),
       person("ki", "m2", 2, 2, 270, [
         act("kickBall", {

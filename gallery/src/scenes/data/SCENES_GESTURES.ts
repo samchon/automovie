@@ -666,7 +666,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
         }),
       ]),
       person("uri", "m2", 0, 0.45, 180, [
-        act("rest", { left: "crossed", right: "crossed", hold: 1.5 }),
+        act("rest", { left: "crossed", right: "crossed", hold: 1.5, approach: 0.35, close: 0.14 }),
         act("gestureChinLift"),
         act("gestureBeckon"),
         act("everydaySit", {
