@@ -12,6 +12,7 @@ import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 import { preparePerformanceReader } from "./preparePerformanceReader";
 import { prepareSubject } from "./prepareSubject";
+import { retainedMotion } from "./retainedMotion";
 
 export function bindPerformance(
   request: IAutoMovieCompilerRequest,
@@ -71,7 +72,7 @@ export function bindPerformance(
     simulations.push({ window, duration });
   }
   const ids: Set<string> = new Set(performers.map((row) => row.id));
-  return { success: true, value: preparePerformanceReader({
+  const reader: Reader = preparePerformanceReader({
     actions: timing.actions.filter((row) => ids.has(row.performer)),
     events: timing.events.filter((event) => ids.has(event.performer)),
     cues: timing.cues, interactions: timing.interactions,
@@ -81,5 +82,8 @@ export function bindPerformance(
       filmSecond, performers: structuredClone(performers), shapes: structuredClone(shapes),
       flights: [], inHand: [], effects: [],
     },
-  })) };
+  }));
+  if (timing.actions.length === 0 && !snapshot.forces.length && !snapshot.props.length)
+    Object.defineProperty(reader, retainedMotion, { value: "held" });
+  return { success: true, value: reader };
 }

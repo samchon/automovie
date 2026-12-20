@@ -21,8 +21,10 @@ import { selectWindow } from "./selectWindow";
 
 type Selection = IAutoMovieCompilerSelection<"performance">;
 type Timing = IAutoMovieResult<IPerformanceTiming, IAutoMovieCompilerFinding, IPerformanceTiming | null>;
-type Methods = Pick<Motion, "extent" | "instant" | "eventWindow" | "diagnose" | "prepare" |
-  "playbackWindow" | "shapeWindow">;
+type Methods = Pick<Motion, "extent" | "instant" | "eventWindow" | "diagnose" |
+  "playbackWindow" | "shapeWindow"> & {
+    prepare(source: Reader.ISource, demand?: Reader.IRequest): IAutoMovieResult<Reader, IAutoMovieCompilerFinding, null>;
+  };
 
 function select(source: string | Performance | Selection): Selection {
   return typeof source === "string" ? { target: "performance", id: source }

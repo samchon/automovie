@@ -1,0 +1,48 @@
+import type {
+  IAutoMovieCompilerMotion as Motion,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieCompilerRequest,
+  IAutoMovieMotionMoved,
+  IAutoMoviePerformanceReader,
+} from "@automovie/interface";
+import { AutoMoviePhysicsInspection } from "@automovie/physics";
+
+import { installAudit } from "../internal/audit/installAudit";
+import { judgeCondition } from "../internal/audit/judgeCondition";
+import { installPerformance } from "../internal/performance/installPerformance";
+import { registerPhaseClock } from "../internal/performance/registerPhaseClock";
+import { installRecording } from "../internal/playback/installRecording";
+import { installProgram } from "../internal/program/installProgram";
+
+function movements(
+  source: IAutoMoviePerformanceReader.ISource | readonly IAutoMovieMotionMoved[],
+): source is readonly IAutoMovieMotionMoved[] {
+  return Array.isArray(source);
+}
+
+/** Motion queries and film-clock readers over one compiler snapshot. */
+export namespace AutoMovieKinematicsMotion {
+  /** Register shared data queries once, then bind each request outside tracked execution. */
+  export function install(
+    registry: IAutoMovieCompilerRegistry,
+  ): (request: IAutoMovieCompilerRequest) => Motion {
+    const clock = registerPhaseClock(registry);
+    const bindProgram = installProgram(registry, clock);
+    const bindPerformance = installPerformance(registry, clock);
+    return (request) => {
+      const performance = bindPerformance(request);
+      return {
+        inspection: AutoMoviePhysicsInspection,
+        ...bindProgram(request),
+        ...performance,
+        ...installRecording(request, performance.prepare),
+        ...installAudit(performance),
+        judge(source, condition) {
+          if (movements(source)) return judgeCondition(null, source.flatMap((row) => row.bodies), condition);
+          const reader = performance.prepare(source);
+          return reader.success ? judgeCondition(reader.value, [], condition) : reader;
+        },
+      };
+    };
+  }
+}
