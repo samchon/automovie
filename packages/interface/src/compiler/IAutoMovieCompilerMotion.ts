@@ -22,6 +22,7 @@ import type {
   IAutoMovieLookAt,
   IAutoMovieLowerWaterFeature,
   IAutoMovieMotion,
+  IAutoMovieMotion,
   IAutoMovieMotionCondition,
   IAutoMovieMotionConditionVerdict,
   IAutoMovieMotionError,
@@ -66,6 +67,23 @@ export interface IAutoMovieCompilerMotion {
   prepareRig(
     input: IAutoMovieCompilerMotion.IRig,
   ): IAutoMovieResult<IAutoMovieCompilerMotion.IRigReader, IAutoMovieConstraintError, null>;
+
+  /** Bind a motion's own timeline and loop policy without a target skeleton. */
+  preparePlayback(
+    motion: IAutoMovieMotion,
+  ): IAutoMovieResult<
+    IAutoMovieCompilerReader<
+      number,
+      IAutoMovieResult<IAutoMovieMotionSample, IAutoMovieConstraintError, null>
+    >,
+    IAutoMovieConstraintError,
+    null
+  >;
+
+  /** Resolve facial channels for a morph-only target using the same rules as a rig read. */
+  expression(
+    input: IAutoMovieCompilerMotion.IExpression,
+  ): IAutoMovieResult<ReadonlyMap<string, number>, IAutoMovieConstraintError, null>;
 
   /**
    * Bind local transforms, clips, limits and drivers once for repeated reads.
@@ -300,6 +318,16 @@ export declare namespace IAutoMovieCompilerMotion {
     readonly lookAt?: IAutoMovieLookAt;
     /** Route speech through the model's dedicated viseme targets. */
     readonly visemeTargets?: boolean;
+  }
+
+  /** Expand a preset and channel overrides, then apply the requested speech routing. */
+  export interface IExpression extends Pick<
+    IAutoMovieCompilerMotion.IRig,
+    "expressionJoints" | "visemeJoints" | "visemeTargets"
+  > {
+    /** Null leaves the expression neutral before speech. */
+    readonly expression: IAutoMovieExpression | null;
+    readonly visemes?: IAutoMovieHumanVisemeWeights;
   }
 
   /** One independent read. Unspecified bones start at the bound rest pose. */
