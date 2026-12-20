@@ -12,11 +12,13 @@ import type {
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
+import type { IStepClock } from "../human-step-over/IStepClock";
 import type { IBodyGeometry } from "./IBodyGeometry";
 
 export const retainedRigs: unique symbol = Symbol("retainedRigs");
 
 export interface IRig {
+  readonly steps?: readonly { action: Reader.IAction; clock: IStepClock }[];
   readonly measures?: ReadonlyMap<keyof IAutoMovieBodyMeasure, number>;
   readonly stature?: number;
   readonly hipHeight?: number;

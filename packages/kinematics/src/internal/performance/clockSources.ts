@@ -1,0 +1,79 @@
+import type {
+  IAutoMovieBodyMeasure,
+  IAutoMovieCompilerOwner,
+  IAutoMovieCompilerQueryContext as Context,
+  IAutoMovieCompilerSelection,
+  IAutoMovieMotionFrameTarget as Target,
+} from "@automovie/interface";
+
+import type { IHumanAction } from "../human-action/IHumanAction";
+import type { ICallList } from "./ICallList";
+import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
+
+/** Select the model products that determine durations before placing any action. */
+export function clockSources(context: Context, selection: IAutoMovieCompilerSelection<"performance">, list: ICallList) {
+  const root = context.member("performance", selection.id, selection.scope)!;
+  const names = new Map<string, Set<keyof IAutoMovieBodyMeasure>>();
+  const stations = new Set<string>();
+  function station(target?: Target): void {
+    if (!target) return;
+    if (target.type === "offset" || target.type === "extended" || target.type === "proportional")
+      return station(target.of);
+    if ((target.type === "site" || target.type === "root") && target.entity) stations.add(target.entity);
+  }
+  function visit(actor: string, part: IHumanAction.Part): void {
+    function need(name: keyof IAutoMovieBodyMeasure | "legLength") {
+      const selected = names.get(actor) ?? new Set<keyof IAutoMovieBodyMeasure>();
+      if (name === "legLength") {
+        selected.add("thigh");
+        selected.add("shank");
+      } else selected.add(name);
+      names.set(actor, selected);
+    }
+    if (part.type === "stepOver") {
+      stations.add(part.props.obstacle);
+      for (const name of ["heel", "footLength", "hipHeight", "legLength"] as const) need(name);
+    }
+    if (part.type === "flightFall") station(part.props.land);
+    if (part.type !== "flight") return;
+    const { launch, land, point } = part.props;
+    station(land);
+    station(point);
+    if (!launch || !("type" in launch) || launch.type !== "course") return;
+    if (launch.start !== "support") station(launch.start);
+    station(launch.end);
+    if (typeof launch.duration === "object") need(launch.duration.by);
+    if (typeof launch.apex === "object") {
+      if (launch.apex.type === "leg-length") need("legLength");
+      else if (launch.apex.hipHeight) need("hipHeight");
+    }
+  }
+  for (const { action, performer, program } of list.calls) {
+    for (const item of action.bindings) if (item.type === "human") {
+      for (const part of Object.values(item.binding?.operands ?? {})) if (part) visit(performer, part);
+      for (const group of Object.values(item.binding?.groups ?? {})) for (const part of group ?? []) visit(performer, part);
+    }
+    for (const command of program.commands) if (command.type === "compose")
+      for (const part of [command.law.base, ...command.law.parts, ...command.law.tail ?? []])
+        if (part.type !== "input" && part.type !== "inputs") visit(performer, part);
+  }
+  const scope: IAutoMovieCompilerOwner[] = [...selection.scope ?? [], { type: "performance", id: selection.id }];
+  function model(subject: NonNullable<IPerformanceSnapshot["props"][number]["subject"]>, owner: IAutoMovieCompilerOwner) {
+    const path = [...scope, owner];
+    if (subject.type !== "reference") return { target: subject.type, id: subject.id, scope: path };
+    if (!subject.scope) while (path.length && !context.member(subject.target, subject.id, path)) path.pop();
+    return { target: subject.target, id: subject.id, scope: subject.scope ?? path };
+  }
+  const people = [...names].flatMap(([actor, dimensions]) => {
+    const source = root.child("performers")!.named(actor)?.child("source")?.value;
+    if (source?.type !== "spawn") return [];
+    const subject = model(source.subject, { type: "performer", id: actor });
+    return subject.target === "human" ? [{ actor, id: subject.id, scope: subject.scope, dimensions: [...dimensions] }] : [];
+  });
+  const props = [...stations].flatMap((id) => {
+    const prop = root.child("props")?.named(id)?.value;
+    if (!prop?.fixed || prop.tracks?.length || prop.soft || prop.softSpan || prop.travels) return [];
+    return [{ id, frame: prop.frame, model: prop.subject && model(prop.subject, { type: "prop", id }) }];
+  });
+  return { people, props };
+}

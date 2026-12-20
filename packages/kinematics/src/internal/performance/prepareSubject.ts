@@ -131,7 +131,26 @@ export function prepareSubject(
   const ownActions = actions.filter((action) => action.row.performer === id);
   const mass = demand.mass?.includes(id) || ownActions.some((action) => action.parts.some((part) =>
     part.type === "support" && part.props.balance !== "free" && !!part.props.keys?.length));
-  for (const action of ownActions) for (const name of supportSites(action)) names.add(name);
+  const steps = ownActions.flatMap((action) => action.step ? [{ action: action.row, clock: action.step }] : []);
+  if (steps.length) for (const site of ["heelLeft", "ballLeft", "toeLeft", "heelRight", "ballRight", "toeRight"])
+    names.add(site);
+  for (const action of ownActions) {
+    for (const name of supportSites(action)) names.add(name);
+    if (!action.aerial) continue;
+    for (const part of action.parts) {
+      if (part.type === "flightLand" || part.type === "flightTakeoff" || part.type === "flightFall" ||
+          (part.type === "flight" && part.props.landing === "feet")) {
+        names.add("soleLeft");
+        names.add("soleRight");
+      }
+      if (part.type === "flightTakeoff" && (part.props.heel !== undefined ||
+          action.aerial.entry.position.x !== action.aerial.origin.x ||
+          action.aerial.entry.position.z !== action.aerial.origin.z)) {
+        names.add("ballLeft");
+        names.add("ballRight");
+      }
+    }
+  }
   const goals = goalFrames(actions, id);
   for (const name of releaseSites(actions, id)) names.add(name);
   for (const name of goals.sites) names.add(name);
@@ -153,6 +172,8 @@ export function prepareSubject(
     if (held?.subject === id) names.add(held.side === "left" ? "gripLeft" : "gripRight");
   const human = typeof model !== "string" && "target" in model && model.target === "human"
     ? { target: "human" as const, id: model.id, scope: model.scope } : undefined;
+  if (row.measures?.length && !human) return motionFailure("motion.measure", "reference", id,
+    "a measured human", "Body dimensions are unavailable for this performer.");
   if (demand.mass?.includes(id) && !human) return motionFailure("motion.mass", "parameter", id,
     "a canonical human", "Segment mass requires a human rig.");
   if (!human) {
@@ -165,7 +186,7 @@ export function prepareSubject(
   if (polygon && !human) return motionFailure("motion.frame", "parameter", id,
     "a canonical human", "Only Human supplies polygon bind slots.");
   if (animated || ((shaped || mass || physical) && human) || recording || keypoints || polygon || carries ||
-      (human && (names.size || goals.links.length || row.measures?.length)) || requests.some((frame) => frame.type === "joint")) {
+      (human && (names.size || goals.links.length)) || requests.some((frame) => frame.type === "joint")) {
     let display: IRig["display"];
     let skeleton: IAutoMovieSkeleton | null | undefined;
     if (human) {
@@ -205,7 +226,7 @@ export function prepareSubject(
       bones = K.indexResolvedBones(posed);
       const declared = new Map(skeleton.bones.map(({ bone, parent }) => [bone, parent]));
       const parents = new Map(posed.map(({ bone }) => [bone, declared.get(bone) ?? null]));
-      retained = { parents, sites, display, skeleton, human: !!human,
+      retained = { parents, sites, steps, display, skeleton, human: !!human,
         resolve: (pose) => K.indexResolvedBones(resolve(pose)) };
       for (const bone of posed)
         projected.set(bone.bone, { position: bone.worldPosition, rotation: bone.worldRotation });
@@ -267,7 +288,8 @@ export function prepareSubject(
   }
   const shapes: IAutoMovieEnvironmentCollisionShape[] = [];
   const balance = demand.mass?.includes(id) && demand.shapes?.includes(id);
-  if (retained && human && (row.measures?.length || balance)) {
+  if (human && (row.measures?.length || balance)) {
+    retained ??= { parents: new Map(), sites, human: true };
     const names = new Set(row.measures);
     if (balance) {
       names.add("hipHeight");

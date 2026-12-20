@@ -10,6 +10,8 @@ import type {
 
 import { motionFailure } from "../motion/motionFailure";
 import { frameDemands } from "../human-action/frameDemands";
+import type { ICallList } from "./ICallList";
+import type { IClockFacts } from "./IClockFacts";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 import type { registerPhaseClock } from "./registerPhaseClock";
 import { readTiming } from "./readTiming";
@@ -19,8 +21,10 @@ export function prepareSnapshot(
   selection: IAutoMovieCompilerSelection<"performance">,
   clock: ReturnType<typeof registerPhaseClock>,
   demand: Reader.IRequest,
+  facts?: IClockFacts,
+  list?: ICallList,
 ): IAutoMovieResult<IPerformanceSnapshot, Registry.IRelative<string>, null> {
-  const timing: ReturnType<typeof readTiming> = readTiming(context, selection, clock);
+  const timing: ReturnType<typeof readTiming> = readTiming(context, selection, clock, facts, list);
   if (!timing.success) return { ...timing, value: null };
   const root: Context.IMember<Performance> = context.member("performance", selection.id, selection.scope)!;
   const rows: Context.IProjection<Performance["performers"]> = root.child("performers")!;
@@ -55,7 +59,7 @@ export function prepareSnapshot(
     if (part.type === "custodyLaunch" && part.props.swing && part.props.prop) round.add(part.props.prop);
     if (part.type === "custodyLaunch" && (part.props.prop || part.props.holding || part.props.aim.type === "inherit"))
       launches = true;
-    if (part.type === "drive" || part.type === "gripOn" || part.type.startsWith("custody") || part.type === "moveHeld")
+    if (part.type === "drive" || part.type === "gripDrive" || part.type === "gripOn" || part.type.startsWith("custody") || part.type === "moveHeld")
       dependencies.add(row.performer);
   }
   const domainActors = new Set<string>();
@@ -89,6 +93,11 @@ export function prepareSnapshot(
     if (mate && mate.type !== "socket") dependencies.add(mate.wearer);
   }
   const measures = frameDemands(timing.value.humans ?? [], dependencies, timing.value.performers, round);
+  for (const { subject, names } of demand.measures ?? [])
+    measures.set(subject, new Set([...(measures.get(subject) ?? []), ...names]));
+  for (const { row, parts } of timing.value.humans ?? [])
+    if (parts.some((part) => part.type === "flight" && part.props.lift))
+      measures.set(row.performer, new Set([...(measures.get(row.performer) ?? []), "hipHeight"]));
   for (const id of dependencies) {
     const row: Context.IProjection<Performance.IPerformer> | undefined = rows.named(id);
     if (!row) return motionFailure("motion.prepare", "reference", id, "a declared performer",
@@ -102,7 +111,7 @@ export function prepareSnapshot(
     });
   }
   for (const id of [...(demand.display ?? []), ...(demand.shapes ?? []), ...(demand.mass ?? []), ...(demand.keypoints ?? []), ...(demand.polygon ?? []),
-    ...(demand.frames ?? []).map((frame) => frame.performer)])
+    ...(demand.measures ?? []).map((measure) => measure.subject), ...(demand.frames ?? []).map((frame) => frame.performer)])
     if (!ids.includes(id)) return motionFailure("motion.prepare", "reference", id,
       "a selected performer", "The requested projection belongs to another performer.");
   return { success: true, value: {

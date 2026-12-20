@@ -6,7 +6,10 @@ import type {
 
 import type { IMotionProgram } from "../program/IMotionProgram";
 
+import type { IClockFacts } from "./IClockFacts";
+
 export interface IPerformanceCall {
+  readonly facts?: IClockFacts;
   readonly entry?: () => IAutoMovieRigidTransform | undefined;
   readonly performer: string;
   readonly index: number;

@@ -9,6 +9,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { prepareStepTrack } from "../human-step-over/prepareStepTrack";
+import { prepareAerialTrack } from "../human-aerial/prepareAerialTrack";
 import { prepareSupport } from "../human-support/prepareSupport";
 import type { ISupportTrack } from "../human-support/ISupportTrack";
 import type { ITravelPose } from "../human-travel/ITravelPose";
@@ -61,6 +63,7 @@ export function prepareHumanTracks(
     const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
     const entered = [...joints.values()];
     const placement = root;
+    let flying = false;
     for (const part of parts) {
       if (part.type === "cue") continue;
       if (pending && (part.type === "drive" || part.type === "keepClear")) continue;
@@ -89,9 +92,26 @@ export function prepareHumanTracks(
               !required?.bearing?.length && !required?.hoist))) continue;
       }
       if (part.type === "stand" && !part.props.sway && !part.props.on && !part.props.side) continue;
-      if ((part.type === "support" || part.type === "footwork") && rig?.skeleton && rig.resolve) {
-        const result = prepareSupport(action, part, rig, placement, entered, contacts, station);
+      const air = part.type === "flight" || part.type === "flightTakeoff" ||
+        part.type === "flightFall" || part.type === "flightLand";
+      if (air && flying) continue;
+      if ((part.type === "support" || part.type === "footwork" || part.type === "stepOver" || air) &&
+          rig?.skeleton && rig.resolve) {
+        if (part.type === "stepOver" && (subject.clinical || subject.motion?.pose.root ||
+            entered.some(({ bone }) => /Leg|Foot|Toes/.test(bone) || bone === "hips")))
+          return motionFailure("motion.stepOver", "base", row.action, "a measured standing pose",
+            "The crossing must start in the standing stance.");
+        const result = part.type === "support" || part.type === "footwork"
+          ? prepareSupport(action, part, rig, placement, entered, contacts, station)
+          : part.type === "stepOver" && action.step ? prepareStepTrack(action.step, rig, action)
+          : air && action.aerial ? prepareAerialTrack(action.aerial, rig, action, entered, station)
+          : motionFailure("motion.action", "reference", part.type, "a placed operation clock",
+            "The action did not retain its measured clock.");
+        flying ||= air;
         if (!result.success) return result;
+        if ((part.type === "stepOver" || air) && (!bindFit("leftLeg") || !bindFit("rightLeg")))
+          return motionFailure("motion.fit", "reference", row.action, "both articulated legs",
+            "A moving stance needs two complete leg chains.");
         const track = result.value;
         for (const contact of track.contacts) contacts.push(contact);
         const final = track.at(row.interval.end, true);

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieBodyMeasure,
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieCompilerRegistry as Registry,
   IAutoMovieMotionCompose,
@@ -15,6 +16,8 @@ import type { prepareAgreement } from "../agreed-timing/prepareAgreement";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { expandCycle } from "../human-cycles/expandCycle";
 import { prepareTravelClock } from "../human-travel/prepareTravelClock";
+import { prepareStepClock } from "../human-step-over/prepareStepClock";
+import { prepareAerialClock } from "../human-aerial/prepareAerialClock";
 import type { IAerialClock } from "../human-aerial/IAerialClock";
 import type { IStepClock } from "../human-step-over/IStepClock";
 import type { ITravelClock } from "../human-travel/ITravelClock";
@@ -61,19 +64,81 @@ export function prepareComposition(
     if (!planned.success) return planned;
     travel = planned.value;
   }
+  const facts = shared?.call.facts;
+  const measure = (name: keyof IAutoMovieBodyMeasure) =>
+    facts?.measures.find((item) => item.actor === input.performer && item.name === name)?.value;
+  const station = (id: string, site?: string) =>
+    facts?.stations.find((item) => item.id === id && item.site === site)?.frame;
+  const stepOver = bound.value.find((item) => item.type === "stepOver");
+  const push = bound.value.find((item) => item.type === "flightTakeoff");
+  const flight = bound.value.find((item) => item.type === "flight" || item.type === "flightFall");
+  const airborne = push || flight || bound.value.some((item) => item.type === "flightLand");
+  if (Number(!!route) + Number(!!stepOver) + Number(!!airborne) > 1 ||
+      bound.value.filter((item) => item.type === "stepOver").length > 1)
+    return motionFailure("motion.action", "conflict", input.performer, "one root trajectory",
+      "The composition requests more than one independent root motion.");
+  let step: IStepClock | undefined;
+  let aerial: IAerialClock | undefined;
+  if (stepOver) {
+    const frame = entry?.();
+    const { obstacle } = stepOver.props;
+    const edge = station(obstacle, "edge"), top = station(obstacle, "top");
+    const hipHeight = measure("hipHeight"), heel = measure("heel"), footLength = measure("footLength");
+    const thigh = measure("thigh"), shank = measure("shank");
+    if (!frame || !edge || !top || hipHeight === undefined || heel === undefined || footLength === undefined ||
+        thigh === undefined || shank === undefined)
+      return motionFailure("motion.stepOver", "reference", obstacle, "a standing actor and a fixed ledge",
+        "The crossing needs measured legs, feet and both obstacle frames.");
+    const needsTiming = sequence.phases.some(({ length, name }) => typeof length !== "number" &&
+      length.type === "operation" && (!lengths || !Object.hasOwn(lengths, name)));
+    const planned = prepareStepClock({ part: stepOver, entry: frame, edge, top,
+      measure: { hipHeight, heel, footLength, thigh, shank }, needsTiming });
+    if (!planned.success) return planned;
+    step = planned.value;
+  }
+  if (airborne) {
+    const frame = entry?.();
+    if (!frame) return motionFailure("motion.aerial", "reference", input.performer, "a resolved takeoff",
+      "The preceding motion has no known endpoint.");
+    if (push && (!flight || flight.type !== "flight" || !flight.props.launch ||
+      context.digest(push.props.launch) !== context.digest(flight.props.launch)))
+      return motionFailure("motion.aerial", "conflict", input.performer, "the same launch at takeoff and in flight",
+        "The two stages specify different launch conditions.");
+    let pushSeconds: number | undefined;
+    if (push) {
+      let span = 0;
+      for (const phase of sequence.phases) {
+        const names = sequence.names?.[phase.name];
+        if (phase.name === push.props.time || (typeof names === "string" ? names === push.props.time : names?.includes(push.props.time))) {
+          pushSeconds = span;
+          break;
+        }
+        const length = lengths && Object.hasOwn(lengths, phase.name) ? lengths[phase.name] : phase.length;
+        if (typeof length !== "number") break;
+        span += length;
+      }
+    }
+    const planned = prepareAerialClock({ parts: bound.value, entry: frame, performer: input.performer,
+      station, measure, pushSeconds, velocity: shared?.previousAerial?.velocity });
+    if (!planned.success) return planned;
+    aerial = planned.value;
+  }
   let resolved: readonly IHumanAction.Part[] = bound.value;
-  let declared: IPhaseRequest["sequence"] = !lengths && !travel ? sequence : { ...sequence,
+  let declared: IPhaseRequest["sequence"] = !lengths && !travel && !step && !aerial ? sequence : { ...sequence,
     phases: sequence.phases.map((phase) => {
       if (lengths && Object.hasOwn(lengths, phase.name) && lengths[phase.name] !== undefined)
         return { ...phase, length: lengths[phase.name]! };
       const { length } = phase;
-      if (!travel || typeof length === "number" || length.type !== "operation" || length.start || length.end)
-        return phase;
+      if (typeof length === "number" || length.type !== "operation") return phase;
       const op = length.operation;
-      const matching = op.type === "input"
-        ? base.type === "input" && base.name === op.name && base.operation === "travel"
-        : op.type === "travel" && route && context.digest(op) === context.digest(route);
-      return matching ? { ...phase, length: travel.seconds } : phase;
+      const active = op.type === "input" ? binding?.operands?.[op.name] : op;
+      const owner = route ?? stepOver ?? flight;
+      if (!owner || !active || owner.type !== active.type || context.digest(owner) !== context.digest(active)) return phase;
+      const seconds = travel?.seconds ?? step?.seconds ?? aerial?.seconds;
+      const anchors = step?.anchors ?? aerial?.anchors;
+      const from = length.start === undefined ? 0 : anchors?.[length.start];
+      const until = length.end === undefined ? seconds : anchors?.[length.end];
+      return typeof from === "number" && typeof until === "number" ? { ...phase, length: until - from } : phase;
     }) };
   if (binding?.cycle) {
     if (timing.type !== "input") return motionFailure("motion.phase", "parameter", timing.type,
@@ -126,7 +191,7 @@ export function prepareComposition(
     tracks: [], inputs: [], contacts: [], claims: [], defaults: [], variations: [], holds: [], wears: [],
     mounts: [], drives: [], launches: [], cues, weapons: [], limits: [], forces: [], flights: 0,
   };
-  return { success: true, value: { parts: resolved, travel, travelOffset, clock: phases.value, output: {
+  return { success: true, value: { parts: resolved, step, aerial, travel, travelOffset, clock: phases.value, output: {
     type: "human", occurrence, value: { success: true, value },
   } } };
 }

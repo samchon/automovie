@@ -6,6 +6,7 @@ import type {
 
 import { motionFailure } from "../motion/motionFailure";
 import { preparePerformanceReader } from "./preparePerformanceReader";
+import { rigsOf } from "./retainedRigs";
 import { retainedMotion } from "./retainedMotion";
 
 /** Restrict retained playback without consulting a newer declaration. */
@@ -19,6 +20,12 @@ export function selectWindow(
   if (!(interval.start >= reader.interval.start && interval.end <= reader.interval.end && interval.start <= interval.end))
     return motionFailure("motion.window", "range", null, "a covered interval", "The reader does not cover this interval.");
   const ids: readonly string[] | undefined = demand.performers;
+  for (const { subject, names } of demand.measures ?? []) {
+    const measures = rigsOf(reader)?.get(subject)?.measures;
+    if ((ids && !ids.includes(subject)) || names.some((name) => !measures?.has(name)))
+      return motionFailure("motion.window", "reference", subject, "retained body dimensions",
+        "The requested dimensions are unavailable on this reader.");
+  }
   if (!ids && !demand.interval && !projectBones && !projectShapes) return { success: true, value: reader };
   const selected = new Set(ids);
   const limited: Reader = preparePerformanceReader({

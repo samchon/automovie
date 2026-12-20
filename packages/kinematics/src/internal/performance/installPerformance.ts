@@ -18,6 +18,13 @@ import { branchPerformance } from "./branchPerformance";
 import { prepareCueTracks } from "./prepareCueTracks";
 import { preparePerformanceReader } from "./preparePerformanceReader";
 import { prepareSnapshot } from "./prepareSnapshot";
+import type { ICallList } from "./ICallList";
+import type { IClockFacts } from "./IClockFacts";
+import { clockSources } from "./clockSources";
+import { prepareClockFacts } from "./prepareClockFacts";
+import { readCalls } from "./readCalls";
+import { observeStepOver } from "../human-step-over/observeStepOver";
+import { rigsOf } from "./retainedRigs";
 import { readTiming } from "./readTiming";
 import type { registerPhaseClock } from "./registerPhaseClock";
 import { resolveInstant } from "./resolveInstant";
@@ -25,7 +32,7 @@ import { selectWindow } from "./selectWindow";
 
 type Selection = IAutoMovieCompilerSelection<"performance">;
 type Timing = IAutoMovieResult<IPerformanceTiming, IAutoMovieCompilerFinding, IPerformanceTiming | null>;
-type Methods = Pick<Motion, "extent" | "instant" | "eventWindow" | "diagnose" | "branch" |
+type Methods = Pick<Motion, "stepOver" | "extent" | "instant" | "eventWindow" | "diagnose" | "branch" |
   "playbackWindow" | "shapeWindow"> & {
     prepare(source: Reader.ISource, demand?: Reader.IRequest, recording?: boolean): IAutoMovieResult<Reader, IAutoMovieCompilerFinding, null>;
     diagnostic: Motion["prepare"];
@@ -49,11 +56,29 @@ export function installPerformance(
   clock: ReturnType<typeof registerPhaseClock>,
 ): (request: Request) => Methods {
   const replay = installReplay(registry);
+  const calls = registry.register<Selection, ICallList, string, "content">({
+    name: "motion.calls", keying: "content",
+    execute: (context, { input }) => readCalls(context, input),
+  });
+  const sources = registry.register<Selection, ReturnType<typeof clockSources>, string, "content">({
+    name: "motion.clockSources", keying: "content",
+    execute(context, key) {
+      const list = calls(context, key);
+      return list.success ? { success: true, value: clockSources(context, key.input, list.value) } : list;
+    },
+  });
+  function products(scope: Request, selection: Selection) {
+    const result = scope.run({ selection }, (context) => sources(context, { type: "content", input: selection }));
+    return result.success ? prepareClockFacts(scope, result.value) : result;
+  }
   const snapshot = registry.register<{
-    selection: Selection; demand: Reader.IRequest;
+    selection: Selection; demand: Reader.IRequest; facts: IClockFacts;
   }, IPerformanceSnapshot, string, "content">({
     name: "motion.performance", keying: "content",
-    execute: (context, { input }) => prepareSnapshot(context, input.selection, clock, input.demand),
+    execute(context, { input }) {
+      const list = calls(context, { type: "content", input: input.selection });
+      return list.success ? prepareSnapshot(context, input.selection, clock, input.demand, input.facts, list.value) : list;
+    },
   });
   return (request) => {
     function timing(source: Reader.ISource): Timing {
@@ -66,16 +91,23 @@ export function installPerformance(
         } };
       }
       const selection: Selection = select(source);
-      return request.run({ selection, local: typeof source !== "string" && "type" in source ? source : undefined },
-        (context) => readTiming(context, selection, clock));
+      const scope = typeof source !== "string" && "type" in source ? request.with(source) : request;
+      const facts = products(scope, selection);
+      if (!facts.success) return facts;
+      return scope.run({ selection }, (context) => {
+        const list = calls(context, { type: "content", input: selection });
+        return list.success ? readTiming(context, selection, clock, facts.value, list.value) : list;
+      });
     }
     function build(source: Reader.ISource, demand: Reader.IRequest = {}, recording: boolean = false):
       IAutoMovieResult<Reader, IAutoMovieCompilerFinding, Reader | null> {
       if (typeof source !== "string" && "read" in source) return selectWindow(source, demand);
       const selection: Selection = select(source);
       const scope: Request = typeof source !== "string" && "type" in source ? request.with(source) : request;
+      const facts = products(scope, selection);
+      if (!facts.success) return facts;
       const result = scope.run({ selection }, (context) =>
-        snapshot(context, { type: "content", input: { selection, demand } }));
+        snapshot(context, { type: "content", input: { selection, demand, facts: facts.value } }));
       return result.success ? bindPerformance(scope, result.value, demand, recording, replay) : result;
     }
     const prepare: Methods["prepare"] = (source, demand, recording) => {
@@ -84,6 +116,22 @@ export function installPerformance(
     };
     return {
       prepare,
+      stepOver(reader, { subject, action, occurrence, rate }) {
+        const steps = rigsOf(reader)?.get(subject)?.steps?.filter((item) => {
+          const row = item.action;
+          if (row.action !== action || row.interval.end < reader.interval.start ||
+              row.interval.start > reader.interval.end) return false;
+          if (!occurrence) return true;
+          const actual = row.occurrence;
+          return actual.root === occurrence.root && actual.path.length === occurrence.path.length &&
+            actual.path.every((name, i) => name === occurrence.path[i]) &&
+            actual.iterations.length === occurrence.iterations.length &&
+            actual.iterations.every((index, i) => index === occurrence.iterations[i]);
+        });
+        if (steps?.length !== 1) return motionFailure("motion.stepOver", "reference", action,
+          "one retained crossing", "The requested step is absent or ambiguous.");
+        return observeStepOver(reader, subject, steps[0]!.action, steps[0]!.clock, rate);
+      },
       branch(source, edit) {
         const original = prepare(source);
         if (!original.success) return original;
