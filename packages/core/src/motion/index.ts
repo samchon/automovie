@@ -1,4 +1,3 @@
-export * from "./evaluation/AutoMovieCoreEnvelope";
-export * from "./evaluation/AutoMovieCoreMotionKinematics";
-export * from "./interpolation/AutoMovieCoreMotionSampling";
-export * from "./trajectory/AutoMovieCoreMotionTrajectoryPlanner";
+export * from "./evaluation";
+export * from "./interpolation";
+export * from "./trajectory";
