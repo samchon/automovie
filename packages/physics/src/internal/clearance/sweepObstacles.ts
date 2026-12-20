@@ -19,7 +19,10 @@ export function sweepObstacles(
   shapes: readonly IAutoMovieEnvironmentCollisionShape[],
 ): IAutoMoviePhysicsSweep {
   if (!(radius >= 0) || ![radius, from.x, from.y, from.z, to.x, to.y, to.z].every(Number.isFinite))
-    return { type: "uncertain", safe: null, ids: shapes.map((shape) => shape.id) };
+    return {
+      type: "uncertain", safe: null, interval: [0, 1], ids: shapes.map((shape) => shape.id),
+      reason: "A cast needs finite endpoints and a finite nonnegative radius.",
+    };
   const candidates: [string, AutoMovieGeometryPhysics.SegmentDistance | null][] = [];
   for (const shape of shapes) {
     const { min, max } = shape.bounds;
@@ -39,7 +42,10 @@ export function sweepObstacles(
     }
     if (overlap.length && (hit === 0 || !unresolved.length))
       return { type: "hit", safe, hit, ids: overlap };
-    if (unresolved.length) return { type: "uncertain", safe, ids: unresolved };
+    if (unresolved.length) return {
+      type: "uncertain", safe, ids: unresolved, interval: [safe ?? 0, hit],
+      reason: "At least one candidate lacks a finite segment distance.",
+    };
     return { type: "clear" };
   }
   const start: IAutoMoviePhysicsSweep = prefix(from, null, 0);
