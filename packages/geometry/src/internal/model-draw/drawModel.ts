@@ -14,6 +14,7 @@ import { constrainDraw } from "./constrainDraw";
 import { modelArithmetic } from "./modelArithmetic";
 import { modelBand } from "./modelBand";
 import { modelLaw } from "./modelLaw";
+import { modelMeasure } from "./modelMeasure";
 
 // GarmentCode d44962997902 pygarment/garmentcode/params.py:11-54.
 // Select active branches before resolving any dependent measurement.
@@ -138,16 +139,19 @@ export function drawModel(draw: IAutoMovieModelDraw): IAutoMovieResult<
     if (unit === undefined || !Object.hasOwn(draw.units, name)) throw new RangeError(`Unknown dimension ${name}`);
     const value: number | undefined = values.get(name);
     if (value !== undefined) return { value, unit };
-    const law: IAutoMovieModelLaw | IAutoMovieModelDeclaration.IArithmetic<string> | undefined = laws.get(name);
+    const law: IAutoMovieModelLaw | IAutoMovieModelDeclaration.IArithmetic<string> |
+      IAutoMovieModelDeclaration.IMeasure | undefined = laws.get(name);
     if (!law) throw new RangeError(`Unavailable input ${name}`);
     if (visiting.has(name)) throw new RangeError(`Cyclic dimension ${name}`);
     visiting.add(name);
     try {
       const result: IModelMeasure = "source" in law ? modelLaw(law, measure)
+        : "type" in law ? modelMeasure(law, measure)
         : modelArithmetic(law, (q: IAutoMovieModelDeclaration.IQuantity): IModelMeasure => {
           if (q.model) throw new RangeError("Draw arithmetic only reads local dimensions");
           return measure(q.dimension);
         });
+      if (!Number.isFinite(result.value)) throw new RangeError(`Nonfinite dimension ${name}`);
       if (result.unit !== undefined && result.unit !== unit) throw new RangeError(`Expected ${unit} for ${name}`);
       values.set(name, result.value);
       if ("source" in law) figures.set(name, law.source);
