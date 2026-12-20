@@ -1,3 +1,4 @@
+import type { IAutoMovieGeometryPath } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieMotionEntityPlan,
@@ -25,6 +26,8 @@ export interface IEntityClock {
 
 export namespace IEntityClock {
   export interface IInputs {
+    readonly track?: IAutoMovieGeometryPath;
+    readonly offset?: number;
     readonly gear?: IAutoMovieModelProducts["runningGear"];
     readonly dimensions?: IAutoMovieModelProducts["dimensions"];
   }

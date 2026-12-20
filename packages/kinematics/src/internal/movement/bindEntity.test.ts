@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySpatialPath } from "@automovie/geometry";
 import type { IAutoMovieEntity, IAutoMovieMotionTravelIndexed } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -58,6 +59,23 @@ test("a path dwell is constant and endpoint holds use the same pose and root", (
   assert.ok(body);
   assert.equal(body.pose(1.5).root.position.z, 2);
   assert.deepEqual(body.root!(4), body.pose(3).root);
+});
+
+test("cars share a path clock and retain the leading span and gap through a dwell", () => {
+  const path = { join: "straight" as const, points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 64 }] };
+  const track = AutoMovieGeometrySpatialPath.prepare(path);
+  const clock = prepareEntityClock({ type: "entity", course: { type: "path", path, span: 4,
+    run: [{ distance: 10, time: 0 }, { distance: 26, time: 2 }, { distance: 26, time: 3 }, { distance: 42, time: 5 }],
+  } });
+  assert.ok(clock && track);
+  const head = bindEntity(clock, null, undefined, { track });
+  const tail = bindEntity(clock, null, undefined, { track, offset: 5 });
+  assert.ok(head && tail);
+  assert.deepEqual(tail.instants, [{ name: "depart", time: 0 }, { name: "arrive", time: 5 }]);
+  for (const t of [6, 2.5, 0, 1, 2.5])
+    assert.equal(head.pose(t).root.position.z - tail.pose(t).root.position.z, 5);
+  assert.equal(tail.pose(2.5).root.position.z, 21);
+  assert.equal(bindEntity(clock, null, undefined, { track, offset: 7 }), null);
 });
 
 test("a linear door drive holds at the key while a separate drive continues", () => {

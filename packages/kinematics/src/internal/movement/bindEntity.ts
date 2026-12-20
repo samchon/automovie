@@ -18,6 +18,7 @@ import { prepareEntityRig } from "./prepareEntityRig";
 import { prepareStridePose } from "./prepareStridePose";
 import { prepareWheels } from "./prepareWheels";
 import { publishFootfalls } from "./publishFootfalls";
+import { routeIndex } from "./routeIndex";
 import { sampleMove } from "./sampleMove";
 import { sampleRoute } from "./sampleRoute";
 
@@ -61,12 +62,13 @@ export function bindEntity(
     ? prepareStridePose(source, clock.stride, rig.prepared, inputs.dimensions?.withersHeight!)
     : null;
   if ((source.type === "vehicle" && !wheels) || (source.type === "legged" && !stride)) return null;
-  const path = course?.type === "path" ? AutoMovieGeometrySpatialPath.prepare(course.path) : null;
+  const offset: number = inputs.offset ?? 0;
+  const path = course?.type === "path" ? inputs.track ?? AutoMovieGeometrySpatialPath.prepare(course.path) : null;
   if (course?.type === "path") {
-    if (!path || (course.span !== undefined && !(course.span > 0 &&
+    if (!path || !(offset >= 0 && offset < path.length) || (course.span !== undefined && !(course.span > 0 &&
       (course.path.closed ? course.span < path.length : course.span <= path.length)))) return null;
     const positions = "from" in course.run ? [course.run.from, course.run.to] : course.run.map((mark) => mark.distance);
-    if (positions.some((x) => x < (course.path.closed ? 0 : course.span ?? 0) || x > path.length)) return null;
+    if (positions.some((x) => x < (course.path.closed ? 0 : offset + (course.span ?? 0)) || x > path.length)) return null;
   }
   function limit(time: number): number {
     return Math.max(start, Math.min(end, time));
@@ -75,17 +77,10 @@ export function bindEntity(
     if (clock.path) return sampleMove(clock.path, t).value;
     if (course?.type !== "path" || "from" in course.run) return 0;
     const marks = course.run;
-    let i: number = 0;
-    let high: number = marks.length;
-    while (i < high) {
-      const mid: number = Math.floor((i + high) / 2);
-      if (marks[mid]!.time <= t) i = mid + 1;
-      else high = mid;
-    }
-    if (i === marks.length) return marks[i - 1]!.distance;
-    if (!i) return marks[0]!.distance;
-    const a = marks[i - 1]!;
-    const b = marks[i]!;
+    const i: number = routeIndex(marks, t, (mark) => mark.time);
+    const a = marks[i]!;
+    const b = marks[i + 1];
+    if (!b || t <= a.time) return a.distance;
     const u = (t - a.time) / (b.time - a.time);
     return (1 - u) * a.distance + u * b.distance;
   }
@@ -98,14 +93,17 @@ export function bindEntity(
       position: V.addScaled(course.frame.position, course.velocity, t), rotation: { ...course.frame.rotation },
     };
     if (course?.type === "path" && path) {
-      const d = distance(t);
+      const station: number = distance(t) - offset;
+      const d: number = station < 0 ? station + path.length : station;
       const frame = path.at(d);
       if (course.span) {
         const behind = d - course.span;
         const tail = path.at(behind < 0 ? behind + path.length : behind);
-        const forward = V.normalize(V.subtract(frame.position, tail.position));
+        const chord = V.subtract(frame.position, tail.position);
         const up = { ...zero, y: 1 };
-        frame.rotation = Rotation.aimPlane({ ...zero, z: 1 }, up, forward, Q.rotateVector(frame.rotation, up), 0);
+        const normal = Q.rotateVector(frame.rotation, up);
+        if (!(V.length(V.cross(chord, normal)) > 0)) throw new RangeError("The car span has no heading.");
+        frame.rotation = Rotation.aimPlane({ ...zero, z: 1 }, up, V.normalize(chord), normal, 0);
       }
       return course.mount ? Rigid.prepareCompose(frame)(course.mount) : frame;
     }
@@ -123,9 +121,11 @@ export function bindEntity(
   }
   // These channels are monotone between consecutive endpoints. Include
   // every endpoint before allowing a reader to expose a joint coordinate.
-  if (rig) {
+  if (rig || (course?.type === "path" && course.span !== undefined)) {
     const limits = new Set([start, ...channels.flatMap((channel) =>
       channel.moves.flatMap((move) => [move.start, move.end]))]);
+    if (course?.type === "path" && !("from" in course.run))
+      for (const mark of course.run) limits.add(mark.time);
     if (Number.isFinite(end)) limits.add(end);
     for (const { roll } of channels) if (roll) limits.add(roll.start);
     if (wheels) for (const leg of clock.route!.legs) limits.add(leg.start);
@@ -136,7 +136,10 @@ export function bindEntity(
       limits.add(start + period * (foot.touchdown + (1 + foot.duty) / 2));
     }
     try {
-      for (const t of limits) if (!rig.admits(pose(t))) return null;
+      for (const t of limits) {
+        const sample = pose(t);
+        if (rig && !rig.admits(sample)) return null;
+      }
     } catch (error) {
       if (error instanceof RangeError) return null;
       throw error;

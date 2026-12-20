@@ -51,11 +51,14 @@ export function prepareEntityClock(source: Extract<IEntityClock["source"], { typ
       const trip = prepareMove({ type: "jerk-limited", ...run }, 0);
       if (!trip) return null;
       path = trip;
+      if (!cue("depart", trip.start) || !cue("arrive", trip.end)) return null;
       include(path.start, path.end);
     } else {
       if (!run.length || run.some((mark, i) => !Number.isFinite(mark.distance) ||
-          !Number.isFinite(mark.time) || (i > 0 && mark.time <= run[i - 1]!.time))) return null;
+          !Number.isFinite(mark.time) || (i > 0 && (mark.time <= run[i - 1]!.time ||
+            !Number.isFinite(mark.time - run[i - 1]!.time))))) return null;
       include(run[0]!.time, run[run.length - 1]!.time);
+      if (!cue("depart", first) || !cue("arrive", last)) return null;
     }
   } else if (course && course.type !== "translation" && (course.type !== "placement" || course.carrier)) return null;
   if (source.loads?.length) return null;
