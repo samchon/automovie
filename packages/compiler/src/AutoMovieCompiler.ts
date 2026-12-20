@@ -1,28 +1,23 @@
-import type {
-  AutoMovieCompilerFindingKind,
-  IAutoMovieCompilerEnvironment,
-  IAutoMovieCompilerFilm,
-  IAutoMovieCompilerFinding,
-  IAutoMovieCompilerModel,
-  IAutoMovieCompilerMotion,
-  IAutoMovieCompilerSelection,
-  IAutoMovieDeclaration,
-  IAutoMovieModelProducts,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieCompilerFinding, IAutoMovieResult } from "@automovie/interface";
 
+import { AutoMovieCompilerModel } from "./AutoMovieCompilerModel";
+import { AutoMovieCompilerEnvironment } from "./AutoMovieCompilerEnvironment";
+import { AutoMovieCompilerMotion } from "./AutoMovieCompilerMotion";
+import { AutoMovieCompilerFilm } from "./AutoMovieCompilerFilm";
+import { AutoMovieCompilerModule } from "./AutoMovieCompilerModule";
 import { refresh } from "./internal/bundle/refresh";
-import { createSession, type ISession, type IView } from "./internal/session";
-import { productionServices } from "./internal/session/productionServices";
 import type {
-  IAutoMovieCompilerAdoption,
   IAutoMovieCompilerBundle,
-  IAutoMovieCompilerEdit,
   IAutoMovieCompilerExecution,
-  IAutoMovieCompilerPin,
-  IAutoMovieCompilerSkinRequest,
   IAutoMovieCompilerStorage,
 } from "./session";
+
+interface IFamilies {
+  model?: AutoMovieCompilerModel;
+  environment?: AutoMovieCompilerEnvironment;
+  motion?: AutoMovieCompilerMotion;
+  film?: AutoMovieCompilerFilm;
+}
 
 /**
  * Compile independent declarations in one host session.
@@ -33,17 +28,14 @@ import type {
  * Report independent errors in input order at the first failing stage.
  * A missing reference prevents only reads that depend on it.
  *
- * Each family registers its queries on first access. Single-use declarations
+ * Each family registers its queries on first operation access. Single-use declarations
  * resolve against this module without changing it. Close the session after use.
  */
-export class AutoMovieCompiler {
-  private readonly session: ISession;
-  private readonly entry: string = "";
-  private readonly view: IView;
+export class AutoMovieCompiler extends AutoMovieCompilerModule {
+  private families: IFamilies = {};
 
   public constructor(props: AutoMovieCompiler.IProps = {}) {
-    this.session = createSession(props, productionServices);
-    this.view = this.session.open(this.entry);
+    super(props);
   }
 
   /** Rebuild on a source change. Reload only if the emitted bytes changed. */
@@ -56,108 +48,34 @@ export class AutoMovieCompiler {
   }
 
   /** Request static geometry, anatomy and rig data. */
-  public get model(): IAutoMovieCompilerModel {
-    return this.view.model;
+  public get model(): AutoMovieCompilerModel {
+    this.families.model ??= new AutoMovieCompilerModel(this);
+    return this.families.model;
   }
 
   /** Resolve placements and their spatial relationships. */
-  public get environment(): IAutoMovieCompilerEnvironment {
-    return this.view.environment;
+  public get environment(): AutoMovieCompilerEnvironment {
+    this.families.environment ??= new AutoMovieCompilerEnvironment(this);
+    return this.families.environment;
   }
 
   /** Compose and sample performances without a camera or edit. */
-  public get motion(): IAutoMovieCompilerMotion {
-    return this.view.motion;
+  public get motion(): AutoMovieCompilerMotion {
+    this.families.motion ??= new AutoMovieCompilerMotion(this);
+    return this.families.motion;
   }
 
   /** Prepare shots, edits and delivery plans. */
-  public get film(): IAutoMovieCompilerFilm {
-    return this.view.film;
-  }
-
-  /** Append one declaration. A duplicate refuses with both locations. */
-  public add(
-    node: IAutoMovieDeclaration,
-  ): IAutoMovieResult<boolean, IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind | "stale">, null> {
-    return this.edit({ add: [node] });
-  }
-
-  /** Replace an existing root in place. A missing target refuses. */
-  public update(
-    node: IAutoMovieDeclaration,
-  ): IAutoMovieResult<boolean, IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind | "stale">, null> {
-    return this.edit({ update: [node] });
-  }
-
-  /** Remove exactly this root. A missing target refuses. */
-  public remove(
-    type: IAutoMovieDeclaration["type"],
-    id: string,
-  ): IAutoMovieResult<boolean, IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind | "stale">, null> {
-    return this.edit({ remove: [{ type, id }] });
-  }
-
-  /** Commit disjoint changes together. Omitted roots remain in place. */
-  public edit(
-    change: IAutoMovieCompilerEdit,
-  ): IAutoMovieResult<boolean, IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind | "stale">, null> {
-    return this.session.database.submit(this.entry, change);
-  }
-
-  /** Submit the entire ordered forest. Omitted roots disappear. Empty clears it. */
-  public replace(
-    nodes: readonly IAutoMovieDeclaration[],
-  ): IAutoMovieResult<boolean, IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind | "stale">, null> {
-    return this.session.database.submit(this.entry, nodes);
+  public get film(): AutoMovieCompilerFilm {
+    this.families.film ??= new AutoMovieCompilerFilm(this);
+    return this.families.film;
   }
 
   /** Return a view of another entry without changing this view. */
   public open(entry: string): this {
-    return Object.assign(Object.create(Object.getPrototypeOf(this)), this, {
-      entry, view: this.session.open(entry),
-    });
-  }
-
-  /** Retain this source across edits. Release after multi-request work. */
-  public pin(): IAutoMovieCompilerPin {
-    return this.session.pin(this.entry);
-  }
-
-  /** Verify and share a skin preparation. Each caller owns its returned bytes. */
-  public prepareSkin(
-    request: IAutoMovieCompilerSkinRequest,
-  ): Promise<IAutoMovieResult<
-    IAutoMovieModelProducts.ISkinArchive,
-    IAutoMovieCompilerFinding<"build" | "spawn" | "timeout" | "exit" | "report" | "storage" | "stale" | "archive">,
-    null
-  >> {
-    return this.session.prepareSkin(this.entry, request);
-  }
-
-  /**
-   * Restore or rebuild a product for the current entry.
-   *
-   * Requires an identity provider. Missing or corrupt bytes cause a rebuild.
-   * An edit, close or bundle change during storage work yields a stale finding.
-   * Adopt verified bytes only if the source and bundle still match at adoption.
-   * Admit user-authored takes through the film service.
-   */
-  public archive(
-    target: IAutoMovieCompilerSelection<"skin" | "performance">,
-    storage: IAutoMovieCompilerStorage,
-  ): Promise<
-    IAutoMovieResult<
-      IAutoMovieCompilerAdoption,
-      IAutoMovieCompilerMotion.IFinding,
-      null
-    >
-  > {
-    return this.session.archive(this.entry, this.view, target, storage);
-  }
-
-  /** Release database storage. Already prepared readers retain their data. */
-  public close(): void {
-    this.session.database.close();
+    const opened: this = this.openEntry(entry);
+    opened.families = {};
+    return opened;
   }
 }
 

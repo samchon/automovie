@@ -1,4 +1,9 @@
-import type { AutoMovieCompiler } from "../AutoMovieCompiler";
+import type {
+  IAutoMovieCompilerEnvironment,
+  IAutoMovieCompilerFilm,
+  IAutoMovieCompilerModel,
+  IAutoMovieCompilerMotion,
+} from "@automovie/interface";
 
 /**
  * Hold one source snapshot across a group of reads.
@@ -7,6 +12,10 @@ import type { AutoMovieCompiler } from "../AutoMovieCompiler";
  * database requests return a stale finding. Prepared readers and standalone
  * operations that need no database remain usable.
  */
-export interface IAutoMovieCompilerPin extends Pick<AutoMovieCompiler, "model" | "environment" | "motion" | "film"> {
+export interface IAutoMovieCompilerPin {
+  readonly model: IAutoMovieCompilerModel;
+  readonly environment: IAutoMovieCompilerEnvironment;
+  readonly motion: IAutoMovieCompilerMotion;
+  readonly film: IAutoMovieCompilerFilm;
   release(): void;
 }
