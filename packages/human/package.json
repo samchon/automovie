@@ -118,7 +118,6 @@
     "vitest": "catalog:vite"
   },
   "dependencies": {
-    "@automovie/core": "workspace:^",
     "@automovie/geometry": "workspace:^",
     "@automovie/interface": "workspace:^",
     "fflate": "catalog:media",
