@@ -1,3 +1,4 @@
+import { CAR_INPUTS } from "./internal/CAR_INPUTS";
 import { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
@@ -8,7 +9,7 @@ function sedan(
 ): Readonly<Record<string, IArchetypeCase>> {
   return {
     [`car-sedan-${model}`]: {
-      create: () => AutoMovieArchetypeCar.create({ kind: "sedan", model, seatHeight }),
+      create: () => AutoMovieArchetypeCar.create({ location: { file: "src/executable/cases/carCases.ts", line: 12, column: 21 },  ...CAR_INPUTS.sedan, kind: "sedan", model, seatHeight }, 7),
       promises: [
         {
           name: "the driver's seat stands on its cushion's top",
@@ -44,12 +45,13 @@ export const carCases: Readonly<Record<string, IArchetypeCase>> = {
   ...sedan("camry", 0.405),
   "car-van-transit-l1": {
     create: () =>
-      AutoMovieArchetypeCar.create({
+      AutoMovieArchetypeCar.create({ location: { file: "src/executable/cases/carCases.ts", line: 48, column: 7 },
+        ...CAR_INPUTS.van,
         kind: "van",
         model: "transitL1",
         drive: "left",
         recline: 30,
-      }),
+      }, 7),
     state: { driverSeatBack: 30, passengerSeatBack: 30 },
     promises: [
       {
@@ -66,12 +68,13 @@ export const carCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "car-pickup-ranger-4x2": {
     create: () =>
-      AutoMovieArchetypeCar.create({
+      AutoMovieArchetypeCar.create({ location: { file: "src/executable/cases/carCases.ts", line: 71, column: 7 },
+        ...CAR_INPUTS.pickup,
         kind: "pickup",
         model: "ranger4x2",
         drive: "right",
         recline: 30,
-      }),
+      }, 7),
     state: { rearSeatBack: 30 },
     promises: [
       {

@@ -1,9 +1,10 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { CarDimension } from "./CarDimension";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelPoint,
 } from "@automovie/interface";
 
-import { combine } from "../model-laws/combine";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
@@ -17,20 +18,22 @@ import type { ICarGroup } from "./ICarGroup";
 import type { ICarLayout } from "./ICarLayout";
 import { shiftCarAnchor } from "./shiftCarAnchor";
 
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
+
 /** The bonnet lid's thickness, metres. */
-const LID: number = 0.03;
+const LID = 0.03;
 
 /** The floor's thickness, metres. */
-const FLOOR: number = 0.12;
+const FLOOR = 0.12;
 
 /** The roof's thickness, metres. */
-const ROOF: number = 0.04;
+const ROOF = 0.04;
 
 /** The bumper's size along the car, metres. */
-const BUMPER: number = 0.12;
+const BUMPER = 0.12;
 
 /** The windscreen pillars' lean: the roof's front edge stands this far back. */
-const SCREEN: number = 0.35;
+const SCREEN = 0.35;
 
 /** The floor, the bumper, the bonnet with its lid, and the roof on its pillars. */
 export function declareCarShell(l: ICarLayout): ICarGroup {
@@ -38,22 +41,17 @@ export function declareCarShell(l: ICarLayout): ICarGroup {
   const body = CAR_LOOKS.body;
   // The bonnet's leading edge lies as far below the belt as a sedan's does,
   // and the bonnet rises from it to the belt at the windscreen's foot.
-  const lead: number = combine(
-    [1, belt],
-    [-1, CAR_RECIPE_ROCKER],
-    [-1, CAR_RECIPE_BELT],
-    [1, CAR_BODY_LEADING],
-  );
-  const bonnetFoot: number = combine([1, lead], [-1, floor]);
-  const bonnetHead: number = combine([1, belt], [-1, floor]);
-  const lidFoot: number = combine([1, bonnetFoot], [1, LID]);
-  const lidHead: number = combine([1, bonnetHead], [1, LID]);
-  const roofHeight: number = combine([1, top], [-1, ROOF], [-1, floor]);
-  const nose: IAutoMovieModelAnchor = {
+  const lead: Bind<number> = { operator: "+", left: { operator: "-", left: { operator: "-", left: belt, right: CAR_RECIPE_ROCKER }, right: CAR_RECIPE_BELT }, right: CAR_BODY_LEADING };
+  const bonnetFoot: Bind<number> = { operator: "-", left: lead, right: floor };
+  const bonnetHead: Bind<number> = { operator: "-", left: belt, right: floor };
+  const lidFoot: Bind<number> = { operator: "+", left: bonnetFoot, right: LID };
+  const lidHead: Bind<number> = { operator: "+", left: bonnetHead, right: LID };
+  const roofHeight: Bind<number> = { operator: "-", left: { operator: "-", left: top, right: ROOF }, right: floor };
+  const nose: Bind<IAutoMovieModelAnchor> = {
     part: "floor",
     align: { y: "max", z: "max" },
   };
-  const { parts, connections } = declareBoxes([
+  const { parts, connections } = declareBoxes<CarDimension>([
     {
       id: "floor",
       size: [l.d.width, FLOOR, l.d.length],
@@ -65,7 +63,7 @@ export function declareCarShell(l: ICarLayout): ICarGroup {
       id: "bumper",
       size: [
         l.d.width,
-        combine([1, CAR_BODY_BUMPER], [-1, floor]),
+        { operator: "-", left: CAR_BODY_BUMPER, right: floor },
         BUMPER,
       ],
       on: nose,
@@ -73,7 +71,7 @@ export function declareCarShell(l: ICarLayout): ICarGroup {
       ...body,
     },
   ]);
-  const roofLine = (anchor: IAutoMovieModelAnchor, z: number) =>
+  const roofLine = (anchor: Bind<IAutoMovieModelAnchor>, z: Bind<number>) =>
     shiftCarAnchor(anchor, { y: roofHeight, z });
   return {
     parts: [
@@ -108,7 +106,7 @@ export function declareCarShell(l: ICarLayout): ICarGroup {
         id: "bonnet-lid",
         shape: {
           type: "convex",
-          points: across(combine([1, half], [-1, 0.02]), [
+          points: across({ operator: "-", left: half, right: 0.02 }, [
             shiftCarAnchor(nose, { y: bonnetFoot }),
             shiftCarAnchor(nose, { y: lidFoot }),
             shiftCarAnchor(at.firewall, { y: bonnetHead }),
@@ -117,7 +115,7 @@ export function declareCarShell(l: ICarLayout): ICarGroup {
         },
         ...body,
       },
-      ...declareBars(pillars(l)),
+      ...declareBars<CarDimension>(pillars(l)),
     ],
     connections,
     joints: [
@@ -143,7 +141,7 @@ export function declareCarShell(l: ICarLayout): ICarGroup {
         at: {
           part: "bonnet-lid",
           align: { x: "center", y: "min", z: "max" },
-          offset: { y: combine([0.5, LID]) },
+          offset: { y: { operator: "*", left: 0.5, right: LID } },
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
         grip: "hook",
@@ -156,10 +154,10 @@ export function declareCarShell(l: ICarLayout): ICarGroup {
 
 /** A side profile of corners on the centre line, carried across the car. */
 function across(
-  half: number,
-  profile: readonly IAutoMovieModelAnchor[],
-): IAutoMovieModelPoint[] {
-  const left: number = -half;
+  half: Bind<number>,
+  profile: readonly Bind<IAutoMovieModelAnchor>[],
+): Bind<IAutoMovieModelPoint>[] {
+  const left: Bind<number> = { operator: "*", left: -1, right: half } as const;
   return profile.flatMap((corner) => [
     shiftCarAnchor(corner, { x: left }),
     shiftCarAnchor(corner, { x: half }),
@@ -170,21 +168,21 @@ function across(
  * The windscreen's pillars, and the rear pair of a sedan and a hatchback. A
  * van's walls and a pickup's cab partition carry the roof behind.
  */
-function pillars(l: ICarLayout): IBarRow[] {
+function pillars(l: ICarLayout): Bind<IBarRow>[] {
   const ends = [
     ["front", l.at.firewall, -SCREEN],
     ["rear", l.at.back, 0],
   ] as const;
-  const inside: number = combine([1, l.half], [-1, 0.03]);
-  const foot: number = combine([1, l.belt], [-1, l.floor]);
-  const head: number = combine([1, l.top], [-1, ROOF], [-1, l.floor]);
+  const inside: Bind<number> = { operator: "-", left: l.half, right: 0.03 };
+  const foot: Bind<number> = { operator: "-", left: l.belt, right: l.floor };
+  const head: Bind<number> = { operator: "-", left: { operator: "-", left: l.top, right: ROOF }, right: l.floor };
   return ends
     .slice(0, l.kind === "van" || l.kind === "pickup" ? 1 : 2)
     .flatMap(([end, base, lean]) =>
       (
         [
           ["left", inside],
-          ["right", -inside],
+          ["right", { operator: "*", left: -1, right: inside } as const],
         ] as const
       ).map(([side, x]) => ({
         id: `pillar-${end}-${side}`,

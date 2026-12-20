@@ -24,9 +24,9 @@
  * - `bedLength`, `bedWidth`, `bedDepth`, `bedFloor`: a pickup bed's floor length,
  *   inside width and depth, and its floor's height; its rail, at the floor's
  *   height plus its depth, is the pickup's belt line.
- * - `frontOverhang`: the front of the car to the front wheels' centre, where a
- *   model's source gives it; otherwise the layout takes the measured sedan's
- *   share (`AutoMovieArchetypeCar.OVERHANG`).
+ * - Front overhang runs from the bumper to the centre of the front axle.
+ * - The pedal plane rises forward from the floor in degrees. Seat aft measures
+ *   how far the seating reference point lies behind the ball of the foot.
  * - `mass`: kerb mass, kilograms.
  */
 export type CarDimension =
@@ -36,6 +36,8 @@ export type CarDimension =
   | "wheelbase"
   | "wheelDiameter"
   | "seatHeight"
+  | "seatAft"
+  | "pedalPlane"
   | "steeringDiameter"
   | "steeringAngle"
   | "steeringRatio"

@@ -1,11 +1,12 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type {
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
+  IAutoMovieModelLimit,
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
+import { CAR_VEHICLE } from "./CAR_VEHICLE";
 import { CAR_BANDS } from "./CAR_BANDS";
 import { CAR_MODELS } from "./CAR_MODELS";
 import { CAR_RECIPE_UNITS } from "./CAR_RECIPE_UNITS";
@@ -18,27 +19,68 @@ import { declareCarShell } from "./declareCarShell";
 import { declareCarWheels } from "./declareCarWheels";
 import { layoutCar } from "./layoutCar";
 
-/** The axes a car is chosen on. */
-interface IChoices {
-  kind: AutoMovieArchetypeCar.Kind;
-  drive: "left" | "right";
-  model?: AutoMovieArchetypeCar.Model;
-  tyre?: AutoMovieArchetypeCar.Tyre;
-}
+type Dimension = AutoMovieArchetypeCar.Dimension;
+type Model = AutoMovieArchetypeCar.Model;
+type Row = Readonly<Partial<Record<Dimension, number>>>;
+type Limits = Readonly<Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>>;
+
+const LENGTH = {
+  minimum: 0, maximum: null, open: "minimum", required: true, unit: "m",
+  source: "Measure the installed component in metres.",
+} as const;
+const ANGLE = {
+  ...LENGTH, unit: "degrees", minimum: 0, maximum: 180,
+  source: "Measure the opening or inclination in degrees.",
+} as const;
+const RATIO = {
+  ...LENGTH, unit: "", source: "Use the steering gear specification.",
+} as const;
+const MASS = {
+  ...LENGTH, unit: "kg", source: "Supply the measured kerb mass in kilograms.",
+} as const;
+const CLASS_LIMITS: Record<AutoMovieArchetypeCar.Kind, Limits> = {
+  sedan: {
+    frontOverhang: LENGTH, wheelDiameter: LENGTH, lockTurns: RATIO,
+    steeringRatio: RATIO, bootSwing: ANGLE, mass: MASS,
+  },
+  hatchback: { frontOverhang: LENGTH, steeringRatio: RATIO, bootSwing: ANGLE },
+  van: { lockTurns: RATIO, seatHeight: LENGTH },
+  pickup: {
+    frontOverhang: LENGTH, lockTurns: RATIO, steeringRatio: RATIO,
+    bedDepth: LENGTH, seatHeight: LENGTH,
+  },
+};
+
+const MODEL_LIMITS: Partial<Record<Model, Limits>> = {
+  corolla: { height: LENGTH },
+  camry: { length: LENGTH },
+  transitL2: {
+    loadLength: LENGTH, sideDoorHeight: LENGTH, sideStep: LENGTH,
+    cargoFloor: LENGTH, mass: MASS,
+  },
+};
 
 /** A sedan, hatchback, panel van or crew-cab pickup with a whole cabin. */
 export function createCarArchetype(
   params: AutoMovieArchetypeCar.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeCar.Affordance,
   AutoMovieArchetypeCar.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeCar.Dimension,
-    IChoices
-  >({
+  const draw: IAutoMovieModelDraw<Dimension> = {
     family: "car",
+    limits: {
+      steeringDiameter: LENGTH,
+      steeringAngle: ANGLE,
+      pedalPlane: ANGLE,
+      seatAft: LENGTH,
+      pedalTravel: LENGTH,
+      bonnetSwing: ANGLE,
+      recline: ANGLE,
+      bumpTravel: LENGTH,
+      droopTravel: LENGTH,
+    },
     units: CAR_RECIPE_UNITS,
     seed,
     fixed: params,
@@ -54,71 +96,39 @@ export function createCarArchetype(
       },
       drive: { value: params.drive ?? "left", options: { left: {}, right: {} } },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  return compileCar(dimensions.value, params.id);
-}
-
-/** A class's bands, its read models and the tyres each is offered on. */
-function classOf(
-  kind: AutoMovieArchetypeCar.Kind,
-  params: AutoMovieArchetypeCar.IParams,
-): IAutoMovieModelOption<AutoMovieArchetypeCar.Dimension> {
-  const models = Object.entries(CAR_MODELS.figures[kind]) as [
-    AutoMovieArchetypeCar.Model,
-    Partial<Record<AutoMovieArchetypeCar.Dimension, number>>,
-  ][];
-  return {
-    bands: CAR_BANDS[kind],
-    choices: {
-      model: {
-        value: params.model,
-        options: Object.fromEntries(
-          models.map(([model, figures]) => {
-            return [
-              model,
-              {
-                figures,
-                bands: CAR_MODELS.ranges[model] ?? {},
-                choices: {
-                  // A model on a single tyre offers none, so a stated one is
-                  // refused.
-                  tyre: {
-                    value: params.tyre,
-                    options: Object.fromEntries(
-                      Object.entries(CAR_MODELS.tyres[model] ?? {}).map(
-                        ([tyre, size]) => [tyre, { figures: size }],
-                      ),
-                    ),
-                  },
-                },
-              },
-            ];
-          }),
-        ),
-      },
-    },
   };
-}
-
-function compileCar(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeCar.Dimension,
-    IChoices
-  >,
-  id: string | undefined,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeCar.Affordance,
-  AutoMovieArchetypeCar.Dimension
-> {
-  const { kind, drive } = dimensions.choices;
-  const layout = layoutCar(
-    kind,
-    drive === "left" ? 1 : -1,
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeCar.Dimension, number>
-    >,
-  );
+  const layout = layoutCar(params.kind, params.drive === "right" ? -1 : 1, {
+    length: { dimension: "length" },
+    width: { dimension: "width" },
+    height: { dimension: "height" },
+    wheelbase: { dimension: "wheelbase" },
+    wheelDiameter: { dimension: "wheelDiameter" },
+    seatHeight: { dimension: "seatHeight" },
+    seatAft: { dimension: "seatAft" },
+    pedalPlane: { dimension: "pedalPlane" },
+    steeringDiameter: { dimension: "steeringDiameter" },
+    steeringAngle: { dimension: "steeringAngle" },
+    steeringRatio: { dimension: "steeringRatio" },
+    lockTurns: { dimension: "lockTurns" },
+    doorSwing: { dimension: "doorSwing" },
+    pedalTravel: { dimension: "pedalTravel" },
+    bonnetSwing: { dimension: "bonnetSwing" },
+    recline: { dimension: "recline" },
+    bumpTravel: { dimension: "bumpTravel" },
+    droopTravel: { dimension: "droopTravel" },
+    bootSwing: { dimension: "bootSwing" },
+    sideDoorWidth: { dimension: "sideDoorWidth" },
+    sideDoorHeight: { dimension: "sideDoorHeight" },
+    sideStep: { dimension: "sideStep" },
+    cargoFloor: { dimension: "cargoFloor" },
+    loadLength: { dimension: "loadLength" },
+    bedLength: { dimension: "bedLength" },
+    bedWidth: { dimension: "bedWidth" },
+    bedDepth: { dimension: "bedDepth" },
+    bedFloor: { dimension: "bedFloor" },
+    frontOverhang: { dimension: "frontOverhang" },
+    mass: { dimension: "mass" },
+  });
   const groups: readonly ICarGroup[] = [
     declareCarShell(layout),
     declareCarRear(layout),
@@ -127,10 +137,13 @@ function compileCar(
     declareCarSeats(layout),
     declareCarControls(layout),
   ];
-  return AutoMovieArchetype.compile({
-    id,
-    name: kind,
-    dimensions,
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "car",
+    name: params.kind,
+    draw,
+    runningGear: CAR_VEHICLE,
     parts: groups.flatMap((group) => group.parts),
     connections: groups.flatMap((group) => group.connections ?? []),
     joints: groups.flatMap((group) => group.joints ?? []),
@@ -140,5 +153,47 @@ function compileCar(
       material: "composite",
       acoustic: "metal",
     },
-  });
+  };
+}
+
+/** Preserve the full catalogue and apply only measurements of the selected row. */
+function classOf(
+  kind: AutoMovieArchetypeCar.Kind,
+  params: AutoMovieArchetypeCar.IParams,
+): IAutoMovieModelOption<Dimension> {
+  const fixed: Readonly<Record<string, Row | undefined>> = params.measurements ?? {};
+  const models: Readonly<Record<string, Row>> = CAR_MODELS.figures[kind];
+  const ranges: Readonly<Record<string, IAutoMovieModelOption<Dimension>["bands"]>> = CAR_MODELS.ranges;
+  const limits: Readonly<Record<string, Limits | undefined>> = MODEL_LIMITS;
+  const tyres: Readonly<Record<string, Readonly<Record<string, Row>> | undefined>> = CAR_MODELS.tyres;
+  return {
+    bands: CAR_BANDS[kind],
+    limits: CLASS_LIMITS[kind],
+    choices: {
+      model: {
+        value: params.model,
+        options: Object.fromEntries(
+          Object.entries(models).map(([model, figures]) => {
+            const wheels = tyres[model];
+            return [model, {
+              figures,
+              fixed: fixed[model],
+              limits: limits[model],
+              bands: ranges[model],
+              ...(wheels === undefined && params.tyre === undefined ? {} : {
+                choices: {
+                  tyre: {
+                    value: params.tyre,
+                    options: Object.fromEntries(
+                      Object.entries(wheels ?? {}).map(([tyre, size]) => [tyre, { figures: size }]),
+                    ),
+                  },
+                },
+              }),
+            }];
+          }),
+        ),
+      },
+    },
+  };
 }

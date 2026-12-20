@@ -1,6 +1,10 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { CarDimension } from "./CarDimension";
 import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
+
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
 
 /**
  * A car's references: the heights and widths its dimensions state, and the
@@ -15,53 +19,53 @@ export interface ICarLayout {
   side: -1 | 1;
 
   /** The class's dimensions; those of other classes are absent. */
-  d: Readonly<Record<AutoMovieArchetypeCar.Dimension, number>>;
+  d: Readonly<Record<AutoMovieArchetypeCar.Dimension, Bind<number>>>;
 
   /** Half the width. */
-  half: number;
+  half: Bind<number>;
 
   /** The front bumper's station: the front axle's and the front overhang. */
-  front: number;
+  front: Bind<number>;
 
   /** The cabin floor's height, the heel's rest. */
-  floor: number;
+  floor: Bind<number>;
 
   /** The belt line's height, the doors' top edge and the windows' bottom. */
-  belt: number;
+  belt: Bind<number>;
 
   /** The roof's height. */
-  top: number;
+  top: Bind<number>;
 
   /** The driver's distance from the centre line, positive to the left. */
   driver: number;
 
   /** The seat cushions' top. */
-  cushion: number;
+  cushion: Bind<number>;
 
   /** The pedal plane's angle from the floor, degrees. */
-  pedal: number;
+  pedal: Bind<number>;
 
   /** The stations along the car. */
   at: {
     /** The rear bumper, the floor's rear face. */
-    rear: IAutoMovieModelAnchor;
+    rear: Bind<IAutoMovieModelAnchor>;
 
     /** The front doors' hinges, behind the front axle by a measured distance. */
-    hinge: IAutoMovieModelAnchor;
+    hinge: Bind<IAutoMovieModelAnchor>;
 
     /** The middle pillar's station, or the van partition's cargo face. */
-    pillar: IAutoMovieModelAnchor;
+    pillar: Bind<IAutoMovieModelAnchor>;
 
     /**
      * The rear of the passenger cabin: the rear pillar at the rear doors'
      * trailing edge, a pickup's cab back, a van's rear doors' inner face.
      */
-    back: IAutoMovieModelAnchor;
+    back: Bind<IAutoMovieModelAnchor>;
 
     /** The footwell's forward end, at the windscreen's foot. */
-    firewall: IAutoMovieModelAnchor;
+    firewall: Bind<IAutoMovieModelAnchor>;
 
     /** The front seating reference point. */
-    seat: IAutoMovieModelAnchor;
+    seat: Bind<IAutoMovieModelAnchor>;
   };
 }

@@ -1,4 +1,5 @@
-import { combine } from "../model-laws/combine";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { CarDimension } from "./CarDimension";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { CAR_LOOKS } from "./CAR_LOOKS";
 import { CAR_RECIPE_BACK_DEPTH } from "./CAR_RECIPE_BACK_DEPTH";
@@ -9,10 +10,12 @@ import type { ICarGroup } from "./ICarGroup";
 import type { ICarLayout } from "./ICarLayout";
 import { shiftCarAnchor } from "./shiftCarAnchor";
 
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
+
 const UP = { x: 0, y: 1, z: 0 };
 
 /** A seat cushion's depth, metres. */
-const DEPTH: number = 0.48;
+const DEPTH = 0.48;
 
 /**
  * The front pair of seats and, except in a van, the rear bench, each with its
@@ -47,14 +50,14 @@ export function declareCarSeats(l: ICarLayout): ICarGroup {
       name: "rear",
       x: 0,
       at: row(l.at.seat, { z: -CAR_RECIPE_ROW_PITCH }),
-      width: combine([1, l.d.width], [-1, 0.3]),
+      width: { operator: "-", left: l.d.width, right: 0.3 },
       holds: {},
     },
   ] as const;
   const rows = seats.slice(0, l.kind === "van" ? 2 : 3);
-  const cushionTop: number = combine([1, l.cushion], [-1, l.floor]);
+  const cushionTop: Bind<number> = { operator: "-", left: l.cushion, right: l.floor };
   return {
-    ...declareBoxes(
+    ...declareBoxes<CarDimension>(
       rows.flatMap(({ name, x, at, width }) => [
         {
           id: `cushion-${name}`,

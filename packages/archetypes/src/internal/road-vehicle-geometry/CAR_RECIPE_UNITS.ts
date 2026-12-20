@@ -12,6 +12,8 @@ export const CAR_RECIPE_UNITS: Readonly<
   wheelbase: "m",
   wheelDiameter: "m",
   seatHeight: "m",
+  seatAft: "m",
+  pedalPlane: "degrees",
   steeringDiameter: "m",
   steeringAngle: "degrees",
   steeringRatio: "",

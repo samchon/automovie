@@ -1,9 +1,10 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { CarDimension } from "./CarDimension";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelJoint,
 } from "@automovie/interface";
 
-import { combine } from "../model-laws/combine";
 import { AXLE } from "../vehicle-structures/AXLE";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
@@ -12,6 +13,8 @@ import { CAR_RECIPE_HUB_PROJECTION } from "./CAR_RECIPE_HUB_PROJECTION";
 import type { CarAffordance } from "./CarAffordance";
 import type { ICarGroup } from "./ICarGroup";
 import type { ICarLayout } from "./ICarLayout";
+
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
 
 const UP = { x: 0, y: 1, z: 0 };
 const AHEAD = { x: 0, y: 0, z: 1 };
@@ -30,20 +33,20 @@ const WHEELS = [
 export function declareCarWheels(l: ICarLayout): ICarGroup {
   const { wheelbase, wheelDiameter, steeringRatio, bumpTravel, droopTravel } =
     l.d;
-  const radius: number = combine([0.5, wheelDiameter]);
-  const cap: number = 0.01;
-  const outside: number = combine([1, l.half], [1, CAR_RECIPE_HUB_PROJECTION]);
-  const hub: number = combine([1.6, radius]);
-  const inner: number = combine([1, l.half], [-1, 0.18]);
-  const outer: number = combine([1, outside], [-1, cap]);
-  const pivot: number = combine([1, l.half], [-1, 0.08]);
-  const axle: number = combine([0.5, wheelbase]);
+  const radius: Bind<number> = { operator: "*", left: 0.5, right: wheelDiameter };
+  const cap = 0.01;
+  const outside: Bind<number> = { operator: "+", left: l.half, right: CAR_RECIPE_HUB_PROJECTION };
+  const hub: Bind<number> = { operator: "*", left: 1.6, right: radius };
+  const inner: Bind<number> = { operator: "-", left: l.half, right: 0.18 };
+  const outer: Bind<number> = { operator: "-", left: outside, right: cap };
+  const pivot: Bind<number> = { operator: "-", left: l.half, right: 0.08 };
+  const axle: Bind<number> = { operator: "*", left: 0.5, right: wheelbase };
   const rows = WHEELS.map((wheel) => ({
     ...wheel,
-    z: wheel.steer === null ? -axle : axle,
+    z: wheel.steer === null ? { operator: "*", left: -1, right: axle } as const : axle,
   }));
   // Each hub caps its tyre's outer end.
-  const { parts, connections } = declareBoxes(
+  const { parts, connections } = declareBoxes<CarDimension>(
     rows.map(({ name, side }) => ({
       id: `hub-${name}`,
       size: [cap, hub, 0.05] as const,
@@ -51,24 +54,24 @@ export function declareCarWheels(l: ICarLayout): ICarGroup {
         part: `wheel-${name}`,
         align: { y: "max" },
         axes: "model",
-        offset: { x: combine([0.5, combine([side, cap])]) },
+        offset: { x: { operator: "*", left: 0.5, right: { operator: "*", left: side, right: cap } } },
       } as const,
       ...CAR_LOOKS.metal,
     })),
   );
   return {
     parts: [
-      ...declareBars(
+      ...declareBars<CarDimension>(
         rows.map(({ name, side, z }) => ({
           id: `wheel-${name}`,
           radius,
           from: {
             part: null,
-            offset: { x: combine([side, inner]), y: radius, z },
+            offset: { x: { operator: "*", left: side, right: inner }, y: radius, z },
           },
           to: {
             part: null,
-            offset: { x: combine([side, outer]), y: radius, z },
+            offset: { x: { operator: "*", left: side, right: outer }, y: radius, z },
           },
           ...CAR_LOOKS.tyre,
         })),
@@ -77,9 +80,9 @@ export function declareCarWheels(l: ICarLayout): ICarGroup {
     ],
     connections,
     joints: rows.flatMap(
-      ({ name, id, steer, side, z }): IAutoMovieModelJoint<CarAffordance>[] => {
-        const track: number = combine([side, pivot]);
-        const centre: IAutoMovieModelAnchor = {
+      ({ name, id, steer, side, z }): Bind<IAutoMovieModelJoint<CarAffordance>>[] => {
+        const track: Bind<number> = { operator: "*", left: side, right: pivot };
+        const centre: Bind<IAutoMovieModelAnchor> = {
           part: null,
           offset: { x: track, y: radius, z },
         };

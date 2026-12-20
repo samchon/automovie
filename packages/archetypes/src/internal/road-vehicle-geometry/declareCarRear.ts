@@ -1,9 +1,10 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { CarDimension } from "./CarDimension";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { combine } from "../model-laws/combine";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { CAR_LOOKS } from "./CAR_LOOKS";
@@ -18,6 +19,8 @@ import type { ICarLayout } from "./ICarLayout";
 import { declareCarWall } from "./declareCarWall";
 import { shiftCarAnchor } from "./shiftCarAnchor";
 
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
+
 const UP = { x: 0, y: 1, z: 0 };
 const DOWN = { x: 0, y: -1, z: 0 };
 const AFT = { x: 0, y: 0, z: -1 };
@@ -25,7 +28,7 @@ const LEFT = { x: 1, y: 0, z: 0 };
 const RIGHT = { x: -1, y: 0, z: 0 };
 
 /** The boot's floor above the cabin floor, metres. */
-const LOAD: number = 0.1;
+const LOAD = 0.1;
 
 /** What the class carries behind its cabin: a boot, a cargo body or a bed. */
 export function declareCarRear(l: ICarLayout): ICarGroup {
@@ -41,18 +44,18 @@ export function declareCarRear(l: ICarLayout): ICarGroup {
 function boot(l: ICarLayout): ICarGroup {
   const { half, floor, at } = l;
   const sedan: boolean = l.kind === "sedan";
-  const lid: number = sedan ? 0.03 : 0.04;
+  const lid = sedan ? 0.03 : 0.04;
   // The rim's height above the cabin floor.
-  const rim: number = sedan
-    ? combine([1, l.belt], [-1, floor])
-    : combine([1, l.top], [-1, 0.04], [-1, floor]);
+  const rim: Bind<number> = sedan
+    ? { operator: "-", left: l.belt, right: floor }
+    : { operator: "-", left: { operator: "-", left: l.top, right: 0.04 }, right: floor };
   const body = CAR_LOOKS.body;
   const deck = { y: LOAD } as const;
-  const wallHeight: number = combine([1, rim], [-1, LOAD]);
-  const inset: number = combine([1, l.d.width], [-1, 0.04]);
-  const side: number = combine([1, half], [-1, 0.02]);
-  const middle: number = combine([0.5, LOAD], [0.5, rim]);
-  const { parts, connections } = declareBoxes([
+  const wallHeight: Bind<number> = { operator: "-", left: rim, right: LOAD };
+  const inset: Bind<number> = { operator: "-", left: l.d.width, right: 0.04 };
+  const side: Bind<number> = { operator: "-", left: half, right: 0.02 };
+  const middle: Bind<number> = { operator: "+", left: { operator: "*", left: 0.5, right: LOAD }, right: { operator: "*", left: 0.5, right: rim } };
+  const { parts, connections } = declareBoxes<CarDimension>([
     ...(sedan
       ? [
           {
@@ -75,10 +78,10 @@ function boot(l: ICarLayout): ICarGroup {
   ]);
   const board = (
     id: string,
-    width: number,
-    thickness: number,
-    up: number,
-  ): IAutoMovieModelElement => ({
+    width: Bind<number>,
+    thickness: Bind<number>,
+    up: Bind<number>,
+  ): Bind<IAutoMovieModelElement> => ({
     id,
     shape: {
       type: "plate",
@@ -100,8 +103,8 @@ function boot(l: ICarLayout): ICarGroup {
           ["boot-right", -1],
         ] as const
       ).map(([id, sign]) => {
-        const x: number = combine([sign, side]);
-        const y: number = middle;
+        const x: Bind<number> = { operator: "*", left: sign, right: side };
+        const y: Bind<number> = middle;
         return declareCarWall({
           id,
           width: 0.04,
@@ -117,7 +120,7 @@ function boot(l: ICarLayout): ICarGroup {
             board(
               "boot-roof",
               l.d.width,
-              combine([1, l.top], [-1, floor], [-1, rim]),
+              { operator: "-", left: { operator: "-", left: l.top, right: floor }, right: rim },
               rim,
             ),
           ]),
@@ -156,7 +159,7 @@ function boot(l: ICarLayout): ICarGroup {
         id: "load",
         kind: "surface",
         at: { part: "boot", align: { y: "max" } },
-        width: combine([1, l.d.width], [-1, 0.08]),
+        width: { operator: "-", left: l.d.width, right: 0.08 },
         depth: { between: [shiftCarAnchor(at.rear, { z: 0.04 }), at.back] },
       },
     ],
@@ -170,22 +173,18 @@ function boot(l: ICarLayout): ICarGroup {
 function van(l: ICarLayout): ICarGroup {
   const { half, floor, belt, top, at } = l;
   const kerb = l.side > 0 ? -1 : 1;
-  const wall: number = CAR_RECIPE_VAN_WALL;
+  const wall = CAR_RECIPE_VAN_WALL;
   // The cargo floor's and the walls' heights above the cabin floor.
-  const cargo: number = combine([1, l.d.cargoFloor], [-1, floor]);
+  const cargo: Bind<number> = { operator: "-", left: l.d.cargoFloor, right: floor };
   const opening = shiftCarAnchor(at.pillar, {
-    z: -l.d.sideDoorWidth,
+    z: { operator: "*", left: -1, right: l.d.sideDoorWidth } as const,
   });
-  const cabin: number = combine([1, top], [-1, floor]);
-  const upper: number = combine([1, cabin], [-1, cargo]);
-  const flank: number = combine([1, half], [-0.5, wall]);
+  const cabin: Bind<number> = { operator: "-", left: top, right: floor };
+  const upper: Bind<number> = { operator: "-", left: cabin, right: cargo };
+  const flank: Bind<number> = { operator: "+", left: half, right: { operator: "*", left: -0.5, right: wall } };
   // A rear leaf's middle stands half the half-width from the centre line.
-  const leafMiddle: number = combine([0.5, half]);
-  const gripHeight: number = combine(
-    [1, belt],
-    [-1, CAR_RECIPE_HANDLE.drop],
-    [-1, floor],
-  );
+  const leafMiddle: Bind<number> = { operator: "*", left: 0.5, right: half };
+  const gripHeight: Bind<number> = { operator: "-", left: { operator: "-", left: belt, right: CAR_RECIPE_HANDLE.drop }, right: floor };
   const body = CAR_LOOKS.body;
   const leaves = [
     { side: "Left", sign: 1, outer: "max", inward: RIGHT, axis: DOWN },
@@ -194,13 +193,13 @@ function van(l: ICarLayout): ICarGroup {
   const grips = leaves.map(({ side, sign }) => ({
     id: `rear-door-handle-${side.toLowerCase()}`,
     sign,
-    x: combine([sign, CAR_RECIPE_HANDLE.aft]),
+    x: sign * CAR_RECIPE_HANDLE.aft,
     y: gripHeight,
   }));
-  const reach: number = combine([0.5, CAR_RECIPE_HANDLE.length]);
+  const reach: Bind<number> = { operator: "*", left: 0.5, right: CAR_RECIPE_HANDLE.length };
   // Each end mount stands a centimetre past its rod's end.
-  const mount: number = combine([1, reach], [1, 0.01]);
-  const { parts, connections } = declareBoxes([
+  const mount: Bind<number> = { operator: "+", left: reach, right: 0.01 };
+  const { parts, connections } = declareBoxes<CarDimension>([
     {
       id: "bulkhead",
       size: [l.d.width, cabin, CAR_RECIPE_PARTITION],
@@ -212,7 +211,7 @@ function van(l: ICarLayout): ICarGroup {
       id: `rear-door-${side.toLowerCase()}`,
       size: [half, upper, CAR_RECIPE_REAR_PANEL] as const,
       on: shiftCarAnchor(at.rear, {
-        x: combine([sign, leafMiddle]),
+        x: { operator: "*", left: sign, right: leafMiddle },
         y: cargo,
       }),
       by: { y: "min", z: "min" } as const,
@@ -229,7 +228,7 @@ function van(l: ICarLayout): ICarGroup {
         id: `${id}-${end}`,
         size: [0.02, 0.02, 0.04] as const,
         on: shiftCarAnchor(at.rear, {
-          x: combine([1, x], [side, mount]),
+          x: { operator: "+", left: x, right: { operator: "*", left: side, right: mount } },
           y,
         }),
         by: { z: "max" } as const,
@@ -241,7 +240,7 @@ function van(l: ICarLayout): ICarGroup {
       id: "side-driver",
       size: [wall, upper, l.d.loadLength],
       on: shiftCarAnchor(at.back, {
-        x: combine([l.side, flank]),
+        x: { operator: "*", left: l.side, right: flank },
         y: cargo,
       }),
       by: { y: "min", z: "min" },
@@ -252,10 +251,10 @@ function van(l: ICarLayout): ICarGroup {
       size: [
         wall,
         upper,
-        combine([1, l.d.loadLength], [-1, l.d.sideDoorWidth]),
+        { operator: "-", left: l.d.loadLength, right: l.d.sideDoorWidth },
       ],
       on: shiftCarAnchor(at.back, {
-        x: combine([kerb, flank]),
+        x: { operator: "*", left: kerb, right: flank },
         y: cargo,
       }),
       by: { y: "min", z: "min" },
@@ -268,27 +267,27 @@ function van(l: ICarLayout): ICarGroup {
       // The chassis floor stays exposed at the sliding threshold.
       cargoFloor(
         "cargo-floor",
-        combine([1, l.d.width], [-1, wall]),
-        combine([l.side, combine([0.5, wall])]),
+        { operator: "-", left: l.d.width, right: wall },
+        { operator: "*", left: l.side, right: { operator: "*", left: 0.5, right: wall } },
         at.pillar,
       ),
       cargoFloor(
         "cargo-floor-kerb",
         wall,
-        combine([kerb, flank]),
+        { operator: "*", left: kerb, right: flank },
         opening,
       ),
-      ...declareBars(
+      ...declareBars<CarDimension>(
         grips.map(({ id, x, y }) => ({
           id,
           radius: 0.01,
           from: shiftCarAnchor(at.rear, {
-            x: combine([1, x], [-1, reach]),
+            x: { operator: "-", left: x, right: reach },
             y,
             z: -0.03,
           }),
           to: shiftCarAnchor(at.rear, {
-            x: combine([1, x], [1, reach]),
+            x: { operator: "+", left: x, right: reach },
             y,
             z: -0.03,
           }),
@@ -338,9 +337,9 @@ function van(l: ICarLayout): ICarGroup {
         kind: "surface",
         at: shiftCarAnchor(at.back, {
           y: cargo,
-          z: combine([0.5, l.d.loadLength]),
+          z: { operator: "*", left: 0.5, right: l.d.loadLength },
         }),
-        width: combine([1, l.d.width], [-2, wall]),
+        width: { operator: "+", left: l.d.width, right: { operator: "*", left: -2, right: wall } },
         depth: l.d.loadLength,
       },
     ],
@@ -349,10 +348,10 @@ function van(l: ICarLayout): ICarGroup {
   /** A slab of the cargo floor, `x` from the centre line, up to `end`. */
   function cargoFloor(
     id: string,
-    width: number,
-    x: number,
-    end: IAutoMovieModelAnchor,
-  ): IAutoMovieModelElement {
+    width: Bind<number>,
+    x: Bind<number>,
+    end: Bind<IAutoMovieModelAnchor>,
+  ): Bind<IAutoMovieModelElement> {
     return {
       id,
       shape: {
@@ -373,15 +372,15 @@ function bed(l: ICarLayout): ICarGroup {
   const { half, floor, belt, top, at } = l;
   const { bedWidth, bedFloor, bedDepth, bedLength } = l.d;
   // The bed floor's underside above the cabin floor.
-  const under: number = combine([1, bedFloor], [-1, 0.06], [-1, floor]);
-  const cabin: number = combine([1, top], [-1, floor]);
-  const gateFoot: number = combine([1, under], [1, 0.06]);
-  const sideHeight: number = combine([1, under], [0.5, bedDepth], [1, 0.03]);
-  const sideWidth: number = combine([1, half], [-0.5, bedWidth]);
-  const wallHeight: number = combine([1, belt], [-1, bedFloor], [1, 0.06]);
+  const under: Bind<number> = { operator: "-", left: { operator: "-", left: bedFloor, right: 0.06 }, right: floor };
+  const cabin: Bind<number> = { operator: "-", left: top, right: floor };
+  const gateFoot: Bind<number> = { operator: "+", left: under, right: 0.06 };
+  const sideHeight: Bind<number> = { operator: "+", left: { operator: "+", left: under, right: { operator: "*", left: 0.5, right: bedDepth } }, right: 0.03 };
+  const sideWidth: Bind<number> = { operator: "+", left: half, right: { operator: "*", left: -0.5, right: bedWidth } };
+  const wallHeight: Bind<number> = { operator: "+", left: { operator: "-", left: belt, right: bedFloor }, right: 0.06 };
   // A side wall's middle lies halfway between the bed's edge and the body's.
-  const sideMiddle: number = combine([0.25, bedWidth], [0.5, half]);
-  const { parts, connections } = declareBoxes([
+  const sideMiddle: Bind<number> = { operator: "+", left: { operator: "*", left: 0.25, right: bedWidth }, right: { operator: "*", left: 0.5, right: half } };
+  const { parts, connections } = declareBoxes<CarDimension>([
     {
       id: "cab-back",
       size: [l.d.width, cabin, CAR_RECIPE_PARTITION],
@@ -413,8 +412,8 @@ function bed(l: ICarLayout): ICarGroup {
           ["bed-right", -1],
         ] as const
       ).map(([id, sign]) => {
-        const x: number = combine([sign, sideMiddle]);
-        const y: number = sideHeight;
+        const x: Bind<number> = { operator: "*", left: sign, right: sideMiddle };
+        const y: Bind<number> = sideHeight;
         return declareCarWall({
           id,
           width: sideWidth,

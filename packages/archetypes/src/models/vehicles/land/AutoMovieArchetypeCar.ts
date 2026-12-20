@@ -1,11 +1,10 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelBand,
-  IAutoMovieModelLaw,
-  IAutoMovieVehicleAckermann,
+  IAutoMovieCompilerLocation,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { CAR_BANDS } from "../../../internal/road-vehicle-geometry/CAR_BANDS";
 import { CAR_RECIPE_BALL } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_BALL";
 import { CAR_RECIPE_BELT } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_BELT";
@@ -18,7 +17,6 @@ import { CAR_RECIPE_HANDLE } from "../../../internal/road-vehicle-geometry/CAR_R
 import { CAR_RECIPE_HIP } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_HIP";
 import { CAR_RECIPE_KINDS } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_KINDS";
 import { CAR_RECIPE_OCCUPANT } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_OCCUPANT";
-import { CAR_RECIPE_OVERHANG } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_OVERHANG";
 import { CAR_RECIPE_PILLAR_SGRP } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_PILLAR_SGRP";
 import { CAR_RECIPE_REAR_DOOR } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_REAR_DOOR";
 import { CAR_RECIPE_REAR_SGRP } from "../../../internal/road-vehicle-geometry/CAR_RECIPE_REAR_SGRP";
@@ -31,10 +29,6 @@ import { CAR_RECIPE_WINDOW } from "../../../internal/road-vehicle-geometry/CAR_R
 import type { CarAffordance } from "../../../internal/road-vehicle-geometry/CarAffordance";
 import type { CarDimension } from "../../../internal/road-vehicle-geometry/CarDimension";
 import { createCarArchetype } from "../../../internal/road-vehicle-geometry/createCarArchetype";
-import { CAR_PEDAL_PLANE } from "../../../internal/road-vehicle-geometry/CAR_PEDAL_PLANE";
-import { CAR_SEAT_AFT } from "../../../internal/road-vehicle-geometry/CAR_SEAT_AFT";
-import { CAR_VEHICLE } from "../../../internal/road-vehicle-geometry/CAR_VEHICLE";
-import { readArchetypeOperation } from "../../../internal/seeded-parameters/readArchetypeOperation";
 
 /** The canonical producer and authoring contract for cars. */
 export namespace AutoMovieArchetypeCar {
@@ -47,7 +41,7 @@ export namespace AutoMovieArchetypeCar {
    * origin, its front toward `+Z`. The driver sits on the side `drive` names;
    * `left` is `+X`. Its affordances include the doors and openings, windows and
    * openings, reclining seats, controls, bonnet and class-specific cargo area.
-   * `AutoMovieArchetypeCar.vehicle` gives the running gear that
+   * `compiler.model.product` gives the running gear that
    * `AutoMovieMotionVehicle.drive` steers and rolls along a course.
    *
    * @param params The class, its read model and tyre, the driving side and any
@@ -55,13 +49,12 @@ export namespace AutoMovieArchetypeCar {
    * @param seed The seed that picks the model and its tyre and draws every
    *   dimension left free inside its band; absent, the first model and tyre,
    *   and each dimension the middle of its band.
-   * @returns The car or independent findings for its model, tyre, driving side
-   *   and authored dimensions.
+   * @returns A declaration including the steering and wheel references.
    */
   export function create(
     params: AutoMovieArchetypeCar.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeCar.Affordance,
     AutoMovieArchetypeCar.Dimension
   > {
@@ -116,12 +109,6 @@ export namespace AutoMovieArchetypeCar {
    */
   export const WINDOW: number = CAR_RECIPE_WINDOW;
 
-  /**
-   * The front overhang's share of the length beyond the wheelbase: 0.457, the
-   * same report's front axle to the front of the car (941 mm) over its length
-   * (4889 mm) less its wheelbase (2830 mm) (data sheet 10).
-   */
-  export const OVERHANG: number = CAR_RECIPE_OVERHANG;
 
   /**
    * The front door's lower leading edge behind the front axle, metres: 578.6
@@ -231,44 +218,10 @@ export namespace AutoMovieArchetypeCar {
   export const WHEEL_HEIGHT: number = CAR_RECIPE_WHEEL_HEIGHT;
 
   /**
-   * The pedal plane's angle from the floor, degrees rising forward from the
-   * heel, for `AutoMovieCoreModelCompiler.derive` at `seatHeight`, the seating
-   * reference point above the accelerator heel point, SAE J1100's H30, metres:
-   * SAE J1516's equation 2.
-   */
-  export const PEDAL_PLANE: IAutoMovieModelLaw<"seatHeight"> = CAR_PEDAL_PLANE;
-
-  /**
-   * How far the seating reference point lies aft of the ball of foot, metres,
-   * for `AutoMovieCoreModelCompiler.derive` at `seatHeight`, SAE J1100's H30,
-   * metres: SAE J1516's class A tool reference line.
-   */
-  export const SEAT_AFT: IAutoMovieModelLaw<"seatHeight"> = CAR_SEAT_AFT;
-  /**
    * A pickup's tailgate opening, degrees: it drops to level, held by its stays,
    * a quarter turn from shut by the geometry of a gate hinged at its foot.
    */
   export const TAILGATE: number = CAR_RECIPE_TAILGATE;
-
-  /**
-   * The car's running gear as a vehicle law reads it
-   * (`AutoMovieMotionVehicle.drive` over the car's entity): Ackermann steering
-   * through the steering wheel `wheel` at the car's steering ratio, its lock
-   * half the lock-to-lock turn, the root centred between the axles, and the
-   * four road wheels rolling on their spins, the front pair steered by their
-   * coupling to `wheel`.
-   *
-   * @param car The car.
-   * @returns The car's vehicle sheet.
-   */
-  export function vehicle(
-    car: AutoMovieArchetype<Affordance, Dimension>,
-  ): IAutoMovieVehicleAckermann<Affordance> {
-    // The command's type decides the sheet's.
-    return readArchetypeOperation(
-      car.vehicle(CAR_VEHICLE),
-    ) as IAutoMovieVehicleAckermann<Affordance>;
-  }
 
   /**
    * The affordance ids; a class lacks the ids of the parts it does not have:
@@ -492,6 +445,9 @@ export namespace AutoMovieArchetypeCar {
    * comes from the chosen model or is drawn from the seed.
    */
   interface ISharedParams extends Partial<Record<Dimension, number>> {
+    /** Author measurements specific to one offered model. */
+    readonly measurements?: Partial<Record<Model, Partial<Record<Dimension, number>>>>;
+    readonly location: IAutoMovieCompilerLocation;
     /** Which class. */
     kind: Kind;
 

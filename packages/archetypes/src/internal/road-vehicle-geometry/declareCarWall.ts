@@ -1,7 +1,11 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { CarDimension } from "./CarDimension";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelElement,
 } from "@automovie/interface";
+
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
 
 /**
  * A wall or a deep panel: a rectangular bar from one station to another,
@@ -10,12 +14,12 @@ import type {
  */
 export function declareCarWall(
   row: Omit<IAutoMovieModelElement, "shape"> & {
-    width: number;
-    height: number;
-    from: IAutoMovieModelAnchor;
-    to: IAutoMovieModelAnchor;
+    width: Bind<number>;
+    height: Bind<number>;
+    from: Bind<IAutoMovieModelAnchor>;
+    to: Bind<IAutoMovieModelAnchor>;
   },
-): IAutoMovieModelElement {
+): Bind<IAutoMovieModelElement> {
   const { width, height, from, to, ...part } = row;
   return {
     ...part,
