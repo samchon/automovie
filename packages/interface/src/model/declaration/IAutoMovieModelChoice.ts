@@ -13,13 +13,13 @@ export interface IAutoMovieModelChoice<
   /**
    * The author's choice.
    *
-   * An unresolved choice needs a draw seed. A name
-   * outside `options` is refused with those that exist.
+   * An unresolved choice needs a seed or the draw's unseeded policy.
+   * A name outside `options` is refused with those that exist.
    */
   value?: Name | undefined;
 
   /**
-   * Every available option by name, in drawing order.
+   * Every available option by name, considered in UTF-16 code unit order.
    *
    * Before drawing, exclude options that cannot admit the supplied choices
    * and measurements. Check each candidate's required inputs, band overlaps
