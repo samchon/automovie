@@ -342,3 +342,23 @@ test("an entered grip alone cannot establish a hoist attachment or a blade meeti
     require: { held: [{ ...held, takenBy: { performer: "b", action: "parry" } }] },
   } }])], retained).success, false);
 });
+
+test("hoist admission requires two declared subjects and the specified textile edge", () => {
+  const subject = { type: "reference", target: "model", id: "banner" } as const;
+  const panel = { id: "flag", subject, points: {}, frame: origin, soft: {
+    type: "textile", columns: 2, rows: 2, friction: 0, staff: "pole",
+    solver: { fixedStepDuration: 0.25, gravity: origin.position, drag: 0, iterations: 4,
+      referenceSpeed: 1, maxSteps: 32, stretchCompliance: 0.001 },
+  } } as const;
+  const pole = { id: "pole", subject, points: {}, frame: origin };
+  const wave = action("wave", 0, 1, [{ type: "entered", props: {
+    require: { hoist: { textile: panel.id, staff: pole.id } },
+  } }]);
+  function admit(declarations: IRetainedProps["declarations"]) {
+    return prepare([wave], { declarations, sites: new Map() }).success;
+  }
+  assert.ok(admit([pole, panel]));
+  assert.equal(admit([panel]), false);
+  assert.equal(admit([pole, { ...panel, soft: { ...panel.soft, staff: "other" } }]), false);
+  assert.equal(admit([{ ...pole, subject: undefined }, panel]), false);
+});

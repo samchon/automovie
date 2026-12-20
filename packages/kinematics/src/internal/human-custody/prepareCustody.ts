@@ -111,7 +111,7 @@ export function prepareCustody(
       const item = prop === undefined ? undefined : declarations.get(prop);
       for (const other of held.values()) {
         if (other.performer === performer && other.grips.some((g) => g.side === side))
-          return motionFailure("motion.custody", "conflict", prop, "a free hand",
+          return motionFailure("motion.custody", "conflict", prop ?? null, "a free hand",
             "The hand already grips " + other.prop + ".");
       }
       if (!item && prop && prop !== performer && take === false && timing.performers.includes(prop)) {
@@ -238,7 +238,8 @@ export function prepareCustody(
     const stationary = contacts.length && parts.some((part) => (part.type === "entered" ||
       part.type === "enteredStanding" || part.type === "standingEntry") && part.props.require?.stationary)
       ? admitStationary(row, contacts, station) : null;
-    const entry = stationary ?? admitHands(action, history, supports, terminal, verifyTakenAfterFit, timing.performers, contacts);
+    const entry = stationary ?? admitHands(action, history, supports, terminal, declarations,
+      verifyTakenAfterFit, timing.performers, contacts);
     if (!entry.success) {
       for (const error of entry.errors) errors.push({ ...error,
         segments: ["performers", row.performer, "actions", row.action, ...error.segments] });
