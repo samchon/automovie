@@ -1,41 +1,65 @@
 import { AutoMovieGeometryRigidTransform as Rigid, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type { IAutoMovieResolvedBones, IAutoMovieRigidTransform } from "@automovie/interface";
 
+import type { IHumanSelection } from "../human-selection/IHumanSelection";
 import type { IPerformanceCall } from "./IPerformanceCall";
 import type { IPhaseRequest } from "./IPhaseRequest";
 import { aimedSite } from "./aimedSite";
+import { aimedFrames } from "./aimedFrames";
 import { rigSite } from "./retainedRigs";
+import { stationaryTake } from "./stationaryTake";
 
 /** Project initial action targets once, before keying the phase clock. */
 export function measureAimedSites(
   sequence: IPhaseRequest["sequence"],
   call: IPerformanceCall,
   start: number,
+  selection?: IHumanSelection,
 ): IPhaseRequest["sequence"] {
   const targets = call.facts?.targets;
-  if (!targets || call.ordinal !== 0) return sequence;
+  if (!targets || call.action.overlay !== undefined || call.ordinal > 1) return sequence;
+  const taken = call.ordinal === 1 && selection ? stationaryTake(selection) : undefined;
+  if (call.ordinal !== 0 && !taken) return sequence;
+  const initial = start === 0 || !!taken;
+  type Target = typeof targets[number];
+  const find = ({ entity, site }: { entity: string; site?: string }) =>
+    targets.find((item) => item.id === entity && item.site === site && (initial || item.fixed));
   let bones: IAutoMovieResolvedBones | undefined;
   let body: ReturnType<NonNullable<IPerformanceCall["bar"]>>;
   let root: IAutoMovieRigidTransform | undefined;
   let phases: IPhaseRequest["sequence"]["phases"][number][] | undefined;
   // An operation often returns along the same reach after its stroke.
-  let previous: { target: typeof targets[number]; socket: string; reach: number } | undefined;
+  let previous: { target: Target; socket: string; reach: number } | undefined;
+  let pair: { from: Target; to: Target; reach: number } | undefined;
   for (const [i, phase] of sequence.phases.entries()) {
     const { length } = phase;
     if (typeof length === "number" || length.type !== "aimed") continue;
+    const frames = aimedFrames(length);
+    if (frames) {
+      if (!pair || pair.from.id !== frames.from.entity || pair.from.site !== frames.from.site ||
+          pair.to.id !== frames.to.entity || pair.to.site !== frames.to.site) {
+        const from = find(frames.from);
+        const to = find(frames.to);
+        if (!from || !to) continue;
+        pair = { from, to, reach: V.distance(from.frame.position, to.frame.position) };
+      }
+      phases ??= [...sequence.phases];
+      phases[i] = { ...phase, length: { type: "aimed", reach: pair.reach, target: frames.width } };
+      continue;
+    }
     const aim = aimedSite(length);
-    if (!aim) continue;
-    const target: typeof targets[number] | undefined =
+    if (!aim || taken === aim.side) continue;
+    const target: Target | undefined =
       previous?.target.id === aim.entity && previous.target.site === aim.site
-        ? previous.target : targets.find((item) => item.id === aim.entity && item.site === aim.site);
-    if (!target || (!target.fixed && start !== 0)) continue;
+        ? previous.target : find(aim);
+    if (!target) continue;
     const width = typeof length.target === "number" ? length.target : target.aperture;
     if (width === undefined || (typeof length.target !== "number" && !(width > 0))) continue;
     if (previous?.target !== target || previous.socket !== aim.socket) {
       root ??= call.entry?.();
       body ??= call.bar?.();
       if (!root || !body?.rig.resolve || !body.rig.skeleton) break;
-      bones ??= body.rig.resolve({ skeleton: body.rig.skeleton.id, root: null, joints: [...body.joints] });
+      bones ??= body.bones ?? body.rig.resolve({ skeleton: body.rig.skeleton.id, root: null, joints: [...body.joints] });
       const source = rigSite(body.rig, bones, aim.socket);
       if (!source) continue;
       const reach: number = V.distance(Rigid.preparePoint(root)(source.position), target.frame.position);

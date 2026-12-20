@@ -12,6 +12,7 @@ import type { ICallList } from "./ICallList";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 import { visitPhaseSizes } from "./visitPhaseSizes";
 import { aimedSite } from "./aimedSite";
+import { aimedFrames } from "./aimedFrames";
 
 /** Select the model products that determine durations before placing any action. */
 export function clockSources(context: Context, selection: IAutoMovieCompilerSelection<"performance">, list: ICallList) {
@@ -23,7 +24,11 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
   const grips = new Map<string, Set<Target>>();
   const stations = new Map<string, Set<string>>();
   const approaches = new Map<string, Set<NonNullable<ReturnType<typeof aimedSite>>["socket"]>>();
-  const initial = new Map<string, Set<string>>();
+  const initial = new Map<string, Set<string | undefined>>();
+  function project({ entity, site }: { entity: string; site?: string }): void {
+    if (!initial.has(entity)) initial.set(entity, new Set());
+    initial.get(entity)!.add(site);
+  }
   function select(id: string, site?: string): void {
     const sites = stations.get(id) ?? new Set<string>();
     if (site !== undefined) sites.add(site);
@@ -98,15 +103,21 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       const sequence = timing.type === "sequence" ? timing.props : timing.type === "input"
         ? binding?.timing : timing.type === "agreed" ? timing.roles[timing.role]?.props : undefined;
       if (sequence) visitPhaseSizes(sequence, binding?.lengths, dimensionsOf(performer));
-      if (sequence && ordinal === 0 && timing.type !== "agreed") for (const { name, length } of sequence.phases) {
+      if (sequence && (ordinal === 0 || (ordinal === 1 && list.performers.length === 1)) &&
+          timing.type !== "agreed") for (const { name, length } of sequence.phases) {
         if (typeof length === "number" || length.type !== "aimed" || binding?.lengths?.[name] !== undefined) continue;
+        const frames = aimedFrames(length);
+        if (frames) {
+          project(frames.from);
+          project(frames.to);
+          continue;
+        }
         const aim = aimedSite(length);
         if (!aim) continue;
         if (!names.has(performer)) names.set(performer, new Set());
         if (!approaches.has(performer)) approaches.set(performer, new Set());
         approaches.get(performer)!.add(aim.socket);
-        if (!initial.has(aim.entity)) initial.set(aim.entity, new Set());
-        initial.get(aim.entity)!.add(aim.site);
+        project(aim);
       }
       for (const part of [command.law.base, ...command.law.parts, ...command.law.tail ?? []])
         if (part.type !== "input" && part.type !== "inputs") visit(performer, part);
@@ -138,7 +149,8 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
     if (!prop || prop.tracks?.length || prop.soft || prop.softSpan || prop.travels) return [];
     const targets = prop.held ? undefined : initial.get(id);
     if (!prop.fixed && !targets) return [];
-    const sites = new Set([...stations.get(id) ?? [], ...targets ?? []]);
+    const sites = new Set(stations.get(id));
+    for (const site of targets ?? []) if (site !== undefined) sites.add(site);
     return [{ id, frame: prop.frame, sites: [...sites], fixed: !!prop.fixed, targets: [...targets ?? []],
       model: sites.size && prop.subject ? model(prop.subject, { type: "prop", id }) : undefined }];
   });

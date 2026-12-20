@@ -58,6 +58,7 @@ export function prepareClockFacts(
   const targets: NonNullable<IClockFacts["targets"]>[number][] = [];
   for (const { id, frame, model, sites: selected, fixed, targets: aimed } of sources.props) {
     if (fixed) stations.push({ id, frame });
+    if (aimed.includes(undefined)) targets.push({ id, frame, fixed });
     if (!model || !selected.length) continue;
     const sites = request.model.product(model, { type: "affordances" });
     if (!sites.success) return sites;

@@ -17,5 +17,5 @@ export function aimedSite(length: Context.IData<IAutoMovieMotionHumanPhasesAimed
   const surface = effector?.surface ?? "palm";
   if (surface !== "palm" && surface !== "grip") return;
   const socket = `${surface}${side === "left" ? "Left" : "Right"}` as const;
-  return { entity, site, socket };
+  return { entity, site, socket, side };
 }

@@ -77,6 +77,34 @@ test("later aimed phases share the action's entry pose and never borrow a future
   assert.equal(projections, 1);
 });
 
+test("only a stationary closure at the seam preserves the tool tip for the next reach", () => {
+  let reads = 0;
+  const frame = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const from = { type: "site", entity: "tool", site: "tip" } as const;
+  const to = { type: "site", entity: "socket", site: "mouth" } as const;
+  const length = { type: "aimed", reach: { type: "frames", from, to }, target: 0 } as const;
+  function run(start: number, time: string) {
+    const first = call("a", { timing: { phases: [{ name: "take", length: 1 }] },
+      groups: { parts: [{ type: "gripOn", props: { side: "right", take: true, time,
+        target: { type: "site", entity: "tool", site: "shaft" } } }] } }, 0);
+    const next = call("a", { timing: { phases: [{ name: "go", length }, { name: "back", length }] },
+      groups: { parts: [] } }, start);
+    return schedulePerformance(context, clock, ["a"], [first, {
+      ...next, action: { ...next.action, id: "insert" }, ordinal: 1,
+      facts: { stations: [], measures: [], targets: [
+        { id: "tool", site: "tip", fixed: false, get frame() { ++reads; return frame; } },
+        { id: "socket", site: "mouth", fixed: false, frame: { ...frame, position: { x: 1, y: 0, z: 0 } } },
+      ] },
+    }], []);
+  }
+  const result = run(1, "end");
+  assert.ok(result.success);
+  assert.ok(nclose(result.value.actions[1]!.interval.end, 1 + 2 * 0.58574, 1e-14));
+  assert.ok(!run(2, "end").success);
+  assert.ok(!run(1, "start").success);
+  assert.equal(reads, 1);
+});
+
 test("shuffle steps close after both feet land and stay inside the action", () => {
   function shuffle(count: number, type: "step" | "drag", overlap: boolean) {
     const a: IPerformanceCall = call("a", {

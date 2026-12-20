@@ -244,7 +244,7 @@ export function prepareComposition(
       return typeof from === "number" && typeof until === "number" ? { ...phase, length: until - from } : phase;
     }) };
   if (shared && timing.type !== "agreed")
-    declared = measureAimedSites(declared, shared.call, request.start);
+    declared = measureAimedSites(declared, shared.call, request.start, selection);
   if (binding?.cycle) {
     if (timing.type !== "input") return motionFailure("motion.phase", "parameter", timing.type,
       "a bound input sequence", "Only an input sequence declares a repeatable phase range.", ["cycle"]);

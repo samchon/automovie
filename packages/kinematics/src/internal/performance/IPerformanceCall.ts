@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieJointPose,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieMotionPerformance as Performance,
 } from "@automovie/interface";
@@ -12,7 +13,11 @@ import type { IClockFacts } from "./IClockFacts";
 
 export interface IPerformanceCall {
   readonly facts?: IClockFacts;
-  readonly bar?: () => { rig: IRig; joints: readonly IAutoMovieJointPose[] } | undefined;
+  readonly bar?: () => {
+    rig: IRig;
+    joints: readonly IAutoMovieJointPose[];
+    readonly bones?: IAutoMovieResolvedBones;
+  } | undefined;
   readonly entry?: () => IAutoMovieRigidTransform | undefined;
   readonly performer: string;
   readonly index: number;
