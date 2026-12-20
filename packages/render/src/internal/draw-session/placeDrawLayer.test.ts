@@ -61,6 +61,10 @@ test("places each layer on its own entry's clock before delegating", async (): P
   };
   const previous: { entry: number; shot: string } = { entry: 0, shot: "old" };
   const next: { entry: number; shot: string } = { entry: 1, shot: "next" };
+  await assert.rejects(
+    AutoMovieRenderDraw.placeAutoMovieDrawLayer("layer", { seek: film.seek }, previous, 0.5),
+    /without a production reader/,
+  );
   await AutoMovieRenderDraw.placeAutoMovieDrawLayer(
     "layer",
     byShot,

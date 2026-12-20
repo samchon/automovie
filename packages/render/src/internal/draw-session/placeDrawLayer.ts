@@ -20,10 +20,8 @@ export async function placeDrawLayer(
 ): Promise<void> {
   if (layer === null) return scene.seek(seconds);
   const { production } = scene;
-  if (!production) {
-    if (scene.cut) throw new Error(`Subject "${name}" supplied a cut without a production reader`);
-    return scene.seek(seconds);
-  }
+  if (!production)
+    throw new Error(`Subject "${name}" cannot place a shot without a production reader`);
   const entry: IAutoMovieSequenceDisplay.IEntry | undefined = production.layout.entries[layer.entry];
   if (entry?.type !== "play" || entry.play.shotId !== layer.shot)
     throw new Error(
