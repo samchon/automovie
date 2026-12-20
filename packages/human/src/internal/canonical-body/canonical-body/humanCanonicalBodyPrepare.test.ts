@@ -7,7 +7,7 @@ import {
   AutoMovieGeometryRigidTransform,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import { AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieHumanSurfaceOperations as Surface } from "../../../kinematics/skeleton/AutoMovieHumanSurfaceOperations";
 import { AutoMovieHumanoidRestFrame } from "../../../rom/AutoMovieHumanoidRestFrame";
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
@@ -147,7 +147,7 @@ test("registers the facial sites on the head hull and the neck sites on the neck
       { id, mass: person.mass },
     );
     const { regions }: IAutoMovieHumanoidSurfaces.ISurfaces =
-      AutoMovieCoreKinematics.resolveAutoMovieHumanoidSurfaces(
+      Surface.resolveHumanoidSurfaces(
         body.skeleton,
         body.profile,
       );
@@ -203,7 +203,7 @@ test("posed head modules share the pivot and carry the mouth in the head frame",
     const neckDistance = hullDistance(segment(body, "neck"));
     const mouth: IAutoMovieHumanoidSurfaces.IFrame = surfaces(body).regions.mouth;
     const mouthAt =
-      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(mouth);
+      Surface.prepareResolveHumanoidSurfacePlace(mouth);
     const translation: IAutoMovieVector3 = { x: 0.4, y: -0.2, z: 0.7 };
     const pivot: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
       head.neutral.position,
@@ -393,7 +393,7 @@ test("toe flexion turns the toe site about its joint and keeps the sole", () => 
   };
   assert(
     vclose(
-      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+      Surface.prepareResolveHumanoidSurfacePoint(
         sockets.toeLeft,
       )(toes),
       AutoMovieGeometryVector3.add(toes.worldPosition, turned),
@@ -402,7 +402,7 @@ test("toe flexion turns the toe site about its joint and keeps the sole", () => 
   );
   assert(
     vclose(
-      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+      Surface.prepareResolveHumanoidSurfacePoint(
         sockets.soleLeft,
       )(foot),
       AutoMovieGeometryVector3.add(foot.worldPosition, sockets.soleLeft.point),
@@ -417,7 +417,7 @@ const TOLERANCE: number = 1e-9;
 function surfaces(
   body: IAutoMovieHumanCanonicalBody.IBody,
 ): IAutoMovieHumanoidSurfaces.ISurfaces {
-  return AutoMovieCoreKinematics.resolveAutoMovieHumanoidSurfaces(
+  return Surface.resolveHumanoidSurfaces(
     body.skeleton,
     body.profile,
   );

@@ -1,4 +1,4 @@
-import { AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieHumanSurfaceOperations as Surface } from "../../kinematics/skeleton/AutoMovieHumanSurfaceOperations";
 import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import { AutoMoviePhysicsPhysicalGeometry } from "@automovie/physics";
 import assert from "node:assert/strict";
@@ -115,7 +115,7 @@ describe("AutoMovieHumanCanonicalBody", (): void => {
           assert.ok(Math.abs(hullAcross - breadth) <= METHOD * breadth, `${label} hull breadth ${hullAcross} m is ${breadth} m`);
           breadths.push(hullAcross);
         }
-        const measured: number = AutoMovieCoreKinematics.measureAutoMovieHumanoidBodyWithSurfaces(body.skeleton, body.profile).measure.footBreadth;
+        const measured: number = Surface.measureHumanoidBodyWithSurfaces(body.skeleton, body.profile).measure.footBreadth;
         const mean: number = (feet.left.footBreadth + feet.right.footBreadth) / 2000;
         assert.ok(Math.abs(measured - mean) <= METHOD * mean, `${name} measure ${measured} m reads the input breadth ${mean} m`);
         if (name === "f-broad-left")
@@ -186,7 +186,7 @@ describe("AutoMovieHumanCanonicalBody", (): void => {
         const below: number[] = hits(position, index, new THREE.Ray(new THREE.Vector3(), new THREE.Vector3(0, -1, 0))).map((p) => -p.y);
         assert.ok(below.length > 0 && Math.min(...below) > FLOAT32_MARGIN, `${name} head encloses the neck pivot`);
 
-        const surfaces: IAutoMovieHumanoidSurfaces.ISurfaces = AutoMovieCoreKinematics.resolveAutoMovieHumanoidSurfaces(body.skeleton, body.profile);
+        const surfaces: IAutoMovieHumanoidSurfaces.ISurfaces = Surface.resolveHumanoidSurfaces(body.skeleton, body.profile);
         const station: IAutoMovieVector3 = body.profile.earRayOrigin!;
         const right: IAutoMovieHumanoidSurfaces.IFrame = surfaces.regions.earRight;
         const left: IAutoMovieHumanoidSurfaces.IFrame = surfaces.regions.earLeft;
