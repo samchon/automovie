@@ -9,7 +9,10 @@ import type {
   IAutoMovieMotionHumanBallSport,
   IAutoMovieMotionHumanBaseball,
   IAutoMovieMotionHumanChestTrap,
-  IAutoMovieMotionHumanCrossingVault,
+  IAutoMovieMotionHumanEffector,
+  IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanWeapon,
   IAutoMovieMotionHumanDive,
   IAutoMovieMotionHumanForehand,
   IAutoMovieMotionHumanHammerTurn,
@@ -26,21 +29,20 @@ import type {
 
 import { playBallSport } from "../../../internal/ball-sport/playBallSport";
 import { playChestTrap } from "../../../internal/ball-sport/playChestTrap";
-import { playForehand } from "../../../internal/ball-sport/playForehand";
 import { playGroundDefense } from "../../../internal/ball-sport/playGroundDefense";
-import { playHeader } from "../../../internal/ball-sport/playHeader";
-import { playKickBall } from "../../../internal/ball-sport/playKickBall";
 import { playThighTrap } from "../../../internal/ball-sport/playThighTrap";
 import { playBaseballPosition } from "../../../internal/baseball/playBaseballPosition";
 import { playFosburyFlop } from "../../../internal/field-athletics/playFosburyFlop";
 import { playHammerTurn } from "../../../internal/field-athletics/playHammerTurn";
-import { performSided } from "../../../internal/layered-action/performSided";
 import { playCourtStroke } from "../../../internal/racket-stroke/playCourtStroke";
 import { playImplementAddress } from "../../../internal/racket-stroke/playImplementAddress";
 import { playImplementHit } from "../../../internal/racket-stroke/playImplementHit";
 import { playSplitStep } from "../../../internal/racket-stroke/playSplitStep";
 import { playRelayPass } from "../../../internal/relay-pass/playRelayPass";
 import { playSprintStart } from "../../../internal/sprint-start/playSprintStart";
+import { AutoMovieMotionHumanCustody as Custody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanWeapon as Weapon } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanWeapon";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanCrossing } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanCrossing";
 
 /**
@@ -212,36 +214,19 @@ export namespace AutoMovieMotionHumanSport {
    * @param context The top ahead and the bearing hand.
    * @returns The vault, decisive at the standing exit.
    */
-  export function parkourVault(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrossingVault>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return performSided<
-      | "start"
-      | "planting"
-      | "palmBearing"
-      | "stepBearing"
-      | "throughLanded"
-      | "end"
-    >(
-      context,
-      context.params.hand ?? { type: "dominant", limb: "hand", other: true },
-      (hand) => {
-        const { clock, operation } = AutoMovieMotionHumanCrossing.prepareVault({
-          ...context.params,
-          hand,
-        });
-        return {
-          family: "parkourVault",
-          decisive: "vaultStood",
-          timing: { ...clock, names: { end: "vaultStood" } },
-          body: [operation],
-        };
+  export function parkourVault(props: AutoMovieMotionHumanCrossing.IVault): Play {
+    const { clock, operation } = AutoMovieMotionHumanCrossing.prepareVault(props);
+    return {
+      name: "parkourVault",
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", name: "crossing", operation: "support" }, parts: [],
+        policy: { decisive: "vaultStood" },
       },
-    );
+      binding: {
+        timing: { ...clock, names: { end: "vaultStood" } }, operands: { crossing: operation },
+      },
+    };
   }
 
   /**
@@ -293,61 +278,119 @@ export namespace AutoMovieMotionHumanSport {
     return playBallSport(context);
   }
 
-  /**
-   * A standing instep kick of a lying ball
-   * (`IAutoMovieMotionHumanKickBall.IParams`): the kicking leg draws back over
-   * the authored backswing, swings through the back of the ball along the
-   * level line toward the target in 0.1 s (Wesson 2002), runs on over the
-   * follow-through and returns to the stance.
-   *
-   * The instep meets the ball at its centre's height at the foot's peak speed,
-   * from 13.60 m/s for a youth player (Kapidžić et al. 2014) to 20.3 m/s for a
-   * skilled one (Levanon and Dapena 1998). With `speed` the ball leaves with
-   * the authored velocity; without, the foot only meets it. The planted support
-   * leg bends into the kick (Augustus et al. 2017, PMID 26954358). The arms
-   * keep their entry pose.
-   *
-   * Events: `ready`, `strokeStart`, `stroke` (contact), `strokeEnd` and
-   * `relax`.
-   *
-   * @param context The ball, foot, target, phase lengths and launch.
-   * @returns The kick, decisive at `stroke`.
-   */
+  type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
+
+  /** Aim along a live frame or toward a fixed world point. Omission keeps the actor's heading. */
+  export type ILine = IAutoMovieMotionFrameTarget | {
+    kind: "point"; at: IAutoMovieVector3; frame: "world";
+  };
+  type Aimed<T> = Omit<T, "target"> & { target?: ILine };
+
+  /** Strike with the instep at the measured peak of the forward swing. */
   export function kickBall(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKickBall.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return playKickBall(context);
+    props: Aimed<IAutoMovieMotionHumanKickBall.IParams> & { foot: AutoMovieHumanSide },
+  ): Play {
+    return ballContact("kickBall", props, {
+      phases: [
+        { name: "ready", length: props.backswing },
+        // Wesson (2002), cited in Kapidžić et al. (2014), J Hum Kinet 42:81.
+        { name: "strokeStart", length: 0.1 },
+        { name: "stroke", length: props.followThrough },
+        { name: "strokeEnd", length: props.recovery },
+      ],
+      names: { strokeEnd: "relax" },
+      ...(props.manner === undefined ? {} : { manner: props.manner }),
+    }, {
+      start: "strokeStart", limb: props.foot === "left" ? "leftLeg" : "rightLeg",
+      effector: { type: "foot", side: props.foot, point: "instep" },
+      impact: 1,
+      peak: {
+        key: "kickBall.instep", novice: 13.6, elite: 20.3, unit: "m/s", axis: "speed",
+        source: { type: "cited", citation: "Kapidžić et al. (2014), J Hum Kinet 42:81 and Levanon and Dapena (1998), Med Sci Sports Exerc 30:917, foot speeds at ball contact." },
+      },
+    });
   }
 
-  /**
-   * A football header (`IAutoMovieMotionHumanHeader.IParams`): the trunk
-   * hinges about the hips and drives the forehead through the back of the
-   * ball, read where it is at the contact second, along the level line toward
-   * the target, then rises back to the stance over the authored recovery.
-   *
-   * The head follows the ball to the contact and the knees bend where the trunk
-   * needs it. With `speed` the ball leaves the forehead with the authored
-   * velocity; without, the forehead only meets it. The feet stay planted and
-   * the arms keep their entry pose.
-   *
-   * Events: `ready`, `stroke` (contact) and `relax`.
-   *
-   * @param context The ball, target, contact second, recovery and launch.
-   * @returns The header, decisive at `stroke`.
-   */
-  export function header(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHeader.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return playHeader(context);
+  /** Drive the forehead to the back of the sphere while the feet stay planted. */
+  export function header(props: Aimed<IAutoMovieMotionHumanHeader.IParams>): Play {
+    return ballContact("header", props, {
+      phases: [
+        { name: "ready", length: props.impact, fixed: true },
+        { name: "stroke", length: props.recovery },
+      ],
+      names: { end: "relax" },
+      ...(props.manner === undefined ? {} : { manner: props.manner }),
+    }, { start: "ready", effector: { type: "head", point: "forehead" } });
   }
+
+  /** Meet the ball at the authored impact second with the held racket face. */
+  export function forehand(
+    props: Aimed<IAutoMovieMotionHumanForehand.IParams> & { hand: AutoMovieHumanSide },
+  ): Play {
+    // Landlinger et al. (2010), J Sports Sci Med 9:643, Tables 1–2.
+    const swing = 0.26;
+    return ballContact("forehand", props, {
+      phases: [
+        { name: "ready", length: props.impact - swing, fixed: true },
+        { name: "strokeStart", length: swing, fixed: true },
+        { name: "stroke", length: 0.065, fixed: true },
+        { name: "strokeEnd", length: props.recovery, fixed: true },
+      ],
+      names: { stroke: "contact", strokeEnd: "relax" },
+    }, {
+      start: "strokeStart", limb: props.hand === "left" ? "leftArm" : "rightArm",
+      effector: { type: "held", prop: props.tool, site: "face" }, impact: 1,
+      peak: {
+        key: "forehand.racket", novice: 31.1, elite: 33.1, unit: "m/s", axis: "speed",
+        source: { type: "cited", citation: "Landlinger et al. (2010), J Sports Sci Med 9:643, Tables 1–2." },
+      },
+    }, props.hand);
+  }
+
+  function ballContact(
+    name: string,
+    { ball, speed, lift, target }: { ball: string; speed?: number; lift?: number; target?: ILine },
+    timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
+    delivery: Pick<IAutoMovieMotionHumanWeapon.IStrike<string>, "start" | "limb" | "peak" | "impact">
+      & { effector: IAutoMovieMotionHumanEffector },
+    hand?: AutoMovieHumanSide,
+  ): Play {
+    const centre = { type: "centre", entity: ball } as const;
+    const toward: IAutoMovieMotionFrameTarget | undefined =
+      target === undefined || "type" in target ? target
+        : { type: "world", transform: { position: target.at, rotation: { x: 0, y: 0, z: 0, w: 1 } } };
+    const line: IAutoMovieMotionFrameTarget = toward === undefined
+      ? { type: "proportional", of: { type: "root" }, axes: "heading",
+          x: { from: centre }, y: { from: centre }, z: { from: centre } }
+      : { type: "proportional", of: centre, axes: "world", toward };
+    const hit: IAutoMovieMotionHumanOperand<string>[] = [
+      Weapon.strike({
+        ...delivery, time: "stroke", end: "end", tracking: "live", outcome: { type: "land" },
+        target: {
+          type: "proportional", of: line, z: { radii: { [ball]: -1 } },
+          facing: { y: { x: 0, y: 0, z: -1 }, z: { x: 0, y: 1, z: 0 } },
+        },
+      }),
+    ];
+    if (speed !== undefined)
+      hit.push(Custody.strike({
+        prop: ball, effector: delivery.effector, time: "stroke", contact: "sphere",
+        ...(hand === undefined ? {} : { hand }),
+        aim: { type: "velocity", frame: line, velocity: { x: 0, y: lift ?? 0, z: speed } },
+      }));
+    return {
+      name,
+      law: {
+        type: "human", timing: { type: "input" }, base: { type: "enteredStanding", props: {} },
+        parts: [{ type: "inputs", name: "hit", over: ["base"], chained: true }],
+        policy: { decisive: "stroke" },
+      },
+      binding: { timing, groups: { hit } },
+    };
+  }
+
+
+
 
   /**
    * Cushion an incoming football on the sternum while the feet stay planted.
@@ -427,35 +470,7 @@ export namespace AutoMovieMotionHumanSport {
     return playGroundDefense(context);
   }
 
-  /**
-   * A one-handed tennis forehand that returns the live ball
-   * (`IAutoMovieMotionHumanForehand.IParams`): the racket arm draws back, the
-   * face swings through the ball at the authored contact second and on, and
-   * the racket returns to the stance.
-   *
-   * The face meets the ball at its centre's height on the level line toward
-   * `target`, at the racquet head's peak speed, from 31.1 m/s for a
-   * high-performance youth player to 33.1 m/s for a professional. The forward
-   * swing takes 0.26 s to the contact and runs on 0.065 s past it (Landlinger
-   * et al. 2010). The backswing fills the time before it. With `speed` the ball
-   * leaves the face with the authored velocity; without, the face only meets
-   * it. The feet stay planted and the other arm keeps its entry pose.
-   *
-   * Events: `ready`, `strokeStart`, `stroke` and `contact` (both at the
-   * contact), `strokeEnd` and `relax`.
-   *
-   * @param context The racket, ball, target, contact second, return and launch.
-   * @returns The forehand, decisive at `stroke`.
-   */
-  export function forehand(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanForehand.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return playForehand(context);
-  }
+
 
   /**
    * Play a racket stroke, take a sporting address or hop into a split step.
