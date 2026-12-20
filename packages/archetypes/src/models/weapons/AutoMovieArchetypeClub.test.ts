@@ -3,7 +3,9 @@ import { test } from "vitest";
 
 import { inspectArchetypeKindRefusals } from "../../executable/cases/internal/inspectArchetypeKindRefusals";
 import { inspectArchetypeKindSelection } from "../../executable/cases/internal/inspectArchetypeKindSelection";
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import { SPORT_INPUTS } from "../../executable/cases/internal/SPORT_INPUTS";
+import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { AutoMovieArchetypeBaseballBat } from "../sport/equipment/AutoMovieArchetypeBaseballBat";
 import { AutoMovieArchetypeClub } from "./AutoMovieArchetypeClub";
 import { AutoMovieArchetypePracticeBaton } from "./AutoMovieArchetypePracticeBaton";
@@ -12,18 +14,18 @@ import { AutoMovieArchetypePracticeBaton } from "./AutoMovieArchetypePracticeBat
 const OWN: Readonly<
   Record<
     AutoMovieArchetypeClub.Kind,
-    (seed: number) => AutoMovieArchetype.IAdmission<AutoMovieArchetype>
+    (seed: number) => IAutoMovieModelDeclaration
   >
 > = {
-  bat: (seed) => AutoMovieArchetypeBaseballBat.create({}, seed),
-  baton: (seed) => AutoMovieArchetypePracticeBaton.create({}, seed),
+  bat: (seed) => AutoMovieArchetypeBaseballBat.create({ location: { file: "src/models/weapons/AutoMovieArchetypeClub.test.ts", line: 20, column: 18 },  ...SPORT_INPUTS.baseballBat }, seed),
+  baton: (seed) => AutoMovieArchetypePracticeBaton.create({ location: { file: "src/models/weapons/AutoMovieArchetypeClub.test.ts", line: 21, column: 20 },  mass: 0.61 }, seed),
 };
 
 test("builds each kind as that kind's own family builds it from the same seed", (): void => {
   assert.deepEqual(
     inspectArchetypeKindSelection(
       AutoMovieArchetypeClub.KINDS,
-      (kind, seed) => AutoMovieArchetypeClub.create({ kind }, seed),
+      (kind, seed) => select(kind, seed),
       OWN,
     ),
     [],
@@ -33,11 +35,30 @@ test("builds each kind as that kind's own family builds it from the same seed", 
 test("refuses every kind's banded dimension at twice its maximum, naming it", (): void => {
   assert.deepEqual(
     inspectArchetypeKindRefusals(AutoMovieArchetypeClub.BANDS, (kind, dimensions) =>
-      AutoMovieArchetypeClub.create(
-        { kind, ...dimensions } as AutoMovieArchetypeClub.IParams,
-        1,
-      ),
+      select(kind, 1, dimensions),
     ),
     [],
   );
+});
+
+function select(
+  kind: AutoMovieArchetypeClub.Kind,
+  seed: number,
+  dimensions: Readonly<Record<string, number>> = {},
+): IAutoMovieModelDeclaration {
+  return kind === "bat"
+    ? AutoMovieArchetypeClub.create({ location: { file: "src/models/weapons/AutoMovieArchetypeClub.test.ts", line: 50, column: 7 },  kind, ...SPORT_INPUTS.baseballBat, ...dimensions }, seed)
+    : AutoMovieArchetypeClub.create({ location: { file: "src/models/weapons/AutoMovieArchetypeClub.test.ts", line: 51, column: 7 },  kind, mass: 0.61, ...dimensions }, seed);
+}
+
+test("refuses the oversize barrel, a handle wider than its barrel and a massless baton", () => {
+  for (const [kind, field, value] of [
+    ["bat", "diameter", 2 * 2.61 * 0.0254],
+    ["bat", "handleDiameter", 0.07],
+    ["baton", "mass", 0],
+  ] as const) {
+    const built = compiler.model.compile(select(kind, 1, { [field]: value }));
+    assert.equal(built.success, false);
+    assert.ok(built.errors.some(({ segments }) => segments.includes(field)));
+  }
 });

@@ -1,3 +1,4 @@
+import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
 import { AutoMovieArchetypeBroom } from "../../models/props/tool/AutoMovieArchetypeBroom";
 import { AutoMovieArchetypeHammer } from "../../models/props/tool/AutoMovieArchetypeHammer";
@@ -122,7 +123,7 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "swung-tennis-racket": {
-    create: () => AutoMovieArchetypeRacket.create({ kind: "tennis" }),
+    create: () => AutoMovieArchetypeRacket.create({ location: { file: "src/executable/cases/swungCases.ts", line: 126, column: 19 },  kind: "tennis", ...SPORT_INPUTS.tennis }, 7),
     promises: [
       ...upright("length"),
       {
@@ -145,7 +146,7 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "swung-shuttlecock": {
-    create: () => AutoMovieArchetypeShuttlecock.create(),
+    create: () => AutoMovieArchetypeShuttlecock.create({ location: { file: "src/executable/cases/swungCases.ts", line: 149, column: 19 },  ...SPORT_INPUTS.shuttlecock }, 7),
     promises: [
       {
         name: "the racket meets the nose at the origin",
@@ -175,10 +176,10 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "swung-baseball-bat": {
-    create: () => AutoMovieArchetypeBaseballBat.create(),
+    create: () => AutoMovieArchetypeBaseballBat.create({ location: { file: "src/executable/cases/swungCases.ts", line: 179, column: 19 },  ...SPORT_INPUTS.baseballBat, model: "s154" }),
     promises: [
       {
-        name: "the default s154 bat is 35.2 in long",
+        name: "the selected s154 bat is 35.2 in long",
         read: { type: "extent", along: "y" },
         equals: 35.2 * 0.0254,
         within: 1e-9,
