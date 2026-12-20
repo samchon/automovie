@@ -8,6 +8,29 @@ import type {
 import { preparePhysicalShapeNormal } from "./preparePhysicalShapeNormal";
 
 describe("preparePhysicalShapeNormal", () => {
+  it("reads a collider offset once across frames and surface points", () => {
+    let reads: number = 0;
+    const normal = preparePhysicalShapeNormal({
+      id: "offset",
+      kind: "sphere",
+      material: "solid",
+      transform: {
+        ...POSE,
+        get position(): IAutoMovieVector3 {
+          ++reads;
+          return { x: 0, y: 1, z: 0 };
+        },
+      },
+      radius: 1,
+    });
+    const direction = normal({ ...POSE, position: { x: 1, y: 0, z: 0 } });
+    const fallback: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
+    assert.deepEqual(direction({ x: 2, y: 1, z: 0 }, fallback), { x: 1, y: 0, z: 0 });
+    assert.deepEqual(direction({ x: 1, y: 0, z: 0 }, fallback), { x: 0, y: -1, z: 0 });
+    assert.deepEqual(normal(POSE)({ x: 0, y: 2, z: 0 }, fallback), { x: 0, y: 1, z: 0 });
+    assert.equal(reads, 1);
+  });
+
   it("borrows the fallback only where the sphere has no radial direction", () => {
     const normal = preparePhysicalShapeNormal({
       id: "sphere",

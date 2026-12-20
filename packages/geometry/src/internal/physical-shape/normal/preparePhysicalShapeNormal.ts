@@ -1,8 +1,3 @@
-import {
-  AutoMovieGeometryConvexHullOperations,
-  AutoMovieGeometryQuaternion,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
 import type {
   IAutoMoviePhysicalHullFaces,
   IAutoMoviePhysicalShape,
@@ -11,15 +6,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-const buildPhysicalHullFaces = AutoMovieGeometryConvexHullOperations.buildPhysicalHullFaces;
-const inverseQuaternion = AutoMovieGeometryQuaternion.inverse;
-const multiplyQuaternion = AutoMovieGeometryQuaternion.multiply;
-const rotateVectorQuaternion = AutoMovieGeometryQuaternion.rotateVector;
-const dotVector3 = AutoMovieGeometryVector3.dot;
-const lengthVector3 = AutoMovieGeometryVector3.length;
-const normalizeVector3 = AutoMovieGeometryVector3.normalize;
-const scaleVector3 = AutoMovieGeometryVector3.scale;
-const subtractVector3 = AutoMovieGeometryVector3.subtract;
+import { buildPhysicalHullFaces } from "../../convex-hull/physical-hull/buildPhysicalHullFaces";
+import {
+  inverse as inverseQuaternion,
+  multiply as multiplyQuaternion,
+  rotateVector as rotateVectorQuaternion,
+} from "../../rotation/quaternion";
+import {
+  dot as dotVector3,
+  length as lengthVector3,
+  normalize as normalizeVector3,
+  scale as scaleVector3,
+  subtract as subtractVector3,
+} from "../../vectors/vector3";
 
 /**
  * Prepare a collider's outward unit normal at a point of its surface.
@@ -44,9 +43,9 @@ export function preparePhysicalShapeNormal(
     prepareCentreOfShape(shape);
   if (shape.kind === "sphere")
     return (frame) => {
-    const centre: IAutoMovieVector3 = centreAt(frame);
-    return (point, fallback) => radial(point, centre, fallback);
-  };
+      const centre: IAutoMovieVector3 = centreAt(frame);
+      return (point, fallback) => radial(point, centre, fallback);
+    };
   if (shape.kind === "capsule") {
     const { halfLength } = shape;
     return (frame) => {

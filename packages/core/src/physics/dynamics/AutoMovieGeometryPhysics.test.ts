@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryPhysicalHull,
   AutoMovieGeometryPhysicalHullFaces,
+  AutoMovieGeometryPhysicalShapeOperations,
   AutoMovieGeometryPhysics,
   AutoMovieGeometryPhysics as Physics,
   AutoMovieGeometryQuaternion,
@@ -26,12 +27,12 @@ import type {
 import assert from "node:assert/strict";
 import { describe, it, test } from "vitest";
 
-import { preparePhysicalShapeNormal } from "../../internal/physical-shape/normal/preparePhysicalShapeNormal";
 import { PhysicalFixtures } from "../../internal/test/engine/PhysicalFixtures";
 import { PhysicalPointFixtures } from "../../internal/test/engine/PhysicalPointFixtures";
 import { PhysicalTolerance } from "../../internal/test/engine/PhysicalTolerance";
 import { requirePhysicalSimulationFixture } from "../../internal/test/engine/requirePhysicalSimulationFixture";
 
+const preparePhysicalShapeNormal = AutoMovieGeometryPhysicalShapeOperations.preparePhysicalShapeNormal;
 const IDENTITY: IAutoMovieRigidTransform = pose(point());
 
 describe("preparePhysicalShapePairDistance", () => {

@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryConvexHullOperations,
   AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryPhysicalShapeOperations,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometrySkeletonBonesOperations,
   AutoMovieGeometryVector3,
@@ -26,9 +27,6 @@ import type {
 import type { IHumanoidNeutralBounds } from "../humanoid-body-measure/IHumanoidNeutralBounds";
 
 import { prepareHumanoidNeutralBounds } from "../kinematics/rest-geometry/prepareHumanoidNeutralBounds";
-import { preparePhysicalShapeNormal } from "../physical-shape/normal/preparePhysicalShapeNormal";
-import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
-const prepareResolvePose = SharedKinematics.prepareResolvePose;
 
 import type { IHumanoidSurfaceRayBounds } from "./IHumanoidSurfaceRayBounds";
 import type { IHumanoidSurfaceRayNormal } from "./IHumanoidSurfaceRayNormal";
@@ -38,6 +36,8 @@ import type { IHumanoidSurfaceShapeReading } from "./IHumanoidSurfaceShapeReadin
 import { prepareHumanoidSurfaceRayExit } from "./prepareHumanoidSurfaceRayExit";
 
 const buildPhysicalHullFaces = AutoMovieGeometryConvexHullOperations.buildPhysicalHullFaces;
+const preparePhysicalShapeNormal = AutoMovieGeometryPhysicalShapeOperations.preparePhysicalShapeNormal;
+const prepareResolvePose = AutoMovieGeometryKinematicsOperations.prepareResolvePose;
 const indexResolvedBones = AutoMovieGeometryKinematicsOperations.indexResolvedBones;
 const inverseQuaternion = AutoMovieGeometryQuaternion.inverse;
 const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
