@@ -6,7 +6,7 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding, IAutoMoviePerformanceReader as Reader,
-  IAutoMovieResult, IAutoMovieRigidTransform as Frame,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
