@@ -1,13 +1,10 @@
 import type {
-  IAutoMovieArchetypeError,
   IAutoMovieEnvironmentRide,
   IAutoMovieEnvironmentStation,
-  IAutoMovieResult,
-  IAutoMovieTrackedRide,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeEnvironmentRide } from "../../environments/AutoMovieArchetypeEnvironmentRide";
 import { SPAN_THICKNESS } from "./SPAN_THICKNESS";
-import { declareModelSource } from "./declareModelSource";
 
 /** The coarse rails' gauge unless the author states one, metres. */
 const GAUGE: number = 1.2;
@@ -35,48 +32,41 @@ export function declareEnvironmentRide({
   rest,
   stops,
   gauge = GAUGE,
-}: IAutoMovieTrackedRide): IAutoMovieResult<
-  IAutoMovieEnvironmentRide,
-  IAutoMovieArchetypeError,
-  null
-> {
+}: AutoMovieArchetypeEnvironmentRide.ITrack): IAutoMovieEnvironmentRide {
   return {
-    success: true,
-    value: {
-      type: "ride",
-      path,
-      rail: {
-        gauge,
-        width: 0.1,
-        height: 0.12,
-        segments: 32,
-        finish: {
-          color: "#696f7d",
-          metallic: 0.55,
-          roughness: 0.52,
-          material: "steel",
-        },
+    type: "ride",
+    path,
+    rail: {
+      gauge,
+      width: 0.1,
+      height: 0.12,
+      segments: 32,
+      finish: {
+        color: "#696f7d",
+        metallic: 0.55,
+        roughness: 0.52,
+        material: "steel",
       },
-      cars: [
-        {
-          id: CAR,
-          model: declareModelSource(car),
-          boarding,
-          rest,
-        },
-      ],
-      stations: Object.entries(stops).map(
-        ([id, at]): IAutoMovieEnvironmentStation => ({
-          id,
-          car: CAR,
-          at,
-          length: PLATFORM_LENGTH,
-          width: PLATFORM_WIDTH,
-          thickness: SPAN_THICKNESS,
-          finish: { color: "#b9b4a9" },
-        }),
-      ),
     },
+    cars: [
+      {
+        id: CAR,
+        model: car,
+        boarding,
+        rest,
+      },
+    ],
+    stations: Object.entries(stops).map(
+      ([id, at]): IAutoMovieEnvironmentStation => ({
+        id,
+        car: CAR,
+        at,
+        length: PLATFORM_LENGTH,
+        width: PLATFORM_WIDTH,
+        thickness: SPAN_THICKNESS,
+        finish: { color: "#b9b4a9" },
+      }),
+    ),
   };
 }
 

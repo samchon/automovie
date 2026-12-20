@@ -1,12 +1,11 @@
+import { compileEnvironment } from "../internal/test/archetypes/compileEnvironment";
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
-import { AutoMovieCoreBuiltEnvironment, AutoMovieCoreFraming } from "@automovie/core";
+import { environmentCompiler } from "../internal/test/archetypes/environmentCompiler";
 import type {
-  IAutoMovieBuiltEnvironment,
-  IAutoMovieBuiltSpace,
-  IAutoMovieEnvironment,
+  IAutoMovieCompiledEnvironment,
+  IAutoMovieEnvironmentDeclaration,
   IAutoMoviePropBox,
-  IAutoMovieSpaceObservationStation,
   IAutoMovieSubjectBox,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -34,18 +33,18 @@ function planDistance(box: IAutoMovieSubjectBox, point: IAutoMovieVector3): numb
  */
 function prepare() {
   const wardrobe = requireArchetypeFixture(AutoMovieArchetypeStorage.create({ kind: "wardrobe" }));
-  const rest: IAutoMoviePropBox = AutoMovieCoreFraming.computeModelRestExtent(wardrobe)!;
+  const rest: IAutoMoviePropBox = requireArchetypeFixture(environmentCompiler.model.product(wardrobe, { type: "restExtent" }));
   // The bedroom spans x 5 to 9 and z 0 to 4 on 0.15 m wall centrelines, so the
   // wardrobe's box meets the inner faces of the +x and -z walls.
   const corner: IAutoMovieVector3 = { x: 9 - 0.075 - rest.max.x, y: 0, z: 0.075 - rest.min.z };
-  const environment: IAutoMovieEnvironment = requireArchetypeFixture(AutoMovieArchetypeEnvironment.create({
+  const declaration: Omit<IAutoMovieEnvironmentDeclaration, "type"> = {
     id: "set",
     seed: 5,
     entries: [
       {
         id: "land",
         place: { offset: { x: -10, y: 0, z: -10 } },
-        content: requireArchetypeFixture(
+        type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.test.ts", line: 47, column: 9 }, content: requireArchetypeFixture(
           AutoMovieArchetypeEnvironment.terrain(
             { size: { width: 30, depth: 30 } },
             deriveArchetypeSeed(5, "set/land"),
@@ -55,7 +54,7 @@ function prepare() {
       {
         id: "house",
         place: { offset: { x: 0, y: 0, z: 0 } },
-        content: requireArchetypeFixture(
+        type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.test.ts", line: 57, column: 9 }, content: requireArchetypeFixture(
           AutoMovieArchetypeEnvironment.building(
             {
               type: "levels",
@@ -80,20 +79,36 @@ function prepare() {
       {
         id: "wardrobe",
         place: { offset: corner },
-        content: AutoMovieArchetypeEnvironmentFurnishing.prop({ model: wardrobe }),
+        type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.test.ts", line: 82, column: 9 }, content: AutoMovieArchetypeEnvironmentFurnishing.prop({ model: wardrobe }),
       },
     ],
-  }));
-  const building: IAutoMovieBuiltEnvironment = environment.builtEnvironments[0]!;
-  const box: IAutoMovieSubjectBox = {
-    min: { x: corner.x + rest.min.x, y: corner.y + rest.min.y, z: corner.z + rest.min.z },
-    max: { x: corner.x + rest.max.x, y: corner.y + rest.max.y, z: corner.z + rest.max.z },
   };
-  const stations = (obstacles: IAutoMovieSubjectBox[]): IAutoMovieSpaceObservationStation[] =>
-    ["ground/living", "ground/bedroom"].flatMap((space) => AutoMovieCoreBuiltEnvironment.spaceObservationStations(building, space, { obstacles }));
-  const furnished: IAutoMovieSpaceObservationStation[] = stations([box]);
-  const keys: string[] = furnished.map((station, index) => `station/${index < 10 ? "ground/living" : "ground/bedroom"}/${station.id}`);
-  return { environment, building, box, furnished, bare: stations([]), keys, views: AutoMovieRenderInspectionCamera.stationViews(environment) };
+  const environment = requireArchetypeFixture(compileEnvironment(declaration));
+  const empty = requireArchetypeFixture(compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.test.ts", line: 87, column: 41 },
+    ...declaration,
+    entries: declaration.entries.filter(({ id }) => id !== "wardrobe"),
+  }));
+  const box = environment.placements.find(({ entryId }) => entryId === "wardrobe")?.bounds;
+  assert.ok(box);
+  const stations = (place: IAutoMovieCompiledEnvironment) =>
+    ["ground/living", "ground/bedroom"].map((space) => {
+      const room = place.spaces.find(({ path }) => path[0] === "house" && path.slice(1).join("/") === space);
+      assert.ok(room);
+      return {
+        building: "set/house",
+        space,
+        stations: requireArchetypeFixture(
+          environmentCompiler.environment.stations({ environment: place, spaceId: room.id }),
+        ),
+      };
+    });
+  const groups = stations(environment);
+  const furnished = groups.flatMap((group) => group.stations);
+  const bare = stations(empty).flatMap((group) => group.stations);
+  const keys = groups.flatMap(({ space, stations }) =>
+    stations.map(({ id }) => `station/${space}/${id}`),
+  );
+  return { groups, box, furnished, bare, keys, views: AutoMovieRenderInspectionCamera.stationViews(groups) };
 }
 
 /** The camera a view key resolves to at 1.5 s on a 100 by 50 picture. */
@@ -173,14 +188,14 @@ describe("AutoMovieArchetypeEnvironment station views", (): void => {
   });
 
   test("refuses a space id holding a space, and one two buildings share, naming the space and station", (): void => {
-    const { environment, building } = fixture;
-    const renamed: IAutoMovieBuiltEnvironment = {
-      ...building,
-      spaces: building.spaces.map((space: IAutoMovieBuiltSpace): IAutoMovieBuiltSpace => ({ ...space, id: space.id === "ground/bedroom" ? "ground/bed room" : space.id })),
-    };
-    assert.throws(() => AutoMovieRenderInspectionCamera.stationViews({ ...environment, builtEnvironments: [renamed] }), /space "ground\/bed room" station "center-x-minus"/);
+    const [living, bedroom] = fixture.groups;
+    assert.ok(living && bedroom);
     assert.throws(
-      () => AutoMovieRenderInspectionCamera.stationViews({ ...environment, builtEnvironments: [building, { ...building, id: "set/annex" }] }),
+      () => AutoMovieRenderInspectionCamera.stationViews([living, { ...bedroom, space: "ground/bed room" }]),
+      /space "ground\/bed room" station "center-x-minus"/,
+    );
+    assert.throws(
+      () => AutoMovieRenderInspectionCamera.stationViews([...fixture.groups, { ...living, building: "set/annex" }]),
       /space "ground\/living" station "center-x-minus"/,
     );
   });

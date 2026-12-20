@@ -1,5 +1,7 @@
-import { AutoMovieCoreEnvironmentCompiler } from "@automovie/core";
-import { AutoMovieGeometrySpace } from "@automovie/geometry";
+import { compileEnvironment } from "../internal/test/archetypes/compileEnvironment";
+import { environmentCompiler } from "../internal/test/archetypes/environmentCompiler";
+import { environmentAnchor } from "../internal/test/archetypes/environmentAnchor";
+import { walkablePatches } from "../internal/test/archetypes/walkablePatches";
 import assert from "node:assert/strict";
 import { nclose, qclose, vclose } from "@automovie/config";
 
@@ -8,7 +10,6 @@ import type {
   IAutoMovieEnvironmentTerrain,
   IAutoMovieError,
   IAutoMovieExplicitInstanceTransform,
-  IAutoMovieModel,
   IAutoMovieTerrainRecipe,
 } from "@automovie/interface";
 import { describe, test } from "vitest";
@@ -39,7 +40,7 @@ function parcel(
   return {
     size: { width: 40, depth: 30 },
     relief: { kind: "level" },
-    regions: { lawn: { outline: box(2, 2, 4, 4), color: { r: 0.25, g: 0.6, b: 0.25, a: null, hex: null } } },
+    regions: { lawn: { outline: box(2, 2, 4, 4), color: "#89cb89" } },
     water: { pond: { outline: box(30, 20, 4, 4), height: -0.5 } },
     paths: {
       lane: {
@@ -60,10 +61,27 @@ function declare(recipe: IAutoMovieTerrainRecipe, seed?: number): IAutoMovieEnvi
   return requireArchetypeFixture(AutoMovieArchetypeEnvironment.terrain(recipe, seed));
 }
 
+function terrainHeight(
+  environment: IAutoMovieCompiledEnvironment,
+): (x: number, z: number) => number | null {
+  const space = environment.spaces.find(({ surfaces }) =>
+    surfaces.includes("yard/land/ground"),
+  );
+  assert.ok(space);
+  return (x: number, z: number): number | null => {
+    const point = requireArchetypeFixture(environmentCompiler.environment.ground({
+      environment,
+      spaceId: space.id,
+      x,
+      z,
+    }));
+    return point === null ? null : point.height;
+  };
+}
 function compile(recipe: IAutoMovieTerrainRecipe, seed?: number): IAutoMovieCompiledEnvironment {
-  const result = AutoMovieCoreEnvironmentCompiler.compile({
+  const result = compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentTerrain.test.ts", line: 82, column: 18 },
     id: "yard",
-    entries: [{ id: "land", content: declare(recipe, seed) }],
+    entries: [{ id: "land", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironmentTerrain.test.ts", line: 84, column: 29 }, content: declare(recipe, seed) }],
     ...(seed === undefined ? {} : { seed }),
   });
   if (!result.success)
@@ -74,9 +92,9 @@ function compile(recipe: IAutoMovieTerrainRecipe, seed?: number): IAutoMovieComp
 function refuse(recipe: IAutoMovieTerrainRecipe): readonly IAutoMovieError[] {
   const declared = AutoMovieArchetypeEnvironment.terrain(recipe);
   if (!declared.success) return declared.errors;
-  const result = AutoMovieCoreEnvironmentCompiler.compile({
+  const result = compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentTerrain.test.ts", line: 95, column: 18 },
     id: "yard",
-    entries: [{ id: "land", content: declared.value }],
+    entries: [{ id: "land", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironmentTerrain.test.ts", line: 97, column: 29 }, content: declared.value }],
   });
   assert.ok(!result.success, "the parcel refuses");
   return result.errors;
@@ -85,24 +103,27 @@ function refuse(recipe: IAutoMovieTerrainRecipe): readonly IAutoMovieError[] {
 describe("a terrain parcel declared by the public call", (): void => {
   test("walks the ground and its paths but not its water", (): void => {
     const place = compile(parcel());
-    const space = place.stage.space!;
-    assert.ok(space.walkable.includes("yard/land/ground"));
-    assert.ok(!space.walkable.includes("yard/land/water/pond"));
-    const heightAt = AutoMovieGeometrySpace.prepareHeightAt(space);
+    const walkable = walkablePatches(place).map(({ surfaceId }) => surfaceId);
+    assert.ok(walkable.includes("yard/land/ground"));
+    assert.ok(!walkable.includes("yard/land/water/pond"));
+    const heightAt = terrainHeight(place);
     assert.ok(nclose(heightAt(10, 10)!, 0), "level ground stands at the relief");
   });
 
   test("gives a path one route of its width, both ends on the ground", (): void => {
     const place = compile(parcel());
-    const [lane] = place.runtime.world.routes;
-    assert.equal(lane!.allowedFormationWidth, 2);
-    assert.deepEqual(lane!.waypoints, [
+    const graph = requireArchetypeFixture(environmentCompiler.environment.routeGraph(place));
+    const lane = graph.links.find(({ sections }) => sections[0]?.points[0].x === 5);
+    assert.ok(lane);
+    assert.equal(lane.sections.length, 1);
+    assert.equal(lane.sections[0]!.width, 2);
+    assert.deepEqual(lane.sections[0]!.points.map(({ x, z }) => ({ x, z })), [
       { x: 5, z: 15 },
       { x: 35, z: 15 },
     ]);
-    const heightAt = AutoMovieGeometrySpace.prepareHeightAt(place.stage.space!);
+    const heightAt = terrainHeight(place);
     for (const [name, x] of [["start", 5], ["end", 35]] as const) {
-      const anchor = place.anchors[`land/paths/lane/${name}`]!.translation;
+      const anchor = environmentAnchor(place, "land", "paths", "lane", name).position;
       assert.ok(nclose(anchor.x, x), name);
       assert.ok(nclose(anchor.z, 15), name);
       assert.ok(nclose(anchor.y, heightAt(anchor.x, anchor.z)!), name);
@@ -111,8 +132,8 @@ describe("a terrain parcel declared by the public call", (): void => {
 
   test("rests a point on the ground at its plan place", (): void => {
     const place = compile(parcel());
-    const bench = place.anchors["land/amenities/bench"]!.translation;
-    const heightAt = AutoMovieGeometrySpace.prepareHeightAt(place.stage.space!);
+    const bench = environmentAnchor(place, "land", "amenities", "bench").position;
+    const heightAt = terrainHeight(place);
     assert.ok(nclose(bench.x, 20));
     assert.ok(nclose(bench.z, 5));
     assert.ok(nclose(bench.y, heightAt(20, 5)!));
@@ -133,7 +154,7 @@ describe("the ground of a terrain parcel", (): void => {
       size: { width: 40, depth: 30 },
       relief: { kind: "plane", height: 1, slope: { risePerX: 0.05, risePerZ: -0.02 } },
     });
-    const heightAt = AutoMovieGeometrySpace.prepareHeightAt(place.stage.space!);
+    const heightAt = terrainHeight(place);
     for (const [x, z] of [
       [5, 5],
       [20, 12],
@@ -153,7 +174,7 @@ describe("the ground of a terrain parcel", (): void => {
       holes: [box(5, 5, 4, 4)],
       pads: { slab: { outline: box(25, 10, 6, 6), height: 0, cut: true } },
     });
-    const heightAt = AutoMovieGeometrySpace.prepareHeightAt(place.stage.space!);
+    const heightAt = terrainHeight(place);
     assert.equal(heightAt(7, 7), null, "the hole holds no ground");
     assert.equal(heightAt(28, 13), null, "the cut pad holds no ground");
     for (const [x, z] of [
@@ -172,16 +193,16 @@ describe("a disk of trees on a terrain parcel", (): void => {
     trees: { grove: { center: { x: 20, z: 20 }, radius: 8, count } },
   });
   function plants(place: IAutoMovieCompiledEnvironment): readonly IAutoMovieExplicitInstanceTransform[] {
-    const set = place.runtime.world.instanceSets.find(({ id }) => id === "yard/land/trees/grove");
-    assert.ok(set !== undefined && set.layout.kind === "explicit", JSON.stringify(set?.layout.kind));
-    return set.layout.transforms;
+    const set = requireArchetypeFixture(environmentCompiler.environment.instances(place)).find(({ path }) => path[0] === "land" && path[1] === "trees/grove");
+    assert.ok(set !== undefined);
+    return set.transforms;
   }
 
   test("stands the stated count inside the disk, on the ground, alike and unturned", (): void => {
     const place = compile(disk(6), 2);
     const trees = plants(place);
     assert.equal(trees.length, 6);
-    const heightAt = AutoMovieGeometrySpace.prepareHeightAt(place.stage.space!);
+    const heightAt = terrainHeight(place);
     for (const { translation: { x, y, z }, rotation, scale } of trees) {
       assert.ok(Math.hypot(x - 20, z - 20) <= 8 + 1e-9, "inside the disk");
       assert.ok(nclose(heightAt(x, z)!, y), "on the ground");
@@ -259,16 +280,16 @@ describe("a wood of real trees on a terrain parcel", (): void => {
   function plants(
     place: IAutoMovieCompiledEnvironment,
   ): readonly IAutoMovieExplicitInstanceTransform[] {
-    const [set] = place.runtime.world.instanceSets;
-    assert.ok(set !== undefined && set.layout.kind === "explicit");
-    return set.layout.transforms;
+    const [set] = requireArchetypeFixture(environmentCompiler.environment.instances(place));
+    assert.ok(set !== undefined);
+    return set.transforms;
   }
 
   test("stands every tree in its outline, apart, on the ground and clear of the lane", (): void => {
     const place = compile(content());
     const trees = plants(place);
     assert.ok(trees.length > 1, "a wood has trees");
-    const heightAt = AutoMovieGeometrySpace.prepareHeightAt(place.stage.space!);
+    const heightAt = terrainHeight(place);
     trees.forEach(({ translation: { x, y, z } }, i): void => {
       assert.ok(x >= 8 && x <= 32 && z >= 3 && z <= 27, "inside the wood's outline");
       assert.ok(nclose(heightAt(x, z)!, y), "on the ground");
@@ -314,9 +335,9 @@ describe("the trees of a wood, each its own", (): void => {
     },
   });
   function plants(place: IAutoMovieCompiledEnvironment): readonly IAutoMovieExplicitInstanceTransform[] {
-    const [set] = place.runtime.world.instanceSets;
-    assert.ok(set !== undefined && set.layout.kind === "explicit");
-    return set.layout.transforms;
+    const [set] = requireArchetypeFixture(environmentCompiler.environment.instances(place));
+    assert.ok(set !== undefined);
+    return set.transforms;
   }
   /** Each species' model height and trunk, as the declaration drew them. */
   function models(recipe: IAutoMovieTerrainRecipe, seed?: number): ReadonlyMap<string, { height: number; dbh: number }> {
@@ -324,9 +345,10 @@ describe("the trees of a wood, each its own", (): void => {
     assert.ok(planting !== undefined);
     return new Map(
       planting.species.map(({ id, model }) => {
-        assert.ok(model.type === "compiled");
-        // The declaration hands the stock construction on, which keeps its drawn dimensions.
-        const { height, dbh } = (model.model as IAutoMovieModel & { dimensions: Record<string, number> }).dimensions;
+        assert.ok(model.type === "model");
+        const { height, dbh } = requireArchetypeFixture(
+          environmentCompiler.model.product(model, { type: "dimensions" }),
+        );
         return [id, { height: height!, dbh: dbh! }];
       }),
     );
@@ -432,12 +454,12 @@ describe("one terrain name shared by a path, trees, a wood and an amenity", (): 
       amenities: { copse: { x: 26, z: 26 } },
     };
     const place = compile(recipe, 3);
-    const anchors = Object.keys(place.anchors);
-    for (const id of ["paths/copse/start", "paths/copse/end", "amenities/copse"])
-      assert.ok(anchors.includes(`land/${id}`), anchors.join(", "));
+    environmentAnchor(place, "land", "paths", "copse", "start");
+    environmentAnchor(place, "land", "paths", "copse", "end");
+    environmentAnchor(place, "land", "amenities", "copse");
     assert.deepEqual(
-      place.runtime.world.instanceSets.map(({ id }) => id),
-      ["yard/land/trees/copse", "yard/land/woods/copse"],
+      requireArchetypeFixture(environmentCompiler.environment.instances(place)).map(({ path }) => path),
+      [["land", "trees/copse"], ["land", "woods/copse"]],
     );
   });
 
@@ -449,7 +471,7 @@ describe("one terrain name shared by a path, trees, a wood and an amenity", (): 
     });
     const heightAt = (pad: IAutoMovieTerrainRecipe.IPad, x: number) => {
       const place = compile(recipe(pad));
-      return AutoMovieGeometrySpace.prepareHeightAt(place.stage.space!)(x, 20)!;
+      return terrainHeight(place)(x, 20)!;
     };
     const pad = { height: 0.5, outline: box(18, 18, 4, 4) };
     assert.ok(nclose(heightAt(pad, 20), 0.5, 1e-6), "pad centre at its height");
@@ -462,12 +484,12 @@ describe("one terrain name shared by a path, trees, a wood and an amenity", (): 
 
   test("returns the ground one in two past the level half of a one-metre shoulder where the author states neither, and as they state where they do", (): void => {
     const heightAt = (pad: IAutoMovieTerrainRecipe.IPad, x: number) =>
-      AutoMovieGeometrySpace.prepareHeightAt(
+      terrainHeight(
         compile({
           size: { width: 40, depth: 40 },
           relief: { kind: "level" },
           pads: { yard: pad },
-        }).stage.space!,
+        }),
       )(x, 20)!;
     // The pad's +X edge stands at x = 22.
     const plain = { height: 0.5, outline: box(18, 18, 4, 4) };

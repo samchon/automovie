@@ -4,19 +4,19 @@
 
 Preserved legacy recipe entry point over the Environment compiler, not a layout declaration.
 
-`AutoMovieArchetypeEnvironment.create` forwards its environment declaration directly to `AutoMovieCoreEnvironmentCompiler.compile`. All placement, ordering, geometry, support and clearances are computed by the Environment compiler; the helper keeps no callback, recipe adapter, local layout solver, local cache or geometric check.
+`create` tags the ordered entries as an environment. Anchor references keep each path segment, including literal slashes.
 
 ## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation
 
 Only the genuine Environment compiler computes the recipe's place.
 
-The `AutoMovieArchetypeEnvironment.create` path reaches only the genuine `AutoMovieCoreEnvironmentCompiler.compile` service; no helper hides a moved calculation, local solver or cache.
+Only the SDK test and capture callers request compilation. The declaration carries no runtime state.
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
 Public SDK tests check the assembled environment's references, refusals and door clearances.
 
-`AutoMovieArchetypeEnvironment.create` promises one compiled environment from a list of placed entries: an entry stands on the anchor it names, even one declared after it, a reference that cannot be met is refused at the entry that makes it, and every staged piece a door leaf meets in its swing is reported with the travel at which the leaf first touches it. `AutoMovieArchetypeEnvironment.create.test.ts` "places an entry on the anchor of one declared after it, and keeps the source order" checks the cup staged at `table/top` ahead of the table, "refuses an anchor no entry has, naming the anchors there are" checks `entries.cup.place.on` offering `table/top`, "refuses entries that stand on each other, naming the circle once" checks a single refusal for two entries placed on each other, "meets a crate in the leaf's swing exactly where the turned leaf first touches it" checks that the leaf turned to each reported exact travel touches its crate and is clear just before, the nearer angle first, and "reports no crate beyond the leaf's reach" checks that a crate past the leaf's width is not reported; `AutoMovieArchetypeEnvironment.model.test.ts` "shares one compiled model across entries of equal declared sources" checks both entries staged with one runtime model.
+`AutoMovieArchetypeEnvironment.create.test.ts` requests placement through the compiler and checks forward references, missing anchors, source order and cycles.
 
 # src/environments/AutoMovieArchetypeEnvironment.ts#AutoMovieArchetypeEnvironment.building
 
@@ -84,19 +84,19 @@ Public SDK tests check each span form and each refused field.
 
 Layout data only in the model module declaration.
 
-`AutoMovieArchetypeEnvironment.model` returns the declaration result directly from `declareEnvironmentModel` (model source, rigid anchor records, space and prop facts), with refusals limited to non-unit-scale anchor admission. It keeps no callback, layout solver, cache or geometric check; the Environment compiler computes placement, anchor frames, spaces, support and shared results.
+`model` tags a model declaration or reference with its local rigid anchors, space and prop claims.
 
 ## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation
 
 Only genuine compiler services are reached for a model entry.
 
-The `declareEnvironmentModel` path for `AutoMovieArchetypeEnvironment.model` only admits unit-scale anchors through `declareRigidFrame` and copies declaration data; no helper hides a calculation, and the Environment compiler is the sole placement path.
+The compiler admits the anchor rotations and places the model in the environment.
 
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
 Public SDK tests check the model entry's anchors, space, sharing and refusals.
 
-`AutoMovieArchetypeEnvironment.model` promises a model entry whose authored anchors, standable space and prop facts the compiler publishes where the entry stands, and refuses an anchor that scales. `AutoMovieArchetypeEnvironment.model.test.ts` "publishes an authored anchor under its entry, carried by the placement, and a stated prop as a runtime prop" checks the anchor at the entry offset plus its own and the runtime prop `site/block`, "stands a stated space with its entry, shifted and turned, and refuses one on a leaning frame" checks the walkable surface and its height anchor carried by the entry's staged frame and a space on a tilted entry refused, "shares one compiled model across entries of equal declared sources" checks one runtime model staged for two entries, and "refuses a scaled authored anchor by its path" checks the refusal.
+`AutoMovieArchetypeEnvironment.model` promises a model entry whose authored anchors, standable space and prop facts the compiler publishes where the entry stands, and refuses an anchor with a non-unit rotation. `AutoMovieArchetypeEnvironment.model.test.ts` "publishes an authored anchor under its entry, carried by the placement, and a stated prop as a runtime prop" checks the anchor at the entry offset plus its own and the runtime prop `site/block`, "stands a stated space with its entry, shifted and turned, and refuses one on a leaning frame" checks the walkable surface and its height anchor carried by the entry's staged frame and a space on a tilted entry refused, "shares one compiled model across entries of equal declared sources" checks one runtime model staged for two entries, and "refuses a non-unit anchor rotation by its path" checks the refusal.
 
 # src/environments/AutoMovieArchetypeEnvironment.ts#AutoMovieArchetypeEnvironment.terrain
 
@@ -284,7 +284,7 @@ Public SDK tests check the living room's gaps, reseeding and overrides.
 
 Family model declaration rather than an environment layout.
 
-`AutoMovieArchetypeEnvironmentRide.coasterCar` is a model family factory, not an environment layout; `coasterCarEnvironmentRideArchetype` declares the car's dimensions, parts, connections, sites and physics over `AutoMovieCoreModelCompiler.draw` and `AutoMovieArchetype.compile` and keeps no layout solver, environment callback dispatch, cache or geometric check.
+The car declares box connections, a forward seat and a boarding surface on the positive X side. Its draw has no free dimensions. The compiler publishes the contacts and rest extent.
 
 ## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation
 

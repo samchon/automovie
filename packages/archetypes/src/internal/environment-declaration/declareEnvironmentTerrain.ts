@@ -1,8 +1,5 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieArchetypeError,
-  IAutoMovieColor,
-  IAutoMovieEnvironmentFinish,
   IAutoMovieEnvironmentGrade,
   IAutoMovieEnvironmentHeight,
   IAutoMovieEnvironmentPad,
@@ -57,7 +54,7 @@ export function declareEnvironmentTerrain(
       width: recipe.size.width,
       depth: recipe.size.depth,
       relief: declareRelief(recipe.relief ?? { kind: "level" }),
-      finish: finish(recipe.color, EARTH),
+      finish: { color: recipe.color ?? EARTH },
       tolerance: recipe.meshTolerance ?? TOLERANCE,
       pads: Object.entries(recipe.pads ?? {}).map(
         ([id, pad]): IAutoMovieEnvironmentPad => ({
@@ -95,12 +92,12 @@ export function declareEnvironmentTerrain(
         outline: { type: "polygon", vertices: water.outline },
         height: water.height,
         grade: grade(water, SHOULDER),
-        finish: finish(water.color, WATER),
+        finish: { color: water.color ?? WATER },
       })),
       regions: Object.entries(recipe.regions ?? {}).map(([id, region]) => ({
         id,
         outline: { type: "polygon", vertices: region.outline },
-        finish: finish(region.color, EARTH),
+        finish: { color: region.color },
       })),
       holes: (recipe.holes ?? []).map((vertices, i) => ({
         id: `${i}`,
@@ -162,17 +159,5 @@ function grade(
     ...(width === undefined ? {} : { shoulder: width }),
     cut: rate,
     fill: rate,
-  };
-}
-
-function finish(
-  color: IAutoMovieColor | undefined,
-  standard: string,
-): IAutoMovieEnvironmentFinish {
-  return {
-    color:
-      color === undefined
-        ? standard
-        : AutoMovieGeometryMath.linearColorToSrgbHex(color),
   };
 }

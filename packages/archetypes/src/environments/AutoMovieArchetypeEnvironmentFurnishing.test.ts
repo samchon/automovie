@@ -1,6 +1,9 @@
+import { environmentCompiler } from "../internal/test/archetypes/environmentCompiler";
+import { environmentAnchor } from "../internal/test/archetypes/environmentAnchor";
+import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
+import { compileEnvironment } from "../internal/test/archetypes/compileEnvironment";
 import assert from "node:assert/strict";
 import { nclose, vclose } from "@automovie/config";
-import { AutoMovieCoreEnvironmentCompiler } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieEnvironmentFurnishing,
@@ -77,18 +80,18 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
       kitchen: AutoMovieArchetypeEnvironmentFurnishing.kitchenKit(LAYOUT, 1),
       living: AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit(LAYOUT, 1),
     })) {
-      const placed = AutoMovieCoreEnvironmentCompiler.compile({
+      const placed = compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 83, column: 22 },
         id: name,
-        entries: [{ id: "room", content: furnished(kit) }],
+        entries: [{ id: "room", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 85, column: 33 }, content: furnished(kit) }],
       });
       assert.ok(placed.success, `${name}: ${JSON.stringify(placed)}`);
       assert.equal(
-        placed.value.runtime.props.length,
-        placed.value.stage.set.length,
+        requireArchetypeFixture(environmentCompiler.environment.props(placed.value)).length,
+        placed.value.placements.length,
         `${name} stands props`,
       );
       const at = (role: string) =>
-        placed.value.anchors[`room/${role}`]!.translation;
+        environmentAnchor(placed.value, "room", role).position;
       if (name === "living") {
         const [left, right] = [at("armchair-left"), at("armchair-right")];
         assert.ok(left.x < 0, "the left armchair stands toward -X");
@@ -131,12 +134,12 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
     );
     // A gym lays its stations in a row that uses the aisle.
     const gym = (layout: IAutoMovieFurnishingLayout): string[] => {
-      const placed = AutoMovieCoreEnvironmentCompiler.compile({
+      const placed = compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 137, column: 22 },
         id: "house",
         entries: [
           {
             id: "room",
-            content: furnished(
+            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 142, column: 13 }, content: furnished(
               AutoMovieArchetypeEnvironmentFurnishing.gymKit({ ...layout, stations: 1 }, 1),
             ),
           },
@@ -155,9 +158,9 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
 
   test("an override moves the coffee table alone, and the cabinet stands its overhang from the corner", (): void => {
     const compile = (kit: Kit) => {
-      const placed = AutoMovieCoreEnvironmentCompiler.compile({
+      const placed = compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 161, column: 22 },
         id: "house",
-        entries: [{ id: "room", content: furnished(kit) }],
+        entries: [{ id: "room", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 163, column: 33 }, content: furnished(kit) }],
       });
       assert.ok(placed.success, JSON.stringify(placed));
       return placed.value;
@@ -168,13 +171,13 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
           { ...LAYOUT, overrides },
           1,
         ),
-      ).anchors;
+      );
     const moved = living({ coffee: { at: { x: 2.5, z: 2 }, heading: 90 } });
     assert.deepEqual(
-      moved["room/armchair-left"],
-      living()["room/armchair-left"],
+      environmentAnchor(moved, "room", "armchair-left"),
+      environmentAnchor(living(), "room", "armchair-left"),
     );
-    assert.equal(moved["room/coffee"]!.translation.x, 2.5);
+    assert.equal(environmentAnchor(moved, "room", "coffee").position.x, 2.5);
 
     const office = compile(
       AutoMovieArchetypeEnvironmentFurnishing.officeKit(
@@ -184,8 +187,8 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
     );
     // The clear floor of 0.76 m starts at the corner, with the cabinet in its middle.
     assert.ok(
-      nclose(office.anchors["room/filing"]!.translation.z, 3 - 0.38, 1e-9),
-      `${office.anchors["room/filing"]!.translation.z}`,
+      nclose(environmentAnchor(office, "room", "filing").position.z, 3 - 0.38, 1e-9),
+      `${environmentAnchor(office, "room", "filing").position.z}`,
     );
   });
 
@@ -247,12 +250,12 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
     const compile = (
       params: Omit<AutoMovieArchetypeEnvironmentFurnishing.IFurnishedRoomParams, "room">,
     ) =>
-      AutoMovieCoreEnvironmentCompiler.compile({
+      compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 253, column: 7 },
         id: "house",
         entries: [
           {
             id: "room",
-            content: furnished(
+            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 258, column: 13 }, content: furnished(
               AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom({
                 ...LAYOUT,
                 ...params,
@@ -271,7 +274,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
       ["coffee", -1.8, 0, -1.3],
       ["stool", 2, 0, 2],
     ] as const) {
-      const { translation } = placed.value.anchors[`room/${role}`]!;
+      const translation = environmentAnchor(placed.value, "room", role).position;
       assert.ok(
         nclose(translation.x, x, 1e-9) &&
           nclose(translation.y, y, 1e-9) &&
@@ -280,7 +283,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
       );
     }
     assert.deepEqual(
-      placed.value.support
+      requireArchetypeFixture(environmentCompiler.environment.supportReport(placed.value))
         .filter(({ status }) => status === "wall-borne")
         .map(({ node, support }) => [node, support]),
       [
@@ -329,17 +332,17 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
       overrides: { early: { at: { x: 1, z: 1 } } },
     });
     assert.ok(free.success);
-    assert.equal(free.value.anchors["room/early"]!.translation.x, 1);
+    assert.equal(environmentAnchor(free.value, "room", "early").position.x, 1);
   });
 
   test("an override of one chair of a group stands it at the stated origin and leaves the other groups", (): void => {
     const cafe = (overrides?: IAutoMovieFurnishingLayout["overrides"]) =>
-      AutoMovieCoreEnvironmentCompiler.compile({
+      compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 340, column: 7 },
         id: "house",
         entries: [
           {
             id: "room",
-            content: furnished(
+            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 345, column: 13 }, content: furnished(
               AutoMovieArchetypeEnvironmentFurnishing.cafeKit(
                 { ...LAYOUT, tables: 2, overrides },
                 1,
@@ -352,13 +355,13 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
     assert.ok(plain.success, JSON.stringify(plain));
     const moved = cafe({ "table-2/chair-near": { at: { x: 3, z: 2 }, heading: 90 } });
     assert.ok(moved.success, JSON.stringify(moved));
-    const chair = moved.value.anchors["room/table-2/chair-near"]!.translation;
+    const chair = environmentAnchor(moved.value, "room", "table-2", "chair-near").position;
     assert.ok(nclose(chair.x, 3, 1e-9) && nclose(chair.z, 2, 1e-9), JSON.stringify(chair));
     for (const role of ["table-1", "table-1/chair-near", "table-1/chair-far"])
       assert.ok(
         vclose(
-          moved.value.anchors[`room/${role}`]!.translation,
-          plain.value.anchors[`room/${role}`]!.translation,
+          environmentAnchor(moved.value, "room", role).position,
+          environmentAnchor(plain.value, "room", role).position,
           1e-9,
         ),
         role,
@@ -404,9 +407,9 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
       const result = kit;
       if (!result.success)
         return { stage: "kit", errors: result.errors.map(({ path, reason }) => [path, reason]) };
-      const placed = AutoMovieCoreEnvironmentCompiler.compile({
+      const placed = compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 410, column: 22 },
         id: "home",
-        entries: [{ id: "room", content: result.value }],
+        entries: [{ id: "room", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 412, column: 33 }, content: result.value }],
       });
       return placed.success
         ? { stage: "placed" }
@@ -449,12 +452,12 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
   test("a cafe asked for a table over its room's capacity names the count that fits, and that count furnishes", (): void => {
     const room = { width: 8, depth: 7 };
     const compile = (tables: number) =>
-      AutoMovieCoreEnvironmentCompiler.compile({
+      compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 455, column: 7 },
         id: "bistro",
         entries: [
           {
             id: "cafe",
-            content: furnished(
+            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 460, column: 13 }, content: furnished(
               AutoMovieArchetypeEnvironmentFurnishing.cafeKit(
                 { room, tables },
                 1,
@@ -478,7 +481,7 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
     assert.ok(!over.success);
     const placed = compile(fits);
     assert.ok(placed.success, JSON.stringify(placed));
-    assert.ok(placed.value.anchors[`cafe/table-${fits}`]);
+    assert.ok(environmentAnchor(placed.value, "cafe", `table-${fits}`));
   });
 
   test("a room turned a quarter about the vertical carries its furniture with it", (): void => {
@@ -493,12 +496,12 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
       offset: { x: number; y: number; z: number };
       turn: { x: number; y: number; z: number; w: number };
     }) => {
-      const placed = AutoMovieCoreEnvironmentCompiler.compile({
+      const placed = compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 499, column: 22 },
         id: "facility",
-        entries: [{ id: "cafe", content: furnished(kit), place }],
+        entries: [{ id: "cafe", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 501, column: 33 }, content: furnished(kit), place }],
       });
       assert.ok(placed.success, JSON.stringify(placed));
-      return placed.value.anchors;
+      return placed.value;
     };
     const flat = compile();
     const turned = compile({
@@ -506,12 +509,13 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
       turn: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
     });
     for (const role of [
-      "cafe/table-1",
-      "cafe/table-2",
-      "cafe/table-1/chair-near",
-      "cafe/counter",
-    ]) {
-      const [a, b] = [flat[role]!.translation, turned[role]!.translation];
+      ["table-1"],
+      ["table-2"],
+      ["table-1", "chair-near"],
+      ["counter"],
+    ] as const) {
+      const a = environmentAnchor(flat, "cafe", ...role).position;
+      const b = environmentAnchor(turned, "cafe", ...role).position;
       // A quarter about +Y carries room X to world -Z and room Z to world +X.
       assert.ok(nclose(b.x, 10 + a.z, 1e-9), `${role} x ${b.x} from ${a.z}`);
       assert.ok(nclose(b.z, 4 - a.x, 1e-9), `${role} z ${b.z} from ${a.x}`);
@@ -524,12 +528,12 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
       overrides: IAutoMovieFurnishingLayout["overrides"],
       layout: Partial<IAutoMovieFurnishingLayout> = {},
     ) =>
-      AutoMovieCoreEnvironmentCompiler.compile({
+      compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 531, column: 7 },
         id: "house",
         entries: [
           {
             id: "room",
-            content: furnished(
+            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 536, column: 13 }, content: furnished(
               AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit(
                 {
                   ...LAYOUT,
@@ -618,9 +622,9 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
     ];
     for (const [name, kit, expected] of kits) {
       furnished(kit({ [expected[0]!]: at }));
-      const placed = AutoMovieCoreEnvironmentCompiler.compile({
+      const placed = compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 625, column: 22 },
         id: "house",
-        entries: [{ id: "room", content: furnished(kit({ "no-such-piece": at })) }],
+        entries: [{ id: "room", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.test.ts", line: 627, column: 33 }, content: furnished(kit({ "no-such-piece": at })) }],
       });
       assert.ok(!placed.success, `${name} admitted`);
       assert.deepEqual(

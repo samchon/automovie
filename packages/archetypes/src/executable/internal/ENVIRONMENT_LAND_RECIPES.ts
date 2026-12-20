@@ -18,12 +18,13 @@ export const ENVIRONMENT_LAND_RECIPES: Readonly<
   Record<string, IAutoMovieEnvironmentDeclaration>
 > = {
   "environment-land": {
+    type: "environment", location: { file: "src/executable/internal/ENVIRONMENT_LAND_RECIPES.ts", line: 21, column: 5 },
     id: "slope",
     seed: 5,
     entries: [
       {
         id: "ground",
-        content: requireArchetypeFixture(
+        type: "place", location: { file: "src/executable/internal/ENVIRONMENT_LAND_RECIPES.ts", line: 27, column: 9 }, content: requireArchetypeFixture(
           AutoMovieArchetypeEnvironment.terrain(
             {
               size: { width: 40, depth: 40 },
@@ -70,12 +71,13 @@ export const ENVIRONMENT_LAND_RECIPES: Readonly<
     ],
   },
   "environment-lift": {
+    type: "environment", location: { file: "src/executable/internal/ENVIRONMENT_LAND_RECIPES.ts", line: 74, column: 5 },
     id: "tower",
     seed: 5,
     entries: [
       {
         id: "lift",
-        content: requireArchetypeFixture(
+        type: "place", location: { file: "src/executable/internal/ENVIRONMENT_LAND_RECIPES.ts", line: 80, column: 9 }, content: requireArchetypeFixture(
           AutoMovieArchetypeEnvironment.lift(
             {
               stops: { ground: 0, middle: 3.2, roof: 6.4 },
@@ -90,13 +92,14 @@ export const ENVIRONMENT_LAND_RECIPES: Readonly<
     ],
   },
   "environment-ride": {
+    type: "environment", location: { file: "src/executable/internal/ENVIRONMENT_LAND_RECIPES.ts", line: 95, column: 5 },
     id: "park",
     seed: 5,
     entries: [
       {
         id: "ride",
-        content: requireArchetypeFixture(
-          AutoMovieArchetypeEnvironmentRide.trackedRide({
+        type: "place", location: { file: "src/executable/internal/ENVIRONMENT_LAND_RECIPES.ts", line: 101, column: 9 },
+        content: AutoMovieArchetypeEnvironmentRide.trackedRide({
             path: {
               points: [
                 { x: 0, y: 1, z: 0 },
@@ -111,12 +114,11 @@ export const ENVIRONMENT_LAND_RECIPES: Readonly<
               closed: true,
               tilt: [0, 0, 0, -25, -25, -25, -25, 0],
             },
-            car: AutoMovieArchetypeEnvironmentRide.coasterCar(),
+            car: AutoMovieArchetypeEnvironmentRide.coasterCar({ file: "src/executable/internal/ENVIRONMENT_LAND_RECIPES.ts", line: 117, column: 18 }),
             boarding: "boarding",
             rest: 10,
             stops: { entry: 3, exit: 8 },
           }),
-        ),
       },
     ],
   },
