@@ -1,5 +1,6 @@
 import type {
   IAutoMovieEnvironmentDeclaration,
+  IAutoMovieFilmDeliveryPlan,
   IAutoMovieHumanInput,
   IAutoMovieHumanSharedSkeleton,
   IAutoMovieModelDeclaration,
@@ -22,6 +23,8 @@ declare const program: IAutoMovieMotionDefinition;
 declare const bindings: readonly IAutoMovieMotionBinding[];
 declare const performance: IAutoMovieMotionPerformance;
 declare const shot: IAutoMovieShot;
+declare const transfer: IAutoMovieFilmDeliveryPlan.IRequest;
+declare const decoded: readonly IAutoMovieFilmDeliveryPlan.IChannel[];
 
 const compiler = new AutoMovieCompiler();
 const skeleton = compiler.model.product(human, { type: "skeleton" });
@@ -146,4 +149,19 @@ if (repeated.success) {
     grid: { origin: 0, rate: repeated.value.rate },
   });
 }
+const delivery = compiler.film.planDelivery(transfer);
+if (delivery.success) {
+  const assessment = compiler.film.assessDelivery(delivery.value, decoded);
+  if (assessment.success && assessment.value.type === "accepted")
+    assessment.value.outcomes.map(outcome => outcome.evidence);
+  if (assessment.success && assessment.value.type === "plan") assessment.value.release();
+  delivery.value.release();
+}
+const starts = compiler.film.audioStarts({
+  clock: "production", interval: [0, 15], second: 0, grid: null,
+  rate: 1, mode: "once", playing: true,
+}, [], []);
+if (starts.success)
+  for (const cue of starts.value)
+    if (cue.success && cue.value !== null) cue.value.delay satisfies number;
 compiler.close();

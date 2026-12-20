@@ -4,6 +4,8 @@ import type {
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerResult,
   IAutoMovieCompilerVerdict,
+  IAutoMovieFilmDeliveryPlan,
+  IAutoMovieFilmDeliveryReceipt,
   IAutoMovieFilmEntryKey,
   IAutoMovieFilmFrameClock,
   IAutoMovieFilmSequenceKey,
@@ -33,6 +35,17 @@ export interface IAutoMovieCompilerFilm {
   prepare(sequence: IAutoMovieCompilerFilm.ISequence): IAutoMovieCompilerFilm.IResult<IAutoMovieProductionReader>;
   /** Resolve played occurrences before any picture computation. */
   schedule(sequence: IAutoMovieCompilerFilm.ISequence): IAutoMovieCompilerFilm.IResult<IAutoMovieCompilerFilm.ISchedule>;
+  /** Advance a proposed transport state. Commit it only after placement succeeds. */
+  playback(
+    clock: IAutoMovieCompilerFilm.ITransport,
+    elapsedWallSeconds: number,
+  ): IAutoMovieCompilerFilm.IResult<IAutoMovieCompilerFilm.IPlayback>;
+  /** Refuse an invalid clock before reading cues. Preserve individual failures in order. */
+  audioStarts(
+    clock: IAutoMovieCompilerFilm.ITransport,
+    cues: readonly IAutoMovieCompilerFilm.ICue[],
+    assets: readonly IAutoMovieCompilerFilm.IAsset[],
+  ): IAutoMovieCompilerFilm.IResult<readonly IAutoMovieCompilerFilm.IResult<IAutoMovieCompilerFilm.IStart | null>[]>;
   /** Grade a shot or a particular play. Preserve sampled and continuous evidence. */
   inspect(request: IAutoMovieCompilerFilm.ICheck): IAutoMovieCompilerFilm.IResult<IAutoMovieCompilerFilm.IReport>;
   /** Refuse a gap, an absent side or an entry inactive at this instant. */
@@ -45,6 +58,13 @@ export interface IAutoMovieCompilerFilm {
   admit(request: IAutoMovieCompilerFilm.ITake): IAutoMovieCompilerFilm.IResult<IAutoMovieMotionTake>;
   /** Verify parent bytes, lineage and the full played prefix through the join. */
   branch(request: IAutoMovieCompilerFilm.IBranch): IAutoMovieCompilerFilm.IResult<IAutoMovieMotionTake>;
+  /** Reserve captures and bind destination channels before exchange writes bytes. */
+  planDelivery(request: IAutoMovieFilmDeliveryPlan.IRequest): IAutoMovieCompilerFilm.IResult<IAutoMovieFilmDeliveryPlan>;
+  /** Check decoded knots and source probes. Return a revised plan if refinement is needed. */
+  assessDelivery(
+    plan: IAutoMovieFilmDeliveryPlan,
+    decoded: readonly IAutoMovieFilmDeliveryPlan.IChannel[],
+  ): IAutoMovieCompilerFilm.IResult<IAutoMovieFilmDeliveryReceipt | IAutoMovieFilmDeliveryPlan>;
 }
 
 export declare namespace IAutoMovieCompilerFilm {
@@ -61,6 +81,68 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly rate: IAutoMovieProductionFrameRate;
     /** First sample on the request's clock, in seconds. */
     readonly origin: number;
+  }
+
+  interface ITransport {
+    readonly clock: "film" | "production";
+    /** Transport seconds in the selected domain, including the review end. */
+    readonly interval: readonly [start: number, end: number];
+    readonly second: number;
+    /** Null requests continuous evaluation. Otherwise hold on this grid. */
+    readonly grid: IGrid | null;
+    /** Positive transport seconds per wall second. */
+    readonly rate: number;
+    readonly mode: "once" | "loop";
+    readonly playing: boolean;
+  }
+
+  interface IPlayback {
+    readonly next: ITransport;
+    /** Actual placement time after grid selection or the exact closing limit. */
+    readonly second: number;
+    readonly side: "left" | "right";
+  }
+
+  interface ICue {
+    readonly id: string;
+    readonly asset: string;
+    readonly digest: string;
+    readonly clock: ITransport["clock"];
+    /** Start and duration in transport seconds. */
+    readonly start: number;
+    /** Null requests the remaining source after the offset. */
+    readonly duration: number | null;
+    /** Source offset in seconds. */
+    readonly offset: number;
+    /** Positive source seconds per transport second. */
+    readonly rate: number;
+    /** Linear gain. */
+    readonly gain: number;
+    /**
+     * Equal-power pan.
+     *
+     * @minimum -1
+     * @maximum 1
+     */
+    readonly pan: number;
+  }
+
+  interface IAsset {
+    readonly asset: string;
+    readonly digest: string;
+    /** Decoded source seconds. */
+    readonly duration: number;
+  }
+
+  /** An ended cue returns null. Missing or mismatched assets refuse only their cues. */
+  interface IStart extends Pick<ICue, "id" | "asset" | "digest" | "gain" | "pan"> {
+    /** Wall seconds until the start. */
+    readonly delay: number;
+    /** Offset and remaining duration in source seconds. */
+    readonly offset: number;
+    readonly duration: number;
+    /** Source seconds per wall second. */
+    readonly playbackRate: number;
   }
 
   interface ILayout {

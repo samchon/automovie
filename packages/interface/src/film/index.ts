@@ -1,5 +1,7 @@
 export type * from "./AutoMovieFilmFindingKind";
 export type * from "./IAutoMovieFilmBlend";
+export type * from "./IAutoMovieFilmDeliveryPlan";
+export type * from "./IAutoMovieFilmDeliveryReceipt";
 export type * from "./IAutoMovieFilmFiller";
 export type * from "./IAutoMovieFilmLayer";
 export type * from "./IAutoMovieFilmView";
