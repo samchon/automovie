@@ -108,7 +108,7 @@ export namespace AutoMovieMotionHumanFencing {
   }
 
   /** The windup and target-local direction stage the named cut line. */
-  export interface ICut extends IAttack {
+  export interface ICut extends IThrust {
     from: IAutoMovieMotionHumanSword.Line;
     edge?: string;
     swing: number;
@@ -116,8 +116,8 @@ export namespace AutoMovieMotionHumanFencing {
   }
 
   /** Drive the edge through the target from the chosen windup. */
-  export function cut({ edge = "edge", from, ...attack }: ICut): IPlay {
-    return stroke("cut", attack, edge, from);
+  export function cut({ edge = "edge", tip = "point", from, ...attack }: ICut): IPlay {
+    return stroke("cut", attack, tip, from, edge);
   }
 
   /** Drive the point along the authored line. */
@@ -125,7 +125,7 @@ export namespace AutoMovieMotionHumanFencing {
     return stroke("thrust", attack, tip, "thrust");
   }
 
-  function stroke(name: string, attack: IAttack, site: string, line: string): IPlay {
+  function stroke(name: string, attack: IAttack, tip: string, line: string, edge?: string): IPlay {
     const { blade, side, delivery, followSeconds, recovery, footwork, ...drive } = attack;
     return {
       name,
@@ -147,11 +147,15 @@ export namespace AutoMovieMotionHumanFencing {
           names: { strokeStart: line, strokeEnd: "relax" },
         },
         ...(footwork === undefined ? {} : { operands: { feet: footwork } }),
-        groups: { weapon: [AutoMovieMotionHumanWeapon.strike({
+        groups: { weapon: [
+          ...(blade === undefined ? [] : [AutoMovieMotionHumanCustody.tool({
+            prop: blade, side, tip, from: "grip", ...(edge === undefined ? {} : { edge }),
+          })]),
+          AutoMovieMotionHumanWeapon.strike({
           ...drive, limb: side === "left" ? "leftArm" : "rightArm",
           effector: blade === undefined
             ? { type: "hand", side, surface: "fist" }
-            : { type: "held", prop: blade, site },
+            : { type: "held", prop: blade, site: edge ?? tip },
           start: "strokeStart", time: "stroke", end: "end",
         })] },
       },

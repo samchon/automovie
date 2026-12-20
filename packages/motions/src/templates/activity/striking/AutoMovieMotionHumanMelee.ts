@@ -2,13 +2,13 @@ import { AutoMovieMotionHumanFencing as Fencing } from "./AutoMovieMotionHumanFe
 
 /** Stage targets with +X to the performer's left, +Y up and +Z forward. */
 export namespace AutoMovieMotionHumanMelee {
-  export type ISwing = Omit<Fencing.ICut, "from" | "through" | "edge">;
+  export type ISwing = Omit<Fencing.ICut, "from" | "through" | "edge" | "tip">;
 
   /** Swing the club across from the weapon side. */
   export function clubSwing(props: ISwing): Fencing.IPlay {
     return {
       ...Fencing.cut({
-        ...props, from: "forehand", edge: "strike",
+        ...props, from: "forehand", edge: "strike", tip: "strike",
         through: { x: props.side === "right" ? 1 : -1, y: 0, z: 0 },
       }),
       name: "clubSwing",
@@ -18,7 +18,7 @@ export namespace AutoMovieMotionHumanMelee {
   /** Bring the striking surface down from overhead. */
   export function clubStrike(props: ISwing): Fencing.IPlay {
     return {
-      ...Fencing.cut({ ...props, from: "above", edge: "strike", through: { x: 0, y: -1, z: 0 } }),
+      ...Fencing.cut({ ...props, from: "above", edge: "strike", tip: "strike", through: { x: 0, y: -1, z: 0 } }),
       name: "clubStrike",
     };
   }
