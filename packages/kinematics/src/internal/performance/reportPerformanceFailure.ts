@@ -13,12 +13,16 @@ export function reportPerformanceFailure<Value>(
   selection: IAutoMovieCompilerSelection<"performance">,
   failure: IAutoMovieResult.IFailure<Value, Finding>,
 ): IAutoMovieResult.IFailure<Value, Finding> {
-  const relative = failure.errors.filter((error): error is Registry.IRelative<string> => error.path === "");
-  if (!relative.length) return failure;
-  const result = scope.run<never, string>({ selection }, () => ({
-    success: false, value: null, errors: relative,
-  }));
-  if (result.success) return failure;
-  const located = failure.errors.filter((error) => error.path !== "");
-  return { ...failure, errors: located.length ? [...located, ...result.errors] : result.errors };
+  // A query sorts by path. Binding has already ordered its independent
+  // diagnostics by input, including any intervening nested reads.
+  const relative = (error: Finding): error is Registry.IRelative<string> => error.path === "";
+  if (!failure.errors.some(relative)) return failure;
+  const errors = failure.errors.flatMap((error) => {
+    if (!relative(error)) return [error];
+    const result = scope.run<never, string>({ selection }, () => ({
+      success: false, value: null, errors: [error],
+    }));
+    return result.success ? [error] : result.errors;
+  });
+  return { ...failure, errors };
 }

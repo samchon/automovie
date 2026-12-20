@@ -82,11 +82,18 @@ export function preparePlacement(
     const socket = props.sites.get(target.entity)?.get(target.site);
     if (!carrier || !socket) return motionFailure("motion.custody", "reference", target.site,
       "an oriented socket on the destination", "The mounting frame is missing.");
+    // Earlier and later joint drives need not move the socket during this
+    // approach. Bind its actual pose once when the whole window is at rest.
+    const drive = props.drives?.has(carrier.id) ? props.drives : undefined;
     if (carrier.id === prop || carrier.held || carrier.worn || carrier.mate || carrier.mounted ||
-        carrier.tracks?.length || props.drives?.has(carrier.id))
+        carrier.tracks?.length || (drive && !drive.rests?.(carrier.id, target.site, { start, end })))
       return motionFailure("motion.custody", "service", carrier.id, "a stationary independent carrier",
         "Seating on a moving support needs a tracked approach.");
-    landing = Rigid.prepareCompose(carrier.frame)(socket);
+    const frame = drive ? drive.at(carrier.id, target.site, { filmSecond: time }, carrier.frame)
+      : Rigid.prepareCompose(carrier.frame)(socket);
+    if (!frame) return motionFailure("motion.custody", "reference", target.site,
+      "the socket at settlement", "The driven mount cannot be observed.");
+    landing = frame;
   } else {
     const result = context.resolve(target.on, entry, prop, owner, time);
     if (!result.success) return result;

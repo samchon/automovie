@@ -127,8 +127,22 @@ export function resolveFrame(
     case "string":
     case "surface":
     case "surfacePatch":
-    case "within":
     case "worn": break;
+    case "within": {
+      const { of } = target;
+      const socket = resolveFrame(actor, of, locate, rigs, props, against);
+      if (!socket.success) return socket;
+      const depth = target.depth ?? (of.type === "site"
+        ? props?.participants?.get(of.entity ?? actor.id)?.affordances?.find((site) => site.id === of.site)?.depth
+        : undefined);
+      if (depth === undefined || !(depth > 0 && Number.isFinite(depth)))
+        return motionFailure("motion.frame", depth === undefined ? "reference" : "range", depth ?? null,
+          "a positive socket depth in metres", "The insertion has no measured depth.", ["depth"]);
+      return { success: true, value: {
+        position: Rigid.preparePoint(socket.value)({ x: 0, y: -depth, z: 0 }),
+        rotation: socket.value.rotation,
+      } };
+    }
     case "against":
       if (against) return against(target);
       break;

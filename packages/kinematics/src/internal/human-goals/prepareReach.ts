@@ -128,6 +128,16 @@ export function prepareReach(
           props.shape === "point", traceBase!, i === 0 ? setup : undefined);
     if (!bound.success) return bound;
     prepared.push(bound.value);
+    if (stage.type === "goal" && stage.touch && arrival <= end) {
+      const { effector, target, offset } = stage.goal;
+      if (effector.type === "hand" && effector.surface === "grip" && target.type === "site" &&
+          target.entity && context.declarations.has(target.entity) && !offset && !target.along)
+        contacts.push({
+          performer, action, counterpart: target.entity, start: arrival, end: Math.min(stop, end),
+          part: `${side}Hand`, kind: "grip",
+          support: { kind: "prop", subject: target.entity, point: target.site, carries: false },
+        });
+    }
     if (stage.type === "goal" && stage.touch && stage.goal.target.type === "place" && stage.goal.target.name === "behindHead" &&
         arrival <= end) contacts.push({
       performer, action, counterpart: null, start: arrival, end: Math.min(stop, end),

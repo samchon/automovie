@@ -13,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { prepareRigidPath } from "../human-custody/prepareRigidPath";
 import { motionFailure } from "../motion/motionFailure";
 import { goalFrame } from "./goalFrame";
 import type { IGoalContext } from "./IGoalContext";
@@ -22,7 +23,7 @@ import { prepareHandStage } from "./prepareHandStage";
 
 type Stage = Extract<IHumanAction.Part, { type: "reachArm" }>["props"]["stages"][number];
 
-/** Translate the fitted wrist along a circle in a stationary material frame. */
+/** Bind a periodic wrist path once, independent of its cycle count. */
 export function prepareTraceStage(
   context: IGoalContext,
   meetings: MeetingFrames,
@@ -39,8 +40,31 @@ export function prepareTraceStage(
 ): IAutoMovieResult<IHandStage, IAutoMovieCompilerFinding, null> {
   const trace = stage.type === "trace" ? stage : stage.stroke;
   const unsupported = () => motionFailure("motion.reach", "service", stage.type,
-    "a uniform circle in a stationary frame", "The stroke requires a different path or contact law.",
+    "a uniform circle or a round trip between fixed goals", "The stroke requires a different path or contact law.",
     [row.action, side, stage.start]);
+  if (trace.type === "between" && stage.type === "stroke") {
+    const { from, to } = trace;
+    const { count } = stage;
+    if (stage.envelope === "sine2" || JSON.stringify(from.effector) !== JSON.stringify(to.effector) ||
+        (stage.effector && JSON.stringify(stage.effector) !== JSON.stringify(from.effector))) return unsupported();
+    if (!(start < end && Number.isSafeInteger(count) && count > 0))
+      return motionFailure("motion.reach", "range", count, "positive cycles and duration",
+        "The round trip has no finite traversal.", [row.action, side, stage.start]);
+    const bind = (goal: typeof from) => prepareHandStage(context, meetings, row, side, {
+      type: "goal", start: stage.start, end: stage.end, goal,
+    }, start, end, departure, previous, pointing);
+    const a = bind(from);
+    if (!a.success) return a;
+    const b = bind(to);
+    if (!b.success) return b;
+    if (!a.value.fixed || !b.value.fixed) return unsupported();
+    const path = prepareRigidPath([{ time: 0, pose: a.value.fixed }, { time: 1, pose: b.value.fixed }])!;
+    const at = ({ filmSecond: t }: Reader.IInstant): ReturnType<IHandStage["wrist"]> => {
+      const phase = t <= start || t >= end ? 0 : (((t - start) / (end - start)) * count) % 1;
+      return { success: true, value: path(2 * Math.min(phase, 1 - phase)) };
+    };
+    return { success: true, value: { ...a.value, fixed: undefined, wrist: at, independent: at } };
+  }
   if (trace.type !== "trace" || trace.path.type !== "circle" || !trace.effector) return unsupported();
   const { frame, effector, path } = trace;
   const align = stage.type === "trace" ? stage.align ?? "frame" : setup?.goal.align ?? "frame";

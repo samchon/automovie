@@ -54,7 +54,9 @@ export function prepareCustody(
   const held = new Map<string, IHold>();
   const history: IHold[] = [];
   const launched = new Set<string>();
-  const transfers = new Map<string, { prop: string; carrier: string; site: string; start: number; end: number }>();
+  const transfers = new Map<string, {
+    prop: string; carrier: string; site: string; start: number; end: number; giver: IHold;
+  }>();
   function mounted(prop: string): boolean {
     return transfers.has(prop) || custody.some((row) => row.prop === prop && row.bone === null);
   }
@@ -134,7 +136,7 @@ export function prepareCustody(
           custody.find((c) => c.prop === owner && c.bone === null && c.interval.end > time)?.carrier);
       }
       close(hold, time);
-      transfers.set(prop, { prop, carrier: to.entity, site: to.site, start: time, end: terminal });
+      transfers.set(prop, { prop, carrier: to.entity, site: to.site, start: time, end: terminal, giver: hold });
       return done;
     }
     if (part.type === "custodyLoose") {
@@ -157,7 +159,11 @@ export function prepareCustody(
             "The requested release disagrees with the held prop.");
         close(hold, time);
       } else if (transfer) {
-        if (transfer.start >= time || side ||
+        // The hand may open on the launcher after handing the projectile
+        // to its mount. It no longer carries the projectile independently.
+        if (transfer.start >= time ||
+            (side && (transfer.giver.performer !== performer ||
+              !transfer.giver.grips.some((grip) => grip.side === side))) ||
             (line?.type === "mouth" && (line.prop !== transfer.carrier || line.site !== transfer.site)))
           return motionFailure("motion.custody", "conflict", prop, "an entered launcher mount",
             "The release does not follow the declared transfer.");
@@ -400,7 +406,7 @@ export function prepareCustody(
             return motionFailure("motion.custody", "reference", site ?? id,
               "an entered prop or fixed support frame", "The requested material frame is not available.");
           return { success: true, value: local ? Rigid.prepareCompose(root)(local) : root };
-        }, rigs);
+        }, rigs, props);
       },
     };
     const before: number = errors.length;

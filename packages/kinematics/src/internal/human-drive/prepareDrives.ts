@@ -112,6 +112,8 @@ export function prepareDrives(
   return { success: true, value: {
     crankRadius: (id, site) => radii.get(id)?.get(site),
     has: (id) => drives.has(id),
+    rests: (id, site, interval) => interval.start >= start && interval.end <= end &&
+      interval.start <= interval.end && !!drives.get(id)?.rests(site, interval),
     station: (id, site) => drives.get(id)?.station(site),
     at(id, site, instant, root) {
       const drive: IDrivenProp | undefined = drives.get(id);

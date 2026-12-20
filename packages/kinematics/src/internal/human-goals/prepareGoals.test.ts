@@ -115,6 +115,31 @@ test("a wiping palm arrives at the nearest circle point and stays on its slab in
   assert.ok(vclose(read(track, 4).point, zero, precision));
 });
 
+test("a million socket strokes share one fitted pair and preserve the exact return on seeks", () => {
+  const mouth = { type: "world", transform: { position: forward, rotation } } as const;
+  const goal = { effector: right, target: mouth };
+  const stroke = action("a", { type: "reachArm", props: {
+    side: "right", back: "end", stages: [
+      { type: "stroke", start: "meet", end: "next", count: 1048576,
+        stroke: { type: "between", from: goal, to: {
+          effector: right, target: { type: "within", of: mouth, depth: 0.25 },
+        } } },
+    ],
+  } });
+  let reads = 0;
+  const result = prepareGoals(snapshot(stroke), props, rigs, [actor("a")], (id) => {
+    ++reads;
+    return actor(id);
+  });
+  assert.ok(result.success);
+  const track = result.value.arms[0]!;
+  const prepared = reads;
+  for (const t of [3, 1, 2, 1])
+    assert.ok(vclose(read(track, t).point, { x: 0, y: -0.04, z: 1 }, precision));
+  assert.ok(vclose(read(track, 2 + 2 ** -20).point, { x: 0, y: -0.29, z: 1 }, precision));
+  assert.equal(reads, prepared);
+});
+
 test("a repeated circle approaches its first point and never revisits the base during seeks", () => {
   const frame = { type: "world", transform: { position: forward, rotation } } as const;
   const stroke = action("a", { type: "reachArm", props: {

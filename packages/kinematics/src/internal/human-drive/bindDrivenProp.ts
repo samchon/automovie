@@ -68,6 +68,16 @@ export function bindDrivenProp(
   }
   const fixed: boolean = !(prop.held || prop.worn || prop.mounted || prop.mate);
   return { success: true, value: {
+    rests(name, interval) {
+      if (!fixed) return false;
+      const site = model.affordances.find((item) => item.id === name);
+      if (!site) return false;
+      // Only a riding site can move with an articulation. A stationary
+      // input set also leaves every coupled coordinate fixed.
+      if (!site.rides) return true;
+      for (const track of tracks.values()) if (track.speed(interval) !== 0) return false;
+      return true;
+    },
     frame: fixed ? prop.frame : undefined,
     station: fixed ? prepareDriveStation(model, tracks, prop.frame) : () => undefined,
     travels(second): Pose["travels"] {
