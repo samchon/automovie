@@ -883,6 +883,7 @@ export namespace MotionInventory {
       rideMotorcycle: "rideMotorcycle",
       rideScooter: "rideScooter",
       rideSeated: "rideSeated",
+      mountSeated: "mountSeated",
       bikeTransfer: "bikeTransfer",
     },
     AutoMovieMotionHumanWardrobe: {
