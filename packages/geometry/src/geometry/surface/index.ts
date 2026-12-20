@@ -4,6 +4,7 @@ export * from "./AutoMovieGeometryNativeCoordinate";
 export * from "./AutoMovieGeometrySeamStation";
 export * from "./AutoMovieGeometryViewAxis";
 export * from "./AutoMovieGeometryViewAxisJet";
+export * from "./AutoMovieGeometryViewChain";
 export * from "./AutoMovieGeometryViewJointedPath";
 export * from "./AutoMovieGeometryViewOutline";
 export * from "./AutoMovieGeometryViewOutlineRead";
