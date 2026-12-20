@@ -121,7 +121,7 @@ export function prepareSubject(
     Object.hasOwn(window.subjects, id));
   const shaped = demand.shapes?.includes(id) || groups.length > 0;
   const animated = snapshot.timing.humans?.some((part) => part.row.performer === id &&
-    part.parts.some((p) => p.type !== "entered" && p.type !== "claim" && p.type !== "contact"));
+    part.parts.some((p) => p.type !== "cue" && p.type !== "entered" && p.type !== "claim" && p.type !== "contact"));
   const sites = new Map<string, { bone: AutoMovieHumanoidBone; frame: IAutoMovieRigidTransform }>();
   const names = new Set(requests.filter((r) => r.type === "site").map((r) => r.path[0]));
   const actions = snapshot.timing.humans ?? [];
@@ -271,13 +271,19 @@ export function prepareSubject(
     retained = { ...retained, measures, hipHeight: measures.get("hipHeight"), stature: measures.get("stature") };
   }
   if ((shaped || physical) && retained && human && bones) {
-    const profile = marker && !physical ? undefined : request.model.product(human, { type: "profile" });
-    if (profile && !profile.success) return profile;
-    retained = { ...retained, profile: profile?.value };
+    if (physical) {
+      const profile = request.model.product(human, { type: "profile" });
+      if (!profile.success) return profile;
+      retained = { ...retained, profile: profile.value };
+    } else if (!marker) {
+      const body = request.model.product(human, { type: "humanSegments" });
+      if (!body.success) return body;
+      retained = { ...retained, segments: body.value };
+    }
     const segments = !shaped ? [] : marker ? [{ bone: marker.bone, shapes: [{
       id: "marker", kind: "sphere" as const, radius: marker.radius, material: "",
       transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-    }] }] : profile!.value.segments;
+    }] }] : (retained.profile ?? retained.segments)!.segments;
     for (const segment of segments) {
       const local = rigSite(retained, bones, segment.bone);
       if (!local && segment.shapes.length) return motionFailure("motion.frame", "reference", segment.bone,

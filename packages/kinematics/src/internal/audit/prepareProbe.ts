@@ -15,7 +15,8 @@ export function prepareProbe(
   request: Pick<Motion.IPenetration, "subject" | "prop" | "shape" | "bones">,
   self: boolean,
 ) {
-  const profile = rigsOf(reader)?.get(request.subject)?.profile;
+  const rig = rigsOf(reader)?.get(request.subject);
+  const profile = rig?.segments ?? rig?.profile;
   const selected = new Set<string>(request.bones);
   if (!profile || !selected.size || request.bones.some((name) =>
     !profile.segments.some((s) => s.bone === name && s.shapes.length))) return null;

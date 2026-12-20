@@ -377,3 +377,20 @@ test("bearing projection keeps the origin and the signs of forward and transvers
   assert.equal(motion.compareFrames(reader, { ...props, first: second }).success, false);
   assert.equal(motion.compareFrames(reader, { ...props, first: { ...second, normal: origin } }).success, false);
 });
+
+test("posed segment mass and extents require no simulation materials or joint drives", () => {
+  const { id, mass, centerOfMass, segments, provenance } = profile;
+  const rig = { parents: new Map(), sites: new Map(),
+    segments: { id, mass, centerOfMass, segments, provenance, joints: [] } };
+  const actor = person(2);
+  assert.deepEqual(humanSignature(actor, rig).centre(), { x: 2, y: 1, z: 0 });
+  const reader = preparePerformanceReader({
+    actions: [action], events: [], cues: [], contacts: [], simulations: [], interactions: [], custody: [],
+  }, interval, ({ filmSecond }) => ({ success: true, value: {
+    filmSecond, performers: [actor], shapes: [], effects: [], flights: [], inHand: [], groupContacts: [],
+  } }), undefined, undefined, undefined, new Map([["a", rig]]));
+  const extent = audit(reader).boneExtent(reader, { subject: "a", bones: ["hips"],
+    at: { filmSecond: 0 }, along: { ...origin, x: 1 } });
+  assert.ok(extent.success);
+  assert.deepEqual(extent.value, { min: 1.875, max: 2.125 });
+});

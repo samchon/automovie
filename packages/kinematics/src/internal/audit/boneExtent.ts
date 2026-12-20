@@ -14,7 +14,8 @@ export const boneExtent: Motion["boneExtent"] = (reader, { subject, bones, at, a
   if (!sample.success) return sample;
   const owner = sample.value.performers.find((row) => row.id === subject);
   const frames = owner && worldJoints(owner);
-  const profile = rigsOf(reader)?.get(subject)?.profile;
+  const rig = rigsOf(reader)?.get(subject);
+  const profile = rig?.segments ?? rig?.profile;
   const axis = V.normalize(along);
   const negative = V.scale(axis, -1);
   let min = Infinity;

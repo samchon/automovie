@@ -1,12 +1,12 @@
 import { AutoMovieGeometryPhysics as Geometry } from "@automovie/geometry";
 import type {
-  IAutoMoviePhysicalProfile as Profile,
+  IAutoMovieModelProducts,
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
 export function preparePairs(
-  first: Profile,
-  second: Profile | null,
+  first: IAutoMovieModelProducts.IHumanSegments,
+  second: IAutoMovieModelProducts.IHumanSegments | null,
   selected?: ReadonlySet<string>,
 ) {
   const pairs: {

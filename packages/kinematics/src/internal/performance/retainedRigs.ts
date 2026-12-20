@@ -3,6 +3,7 @@ import type { AutoMovieHumanModel } from "@automovie/human";
 import type {
   AutoMovieHumanoidBone as Bone,
   IAutoMovieBodyMeasure,
+  IAutoMovieModelProducts,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResolvedBones,
   IAutoMoviePhysicalProfile,
@@ -20,6 +21,7 @@ export interface IRig {
   readonly human?: boolean;
   readonly skeleton?: IAutoMovieSkeleton;
   readonly resolve?: (pose: IAutoMoviePose) => IAutoMovieResolvedBones;
+  readonly segments?: IAutoMovieModelProducts.IHumanSegments;
   readonly profile?: IAutoMoviePhysicalProfile;
   readonly parents: ReadonlyMap<Bone, Bone | null>;
   readonly sites: ReadonlyMap<string, { bone: Bone; frame: Frame }>;

@@ -26,7 +26,7 @@ import { readSupport } from "./readSupport";
 
 export function prepareHumanAudit(reader: Reader, id: string, full: boolean, interval: Reader["interval"]) {
   const rig = rigsOf(reader)?.get(id);
-  const profile = rig?.profile;
+  const profile = rig?.segments ?? rig?.profile;
   const path = full ? prepareContinuity(reader, id, true) : undefined;
   const self = full && profile ? preparePairs(profile, null) : undefined;
   const solids = full ? profile?.segments.flatMap((segment) => segment.shapes.map((shape) => ({

@@ -54,7 +54,7 @@ export function humanSignature(subject: Reader.ISubject, rig?: IRig) {
   // Pinocchio b4a22836 include/pinocchio/src/algorithm/center-of-mass.hxx:146-199,
   // unittest/com.cpp:34-66. The reader already places every segment in world space.
   function centre(): Vector | null {
-    const profile = rig?.profile;
+    const profile = rig?.segments ?? rig?.profile;
     if (!profile?.segments.length) return null;
     let sum: Vector = { x: 0, y: 0, z: 0 };
     for (const segment of profile.segments) {
