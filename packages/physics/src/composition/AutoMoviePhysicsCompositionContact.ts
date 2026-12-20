@@ -17,9 +17,12 @@ import type {
 } from "@automovie/interface";
 
 import { prepareResolveContactEvents } from "../internal/continuous-contact/prepareResolveContactEvents";
+import { prepareSweepAndPrune } from "../internal/spatial-search/prepareSweepAndPrune";
 
 /** Public operations for Auto Movie Engine Composition Contact. */
 export namespace AutoMoviePhysicsCompositionContact {
+  /** Visit overlapping world boxes at each sampled instant. */
+  export const prepareSweep = prepareSweepAndPrune;
   /**
    * Prepare to measure whether two displayed bodies meet: the least signed separation, in
    * metres, between every declared collider of one body's named segments (an

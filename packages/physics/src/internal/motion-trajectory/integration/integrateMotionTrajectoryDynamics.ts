@@ -6,6 +6,7 @@ import type {
   IAutoMovieTrajectoryIntegrationError,
 } from "@automovie/interface";
 
+import type { IMotionTrajectoryFixed } from "../sampling/IMotionTrajectoryFixed";
 import { MOTION_TRAJECTORY_INTEGRATION_STEP } from "./MOTION_TRAJECTORY_INTEGRATION_STEP";
 import { admitMotionTrajectoryInterval } from "./admitMotionTrajectoryInterval";
 import { integrateFixedMotionTrajectory } from "./integrateFixedMotionTrajectory";
@@ -19,7 +20,7 @@ import { prepareDormandPrinceTrajectory } from "./prepareDormandPrinceTrajectory
  */
 export function integrateMotionTrajectoryDynamics(
   props: IAutoMovieIntegrateMotionTrajectory.IFixedProps,
-): IAutoMovieResult.ISuccess<IAutoMovieIntegrateMotionTrajectory.ITrajectory, IAutoMovieTrajectoryIntegrationError>;
+): IAutoMovieResult.ISuccess<IMotionTrajectoryFixed, IAutoMovieTrajectoryIntegrationError>;
 export function integrateMotionTrajectoryDynamics(
   props: IAutoMovieIntegrateMotionTrajectory.IProps,
 ): IAutoMovieResult<IAutoMovieIntegrateMotionTrajectory.ITrajectory, IAutoMovieTrajectoryIntegrationError>;

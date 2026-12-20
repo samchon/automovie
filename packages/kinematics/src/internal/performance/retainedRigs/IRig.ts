@@ -3,6 +3,7 @@ import type {
   AutoMovieHumanoidBone as Bone,
   IAutoMovieBodyMeasure,
   IAutoMovieModelProducts,
+  IAutoMovieMotionHumanPerformer,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResolvedBones,
   IAutoMoviePhysicalProfile,
@@ -15,6 +16,7 @@ import type { IStepClock } from "../../human-step-over/IStepClock";
 import type { IBodyGeometry } from "../IBodyGeometry";
 
 export interface IRig {
+  readonly attributes?: IAutoMovieMotionHumanPerformer["attributes"];
   readonly airborne?: readonly Reader.IAction["interval"][];
   readonly steps?: readonly { action: Reader.IAction; clock: IStepClock }[];
   readonly measures?: ReadonlyMap<keyof IAutoMovieBodyMeasure, number>;

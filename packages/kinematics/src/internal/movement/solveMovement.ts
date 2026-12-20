@@ -84,7 +84,7 @@ export function solveMovement(
   if (movement.type === "group")
     return movement.spacing.type === "coupled"
       ? bindTrain(request, occurrence, movement.spacing)
-      : bindGroup(request, occurrence, movement);
+      : bindGroup(request, occurrence, movement, readPerformance);
   if (movement.type === "leggedAct" || movement.type === "leggedPose" || movement.type === "leggedSpans")
     return bindLeggedAction(request, occurrence, movement, readPerformance);
   if (movement.type === "occurrence")

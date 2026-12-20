@@ -12,7 +12,7 @@ export interface IPerformanceSnapshot {
   readonly releaseOnly?: boolean;
   readonly selection: IAutoMovieCompilerSelection<"performance">;
   readonly timing: IPerformanceTiming;
-  readonly performers: readonly (Context.IData<Pick<Performance.IPerformer, "id" | "source" | "pose" | "skins">> &
+  readonly performers: readonly (Context.IData<Pick<Performance.IPerformer, "id" | "source" | "pose" | "skins" | "profile">> &
     { readonly measures?: readonly (keyof IAutoMovieBodyMeasure)[] })[];
   readonly environment: Context.IData<Performance["environment"]>;
   readonly round?: readonly string[];

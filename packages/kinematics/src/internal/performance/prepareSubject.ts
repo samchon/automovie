@@ -330,7 +330,8 @@ export function prepareSubject(
       if (measurement.success) measures.set(name, measurement.value);
       else if (row.measures?.includes(name)) return measurement;
     }
-    retained = { ...retained, measures, hipHeight: measures.get("hipHeight"), stature: measures.get("stature") };
+    retained = { ...retained, attributes: row.profile?.attributes, measures,
+      hipHeight: measures.get("hipHeight"), stature: measures.get("stature") };
   }
   const floor = ownActions.some((action) => action.parts.some((part) => part.type === "lieDown"));
   if ((shaped || mass || physical || hip || floor || goals.skin) && retained && human && bones) {

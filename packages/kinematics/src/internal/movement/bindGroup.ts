@@ -4,9 +4,11 @@ import type {
   IAutoMovieMotionMovementGroup,
   IAutoMovieMotionMovementOutput,
   IAutoMovieMotionOccurrence,
+  IAutoMoviePerformanceReader,
 } from "@automovie/interface";
 
 import { bindMovement } from "./bindMovement";
+import { bindCrowd } from "./crowd/bindCrowd";
 import { bindFlock } from "./flock/bindFlock";
 import { movementFinding } from "./movementFinding";
 import { bindStreet } from "./traffic/bindStreet";
@@ -15,8 +17,10 @@ export function bindGroup(
   request: IAutoMovieCompilerRequest,
   occurrence: IAutoMovieMotionOccurrence,
   movement: Context.IData<IAutoMovieMotionMovementGroup>,
+  readPerformance?: (demand?: IAutoMoviePerformanceReader.IRequest) => IAutoMoviePerformanceReader | undefined,
 ): IAutoMovieMotionMovementOutput {
   const { spacing } = movement;
+  if (spacing.type === "avoiding") return bindCrowd(request, occurrence, spacing, readPerformance);
   if (spacing.type === "driven") return bindStreet(occurrence, spacing);
   if (spacing.type === "steered")
     return bindFlock(occurrence, spacing, (course, start, end) =>
