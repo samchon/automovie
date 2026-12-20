@@ -4,4 +4,6 @@ import type { IAutoMovieCompilerReference } from "../compiler";
 export interface IAutoMovieMotionGroundSource {
   readonly environment: IAutoMovieCompilerReference<"environment">;
   readonly space: string;
+  /** Restrict a placement to this support patch within its space. */
+  readonly surfaceId?: string;
 }

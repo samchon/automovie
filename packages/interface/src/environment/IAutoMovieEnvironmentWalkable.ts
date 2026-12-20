@@ -21,9 +21,9 @@ export namespace IAutoMovieEnvironmentWalkable {
     readonly radius: number;
 
     /**
-     * Required upright headroom in metres.
+     * Required upright headroom in metres. Zero requests no extra headroom.
      *
-     * @exclusiveMinimum 0
+     * @minimum 0
      */
     readonly height: number;
   }
@@ -33,8 +33,18 @@ export namespace IAutoMovieEnvironmentWalkable {
     /** Region identity within this agent's layer. */
     readonly id: string;
 
-    /** Supporting patch for ground reads. */
-    readonly surfaceId: string;
+    /** Erode the union across traversable seams, keeping individual availability. */
+    readonly patches: readonly {
+      readonly surfaceId: string;
+      readonly availableStart: number | null;
+      readonly boundary: readonly IAutoMovieVector3[];
+      readonly holes: readonly (readonly IAutoMovieVector3[])[];
+    }[];
+    /** Crossing a finish seam does not require a new clearance radius. */
+    readonly seams: readonly {
+      readonly surfaces: readonly [string, string];
+      readonly points: readonly IAutoMovieVector3[];
+    }[];
 
     /** Eroded outer ring, with no repeated final point. */
     readonly boundary: readonly IAutoMovieVector3[];

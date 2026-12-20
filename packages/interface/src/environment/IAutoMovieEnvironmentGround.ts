@@ -11,11 +11,21 @@ export interface IAutoMovieEnvironmentGround {
   /** World Y in metres. */
   readonly height: number;
 
-  /** Vertical metres per metre along world +X. */
-  readonly risePerX: number;
+  /** Vertical metres per metre along world +X. Null at a kink in X. */
+  readonly risePerX: number | null;
 
-  /** Vertical metres per metre along world +Z. */
-  readonly risePerZ: number;
+  /** Vertical metres per metre along world +Z. Null at a kink in Z. */
+  readonly risePerZ: number | null;
+
+  /** Incident patch limits, including both derivatives at a crease. */
+  readonly facets: readonly {
+    readonly surfaceId: string;
+    readonly risePerX: number;
+    readonly risePerZ: number;
+  }[];
+
+  /** First eligible departure in film seconds, null if unrestricted. */
+  readonly availableStart: number | null;
 
   /** Unidentified finishes have no inferred friction or impact sound. */
   readonly material: AutoMovieModelMaterial | null;
@@ -28,7 +38,10 @@ export namespace IAutoMovieEnvironmentGround {
     /** Compiled space id. */
     readonly spaceId: string;
 
-    /** Restrict the read to one patch. Omission requires a unique support. */
+    /**
+     * Restrict to one patch. Otherwise take the topmost support. An authored
+     * finish owns its rim over the substrate. Unresolved ties refuse.
+     */
     readonly surfaceId?: string;
 
     /** Finite world X in metres. */

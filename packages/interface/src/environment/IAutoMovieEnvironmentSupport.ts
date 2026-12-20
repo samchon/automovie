@@ -24,4 +24,6 @@ export interface IAutoMovieEnvironmentSupport {
 
   /** Null leaves the physical material unknown. */
   readonly material: AutoMovieModelMaterial | null;
+  /** First eligible departure in film seconds, null if unrestricted. */
+  readonly availableStart: number | null;
 }

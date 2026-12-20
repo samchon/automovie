@@ -1,4 +1,5 @@
 import type { IAutoMovieRigidTransform } from "../geometry/primitive/IAutoMovieRigidTransform";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 
 /** Shared directed topology. libOpenDRIVE OpenDriveMap.cpp:1233–1259 and tests/test.cpp:168–194. */
 export interface IAutoMovieEnvironmentRouteGraph {
@@ -46,7 +47,23 @@ export namespace IAutoMovieEnvironmentRouteGraph {
     /** Traversal length in metres, including changes of height. */
     readonly length: number;
 
+    /** Directed world centreline with ordered support and clearance changes. */
+    readonly sections: readonly ISection[];
+
     /** Moving fixture controlling passage, null for an unconditional link. */
     readonly fixtureId: string | null;
+  }
+
+  export interface ISection {
+    readonly kind: "level" | "grade" | "tread" | "lift";
+    readonly points: readonly [IAutoMovieVector3, IAutoMovieVector3, ...IAutoMovieVector3[]];
+    readonly spaceId: string;
+    /** One id per tread. Null for a suspended segment. */
+    readonly surfaceId: string | null;
+    /** World metres before erosion. Null height means open sky. */
+    readonly width: number;
+    readonly height: number | null;
+    /** Film seconds. Null indicates no static departure gate. */
+    readonly availableStart: number | null;
   }
 }

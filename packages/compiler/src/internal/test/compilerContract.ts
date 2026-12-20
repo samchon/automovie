@@ -58,6 +58,24 @@ if (plan.success) {
 compiler.add(door);
 compiler.add(stage);
 const layout = compiler.environment.compile(stage.id);
+if (layout.success) {
+  const environment = layout.value;
+  compiler.environment.display(environment);
+  const graph = compiler.environment.routeGraph(environment);
+  if (graph.success)
+    for (const link of graph.value.links)
+      link.sections.map(section => [section.surfaceId, section.points, section.availableStart]);
+  for (const { id: spaceId } of environment.spaces) {
+    compiler.environment.stations({ environment, spaceId });
+    const clear = compiler.environment.walkable({ environment, spaceId, agent: { radius: 0.3, height: 0 } });
+    if (clear.success) clear.value.regions.map(region => [region.patches, region.seams]);
+    const crest = compiler.environment.ground({ environment, spaceId, x: 1, z: 0.5 });
+    if (crest.success && crest.value?.risePerX === null)
+      crest.value.facets.map(facet => facet.risePerX);
+  }
+  // @ts-expect-error Flattening a path loses literal slash boundaries.
+  compiler.environment.anchor({ environment, path: "west/door/hinge" });
+}
 if (layout.success) compiler.environment.anchor({
   environment: layout.value,
   path: ["west/door", "hinge"],

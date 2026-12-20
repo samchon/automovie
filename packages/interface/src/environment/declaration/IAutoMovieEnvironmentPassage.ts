@@ -14,6 +14,8 @@ import type { IAutoMovieEnvironmentPassageForm } from "./IAutoMovieEnvironmentPa
 export interface IAutoMovieEnvironmentPassage {
   /** Discriminator. */
   type: "passage";
+  /** Allowed traversal. Omission permits either direction. */
+  direction?: "from-to" | "to-from" | "both";
 
   /** Anchor at one end. */
   from: readonly [entry: string, ...anchors: string[]];

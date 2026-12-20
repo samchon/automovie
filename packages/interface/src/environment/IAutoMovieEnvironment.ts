@@ -9,10 +9,18 @@ export interface IAutoMovieEnvironment {
 
   /** Placed occurrences in declaration and expansion order. */
   readonly placements: readonly IAutoMovieEnvironment.IPlacement[];
+  /** Includes isolated spaces with no routes or portals. */
+  readonly spaces: readonly IAutoMovieEnvironment.ISpace[];
 }
 
 /** Resolved frames follow SDFormat FrameSemantics.cc:1745–1783. */
 export namespace IAutoMovieEnvironment {
+  export interface ISpace {
+    readonly id: string;
+    readonly path: readonly [string, ...string[]];
+    readonly surfaces: readonly string[];
+  }
+
   /** Multiple occurrences can share one model publication. */
   export interface IPlacement {
     /** Qualified occurrence id, independent of the model's id. */

@@ -1,5 +1,7 @@
+import type { IAutoMovieSpaceObservationStation } from "../architecture/IAutoMovieSpaceObservationStation";
 import type { IAutoMovieCompilerResult, IAutoMovieCompilerSelection } from "../compiler";
 import type { IAutoMoviePropSpec } from "../harness/IAutoMoviePropSpec";
+import type { IAutoMovieModel } from "../model";
 import type { IAutoMovieWorldBounds } from "../production/scene/IAutoMovieWorldBounds";
 import type { AutoMovieEnvironmentFindingKind } from "./AutoMovieEnvironmentFindingKind";
 import type { IAutoMovieCompiledEnvironment } from "./IAutoMovieCompiledEnvironment";
@@ -82,6 +84,15 @@ export interface IAutoMovieEnvironmentQueries {
   /** Named sets in declaration order. Blender sequencer render.cc:1429–1437. */
   readonly lightSets: IAutoMovieEnvironmentQueries.IProduct<readonly IAutoMovieEnvironmentLightSet[]>;
 
+  /** Include generated terrain and construction in addition to placed models. */
+  readonly display: IAutoMovieEnvironmentQueries.IProduct<readonly IAutoMovieEnvironmentQueries.IDraw[]>;
+
+  /** Resolve inspection views against rest obstacles in the selected space. */
+  readonly stations: IAutoMovieEnvironmentQueries.IRead<
+    { readonly environment: IAutoMovieEnvironmentQueries.IKey; readonly spaceId: string },
+    readonly IAutoMovieSpaceObservationStation[]
+  >;
+
   /** Checked prop occurrences in placement order. */
   readonly props: IAutoMovieEnvironmentQueries.IProduct<readonly IAutoMoviePropSpec[]>;
 
@@ -103,6 +114,12 @@ export interface IAutoMovieEnvironmentQueries {
 
 /** Structural keys retain occurrence identity independently of content. */
 export namespace IAutoMovieEnvironmentQueries {
+  /** Rest model with meshes, materials and images in this placement's frame. */
+  export interface IDraw {
+    readonly placement: string;
+    readonly model: IAutoMovieModel;
+  }
+
   /** A retained compilation is never looked up again by its authored id. */
   export type IKey = string | IAutoMovieCompiledEnvironment | IAutoMovieCompilerSelection<"environment">;
 
