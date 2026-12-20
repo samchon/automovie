@@ -53,7 +53,7 @@ export function installModel(
         ({ record, demand }: typeof input) => modelProduct(record, demand), input)),
   });
   const draw = registry.register<{
-    draw: IAutoMovieModelDraw; measured?: IModelMount["measured"];
+    draw: IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDraw>; measured?: IModelMount["measured"];
   }, IModelDraw, Finding, "content">({
     name: "model.draw", keying: "content",
     execute: (context, key) => context.service("model.draw",

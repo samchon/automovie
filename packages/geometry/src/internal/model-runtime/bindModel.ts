@@ -19,7 +19,11 @@ export function bindModel(
   member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieModelDeclaration>,
   scope: readonly IAutoMovieCompilerOwner[],
   draw: IModelDraw | null,
-  resolve: (input: IAutoMovieModelDraw, path: readonly (string | number)[], id: string) => IModelDraw,
+  resolve: (
+    input: IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDraw>,
+    path: readonly (string | number)[],
+    id: string,
+  ) => IModelDraw,
   issues: ModelIssues,
   mount?: IAutoMovieTransform,
 ): IModelInput {
@@ -129,14 +133,18 @@ export function bindModel(
       .map(([name, value]) => [name, visit(value, name, [...path, name])]));
   }
 
-  function expression(node: object): node is IAutoMovieModelDeclaration.IArithmetic<string> |
-    IAutoMovieModelDeclaration.IQuantity {
+  function expression(node: object): node is IAutoMovieCompilerQueryContext.IData<
+    IAutoMovieModelDeclaration.IArithmetic<string> | IAutoMovieModelDeclaration.IQuantity
+  > {
     return ("dimension" in node && typeof node.dimension === "string" &&
       Object.keys(node).every((key: string): boolean => key === "dimension" || key === "model")) ||
       ("operator" in node && "left" in node && "right" in node);
   }
 
-  function read({ model, dimension }: IAutoMovieModelDeclaration.IQuantity, path: Path): IModelMeasure {
+  function read(
+    { model, dimension }: IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDeclaration.IQuantity>,
+    path: Path,
+  ): IModelMeasure {
     if (!model && !draw) throw issues;
     let source: IModelDraw | undefined = model ? undefined : draw ?? undefined;
     if (model && model.target === "model") {

@@ -1,11 +1,20 @@
-import type { AutoMovieModelUnit, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import type { IModelMeasure } from "./IModelMeasure";
 
+type Operand = IAutoMovieCompilerQueryContext.IData<
+  IAutoMovieModelDeclaration.IArithmetic<string>["left"]
+>;
+type Quantity = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDeclaration.IQuantity>;
+
 export function modelArithmetic(
-  input: IAutoMovieModelDeclaration.IArithmetic<string>["left"],
-  read: (quantity: IAutoMovieModelDeclaration.IQuantity, path: readonly (string | number)[]) => IModelMeasure,
+  input: Operand,
+  read: (quantity: Quantity, path: readonly (string | number)[]) => IModelMeasure,
   path: readonly (string | number)[] = [],
 ): IModelMeasure {
   if (typeof input === "number" || "dimension" in input) {

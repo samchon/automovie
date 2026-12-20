@@ -1,7 +1,8 @@
 import type {
-  AutoMovieModelUnit, IAutoMovieBodyMeasure, IAutoMovieCompilerRegistry, IAutoMovieModelBand, IAutoMovieModelChoice,
-  IAutoMovieModelConstraint, IAutoMovieModelDeclaration, IAutoMovieModelDraw, IAutoMovieModelFigures,
-  IAutoMovieModelLaw, IAutoMovieModelLimit, IAutoMovieModelReader, IAutoMovieResult,
+  AutoMovieModelUnit, IAutoMovieBodyMeasure, IAutoMovieCompilerQueryContext, IAutoMovieCompilerRegistry,
+  IAutoMovieModelBand, IAutoMovieModelChoice, IAutoMovieModelConstraint, IAutoMovieModelDeclaration,
+  IAutoMovieModelDraw, IAutoMovieModelFigures, IAutoMovieModelLaw, IAutoMovieModelLimit, IAutoMovieModelReader,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { createRandom } from "../counter-random/createRandom";
@@ -17,10 +18,18 @@ import { modelBand } from "./modelBand";
 import { modelLaw } from "./modelLaw";
 import { modelMeasure } from "./modelMeasure";
 
+type Draw = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDraw>;
+type Choice = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelChoice>;
+type Law =
+  | IAutoMovieModelLaw
+  | IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDeclaration.IArithmetic<string>>
+  | IAutoMovieModelDeclaration.IMeasure;
+type Quantity = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDeclaration.IQuantity>;
+
 // GarmentCode d44962997902 pygarment/garmentcode/params.py:11-54.
 // Select active branches before resolving any dependent measurement.
 export function drawModel(
-  draw: IAutoMovieModelDraw, measured?: Readonly<Partial<IAutoMovieBodyMeasure>>,
+  draw: Draw, measured?: Readonly<Partial<IAutoMovieBodyMeasure>>,
 ): IAutoMovieResult<
   IModelDraw, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null
 > {
@@ -215,8 +224,7 @@ export function drawModel(
     if (unit === undefined || !Object.hasOwn(draw.units, name)) throw new RangeError(`Unknown dimension ${name}`);
     const value: number | undefined = values.get(name);
     if (value !== undefined) return { value, unit };
-    const law: IAutoMovieModelLaw | IAutoMovieModelDeclaration.IArithmetic<string> |
-      IAutoMovieModelDeclaration.IMeasure | undefined = laws.get(name);
+    const law: Law | undefined = laws.get(name);
     if (!law) throw new RangeError(`Unavailable input ${name}`);
     if (visiting.has(name)) throw new RangeError(`Cyclic dimension ${name}`);
     visiting.add(name);
@@ -229,7 +237,7 @@ export function drawModel(
       };
       const result: IModelMeasure = "source" in law ? modelLaw(law, resolve)
         : "type" in law ? modelMeasure(law, resolve)
-        : modelArithmetic(law, (q: IAutoMovieModelDeclaration.IQuantity): IModelMeasure => {
+        : modelArithmetic(law, (q: Quantity): IModelMeasure => {
           if (q.model) throw new RangeError("Draw arithmetic only reads local dimensions");
           return resolve(q.dimension);
         });
@@ -248,7 +256,7 @@ export function drawModel(
     return createRandom(deriveSeed(String(draw.seed), draw.family, kind, name)).float(0);
   }
 
-  function inactive(choices: Readonly<Record<string, IAutoMovieModelChoice>>, name: string): boolean {
+  function inactive(choices: Readonly<Record<string, Choice>>, name: string): boolean {
     for (const choice of Object.values(choices))
       for (const option of Object.values(choice.options))
         if (option.bands?.[name] || option.figures?.[name] !== undefined || option.laws?.[name] ||

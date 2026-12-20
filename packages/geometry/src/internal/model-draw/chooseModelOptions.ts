@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieCompilerRegistry, IAutoMovieModelBand, IAutoMovieModelChoice,
+  IAutoMovieCompilerQueryContext, IAutoMovieCompilerRegistry, IAutoMovieModelBand, IAutoMovieModelChoice,
   IAutoMovieModelDraw, IAutoMovieModelOption, IAutoMovieModelReader,
 } from "@automovie/interface";
 
@@ -7,15 +7,19 @@ import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { familyFinding } from "../family/familyFinding";
 import { modelBand } from "./modelBand";
 
+type Draw = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDraw>;
+type Choice = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelChoice>;
+type Option = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelOption>;
+
 // Prove eligibility using only declared intervals, owners and authored values.
 // A future axis may replace a band. Stop at the first compatible completion
 // of a candidate, without drawing a dimension or weighting it by child count.
 export function chooseModelOptions(
-  draw: IAutoMovieModelDraw, random: (kind: string, name: string) => number,
+  draw: Draw, random: (kind: string, name: string) => number,
   errors: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[],
-): Map<string, { name: string; option: IAutoMovieModelOption }> {
-  type Axis = [string, IAutoMovieModelChoice];
-  const selected: Map<string, { name: string; option: IAutoMovieModelOption }> = new Map();
+): Map<string, { name: string; option: Option }> {
+  type Axis = [string, Choice];
+  const selected: Map<string, { name: string; option: Option }> = new Map();
   const pending: Axis[] = axes(draw.choices);
   const local: Set<string> = new Set();
   collect(pending);
@@ -54,7 +58,7 @@ export function chooseModelOptions(
   }
   return selected;
 
-  function axes(choices: IAutoMovieModelOption["choices"]): Axis[] {
+  function axes(choices: Option["choices"]): Axis[] {
     return Object.entries(choices ?? {}).sort(([a], [b]) => a < b ? -1 : a === b ? 0 : 1);
   }
 
@@ -66,7 +70,7 @@ export function chooseModelOptions(
     }
   }
 
-  function check(axis: string, name: string, option: IAutoMovieModelOption, rest: Axis[]): string | null {
+  function check(axis: string, name: string, option: Option, rest: Axis[]): string | null {
     if (selected.has(axis)) return `repeated choice ${axis}`;
     selected.set(axis, { name, option });
     try {
