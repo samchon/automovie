@@ -1,4 +1,8 @@
-import { AutoMovieGeometryGravity as Gravity, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryGravity as Gravity,
+  type AutoMovieGeometryMotionSampling as Sampling,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import { poseCurve } from "../human-action/poseCurve";
@@ -13,7 +17,9 @@ interface IKey {
 export function supportTrajectory(
   keys: readonly IKey[],
   flights: readonly { start: number; end: number }[],
+  rest?: Sampling.IMinimumJerk,
 ) {
+  if (rest && flights.length) return undefined;
   const points: (Vector & { time: number; stop: boolean })[] = [];
   const byTime = new Map(keys.map((p, i) => [p.second, i]));
   const speeds = new Map<number, number>();
@@ -52,6 +58,7 @@ export function supportTrajectory(
   // SciPy e29dcb65 scipy/interpolate/_cubic.py:263-307 and
   // tests/test_polyint.py:549-570. A reversal or a hold has zero tangent.
   function axis(name: "x" | "y" | "z") {
+    if (rest) return poseCurve(points.map((p) => ({ second: p.time, value: p[name] })), rest);
     const slopes = pchipSlopes(points, name);
     return poseCurve(points.map((p, i) => ({
       second: p.time, value: p[name],

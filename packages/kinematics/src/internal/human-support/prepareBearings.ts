@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
@@ -26,6 +27,7 @@ import { rigSite } from "../performance/retainedRigs";
 import type { IBearing } from "./IBearing";
 import type { ISupportInput } from "./ISupportInput";
 import type { ISupportTrack } from "./ISupportTrack";
+import { sameAttitude } from "./sameAttitude";
 import { supportBalance } from "./supportBalance";
 import { supportFootSpeed } from "./supportFootSpeed";
 import { supportPosture } from "./supportPosture";
@@ -53,14 +55,23 @@ export function prepareBearings(
   input: ISupportInput,
   props: Support<string>["props"],
 ): IAutoMovieResult<ISupportTrack, IAutoMovieCompilerFinding, null> {
-  const plan = supportWindows(input, props);
-  if (!plan.success) return plan;
-  const { bearings, boundaries, flights } = plan.value;
+  const rest: Sampling.IMinimumJerk | undefined = "minimumJerk" in props && props.minimumJerk
+    ? Sampling.prepareMinimumJerk() : undefined;
   const { row, end, rig, root, times } = input;
   const { performer, action } = row;
   const start = row.interval.start;
   const fail = (field: string, reason: string, value: string | number = action, kind = "service") =>
     motionFailure("motion.support", kind, value, "a supported posture on the action clock", reason, ["props", field]);
+  // Offsets on the shared face are measured in the performer's heading.
+  // A direct prop contact still uses the prop's own axes.
+  const plan = supportWindows(rest ? { ...input, station(target) {
+    const placed = input.station(target);
+    if (placed && "type" in target && target.type === "proportional" &&
+        (root.rotation.x || root.rotation.z || !sameAttitude(placed.frame.rotation, root.rotation))) return undefined;
+    return placed;
+  } } : input, props);
+  if (!plan.success) return plan;
+  const { bearings, boundaries, flights } = plan.value;
   const entry = new Map(input.joints.map((j) => [j.bone, j]));
   const authored = new Map<number, IKey>();
   const changes = new Set(boundaries);
@@ -103,7 +114,7 @@ export function prepareBearings(
     }
   }
   complete(sorted);
-  const preferred = poseKeys({ instants }, { keys: sorted, frame: "entry" }, root, input.joints, selected);
+  const preferred = poseKeys({ instants }, { keys: sorted, frame: "entry" }, root, input.joints, selected, rest);
   if (!preferred) return fail("keys", "The preferred posture could not be bound.");
   const knots = new Set([...boundaries, ...authored.keys()]);
   const keys: IKey[] = [];
@@ -214,9 +225,9 @@ export function prepareBearings(
         const flight = landings.get(item.start);
         const transfer = preceding && flight !== preceding.end && previousKey <= preceding.end;
         if (preceding && transfer) {
-          const lift = preceding.lift ?? item.lift;
+          const lift = rest ? item.lift : preceding.lift ?? item.lift;
           if (lift === undefined) return fail("contacts", "A transfer needs an explicit lift or intermediate key.", limb);
-          const swing = supportSwing(preceding.goal!, goal, preceding.end, item.start, lift);
+          const swing = supportSwing(preceding.goal!, goal, preceding.end, item.start, lift, rest);
           if (!swing) return fail("contacts", "The swing cannot be represented.", limb, "range");
           knots.add(preceding.end + (item.start - preceding.end) / 2);
           chain.push({ start: preceding.end, end: item.start, at(t, base) {
@@ -264,8 +275,8 @@ export function prepareBearings(
     if (authored.has(second)) previousKey = second;
   }
   complete(keys);
-  const body = poseKeys({ instants }, { keys, frame: "entry" }, root, input.joints, selected);
-  const path = supportTrajectory(keys, flights);
+  const body = poseKeys({ instants }, { keys, frame: "entry" }, root, input.joints, selected, rest);
+  const path = supportTrajectory(keys, flights, rest);
   if (!body || !path || !(body.spin <= Number.MAX_VALUE) || [...body.rates.values()].some((v) => !(v <= Number.MAX_VALUE)))
     return fail("flights", "Missing launch, absorption or representable pose rates.", action, "timing");
   for (const t of path.knots) knots.add(t);

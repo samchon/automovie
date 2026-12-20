@@ -1,4 +1,5 @@
 import {
+  type AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
@@ -33,6 +34,7 @@ export function poseKeys(
   root: Frame,
   joints: readonly IAutoMovieJointPose[],
   bones: Iterable<Bone>,
+  rest?: Sampling.IMinimumJerk,
 ) {
   const { keys, channels } = props;
   const timeline = new Map(row.instants.map((a) => [a.name, a.filmSecond]));
@@ -48,12 +50,12 @@ export function poseKeys(
     return poseCurve(keys.map((key, index) => ({
       second: times[index]!, value: key.posture.root[axis], stop: key.stop,
       velocity: key.velocity?.[axis], after: key.after?.[axis],
-    })));
+    })), rest);
   }
   function angle(field: "yaw" | "pitch" | "roll") {
     return poseCurve(keys.map((key, index) => ({
       second: times[index]!, value: key.posture[field], stop: key.stop,
-    })));
+    })), rest);
   }
   const x = component("x"), y = component("y"), z = component("z");
   const heading = angle("yaw"), tip = angle("pitch"), bank = angle("roll");
@@ -67,7 +69,7 @@ export function poseKeys(
     function axis(n: 0 | 1 | 2, fallback: number | null | undefined) {
       return poseCurve(keys.map(({ posture, stop }, i) => ({
         second: times[i]!, value: posture.joints[bone]?.[n] ?? fallback ?? 0, stop,
-      })));
+      })), rest);
     }
     const a = axis(0, initial?.flexion), b = axis(1, initial?.abduction), c = axis(2, initial?.twist);
     tracks.push({ bone, a, b, c });

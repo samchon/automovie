@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryInterpolationOperations as Interpolation,
   AutoMovieGeometryMath as Math3,
+  type AutoMovieGeometryMotionSampling as Sampling,
 } from "@automovie/geometry";
 
 interface IKey {
@@ -14,8 +15,8 @@ interface IKey {
 // glTF CUBICSPLINE tangents, three.js 7817146 examples/jsm/loaders/GLTFLoader.js:2181-2261.
 // Bound the derivative by its quadratic Bernstein controls. TinySpline bb3b02cd,
 // src/tinyspline.c:2053-2067, uses degree times the first differences over the knot interval.
-export function poseCurve(keys: readonly IKey[]) {
-  const tangents = keys.map(({ stop, velocity }, i) => {
+export function poseCurve(keys: readonly IKey[], rest?: Sampling.IMinimumJerk) {
+  const tangents = rest ? [] : keys.map(({ stop, velocity }, i) => {
     const a = keys[i - 1];
     const b = keys[i + 1];
     return velocity ?? (!a || !b || stop ? 0 : (b.value - a.value) / (b.second - a.second));
@@ -25,6 +26,19 @@ export function poseCurve(keys: readonly IKey[]) {
   const pieces = keys.slice(1).map((b, i) => {
     const a = keys[i]!;
     const span = b.second - a.second;
+    if (rest) {
+      // The normalized rest-to-rest profile is monotone and peaks in
+      // speed at the midpoint (Flash and Hogan, 1985, J. Neurosci. 5:1688).
+      const delta: number = b.value - a.value;
+      const rate: number = delta / span;
+      speed = Math.max(speed, Math.abs(rate) * rest.rate(0.5));
+      extent = Math.max(extent, Math.abs(b.value));
+      return (second: number) => {
+        const u: number = (second - a.second) / span;
+        return { value: second === b.second ? b.value : a.value + delta * rest.share(u),
+          rate: rate * rest.rate(u) };
+      };
+    }
     const leaving = a.after ?? tangents[i]!;
     const arriving = tangents[i + 1]!;
     extent = Math.max(extent, Math.abs(a.value), Math.abs(b.value),
