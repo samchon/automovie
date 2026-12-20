@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import { createInfusionStandArchetype } from "../../../internal/mobility-aid-geometry/createInfusionStandArchetype";
 import { type AutoMovieArchetypeMobilityAid } from "./AutoMovieArchetypeMobilityAid";
 
@@ -7,17 +7,14 @@ export namespace AutoMovieArchetypeInfusionStand {
   /**
    * A mobile infusion stand with a tube grip and a top bag hook.
    *
-   * @param params The optional identifier, the admitted settings and any fixed
-   *   dimensions in the inherited units.
-   * @param seed Draws remaining dimensions and any model choice. Omit it for
-   *   the first model and band midpoints.
-   * @returns The admitted model or independent authored input findings.
-
+   * @param params Source, model selection and measurements in metres and kilograms.
+   * @param seed Stream for open choices and adjustable heights.
+   * @returns A model declaration with support and handle sites.
    */
   export function create(
-    params: AutoMovieArchetypeInfusionStand.IParams | undefined = undefined,
+    params: AutoMovieArchetypeInfusionStand.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeInfusionStand.Affordance,
     AutoMovieArchetypeInfusionStand.Dimension
   > {
@@ -28,7 +25,7 @@ export namespace AutoMovieArchetypeInfusionStand {
    * The dimensions this producer draws or derives, in metres unless the draw
    * records kilograms.
    */
-  export type Dimension = "diameter" | "height" | "mass" | "width";
+  export type Dimension = AutoMovieArchetypeMobilityAid.Dimension;
 
   /**
    * The affordance ids. The stand rolls on five castors with its tube up `+Y`:
@@ -46,8 +43,9 @@ export namespace AutoMovieArchetypeInfusionStand {
   export type Affordance = "grip" | "hook" | "tip";
 
   /** The admitted settings and optional model ID. */
-  export type IParams = Pick<
-    AutoMovieArchetypeMobilityAid.IParams,
-    "id" | "height" | "diameter" | "width" | "mass"
-  >;
+  export interface IParams {
+    location: IAutoMovieCompilerLocation;
+    id?: string;
+    height?: number;
+  }
 }

@@ -6,6 +6,9 @@ import type { AutoMovieArchetypeMobilityAid } from "../../models/props/equipment
 export const MOBILITY_AID_UNITS: Readonly<
   Record<AutoMovieArchetypeMobilityAid.Dimension, AutoMovieModelUnit>
 > = {
+  handleLength: "m",
+  handleDiameter: "m",
+  wheelWidth: "m",
   height: "m",
   diameter: "m",
   width: "m",

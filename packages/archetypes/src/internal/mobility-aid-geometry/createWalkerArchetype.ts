@@ -1,6 +1,4 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeWalker } from "../../models/props/equipment/AutoMovieArchetypeWalker";
 import { drawMobilityAid } from "./drawMobilityAid";
 import { mobilityAidConstructionMetal } from "./mobilityAidConstructionMetal";
@@ -10,53 +8,40 @@ import { mobilityAidConstructionMetal } from "./mobilityAidConstructionMetal";
  * its front, open toward the user at `-Z`.
  */
 export function createWalkerArchetype(
-  params: AutoMovieArchetypeWalker.IParams = {},
+  params: AutoMovieArchetypeWalker.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeWalker.Affordance,
   AutoMovieArchetypeWalker.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawMobilityAid("walker", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const { height, width, depth, diameter, mass } = dimensions.value
-    .values as Readonly<Record<AutoMovieArchetypeWalker.Dimension, number>>;
-  const radius: number = 0.5 * diameter;
-  // The legs stand one tube radius inside the frame's footprint and end one
-  // below its height.
-  const inside = (factor: number, span: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      {
-        terms: [
-          { factor, powers: { span: 1 } },
-          { factor: -0.5, powers: { diameter: 1 } },
-        ],
-      },
-      { span, diameter },
-    );
-  const x: number = inside(0.5, width);
-  const z: number = inside(0.5, depth);
-  const right: number = -x;
-  const backZ: number = -z;
-  const top: number = inside(1, height);
-  const run: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 2, powers: { z: 1 } }] },
-    { z },
-  );
+  const height = { dimension: "height" } as const;
+  const diameter = { dimension: "diameter" } as const;
+  const mass = { dimension: "mass" } as const;
+  const width = { dimension: "width" } as const;
+  const depth = { dimension: "depth" } as const;
+  const wheelWidth = { dimension: "wheelWidth" } as const;
+  // Drive's 10210/10211 have five-inch wheels in front and plain feet behind.
+  const wheel = 0.0635;
+  const radius = { operator: "*", left: 0.5, right: diameter } as const;
+  const x = { operator: "*", left: 0.5, right: { operator: "-", left: width, right: diameter } } as const;
+  const z = { operator: "-", left: { operator: "*", left: 0.5, right: depth }, right: wheel } as const;
+  const right = { operator: "*", left: -1, right: x } as const;
+  const backZ = { operator: "*", left: -0.5, right: { operator: "-", left: depth, right: diameter } } as const;
+  const top = { operator: "-", left: height, right: radius } as const;
+  const run = { operator: "-", left: z, right: backZ } as const;
   const grips = [
-    { id: "leftGrip", back: "legBackLeft", front: "legFrontLeft" },
-    { id: "rightGrip", back: "legBackRight", front: "legFrontRight" },
+    { id: "leftGrip", back: "legBackLeft", front: "legFrontLeft", inward: -1 },
+    { id: "rightGrip", back: "legBackRight", front: "legFrontRight", inward: 1 },
   ] as const;
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  return {
+    type: "model", id: params.id ?? "mobilityAid", location: params.location,
     name: "walking frame",
-    dimensions: dimensions.value,
+    draw: drawMobilityAid("walker", params, seed),
     parts: [
       ...(
         [
-          { id: "legFrontLeft", foot: { x, z } },
-          { id: "legFrontRight", foot: { x: right, z } },
+          { id: "legFrontLeft", foot: { x, z, y: wheel } },
+          { id: "legFrontRight", foot: { x: right, z, y: wheel } },
           { id: "legBackLeft", foot: { x, z: backZ } },
           { id: "legBackRight", foot: { x: right, z: backZ } },
         ] as const
@@ -83,6 +68,21 @@ export function createWalkerArchetype(
         },
         color: mobilityAidConstructionMetal,
       },
+      ...grips.map(({ front, inward }) => ({
+        id: front + "Wheel",
+        color: "#27272a",
+        shape: {
+          type: "strut", radius: wheel,
+          from: {
+            part: front, align: { y: "min" }, axes: "model",
+            offset: { x: { operator: "*", left: inward, right: radius } },
+          },
+          to: {
+            part: front, align: { y: "min" }, axes: "model",
+            offset: { x: { operator: "*", left: inward, right: { operator: "+", left: radius, right: wheelWidth } } },
+          },
+        },
+      } as const)),
       ...grips.map(
         ({ id, back, front }) =>
           ({
@@ -123,6 +123,6 @@ export function createWalkerArchetype(
         at: { part: null, facing: { out: { x: 0, y: -1, z: 0 } } },
       },
     ],
-    physics: { mass, material: "composite", acoustic: "wood" },
-  });
+    physics: { mass, material: "composite", acoustic: "metal" },
+  };
 }

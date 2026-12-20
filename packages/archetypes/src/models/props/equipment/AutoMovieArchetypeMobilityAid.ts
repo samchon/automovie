@@ -1,7 +1,6 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { CANE_HANDLE } from "../../../internal/mobility-aid-geometry/CANE_HANDLE";
 import { INFUSION_STAND } from "../../../internal/mobility-aid-geometry/INFUSION_STAND";
 import { MOBILITY_AID_BANDS } from "../../../internal/mobility-aid-geometry/MOBILITY_AID_BANDS";
 import { MOBILITY_AID_MODELS } from "../../../internal/mobility-aid-geometry/MOBILITY_AID_MODELS";
@@ -18,17 +17,14 @@ export namespace AutoMovieArchetypeMobilityAid {
    * Replay a saved mobilityAid variant with the original dimensions, identifier
    * and model choices.
    *
-   * @param params The historic selector and optional fixed settings in the
-   *   original units.
-   * @param seed Draws the omitted settings. Omit it for the original seedless
-   *   defaults.
-   * @returns The admitted model or independent authored input findings.
-
+   * @param params Source, model selection and measurements in metres and kilograms.
+   * @param seed Stream for open choices and adjustable heights.
+   * @returns A model declaration with support and handle sites.
    */
   export function create(
     params: AutoMovieArchetypeMobilityAid.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeMobilityAid.Affordance,
     AutoMovieArchetypeMobilityAid.Dimension
   > {
@@ -39,27 +35,27 @@ export namespace AutoMovieArchetypeMobilityAid {
   export interface IProducers {
     /** The named producer for the saved `cane` selector. */
     cane: (
-      params?: AutoMovieArchetypeCane.IParams,
+      params: AutoMovieArchetypeCane.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeCane.Affordance,
       AutoMovieArchetypeCane.Dimension
     >;
 
     /** The named producer for the saved `walker` selector. */
     walker: (
-      params?: AutoMovieArchetypeWalker.IParams,
+      params: AutoMovieArchetypeWalker.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeWalker.Affordance,
       AutoMovieArchetypeWalker.Dimension
     >;
 
     /** The named producer for the saved `infusionStand` selector. */
     infusionStand: (
-      params?: AutoMovieArchetypeInfusionStand.IParams,
+      params: AutoMovieArchetypeInfusionStand.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeInfusionStand.Affordance,
       AutoMovieArchetypeInfusionStand.Dimension
     >;
@@ -100,13 +96,6 @@ export namespace AutoMovieArchetypeMobilityAid {
    */
   export const STAND: Readonly<IStand> = INFUSION_STAND;
 
-  /**
-   * The cane's offset handle, forward of the shaft, metres: the 120 mm CCOHS
-   * recommends for a tool handle
-   * (https://www.ccohs.ca/oshanswers/ergonomics/handtools/tooldesign.html), the
-   * length a hand closes round.
-   */
-  export const HANDLE: number = CANE_HANDLE;
 
   /**
    * The affordance ids:
@@ -130,7 +119,7 @@ export namespace AutoMovieArchetypeMobilityAid {
    *   stand's base diameter.
    * - `mass`: kilograms.
    */
-  export type Dimension = "height" | "diameter" | "width" | "depth" | "mass";
+  export type Dimension = "height" | "diameter" | "width" | "depth" | "mass" | "wheelWidth" | "handleLength" | "handleDiameter";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -141,24 +130,10 @@ export namespace AutoMovieArchetypeMobilityAid {
    * The parameters: the kind, and any free dimension fixed to a value inside
    * its band.
    */
-  export type IParams = {
-    [K in Kind]: IKindParams<K>;
-  }[Kind];
-
-  /** One kind's parameters, offering only the models that kind reads. */
-  export interface IKindParams<K extends Kind> extends Partial<
-    Record<Dimension, number>
-  > {
-    /** Which aid. */
-    kind: K;
-
-    /** A walker's model; drawn from the seed when absent. */
-    model?: IKindModels[K];
-
-    /** The model's id, unique in a scene; `mobilityAid` when absent. */
-    id?: string;
-  }
-
+  export type IParams =
+    | ({ kind: "cane" } & AutoMovieArchetypeCane.IParams)
+    | ({ kind: "walker" } & AutoMovieArchetypeWalker.IParams)
+    | ({ kind: "infusionStand" } & AutoMovieArchetypeInfusionStand.IParams);
   /** A model's read figures, by dimension. */
   export type Figures = Readonly<Partial<Record<Dimension, number>>>;
 
