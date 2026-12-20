@@ -90,7 +90,7 @@ if (layout.success) compiler.environment.anchor({
   path: ["east/door", "hinge"],
 });
 compiler.edit({ add: [program, performance], update: [door] });
-const archived = compiler.archive({ type: "performance", id: performance.id }, storage);
+const archived = compiler.archive({ target: "performance", id: performance.id }, storage);
 archived.then(result => {
   if (result.success) {
     result.value.type satisfies "restored" | "rebuilt";

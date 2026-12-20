@@ -1,19 +1,23 @@
 import type {
   AutoMovieCompilerFindingKind,
   IAutoMovieCompilerFinding,
-  IAutoMovieCompilerRegistry,
-  IAutoMovieCompilerScope,
+  IAutoMovieCompilerSelection,
   IAutoMovieDeclaration,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IAutoMovieCompilerEdit } from "./IAutoMovieCompilerEdit";
-import type { IAutoMovieCompilerStorage } from "./IAutoMovieCompilerStorage";
 import type { IAutoMovieCompilerEnvironment } from "./environment";
 import type { IAutoMovieCompilerFilm } from "./film";
 import type { IDatabase } from "./internal/database";
 import type { IAutoMovieCompilerModel } from "./model";
 import type { IAutoMovieCompilerMotion } from "./motion";
+import type {
+  IAutoMovieCompilerAdoption,
+  IAutoMovieCompilerEdit,
+  IAutoMovieCompilerExecution,
+  IAutoMovieCompilerPin,
+  IAutoMovieCompilerStorage,
+} from "./session";
 
 /**
  * Compile independent declarations in one host session.
@@ -73,7 +77,7 @@ export declare class AutoMovieCompiler {
   public open(entry: string): this;
 
   /** Retain this source across edits. Release after multi-request work. */
-  public pin(): AutoMovieCompiler.IPin;
+  public pin(): IAutoMovieCompilerPin;
 
   /**
    * Restore or rebuild a product for the current entry.
@@ -84,11 +88,11 @@ export declare class AutoMovieCompiler {
    * Admit user-authored takes through the film service.
    */
   public archive(
-    target: AutoMovieCompiler.IArchive,
+    target: IAutoMovieCompilerSelection<"skin" | "performance">,
     storage: IAutoMovieCompilerStorage,
   ): Promise<
     IAutoMovieResult<
-      AutoMovieCompiler.IAdoption,
+      IAutoMovieCompilerAdoption,
       IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind | "stale" | "storage">,
       null
     >
@@ -99,26 +103,6 @@ export declare class AutoMovieCompiler {
 }
 
 export declare namespace AutoMovieCompiler {
-  export interface IAdoption {
-    readonly type: "restored" | "rebuilt";
-
-    /** Immutable address of the verified bytes adopted by this entry. */
-    readonly address: string;
-
-    /**
-     * Verified payload size in bytes.
-     *
-     * @minimum 0
-     * @multipleOf 1
-     */
-    readonly size: number;
-  }
-
-  export interface IArchive extends IAutoMovieCompilerScope {
-    readonly type: "skin" | "performance";
-    readonly id: string;
-  }
-
   /** Omit for ordinary in-memory use. */
   export interface IProps {
     /**
@@ -138,33 +122,6 @@ export declare namespace AutoMovieCompiler {
     readonly identity?: (entry: string) => IAutoMovieCompilerStorage.IIdentity;
 
     /** Observe work independently of authored events. Omit for no telemetry. */
-    readonly observe?: (event: AutoMovieCompiler.IExecution) => void;
-  }
-
-  export interface IExecution {
-    readonly type: "execute" | "reuse" | "verify" | "evict" | "service";
-    readonly name: string;
-    readonly entry: string;
-
-    /** Only placement-sensitive operations have an occurrence. */
-    readonly occurrence?: IAutoMovieCompilerRegistry.IOccurrence;
-
-    /**
-     * Committed changes within this entry. An unchanged edit advances nothing.
-     *
-     * @minimum 0
-     * @multipleOf 1
-     */
-    readonly revision: number;
-  }
-
-  /**
-   * Hold one source snapshot across a group of reads.
-   *
-   * Release it after success, refusal or cancellation. Later requests on
-   * this pin return a stale finding. Earlier readers retain their data.
-   */
-  export interface IPin extends Pick<AutoMovieCompiler, "model" | "environment" | "motion" | "film"> {
-    release(): void;
+    readonly observe?: (event: IAutoMovieCompilerExecution) => void;
   }
 }

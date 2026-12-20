@@ -7,7 +7,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IAutoMovieCompilerEdit } from "../../IAutoMovieCompilerEdit";
+import type { IAutoMovieCompilerEdit } from "../../session";
 import type { IReportSite } from "./IReportSite";
 import type { ISourcePin } from "./ISourcePin";
 
