@@ -17,6 +17,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IRig } from "../performance/retainedRigs";
+import { lookOrder } from "../performance/lookOrder";
 import type { IHumanAction } from "./IHumanAction";
 import { prepareHumanTracks } from "./prepareHumanTracks";
 
@@ -50,6 +51,40 @@ function action(part: IHumanAction.Part, entry = 0): IHumanAction {
   } };
 }
 const span = { start: "start", end: "end", rise: 1, fall: 1 };
+
+test("a live gaze reads one partner pose per active seek and a frozen gaze only its entry", () => {
+  const eyes: IAutoMovieSkeleton = { ...skeleton, bones: [...skeleton.bones,
+    bone("leftEye", "head", 0.05, 0.03), bone("rightEye", "head", 0.05, -0.03)] };
+  const solve = K.prepareResolvePose(eyes, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
+  const observer: IRig = { ...rig, skeleton: eyes, parents: new Map(eyes.bones.map((b) => [b.bone, b.parent])),
+    resolve: (pose) => K.indexResolvedBones(solve(pose)) };
+  for (const track of ["live", "frozen"] as const) {
+    const gaze = action({ type: "lookAt", props: { ...span, track,
+      target: { type: "site", entity: "partner", site: "face" } } });
+    const index = new Map([["a", 0], ["partner", 1]]);
+    assert.deepEqual(lookOrder(index, [gaze]), [1, 0]);
+    const other = action({ type: "lookAt", props: { ...span,
+      target: { type: "site", entity: "a", site: "face" } } });
+    assert.equal(lookOrder(index, [gaze, { ...other, row: { ...other.row, performer: "partner" } }]), undefined);
+    const reads: number[] = [];
+    const plan = prepareHumanTracks(actor, observer, [gaze], undefined, undefined, undefined, undefined,
+      (id, site) => {
+        assert.deepEqual([id, site], ["partner", "face"]);
+        return (t) => {
+          reads.push(t);
+          return { position: { x: t - 1.5, y: 1.65, z: 1 }, rotation: actor.root.rotation };
+        };
+      });
+    assert.ok(plan.success);
+    for (const t of [2, 1, 2]) {
+      const posed = plan.value.at(t, false);
+      const right = track === "live" && t === 2;
+      for (const eye of [Index.leftEye, Index.rightEye])
+        assert.equal(posed.bones![eye]!.worldRotation.y > 0, right);
+    }
+    assert.deepEqual(reads, track === "live" ? [0, 2, 1, 2] : [0]);
+  }
+});
 
 test("an additive phone bow preserves the entered head and the rest of the pose", () => {
   const pose = { skeleton: skeleton.id, root: null, joints: [

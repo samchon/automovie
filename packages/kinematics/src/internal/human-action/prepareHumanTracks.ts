@@ -64,6 +64,7 @@ export function prepareHumanTracks(
   station?: (id: string, site: string | undefined, until: number) => ReturnType<NonNullable<Parameters<typeof prepareSupport>[6]>>,
   frozen?: typeof station,
   props?: IRetainedProps,
+  observe?: Parameters<typeof prepareLook>[8],
 ): IAutoMovieResult<ReturnType<typeof bind>, IAutoMovieCompilerFinding, null> {
   const tracks: Track[] = [];
   const contacts: Reader.IContact[] = [];
@@ -304,7 +305,7 @@ export function prepareHumanTracks(
           : leans && part === leans.first ? leans
           : look ? prepareLook(part, times, subject.id, placement, entered, rig, tracks,
             part.type === "lookAt" && part.props.track === "frozen" && frozen
-              ? (id, site) => frozen(id, site, times.get(part.props.start) ?? row.entry) : fixed)
+              ? (id, site) => frozen(id, site, times.get(part.props.start) ?? row.entry) : fixed, observe)
           : trunk ? prepareTrunk(part, times, placement, entered, rig)
           : part.type === "reachOpenPalmReturn" ? prepareOpenPalm(row, part.props, placement, {
             skeleton: rig.skeleton.id, root: subject.motion?.pose.root ?? null, joints: entered,

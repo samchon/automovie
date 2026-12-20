@@ -41,6 +41,7 @@ export function prepareLook(
   times: ReadonlyMap<string, number>, performer: string, root: Frame,
   entered: readonly Joint[], rig: IRig, tracks: readonly { keys: Keys; stop: number }[],
   station?: (id: string, site?: string) => Frame | undefined,
+  observe?: (id: string, site: string) => ((second: number, left: boolean) => Frame) | undefined,
 ): Result {
   const { rise, fall, peak = 1 } = part.props;
   const start = times.get(part.props.start) ?? NaN, end = times.get(part.props.end) ?? NaN;
@@ -133,8 +134,11 @@ export function prepareLook(
   }
   const opening = beneath(start, false);
   const bones = pose(opening.joints);
+  const partner = target.type === "site" && !target.along && target.entity && target.entity !== performer
+    ? observe?.(target.entity, target.site) : undefined;
+  const live = part.props.track === "frozen" ? undefined : partner;
   const frame = resolveFrame({ id: performer, root: opening.placed, bones, frames: [] }, target, (id, site) => {
-    const value = station?.(id, site);
+    const value = partner ? partner(start, false) : station?.(id, site);
     return value ? { success: true, value } : motionFailure("motion.look", "service", site ?? id,
       "a bound target frame", "Gaze cannot locate the requested carrier.");
   }, new Map([[performer, rig]]));
@@ -151,20 +155,39 @@ export function prepareLook(
     return fail("range", "The opening bearing is outside the gaze field.");
   // 2765abcd37 HUMAN_GAZE_EYES, HUMAN_GAZE_HEAD and HUMAN_GAZE_TRUNK.
   const beyond = (angle: number): number => Math.sign(angle) * Math.max(0, Math.abs(angle) - 15);
-  const headYaw = Math.min(60, Math.max(-60, beyond(yaw)));
-  const headPitch = Math.min(40, Math.max(-30, beyond(pitch)));
-  const turn = recruit === "eyes" || recruit === "head" ? 0 : Math.min(40, Math.max(-40, beyond(yaw) - headYaw));
-  if (turn && hanging?.length) return fail("service", "A hanging arm requires a swing and clearance fit.");
-  if (turn && (!chain.has("chest") || !chain.has("spine"))) return fail("reference", "Missing spinal joints.");
+  function split(yaw: number, pitch: number) {
+    const headYaw = Math.min(60, Math.max(-60, beyond(yaw)));
+    const headPitch = Math.min(40, Math.max(-30, beyond(pitch)));
+    const turn = recruit === "eyes" || recruit === "head" ? 0 : Math.min(40, Math.max(-40, beyond(yaw) - headYaw));
+    return { yaw, headYaw, headPitch, turn };
+  }
+  const initialAim = split(yaw, pitch);
+  const { headYaw, headPitch, turn } = initialAim;
+  const canTurn = turn || (live && recruit !== "eyes" && recruit !== "head");
+  if (canTurn && hanging?.length) return fail("service", "A hanging arm requires a swing and clearance fit.");
+  if (canTurn && (!chain.has("chest") || !chain.has("spine"))) return fail("reference", "Missing spinal joints.");
   // Bahill et al. 1975, Zangemeister and Stark 1982. Turn durations and
   // cue lead retain master HUMAN_GAZE_TIMING and prepareHumanGazeShift.
   const lag = cue ? 0.0325 : 0;
   const saccade = envelope(0.021 + 0.0022 * Math.min(30, Math.hypot(yaw, pitch)), 0, true);
   const head = envelope(0.15 + 0.004 * Math.hypot(headYaw, headPitch), lag, false);
   const trunk = envelope(0.15 + 0.004 * Math.abs(turn), lag, false);
-  const elevation = headPitch * Q.DEG2RAD;
   return finish((t, left) => {
     const { placed, joints } = beneath(t, left);
+    // The opening eccentricity sets the clocks. A moving target changes
+    // direction without restarting the saccade or the cervical response.
+    const weight = saccade(t);
+    const moving = live && t !== start && (weight || head(t) || trunk(t)) ? live(t, left) : undefined;
+    const goal = Rigid.prepareLocalPoint(placed)(moving?.position ?? point);
+    let aim = initialAim;
+    if (moving && recruit !== "eyes") {
+      const base = pose(joints);
+      const origin = V.scale(V.add(base[Index.leftEye]!.worldPosition, base[Index.rightEye]!.worldPosition), 0.5);
+      const ray = Q.rotateVector(Q.inverse(base[Index.hips]!.worldRotation), V.subtract(goal, origin));
+      aim = split(V.heading(ray), pitchOf(ray));
+    }
+    const { yaw, headYaw, headPitch, turn } = aim;
+    const elevation = headPitch * Q.DEG2RAD;
     const output: Bone[] = [];
     function write(bone: Bone, flexion: number, twist: number, weight: number): void {
       const old = joints.get(bone);
@@ -178,7 +201,7 @@ export function prepareLook(
     }
     if (recruit !== "eyes") {
       const rotation = turn * trunk(t);
-      if (turn) for (const bone of ["spine", "chest"] as const) {
+      if (canTurn) for (const bone of ["spine", "chest"] as const) {
         const old = joints.get(bone);
         joints.set(bone, { bone, flexion: old?.flexion ?? 0, abduction: old?.abduction ?? 0,
           twist: clamp(bone, "twist", (old?.twist ?? 0) + rotation * (bone === "spine" ? 0.4 : 0.6)) });
@@ -199,8 +222,6 @@ export function prepareLook(
     }
     const aimed = pose(joints);
     const inverse = Q.inverse(aimed[Index.head]!.worldRotation);
-    const goal = Rigid.prepareLocalPoint(placed)(point);
-    const weight = saccade(t);
     for (const eye of ["leftEye", "rightEye"] as const) {
       const ray = Q.rotateVector(inverse, V.subtract(goal, aimed[Index[eye]]!.worldPosition));
       const seen = V.heading(ray);

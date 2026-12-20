@@ -44,6 +44,7 @@ export function goalFrames(actions: readonly IHumanAction[], id: string) {
   }
   for (const { row, parts } of actions) {
     for (const part of parts) {
+      if (part.type === "lookAt") visit(part.props.target, row.performer);
       if (part.type === "gripOn" && row.performer === id) {
         const at = part.props.use?.at;
         if (at === "mouth" || (typeof at === "object" && at.type === "mouth")) sites.add("mouth");
