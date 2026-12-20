@@ -1402,8 +1402,10 @@ export namespace IAutoMovieMotionHumanBase {
     bounce?: IAutoMovieMotionHumanBaseBounce<Instant>;
 
     /**
-     * The swing's clearance over the floor, metres, a share of stature or a
-     * distance in the performer's measures; a walking swing's when absent.
+     * Swing clearance above the floor in metres, a share of stature or a
+     * distance in the performer's measures. A swing without an explicit lift
+     * requires a sourced step.clearance in metres. A slide or a foot that
+     * stays planted needs no swing clearance.
      */
     lift?:
       | number
@@ -1680,8 +1682,11 @@ export namespace IAutoMovieMotionHumanBase {
     end?: Instant;
 
     /**
-     * Metres the part lifts clear between two contacts; 0.05 when absent. A
-     * posture key between the two states the part's pose there instead.
+     * Metres the part lifts clear between two contacts. A posture key between
+     * the two states the part's pose there instead. Require a finite lift
+     * when an intervening swing would otherwise lack a clearance.
+     *
+     * @minimum 0
      */
     lift?: number;
 
