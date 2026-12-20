@@ -34,6 +34,7 @@ export function prepareTraceStage(
   departure: number,
   previous: Frame | undefined,
   pointing: boolean,
+  owner: Reader.ISubject,
   setup?: IAutoMovieMotionHumanReachGoalStage<string>,
 ): IAutoMovieResult<IHandStage, IAutoMovieCompilerFinding, null> {
   const trace = stage.type === "trace" ? stage : stage.stroke;
@@ -64,8 +65,6 @@ export function prepareTraceStage(
     return motionFailure("motion.reach", "range", radius, "positive radius, span and whole turns",
       "The circle has no finite traversal.", [row.action, side, stage.start]);
   const instant = { filmSecond: row.entry };
-  const owner = context.base(row.performer, instant);
-  if (!owner) return unsupported();
   const center = goalFrame(context, frame, instant, owner);
   if (!center.success) return center;
   const local = Rigid.prepareRelative(center.value)(owner.root).position;

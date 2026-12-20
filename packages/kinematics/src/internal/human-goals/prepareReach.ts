@@ -71,11 +71,14 @@ export function prepareReach(
   const released: Frame[] = [];
   const hand = Index[`${side}Hand`];
   const lower = Index[`${side}LowerArm`];
-  function rest(instant: Reader.IInstant): Frame | undefined {
-    const actor = context.base(performer, instant);
+  function wristOf(actor: Reader.ISubject | undefined): Frame | undefined {
     const wrist = actor?.bones?.[hand];
     return actor && wrist && Rigid.prepareCompose(actor.root)(Rigid.bone(wrist));
   }
+  function rest(instant: Reader.IInstant): Frame | undefined {
+    return wristOf(context.base(performer, instant));
+  }
+  let traceBase: Reader.ISubject | undefined;
   const approaches = new Map<number, (second: number) => Frame>();
   const departures: Frame[] = [];
   let departure = start;
@@ -89,11 +92,28 @@ export function prepareReach(
         (back !== undefined && stop > back))
       return motionFailure("motion.reach", "timing", stage.start, "ordered reach and hold instants",
         "A stage overlaps another stage or lies outside the reach.", [action, side, i]);
-    const previous: Frame | undefined = i ? released[i - 1] : enteredWrist;
+    let previous: Frame | undefined = i ? released[i - 1] : enteredWrist;
+    if (stage.type !== "goal" && !traceBase) {
+      const sampled = (context.traceEntry ?? context.base)(performer, { filmSecond: row.entry });
+      if (sampled && "success" in sampled) return sampled;
+      if (!sampled) return motionFailure("motion.reach", "reference", performer,
+        "the entered performer", "The trace has no measured opening pose.", [action, side, i]);
+      traceBase = sampled;
+      if (!i && !previous && start === row.entry && (!held || start === 0))
+        previous = wristOf(sampled);
+    }
+    if (stage.type !== "goal" && !i && !previous && held) {
+      const incoming = (context.traceEntry ?? context.base)(performer, { filmSecond: start,
+        side: start > 0 ? "left" : "right" });
+      if (incoming && "success" in incoming) return incoming;
+      previous = wristOf(incoming);
+      if (!previous) return motionFailure("motion.reach", "reference", performer,
+        "the incoming wrist", "The held trace has no measured entry.", [action, side, i]);
+    }
     const bound = stage.type === "goal"
       ? prepareHandStage(context, meetings, row, side, stage, arrival, stop, departure, previous, props.shape === "point")
       : prepareTraceStage(context, meetings, row, side, stage, arrival, stop, departure, previous,
-          props.shape === "point", i === 0 ? setup : undefined);
+          props.shape === "point", traceBase!, i === 0 ? setup : undefined);
     if (!bound.success) return bound;
     prepared.push(bound.value);
     if (stage.type === "goal" && stage.touch && stage.goal.target.type === "place" && stage.goal.target.name === "behindHead" &&

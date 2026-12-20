@@ -273,11 +273,17 @@ export function bindKinematicReader(
     const takes = new Set(timing.humans?.filter(({ parts }) => parts.some((part) =>
       (part.type === "entered" || part.type === "enteredStanding" || part.type === "standingEntry") &&
       part.props.require?.held?.some((item) => item.takenBy))));
+    const traceEntry = (incoming: Fits) => (id: string, instant: Reader.IInstant) => {
+      const sample = subjectAt(id, instant, incoming);
+      return sample?.errors?.length
+        ? { success: false as const, value: null, errors: sample.errors } : sample?.subject;
+    };
     for (const take of takes.size ? [false, true] : [false]) {
       const active = takes.size ? { ...snapshot, timing: { ...timing,
         humans: timing.humans?.filter((action) => takes.has(action) === take) } } : snapshot;
       const current = fits === initial.value ? before : context(fits, prepareReader(fits, true));
-      const goals = prepareGoals(active, current.props, rigs, performers, current.base, held.custody, locators);
+      const goals = prepareGoals(active, current.props, rigs, performers, current.base, held.custody, locators,
+        traceEntry(fits));
       if (!goals.success) return goals;
       collect(goals.value);
       const attach = activeGrips !== grips.value && (take || !takes.size);
@@ -289,11 +295,6 @@ export function bindKinematicReader(
     }
     const traces = timing.humans?.filter(({ parts }) => parts.some((part) => part.type === "traceAlong"))
       .sort((a, b) => a.row.entry - b.row.entry) ?? [];
-    const traceEntry = (incoming: Fits) => (id: string, instant: Reader.IInstant) => {
-      const sample = subjectAt(id, instant, incoming);
-      return sample?.errors?.length
-        ? { success: false as const, value: null, errors: sample.errors } : sample?.subject;
-    };
     const run = traces.length > 1 && prepareTraceRun(traces, context(fits), (span) => {
       const bound = prepareGoalFits(mergeGrips(grips.value, [...arms, span]), rigs, terminal, bind);
       if (!bound.success) return undefined;

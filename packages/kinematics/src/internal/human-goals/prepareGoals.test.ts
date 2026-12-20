@@ -103,6 +103,7 @@ test("a repeated circle approaches its first point and never revisits the base d
   assert.ok(result.success);
   const track = result.value.arms[0]!;
   const prepared = reads;
+  assert.equal(prepared, 2, "one entry for frame and approach, one return for withdrawal");
   for (const t of [3, 1, 2, 1])
     assert.ok(vclose(read(track, t).point, { x: 0.25, y: -0.04, z: 1 }, precision));
   assert.ok(vclose(read(track, 2 + 2 ** -21).point, { x: 0, y: -0.04, z: 1.25 }, precision));
