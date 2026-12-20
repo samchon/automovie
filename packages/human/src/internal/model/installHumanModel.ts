@@ -34,7 +34,7 @@ import { measureGarmentWearer } from "../garment-wearer/measureGarmentWearer";
 import { humanFinding } from "./humanFinding";
 import { humanFootSite } from "./humanFootSite";
 import { humanMaterialSite } from "./humanMaterialSite";
-import { materialSiteInput } from "./materialSiteInput";
+import { chestSite, materialSiteInput } from "./materialSiteInput";
 import { materialSiteMesh } from "./materialSiteMesh";
 import { humanHumanoid } from "./humanHumanoid";
 import { humanPolygonContacts } from "./humanPolygonContacts";
@@ -450,9 +450,9 @@ export function installHumanModel(
             },
             humanoidSite: (): IProjection<"humanoidSite"> => {
               if (demand.type !== "humanoidSite" ||
-                  demand.site !== "sternum" && demand.site !== "seat" &&
+                  !chestSite(demand.site) && demand.site !== "seat" &&
                   !/^(thighInner|knee|instep|heel|ball|toe|sole|palm|grip|handBack|(thumb|index|middle|ring|little)(Pad|Tip))(Right|Left)$/.test(demand.site))
-                return unavailable("humanoidSite", "an oriented sternum, seat, inner thigh, knee, foot, hand or digit surface");
+                return unavailable("humanoidSite", "an oriented chest, seat, inner thigh, knee, foot, hand or digit surface");
               const member = find(context, source);
               if (!member) return unavailable("humanoidSite", "a registered Human");
               const foot = /^(heel|ball|toe|sole|instep)/.test(demand.site);
@@ -621,6 +621,7 @@ export function installHumanModel(
               };
               return measure(context, { type: "content", input: {
                 skeleton: rig.value, anatomy: anatomy.value, prior: member.field("prior")?.value,
+                ...(cached?.success ? { generated: cached.value.measures } : {}),
                 massKg: member.field("massKg")?.value,
                 extremities: member.child("parameters")!.child("extremities")?.value,
                 headCircumference: member.child("parameters")!.child("head")!.child("circumference")!.value,

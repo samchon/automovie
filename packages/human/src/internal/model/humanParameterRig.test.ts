@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { test } from "vitest";
 
 import { M_AVERAGE } from "../test/people/M_AVERAGE";
@@ -38,6 +39,27 @@ test("a generated skeleton shares its derived tapes and T stations with motion a
   const motion = humanMotionMeasure(skeleton, survey.value, undefined, extremities,
     head.circumference, M_AVERAGE.mass, measures);
   assert.ok(motion.success, motion.success ? "" : JSON.stringify(motion.errors));
+  const compiler = new AutoMovieCompiler();
+  try {
+    const subject = { target: "human", id: "generated" } as const;
+    const added = compiler.add({
+      type: "human", id: subject.id, location: { file: "generated.ts", line: 1, column: 1 },
+      parameters: { body, head, extremities }, massKg: M_AVERAGE.mass,
+    });
+    if (!added.success) assert.fail(JSON.stringify(added.errors));
+    const full = compiler.model.product(subject, { type: "measure" });
+    if (!full.success) assert.fail(JSON.stringify(full.errors));
+    assert.deepEqual(full.value, motion.value);
+    for (const site of ["chestLeft", "chestRight"] as const) {
+      const surface = compiler.model.product(subject, { type: "humanoidSite", site });
+      if (!surface.success) assert.fail(JSON.stringify(surface.errors));
+      assert.equal(surface.value.bone, "chest");
+      assert.ok(surface.value.normal.z > 0);
+      assert.ok(site === "chestLeft" ? surface.value.point.x > 0 : surface.value.point.x < 0);
+    }
+  } finally {
+    compiler.close();
+  }
   const drawing = humanPolygonBind(skeleton, observations);
   assert.ok(drawing.success, drawing.success ? "" : JSON.stringify(drawing.errors));
   const arm = drawing.value.find((bone) => bone.bone === "leftUpperArm")!;

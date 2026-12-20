@@ -1,3 +1,4 @@
+import { AutoMovieGeometryKinematicsOperations as K } from "@automovie/geometry";
 import type { AutoMovieHumanoidBone, IAutoMovieCompilerModel, IAutoMovieHumanInput } from "@automovie/interface";
 
 type Site = IAutoMovieCompilerModel.IHumanoidSite["site"];
@@ -9,6 +10,11 @@ interface IMaterialInput {
   readonly observations: readonly Observation[];
 }
 
+export function chestSite(site: Site): boolean {
+  const station = K.HUMANOID_SURFACE_REGION_TABLE[site]?.station;
+  return station?.type === "station" && station.bone === "chest" && station.toward === "neck";
+}
+
 export function materialSiteInput(site: Site, observations: readonly Observation[]): IMaterialInput {
   function select(bone: AutoMovieHumanoidBone, ...others: string[]): IMaterialInput {
     const names: string[] = [bone, ...others];
@@ -17,7 +23,7 @@ export function materialSiteInput(site: Site, observations: readonly Observation
       observations: observations.filter((item: Observation): boolean => item.posture === "T" && names.includes(item.joint)),
     };
   }
-  if (site === "sternum") return select("chest", "neck", "head", "leftUpperArm", "rightUpperArm");
+  if (chestSite(site)) return select("chest", "neck", "head", "leftUpperArm", "rightUpperArm");
   if (site === "seat") return select("hips", "spine", "leftUpperLeg", "rightUpperLeg");
   const side: "left" | "right" = site.endsWith("Left") ? "left" : "right";
   if (site.startsWith("thighInner")) return select(`${side}UpperLeg`, `${side}LowerLeg`);

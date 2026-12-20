@@ -54,7 +54,7 @@ export function humanMaterialSite(site: Site, surface: ReturnType<typeof materia
       return { point: V.addScaled(start, direction, hit.distance), triangle: hit.triangle };
     }
     const axis = unit(V.subtract(toward, origin));
-    if (site === "sternum" || site === "thighInnerLeft" || site === "thighInnerRight" ||
+    if (bone === "chest" || site === "thighInnerLeft" || site === "thighInnerRight" ||
         site === "kneeLeft" || site === "kneeRight" || site === "palmLeft" || site === "palmRight") {
       let start: Point;
       let direction: Point;
@@ -65,7 +65,7 @@ export function humanMaterialSite(site: Site, surface: ReturnType<typeof materia
       } else {
         const region: IAutoMovieHumanoidSurfaceRegions.IDefinition | undefined =
           AutoMovieGeometryKinematicsOperations.HUMANOID_SURFACE_REGION_TABLE[site];
-        const endpoint: string = site === "sternum" ? "neck" :
+        const endpoint: string = bone === "chest" ? "neck" :
           site === "kneeLeft" ? "leftFoot" : site === "kneeRight" ? "rightFoot" :
           site === "thighInnerLeft" ? "leftLowerLeg" : "rightLowerLeg";
         if (!region || region.station.type !== "station" || region.station.bone !== bone ||
