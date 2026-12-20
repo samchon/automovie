@@ -108,32 +108,57 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
     const solver = prepareLimbIK(V.subtract(middle.worldPosition, origin),
       V.subtract(finish.worldPosition, middle.worldPosition), hinge);
     const point = local(goal.point);
-    const solution = solver.success ? solver.solve({ point, pole: local(goal.bend),
-      twistRadians: 0, weight: 1 }) : solver;
-    if (!solution.success) return motionFailure("motion.fit", "parameter", solution.type,
-      "a finite, nondegenerate limb and pole", "The goal has no resolved bend plane.", [limb, "bend"]);
-    const proximal = Q.multiply(solution.upper, start.worldRotation);
-    const distal = Q.multiply(Q.multiply(solution.upper, solution.lower), middle.worldRotation);
-    const target = goal.rotation && Q.multiply(inverse, goal.rotation);
+    // At a reach boundary the entered wrist and elbow may already be
+    // the exact requested frames. A straight limb has no unique bend
+    // plane there. Keep the observed pose, including its twist, while
+    // still admitting joint ranges and measuring every material point.
+    const world = Rigid.preparePoint(root);
+    const current = !regular && solver.success && V.equals(goal.point, world(finish.worldPosition)) &&
+      V.equals(goal.bend, world(middle.worldPosition)) && (!goal.rotation ||
+        sameTurn(goal.rotation, Q.multiply(root.rotation, finish.worldRotation)));
+    const errors: IAutoMovieCompilerFinding[] = [];
     const limits: Reader.ILimit[] = [];
     const joints = new Map(pose.joints.map((joint) => [joint.bone, joint]));
-    joints.set(upper, a.decode(parent, proximal, limits));
-    const prior = joints.get(lower);
-    if (target && split && solution.hingeDegrees !== undefined && (prior?.abduction ?? 0) === 0) {
-      const hand = split(Q.multiply(c.undo, Q.multiply(Q.inverse(distal), target)));
-      // The elbow bend is already signed about its clinical axis. Preserve
-      // the two locked coordinates exactly, even at 90 degrees of flexion.
-      joints.set(lower, b.admit({ bone: lower,
-        flexion: MathOps.shortestDegrees((prior?.flexion ?? 0) + solution.hingeDegrees),
-        abduction: 0, twist: MathOps.shortestDegrees((prior?.twist ?? 0) + sense * hand.twist),
-      }, limits));
-      joints.set(end, c.admit({ bone: end, ...hand, twist: 0 }, limits));
+    let updated = pose, posed = bones;
+    if (current) {
+      for (const [bone, decoder] of [[upper, a], [lower, b], [end, c]] as const) {
+        const joint = joints.get(bone);
+        decoder.admit({ bone, flexion: joint?.flexion ?? 0, abduction: joint?.abduction ?? 0,
+          twist: joint?.twist ?? 0 }, limits);
+      }
     } else {
-      joints.set(lower, b.decode(proximal, distal, limits));
-      if (target) joints.set(end, c.decode(distal, target, limits));
+      const solution = solver.success ? solver.solve({ point, pole: local(goal.bend),
+        twistRadians: 0, weight: 1 }) : solver;
+      if (!solution.success) return motionFailure("motion.fit", "parameter", solution.type,
+        "a finite, nondegenerate limb and pole", "The goal has no resolved bend plane.", [limb, "bend"]);
+      const proximal = Q.multiply(solution.upper, start.worldRotation);
+      const distal = Q.multiply(Q.multiply(solution.upper, solution.lower), middle.worldRotation);
+      const target = goal.rotation && Q.multiply(inverse, goal.rotation);
+      joints.set(upper, a.decode(parent, proximal, limits));
+      const prior = joints.get(lower);
+      if (target && split && solution.hingeDegrees !== undefined && (prior?.abduction ?? 0) === 0) {
+        const hand = split(Q.multiply(c.undo, Q.multiply(Q.inverse(distal), target)));
+        // The elbow bend is already signed about its clinical axis. Preserve
+        // the two locked coordinates exactly, even at 90 degrees of flexion.
+        joints.set(lower, b.admit({ bone: lower,
+          flexion: MathOps.shortestDegrees((prior?.flexion ?? 0) + solution.hingeDegrees),
+          abduction: 0, twist: MathOps.shortestDegrees((prior?.twist ?? 0) + sense * hand.twist),
+        }, limits));
+        joints.set(end, c.admit({ bone: end, ...hand, twist: 0 }, limits));
+      } else {
+        joints.set(lower, b.decode(proximal, distal, limits));
+        if (target) joints.set(end, c.decode(distal, target, limits));
+      }
+      updated = { ...pose, joints: [...joints.values()] };
+      posed = resolve(updated);
+      if (regular) {
+        const distance = V.length(point);
+        if (!solver.success || !(solver.minimum < distance && distance < solver.maximum) ||
+            solution.limited || solution.reachError !== 0 || limits.length)
+          errors.push(...motionFailure("motion.fit", "reach", distance, "a regular interior limb solution",
+            "The incoming release derivative requires a wrist clear of reach and joint limits.", [limb, "point"]).errors);
+      }
     }
-    const updated = { ...pose, joints: [...joints.values()] };
-    const posed = resolve(updated);
     const tipPose = posed[Index[end]]!;
     const actual = Rigid.prepareCompose(root)({ position: tipPose.worldPosition, rotation: tipPose.worldRotation });
     const requested = { position: goal.point, rotation: goal.rotation ?? actual.rotation };
@@ -160,19 +185,11 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
     const error = V.distance(actual.position, requested.position);
     const observation: Reader.ILimb = {
       limb, action, reach: goal.reach ?? "toward", branch: hinge?.branch ?? 0, swivel: 0,
-      twist: goal.rotation ? joints.get(lower)!.twist : null, requested, actual, positionErrorMetres: error,
+      twist: goal.rotation ? joints.get(lower)?.twist ?? 0 : null, requested, actual, positionErrorMetres: error,
       orientationErrorDegrees: goal.rotation ? Q.angle(actual.rotation, goal.rotation) / Q.DEG2RAD : null,
       contacts, limits,
     };
     const value = { pose: updated, bones: posed, observation };
-    const errors: IAutoMovieCompilerFinding[] = [];
-    if (regular) {
-      const distance = V.length(point);
-      if (!solver.success || !(solver.minimum < distance && distance < solver.maximum) ||
-          solution.limited || solution.reachError !== 0 || limits.length)
-        errors.push(...motionFailure("motion.fit", "reach", distance, "a regular interior limb solution",
-          "The incoming release derivative requires a wrist clear of reach and joint limits.", [limb, "point"]).errors);
-    }
     if (goal.reach === "exact" && !(error <= 0.001)) errors.push(...motionFailure("motion.fit", "reach",
       error * 1000, "at most one millimetre of endpoint error", "The fitted limb misses its target.", [limb, "point"]).errors);
     for (const [i, point] of contacts.entries())
@@ -184,4 +201,9 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
         "The fitted joint exceeds its range.", [limb, limit.joint, limit.axis]).errors);
     return errors.length ? { success: false, value, errors } : { success: true, value };
   };
+}
+
+function sameTurn(a: Rotation, b: Rotation): boolean {
+  return (a.w === b.w && V.equals(a, b)) ||
+    (a.w === -b.w && a.x === -b.x && a.y === -b.y && a.z === -b.z);
 }

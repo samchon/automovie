@@ -1,5 +1,7 @@
 import {
+  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryHumanoidJointAxes,
+  AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryTransform as Transform,
 } from "@automovie/geometry";
@@ -41,6 +43,47 @@ function rig(locked = false): IRig {
   return { skeleton, sites: new Map(), parents: new Map(skeleton.bones.map(({ bone, parent }) => [bone, parent])),
     resolve: (pose) => K.indexResolvedBones(resolve(pose)) };
 }
+
+test("an exact straight entry reuses displayed bones and checks contact without inventing a bend plane", () => {
+  const body = rig();
+  const bones = body.resolve!(rest);
+  let resolutions = 0;
+  const solve = prepareLimbFit({ ...body, resolve(pose) {
+    resolutions++;
+    return body.resolve!(pose);
+  } }, "rightLeg")!;
+  const world = Rigid.preparePoint(frame);
+  const point = world(bones[Index.rightFoot]!.worldPosition);
+  const bend = world(bones[Index.rightLowerLeg]!.worldPosition);
+  const goal = { point, bend, rotation: { ...frame.rotation, w: -1 }, reach: "exact" as const,
+    limits: [{ contact: { x: 0, y: 0, z: 0.1 }, bound: 0 }] };
+  const result = solve(frame, rest, bones, goal, "enter");
+  assert.ok(result.success);
+  assert.equal(result.value.pose, rest);
+  assert.equal(result.value.bones, bones);
+  assert.equal(result.value.observation.contacts[0]!.errorMetres, 0);
+  assert.equal(resolutions, 0);
+  assert.equal(solve(frame, rest, bones, goal, "release", true).success, false);
+  assert.equal(solve(frame, rest, bones, { ...goal, limits: [{ contact: point, bound: -1 }] }, "enter").success, false);
+  const moved = solve(frame, rest, bones, { point: { ...point, z: 0.1, y: 0.25 }, bend }, "move");
+  assert.ok(moved.success);
+  assert.equal(resolutions, 1);
+});
+
+test("an unchanged fitted chain still reports the actual out-of-range entered joint", () => {
+  const body = rig(true);
+  const pose = { ...rest, joints: [{ bone: "rightUpperLeg" as const, flexion: 10, abduction: 0, twist: 0 }] };
+  const bones = body.resolve!(pose);
+  const world = Rigid.preparePoint(frame);
+  const result = prepareLimbFit(body, "rightLeg")!(frame, pose, bones, {
+    point: world(bones[Index.rightFoot]!.worldPosition),
+    bend: world(bones[Index.rightLowerLeg]!.worldPosition),
+  }, "keep");
+  assert.ok(!result.success && result.value);
+  assert.equal(result.value.bones, bones);
+  assert.equal(result.value.observation.limits[0]?.excessDegrees, 10);
+  assert.equal(result.errors[0]?.kind, "range");
+});
 
 test("forward endpoint error is independent of the clinical range verdict", () => {
   const body = rig();
