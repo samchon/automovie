@@ -4,6 +4,8 @@ import type { IAutoMovieModelBrokenRequest } from "./IAutoMovieModelBrokenReques
 import type { IAutoMovieModelBrokenSample } from "./IAutoMovieModelBrokenSample";
 import type { IAutoMovieModelCavityRequest } from "./IAutoMovieModelCavityRequest";
 import type { IAutoMovieModelCavitySample } from "./IAutoMovieModelCavitySample";
+import type { IAutoMovieModelExtentRequest } from "./IAutoMovieModelExtentRequest";
+import type { IAutoMovieModelExtentSample } from "./IAutoMovieModelExtentSample";
 import type { IAutoMovieModelPoseRequest } from "./IAutoMovieModelPoseRequest";
 import type { IAutoMovieModelPoseSample } from "./IAutoMovieModelPoseSample";
 import type { IAutoMovieModelReposeRequest } from "./IAutoMovieModelReposeRequest";
@@ -78,6 +80,7 @@ export namespace IAutoMovieModelReader {
     | IAutoMovieModelStateRequest
     | IAutoMovieModelSiteRequest
     | IAutoMovieModelSpanRequest
+    | IAutoMovieModelExtentRequest
     | IAutoMovieModelBrokenRequest
     | IAutoMovieModelReposeRequest
     | IAutoMovieModelCavityRequest
@@ -88,6 +91,7 @@ export namespace IAutoMovieModelReader {
     | IAutoMovieModelStateSample
     | IAutoMovieModelSiteSample
     | IAutoMovieModelSpanSample
+    | IAutoMovieModelExtentSample
     | IAutoMovieModelBrokenSample
     | IAutoMovieModelReposeSample
     | IAutoMovieModelCavitySample

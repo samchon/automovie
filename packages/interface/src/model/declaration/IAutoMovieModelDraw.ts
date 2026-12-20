@@ -29,7 +29,12 @@ export interface IAutoMovieModelDraw<
   /** Unit of every dimension the family has, in any variant. */
   units: Readonly<Record<Dimension, AutoMovieModelUnit>>;
 
-  /** Seed for standalone draws. Without an effective seed only fixed inputs resolve. */
+  /**
+   * An explicit seed takes precedence over an enclosing environment's stream.
+   *
+   * Equal draws with the same explicit seed share their resolved dimensions
+   * across models. Without an effective seed only fixed inputs resolve.
+   */
   seed?: number;
 
   /**
