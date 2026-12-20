@@ -501,7 +501,25 @@ export declare namespace IAutoMovieCompilerMotion {
     | IAutoMoviePerformanceReader.IFrameRequest
     | Required<IAutoMovieMotionFrameTargetRoot>
     | IAutoMovieMotionFrameTargetWorld
+    | IAutoMovieCompilerMotion.IMidpoint
+    | IAutoMovieCompilerMotion.ICenterOfMass
     | IAutoMovieCompilerMotion.IPoint;
+
+  /** Midpoint of two posed joint origins in world metres, without axes. */
+  export interface IMidpoint {
+    readonly type: "midpoint";
+    readonly performer: string;
+    readonly bones: readonly [AutoMovieHumanoidBone, AutoMovieHumanoidBone];
+  }
+
+  /**
+   * Mass-weighted centre of the performer's posed segments in world metres,
+   * without axes. Require the physical profile and all segment frames.
+   */
+  export interface ICenterOfMass {
+    readonly type: "centerOfMass";
+    readonly performer: string;
+  }
 
   /** A fixed world point in metres, without an implied orientation. */
   export interface IPoint {
@@ -538,14 +556,26 @@ export declare namespace IAutoMovieCompilerMotion {
     readonly second: ComparisonFrame;
     /**
      * Linear measures use metres. Distance is spatial, horizontal uses XZ,
-     * rise is second Y minus first Y, and drift measures displacement of
-     * the first origin in the second frame since the opening sample.
+     * rise and depth take second minus first along world Y and Z respectively.
+     * Drift measures displacement of the first origin in the second frame
+     * since the opening sample.
      *
-     * Angles are unsigned degrees. Tilt compares +Y axes. Opposition
+     * Tilt, opposition and aim use unsigned degrees. Tilt compares +Y axes. Opposition
      * compares first +Y with second -Y. Aim compares first +Z with the
      * direction from first to second and refuses coincident origins.
+     * Elevation is the signed angle of first +Z above the plane normal
+     * to second +Y, in degrees from -90 to 90, positive toward second +Y.
      */
-    readonly measure: "distance" | "horizontal" | "rise" | "drift" | "tilt" | "opposition" | "aim";
+    readonly measure:
+      | "distance"
+      | "horizontal"
+      | "rise"
+      | "depth"
+      | "drift"
+      | "tilt"
+      | "opposition"
+      | "aim"
+      | "elevation";
     /** Hold the first operand at this instant. Omit to sample both together. */
     readonly firstAt?: IAutoMoviePerformanceReader.IInstant;
     readonly at: IAutoMoviePerformanceReader.IInstant | ISampling;
