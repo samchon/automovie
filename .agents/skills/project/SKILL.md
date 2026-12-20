@@ -73,7 +73,7 @@ The table assigns responsibility. Check the workspace for available packages and
 | Package | Owns |
 | --- | --- |
 | `interface` | Authoring AST, shared data contracts and the query registration and read types that several packages use |
-| `compiler` | Executable SDK, sessions, database, dependency tracking, caches and independent entry points for the compiler families |
+| `compiler` | Executable SDK, sessions, database, dependency tracking, caches and on-demand loading of compiler families |
 | `geometry` | Shared numerical and geometric operations, model and environment queries |
 | `human` | Human generation and queries, shared skeleton, skin binding and garment queries |
 | `physics` | Collision, contact, continuous clearance and physical integration services |
@@ -92,7 +92,7 @@ The table assigns responsibility. Check the workspace for available packages and
 Dependency and import boundaries:
 
 - Keep a type with the package that uses it. When a contract crosses package boundaries, put the shared part in `interface` and import it by type. Keep database storage, session internals and tracking details private to `compiler`.
-- Consumers use [compiler entry points](../../../packages/compiler/AGENTS.md). The root can depend on interface and geometry. A model or motion request must work without loading film.
+- Consumers import the [compiler SDK](../../../packages/compiler/AGENTS.md) only from `@automovie/compiler`. Export the entire public API through `src/index.ts`. Never add a compiler subpath. Load families on demand so model and motion requests work without loading film.
 - `compiler` injects registration and read operations into each requested family. Families depend only on the shared contracts for those operations.
 - Implementation packages never import the executable SDK. From highest to lowest the layers are `film`, `kinematics`, the independent pair `human` and `physics`, `geometry`, then `interface`. Each may import lower layers. Declaration packages depend only on `interface` in shipped source.
 - No product package depends on `archetypes`.

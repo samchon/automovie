@@ -77,7 +77,7 @@ Each workspace member's `AGENTS.md` defines what it owns and routes its local sk
 | --- | --- |
 | [archetypes](packages/archetypes/AGENTS.md) | Design or verify model, garment and environment declarations, including sites and physical inputs |
 | [cli](packages/cli/AGENTS.md) | Change the scaffold, shipped instructions or launcher |
-| [compiler](packages/compiler/AGENTS.md) | Change executable SDK entries, sessions, the database, dependency tracking or caching |
+| [compiler](packages/compiler/AGENTS.md) | Change the executable SDK root, sessions, the database, dependency tracking or caching |
 | [config](config/AGENTS.md) | Change shared TypeScript, lint, Vitest or build configuration, or shared test helpers |
 | [core](packages/core/AGENTS.md) | Work on remaining libraries here or transfer them to their [compiler owners](.agents/skills/project/SKILL.md#packages) |
 | [evidence](packages/evidence/AGENTS.md) | Change the optional integration for existing review data |
