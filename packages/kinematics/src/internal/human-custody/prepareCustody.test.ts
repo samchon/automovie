@@ -63,6 +63,7 @@ function action(
 function prepare(
   humans: IHumanAction[], retained: IRetainedProps = props, bodies: Rigs = rigs, reads: number[] = [],
   supports: readonly Reader.IContact[] = [],
+  station?: Parameters<typeof prepareCustody>[7],
 ): ReturnType<typeof prepareCustody> {
   const interval = { start: 0, end: 8 };
   const snapshot: IPerformanceSnapshot = {
@@ -78,7 +79,7 @@ function prepare(
   return prepareCustody(snapshot, retained, bodies, initial.value, (_, instant) => {
     reads.push(instant.filmSecond);
     return actor(instant.filmSecond);
-  }, supports);
+  }, supports, false, station);
 }
 
 function hand(plan: ICustodyPlan, side: Side, second: number, left = false): Frame {
@@ -305,8 +306,28 @@ test("an entered bearing needs the named prior surface even without a hand predi
     counterpart: null, support: { kind: "ground", point: origin.position },
   };
   assert.ok(prepare([task], props, rigs, [], [back]).success);
+  assert.equal(prepare([task], props, rigs, [], [{ ...back, load: 0 }]).success, false);
+  const grip: Reader.IContact = { ...back, part: "leftHand", kind: "grip",
+    support: { kind: "prop", subject: "bar", carries: false } };
+  const hang = action("hang", 2, 4, [{ type: "entered", props: {
+    require: { bearing: [{ part: "leftHand", kind: "grip" }] },
+  } }]);
+  assert.equal(prepare([hang], props, rigs, [], [grip]).success, false);
+  assert.ok(prepare([hang], props, rigs, [], [{ ...grip, load: 0.75 }]).success);
+  assert.equal(prepare([hang], props, rigs, [], [{ ...grip, load: 1,
+    support: { kind: "prop", subject: "box" } }]).success, false);
   assert.equal(prepare([task], props, rigs, [], [{ ...back, part: "chest" }]).success, false);
   assert.equal(prepare([task], props, rigs, [], [{ ...back, end: 1 }]).success, false);
+});
+
+test("a temporary grip has to rest for the entire next stationary action", () => {
+  const touch = action("grasp", 0, 2, [{ type: "gripOn", props: {
+    target: { type: "site", entity: "box", site: "R" }, side: "right", time: "close", take: false,
+  } }], { close: 1 });
+  const rest = action("wait", 2, 4, [{ type: "entered", props: { require: { stationary: true } } }]);
+  assert.equal(prepare([touch, rest], props, rigs, [], [], () => undefined).success, false);
+  assert.ok(prepare([touch, rest], props, rigs, [], [], (id, site, until) =>
+    id === "box" && site === "R" && until === 4 ? origin : undefined).success);
 });
 
 test("an entered grip alone cannot establish a hoist attachment or a blade meeting", () => {

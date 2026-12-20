@@ -128,7 +128,7 @@ export function bindPerformance(
   const groups = snapshot.groupContacts.length ? prepareGroupContacts(snapshot, plans, rigs) : undefined;
   if (groups && !groups.success && !groups.value) return { ...groups, value: null };
   const resultReader = bindKinematicReader(snapshot, needed, {
-    performers, plans, rigs, props: { ...props.value, drives }, pending, groups: groups?.value ?? undefined,
+    performers, plans, rigs, props: { ...props.value, drives }, pending, station, groups: groups?.value ?? undefined,
     simulations, recording, domains: domains || !!passages.length, request,
   });
   if (!resultReader.success || snapshot.releaseOnly) return resultReader;

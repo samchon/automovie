@@ -1,0 +1,61 @@
+import type {
+  IAutoMovieCompilerFinding,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieResult,
+  IAutoMovieRigidTransform as Frame,
+} from "@automovie/interface";
+
+import { motionFailure } from "../motion/motionFailure";
+import { admitStationary } from "./admitStationary";
+import { bearsLoad } from "./bearsLoad";
+import type { IHumanAction } from "./IHumanAction";
+
+/** Transfer only incoming bearings. A strike and a carried object's grip have their own clocks. */
+export function enteredSupports(
+  { row, parts }: IHumanAction,
+  part: Extract<IHumanAction.Part, { type: "entered" | "enteredStanding" | "standingEntry" }>,
+  previous: readonly Reader.IContact[],
+  station?: (id: string, site?: string) => Frame | undefined,
+): IAutoMovieResult<Reader.IContact[], IAutoMovieCompilerFinding, null> {
+  const { require: required, releaseArm } = part.props;
+  const { entry, performer, action, interval } = row;
+  const incoming = previous.filter((contact) => contact.performer === performer &&
+    contact.start < entry && contact.end >= entry && contact.kind !== "strike" &&
+    (contact.kind !== "grip" || contact.support.kind !== "prop" || contact.support.carries === false));
+  for (const [index, side] of (required?.planted ?? []).entries())
+    if (!incoming.some((c) => c.part === `${side}Foot` && (c.kind === "plant" || c.kind === "pivot") && bearsLoad(c)))
+      return motionFailure("motion.entry", "base", side, "a bearing foot on entry",
+        "The preceding support does not place weight on this foot.", ["require", "planted", index]);
+  if (required?.stationary) {
+    const failure = admitStationary(row, incoming, station);
+    if (failure) return failure;
+  }
+  if (row.overlay !== null || !(interval.start < interval.end)) return { success: true, value: [] };
+  if (parts.some((p) => p.type === "support" || p.type === "ride" || p.type === "footwork" ||
+      p.type === "travel" || p.type === "stepClimb" || p.type === "stepOver" ||
+      p.type === "flightFall" || p.type === "flight" || p.type === "flightLand" || p.type === "flightTakeoff"))
+    return { success: true, value: [] };
+  const contacts: Reader.IContact[] = [];
+  for (const contact of incoming) {
+    const body = contact.part;
+    if (releaseArm && contact.kind !== "grip" && (body === `${releaseArm}Hand` ||
+        body === `${releaseArm}LowerArm` || body === `${releaseArm}UpperArm`)) continue;
+    // A replacement contact or a new support law publishes its own spans.
+    if (parts.some((p) => (p.type === "contact" && p.props.part === body) ||
+        (p.type === "limb" && body === p.props.limb.replace("Leg", "Foot").replace("Arm", "Hand")) ||
+        (p.type === "footPlant" && body === `${p.props.side}Foot`))) continue;
+    if (parts.some((p) => {
+      if (p.type !== "poseKeys") return false;
+      const { channels, keys, frame } = p.props;
+      if ((!channels || channels.includes("root")) && (frame !== "entry" ||
+          keys.some(({ posture: q }) => q.root.x || q.root.y || q.root.z || q.yaw || q.pitch || q.roll))) return true;
+      if (body !== "leftFoot" && body !== "rightFoot") return false;
+      const side = body === "leftFoot" ? "left" : "right";
+      return (!channels || channels.includes(`${side}Leg`)) && keys.some(({ posture: q }) =>
+        q.joints[`${side}UpperLeg`] || q.joints[`${side}LowerLeg`] || q.joints[body] || q.joints[`${side}Toes`]);
+    })) return motionFailure("motion.entry", "service", body, "a fitted bearing through the keyed pose",
+      "A pose channel drives the entered support without a replacement contact.");
+    contacts.push({ ...contact, action, start: interval.start, end: interval.end });
+  }
+  return { success: true, value: contacts };
+}

@@ -43,6 +43,7 @@ interface IBinding {
   readonly plans: readonly ReturnType<typeof prepareRootTracks>[];
   readonly rigs: Rigs;
   readonly props: IRetainedProps;
+  readonly station?: Parameters<typeof prepareCustody>[7];
   readonly pending: ReadonlySet<IHumanAction.Part>;
   readonly groups?: NonNullable<ReturnType<typeof prepareGroupContacts>["value"]>;
   readonly simulations: readonly Reader.ISimulation[];
@@ -54,7 +55,7 @@ interface IBinding {
 export function bindKinematicReader(
   snapshot: IPerformanceSnapshot,
   demand: Reader.IRequest,
-  { performers, plans, rigs, props, pending, groups, simulations, recording, domains, request }: IBinding,
+  { performers, plans, rigs, props, pending, station, groups, simulations, recording, domains, request }: IBinding,
 ): IAutoMovieResult<Reader, IAutoMovieCompilerFinding, null> {
   const { timing } = snapshot;
   const domainActors = new Set(snapshot.domainActors);
@@ -89,7 +90,7 @@ export function bindKinematicReader(
   }
   const material = { ...props, carrier: carrier() };
   const contacts = plans.flatMap((plan) => plan.contacts);
-  const controlled = prepareCustody(snapshot, material, rigs, custody.value, base, contacts, true);
+  const controlled = prepareCustody(snapshot, material, rigs, custody.value, base, contacts, true, station);
   if (!controlled.success) return controlled;
   const held = controlled.value;
   const grips = prepareGripGoals(held.arms, rigs);

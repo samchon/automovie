@@ -14,6 +14,7 @@ import type {
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
+import { bearsLoad } from "../human-action/bearsLoad";
 import { motionFinding } from "../motion/motionFinding";
 import { rigsOf } from "../performance/retainedRigs";
 import { balanceSample } from "./balanceSample";
@@ -46,11 +47,9 @@ export function prepareHumanAudit(reader: Reader, id: string, full: boolean, int
   let priorFeet: Reader.IContact[] = [];
   let previousLoads: Reader.IContact[] = [];
   const airborne = rig?.airborne ?? [];
-  const bearingWindows = contacts.filter((c) => c.kind === "grip"
-    ? (c.load ?? 0) > 0 && (c.support.kind === "ground" ||
-      (c.support.kind === "prop" && c.support.carries === false &&
-        !c.support.followDisplayedHand && c.support.materialParticle === undefined))
-    : c.kind !== "strike" && c.load !== 0);
+  const bearingWindows = contacts.filter((c) => bearsLoad(c) &&
+    (c.kind !== "grip" || c.support.kind === "ground" ||
+      (c.support.kind === "prop" && !c.support.followDisplayedHand && c.support.materialParticle === undefined)));
   let priorTime: number | undefined;
   let previous: Vector | null = null;
   let previousSupports: NonNullable<ReturnType<typeof readSupport>>[] = [];

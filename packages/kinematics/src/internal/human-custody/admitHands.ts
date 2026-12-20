@@ -5,6 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { bearsLoad } from "../human-action/bearsLoad";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { motionFailure } from "../motion/motionFailure";
 import type { IHold } from "./IHold";
@@ -17,6 +18,7 @@ export function admitHands(
   terminal: number,
   verifyTakenAfterFit = false,
   performers: readonly string[] = [],
+  temporary: readonly Reader.IContact[] = [],
 ): IAutoMovieResult<null, IAutoMovieCompilerFinding, null> {
   const { entry, performer } = row;
   for (const part of parts) {
@@ -27,9 +29,11 @@ export function admitHands(
       if (!partner || partner === performer || !performers.includes(partner))
         return motionFailure("motion.entry", "participant", partner ?? null, "a distinct staged partner",
           "The required partner is absent or names the acting performer.", ["require", "partner", index, "partner"]);
+    const windows = temporary.length && (require.bearing?.length || require.free?.length)
+      ? [...supports, ...temporary] : supports;
     for (const [index, { part: body, kind }] of (require.bearing ?? []).entries())
-      if (!supports.some((c) => c.performer === performer &&
-          c.start < entry && entry <= c.end && c.part === body && c.kind === kind))
+      if (!windows.some((c) => c.performer === performer &&
+          c.start < entry && entry <= c.end && c.part === body && c.kind === kind && bearsLoad(c)))
         return motionFailure("motion.entry", "base", body, "an incoming " + kind + " support",
           "No preceding support bears on this body part.", ["require", "bearing", index]);
     if (require.hoist) return motionFailure("motion.entry", "service", require.hoist.textile,
@@ -53,8 +57,8 @@ export function admitHands(
     }
     for (const [index, side] of (require.free ?? []).entries()) {
       const partName = side === "left" ? "leftHand" : "rightHand";
-      const bearing = supports.some((contact) => contact.performer === performer &&
-        contact.part === partName && contact.kind !== "strike" &&
+      const bearing = windows.some((contact) => contact.performer === performer &&
+        contact.part === partName && (contact.kind === "grip" || bearsLoad(contact)) &&
         contact.start < entry && entry <= contact.end);
       if (occupied.has(side) || bearing) return motionFailure("motion.entry", "conflict", side,
         "a hand with no load or grip", "The required hand is already occupied.", ["require", "free", index]);

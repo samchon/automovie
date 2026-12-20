@@ -8,6 +8,7 @@ import type {
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
+import { admitStationary } from "../human-action/admitStationary";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { resolveFrame } from "../human-action/resolveFrame";
 import { motionFailure } from "../motion/motionFailure";
@@ -37,6 +38,7 @@ export function prepareCustody(
   base?: ICustodyAction["base"],
   supports: readonly Reader.IContact[] = [],
   verifyTakenAfterFit = false,
+  station?: Parameters<typeof admitStationary>[2],
 ): IAutoMovieResult<ICustodyPlan, IAutoMovieCompilerFinding, null> {
   const { timing } = snapshot;
   const terminal: number = timing.interval.end;
@@ -237,7 +239,10 @@ export function prepareCustody(
   const errors: IAutoMovieCompilerFinding[] = [];
   for (const action of actions) {
     const { row, parts } = action;
-    const entry = admitHands(action, history, [...supports, ...contacts], terminal, verifyTakenAfterFit, timing.performers);
+    const stationary = contacts.length && parts.some((part) => (part.type === "entered" ||
+      part.type === "enteredStanding" || part.type === "standingEntry") && part.props.require?.stationary)
+      ? admitStationary(row, contacts, station) : null;
+    const entry = stationary ?? admitHands(action, history, supports, terminal, verifyTakenAfterFit, timing.performers, contacts);
     if (!entry.success) {
       for (const error of entry.errors) errors.push({ ...error,
         segments: ["performers", row.performer, "actions", row.action, ...error.segments] });

@@ -12,6 +12,7 @@ import type {
 import { isBar, prepareBar } from "../human-bar/prepareBar";
 import { prepareHanging } from "../human-hanging/prepareHanging";
 import { prepareHangingRelease } from "../human-hanging/prepareHangingRelease";
+import { enteredSupports } from "./enteredSupports";
 import { isHanging } from "./isHanging";
 import { isMount } from "../human-mount/isMount";
 import { contactHands } from "../human-hand/handSites";
@@ -64,6 +65,7 @@ export function prepareHumanTracks(
     return true;
   }
   let carried = false;
+  let previousStart = 0, previousEnd = 0;
   const digits = contactHands(actions, subject.id);
   const ordered = actions.filter((part) => part.row.performer === subject.id)
     .sort((a, b) => a.row.interval.start - b.row.interval.start);
@@ -75,6 +77,7 @@ export function prepareHumanTracks(
     const entered = [...joints.values()];
     const placement = root;
     const fixed = station && ((id: string, site?: string) => station(id, site, row.interval.end));
+    const firstContact = contacts.length;
     let flying = false;
     for (const part of parts) {
       if (part.type === "cue" || (part.type === "intercept" && action.intercept)) continue;
@@ -111,9 +114,13 @@ export function prepareHumanTracks(
               ? required.base !== row.entryBase : !required.base.includes(row.entryBase)))))
           return motionFailure("motion.entry", "parameter", subject.id,
             "a compatible base", "The previous action left a different support state.");
-        if (!part.props.releaseArm && (pending || !required?.partner?.length) && !required?.stationary &&
-            !required?.planted?.length && (pending || (!required?.free?.length && !required?.held?.length &&
-              !required?.bearing?.length && !required?.hoist))) continue;
+        if (pending || (!required?.partner?.length && !required?.free?.length && !required?.held?.length &&
+            !required?.bearing?.length && !required?.hoist)) {
+          const entry = enteredSupports(action, part, contacts.slice(previousStart, previousEnd), fixed);
+          if (!entry.success) return entry;
+          contacts.push(...entry.value);
+          continue;
+        }
       }
       if (part.type === "stand" && !part.props.sway && !part.props.on && !part.props.side) continue;
       const air = part.type === "flight" || part.type === "flightTakeoff" ||
@@ -267,6 +274,10 @@ export function prepareHumanTracks(
       }
       return motionFailure("motion.action", "service", part.type, "a bound action law",
         "This part needs an additional pose or material solution.");
+    }
+    if (row.overlay === null && row.interval.start < row.interval.end) {
+      previousStart = firstContact;
+      previousEnd = contacts.length;
     }
   }
   const bound = bind(subject, rig, tracks, contacts, walk, supports, holds, fits);
