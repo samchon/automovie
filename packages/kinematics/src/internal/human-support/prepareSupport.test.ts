@@ -93,6 +93,12 @@ test("a tandem swing clears the line before passing the stance ankle", () => {
   assert.ok(plan.success);
   const right = (time: number) => plan.value.at(time, false).limbs.rightLeg!.point;
   assert.ok(nclose(right(4.1).z, right(4).z, rounding));
+  // A 270 mm long and 100 mm wide foot must clear at least one axis
+  // before the two ankle centres come within the opposing footprint.
+  for (let frame = 0; frame <= 48; ++frame) {
+    const p = right(4 + frame / 24);
+    assert.ok(Math.abs(p.x) >= 0.1 || Math.abs(p.z - 0.475) >= 0.27);
+  }
   assert.ok(nclose(right(5).x, -0.25, rounding));
   assert.ok(nclose(right(5).z, 0.475, rounding));
   assert.ok(nclose(right(6).x, 0, rounding));

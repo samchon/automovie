@@ -16,7 +16,7 @@ import { FOOT_BEARING } from "./FOOT_BEARING";
 // Use the continuous apex time and measure lift above the higher end.
 export function supportSwing(
   from: Frame, to: Frame, start: number, end: number, lift: number, rest?: Sampling.IMinimumJerk,
-  pass?: Vector,
+  pass?: { before: Vector; apex: Vector; after: Vector },
 ) {
   const span: number = end - start;
   const delta: Vector = V.subtract(to.position, from.position);
@@ -29,9 +29,10 @@ export function supportSwing(
   // passing step only while the sole is clear of its supporting plane.
   const wait = pass && lift > FOOT_BEARING
     ? 0.5 - Math.sin(Math.asin(1 - 2 * FOOT_BEARING / lift) / 3) : 0;
-  const out = pass && V.subtract(pass, from.position);
-  const back = pass && V.subtract(to.position, pass);
-  if (out && back && !(3 * Math.max(V.length(out), V.length(back)) / ((1 - wait) * span) <= Number.MAX_VALUE))
+  const out = pass && [V.subtract(pass.before, from.position), V.subtract(pass.apex, pass.before)] as const;
+  const back = pass && [V.subtract(pass.after, pass.apex), V.subtract(to.position, pass.after)] as const;
+  if (out && back && !(6 * Math.max(lift, ...[...out, ...back].map((d) => V.length(d))) /
+      ((1 - wait) * span) <= Number.MAX_VALUE))
     return undefined;
   if (!(start < start + span / 2 && start + span / 2 < end && span <= Number.MAX_VALUE &&
       lift >= 0 && apex <= Number.MAX_VALUE &&
@@ -46,18 +47,32 @@ export function supportSwing(
     const height: number = u < 0.5 ? rise : to.position.y - apex;
     position.y = (u < 0.5 ? from.position.y : apex) + (rest ? rest.share(v) : Unit.smoothstep(v)) * height;
     const velocity: Vector = V.scale(delta, (rest ? rest.rate(u) : 6 * u * (1 - u)) / span);
+    velocity.y = rest ? height * (2 * rest.rate(v)) / span : height * 12 * v * (1 - v) / span;
     if (pass && out && back) {
-      const leg = u < 0.5 ? out : back;
-      const origin = u < 0.5 ? from.position : pass;
+      const [a, b] = u < 0.5 ? out : back;
+      const origin = u < 0.5 ? from.position : pass.apex;
       const w = Math.max(0, Math.min(1, (u < 0.5 ? v - wait : v) / (1 - wait)));
       const share = Unit.smoothstep(w);
       const rate = 12 * w * (1 - w) / ((1 - wait) * span);
-      position.x = origin.x + share * leg.x;
-      position.z = origin.z + share * leg.z;
-      velocity.x = rate * leg.x;
-      velocity.z = rate * leg.z;
+      // Quadratic Bezier in edge form, differentiated on the same clock.
+      for (const axis of ["x", "z"] as const) {
+        position[axis] = origin[axis] + share * ((2 - share) * a[axis] + share * b[axis]);
+        velocity[axis] = 2 * rate * ((1 - share) * a[axis] + share * b[axis]);
+      }
+      // Clear the bearing band vertically first. Lift the trailing foot
+      // further as it advances, using the same quadratic parameter as
+      // the forward component, to avoid flexing a stationary ankle.
+      if (wait > 0 && u < 0.5) {
+        if (v < wait) {
+          const r = v / wait;
+          position.y = from.position.y + FOOT_BEARING * Unit.smoothstep(r);
+          velocity.y = FOOT_BEARING * 12 * r * (1 - r) / (span * wait);
+        } else {
+          position.y = from.position.y + FOOT_BEARING + (rise - FOOT_BEARING) * share * share;
+          velocity.y = 2 * (rise - FOOT_BEARING) * share * rate;
+        }
+      }
     }
-    velocity.y = rest ? height * (2 * rest.rate(v)) / span : height * 12 * v * (1 - v) / span;
     return { frame: u === 0 ? from : u === 1 ? to : { position, rotation: turn(phase) }, velocity };
   };
 }

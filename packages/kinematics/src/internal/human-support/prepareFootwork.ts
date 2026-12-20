@@ -126,7 +126,8 @@ export function prepareFootwork(
     for (const knot of contact.knots) knots.add(knot);
   }
   let last = start;
-  let open: readonly [Vector, Vector] | undefined;
+  const controls: [Vector, Vector][] = [];
+  let open = false;
   let clearance: number | undefined;
   for (const [index, step] of props.steps.entries()) {
     const { side, stay, slide, point = "ball" } = step;
@@ -139,7 +140,10 @@ export function prepareFootwork(
     // A following drag starts and ends no earlier than its leader. With
     // identical monotone easing, relative travel is bounded by one stride.
     // Include this fully open stance even if the two swings overlap.
-    if (drag && leave < last && !open) open = [a.frame.position, b.frame.position];
+    if (drag && leave < last && !open) {
+      controls.push([a.frame.position, b.frame.position]);
+      open = true;
+    }
     last = touch;
     const site = point + (side === "left" ? "Left" : "Right");
     const socket = supportSocket(rig, bones, `${side}Foot`, site);
@@ -171,8 +175,9 @@ export function prepareFootwork(
     }
     const lift = slide ? 0 : clearance!;
     // A tandem step passes the planted ankle at the entered stance width.
-    // The two monotone chords meet at the apex already in the reach proof.
-    let pass: Vector | undefined;
+    // The control points put the lateral transfer before the forward
+    // crossing, then reverse the order on approach to the next plant.
+    let pass: { before: Vector; apex: Vector; after: Vector } | undefined;
     if (platform && !slide && rig.human) {
       const other = side === "left" ? b : a;
       const across = Q.rotateVector(root.rotation, { x: 1, y: 0, z: 0 });
@@ -181,8 +186,14 @@ export function prepareFootwork(
       const startPoint = V.subtract(foot.frame.position, other.frame.position);
       const endPoint = V.subtract(next.position, other.frame.position);
       if (V.dot(startPoint, forward) <= 0 && V.dot(endPoint, forward) >= 0 &&
-          Math.abs(V.dot(endPoint, across)) < Math.abs(width))
-        pass = V.addScaled(other.frame.position, across, width);
+          Math.abs(V.dot(endPoint, across)) < Math.abs(width)) {
+        const apex = V.addScaled(other.frame.position, across, width);
+        const before = V.addScaled(apex, forward, V.dot(startPoint, forward));
+        const after = V.addScaled(apex, forward, V.dot(endPoint, forward));
+        pass = { before, apex, after };
+        for (const control of [before, after])
+          controls.push(side === "left" ? [control, other.frame.position] : [other.frame.position, control]);
+      }
     }
     const swing = supportSwing(foot.frame, next, leave, touch, lift, undefined, pass);
     if (!swing) return fail("steps", "Swing exceeds the representable time or distance range.", "range", index);
@@ -248,15 +259,16 @@ export function prepareFootwork(
     return fail("sink", "Unrepresentable pelvis velocity.", "range");
   // IHMC 4d2cfccb1e23 MovingMidFootZUpGroundFrame.java:47-84 and
   // MovingMidFootZUpGroundFrameTest.java:37-137. Follow the ankle midpoint
-  // displacement. The horizontal distance is convex along each swing chord.
+  // displacement. Each quadratic lies in its control triangle, so include
+  // its off-curve vertices in the convex horizontal reach bound.
   const middle = V.scale(V.add(a.initial.position, b.initial.position), 0.5);
   const offset = V.subtract(root.position, middle);
   const ordered = [...knots].sort((p, q) => p - q);
   let dropBound = sinkBound;
-  for (let i = 0; i < ordered.length + Number(!!open); ++i) {
+  for (let i = 0; i < ordered.length + controls.length; ++i) {
     const t = ordered[i];
-    const p = t === undefined ? open![0] : a.at(t, false).frame.position;
-    const q = t === undefined ? open![1] : b.at(t, false).frame.position;
+    const p = t === undefined ? controls[i - ordered.length]![0] : a.at(t, false).frame.position;
+    const q = t === undefined ? controls[i - ordered.length]![1] : b.at(t, false).frame.position;
     const centre = V.add(offset, V.scale(V.add(p, q), 0.5));
     for (const chain of [a, b]) {
       const ankle = chain === a ? p : q;
