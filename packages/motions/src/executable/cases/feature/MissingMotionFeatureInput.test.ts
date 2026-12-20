@@ -5,6 +5,9 @@ import { test } from "vitest";
 import { catchFeatures } from "./catchFeatures";
 import { checkMotionFeatureCase } from "./checkMotionFeatureCase";
 import { householdFeatures } from "./householdFeatures";
+import { sportFeatures } from "./sportFeatures";
+import { sportFieldFeatures } from "./sportFieldFeatures";
+import { sportStrikeFeatures } from "./sportStrikeFeatures";
 import { throwFeatures } from "./throwFeatures";
 
 test("absent chest-pass staging fails before any attempt to play the catch", () => {
@@ -42,6 +45,34 @@ test("household discovery keeps every action when equipment and lifts are missin
       assert.equal(verdict.name, "missing authored input");
       assert.equal(verdict.passed, false);
       assert.ok(verdict.detail.endsWith(`Missing ${item} physical declaration and pickup lift.`));
+    }
+  } finally {
+    compiler.close();
+  }
+});
+
+test("missing sports equipment and swing marks do not hide independent actions", () => {
+  const rows = [...sportFeatures(), ...sportStrikeFeatures(), ...sportFieldFeatures()];
+  assert.ok(rows.some(({ name }) => name === "sport-keeper-dive-left"));
+  assert.ok(rows.some(({ name }) => name === "sport-sliding-tackle"));
+  const compiler = new AutoMovieCompiler();
+  try {
+    for (const [name, missing] of [
+      ["sport-header", /football/],
+      ["sport-forehand", /face speed/],
+      ["sport-kick-ball", /football/],
+      ["sport-racket-tennisServe", /swing marks/],
+      ["sport-hammer-turn", /heel/],
+      ["sport-high-jump", /bar and mat/],
+      ["sport-sprint-start", /leg length/],
+    ] as const) {
+      const row = rows.find((feature) => feature.name === name);
+      assert.ok(row, name);
+      const verdict = checkMotionFeatureCase(compiler, row).verdicts?.[0];
+      assert.ok(verdict);
+      assert.equal(verdict.name, "missing authored input");
+      assert.equal(verdict.passed, false);
+      assert.match(verdict.detail, missing);
     }
   } finally {
     compiler.close();

@@ -3,6 +3,8 @@ import type { IMotionFeatureFamily } from "./IMotionFeatureFamily";
 
 /** Independent staging for cases whose inputs are supplied by the caller. */
 export interface IMotionFeatureStaging {
+  sportField?: Parameters<typeof import("./sportFieldFeatures").sportFieldFeatures>[0];
+  sport?: Parameters<typeof import("./sportFeatures").sportFeatures>[0];
   sportStrike?: Parameters<typeof import("./sportStrikeFeatures").sportStrikeFeatures>[0];
   strike?: Parameters<typeof import("./strikeFeatures").strikeFeatures>[0];
   household?: Parameters<typeof import("./householdFeatures").householdFeatures>[0];
@@ -56,7 +58,7 @@ const FAMILIES: readonly Family[] = [
   ["court", async (stage) => (await import("./courtFeatures")).courtFeatures(stage.court)],
   ["catch", async (stage) => (await import("./catchFeatures")).catchFeatures(stage.catch)],
   ["release", async () => (await import("./releaseFeatures")).releaseFeatures()],
-  ["sport", async () => (await import("./sportFeatures")).sportFeatures()],
+  ["sport", async (stage) => (await import("./sportFeatures")).sportFeatures(stage.sport)],
   ["martialArt", async () => (await import("./martialArtFeatures")).martialArtFeatures()],
   ["stageFight", async () => (await import("./stageFightFeatures")).stageFightFeatures()],
   ["throw", async (stage) => (await import("./throwFeatures")).throwFeatures(stage.throw)],
@@ -115,7 +117,7 @@ const FAMILIES: readonly Family[] = [
   ["sportStrike", async (stage) => (await import("./sportStrikeFeatures")).sportStrikeFeatures(stage.sportStrike)],
   ["selectiveSetDown", async () => (await import("./selectiveSetDownFeatures")).selectiveSetDownFeatures()],
   ["bring", async () => (await import("./bringFeatures")).bringFeatures()],
-  ["sportField", async () => (await import("./sportFieldFeatures")).sportFieldFeatures()],
+  ["sportField", async (stage) => (await import("./sportFieldFeatures")).sportFieldFeatures(stage.sportField)],
   ["writing", async () => (await import("./writingFeatures")).writingFeatures()],
   ["jacket", async () => (await import("./jacketFeatures")).jacketFeatures()],
   ["ride", async () => (await import("./rideFeatures")).rideFeatures()],
