@@ -23,6 +23,7 @@ import type {
 
 import { dressingCuts } from "./dressingCuts";
 import { humanAnthropometry } from "./humanAnthropometry";
+import { humanDriveFindings } from "./humanDriveFindings";
 import { humanFinding } from "./humanFinding";
 import { humanJointTable } from "./humanJointTable";
 import { humanKinematics } from "./humanKinematics";
@@ -210,6 +211,13 @@ export function installHumanModel(
               return efforts(context, { type: "content", input: {
                 joints: joints.value, prior, sex: anatomy.child("sex")?.value, stature: anatomy.child("stature")?.value,
               } });
+            },
+            profile: (): IProjection<"profile"> => {
+              const joints: IProjection<"jointTable"> = results.jointTable!();
+              if (!joints.success) return joints;
+              const errors: ReturnType<typeof humanDriveFindings> = humanDriveFindings(joints.value);
+              if (errors.length) return { success: false, value: null, errors };
+              return unavailable("profile", "registered segment masses, inertias and collision solids");
             },
             control: (): IProjection<"control"> => {
               if (demand.type !== "control") return unavailable("control", "a channel");
