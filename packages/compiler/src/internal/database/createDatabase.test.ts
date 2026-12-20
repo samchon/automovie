@@ -6,6 +6,8 @@ import type {
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieModelDeclaration,
   IAutoMovieMotionDefinition,
+  IAutoMovieMotionPerformance,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -110,6 +112,38 @@ test("an expired pin refuses a first demand without repopulating the closed data
   assert.equal(result.errors[0].kind, "stale");
   assert.equal(db.store.queries.size, 0);
   pin.release();
+});
+
+test("share performer and prop ids only inside one performance, including inline requests", (): void => {
+  const db: IDatabase = createDatabase();
+  const frame: IAutoMovieRigidTransform = {
+    position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
+  };
+  const performance: IAutoMovieMotionPerformance = {
+    type: "performance", id: "stage", location: program("stage").location,
+    performers: [{
+      id: "item", location: { file: "actor.ts", line: 2, column: 1 },
+      source: { type: "spawn", subject: box(), frame }, actions: [],
+    }],
+    props: [{ id: "item", location: { file: "prop.ts", line: 3, column: 1 }, frame, points: {} }],
+  };
+  assert.ok(db.submit("", [
+    { ...performance, props: [] }, { ...performance, id: "other", performers: [] },
+  ]).success);
+  const run: IAutoMovieCompilerRequest["run"] = db.bind("", []);
+  const rejected: ReturnType<typeof run>[] = [
+    db.submit("", { update: [performance] }),
+    run({ local: performance }, () => assert.fail("inline collision executed")),
+    db.bind("", [performance])({}, () => assert.fail("bound collision executed")),
+  ];
+  for (const result of rejected) {
+    assert.ok(!result.success);
+    assert.equal(result.errors.length, 1);
+    assert.equal(result.errors[0].kind, "duplicate");
+    assert.deepEqual(result.errors[0].segments.slice(-3), ["props", 0, "id"]);
+    assert.deepEqual(result.errors[0].sources.map((source) => source.file), ["actor.ts", "prop.ts"]);
+  }
+  assert.equal(db.snapshot("")!.revision, 1);
 });
 
 test("isolate an exposure edit from the model and program nested under a play", (): void => {

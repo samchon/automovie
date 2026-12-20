@@ -38,7 +38,7 @@ export function snapshotRoot(
   const scope: IAutoMovieCompilerOwner[] = [];
   let bytes: number = 0;
   let root: IMember | undefined;
-  function visit(value: unknown, field: string): unknown {
+  function visit(value: unknown, field: string, siblings?: Map<string, IAutoMovieCompilerLocation>): unknown {
     if (typeof value === "function") {
       errors.push(finding("function", [...segments, ...path], [...sources], null,
         "Declarative data", "A function cannot be stored as input.", "Supply a declaration or a reference."));
@@ -59,7 +59,7 @@ export function snapshotRoot(
     active.add(value);
     try {
       if (Array.isArray(value)) {
-        const ids: Map<string, IAutoMovieCompilerLocation> = new Map();
+        const ids: Map<string, IAutoMovieCompilerLocation> = siblings ?? new Map();
         return value.map((child: unknown, index: number): unknown => {
           path.push(index);
           const copy: unknown = visit(child, field);
@@ -113,10 +113,13 @@ export function snapshotRoot(
         scope.push(owner);
         scopes.set(data, [...scope]);
       }
+      // Props and performers address the same subjects within one performance.
+      const subjects: Map<string, IAutoMovieCompilerLocation> | undefined =
+        owner?.type === "performance" ? new Map() : undefined;
       for (const name of Object.keys(record).sort()) {
         if (name === "location" && (located || source === undefined)) continue;
         path.push(name);
-        data[name] = visit(record[name], name);
+        data[name] = visit(record[name], name, name === "performers" || name === "props" ? subjects : undefined);
         path.pop();
       }
       if (owner !== undefined) {
