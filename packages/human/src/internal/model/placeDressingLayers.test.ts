@@ -169,6 +169,15 @@ test("only distinct rounded poses need separate narrow phase checks", () => {
   const shifted = skin.map((point, i) => i % 3 === 2 ? point + 2 : point);
   assert.ok(fit.value.update(shifted, [buffer]).success);
   assert.equal(checks, 2);
+  const expected = buffer.slice();
+  buffer.fill(NaN);
+  assert.ok(fit.value.update([...shifted], [buffer]).success);
+  assert.deepEqual(buffer, expected);
+  assert.equal(checks, 2);
+  for (let i = 2; i < shifted.length; i += 3) shifted[i]! += 1;
+  assert.ok(fit.value.update(shifted, [buffer]).success);
+  assert.equal(checks, 3);
+  assert.notDeepEqual(buffer, expected);
   const touching = bindDressingFit(
     { ...surface, positions: [0, 0, 1, 1, 0, 1, 0, 1, 1] }, [{ ...layer, color: "#ff0000" }],
     placed.value, undefined, undefined, undefined, AutoMoviePhysicsGarment,

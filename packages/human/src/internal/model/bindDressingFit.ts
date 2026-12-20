@@ -101,21 +101,35 @@ export function bindDressingFit(
     return apply;
   }
   let neutralReport: IAutoMovieGarmentStretchFit.IReport | undefined;
+  // Keep only the last deformed pose in addition to the immutable rest.
+  // Draw buffers belong to the caller, so neither their contents nor the
+  // identity of a mutable skin array is evidence of an unchanged pose.
+  let posed: {
+    skin: Float64Array;
+    draw: Float32Array[];
+    report: IAutoMovieGarmentStretchFit.IReport;
+  } | undefined;
   function update(skin: ArrayLike<number>, buffers: readonly Float32Array[]): IAutoMovieGarmentStretchFit.IReport {
     const failure: IAutoMovieGarmentStretchFit.IReport = { success: false, regions: [] };
     if (skin.length !== rest.length || buffers.length !== charts.length) return failure;
     const delta: number[] = [skin[0]! - rest[0]!, skin[1]! - rest[1]!, skin[2]! - rest[2]!];
     if (!delta.every(Number.isFinite)) return failure;
     let translation: boolean = true;
+    let repeated = posed !== undefined;
     for (let i: number = 0; i < skin.length; ++i) {
       if (!Number.isFinite(skin[i])) return failure;
-      if (skin[i]! - rest[i]! !== delta[i % 3]! || skin[i]! - delta[i % 3]! !== rest[i]!) translation = false;
+      if (repeated && !Object.is(skin[i], posed!.skin[i])) repeated = false;
+      if (translation && (skin[i]! - rest[i]! !== delta[i % 3]! || skin[i]! - delta[i % 3]! !== rest[i]!)) translation = false;
     }
     const used: Set<ArrayBufferLike> = new Set();
     if (ArrayBuffer.isView(skin)) used.add(skin.buffer);
     for (const [index, buffer] of buffers.entries()) {
       if (used.has(buffer.buffer) || buffer.length !== charts[index]!.length) return failure;
       used.add(buffer.buffer);
+    }
+    if (repeated && posed) {
+      for (const [i, draw] of posed.draw.entries()) buffers[i]!.set(draw);
+      return structuredClone(posed.report);
     }
     // Reproduce the exact same Float32 draw from our private chart snapshot.
     // A nonzero translation can round differently and needs fresh evidence.
@@ -190,6 +204,17 @@ export function bindDressingFit(
       : { success: true, regions: [] };
     if (findings.length) return { ...report, success: false, findings };
     if (unchanged) neutralReport = structuredClone(report);
+    else if (!covered) {
+      if (!posed) posed = {
+        skin: Float64Array.from(skin), draw: buffers.map((buffer) => buffer.slice()),
+        report: structuredClone(report),
+      };
+      else {
+        posed.skin.set(skin);
+        for (const [i, draw] of posed.draw.entries()) draw.set(buffers[i]!);
+        posed.report = structuredClone(report);
+      }
+    }
     return report;
   }
   return { success: true, value: { layers, update } };
