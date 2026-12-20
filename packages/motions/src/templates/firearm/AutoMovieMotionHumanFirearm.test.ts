@@ -140,8 +140,25 @@ function cue(reader: IAutoMoviePerformanceReader, actionName: string, eventName:
 }
 
 describe("AutoMovieMotionHumanFirearm", () => {
+  const DRAW_CARRY: IAutoMovieMotionFrameTarget = {
+    type: "world",
+    transform: { position: { x: -0.2, y: 1.1, z: 0.2 }, rotation: IDENTITY },
+  };
+
   test("draw takes the pistol grip and lifts it 15 cm clear", () => {
-    const reader = prepare("firearm-draw", [Firearm.draw({ prop: "gun", hand: "right" })], [pistolProp(false)]);
+    const reader = prepare(
+      "firearm-draw",
+      [Firearm.draw({
+        prop: "gun",
+        hand: "right",
+        reach: 0.35,
+        gripClosed: 0.12,
+        liftOff: 0.25,
+        lifted: 0.25,
+        carry: DRAW_CARRY,
+      })],
+      [pistolProp(false)],
+    );
     const start = reader.prop("gun", { filmSecond: reader.interval.start }, "grip");
     const end = reader.prop("gun", { filmSecond: reader.interval.end }, "grip");
     if (!start.success) assert.fail(JSON.stringify(start.errors));
@@ -162,6 +179,11 @@ describe("AutoMovieMotionHumanFirearm", () => {
       [Firearm.holster({
         prop: "gun",
         hand: "right",
+        carry: 0.4,
+        placed: 0.16,
+        release: 0.35,
+        setback: 0.05,
+        retreat: 0.05,
         on: {
           bone: "hips",
           offset: { position: { x: -0.2, y: 0, z: 0 }, rotation: IDENTITY },
@@ -177,6 +199,30 @@ describe("AutoMovieMotionHumanFirearm", () => {
       ),
     );
     assert.ok(reader.custody.some((entry) => entry.prop === "gun" && entry.bone === "hips"));
+  });
+
+  test("draw and holster refuse through IAutoMovieResult when phase durations are omitted", () => {
+    for (const [id, play, props] of [
+      ["firearm-draw-no-timing", Firearm.draw({ prop: "gun", hand: "right" }), [pistolProp(false)]],
+      ["firearm-holster-no-timing", Firearm.holster({
+        prop: "gun",
+        hand: "right",
+        on: { bone: "hips", offset: { position: { x: -0.2, y: 0, z: 0 }, rotation: IDENTITY } },
+      }), [pistolProp(true)]],
+    ] as const) {
+      const result = motionSession().motion.prepare({
+        type: "performance",
+        id,
+        location,
+        props,
+        performers: [humanPerformer(location, "a", [play])],
+      });
+      assert.equal(result.success, false, id);
+      assert.ok(
+        result.errors.some((finding) => "producer" in finding && finding.producer === "motion.phase"),
+        JSON.stringify(result.errors),
+      );
+    }
   });
 
   test("present holds the front sight on authored aim and ready frames", () => {

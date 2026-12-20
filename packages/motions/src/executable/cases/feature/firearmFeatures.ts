@@ -1,6 +1,7 @@
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieModelDeclaration,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionPerformance,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
@@ -8,6 +9,7 @@ import type {
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanFirearm } from "../../../templates/firearm/AutoMovieMotionHumanFirearm";
+import type { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
@@ -15,6 +17,8 @@ type Carriage = "aim" | "highReady" | "lowReady";
 
 interface IFirearmStage {
   pistol?: IAutoMovieModelDeclaration;
+  draw?: Omit<AutoMovieMotionHumanFirearm.IDraw, "prop" | "hand">;
+  holster?: Pick<AutoMovieMotionHumanHandling.IPutDown, "carry" | "placed" | "release" | "setback" | "retreat">;
   present?: Partial<Record<Carriage, Omit<AutoMovieMotionHumanFirearm.IPresent, "gun" | "hold">>>;
   fire?: Omit<AutoMovieMotionHumanFirearm.IFire, "gun">;
   surrender?: Omit<AutoMovieMotionHumanFirearm.ISurrender, "hold">;
@@ -38,7 +42,11 @@ export function firearmFeatures(stage: IFirearmStage = {}): readonly IMotionFeat
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "draw",
         location: { file: "packages/motions/src/executable/cases/feature/firearmFeatures.ts", line: 39, column: 9 },
-        ...AutoMovieMotionHumanFirearm.draw({ prop: "gun", hand: "right" }),
+        ...AutoMovieMotionHumanFirearm.draw({
+          prop: "gun",
+          hand: "right",
+          ...(stage.draw ?? DRAW_STAGE),
+        }),
       }),
       promises: [
         gripped({ type: "film", bound: "end" }, true),
@@ -64,6 +72,7 @@ export function firearmFeatures(stage: IFirearmStage = {}): readonly IMotionFeat
         ...AutoMovieMotionHumanFirearm.holster({
           prop: "gun",
           hand: "right",
+          ...(stage.holster ?? HOLSTER_TIMING),
           on: {
             bone: "hips",
             offset: { position: { x: -0.2, y: 0, z: 0 }, rotation: IDENTITY },
@@ -181,6 +190,21 @@ function pistol(subject: IAutoMovieModelDeclaration): IAutoMovieMotionPerformanc
 }
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+
+const DRAW_CARRY: IAutoMovieMotionFrameTarget = {
+  type: "world",
+  transform: { position: { x: -0.2, y: 1.1, z: 0.2 }, rotation: IDENTITY },
+};
+
+const DRAW_STAGE = {
+  reach: 0.35,
+  gripClosed: 0.12,
+  liftOff: 0.25,
+  lifted: 0.25,
+  carry: DRAW_CARRY,
+} as const;
+
+const HOLSTER_TIMING = { carry: 0.4, placed: 0.16, release: 0.35, setback: 0.05, retreat: 0.05 } as const;
 
 /** How far `AutoMovieMotionHumanFirearm.draw` promises to lift the gun clear, metres. */
 const LIFT: number = 0.15;

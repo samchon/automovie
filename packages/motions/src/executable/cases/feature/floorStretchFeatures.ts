@@ -7,7 +7,6 @@ import { AutoMovieMotionHumanStretching } from "../../../templates/activity/exer
 import { AutoMovieMotionHumanFloor } from "../../../templates/locomotion/floor/AutoMovieMotionHumanFloor";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
-import { need } from "./need";
 
 interface IFloorStretchStage {
   sit?: Parameters<typeof AutoMovieMotionHumanFloor.sitOnFloor>[0];
@@ -22,8 +21,8 @@ interface IFloorStretchStage {
  */
 export function floorStretchFeatures(stage: IFloorStretchStage = {}): readonly IMotionFeatureCase[] {
   const angle: number = AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE;
-  const sitSpec = need(stage.sit, "floorStretchFeatures needs authored floor sitting stage and hold durations.");
-  const lieSpec = need(stage.lie, "floorStretchFeatures needs authored supine lying stage and hold durations.");
+  const sitSpec = stage.sit ?? FLOOR_SETUP;
+  const lieSpec = stage.lie ?? FLOOR_SETUP;
   const sit = (): AutoMovieMotionHumanChainCore =>
     AutoMovieMotionHumanChain.subject("a").play({
       id: "sit",
@@ -166,6 +165,9 @@ function at(event: string, action: string = "fold"): IMotionFeatureCase.IEvent {
 
 /** Pelvis pitch, lumbar and thoracic flexion the case asks of the fold. */
 const BEND = [40, 15, 10] as const;
+
+/** Seconds the case asks to enter and hold the floor sitting and supine setups. */
+const FLOOR_SETUP = { stage: 1.2, hold: 0.5 } as const;
 
 /** Seconds the case asks to enter, hold and release a fold. */
 const TIMES = { enter: 1.5, hold: 3, release: 1.5 } as const;

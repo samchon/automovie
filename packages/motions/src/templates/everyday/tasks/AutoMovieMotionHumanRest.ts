@@ -56,7 +56,15 @@ export namespace AutoMovieMotionHumanRest {
 
   /** Arrive together and hold. Crossed arms finish closing within the hold. */
   export function rest(
-    p: IAutoMovieMotionHumanRest.IParams & { hold: number },
+    p: IAutoMovieMotionHumanRest.IParams & {
+      hold: number;
+      /** Seconds to lower before behind-the-back approach. Omit for compiler transport timing. */
+      lower?: number;
+      /** Seconds to reach the resting hand placement. Omit for compiler transport timing. */
+      approach?: number;
+      /** Seconds to wrap crossed hands inside `hold`. Omit for compiler grip closure timing. */
+      close?: number;
+    },
   ): Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding"> {
     const work: IAutoMovieMotionHumanOperand[] = [];
     const approach: IAutoMovieMotionHumanPhases.Length[] = [];
@@ -97,15 +105,16 @@ export namespace AutoMovieMotionHumanRest {
 
     const phases: IAutoMovieMotionHumanPhases.IPhase[] = [];
     if (lower.length)
-      phases.push({ name: "lower", length: { type: "longest", of: lower }, event: false });
+      phases.push({ name: "lower", length: p.lower ?? { type: "longest", of: lower }, event: false });
     if (approach.length)
       phases.push({
         name: lower.length ? "lowered" : "approach", event: lower.length !== 0,
-        length: { type: "longest", of: approach },
+        length: p.approach ?? { type: "longest", of: approach },
       });
     if (p.left === "crossed") {
+      const lead: IAutoMovieMotionHumanPhases.Length = p.close ?? { type: "default", key: "grip.closure" };
       const split = {
-        type: "split", of: p.hold, lead: { type: "default", key: "grip.closure" }, exact: true,
+        type: "split", of: p.hold, lead, exact: true,
       } as const;
       phases.push(
         { name: "placed", length: { ...split, take: "lead" }, fixed: true },

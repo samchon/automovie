@@ -33,8 +33,13 @@ export namespace AutoMovieMotionHumanFirearm {
     shot?: IAutoMovieMotionHumanWeaponPresent.IWieldShot;
   }
 
+  export type IDraw = Pick<
+    AutoMovieMotionHumanHandling.IPickUp,
+    "prop" | "hand" | "reach" | "gripClosed" | "liftOff" | "lifted" | "carry"
+  >;
+
   /** Lift the grip 15 cm clear of the holster. */
-  export function draw(props: Pick<AutoMovieMotionHumanHandling.IPickUp, "prop" | "hand">): Play {
+  export function draw(props: IDraw): Play {
     return { ...AutoMovieMotionHumanHandling.pickUp({ ...props, handle: "grip", lift: 0.15 }), name: "draw" };
   }
 

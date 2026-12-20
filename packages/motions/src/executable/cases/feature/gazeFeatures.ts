@@ -12,7 +12,6 @@ import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/ch
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
-import { need } from "./need";
 
 interface IGazeStage {
   look?: Pick<AutoMovieMotionHumanEveryday.ILook, "rise" | "hold" | "fall">;
@@ -29,7 +28,7 @@ interface IGazeStage {
  * stays there past its decisive instant.
  */
 export function gazeFeatures(stage: IGazeStage = {}): readonly IMotionFeatureCase[] {
-  const timing = need(stage.look, "gazeFeatures needs authored look rise, hold and fall durations.");
+  const timing = stage.look ?? LOOK;
   return [
     {
       // A look with no cue goes only to a place the performer knows, within the
@@ -315,6 +314,13 @@ function at(degrees: number): IAutoMovieVector3 {
   const angle: number = (degrees * Math.PI) / 180;
   return { x: 3 * Math.sin(angle), y: 1.6, z: 3 * Math.cos(angle) };
 }
+
+/** Authored look rise, hold and fall seconds for the gaze feature cases. */
+const LOOK: Pick<AutoMovieMotionHumanEveryday.ILook, "rise" | "hold" | "fall"> = {
+  rise: 0.4,
+  hold: 1.2,
+  fall: 0.4,
+};
 
 const PERFORMER: IMotionFeatureCase.IPerformer = {
   subject: "a",

@@ -45,7 +45,23 @@ function squeezed(): IMotionFeatureCase {
       .play({
         id: "pickUp",
         location: { file: "packages/motions/src/executable/cases/feature/workHeldFeatures.ts", line: 45, column: 9 },
-        ...AutoMovieMotionHumanHandling.pickUp({ prop: "extinguisher", handle: "handle", hand: "right", lift: 0.1 }),
+        ...AutoMovieMotionHumanHandling.pickUp({
+          prop: "extinguisher",
+          handle: "handle",
+          hand: "right",
+          lift: 0.1,
+          reach: 0.45,
+          gripClosed: 0.12,
+          liftOff: 0.25,
+          lifted: 0.3,
+          carry: {
+            type: "world",
+            transform: {
+              position: { x: -0.25, y: 0.85, z: 0.35 },
+              rotation: AutoMovieGeometryQuaternion.identity(),
+            },
+          },
+        }),
       })
       .play({
         id: "workHeld",

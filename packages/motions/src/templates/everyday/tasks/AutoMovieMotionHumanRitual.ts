@@ -17,7 +17,16 @@ export namespace AutoMovieMotionHumanRitual {
   type Region = IAutoMovieMotionHumanRitual.ICrossRegion;
 
   /** Touch the forehead and sternum, then both shoulders in the rite's order. */
-  export function signOfCross({ hand, rite }: Required<IAutoMovieMotionHumanRitual.ISignOfCross>): Play {
+  export function signOfCross(
+    { hand, rite, approach, touch, recover }: Required<IAutoMovieMotionHumanRitual.ISignOfCross> & {
+      /** Seconds to reach the forehead. Omit for compiler aimed timing. */
+      approach?: number;
+      /** Seconds between successive body touches. Omit for compiler aimed timing. */
+      touch?: number;
+      /** Seconds to return the hand after the final touch. Omit for compiler transport timing. */
+      recover?: number;
+    },
+  ): Play {
     const regions: readonly Region[] = rite === "latin"
       ? ["forehead", "sternum", "shoulderLeft", "shoulderRight"]
       : ["forehead", "sternum", "shoulderRight", "shoulderLeft"];
@@ -34,15 +43,15 @@ export namespace AutoMovieMotionHumanRitual {
       };
     }
     const phases: IAutoMovieMotionHumanPhases.IPhase[] = [
-      { name: "approach", event: false, length: { type: "aimed", reach: travel("forehead"), target: 0 } },
+      { name: "approach", event: false, length: approach ?? { type: "aimed", reach: travel("forehead"), target: 0 } },
     ];
     for (const [index, name] of regions.entries()) {
       const next = regions[index + 1];
       phases.push({
         name,
         length: next === undefined
-          ? { type: "transport", reach: travel(name) }
-          : { type: "aimed", target: 0, reach: { type: "frames", from: site(name), to: site(next) } },
+          ? recover ?? { type: "transport", reach: travel(name) }
+          : touch ?? { type: "aimed", target: 0, reach: { type: "frames", from: site(name), to: site(next) } },
       });
     }
     return {

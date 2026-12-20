@@ -42,9 +42,17 @@ test("windowed travel keeps the wait and hold outside the moving interval", () =
     seconds: 2, wait: 0.1, hold: 0.5, mode: "backpedal", path: [{ x: 0, y: 0, z: -1 }],
   });
   assert.deepEqual(play.binding?.timing?.phases.map(({ length }) => length), [0.1, 2, 0.5]);
+  assert.deepEqual(play.binding?.timing?.names, { hold: "arrive" });
   const route = play.binding?.operands?.route;
   assert.ok(route && route.type === "stepLocomote");
   assert.deepEqual([route.props.start, route.props.end, route.props.mode], ["move", "hold", "backpedal"]);
+  const stop = AutoMovieMotionHumanLocomotion.routeWithStop({
+    target: { type: "world", transform: { position: { x: 0, y: 0, z: 2 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+    stop: { type: "world", transform: { position: { x: 0, y: 0, z: 1 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+    firstSeconds: 2,
+    secondSeconds: 2,
+  });
+  assert.deepEqual(stop.binding?.timing?.names, { end: "arrive" });
 });
 
 test("an unloaded walker takes the lead foot off after the tip has planted", () => {

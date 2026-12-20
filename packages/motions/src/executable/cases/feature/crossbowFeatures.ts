@@ -17,6 +17,8 @@ import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
 interface ICrossbowStage {
   bolt?: IAutoMovieModelDeclaration;
+  pickUp?: Pick<AutoMovieMotionHumanHandling.IPickUp, "reach" | "gripClosed">;
+  loadBolt?: Pick<AutoMovieMotionHumanCrossbow.ILoadBolt, "carry" | "placed" | "release" | "setback" | "retreat">;
   aim?: Omit<AutoMovieMotionHumanCrossbow.IAim, "crossbow">;
   shoot?: Omit<Extract<AutoMovieMotionHumanCrossbow.IShoot, { bolt?: never }>, "crossbow">;
   spanStirrup?: Omit<AutoMovieMotionHumanCrossbow.ISpanStirrup, "crossbow">;
@@ -39,7 +41,7 @@ export function crossbowFeatures(stage: ICrossbowStage = {}): readonly IMotionFe
       performers: [{ subject: "a", body: "m-average" }],
       props: [crossbow()],
       get composition() {
-        return held().play({
+        return held(stage).play({
           id: "aim",
           location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 44, column: 11 },
           ...AutoMovieMotionHumanCrossbow.aim({
@@ -56,7 +58,7 @@ export function crossbowFeatures(stage: ICrossbowStage = {}): readonly IMotionFe
       performers: [{ subject: "a", body: "m-average" }],
       props: [crossbow()],
       get composition() {
-        return held()
+        return held(stage)
           .play({
             id: "aim",
             location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 62, column: 13 },
@@ -156,7 +158,12 @@ export function crossbowFeatures(stage: ICrossbowStage = {}): readonly IMotionFe
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "load",
         location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 158, column: 9 },
-        ...AutoMovieMotionHumanCrossbow.loadBolt({ crossbow: "crossbow", bolt: "bolt", hand: "right" }),
+        ...AutoMovieMotionHumanCrossbow.loadBolt({
+          crossbow: "crossbow",
+          bolt: "bolt",
+          hand: "right",
+          ...(stage.loadBolt ?? LOAD_BOLT_TIMING),
+        }),
       }),
       promises: [
         {
@@ -224,7 +231,7 @@ function bolt(subject: IAutoMovieModelDeclaration): IAutoMovieMotionPerformance.
 }
 
 /** The crossbowman stands and takes the crossbow by its grip in the right hand. */
-function held(): AutoMovieMotionHumanChainCore {
+function held(stage: ICrossbowStage): AutoMovieMotionHumanChainCore {
   return AutoMovieMotionHumanChain.subject("a")
     .play({
       id: "stand",
@@ -234,7 +241,13 @@ function held(): AutoMovieMotionHumanChainCore {
     .play({
       id: "pickUp",
       location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 236, column: 7 },
-      ...AutoMovieMotionHumanHandling.pickUp({ prop: "crossbow", handle: "grip", hand: "right", lift: 0 }),
+      ...AutoMovieMotionHumanHandling.pickUp({
+        prop: "crossbow",
+        handle: "grip",
+        hand: "right",
+        lift: 0,
+        ...(stage.pickUp ?? PICK_UP_TIMING),
+      }),
     });
 }
 
@@ -262,6 +275,10 @@ function at(action: string, event: string): IMotionFeatureCase.IEvent {
 const STOCK: number = 0.92;
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+
+const PICK_UP_TIMING = { reach: 0.35, gripClosed: 0 } as const;
+
+const LOAD_BOLT_TIMING = { carry: 0.45, placed: 0.16, release: 0.35, setback: 0.04, retreat: 0.04 } as const;
 
 /** A stock bow lying at the right hand's reach. */
 function crossbow(): IAutoMovieMotionPerformance.IProp {

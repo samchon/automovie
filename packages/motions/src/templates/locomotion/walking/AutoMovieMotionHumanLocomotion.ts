@@ -407,10 +407,13 @@ export namespace AutoMovieMotionHumanLocomotion {
   /** Reach a named stop and resume the same route on the second leg's clock. */
   export function routeWithStop(props: IRouteWithStop): Play {
     const { stop, firstSeconds, secondSeconds, ...route } = props;
-    return move("routeWithStop", { phases: [
-      { name: "first", length: firstSeconds, fixed: true, event: false },
-      { name: "resume", length: secondSeconds, fixed: true },
-    ] }, AutoMovieMotionHumanBase.travel({
+    return move("routeWithStop", {
+      phases: [
+        { name: "first", length: firstSeconds, fixed: true, event: false },
+        { name: "resume", length: secondSeconds, fixed: true },
+      ],
+      names: { end: "arrive" },
+    }, AutoMovieMotionHumanBase.travel({
       ...route, start: "start", end: "end", pass: { target: stop, time: "resume" },
     }));
   }
@@ -422,11 +425,14 @@ export namespace AutoMovieMotionHumanLocomotion {
   type Travel = IAutoMovieMotionHumanPartStepLocomote<string> | IAutoMovieMotionHumanPartTravel<string>;
 
   function windowed(name: string, window: IWindow, operation: Travel): Play {
-    return move(name, { phases: [
-      { name: "wait", length: window.wait ?? 0, fixed: true, event: false },
-      { name: "move", length: window.seconds, fixed: true },
-      { name: "hold", length: window.hold ?? 0, fixed: true },
-    ] }, operation);
+    return move(name, {
+      phases: [
+        { name: "wait", length: window.wait ?? 0, fixed: true, event: false },
+        { name: "move", length: window.seconds, fixed: true },
+        { name: "hold", length: window.hold ?? 0, fixed: true },
+      ],
+      names: { hold: "arrive" },
+    }, operation);
   }
 
   function move(

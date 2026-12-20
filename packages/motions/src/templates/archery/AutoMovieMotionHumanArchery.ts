@@ -62,6 +62,36 @@ export namespace AutoMovieMotionHumanArchery {
      * @minimum 0
      */
     lift?: number;
+
+    /**
+     * Authored carry target frame reached at `drawn` when no quiver is named.
+     * Omit for compiler carry place.
+     */
+    carry?: IAutoMovieMotionFrameTarget;
+
+    /**
+     * Seconds from entry until the drawing hand meets the arrow site.
+     * Omit for compiler aimed timing.
+     *
+     * @exclusiveMinimum 0
+     */
+    reach?: number;
+
+    /**
+     * Seconds to load the closed grip on the arrow before lifting.
+     * Omit for compiler grip timing.
+     *
+     * @minimum 0
+     */
+    gripClosed?: number;
+
+    /**
+     * Seconds from grip closure until the arrow reaches the cleared target.
+     * Omit for compiler aimed timing.
+     *
+     * @exclusiveMinimum 0
+     */
+    liftOff?: number;
   }
 
   /** A held arrow laid on the string of a held bow. */
@@ -85,12 +115,19 @@ export namespace AutoMovieMotionHumanArchery {
 
     /**
      * Seconds the arrow is held on the string before the hand opens, at least
-     * 0; the time a grip takes to load (0.15, Johansson and Westling 1984) when
-     * absent.
+     * 0; the compiler grip load timing when absent.
      *
      * @minimum 0
      */
     hold?: number;
+
+    /**
+     * Seconds from release until the drawing hand relaxes, at least 0; the
+     * compiler grip opening timing when absent.
+     *
+     * @minimum 0
+     */
+    release?: number;
   }
 
   /** A held bow raised to the line of aim and drawn. */
@@ -167,7 +204,7 @@ export namespace AutoMovieMotionHumanArchery {
       (hand: AutoMovieHumanSide) => {
         const clear: IAutoMovieMotionFrameTarget =
           quiver === undefined
-            ? { type: "place", name: "carry", side: hand }
+            ? p.carry ?? { type: "place", name: "carry", side: hand }
             : {
                 type: "proportional",
                 of: { type: "site", entity: quiver, site: "socket" },
@@ -183,7 +220,7 @@ export namespace AutoMovieMotionHumanArchery {
             phases: [
               {
                 name: "reach",
-                length: {
+                length: p.reach ?? {
                   type: "aimed",
                   reach: AutoMovieMotionHumanReach.travel({
                     limb: `${hand}Arm`,
@@ -196,14 +233,14 @@ export namespace AutoMovieMotionHumanArchery {
               },
               {
                 name: "gripClosed",
-                length: { type: "default", key: "grip.load" },
+                length: p.gripClosed ?? { type: "default", key: "grip.load" },
                 still: true,
               },
               ...(lifted
                 ? [
                     {
                       name: "liftOff" as const,
-                      length: {
+                      length: p.liftOff ?? {
                         type: "aimed" as const,
                         reach: { type: "frames" as const, from: site, to: clear },
                         target: 0,
@@ -245,7 +282,7 @@ export namespace AutoMovieMotionHumanArchery {
   }
 
   export function nock(p: INock): Play {
-    const { bow, arrow, duration, hold }: INock = p;
+    const { bow, arrow, duration, hold, release }: INock = p;
     const shaft: IAutoMovieMotionHumanEffectorHeld = {
       type: "held",
       prop: arrow,
@@ -288,7 +325,7 @@ export namespace AutoMovieMotionHumanArchery {
               },
               {
                 name: "release",
-                length: { type: "default", key: "grip.open" },
+                length: release ?? { type: "default", key: "grip.open" },
                 fixed: true,
               },
             ],

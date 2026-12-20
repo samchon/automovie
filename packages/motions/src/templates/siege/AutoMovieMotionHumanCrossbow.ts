@@ -45,6 +45,36 @@ export namespace AutoMovieMotionHumanCrossbow {
     crossbow: string;
     bolt: string;
     hand: AutoMovieHumanSide;
+    /**
+     * Seconds to carry the bolt to the nock. Omit for compiler aimed timing.
+     *
+     * @exclusiveMinimum 0
+     */
+    carry?: number;
+    /**
+     * Seconds from seating the bolt until the hand releases. Omit for compiler grip timing.
+     *
+     * @minimum 0
+     */
+    placed?: number;
+    /**
+     * Seconds to withdraw the hand after releasing the bolt. Omit for compiler aimed timing.
+     *
+     * @exclusiveMinimum 0
+     */
+    release?: number;
+    /**
+     * Measured approach setback distance before seating the bolt, metres.
+     *
+     * @minimum 0
+     */
+    setback?: number;
+    /**
+     * Measured withdrawal retreat distance after releasing the bolt, metres.
+     *
+     * @minimum 0
+     */
+    retreat?: number;
   }
 
   export interface IAim {
@@ -130,6 +160,11 @@ export namespace AutoMovieMotionHumanCrossbow {
       ...AutoMovieMotionHumanHandling.putDown({
         type: "socket", prop: p.bolt, hand: p.hand,
         onto: { prop: p.crossbow, point: "nock", via: "nock" },
+        ...(p.carry === undefined ? {} : { carry: p.carry }),
+        ...(p.placed === undefined ? {} : { placed: p.placed }),
+        ...(p.release === undefined ? {} : { release: p.release }),
+        ...(p.setback === undefined ? {} : { setback: p.setback }),
+        ...(p.retreat === undefined ? {} : { retreat: p.retreat }),
       }),
       name: "loadBolt",
     };

@@ -41,6 +41,27 @@ test("the carton rests at the mark before the fingers open and the next grip lif
   assert.equal(lift.start, "lifted");
   assert.deepEqual(lift.goal.target.transform.position, { x: 0, y: 0.1, z: 0 });
   assert.equal(lift.goal.track, "frozen");
+  assert.deepEqual(take.binding?.timing?.phases[1], {
+    name: "gripClosed", length: { type: "default", key: "grip.load" }, still: true,
+  });
+
+  const carry = { type: "world", transform: { position: { x: 0.2, y: 1.05, z: 0.35 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } } as const;
+  const timedPut = AutoMovieMotionHumanHandling.putDown({
+    type: "world", prop: "carton", hand: "left", to, carry: 0.45, placed: 0.18, release: 0.35,
+  });
+  assert.deepEqual(timedPut.binding?.timing?.phases.map(({ name, length }) => [name, length]), [
+    ["carry", 0.45], ["placed", 0.18], ["release", 0.35],
+  ]);
+  const timedTake = AutoMovieMotionHumanHandling.pickUp({
+    prop: "carton", handle: "right", hand: "left", lift: 0.1,
+    reach: 0.4, gripClosed: 0.12, liftOff: 0.25, lifted: 0.3, carry,
+  });
+  assert.deepEqual(timedTake.binding?.timing?.phases.map(({ name, length }) => [name, length]), [
+    ["reach", 0.4], ["gripClosed", 0.12], ["liftOff", 0.25], ["lifted", 0.3], ["upright", 0],
+  ]);
+  const timedGrip = timedTake.binding?.groups?.work?.[0];
+  assert.ok(timedGrip?.type === "gripOn" && timedGrip.props.stages?.[1]?.type === "goal");
+  assert.deepEqual(timedGrip.props.stages[1].goal.target, carry);
 });
 
 test("both bottle transfer roles share approach timing, contact width and authored dwell", () => {

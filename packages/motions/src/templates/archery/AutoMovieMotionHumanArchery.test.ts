@@ -6,6 +6,7 @@ import {
 import type {
   IAutoMovieAffordance,
   IAutoMovieCompilerLocation,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetAimed,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
@@ -38,6 +39,42 @@ type Prop = IAutoMovieMotionPerformance.IProp;
 
 /** Turkish horn war bow arrow speed with a 100.3 g arrow, m/s (Karpowicz 2005). */
 const ARROW_SPEED: number = 40.0;
+
+/** Authored carry target beside the archer's drawing side. */
+const CARRY: IAutoMovieMotionFrameTarget = {
+  type: "world",
+  transform: { position: { x: -0.26, y: 1.08, z: 0.2 }, rotation: IDENTITY },
+};
+
+/** Authored phase seconds for the archery test fixtures. */
+const QUIVER_DRAW_TIMING = { reach: 0.35, gripClosed: 0.12, liftOff: 0.3 } as const;
+const NOCK_TIMING = { duration: 0.4, hold: 0.15, release: 0.16 } as const;
+
+/** A quiver fixture with a vertical socket for arrow extraction. */
+function quiverProp(): Prop {
+  const sites: readonly { id: string; link: string; affordance: IAutoMovieAffordance }[] = [
+    {
+      id: "socket",
+      link: "body",
+      affordance: {
+        id: "socket",
+        kind: "socket",
+        extent: null,
+        frame: { translation: ZERO, rotation: IDENTITY, scale: ONE },
+      },
+    },
+  ];
+  const model = movementModel(movementRig.entity("quiver-model", [
+    movementRig.bone("body", null, ZERO, { type: "fixed" }),
+  ], { sites: [...sites] }));
+  return AutoMovieMotionHumanObject.prop({
+    id: "quiver",
+    location,
+    frame: { position: { x: -0.24, y: 0.92, z: 0.12 }, rotation: IDENTITY },
+    subject: model.declaration,
+    fixed: true,
+  });
+}
 
 /** Sight line from eye height toward +Z with +Z rotated to world +Y (up). */
 const LINE: IAutoMovieMotionFrameTargetAimed = {
@@ -179,7 +216,7 @@ describe("AutoMovieMotionHumanArchery", () => {
   test("quiverDraw takes the arrow in the free hand while keeping the bow", () => {
     const reader = prepare(
       "archery-quiver-draw",
-      [Archery.quiverDraw({ arrow: "arrow", bow: "bow" })],
+      [Archery.quiverDraw({ arrow: "arrow", bow: "bow", carry: CARRY, ...QUIVER_DRAW_TIMING })],
       [bowProp(), arrowProp(false)],
     );
     const drawn = cue(reader, "quiverDraw", "drawn");
@@ -199,10 +236,46 @@ describe("AutoMovieMotionHumanArchery", () => {
     );
   });
 
+  test("quiverDraw lifts the arrow clear along an authored quiver socket", () => {
+    const reader = prepare(
+      "archery-quiver-draw-socket",
+      [Archery.quiverDraw({ arrow: "arrow", bow: "bow", quiver: "quiver", lift: 0.2, ...QUIVER_DRAW_TIMING })],
+      [bowProp(), arrowProp(false), quiverProp()],
+    );
+    const drawn = cue(reader, "quiverDraw", "drawn");
+    const gripClosed = cue(reader, "quiverDraw", "gripClosed");
+    assert.ok(gripClosed < drawn);
+    const startGrip = reader.prop("arrow", { filmSecond: gripClosed }, "nockGrip");
+    const endGrip = reader.prop("arrow", { filmSecond: drawn }, "nockGrip");
+    if (!startGrip.success) assert.fail(JSON.stringify(startGrip.errors));
+    if (!endGrip.success) assert.fail(JSON.stringify(endGrip.errors));
+    assert.ok(endGrip.value.position.y - startGrip.value.position.y >= 0.15);
+  });
+
+  test("quiverDraw and nock refuse through IAutoMovieResult when required timing evidence is omitted", () => {
+    for (const [id, play, props] of [
+      ["quiver-no-timing", Archery.quiverDraw({ arrow: "arrow", bow: "bow" }), [bowProp(), arrowProp(false)]],
+      ["nock-no-release", Archery.nock({ bow: "bow", arrow: "arrow", duration: 0.4, hold: 0.15 }), [bowProp(), arrowProp(true)]],
+    ] as const) {
+      const result = motionSession().motion.prepare({
+        type: "performance",
+        id,
+        location,
+        props,
+        performers: [humanPerformer(location, "a", [heldPose("stand", 0.3), play])],
+      });
+      assert.equal(result.success, false, id);
+      assert.ok(
+        result.errors.some((finding) => "producer" in finding && finding.producer === "motion.phase"),
+        JSON.stringify(result.errors),
+      );
+    }
+  });
+
   test("nock seats the arrow nock on the bow nock and transfers custody", () => {
     const reader = prepare(
       "archery-nock",
-      [Archery.nock({ bow: "bow", arrow: "arrow", duration: 0.4, hold: 0.15 })],
+      [Archery.nock({ bow: "bow", arrow: "arrow", ...NOCK_TIMING })],
       [bowProp(), arrowProp(true)],
     );
     const nocked = cue(reader, "nock", "nocked");
@@ -219,7 +292,7 @@ describe("AutoMovieMotionHumanArchery", () => {
     const reader = prepare(
       "archery-draw",
       [
-        Archery.nock({ bow: "bow", arrow: "arrow", duration: 0.4, hold: 0.15 }),
+        Archery.nock({ bow: "bow", arrow: "arrow", ...NOCK_TIMING }),
         Archery.drawBow({ bow: "bow", line: LINE, raise: 0.5, draw: 0.8, hold: 0.4, drawTravel: 0.35 }),
       ],
       [bowProp(), arrowProp(true)],
@@ -238,7 +311,7 @@ describe("AutoMovieMotionHumanArchery", () => {
     const reader = prepare(
       "archery-loose",
       [
-        Archery.nock({ bow: "bow", arrow: "arrow", duration: 0.4, hold: 0.15 }),
+        Archery.nock({ bow: "bow", arrow: "arrow", ...NOCK_TIMING }),
         Archery.drawBow({ bow: "bow", line: LINE, raise: 0.5, draw: 0.8, hold: 0.4, drawTravel: 0.35 }),
         Archery.loose({
           bow: "bow",

@@ -298,7 +298,16 @@ describe("AutoMovieMotionHumanCrossbow", () => {
   test("loadBolt seats the bolt nock on the crossbow nock and releases the hand", () => {
     const reader = prepare(
       "crossbow-load-bolt",
-      [Crossbow.loadBolt({ crossbow: "crossbow", bolt: "bolt", hand: "right" })],
+      [Crossbow.loadBolt({
+        crossbow: "crossbow",
+        bolt: "bolt",
+        hand: "right",
+        carry: 0.45,
+        placed: 0.16,
+        release: 0.35,
+        setback: 0.04,
+        retreat: 0.04,
+      })],
       [crossbowProp(REST_FRAME, false), boltProp()],
     );
     const placed = cue(reader, "loadBolt", "placed");
@@ -315,6 +324,24 @@ describe("AutoMovieMotionHumanCrossbow", () => {
         contact.support.kind === "prop" && contact.support.subject === "bolt" &&
         contact.end >= reader.interval.end,
       ),
+    );
+  });
+
+  test("loadBolt refuses through IAutoMovieResult when explicit phase timing is omitted", () => {
+    const result = motionSession().motion.prepare({
+      type: "performance",
+      id: "crossbow-load-bolt-no-timing",
+      location,
+      props: [crossbowProp(REST_FRAME, false), boltProp()],
+      performers: [humanPerformer(location, "a", [
+        heldPose("stand", 0.3),
+        Crossbow.loadBolt({ crossbow: "crossbow", bolt: "bolt", hand: "right" }),
+      ])],
+    });
+    assert.equal(result.success, false);
+    assert.ok(
+      result.errors.some((finding) => "producer" in finding && finding.producer === "motion.phase"),
+      JSON.stringify(result.errors),
     );
   });
 
