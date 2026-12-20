@@ -49,6 +49,10 @@ test("frames common-depth sites through the shifted gate and refuses unequal dep
   assert.deepEqual(picturePoint({ camera: pose, projection: gate }, high), { x: 0.25, y: 0.25 });
   assert.deepEqual(picturePoint({ camera: pose, projection: gate }, low), { x: 0.25, y: 0.75 });
   assert.equal(fitSingle({ ...input, points: [high, { ...low, z: 1 }] }, goal), null);
+  const turned = { ...goal, bearing: { x: 3, y: 0, z: 4 } };
+  const other = { x: 4, y: 0, z: -3 };
+  assert.ok(fitSingle({ ...input, points: [high, other] }, turned));
+  assert.equal(fitSingle({ ...input, points: [high, { ...other, z: -3 + 2 ** -51 }] }, turned), null);
   assert.equal(fitSingle({ ...input, points: [high, high] }, goal), null);
   assert.equal(fitSingle({ ...input, projection: projection({ ...lens, focalLength: 40 })! }, goal)?.position.z, 8);
 });

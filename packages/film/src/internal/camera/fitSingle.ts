@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import { AutoMovieGeometryBinary64Operations, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieQuaternion, IAutoMovieResolvedCamera, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IPlacement } from "./IPlacement";
@@ -27,14 +27,24 @@ export function fitSingle(
   if (!rotation) return null;
   const inverse: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.inverse(rotation);
   const base: IAutoMovieVector3 = points[0]!;
+  // At the principal point the declared bearing is the exact plane normal.
+  // Else use the camera axis, as in axialDepth. Compare world dot products
+  // before rounding either the subtraction or the local rotation.
+  const axis: IAutoMovieVector3 = ray.x === 0 && ray.y === 0 ? bearing :
+    AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 });
+  if (![axis.x, axis.y, axis.z].every(Number.isFinite)) return null;
   let left: number = 0;
   let right: number = 0;
   let high: number = 0;
   let low: number = 0;
   for (const site of points) {
+    if (![site.x, site.y, site.z].every(Number.isFinite)) return null;
+    if (site !== base && AutoMovieGeometryBinary64Operations.binary64SumProductsSign([
+      [axis.x, site.x], [axis.y, site.y], [axis.z, site.z],
+      [-axis.x, base.x], [-axis.y, base.y], [-axis.z, base.z],
+    ]) !== 0) return null;
     const local: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(inverse,
       AutoMovieGeometryVector3.subtract(site, base));
-    if (local.z !== 0) return null;
     left = Math.min(left, local.x);
     right = Math.max(right, local.x);
     low = Math.min(low, local.y);
