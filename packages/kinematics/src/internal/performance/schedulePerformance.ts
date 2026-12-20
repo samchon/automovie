@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerRegistry as Registry,
   IAutoMovieMotionPerformance as Performance,
   IAutoMoviePerformanceReader as Reader,
+  IAutoMoviePreparationHost,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -29,6 +30,8 @@ export function schedulePerformance(
   cues: readonly Reader.ICue[],
   selection?: Pick<IHumanSelection, "performers" | "props" | "siteBone">,
 ): IAutoMovieResult<IPerformanceTiming, Registry.IRelative<string>, IPerformanceTiming> {
+  const host: IAutoMoviePreparationHost = globalThis as IAutoMoviePreparationHost;
+  const progress = host.__automovieMotionProgress;
   const errors: Registry.IRelative<string>[] = [];
   const humans: IHumanAction[] = [];
   const entities: IPerformanceTiming.IEntity[] = [];
@@ -171,8 +174,17 @@ export function schedulePerformance(
     const pendingTracks: IPlacedTrack[] = [];
     const pendingEntities: IPerformanceTiming.IEntity[] = [];
     const pendingHumans: IHumanAction[] = [];
-    const placed: ReturnType<typeof placeAction> = placeAction(context, measure, call, start,
-      { actions: prior, cues, interactions: [] }, pendingTracks, pendingEntities, pendingHumans, agree, humans, next.get(call), state);
+    // Count actual placements, including nested dependencies, after memo lookup.
+    // Keep clock reads and event allocation off the unobserved path.
+    progress?.({ type: "action", performer, act: action.id });
+    const began = progress ? performance.now() : 0;
+    let placed: ReturnType<typeof placeAction>;
+    try {
+      placed = placeAction(context, measure, call, start,
+        { actions: prior, cues, interactions: [] }, pendingTracks, pendingEntities, pendingHumans, agree, humans, next.get(call), state);
+    } finally {
+      progress?.({ type: "action", performer, act: action.id, milliseconds: performance.now() - began });
+    }
     if (!placed.success) {
       errors.push(...placed.errors.map((e) => ({ ...e, segments: [...path, ...e.segments] })));
       active.delete(call);

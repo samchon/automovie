@@ -6,7 +6,9 @@ import type {
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieFilmFrameClock,
   IAutoMovieModelProducts,
+  IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
+  IAutoMoviePreparationHost,
   IAutoMovieResolveHumanoidRingModules,
   IAutoMovieResult,
   IAutoMovieWorldBounds,
@@ -226,6 +228,72 @@ test("request environment, motion and film independently through the public root
   assert.equal(clock.frame(3003, 1001).value, 3);
   assert.ok(!clock.frame(3004, 1001).success);
   compiler.close();
+});
+
+test("the preparation host sees only actual placements across reads, edits and refusals", async () => {
+  const sdk = await import("./index");
+  const compiler = new sdk.AutoMovieCompiler();
+  const host = globalThis as IAutoMoviePreparationHost;
+  const previous = host.__automovieMotionProgress;
+  const events: IAutoMoviePreparationHost.IAction[] = [];
+  const { location } = program("signal");
+  function scene(end: number, bound?: number): IAutoMovieMotionPerformance {
+    return {
+      type: "performance", id: "scene", location,
+      performers: [{
+        id: "box", location, source: { type: "spawn", subject: box(), frame: {
+          position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
+        } },
+        actions: [{
+          id: "call", location, bindings: [], program: {
+            ...program("signal"), parameters: [{ type: "seconds", name: "t", clock: "film", default: end }],
+            commands: [{ type: "emit", id: "event", location, name: "tick", instant: "t" }], outputs: ["event"],
+          },
+          ...(bound !== undefined && { duration: { policy: "exact", seconds: bound } }),
+        }],
+      }],
+    };
+  }
+  function check(count: number): void {
+    assert.equal(events.length, 2 * count);
+    for (const [i, event] of events.entries()) {
+      assert.equal(event.performer, "box");
+      assert.equal(event.act, "call");
+      if (i % 2 === 0) assert.equal(event.milliseconds, undefined);
+      else assert.ok(Number.isFinite(event.milliseconds) && event.milliseconds! >= 0);
+    }
+    events.length = 0;
+  }
+  try {
+    host.__automovieMotionProgress = (event) => {
+      if (event.type === "action") events.push(event);
+    };
+    assert.ok(compiler.add(scene(1)).success);
+    const first = compiler.motion.prepare("scene");
+    assert.ok(first.success);
+    assert.equal(first.value.interval.end, 1);
+    check(1);
+    assert.ok(compiler.add(program("other")).success);
+    assert.ok(compiler.motion.prepare("scene").success);
+    assert.ok(first.value.read({ filmSecond: 0.5 }).success);
+    check(0);
+    assert.ok(compiler.update(scene(2, 1)).success);
+    const refused = compiler.motion.prepare("scene");
+    assert.ok(!refused.success && refused.errors.some((issue) => issue.kind === "timing"));
+    check(1);
+    assert.ok(!compiler.motion.prepare("scene").success);
+    check(0);
+    assert.ok(compiler.update(scene(2)).success);
+    const updated = compiler.motion.prepare("scene");
+    assert.ok(updated.success);
+    assert.equal(updated.value.interval.end, 2);
+    assert.equal(first.value.interval.end, 1);
+    check(1);
+  } finally {
+    if (previous) host.__automovieMotionProgress = previous;
+    else delete host.__automovieMotionProgress;
+    compiler.close();
+  }
 });
 
 test("rebind an archived performance in another session and retain readers after close", async (): Promise<void> => {
