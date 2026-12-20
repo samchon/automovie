@@ -178,3 +178,57 @@ test("invalid declarations retain independent findings without sampling a missin
   const missing = prepareGroupContacts(snapshot({ members: ["a", "b"], contacts: [region] }), plans, rigs);
   assert.ok(!missing.success && missing.errors[0]?.kind === "service");
 });
+
+test("the chosen surface rides its rotating carrier and replay never samples a prepared plan", () => {
+  const first: IGroupTrack = actor("a");
+  const second: IGroupTrack = actor("b", -5.8);
+  let visits: number = 0;
+  const turning: IGroupTrack = {
+    ...first,
+    groupMotion: { times: [2, 7], speed: 0, spin: 0, joints: new Map([["hips", Math.PI / 5]]) },
+    sample(instant, offset) {
+      visits++;
+      const row = first.sample(instant, offset);
+      const degrees: number = 36 * Math.max(0, 2.5 - Math.abs(instant.filmSecond - 4.5));
+      const bones = [...row.subject.bones!];
+      bones[Index.hips] = { ...bones[Index.hips]!, localRotation: yaw(degrees), worldRotation: yaw(degrees) };
+      return { ...row, subject: { ...row.subject, bones } };
+    },
+  };
+  const result = prepareGroupContacts(snapshot({ members: ["a", "b"], contacts: [pair], material: marker }),
+    [turning, second], rigs);
+  assert.ok(!result.success && result.value);
+  const instant: Reader.IInstant = { filmSecond: 4.5 };
+  const rows = [turning.sample(instant), second.sample(instant)];
+  const count: number = visits;
+  for (let i: number = 0; i < 2; ++i) {
+    const touch = result.value.read(instant, rows)[0]!;
+    assert.ok(nclose(touch.gap, Math.SQRT2 / 10, precision));
+    assert.ok(nclose(touch.a.normal.z, -1, precision));
+    assert.ok(nclose(touch.a.point.z, 4.9, precision));
+  }
+  assert.equal(visits, count);
+});
+
+test("a named surface uses its registered normal and a marker cannot replace missing body data", () => {
+  const seat: IRig = {
+    ...rig,
+    sites: new Map([["seat", { bone: "hips", frame: {
+      position: { ...zero, x: 0.1 }, rotation: Q.prepareAxisAngle({ ...zero, z: 1 })(-90),
+    } }]]),
+  };
+  const group: Human.IGroupContacts = { members: ["a", "b"], contacts: [{
+    ...pair, a: { subject: "a", part: "seat", region: "seat" },
+  }] };
+  const plans: IGroupTrack[] = [actor("a"), actor("b", -5.8)];
+  const result = prepareGroupContacts(snapshot(group), plans, new Map([["a", seat], ["b", rig]]));
+  assert.ok(result.success);
+  const touch = read(result.value, plans, 3)[0]!;
+  assert.ok(nclose(touch.a.normal.x, 1, precision));
+  assert.ok(nclose(touch.gap, 0, precision));
+  const incomplete: IRig = { ...seat, human: true };
+  const mixed = prepareGroupContacts(snapshot({ ...group, contacts: [pair], material: marker }, group),
+    plans, new Map([["a", incomplete], ["b", rig]]));
+  assert.ok(!mixed.success && mixed.value === null);
+  assert.deepEqual(mixed.errors.map((item) => item.segments), [["groupContacts", 1, "members", 0]]);
+});

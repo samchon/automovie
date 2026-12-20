@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations as Film, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerVerdict,
@@ -9,7 +9,6 @@ import { AutoMoviePhysicsClearance as Clearance } from "@automovie/physics";
 import type { IGroupMember } from "./IGroupMember";
 import type { IGroupTouch } from "./IGroupTouch";
 import { groupFinding } from "./groupFinding";
-import { groupGapLimit } from "./groupGapLimit";
 import { readGroupSite } from "./readGroupSite";
 
 export function certifyGroupTouch(
@@ -42,8 +41,11 @@ export function certifyGroupTouch(
     // A unit normal moves at most its carrier's angular speed. The product
     // rule therefore bounds the rate of the dot by the sum of the two rates.
     const gap: IAutoMovieCompilerVerdict = Clearance.certify(start, end, a.speed, b.speed,
-      -groupGapLimit, 0, (time) => -at(time).gap);
-    const result: IAutoMovieCompilerVerdict = gap.type === "proof"
+      -Film.FILM_SITE, 0, (time) => -at(time).gap);
+    // The certificate uses a strict inequality. A stationary gap at the
+    // inclusive limit still needs the full normal check.
+    const fixed: boolean = !a.speed && !b.speed && at(start).gap === Film.FILM_SITE;
+    const result: IAutoMovieCompilerVerdict = gap.type === "proof" || fixed
       ? Clearance.certify(start, end, a.spin, b.spin, 0, 0, facing) : gap;
     if (result.type === "proof") continue;
     const path: readonly (string | number)[] = ["contacts", contact];
@@ -51,13 +53,11 @@ export function certifyGroupTouch(
       "a bounded contact path", result.reason, path);
     const time: number = result.witness.filmTime!;
     const row: Reader.IGroupContact = at(time);
-    if (gap.type !== "proof" && row.gap === groupGapLimit) {
-      if (a.speed !== 0 || b.speed !== 0) return groupFinding(group, "uncertain", { time, ...row },
+    if (result === gap && row.gap === Film.FILM_SITE)
+      return groupFinding(group, "uncertain", { time, ...row },
         "a certified gap over the interval", "The moving sites reach the film tolerance.", path, time);
-      if (facing(time) > 0 && !a.spin && !b.spin) continue;
-    }
     return groupFinding(group, "contact", { time, ...row }, "opposed material sites within the film tolerance",
-      row.gap > groupGapLimit ? "The material points separate." : "The contact normals do not face each other.",
+      row.gap > Film.FILM_SITE ? "The material points separate." : "The contact normals do not face each other.",
       path, time);
   }
   return null;

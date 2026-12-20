@@ -8,7 +8,6 @@ import type {
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IGroupSite } from "./IGroupSite";
@@ -21,9 +20,8 @@ export function readGroupSite(
   const frame: IAutoMovieRigidTransform = Rigid.prepareCompose(subject.root)({
     position: bone.worldPosition, rotation: bone.worldRotation,
   });
-  const origin: IAutoMovieVector3 = frame.position;
   return {
-    point: V.add(origin, Q.rotateVector(frame.rotation, site.point)),
+    point: V.add(frame.position, Q.rotateVector(frame.rotation, site.point)),
     normal: Q.rotateVector(frame.rotation, site.normal),
   };
 }

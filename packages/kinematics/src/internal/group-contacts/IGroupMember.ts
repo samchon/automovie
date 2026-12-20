@@ -13,6 +13,7 @@ export interface IGroupMember {
   readonly id: string;
   readonly rig: IRig;
   readonly entry: ReturnType<IGroupTrack["sample"]>;
+  readonly start: number;
   readonly times: readonly number[];
   readonly solids: readonly {
     readonly index: number;

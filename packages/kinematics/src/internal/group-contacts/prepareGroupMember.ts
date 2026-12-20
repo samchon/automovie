@@ -25,6 +25,8 @@ export function prepareGroupMember(
 ): IGroupMember | null {
   const motion: IGroupTrack["groupMotion"] = track.groupMotion;
   if (!motion || !(motion.speed >= 0 && motion.spin >= 0)) return null;
+  // A performer shared with a marker group cannot use its marker as a body.
+  if (!marker && rig.human && !rig.profile) return null;
   const entry: IGroupMember["entry"] = track.sample({ filmSecond: start });
   const { bones, root } = entry.subject;
   if (!bones || !entry.shapes.length) return null;
@@ -56,7 +58,7 @@ export function prepareGroupMember(
   // the caller's rows and retains neither this table nor the sampled poses.
   const samples: Map<number, IGroupMember["entry"]> = new Map();
   return {
-    id: track.id, index, rig, entry, solids, times: motion.times, rates,
+    id: track.id, index, rig, entry, start, solids, times: motion.times, rates,
     offset: { x: 0, y: 0, z: 0 },
     sample(time) {
       let row: IGroupMember["entry"] | undefined = samples.get(time);

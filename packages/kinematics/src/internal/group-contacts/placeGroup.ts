@@ -1,11 +1,10 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations as Film, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type { IAutoMovieCompilerFinding, IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import type { IGroupMember } from "./IGroupMember";
 import type { IGroupSite } from "./IGroupSite";
 import type { IGroupTouch } from "./IGroupTouch";
 import { groupFinding } from "./groupFinding";
-import { groupGapLimit } from "./groupGapLimit";
 import { readGroupSite } from "./readGroupSite";
 
 export function placeGroup(
@@ -23,10 +22,8 @@ export function placeGroup(
   function entered(site: IGroupSite): Vector {
     return readGroupSite(site, members.get(site.index)!.entry.subject).point;
   }
-  const deltas: Vector[] = [];
   for (const { a, b } of touches) {
     const delta: Vector = V.subtract(entered(a), entered(b));
-    deltas.push(delta);
     edges.get(a.index)!.push([b.index, delta]);
     edges.get(b.index)!.push([a.index, V.scale(delta, -1)]);
   }
@@ -42,9 +39,14 @@ export function placeGroup(
   for (const member of members.values())
     if (!reached.has(member.index)) return groupFinding(group, "reference", member.id,
       "a contact path to the anchor", "The starting placement is disconnected from the anchor.");
-  for (const [i, { a, b, contact }] of touches.entries()) {
-    const gap: number = V.distance(V.add(members.get(a.index)!.offset, deltas[i]!), members.get(b.index)!.offset);
-    if (!(gap <= groupGapLimit)) return groupFinding(group, "contact", gap,
+  for (const { a, b, contact } of touches) {
+    const first: IGroupMember = members.get(a.index)!;
+    const second: IGroupMember = members.get(b.index)!;
+    const gap: number = V.distance(
+      readGroupSite(a, first.sample(first.start).subject).point,
+      readGroupSite(b, second.sample(second.start).subject).point,
+    );
+    if (!(gap <= Film.FILM_SITE)) return groupFinding(group, "contact", gap,
       "compatible entered sites at the same height",
       "Horizontal placement cannot close the entered contact cycle or height gap.", ["contacts", contact]);
   }
