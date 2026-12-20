@@ -122,9 +122,10 @@ export function prepareTravelClock(
     else if (measure?.stature !== undefined) goal = Rigid.preparePoint(entry)(V.scale(target.at, measure.stature));
     else unsupported("target", target.frame, "A stature-relative point requires the measured body.");
   } else unsupported("target", target, "The walk needs a fixed floor frame or an oriented route to a point.");
-  if (typeof facing === "object" &&
-      (facing.type !== "yaw" || facing.keys?.length || (facing.yaw - heading) % 360 !== 0))
-    unsupported("facing", facing, "The chest must face along the straight route.");
+  const fixed = facing === "entry" ? heading :
+    typeof facing === "object" && facing.type === "yaw" && !facing.keys?.length ? facing.yaw : undefined;
+  if (facing && facing !== "path" && (!Number.isFinite(fixed) || pace in DUTY))
+    unsupported("facing", facing, "A fixed chest heading requires a finite yaw and a walking pace.");
   if ((typeof arrivalFacing === "object" && arrivalFacing.keys?.length) ||
       (arrival !== undefined && !Number.isFinite(arrival)))
     unsupported("arrivalFacing", arrivalFacing, "Arrival needs one finite heading.");
@@ -136,8 +137,9 @@ export function prepareTravelClock(
   if (errors.length || !goal || !delta) return { success: false, value: null, errors };
 
   const aligned = (a: number) => (a - heading) % 360 === 0 || Q.angle(entry.rotation, yaw(a)) === 0;
-  if (route.via?.length || distance === 0 || !aligned(V.heading(delta)) || (arrival !== undefined && !aligned(arrival))) {
-    if (authored || agreed !== undefined || (facing && facing !== "path"))
+  if (route.via?.length || distance === 0 || !aligned(V.heading(delta)) || (arrival !== undefined && !aligned(arrival)) ||
+      (fixed !== undefined && !aligned(fixed))) {
+    if (authored || agreed !== undefined)
       return motionFailure(owner, "service", null, "a measured path-facing gait",
         "Turning needs independent step times and a free heading.", ["props", "target"]);
     const points: IAutoMovieVector3[] = [];
@@ -173,8 +175,12 @@ export function prepareTravelClock(
     for (const point of points) {
       const offset = V.subtract(point, current.position);
       if (offset.x === 0 && offset.z === 0) continue;
-      turn(V.heading(offset));
-      const result = straight(current, point, offset, Math.hypot(offset.x, offset.z), route, measure, hip, fr);
+      const direction = V.heading(offset);
+      turn(fixed ?? direction);
+      const length = Math.hypot(offset.x, offset.z);
+      const together = fixed !== undefined && (direction - fixed) % 360 !== 0
+        ? Q.rotateVector(Q.inverse(current.rotation), V.scale(offset, 1 / length)) : undefined;
+      const result = straight(current, point, offset, length, route, measure, hip, fr, undefined, together);
       if (!result.success) return result;
       spans.push(result.value);
       current = result.value.exit;
@@ -201,7 +207,7 @@ export function prepareTravelClock(
 function straight(
   entry: ITravelInput["entry"], goal: IAutoMovieVector3, delta: IAutoMovieVector3, distance: number,
   route: ITravelInput["part"]["props"], measure: ITravelInput["measure"], hip: number | undefined,
-  fr: number | undefined, agreed?: number,
+  fr: number | undefined, agreed?: number, together?: ITravelClock["together"],
 ): IAutoMovieResult<ITravelClock, Registry.IRelative<string>, null> {
   const owner = "motion.travel";
   const { steps: authored, stride = 1, pace } = route;
@@ -239,19 +245,20 @@ function straight(
     if (agreed !== undefined && distance / count / period > Math.sqrt(FROUDE.fast * Gravity.STANDARD * hip!))
       return motionFailure(owner, "timing", agreed, "an attainable walking duration",
         "The shared clock requires a speed beyond fast walking.");
-    steps = { length, period, swing: 0.8, lift, lead: "right" };
+    steps = { length, period, swing: 0.8, lift, lead: together && together.x > 0 ? "left" : "right" };
   }
   const advance: number = distance / count;
-  const seconds: number = agreed ?? (count + (duty ? 2 * duty : 1)) * steps.period;
+  const contacts = together ? count * 2 : count + 1;
+  const seconds: number = agreed ?? (contacts - (duty ? 1 - 2 * duty : 0)) * steps.period;
   // The closing contact occupies one more array element.
-  if (!(count > 0 && count + 1 < 0x1_0000_0000 && advance > 0 && seconds <= Number.MAX_VALUE))
+  if (!(count > 0 && contacts < 0x1_0000_0000 && advance > 0 && seconds <= Number.MAX_VALUE))
     return motionFailure(owner, "range", count, "a representable list of steps and closing time",
       "The route exceeds the step or time range.", ["props", "steps"]);
   const footfalls: ITravelClock["footfalls"][number][] = [];
   let side: AutoMovieHumanSide = steps.lead;
-  for (let i = 0; i <= count; ++i) {
+  for (let i = 0; i < contacts; ++i) {
     const start: number = i * steps.period;
-    const time: number = i === count ? seconds : (i + 1) * steps.period;
+    const time: number = i + 1 === contacts ? seconds : (i + 1) * steps.period;
     const leave: number = duty ? i === 0 ? 0 : (i - 1 + 2 * duty) * steps.period
       : start + (1 - steps.swing) * steps.period;
     const apex: number = leave + (time - leave) / 2;
@@ -259,8 +266,9 @@ function straight(
         3 / (time - leave) <= Number.MAX_VALUE))
       return motionFailure(owner, "timing", i, "separate support and swing boundaries",
         "The step clock cannot distinguish the authored phases.", ["props", "steps", "swing"]);
-    const point: IAutoMovieVector3 = i + 1 >= count ? V.copy(goal)
-      : V.addScaled(entry.position, delta, (i + 1) / count);
+    const station = together ? Math.floor(i / 2) + 1 : i + 1;
+    const point: IAutoMovieVector3 = station >= count ? V.copy(goal)
+      : V.addScaled(entry.position, delta, station / count);
     footfalls.push({ leave, time, side, point });
     side = side === "left" ? "right" : "left";
   }
@@ -268,6 +276,7 @@ function straight(
     entry: structuredClone(entry), exit: { position: V.copy(goal), rotation: Q.copy(entry.rotation) },
     armSwing: route.armSwing ?? (authored ? 0 : 1), elbows: route.elbows ?? 0,
     ...(duty && { duty }),
+    ...(together && { together }),
     seconds, period: steps.period, lift: steps.lift, advance, footfalls, ...(delayedLift && { delayedLift }),
   } };
 }

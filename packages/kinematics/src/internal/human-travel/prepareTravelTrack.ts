@@ -139,8 +139,9 @@ function bind(clock: ITravelClock, bones: IAutoMovieResolvedBones): ReturnType<t
     // MovingMidFootZUpGroundFrameTest.java:37-90,95-137. The horizontal
     // root follows the midpoint displacement of the two ankle frames.
     const root: Vector = V.addScaled(stance, V.subtract(moving, stance), 0.5);
-    const span: number = i === 0 || i === last ? advance : 2 * advance;
-    const relative: number = (span * weight - (i === 0 ? 0 : advance)) / 2;
+    const span: number = clock.together || i === 0 || i === last ? advance : 2 * advance;
+    const opening = clock.together ? i % 2 === 0 : i === 0;
+    const relative: number = (span * weight - (opening ? 0 : advance)) / 2;
     const relativeRate: number = (span / 2) * rate;
     let drop: number = 0;
     let dropRate: number | null = 0;
@@ -176,7 +177,8 @@ function bind(clock: ITravelClock, bones: IAutoMovieResolvedBones): ReturnType<t
     const velocity: Vector = V.scale(movement, rate / 2);
     // Opposite arm and leg advance together. The closing pair squares up
     // with no residual swing. The walk contract sets 15 degrees per unit.
-    const swing = (clock.armSwing ?? 0) * 15 * (relative * 2 / advance) * (side === "left" ? -1 : 1);
+    const swing = (clock.armSwing ?? 0) * 15 * (relative * 2 / advance) *
+      (clock.together?.z ?? 1) * (side === "left" ? -1 : 1);
     return {
       root: { position: root, rotation: { ...entry.rotation } },
       velocity: dropRate === null ? null : { ...velocity, y: -dropRate },

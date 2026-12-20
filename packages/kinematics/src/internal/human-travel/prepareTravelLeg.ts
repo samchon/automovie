@@ -19,7 +19,7 @@ import type { ITravelLeg } from "./ITravelLeg";
 // In the canonical standing frame +Z selects the forward knee branch.
 // The ankle's own offset from the floor is measured separately per leg.
 export function prepareTravelLeg(
-  clock: Pick<ITravelClock, "entry" | "advance">, bones: IAutoMovieResolvedBones, side: AutoMovieHumanSide,
+  clock: Pick<ITravelClock, "entry" | "advance" | "together">, bones: IAutoMovieResolvedBones, side: AutoMovieHumanSide,
 ): ITravelLeg | null {
   const hip: IAutoMovieVector3 | undefined = bones[Index[`${side}UpperLeg`]]?.worldPosition;
   const knee: IAutoMovieVector3 | undefined = bones[Index[`${side}LowerLeg`]]?.worldPosition;
@@ -29,8 +29,12 @@ export function prepareTravelLeg(
   const shank: number = V.distance(knee, ankle);
   const reach: number = thigh + shank;
   const vertical: number = hip.y - ankle.y;
-  const lateral: number = ankle.x - hip.x;
-  const fore: number = ankle.z - hip.z;
+  // Rotate once into the direction of travel. The same reach sphere
+  // and derivative then apply to backward and lateral steps.
+  const dx = ankle.x - hip.x, dz = ankle.z - hip.z;
+  const axis = clock.together;
+  const lateral: number = axis ? axis.z * dx - axis.x * dz : dx;
+  const fore: number = axis ? axis.x * dx + axis.z * dz : dz;
   // Intersect the outer reach sphere with the vertical at the ankle.
   // The mid-foot frame keeps each foot within half an advance of its
   // rest station even as the swinging foot passes the planted one.

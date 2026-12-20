@@ -196,6 +196,32 @@ test("one measured rig binds a waypoint, two turns and opposed arm swing for arb
   assert.equal(reads, 1);
 });
 
+test("fixed-facing walkers open toward the route and close each pair without crossing their feet", () => {
+  for (const sign of [-1, 1]) {
+    const destination = { ...entry.position, x: entry.position.x + sign * 1.25, z: -0.15 };
+    const plan = prepareTravelClock({ entry, measure: { hipHeight: 0.9, thigh: 0.4, shank: 0.4 },
+      part: { type: "travel", props: { start: "start", end: "end", facing: "entry",
+        target: { type: "world", transform: { ...entry, position: destination } } } } });
+    assert.ok(plan.success);
+    let reads = 0;
+    const track = prepareTravelTrack(plan.value, rig(() => ++reads));
+    assert.ok(track.success);
+    const { footfalls, seconds } = plan.value;
+    assert.ok(footfalls.length >= 4);
+    for (let i = 0; i < footfalls.length; i += 2) {
+      assert.equal(footfalls[i]!.side, sign > 0 ? "left" : "right");
+      assert.deepEqual(footfalls[i]!.point, footfalls[i + 1]!.point);
+    }
+    for (let i = 256; i >= 0; --i) {
+      const pose: ITravelPose = track.value.at(seconds * i / 256);
+      assert.deepEqual(pose.root.rotation, entry.rotation);
+      assert.ok(pose.limbs.leftLeg!.point.x > pose.limbs.rightLeg!.point.x);
+    }
+    assert.ok(vclose(track.value.at(seconds).root.position, destination, rounding));
+    assert.equal(reads, 1);
+  }
+});
+
 test("each running stance gives way to projectile flight without stepping through earlier samples", () => {
   for (const [pace, duty] of [["jog", 0.4], ["run", 0.35], ["sprint", 0.25]] as const) {
     const plan = prepareTravelClock({ entry, measure: { hipHeight: 0.9, thigh: 0.4, shank: 0.4 },

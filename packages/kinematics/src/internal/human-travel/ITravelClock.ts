@@ -11,6 +11,8 @@ export interface ITravelClock {
   readonly turn?: number;
   /** Fraction of a two-step running stride spent on one supporting foot. */
   readonly duty?: number;
+  /** Direction in the chest frame for a leading step and closing step. */
+  readonly together?: { x: number; z: number };
   readonly armSwing?: number;
   readonly elbows?: number;
   readonly entry: IAutoMovieRigidTransform;
