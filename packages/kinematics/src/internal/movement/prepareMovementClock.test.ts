@@ -135,6 +135,9 @@ test("keyed shaft speed integrates through a reversal independently of sample or
   assert.ok(body);
   for (const [t, radians] of [[2, 0], [0, -2], [-1, -1.5], [-2, 0], [1, -1.5]] as const)
     assert.ok(Math.abs(body.pose(t).travels.shaft! * Math.PI / 180 - radians) < 1e-12);
+  assert.equal(prepareMovementClock({ type: "entity", model: reference, start: 0, end: 2,
+    travels: [{ type: "rate", link: "shaft", axis: x, unit: "rpm",
+      keys: [{ at: "start", rate: 0 }, { at: { leg: 1 }, rate: 60 }] }] }), null);
 });
 
 test("a rolling joint begins at the actual slide coordinate and holds after the stop", () => {

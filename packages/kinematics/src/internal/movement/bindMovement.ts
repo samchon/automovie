@@ -25,6 +25,20 @@ export function bindMovement(
   const errors: Finding[] = [];
   let entity: IAutoMovieEntity | null = null;
   let inputs: IEntityClock.IInputs = {};
+  if (source.type === "entity" || source.type === "vehicle") {
+    const flight = source.type === "entity" && source.course?.type === "flight" ? source.course : undefined;
+    for (const [i, drive] of (source.travels ?? []).entries()) {
+      if (drive.type !== "rate") continue;
+      for (const [j, { at }] of drive.keys.entries()) {
+        if (at === "start" || !("leg" in at)) continue;
+        const axis = "travels." + i + ".keys." + j + ".at.leg";
+        if (!flight || !Number.isSafeInteger(at.leg) || at.leg < 0 || at.leg >= flight.legs.length)
+          errors.push(movementFinding(occurrence, axis, at.leg, "The rate key needs an existing flight leg."));
+        else errors.push(movementFinding(occurrence, axis, at.leg,
+          "The flight clock for a leg-keyed shaft rate is unavailable.", "service"));
+      }
+    }
+  }
   if (source.type === "legged" && source.tempo !== undefined && !(Math.abs(source.tempo) <= 1))
     errors.push(movementFinding(occurrence, "body.tempo", source.tempo, "Tempo must be between -1 and 1."));
   if (source.model) {

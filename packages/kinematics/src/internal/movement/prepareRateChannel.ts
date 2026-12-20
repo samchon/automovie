@@ -11,10 +11,12 @@ export function prepareRateChannel(
 ): IEntityClock.IChannel | null {
   if (!drive.keys.length || !(end > start && Number.isFinite(end)) ||
       (drive.change !== undefined && !(drive.change >= 0 && Number.isFinite(drive.change)))) return null;
-  const keys = drive.keys.map(({ at, rate }) => ({
-    time: at === "start" ? start : "time" in at ? at.time : NaN,
-    rate: rate * (drive.unit === "rpm" ? 360 / 60 : R.RAD2DEG),
-  }));
+  const keys: { time: number; rate: number }[] = [];
+  const scale: number = drive.unit === "rpm" ? 360 / 60 : R.RAD2DEG;
+  for (const { at, rate } of drive.keys) {
+    if (at !== "start" && "leg" in at) return null;
+    keys.push({ time: at === "start" ? start : at.time, rate: rate * scale });
+  }
   const moves: IEntityClock.IMove[] = [];
   let angle: number = 0;
   function append(from: number, to: number, initial: number, final: number): boolean {
