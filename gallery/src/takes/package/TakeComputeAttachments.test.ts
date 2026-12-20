@@ -3,6 +3,8 @@ import { test, vi } from "vitest";
 
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import { SCENE_FPS } from "../../scenes/SCENE_FPS";
+import { TakeCompute } from "./TakeCompute";
+import { prepareTakeAttachments } from "./prepareTakeAttachments";
 
 const PAIR: IPlaygroundComposition = {
   version: 3, seed: "attachments", mutuals: [],
@@ -15,19 +17,14 @@ const PAIR: IPlaygroundComposition = {
 /**
  * A failing custody reader is never shown as a take without attachments.
  *
- * The suites share one module graph, which Vitest resets only for isolated
- * files. The failing reader therefore enters a graph of its own and leaves with
- * it, so no other suite computes a take with it.
+ * Spying on `prepareTakeAttachments.read` restores the real reader in `finally`
+ * while keeping the test eligible for the bundled Vitest runner.
  */
-test("a custody reader that throws refuses the take and the preview with its reason", async (): Promise<void> => {
-  vi.resetModules();
-  vi.doMock("./prepareTakeAttachments", () => ({
-    prepareTakeAttachments: (): never => {
-      throw new Error("custody reader unavailable");
-    },
-  }));
+test("a custody reader that throws refuses the take and the preview with its reason", (): void => {
+  const spy = vi.spyOn(prepareTakeAttachments, "read").mockImplementation((): never => {
+    throw new Error("custody reader unavailable");
+  });
   try {
-    const { TakeCompute } = await import("./TakeCompute");
     const made: ReturnType<typeof TakeCompute.take> = TakeCompute.take(PAIR, SCENE_FPS);
     assert(!("track" in made));
     assert.match(made.message, /custody reader unavailable/);
@@ -36,10 +33,8 @@ test("a custody reader that throws refuses the take and the preview with its rea
     assert.equal(response.value, null);
     assert.match(response.refusal.message, /custody reader unavailable/);
   } finally {
-    vi.doUnmock("./prepareTakeAttachments");
-    vi.resetModules();
+    spy.mockRestore();
   }
   // The same pair plays with the real reader, so only the reader refused it.
-  const { TakeCompute } = await import("./TakeCompute");
   assert("track" in TakeCompute.take(PAIR, SCENE_FPS));
 });

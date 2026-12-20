@@ -1436,12 +1436,18 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       ]),
     ],
     [
-      object("bench", "createBench", "flat", -0.8, 1.1, 90, 0, {
-        length: 1.25, mass: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3,
-      }),
-      object("backBench", "createBench", "flat", -0.8, -1, 90, 0, {
-        length: 1.25, mass: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3,
-      }),
+      {
+        ...object("bench", "createBench", "flat", -0.8, 1.1, 90, 0, {
+          length: 1.25, mass: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3,
+        }),
+        fixed: true,
+      },
+      {
+        ...object("backBench", "createBench", "flat", -0.8, -1, 90, 0, {
+          length: 1.25, mass: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3,
+        }),
+        fixed: true,
+      },
     ],
   ),
   scene(
