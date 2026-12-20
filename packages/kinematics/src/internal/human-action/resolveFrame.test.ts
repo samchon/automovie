@@ -33,3 +33,17 @@ test("a proportional link frame projects each component on its own rotated axis"
   const missing = resolveFrame(actor, goal, () => ({ success: true, value: root }));
   assert.ok(!missing.success && missing.errors[0]?.kind === "reference");
 });
+
+test("round targets follow the collider offset in the prop axes", () => {
+  const root = { position: { x: 1, y: 0, z: 3 }, rotation: { x: 0, y: 1, z: 0, w: 0 } };
+  const actor = { id: "a", root, bones: null, frames: [] };
+  const result = resolveFrame(actor, {
+    type: "proportional", of: { type: "centre", entity: "ball" }, x: { radii: { ball: 2 } },
+  }, () => ({ success: true, value: root }), undefined, {
+    declarations: [], sites: new Map(), spheres: new Map([["ball", {
+      radius: 0.25, centre: { x: 0.125, y: 0, z: 0 },
+    }]]),
+  });
+  assert.ok(result.success);
+  assert.deepEqual(result.value.position, { x: 0.375, y: 0, z: 3 });
+});

@@ -38,13 +38,18 @@ export function prepareSnapshot(
     ? { ...prop, subject: subjectAt(prop.subject, "prop", prop.id) } : prop);
   const dependencies = new Set(ids);
   const propIds = new Set(props.map((row) => row.id));
+  const round = new Set<string>();
   let launches = false;
   for (const { row, parts } of timing.value.humans ?? []) for (const part of parts) {
     const prop = part.type === "moveHeld" ? part.held.prop
       : part.type === "custodyShare" || part.type === "custodyMove" || part.type === "custodyPlace" ||
-        part.type === "custodyCarry" || part.type === "custodyLaunch" ? part.props.prop : undefined;
+        part.type === "custodyStrike" || part.type === "custodyCarry" || part.type === "custodyLaunch" ? part.props.prop : undefined;
     if (prop !== undefined && !propIds.has(prop)) return motionFailure("motion.custody", "reference", prop,
       "a declared prop", "The action refers to a missing prop.", ["performers", row.performer, "actions", row.action]);
+    if (part.type === "custodyStrike") {
+      launches = true;
+      if (part.props.contact === "sphere") round.add(part.props.prop);
+    }
     if (part.type === "custodyLaunch" && (part.props.prop || part.props.holding || part.props.aim.type === "inherit"))
       launches = true;
     if (part.type === "gripOn" || part.type.startsWith("custody") || part.type === "moveHeld")
@@ -80,7 +85,7 @@ export function prepareSnapshot(
     if (worn) dependencies.add(worn.subject);
     if (mate && mate.type !== "socket") dependencies.add(mate.wearer);
   }
-  const measures = frameDemands(timing.value.humans ?? [], dependencies, timing.value.performers);
+  const measures = frameDemands(timing.value.humans ?? [], dependencies, timing.value.performers, round);
   for (const id of dependencies) {
     const row: Context.IProjection<Performance.IPerformer> | undefined = rows.named(id);
     if (!row) return motionFailure("motion.prepare", "reference", id, "a declared performer",
@@ -102,7 +107,7 @@ export function prepareSnapshot(
       humans: timing.value.humans?.filter(({ row }) => dependencies.has(row.performer)) }, performers,
     environment: launches || performers.some((row) => row.source.type === "placement") ? root.field("environment")?.value : undefined,
     simulations, domainActors: [...domainActors],
-    props, groupContacts,
+    props, groupContacts, round: [...round],
     forces,
   } };
 }

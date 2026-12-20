@@ -13,6 +13,7 @@ export interface IPerformanceSnapshot {
   readonly performers: readonly (Context.IData<Pick<Performance.IPerformer, "id" | "source" | "pose" | "skins">> &
     { readonly measures?: readonly (keyof IAutoMovieBodyMeasure)[] })[];
   readonly environment: Context.IData<Performance["environment"]>;
+  readonly round?: readonly string[];
   readonly domainActors?: readonly string[];
   readonly simulations: Context.IData<NonNullable<Performance["simulations"]>>;
   readonly props: Context.IData<NonNullable<Performance["props"]>>;

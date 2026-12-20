@@ -21,9 +21,9 @@ import type { IRelease } from "./IRelease";
 import { aimVelocity } from "./aimVelocity";
 
 export function prepareLaunch(
-  release: IRelease,
+  release: Omit<IRelease, "props"> & { readonly props: Pick<IRelease["props"], "aim" | "attitude"> },
   reader: Reader,
-  releases: ReadonlyMap<string, IRelease>,
+  releases: ReadonlyMap<string, Pick<IRelease, "time">>,
   sphere?: Launch.ISphere,
 ): IAutoMovieResult<Launch, IAutoMovieCompilerFinding, null> {
   type FrameResult = IAutoMovieResult<Frame, IAutoMovieCompilerFinding, null>;
@@ -42,7 +42,7 @@ export function prepareLaunch(
     if (!actor) return motionFailure("motion.flight", "reference", row.performer,
       "the acting performer at the target instant", "No actor owns the requested frame.", path);
     function locate(id: string, name?: string): FrameResult {
-      const other: IRelease | undefined = releases.get(id);
+      const other = releases.get(id);
       if (other && (other.time < filmSecond || (other.time === filmSecond && instant.side !== "left")))
         return motionFailure("motion.flight", "conflict", id, "an independent target",
           "The target frame depends on an unresolved flight.", path);
@@ -57,7 +57,7 @@ export function prepareLaunch(
       return motionFailure("motion.flight", "reference", name ?? id, "an oriented target frame",
         "The target has no retained world frame at the required instant.", path);
     }
-    return resolveFrame(actor, target, locate, rigsOf(reader));
+    return resolveFrame(actor, target, locate, rigsOf(reader), retainedPropsOf(reader));
   }
 
   if (attitude?.kind === "turns" || attitude?.kind === "velocity" || (sphere && attitude?.kind === "spin"))

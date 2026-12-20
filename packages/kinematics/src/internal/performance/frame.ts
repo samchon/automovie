@@ -27,5 +27,5 @@ export const frame: Motion["frame"] = (reader, subject, target, instant) => {
     const carrier = retainedPropsOf(reader)?.carrier?.(id, name, instant, owner);
     return carrier ? { success: true, value: carrier } : motionFailure("motion.frame", "reference",
       name, "an oriented site", "The requested site is missing from this retained performer.");
-  }, rigsOf(reader));
+  }, rigsOf(reader), retainedPropsOf(reader));
 };

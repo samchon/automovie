@@ -7,6 +7,7 @@ export function frameDemands(
   actions: readonly IHumanAction[],
   selected: Set<string>,
   performers: readonly string[],
+  round?: Set<string>,
 ): Map<string, Set<keyof IAutoMovieBodyMeasure>> {
   const names = new Set(performers);
   const measures = new Map<string, Set<keyof IAutoMovieBodyMeasure>>();
@@ -19,6 +20,10 @@ export function frameDemands(
   }
   function visit(value: unknown, actor: string): void {
     if (!value || typeof value !== "object") return;
+    if (round && "type" in value && value.type === "centre" && "entity" in value && typeof value.entity === "string")
+      round.add(value.entity);
+    if (round && "radii" in value && value.radii && typeof value.radii === "object")
+      for (const [id, scale] of Object.entries(value.radii)) if (scale) round.add(id);
     if ("kind" in value && value.kind === "highFive" && "roles" in value &&
         Array.isArray(value.roles) && typeof value.roles[0]?.subject === "string") {
       visit(value.roles, actor);

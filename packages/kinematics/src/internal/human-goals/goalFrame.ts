@@ -50,5 +50,5 @@ export function goalFrame(
     }
     return frame ? { success: true, value: frame } : motionFailure("motion.goal", "reference",
       name ?? id, "a placed carrier with the requested frame", "The goal frame is unavailable.", [id]);
-  }, rigs);
+  }, rigs, props);
 }

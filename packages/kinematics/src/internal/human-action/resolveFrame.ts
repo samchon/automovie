@@ -16,6 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
+import type { IRetainedProps } from "../performance/retainedProps";
 import type { Rigs } from "../performance/retainedRigs";
 
 type Result = IAutoMovieResult<Frame, IAutoMovieCompilerFinding, null>;
@@ -63,10 +64,20 @@ export function resolveFrame(
   target: Target,
   locate: (id: string, name?: string) => Result,
   rigs?: Rigs,
+  props?: IRetainedProps,
 ): Result {
   switch (target.type) {
     case "world":
       return { success: true, value: structuredClone(target.transform) };
+    case "centre": {
+      const sphere = props?.spheres?.get(target.entity);
+      if (!sphere) return motionFailure("motion.frame", "reference", target.entity,
+        "one measured sphere", "This prop has no retained round collider.");
+      const root = locate(target.entity);
+      return root.success ? { success: true, value: {
+        position: Rigid.preparePoint(root.value)(sphere.centre), rotation: { ...root.value.rotation },
+      } } : root;
+    }
     case "root":
       return target.entity && target.entity !== actor.id ? locate(target.entity)
         : { success: true, value: structuredClone(actor.root) };
@@ -75,13 +86,13 @@ export function resolveFrame(
       break;
     case "link": return locate(target.entity ?? actor.id, target.link);
     case "proportional": {
-      const base = resolveFrame(actor, target.of, locate, rigs);
+      const base = resolveFrame(actor, target.of, locate, rigs, props);
       if (!base.success) return base;
       const { axes = "of", facing, yaw: turn = 0, pitch: tilt = 0 } = target;
       if (axes === "stance" || typeof turn !== "number" || typeof tilt !== "number") break;
       let basis = axes === "world" ? Q.identity() : base.value.rotation;
       if (target.toward || axes === "heading") {
-        const aim = target.toward && resolveFrame(actor, target.toward, locate, rigs);
+        const aim = target.toward && resolveFrame(actor, target.toward, locate, rigs, props);
         if (aim && !aim.success) return aim;
         const line = aim ? V.subtract(aim.value.position, base.value.position) : Q.rotateVector(basis, forward);
         if (!(Math.hypot(line.x, line.z) > 0))
@@ -93,12 +104,19 @@ export function resolveFrame(
       for (const key of ["x", "y", "z"] as const) {
         const length = target[key];
         if (!length) continue;
-        if (length.factor !== undefined || length.radii && Object.keys(length.radii).length)
+        if (length.factor !== undefined)
           return motionFailure("motion.frame", "service", key, "a bound length",
             "This distance needs a prop radius or a resolved quantity.");
         let distance = length.metres ?? 0;
+        for (const [id, amount] of Object.entries(length.radii ?? {})) {
+          if (!amount) continue;
+          const sphere = props?.spheres?.get(id);
+          if (!sphere) return motionFailure("motion.frame", "reference", id,
+            "one measured sphere", "The distance needs a round prop radius.");
+          distance += amount * sphere.radius;
+        }
         if (length.from) {
-          const source = resolveFrame(actor, length.from, locate, rigs);
+          const source = resolveFrame(actor, length.from, locate, rigs, props);
           if (!source.success) return source;
           distance += Q.rotateVector(Q.inverse(basis), V.subtract(source.value.position, base.value.position))[key];
         }
@@ -131,7 +149,7 @@ export function resolveFrame(
       return { success: true, value: { position, rotation } };
     }
     case "offset": {
-      const base = resolveFrame(actor, target.of, locate, rigs);
+      const base = resolveFrame(actor, target.of, locate, rigs, props);
       if (!base.success) return base;
       return { success: true, value: target.axes === "world" ? {
         position: V.add(base.value.position, target.transform.position),
@@ -139,7 +157,7 @@ export function resolveFrame(
       } : Rigid.prepareCompose(base.value)(target.transform) };
     }
     case "extended": {
-      const line = resolveFrame(actor, target.of, locate, rigs);
+      const line = resolveFrame(actor, target.of, locate, rigs, props);
       return line.success ? extended(actor, line.value, target) : line;
     }
   }

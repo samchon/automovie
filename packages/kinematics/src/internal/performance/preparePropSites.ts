@@ -7,6 +7,8 @@ import type {
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
+import { flightBody } from "../projectile-flight/flightBody";
+import type { IFlightBody } from "../projectile-flight/IFlightBody";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 import type { IRetainedProps } from "./retainedProps";
@@ -18,8 +20,17 @@ export function wornOrigin(offset: Frame, anchor: Frame): Frame {
 
 export function preparePropSites(
   request: IAutoMovieCompilerRequest,
-  { props, selection }: IPerformanceSnapshot,
+  snapshot: IPerformanceSnapshot,
 ): IAutoMovieResult<IRetainedProps, IAutoMovieCompilerFinding, null> {
+  const { props, selection } = snapshot;
+  const bodies = new Map<string, IFlightBody>();
+  const spheres = new Map<string, NonNullable<IFlightBody["sphere"]>>();
+  for (const id of snapshot.round ?? []) {
+    const result = flightBody(snapshot, id, request);
+    if (!result.success) return result;
+    bodies.set(id, result.value);
+    if (result.value.sphere) spheres.set(id, result.value.sphere);
+  }
   const declarations = [...props];
   const sites = new Map<string, Map<string, Frame>>();
   for (const [index, prop] of props.entries()) {
@@ -51,5 +62,5 @@ export function preparePropSites(
         offset: wornOrigin(worn.offset, anchor) } };
     }
   }
-  return { success: true, value: { declarations, sites } };
+  return { success: true, value: { declarations, sites, bodies, spheres } };
 }
