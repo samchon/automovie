@@ -73,6 +73,12 @@ export function poseKeys(
     tracks.push({ bone, a, b, c });
     rates.set(bone, (a.speed + b.speed + c.speed) * Q.DEG2RAD);
   }
+  /** Incoming or outgoing authored joint rates in degrees per second. */
+  function jointRates(second: number, left: boolean): readonly IAutoMovieJointPose[] {
+    return tracks.map(({ bone, a, b, c }) => ({
+      bone, flexion: a.at(second, left).rate, abduction: b.at(second, left).rate, twist: c.at(second, left).rate,
+    }));
+  }
   function read(second: number, left: boolean) {
     const joints = tracks.map(({ bone, a, b, c }) => ({
       bone, flexion: a.at(second, left).value, abduction: b.at(second, left).value, twist: c.at(second, left).value,
@@ -123,7 +129,7 @@ export function poseKeys(
   const first = keys[0]!.posture;
   const neutral = !first.root.x && !first.root.y && !first.root.z && !first.yaw &&
     (!writes("trunk") || (!first.pitch && !first.roll));
-  return { times, rates, read, directTurn, relative, neutral, start: times[0]!, end: times[times.length - 1]!,
+  return { times, rates, read, jointRates, directTurn, relative, neutral, start: times[0]!, end: times[times.length - 1]!,
     speed: writes("root") ? Math.hypot(x.speed, y.speed, z.speed) : 0,
     spin: writes("root") ? (heading.speed + (writes("trunk") ? tip.speed + bank.speed : 0)) * Q.DEG2RAD : 0 };
 }
