@@ -1,44 +1,31 @@
-import { AutoMovieCorePlayback } from "@automovie/core";
-import type {
-  IAutoMoviePlaybackTimeline,
-  IAutoMovieSequenceDisplay,
-  IAutoMovieSequenceRenderFrame,
-} from "@automovie/interface";
+import type { IAutoMovieCompilerFilm, IAutoMovieSequenceRenderFrame } from "@automovie/interface";
 
 import { frameName } from "../capture-guides/frameName";
 
-/**
- * Resolve each output frame in one sweep. At a whole-frame hard cut the
- * caller supplies the original editorial second. All other sample times stay
- * on the output clock. The cursor advances through each occurrence once.
- */
+/** Manifest order is incoming first, independent of which layer dominates. */
 export function frameSamples(
-  sequence: IAutoMovieSequenceDisplay,
-  timeline: IAutoMoviePlaybackTimeline,
-  times: number[],
+  schedule: IAutoMovieCompilerFilm.ISchedule,
   frameDir: string,
 ): IAutoMovieSequenceRenderFrame[] {
-  const cursor: ReturnType<typeof AutoMovieCorePlayback.playbackCursor> =
-    AutoMovieCorePlayback.playbackCursor(sequence, timeline);
-  return times.map(
-    (time: number, index: number): IAutoMovieSequenceRenderFrame => {
-      const sample: ReturnType<typeof cursor> = cursor(time);
-      return {
-        index,
-        timeSeconds: time,
-        path: `${frameDir}/${frameName(index)}`,
-        shot: sample.shot,
-        shotTimeSeconds: sample.time,
-        blend:
-          sample.blend === null
-            ? null
-            : {
-                shot: sample.blend.shot,
-                shotTimeSeconds: sample.blend.time,
-                alpha: sample.blend.alpha,
-                kind: sample.blend.kind,
-              },
-      };
-    },
-  );
+  return schedule.frames.map((frame): IAutoMovieSequenceRenderFrame => {
+    const address: IAutoMovieSequenceRenderFrame.IFrame = {
+      index: frame.index,
+      timeSeconds: frame.productionSecond,
+      path: `${frameDir}/${frameName(frame.index)}`,
+    };
+    const incoming: IAutoMovieCompilerFilm.ISource | undefined = frame.sources.at(-1);
+    if (incoming === undefined)
+      return { ...address, shot: null, shotTimeSeconds: null, blend: null };
+    return {
+      ...address,
+      shot: incoming.shotId,
+      shotTimeSeconds: incoming.shotSecond,
+      blend: frame.transition === null ? null : {
+        shot: frame.sources[0]!.shotId,
+        shotTimeSeconds: frame.sources[0]!.shotSecond,
+        alpha: frame.transition.progress,
+        kind: frame.transition.kind,
+      },
+    };
+  });
 }

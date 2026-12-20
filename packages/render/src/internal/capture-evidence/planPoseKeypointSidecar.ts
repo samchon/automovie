@@ -1,59 +1,56 @@
-import { AutoMovieCoreEditorial, AutoMovieCorePlayback } from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
+  IAutoMovieCompilerFilm,
+  IAutoMovieFilmLayer,
   IAutoMoviePlanPoseKeypointSidecarProps,
-  IAutoMoviePlaybackLayer,
-  IAutoMoviePlaybackTimeline,
+  IAutoMoviePoseKeypointActor,
   IAutoMoviePoseKeypointFrame,
   IAutoMoviePoseKeypointSidecar,
-  IAutoMovieShotDisplay,
 } from "@automovie/interface";
 
-import { buildEncodedFrameTimes } from "../encoded-timing/buildEncodedFrameTimes";
+import { productionSchedule, shownSource } from "../production-scheduling/productionSchedule";
 import { shotBeat } from "../production-scheduling/shotBeat";
-import { preparePoseKeypointActors } from "./preparePoseKeypointActors";
 
-/** Plan the pose-keypoint sidecar for a production sequence. */
+/** Read the dominant occurrence once per pictured frame, including repeated plays. */
 export function planPoseKeypointSidecar(
   props: IAutoMoviePlanPoseKeypointSidecarProps,
 ): IAutoMoviePoseKeypointSidecar {
-  if (props.fps <= 0) throw new Error(`fps must be > 0, but was ${props.fps}`);
-  const timeline: IAutoMoviePlaybackTimeline =
-    AutoMovieCoreEditorial.sequenceTimeline(props.sequence, props.shots);
-  const times: number[] = buildEncodedFrameTimes(props.fps, timeline.runtime);
-  if (times.length === 0)
-    throw new Error(
-      `planPoseKeypointSidecar requires at least one frame; fps ${props.fps} and duration ${timeline.runtime} produced zero frames`,
+  const schedule: IAutoMovieCompilerFilm.ISchedule = productionSchedule(props.production);
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  try {
+    const frames: IAutoMoviePoseKeypointFrame[] = schedule.frames.map(
+      (sample): IAutoMoviePoseKeypointFrame => {
+        const frame: number = sample.index;
+        const source: IAutoMovieCompilerFilm.ISource | null = shownSource(sample);
+        if (source === null) return { frame, beat: null, actors: [] };
+        const read: ReturnType<typeof props.production.frame> = props.production.frame(frame);
+        if (!read.success)
+          throw new Error(read.errors.map((error) => error.reason).join(" "), { cause: read.errors });
+        const { picture } = read.value;
+        if (picture.type === "gap") throw new Error("Missing picture at frame " + frame);
+        const layer: IAutoMovieFilmLayer = picture.type === "play"
+          ? picture
+          : picture.incoming.entryId === source.entryId ? picture.incoming : picture.outgoing;
+        if (layer.entryId !== source.entryId) throw new Error("Missing play " + source.entryId);
+        const actors: IAutoMoviePoseKeypointActor[] = [];
+        for (const performer of layer.view.performance.performers) {
+          if (performer.motion === null) continue;
+          const result: ReturnType<typeof compiler.film.keypoints> =
+            compiler.film.keypoints(layer.view, performer.id, props.crop);
+          if (!result.success)
+            throw new Error(result.errors.map((error) => error.reason).join(" "), { cause: result.errors });
+          actors.push({ node: performer.id, keypoints: result.value });
+        }
+        return { frame, beat: shotBeat(source.shotId), actors };
+      },
     );
-  const shots: Map<string, IAutoMovieShotDisplay> = new Map(
-    props.shots.map((shot) => [shot.id, shot]),
-  );
-  const sources: Map<string, ReturnType<typeof preparePoseKeypointActors>> =
-    new Map();
-  const entries = props.sequence.shots.map(({ shot }) => {
-    let read = sources.get(shot);
-    if (read === undefined) {
-      read = preparePoseKeypointActors(shots.get(shot)!, props);
-      sources.set(shot, read);
-    }
-    return read;
-  });
-  const frames: IAutoMoviePoseKeypointFrame[] = times.map(
-    (t, frame): IAutoMoviePoseKeypointFrame => {
-      const sample: IAutoMoviePlaybackLayer =
-        AutoMovieCorePlayback.playbackShownLayer(
-          AutoMovieCorePlayback.playbackLayersAt(props.sequence, timeline, t),
-        );
-      return {
-        frame,
-        beat: shotBeat(sample.shot),
-        actors: entries[sample.entry]!(sample.time),
-      };
-    },
-  );
-  return {
-    target: props.sequence.id,
-    fps: props.fps,
-    frameCount: frames.length,
-    frames,
-  };
+    return {
+      target: props.production.sequenceId,
+      fps: schedule.rate.numerator / schedule.rate.denominator,
+      frameCount: frames.length,
+      frames,
+    };
+  } finally {
+    compiler.close();
+  }
 }

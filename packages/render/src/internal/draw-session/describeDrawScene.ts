@@ -1,3 +1,4 @@
+import { productionSchedule } from "../production-scheduling/productionSchedule";
 import type {
   IAutoMovieCaptureInstant,
   IAutoMovieCaptureSubject,
@@ -92,6 +93,7 @@ export function describeDrawScene(
       : scene.soundEvents === undefined
         ? {}
         : { soundEvents: scene.soundEvents() }),
+    ...(scene.production === undefined ? {} : { schedule: productionSchedule(scene.production) }),
     ...(scene.cut === undefined ? {} : { cut: scene.cut }),
     views: [...new Set<string>([
       ...Object.keys(scene.views ?? {}),

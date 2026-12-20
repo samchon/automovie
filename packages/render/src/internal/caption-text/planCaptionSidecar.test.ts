@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieScript, IAutoMovieSequenceDisplay, IAutoMovieShotDisplay } from "@automovie/interface";
+import type { IAutoMovieScript } from "@automovie/interface";
 
+import { createTestProduction } from "../test/engine/createTestProduction";
 import { planCaptionSidecar } from "./planCaptionSidecar";
 
 const base = { temporal: null, interactsWith: [] };
@@ -20,27 +21,10 @@ const SCRIPT: IAutoMovieScript = {
   ],
 };
 
-function shot(id: string, duration: number): IAutoMovieShotDisplay {
-  return { id, name: null, scene: "scene", camera: "cam", cameraMotion: null, performances: [], objectMotions: [], interactions: [], duration };
-}
-
-const SHOTS: IAutoMovieShotDisplay[] = [shot("shot:a", 1), shot("shot:b", 1), shot("shot:c", 0.5)];
-
-function cut(entries: IAutoMovieSequenceDisplay["shots"]): IAutoMovieSequenceDisplay {
-  return { id: "seq", name: "seq", fps: 24, shots: entries };
-}
-
-function entry(
-  id: string,
-  transition: IAutoMovieSequenceDisplay["shots"][number]["transition"] = null,
-): IAutoMovieSequenceDisplay["shots"][number] {
-  return { shot: id, trim: null, transition };
-}
-
 describe("planCaptionSidecar", (): void => {
   test("gives each run of frames on one beat one entry, with its caption and scene slug or null", (): void => {
     // 1 s + 1 s + 0.5 s at 4 fps: frames 0-3, 4-7 and 8-9.
-    assert.deepEqual(planCaptionSidecar({ script: SCRIPT, sequence: cut([entry("shot:a"), entry("shot:b"), entry("shot:c")]), shots: SHOTS, fps: 4 }), {
+    assert.deepEqual(planCaptionSidecar({ script: SCRIPT, production: createTestProduction([{ shot: "shot:a", duration: 1 }, { shot: "shot:b", duration: 1 }, { shot: "shot:c", duration: 0.5 }], 4) }), {
       target: "seq",
       fps: 4,
       frameCount: 10,
@@ -53,7 +37,7 @@ describe("planCaptionSidecar", (): void => {
   });
 
   test("opens a new entry when a beat returns after another", (): void => {
-    const sidecar = planCaptionSidecar({ script: SCRIPT, sequence: cut([entry("shot:a"), entry("shot:b"), entry("shot:a")]), shots: SHOTS, fps: 2 });
+    const sidecar = planCaptionSidecar({ script: SCRIPT, production: createTestProduction(["shot:a", "shot:b", "shot:a"].map((shot) => ({ shot, duration: 1 })), 2) });
     assert.deepEqual(
       sidecar.entries.map(({ frameStart, frameEnd, beat }) => [frameStart, frameEnd, beat]),
       [
@@ -69,9 +53,10 @@ describe("planCaptionSidecar", (): void => {
     // At 0.75 s b is 0.375 of the way in and a still dominates; at 1.0 s b is fully in.
     const sidecar = planCaptionSidecar({
       script: SCRIPT,
-      sequence: cut([entry("shot:a"), entry("shot:b", { kind: "crossDissolve", duration: 0.4 })]),
-      shots: SHOTS,
-      fps: 4,
+      production: createTestProduction([
+        { shot: "shot:a", duration: 0.6, dissolve: 0.4 },
+        { shot: "shot:b", duration: 1 },
+      ], 4),
     });
     assert.equal(sidecar.frameCount, 6);
     assert.deepEqual(
@@ -84,10 +69,10 @@ describe("planCaptionSidecar", (): void => {
   });
 
   test("refuses a rate that is not positive or that leaves the cut no frame", (): void => {
-    assert.throws((): unknown => planCaptionSidecar({ script: SCRIPT, sequence: cut([entry("shot:a")]), shots: SHOTS, fps: 0 }), { message: "fps must be > 0, but was 0" });
-    // 0.1 s at 4 fps rounds to zero frames.
-    assert.throws((): unknown => planCaptionSidecar({ script: SCRIPT, sequence: cut([entry("shot:d")]), shots: [shot("shot:d", 0.1)], fps: 4 }), {
-      message: "planCaptionSidecar requires at least one frame; fps 4 and duration 0.1 produced zero frames",
-    });
+    assert.throws(() => createTestProduction([{ shot: "shot:a", duration: 1 }], 0), /rate|clock/i);
+    assert.throws(() => planCaptionSidecar({
+      script: SCRIPT,
+      production: createTestProduction([{ shot: "shot:d", duration: 0.1 }], 4),
+    }), /at least one encoded frame/);
   });
 });

@@ -2,42 +2,12 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieRenderSpec,
-  IAutoMovieSequenceDisplay,
   IAutoMovieSequenceRenderPlan,
-  IAutoMovieShotDisplay,
 } from "@automovie/interface";
 
 import { planRenderSequence } from "./planRenderSequence";
 
-function shot(id: string, duration: number): IAutoMovieShotDisplay {
-  return {
-    id,
-    name: null,
-    scene: "scene",
-    camera: "camera",
-    cameraMotion: null,
-    performances: [],
-    interactions: [],
-    objectMotions: [],
-    duration,
-  };
-}
-
-const SHOTS: IAutoMovieShotDisplay[] = [shot("a", 1), shot("b", 1)];
-
-function sequence(
-  transition: IAutoMovieSequenceDisplay["shots"][number]["transition"],
-): IAutoMovieSequenceDisplay {
-  return {
-    id: "Seq/One",
-    name: "one",
-    fps: 24,
-    shots: [
-      { shot: "a", trim: null, transition: null },
-      { shot: "b", trim: null, transition },
-    ],
-  };
-}
+import { createTestProduction } from "../test/engine/createTestProduction";
 
 function spec(fps: number, target: string = "Seq/One"): IAutoMovieRenderSpec {
   return {
@@ -55,13 +25,16 @@ describe("planRenderSequence", (): void => {
     const fps: number = 24000 / 1001;
     for (const duration of [9 / fps, 9009 / 24000, 9.5 / fps]) {
       const plan: IAutoMovieSequenceRenderPlan = planRenderSequence({
-        sequence: sequence(null), shots: [shot("a", duration), shot("b", 7 / fps)], spec: spec(fps),
+        production: createTestProduction([
+          { shot: "a", duration }, { shot: "b", duration: 7 / fps },
+        ], { numerator: 24000, denominator: 1001 }, "Seq/One"),
+        spec: spec(fps),
       });
       assert.equal(plan.frames[8]!.shot, "a");
       assert.equal(plan.frames[10]!.shot, "b");
       if (duration === 9.5 / fps) {
         assert.equal(plan.frames[9]!.shot, "a");
-        assert.equal(plan.times[9], 9 / fps);
+        assert.equal(plan.times[9], 9009 / 24000);
       } else {
         assert.equal(plan.frames[9]!.shot, "b");
         assert.equal(plan.frames[9]!.shotTimeSeconds, 0);
@@ -72,8 +45,7 @@ describe("planRenderSequence", (): void => {
 
   test("abuts two cuts with no transition span and samples each frame's live shot", (): void => {
     const plan: IAutoMovieSequenceRenderPlan = planRenderSequence({
-      sequence: sequence(null),
-      shots: SHOTS,
+      production: createTestProduction([{ shot: "a", duration: 1 }, { shot: "b", duration: 1 }], 2, "Seq/One"),
       spec: spec(2),
     });
     // Two 1 s shots at 2 fps: frames at 0, 0.5, 1, 1.5 s.
@@ -101,18 +73,11 @@ describe("planRenderSequence", (): void => {
   test("plays each excerpt at its own rate and samples a dissolve between two rates", (): void => {
     // One 2 s excerpt from 0.5 s plays in 1 s at rate 2, then in 4 s at rate 0.5,
     // entering 0.5 s early under a dissolve: runtime 4.5 s, 18 frames at 4 fps.
-    const excerpt = { start: 0.5, duration: 2 };
     const plan: IAutoMovieSequenceRenderPlan = planRenderSequence({
-      sequence: {
-        id: "Seq/One",
-        name: "one",
-        fps: 24,
-        shots: [
-          { shot: "x", trim: excerpt, playbackRate: 2, transition: null },
-          { shot: "x", trim: excerpt, playbackRate: 0.5, transition: { kind: "crossDissolve", duration: 0.5 } },
-        ],
-      },
-      shots: [shot("x", 3)],
+      production: createTestProduction([
+        { shot: "x", start: 0.5, duration: 1, rate: 2, dissolve: 0.5 },
+        { shot: "x", start: 0.5, duration: 2, rate: 0.5 },
+      ], 4, "Seq/One"),
       spec: spec(4),
     });
     assert.equal(plan.frameCount, 18);
@@ -139,8 +104,9 @@ describe("planRenderSequence", (): void => {
 
   test("spans a transition from the previous entry over its own duration", (): void => {
     const plan: IAutoMovieSequenceRenderPlan = planRenderSequence({
-      sequence: sequence({ kind: "crossDissolve", duration: 0.5 }),
-      shots: SHOTS,
+      production: createTestProduction([
+        { shot: "a", duration: 0.5, dissolve: 0.5 }, { shot: "b", duration: 1 },
+      ], 4, "Seq/One"),
       spec: spec(4),
     });
     // The dissolve overlaps the outgoing tail: b enters at 0.5 s, runtime 1.5 s.
@@ -161,8 +127,7 @@ describe("planRenderSequence", (): void => {
 
   test("derives default paths from the sanitized sequence id and keeps caller paths", (): void => {
     const defaults: IAutoMovieSequenceRenderPlan = planRenderSequence({
-      sequence: sequence(null),
-      shots: SHOTS,
+      production: createTestProduction([{ shot: "a", duration: 1 }, { shot: "b", duration: 1 }], 2, "Seq/One"),
       spec: spec(2),
     });
     assert.deepEqual(
@@ -176,8 +141,7 @@ describe("planRenderSequence", (): void => {
       ],
     );
     const custom: IAutoMovieSequenceRenderPlan = planRenderSequence({
-      sequence: sequence(null),
-      shots: SHOTS,
+      production: createTestProduction([{ shot: "a", duration: 1 }, { shot: "b", duration: 1 }], 2, "Seq/One"),
       spec: spec(2),
       frameDir: "out/f",
       outputPath: "out/v.mp4",
@@ -189,20 +153,23 @@ describe("planRenderSequence", (): void => {
     assert.equal(custom.ffmpegArgs.at(-1), "out/v.mp4");
   });
 
-  test("keeps the cut's fps as metadata and omits absent markers and rates", (): void => {
+  test("requires the retained frame rate and omits absent markers and rates", (): void => {
     const plan: IAutoMovieSequenceRenderPlan = planRenderSequence({
-      sequence: sequence(null),
-      shots: SHOTS,
+      production: createTestProduction([{ shot: "a", duration: 1 }, { shot: "b", duration: 1 }], 2, "Seq/One"),
       spec: spec(2),
     });
-    assert.deepEqual([plan.sequenceFps, plan.renderFps], [24, 2]);
+    assert.deepEqual([plan.sequenceFps, plan.renderFps], [2, 2]);
+    assert.throws(() => planRenderSequence({
+      production: createTestProduction([{ shot: "a", duration: 1 }], 24, "Seq/One"),
+      spec: spec(2),
+    }), /must match/);
     assert.equal("editorialMarkers" in plan, false);
     assert.equal(plan.shots.some((span) => "playbackRate" in span), false);
   });
 
   test("refuses a spec aimed at another target", (): void => {
     assert.throws(
-      () => planRenderSequence({ sequence: sequence(null), shots: SHOTS, spec: spec(2, "other") }),
+      () => planRenderSequence({ production: createTestProduction([{ shot: "a", duration: 1 }, { shot: "b", duration: 1 }], 2, "Seq/One"), spec: spec(2, "other") }),
       /render spec target "other" must equal sequence "Seq\/One"/,
     );
   });
