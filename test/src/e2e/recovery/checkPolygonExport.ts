@@ -1,5 +1,4 @@
 import { AutoMovieExport } from "@automovie/exchange";
-import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
   IAutoMovieExportSource,
   IAutoMovieMesh,
@@ -214,18 +213,14 @@ function polygon(subject: IRegeneration): IAutoMovieModel {
   const positions: number[] = [];
   const boneIndices: number[] = [];
   const weights: number[] = [];
-  const reflection = new THREE.Matrix4().fromArray(
-    AutoMovieHumanCanonicalBody.REFLECTION,
-  );
-  const point = new THREE.Vector3();
+  // Independently exchange forward and left for the delivery basis.
   for (const [id, vertices] of Object.entries(subject.parts)) {
     const module = rig.modules[id]!;
     const joint: number = joints.indexOf(module.carrier);
     assert.ok(joint >= 0, id);
     const offset: number = positions.length / 3;
     for (let i = 0; i < vertices.length; i += 3) {
-      point.fromArray(vertices, i).applyMatrix4(reflection);
-      positions.push(point.x, point.y, point.z);
+      positions.push(vertices[i + 2]!, vertices[i + 1]!, vertices[i]!);
       boneIndices.push(joint, 0, 0, 0);
       weights.push(1, 0, 0, 0);
     }
