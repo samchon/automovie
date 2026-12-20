@@ -19,6 +19,7 @@ import { coupledStance } from "../human-stance/coupledStance";
 import { prepareStanceTrack } from "../human-stance/prepareStanceTrack";
 import { prepareShuffle } from "../human-step-shuffle/prepareShuffle";
 import { motionFailure } from "../motion/motionFailure";
+import type { IRetainedProps } from "../performance/retainedProps";
 import { type IRig, rigSite } from "../performance/retainedRigs";
 import type { ISupportInput } from "./ISupportInput";
 import type { ISupportTrack } from "./ISupportTrack";
@@ -34,6 +35,7 @@ export function prepareSupport(
   joints: readonly IAutoMovieJointPose[],
   contacts: readonly Reader.IContact[],
   station?: (entity: string, site?: string) => Frame | undefined,
+  retained?: IRetainedProps,
 ): IAutoMovieResult<ISupportTrack, IAutoMovieCompilerFinding, null> {
   const { row } = action;
   const { performer: id, interval } = row;
@@ -49,7 +51,9 @@ export function prepareSupport(
   const rigs = new Map([[id, rig]]);
   const world = Rigid.prepareCompose(root);
   const coupled = part.type === "support" && coupledStance(part.props);
-  const braced = part.type === "support" && part.props.contacts?.some((c) => c.effector.type === "held");
+  const held = part.type === "support" ? part.props.contacts?.find((c) => c.effector.type === "held")?.effector : undefined;
+  const braced = held?.type === "held";
+  const aid = braced && retained?.declarations.find((p) => p.id === held.prop);
   let shared: { entity: string; name?: string; frame: Frame } | undefined;
   function surface(entity: string, name?: string): IAutoMovieResult<Frame, IAutoMovieCompilerFinding, null> {
     if (shared && shared.entity === entity && shared.name === name)
@@ -69,6 +73,11 @@ export function prepareSupport(
   const platform = part.type === "footwork" ? part.props.on : undefined;
   let placement: Frame | undefined;
   function locate(entity: string, name?: string): IAutoMovieResult<Frame, IAutoMovieCompilerFinding, null> {
+    if (aid && entity === aid.id && !aid.held && !aid.worn && !aid.mounted && !aid.mate && !aid.tracks?.length) {
+      const local = name === undefined ? undefined : retained?.sites.get(entity)?.get(name);
+      if (name === undefined || local)
+        return { success: true, value: local ? Rigid.prepareCompose(aid.frame)(local) : aid.frame };
+    }
     if (placement && entity === platform && name === undefined)
       return { success: true, value: placement };
     const local = entity === id && name ? rigSite(rig, bones, name) : undefined;

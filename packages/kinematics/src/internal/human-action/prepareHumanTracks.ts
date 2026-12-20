@@ -32,6 +32,7 @@ import type { ITravelPose } from "../human-travel/ITravelPose";
 import { prepareTravelTrack } from "../human-travel/prepareTravelTrack";
 import type { ITravelTrack } from "../human-travel/ITravelTrack";
 import { motionFailure } from "../motion/motionFailure";
+import type { IRetainedProps } from "../performance/retainedProps";
 import type { IRig } from "../performance/retainedRigs";
 import type { IHumanAction } from "./IHumanAction";
 import { prepareLeanSequence } from "./prepareLeanSequence";
@@ -61,6 +62,7 @@ export function prepareHumanTracks(
   pending?: Set<IHumanAction.Part>,
   station?: (id: string, site: string | undefined, until: number) => ReturnType<NonNullable<Parameters<typeof prepareSupport>[6]>>,
   frozen?: typeof station,
+  props?: IRetainedProps,
 ): IAutoMovieResult<ReturnType<typeof bind>, IAutoMovieCompilerFinding, null> {
   const tracks: Track[] = [];
   const contacts: Reader.IContact[] = [];
@@ -174,7 +176,7 @@ export function prepareHumanTracks(
           : part.type === "answerForce" ? prepareAnswerForce(action, part, rig, placement, entered)
           : part.type === "support" || part.type === "footwork" || foot
           ? prepareSupport(action, part, rig, placement, entered, contacts,
-            part.type === "footPlant" && frozen ? (id, site) => frozen(id, site, row.entry) : fixed)
+            part.type === "footPlant" && frozen ? (id, site) => frozen(id, site, row.entry) : fixed, props)
           : part.type === "stepClimb" && action.climb ? prepareClimbTrack(action.climb, rig, action)
           : part.type === "stepOver" && action.step ? prepareStepTrack(action.step, rig, action)
           : air && action.aerial ? prepareAerialTrack(action.aerial, rig, action, entered, fixed)
