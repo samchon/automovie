@@ -7,6 +7,7 @@ import type {
 export function resolveInstant(
   data: Pick<Reader, "actions" | "cues" | "interactions">,
   cue: IAutoMovieMotionPerformance.ICue,
+  capture?: (row: Reader.IAction) => void,
 ): number | null {
   let at: number | undefined;
   switch (cue.type) {
@@ -36,13 +37,14 @@ export function resolveInstant(
         rows = rows.filter((row) => row.occurrence.iterations[i] === ordinal);
       }
       if (rows.length !== 1) return null;
-      if (cue.name === null) {
-        at = rows[0]!.decisive ?? rows[0]!.entry;
-        break;
+      const row: Reader.IAction = rows[0]!;
+      if (cue.name === null) at = row.decisive ?? row.entry;
+      else {
+        const anchors: Reader.IAnchor[] = row.instants.filter((item) => item.name === cue.name);
+        if (anchors.length !== 1) return null;
+        at = anchors[0]!.filmSecond;
       }
-      const anchors = rows[0]!.instants.filter((item) => item.name === cue.name);
-      if (anchors.length !== 1) return null;
-      at = anchors[0]!.filmSecond;
+      capture?.(row);
       break;
     }
   }

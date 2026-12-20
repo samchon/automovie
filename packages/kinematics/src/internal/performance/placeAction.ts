@@ -13,6 +13,7 @@ import type {
 
 import type { prepareAgreement } from "../agreed-timing/prepareAgreement";
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { cutAction } from "../human-interruption/cutAction";
 import { supportExit } from "../human-support/supportExit";
 import { motionFailure } from "../motion/motionFailure";
 import type { IEntityClock } from "../movement/IEntityClock";
@@ -24,7 +25,6 @@ import type { IPerformanceTiming } from "./IPerformanceTiming";
 import type { IPlacedTrack } from "./IPlacedTrack";
 import { prepareComposition } from "./prepareComposition";
 import type { registerPhaseClock } from "./registerPhaseClock";
-import { resolveInstant } from "./resolveInstant";
 
 export function placeAction(
   context: Context,
@@ -37,6 +37,7 @@ export function placeAction(
   humans: IHumanAction[] = [],
   agree?: ReturnType<typeof prepareAgreement>,
   previous: readonly IHumanAction[] = humans,
+  successor?: IPerformanceCall,
 ): IAutoMovieResult<readonly Reader.IAction[], Registry.IRelative<string>, null> {
   const { performer, action, program } = call;
   const rows: Reader.IAction[] = [];
@@ -65,7 +66,11 @@ export function placeAction(
   const sources: Map<IAutoMovieMotionTrack, IPlacedTrack["command"]> = new Map();
   const pending: IPlacedTrack[] = [];
   const movements = new Map<IAutoMovieMotionMovementOutput, IEntityClock>();
-  const placed = new Map<IAutoMovieMotionOccurrence, Omit<IHumanAction, "row">>();
+  interface IPlacedHuman extends Omit<IHumanAction, "row"> {
+    readonly policy: Pick<IAutoMovieMotionHumanPrepared, "family" | "interrupts">;
+    readonly instants: Reader.IAction["instants"];
+  }
+  const placed: Map<IAutoMovieMotionOccurrence, IPlacedHuman> = new Map();
   function travelEntry() {
     const preceding = previous.filter(({ row }) => row.performer === performer && !row.overlay &&
       row.interval.end <= cursor).sort((a, b) => b.row.interval.end - a.row.interval.end);
@@ -114,11 +119,13 @@ export function placeAction(
         return null;
       }
       const { output, clock: phases } = prepared.value;
-      placed.set(occurrence, { cues: output.value.value?.cues, parts: prepared.value.parts, travel: prepared.value.travel,
-        travelOffset: prepared.value.travelOffset });
       const part: IAutoMovieMotionHumanPrepared | null = output.value.value;
-      if (part) append(occurrence, cursor + part.end, phases.instants,
-        part.events.map((event) => ({ name: event.name, filmSecond: event.time })), part.decisive);
+      if (part) {
+        append(occurrence, cursor + part.end, phases.instants,
+          part.events.map((event) => ({ name: event.name, filmSecond: event.time })), part.decisive);
+        placed.set(occurrence, { cues: part.cues, parts: prepared.value.parts, travel: prepared.value.travel,
+          travelOffset: prepared.value.travelOffset, policy: part, instants: rows[rows.length - 1]!.instants });
+      }
       return output;
     },
   }, (event) => emitted.push(event));
@@ -158,12 +165,6 @@ export function placeAction(
     append(emitted[0]!.occurrence, emitted.reduce((end, e) => Math.max(end, e.time), start),
       emitted.map((e) => ({ name: e.name, filmSecond: e.time - start })), []);
   }
-  if (emitted.length) {
-    const first: Reader.IAction = rows[0]!;
-    rows[0] = { ...first, events: [...first.events, ...emitted.map((event) => ({
-      performer, anchor: action.id, occurrence: event.occurrence, name: event.name, filmSecond: event.time,
-    }))] };
-  }
   const duration: number = cursor - start;
   const requested: typeof action.duration = action.duration;
   if (!Number.isFinite(cursor) || duration < 0 || (requested && (
@@ -172,24 +173,18 @@ export function placeAction(
     (requested.policy === "maximum" && duration > requested.seconds))))
     return motionFailure("motion.time.realize", "timing", duration, "a feasible action duration",
       "The realized phase clock violates the requested duration.", ["duration"]);
-  const original = new Map(rows.map((row) => [row.occurrence, row.instants]));
-  if (action.until) {
-    const limit: number | null = action.until.type === "share" ? start + duration * action.until.ratio
-      : action.until.type === "proximity" ? null : resolveInstant(prior, action.until);
-    if (limit === null || limit < start || limit > cursor)
-      return motionFailure("motion.schedule", "timing", action.id, "a cut on the action interval",
-        "The interruption time is outside the action or lacks a witness.", ["until"]);
-    for (let i: number = rows.length - 1; i >= 0; i--) {
-      const row: Reader.IAction = rows[i]!;
-      if (row.interval.start > limit) rows.pop();
-      else if (row.interval.end > limit) rows[i] = {
-        ...row, interval: { ...row.interval, end: limit },
-        decisive: row.decisive !== null && row.decisive <= limit ? row.decisive : null,
-        instants: [...row.instants.filter((a) => a.name !== "end" && a.filmSecond <= limit),
-          { name: "end", filmSecond: limit }],
-        events: row.events.filter((event) => event.filmSecond < limit),
-      };
-    }
+  const clipped: boolean = action.until !== undefined || action.interruptedBy !== undefined;
+  if (clipped) {
+    const cut: ReturnType<typeof cutAction> = cutAction(context, call, rows, prior, start, cursor, placed, successor);
+    if (!cut.success) return cut;
+  }
+  const closing: number = rows[rows.length - 1]!.interval.end;
+  if (emitted.length) {
+    const first: Reader.IAction = rows[0]!;
+    const played: IAutoMovieMotionEmitOutput[] = clipped ? emitted.filter((event) => event.time < closing) : emitted;
+    rows[0] = { ...first, events: [...first.events, ...played.map((event) => ({
+      performer, anchor: action.id, occurrence: event.occurrence, name: event.name, filmSecond: event.time,
+    }))] };
   }
   const entry = prior.actions.filter((item) => item.performer === performer && item.overlay === null &&
     item.interval.end <= start).sort((a, b) => b.interval.end - a.interval.end)[0];
@@ -201,7 +196,7 @@ export function placeAction(
     if (travel && (base !== "standing" || row.overlay !== null))
       return motionFailure("motion.travel", "base", row.action, "a standing walk",
         "Travel requires a standing base without another root controller.");
-    const internal: Reader.IAction = { ...row, entryBase: base, instants: original.get(row.occurrence)! };
+    const internal: Reader.IAction = { ...row, entryBase: base, instants: human.instants };
     const primary = parts[0];
     const kind = primary?.type;
     const exit: Reader.IAction["exitBase"] = primary?.type === "support" || primary?.type === "footwork"
@@ -223,7 +218,6 @@ export function placeAction(
     humans.push({ row: { ...internal, exitBase: exit }, cues: human.cues, parts, travel, travelOffset });
     base = exit;
   }
-  const closing: number = rows[rows.length - 1]?.interval.end ?? start;
   for (const clock of pendingBodies) if (clock.start <= closing)
     entities.push({ performer, action: action.id, clock, stop: Math.min(closing, clock.end) });
   for (const item of pending) if (item.start <= closing)
