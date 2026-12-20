@@ -398,7 +398,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
       ]),
     ],
     [
-      object("counter", "createTable", "counter", 0, 0.65, 180),
+      object("counter", "createTable", "counter", 0, 0.65, 180, 0, { length: 1.8, mass: 65 }),
       object("camera", "createCamera", undefined, -0.18, 0.42, 0, 0.914),
     ],
   ),
@@ -594,7 +594,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
     [
       // One place per side. Each bowl sits in front of its owner's right
       // shoulder, with a shared destination over the centre of the table.
-      object("table", "createTable", "dining", 0, 0, 0, 0, { length: 0.8, height: 0.736 }),
+      object("table", "createTable", "dining", 0, 0, 0, 0, { length: 0.8, height: 0.736, mass: 34 }),
       object("g1", "createDrinkware", "wineGlass", -0.15, -0.31, 0, 0.736),
       object("g2", "createDrinkware", "wineGlass", 0.15, 0.31, 180, 0.736),
       object("g3", "createDrinkware", "wineGlass", -0.31, 0.15, 90, 0.736),
@@ -674,7 +674,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
       ]),
     ],
     [
-      object("table", "createTable", "dining", 0, 0),
+      object("table", "createTable", "dining", 0, 0, 0, 0, { mass: 34 }),
       object("chairT", "createSeat", "dining", 0, -0.6, 0),
       object("chairU", "createSeat", "dining", 0, 0.6, 180),
     ],

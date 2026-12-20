@@ -42,8 +42,9 @@ function fixture(
   z: number,
   yaw: number = 0,
   y: number = 0,
+  params?: Record<string, IPlaygroundComposition.IObjectParameter>,
 ): IPlaygroundComposition.IObject {
-  return { ...object(subject, producer, kind, x, z, yaw, y), fixed: true };
+  return { ...object(subject, producer, kind, x, z, yaw, y, params), fixed: true };
 }
 
 /** Move the same hinge's riding handle by a relative swing in degrees. */
@@ -127,16 +128,18 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
       ]),
     ],
     [
-      fixture("counter", "createTable", "counter", 0, 0.6, 180),
+      fixture("counter", "createTable", "counter", 0, 0.6, 180, 0, { length: 1.8, mass: 65 }),
       // The pan stands on the stirring right hand's side, as the useTool law's
       // own stir case stages it: stirred at the body's midline, the right
       // forearm would cross the belly.
       fixture("pan", "createVessel", "saucepan", -0.22, 0.39, 0, TOP),
-      fixture("tray", "createTray", "tray", -0.43, 0.42, 0, TOP),
+      fixture("tray", "createTray", "tray", -0.43, 0.42, 0, TOP, { mass: 0.4, wall: 0.004 }),
       {
         ...object("spoon", "createTool", "spoon", -0.18, 0.27, 0, TOP + 0.005, {
           length: 0.15,
+          bowl: 0.04,
           gripDiameter: 0.01,
+          mass: 0.04,
         }),
         rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
       },
@@ -198,10 +201,15 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
       ]),
     ],
     [
-      fixture("stand", "createTable", "counter", -0.04, 0.56, 180),
+      fixture("stand", "createTable", "counter", -0.04, 0.56, 180, 0, { length: 1.8, mass: 65 }),
       fixture("washer", "createAppliance", "washingMachine", 0, 0.77, 180, TOP),
       {
-        ...fixture("basket", "createTray", "basket", -0.54, 0.38, 90, TOP),
+        ...fixture("basket", "createTray", "basket", -0.54, 0.38, 90, TOP, {
+          mass: 0.8,
+          wall: 0.006,
+          grip: 0.02,
+          clearance: 0.06,
+        }),
         seed: 1,
       },
       object("cloth", "createCleaning", "cloth", -0.535, 0.28, 90, TOP + 0.012),
@@ -243,6 +251,9 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
       // A long shaft raises the lower grip for the taller resident at full push.
       object("mop", "createLongTool", "mop", MOP_PARKED.position.x, MOP_PARKED.position.z, 0, 0, {
         length: 1.4,
+        mass: 0.9,
+        width: 0.35,
+        shaftDiameter: 0.025,
       }),
     ],
   ),

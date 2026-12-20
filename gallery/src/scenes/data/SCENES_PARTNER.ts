@@ -305,9 +305,10 @@ function tool(
   producer: string,
   x: number,
   z: number,
+  params?: Record<string, IPlaygroundComposition.IObjectParameter>,
 ): ReturnType<typeof object> {
   return {
-    ...object(subject, producer, undefined, x, z, 0, SceneBuild.COUNTER_TOP),
+    ...object(subject, producer, undefined, x, z, 0, SceneBuild.COUNTER_TOP, params),
     rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
   };
 }
@@ -1451,10 +1452,26 @@ export const SCENES_PARTNER: readonly IScene[] = [
       ]),
     ],
     [
-      object("bench", "createTable", "counter", -0.5, 0.65, 180),
-      tool("hammerA", "createHammer", HAMMER_A.x, HAMMER_A.z),
-      tool("sawA", "createHandSaw", SAW_A.x, SAW_A.z),
-      tool("hammerB", "createHammer", HAMMER_B.x, HAMMER_B.z),
+      object("bench", "createTable", "counter", -0.5, 0.65, 180, 0, { length: 1.8, mass: 65 }),
+      tool("hammerA", "createHammer", HAMMER_A.x, HAMMER_A.z, {
+        length: 0.32,
+        gripDiameter: 0.028,
+        mass: 0.6,
+        headMass: 0.45,
+      }),
+      tool("sawA", "createHandSaw", SAW_A.x, SAW_A.z, {
+        length: 0.55,
+        blade: 0.42,
+        bladeWidth: 0.1,
+        gripDiameter: 0.028,
+        mass: 0.45,
+      }),
+      tool("hammerB", "createHammer", HAMMER_B.x, HAMMER_B.z, {
+        length: 0.32,
+        gripDiameter: 0.028,
+        mass: 0.6,
+        headMass: 0.45,
+      }),
       object("trolley", "createCart", "trolley", 1.5, -0.09),
       ...counter(
         "basket-counter",
@@ -1463,8 +1480,9 @@ export const SCENES_PARTNER: readonly IScene[] = [
         undefined,
         -2.5,
         1,
+        { mass: 0.8, wall: 0.006, grip: 0.02, clearance: 0.06 },
       ),
-      object("shelf", "createTable", "counter", -2.5, -1.13),
+      object("shelf", "createTable", "counter", -2.5, -1.13, 0, 0, { length: 1.8, mass: 65 }),
     ],
   ),
   scene(
@@ -1495,8 +1513,9 @@ export const SCENES_PARTNER: readonly IScene[] = [
     [
       object("bench", "createTable", "workbench", -0.1, 0.52, 180, 0, {
         height: 0.9,
+        mass: 50,
       }),
-      { ...tool("driver", "createScrewdriver", -0.18, 0.4), y: 0.9 },
+      { ...tool("driver", "createScrewdriver", -0.18, 0.4, { gripDiameter: 0.028 }), y: 0.9 },
     ],
   ),
 ];

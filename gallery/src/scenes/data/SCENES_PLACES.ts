@@ -185,7 +185,7 @@ export const SCENES_PLACES: readonly IScene[] = [
       ]),
     ],
     [
-      object("counter", "createTable", "counter", 0, 0.65, 180),
+      object("counter", "createTable", "counter", 0, 0.65, 180, 0, { length: 1.8, mass: 65 }),
       object(
         "bag",
         "createBag",
@@ -364,7 +364,7 @@ export const SCENES_PLACES: readonly IScene[] = [
       // A counter to the left of the bag and the hat near its front edge in
       // line with the left shoulder, the mirror of `SceneBuild.counter`'s
       // place for the right hand, so the left hand takes it standing.
-      object("counter", "createTable", "counter", 0.6, 0.53, 180),
+      object("counter", "createTable", "counter", 0.6, 0.53, 180, 0, { length: 1.8, mass: 65 }),
       object(
         "hat",
         "createHat",

@@ -47,8 +47,8 @@ export const SCENES_ACTING: readonly IScene[] = [
     ],
     [
       // The near edge at 0.12 m supports the tray's 0.175 m half-depth.
-      { ...object("counter", "createTable", "counter", 0, 0.42, 180, 0, { depth: 0.6 }), fixed: true },
-      object("tray", "createTray", "tray", 0.06, 0.36, 0, SceneBuild.COUNTER_TOP),
+      { ...object("counter", "createTable", "counter", 0, 0.42, 180, 0, { depth: 0.6, length: 1.8, mass: 65 }), fixed: true },
+      object("tray", "createTray", "tray", 0.06, 0.36, 0, SceneBuild.COUNTER_TOP, { mass: 0.4, wall: 0.004 }),
     ],
   ),
   scene(
@@ -87,7 +87,7 @@ export const SCENES_ACTING: readonly IScene[] = [
     ],
     [
       object("chair", "createSeat", "office", 0, 0),
-      { ...object("desk", "createTable", "dining", 0, 0.86, 180, 0, { height: 0.736 }), fixed: true },
+      { ...object("desk", "createTable", "dining", 0, 0.86, 180, 0, { height: 0.736, mass: 34 }), fixed: true },
     ],
   ),
   scene(

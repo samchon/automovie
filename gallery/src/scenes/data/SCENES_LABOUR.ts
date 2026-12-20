@@ -210,7 +210,7 @@ export const SCENES_LABOUR: readonly IScene[] = [
       ]),
     ],
     [
-      object("stove", "createTable", "counter", -2, 0.6, 180),
+      object("stove", "createTable", "counter", -2, 0.6, 180, 0, { length: 1.8, mass: 65 }),
       object(
         "pan",
         "createCookingPot",
@@ -232,10 +232,11 @@ export const SCENES_LABOUR: readonly IScene[] = [
           0.34,
           0,
           SceneBuild.COUNTER_TOP,
+          { length: 0.15, bowl: 0.04, gripDiameter: 0.0095, mass: 0.04 },
         ),
         rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
       },
-      object("bar", "createTable", "counter", 0, 0.65, 180),
+      object("bar", "createTable", "counter", 0, 0.65, 180, 0, { length: 1.8, mass: 65 }),
       // The guest's two cases stand on end beside the porter's feet, clear
       // of them, their handles along his heading as a hanging hand holds one.
       object("caseL", "createBag", "briefcase", 2.26, -0.65, 90),
@@ -243,7 +244,7 @@ export const SCENES_LABOUR: readonly IScene[] = [
       // The stable hand's counter stands before her as `SceneBuild.counter`
       // lays one out, turned to face her, the apple near its front edge in
       // line with her right shoulder.
-      object("yard-counter", "createTable", "counter", 2, 5.47, 0),
+      object("yard-counter", "createTable", "counter", 2, 5.47, 0, 0, { length: 1.8, mass: 65 }),
       object(
         "apple",
         "createFood",

@@ -196,10 +196,11 @@ export namespace SceneBuild {
     kind: string | undefined,
     x: number,
     z: number,
+    thingParams?: Record<string, IPlaygroundComposition.IObjectParameter>,
   ): IPlaygroundComposition.IObject[] {
     return [
-      object(stand, "createTable", "counter", x, z + 0.53, 180),
-      object(thing, producer, kind, x - 0.18, z + 0.3, 0, COUNTER_TOP),
+      object(stand, "createTable", "counter", x, z + 0.53, 180, 0, { length: 1.8, mass: 65 }),
+      object(thing, producer, kind, x - 0.18, z + 0.3, 0, COUNTER_TOP, thingParams),
     ];
   }
 

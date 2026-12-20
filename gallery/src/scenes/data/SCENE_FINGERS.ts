@@ -133,7 +133,7 @@ export const SCENE_FINGERS: IScene = scene(
   ],
   [
     object("typing-counter", "createTable", "bar", -3, 0.68, 180, 0, BAR_PARAMS),
-    object("keyboard", "createDesktopKeyboard", undefined, -3, 0.36, 180, BAR_TOP),
+    object("keyboard", "createDesktopKeyboard", undefined, -3, 0.36, 180, BAR_TOP, { margin: 0.01 }),
     object("piano", "createUprightPiano", undefined, -1, PIANO_Z, 180, 0, PIANO_PARAMS),
     object("piano-seat", "createSeat", "dining", -1, -0.18),
     object("guitar-seat", "createSeat", "dining", 1, -0.18),

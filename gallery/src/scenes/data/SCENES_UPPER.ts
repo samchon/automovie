@@ -150,7 +150,7 @@ export const SCENES_UPPER: readonly IScene[] = [
         }),
       ]),
     ],
-    [object("bench", "createTable", "counter", 0, 0.53, 180)],
+    [object("bench", "createTable", "counter", 0, 0.53, 180, 0, { length: 1.8, mass: 65 })],
   ),
   scene(
     {
@@ -207,7 +207,7 @@ export const SCENES_UPPER: readonly IScene[] = [
     ],
     [
       // Keep the existing dressing scene's left-hand counter and hat placement.
-      object("counter", "createTable", "counter", 0.6, 0.53, 180),
+      object("counter", "createTable", "counter", 0.6, 0.53, 180, 0, { length: 1.8, mass: 65 }),
       object(
         "hat",
         "createHat",
@@ -289,7 +289,7 @@ export const SCENES_UPPER: readonly IScene[] = [
       ]),
     ],
     [
-      object("bench", "createTable", "counter", 0, 0.65, 180),
+      object("bench", "createTable", "counter", 0, 0.65, 180, 0, { length: 1.8, mass: 65 }),
 
       // The hammer's +Y working line lies forward on the bench.
       {
@@ -301,6 +301,7 @@ export const SCENES_UPPER: readonly IScene[] = [
           0.42,
           0,
           SceneBuild.COUNTER_TOP,
+          { length: 0.32, gripDiameter: 0.028, mass: 0.6, headMass: 0.45 },
         ),
         rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
       },

@@ -626,7 +626,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
     ],
     [
       ...counter("bar", "pistol", "createHandgun", "fullSize", 0, 0),
-      object("farBar", "createTable", "counter", 0, 5.47),
+      object("farBar", "createTable", "counter", 0, 5.47, 0, 0, { length: 1.8, mass: 65 }),
       object(
         "pistolB",
         "createHandgun",

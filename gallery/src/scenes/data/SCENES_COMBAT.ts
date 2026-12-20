@@ -743,6 +743,22 @@ const SPARRING: SceneBuild.Composition = {
   mutuals: [],
 };
 
+/** Horse stance foot mark: two shoulder widths out to the left. */
+const HORSE_TARGET: IAutoMovieMotionFrameTarget = {
+  type: "proportional",
+  of: { type: "site", site: "soleLeft" },
+  axes: "heading",
+  x: { shares: { shoulderHalfWidth: 2 } },
+};
+
+/** Bow stance foot mark: 0.35 of stature forward with the left foot. */
+const TAI_CHI_TARGET: IAutoMovieMotionFrameTarget = {
+  type: "proportional",
+  of: { type: "site", site: "soleLeft" },
+  axes: "heading",
+  z: { shares: { stature: 0.35 } },
+};
+
 const DOJO: SceneBuild.Composition = {
   version: 1,
   seed: "dojo",
@@ -776,22 +792,6 @@ const DOJO: SceneBuild.Composition = {
     },
   ],
   mutuals: [],
-};
-
-/** Horse stance foot mark: two shoulder widths out to the left. */
-const HORSE_TARGET: IAutoMovieMotionFrameTarget = {
-  type: "proportional",
-  of: { type: "site", site: "soleLeft" },
-  axes: "heading",
-  x: { shares: { shoulderHalfWidth: 2 } },
-};
-
-/** Bow stance foot mark: 0.35 of stature forward with the left foot. */
-const TAI_CHI_TARGET: IAutoMovieMotionFrameTarget = {
-  type: "proportional",
-  of: { type: "site", site: "soleLeft" },
-  axes: "heading",
-  z: { shares: { stature: 0.35 } },
 };
 
 /**

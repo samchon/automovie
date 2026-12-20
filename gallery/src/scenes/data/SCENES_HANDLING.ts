@@ -149,7 +149,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
         act("gesture", galleryGestureStroke({ kind: "cheer" })),
       ]),
     ],
-    [{ ...object("table", "createTable", "coffee", 0, 0.65, 180), fixed: true }],
+    [{ ...object("table", "createTable", "coffee", 0, 0.65, 180, 0, { height: 0.425, mass: 14 }), fixed: true }],
   ),
   scene(
     {
@@ -178,7 +178,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
       // A bar counter's top is about 0.3 m deeper than a kitchen counter's, so
       // its centre stands half that further off to keep its front edge
       // where it was before the receptionist.
-      object("counter", "createTable", "bar", 0, 0.68, 180),
+      object("counter", "createTable", "bar", 0, 0.68, 180, 0, { length: 1.8, mass: 79 }),
 
       // The keyboard's front faces local +Z; turning it toward the
       // receptionist makes its home-row layout face the approaching hands.
@@ -190,6 +190,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
         0.36,
         180,
         RECEPTION_TOP,
+        { margin: 0.01 },
       ),
     ],
   ),
@@ -414,7 +415,12 @@ export const SCENES_HANDLING: readonly IScene[] = [
         0,
         SceneBuild.COUNTER_TOP,
       ),
-      object("basket", "createCarryBasket", undefined, 0, 1),
+      object("basket", "createCarryBasket", undefined, 0, 1, 0, 0, {
+        mass: 0.8,
+        wall: 0.006,
+        grip: 0.02,
+        clearance: 0.06,
+      }),
     ],
   ),
 ];

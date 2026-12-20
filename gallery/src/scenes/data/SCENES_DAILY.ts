@@ -502,7 +502,7 @@ export const SCENES_DAILY: readonly IScene[] = [
       ]),
     ],
     [
-      object("table", "createTable", "dining", 0, 1.5),
+      object("table", "createTable", "dining", 0, 1.5, 0, 0, { mass: 34 }),
       object("chairA", "createSeat", "dining", -0.9, 1.5, 90),
       object("chairB", "createSeat", "dining", 0.9, 1.5, 270),
       // The +Z lip faces the diner and the +X handle opens to the right.
@@ -588,7 +588,7 @@ export const SCENES_DAILY: readonly IScene[] = [
     [
       // Deep enough that its front edge, at z 0.4, lies under the keyboard
       // where the seated typist reaches it.
-      object("deskD", "createTable", "desk", -1.2, 0.75, 0, 0, { depth: 0.7 }),
+      object("deskD", "createTable", "desk", -1.2, 0.75, 0, 0, { depth: 0.7, length: 1.4, mass: 30 }),
       object("chairD", "createSeat", "office", -1.2, 0.08),
       // Turned half round, so its typist's +Z side faces the chair.
       object(
@@ -599,8 +599,9 @@ export const SCENES_DAILY: readonly IScene[] = [
         0.48,
         180,
         DESK_TOP,
+        { margin: 0.01 },
       ),
-      object("deskE", "createTable", "desk", 1, 0.75),
+      object("deskE", "createTable", "desk", 1, 0.75, 0, 0, { length: 1.4, mass: 30 }),
       object("chairE", "createSeat", "office", 1, -0.15),
       object("switch", "createSwitch", "rocker", 2.2, 0, 270),
       object("lamp", "createLight", "tableLamp", -1.45, 0.92, 0, DESK_TOP),
@@ -783,7 +784,7 @@ export const SCENES_DAILY: readonly IScene[] = [
       ]),
     ],
     [
-      object("counter", "createTable", "counter", 0, 0.65, 180),
+      object("counter", "createTable", "counter", 0, 0.65, 180, 0, { length: 1.8, mass: 65 }),
       object(
         "cig",
         "createCigarette",

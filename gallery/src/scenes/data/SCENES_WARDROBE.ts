@@ -129,6 +129,8 @@ export const SCENES_WARDROBE: readonly IScene[] = [
       }),
       object("table", "createTable", "desk", 0.62, 0.25, 180, 0, {
         height: DESK_TOP,
+        length: 1.4,
+        mass: 30,
       }),
       object("jacket", "createStageJacket", undefined, 0, 0.24, 0, 1.06, {
         width: 0.39,
