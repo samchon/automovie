@@ -1,33 +1,18 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPose,
   IAutoMovieMotionManner,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { DRILL_ROWS } from "../../../internal/exercise-drill/DRILL_ROWS";
-import type { IDrillRow } from "../../../internal/exercise-drill/IDrillRow";
-import { repeatStance } from "../../../internal/workout-planning/repeatStance";
+import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
-/** Bodyweight drills, stretches and balance poses on the standing entry. */
+type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
+
+/** Plant the bearing feet through a repeated exercise or a held stretch. */
 export namespace AutoMovieMotionHumanDrill {
-  /**
-   * The rows:
-   *
-   * - `squat`: a bodyweight squat, arms held forward, on both feet;
-   * - `kneeRaise`: the working knee drawn to hip height and lowered, on the
-   *   other foot;
-   * - `quadStretch`: the working heel drawn to the buttock by its hand, on the
-   *   other foot;
-   * - `sideStretch`: the working arm overhead, the trunk bent away from it;
-   * - `shoulderStretch`: the working arm across the chest, the other forearm
-   *   pressing it in;
-   * - `neckStretch`: the head tilted toward the working shoulder;
-   * - `treePose`: the working sole against the bearing thigh, the arms
-   *   overhead, on the other foot.
-   */
   export type Kind =
     | "squat"
     | "kneeRaise"
@@ -37,65 +22,101 @@ export namespace AutoMovieMotionHumanDrill {
     | "neckStretch"
     | "treePose";
 
-  /** A drill on the standing entry. */
   export interface IDrill {
-    /** The row. */
     kind: Kind;
-
-    /**
-     * The working side; when absent, the dominant foot's for a row that works
-     * a leg and the dominant hand's for one that works an arm or the neck.
-     */
-    side?: AutoMovieHumanSide;
-
-    /**
-     * Positive whole repetitions; the row's own when absent.
-     * @minimum 1
-     * @multipleOf 1
-     */
-    count?: number;
-
-    /**
-     * Seconds a held pose lasts, at least 0; the row's own when absent.
-     * @minimum 0
-     */
-    hold?: number;
-
-    /** Keep the last pose through the end; return to standing when absent. */
-    stay?: boolean;
-
-    /** Tempo of the moves and scale of the holds. */
+    side: AutoMovieHumanSide;
+    /** Desired clinical angles of the effort, expressed on the working side. */
+    effort: IAutoMovieMotionHumanPose.IBodyShape;
+    /** Seconds to enter, reach the effort, hold it, return and relax. */
+    enter: number;
+    reach: number;
+    hold: number;
+    return: number;
+    release: number;
+    count: number;
     manner?: IAutoMovieMotionManner;
   }
 
-  /**
-   * Perform a drill row on the standing entry.
-   *
-   * `enter` sets up the first pose. Each repetition emits its departure and
-   * arrival cues with a one-based suffix, such as `lower1`, `bottom1`,
-   * `rise1`, `top1`; a held stretch or pose arrives at `held1` and holds.
-   * `release` returns to the entry unless `stay` is set, and `relax` ends the
-   * act, where cuts to `stand`, `walk` and `workout` are admitted. The row's
-   * bearing feet stay where they were entered. A left side mirrors the row.
-   *
-   * Row angles and seconds are provisional, after ACSM's Guidelines for
-   * Exercise Testing and Prescription, 11th ed.
-   *
-   * @param context The standing entry with its bearing feet planted.
-   * @returns The drill with its cues.
-   */
-  export function drill(
-    context: IAutoMovieMotionHumanActionContext<IDrill>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const { kind, side, ...options }: IDrill = context.params;
-    const row: IDrillRow = DRILL_ROWS[kind];
-    return repeatStance(context, row, {
-      ...options,
-      side: side ?? { type: "dominant", limb: row.working },
-    });
+  /** Keep each held contact until the release of its own repetition. */
+  export function drill(props: IDrill): IPlay {
+    const { side, kind, count, manner } = props;
+    const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
+    const knee = kind === "kneeRaise";
+    const squat = kind === "squat";
+    const single = knee || kind === "quadStretch" || kind === "treePose";
+    const departure = squat ? "lower" : knee ? "raise" : "reach";
+    const effort = squat ? "bottom" : knee ? "top" : "held";
+    const returning = squat ? "rise" : knee ? "lower" : "withdraw";
+    const rest = squat ? "top" : "stood";
+    const phases: IAutoMovieMotionHumanPhases.IPhase[] = [
+      { name: "enter", length: props.enter },
+      { name: departure, length: props.reach },
+      { name: effort, length: props.hold, still: true },
+      { name: returning, length: props.return },
+      { name: rest, length: 0 },
+      { name: "release", length: props.release },
+      { name: "relax", length: 0 },
+    ];
+    const target: IAutoMovieMotionHumanPose.IBodyShape = knee ? {
+      ...props.effort,
+      joints: { ...props.effort.joints, [`${side}UpperLeg`]: { flexion: 90 } },
+    } : props.effort;
+    const contacts: IAutoMovieMotionHumanBase.ISelfSupportContact<string>[] = [];
+    if (kind === "quadStretch")
+      contacts.push({
+        effector: { type: "hand", side },
+        on: { type: "site", site: side === "left" ? "heelLeft" : "heelRight" },
+        start: effort, end: returning,
+      });
+    if (kind === "treePose")
+      contacts.push({
+        effector: { type: "foot", side, point: "sole" },
+        on: { type: "site", site: other === "left" ? "thighInnerLeft" : "thighInnerRight" },
+        start: effort, end: returning,
+      });
+    if (kind === "shoulderStretch")
+      contacts.push({
+        effector: { type: "hand", side: other },
+        on: { type: "site", site: side === "left" ? "elbowLeft" : "elbowRight" },
+        start: effort, end: returning,
+      });
+    const cut = [{
+      window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0, keep: ["stanceFoot"],
+    }] as const;
+    return {
+      name: "drill",
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", name: "stance", operation: "support" },
+        parts: [],
+        policy: {
+          decisive: `${effort}${count}`,
+          interrupts: { stand: cut, walk: cut, workout: cut },
+        },
+      },
+      binding: {
+        cycle: { count, first: departure, last: rest, boundary: "next" },
+        timing: { phases, ...(manner === undefined ? {} : { manner }) },
+        operands: {
+          stance: AutoMovieMotionHumanBase.support<string>({
+            contacts: [
+              { effector: { type: "foot", side: other } },
+              ...(single ? [
+                { effector: { type: "foot" as const, side }, end: `${departure}1` },
+                { effector: { type: "foot" as const, side }, start: rest, end: "next" },
+                { effector: { type: "foot" as const, side }, start: "release" },
+              ] : [{ effector: { type: "foot" as const, side } }]),
+            ],
+            selfContacts: contacts,
+            keys: [
+              { time: effort, posture: target, stop: true },
+              { time: returning, posture: target, stop: true },
+              { time: rest, posture: "entered", stop: true },
+            ],
+            ends: "standing",
+          }),
+        },
+      },
+    };
   }
 }
