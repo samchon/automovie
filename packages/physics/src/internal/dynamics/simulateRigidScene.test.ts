@@ -45,3 +45,21 @@ test("step budgets are applied before allocation", () => {
   assert.equal(result.errors[0]!.kind, "budget");
   assert.equal(result.value, null);
 });
+
+test("authored ownership cannot bypass target, floor or budget admission", () => {
+  const input = drop(0);
+  const last = input.bodies[0]!.targets[120]!;
+  last.dynamicSegments = [];
+  last.segments.root!.position.x = 30;
+  const outside = simulateRigidScene(input);
+  assert.ok(!outside.success && outside.errors[0]!.kind === "floor-domain");
+  last.strength = NaN;
+  assert.equal(simulateRigidScene(input).success, false);
+  last.strength = 0;
+  last.segments.root!.rotation.w = Infinity;
+  assert.equal(simulateRigidScene(input).success, false);
+  last.segments.root!.rotation.w = 1;
+  last.segments.root!.position.x = 0;
+  input.maximumSegments = 2.5;
+  assert.equal(simulateRigidScene(input).success, false);
+});

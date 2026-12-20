@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 as V, AutoMovieGeometryViolationCollector } from "@automovie/geometry";
 import type {
   IAutoMovieContactReceipt as Contact,
   IAutoMoviePhysicalFrame,
@@ -42,7 +42,9 @@ export function simulateRigidScene(
       Number.isInteger(substeps) && substeps >= 1 && substeps <= 128 && Number.isSafeInteger(steps * substeps) &&
       [floor, gravity.x, gravity.y, gravity.z].every(Number.isFinite)))
     return refuse("settings", "rate", "Step count and subdivision must cover the duration exactly.");
-  if (!(steps <= input.maximumSteps && steps < 2 ** 32 - 1 && input.maximumSegments >= 1))
+  if (![input.maximumSteps, input.maximumSegments, input.checkpointEvery, input.yieldEvery]
+        .every((n) => Number.isSafeInteger(n) && n > 0) ||
+      !(steps <= input.maximumSteps && steps < 2 ** 32 - 1 && input.maximumSegments >= 1))
     return refuse("budget", "maximumSteps", "The requested frames or segments exceed the admitted limit.");
   const body = input.bodies[0];
   const segment = body?.profile.segments[0];
@@ -62,9 +64,19 @@ export function simulateRigidScene(
   if (depth === undefined || !(depth >= 0 && depth < shape.radius && (!material.compliance || depth > 0)))
     return refuse("body", "maximumCompression", "The soft skin must leave a positive rigid core.");
   if (body.targets.length !== steps + 1 || body.targets.some((target) => !Object.hasOwn(target.segments, bone) ||
-      Object.keys(target.segments).length !== 1 || target.strength < 0 || target.strength > 1 ||
+      Object.keys(target.segments).length !== 1 || !(target.strength >= 0 && target.strength <= 1) ||
       target.dynamicSegments?.some((item) => item !== bone)))
     return refuse("target", "targets", "Supply one complete target at every cache instant.");
+  const collector = new AutoMovieGeometryViolationCollector();
+  for (const [i, target] of body.targets.entries()) {
+    const pose = target.segments[bone]!;
+    collector.unitQuaternion("rotation", pose.rotation, "segment rotation");
+    if (collector.items.length || ![pose.position.x, pose.position.y, pose.position.z].every(Number.isFinite))
+      return refuse("target", "targets[" + i + "]", "Each target must be finite with a unit rotation.");
+  }
+  if (![body.rootStiffness, body.rootDamping, body.maximumRootForce, material.friction].every(
+    (n) => Number.isFinite(n) && n >= 0) || material.friction > 1)
+    return refuse("body", "bodies", "Tracking and friction parameters are outside their ranges.");
   if (body.balance || body.supportTracking || body.rootTorque || body.releaseOnContact ||
       body.targets.some((target) => target.bindings?.length || target.pointBounds?.length ||
         (target.strength && body.maximumRootForce)))
@@ -79,6 +91,9 @@ export function simulateRigidScene(
   const dt: number = 1 / speed;
   const softness = compliance / (dt * (material.damping + dt));
   const { min, max } = floorBounds;
+  if (![min.x, min.z, max.x, max.z, floorBounds.thickness].every(Number.isFinite) ||
+      !(min.x < max.x && min.z < max.z && floorBounds.thickness > 0))
+    return refuse("settings", "floorBounds", "The finite floor domain is invalid.");
   const dynamic = (index: number): boolean => mode.kind !== "kinematic" &&
     (body.targets[index]!.dynamicSegments?.includes(bone) ?? true);
   const first = body.targets[0]!.segments[bone]!;
@@ -113,6 +128,8 @@ export function simulateRigidScene(
     }
     const target = body.targets[k]!.segments[bone]!;
     if (!active) {
+      if (!onFloor(target.position)) return refuse("floor-domain", "floorBounds",
+        "An authored body leaves the floor domain.");
       state.velocity = V.scale(V.subtract(target.position, state.position), rate);
       state.position = { ...target.position };
       state.rotation = { ...target.rotation };

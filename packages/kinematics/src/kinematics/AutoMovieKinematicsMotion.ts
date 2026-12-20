@@ -12,6 +12,7 @@ import { judgeCondition } from "../internal/audit/judgeCondition";
 import { installPerformance } from "../internal/performance/installPerformance";
 import { registerPhaseClock } from "../internal/performance/registerPhaseClock";
 import { installRecording } from "../internal/playback/installRecording";
+import { installSimulation } from "../internal/playback/installSimulation";
 import { installProgram } from "../internal/program/installProgram";
 
 function movements(
@@ -29,10 +30,12 @@ export namespace AutoMovieKinematicsMotion {
     const clock = registerPhaseClock(registry);
     const bindProgram = installProgram(registry, clock);
     const bindPerformance = installPerformance(registry, clock);
+    const bindSimulation = installSimulation(registry);
     return (request) => {
       const { diagnostic, ...performance } = bindPerformance(request);
       return {
         inspection: AutoMoviePhysicsInspection,
+        simulate: bindSimulation(request),
         ...bindProgram(request),
         ...performance,
         prepare: diagnostic,

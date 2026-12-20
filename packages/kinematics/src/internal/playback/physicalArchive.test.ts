@@ -2,6 +2,7 @@ import type {
   IAutoMoviePhysicalFrame,
   IAutoMoviePhysicalSimulation,
 } from "@automovie/interface";
+import type { IAutoMoviePhysicsHistory } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -37,4 +38,37 @@ test("a held physical root retains exact frames, ownership and independent byte 
   assert.throws(() => playback.ownershipAt("ball", "leg", 0));
   assert.throws(() => playback.at(Number.NaN));
   assert.throws(() => playback.at(-Number.MIN_VALUE));
+});
+
+test("a solver archive retains substep impulses, frozen authority, and chord interpolation", () => {
+  const zero = { x: 0, y: 0, z: 0 };
+  const identity = "sha256:" + "7".repeat(64);
+  const point = { x: 1, y: 0, z: 2 };
+  const normal = { x: 0, y: 1, z: 0 };
+  const appliedImpulse = { a: 0, b: 0.25 };
+  const history: IAutoMoviePhysicsHistory = {
+    rate: 1, end: 1, impulses: [], ownership: [{ body: "ball", bone: "root", time: 0, kind: "dynamic" }],
+    frames: [0, 1].map((time) => ({ time, bodies: { ball: { root: {
+      position: { ...zero, y: 1 - time }, velocity: { ...zero, y: time - 1 },
+      rotation: { ...zero, w: 1 }, angularVelocity: zero,
+    } } } })),
+    contacts: [{
+      id: "impact", source: "solver", start: 0.75, end: 1, point, normal,
+      a: { body: "floor", bone: "floor", shape: "floor", material: "floor" },
+      b: { body: "ball", bone: "root", shape: "shell", material: "shell" },
+      impulse: 0.25, separation: -0.01, compression: 0.01,
+      samples: [{ start: 0.75, end: 1, point, normal, impulse: 0.25, separation: -0.01, compression: 0.01,
+        appliedImpulse, compliant: { point, normal, separation: -0.01, appliedImpulse } }],
+    }],
+  };
+  const written = encodePhysicalArchive(history, identity, Number.MAX_SAFE_INTEGER, history);
+  assert.ok(written.success);
+  const read = decodePhysicalArchive(written.value.bytes, identity,
+    { maximumBytes: written.value.bytes.length, maximumSegments: 1, maximumFrames: 2 });
+  assert.ok(read.success);
+  assert.deepEqual(read.value.contacts, history.contacts);
+  assert.ok(Object.isFrozen(read.value.contacts[0]!.samples![0]!.compliant!.appliedImpulse));
+  assert.equal(read.value.ownershipAt("ball", "root", 0), "dynamic");
+  assert.equal(read.value.at(0.25).bodies.ball!.root!.position.y, 0.75);
+  assert.deepEqual(read.value.at(1), history.frames[1]);
 });
