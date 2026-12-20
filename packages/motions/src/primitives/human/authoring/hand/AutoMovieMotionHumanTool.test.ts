@@ -22,7 +22,7 @@ describe("AutoMovieMotionHumanTool", () => {
         name: `tool-cycles-${body}-${count}`,
         location,
         performers: [{ subject: "a", body }],
-        props: [laid("hammer", AutoMovieArchetypeHammer.create({ location: { file: "packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanTool.test.ts", line: 25, column: 32 }, id: "tool" }, 1))],
+        props: [laid("hammer", AutoMovieArchetypeHammer.create({ location: { file: "packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanTool.test.ts", line: 25, column: 32 }, id: "tool", length: 0.3302, gripDiameter: 0.035, mass: 0.675, headMass: 0.448 }, 1))],
         composition: (() => {
           const { clock, operation } = AutoMovieMotionHumanTool.cycles({
             tool: "hammer",
@@ -64,7 +64,7 @@ describe("AutoMovieMotionHumanTool", () => {
         name: `tool-two-handed-${body}-${side}`,
         location,
         performers: [{ subject: "a", body }],
-        props: [laid("axe", AutoMovieArchetypeForestAxe.create({ location: { file: "packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanTool.test.ts", line: 67, column: 29 }, id: "tool" }, 1), side)],
+        props: [laid("axe", AutoMovieArchetypeForestAxe.create({ location: { file: "packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanTool.test.ts", line: 67, column: 29 }, id: "tool", pollInset: 0.02 }, 1), side)],
         composition: playHumanOperand.compose({
           phases: clock,
           declare: () => [...wielded("axe", side), operation],
@@ -90,7 +90,7 @@ describe("AutoMovieMotionHumanTool", () => {
         name,
         location,
         performers: [{ subject: "a", body: "m-average" }],
-        props: [laid("axe", AutoMovieArchetypeForestAxe.create({ location: { file: "packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanTool.test.ts", line: 93, column: 29 }, id: "tool" }, 1))],
+        props: [laid("axe", AutoMovieArchetypeForestAxe.create({ location: { file: "packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanTool.test.ts", line: 93, column: 29 }, id: "tool", pollInset: 0.02 }, 1))],
         composition: playHumanOperand.compose({
           phases: clock,
           declare: () => [...wielded("axe", "right"), operation],
