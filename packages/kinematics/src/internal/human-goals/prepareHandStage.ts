@@ -49,14 +49,24 @@ export function prepareHandStage(
       tolerance?.rotation || (position && bound === undefined))
     return motionFailure("motion.reach", "service", action, "an unconstrained approach and point tolerance",
       "The reach needs an insertion, rotation, freedom or body recruitment solve.", [action, stage.start]);
-  if ((bound !== undefined && !(bound >= 0)) || (delay !== undefined && !(delay >= 0)))
-    return motionFailure("motion.reach", "range", action, "nonnegative tolerance and delay",
-      "A distance or reaction time is negative.", [action, stage.start]);
+  if ((bound !== undefined && !(bound >= 0 && bound < Infinity)) ||
+      (delay !== undefined && !(delay >= 0 && delay < Infinity)))
+    return motionFailure("motion.reach", "range", action, "finite nonnegative tolerance and delay",
+      "The distance or reaction time is outside its domain.", [action, stage.start]);
   const contact = material.position;
-  const precision = row.defaults.find((use) => use.key === (stage.touch ? "contact.touch" : "contact.point") &&
-    use.source.type !== "provisional" && use.unit === "m");
-  const measured = typeof precision?.value === "number" ? precision.value : undefined;
-  const limit = bound === undefined ? measured : stage.touch && measured !== undefined ? Math.min(bound, measured) : bound;
+  const key = stage.touch ? "contact.touch" : "contact.point";
+  let limit = bound;
+  if (stage.touch || bound === undefined) for (const use of row.defaults) {
+    if (use.key !== key) continue;
+    const { source, unit, value } = use;
+    if (source.type === "provisional" || !(source.type === "cited" ? source.citation : source.formula).trim())
+      return motionFailure("motion.reach", "service", key, "a sourced material tolerance",
+        "The contact precision has no applicable evidence.", [action, stage.start, key]);
+    if (unit !== "m" || typeof value !== "number" || !(value >= 0 && value < Infinity))
+      return motionFailure("motion.reach", "range", key, "a finite nonnegative distance in metres",
+        "The registered contact precision is invalid.", [action, stage.start, key]);
+    limit = limit === undefined ? value : Math.min(limit, value);
+  }
   const limits = limit === undefined ? undefined : [{ contact, bound: limit }];
   const parent = Rigid.prepareParent(material);
   // Drake a09e1934 math/rigid_transform.h:760-769,809-817 and

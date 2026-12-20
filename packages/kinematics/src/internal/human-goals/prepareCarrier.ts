@@ -37,6 +37,9 @@ export function prepareCarrier(
   if (goal.freedom || goal.elbow || goal.bendPlaced || (goal.limits?.length && !goal.rotation))
     return motionFailure("motion.goal", "service", limb, "a supported limb fit",
       "The fit cannot satisfy the requested bend, freedom or unrotated limits.", [action, limb]);
+  if (goal.limits?.some(({ bound }) => !(bound >= 0 && bound < Infinity)))
+    return motionFailure("motion.goal", "range", limb, "finite nonnegative material bounds",
+      "A local contact tolerance is invalid.", [action, limb, "limits"]);
   const local: Goal = goal.touch ? { ...goal, reach: "exact" } : goal;
   // Drake a09e1934 math/rigid_transform.h:809-851, math/test/rigid_transform_test.cc:446-493.
   // Both points are carrier-local. The contact and limits remain wrist- or ankle-local.

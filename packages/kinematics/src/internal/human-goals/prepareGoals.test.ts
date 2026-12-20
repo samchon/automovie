@@ -15,6 +15,7 @@ import type { IHumanAction } from "../human-action/IHumanAction";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import type { IRetainedProps } from "../performance/retainedProps";
 import type { IRig, Rigs } from "../performance/retainedRigs";
+import { goalLinks } from "./goalSites";
 import { goalSites, type IGoalTrack, prepareGoals } from "./prepareGoals";
 
 const zero = { x: 0, y: 0, z: 0 };
@@ -275,4 +276,45 @@ test("a moving prop supplies its own oriented site at the requested side of a cu
   assert.ok(incoming.success && incoming.value);
   assert.ok(vclose(incoming.value.point, { x: 0, y: 2, z: 1 }, precision));
   assert.ok(vclose(read(track, 2).point, { x: 0, y: 2, z: -1 }, precision));
+});
+
+test("a sourced touch distance and the requested ball constrain the same palm independently of wrist reach", () => {
+  function constrained(radius: number, value: number, unit: "m" | "s" = "m") {
+    const a = action("a", { type: "reachArm", props: { side: "right", stages: [{
+      type: "goal", touch: true, start: "meet", goal: { effector: right, target: { type: "world", transform: origin },
+        tolerance: { position: { type: "ball", radius } } },
+    }] } });
+    return prepare({ ...a, row: { ...a.row, defaults: [{
+      key: "contact.touch", source: { type: "derived", formula: "fixture instrument resolution", from: [] },
+      unit, value, overridden: false,
+    }] } });
+  }
+  for (const [radius, bound] of [[0.005, 0.008], [0.008, 0.005]] as const) {
+    const result = constrained(radius, bound);
+    assert.ok(result.success);
+    const goal = read(result.value.arms[0]!, 1);
+    assert.equal(goal.reach, "exact");
+    assert.equal(goal.limits?.length, 1);
+    assert.ok(goal.limits && nclose(goal.limits[0]!.bound, 0.005, precision));
+  }
+  for (const invalid of [-1, Infinity, NaN]) {
+    assert.ok(!constrained(invalid, 0.002).success);
+    assert.ok(!constrained(0.002, invalid).success);
+  }
+  assert.ok(!constrained(0.001, 1, "s").success);
+});
+
+test("a nested partner link moves the wrist and requests a joint without a material site", () => {
+  const a = action("a", { type: "limb", props: {
+    limb: "rightArm", start: "start", end: "end", on: {
+      type: "offset", of: { type: "link", entity: "b", link: "chest" },
+      transform: { position: forward, rotation },
+    }, goal: { point: normal, bend: zero },
+  } });
+  const result = prepareGoals(snapshot(a), props, rigs, [actor("a"), actor("b")], (id, instant) =>
+    actor(id, { position: { ...zero, x: instant.filmSecond }, rotation }));
+  assert.ok(result.success);
+  assert.ok(vclose(read(result.value.arms[0]!, 1.5).point, { x: 1.5, y: 1, z: 1 }, precision));
+  assert.deepEqual(goalLinks([a], "b"), ["chest"]);
+  assert.deepEqual(goalSites([a], "b"), []);
 });
