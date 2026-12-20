@@ -3,7 +3,7 @@ import { AutoMovieRenderFrameGrid } from "@automovie/render";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { type IProfileEntityPlan, profileEntityFixtures } from "../../build/profileEntityFixtures";
+import { type IProfileEntityPlan, ProfileEntityRefusal, profileEntityFixtures } from "../../build/profileEntityFixtures";
 import { profileMotionTracks } from "../../build/profileMotionTracks";
 import { profileCompilerFixtures } from "../../build/profileCompilerFixtures";
 
@@ -18,8 +18,8 @@ const fixtures = profileEntityFixtures();
 const compiler = new Map(profileCompilerFixtures.flatMap(({ motions, prepare }) =>
   motions.map((name) => [name, prepare] as const)));
 
-// Both archive operations share one baked and hydrated walk, as in the profile.
-const TRACKS: readonly string[] = ["AutoMovieMotionTracks.bake", "AutoMovieMotionTracks.hydrate"];
+// Both archive operations share one recorded and replayed walk, as in the profile.
+const TRACKS: readonly string[] = ["AutoMovieMotionPlaybackCompiler.bake", "AutoMovieMotionPlaybackCompiler.hydrate"];
 
 for (const name of new Set([
   ...Object.keys(UNSTAGED_ENTITY_LAWS),
@@ -39,13 +39,10 @@ for (const name of new Set([
 
 test(TRACKS.join(" and ") + " produce motion and replay after out-of-order seeks", async () => {
   for (const name of TRACKS) assert.ok(name in UNSTAGED_ENTITY_LAWS, name + " is catalogued");
-  // The archive holds the film's frame times only and refuses any other time.
   const plan: IProfileEntityPlan = profileMotionTracks();
   const last: number = AutoMovieRenderFrameGrid.last(plan.duration, FILM_FPS);
-  const between: number =
-    (AutoMovieRenderFrameGrid.time(1, plan.duration, FILM_FPS) +
-      AutoMovieRenderFrameGrid.time(2, plan.duration, FILM_FPS)) / 2;
-  assert.throws(() => plan.read(between), RangeError);
+  assert.throws(() => plan.read(-0.1), ProfileEntityRefusal);
+  assert.throws(() => plan.read(plan.duration + 1), ProfileEntityRefusal);
   await replays(TRACKS.join(" and "), () => plan, (duration: number): number =>
     AutoMovieRenderFrameGrid.time(Math.floor(0.37 * last), duration, FILM_FPS));
 });

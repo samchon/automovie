@@ -1,11 +1,18 @@
-import { AutoMovieCoreEntity } from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieArticulatedRig,
-  IAutoMovieEntity,
+  IAutoMovieCompilerLocation,
+  IAutoMovieCompilerReference,
+  IAutoMovieDeclaration,
   IAutoMovieError,
-  IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionDefinition,
+  IAutoMovieMotionMoved,
+  IAutoMovieMotionMovement,
+  IAutoMovieMotionOutput,
+  IAutoMovieMotionPerformance,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
+  IAutoMovieSuppliedModel,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -38,22 +45,114 @@ export const origin: IAutoMovieRigidTransform = {
   rotation: { x: 0, y: 0, z: 0, w: 1 },
 };
 
+/** Source location attached to synthetic profile declarations. */
+export const profileEntityLocation: IAutoMovieCompilerLocation = {
+  file: "website/build/profile-entities/plan.ts",
+  line: 1,
+  column: 1,
+};
+
 /** Unrotated mounting point in the parent link's frame, in metres. */
 export function rest(translation: IAutoMovieVector3 = origin.position): IAutoMovieTransform {
   return { translation, rotation: origin.rotation, scale: { x: 1, y: 1, z: 1 } };
 }
 
 /** Supply a fixed base for an authored kinematic rig without a stock model. */
-export function rig(id: string, ...links: IAutoMovieArticulatedRig.IBone<string>[]): IAutoMovieEntity {
+export function suppliedRig(
+  id: string,
+  ...links: IAutoMovieArticulatedRig.IBone<string>[]
+): IAutoMovieSuppliedModel {
   return {
-    id, profile: null,
-    rig: { id, bones: [{ bone: "base", parent: null, rest: rest(), joint: { type: "fixed" } }, ...links] },
-    bodies: [], sites: [], slots: [], effectors: [],
+    type: "supplied-model",
+    id,
+    location: profileEntityLocation,
+    source: {
+      type: "rig",
+      entity: {
+        profile: null,
+        rig: {
+          id,
+          bones: [
+            { bone: "base", parent: null, rest: rest(), joint: { type: "fixed" } },
+            ...links,
+          ],
+        },
+        bodies: [],
+        sites: [],
+        slots: [],
+        effectors: [],
+      },
+    },
   };
 }
 
+/** Reference a submitted model or supplied rig inside a movement declaration. */
+export function modelRef<Target extends "model" | "supplied-model">(
+  id: string,
+  target: Target,
+): IAutoMovieCompilerReference<Target> {
+  return { type: "reference", target, id, location: profileEntityLocation };
+}
+
+const MOVEMENT_PROGRAM: IAutoMovieMotionDefinition = {
+  type: "program",
+  id: "profile-movement",
+  location: profileEntityLocation,
+  parameters: [{ type: "movement", name: "movement" }],
+  commands: [
+    {
+      type: "solve",
+      id: "move",
+      source: "move",
+      location: profileEntityLocation,
+      law: { type: "movement", movement: "movement" },
+    },
+  ],
+  outputs: ["move"],
+};
+
+/** Compile a declared movement and its root declarations through the compiler SDK. */
+export function compileMovement(
+  movement: IAutoMovieMotionMovement,
+  roots: readonly IAutoMovieDeclaration[] = [],
+  performance?: IAutoMovieMotionPerformance,
+): IAutoMovieMotionMoved {
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  try {
+    if (roots.length > 0) admitted(compiler.replace(roots));
+    const program = admitted(compiler.motion.program(MOVEMENT_PROGRAM));
+    const outputs: readonly IAutoMovieMotionOutput[] = admitted(
+      program.bind(
+        [{ type: "movement", name: "movement", value: movement }],
+        performance === undefined ? undefined : { performance },
+      ),
+    );
+    const outcome: IAutoMovieMotionOutput | undefined = outputs[0];
+    if (outcome?.type !== "movement")
+      throw new Error("The movement program returned no movement output");
+    return admitted(outcome.value);
+  } finally {
+    compiler.close();
+  }
+}
+
 /** Resolve the driven joints and their followers, including coupled links. */
-export function posed(plan: IAutoMovieMotionEntityPlan, duration: number = plan.end): IProfileEntityPlan {
-  const reader = AutoMovieCoreEntity.prepare(plan.entity);
-  return { duration, read: (t: number) => reader.pose(plan.pose(t)).links };
+export function posed(
+  movement: IAutoMovieMotionMovement,
+  roots: readonly IAutoMovieDeclaration[] = [],
+  duration?: number,
+): IProfileEntityPlan {
+  const moved: IAutoMovieMotionMoved = compileMovement(movement, roots);
+  const body: IAutoMovieMotionMoved.IBody | undefined = moved.bodies.at(-1);
+  if (body === undefined) throw new Error("Movement produced no body");
+  const links: readonly string[] =
+    body.entity?.rig.bones.map(({ bone }) => bone) ?? [];
+  return {
+    duration: duration ?? body.end,
+    read: (t: number) => ({
+      root: body.pose(t).root,
+      travels: body.pose(t).travels,
+      links: Object.fromEntries(links.map((id) => [id, body.frame("link", id, t)])),
+    }),
+  };
 }

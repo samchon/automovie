@@ -1,4 +1,3 @@
-import { AutoMovieArchetypeBox } from "@automovie/archetypes";
 import { type IPlaygroundComposition, SceneBuild } from "@automovie/gallery";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
@@ -23,11 +22,10 @@ export function profileLoadFixtures(): Map<string, IPlaygroundComposition> {
   // forward. Use fixed millimetre marks so listing jobs never builds m1.
   const y: number = 1.073;
   const z: number = 0.288;
-  const bands = AutoMovieArchetypeBox.BANDS;
   const destination = to(0, 1.5);
   for (const [load, leftSite, rightSite] of [
     [object("load", "createBox", undefined, 0, z, 0, y, {
-      width: bands.width.minimum, height: bands.height.minimum, depth: bands.depth.minimum,
+      width: 0.43, height: 0.33, depth: 0.36, mass: 0.65,
     }), "left", "right"],
     [object("load", "createTray", "tray", 0, z, 0, y), "leftHandle", "rightHandle"],
   ] as const) {

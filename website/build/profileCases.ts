@@ -130,7 +130,7 @@ function inventory(): IProfileJob[] {
       ...(actionCount === undefined ? {} : { actionCount }),
     });
   }
-  sdk("archive:walk", ["AutoMovieMotionTracks.bake", "AutoMovieMotionTracks.hydrate"], profileMotionTracks);
+  sdk("archive:walk", ["AutoMovieMotionPlaybackCompiler.bake", "AutoMovieMotionPlaybackCompiler.hydrate"], profileMotionTracks);
   for (const { id, motions, prepare, actionCount } of profileCompilerFixtures)
     sdk(id, motions, prepare, actionCount);
   for (const name of [

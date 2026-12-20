@@ -1,158 +1,268 @@
-import { AutoMovieCoreEntity } from "@automovie/core";
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieArchetypeArrow, AutoMovieArchetypeSphericalBall } from "@automovie/archetypes";
-
 import { PlaygroundBodies } from "@automovie/gallery/compute";
-import type { IAutoMovieMotionHumanProp, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieMotionMovementEntity,
+  IAutoMovieMotionPerformance,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import {
   AutoMovieMotionArcheryFlight,
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanCourt,
-  AutoMovieMotionHumanPerformance,
+  AutoMovieMotionProjectile,
   AutoMovieMotionProp,
 } from "@automovie/motions";
 
 import { deck } from "./deck";
-import { admitted, origin, rest, rig, type ProfileEntityFactory } from "./plan";
+import {
+  admitted,
+  compileMovement,
+  modelRef,
+  origin,
+  profileEntityLocation,
+  suppliedRig,
+  type ProfileEntityFactory,
+} from "./plan";
 
-/** Split a unit cube two metres above the floor into two equal shards. */
-function split(): AutoMovieMotionProp.IFracturePlan {
+/** A unit cube held two metres above the floor before fracturing. */
+function blockSource() {
+  const root = suppliedRig("block");
   const corners: IAutoMovieVector3[] = [];
   for (const x of [0, 1])
     for (const y of [0, 1])
       for (const z of [0, 1]) corners.push({ x, y, z });
-  const root = { ...origin, position: { x: 0, y: 2, z: 0 } };
-  return admitted(AutoMovieMotionProp.fracture({
-    source: {
-      entity: rig("block"), start: 0, end: 1, cycles: [], instants: [],
-      pose: () => ({ root, links: {}, travels: {} }), rate: () => null,
+  const source: IAutoMovieMotionMovementEntity = {
+    type: "entity",
+    model: modelRef("block", "supplied-model"),
+    course: { type: "placement", placement: { ...origin, position: { x: 0, y: 2, z: 0 } } },
+    start: 0,
+    end: 1,
+  };
+  return {
+    root,
+    source,
+    geometry: {
+      corners,
+      sites: [
+        { x: 0.25, y: 0.5, z: 0.5 },
+        { x: 0.75, y: 0.5, z: 0.5 },
+      ],
     },
-    time: 0,
-    geometry: { corners, sites: [{ x: 0.25, y: 0.5, z: 0.5 }, { x: 0.75, y: 0.5, z: 0.5 }] },
-  }));
+  };
 }
 
 /** Aim a real pass through a fixed aperture, then score the released sphere. */
 function goals() {
-  const model = admitted(AutoMovieArchetypeSphericalBall.create({ id: "ball", kind: "basketball" }));
-  const goal: IAutoMovieMotionHumanProp = {
-    subject: "goal", fixed: true, points: {},
-    frame: { position: { x: 0, y: 0, z: 1.55 }, rotation: { x: 0, y: 1, z: 0, w: 0 } },
-    affordances: [{ id: "mouth", kind: "aperture", frame: rest(), extent: null, width: 3, height: 2 }],
+  const ball = AutoMovieArchetypeSphericalBall.create({
+    location: profileEntityLocation,
+    id: "ball",
+    kind: "basketball",
+  });
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  let diameter: number;
+  try {
+    diameter = admitted(compiler.model.compile(ball)).model.dimensions.diameter!;
+  } finally {
+    compiler.close();
+  }
+  const goalModel: IAutoMovieModelDeclaration = {
+    type: "model",
+    id: "goal",
+    archetype: "goal",
+    name: "goal",
+    location: profileEntityLocation,
+    materials: [],
+    parts: [],
+    joints: [],
+    sites: [
+      {
+        id: "mouth",
+        kind: "aperture",
+        at: { part: null, point: origin.position, normal: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+        width: 3,
+        height: 2,
+      },
+    ],
+    physics: null,
   };
-  const film = admitted(AutoMovieMotionHumanPerformance.prepare({
-    seed: "court-pass",
-    performers: [{
-      subject: "passer", body: PlaygroundBodies.get("m1").body, at: origin.position, yaw: 0,
-      proficiency: { type: "level", level: "trained" },
-    }],
-    props: [goal, {
-      subject: "ball",
-      frame: { ...origin, position: { x: -0.26, y: 0.96 - model.dimensions.diameter! / 2, z: 0.42 } },
-      points: {}, affordances: model.affordances, shapes: model.shapes(), body: model.body,
-      held: { subject: "passer", side: "right", site: "grip" },
-    }],
-    composition: AutoMovieMotionHumanChain.subject("passer").play({
-      name: "ballSport", anchor: "pass", template: AutoMovieMotionHumanCourt.chestPass,
-      params: { prop: "ball", at: { x: 0, y: 1.32, z: 2.2 } },
-    }).node,
-  }));
-  const cues = admitted(AutoMovieMotionProp.goals({ film, ball: "ball", goal }));
-  const read = film.prop("ball");
-  return { duration: film.end, read: (t: number) => ({ ball: read(t), scored: cues[0] !== undefined && t >= cues[0].time }) };
+  const pass = AutoMovieMotionHumanCourt.chestPass({
+    prop: "ball",
+    at: { x: 0, y: 1.32, z: 2.2 },
+  });
+  const actions = AutoMovieMotionHumanChain.subject("passer").play({
+    ...pass,
+    id: "pass",
+    location: profileEntityLocation,
+  }).actions;
+  const performance: IAutoMovieMotionPerformance = {
+    type: "performance",
+    id: "court-pass",
+    location: profileEntityLocation,
+    performers: [
+      {
+        id: "passer",
+        seed: "court-pass",
+        location: profileEntityLocation,
+        source: {
+          type: "spawn",
+          subject: PlaygroundBodies.source("m1", "passer"),
+          frame: origin,
+        },
+        profile: { proficiency: { type: "level", level: "trained" } },
+        actions,
+      },
+    ],
+    props: [
+      {
+        id: "goal",
+        location: profileEntityLocation,
+        subject: modelRef("goal", "model"),
+        fixed: true,
+        points: {},
+        frame: { position: { x: 0, y: 0, z: 1.55 }, rotation: { x: 0, y: 1, z: 0, w: 0 } },
+      },
+      {
+        id: "ball",
+        location: profileEntityLocation,
+        subject: modelRef("ball", "model"),
+        frame: { ...origin, position: { x: -0.26, y: 0.96 - diameter / 2, z: 0.42 } },
+        points: {},
+        held: { subject: "passer", side: "right", site: "grip" },
+      },
+    ],
+  };
+  const flight = AutoMovieMotionProjectile.bound({
+    model: modelRef("ball", "model"),
+    shape: { type: "round", radius: diameter / 2, gyration: 2 / 3 },
+    from: {
+      source: {
+        type: "entity",
+        model: modelRef("ball", "model"),
+        course: { type: "placement", placement: { ...origin, position: { x: 0, y: 1.32, z: 0.42 } } },
+      },
+      site: "grip",
+      at: 0,
+      through: { point: { x: 0, y: 1.32, z: 2.2 } },
+    },
+    planes: [{ point: origin.position, normal: { x: 0, y: 1, z: 0 } }],
+    end: 2,
+  });
+  const scored = compileMovement(
+    AutoMovieMotionProp.goals({ flight, ball: "ball", goal: "goal" }),
+    [ball, goalModel],
+    performance,
+  );
+  const body = scored.bodies.at(-1)!;
+  const goalCue = body.instants.find(({ name }) => name.includes("goal"));
+  return {
+    duration: body.end,
+    read: (t: number) => ({
+      ball: body.pose(t).root,
+      scored: goalCue !== undefined && t >= goalCue.time,
+    }),
+  };
 }
 
 /** Include each reader's real simulation or launch in its preparation cost. */
 export const propFixtures: Record<string, ProfileEntityFactory> = {
-  "AutoMovieMotionArcheryFlight.solveAim": () => {
-    const start: IAutoMovieVector3 = { x: 0, y: 1.5, z: 0 };
-    const solved = admitted(AutoMovieMotionArcheryFlight.solveAim({
-      origin: start,
-      target: { x: 0, y: 1.5, z: 25 },
-      speed: 55,
-      carrierVelocity: { x: 0, y: 0, z: 4.5 },
-    }));
-    const flight = admitted(AutoMovieMotionArcheryFlight.prepareTrajectory({
-      origin: start,
-      velocity: solved.velocity,
-      start: 0,
-      duration: solved.time,
-      length: 0.78,
-      floor: 0,
-    }));
-    return { duration: solved.time, read: (t: number) => ({ solved, arrow: flight.at(t).transform }) };
-  },
-  "AutoMovieMotionArcheryFlight.prepareTrajectory": () => {
-    const flight = admitted(AutoMovieMotionArcheryFlight.prepareTrajectory({
-      origin: { x: 0, y: 1.5, z: 0 },
-      velocity: { x: 0, y: 8, z: 45 },
-      start: 0,
-      duration: 1.5,
-      length: 0.78,
-      floor: 0,
-    }));
-    return { duration: flight.end, read: (t: number) => flight.at(t) };
-  },
   "AutoMovieMotionArcheryFlight.prepare": () => {
-    const arrow = admitted(AutoMovieArchetypeArrow.create({ id: "arrow", model: "westminster" }));
-    const length: number = arrow.dimensions.length!;
+    const arrow = AutoMovieArchetypeArrow.create({
+      location: profileEntityLocation,
+      id: "arrow",
+      model: "westminster",
+    });
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+    let length: number;
+    try {
+      length = admitted(compiler.model.compile(arrow)).model.dimensions.length!;
+    } finally {
+      compiler.close();
+    }
     const targetPoint: IAutoMovieVector3 = { x: 0, y: 1.5, z: 25 };
-    const solved = admitted(AutoMovieMotionArcheryFlight.solveAim({
-      origin: { x: 0, y: 1.5, z: 0 },
-      target: targetPoint,
-      speed: 55,
-    }));
-    const nockOrigin: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(
-      { x: 0, y: 1.5, z: 0 },
-      AutoMovieGeometryVector3.normalize(solved.velocity),
-      -length,
-    );
-    const plan = admitted(AutoMovieMotionArcheryFlight.prepare({
-      entity: AutoMovieCoreEntity.fromModel(arrow),
-      motion: {
-        origin: nockOrigin,
-        velocity: solved.velocity,
-        start: 0,
-        duration: 2.0,
-        length,
-        floor: 0,
-        targets: [{
-          kind: "plane",
-          id: "bull",
-          point: targetPoint,
-          normal: { x: 0, y: 0, z: -1 },
-          radius: 0.6,
-        }],
-      },
-    }));
-    return { duration: plan.end, read: (t: number) => plan.pose(t).root };
+    const body = compileMovement(
+      AutoMovieMotionArcheryFlight.prepare({
+        model: modelRef("arrow", "model"),
+        motion: {
+          origin: { x: 0, y: 1.5, z: -length },
+          velocity: { type: "aim", target: targetPoint, speed: 55 },
+          start: 0,
+          duration: 2.0,
+          length,
+          embed: 0.04,
+          roll: origin.rotation,
+          floor: 0,
+          targets: [
+            {
+              kind: "plane",
+              id: "bull",
+              point: targetPoint,
+              normal: { x: 0, y: 0, z: -1 },
+              radius: 0.6,
+            },
+          ],
+        },
+      }),
+      [arrow],
+    ).bodies.at(-1)!;
+    return { duration: body.end, read: (t: number) => body.pose(t).root };
   },
   "AutoMovieMotionProp.bake": () => deck("bake"),
   "AutoMovieMotionProp.pocketed": () => deck("pocketed"),
   "AutoMovieMotionProp.toppled": () => deck("toppled"),
   "AutoMovieMotionProp.goals": goals,
   "AutoMovieMotionProp.fractureFall": () => {
-    const plan = admitted(AutoMovieMotionProp.fractureFall({ source: split(), end: 0.5, floor: 0 }));
-    return { duration: plan.end, read: plan.at };
+    const { root, source, geometry } = blockSource();
+    const moved = compileMovement(
+      AutoMovieMotionProp.fractureFall({ source, time: 0, geometry, end: 0.5, floor: 0 }),
+      [root],
+    );
+    const shards = moved.bodies.filter((body) => body.piece !== undefined);
+    return { duration: 0.5, read: (t: number) => shards.map((body) => body.pose(t).root) };
   },
   "AutoMovieMotionProp.fractureSeparate": () => {
-    const plan = admitted(AutoMovieMotionProp.fractureSeparate({
-      source: split(), end: 0.5, floor: 0, velocities: [{ x: -0.4, z: 0 }, { x: 0.4, z: 0 }],
-    }));
-    return { duration: plan.end, read: plan.at };
+    const { root, source, geometry } = blockSource();
+    const moved = compileMovement(
+      AutoMovieMotionProp.fractureSeparate({
+        source,
+        time: 0,
+        geometry,
+        end: 0.5,
+        floor: 0,
+        velocities: [{ x: -0.4, z: 0 }, { x: 0.4, z: 0 }],
+      }),
+      [root],
+    );
+    const shards = moved.bodies.filter((body) => body.piece !== undefined);
+    return { duration: 0.5, read: (t: number) => shards.map((body) => body.pose(t).root) };
   },
   "AutoMovieMotionProp.fractureSettle": () => {
-    const plan = admitted(AutoMovieMotionProp.fractureSettle({ source: split(), end: 1, floor: 0 }));
-    return { duration: plan.end, read: plan.at };
+    const { root, source, geometry } = blockSource();
+    const moved = compileMovement(
+      AutoMovieMotionProp.fractureSettle({ source, time: 0, geometry, end: 1, floor: 0 }),
+      [root],
+    );
+    const shards = moved.bodies.filter((body) => body.piece !== undefined);
+    return { duration: 1, read: (t: number) => shards.map((body) => body.pose(t).root) };
   },
   "AutoMovieMotionProp.vegetation": () => {
-    const plan = admitted(AutoMovieMotionProp.vegetation({
-      branch: {
-        base: origin.position, direction: { x: 0, y: 1, z: 0 }, length: 2,
-        radius: 0.1, tip: 0.08, stiffness: 1e7, density: 600, leaves: 0.4, damping: 0.2,
-      },
-      wind: { mean: { x: 8, y: 0, z: 0 }, gusts: { intensity: 0.12, length: 4, seed: "garden" } },
-    }));
-    return { duration: 3, read: (t: number) => plan(t).tip };
+    const body = compileMovement(
+      AutoMovieMotionProp.vegetation({
+        branch: {
+          base: origin.position,
+          direction: { x: 0, y: 1, z: 0 },
+          length: 2,
+          radius: 0.1,
+          tip: 0.08,
+          stiffness: 1e7,
+          density: 600,
+          leaves: 0.4,
+          damping: 0.2,
+        },
+        wind: { mean: { x: 8, y: 0, z: 0 }, gusts: { intensity: 0.12, length: 4, seed: "garden" } },
+      }),
+    ).bodies[0]!;
+    return { duration: 3, read: (t: number) => body.pose(t) };
   },
 };
