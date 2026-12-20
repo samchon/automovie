@@ -510,6 +510,26 @@ test("equal model keys do not transfer publication ownership between standalone 
   }
 });
 
+test("motion binding locates a refused window at each inline performance use", async (): Promise<void> => {
+  const { AutoMovieCompilerMotion } = await import("./index");
+  const motion = new AutoMovieCompilerMotion();
+  try {
+    for (const line of [7, 21, 7]) {
+      const location = program("empty", undefined, line).location;
+      const result = motion.prepare({ type: "performance", id: "empty", location, performers: [] },
+        { interval: { start: 0, end: 1 } });
+      assert.ok(!result.success);
+      const error = result.errors[0];
+      assert.ok(error?.domain === "compiler");
+      assert.equal(error.producer, "motion.window");
+      assert.equal(error.path, "$");
+      assert.deepEqual(error.sources, [location]);
+    }
+  } finally {
+    motion.close();
+  }
+});
+
 test("standalone motion and film readers outlive their own compiler sessions", async (): Promise<void> => {
   const sdk: typeof import("./index") = await import("./index");
   const motion = new sdk.AutoMovieCompilerMotion();

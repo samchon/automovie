@@ -17,6 +17,7 @@ import { bindPerformance } from "./bindPerformance";
 import { branchPerformance } from "./branchPerformance";
 import { prepareCueTracks } from "./prepareCueTracks";
 import { preparePerformanceReader } from "./preparePerformanceReader";
+import { reportPerformanceFailure } from "./reportPerformanceFailure";
 import { prepareSnapshot } from "./prepareSnapshot";
 import type { ICallList } from "./ICallList";
 import type { IClockFacts } from "./IClockFacts";
@@ -97,13 +98,14 @@ export function installPerformance(
     if (result.value === null) return { success: true as const, value: null };
     const facts = prepareClockFacts(scope, result.value);
     const { catches } = result.value;
-    if (!facts.success || !catches.length) return facts;
+    if (!facts.success) return reportPerformanceFailure(scope, selection, facts);
+    if (!catches.length) return facts;
     const demand = { performers: [...new Set(catches.map(({ part }) => part.props.against.performer))] };
     const prefix = scope.run({ selection }, (context) =>
       launchSnapshot(context, { type: "content", input: { selection, facts: facts.value } }));
     if (!prefix.success) return prefix;
     const bound = bindPerformance(scope, prefix.value, demand);
-    if (!bound.success) return { ...bound, value: null };
+    if (!bound.success) return reportPerformanceFailure(scope, selection, { ...bound, value: null });
     const receipts = retainedPropsOf(bound.value)?.releases;
     const releases: NonNullable<IClockFacts["releases"]>[number][] = [];
     const { timing } = prefix.value;
@@ -173,7 +175,9 @@ export function installPerformance(
       if (!facts.success) return facts;
       const result = scope.run({ selection }, (context) =>
         snapshot(context, { type: "content", input: { selection, demand, facts: facts.value } }));
-      return result.success ? bindPerformance(scope, result.value, demand, recording, replay) : result;
+      if (!result.success) return result;
+      const bound = bindPerformance(scope, result.value, demand, recording, replay);
+      return bound.success ? bound : reportPerformanceFailure(scope, selection, bound);
     }
     const prepare: Methods["prepare"] = (source, demand, recording) => {
       const result = build(source, demand, recording);
