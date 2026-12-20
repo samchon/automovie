@@ -282,8 +282,7 @@ export namespace AutoMovieRenderDraw {
    * picture outside every transition is drawn exactly as a subject without a
    * sequence is, except that a shutter sample or a trail time outside the live
    * entry's span, the film's first frame included, places that entry rather
-   * than another shot, its handle by `seekShot` or without `seekShot` its
-   * nearest live second by `seek`, and that a fitted view's framing second
+   * than another shot, its handle by `seekShot`, and that a fitted view's framing second
    * inside a transition is placed as that transition's picture shows it,
    * through `seekShot`. Without `seekShot`, such a framing second is refused
    * like any picture inside a transition, which refuses the fitted view's every
@@ -364,12 +363,7 @@ export namespace AutoMovieRenderDraw {
    * clamp, holding their end states. So a frame or a trail at a hard cut shows
    * only the entry's own shot.
    *
-   * A subject without `seekShot`, which only a transition requires and whose
-   * transitions `AutoMovieRenderDraw.planLayers` refuses, has no clock but
-   * `seek`: a second outside the entry's live span is held at the nearest
-   * second the entry is live at, its in-point or the last representable second
-   * before the next entry's start, so a cut's first frame shows nothing of the
-   * previous shot and only its shutter trail is shorter.
+   * A subject without `seekShot` refuses a non-live placement.
    *
    * @param name The subject's name, which an error names.
    * @param scene The created subject.

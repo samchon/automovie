@@ -4,7 +4,6 @@ import type {
   AutoMovieGuidePass,
   IAutoMovieConstraintError,
   IAutoMovieControlRecordCamera,
-  IAutoMovieDeliveredCutEntry,
   IAutoMovieDialogueMouthTrack,
   IAutoMovieDrawnMouth,
   IAutoMovieDrawnPass,
@@ -31,7 +30,6 @@ import { bindTrackSeeds } from "../delivery-verification/bindTrackSeeds";
 import { createControlChannelWriter } from "../delivery-verification/createControlChannelWriter";
 import { finishControlChannels } from "../delivery-verification/finishControlChannels";
 import { finishFlowChannel } from "../delivery-verification/finishFlowChannel";
-import { planDeliveredCut } from "../delivery-verification/planDeliveredCut";
 import { recordControlCamera } from "../delivery-verification/recordControlCamera";
 import { recordControlLandmarks } from "../delivery-verification/recordControlLandmarks";
 import { recordControlTracks } from "../delivery-verification/recordControlTracks";
@@ -254,10 +252,7 @@ export async function renderDrawnVideo(
   const times: number[] = schedule === undefined
     ? buildEncodedFrameTimes(subject.fps, durationSeconds)
     : schedule.frames.map((frame) => frame.productionSecond);
-  const cut: IAutoMovieDeliveredCutEntry[] | undefined =
-    subject.cut === undefined
-      ? undefined
-      : planDeliveredCut({ timeline: subject.cut, times });
+  const cut: IAutoMovieDrawnVideoResult["cut"] = schedule?.deliveredCut;
 
   // Control channels are admitted before any frame is drawn.
   const channels: IControlChannelWriter | undefined =

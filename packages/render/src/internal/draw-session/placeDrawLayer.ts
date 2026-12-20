@@ -4,15 +4,13 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
-import { nextDrawBelow } from "./nextDrawBelow";
 
 import { readLayerTime, readProductionPicture } from "./readProductionPicture";
 
 /**
  * Place a film layer on its own entry clock.
  *
- * Use `seek` within the live span and `seekShot` for handles. Without
- * `seekShot`, hold the nearest live second when outside the span.
+ * Use `seek` within the live span and require `seekShot` for handles.
  */
 export async function placeDrawLayer(
   name: string,
@@ -36,5 +34,5 @@ export async function placeDrawLayer(
     return scene.seek(seconds);
   if (scene.seekShot)
     return scene.seekShot(layer.shot, readLayerTime(production, layer.entry, seconds), seconds);
-  return scene.seek(seconds < entry.start ? entry.start : nextDrawBelow(entry.end));
+  throw new Error(`Subject "${name}" requires seekShot to place "${layer.shot}" outside its live span`);
 }

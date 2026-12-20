@@ -1,7 +1,4 @@
-import {
-  AutoMovieCorePhysicalPlayback as Playback,
-  AutoMovieCorePhysicalSimulation as Simulation,
-} from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryPhysics } from "@automovie/geometry";
 import { AutoMoviePhysicsCompositionContact } from "@automovie/physics";
 import assert from "node:assert/strict";
@@ -352,19 +349,19 @@ function drop(
 async function replay(
   input: IAutoMoviePhysicalSimulationInput.IInput,
 ): Promise<IAutoMoviePhysicalPlayback> {
-  const identity = Simulation.identity(input);
-  assert(identity.success);
-  const run = await Simulation.compute(input);
-  assert(run.success);
-  const encoded: Awaited<ReturnType<typeof Playback.encode>> = await Playback.encode(run.value.cache, 4_000_000);
-  assert.ok(encoded.success);
-  const decoded: Awaited<ReturnType<typeof Playback.decode>> = await Playback.decode(
-    encoded.value,
-    identity.value,
-    { maximumBytes: 4_000_000, maximumFrames: 121, maximumSegments: 1 },
-  );
-  assert.ok(decoded.success);
-  return decoded.value;
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  try {
+    const encoded = await compiler.motion.simulate(input, 4_000_000);
+    assert.ok(encoded.success);
+    const decoded = compiler.motion.decodeSimulation(
+      encoded.value.bytes, encoded.value.header.identity,
+      { maximumBytes: 4_000_000, maximumFrames: 121, maximumSegments: 1 },
+    );
+    assert.ok(decoded.success);
+    return decoded.value;
+  } finally {
+    compiler.close();
+  }
 }
 
 /** The earliest solver step with a positive impulse and no separation. */
