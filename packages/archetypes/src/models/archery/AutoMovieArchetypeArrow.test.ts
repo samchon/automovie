@@ -28,7 +28,7 @@ function build(
   const reader = requireArchetypeFixture(
     compiler.model.prepare(publication, {
       tables: ["extent"],
-      sites: model.model.affordances.map(({ id }) => id),
+      sites: model.affordances.map(({ id }) => id),
     }),
   );
   return { publication, model, reader };
@@ -51,7 +51,7 @@ test("seats the nock socket at the origin, centres the shaft grip and puts point
       const { model } = built;
       const length: number = model.dimensions.length!;
       const site = (id: AutoMovieArchetypeArrow.Affordance) =>
-        model.model.affordances.find((contact) => contact.id === id)!;
+        model.affordances.find((contact) => contact.id === id)!;
       const height = (id: AutoMovieArchetypeArrow.Affordance): number =>
         site(id).frame.translation.y;
       const label: string = `${params.model}@${seed}`;
@@ -81,8 +81,8 @@ test("weighs the read specimens and computes circular drag area only when dragCo
     ),
   );
   assert.ok(Math.abs(westminster.model.properties!.mass - 0.05) <= 1e-12);
-  const drag = westminster.model.model.body?.drag;
-  assert.ok(drag !== undefined && drag !== null);
+  const drag = westminster.model.drag;
+  assert.ok(drag !== null);
   assert.equal(drag.coefficient, 1.5);
   const span = archetypeExtent(westminster.reader, "x");
   assert.ok(
@@ -96,7 +96,7 @@ test("weighs the read specimens and computes circular drag area only when dragCo
     ),
   );
   assert.ok(Math.abs(az472.model.properties!.mass - 0.0625) <= 1e-12);
-  assert.equal(az472.model.model.body?.drag, undefined);
+  assert.equal(az472.model.drag, null);
 });
 
 test("refuses out-of-band length, missing specimen measurements, invalid pinch or drag, and unknown specimen", (): void => {

@@ -29,7 +29,7 @@ function buildMid() {
   const reader = requireArchetypeFixture(
     compiler.model.prepare(publication, {
       tables: ["pose", "extent", "direction", "distance"],
-      sites: model.model.affordances.map(({ id }) => id),
+      sites: model.affordances.map(({ id }) => id),
     }),
   );
   return { publication, model, reader };
@@ -75,7 +75,7 @@ describe("a pigeon", (): void => {
   test("lays the arm wing on Johnston's 45.4 mm humerus and 54.9 mm ulna at the band's middle", (): void => {
     const { model } = buildMid();
     const site = (id: AutoMovieArchetypeBird.Affordance) =>
-      model.model.affordances.find((contact) => contact.id === id)!;
+      model.affordances.find((contact) => contact.id === id)!;
     for (const side of SIDES) {
       const shoulder = site(`${side}Shoulder`).frame.translation;
       const wrist = site(`${side}Wrist`).frame.translation;
@@ -108,7 +108,7 @@ describe("a pigeon", (): void => {
   test("raises each wing on a positive shoulder travel and sweeps each hand back on a positive wrist travel", (): void => {
     const { model, reader } = buildMid();
     const restY = (id: string): number =>
-      model.model.affordances.find((contact) => contact.id === id)!.frame
+      model.affordances.find((contact) => contact.id === id)!.frame
         .translation.y;
     for (const side of SIDES) {
       const raised = requireArchetypeFixture(
@@ -131,7 +131,7 @@ describe("a pigeon", (): void => {
 
   test("is an entity whose legs have Johnston's bones and stand their soles on the floor", (): void => {
     const { model, reader } = buildMid();
-    const entity = model.model.entity!;
+    const entity = model.entity!;
     assert.equal(entity.effectors.length, 2);
     for (const side of SIDES) {
       const chain = entity.effectors.find(

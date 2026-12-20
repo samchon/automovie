@@ -36,7 +36,7 @@ function build(declaration: IAutoMovieModelDeclaration) {
   const reader = requireArchetypeFixture(
     compiler.model.prepare(publication, {
       tables: ["extent", "pose"],
-      sites: model.model.affordances.map(({ id }) => id),
+      sites: model.affordances.map(({ id }) => id),
     }),
   );
   return { publication, model, reader };
@@ -48,7 +48,7 @@ describe("a deck", (): void => {
   );
   const { model: deck, reader } = built;
   const site = (id: AutoMovieArchetypeDeck.Affordance) =>
-    deck.model.affordances.find((contact) => contact.id === id)!;
+    deck.affordances.find((contact) => contact.id === id)!;
 
   test("states a walking surface between its stanchions and a toprail at 1 m", (): void => {
     const surface = site("deck");
@@ -78,7 +78,7 @@ describe("a deck", (): void => {
       AutoMovieArchetypeDeck.create({ location, length: 4, beam: 0.13, plate: 0.02 }),
     );
     assert.ok(
-      narrow.model.model.affordances.find(({ id }) => id === "deck")!.width! > 0,
+      narrow.model.affordances.find(({ id }) => id === "deck")!.width! > 0,
     );
   });
 });
@@ -98,12 +98,12 @@ describe("a pram", (): void => {
         near((extent.low + extent.high) / 2, (side * width) / 2, `${seed} ${part}`);
       }
       near(
-        pram.model.affordances.find(({ id }) => id === "handle")!.length!,
+        pram.affordances.find(({ id }) => id === "handle")!.length!,
         width - 0.1,
         `${seed} bar`,
       );
       near(
-        pram.model.affordances.find(({ id }) => id === "bassinet")!.width!,
+        pram.affordances.find(({ id }) => id === "bassinet")!.width!,
         width - 0.1,
         `${seed} bed`,
       );
@@ -127,7 +127,7 @@ describe("a spacecraft", (): void => {
     ),
   );
   const site = (id: AutoMovieArchetypeSpacecraft.Affordance) =>
-    craft.model.affordances.find((contact) => contact.id === id)!;
+    craft.affordances.find((contact) => contact.id === id)!;
 
   test("hinges a hatch over its rear opening and floors the cabin to the nose's shoulder", (): void => {
     const opening = site("boardingOpening");
@@ -217,12 +217,12 @@ describe("a campground fire ring", (): void => {
       near(archetypeExtent(reader, "y").low, 0, "ground");
       near(archetypeExtent(reader, "y").high, 8 * INCH, "height");
       near(ring.dimensions.wall!, (3 / 16) * INCH, "wall");
-      const rim = ring.model.affordances.find(({ id }) => id === "rim")!.frame.translation;
+      const rim = ring.affordances.find(({ id }) => id === "rim")!.frame.translation;
       assert.ok(
         rim.z > 15 * INCH - ring.dimensions.wall! && rim.z < 15 * INCH,
         `rim ${rim.z} off the wall`,
       );
-      const fire = ring.model.affordances.find(({ id }) => id === "fire")!.frame.translation;
+      const fire = ring.affordances.find(({ id }) => id === "fire")!.frame.translation;
       near(Math.hypot(fire.x, fire.y, fire.z), 0, "fire at the centre");
       near(ring.properties!.mass, 42 * AutoMovieArchetypeUnits.POUND, "mass");
     }
@@ -250,7 +250,7 @@ describe("a relief family tent", (): void => {
         ["frontInnerDoor", 2, 1, 1.75],
         ["backInnerDoor", -2, 1, 1.75],
       ] as const) {
-        const door = tent.model.affordances.find((contact) => contact.id === id)!;
+        const door = tent.affordances.find((contact) => contact.id === id)!;
         near(door.frame.translation.z, z, `${id} station`);
         near(door.frame.translation.y, 0, `${id} sill`);
         near(door.width!, width, `${id} width`);

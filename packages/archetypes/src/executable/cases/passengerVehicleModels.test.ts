@@ -34,11 +34,11 @@ function build(declaration: IAutoMovieModelDeclaration) {
   const reader = requireArchetypeFixture(
     compiler.model.prepare(publication, {
       tables: ["extent", "pose"],
-      sites: model.model.affordances.map(({ id }) => id),
+      sites: model.affordances.map(({ id }) => id),
     }),
   );
   const affordance = (id: string) =>
-    model.model.affordances.find((contact) => contact.id === id)!;
+    model.affordances.find((contact) => contact.id === id)!;
   return { publication, model, reader, affordance };
 }
 
@@ -53,7 +53,7 @@ describe("a transit bus", (): void => {
 
   test("weighs 27,750 lb and lays its aisle the length of the floor", (): void => {
     near(
-      bus.model.model.body!.mass,
+      bus.model.properties!.mass,
       27_750 * AutoMovieArchetypeUnits.POUND,
       "mass",
       1e-6,
@@ -156,7 +156,7 @@ describe("a transit bus", (): void => {
   });
 
   test("keeps every outer deck strip clear of the tyres under a deck laid end to end", (): void => {
-    const strips = bus.model.model.parts.filter(({ id }) =>
+    const strips = bus.model.parts.filter(({ id }) =>
       id.startsWith("deck-edge-"),
     );
     assert.ok(strips.length > 0, "no strips");
@@ -188,8 +188,8 @@ describe("a rail carriage", (): void => {
       assert.ok(height >= 17 * INCH && height <= 19 * INCH, `${seed}`);
       heights.add(height);
       assert.deepEqual(
-        drawn.model.model.affordances.map(({ id }) => id),
-        plain.model.model.affordances.map(({ id }) => id),
+        drawn.model.affordances.map(({ id }) => id),
+        plain.model.affordances.map(({ id }) => id),
       );
     }
     assert.ok(heights.size > 1, "no seed varies the seat");
@@ -210,7 +210,7 @@ describe("a rail carriage", (): void => {
       AutoMovieArchetypeRailCarriage.createPlatform({ location }),
     );
     near(
-      platform.model.model.body!.mass,
+      platform.model.properties!.mass,
       2400 *
         (11 * 0.3048) *
         (75 * 0.3048) *

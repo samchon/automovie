@@ -62,7 +62,7 @@ describe("an aircraft and a helicopter", (): void => {
     );
     near(archetypeExtent(reader, "x", ["wing"]).size, 11, "span", 1e-9);
     near(archetypeExtent(reader, "z", ["wing"]).size, expectedChord, "chord", 1e-9);
-    const hub = model.model.affordances.find(({ id }) => id === "propeller")!.frame.translation;
+    const hub = model.affordances.find(({ id }) => id === "propeller")!.frame.translation;
     near(hub.x, 0, "hub across");
     assert.ok(hub.z > 65 * 0.0254, "hub behind the nose wheel");
     assert.ok(reader.read({ type: "pose", state: { propeller: [7200] } }).success);
@@ -94,8 +94,8 @@ describe("an aircraft and a helicopter", (): void => {
       model.dimensions.mass! >= 683 && model.dimensions.mass! <= 1134,
       "mass inside R44 II band",
     );
-    const main = model.model.affordances.find(({ id }) => id === "mainRotor")!.frame.translation;
-    const tail = model.model.affordances.find(({ id }) => id === "tailRotor")!.frame.translation;
+    const main = model.affordances.find(({ id }) => id === "mainRotor")!.frame.translation;
+    const tail = model.affordances.find(({ id }) => id === "tailRotor")!.frame.translation;
     near(main.x, 0, "mast x");
     near(main.z, 0, "mast z");
     assert.ok(main.y < 3.28 && tail.x > 0, "rotor places");

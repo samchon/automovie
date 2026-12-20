@@ -29,7 +29,7 @@ function build(declaration: IAutoMovieModelDeclaration) {
   const reader = requireArchetypeFixture(
     compiler.model.prepare(publication, {
       tables: ["extent"],
-      sites: model.model.affordances.map(({ id }) => id),
+      sites: model.affordances.map(({ id }) => id),
     }),
   );
   return { publication, model, reader };
@@ -53,11 +53,11 @@ describe("stage stone and projectile declarations", (): void => {
       assert.ok(Math.abs(yExtent.low) <= 1e-9);
       assert.ok(Math.abs(yExtent.size - diameter) <= 1e-9);
       assert.ok(Math.abs(xExtent.size - diameter) <= 1e-9);
-      const body = built.model.model.affordances.find(({ id }) => id === "body")!;
+      const body = built.model.affordances.find(({ id }) => id === "body")!;
       assert.ok(Math.abs(body.frame.translation.y - diameter / 2) <= 1e-9);
       assert.ok(Math.abs(body.aperture! - diameter) <= 1e-9);
-      assert.equal(built.model.model.body?.restitution, 0.3);
-      assert.equal(built.model.model.body?.drag, undefined);
+      assert.equal(built.model.restitution, 0.3);
+      assert.equal(built.model.drag, null);
       assert.deepEqual(inspectArchetypeModel(compiler, built.publication), []);
     }
     // Diameter is owned by Sphere.specificGravityDiameter and cannot be fixed.
@@ -110,7 +110,7 @@ describe("stage stone and projectile declarations", (): void => {
     assert.ok(Math.abs(archetypeExtent(nmm.reader, "y").high - 0.36) <= 1e-9);
     assert.ok(Math.abs(nmm.model.properties!.mass - 0.068) <= 1e-12);
     // Steel head is denser than ash shaft, shifting centre of mass above midpoint.
-    assert.ok(nmm.model.properties!.centre.y > 0.18);
+    assert.ok(nmm.model.properties!.centerOfMass.y > 0.18);
     assert.deepEqual(inspectArchetypeModel(compiler, nmm.publication), []);
 
     const met = build(
@@ -132,14 +132,14 @@ describe("stage stone and projectile declarations", (): void => {
       AutoMovieArchetypeStageRoundProp.create({ location, model: "sixPounder" }),
     );
     const shotDiameter = shot.model.dimensions.diameter!;
-    assert.equal(shot.model.model.body?.drag?.coefficient, 0.47);
+    assert.equal(shot.model.drag?.coefficient, 0.47);
     assert.ok(
       Math.abs(
-        shot.model.model.body!.drag!.area -
+        shot.model.drag!.area -
           (Math.PI * shotDiameter * shotDiameter) / 4,
       ) <= 1e-12,
     );
-    assert.equal(shot.model.model.body?.restitution, undefined);
+    assert.equal(shot.model.restitution, null);
     assert.deepEqual(inspectArchetypeModel(compiler, shot.publication), []);
 
     assert.ok(
@@ -154,7 +154,7 @@ describe("stage stone and projectile declarations", (): void => {
       }),
     );
     assert.ok(Math.abs(archetypeExtent(ball.reader, "x").size - 0.0176) <= 1e-9);
-    assert.equal(ball.model.model.body?.drag, undefined);
+    assert.equal(ball.model.drag, null);
     assert.deepEqual(inspectArchetypeModel(compiler, ball.publication), []);
 
     assert.ok(
