@@ -60,12 +60,11 @@ export function prepareAnswerForce(
     const time = second - row.entry;
     if (refusal || time <= push) return { root: placement, joints: [], limbs: {}, velocity: zero, angularVelocity: zero };
     const state = sample(time);
-    const shift = V.subtract(state.center, center);
+    const shift = span.swings.length ? { ...zero } : V.subtract(state.center, center);
     // During a step the pendulum centre is not the pelvis. Carry the
     // hips over the ankle midpoint, as in IHMC 4d2cfccb
     // MovingMidFootZUpGroundFrame.java:47-84 and its test:37-90.
     if (span.swings.length) {
-      shift.x = shift.z = 0;
       for (const { foot, ankle } of legs) {
         const placed = state.feet[foot] ?? ankle.position;
         shift.x += (placed.x - ankle.position.x) / 2;
