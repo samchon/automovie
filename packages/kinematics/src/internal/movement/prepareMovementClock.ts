@@ -23,7 +23,7 @@ export function prepareMovementClock(
   }
   if (source.type === "vehicle") {
     const { guide } = source;
-    if (guide.type !== "trajectory" || guide.coasts?.length || guide.slips?.length ||
+    if (guide.type !== "trajectory" || guide.coasts?.length ||
         guide.cadence !== undefined || guide.surface?.type === "layer") return null;
     if (!vehiclePath && guide.trajectory.kind !== "timed" && guide.trajectory.transition !== undefined) {
       const planned = planTrajectory(guide.trajectory);

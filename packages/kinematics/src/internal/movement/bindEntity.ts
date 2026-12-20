@@ -93,12 +93,14 @@ export function bindEntity(
   const height = surface?.type === "plane" ? surface.height : undefined;
   if (source.type === "vehicle" && source.guide.type === "trajectory" && inputs.gear?.type !== "hull" &&
       (source.guide.rowing || surface?.type === "surface")) return null;
+  const slips = source.type === "vehicle" && source.guide.type === "trajectory" ? source.guide.slips : undefined;
+  if (slips?.length && inputs.gear?.type !== "ackermann") return null;
   const wheels = source.type === "vehicle" && rig && inputs.gear?.type === "hull" && source.guide.type === "trajectory" && clock.route
     ? prepareHull(clock.route, rig.prepared, inputs.gear, source.guide, driven)
     : source.type === "vehicle" && rig && inputs.gear?.type === "two-wheel" && source.guide.type === "trajectory"
     ? prepareSingleTrack(source.guide.trajectory, inputs.trajectory, rig.prepared, inputs.gear, height, driven)
     : source.type === "vehicle" && rig && clock.route
-    ? prepareWheels(clock.route, rig.prepared, inputs.gear, height, driven)
+    ? prepareWheels(clock.route, rig.prepared, inputs.gear, height, driven, slips)
     : null;
   const withers = inputs.dimensions?.withersHeight ??
     (source.type === "legged" && source.table.scaling === "absolute" ? source.table.reference : undefined);
