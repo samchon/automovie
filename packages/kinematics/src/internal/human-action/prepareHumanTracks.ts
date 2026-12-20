@@ -37,6 +37,7 @@ import type { IRig } from "../performance/retainedRigs";
 import type { IHumanAction } from "./IHumanAction";
 import { prepareContactLean } from "./prepareContactLean";
 import { prepareLeanSequence } from "./prepareLeanSequence";
+import { prepareReachLean } from "./prepareReachLean";
 import { prepareLimbFit } from "./prepareLimbFit";
 import { prepareLook } from "./prepareLook";
 import { prepareOpenPalm } from "./prepareOpenPalm";
@@ -98,7 +99,8 @@ export function prepareHumanTracks(
     const leans = rig && parts.length > 1 && parts.some((part) => part.type === "trunkLean")
       ? prepareLeanSequence(parts, times, placement, entered, rig) : undefined;
     if (leans && !leans.success) return leans;
-    for (const part of parts) {
+    const assistance = pending && rig && prepareReachLean(action, rig, placement, entered, fixed);
+    for (const part of assistance ? [assistance, ...parts] : parts) {
       if (part.type === "cue" || (part.type === "intercept" && action.intercept)) continue;
       if (pending && (part.type === "drive" || part.type === "keepClear")) continue;
       if (part.type === "keepClear") return motionFailure("motion.clearance", "service", row.action,

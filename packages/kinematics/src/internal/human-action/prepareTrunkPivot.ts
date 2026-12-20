@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryMath as Math3,
   AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
@@ -46,12 +47,16 @@ export function prepareTrunkPivot(
     const range = (item?.constraint ?? (rig.human ? AutoMovieHumanDefaultHumanoidRom[bone] : null))?.flexion;
     return !!range && degrees >= range.min && degrees <= range.max;
   }
+  // The composed bind translation can round a vertical link one adjacent
+  // float to either side of its parent (notably the lateral hip offset).
+  const aligned = (a: number, b: number): boolean =>
+    a === b || (Number.isFinite(a) && Number.isFinite(b) && Math3.adjacentFloat64(a, b > a) === b);
   for (const side of sides) {
     const a = bones[Index[`${side}UpperLeg`]]?.worldPosition;
     const b = bones[Index[`${side}LowerLeg`]]?.worldPosition;
     const c = bones[Index[`${side}Foot`]]?.worldPosition;
     if (!a || !b || !c || a.y !== hip.y || b.y !== shin.y || c.y !== foot.y ||
-        a.x !== b.x || b.x !== c.x || a.z !== hip.z || a.z !== b.z || b.z !== c.z) return stance();
+        !aligned(a.x, b.x) || !aligned(a.x, c.x) || a.z !== hip.z || a.z !== b.z || b.z !== c.z) return stance();
     if (!fits(`${side}UpperLeg`, pitch + knee - ankle - lean) ||
         !fits(`${side}LowerLeg`, knee) || !fits(`${side}Foot`, ankle + lean))
       return motionFailure("motion.trunk", "range", side, "a planted inclination within leg travel",

@@ -48,8 +48,13 @@ export function prepareReach(
     second?.type === "stroke" && second.stroke.type === "trace" && first.start === second.start
     ? first : undefined;
   const stages = setup ? props.stages.slice(1) : props.stages;
-  const unassisted = first?.type === "trace" && props.recourse?.every((step) => step === "lean");
-  if (props.beneath !== undefined || (props.recourse?.length && !unassisted) || props.carrierRecourse?.length ||
+  // Fixed goals may already have recruited a planted lean on the base
+  // track. The same exact wrist and range tests still apply at contact.
+  const lean = props.recourse?.length === 1 && props.recourse[0] === "lean" &&
+    (first?.type === "trace" || (first?.type === "goal" && !second &&
+      (first.goal.target.type === "world" || (first.goal.target.type === "site" && first.goal.target.entity &&
+        context.declarations.get(first.goal.target.entity)?.fixed))));
+  if (props.beneath !== undefined || (props.recourse?.length && !lean) || props.carrierRecourse?.length ||
       (props.shape && props.shape !== "flat" && props.shape !== "point") || props.keep || props.rests?.length || props.brace ||
       (elbow && elbow.type !== "pole" && !(elbow.type === "preset" && elbow.preset === "akimbo")))
     return motionFailure("motion.reach", "service", action, "a free arm on its entered pose",
