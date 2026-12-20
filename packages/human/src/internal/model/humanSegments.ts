@@ -4,6 +4,7 @@ import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
+  IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalSegment,
   IAutoMovieResult,
   IAutoMovieVector3,
@@ -56,13 +57,66 @@ export function humanSegments(
       centerOfMass: properties.centerOfMass, inertia, inertiaRotation: properties.inertiaRotation,
     });
   }
+  const collisionExclusions: IAutoMoviePhysicalProfile.ICollisionExclusion[] =
+    exclusions(segments, joints);
   return { success: true, value: {
     id: "human", segments, mass: total, centerOfMass, joints,
+    ...(collisionExclusions.length ? { collisionExclusions } : {}),
     provenance: (estimated
       ? "Estimated carrier masses from Dempster fractions (Winter table 4.1), split by collider volume. "
       : "Measured carrier masses. ") + "Centres and inertias assume uniform density within each carrier's " +
       "polygon ring hulls or hand phalanx capsule. " + sources.join(". "),
   } };
+}
+
+/**
+ * Emit the polygon figure's structural non-adjacent exclusions for the
+ * carriers present in this body, matching `humanCanonicalProfileBuild`.
+ * Adjacent parent-child joints are already filtered via `joints`.
+ */
+function exclusions(
+  segments: readonly IAutoMoviePhysicalSegment[],
+  joints: readonly Product["joints"][number][],
+): IAutoMoviePhysicalProfile.ICollisionExclusion[] {
+  const present: Set<string> = new Set(segments.map(({ bone }) => bone));
+  const linked = (a: string, b: string): boolean =>
+    joints.some(({ parent, child }) =>
+      (parent === a && child === b) || (parent === b && child === a));
+  const out: IAutoMoviePhysicalProfile.ICollisionExclusion[] = [];
+  function add(a: string, b: string, reason: string): void {
+    if (present.has(a) && present.has(b) && !linked(a, b)) out.push({ a, b, reason });
+  }
+  for (const side of ["left", "right"] as const) {
+    add(
+      "spine",
+      `${side}UpperArm`,
+      "the upper arm's root crosses the trunk ring the chest shares with the abdomen at the shoulder",
+    );
+    add(
+      `${side}LowerArm`,
+      `${side}ThumbMetacarpal`,
+      "the thumb's carpometacarpal joint sits at the wrist, so the metacarpal's base meets the forearm's distal end across the wrist's range",
+    );
+  }
+  add(
+    "leftUpperLeg",
+    "rightUpperLeg",
+    "both thigh roots cross the midline between the hip joints",
+  );
+  for (const side of ["left", "right"] as const) {
+    const hand: string[] = segments
+      .map(({ bone }) => bone)
+      .filter((bone) => bone.startsWith(side) &&
+        (bone.endsWith("Hand") || HUMAN_CANONICAL_SOLIDS_DIGIT.test(bone)));
+    for (let i = 0; i < hand.length; ++i)
+      for (let j = i + 1; j < hand.length; ++j)
+        add(
+          hand[i]!,
+          hand[j]!,
+          "the palm and digits of one hand touch at rest; finger contact is the grasp's",
+        );
+  }
+  return out;
 }
 
 // The property kernels integrated each carrier at unit density. Preserve
