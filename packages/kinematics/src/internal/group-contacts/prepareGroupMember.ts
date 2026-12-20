@@ -54,14 +54,15 @@ export function prepareGroupMember(
 
   // Per-preparation observations are shared across constraints. Playback uses
   // the caller's rows and retains neither this table nor the sampled poses.
-  const samples: Map<number, IGroupMember["entry"]> = new Map([[start, entry]]);
+  const samples: Map<number, IGroupMember["entry"]> = new Map();
   return {
     id: track.id, index, rig, entry, solids, times: motion.times, rates,
     offset: { x: 0, y: 0, z: 0 },
     sample(time) {
       let row: IGroupMember["entry"] | undefined = samples.get(time);
       if (!row) {
-        row = track.sample({ filmSecond: time });
+        row = time === start && this.offset.x === 0 && this.offset.z === 0
+          ? entry : track.sample({ filmSecond: time }, this.offset);
         samples.set(time, row);
       }
       return row;

@@ -1,8 +1,13 @@
-import type { AutoMovieHumanoidBone } from "@automovie/interface";
+import type { AutoMovieHumanoidBone, IAutoMoviePerformanceReader, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { prepareRootTracks } from "../performance/prepareRootTracks";
 
-export interface IGroupTrack extends Pick<ReturnType<typeof prepareRootTracks>, "id" | "sample"> {
+export interface IGroupTrack {
+  readonly id: string;
+  sample(
+    instant: IAutoMoviePerformanceReader.IInstant,
+    offset?: IAutoMovieVector3,
+  ): ReturnType<ReturnType<typeof prepareRootTracks>["sample"]>;
   readonly groupMotion: {
     readonly times: readonly number[];
     readonly speed: number;
