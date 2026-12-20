@@ -25,8 +25,9 @@ export interface IAutoMovieMeshSkin {
   influences?: 4 | 8;
 
   /**
-   * The skeleton's humanoid bones and declared helpers, plus any roll
-   * helpers this skin declares in `rollHelpers`.
+   * The joint palette addressed by this mesh's bone indices. Entries can
+   * name anatomical pivots, humanoid bones, skeleton helpers or roll
+   * helpers declared in `rollHelpers`.
    */
   joints: AutoMovieSkinJoint[];
 

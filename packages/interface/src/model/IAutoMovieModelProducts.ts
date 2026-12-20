@@ -266,6 +266,11 @@ export namespace IAutoMovieModelProducts {
   /**
    * One anatomical rig, with a separate bind per shape and detail.
    *
+   * Draw `model` with its own skeleton and mesh palettes. For anatomical
+   * binding, read `bodyMesh` with `joints` and the shared `skeleton`. Several
+   * measured toe pivots can follow the same motion channel in the drawing.
+   * Keep each mesh's bone indices paired with its own palette.
+   *
    * Coordinate and contact products must be explicitly available for their respective reads.
    */
   export interface ISkin extends Pick<IAutoMovieHumanPreparedSkin,
@@ -273,6 +278,7 @@ export namespace IAutoMovieModelProducts {
   > {
     readonly skeleton: IAutoMovieHumanSharedSkeleton;
     readonly bind: string;
+    /** One inverse bind per entry of `bodyMesh.skin.joints`, in palette order. */
     readonly joints: readonly IAutoMovieModelProducts.IBindJoint[];
     /** Every render row has one physical source. Never weld by proximity. */
     readonly meshes: readonly IAutoMovieModelProducts.IBindMesh[];
