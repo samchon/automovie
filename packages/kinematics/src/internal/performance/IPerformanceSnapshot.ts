@@ -11,6 +11,7 @@ export interface IPerformanceSnapshot {
   readonly timing: IPerformanceTiming;
   readonly performers: readonly Context.IData<Pick<Performance.IPerformer, "id" | "source" | "pose" | "skins">>[];
   readonly environment: Context.IData<Performance["environment"]>;
+  readonly domainActors?: readonly string[];
   readonly simulations: Context.IData<NonNullable<Performance["simulations"]>>;
   readonly props: Context.IData<NonNullable<Performance["props"]>>;
   readonly groupContacts: Context.IData<NonNullable<Performance["groupContacts"]>>;

@@ -12,12 +12,13 @@ import { retainedMotion } from "./retainedMotion";
 export function selectWindow(
   reader: Reader,
   demand: Reader.IRequest,
+  projectBones: boolean = false,
 ): IAutoMovieResult<Reader, IAutoMovieCompilerFinding, null> {
   const interval: Reader["interval"] = demand.interval ?? reader.interval;
   if (!(interval.start >= reader.interval.start && interval.end <= reader.interval.end && interval.start <= interval.end))
     return motionFailure("motion.window", "range", null, "a covered interval", "The reader does not cover this interval.");
   const ids: readonly string[] | undefined = demand.performers;
-  if (!ids && !demand.interval) return { success: true, value: reader };
+  if (!ids && !demand.interval && !projectBones) return { success: true, value: reader };
   const selected = new Set(ids);
   const limited: Reader = preparePerformanceReader({
     ...reader,
@@ -27,15 +28,19 @@ export function selectWindow(
     events: reader.events.filter((event) => !ids || ids.includes(event.performer)),
   }, interval, (instant) => {
     const result: ReturnType<Reader["read"]> = reader.read(instant);
-    if (!result.success || !ids) return result;
+    if (!result.success || (!ids && !projectBones)) return result;
     const actors = new Map(result.value.performers.map((row) => [row.id, row]));
-    const missing = ids.find((id) => !actors.has(id));
+    const missing = ids?.find((id) => !actors.has(id));
     if (missing !== undefined) return motionFailure("motion.window", "reference", missing,
       "an active performer", "The requested performer is absent at this instant.");
     return { success: true, value: {
       ...result.value,
-      performers: ids.map((id) => structuredClone(actors.get(id)!)),
-      shapes: result.value.shapes.filter((row) => selected.has(row.entryId)),
+      performers: (ids ?? [...actors.keys()]).map((id) => {
+        const actor = actors.get(id)!;
+        const keep = !projectBones || demand.keypoints?.includes(id);
+        return structuredClone(keep ? actor : { ...actor, bones: null });
+      }),
+      shapes: ids ? result.value.shapes.filter((row) => selected.has(row.entryId)) : result.value.shapes,
     } };
   }, reader);
   if (retainedMotion in reader) Object.defineProperty(limited, retainedMotion, { value: reader[retainedMotion] });

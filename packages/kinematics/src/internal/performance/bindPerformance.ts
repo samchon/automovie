@@ -12,6 +12,8 @@ import type {
 import { prepareGroupContacts } from "../group-contacts/prepareGroupContacts";
 import { prepareHumanTracks } from "../human-action/prepareHumanTracks";
 import { motionFailure } from "../motion/motionFailure";
+import { prepareDomains, type installReplay } from "../playback/prepareDomains";
+import { selectWindow } from "./selectWindow";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 import { MotionEnvelope } from "./MotionEnvelope";
 import { prepareEntityTracks } from "./prepareEntityTracks";
@@ -28,6 +30,7 @@ export function bindPerformance(
   snapshot: IPerformanceSnapshot,
   demand: Reader.IRequest,
   recording: boolean = false,
+  replay?: ReturnType<typeof installReplay>,
 ): IAutoMovieResult<Reader, IAutoMovieCompilerFinding, Reader | null> {
   const { timing, environment, selection } = snapshot;
   const interval: Reader["interval"] = demand.interval ?? timing.interval;
@@ -43,6 +46,9 @@ export function bindPerformance(
     if (!compiled.success) return compiled;
     placements = compiled.value.placements;
   }
+  const domains = snapshot.simulations.some((row) => row.kind !== "kinematic") ||
+    snapshot.forces.length !== 0 || snapshot.props.some((row) => row.soft);
+  const domainActors = new Set(snapshot.domainActors);
   const performers: Reader.ISubject[] = [];
   const rigs = new Map<string, IRig>();
   const shapes: IAutoMovieEnvironmentCollisionShape[] = [];
@@ -54,7 +60,7 @@ export function bindPerformance(
         "one controller per placement", "Two performers control the same placed instance.");
       used.add(identity);
     }
-    const prepared = prepareSubject(request, snapshot, row, demand, placements, recording);
+    const prepared = prepareSubject(request, snapshot, row, demand, placements, recording || domainActors.has(row.id));
     if (!prepared.success) return prepared;
     if (prepared.value.rig) rigs.set(row.id, prepared.value.rig);
     performers.push(prepared.value.subject);
@@ -70,20 +76,8 @@ export function bindPerformance(
       simulations.push({ window, duration });
       continue;
     }
-    if (!(window.start >= 0 && duration > 0 && window.end <= timing.interval.end && window.step > 0 &&
-        Number.isSafeInteger(duration / window.step)))
-      return motionFailure("motion.simulate", "timing", i, "a window covered by whole declared steps",
-        "The step does not cover the requested simulation interval.", ["simulations", i]);
-    if (Object.keys(window.subjects).some((id) => !timing.performers.includes(id)))
-      return motionFailure("motion.simulate", "reference", i, "declared participants",
-        "A simulation subject is missing.", ["simulations", i]);
-    if (window.released?.length || Object.values(window.subjects).some((subject) => subject.releaseOnContact) ||
-        snapshot.forces.length)
-      return motionFailure("motion.simulate", "service", i, "a resolved physical world",
-        "The released or forced tracks need an admitted physical solve.", ["simulations", i]);
-    simulations.push({ window, duration });
   }
-  const ids: Set<string> = new Set(demand.performers ?? timing.performers);
+  const ids: Set<string> = new Set(domains ? timing.performers : demand.performers ?? timing.performers);
   const plans: ReturnType<typeof prepareRootTracks>[] = [];
   for (const row of performers) {
     const tracks = prepareEntityTracks(request, row, timing);
@@ -96,7 +90,7 @@ export function bindPerformance(
   const groups = snapshot.groupContacts.length ? prepareGroupContacts(snapshot, plans, rigs) : undefined;
   if (groups && !groups.success && !groups.value) return { ...groups, value: null };
   const byId = new Map(performers.map(({ id }, index) => [id, index]));
-  const order = demand.performers?.map((id) => byId.get(id)!);
+  const order = domains ? undefined : demand.performers?.map((id) => byId.get(id)!);
   const props = preparePropSites(request, snapshot);
   if (!props.success) return props;
   const custody = initialCustody(props.value, rigs, timing.interval);
@@ -106,14 +100,14 @@ export function bindPerformance(
     events: timing.events.filter((event) => ids.has(event.performer)),
     cues: timing.cues, interactions: timing.interactions,
     custody: custody.value, contacts: plans.flatMap((plan) => plan.contacts), simulations,
-  }, interval, (instant) => {
+  }, domains ? timing.interval : interval, (instant) => {
     const sampled = plans.map((plan) => plan.sample(instant, groups?.value?.offsets.get(plan.id)));
     const rows = sampled.map((row) => {
       const { id, bones, root } = row.subject;
       const rig = rigs.get(id);
       return { ...row, subject: { ...row.subject,
         polygon: rig && bones ? projectPolygon(rig, root, bones) : null,
-        bones: recording || demand.keypoints?.includes(id) ? bones : null,
+        bones: recording || domainActors.has(id) || demand.keypoints?.includes(id) ? bones : null,
       } };
     });
     return { success: true, value: {
@@ -134,6 +128,14 @@ export function bindPerformance(
       return local ? Rigid.prepareCompose(selected?.root ?? subject.root)(local) : undefined;
     },
   }, undefined, rigs.size ? rigs : undefined);
+  if (domains) {
+    const result = prepareDomains(request, snapshot, reader, replay);
+    if (!result.value) return result;
+    const window = selectWindow(result.value, demand, !recording);
+    if (!window.success) return window;
+    const errors = [...(groups && !groups.success ? groups.errors : []), ...(result.success ? [] : result.errors)];
+    return errors.length ? { success: false, errors, value: window.value } : window;
+  }
   if (groups && !groups.success) return { ...groups, value: reader };
   if (!groups && !snapshot.forces.length && !snapshot.props.length)
     Object.defineProperty(reader, retainedMotion, { value: new MotionEnvelope(plans, selection) });

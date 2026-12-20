@@ -10,6 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
+import { installReplay } from "../playback/prepareDomains";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 import type { IPerformanceTiming } from "./IPerformanceTiming";
 import { bindPerformance } from "./bindPerformance";
@@ -47,6 +48,7 @@ export function installPerformance(
   registry: Registry,
   clock: ReturnType<typeof registerPhaseClock>,
 ): (request: Request) => Methods {
+  const replay = installReplay(registry);
   const snapshot = registry.register<{
     selection: Selection; demand: Reader.IRequest;
   }, IPerformanceSnapshot, string, "content">({
@@ -74,7 +76,7 @@ export function installPerformance(
       const scope: Request = typeof source !== "string" && "type" in source ? request.with(source) : request;
       const result = scope.run({ selection }, (context) =>
         snapshot(context, { type: "content", input: { selection, demand } }));
-      return result.success ? bindPerformance(scope, result.value, demand, recording) : result;
+      return result.success ? bindPerformance(scope, result.value, demand, recording, replay) : result;
     }
     const prepare: Methods["prepare"] = (source, demand, recording) => {
       const result = build(source, demand, recording);

@@ -114,11 +114,18 @@ export function prepareSubject(
   const polygon = demand.polygon?.includes(id);
   const groups = snapshot.groupContacts.filter((group) => group.members.includes(id));
   const marker = groups.find((group) => group.material)?.material;
+  const physical = snapshot.simulations.some((window) => window.kind !== "kinematic" &&
+    Object.hasOwn(window.subjects, id));
   const shaped = demand.shapes?.includes(id) || groups.length > 0;
   const animated = snapshot.timing.humans?.some((part) => part.row.performer === id &&
     part.parts.some((p) => p.type !== "entered" && p.type !== "claim" && p.type !== "contact"));
   const sites = new Map<string, { bone: AutoMovieHumanoidBone; frame: IAutoMovieRigidTransform }>();
   const names = new Set(requests.filter((r) => r.type === "site").map((r) => r.path[0]));
+  for (const force of snapshot.forces) {
+    if (force.subject !== id) continue;
+    if (typeof force.at === "string") names.add(force.at);
+    else if (force.at.type === "region") names.add(force.at.region);
+  }
   for (const group of groups)
     for (const { a, b } of group.contacts)
       for (const end of [a, b])
@@ -227,13 +234,13 @@ export function prepareSubject(
     }
   }
   const shapes: IAutoMovieEnvironmentCollisionShape[] = [];
-  if (shaped && retained && human && bones) {
-    const profile = marker ? undefined : request.model.product(human, { type: "profile" });
+  if ((shaped || physical) && retained && human && bones) {
+    const profile = marker && !physical ? undefined : request.model.product(human, { type: "profile" });
     if (profile && !profile.success) return profile;
     const measured = marker ? undefined : request.model.product(human, { type: "measure" });
     retained = { ...retained, profile: profile?.value,
       stature: measured?.success ? measured.value.stature : undefined };
-    const segments = marker ? [{ bone: marker.bone, shapes: [{
+    const segments = !shaped ? [] : marker ? [{ bone: marker.bone, shapes: [{
       id: "marker", kind: "sphere" as const, radius: marker.radius, material: "",
       transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
     }] }] : profile!.value.segments;

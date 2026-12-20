@@ -36,6 +36,28 @@ export function prepareSnapshot(
   const props = (root.field("props")?.value ?? []).map((prop) => prop.subject
     ? { ...prop, subject: subjectAt(prop.subject, "prop", prop.id) } : prop);
   const dependencies = new Set(ids);
+  const domainActors = new Set<string>();
+  const simulations = root.field("simulations")?.value ?? [];
+  const forces = root.field("forces")?.value ?? [];
+  for (const window of simulations)
+    if (window.kind !== "kinematic")
+      for (const subject of Object.keys(window.subjects)) domainActors.add(subject);
+  for (const force of forces) domainActors.add(force.subject);
+  for (const { soft } of props) {
+    if (!soft) continue;
+    if (soft.type === "clothFollow") domainActors.add(soft.wearer);
+    const domain = soft.type === "clothFollow" ? soft.cloth : soft;
+    if (domain.type !== "indexed-cloth" && domain.type !== "lattice") continue;
+    if (domain.type === "lattice" && domain.skin) domainActors.add(domain.skin.actor);
+    for (const { binding } of domain.anchors) {
+      if (!binding) continue;
+      if (binding.kind !== "node") domainActors.add(binding.actor);
+      else if (!props.some((prop) => prop.id === binding.node)) dependencies.add(binding.node);
+    }
+    for (const collider of domain.colliders)
+      if (collider.kind === "body-capsule") domainActors.add(collider.actor);
+  }
+  for (const id of domainActors) dependencies.add(id);
   const groupContacts = root.field("groupContacts")?.value ?? [];
   for (const group of groupContacts)
     for (const member of group.members) dependencies.add(member);
@@ -62,8 +84,8 @@ export function prepareSnapshot(
   return { success: true, value: {
     selection, timing: timing.value, performers,
     environment: performers.some((row) => row.source.type === "placement") ? root.field("environment")?.value : undefined,
-    simulations: root.field("simulations")?.value ?? [],
+    simulations, domainActors: [...domainActors],
     props, groupContacts,
-    forces: root.field("forces")?.value ?? [],
+    forces,
   } };
 }
