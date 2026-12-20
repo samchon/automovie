@@ -123,6 +123,7 @@ export function installModel(
           return modelCut(request, cut, source, demand);
         }
         const tag = "target" in source ? source.target : source.type;
+        if (tag === "human" && demand.type === "solids") return people().product(...args);
         if ((tag === "human" || tag === "skin" || tag === "dressing") &&
           ["scene", "anthropometry", "measure", "bodyMeasure", "skeleton", "jointTable", "kinematics", "control",
             "profile", "humanSegments", "polygon", "humanoid", "humanoidSite", "polygonBind", "polygonModules", "skin", "skinPreparation", "wearer", "garmentMeasurements",
