@@ -179,13 +179,14 @@ export namespace IAutoMovieModelDeclaration {
   /**
    * Ordinary arithmetic over the same placement's chosen dimensions.
    *
-   * Addition and subtraction require matching units. A literal beside a
-   * dimension in a sum uses that dimension's unit. Literal factors are
-   * dimensionless. Reject incompatible results, zero divisors and overflow.
+   * Addition, subtraction, minimum and maximum preserve the common unit.
+   * A literal in these operations takes the other operand's unit. Literal
+   * factors are dimensionless. Validate both operands even when selecting an
+   * extremum. Reject incompatible units, zero divisors and nonfinite values.
    * Measured and physical relationships remain distinct compiler services.
    */
   export interface IArithmetic<Dimension extends string> {
-    readonly operator: "+" | "-" | "*" | "/";
+    readonly operator: "+" | "-" | "*" | "/" | "min" | "max";
     readonly left: number | IAutoMovieModelDeclaration.IQuantity<Dimension> | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
     readonly right: number | IAutoMovieModelDeclaration.IQuantity<Dimension> | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
     readonly location?: IAutoMovieCompilerLocation;
