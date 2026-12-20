@@ -1,0 +1,39 @@
+import type { IAutoMovieCompilerFilm, IAutoMovieMotionTakeAnchor, IAutoMovieProductionReader } from "@automovie/interface";
+
+import type { IBinding } from "../binding/IBinding";
+import type { ISpan } from "../edit-clock/ISpan";
+import { displayTime } from "../edit-clock/displayTime";
+import type { ProductionReader } from "../reader/ProductionReader";
+
+export function takePrefix(reader: ProductionReader, anchor: IAutoMovieMotionTakeAnchor): unknown {
+  const through: number = anchor.outputSeconds;
+  function included(second: number): boolean {
+    return second < through || (second === through && anchor.side === "after");
+  }
+  const events: IAutoMovieCompilerFilm.IEvent[] = reader.events.filter(
+    (event: IAutoMovieCompilerFilm.IEvent): boolean => included(event.productionSecond));
+  const entries: unknown[] = [];
+  for (const span of reader.bound.edit.spans) {
+    if (!included(span.entry.activeStart)) break;
+    const binding: IBinding | undefined = reader.bound.bindings.get(span.entry.entryId);
+    if (!binding) {
+      entries.push(span.entry);
+      continue;
+    }
+    const { events: authored, source, ...shot } = binding.shot;
+    const visible: Set<string> = new Set();
+    for (const event of events)
+      if (event.entryId === span.entry.entryId && !event.action && !event.cue && !event.interaction) visible.add(event.id);
+    entries.push({ shot, scene: binding.scene, sceneName: binding.sceneName, performance: binding.performance,
+      environment: binding.environment, events: authored?.filter((event): boolean => visible.has(event.id)),
+      entry: span.entry.entryId, start: span.entry.start, activeStart: span.entry.activeStart,
+      end: Math.min(through, span.entry.end), activeEnd: Math.min(through, span.entry.activeEnd),
+      offset: displayTime(span.offset), origin: displayTime(span.origin), speed: displayTime(span.speed),
+      transition: included(span.entry.end - (span.entry.play?.transition?.inOffset ?? 0)) ? span.entry.play?.transition : null,
+    });
+  }
+  const join: ReturnType<IAutoMovieProductionReader["read"]> = anchor.side === "before" ?
+    reader.present(through, "left") : reader.read(through);
+  if (!join.success) return null;
+  return { sequence: reader.sequenceId, rate: reader.rate, entries, events, picture: join.value.picture };
+}
