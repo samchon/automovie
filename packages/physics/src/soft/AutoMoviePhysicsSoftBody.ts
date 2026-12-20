@@ -6,6 +6,8 @@ import {
   type IAutoMovieGarmentTopology,
   type IAutoMovieIndexedSoftCloth,
   type IAutoMovieMeshPiece,
+  type IAutoMovieMotionIndexedCloth,
+  type IAutoMovieMotionLattice,
   type IAutoMovieProjectSoftClothSelfContact,
   type IAutoMovieProjectSoftCordSelfContact,
   type IAutoMovieResult,
@@ -29,6 +31,7 @@ import {
 
 import { prepareSimulateSoftBodyWithBoundaries as prepareSimulateSoftBodyWithBoundariesInternal } from "../internal/soft-body-boundary/prepareSimulateSoftBodyWithBoundaries";
 import { prepareSoftBodyBoundaryIntegration } from "../internal/soft-body-boundary/prepareSoftBodyBoundaryIntegration";
+import { prepareSoftReplay } from "../internal/soft-body-boundary/prepareSoftReplay";
 import { prepareSoftBodyContactProjection } from "../internal/soft-body-colliders/prepareSoftBodyContactProjection";
 import { prepareProjectSoftClothSelfContact as prepareProjectSoftClothSelfContactInternal } from "../internal/soft-body-contact/prepareProjectSoftClothSelfContact";
 import { prepareProjectSoftCordSelfContact as prepareProjectSoftCordSelfContactInternal } from "../internal/soft-body-cord-contact/prepareProjectSoftCordSelfContact";
@@ -68,6 +71,27 @@ import type { IStepHistory } from "../internal/step-history/IStepHistory";
 
 /** Public operations for Auto Movie Engine Soft Body. */
 export namespace AutoMoviePhysicsSoftBody {
+  /** Detached reads on the fixed solver clock, including step zero. */
+  export interface IReplay {
+    positions(seconds: number): number[];
+    rim(name: string, seconds: number): IAutoMovieVector3[] | null;
+    load(performer: string, side: "left" | "right", seconds: number): IAutoMovieVector3;
+  }
+
+  /**
+   * Integrate supplied boundaries once in absolute step order.
+   *
+   * Named rims follow the mesh winding from their declared marker. Loads
+   * are the constraint reactions on each hand in world newtons. Reads
+   * outside the recorded steps throw. Unknown rim names return null.
+   */
+  export function prepareReplay(
+    domain: IAutoMovieMotionIndexedCloth | IAutoMovieMotionLattice,
+    boundaries: readonly IAutoMovieSoftBodyBoundarySample[],
+  ): IAutoMovieResult<IReplay, IAutoMovieConstraintError, null> {
+    return prepareSoftReplay(domain, boundaries);
+  }
+
   /**
    * Prepare Coulomb friction for one particle a collider has just pushed out,
    * in place: the position-based friction of Macklin, Müller, Chentanez and Kim
