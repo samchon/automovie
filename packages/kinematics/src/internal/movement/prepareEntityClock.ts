@@ -5,6 +5,7 @@ import type { IEntityClock } from "./IEntityClock";
 import type { IRoute } from "./IRoute";
 import { channelValue } from "./channelValue";
 import { prepareFlight } from "./prepareFlight";
+import { prepareJet } from "./prepareJet";
 import { prepareLever } from "./prepareLever";
 import { prepareMove } from "./prepareMove";
 import { prepareRateChannel } from "./prepareRateChannel";
@@ -46,14 +47,28 @@ export function prepareEntityClock(
     return true;
   }
   let flight: IEntityClock["flight"];
-  if (course?.type === "flight") {
+  let jet: IEntityClock["jet"];
+  if (course?.type === "jet") {
+    const plan = prepareJet(course);
+    if (!plan) return null;
+    jet = plan;
+    include(plan.start, plan.end);
+    for (let i = 0; i < plan.count; ++i) {
+      const begin = plan.start + i * plan.period;
+      const cutoff = begin + plan.law.power;
+      const next = plan.start + (i + 1) * plan.period;
+      const coast = course.contraction + course.refill === 1 ? next : cutoff + course.refill * plan.period;
+      if (!(begin < cutoff && cutoff < coast && coast <= next) ||
+          !cue("contract" + i, begin) || !cue("refill" + i, cutoff) || !cue("coast" + i, coast)) return null;
+    }
+  } else if (course?.type === "flight") {
     const plan = prepareFlight(course);
     if (!plan) return null;
     flight = plan;
     include(plan.start, plan.end);
     for (const { label, time } of plan.instants) if (!cue(label, time)) return null;
   } else if (course?.type === "trajectory") {
-    if (course.bank !== undefined) return null;
+    if (course.bank !== undefined && course.bank !== 0) return null;
     if (trajectory) {
       include(trajectory.knots[0]!, trajectory.end);
       for (const { label, time } of trajectory.instants) if (!cue(label, time)) return null;
@@ -199,6 +214,6 @@ export function prepareEntityClock(
       ordered.push({ link, initial: 0, moves: [], roll });
     }
   }
-  return { start, end, source, channels: ordered, path, route, flight,
+  return { start, end, source, channels: ordered, path, route, flight, jet,
     instants: instants.filter((item) => item.time >= start && item.time <= end).sort((a, b) => a.time - b.time) };
 }

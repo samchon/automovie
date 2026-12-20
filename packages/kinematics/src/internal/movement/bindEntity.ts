@@ -16,6 +16,7 @@ import type { IEntityClock } from "./IEntityClock";
 import { channelValue } from "./channelValue";
 import { leverLaunch } from "./leverLaunch";
 import { prepareFlight } from "./prepareFlight";
+import { prepareJet } from "./prepareJet";
 import { prepareEntityRig } from "./prepareEntityRig";
 import { prepareLeggedSkin } from "./prepareLeggedSkin";
 import { prepareStandingBody } from "./prepareStandingBody";
@@ -99,6 +100,7 @@ export function bindEntity(
   function root(time: number): Frame {
     const t = limit(time);
     if (clock.flight) return prepareFlight.frame(clock.flight.phases, t).transform;
+    if (clock.jet) return prepareJet.frame(clock.jet, t).transform;
     if (stride) return stride.root(t);
     if (wheels) return wheels.root(t);
     if (inputs.trajectory) {
@@ -184,6 +186,7 @@ export function bindEntity(
     instants: instants.map((row) => ({ ...row })),
     frame: (type, id, time) => rig ? rig.frame(pose(time), type, id) : null,
     rate(time) {
+      if (clock.jet && time >= start && time <= end) return prepareJet.frame(clock.jet, time);
       if (course?.type === "path" || clock.route || inputs.trajectory) return null;
       if (clock.flight && time >= start && time <= end && time >= clock.flight.start && time <= clock.flight.end)
         return prepareFlight.frame(clock.flight.phases, time);
