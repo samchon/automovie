@@ -1,60 +1,46 @@
-import type {
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanTravelCar,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanTravelCar } from "@automovie/interface";
 
-import { CAR_ENTRY } from "../../internal/vehicle-transfers/CAR_ENTRY";
-import { HUMAN_TRAVEL_CAR_CLEAR } from "../../internal/vehicle-transfers/HUMAN_TRAVEL_CAR_CLEAR";
+import { AutoMovieMotionHumanClearance } from "../../primitives/human/authoring/contact/AutoMovieMotionHumanClearance";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
-/** Action templates that move a standing performer into a car seat. */
+/** Transfer a standing performer through an open door onto a car seat. */
 export namespace AutoMovieMotionHumanCar {
-  /**
-   * Get into a car seat through its open door, leg first.
-   *
-   * Enter standing beside the door, facing about the seat's way. The leg nearer
-   * the car goes in (`leadIn`), the pelvis lands on the seat at the decisive
-   * `seated`, and the trailing leg swings in at the end (`swung`). The hand away
-   * from the door takes the seat's declared handhold, such as a driver's
-   * steering rim, and the crown passes under the opening's top. The other hand
-   * and both arms stay free for an overlay. A ride can follow from `swung`.
-   *
-   * @param context The standing performer, the seat and the door's opening.
-   * @returns The prepared entry, decisive at `seated`, ending seated.
-   * @see AutoMovieMotionHumanBase.carEntry
-   * @mechanics delegated
-   */
+  /** The seat, entry contacts, door opening and required head clearance in metres. */
+  export interface IEntry extends AutoMovieMotionHumanBase.ICarEntry {
+    through: IAutoMovieMotionHumanTravelCar.IParams["through"];
+    gap: number;
+  }
+
+  /** Seat the pelvis before the trailing foot enters. Keep the crown clear throughout. */
   export function getIn(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTravelCar.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const { seat, through, hold }: IAutoMovieMotionHumanTravelCar.IParams =
-      context.params;
-    const { clock, operation } = AutoMovieMotionHumanBase.carEntry({
-      seat,
-      hold,
-    });
-    return CAR_ENTRY(context, {
-      timing: clock,
-      operands: [
-        operation,
-        {
-          type: "keepClear",
-          props: {
+    props: IEntry,
+  ): Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding"> {
+    const { operation, clock } = AutoMovieMotionHumanBase.carEntry(props);
+    return {
+      name: "getIn",
+      law: {
+        type: "human",
+        timing: { type: "input" },
+        base: { type: "input", operation: "sided", name: "entry" },
+        parts: [
+          { type: "input", operation: "keepClear", name: "door", over: ["base"] },
+        ],
+        policy: { decisive: "seated" },
+      },
+      binding: {
+        timing: clock,
+        operands: {
+          entry: operation,
+          door: AutoMovieMotionHumanClearance.keep({
             regions: ["crown"],
-            obstacle: through,
-            gap: HUMAN_TRAVEL_CAR_CLEAR,
+            obstacle: props.through,
+            gap: props.gap,
             start: "leadIn",
             end: "swung",
-          },
+          }),
         },
-      ],
-    });
+      },
+    };
   }
 }

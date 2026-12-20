@@ -731,7 +731,7 @@ describe("AutoMovieMotionHumanBase declarations in a composition", () => {
     const seat = seatOf(body);
     const seatedPlan = compileTimed(
       context,
-      AutoMovieMotionHumanBase.prepareSeating({ seat, hold: 0.5 }),
+      AutoMovieMotionHumanBase.prepareSeating({ seat, descent: 0.9, forward: 0.6, settle: 0.5, hold: 0.5 }),
     );
     const motion = requireMotionValue(seatedPlan);
     assert.equal(motion.ends?.kind, "seated");
@@ -740,7 +740,19 @@ describe("AutoMovieMotionHumanBase declarations in a composition", () => {
     const crossed = requireMotionValue(
       compileTimed(
         context,
-        AutoMovieMotionHumanBase.prepareSeating({ seat, hold: 1, legs: "crossed" }),
+        AutoMovieMotionHumanBase.prepareSeating({
+          seat, descent: 0.9, forward: 0.6, settle: 0.5, hold: 0.4,
+          cross: {
+            duration: 0.6,
+            target: {
+              type: "proportional",
+              of: { type: "link", link: "rightFoot" },
+              axes: "heading",
+              x: { shares: { hipHalfWidth: -0.8 } },
+              z: { shares: { hipHalfWidth: 1.2 } },
+            },
+          },
+        }),
       ),
     );
     assert.equal(crossed.ends?.kind, "seated");
@@ -796,11 +808,13 @@ describe("AutoMovieMotionHumanBase declarations in a composition", () => {
       { name: "settled", length: 0.5, fixed: true, event: false },
     ]);
     const kneel = AutoMovieMotionHumanBase.kneelDown<
-      "lowering" | "stepping" | "contact" | "settled"
+      "lowering" | "stepping" | "contact" | "settled" | "end"
     >({
       knees: "one",
       lead: "right",
       hands: "thigh",
+      heldUntil: "end",
+      posture: { left: { hip: 90, knee: 90 }, right: { knee: 90 } },
       times: {
         start: "lowering",
         stepped: "stepping",
@@ -825,6 +839,8 @@ describe("AutoMovieMotionHumanBase declarations in a composition", () => {
       knees: "one",
       lead: "right",
       hands: "thigh",
+      heldUntil: "settled",
+      posture: { left: { hip: 90, knee: 90 }, right: { knee: 90 } },
       times: {
         start: "lowering",
         stepped: "stepping",
@@ -841,7 +857,11 @@ describe("AutoMovieMotionHumanBase declarations in a composition", () => {
     const transition = requireMotionValue(
       compileTimed(
         context,
-        AutoMovieMotionHumanBase.prepareKneelTransition({ kind: "one", knee: "right", hold: 0.5 }),
+        AutoMovieMotionHumanBase.prepareKneelTransition({
+          kind: "one", knee: "right", hold: 0.5, rise: true,
+          step: 0.5, lower: 0.5, settle: 0.5,
+          posture: { left: { hip: 90, knee: 90 }, right: { knee: 90 } },
+        }),
       ),
     );
     assert.equal(transition.ends?.kind, "standing");
@@ -851,6 +871,8 @@ describe("AutoMovieMotionHumanBase declarations in a composition", () => {
         context,
         AutoMovieMotionHumanBase.prepareKneelTransition({
           kind: "both",
+          step: 0.5, lower: 0.5, settle: 0.5,
+          posture: { both: { knee: 90 } },
           knee: "left",
           hold: 0.5,
           rise: false,
@@ -1258,6 +1280,7 @@ describe("AutoMovieMotionHumanBase declarations in a composition", () => {
           AutoMovieMotionHumanBase.roll<"down" | "tuck" | "over" | "up">({
             start: "down",
             tucked: "tuck",
+            tuck: { trunk: { spine: [30, 0, 0], neck: 25 }, both: { hip: 110, knee: 125 } },
             rolled: "over",
             risen: "up",
             direction,
@@ -1284,9 +1307,9 @@ describe("AutoMovieMotionHumanBase declarations in a composition", () => {
           start: "up",
           lead: "right",
           route: [
-            { stage: "sit", time: "sit" },
-            { stage: "squat", time: "squat" },
-            { stage: "stood", time: "stood" },
+            { stage: "sit", time: "sit", posture: { both: { hip: 90, knee: 90 } } },
+            { stage: "squat", time: "squat", posture: { trunk: { pitch: 30 }, both: { hip: 110, knee: 115 } } },
+            { stage: "stood", time: "stood", posture: { trunk: { pitch: 0 } } },
           ],
         }),
         timing,
@@ -1599,14 +1622,22 @@ describe("AutoMovieMotionHumanBase declarations in a composition", () => {
     const entry = requireMotionValue(
       compileTimed(
         context,
-        AutoMovieMotionHumanBase.carEntry({ seat, hold: 0.5 }),
+        AutoMovieMotionHumanBase.carEntry({
+          seat,
+          approach: { type: "world", transform: { position: seat.at!, rotation: identity } },
+          settling: 0.25, transfer: 1.8, swing: 1, hold: 0.5,
+        }),
       ),
     );
     assert.equal(entry.ends?.kind, "seated");
     const quicker = requireMotionValue(
       compileTimed(
         context,
-        AutoMovieMotionHumanBase.carEntry({ seat, hold: 0.2 }),
+        AutoMovieMotionHumanBase.carEntry({
+          seat,
+          approach: { type: "world", transform: { position: seat.at!, rotation: identity } },
+          settling: 0.25, transfer: 1.8, swing: 1, hold: 0.2,
+        }),
       ),
     );
     assert.ok(entry.end > quicker.end, `${entry.end} s vs ${quicker.end} s`);

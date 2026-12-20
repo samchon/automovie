@@ -1,0 +1,91 @@
+import { AutoMovieArchetypeCar } from "@automovie/archetypes";
+import { AutoMovieCompiler } from "@automovie/compiler";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieMotionFrameTargetSite,
+  IAutoMoviePerformanceReader,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { onTestFinished, test } from "vitest";
+
+import { movementRig } from "../../internal/test/motions/movementRig";
+import { M_AVERAGE } from "../../internal/test/people/M_AVERAGE";
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanCar } from "./AutoMovieMotionHumanCar";
+
+test("the driver sits through the specified aperture before the trailing foot enters", () => {
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  onTestFinished(() => compiler.close());
+  const location: IAutoMovieCompilerLocation = {
+    file: "packages/motions/src/templates/carrier/AutoMovieMotionHumanCar.test.ts",
+    line: 24,
+    column: 17,
+  };
+  const sedan = AutoMovieArchetypeCar.create({ id: "sedan", kind: "sedan", location });
+  const site = (id: string): IAutoMovieMotionFrameTargetSite => ({
+    type: "site", entity: "car", site: id,
+  });
+  const track = AutoMovieMotionHumanChain.subject("driver").play({
+    id: "board",
+    location,
+    ...AutoMovieMotionHumanCar.getIn({
+      seat: { carrier: "car", point: "driverSeat" },
+      approach: site("driverSeat"),
+      through: { type: "aperture", entity: "car", id: "driverAperture" },
+      gap: 0.02,
+      settling: 0.25, transfer: 1.8, swing: 1, hold: 0.5,
+    }),
+  }).play({
+    id: "remain",
+    name: "sit",
+    location,
+    law: {
+      type: "human",
+      timing: { type: "sequence", props: { phases: [{ name: "hold", length: 1 }] } },
+      base: AutoMovieMotionHumanBase.seat(),
+      parts: [],
+      policy: {},
+    },
+  });
+  const result = compiler.motion.prepare({
+    type: "performance",
+    id: "boarding",
+    location,
+    props: [{ id: "car", location, subject: sedan, points: {}, frame: movementRig.ORIGIN, fixed: true }],
+    performers: [{
+      id: track.subject,
+      location,
+      source: {
+        type: "spawn",
+        subject: { type: "human", id: "driver", location, parameters: M_AVERAGE.params },
+        frame: {
+          position: { x: 0.75, y: 0, z: -0.2 },
+          rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
+        },
+      },
+      actions: track.actions,
+    }],
+  });
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  const [entry, seated]: readonly IAutoMoviePerformanceReader.IAction[] = result.value.actions;
+  assert.ok(entry && seated);
+  const times = new Map(entry.instants.map(({ name, filmSecond }) => [name, filmSecond]));
+  assert.ok(times.get("leadIn")! < times.get("seated")!);
+  assert.ok(times.get("seated")! < times.get("swung")!);
+  assert.equal(entry.decisive, times.get("seated"));
+  assert.equal(seated.entry, entry.interval.end);
+  assert.ok(result.value.contacts.some((contact) =>
+    contact.part === "seat" && contact.counterpart === "car",
+  ));
+  const steps = result.value.contacts.filter(({ action, support }) =>
+    action === "board" && support.kind === "prop" &&
+    (support.point === "driverLeftRest" || support.point === "accelerator"),
+  );
+  assert.equal(steps.length, 2);
+  const seconds = steps.map(({ start }) =>
+    entry.interval.start + start * (entry.interval.end - entry.interval.start),
+  ).sort((a, b) => a - b);
+  assert.ok(Math.abs(seconds[0]! - times.get("seated")!) < 1e-8);
+  assert.ok(Math.abs(seconds[1]! - times.get("swung")!) < 1e-8);
+});
