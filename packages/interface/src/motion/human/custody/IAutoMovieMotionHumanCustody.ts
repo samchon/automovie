@@ -230,9 +230,10 @@ export namespace IAutoMovieMotionHumanCustody {
     /** The instant the prop bears there. */
     time: Instant;
     /**
-     * The instant the hand lets go and custody passes, after holding the prop
-     * still at the destination from `at` (a jacket held open while the wearer
-     * threads the sleeves); `at` when absent.
+     * The instant the hand lets go and custody passes. From `time` until
+     * then the hand keeps the prop seated relative to the destination, as
+     * when holding a jacket open while the wearer threads the sleeves.
+     * Omit to release at `time`.
      */
     holdEnd?: Instant;
     /** The instant the hand has opened and retracted. */

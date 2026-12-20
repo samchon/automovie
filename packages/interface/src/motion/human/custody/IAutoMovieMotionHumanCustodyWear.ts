@@ -22,14 +22,14 @@ export interface IAutoMovieMotionHumanCustodyWear {
     | IAutoMovieMotionFrameTargetSegment;
   /**
    * Metres and rotation in the wear frame. With `IPlace.via`, the named
-   * socket takes this pose. Otherwise the prop's origin takes it. Omit to lay
-   * the prop against the wear site's outward normal.
+   * socket takes this pose. Otherwise the prop's origin takes it. Omit both
+   * `offset` and `seat` to lay it against the wear site's outward normal.
    */
   offset?: IAutoMovieRigidTransform;
   /**
    * The place the prop's `via` socket, or its origin, is laid on, read as the
    * prop lands, such as a hat's former seat. The prop then keeps that place on the
-   * bone of `on`. State either this or `offset`.
+   * bone of `on`. A seat and an offset are mutually exclusive.
    */
   seat?: IAutoMovieMotionFrameTarget;
 }
