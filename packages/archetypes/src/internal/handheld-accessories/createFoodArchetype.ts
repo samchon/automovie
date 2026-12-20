@@ -83,10 +83,38 @@ function drawFood(
           bread: {
             bands: FOOD_BANDS.bread,
             limits: {
-              length: { minimum: 0, open: "minimum" },
-              width: { minimum: 0, open: "minimum" },
-              height: { minimum: 0, open: "minimum" },
-              mass: { minimum: 0, open: "minimum" },
+              length: {
+                required: true,
+                minimum: 0,
+                maximum: null,
+                open: "minimum",
+                unit: "m",
+                source: "Measured loaf length",
+              },
+              width: {
+                required: true,
+                minimum: 0,
+                maximum: null,
+                open: "minimum",
+                unit: "m",
+                source: "Measured loaf width",
+              },
+              height: {
+                required: true,
+                minimum: 0,
+                maximum: null,
+                open: "minimum",
+                unit: "m",
+                source: "Measured loaf height",
+              },
+              mass: {
+                required: true,
+                minimum: 0,
+                maximum: null,
+                open: "minimum",
+                unit: "kg",
+                source: "Measured loaf mass",
+              },
             },
             ...(params.model !== undefined
               ? { choices: { model: { value: params.model, options: {} } } }
@@ -110,8 +138,22 @@ function drawFood(
           drumstick: {
             bands: FOOD_BANDS.drumstick,
             limits: {
-              length: { minimum: FOOD_KNUCKLE.length, open: "minimum" },
-              diameter: { minimum: 0, open: "minimum" },
+              length: {
+                required: true,
+                minimum: FOOD_KNUCKLE.length,
+                maximum: null,
+                open: "minimum",
+                unit: "m",
+                source: "Measured drumstick length beyond its bare knuckle",
+              },
+              diameter: {
+                required: true,
+                minimum: 0,
+                maximum: null,
+                open: "minimum",
+                unit: "m",
+                source: "Measured drumstick meat diameter",
+              },
             },
             ...(params.model !== undefined
               ? { choices: { model: { value: params.model, options: {} } } }

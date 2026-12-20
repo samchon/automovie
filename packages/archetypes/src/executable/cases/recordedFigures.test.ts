@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
 import { listArchetypeFamilies } from "./internal/listArchetypeFamilies";
 
 /**
@@ -34,16 +35,18 @@ describe("a model records a stated figure and refuses one outside its band", ():
   test.each(CASES)("%s %s", (_name, dimension, family): void => {
     const { minimum, maximum } = family.BANDS[dimension]!;
     for (const figure of [minimum, maximum]) {
-      const made = family.create({ [dimension]: figure }, 1);
-      assert.ok(made.success);
-      assert.equal(
-        (made.value.dimensions as Readonly<Record<string, number>>)[dimension],
-        figure,
+      const made = compiler.model.compile(
+        family.create({ [dimension]: figure }, 1),
       );
+      assert.ok(made.success);
+      assert.equal(made.value.model.dimensions[dimension], figure);
     }
     // A read figure's band is one value wide, so its margin comes from the value.
     const margin = (maximum - minimum || Math.abs(maximum)) / 1000;
     for (const figure of [minimum - margin, maximum + margin])
-      assert.ok(!family.create({ [dimension]: figure }, 1).success);
+      assert.ok(
+        !compiler.model.compile(family.create({ [dimension]: figure }, 1))
+          .success,
+      );
   });
 });

@@ -28,10 +28,38 @@ export function drawSmoking(
   const cigarette: IAutoMovieModelOption<SmokingPropDrawDimension> = {
     bands: SMOKING_PROP_DRAW_BANDS.cigarette,
     limits: {
-      length: { minimum: 0, open: "minimum" },
-      diameter: { minimum: 0, open: "minimum" },
-      filter: { minimum: 0, maximum: "length", open: "both" },
-      mass: { minimum: 0, open: "minimum" },
+      length: {
+        required: true,
+        minimum: 0,
+        maximum: null,
+        open: "minimum",
+        unit: "m",
+        source: "Measured cigarette length",
+      },
+      diameter: {
+        required: true,
+        minimum: 0,
+        maximum: null,
+        open: "minimum",
+        unit: "m",
+        source: "Measured cigarette diameter",
+      },
+      filter: {
+        required: true,
+        minimum: 0,
+        maximum: "length",
+        open: "both",
+        unit: "m",
+        source: "Measured cigarette filter length inside overall length",
+      },
+      mass: {
+        required: true,
+        minimum: 0,
+        maximum: null,
+        open: "minimum",
+        unit: "kg",
+        source: "Measured cigarette mass",
+      },
     },
     ...(params.model !== undefined
       ? { choices: { model: { value: params.model, options: {} } } }

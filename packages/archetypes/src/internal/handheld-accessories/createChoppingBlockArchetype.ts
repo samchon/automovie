@@ -27,9 +27,30 @@ export function createChoppingBlockArchetype(
       seed,
       fixed: params,
       limits: {
-        radius: { minimum: 0, open: "minimum" },
-        height: { minimum: 0, open: "minimum" },
-        mass: { minimum: 0, open: "minimum" },
+        radius: {
+          required: true,
+          minimum: 0,
+          maximum: null,
+          open: "minimum",
+          unit: "m",
+          source: "Measured chopping block radius",
+        },
+        height: {
+          required: true,
+          minimum: 0,
+          maximum: null,
+          open: "minimum",
+          unit: "m",
+          source: "Measured chopping block height",
+        },
+        mass: {
+          required: true,
+          minimum: 0,
+          maximum: null,
+          open: "minimum",
+          unit: "kg",
+          source: "Measured chopping block mass",
+        },
       },
     },
     parts: [

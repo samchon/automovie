@@ -1,4 +1,3 @@
-export * from "./AutoMovieArchetype";
 export * from "./AutoMovieArchetypeArticulation";
 export * from "./AutoMovieArchetypeBand";
 export * from "./AutoMovieArchetypeBandUnit";
@@ -10,4 +9,3 @@ export * from "./AutoMovieArchetypeMarks";
 export * from "./AutoMovieArchetypeMaterial";
 export * from "./AutoMovieArchetypeUnits";
 export * from "./IAutoMovieArchetypeBand";
-export * from "./IAutoMovieArchetypeProps";

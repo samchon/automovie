@@ -30,7 +30,16 @@ export function createCleaningArchetype(
           cloth: { bands: CLEANING_BANDS.cloth },
           sponge: {
             bands: CLEANING_BANDS.sponge,
-            limits: { mass: { minimum: 0, open: "minimum" } },
+            limits: {
+              mass: {
+                required: true,
+                minimum: 0,
+                maximum: null,
+                open: "minimum",
+                unit: "kg",
+                source: "Measured sponge mass",
+              },
+            },
           },
         },
       },

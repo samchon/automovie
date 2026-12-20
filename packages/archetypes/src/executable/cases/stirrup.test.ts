@@ -1,41 +1,63 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeHorse } from "../../models/animals/equine/AutoMovieArchetypeHorse";
-import { AutoMovieArchetypeMule } from "../../models/animals/domestic/AutoMovieArchetypeMule";
-import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { AutoMovieArchetypeMule } from "../../models/animals/domestic/AutoMovieArchetypeMule";
+import { AutoMovieArchetypeHorse } from "../../models/animals/equine/AutoMovieArchetypeHorse";
+import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
+import { EQUID_INPUTS } from "./internal/EQUID_INPUTS";
 import { readArchetypeMeasure } from "./internal/readArchetypeMeasure";
 
-interface IEquine {
-  create: (
-    params: { stirrupDrop?: number; tack?: "saddle" | "both" },
-    seed: number,
-  ) => AutoMovieArchetype.IAdmission<AutoMovieArchetype>;
-  BANDS: Readonly<Record<string, { minimum: number; maximum: number }>>;
-}
-
 /** How far the stirrup's tread stands above the origin, with the leather drop. */
-function tread(equine: IEquine, stirrupDrop: number, tack: "saddle" | "both"): number {
-  const model: AutoMovieArchetype = requireArchetypeFixture(
-    equine.create({ stirrupDrop, tack }, 1),
+function tread(
+  name: "horse" | "mule",
+  stirrupDrop: number,
+  tack: "saddle" | "both",
+): number {
+  const declaration =
+    name === "horse"
+      ? AutoMovieArchetypeHorse.create(
+          {
+            ...EQUID_INPUTS.horse,
+            ...EQUID_INPUTS.equipment[tack],
+            stirrupDrop,
+          },
+          1,
+        )
+      : AutoMovieArchetypeMule.create(
+          {
+            ...EQUID_INPUTS.mule,
+            ...EQUID_INPUTS.equipment[tack],
+            stirrupDrop,
+          },
+          1,
+        );
+  const publication = requireArchetypeFixture(
+    compiler.model.compile(declaration),
   );
-  return readArchetypeMeasure(model, {
-    type: "distance",
-    from: { at: {} },
-    to: { site: "leftStirrup" },
-    along: "y",
-  });
+  const reader = requireArchetypeFixture(
+    compiler.model.prepare(publication, {
+      tables: ["distance"],
+      sites: ["leftStirrup"],
+    }),
+  );
+  return readArchetypeMeasure(
+    { compiler, publication, reader, state: {} },
+    {
+      type: "distance",
+      from: { at: {} },
+      to: { site: "leftStirrup" },
+      along: "y",
+    },
+  );
 }
 
 describe("a stirrup leather", (): void => {
-  for (const [name, equine] of [
-    ["horse", AutoMovieArchetypeHorse],
-    ["mule", AutoMovieArchetypeMule],
-  ] as const)
+  const minimum: number = 0.55;
+  const maximum: number = 0.75;
+  for (const name of ["horse", "mule"] as const)
     for (const tack of ["saddle", "both"] as const)
       test(`lowers the ${name}'s tread steadily as the drop grows, in ${tack} tack`, (): void => {
-        const { minimum, maximum } = (equine as IEquine).BANDS.stirrupDrop!;
         const drops: number[] = [
           minimum,
           (3 * minimum + maximum) / 4,
@@ -44,7 +66,7 @@ describe("a stirrup leather", (): void => {
           maximum,
         ];
         const heights: number[] = drops.map((drop: number): number =>
-          tread(equine as IEquine, drop, tack),
+          tread(name, drop, tack),
         );
         heights.slice(1).forEach((lower: number, index: number): void => {
           assert.ok(

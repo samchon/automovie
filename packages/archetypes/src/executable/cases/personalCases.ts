@@ -176,7 +176,17 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [RESTING, spans("x", "width"), spans("z", "length")],
   },
   "personal-necklace": {
-    create: () => AutoMovieArchetypeNecklace.create(),
+    create: () =>
+      AutoMovieArchetypeNecklace.create(
+        {
+          location: {
+            file: "src/executable/cases/personalCases.ts",
+            line: 171,
+            column: 7,
+          },
+        },
+        1,
+      ),
     promises: [
       {
         name: "the pendant hangs on the midline at the loop's front",
