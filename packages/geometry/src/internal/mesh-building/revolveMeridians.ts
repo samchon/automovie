@@ -72,5 +72,8 @@ export function revolveMeridians(
           )
         : [index, props.segments * count + index],
   );
-  return meshOf(positions, indices, uvs, normalGroups);
+  const mesh: IAutoMovieMesh = meshOf(positions, indices, uvs, normalGroups);
+  if (!mesh.normals!.every(Number.isFinite))
+    throw new Error("revolve normals must be representable");
+  return mesh;
 }

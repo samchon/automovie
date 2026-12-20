@@ -31,7 +31,10 @@ export function faceNormal(
         current,
       ),
     );
-    if (length(spans) > FACE_EPSILON) return normalize(spans);
+    const area: number = length(spans);
+    if (!Number.isFinite(area))
+      throw new Error(`polyhedron face[${face}] needs a representable normal`);
+    if (area > FACE_EPSILON) return normalize(spans);
   }
   throw new Error(`polyhedron face[${face}] encloses no area`);
 }

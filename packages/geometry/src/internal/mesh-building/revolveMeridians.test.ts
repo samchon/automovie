@@ -23,6 +23,8 @@ describe("revolveMeridians", (): void => {
       assert.throws(() => revolveMeridians({ profile: [point, { x: 1, y: 0 }], segments: 4 }), /finite coordinates/);
     const profile = [{ x: 1, y: -Number.MAX_VALUE }, { x: 1, y: Number.MAX_VALUE }];
     assert.throws(() => revolveMeridians({ profile, segments: 4 }), /length must be finite/);
+    const wide = [{ x: 1e200, y: 0 }, { x: 1e200, y: 1e200 }];
+    assert.throws(() => revolveMeridians({ profile: wide, segments: 4 }), /normals must be representable/);
   });
 
   test("revolves a vertical segment into an outward seam-closed tube", (): void => {

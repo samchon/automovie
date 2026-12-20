@@ -16,6 +16,39 @@ const near = (actual: readonly number[], expected: readonly number[]): void =>
   assert.ok(actual.every((value: number, at: number): boolean => Math.abs(value - expected[at]!) <= 1e-15), actual + " vs " + expected);
 
 describe("createSignedMeshQuery", () => {
+  test("keeps edge differences in binary64 for prepared float32 surfaces", () => {
+    // Both endpoints are exact in binary32. Their difference 1 - 2^-26 is not.
+    const x: number = 2 ** -26;
+    const packed = new Float32Array([x, 0, 0, 1, 1, 0, x, 0, 1]);
+    const source = mesh([], null);
+    Object.defineProperty(source, "positions", { get: () => packed });
+    const read = createSignedMeshQuery(source, { boundary: "open" });
+    const unpacked = createSignedMeshQuery(mesh(Array.from(packed), null), { boundary: "open" });
+    packed.fill(0);
+    for (const point of [[0.5, 0, 0.25], [0, 0.5, 0.25], [1, 1, 0]])
+      assert.deepEqual(read(point), unpacked(point));
+    const hit = read([0.5, 0, 0.25]);
+    assert.equal(hit.feature, "face");
+    assert.ok(hit.normal[0]! > -hit.normal[1]!);
+  });
+
+  test("reads each input coordinate once regardless of vertex valence", () => {
+    const source = octahedron();
+    const counts = source.positions.map(() => 0);
+    source.positions.forEach((value, index) => {
+      Object.defineProperty(source.positions, index, {
+        get(): number {
+          ++counts[index]!;
+          return value;
+        },
+      });
+    });
+    const read = createSignedMeshQuery(source);
+    assert.deepEqual(counts, Array(18).fill(1));
+    for (const x of [2, -2, 3, 2]) assert.equal(read([x, 0, 0]).distance, Math.abs(x) - 1);
+    assert.deepEqual(counts, Array(18).fill(1));
+  });
+
   test("reads source coordinates only during preparation and isolates changed geometry", () => {
     let reads: number = 0;
     const source = octahedron();

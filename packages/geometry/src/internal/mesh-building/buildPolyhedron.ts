@@ -25,12 +25,7 @@ export function buildPolyhedron(
     if (
       corners.some(
         (corner: IAutoMovieVector3): boolean =>
-          Math.abs(
-            dot(
-              subtract(corner, origin),
-              normal,
-            ),
-          ) > FACE_EPSILON,
+          !(Math.abs(dot(subtract(corner, origin), normal)) <= FACE_EPSILON),
       )
     )
       throw new Error(`polyhedron face[${face}] is not planar`);
@@ -52,7 +47,7 @@ export function buildPolyhedron(
         cross(incoming, outgoing),
         normal,
       );
-      if (turn < -FACE_EPSILON)
+      if (!(turn >= -FACE_EPSILON && Number.isFinite(turn)))
         throw new Error(`polyhedron face[${face}] must be convex`);
       turning += Math.atan2(
         Math.max(0, turn),
@@ -62,17 +57,18 @@ export function buildPolyhedron(
     }
     // A closed planar ring turns a whole number of times; one turn is 2 pi,
     // so anything past 3 pi winds at least twice and its fan overlaps itself.
-    if (turning > 3 * Math.PI)
+    if (!(turning <= 3 * Math.PI))
       throw new Error(`polyhedron face[${face}] must be convex`);
     const frame: IBuildPolyhedronFrame = surfaceUvFrame(normal);
     const base: number = positions.length / 3;
     for (const corner of corners) {
       positions.push(corner.x, corner.y, corner.z);
       normals.push(normal.x, normal.y, normal.z);
-      uvs.push(
-        dot(corner, frame.u),
-        dot(corner, frame.v),
-      );
+      const u: number = dot(corner, frame.u);
+      const v: number = dot(corner, frame.v);
+      if (!Number.isFinite(u) || !Number.isFinite(v))
+        throw new Error(`polyhedron face[${face}] needs representable texture coordinates`);
+      uvs.push(u, v);
     }
     for (let index: number = 1; index + 1 < corners.length; ++index)
       indices.push(base, base + index, base + index + 1);

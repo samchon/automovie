@@ -28,6 +28,16 @@ function signedVolume(positions: readonly number[], indices: readonly number[]):
 }
 
 describe("buildPolyhedron", (): void => {
+  test("rejects a non-finite corner outside the normal calculation and overflow from finite edges", () => {
+    for (const z of [NaN, Infinity, -Infinity])
+      assert.throws(() => buildPolyhedron([[
+        v(0, 0, 0), v(1, 0, 0), v(1, 1, z), v(0, 1, 0),
+      ]]), /face\[0\] is not planar/);
+    assert.throws(() => buildPolyhedron([[
+      v(0, 0, 0), v(1e200, 0, 0), v(0, 1e200, 0),
+    ]]), /representable normal/);
+  });
+
   test("fans each face with its own flat normal and a metre texture chart", (): void => {
     const mesh: IAutoMovieMesh = buildPolyhedron(CUBE);
     assert.equal(mesh.positions.length, 24 * 3);

@@ -16,6 +16,25 @@ function signedVolume(positions: readonly number[], indices: readonly number[]):
 }
 
 describe("buildConvexHull", (): void => {
+  test("stops before hull construction on a non-finite point", () => {
+    let reads: number = 0;
+    const vertex = {
+      get x(): number {
+        ++reads;
+        return 1;
+      },
+      y: 0, z: 0,
+    };
+    const points = [vertex, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }];
+    for (const z of [NaN, Infinity, -Infinity])
+      assert.throws(() => buildConvexHull([{ x: 0, y: 0, z }, ...points]), /point\[0\].*finite/);
+    assert.equal(reads, 0);
+    const tetrahedron = buildConvexHull([{ x: 0, y: 0, z: 0 }, ...points]);
+    assert.ok(reads > 0);
+    assert.equal(tetrahedron.indices!.length, 12);
+    assert.equal(signedVolume(tetrahedron.positions, tetrahedron.indices!), 1 / 6);
+  });
+
   test("closes the hull of a cube's corners and an interior point outward", (): void => {
     const points: IAutoMovieVector3[] = [{ x: 0.5, y: 0.5, z: 0.5 }];
     for (let corner: number = 0; corner < 8; ++corner) points.push({ x: corner & 1, y: (corner >> 1) & 1, z: (corner >> 2) & 1 });

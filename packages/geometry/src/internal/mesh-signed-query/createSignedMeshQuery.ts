@@ -32,17 +32,24 @@ export function createSignedMeshQuery(
   const indices: number[] = triangleIndicesOf(mesh, "Signed mesh queries");
   if (indices.length === 0)
     throw new Error("Signed mesh queries need a nonempty surface.");
-  const positions: number[] = mesh.positions.slice();
+  const positions: number[] = mesh.positions;
   const identities: Map<string, number> = new Map();
   const vertices: number[] = [];
+  const corners: number[][] = [];
   for (let at: number = 0; at < positions.length; at += 3) {
-    if (!Number.isFinite(positions[at]) || !Number.isFinite(positions[at + 1]) || !Number.isFinite(positions[at + 2]))
+    const x: number = positions[at]!;
+    const y: number = positions[at + 1]!;
+    const z: number = positions[at + 2]!;
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z))
       throw new Error("Signed mesh positions must be finite.");
-    const key: string = `${positions[at]},${positions[at + 1]},${positions[at + 2]}`;
+    const key: string = `${x},${y},${z}`;
     let identity: number | undefined = identities.get(key);
     if (identity === undefined) {
       identity = identities.size;
       identities.set(key, identity);
+      // One owned triple per welded point. Slicing a packed Float32 view
+      // would round subsequent mapped edge differences back to float32.
+      corners.push([x, y, z]);
     }
     vertices.push(identity);
   }
@@ -59,13 +66,12 @@ export function createSignedMeshQuery(
     createMeshEdgeKey(identities.size);
   const triangles: ITriangle[] = [];
   for (let at: number = 0; at < indices.length; at += 3) {
-    // A loop keeps `vertices` and `positions` out of the query's closure.
-    const source: number[] = indices.slice(at, at + 3);
     const ids: number[] = [];
     const points: number[][] = [];
-    for (const id of source) {
-      ids.push(vertices[id]!);
-      points.push(positions.slice(3 * id, 3 * id + 3));
+    for (let corner: number = 0; corner < 3; ++corner) {
+      const id: number = vertices[indices[at + corner]!]!;
+      ids.push(id);
+      points.push(corners[id]!);
     }
     const a: number[] = points[0]!;
     const b: number[] = points[1]!;
@@ -82,7 +88,7 @@ export function createSignedMeshQuery(
     // Overflow in either Gram product leaves a non-finite difference.
     if (!(determinant > 0 && Number.isFinite(determinant)))
       throw new Error(
-        `Signed mesh triangle arithmetic must have positive rank without overflow: triangle ${at / 3}, vertices ${source.join(",")}, determinant ${determinant}, points ${JSON.stringify(points)}.`,
+        `Signed mesh triangle arithmetic must have positive rank without overflow: triangle ${at / 3}, vertices ${indices.slice(at, at + 3).join(",")}, determinant ${determinant}, points ${JSON.stringify(points)}.`,
       );
     const segments: ITriangleSegment[] = [];
     for (let corner: number = 0; corner < 3; corner++) {
