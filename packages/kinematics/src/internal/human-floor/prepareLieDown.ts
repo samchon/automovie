@@ -14,6 +14,7 @@ import type {
 import type { IHumanAction } from "../human-action/IHumanAction";
 import type { ISupportTrack } from "../human-support/ISupportTrack";
 import type { ITravelPose } from "../human-travel/ITravelPose";
+import { prepareLongRoll } from "../human-tumble/prepareLongRoll";
 import { motionFailure } from "../motion/motionFailure";
 import { type IRig, rigSite } from "../performance/retainedRigs";
 
@@ -32,7 +33,12 @@ export function prepareLieDown(
   const geometry = rig.geometry ?? rig.segments;
   if (!geometry || !rig.skeleton || !rig.resolve || on || action.row.entryBase !== "standing")
     return fail("A floor descent needs standing geometry and a level ground plane.");
-  const supine = route.length === 2 && route[0]?.posture === "sit" && route[1]?.posture === "supine";
+  const destination = route.at(-1)?.posture;
+  const sitting = destination === "sitLong" || destination === "sitCrossed" || destination === "sitSide";
+  const lateral = route.length === 3 && route[1]?.posture === "supine" &&
+    (destination === "lateralLeft" || destination === "lateralRight");
+  const supine = route[0]?.posture === "sit" &&
+    (lateral || (route.length === 2 && (sitting || destination === "supine")));
   const prone = route.length === 3 && route[0]?.posture === "kneel" &&
     route[1]?.posture === "quadruped" && route[2]?.posture === "prone";
   if (!supine && !prone) return fail("The route needs a seated roll or a kneeling transfer through both hands.");
@@ -124,12 +130,32 @@ export function prepareLieDown(
     }
     return Q.rotateVector(pitch(angle), hips).y - low;
   }
-  const finalAngle = supine ? -90 : 90;
-  const finalHeight = height(finalAngle, joints(0, 0, 0));
+  const finalAngle = sitting ? 0 : supine ? -90 : 90;
+  const target = joints(sitting ? 90 : 0, 0, sitting ? 90 : 0);
+  if (destination === "sitCrossed" || destination === "sitSide") {
+    // Open the knees by a hip width and stagger the shins by folding
+    // the rear knee fully. In side sitting the leading knee instead
+    // reaches the midline and its shin points out across the body.
+    const spread = Math.atan2(Math.abs(hip.x - point("rightUpperLeg").x), V.length(thigh)) / Q.DEG2RAD;
+    for (const [i, side] of sides.entries()) {
+      const outer = side === "left" && destination === "sitSide";
+      const upper = (side === "left" ? left : right)?.constraint ?? Rom[`${side}UpperLeg`];
+      const knee = rig.skeleton.bones.find((b) => b.bone === `${side}LowerLeg`);
+      const bend = (knee?.constraint ?? Rom[`${side}LowerLeg`])?.flexion?.max;
+      const turn = outer ? upper?.twist?.min : upper?.twistFlexed?.max ?? upper?.twist?.max;
+      const angle = outer ? -Math.asin(hip.x / V.length(thigh)) / Q.DEG2RAD : spread;
+      if (!bend || !turn || !(upper?.abduction && angle >= upper.abduction.min && angle <= upper.abduction.max))
+        return fail("The folded seat requires mobile hips and knees.");
+      target[i * 3] = { bone: `${side}UpperLeg`, flexion: flex, abduction: angle, twist: turn };
+      target[i * 3 + 1] = { bone: `${side}LowerLeg`, flexion: outer ? 90 : i === 0 ? bend : Math.min(bend, flex),
+        abduction: 0, twist: 0 };
+    }
+  }
+  const finalHeight = height(finalAngle, target);
   const kneeling = prone ? height(0, joints(0, 90, 0)) : 0;
   const hands = prone ? height(90, joints(90, 90, 90)) : 0;
   if (![finalHeight, kneeling, hands].every(Number.isFinite)) return fail("The body has no finite bearing surface.");
-  const first = knots[1]!, last = knots.at(-1)!;
+  const first = knots[1]!, last = lateral ? knots[2]! : knots.at(-1)!;
   if (supine) {
     for (const side of sides) contacts.push({ ...base, part: `${side}Foot`, kind: "pivot",
       start: knots[0]!, end: Math.min(first, interval.end) });
@@ -138,7 +164,8 @@ export function prepareLieDown(
         ...V.add(Q.rotateVector(pitch(-tilt), seat), seated), y: 0 }),
         normal: { x: 0, y: 1, z: 0 }, clearance: -gap } });
   }
-  if (last <= interval.end) contacts.push({ ...base, part: supine ? "back" : "chest", kind: "lie",
+  if (!lateral && last <= interval.end) contacts.push({ ...base, part: sitting ? "seat" : supine ? "back" : "chest",
+    kind: sitting ? "seat" : "lie",
     start: last, end: interval.end });
   function share(i: number, time: number): number {
     return jerk.share(Math.max(0, Math.min(1, (time - knots[i]!) / (knots[i + 1]! - knots[i]!))));
@@ -157,9 +184,22 @@ export function prepareLieDown(
         : hips.y + a * (kneeling - hips.y) + b * (hands - kneeling) + c * (finalHeight - hands);
       position = V.subtract({ x: hips.x, y, z: pelvis.z }, Q.rotateVector(rotation, hips));
     }
-    return { root: world({ position, rotation }), velocity: null, angularVelocity: zero, limbs: {},
-      joints: supine ? joints(flex * (a - b), (flex + tilt - shin) * (a - b), 0)
-        : joints(90 * (b - c), 90 * (a - c), 90 * (b - c)) };
+    const pose = supine ? joints(flex * (a - b), (flex + tilt - shin) * (a - b), 90 * (a - b))
+      : joints(90 * (b - c), 90 * (a - c), 90 * (b - c));
+    if (sitting) for (const [i, joint] of target.entries()) {
+      const from = pose[i]!;
+      pose[i] = { bone: joint.bone, flexion: from.flexion! + b * joint.flexion!,
+        abduction: b * joint.abduction!, twist: b * joint.twist! };
+    }
+    return { root: world({ position, rotation }), velocity: null, angularVelocity: zero, limbs: {}, joints: pose };
+  }
+  if (lateral && last <= interval.end) {
+    const back = at(last);
+    const turn = prepareLongRoll({ ...action, row: { ...action.row, entryBase: "lying" } },
+      { ...part, props: { ...part.props, start: route[1]!.time, route: [route[2]!] } }, rig, back.root, back.joints);
+    if (!turn.success) return turn;
+    return { success: true, value: { knots, contacts: [...contacts, ...turn.value.contacts], footfalls: [],
+      at: (second, left) => second < last ? at(second) : turn.value.at(second, left) } };
   }
   return { success: true, value: { at, contacts, knots, footfalls: [] } };
 }
