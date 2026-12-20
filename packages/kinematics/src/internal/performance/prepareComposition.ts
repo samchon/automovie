@@ -14,6 +14,7 @@ import type {
 
 import type { prepareAgreement } from "../agreed-timing/prepareAgreement";
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { prepareForceClock } from "../human-force/prepareForceClock";
 import { interceptRequest } from "../human-intercept/interceptRequest";
 import { interceptClock } from "../human-intercept/interceptClock";
 import { expandCycle } from "../human-cycles/expandCycle";
@@ -54,6 +55,7 @@ export function prepareComposition(
   selection?: IHumanSelection,
 ): IAutoMovieResult<{ readonly step?: IStepClock;
   readonly aerial?: IAerialClock;
+  readonly force?: IHumanAction["force"];
   readonly intercept?: IHumanAction["intercept"];
   readonly climb?: IClimbClock;
   readonly stanceDefaults?: IStanceClock["defaults"];
@@ -123,13 +125,18 @@ export function prepareComposition(
     facts?.stations.find((item) => item.id === id && item.site === site)?.frame;
   const stairs = parts.find((item) => item.type === "stepClimb");
   const shuffle = parts.find((item) => item.type === "stepShuffle");
+  const answer = parts.find((item) => item.type === "answerForce");
   const transition = parts.find((item) => item.type === "stanceSupport");
   const stepOver = parts.find((item) => item.type === "stepOver");
   const push = parts.find((item) => item.type === "flightTakeoff");
   const flight = parts.find((item) => item.type === "flight" || item.type === "flightFall");
   const airborne = push || flight || parts.some((item) => item.type === "flightLand");
+  if (answer && intercept)
+    return motionFailure("motion.phase", "conflict", input.performer, "one response clock",
+      "The catch and force response both set the recovery instants.");
   if (Number(!!airborne) + parts.filter((item) => item.type === "travel" || item.type === "stepOver" ||
-      item.type === "stepClimb" || item.type === "stepShuffle" || item.type === "stanceSupport").length > 1)
+      item.type === "stepClimb" || item.type === "stepShuffle" || item.type === "answerForce" ||
+      item.type === "stanceSupport").length > 1)
     return motionFailure("motion.action", "conflict", input.performer, "one root trajectory",
       "The composition requests more than one independent root motion.");
   let climb: IClimbClock | undefined;
@@ -151,7 +158,18 @@ export function prepareComposition(
     stance = planned.value;
     parts[parts.indexOf(transition)] = stance.support;
   }
-  const operation: Parameters<typeof mergeOperationClock>[1] | undefined = climb ?? stance ?? (intercept && {
+  // A free response determines the sequence. A fixed recovery instead has to
+  // fit the measured disturbance and recovery boundaries of that sequence.
+  let force: IHumanAction["force"];
+  const needsTiming: boolean = !!(answer || stepOver) && sequence.phases.some(({ length, name }) =>
+    typeof length !== "number" && length.type === "operation" &&
+    (!lengths || !Object.hasOwn(lengths, name) || lengths[name] === undefined));
+  if (answer && needsTiming) {
+    const response = prepareForceClock(answer, facts, input.performer, entry?.(), request.start);
+    if (!response.success) return response;
+    force = response.value;
+  }
+  let operation: Parameters<typeof mergeOperationClock>[1] | undefined = climb ?? stance ?? force ?? (intercept && {
     seconds: intercept.clock.approach + intercept.give,
     anchors: { caught: intercept.clock.approach, secured: intercept.clock.approach + intercept.give },
     events: [
@@ -171,8 +189,6 @@ export function prepareComposition(
         thigh === undefined || shank === undefined)
       return motionFailure("motion.stepOver", "reference", obstacle, "a standing actor and a fixed ledge",
         "The crossing needs measured legs, feet and both obstacle frames.");
-    const needsTiming = sequence.phases.some(({ length, name }) => typeof length !== "number" &&
-      length.type === "operation" && (!lengths || !Object.hasOwn(lengths, name)));
     const planned = prepareStepClock({ part: stepOver, entry: frame, edge, top,
       measure: { hipHeight, heel, footLength, thigh, shank }, needsTiming });
     if (!planned.success) return planned;
@@ -217,7 +233,7 @@ export function prepareComposition(
       const active = operand && branches.has(operand) ? branches.get(operand) : operand;
       if (intercept && active?.type === "intercept" && length.end === "caught")
         return { ...phase, length: intercept.clock.approach };
-      const owner = route ?? stepOver ?? flight ?? stairs ?? transition;
+      const owner = route ?? stepOver ?? flight ?? stairs ?? transition ?? answer;
       if (!owner || !active || owner.type !== active.type || context.digest(owner) !== context.digest(active)) return phase;
       const seconds = travel?.seconds ?? step?.seconds ?? aerial?.seconds ?? operation?.seconds;
       const anchors = step?.anchors ?? aerial?.anchors ?? operation?.anchors;
@@ -245,6 +261,14 @@ export function prepareComposition(
   if (!phases.success) return { ...phases, errors: phases.errors.map((error) => ({
     ...error, segments: ["timing", ...(timing.type === "sequence" ? ["props"] : []), ...error.segments],
   })) };
+  if (answer && !force) {
+    const response = prepareForceClock(answer, facts, input.performer, entry?.(), request.start, phases.value);
+    if (!response.success) return response;
+    force = response.value;
+    if (force.refusal && (!command.law.onBaseFailure || answer !== parts[0]))
+      return { success: false, value: null, errors: [force.refusal] };
+    operation = force;
+  }
   if (operation) {
     phases = mergeOperationClock(phases.value, operation, !!binding?.omitPhaseEvents);
     if (!phases.success) return phases;
@@ -287,7 +311,7 @@ export function prepareComposition(
     tracks: [], inputs: [], contacts: [], claims: [], defaults: [], variations: [], holds: [], wears: [],
     mounts: [], drives: [], launches: [], cues, weapons: [], limits: [], forces: [], flights: 0,
   };
-  return { success: true, value: { parts: resolved, step, aerial, climb, intercept, stanceDefaults: stance?.defaults, travel, travelOffset, clock: phases.value, output: {
+  return { success: true, value: { parts: resolved, step, aerial, climb, force, intercept, stanceDefaults: stance?.defaults, travel, travelOffset, clock: phases.value, output: {
     type: "human", occurrence, value: { success: true, value },
   } } };
 }

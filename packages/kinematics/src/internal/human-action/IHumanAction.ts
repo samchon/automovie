@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IClockFacts } from "../performance/IClockFacts";
+import type { IForceClock } from "../human-force/IForceClock";
 import type { IInterceptBinding } from "../human-intercept/IInterceptBinding";
 import type { IAerialClock } from "../human-aerial/IAerialClock";
 import type { IClimbClock } from "../human-step-climb/IClimbClock";
@@ -15,6 +16,7 @@ import type { IStepClock } from "../human-step-over/IStepClock";
 import type { ITravelClock } from "../human-travel/ITravelClock";
 
 export interface IHumanAction {
+  readonly force?: IForceClock;
   readonly intercept?: Omit<IInterceptBinding, "terminal"> & {
     readonly release: NonNullable<IClockFacts["releases"]>[number];
   };
