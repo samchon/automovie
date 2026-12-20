@@ -1,0 +1,46 @@
+import type {
+  IAutoMovieMotionPerformance,
+  IAutoMoviePerformanceReader as Reader,
+} from "@automovie/interface";
+
+/** Select the outer iteration before interpreting an inner first or last. */
+export function resolveInstant(
+  data: Pick<Reader, "actions" | "cues" | "interactions">,
+  cue: IAutoMovieMotionPerformance.ICue,
+): number | null {
+  let at: number | undefined;
+  switch (cue.type) {
+    case "cue":
+      at = data.cues.find((row) => row.track === cue.track && row.event === cue.event &&
+        row.index === cue.index)?.filmSecond;
+      break;
+    case "hit":
+      at = data.interactions.filter((row) => row.kind === "hit" && row.target === cue.on &&
+        (cue.by === undefined || cue.by === row.actor))[cue.index ?? 0]?.filmSecond;
+      break;
+    case "instant": {
+      let rows: Reader.IAction[] = data.actions.filter((row) =>
+        row.performer === cue.performer && row.action === cue.anchor &&
+        row.occurrence.iterations.length === cue.iterations.length &&
+        row.occurrence.path.length === cue.calls.length + 1 &&
+        cue.calls.every((call, i) => call === row.occurrence.path[i]) &&
+        row.instants.some((x) => x.name === cue.name));
+      for (const [i, selector] of cue.iterations.entries()) {
+        if (!rows.length) return null;
+        let ordinal: number = rows[0]!.occurrence.iterations[i]!;
+        if (typeof selector === "number") ordinal = selector;
+        else for (const row of rows) {
+          const current: number = row.occurrence.iterations[i]!;
+          ordinal = selector === "first" ? Math.min(current, ordinal) : Math.max(current, ordinal);
+        }
+        rows = rows.filter((row) => row.occurrence.iterations[i] === ordinal);
+      }
+      if (rows.length !== 1) return null;
+      at = rows[0]!.instants.find((item) => item.name === cue.name)?.filmSecond;
+      break;
+    }
+  }
+  if (at === undefined) return null;
+  const value: number = at + (cue.offset ?? 0);
+  return Number.isFinite(value) ? value : null;
+}

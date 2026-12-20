@@ -1,0 +1,123 @@
+import type {
+  IAutoMovieCompilerQueryContext as Context,
+  IAutoMovieCompilerRegistry as Registry,
+  IAutoMovieMotionEmitOutput,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionOccurrence,
+  IAutoMovieMotionPlan,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import { motionFailure } from "../motion/motionFailure";
+import { executeProgram } from "../program/executeProgram";
+import type { IPerformanceCall } from "./IPerformanceCall";
+import type { IPerformanceTiming } from "./IPerformanceTiming";
+import { prepareComposition } from "./prepareComposition";
+import type { registerPhaseClock } from "./registerPhaseClock";
+import { resolveInstant } from "./resolveInstant";
+
+export function placeAction(
+  context: Context,
+  clock: ReturnType<typeof registerPhaseClock>,
+  call: IPerformanceCall,
+  start: number,
+  prior: Pick<IPerformanceTiming, "actions" | "cues" | "interactions">,
+): IAutoMovieResult<readonly Reader.IAction[], Registry.IRelative<string>, null> {
+  const { performer, action, program } = call;
+  const rows: Reader.IAction[] = [];
+  const emitted: IAutoMovieMotionEmitOutput[] = [];
+  const errors: Registry.IRelative<string>[] = [];
+  let cursor: number = start;
+  function append(
+    occurrence: IAutoMovieMotionOccurrence,
+    end: number,
+    instants: readonly Reader.IAnchor[],
+    events: readonly Reader.IAnchor[],
+    decisive?: string,
+  ): void {
+    const anchors: Reader.IAnchor[] = instants.map(({ name, filmSecond }) => ({ name, filmSecond: cursor + filmSecond }));
+    rows.push({
+      performer, action: action.id, occurrence, program: program.id,
+      role: action.role ?? null, overlay: action.overlay ?? null, entry: cursor,
+      interval: { start: cursor, end }, requested: action.duration,
+      decisive: anchors.find((a) => a.name === decisive)?.filmSecond ?? null,
+      instants: anchors, events: events.map(({ name, filmSecond }) =>
+        ({ performer, anchor: action.id, occurrence, name, filmSecond: cursor + filmSecond })),
+    });
+    cursor = end;
+  }
+  const result: ReturnType<IAutoMovieMotionPlan["bind"]> = executeProgram(program, action.bindings, {
+    evaluate(command, occurrence, input) {
+      if (command.type !== "compose") return null;
+      const human: ReturnType<typeof input> = input(command.input);
+      if (human?.type !== "human" || human.performer !== performer) return null;
+      const parameters: Record<string, number> = Object.create(null);
+      for (const param of program.parameters) {
+        if (param.type !== "seconds" || param.clock !== "duration") continue;
+        const bound: ReturnType<typeof input> = input(param.name);
+        if (bound?.type === "seconds") parameters[param.name] = bound.value;
+      }
+      const prepared: ReturnType<typeof prepareComposition> = prepareComposition(
+        context, clock, command, human, occurrence,
+        { start: cursor, parameters, cues: prior.cues, prior: prior.actions },
+      );
+      if (!prepared.success) {
+        errors.push(...prepared.errors);
+        return null;
+      }
+      const { output, clock: phases } = prepared.value;
+      const part: IAutoMovieMotionHumanPrepared | null = output.value.value;
+      if (part) append(occurrence, cursor + part.end, phases.instants,
+        part.events.map((event) => ({ name: event.name, filmSecond: event.time })), part.decisive);
+      return output;
+    },
+  }, (event) => emitted.push(event));
+  if (errors.length) return { success: false, value: null, errors };
+  if (!result.success) return motionFailure("motion.action", "parameter", action.id,
+    result.errors[0]!.expected, result.errors[0]!.reason, result.errors[0]!.segments);
+  for (const output of result.value)
+    if (output.type === "track") {
+      const span: number = output.value.end - output.value.start;
+      append(output.occurrence, cursor + span, [{ name: "start", filmSecond: 0 }, { name: "end", filmSecond: span }], []);
+    }
+  if (!rows.length) {
+    if (!emitted.length) return motionFailure("motion.action", "service", action.id,
+      "an action with a timed output", "No selected output has a playback interval.");
+    append(emitted[0]!.occurrence, emitted.reduce((end, e) => Math.max(end, e.time), start),
+      emitted.map((e) => ({ name: e.name, filmSecond: e.time - start })), []);
+  }
+  if (emitted.length) {
+    const first: Reader.IAction = rows[0]!;
+    rows[0] = { ...first, events: [...first.events, ...emitted.map((event) => ({
+      performer, anchor: action.id, occurrence: event.occurrence, name: event.name, filmSecond: event.time,
+    }))] };
+  }
+  const duration: number = cursor - start;
+  const requested: typeof action.duration = action.duration;
+  if (!Number.isFinite(cursor) || duration < 0 || (requested && (
+    !(requested.seconds >= 0 && Number.isFinite(requested.seconds)) ||
+    (requested.policy === "exact" && duration !== requested.seconds) ||
+    (requested.policy === "maximum" && duration > requested.seconds))))
+    return motionFailure("motion.time.realize", "timing", duration, "a feasible action duration",
+      "The realized phase clock violates the requested duration.", ["duration"]);
+  if (action.until) {
+    const limit: number | null = action.until.type === "share" ? start + duration * action.until.ratio
+      : action.until.type === "proximity" ? null : resolveInstant(prior, action.until);
+    if (limit === null || limit < start || limit > cursor)
+      return motionFailure("motion.schedule", "timing", action.id, "a cut on the action interval",
+        "The interruption time is outside the action or lacks a witness.", ["until"]);
+    for (let i: number = rows.length - 1; i >= 0; i--) {
+      const row: Reader.IAction = rows[i]!;
+      if (row.interval.start > limit) rows.pop();
+      else if (row.interval.end > limit) rows[i] = {
+        ...row, interval: { ...row.interval, end: limit },
+        decisive: row.decisive !== null && row.decisive <= limit ? row.decisive : null,
+        instants: [...row.instants.filter((a) => a.name !== "end" && a.filmSecond <= limit),
+          { name: "end", filmSecond: limit }],
+        events: row.events.filter((event) => event.filmSecond < limit),
+      };
+    }
+  }
+  return { success: true, value: rows };
+}

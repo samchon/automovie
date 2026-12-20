@@ -1,0 +1,116 @@
+import type {
+  IAutoMovieCompilerQueryContext as Context,
+  IAutoMovieCompilerRegistry as Registry,
+  IAutoMovieMotionPerformance as Performance,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import { motionFinding } from "../motion/motionFinding";
+import type { IPerformanceCall } from "./IPerformanceCall";
+import type { IPerformanceTiming } from "./IPerformanceTiming";
+import { placeAction } from "./placeAction";
+import type { registerPhaseClock } from "./registerPhaseClock";
+import { resolveInstant } from "./resolveInstant";
+
+/** Follow explicit timing dependencies, retaining authored order for equal-time effects. */
+export function schedulePerformance(
+  context: Context,
+  clock: ReturnType<typeof registerPhaseClock>,
+  performers: readonly string[],
+  calls: readonly IPerformanceCall[],
+  cues: readonly Reader.ICue[],
+): IAutoMovieResult<IPerformanceTiming, Registry.IRelative<string>, IPerformanceTiming> {
+  const errors: Registry.IRelative<string>[] = [];
+  const active: Set<IPerformanceCall> = new Set();
+  const done: Map<IPerformanceCall, readonly Reader.IAction[]> = new Map();
+  const index: Map<string, Map<string, IPerformanceCall>> = new Map();
+  const previous: Map<IPerformanceCall, IPerformanceCall> = new Map();
+  const latest: Map<string, IPerformanceCall> = new Map();
+  for (const performer of performers) index.set(performer, new Map());
+  for (const call of calls) {
+    index.get(call.performer)!.set(call.action.id, call);
+    if (call.action.overlay === undefined) {
+      const before: IPerformanceCall | undefined = latest.get(call.performer);
+      if (before) previous.set(call, before);
+      latest.set(call.performer, call);
+    }
+  }
+  function lookup(key: Performance.IActionKey): readonly Reader.IAction[] {
+    const call: IPerformanceCall | undefined = index.get(key.performer)?.get(key.action);
+    return call ? place(call) : [];
+  }
+  function when(at: Performance.IStart): number | null {
+    if (typeof at === "number") return at;
+    if (at.type === "join") {
+      let last: number = 0;
+      for (const key of at.after) {
+        const rows: readonly Reader.IAction[] = lookup(key);
+        if (!rows.length) return null;
+        last = Math.max(last, rows[rows.length - 1]!.interval.end);
+      }
+      return last;
+    }
+    if (at.latency !== undefined) return null;
+    const actions: readonly Reader.IAction[] = at.type === "instant"
+      ? lookup({ performer: at.performer, action: at.anchor }) : [];
+    return resolveInstant({ actions, cues, interactions: [] }, at);
+  }
+  function place(call: IPerformanceCall): readonly Reader.IAction[] {
+    const cached: readonly Reader.IAction[] | undefined = done.get(call);
+    if (cached) return cached;
+    const { action, performer } = call;
+    const path: (string | number)[] = ["performers", call.index, "actions", call.ordinal];
+    function refuse(kind: string, reason: string, field: string, dropped?: string): readonly Reader.IAction[] {
+      const error: Registry.IRelative<string> = motionFinding("motion.schedule", kind, [...path, field],
+        action.id, "a uniquely resolved feasible action time", reason, "Check the action dependency and its clock.");
+      errors.push(dropped ? { ...error, firstDroppedAction: dropped } : error);
+      active.delete(call);
+      done.set(call, []);
+      return [];
+    }
+    if (active.has(call)) return refuse("cycle", "The timing chain returns to this occurrence.", "at");
+    active.add(call);
+    const parent: IPerformanceCall | undefined = action.overlay === undefined ? previous.get(call)
+      : index.get(performer)?.get(action.overlay);
+    if (action.overlay !== undefined && !parent) return refuse("reference", "The carrier is absent.", "overlay");
+    const chain: readonly Reader.IAction[] = parent ? place(parent) : [];
+    if (parent && !chain.length) return refuse("dependency", "The entry action was dropped.",
+      action.overlay === undefined ? "at" : "overlay", parent.action.id);
+    const opening: number = !chain.length ? 0 : action.overlay === undefined
+      ? chain[chain.length - 1]!.interval.end : chain[0]!.interval.start;
+    const start: number | null = action.at === undefined ? opening : when(action.at);
+    if (start === null || !Number.isFinite(start)) return refuse("reference", "The start cue is unresolved.", "at");
+    if (start < opening) return refuse("timing", "The action overlaps its predecessor.", "at");
+    if (action.until?.type === "instant") lookup({ performer: action.until.performer, action: action.until.anchor });
+    const prior: Reader.IAction[] = calls.flatMap((item) => done.get(item) ?? []);
+    const placed: ReturnType<typeof placeAction> = placeAction(context, clock, call, start,
+      { actions: prior, cues, interactions: [] });
+    if (!placed.success) {
+      errors.push(...placed.errors.map((e) => ({ ...e, segments: [...path, ...e.segments] })));
+      active.delete(call);
+      done.set(call, []);
+      return [];
+    }
+    const rows: readonly Reader.IAction[] = placed.value;
+    if (action.overlay !== undefined && rows[rows.length - 1]!.interval.end > chain[chain.length - 1]!.interval.end)
+      return refuse("timing", "The overlay outlasts its carrier.", "overlay");
+    for (const pin of action.pins ?? []) {
+      const matches: Reader.IAnchor[] = rows.flatMap((row) => row.instants.filter((item) => item.name === pin.name));
+      if (matches.length !== 1 || when(pin.at) !== matches[0]!.filmSecond)
+        return refuse("timing", "The realized instant misses its pin.", "pins");
+    }
+    if (action.interruptedBy)
+      return refuse("service", "Both actions must admit the requested cut.", "interruptedBy");
+    active.delete(call);
+    done.set(call, rows);
+    return rows;
+  }
+  const actions: Reader.IAction[] = calls.flatMap((call) => place(call));
+  const end: number = actions.reduce((maximum, row) => Math.max(maximum, row.interval.end), 0);
+  const events: Reader.IEvent[] = actions.flatMap((row) => row.events)
+    .filter((event) => event.filmSecond >= 0 && event.filmSecond < end)
+    .sort((a, b) => a.filmSecond - b.filmSecond);
+  const value: IPerformanceTiming = { interval: { start: 0, end }, performers, actions, cues, events, interactions: [] };
+  return errors.length ? { success: false, value, errors } : { success: true, value };
+}
