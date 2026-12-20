@@ -1,3 +1,4 @@
+import type { AutoMoviePhysicsStepHistoryOperations } from "../../operations/AutoMoviePhysicsStepHistoryOperations";
 import type {
   IAutoMovieFluidSpraySample,
   IAutoMovieFluidState,
@@ -11,7 +12,6 @@ import { prepareFluidDomainReplay } from "../fluid-solver/prepareFluidDomainRepl
 import { prepareFluidSpray } from "../fluid-spray/prepareFluidSpray";
 import { prepareFluidSurfaceGeometry } from "../fluid-surface/prepareFluidSurfaceGeometry";
 
-
 /**
  * Bind one water feature to its domain once for repeated reads of its state,
  * surface and spray at shot seconds. A static feature reads step zero, and
@@ -20,6 +20,7 @@ import { prepareFluidSurfaceGeometry } from "../fluid-surface/prepareFluidSurfac
  */
 export function prepareWater(
   props: Pick<IAutoMovieLowerWaterFeature.IProps, "feature" | "domain">,
+  history: AutoMoviePhysicsStepHistoryOperations.IStepHistory = {},
 ): (time: number, cameraDistance?: number) => IAutoMovieWaterFeatureFrame {
   const { feature, domain } = structuredClone(props);
   const { columns, rows } = domain.grid;
@@ -38,7 +39,7 @@ export function prepareWater(
       `water feature "${feature.id}" binds fluid domain "${feature.domain}", not "${domain.id}"`,
     );
   const replay: (step: number) => IAutoMovieFluidState =
-    prepareFluidDomainReplay(domain);
+    prepareFluidDomainReplay(domain, history);
   const surface: (state: IAutoMovieFluidState) => IAutoMovieFluidSurface =
     prepareFluidSurfaceGeometry(domain);
   const spray: (
