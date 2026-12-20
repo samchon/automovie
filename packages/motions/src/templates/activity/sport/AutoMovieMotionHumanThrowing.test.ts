@@ -87,3 +87,23 @@ test("one hand receives a launched apple and a worn pocket receives a grounder",
     target: { type: "worn", prop: "fielder-glove", site: "pocket" },
   });
 });
+
+test("one crossing request drives both the approach clock and the receiver", () => {
+  const partner = { performer: "a", action: "delivery" };
+  const intercept = { type: "crossing", point: { x: 0, y: 1.25, z: 3 } } as const;
+  for (const receiver of [{ hand: "left" }, {}] as const) {
+    const action = occurrence("b", AutoMovieMotionHumanThrowing.catchObject({
+      ball: "ball", give: 0.2, partner, intercept, ...receiver,
+    }));
+    const row = action.bindings[0];
+    assert.ok(row?.type === "human");
+    const take = row.binding?.operands?.catch;
+    assert.ok(take?.type === "intercept");
+    assert.deepEqual(take.props.against, partner);
+    assert.deepEqual(take.props.after, intercept);
+    assert.deepEqual(row.binding?.timing?.phases[0]?.length, {
+      type: "operation", operation: { type: "input", name: "catch" }, end: "caught",
+    });
+    assert.equal(row.binding?.timing?.phases[1]?.length, 0.2);
+  }
+});
