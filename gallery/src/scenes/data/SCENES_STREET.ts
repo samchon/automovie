@@ -1,12 +1,17 @@
 import type {
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanRun,
   IAutoMovieMotionHumanWalkParams,
   IAutoMovieMotionManner,
 } from "@automovie/interface";
+import type {
+  AutoMovieMotionHumanExpression,
+  AutoMovieMotionHumanReaction,
+} from "@automovie/motions";
 
+import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
 import type { IScene } from "../structures/IScene";
-import { HUSH } from "./HUSH";
 import { SceneBuild } from "./SceneBuild";
 
 const { act, at, person, scene, to }: typeof SceneBuild = SceneBuild;
@@ -70,18 +75,72 @@ const DOUBLE_TIME: Pick<
   "pace" | "stride"
 > = { pace: "jog", stride: 0.91 };
 
+const STROLL = { stride: 1.05, armSwing: 0.8 } as const;
+const HURRY = { stride: 1.1, armSwing: 1.2 } as const;
+const TRUDGE = { stride: 0.8, armSwing: 0.5 } as const;
+const SWAGGER = { elbows: 15, armSwing: 1.35 } as const;
+
+const WATCH_FRAME: IAutoMovieMotionFrameTarget = {
+  type: "proportional",
+  of: { type: "site", site: "chest" },
+  axes: "heading",
+  x: { shares: { shoulderHalfWidth: 0.4 } },
+  y: { metres: 0.05 },
+  z: { shares: { forearm: 0.85 } },
+};
+
+const PHONE_FRAME: IAutoMovieMotionFrameTarget = {
+  type: "proportional",
+  of: { type: "site", site: "chest" },
+  axes: "heading",
+  x: { shares: { shoulderHalfWidth: -0.5 } },
+  y: { metres: -0.05 },
+  z: { shares: { forearm: 0.9 } },
+};
+
+const FLINCH_POSE: AutoMovieMotionHumanReaction.IStartle = {
+  lean: 15,
+  shift: 0.08,
+  duck: 12,
+  left: {
+    effector: { type: "hand", side: "left", surface: "fist" },
+    target: { type: "site", site: "cheekLeft" },
+  },
+  right: {
+    effector: { type: "hand", side: "right", surface: "fist" },
+    target: { type: "site", site: "cheekRight" },
+  },
+};
+
+const NECK_ORBIT: AutoMovieMotionHumanExpression.IOrbit = {
+  enter: { duration: 0.3, angles: { neck: [15, 0, 0] } },
+  peak: { duration: 0.3, angles: { neck: [0, 15, 0] } },
+  leave: { duration: 0.4, peak: 0.2, angles: { neck: [-10, 0, 0] } },
+};
+
+const ONE_KNEE = {
+  kind: "one",
+  knee: "right",
+  step: 0.5,
+  lower: 0.5,
+  settle: 0.5,
+  posture: { left: { hip: 90, knee: 90 }, right: { knee: 90 } },
+} as const;
+
 /**
  * A point at eye height on the street, as a shop window a passer-by looks at.
  *
  * @param x World metres.
  * @param z World metres.
- * @returns The target.
+ * @returns The target frame.
  */
-function shop(x: number, z: number): SceneBuild.PointTarget {
+function shop(x: number, z: number): IAutoMovieMotionFrameTargetWorld {
   return {
-    kind: "point",
-    frame: "world",
-    at: { x, y: 1.6, z },
+    type: "world",
+    transform: {
+      position: { x, y: 1.6, z },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    },
   };
 }
 
@@ -111,90 +170,175 @@ export const SCENES_STREET: readonly IScene[] = [
     "street",
     [
       person("a", "f1", -4, -2, 90, [
-        act("stroll", { to: to(-1, -2) }),
+        act("stroll", { to: to(-1, -2), ...STROLL }),
         act("look", {
           recruit: "trunk",
           cue: "seen",
           target: shop(-0.5, -3.5),
-          duration: 1.5,
+          rise: 0.35,
+          hold: 0.8,
+          fall: 0.35,
         }),
-        act("checkWatch"),
-        act("stroll", { to: to(4, -2) }),
+        act("checkWatch", {
+          approach: 0.45,
+          hold: 0.8,
+          recover: 0.45,
+          target: WATCH_FRAME,
+        }),
+        act("stroll", { to: to(4, -2), ...STROLL }),
       ]),
       person("b", "m1", 4, -1, 270, [
-        act("hurry", { to: to(1.5, -1) }),
-        act("checkWatch"),
-        act("hurry", { to: to(-3, -1) }),
-        act("gesture", { kind: "raiseHand", hold: 1.5 }),
-        act("hurry", { to: to(-5, -1) }),
+        act("hurry", { to: to(1.5, -1), ...HURRY }),
+        act("checkWatch", {
+          approach: 0.45,
+          hold: 0.8,
+          recover: 0.45,
+          target: WATCH_FRAME,
+        }),
+        act("hurry", { to: to(-3, -1), ...HURRY }),
+        act("gesture", galleryGestureStroke({ kind: "raiseHand", hold: 1.5 })),
+        act("hurry", { to: to(-5, -1), ...HURRY }),
       ]),
       person("c", "m2", -4, 0, 90, [
         act("jog", { to: to(3, 0) }),
-        act("checkWatch"),
-        act("selfAction", { kind: "neckRoll" }),
+        act("checkWatch", {
+          approach: 0.45,
+          hold: 0.8,
+          recover: 0.45,
+          target: WATCH_FRAME,
+        }),
+        act("selfAction", {
+          kind: "neckRoll",
+          approach: 0.4,
+          settle: 0.15,
+          recover: 0.4,
+          orbits: [NECK_ORBIT],
+        }),
         act("jog", { to: to(-4, 0) }),
       ]),
       person("d", "f2", 4, 1, 270, [
         act("walk", { to: to(1.5, 1), ...LIMP }),
-        act("flinch", { intensity: 0.4 }),
+        act("flinch", { ...FLINCH_POSE, intensity: 0.4 }),
         act("rest", { left: "hip", right: "hip", hold: 1.5 }),
         act("walk", { to: to(-2, 1), ...LIMP }),
-        act("kneelBriefly"),
-        act("flinch", { intensity: 0.4 }),
+        act("kneelBriefly", ONE_KNEE),
+        act("flinch", { ...FLINCH_POSE, intensity: 0.4 }),
       ]),
       person("e", "m1", -4, 2, 90, [
-        act("swagger", { to: to(-0.5, 2) }),
-        act("gesture", { kind: "chinLift" }),
+        act("swagger", { to: to(-0.5, 2), ...SWAGGER }),
+        act("gestureChinLift"),
         act("rest", { left: "pocket", right: "pocket", hold: 1.5 }),
-        act("swagger", { to: to(4, 2) }),
+        act("swagger", { to: to(4, 2), ...SWAGGER }),
         act("look", {
           recruit: "trunk",
           cue: "seen",
-          target: at("f", "face"),
+          target: { type: "site", entity: "f", site: "face" },
+          rise: 0.35,
+          hold: 0.6,
+          fall: 0.35,
         }),
-        act("gesture", { kind: "wave", count: 3 }),
+        act("gestureWave", { count: 3 }),
       ]),
       person("f", "f1", 3, 3, 270, [
         act("walk", { to: to(0.5, 3), manner: PROUD }),
-        act("gesture", { kind: "squareShoulders" }),
-        act("gesture", { kind: "nod" }),
+        act("gesture", galleryGestureStroke({ kind: "squareShoulders" })),
+        act("gestureNod"),
         act("walk", { to: to(-3.5, 3), manner: PROUD }),
         act("look", {
           recruit: "trunk",
           cue: "seen",
-          target: at("e", "face"),
+          target: { type: "site", entity: "e", site: "face" },
+          rise: 0.35,
+          hold: 0.6,
+          fall: 0.35,
         }),
-        act("gesture", { kind: "wave", count: 2 }),
+        act("gestureWave", { count: 2 }),
         act("rest", { left: "hip", right: "hip", hold: 1.5 }),
       ]),
       person("g", "m2", -3, 4, 90, [
         act("walk", { to: to(-0.5, 4), manner: SAD }),
-        act("rubEyes"),
-        act("trudge", { to: to(2.5, 4) }),
-        act("touch", {
-          target: { kind: "self", region: "forehead" },
-          effector: "palm",
-          kind: "hold",
+        act("rubEyes", {
+          approach: 0.45,
+          hold: 0.3,
+          recover: 0.45,
+          hand: "right",
+          subject: "g",
+          strokeSeconds: 0.7,
+          to: {
+            type: "proportional",
+            of: { type: "site", site: "noseBridge" },
+            axes: "heading",
+            x: { metres: -0.025 },
+          },
         }),
-        act("gesture", { kind: "shakeHead" }),
+        act("trudge", { to: to(2.5, 4), ...TRUDGE }),
+        act("touch", {
+          approach: 0.35,
+          hold: 0.8,
+          withdraw: 0.35,
+          hands: [
+            {
+              side: "right",
+              surface: "palm",
+              target: { type: "site", site: "forehead" },
+            },
+          ],
+        }),
+        act("gesture", galleryGestureStroke({ kind: "shakeHead" })),
       ]),
       person("h", "f2", 2, -3, 300, [
         act(
           "walk",
           { to: to(-0.5, -3.3), manner: { pace: 2 / 3 } },
-          { over: [act("checkPhone", { hold: 2 })] },
+          {
+            over: [
+              act("checkPhone", {
+                approach: 0.45,
+                hold: 2,
+                recover: 0.45,
+                hand: "right",
+                head: 18,
+                target: PHONE_FRAME,
+              }),
+            ],
+          },
         ),
-        act("handToFace", { kind: "phone", strokeSeconds: 0, hold: 2 }),
+        act("handToFace", {
+          approach: 0.45,
+          hold: 2,
+          recover: 0.45,
+          hand: "right",
+          region: "earRight",
+          contact: "phone",
+          arrival: "atEar",
+          strokeSeconds: 0,
+        }),
         act(
           "walk",
           { to: to(-4.5, -3.6) },
           {
             over: [
-              act("handToFace", { kind: "phone", strokeSeconds: 0, hold: 1.5 }),
+              act("handToFace", {
+                approach: 0.45,
+                hold: 1.5,
+                recover: 0.45,
+                hand: "right",
+                region: "earRight",
+                contact: "phone",
+                arrival: "atEar",
+                strokeSeconds: 0,
+              }),
             ],
           },
         ),
-        act("checkPhone", { hold: 1.5 }),
+        act("checkPhone", {
+          approach: 0.45,
+          hold: 1.5,
+          recover: 0.45,
+          hand: "right",
+          head: 18,
+          target: PHONE_FRAME,
+        }),
       ]),
     ],
   ),
@@ -222,85 +366,159 @@ export const SCENES_STREET: readonly IScene[] = [
         act(
           "walk",
           { to: to(0, 0.5), manner: { pace: 2 / 3 } },
-          { over: [act("checkPhone", { hold: 1.5 })] },
+          {
+            over: [
+              act("checkPhone", {
+                approach: 0.45,
+                hold: 1.5,
+                recover: 0.45,
+                hand: "right",
+                head: 18,
+                target: PHONE_FRAME,
+              }),
+            ],
+          },
         ),
         act(
           "look",
-          { recruit: "trunk", cue: "seen", target: at("cop", "face") },
+          {
+            recruit: "trunk",
+            cue: "seen",
+            target: { type: "site", entity: "cop", site: "face" },
+            rise: 0.35,
+            hold: 0.6,
+            fall: 0.35,
+          },
           { anchor: "spotted" },
         ),
         // Seven metres straight away from the officer, who stands behind him.
         act("run", { to: to(0, 7.5), pace: "run" }, { anchor: "bolt" }),
-        act("flinch", { intensity: 1 }),
+        act("flinch", { ...FLINCH_POSE, intensity: 1 }),
         act("gestureCheer", { hold: 1 }),
-        act("kneel", { kind: "both", hold: 1, rise: false }),
+        act("kneel", {
+          kind: "both",
+          knee: "right",
+          step: 0.5,
+          lower: 0.5,
+          settle: 0.5,
+          hold: 1,
+          rise: false,
+          posture: "entered",
+        }),
       ]),
       person("cop", "m2", 0, -4, 0, [
         act("walk", { to: to(0, -2) }),
-        act("gesture", { kind: "point", target: at("run", "upperBack") }),
+        act(
+          "gesture",
+          galleryGestureStroke({ kind: "point", target: at("run", "upperBack") }),
+        ),
         act("gestureStopPalm", { hold: 0.5 }, { sync: { of: "spotted", event: "end" } }),
         act("sprint", { to: to(-0.3, 6.95) }),
         act("touch", {
-          target: at("run", "upperArmRight"),
-          hand: "left",
-          effector: "palm",
-          kind: "squeeze",
-          count: 1,
+          approach: 0.35,
+          hold: 0.6,
+          withdraw: 0.35,
+          hands: [
+            {
+              side: "left",
+              surface: "palm",
+              target: { type: "site", entity: "run", site: "upperArmRight" },
+            },
+          ],
         }),
-        act("gesture", {
-          kind: "point",
-          hand: "left",
-          target: at("run", "upperBack"),
-        }),
-        act("gesture", { kind: "nod" }),
+        act(
+          "gesture",
+          galleryGestureStroke({
+            kind: "point",
+            hand: "left",
+            target: at("run", "upperBack"),
+          }),
+        ),
+        act("gestureNod"),
       ]),
       person("cut", "f1", 3.5, 3, 270, [
-        act("checkWatch"),
+        act("checkWatch", {
+          approach: 0.45,
+          hold: 0.8,
+          recover: 0.45,
+          target: WATCH_FRAME,
+        }),
         act("look", {
           recruit: "trunk",
           cue: "seen",
-          target: at("run", "face"),
+          target: { type: "site", entity: "run", site: "face" },
+          rise: 0.35,
+          hold: 0.6,
+          fall: 0.35,
         }),
-        act("flinch", { intensity: 1 }, { sync: { of: "bolt" } }),
+        act("flinch", { ...FLINCH_POSE, intensity: 1 }, { sync: { of: "bolt" } }),
         // Heads him off just beyond where his flight ends, facing him.
         act("run", { to: to(0.2, 8.7), pace: "run", face: 180 }),
         act("gestureStopPalm", { hold: 2 }),
-        act("gesture", { kind: "point", target: at("run", "face") }),
+        act(
+          "gesture",
+          galleryGestureStroke({ kind: "point", target: at("run", "face") }),
+        ),
         act("rest", { left: "hip", right: "hip", hold: 1.5 }),
       ]),
       person("tag", "f2", -2.5, -6, 0, [
-        act("stroll", { to: to(-2.5, -3.5) }),
-        act("flinch", { intensity: 1 }, { sync: { of: "bolt" } }),
-        act("hurry", { to: to(-1.5, 3) }),
-        act("handToFace", { kind: "phone", strokeSeconds: 0, hold: 3 }),
+        act("stroll", { to: to(-2.5, -3.5), ...STROLL }),
+        act("flinch", { ...FLINCH_POSE, intensity: 1 }, { sync: { of: "bolt" } }),
+        act("hurry", { to: to(-1.5, 3), ...HURRY }),
+        act("handToFace", {
+          approach: 0.45,
+          hold: 3,
+          recover: 0.45,
+          hand: "right",
+          region: "earRight",
+          contact: "phone",
+          arrival: "atEar",
+          strokeSeconds: 0,
+        }),
       ]),
       person("vip", "f1", -3, 1.6, 90, [
-        act("stroll", { to: to(-1, 1.6) }),
-        act("flinch", { intensity: 1 }, { sync: { of: "bolt" } }),
+        act("stroll", { to: to(-1, 1.6), ...STROLL }),
+        act("flinch", { ...FLINCH_POSE, intensity: 1 }, { sync: { of: "bolt" } }),
         act("touch", {
-          target: { kind: "self", region: "mouth" },
-          effector: "palm",
-          kind: "hold",
+          approach: 0.35,
+          hold: 0.8,
+          withdraw: 0.35,
+          hands: [
+            {
+              side: "right",
+              surface: "palm",
+              target: { type: "site", site: "mouth" },
+            },
+          ],
         }),
-        act("hurry", { to: to(-5, 4.5) }),
+        act("hurry", { to: to(-5, 4.5), ...HURRY }),
         act("look", {
           recruit: "trunk",
           cue: "seen",
-          target: at("run", "face"),
+          target: { type: "site", entity: "run", site: "face" },
+          rise: 0.35,
+          hold: 0.6,
+          fall: 0.35,
         }),
       ]),
       person("esc", "m1", -3, 1, 90, [
-        act("stroll", { to: to(-2, 1) }),
+        act("stroll", { to: to(-2, 1), ...STROLL }),
         act("look", {
           recruit: "trunk",
           cue: "seen",
-          target: at("run", "face"),
+          target: { type: "site", entity: "run", site: "face" },
+          rise: 0.35,
+          hold: 0.6,
+          fall: 0.35,
         }),
         act("escort", { target: at("vip", "upperArmLeft") }),
         act("look", {
           recruit: "trunk",
           cue: "seen",
-          target: at("cop", "face"),
+          target: { type: "site", entity: "cop", site: "face" },
+          rise: 0.35,
+          hold: 0.6,
+          fall: 0.35,
         }),
       ]),
     ],
@@ -325,18 +543,29 @@ export const SCENES_STREET: readonly IScene[] = [
           pelvis: -0.12,
           seconds: 4,
         }),
-        act("crouch", { depth: "full", hold: 1 }),
+        act("crouch", {
+          depth: { type: "knee", degrees: 145 },
+          pitch: 25,
+          descend: 0.7,
+          hold: 1,
+          ascend: 0.7,
+        }),
         act("look", {
           recruit: "trunk",
           cue: "seen",
           target: shop(-3, 0.5),
-          duration: 1,
+          rise: 0.3,
+          hold: 0.4,
+          fall: 0.3,
         }),
-        act("tiptoe", { to: to(-0.6, 1.2) }, { anchor: "ike-in" }),
+        act("tiptoe", { to: to(-0.6, 1.2), gait: { heels: 20 } }, { anchor: "ike-in" }),
         act("look", {
           recruit: "trunk",
           cue: "seen",
-          target: at("joy", "face"),
+          target: { type: "site", entity: "joy", site: "face" },
+          rise: 0.35,
+          hold: 0.6,
+          fall: 0.35,
         }),
       ]),
       person("joy", "f2", 1, -2.5, 0, [
@@ -346,16 +575,33 @@ export const SCENES_STREET: readonly IScene[] = [
           pelvis: -0.05,
           seconds: 4,
         }),
-        act("crouch", { depth: "full", hold: 1 }),
+        act("crouch", {
+          depth: { type: "knee", degrees: 145 },
+          pitch: 25,
+          descend: 0.7,
+          hold: 1,
+          ascend: 0.7,
+        }),
         act("look", {
           recruit: "trunk",
           cue: "seen",
           target: shop(3, 1),
-          duration: 1,
+          rise: 0.3,
+          hold: 0.4,
+          fall: 0.3,
         }),
         act(
           "handToFace",
-          HUSH,
+          {
+            approach: 0.4,
+            hold: 1,
+            recover: 0.4,
+            hand: "right",
+            region: "mouth",
+            contact: "touch",
+            arrival: "atMouth",
+            strokeSeconds: 0,
+          },
           { sync: { of: "ike-in", offset: 0.5 } },
         ),
         act("gestureBeckon", { hand: "left" }),
@@ -410,11 +656,17 @@ export const SCENES_STREET: readonly IScene[] = [
             }),
             act("stand", { hold: 0.6, sway: 0 }),
             act("touch", {
-              target: { kind: "self", region: "templeRight" },
-              effector: "forefinger",
-              kind: "hold",
-              hand: "right",
-              elbow: "level",
+              approach: 0.35,
+              hold: 1,
+              withdraw: 0.35,
+              hands: [
+                {
+                  side: "right",
+                  surface: "indexTip",
+                  shape: "flat",
+                  target: { type: "site", site: "templeRight" },
+                },
+              ],
             }),
           ],
         ),
