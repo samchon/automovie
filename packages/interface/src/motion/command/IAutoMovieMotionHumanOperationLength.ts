@@ -1,3 +1,4 @@
+import type { IAutoMovieMotionHumanOperationInput } from "./IAutoMovieMotionHumanOperationInput";
 import type { IAutoMovieMotionHumanOperand } from "./IAutoMovieMotionHumanOperand";
 
 /**
@@ -7,12 +8,8 @@ import type { IAutoMovieMotionHumanOperand } from "./IAutoMovieMotionHumanOperan
  * manner scales the phase. Without `start` and `end`, the phase spans the whole
  * operation. Name events the operation publishes to time one stretch of it.
  *
- * @example
- *   // Descend until the seat bears the body, then settle.
- *   const phases = [
- *     { name: "descent", length: { type: "operation", operation: sit, end: "seatContact" } },
- *     { name: "settling", length: { type: "operation", operation: sit, start: "seatContact" } },
- *   ];
+ * For a seated action, time the descent to `seatContact` and the settling
+ * interval from that event using the same operand.
  */
 export interface IAutoMovieMotionHumanOperationLength {
   /** Time the phase from an operation. */
@@ -23,7 +20,7 @@ export interface IAutoMovieMotionHumanOperationLength {
    * read shares its preparation with the part even after copying the AST.
    * Refuse a missing operand or a cycle through the enclosing phase.
    */
-  readonly operation: IAutoMovieMotionHumanOperand | { readonly type: "input"; readonly name: string };
+  readonly operation: IAutoMovieMotionHumanOperand | IAutoMovieMotionHumanOperationInput;
 
   /** The operation's event that opens the phase; its start when absent. */
   readonly start?: string;

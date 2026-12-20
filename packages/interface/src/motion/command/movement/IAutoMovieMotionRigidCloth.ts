@@ -20,8 +20,19 @@ export namespace IAutoMovieMotionRigidCloth {
     readonly type: "panel";
     readonly prop: string;
     readonly part: IAutoMovieModelAnchor.IPart;
-    /** Particle counts along the panel's local X and Z axes, each at least two. */
+    /**
+     * Particle count along the local X axis.
+     *
+     * @minimum 2
+     * @multipleOf 1
+     */
     readonly columns: number;
+    /**
+     * Particle count along the local Z axis.
+     *
+     * @minimum 2
+     * @multipleOf 1
+     */
     readonly rows: number;
     /** The compiler obtains the required step count from the declared time span. */
     readonly solver: Omit<IAutoMovieIndexedSoftCloth.ISolver, "maxSteps">;
@@ -29,8 +40,13 @@ export namespace IAutoMovieMotionRigidCloth {
 
   export interface IPin {
     /** Physical index in supplied data or an exact corner of a generated panel. */
-    readonly particle: number | { readonly u: 0 | 1; readonly v: 0 | 1 };
+    readonly particle: number | IAutoMovieMotionRigidCloth.ICorner;
     /** Hold the placed rest point when absent. A live frame follows its source. */
     readonly target?: IAutoMovieMotionFrameTarget;
+  }
+
+  export interface ICorner {
+    readonly u: 0 | 1;
+    readonly v: 0 | 1;
   }
 }

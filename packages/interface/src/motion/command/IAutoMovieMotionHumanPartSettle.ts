@@ -9,7 +9,12 @@ export interface IAutoMovieMotionHumanPartSettle<
   readonly type: "settle";
 
   /** The target posture, live frame, via points and window without the clock. */
-  readonly props: Omit<IAutoMovieMotionHumanBase.ISettle<Instant>, "phases" | "posture"> & {
+  readonly props: IAutoMovieMotionHumanPartSettle.IProps<Instant>;
+}
+
+export namespace IAutoMovieMotionHumanPartSettle {
+  export interface IProps<Instant extends string>
+    extends Omit<IAutoMovieMotionHumanBase.ISettle<Instant>, "phases" | "posture"> {
     readonly posture: IAutoMovieMotionHumanPartLimb.IPosture;
-  };
+  }
 }

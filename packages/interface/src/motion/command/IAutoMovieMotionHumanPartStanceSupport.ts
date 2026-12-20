@@ -7,17 +7,29 @@ export interface IAutoMovieMotionHumanPartStanceSupport {
   readonly type: "stanceSupport";
 
   /** Live inputs read when this operation is reached. */
-  readonly props: Omit<IAutoMovieMotionHumanBase.ISupportStances, "eventsOf"> & {
-    /** Publish extra events in order at the compiler's solved stance instants. */
-    readonly events?: readonly {
-      readonly name: string;
-      /** Zero-based stance in this sequence. Missing stances or set-downs refuse. */
-      readonly stance: number;
-      readonly at: "stance" | "bear";
-    }[];
-    readonly eventsOf?: never;
-  };
+  readonly props: IAutoMovieMotionHumanPartStanceSupport.IProps;
 
   /** Defaults to append only after the stance fits. */
   readonly defaults?: readonly IAutoMovieMotionHumanDefault.IUse[];
+}
+
+export namespace IAutoMovieMotionHumanPartStanceSupport {
+  export interface IProps
+    extends Omit<IAutoMovieMotionHumanBase.ISupportStances, "eventsOf"> {
+    /** Publish extra events in order at the compiler's solved stance instants. */
+    readonly events?: readonly IAutoMovieMotionHumanPartStanceSupport.IEvent[];
+    readonly eventsOf?: never;
+  }
+
+  export interface IEvent {
+    readonly name: string;
+    /**
+     * Zero-based stance in this sequence.
+     *
+     * @minimum 0
+     * @multipleOf 1
+     */
+    readonly stance: number;
+    readonly at: "stance" | "bear";
+  }
 }

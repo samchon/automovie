@@ -27,16 +27,7 @@ export interface IAutoMovieMotionHumanBinding<
    * entered replace all of these, such as the arm that shoots and the one that
    * stays free. Read before `instead`.
    */
-  readonly sided?: {
-    /** What decides the acting side. */
-    readonly by: IAutoMovieMotionHumanSideRule;
-
-    /** The inputs when the left side acts. */
-    readonly left: IAutoMovieMotionHumanBinding<Phase, Alias>;
-
-    /** The inputs when the right side acts. */
-    readonly right: IAutoMovieMotionHumanBinding<Phase, Alias>;
-  };
+  readonly sided?: IAutoMovieMotionHumanBinding.ISide<Phase, Alias>;
 
   /**
    * The inputs for each answer to a fact of another performer's action, of
@@ -44,30 +35,13 @@ export interface IAutoMovieMotionHumanBinding<
    * these, such as a parry that meets a blade or closes a line. Read with
    * `sided`, before `instead`.
    */
-  readonly against?: {
-    /** The fact that decides. */
-    readonly when: IAutoMovieMotionHumanAgainst;
-
-    /** The inputs when the fact holds. */
-    readonly then: IAutoMovieMotionHumanBinding<Phase, Alias>;
-
-    /** The inputs when it does not. */
-    readonly otherwise: IAutoMovieMotionHumanBinding<Phase, Alias>;
-  };
+  readonly against?: IAutoMovieMotionHumanBinding.IAgainst<Phase, Alias>;
 
   /**
    * What the same composition performs instead when a chance falls, such as a
    * misfire, or when the action is entered on one foot.
    */
-  readonly instead?: {
-    /** The chance, or the footing the action is entered on. */
-    readonly when:
-      | IAutoMovieMotionHumanChance
-      | IAutoMovieMotionHumanWhenOneFooted;
-
-    /** The inputs that replace all of these. */
-    readonly play: IAutoMovieMotionHumanBinding<string, string>;
-  };
+  readonly instead?: IAutoMovieMotionHumanBinding.IAlternative;
 
   /** Operation arguments observed only when the referenced part executes. */
   readonly operands?: Readonly<Record<string, IAutoMovieMotionHumanOperand<Phase | Alias | "start" | "end">>>;
@@ -114,5 +88,37 @@ export namespace IAutoMovieMotionHumanBinding {
     readonly performer: string;
     readonly action: string;
     readonly role: string;
+  }
+
+  export interface ISide<Phase extends string, Alias extends string> {
+    /** What decides the acting side. */
+    readonly by: IAutoMovieMotionHumanSideRule;
+
+    /** The inputs when the left side acts. */
+    readonly left: IAutoMovieMotionHumanBinding<Phase, Alias>;
+
+    /** The inputs when the right side acts. */
+    readonly right: IAutoMovieMotionHumanBinding<Phase, Alias>;
+  }
+
+  export interface IAgainst<Phase extends string, Alias extends string> {
+    /** The fact that decides. */
+    readonly when: IAutoMovieMotionHumanAgainst;
+
+    /** The inputs when the fact holds. */
+    readonly then: IAutoMovieMotionHumanBinding<Phase, Alias>;
+
+    /** The inputs when it does not. */
+    readonly otherwise: IAutoMovieMotionHumanBinding<Phase, Alias>;
+  }
+
+  export interface IAlternative {
+    /** The chance, or the footing the action is entered on. */
+    readonly when:
+      | IAutoMovieMotionHumanChance
+      | IAutoMovieMotionHumanWhenOneFooted;
+
+    /** The inputs that replace all of these. */
+    readonly play: IAutoMovieMotionHumanBinding<string, string>;
   }
 }

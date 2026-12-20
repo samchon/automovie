@@ -20,10 +20,16 @@ export namespace IAutoMovieMotionMovementClothFollow {
   /** Prepare the rest mesh, masses and support offsets once on this wearer. */
   export interface IFit extends IAutoMovieMotionGarmentLayer {
     /** Bind material at or above the layer origin minus this depth in wearer metres. */
-    readonly band: { readonly joint: string; readonly depth: number };
+    readonly band: IAutoMovieMotionMovementClothFollow.IBand;
     /** Use the layer's fabric for compliance. Refuse a law without evidence. */
     readonly solver: Omit<IAutoMovieIndexedSoftCloth.ISolver, "stretchCompliance" | "dihedralCompliance">;
     readonly colliders: IAutoMovieIndexedSoftCloth["colliders"];
     readonly selfCollision: boolean;
+  }
+
+  export interface IBand {
+    readonly joint: string;
+    /** Distance below the layer origin in wearer metres. */
+    readonly depth: number;
   }
 }

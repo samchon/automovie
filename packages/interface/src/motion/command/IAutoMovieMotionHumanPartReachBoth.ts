@@ -13,10 +13,14 @@ export interface IAutoMovieMotionHumanPartReachBoth<
   readonly clock?: IAutoMovieMotionHumanPreparedTiming | IAutoMovieMotionHumanSequenceTiming<Instant>;
 
   /** Goals for the left and right arms, in that order. */
-  readonly props: {
+  readonly props: IAutoMovieMotionHumanPartReachBoth.IProps<Instant>;
+}
+
+export namespace IAutoMovieMotionHumanPartReachBoth {
+  export interface IProps<Instant extends string> {
     /** Goals assigned to the left hand. */
     readonly left: IAutoMovieMotionHumanPartReachArm<Instant>["props"];
     /** Goals assigned to the right hand. */
     readonly right: IAutoMovieMotionHumanPartReachArm<Instant>["props"];
-  };
+  }
 }

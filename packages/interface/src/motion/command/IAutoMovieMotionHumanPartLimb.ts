@@ -6,35 +6,19 @@ import type { IAutoMovieMotionHumanPosture } from "../human/posture/IAutoMovieMo
 /** A wrist or ankle placement with explicit contact and bend constraints. */
 export interface IAutoMovieMotionHumanPartLimb<Instant extends string = string> {
   readonly type: "limb";
-  readonly props: {
-    readonly limb: AutoMovieHumanLimb;
-    readonly start: Instant;
-    readonly end: Instant;
-    /**
-     * Point, bend and rotation use this moving frame or world when absent.
-     * Contact and limit points remain effector-local, in metres.
-     */
-    readonly on?: IAutoMovieMotionFrameTarget;
-    readonly goal: IAutoMovieMotionHumanPartLimb.IGoal;
-    /**
-     * Named alternatives shared across limbs and instants. Choose the same
-     * alternative id for every participant, or refuse the complete hold.
-     */
-    readonly alternatives?: {
-      readonly group: string;
-      readonly goals: Readonly<Record<string, IAutoMovieMotionHumanPartLimb.IGoal>>;
-    };
-  };
+  readonly props: IAutoMovieMotionHumanPartLimb.IProps<Instant>;
 }
 
 export namespace IAutoMovieMotionHumanPartLimb {
   /** Keyed and settled goals share the same boundary as an individual reach. */
   export interface IPosture extends Omit<IAutoMovieMotionHumanPosture, "limbs"> {
-    readonly limbs: Partial<Record<AutoMovieHumanLimb, IGoal & {
-      /** A bone on the performer, relative to the posture's frame. */
-      readonly on?: IAutoMovieHumanLimbGoal["on"];
-      readonly alternatives?: IAutoMovieMotionHumanPartLimb["props"]["alternatives"];
-    }>>;
+    readonly limbs: Partial<Record<AutoMovieHumanLimb, IAutoMovieMotionHumanPartLimb.IPositionedGoal>>;
+  }
+
+  export interface IPositionedGoal extends IAutoMovieMotionHumanPartLimb.IGoal {
+    /** A bone on the performer, relative to the posture's frame. */
+    readonly on?: IAutoMovieHumanLimbGoal["on"];
+    readonly alternatives?: IAutoMovieMotionHumanPartLimb.IAlternatives;
   }
 
   /** Require a new solve from authored data, without a placed body or solver seed. */
@@ -53,5 +37,27 @@ export namespace IAutoMovieMotionHumanPartLimb {
     readonly clear?: readonly string[];
     /** Permitted support contacts, independent of clearance exclusions. */
     readonly supports?: readonly IAutoMovieMotionFrameTarget[];
+  }
+
+  export interface IProps<Instant extends string> {
+    readonly limb: AutoMovieHumanLimb;
+    readonly start: Instant;
+    readonly end: Instant;
+    /**
+     * Point, bend and rotation use this moving frame or world when absent.
+     * Contact and limit points remain effector-local, in metres.
+     */
+    readonly on?: IAutoMovieMotionFrameTarget;
+    readonly goal: IAutoMovieMotionHumanPartLimb.IGoal;
+    /**
+     * Named alternatives shared across limbs and instants. Choose the same
+     * alternative id for every participant, or refuse the complete hold.
+     */
+    readonly alternatives?: IAutoMovieMotionHumanPartLimb.IAlternatives;
+  }
+
+  export interface IAlternatives {
+    readonly group: string;
+    readonly goals: Readonly<Record<string, IAutoMovieMotionHumanPartLimb.IGoal>>;
   }
 }

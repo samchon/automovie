@@ -9,8 +9,13 @@ export interface IAutoMovieMotionHumanPartStepLocomote<
   readonly type: "stepLocomote";
 
   /** Route and gait arguments, including the opening and closing instants. */
-  readonly props: Omit<IAutoMovieMotionHumanStep.ILocomote<Instant>, "phases" | "ground"> & {
+  readonly props: IAutoMovieMotionHumanPartStepLocomote.IProps<Instant>;
+}
+
+export namespace IAutoMovieMotionHumanPartStepLocomote {
+  export interface IProps<Instant extends string>
+    extends Omit<IAutoMovieMotionHumanStep.ILocomote<Instant>, "phases" | "ground"> {
     /** Omit to use the support of this placement. Refuse an unavailable surface. */
     readonly ground?: IAutoMovieMotionGroundSource;
-  };
+  }
 }

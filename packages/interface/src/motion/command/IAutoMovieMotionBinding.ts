@@ -16,10 +16,7 @@ import type { IAutoMovieMotionVehicleCourseBinding } from "./IAutoMovieMotionVeh
 import type { IAutoMovieMotionMovementBinding } from "./movement/IAutoMovieMotionMovementBinding";
 
 /** One named value or declaration reference for a program occurrence. */
-export type IAutoMovieMotionBinding = {
-  /** Overrides the enclosing action site for this input. Omit for an unlocated host value. */
-  readonly location?: IAutoMovieCompilerLocation;
-} & (
+export type IAutoMovieMotionBinding = IAutoMovieMotionBinding.ISource & (
   | IAutoMovieMotionPlacementInput
   | IAutoMovieMotionAckermannVehicleBinding
   | IAutoMovieMotionAgendaRoutesBinding
@@ -36,3 +33,10 @@ export type IAutoMovieMotionBinding = {
   | IAutoMovieMotionSecondsInput
   | IAutoMovieMotionSelectorInput
 );
+
+export namespace IAutoMovieMotionBinding {
+  export interface ISource {
+    /** Override the enclosing action site. Omit for an unlocated host value. */
+    readonly location?: IAutoMovieCompilerLocation;
+  }
+}

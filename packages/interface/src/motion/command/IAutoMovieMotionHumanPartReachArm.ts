@@ -9,8 +9,13 @@ export interface IAutoMovieMotionHumanPartReachArm<
   readonly type: "reachArm";
 
   /** Live targets, optional body recourse and stages resolved only after the input guards. */
-  readonly props: Omit<IAutoMovieMotionHumanReach.IArm<Instant>, "phases" | "beneath"> & {
+  readonly props: IAutoMovieMotionHumanPartReachArm.IProps<Instant>;
+}
+
+export namespace IAutoMovieMotionHumanPartReachArm {
+  export interface IProps<Instant extends string>
+    extends Omit<IAutoMovieMotionHumanReach.IArm<Instant>, "phases" | "beneath"> {
     /** Earlier slot on this clock, or an earlier command's admitted part. */
     readonly beneath?: string | IAutoMovieMotionHumanPartPrepared;
-  };
+  }
 }

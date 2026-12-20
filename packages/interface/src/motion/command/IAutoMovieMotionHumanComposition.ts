@@ -75,7 +75,7 @@ export interface IAutoMovieMotionHumanComposition<
    */
   readonly parts: readonly (
     (IAutoMovieMotionHumanPart<Phase | Alias | "start" | "end"> | IAutoMovieMotionHumanPartInputs)
-    & { readonly as?: string }
+    & Partial<Readonly<Record<"as", string>>>
   )[];
 
   /** Ordered rows after the fixed publication slots, on a full clock. */

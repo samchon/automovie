@@ -13,7 +13,12 @@ export interface IAutoMovieMotionHumanPartJointLimits<
    * lock an axis. Omitted axes retain their rig constraints, including
    * pose-dependent limits. Never insert zero into the admitted range.
    */
-  readonly props: Pick<IAutoMovieMotionHumanLimits.INarrow<Instant>, "start" | "end"> & {
+  readonly props: IAutoMovieMotionHumanPartJointLimits.IProps<Instant>;
+}
+
+export namespace IAutoMovieMotionHumanPartJointLimits {
+  export interface IProps<Instant extends string>
+    extends Pick<IAutoMovieMotionHumanLimits.INarrow<Instant>, "start" | "end"> {
     readonly joints: Readonly<Partial<Record<AutoMovieHumanJointName, Partial<IAutoMovieMotionHumanLimits.IJoint>>>>;
-  };
+  }
 }

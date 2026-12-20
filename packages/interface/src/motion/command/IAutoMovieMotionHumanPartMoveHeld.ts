@@ -2,6 +2,7 @@ import type { IAutoMovieMotionHumanCustody } from "../human/custody/IAutoMovieMo
 
 /**
  * Resolve the lead hand at entry only after the supporting stance is ready.
+ *
  * The opposite hand can then support the prop on the active body layers.
  */
 export interface IAutoMovieMotionHumanPartMoveHeld<
@@ -11,7 +12,20 @@ export interface IAutoMovieMotionHumanPartMoveHeld<
   readonly type: "moveHeld";
 
   /** The entry owner and the hold it must provide. */
-  readonly held: {
+  readonly held: IAutoMovieMotionHumanPartMoveHeld.IHeld<Instant>;
+
+  /** The path and optional second grip, read only on admission. */
+  readonly props: IAutoMovieMotionHumanPartMoveHeld.IProps<Instant>;
+}
+
+export namespace IAutoMovieMotionHumanPartMoveHeld {
+  export interface IProps<Instant extends string>
+    extends Omit<IAutoMovieMotionHumanCustody.IMove<Instant>, "phases" | "prop" | "lead" | "support"> {
+    /** The opposite hand's grip. */
+    readonly support?: Omit<IAutoMovieMotionHumanCustody.ISupport<Instant>, "side">;
+  }
+
+  export interface IHeld<Instant extends string> {
     /** Resolve custody for this performer on entry, before support layers. */
     readonly performer: string;
     /** Name of the held prop. */
@@ -20,11 +34,5 @@ export interface IAutoMovieMotionHumanPartMoveHeld<
     readonly axis: string;
     /** Required leading side. Omission accepts either hand. */
     readonly side?: IAutoMovieMotionHumanCustody.IMove<Instant>["lead"];
-  };
-
-  /** The path and optional second grip, read only on admission. */
-  readonly props: Omit<IAutoMovieMotionHumanCustody.IMove<Instant>, "phases" | "prop" | "lead" | "support"> & {
-    /** The opposite hand's grip. */
-    readonly support?: Omit<IAutoMovieMotionHumanCustody.ISupport<Instant>, "side">;
-  };
+  }
 }

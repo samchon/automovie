@@ -10,7 +10,12 @@ export interface IAutoMovieMotionLeggedTimingBinding {
   readonly name: string;
 
   /** Gait facts and an authored course. The compiler plans the trajectory. */
-  readonly value: Omit<IAutoMovieMotionLegged.IProps<string, string, string>, "trajectory"> & {
+  readonly value: IAutoMovieMotionLeggedTimingBinding.IValue;
+}
+
+export namespace IAutoMovieMotionLeggedTimingBinding {
+  export interface IValue
+    extends Omit<IAutoMovieMotionLegged.IProps<string, string, string>, "trajectory"> {
     readonly trajectory: IAutoMovieMotionTrajectory.ITrajectory;
-  };
+  }
 }
