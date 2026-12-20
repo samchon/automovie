@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
+import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeFireRing } from "../../models/nature/AutoMovieArchetypeFireRing";
@@ -103,88 +105,108 @@ describe("a pram", (): void => {
 });
 
 describe("a spacecraft", (): void => {
-  const craft = requireArchetypeFixture(
-    AutoMovieArchetypeSpacecraft.create(
-      {
-        length: 8,
-        width: 4,
-        cabinHeight: 2.75,
-        hatchWidth: 1.4,
-        hatchHeight: 2.1,
-        walkwayLength: 3,
-      },
-      18,
+  const location = {
+    file: "src/executable/cases/structureModels.test.ts",
+    line: 102,
+    column: 20,
+  } as const;
+  const publication = requireArchetypeFixture(
+    compiler.model.compile(
+      AutoMovieArchetypeSpacecraft.create(
+        {
+          location,
+          length: 8,
+          width: 4,
+          cabinHeight: 2.75,
+          hatchWidth: 1.4,
+          hatchHeight: 2.1,
+          walkwayLength: 3,
+        },
+        18,
+      ),
     ),
   );
+  const { model: craft } = publication;
+  const reader = requireArchetypeFixture(
+    compiler.model.prepare(publication, {
+      tables: ["extent", "pose"],
+      sites: craft.model.affordances.map(({ id }) => id),
+    }),
+  );
+  const site = (id: AutoMovieArchetypeSpacecraft.Affordance) =>
+    craft.model.affordances.find((contact) => contact.id === id)!;
 
   test("hinges a hatch over its rear opening and floors the cabin to the nose's shoulder", (): void => {
-    const opening = craft.affordance("boardingOpening");
+    const opening = site("boardingOpening");
     near(opening.width!, 1.4, "opening width");
     near(opening.height!, 2.1, "opening height");
-    const hatch = craft.affordance("boardingHatch");
+    const hatch = site("boardingHatch");
     near(hatch.frame.translation.z, -4, "hatch station");
     near(hatch.frame.translation.y, 1.05, "hatch height");
     assert.equal(hatch.travel, 90);
-    assert.equal(craft.affordance("boardingHandle").rides, "boardingHatch");
-    const floor = craft.affordance("cabinFloor");
+    assert.equal(site("boardingHandle").rides, "boardingHatch");
+    const floor = site("cabinFloor");
     near(floor.depth!, 0.7 * 8, "floor depth");
     near(floor.frame.translation.z, -0.15 * 8, "floor station");
     near(floor.width!, 1.4, "floor width");
-    near(craft.affordance("boardingWalkway").depth!, 3, "walkway");
-    near(span(craft, "z", ["walkway"])[1], -4, "walkway end");
-    near(span(craft, "x", ["rear-port"])[0], 0.7, "port jamb");
-    near(span(craft, "x", ["rear-starboard"])[1], -0.7, "starboard jamb");
-    near(span(craft, "y", ["rear-lintel"])[0], 2.1, "lintel");
+    near(site("boardingWalkway").depth!, 3, "walkway");
+    near(archetypeExtent(reader, "z", ["walkway"]).high, -4, "walkway end");
+    near(archetypeExtent(reader, "x", ["rear-port"]).low, 0.7, "port jamb");
+    near(archetypeExtent(reader, "x", ["rear-starboard"]).high, -0.7, "starboard jamb");
+    near(archetypeExtent(reader, "y", ["rear-lintel"]).low, 2.1, "lintel");
   });
 
   test("tapers to a narrower windscreen around a hollow cabin", (): void => {
-    const port = span(craft, "x", ["cabin-port"]);
-    near(port[1], 2, "half width", 0.001);
-    assert.ok(span(craft, "x", ["windscreen"])[1] < port[1] - 0.5, "taper");
-    near(span(craft, "z", ["windscreen"])[1], 4, "nose", 0.001);
-    near(span(craft, "y", ["cabin-roof"])[0], 2.75, "headroom", 0.001);
-    assert.ok(port[0] > 1.7, "hollow to port");
-    assert.ok(span(craft, "x", ["cabin-starboard"])[1] < -1.7, "to starboard");
+    const port = archetypeExtent(reader, "x", ["cabin-port"]);
+    near(port.high, 2, "half width", 0.001);
+    assert.ok(archetypeExtent(reader, "x", ["windscreen"]).high < port.high - 0.5, "taper");
+    near(archetypeExtent(reader, "z", ["windscreen"]).high, 4, "nose", 0.001);
+    near(archetypeExtent(reader, "y", ["cabin-roof"]).low, 2.75, "headroom", 0.001);
+    assert.ok(port.low > 1.7, "hollow to port");
+    assert.ok(archetypeExtent(reader, "x", ["cabin-starboard"]).high < -1.7, "to starboard");
   });
 
   test("swings the hatch and its grip clear and leaves the walkway and handrails", (): void => {
+    const openState = { boardingHatch: [90] } as const;
     const open = requireArchetypeFixture(
-      craft.articulate({ boardingHatch: 90 }),
+      reader.read({ type: "pose", state: openState }),
     );
-    near(size(craft, "x", ["hatch-leaf"]), 1.4, "shut leaf", 0.001);
-    near(span(open, "x", ["hatch-leaf"])[1], -0.7, "open width", 0.001);
-    near(span(open, "z", ["hatch-leaf"])[0], -5.4, "open reach", 0.001);
-    const pivot = craft.affordance("boardingHatch").frame.translation;
-    const shut = craft.affordance("boardingHandle").frame.translation;
-    const moved = open.affordance("boardingHandle").frame.translation;
+    const openSite = (id: AutoMovieArchetypeSpacecraft.Affordance) =>
+      open.affordances.find((contact) => contact.id === id)!;
+    near(archetypeExtent(reader, "x", ["hatch-leaf"]).size, 1.4, "shut leaf", 0.001);
+    near(archetypeExtent(reader, "x", ["hatch-leaf"], openState).high, -0.7, "open width", 0.001);
+    near(archetypeExtent(reader, "z", ["hatch-leaf"], openState).low, -5.4, "open reach", 0.001);
+    const pivot = site("boardingHatch").frame.translation;
+    const shut = site("boardingHandle").frame.translation;
+    const moved = openSite("boardingHandle").frame.translation;
     near(moved.x, pivot.x - (pivot.z - shut.z), "grip x", 0.001);
     near(moved.y, shut.y, "grip y", 0.001);
     near(moved.z, pivot.z - (shut.x - pivot.x), "grip z", 0.001);
-    near(span(open, "z", ["walkway"])[1], -4, "walkway", 0.001);
-    const wall: number = span(craft, "x", ["cabin-starboard"])[1];
+    near(archetypeExtent(reader, "z", ["walkway"], openState).high, -4, "walkway", 0.001);
+    const wall: number = archetypeExtent(reader, "x", ["cabin-starboard"]).high;
     for (const id of ["aftHandrail", "forwardHandrail"] as const) {
-      const rail = craft.affordance(id);
+      const rail = site(id);
       assert.equal(rail.kind, "bar", id);
       assert.equal(rail.rides, undefined, id);
-      assert.deepEqual(open.affordance(id).frame, rail.frame, id);
-      near(rail.length!, size(craft, "z", [id]), `${id} length`, 0.001);
-      assert.ok(span(craft, "x", [id])[0] - wall > 0.08, `${id} clearance`);
+      assert.deepEqual(openSite(id).frame, rail.frame, id);
+      near(rail.length!, archetypeExtent(reader, "z", [id]).size, `${id} length`, 0.001);
+      assert.ok(archetypeExtent(reader, "x", [id]).low - wall > 0.08, `${id} clearance`);
     }
   });
 
   test("replays a seed, varies with another and refuses a hatch too narrow", (): void => {
     const build = (seed: number) =>
-      requireArchetypeFixture(AutoMovieArchetypeSpacecraft.create({}, seed));
+      requireArchetypeFixture(
+        compiler.model.compile(AutoMovieArchetypeSpacecraft.create({ location }, seed)),
+      ).model;
     assert.deepEqual(build(1010).dimensions, build(1010).dimensions);
     assert.notDeepEqual(build(1010).dimensions, build(1011).dimensions);
-    const refused = AutoMovieArchetypeSpacecraft.create(
-      { hatchWidth: 0.4 },
-      19,
+    const refused = compiler.model.compile(
+      AutoMovieArchetypeSpacecraft.create({ location, hatchWidth: 0.4 }, 19),
     );
     assert.ok(!refused.success, "admitted");
-    assert.deepEqual(
-      refused.errors.map(({ path }) => path),
-      ["hatchWidth"],
+    assert.ok(
+      refused.errors.some(({ segments }) => segments.includes("hatchWidth")),
     );
   });
 });

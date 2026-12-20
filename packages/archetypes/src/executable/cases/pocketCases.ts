@@ -1,4 +1,5 @@
 import { CARE_INPUTS } from "./internal/CARE_INPUTS";
+import { INSTRUMENT_INPUTS } from "./internal/INSTRUMENT_INPUTS";
 import { PROJECTILE_INPUTS } from "./internal/PROJECTILE_INPUTS";
 import { AutoMovieArchetypeBugle } from "../../models/music/AutoMovieArchetypeBugle";
 import { AutoMovieArchetypeChoppingBlock } from "../../models/props/equipment/AutoMovieArchetypeChoppingBlock";
@@ -119,7 +120,15 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [RESTING, spans("z", "length"), spans("x", "width")],
   },
   "pocket-bugle": {
-    create: () => AutoMovieArchetypeBugle.create(),
+    create: () =>
+      AutoMovieArchetypeBugle.create({
+        location: {
+          file: "src/executable/cases/pocketCases.ts",
+          line: 122,
+          column: 7,
+        },
+        ...INSTRUMENT_INPUTS.bugle,
+      }),
     // It lies on its side on the bell's rim.
     promises: [RESTING, spans("y", "bell")],
   },

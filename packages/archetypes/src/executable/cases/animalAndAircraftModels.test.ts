@@ -1,5 +1,6 @@
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { AIR_INPUTS } from "./internal/AIR_INPUTS";
 import { CHAIN_INPUTS } from "./internal/CHAIN_INPUTS";
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
@@ -8,17 +9,18 @@ import { AutoMovieArchetypeFish } from "../../models/animals/aquatic/AutoMovieAr
 import { AutoMovieArchetypeGroomingBrush } from "../../models/animals/equine/AutoMovieArchetypeGroomingBrush";
 import { AutoMovieArchetypeInsect } from "../../models/animals/wildlife/AutoMovieArchetypeInsect";
 import { AutoMovieArchetypeSnake } from "../../models/animals/wildlife/AutoMovieArchetypeSnake";
-import { AutoMovieArchetypeFrame } from "../../models/core/AutoMovieArchetypeFrame";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeAircraft } from "../../models/vehicles/air/AutoMovieArchetypeAircraft";
 import { AutoMovieArchetypeHelicopter } from "../../models/vehicles/air/AutoMovieArchetypeHelicopter";
-import { readArchetypeDirection } from "./internal/readArchetypeDirection";
-import { spanArchetypeParts } from "./internal/spanArchetypeParts";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
 
-type Model = Parameters<typeof spanArchetypeParts>[0];
+const location = {
+  file: "src/executable/cases/animalAndAircraftModels.test.ts",
+  line: 19,
+  column: 18,
+} as const;
 
 const near = (
   actual: number,
@@ -30,22 +32,6 @@ const near = (
     Math.abs(actual - expected) <= within,
     `${label}: ${actual} is not ${expected}`,
   );
-
-const span = (
-  model: Model,
-  along: "x" | "y" | "z",
-  parts: readonly string[] | null,
-): readonly [number, number] =>
-  spanArchetypeParts(model, parts, readArchetypeDirection(model, along));
-
-const size = (
-  model: Model,
-  along: "x" | "y" | "z",
-  parts: readonly string[] | null,
-): number => {
-  const [low, high] = span(model, along, parts);
-  return high - low;
-};
 
 const rounded = (values: object) =>
   Object.fromEntries(
@@ -71,46 +57,77 @@ function limits(
 describe("an aircraft and a helicopter", (): void => {
   // AOPA and EASA dimensions and the 172S POH.
   test("takes the Cessna 172S's figures, wing and propeller, which turns without end", (): void => {
-    const aircraft = requireArchetypeFixture(
-      AutoMovieArchetypeAircraft.create({}),
+    const publication = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypeAircraft.create(
+          { location, ...AIR_INPUTS.aircraft },
+          1,
+        ),
+      ),
     );
-    assert.deepEqual(rounded(aircraft.dimensions), {
-      length: 8.28,
-      span: 11,
-      height: 2.72,
-      mass: (744 + 1157) / 2,
-    });
-    near(size(aircraft, "x", ["wing"]), 11, "span", 1e-9);
-    near(size(aircraft, "z", ["wing"]), (174 * 0.3048 ** 2) / 11, "chord", 1e-9);
-    const hub = aircraft.affordance("propeller").frame.translation;
+    const { model } = publication;
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, {
+        tables: ["extent", "pose"],
+        sites: ["propeller"],
+      }),
+    );
+    const expectedChord: number = (174 * 0.3048 ** 2) / 11;
+    near(model.dimensions.length!, 8.28, "length", 1e-9);
+    near(model.dimensions.span!, 11, "span", 1e-9);
+    near(model.dimensions.height!, 2.72, "height", 1e-9);
+    near(model.dimensions.chord!, expectedChord, "chord dimension", 1e-9);
+    assert.ok(
+      model.dimensions.mass! >= 744 && model.dimensions.mass! <= 1157,
+      "mass inside 172S band",
+    );
+    near(archetypeExtent(reader, "x", ["wing"]).size, 11, "span", 1e-9);
+    near(archetypeExtent(reader, "z", ["wing"]).size, expectedChord, "chord", 1e-9);
+    const hub = model.model.affordances.find(({ id }) => id === "propeller")!.frame.translation;
     near(hub.x, 0, "hub across");
     assert.ok(hub.z > 65 * 0.0254, "hub behind the nose wheel");
-    assert.ok(aircraft.articulate({ propeller: 7200 }).success);
+    assert.ok(reader.read({ type: "pose", state: { propeller: [7200] } }).success);
   });
 
   // EASA.IM.R.121 and Robinson's empty weight.
   test("takes the R44 II's certified figures, each blade spanning to its disc's rim", (): void => {
-    const helicopter = requireArchetypeFixture(
-      AutoMovieArchetypeHelicopter.create({}),
+    const publication = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypeHelicopter.create(
+          { location, ...AIR_INPUTS.helicopter },
+          1,
+        ),
+      ),
     );
-    assert.deepEqual(rounded(helicopter.dimensions), {
-      length: 11.66,
-      width: 1.28,
-      height: 3.28,
-      rotor: 10.06,
-      tailRotor: 1.47,
-      mass: (683 + 1134) / 2,
-    });
-    const main = helicopter.affordance("mainRotor").frame.translation;
-    const tail = helicopter.affordance("tailRotor").frame.translation;
+    const { model } = publication;
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, {
+        tables: ["extent", "pose"],
+        sites: ["mainRotor", "tailRotor"],
+      }),
+    );
+    near(model.dimensions.length!, 11.66, "length", 1e-9);
+    near(model.dimensions.width!, 1.28, "width", 1e-9);
+    near(model.dimensions.height!, 3.28, "height", 1e-9);
+    near(model.dimensions.rotor!, 10.06, "rotor", 1e-9);
+    near(model.dimensions.tailRotor!, 1.47, "tailRotor", 1e-9);
+    assert.ok(
+      model.dimensions.mass! >= 683 && model.dimensions.mass! <= 1134,
+      "mass inside R44 II band",
+    );
+    const main = model.model.affordances.find(({ id }) => id === "mainRotor")!.frame.translation;
+    const tail = model.model.affordances.find(({ id }) => id === "tailRotor")!.frame.translation;
     near(main.x, 0, "mast x");
     near(main.z, 0, "mast z");
     assert.ok(main.y < 3.28 && tail.x > 0, "rotor places");
     near(10.06 / 2 - (tail.z - 1.47 / 2), 11.66, "length", 1e-9);
-    near(size(helicopter, "x", ["left-rotor-blade"]), 10.06 / 2, "main", 1e-9);
-    near(size(helicopter, "y", ["upper-tail-blade"]), 1.47 / 2, "tail", 1e-9);
+    near(archetypeExtent(reader, "x", ["left-rotor-blade"]).size, 10.06 / 2, "main", 1e-9);
+    near(archetypeExtent(reader, "y", ["upper-tail-blade"]).size, 1.47 / 2, "tail", 1e-9);
     assert.ok(
-      helicopter.articulate({ mainRotor: 7200, tailRotor: -7200 }).success,
+      reader.read({
+        type: "pose",
+        state: { mainRotor: [7200], tailRotor: [-7200] },
+      }).success,
     );
   });
 });

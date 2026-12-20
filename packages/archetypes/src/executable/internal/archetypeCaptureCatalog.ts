@@ -1,3 +1,6 @@
+import { AIR_INPUTS } from "../cases/internal/AIR_INPUTS";
+import { GYM_INPUTS } from "../cases/internal/GYM_INPUTS";
+import { INSTRUMENT_INPUTS, MICROPHONE_INPUTS } from "../cases/internal/INSTRUMENT_INPUTS";
 import { LOAD_INPUTS } from "../cases/internal/LOAD_INPUTS";
 import { MOBILITY_INPUTS } from "../cases/internal/MOBILITY_INPUTS";
 import { WRIST_INPUTS } from "../cases/internal/WRIST_INPUTS";
@@ -403,19 +406,44 @@ export function archetypeCaptureCatalog(): Readonly<
     // The aircraft at rest, and its propeller a quarter turn round.
     aircraft: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
-        aircraft: AutoMovieArchetypeAircraft.create(),
-        "aircraft-turned": { declaration: AutoMovieArchetypeAircraft.create(), state: {
-          propeller: [90],
-        } },
+        aircraft: AutoMovieArchetypeAircraft.create(
+          {
+            location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 405, column: 19 },
+            ...AIR_INPUTS.aircraft,
+          },
+          1,
+        ),
+        "aircraft-turned": {
+          declaration: AutoMovieArchetypeAircraft.create(
+            {
+              location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 413, column: 24 },
+              ...AIR_INPUTS.aircraft,
+            },
+            1,
+          ),
+          state: { propeller: [90] },
+        },
       }),
     // The helicopter at rest, and both rotors turned 45 degrees.
     helicopter: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
-        helicopter: AutoMovieArchetypeHelicopter.create(),
-        "helicopter-turned": { declaration: AutoMovieArchetypeHelicopter.create(), state: {
-          mainRotor: [45],
-          tailRotor: [45],
-        } },
+        helicopter: AutoMovieArchetypeHelicopter.create(
+          {
+            location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 425, column: 21 },
+            ...AIR_INPUTS.helicopter,
+          },
+          1,
+        ),
+        "helicopter-turned": {
+          declaration: AutoMovieArchetypeHelicopter.create(
+            {
+              location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 433, column: 24 },
+              ...AIR_INPUTS.helicopter,
+            },
+            1,
+          ),
+          state: { mainRotor: [45], tailRotor: [45] },
+        },
       }),
     "balance-beam": (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
@@ -551,13 +579,25 @@ export function archetypeCaptureCatalog(): Readonly<
           "instrument",
           AutoMovieArchetypeInstrument.KINDS,
           (kind: AutoMovieArchetypeInstrument.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeInstrument.create({ kind }),
+            AutoMovieArchetypeInstrument.create(
+              {
+                location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 575, column: 13 },
+                ...INSTRUMENT_INPUTS[kind],
+              },
+              1,
+            ),
         ),
         ...archetypeCaptureKinds(
           "microphone",
           AutoMovieArchetypeMicrophone.KINDS,
           (kind: AutoMovieArchetypeMicrophone.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeMicrophone.create({ kind }),
+            AutoMovieArchetypeMicrophone.create(
+              {
+                location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 587, column: 13 },
+                ...MICROPHONE_INPUTS[kind],
+              },
+              1,
+            ),
         ),
       }),
   };
