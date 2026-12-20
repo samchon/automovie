@@ -1,5 +1,7 @@
 import type {
   IAutoMovieEnvironmentDeclaration,
+  IAutoMovieHumanInput,
+  IAutoMovieHumanSharedSkeleton,
   IAutoMovieModelDeclaration,
   IAutoMovieMotionBinding,
   IAutoMovieMotionDefinition,
@@ -11,12 +13,19 @@ import { AutoMovieCompiler } from "../../index";
 
 /** No-emit consumer example. The test program checks this file without running it. */
 declare const door: IAutoMovieModelDeclaration;
+declare const horse: IAutoMovieModelDeclaration;
+declare const human: IAutoMovieHumanInput;
 declare const stage: IAutoMovieEnvironmentDeclaration;
 declare const program: IAutoMovieMotionDefinition;
 declare const bindings: readonly IAutoMovieMotionBinding[];
 declare const performance: IAutoMovieMotionPerformance;
 
 const compiler = new AutoMovieCompiler();
+const skeleton = compiler.model.product(human, { type: "skeleton" });
+if (skeleton.success) skeleton.value satisfies IAutoMovieHumanSharedSkeleton;
+compiler.model.product(human, { type: "sites" });
+compiler.model.product(horse, { type: "sites" });
+compiler.model.product(door, { type: "drivenParts" });
 const model = compiler.model.compile(door);
 if (model.success) {
   const sites = compiler.model.product(model.value, { type: "sites" });
@@ -33,6 +42,10 @@ const layout = compiler.environment.compile(stage.id);
 if (layout.success) compiler.environment.anchor({
   environment: layout.value,
   path: ["west/door", "hinge"],
+});
+if (layout.success) compiler.environment.anchor({
+  environment: layout.value,
+  path: ["east/door", "hinge"],
 });
 compiler.edit({ add: [program, performance], update: [door] });
 const pin = compiler.pin();

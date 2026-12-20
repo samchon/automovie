@@ -3,6 +3,7 @@ import type { IAutoMovieVehicleAckermann } from "../../entity/IAutoMovieVehicleA
 import type { IAutoMovieVehicleDifferential } from "../../entity/IAutoMovieVehicleDifferential";
 import type { IAutoMovieVehicleHull } from "../../entity/IAutoMovieVehicleHull";
 import type { IAutoMovieVehicleOar } from "../../entity/IAutoMovieVehicleOar";
+import type { IAutoMovieVehicleTracked } from "../../entity/IAutoMovieVehicleTracked";
 import type { IAutoMovieVehicleTwoWheel } from "../../entity/IAutoMovieVehicleTwoWheel";
 import type { IAutoMovieModelLaw } from "./IAutoMovieModelLaw";
 
@@ -21,6 +22,7 @@ export type IAutoMovieModelVehicle<
   | IAutoMovieModelVehicle.IAckermann<Id, Dimension>
   | IAutoMovieModelVehicle.IDifferential<Id, Dimension>
   | IAutoMovieModelVehicle.ITwoWheel<Id, Dimension>
+  | IAutoMovieVehicleTracked<Id>
   | IAutoMovieModelVehicle.IHull<Id, Dimension>
   | IAutoMovieModelVehicle.ITowed<Id>;
 

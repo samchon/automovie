@@ -4,7 +4,6 @@ import type {
   IAutoMovieCompilerReference,
 } from "../../compiler";
 import type { IAutoMovieTransform } from "../../geometry/primitive/IAutoMovieTransform";
-import type { AutoMovieHumanJointName } from "../../human/construction/AutoMovieHumanJointName";
 import type { IAutoMovieImage } from "../../material/IAutoMovieImage";
 import type { IAutoMovieMaterial } from "../../material/IAutoMovieMaterial";
 import type { IAutoMovieMeshGeometry } from "../IAutoMovieMeshGeometry";
@@ -20,6 +19,7 @@ import type { IAutoMovieModelLine } from "./IAutoMovieModelLine";
 import type { IAutoMovieModelPhysics } from "./IAutoMovieModelPhysics";
 import type { IAutoMovieModelRepeat } from "./IAutoMovieModelRepeat";
 import type { IAutoMovieModelSite } from "./IAutoMovieModelSite";
+import type { IAutoMovieModelVehicle } from "./IAutoMovieModelVehicle";
 
 /**
  * Everything a family states about one model, as plain data. The model compiler
@@ -50,12 +50,11 @@ export interface IAutoMovieModelDeclaration<
   /** Authored material definitions. Absent or empty means no named materials. */
   materials?: readonly IAutoMovieMaterial[];
 
-  /** Armour attachment in joint-local rest metres. Absent means unattached. */
-  attachment?: {
-    readonly wearer: IAutoMovieCompilerReference<"human" | "model" | "supplied-model">;
-    readonly bone: AutoMovieHumanJointName;
-    readonly frame: IAutoMovieTransform;
-  };
+  /** Optional rigid mount on a named joint or site, including imported rigs. */
+  attachment?: IAutoMovieModelDeclaration.IAttachment;
+
+  /** Declared running gear. Measure its geometry from the selected rest pose. */
+  runningGear?: IAutoMovieModelDeclaration.Node<IAutoMovieModelVehicle<Id, Dimension>, Dimension>;
 
   /** Explicit S4 lower mass bound in kg as in MuJoCo boundmass. Omission forbids correction. */
   correction?: {
@@ -118,6 +117,15 @@ export interface IAutoMovieModelDeclaration<
 }
 
 export namespace IAutoMovieModelDeclaration {
+  export interface IAttachment {
+    readonly wearer: IAutoMovieCompilerReference<"human" | "skin" | "model" | "supplied-model">;
+    /** Must resolve in the selected wearer's rest frame table. */
+    readonly target: "joint" | "site";
+    readonly id: string;
+    /** Mount to joint or site, in metres. */
+    readonly frame: IAutoMovieTransform;
+  }
+
   /** A declaration occurrence. The compiler expands only the selected option. */
   export type Node<Value, Dimension extends string> = Bind<Value, Dimension> & {
     readonly location: IAutoMovieCompilerLocation;

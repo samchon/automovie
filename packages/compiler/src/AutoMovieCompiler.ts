@@ -3,12 +3,12 @@ import type {
   IAutoMovieCompilerResult,
   IAutoMovieDeclaration,
   IAutoMovieEnvironmentQueries,
+  IAutoMovieModelQueries,
 } from "@automovie/interface";
 
 import type { IAutoMovieCompilerEdit } from "./IAutoMovieCompilerEdit";
 import type { IAutoMovieCompilerFilm } from "./film";
 import type { IDatabase } from "./internal/database/IDatabase";
-import type { IAutoMovieCompilerModel } from "./model";
 import type { IAutoMovieCompilerMotion } from "./motion";
 
 /**
@@ -27,7 +27,7 @@ export declare class AutoMovieCompiler {
   constructor(options?: AutoMovieCompiler.IOptions);
 
   /** Each family installs its queries on first access in this database. */
-  get model(): IAutoMovieCompilerModel;
+  get model(): IAutoMovieModelQueries;
   get environment(): IAutoMovieEnvironmentQueries;
   get motion(): IAutoMovieCompilerMotion;
   get film(): IAutoMovieCompilerFilm;

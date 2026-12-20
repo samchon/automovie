@@ -1,8 +1,19 @@
 import type { IAutoMovieSite } from "../entity/IAutoMovieSite";
 import type { IAutoMovieVehicle } from "../entity/IAutoMovieVehicle";
+import type { IAutoMovieGarmentCut, IAutoMovieGarmentSection } from "../garment";
 import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
+import type {
+  IAutoMovieGarmentWearer,
+  IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanJointTable,
+  IAutoMovieHumanPreparedSkin,
+  IAutoMovieHumanSharedSkeleton,
+} from "../human";
+import type { IAutoMoviePhysicalProfile } from "../physics";
 import type { IAutoMoviePhysicalShape } from "../physics/IAutoMoviePhysicalShape";
+import type { IAutoMovieBodyMeasure } from "../skeleton";
+import type { IAutoMovieSoftBodySurface } from "../soft";
 import type { IAutoMovieAffordance } from "./IAutoMovieAffordance";
 import type { IAutoMovieBody } from "./IAutoMovieBody";
 import type { IAutoMovieCompiledModel } from "./IAutoMovieCompiledModel";
@@ -59,17 +70,32 @@ export interface IAutoMovieModelProducts {
   /** Parent-first joint order shared by all prepared readers. */
   readonly joints: readonly IAutoMovieModelProducts.IJoint[];
 
-  /** Moving leaves of openings, grouped by driving joint id. */
-  readonly leaves: Readonly<Record<string, readonly string[]>>;
+  /** All parts moved by each driver, including followers and nested joints. */
+  readonly drivenParts: Readonly<Record<string, readonly string[]>>;
 
   /** Local endpoints. The reader resolves their spans at a pose. */
   readonly lines: IAutoMovieCompiledModel["spans"];
 
-  /** Wind beams by leafy part. */
-  readonly stems: IAutoMovieCompiledModel["stems"];
+  /** Wind-loaded elastic beams by part. */
+  readonly beams: IAutoMovieCompiledModel["stems"];
 
-  /** Vehicle measurements and their joint and site references. */
-  readonly vehicle: IAutoMovieVehicle;
+  /** Driven and towed mechanisms share a rest measurement request. */
+  readonly runningGear: IAutoMovieVehicle | IAutoMovieVehicle.ITowed;
+
+  /** Neutral observations and rig products. A skeleton needs no skin. */
+  readonly anthropometry: IAutoMovieHumanBodyMeasures;
+  readonly measure: IAutoMovieBodyMeasure;
+  readonly skeleton: IAutoMovieHumanSharedSkeleton;
+  readonly jointTable: IAutoMovieHumanJointTable;
+  readonly profile: IAutoMoviePhysicalProfile;
+  readonly polygon: IAutoMovieModel;
+  readonly skin: IAutoMovieHumanPreparedSkin;
+
+  /** Neutral fit in layer order. Time-dependent drape belongs to motion. */
+  readonly wearer: Omit<IAutoMovieGarmentWearer, "accepts">;
+  readonly section: IAutoMovieGarmentSection;
+  readonly cut: IAutoMovieGarmentCut;
+  readonly layers: readonly IAutoMovieModelProducts.ILayer[];
 
   /** Physical material at the requested part. */
   readonly surface: AutoMovieModelMaterial;
@@ -110,6 +136,12 @@ export interface IAutoMovieModelProducts {
 }
 
 export namespace IAutoMovieModelProducts {
+  export interface ILayer {
+    readonly id: string;
+    readonly cut: IAutoMovieGarmentCut;
+    readonly surface: IAutoMovieSoftBodySurface;
+  }
+
   /** A rest contact on a named surface. */
   export interface IContact {
     /** Qualified contact id. */
