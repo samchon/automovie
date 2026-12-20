@@ -26,15 +26,15 @@ export function createSession(props: AutoMovieCompiler.IProps, services: IServic
   let environment: ReturnType<IServices["environment"]> | undefined;
   let motion: ReturnType<IServices["motion"]> | undefined;
   let film: ReturnType<IServices["film"]> | undefined;
+  const anatomyViews: WeakMap<IAutoMovieCompilerRequest, Pick<IAutoMovieCompilerModel, "product" | "encodeSkin">> =
+    new WeakMap();
   function anatomy(request: IAutoMovieCompilerRequest): Pick<IAutoMovieCompilerModel, "product" | "encodeSkin"> {
-    let bound: Pick<IAutoMovieCompilerModel, "product" | "encodeSkin"> | undefined;
-    function resolve(): Pick<IAutoMovieCompilerModel, "product" | "encodeSkin"> {
-      return bound ??= (human ??= services.human(registry))(request);
+    let bound: Pick<IAutoMovieCompilerModel, "product" | "encodeSkin"> | undefined = anatomyViews.get(request);
+    if (!bound) {
+      bound = (human ??= services.human(registry))(request);
+      anatomyViews.set(request, bound);
     }
-    return {
-      get product(): IAutoMovieCompilerModel["product"] { return resolve().product; },
-      get encodeSkin(): IAutoMovieCompilerModel["encodeSkin"] { return resolve().encodeSkin; },
-    };
+    return bound;
   }
   function bind(run: IBinding): IView {
     let modelView: IAutoMovieCompilerModel | undefined;
