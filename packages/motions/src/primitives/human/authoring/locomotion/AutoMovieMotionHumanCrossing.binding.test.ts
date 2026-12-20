@@ -8,7 +8,7 @@ test("the opposite foot takes weight before the free foot lands beyond the top",
   for (const hand of ["left", "right"] as const) {
     const { operation, clock } = AutoMovieMotionHumanCrossing.prepareVault({
       over: { prop: "bench", point: "surface" }, hand,
-      palmDepth: 0.3, footDepth: 0.8, spread: 0.4, clearance: 1.4,
+      palmDepth: 1 / 4, footDepth: 3 / 4, spread: 1 / 2, clearance: 1,
       landing: { trunk: { pitch: 0 } },
     });
     const step = hand === "left" ? "right" : "left";
@@ -19,6 +19,13 @@ test("the opposite foot takes weight before the free foot lands beyond the top",
       [{ type: "foot", side: hand }, "throughLanded", undefined],
       [{ type: "foot", side: step }, "end", undefined],
     ]);
+    const [, , palm, shoe, landing] = operation.props.contacts;
+    for (const [target, share] of [[palm?.target, 1 / 4], [shoe?.target, 3 / 4]] as const) {
+      assert.ok(target?.type === "proportional" && target.of.type === "surfacePatch");
+      assert.deepEqual(target.of.placement, { type: "depth", from: { type: "root" }, share });
+    }
+    assert.ok(landing?.target?.type === "proportional");
+    assert.deepEqual(landing.target.z?.shares, { footLength: 1 });
     for (const { length } of clock.phases) {
       assert.ok(typeof length === "object" && length.type === "operation");
       assert.equal(length.operation, operation);
@@ -28,9 +35,15 @@ test("the opposite foot takes weight before the free foot lands beyond the top",
 
 test("a defence reads and intercepts the same attack without assigning anticipation", () => {
   const against = { performer: "opponent", action: "jab" };
-  const { phases } = AutoMovieMotionHumanWeapon.defend({
-    against, movement: 0.2, recovery: 0.4,
-  });
-  assert.deepEqual(phases[0]?.length, { type: "reaction", against, movement: 0.2 });
-  assert.deepEqual(phases[2]?.length, { type: "until", against });
+  for (const movement of [0.15, 0.25]) {
+    const { phases } = AutoMovieMotionHumanWeapon.defend({
+      against, movement, hold: 0.3, recovery: 0.4,
+    });
+    assert.deepEqual(phases[0]?.length, { type: "reaction", against, movement });
+    assert.equal(phases[1]?.length, movement);
+    assert.deepEqual(phases[2]?.length, { type: "until", against });
+    assert.deepEqual(phases.slice(3).map(({ name, length }) => [name, length]), [
+      ["contact", 0.3], ["release", 0.4],
+    ]);
+  }
 });

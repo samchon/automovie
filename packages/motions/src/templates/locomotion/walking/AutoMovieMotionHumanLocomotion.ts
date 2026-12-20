@@ -47,10 +47,10 @@ export namespace AutoMovieMotionHumanLocomotion {
   /** Supply a load transfer or name the unbraced step times explicitly. */
   export type IStation = IAutoMovieMotionHumanAidWalk.IStation & (
     | { brace: IAutoMovieMotionHumanAidWalk.IBrace }
-    /** Delay precedes the first step from lift for a cane, from plant for a walker.
-     * Lead is the time between both tip and first foot moving into support and the trailing step.
+    /** Seconds from lift to tip plant, leading toe-off and trailing toe-off.
+     * The walker plants before toe-off. A single aid moves with the leading foot.
      */
-    | { brace?: never; advance: number; lead: number; delay: number }
+    | { brace?: never; plantAt: number; stepAt: number; trailAt: number }
   );
 
   /** Keep the tip planted during weight transfer and each station pause. */
@@ -489,23 +489,16 @@ function declareAidStation(
       { name: trail, length: duration - brace.advance - brace.settle - brace.lead, fixed: true, event: false },
     );
   } else {
-    const { delay, advance, lead: crossing } = station;
-    if (kind === "walker")
-      phases.push(
-        { name: lift, length: advance, fixed: true, event: false },
-        { name: plant, length: delay, fixed: true },
-        { name: step, length: crossing, fixed: true, event: false },
-      );
-    else
-      phases.push(
-        { name: lift, length: delay, fixed: true, event: false },
-        { name: step, length: advance - delay, fixed: true, event: false },
-        { name: plant, length: crossing, fixed: true },
-      );
-    phases.push({
-      name: trail, length: duration - advance - crossing - (kind === "walker" ? delay : 0),
-      fixed: true, event: false,
-    });
+    const { plantAt, stepAt, trailAt } = station;
+    const walker = kind === "walker";
+    const first = walker ? plantAt : stepAt;
+    const second = walker ? stepAt : plantAt;
+    phases.push(
+      { name: lift, length: first, fixed: true, event: false },
+      { name: walker ? plant : step, length: second - first, fixed: true, event: walker },
+      { name: walker ? step : plant, length: trailAt - second, fixed: true, event: !walker },
+      { name: trail, length: duration - trailAt, fixed: true, event: false },
+    );
   }
   if (rest !== undefined && station.pause !== undefined)
     phases.push({ name: rest, length: station.pause, fixed: true });

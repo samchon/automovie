@@ -1,4 +1,5 @@
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanAssistedTransfer,
   IAutoMovieMotionHumanBase,
@@ -52,6 +53,8 @@ export namespace AutoMovieMotionHumanGroup {
 
   /** One transfer with a shared hand choice, contact timing and final seated pose. */
   export interface ITransfer extends Required<IAutoMovieMotionHumanAssistedTransfer> {
+    lead: AutoMovieHumanSide;
+    upright: IAutoMovieMotionHumanBase.ISupportKey<string>["posture"];
     seated: IAutoMovieMotionHumanBase.ISupportKey<string>["posture"];
   }
 
@@ -112,9 +115,8 @@ export namespace AutoMovieMotionHumanGroup {
                   goal: {
                     effector: { type: "hand", side },
                     target: {
-                      type: "kept",
-                      of: { type: "world", transform: { position: clasp, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
-                      from: { type: "link", link: "chest" }, to: { type: "link", link: "chest" },
+                      type: "world",
+                      transform: { position: clasp, rotation: { x: 0, y: 0, z: 0, w: 1 } },
                     },
                     track: "live",
                   },
@@ -277,38 +279,36 @@ function carry(role: Weight["role"], props: AutoMovieMotionHumanGroup.ICarry): I
 function transferSupport(
   props: AutoMovieMotionHumanGroup.ITransfer,
 ): IAutoMovieMotionHumanPartSupport<string> {
+  const { lead, upright } = props;
+  const trail: AutoMovieHumanSide = lead === "left" ? "right" : "left";
   const from: IAutoMovieMotionFrameTarget = seat(props.from);
   const to: IAutoMovieMotionFrameTarget = seat(props.to);
   return AutoMovieMotionHumanBase.support<string>({
-      contacts: [
-        { effector: { type: "pelvis" }, end: "stand" },
-        { effector: { type: "foot", side: "left" }, end: "lead" },
-        { effector: { type: "foot", side: "right" }, end: "follow" },
-        {
-          effector: { type: "foot", side: "left" },
-          target: grounded("soleLeft"),
-          start: "follow",
-        },
-        {
-          effector: { type: "foot", side: "right" },
-          target: grounded("soleRight"),
-          start: "sit",
-        },
-        {
-          effector: { type: "pelvis" },
-          target: beside("seat"),
-          start: "release",
-        },
-      ],
-      keys: [
-        { time: "stand", posture: "entered" },
-        { time: "lead", posture: { trunk: { pitch: 0 } } },
-        { time: "follow", posture: { trunk: { pitch: 0 } }, facing: to },
-        { time: "sit", posture: { trunk: { pitch: 0 } }, facing: to },
-        { time: "release", posture: props.seated, facing: to },
-        { time: "end", posture: props.seated, facing: to },
-      ],
-      ends: "seated",
+    contacts: [
+      { effector: { type: "pelvis" }, end: "stand" },
+      { effector: { type: "foot", side: lead }, end: "lead" },
+      { effector: { type: "foot", side: trail }, end: "follow" },
+      {
+        effector: { type: "foot", side: lead },
+        target: grounded(lead === "left" ? "soleLeft" : "soleRight"),
+        start: "follow",
+      },
+      {
+        effector: { type: "foot", side: trail },
+        target: grounded(trail === "left" ? "soleLeft" : "soleRight"),
+        start: "sit",
+      },
+      { effector: { type: "pelvis" }, target: beside("seat"), start: "release" },
+    ],
+    keys: [
+      { time: "stand", posture: "entered" },
+      { time: "lead", posture: upright },
+      { time: "follow", posture: upright, facing: to },
+      { time: "sit", posture: upright, facing: to },
+      { time: "release", posture: props.seated, facing: to },
+      { time: "end", posture: props.seated, facing: to },
+    ],
+    ends: "seated",
   });
 
   /** The same place on the floor, since the two seats may differ in height. */

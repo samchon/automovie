@@ -25,7 +25,7 @@ test("a braced walker loads both grips, plants the tip and unloads before the pa
 test("a cane travels with the opposite foot and the trail starts at the first landing", () => {
   const play = AutoMovieMotionHumanLocomotion.aidWalk({
     kind: "cane", prop: "stick", hand: "left", clearance: 0.025, reach: 0.2,
-    stations: [{ x: 0, z: 0.3, duration: 1, advance: 0.25, lead: 0.25, delay: 0.125 }],
+    stations: [{ x: 0, z: 0.3, duration: 1, plantAt: 0.25, stepAt: 0.125, trailAt: 0.5 }],
   });
   assert.deepEqual(play.binding?.timing?.phases.map(({ length }) => length),
     [0.2, 0.125, 0.125, 0.25, 0.5]);
@@ -44,4 +44,17 @@ test("windowed travel keeps the wait and hold outside the moving interval", () =
   const route = play.binding?.operands?.route;
   assert.ok(route && route.type === "stepLocomote");
   assert.deepEqual([route.props.start, route.props.end, route.props.mode], ["move", "hold", "backpedal"]);
+});
+
+test("an unloaded walker takes the lead foot off after the tip has planted", () => {
+  const walk = AutoMovieMotionHumanLocomotion.aidWalk({
+    kind: "walker", prop: "walker", trail: "left", reach: 1, clearance: 0.04,
+    stations: [{ x: 0, z: 0.3, duration: 2, plantAt: 0.25, stepAt: 0.75, trailAt: 1.5 }],
+  });
+  assert.deepEqual(walk.binding?.timing?.phases.map(({ name, length }) => [name, length]), [
+    ["reach", 1], ["lift1", 0.25], ["aidPlant1", 0.5], ["step1", 0.75], ["trail1", 0.5],
+  ]);
+  const plants = walk.binding?.operands?.plants;
+  assert.ok(plants?.type === "support");
+  assert.equal(plants.props.contacts.some((contact) => contact.load !== undefined), false);
 });

@@ -411,26 +411,36 @@ describe("AutoMovieMotionHumanGroup", () => {
   });
 
   test("assigns the helper and helped roles to each other's partner on one shared action", () => {
-    const mutual = AutoMovieMotionHumanGroup.assistedTransfer();
-    assert.equal(mutual.name, "assistedTransfer");
-    assert.deepEqual([...mutual.roles], ["helper", "helped"]);
-    const params = {
-      from: { prop: "bed", point: "seat" },
-      to: { prop: "chair", point: "seat" },
-      clasp: { x: 0, y: 1, z: 0 },
-      duration: 0.2,
-    };
-    const helper = mutual.act("helper", params, { helper: "ada", helped: "ben" });
-    assert.equal(helper.name, "assistedTransferBody");
-    const helperParams = helper.params as { role: string; partner: string };
-    assert.equal(helperParams.role, "helper");
-    assert.equal(helperParams.partner, "ben");
-    const helped = mutual.act("helped", params, { helper: "ada", helped: "ben" });
-    assert.equal(helped.name, "assistedTransferBody");
-    const helpedParams = helped.params as { role: string; partner: string };
-    assert.equal(helpedParams.role, "helped");
-    assert.equal(helpedParams.partner, "ada");
-    assert.notEqual(mutual, AutoMovieMotionHumanGroup.assistedTransfer());
+    for (const lead of ["left", "right"] as const) {
+      const params: AutoMovieMotionHumanGroup.ITransfer = {
+        from: { prop: "bed", point: "seat" },
+        to: { prop: "chair", point: "seat" },
+        clasp: { x: 0, y: 1, z: 0 },
+        duration: 0.2, hand: "right", lead,
+        upright: { trunk: { pitch: 5 } },
+        seated: { trunk: { pitch: 10 } },
+      };
+      const cast = { helper: "ada", helped: "ben" };
+      const pair = AutoMovieMotionHumanGroup.assistedTransfer(params, cast);
+      assert.notEqual(pair, AutoMovieMotionHumanGroup.assistedTransfer(params, cast));
+      assert.deepEqual(Object.keys(pair).sort(), ["helped", "helper"]);
+      assert.equal(pair.helper.name, "assistedTransfer");
+      assert.equal(pair.helped.name, "assistedTransfer");
+      assert.deepEqual(pair.helper.binding?.timing, pair.helped.binding?.timing);
+      const grip = pair.helper.binding?.groups?.clasp?.[0];
+      assert.ok(grip?.type === "gripOn");
+      assert.deepEqual(grip.props.target, { type: "site", entity: "ben", site: "palmRight" });
+      const contact = pair.helped.binding?.groups?.clasp?.[1];
+      assert.ok(contact?.type === "contact");
+      assert.deepEqual(contact.props.support, {
+        type: "region", subject: "ada", kind: "person", region: "palmRight",
+      });
+      const base = pair.helped.binding?.operands?.support;
+      assert.ok(base?.type === "support");
+      assert.deepEqual(base.props.contacts[1]?.effector, { type: "foot", side: lead });
+      assert.deepEqual(base.props.keys?.[1]?.posture, params.upright);
+      assert.deepEqual(base.props.keys?.[4]?.posture, params.seated);
+    }
   });
 
   test("prepares the assisted transfer helper on the shared transfer clock", () => {

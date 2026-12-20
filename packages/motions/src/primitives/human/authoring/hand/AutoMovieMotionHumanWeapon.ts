@@ -80,7 +80,7 @@ export namespace AutoMovieMotionHumanWeapon {
   export function defend(
     props: IAutoMovieMotionHumanWeapon.IDefend,
   ): IAutoMovieMotionHumanPhases.ISequence<IAutoMovieMotionHumanWeapon.DefencePhase> {
-    const { against, movement, recovery, outcome }: typeof props = props;
+    const { against, movement, hold, recovery, outcome }: typeof props = props;
     return {
       phases: [
         {
@@ -97,7 +97,7 @@ export namespace AutoMovieMotionHumanWeapon {
         },
         { name: "read", length: movement, fixed: true },
         { name: "set", length: { type: "until", against }, fixed: true },
-        { name: "contact", length: movement, fixed: true },
+        { name: "contact", length: hold, fixed: true },
         { name: "release", length: recovery },
       ],
     };

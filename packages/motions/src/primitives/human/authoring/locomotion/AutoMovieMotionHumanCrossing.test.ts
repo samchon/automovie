@@ -137,12 +137,13 @@ describe("AutoMovieMotionHumanCrossing.prepareVault in a composition", () => {
     context = motionActionContext(body, {}, { props: [bench] });
   });
 
+  // Mark the first and third quarters of the bench and land one foot beyond it.
   for (const hand of ["left", "right"] as const) {
     test(`prepareVault plants the ${hand} palm and opposite foot to land beyond the top`, () => {
       const timed = AutoMovieMotionHumanCrossing.prepareVault({
         kind: "vault",
         over: { prop: "bench", point: "surface" },
-        palmDepth: 0.37, footDepth: 0.73, spread: 0.42, clearance: 1.2,
+        palmDepth: 1 / 4, footDepth: 3 / 4, spread: 1 / 2, clearance: 1,
         landing: { trunk: { pitch: 0 } },
         hand,
       });
@@ -163,7 +164,7 @@ describe("AutoMovieMotionHumanCrossing.prepareVault in a composition", () => {
     const timed = AutoMovieMotionHumanCrossing.prepareVault({
       kind: "vault",
       over: { prop: "bench", point: "surface" },
-      palmDepth: 0.37, footDepth: 0.73, spread: 0.42, clearance: 1.2,
+      palmDepth: 1 / 4, footDepth: 3 / 4, spread: 1 / 2, clearance: 1,
       landing: { trunk: { pitch: 0 } },
       hand: "left",
     });
