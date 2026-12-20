@@ -27,6 +27,7 @@ export function masterProductionSound(
   let measured: Parameters<typeof analyzeProductionSound>[3];
   if (mixLufs !== null) {
     gainDb = loudness.intent.integratedLufs - mixLufs;
+    let previous: { gain: number; miss: number } | undefined;
     for (let attempt: number = 0; attempt < 5; ++attempt) {
       const gain: number = powBinary64(10, gainDb / 20);
       for (let index: number = 0; index < mix.length; ++index)
@@ -42,7 +43,7 @@ export function masterProductionSound(
       const integratedLufs: number | null = measureIntegratedLoudness(pcm);
       const miss: number =
         loudness.intent.integratedLufs - (integratedLufs ?? -Infinity);
-      if (Math.abs(miss) <= 0.01 || attempt === 4) {
+      if (integratedLufs === null || Math.abs(miss) <= 0.01 || attempt === 4) {
         measured = {
           integratedLufs,
           truePeakDbtp: peakDecibels(
@@ -51,7 +52,18 @@ export function masterProductionSound(
         };
         break;
       }
-      gainDb += miss;
+      // A limited transient can gain much less than one LU per dB. Use
+      // the measured secant when it rises, bounding extrapolation by the
+      // attenuation already observed. Keep the ordinary correction for a
+      // flat response or a gate change that reverses the slope.
+      let correction = miss;
+      if (previous && previous.miss !== miss) {
+        const step = miss * (gainDb - previous.gain) / (previous.miss - miss);
+        if (step * miss > 0)
+          correction = Math.sign(miss) * Math.min(Math.abs(step), Math.abs(miss) - limiterGainDb);
+      }
+      previous = { gain: gainDb, miss };
+      gainDb += correction;
     }
   }
 
