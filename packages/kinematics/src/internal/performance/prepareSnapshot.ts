@@ -14,6 +14,8 @@ import type { ICallList } from "./ICallList";
 import type { IClockFacts } from "./IClockFacts";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 import type { registerPhaseClock } from "./registerPhaseClock";
+import { coupledRelease } from "./coupledRelease";
+import { launchProps } from "./launchProps";
 import { readTiming } from "./readTiming";
 
 export function prepareSnapshot(
@@ -39,12 +41,28 @@ export function prepareSnapshot(
     return { ...subject, scope: path };
   }
   const ids: readonly string[] = demand.performers ?? timing.value.performers;
-  const props = (root.field("props")?.value ?? []).filter((prop) => !releaseOnly ||
-    (!prop.soft && (!prop.held || ids.includes(prop.held.subject)) && (!prop.worn || ids.includes(prop.worn.subject)))).map((prop) => prop.subject
-    ? { ...prop, subject: subjectAt(prop.subject, "prop", prop.id) } : prop);
   const dependencies = new Set(ids);
-  const propIds = new Set(props.map((row) => row.id));
   const round = new Set<string>();
+  const targets = new Set<string>();
+  // All source calls are already selected in a prefix. Walk their frames
+  // before observing prop models so an unrelated asset cannot clock a catch.
+  const prefix = releaseOnly
+    ? frameDemands(timing.value.humans ?? [], dependencies, timing.value.performers, round, targets) : undefined;
+  function declarations(): IPerformanceSnapshot["props"] {
+    if (!releaseOnly) return root.field("props")?.value ?? [];
+    for (const id of round) targets.add(id);
+    const rows = root.child("props");
+    return launchProps(new Set(ids), targets, (index) => {
+      const row = rows?.child(index);
+      return row && {
+        id: row.child("id")!.value, holder: row.child("held")?.child("subject")?.value,
+        get value() { return row.value; },
+      };
+    });
+  }
+  const props = declarations().map((prop) => prop.subject
+    ? { ...prop, subject: subjectAt(prop.subject, "prop", prop.id) } : prop);
+  const propIds = new Set(props.map((row) => row.id));
   let launches = false;
   for (const { row, parts } of timing.value.humans ?? []) for (const part of parts) {
     const prop = part.type === "moveHeld" ? part.held.prop
@@ -69,17 +87,13 @@ export function prepareSnapshot(
       dependencies.add(row.performer);
   }
   const domainActors = new Set<string>();
-  const windows = root.field("simulations")?.value ?? [];
-  const applied = root.field("forces")?.value ?? [];
-  const coupled = root.field("groupContacts")?.value ?? [];
-  if (releaseOnly && (windows.some((window) => window.kind !== "kinematic" &&
-      Object.keys(window.subjects).some((subject) => dependencies.has(subject) || propIds.has(subject))) ||
-      applied.some((force) => dependencies.has(force.subject) || propIds.has(force.subject)) ||
-      coupled.some((group) => group.members.some((id) => dependencies.has(id)))))
+  if (releaseOnly && (props.some((prop) => prop.soft || (prop.held && !ids.includes(prop.held.subject)) ||
+      (prop.worn && !ids.includes(prop.worn.subject)) || (prop.mate && prop.mate.type !== "socket" && !ids.includes(prop.mate.wearer))) ||
+      coupledRelease(root, dependencies, propIds)))
     return motionFailure("motion.intercept", "service", selection.id, "an independent kinematic release",
       "The release depends on a coupled trajectory or a physical solve.");
-  const simulations = releaseOnly ? [] : windows;
-  const forces = releaseOnly ? [] : applied;
+  const simulations = releaseOnly ? [] : root.field("simulations")?.value ?? [];
+  const forces = releaseOnly ? [] : root.field("forces")?.value ?? [];
   for (const window of simulations)
     if (window.kind !== "kinematic")
       for (const subject of Object.keys(window.subjects)) domainActors.add(subject);
@@ -99,7 +113,7 @@ export function prepareSnapshot(
       if (collider.kind === "body-capsule") domainActors.add(collider.actor);
   }
   for (const id of domainActors) dependencies.add(id);
-  const groupContacts = releaseOnly ? [] : coupled;
+  const groupContacts = releaseOnly ? [] : root.field("groupContacts")?.value ?? [];
   for (const group of groupContacts)
     for (const member of group.members) dependencies.add(member);
   for (const { held, worn, mate } of props) {
@@ -107,7 +121,7 @@ export function prepareSnapshot(
     if (worn) dependencies.add(worn.subject);
     if (mate && mate.type !== "socket") dependencies.add(mate.wearer);
   }
-  const measures = frameDemands(timing.value.humans ?? [], dependencies, timing.value.performers, round);
+  const measures = prefix ?? frameDemands(timing.value.humans ?? [], dependencies, timing.value.performers, round);
   for (const { subject, names } of demand.measures ?? [])
     measures.set(subject, new Set([...(measures.get(subject) ?? []), ...names]));
   for (const { row, parts } of timing.value.humans ?? [])
