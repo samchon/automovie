@@ -2,7 +2,6 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
-import { AutoMovieArchetypeFrame } from "../../models/core/AutoMovieArchetypeFrame";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeWheelchair } from "../../models/vehicles/land/AutoMovieArchetypeWheelchair";
 import { AutoMovieArchetypeDinghy } from "../../models/vehicles/water/AutoMovieArchetypeDinghy";
@@ -60,19 +59,28 @@ describe("hulls of one published size", (): void => {
 
 describe("a kayak paddle", (): void => {
   test("turns its tips away from the shaft and its thumbs toward the middle", (): void => {
-    const paddle = requireArchetypeFixture(
+    const publication = requireArchetypeFixture(
       compiler.model.compile(AutoMovieArchetypeKayakPaddle.create({ location: { file: "src/executable/cases/waterCraftModels.test.ts", line: 64, column: 30 }, length: 2.4 }, 1)),
-    ).model;
+    );
+    const paddle = publication.model;
+    const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
+      tables: ["direction"],
+      sites: ["leftTip", "rightTip", "leftGrip", "rightGrip"],
+    }));
+    const axisX = (site: string, axis: "x" | "y"): number =>
+      requireArchetypeFixture(reader.read({
+        type: "direction", state: {}, from: { site, axis },
+      })).unit.x;
     for (const [side, sign] of [
       ["left", 1],
       ["right", -1],
     ] as const) {
       const tip = paddle.affordances.find(({ id }) => id === `${side}Tip`)!;
       near(tip.frame.translation.x, sign * 1.2, `${side} tip`, 1e-12);
-      near(AutoMovieArchetypeFrame.axis(tip.frame, "y").x, sign, `${side} out`);
+      near(axisX(tip.id, "y"), sign, `${side} out`);
       const grip = paddle.affordances.find(({ id }) => id === `${side}Grip`)!;
       near(
-        AutoMovieArchetypeFrame.axis(grip.frame, "x").x,
+        axisX(grip.id, "x"),
         -sign,
         `${side} thumb`,
       );
