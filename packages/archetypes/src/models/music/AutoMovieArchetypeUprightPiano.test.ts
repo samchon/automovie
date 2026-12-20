@@ -1,3 +1,5 @@
+import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
+import { INSTRUMENT_INPUTS } from "../../executable/cases/internal/INSTRUMENT_INPUTS";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
@@ -9,19 +11,19 @@ const black = (key: number): boolean =>
 
 describe("AutoMovieArchetypeUprightPiano", (): void => {
   it("lays 88 keys from the bass at -X, the white ones a seventh of an octave apart and each black one between its neighbours", (): void => {
-    for (const octave of [undefined, 0.164])
+    for (const octave of [0.165, 0.164])
       for (const seed of [1, 2]) {
-        const made = AutoMovieArchetypeUprightPiano.create(
-          octave === undefined ? {} : { octave },
+        const made = compiler.model.compile(AutoMovieArchetypeUprightPiano.create({ location: { file: "src/models/music/AutoMovieArchetypeUprightPiano.test.ts", line: 16, column: 45 },
+          ...INSTRUMENT_INPUTS.uprightPiano, octave },
           seed,
-        );
+        ));
         assert.ok(made.success, `octave ${octave} seed ${seed}`);
-        const piano = made.value;
+        const piano = made.value.model;
         const span = piano.dimensions.octave;
         assert.ok(span !== undefined, "the piano publishes its octave span");
         const step = span / 7;
         const at = (key: number) =>
-          piano.affordance(`key${key}`).frame.translation;
+          piano.affordances.find(({ id }) => id === `key${key}`)!.frame.translation;
         const keys = Array.from({ length: 88 }, (_, key) => key + 1);
         const whites = keys.filter((key) => !black(key));
         assert.equal(whites.length, 52);

@@ -118,7 +118,7 @@ export function declareViolin(
       },
     ],
     sites: [
-      ...declareStrings(
+      ...declareStrings<AutoMovieArchetypeViolin.Dimension>(
         4,
         {
           at: { part: "neck", align: { x: "max", y: "max" } },

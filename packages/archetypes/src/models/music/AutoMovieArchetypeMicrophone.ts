@@ -101,6 +101,7 @@ export namespace AutoMovieArchetypeMicrophone {
     upper: number;
     leg: number;
     hub: number;
+    /** Tube engagement at maximum height and exposed length at minimum height. */
     overlap: number;
     clip: number;
     clipWidth: number;

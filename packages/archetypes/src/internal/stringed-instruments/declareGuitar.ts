@@ -138,7 +138,7 @@ export function declareGuitar(
           facing: { out: { x: 1, y: 0, z: 0 }, along: "z" },
         },
       },
-      ...declareStrings(
+      ...declareStrings<AutoMovieArchetypeGuitar.Dimension>(
         6,
         { at: end, span: nut },
         { at: { ...end, offset: { x: bridge } }, span: saddle },

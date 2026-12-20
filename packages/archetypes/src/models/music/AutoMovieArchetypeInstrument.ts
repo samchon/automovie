@@ -41,7 +41,7 @@ export namespace AutoMovieArchetypeInstrument {
    *
    * @param params The scene identity and authored construction inputs.
    * @returns The mounted cymbal with the upward-facing `edge` on the rim at
-   *   local −Z and `bell` at the raised center.
+   *   local -Z and `bell` at the raised center.
    */
   export function createCymbal(
     params: ICreateCymbalParams,
@@ -147,13 +147,13 @@ export namespace AutoMovieArchetypeInstrument {
    *   key's travel; `blackRise`: a black key's top above the white keys'.
    * - `scale`: the strings' sounding length from the nut; `nut`: a guitar's nut
    *   width; `saddle`: its outer strings' span at the saddle.
-   * - `guitarNeckReach`, `guitarFingerboardLength`,
+   * - `guitarFirstFret`, `guitarNeckReach`, `guitarFingerboardLength`,
    *   `guitarFingerboardMidWidth`, `guitarFretStart` and `guitarFretSpan`: the
    *   guitar dimensions derived from its scale, nut and saddle.
    * - `bodyLength`, `bodyWidth`, `bodyDepth`: a guitar's body; a violin's back
    *   length.
    * - `neck`: a violin's neck from the body to the nut; `upperBout`, `waist`,
-   *   `lowerBout`: its widths; `rib`: its rib height; `neckThickness`,
+   *   `lowerBout`: its widths; `rib`: its rib height; `neckThickness` (also on guitar),
    *   `fingerboard`: its neck's thickness and its fingerboard's width;
    *   `nutSpacing`, `bridgeSpacing`, `bridgeHeight`: its outer strings' span at
    *   the nut and the bridge and the bridge's height.
@@ -202,8 +202,7 @@ export namespace AutoMovieArchetypeInstrument {
     INSTRUMENT_BUILD_UNITS;
 
   /**
-   * The parameters: the kind, and any free dimension fixed to a value inside
-   * its band.
+   * Construction inputs by kind. A measured dimension may be fixed inside its band.
    */
   export type IParams =
     | (AutoMovieArchetypeUprightPiano.IParams & { kind: "uprightPiano" })

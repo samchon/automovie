@@ -21,13 +21,21 @@ export function declareMicrophoneStand(
   const minHeight = { dimension: "minHeight" } as const;
   const boom = { dimension: "boom" } as const;
   const { lower, upper, leg, hub, overlap, clip, clipWidth } = params;
+  const travel = { operator: "-", left: { dimension: "maxHeight" }, right: minHeight } as const;
   const sleeve = { operator: "-", left: minHeight, right: overlap } as const;
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "microphone",
     name: "microphone stand",
-    draw,
+    draw: {
+      ...draw,
+      constraints: [{
+        terms: { minHeight: 2, maxHeight: -1 },
+        minimum: 2 * overlap,
+        reason: "The retracted tube must clear the floor and retain overlap at full extension.",
+      }],
+    },
     parts: [
       {
         id: "leg",
@@ -59,8 +67,12 @@ export function declareMicrophoneStand(
         shape: {
           type: "strut",
           radius: upper / 2,
-          // Its lower end lies an overlap below the lower tube's top.
-          from: { part: "lower-tube", align: { y: "max" }, offset: { y: -overlap } },
+          // Retain the specified overlap at full extension.
+          from: {
+            part: "lower-tube",
+            align: { y: "max" },
+            offset: { y: { operator: "-", left: -overlap, right: travel } },
+          },
           to: { part: null, offset: { y: minHeight } },
         },
         color: "#55595f",
@@ -114,7 +126,7 @@ export function declareMicrophoneStand(
           align: { y: "max" },
           facing: { out: { x: 0, y: 0, z: 1 }, along: "y" },
         },
-        travel: { operator: "-", left: { dimension: "maxHeight" }, right: minHeight },
+        travel,
         carries: ["upper-tube", "boom", "clip"],
         rides: null,
       },
