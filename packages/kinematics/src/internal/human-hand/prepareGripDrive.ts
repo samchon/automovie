@@ -81,7 +81,7 @@ export function prepareGripDrive(
       const pivot = carrier?.(id, site, instant, selected);
       if (!pivot || id !== prop || site !== target.site) return pivot;
       const root = carrier?.(id, undefined, instant, selected);
-      const travel = root && drives.pose(id, instant, root)?.travels[site];
+      const travel = root && drives.pose(id, instant, root)?.travels[target.site];
       if (travel === undefined) return undefined;
       return turn ? { position: pivot.position, rotation: Q.multiply(pivot.rotation, turn(travel)) }
         : { position: Rigid.preparePoint(pivot)({ x: travel, y: 0, z: 0 }), rotation: pivot.rotation };

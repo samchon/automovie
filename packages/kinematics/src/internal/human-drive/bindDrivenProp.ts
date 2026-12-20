@@ -24,9 +24,9 @@ export function bindDrivenProp(
   const tracks: Map<string, IDriveTrack> = new Map();
   const joints: Map<string, Model.IJoint> = new Map(model.joints.map((joint) => [joint.id, joint]));
   const errors: Finding[] = [];
-  const entries = new Map(Object.entries(prop.travels ?? {}));
+  const entries = new Map<string, number | undefined>(prop.travels ? Object.entries(prop.travels) : []);
   const ids: Set<string> = new Set([...entries.keys(), ...inputs.keys()]);
-  const dependent = new Set(model.affordances.filter((item) => item.follows).map((item) => item.id));
+  const dependent = new Set(entries.size ? model.affordances.filter((item) => item.follows).map((item) => item.id) : []);
   for (const id of ids) {
     const rows = inputs.get(id) ?? [];
     const path: (string | number)[] = entries.has(id) ? ["props", prop.id, "travels", id]
