@@ -50,6 +50,10 @@ const VARIANTS: Readonly<
     step: { kind: "step", length: 1, mass: 60 },
   },
   AutoMovieArchetypeCloth: TEXTILE_INPUTS.cloth,
+  AutoMovieArchetypeScenicStandard: {
+    banner: { kind: "banner", ...TEXTILE_INPUTS.standard },
+    roundel: { kind: "roundel", ...TEXTILE_INPUTS.standard },
+  },
   AutoMovieArchetypeControl: {
     lever: { kind: "lever" },
     dial: { kind: "dial" },

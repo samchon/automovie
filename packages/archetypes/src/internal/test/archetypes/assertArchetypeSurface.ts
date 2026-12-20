@@ -1,13 +1,13 @@
-import { AutoMovieCoreGeometry } from "@automovie/core";
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import { requireArchetypeFixture } from "../../seeded-parameters/requireArchetypeFixture";
+import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { AutoMovieGeometryMeshRayQueryOperations, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 
 import type {
   IAutoMovieAffordance,
   IAutoMovieMesh,
   IAutoMovieMeshRayHit,
-  IAutoMovieModel,
-  IAutoMovieModelPart,
+  IAutoMovieModelDeclaration,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -32,10 +32,15 @@ const DEGREE: number = Math.PI / 180;
  * lying flat; `-Z` must lie within 1 degree of it.
  */
 export function assertArchetypeSurface(
-  model: IAutoMovieModel,
+  declaration: IAutoMovieModelDeclaration,
   id: string,
   top: "upright" | IAutoMovieVector3,
 ): void {
+  const publication = requireArchetypeFixture(compiler.model.compile(declaration));
+  const { model } = publication;
+  const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
+    tables: ["mesh"], sites: [],
+  }));
   const label: string = `${model.name} ${id}`;
   const surface: IAutoMovieAffordance | undefined = model.affordances?.find(
     (candidate: IAutoMovieAffordance): boolean => candidate.id === id,
@@ -46,9 +51,6 @@ export function assertArchetypeSurface(
     `${label} states an area`,
   );
 
-  const mesh: IAutoMovieMesh = AutoMovieCoreGeometry.mergeMeshes(
-    model.parts.map(placedMesh),
-  );
   const centre: IAutoMovieVector3 = surface.frame.translation;
   const out: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
     surface.frame.rotation,
@@ -63,13 +65,20 @@ export function assertArchetypeSurface(
     out,
     PROBE,
   );
-  const hit: IAutoMovieMeshRayHit | null =
-    AutoMovieCoreGeometry.createMeshRayCaster(mesh).nearestHit(
+  let nearest: { mesh: IAutoMovieMesh; hit: IAutoMovieMeshRayHit } | undefined;
+  for (const part of model.parts) {
+    const { mesh } = requireArchetypeFixture(reader.read({
+      type: "mesh", part: part.id, state: {},
+    }));
+    const hit = AutoMovieGeometryMeshRayQueryOperations.createMeshRayCaster(mesh).nearestHit(
       AutoMovieGeometryVector3.toTuple(origin),
       [-out.x, -out.y, -out.z],
-      Infinity,
+      nearest?.hit.distance ?? Infinity,
     );
-  assert.ok(hit !== null, `${label}: the probe meets geometry`);
+    if (hit && (!nearest || hit.distance < nearest.hit.distance)) nearest = { mesh, hit };
+  }
+  assert.ok(nearest, `${label}: the probe meets geometry`);
+  const { mesh, hit } = nearest;
   const point: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(
     origin,
     out,
@@ -95,19 +104,6 @@ export function assertArchetypeSurface(
     angle(reading, expected) <= DEGREE,
     `${label}: -Z points to the top`,
   );
-}
-
-/** One rigid root part's triangles in the model frame. */
-function placedMesh(part: IAutoMovieModelPart): IAutoMovieMesh {
-  if (part.geometry.type === "bicubic-atlas")
-    throw new Error(`${part.id}: the probe reads primitive and mesh parts only`);
-  const local: IAutoMovieMesh =
-    part.geometry.type === "primitive"
-      ? AutoMovieCoreGeometry.tessellateToMesh(part.geometry.shape)
-      : part.geometry.mesh;
-  return part.transform === null
-    ? local
-    : AutoMovieCoreGeometry.transformMesh(local, part.transform);
 }
 
 /** The unit normal of a triangle by its winding. */

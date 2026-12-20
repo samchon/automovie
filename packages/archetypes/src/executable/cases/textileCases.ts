@@ -88,7 +88,7 @@ function standard(
     read: { type: "dimension", id },
   });
   return {
-    create: () => AutoMovieArchetypeScenicStandard.create({ kind }),
+    create: () => AutoMovieArchetypeScenicStandard.create({ location: { file: "src/executable/cases/textileCases.ts", line: 91, column: 19 },  kind, ...TEXTILE_INPUTS.standard }),
     promises: [
       RESTING,
       measures("y", "length"),
@@ -195,16 +195,7 @@ function paradeBanner(): IArchetypeCase {
   });
   return {
     create: () =>
-      AutoMovieArchetypeScenicParadeBanner.create(
-        {
-          width: 1.8,
-          panelHeight: 0.5,
-          depth: 0.012,
-          poleHeight: 1.4,
-          poleDiameter: 0.034,
-        },
-        1,
-      ),
+      AutoMovieArchetypeScenicParadeBanner.create({ location: { file: "src/executable/cases/textileCases.ts", line: 198, column: 7 },  ...TEXTILE_INPUTS.parade }, 1),
     promises: [
       RESTING,
       {

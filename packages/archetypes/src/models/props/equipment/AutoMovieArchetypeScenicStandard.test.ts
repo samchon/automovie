@@ -1,3 +1,5 @@
+import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { TEXTILE_INPUTS } from "../../../executable/cases/internal/TEXTILE_INPUTS";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -20,7 +22,7 @@ test("lays every kind's upright face on the head's outer face", (): void => {
   for (const kind of AutoMovieArchetypeScenicStandard.KINDS)
     for (const seed of [1, 2, 3])
       assertArchetypeSurface(
-        requireArchetypeFixture(AutoMovieArchetypeScenicStandard.create({ kind }, seed)),
+        AutoMovieArchetypeScenicStandard.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeScenicStandard.test.ts", line: 25, column: 9 },  kind, ...TEXTILE_INPUTS.standard, length: 1.3 + seed * 0.2 }, seed),
         "face",
         "upright",
       );
@@ -28,27 +30,25 @@ test("lays every kind's upright face on the head's outer face", (): void => {
 
 test("grounds the shaft, mounts a square or round head on its front and grips its clear length below the head", (): void => {
   for (const kind of AutoMovieArchetypeScenicStandard.KINDS) {
-    const model = requireArchetypeFixture(
-      AutoMovieArchetypeScenicStandard.create({
-        kind,
-        length: 1.7,
-        shaftDiameter: 0.036,
-        headSpan: 0.53,
-        faceDepth: 0.016,
-      }),
-    );
-    const shaft = archetypeExtent(model, "y", ["shaft"]);
-    const panel = archetypeExtent(model, "y", ["panel"]);
-    const shaftX = archetypeExtent(model, "x", ["shaft"]);
-    const panelZ = archetypeExtent(model, "z", ["panel"]);
+    const publication = requireArchetypeFixture(compiler.model.compile(
+    AutoMovieArchetypeScenicStandard.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeScenicStandard.test.ts", line: 34, column: 5 },  kind, ...TEXTILE_INPUTS.standard }),
+  ));
+  const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
+    tables: ["extent"], sites: [],
+  }));
+    const shaft = archetypeExtent(reader, "y", ["shaft"]);
+    const panel = archetypeExtent(reader, "y", ["panel"]);
+    const shaftX = archetypeExtent(reader, "x", ["shaft"]);
+    const panelZ = archetypeExtent(reader, "z", ["panel"]);
     close(panel.size, 0.53, `${kind} head height`);
-    close(archetypeExtent(model, "x", ["panel"]).size, 0.53, `${kind} head width`);
+    close(archetypeExtent(reader, "x", ["panel"]).size, 0.53, `${kind} head width`);
     close(panelZ.size, 0.016, `${kind} face depth`);
-    close(panelZ.low, archetypeExtent(model, "z", ["shaft"]).high, `${kind} head on the shaft's front`);
+    close(panelZ.low, archetypeExtent(reader, "z", ["shaft"]).high, `${kind} head on the shaft's front`);
     close(shaft.low, 0, `${kind} grounded`);
     close(shaft.high, 1.7, `${kind} length`);
     close(shaftX.size, 0.036, `${kind} shaft`);
-    const grip = model.affordance("grip");
+    const grip = publication.model.affordances.find(({ id }) => id === "grip");
+    assert.ok(grip);
     assert.equal(grip.kind, "handle");
     close(grip.aperture!, shaftX.size, `${kind} grip aperture`);
     close(grip.frame.translation.y - grip.length! / 2, shaft.low, `${kind} grip low end`);

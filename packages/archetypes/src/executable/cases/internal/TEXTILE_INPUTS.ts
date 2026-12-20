@@ -1,5 +1,7 @@
 /** Synthetic specimens for contact, mass and motion cases. */
 export const TEXTILE_INPUTS = {
+  standard: { length: 1.7, shaftDiameter: 0.036, headSpan: 0.53, faceDepth: 0.016, mass: 1.1 },
+  parade: { width: 1.8, panelHeight: 0.5, depth: 0.012, poleHeight: 1.4, poleDiameter: 0.034, mass: 1.5 },
   cloth: {
     towel: { id: "towel", model: "towel", width: 0.7, length: 1.35, thickness: 0.0045, arealMass: 0.55 },
     sheet: { id: "sheet", model: "sheet", width: 2.21, length: 2.515, thickness: 0.00035, arealMass: 0.13 },
