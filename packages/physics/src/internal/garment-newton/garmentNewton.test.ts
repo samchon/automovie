@@ -9,6 +9,7 @@ import { AutoMoviePhysicsGarmentFabric as Fabric } from "../../garment/AutoMovie
 import type { IGarmentContacts } from "../garment-barrier/IGarmentContacts";
 import { prepareGarmentContacts } from "../garment-barrier/prepareGarmentContacts";
 import { minimizeGarment } from "./minimizeGarment";
+import { prepareGarmentDescent } from "./prepareGarmentDescent";
 import { prepareGarmentSystem } from "./prepareGarmentSystem";
 import { prepareSparseLdl } from "./prepareSparseLdl";
 
@@ -111,6 +112,35 @@ function hang(ledge: boolean): { result: ReturnType<typeof minimizeGarment>; con
 }
 
 describe("garmentNewton", () => {
+  it("assembles force and restores trial positions only for the cloth", () => {
+    const { topology: { flat, indices, masses }, potential } = sheet();
+    const held = new Set<number>();
+    const contacts = prepareGarmentContacts({
+      count: flat.length, held, indices, thickness: fabric.thickness, activation: 1e-3,
+      rest: (a, b) => Math.hypot(flat[a]!.x - flat[b]!.x, flat[a]!.y - flat[b]!.y),
+      obstacles: [{ clearance: 0.002, positions: [0, -1, 0, 1, -1, 0, 0, -1, 1], indices: [0, 1, 2] }],
+    });
+    const size: number = 3 * flat.length;
+    contacts.positions.set(flat.flatMap(({ x, y }) => [x, 0, y]));
+    const fixed = contacts.positions.slice(size);
+    const solver = prepareGarmentDescent({
+      potential, contacts, masses, held, activation: 1e-3, offset: 0.002, interval: 0.01, steps: 10,
+    });
+    solver.free.set(contacts.positions.subarray(0, size));
+    solver.free[1] = -0.001;
+    let coordinates: number = 0;
+    solver.descend({ terms: [{
+      energy: () => 0,
+      force: (gradient) => { coordinates += gradient.length; },
+      stiffen: () => {},
+    }], gate: () => true });
+    assert.equal(solver.progress().iterations, 1);
+    assert.equal(coordinates, size);
+    assert.ok(contacts.positions[1]! < 0);
+    assert.deepEqual(contacts.positions.slice(size), fixed);
+    assert.ok(contacts.steps.subarray(size).every((step) => step === 0));
+  });
+
   it("solves a positive definite matrix and refuses any other", () => {
     // The upper triangle of [4 1 0; 1 3 2; 0 2 s]. Its determinant is 11 s - 16.
     const ldl = prepareSparseLdl(3, Int32Array.of(0, 1, 3, 5), Int32Array.of(0, 0, 1, 1, 2));

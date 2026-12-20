@@ -71,11 +71,6 @@ export function prepareGarmentDescent(props: {
    */
   descend: (step: {
     terms: readonly IGarmentTerm[];
-    /**
-     * Marks the cloth particles and body vertices that stand still with 1. All that
-     * something holds stand still by default.
-     */
-    still?: Uint8Array;
     rest?: (acceleration: number) => boolean;
     /**
      * Ends a step that moves something to its place: true once it is there, null
@@ -92,16 +87,18 @@ export function prepareGarmentDescent(props: {
   const { potential, contacts, masses, held, activation, offset, interval, steps } = props;
   const count: number = masses.length;
   const square: number = interval * interval;
-  const { positions, steps: direction } = contacts;
-  const size: number = positions.length;
-  const cloth: Float64Array = positions.subarray(0, 3 * count);
-  const resting: Uint8Array = Uint8Array.from({ length: size / 3 }, (_, i) =>
-    i >= count || held.has(i) ? 1 : 0);
+  // The skin participates in contact queries, but has no Newton degrees of freedom.
+  const { positions } = contacts;
+  const size: number = 3 * count;
+  const cloth: Float64Array = positions.subarray(0, size);
+  const direction: Float64Array = contacts.steps.subarray(0, size);
+  const still: Uint8Array = new Uint8Array(count);
+  for (const i of held) still[i] = 1;
   const barrier = prepareGarmentBarrier(activation);
-  const systems: Map<Uint8Array, ReturnType<typeof prepareGarmentSystem>> = new Map();
-  const free: Float64Array = new Float64Array(3 * count);
+  const { clear, add, solve } = prepareGarmentSystem(still);
+  const free: Float64Array = new Float64Array(size);
   const before: Float64Array = new Float64Array(size);
-  const elastic: Float64Array = new Float64Array(3 * count);
+  const elastic: Float64Array = new Float64Array(size);
   const push: Float64Array = new Float64Array(size);
   const gradient: Float64Array = new Float64Array(size);
   const scaled: Float64Array = new Float64Array(9);
@@ -115,23 +112,22 @@ export function prepareGarmentDescent(props: {
    * stiffness, which the first call with a contact weighs against each other.
    * Return false once a face collapses.
    */
-  function slope(terms: readonly IGarmentTerm[], still: Uint8Array): boolean {
+  function slope(terms: readonly IGarmentTerm[]): boolean {
     if (!potential.evaluate(cloth, elastic).success) return false;
     push.fill(0);
     barrier.differentiate(pairs, positions, (i, fx, fy, fz): void => {
-      if (still[i]) return;
+      if (i >= count || still[i]) return;
       push[3 * i]! += fx;
       push[3 * i + 1]! += fy;
       push[3 * i + 2]! += fz;
     });
-    gradient.fill(0);
-    for (let i: number = 0; i < 3 * count; ++i)
+    for (let i: number = 0; i < size; ++i)
       gradient[i] = square * elastic[i]! + masses[Math.floor(i / 3)]! * (cloth[i]! - free[i]!);
     for (const term of terms) term.force(gradient);
-    for (let i: number = 0; i < still.length; ++i) if (still[i]) gradient.fill(0, 3 * i, 3 * i + 3);
+    for (const i of held) gradient.fill(0, 3 * i, 3 * i + 3);
     if (stiffness === undefined && pairs.length > 0)
       stiffness = stiffenGarmentBarrier({ positions: cloth, masses, activation, offset,
-        elastic: gradient.subarray(0, 3 * count), contact: push.subarray(0, 3 * count) });
+        elastic: gradient, contact: push });
     return true;
   }
 
@@ -139,18 +135,11 @@ export function prepareGarmentDescent(props: {
     free,
     linear: (): number | null => linear,
     progress: () => ({ ...progress }),
-    contact: (terms) => ({ pairs, stiffness: slope(terms, resting) ? stiffness?.value ?? 0 : 0 }),
+    contact: (terms) => ({ pairs, stiffness: slope(terms) ? stiffness?.value ?? 0 : 0 }),
     refresh: (): void => {
       pairs = contacts.collect();
     },
-    descend: ({ terms, still = resting, rest, gate, relaxing = false }): boolean | null => {
-      let system = systems.get(still);
-      if (!system) {
-        system = prepareGarmentSystem(still);
-        systems.set(still, system);
-      }
-      const { clear, add, solve } = system;
-
+    descend: ({ terms, rest, gate, relaxing = false }): boolean | null => {
       /** Every energy but the barrier's, or null once a face collapses. */
       function store(): number | null {
         const response = potential.energy(cloth);
@@ -182,6 +171,7 @@ export function prepareGarmentDescent(props: {
           add(row, column, scaled);
         });
         return taut && barrier.differentiate(pairs, positions, (): void => {}, (row, column, values): void => {
+          if (row >= count || column >= count) return;
           for (let i: number = 0; i < 9; ++i) scaled[i] = (stiffness?.value ?? 0) * values[i]!;
           add(row, column, scaled);
         }) ? solve(direction) : null;
@@ -193,7 +183,7 @@ export function prepareGarmentDescent(props: {
       const record: number[] = [];
       let untaken: number = 1;
       for (let iteration: number = 0; ; ++iteration) {
-        if (iteration === steps || !slope(terms, still)) return false;
+        if (iteration === steps || !slope(terms)) return false;
         if (iteration === 0) energy = total() ?? NaN;
         for (let i: number = 0; i < size; ++i) gradient[i]! += (stiffness?.value ?? 0) * push[i]!;
         if (iteration === 0 && rest) {
@@ -209,13 +199,13 @@ export function prepareGarmentDescent(props: {
           descending = linear === null;
         }
 
-        before.set(positions);
+        before.set(cloth);
         const move = (part: number): void => {
-          for (let i: number = 0; i < size; ++i) positions[i] = before[i]! + part * direction[i]!;
+          for (let i: number = 0; i < size; ++i) cloth[i] = before[i]! + part * direction[i]!;
         };
         let alpha: number = 1;
         for (move(alpha); store() === null && alpha > 0; move(alpha)) alpha /= 2;
-        positions.set(before);
+        cloth.set(before);
         alpha = contacts.advance(alpha);
         const feasible: number = alpha;
         let next: number | null;
