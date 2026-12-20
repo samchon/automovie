@@ -19,7 +19,7 @@ interface ITouchStage {
   blownKissSend?: Timing & { to: IAutoMovieMotionFrameTarget };
   partnerTouch?: Record<
     "pat" | "tap",
-    Timing & { repeat?: AutoMovieMotionHumanTouch.IHand["repeat"] }
+    Timing & { delay?: number; repeat?: AutoMovieMotionHumanTouch.IHand["repeat"] }
   >;
   five?: Timing & { width: number };
 }
@@ -224,6 +224,7 @@ export function touchFeatures(stage: ITouchStage = {}): readonly IMotionFeatureC
                     side: hand === "palmLeft" ? "left" : "right",
                     surface: "palm",
                     target: { type: "site", entity: "b", site: region },
+                    ...(spec.delay === undefined ? {} : { delay: spec.delay }),
                     ...(spec.repeat === undefined ? {} : { repeat: spec.repeat }),
                   }],
                 }),
@@ -497,6 +498,7 @@ const DEFAULT_PARTNER_TOUCH: NonNullable<ITouchStage["partnerTouch"]> = {
     approach: 0.4,
     hold: 0.3,
     withdraw: 0.4,
+    delay: 0.15,
     repeat: {
       count: 2,
       cycleSeconds: 0.35,
@@ -518,7 +520,7 @@ const DEFAULT_PARTNER_TOUCH: NonNullable<ITouchStage["partnerTouch"]> = {
       },
     },
   },
-  tap: { approach: 0.35, hold: 0.2, withdraw: 0.35 },
+  tap: { approach: 0.35, hold: 0.2, withdraw: 0.35, delay: 0.15 },
 };
 
 const DEFAULT_FIVE: NonNullable<ITouchStage["five"]> = {

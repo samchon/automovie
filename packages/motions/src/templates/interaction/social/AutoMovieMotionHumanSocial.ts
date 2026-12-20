@@ -105,7 +105,9 @@ export namespace AutoMovieMotionHumanSocial {
 
   /** Meet closed fists without requiring a finger hook. */
   export function pinkyPromise(props: Five & Pick<Touch.IFive, "role">): Play {
-    return fistBump(props);
+    const play = fistBump(props);
+    return contactPlay("pinkyPromise", props, play.binding!.groups!.contact!, "meet", "rebound",
+      { role: props.role, participants: props.participants });
   }
 
   /** Both hands use the same negotiated meeting. */

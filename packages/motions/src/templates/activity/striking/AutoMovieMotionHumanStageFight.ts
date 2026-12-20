@@ -95,6 +95,8 @@ export namespace AutoMovieMotionHumanStageFight {
   export interface IContact extends Timing {
     hand: AutoMovieHumanSide;
     target: IAutoMovieMotionFrameTarget;
+    /** Authored live approach reaction delay in seconds when tracking a moving partner. */
+    delay?: number;
   }
 
   /** Bring the open palm to the partner's live mark. */
@@ -112,6 +114,7 @@ export namespace AutoMovieMotionHumanStageFight {
     const effector = { type: "hand", side: props.hand, surface: "indexTip" } as const;
     const play = Touch.touch({ ...props, hands: [{
       ...effector, target: props.target, shape: "point",
+      ...(props.delay === undefined ? {} : { delay: props.delay }),
       repeat: {
         count: props.count, cycleSeconds: props.hold / props.count,
         stroke: { type: "between", from: { effector, target: props.target }, to: { effector, target: props.away } },
@@ -122,7 +125,10 @@ export namespace AutoMovieMotionHumanStageFight {
 
   /** A second palm contacts only when its second mark was supplied. */
   export function shove(props: IContact & { other?: IAutoMovieMotionFrameTarget }): Play {
-    const palm: Touch.IHand = { side: props.hand, target: props.target, surface: "palm", shape: "flat" };
+    const palm: Touch.IHand = {
+      side: props.hand, target: props.target, surface: "palm", shape: "flat",
+      ...(props.delay === undefined ? {} : { delay: props.delay }),
+    };
     const other: Touch.IHand | undefined = props.other === undefined ? undefined : {
       ...palm, side: props.hand === "left" ? "right" : "left", target: props.other,
     };
@@ -149,8 +155,11 @@ export namespace AutoMovieMotionHumanStageFight {
         operands: { pass: { type: "reachArm", props: {
           side: props.hand, back: "end", stages: [{
             type: "goal", start: "ready", end: "strokeEnd",
-            goal: { effector: { type: "hand", side: props.hand, surface: "palm" },
-              target, track: "live", align: "contact" },
+            goal: {
+              effector: { type: "hand", side: props.hand, surface: "palm" },
+              target, track: "live", align: "contact",
+              ...(props.delay === undefined ? {} : { delay: props.delay }),
+            },
           }],
         } } },
       },
@@ -204,6 +213,7 @@ export namespace AutoMovieMotionHumanStageFight {
   function contact(name: string, props: IContact, surface: "palm" | "handBack"): Play {
     return { ...Touch.touch({ ...props, hands: [{
       side: props.hand, target: props.target, surface, shape: "flat",
+      ...(props.delay === undefined ? {} : { delay: props.delay }),
     }] }), name };
   }
 }

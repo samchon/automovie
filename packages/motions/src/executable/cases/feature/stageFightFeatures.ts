@@ -69,9 +69,9 @@ export function stageFightFeatures(stage: IFightStage = {}): readonly IMotionFea
       })),
       react: row(() => AutoMovieMotionHumanReaction.leanBack({
         ...(stage.poke ?? DEFAULT_POKE).reaction,
-        target: { kind: "person", subject: "a", region: "palmRight" },
+        target: { kind: "person", subject: "a", region: "indexTipRight" },
       })),
-      hand: "indexPadRight",
+      hand: "indexTipRight",
       region: "sternum",
     }),
     blow("shove", {
@@ -269,7 +269,7 @@ function row(
     });
 }
 
-const DEFAULT_CONTACT: Contact = { approach: 0.35, hold: 0.2, withdraw: 0.4 };
+const DEFAULT_CONTACT: Contact = { approach: 0.35, hold: 0.2, withdraw: 0.4, delay: 0.15 };
 const DEFAULT_HEAD_REACTION: Head = { yaw: 28, roll: 10, rise: 0.18, hold: 0.15, recover: 0.4 };
 const DEFAULT_TRUNK_REACTION: Trunk = { lean: 14, shift: 0.06, rise: 0.2, hold: 0.15, recover: 0.4 };
 
@@ -284,10 +284,11 @@ const DEFAULT_BACKHAND: NonNullable<IFightStage["backhand"]> = {
 };
 
 const DEFAULT_POKE: NonNullable<IFightStage["poke"]> = {
-  timing: { approach: 0.35, hold: 0.5, withdraw: 0.4 },
+  timing: { approach: 0.35, hold: 0.5, withdraw: 0.4, delay: 0.15 },
   away: {
-    type: "world",
-    transform: { position: { x: -0.05, y: 1.32, z: 0.28 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    type: "offset",
+    of: { type: "site", entity: "b", site: "sternum" },
+    transform: { position: { x: 0, y: 0.08, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
   },
   reaction: DEFAULT_TRUNK_REACTION,
 };

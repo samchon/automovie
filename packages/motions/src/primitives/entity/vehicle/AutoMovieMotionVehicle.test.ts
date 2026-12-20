@@ -260,7 +260,7 @@ test("tow trails a cart behind its leader's coupling site", (): void => {
       ],
       join: "straight",
     },
-    run: { from: 0, to: 20, start: 0, rate: 4, acceleration: 2, jerk: 2 },
+    run: { from: 2, to: 20, start: 0, rate: 4, acceleration: 2, jerk: 2 },
   });
   const moved = playMovement(
     AutoMovieMotionVehicle.tow({

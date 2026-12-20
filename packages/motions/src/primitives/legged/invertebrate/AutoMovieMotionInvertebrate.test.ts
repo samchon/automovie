@@ -17,7 +17,7 @@ const location = {
  * mirrored, within the asked peak-to-peak stroke.
  */
 test("a hover stroke sweeps the stock bee's mirrored wings within its amplitude", (): void => {
-  const bee = movementModel(AutoMovieArchetypeInsect.create({ location }));
+  const bee = movementModel(AutoMovieArchetypeInsect.create({ location }, 1));
   const amplitude: number = 70;
   const frequency: number = 4;
   const plan: IAutoMovieMotionEntityPlan = playMovementRig({
