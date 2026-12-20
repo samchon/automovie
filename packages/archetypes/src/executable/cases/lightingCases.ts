@@ -3,7 +3,8 @@ import { AutoMovieArchetypeTorch } from "../../models/props/equipment/AutoMovieA
 import { AutoMovieArchetypeLight } from "../../models/props/household/AutoMovieArchetypeLight";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
-import { LIGHT_INPUTS, TORCH_INPUTS } from "./internal/LIGHT_INPUTS";
+import { LIGHT_INPUTS } from "./internal/LIGHT_INPUTS";
+import { TORCH_INPUTS } from "./internal/TORCH_INPUTS";
 
 const { FOOT, INCH, POUND } = AutoMovieArchetypeUnits;
 

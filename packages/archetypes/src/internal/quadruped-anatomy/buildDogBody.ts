@@ -2,6 +2,7 @@ import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domes
 import { DOG_BODY_MEASURES } from "./DOG_BODY_MEASURES";
 import { DOG_LIMB_SEGMENTS } from "./DOG_LIMB_SEGMENTS";
 import { DOG_SKELETON_SITES } from "./DOG_SKELETON_SITES";
+import { DOG_TORSO } from "./DOG_TORSO";
 import type { DogCohort } from "./DogCohort";
 import type { IDogBodyMeasures } from "./IDogBodyMeasures";
 import type { IDogSkeletonSites } from "./IDogSkeletonSites";
@@ -78,12 +79,6 @@ export function buildDogBody(
     colors: { coat: "#8a8c90", tail: "#d5d6d8" },
   };
 }
-
-/**
- * The dm_control dog's `collision_torso` ellipsoid: its lateral and vertical
- * semi-axes, metres (`dm_control/suite/dog.xml`, Apache-2.0).
- */
-export const DOG_TORSO = { across: 0.09, along: 0.11 } as const;
 
 /**
  * dm_control f71c077d23, suite/dog.xml:365–370,480,583. Both the hip

@@ -5,7 +5,8 @@ import { afterAll, describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
-import { CART_INPUTS, CART_SPECIMENS } from "./internal/CART_INPUTS";
+import { CART_INPUTS } from "./internal/CART_INPUTS";
+import { CART_SPECIMENS } from "./internal/CART_SPECIMENS";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());

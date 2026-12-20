@@ -6,7 +6,8 @@ import type { IArchetypeCase } from "../IArchetypeCase";
 import type { IArchetypePromise } from "../IArchetypePromise";
 import { inspectArchetypeModel } from "./inspectArchetypeModel";
 import { expandArchetypePromise } from "./expandArchetypePromise";
-import { type IArchetypeObservation, readArchetypeMeasure } from "./readArchetypeMeasure";
+import type { IArchetypeObservation } from "./IArchetypeObservation";
+import { readArchetypeMeasure } from "./readArchetypeMeasure";
 
 /**
  * Compile one case, inspect the model and read its promises.

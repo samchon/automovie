@@ -1,6 +1,7 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-import { impactBottle, MUG_INPUTS } from "./internal/DRINKWARE_INPUTS";
+import { impactBottle } from "./internal/impactBottle";
+import { MUG_INPUTS } from "./internal/MUG_INPUTS";
 import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
 

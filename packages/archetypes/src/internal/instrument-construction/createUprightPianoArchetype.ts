@@ -3,7 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 import type { AutoMovieArchetypeUprightPiano } from "../../models/music/AutoMovieArchetypeUprightPiano";
 import { declareUprightPiano } from "../keyboard-mechanisms/declareUprightPiano";
-import { INSTRUMENT_OPTIONS } from "./instrumentLimits";
+import { INSTRUMENT_OPTIONS } from "./INSTRUMENT_OPTIONS";
 import { INSTRUMENT_BUILD_UNITS } from "./INSTRUMENT_BUILD_UNITS";
 
 /** An upright piano with articulating keys, fallboard and damper pedal. */

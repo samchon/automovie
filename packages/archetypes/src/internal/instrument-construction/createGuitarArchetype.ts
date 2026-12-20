@@ -3,7 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeGuitar } from "../../models/music/AutoMovieArchetypeGuitar";
 import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 import { declareGuitar } from "../stringed-instruments/declareGuitar";
-import { INSTRUMENT_OPTIONS } from "./instrumentLimits";
+import { INSTRUMENT_OPTIONS } from "./INSTRUMENT_OPTIONS";
 import { INSTRUMENT_BUILD_UNITS } from "./INSTRUMENT_BUILD_UNITS";
 
 /** A steel-string guitar with numbered fret and string contacts. */

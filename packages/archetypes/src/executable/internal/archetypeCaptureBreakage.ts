@@ -4,8 +4,8 @@ import type { IAutoMovieCompiledModel, IAutoMovieModelDeclaration } from "@autom
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeWall } from "../../models/architecture/building/AutoMovieArchetypeWall";
 import { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
-import { impactBottle } from "../cases/internal/DRINKWARE_INPUTS";
-import { BREACHING } from "../cases/internal/WALL_INPUTS";
+import { BREACHING } from "../cases/internal/BREACHING";
+import { impactBottle } from "../cases/internal/impactBottle";
 import type { ArchetypeCaptureSubjectFactory } from "./capture-subjects/ArchetypeCaptureSubjectFactory";
 import type { IArchetypeCaptureMember } from "./capture-subjects/IArchetypeCaptureMember";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";

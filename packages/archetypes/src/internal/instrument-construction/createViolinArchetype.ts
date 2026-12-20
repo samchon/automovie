@@ -3,7 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 import type { AutoMovieArchetypeViolin } from "../../models/music/AutoMovieArchetypeViolin";
 import { declareViolin } from "../stringed-instruments/declareViolin";
-import { INSTRUMENT_OPTIONS } from "./instrumentLimits";
+import { INSTRUMENT_OPTIONS } from "./INSTRUMENT_OPTIONS";
 import { INSTRUMENT_BUILD_UNITS } from "./INSTRUMENT_BUILD_UNITS";
 
 /** A violin with four bowed-string contacts and a neck grasp. */

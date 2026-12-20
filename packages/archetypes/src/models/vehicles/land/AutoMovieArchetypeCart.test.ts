@@ -15,7 +15,8 @@ import { AutoMovieArchetypeShoppingTrolley } from "./AutoMovieArchetypeShoppingT
 import { AutoMovieArchetypeWagon } from "./AutoMovieArchetypeWagon";
 import { AutoMovieArchetypeWheelbarrow } from "./AutoMovieArchetypeWheelbarrow";
 
-import { CART_INPUTS, CART_SPECIMENS } from "../../../executable/cases/internal/CART_INPUTS";
+import { CART_INPUTS } from "../../../executable/cases/internal/CART_INPUTS";
+import { CART_SPECIMENS } from "../../../executable/cases/internal/CART_SPECIMENS";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());

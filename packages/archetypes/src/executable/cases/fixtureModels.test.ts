@@ -8,7 +8,8 @@ import { AutoMovieArchetypeWall } from "../../models/architecture/building/AutoM
 import { AutoMovieArchetypeCrosstie } from "../../models/architecture/structure/AutoMovieArchetypeCrosstie";
 import { AutoMovieArchetypeRopeStanchions } from "../../models/architecture/structure/AutoMovieArchetypeRopeStanchions";
 import { AutoMovieArchetypeSandbag } from "../../models/architecture/structure/AutoMovieArchetypeSandbag";
-import { BREACHING, WALL_INPUTS } from "./internal/WALL_INPUTS";
+import { BREACHING } from "./internal/BREACHING";
+import { WALL_INPUTS } from "./internal/WALL_INPUTS";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 

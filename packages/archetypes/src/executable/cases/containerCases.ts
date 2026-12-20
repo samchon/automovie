@@ -1,6 +1,6 @@
 import { ACCESSORY_INPUTS } from "./internal/ACCESSORY_INPUTS";
 import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
-import { CUP_INPUTS } from "./internal/DRINKWARE_INPUTS";
+import { CUP_INPUTS } from "./internal/CUP_INPUTS";
 import { TABLETOP_INPUTS } from "./internal/TABLETOP_INPUTS";
 import { AutoMovieArchetypeUmbrella } from "../../models/props/household/AutoMovieArchetypeUmbrella";
 import { AutoMovieArchetypeTray } from "../../models/props/household/AutoMovieArchetypeTray";

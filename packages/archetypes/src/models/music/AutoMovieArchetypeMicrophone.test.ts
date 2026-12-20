@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieModelPublication, IAutoMovieModelReader, IAutoMovieVector3 } from "@automovie/interface";
 import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
-import { MICROPHONE_INPUTS } from "../../executable/cases/internal/INSTRUMENT_INPUTS";
+import { MICROPHONE_INPUTS } from "../../executable/cases/internal/MICROPHONE_INPUTS";
 
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeBandSweep } from "../../internal/test/archetypes/archetypeBandSweep";

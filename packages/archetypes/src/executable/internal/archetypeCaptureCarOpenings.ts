@@ -1,9 +1,8 @@
-import type { IAutoMovieCompilerLocation } from "@automovie/interface";
-
 import { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
-import { CAR_INPUTS } from "../cases/internal/CAR_INPUTS";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
-import { createStillArchetypeCaptureSubject, openCaptureJoints } from "./capture-subjects/createStillArchetypeCaptureSubject";
+import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
+import { openCaptureJoints } from "./capture-subjects/openCaptureJoints";
+import { captureCar } from "./captureCar";
 
 const REAR = ["rearLeftDoor", "rearRightDoor", "rearLeftWindow", "rearRightWindow"] as const;
 const OPENINGS = {
@@ -12,11 +11,6 @@ const OPENINGS = {
   pickup: [...REAR, "tailgate"],
   van: ["slidingDoor", "cargoLeftDoor", "cargoRightDoor"],
 } as const satisfies Record<AutoMovieArchetypeCar.Kind, readonly AutoMovieArchetypeCar.Affordance[]>;
-
-/** The same class and installed controls for closed and open views. */
-export function captureCar(kind: AutoMovieArchetypeCar.Kind, location: IAutoMovieCompilerLocation) {
-  return AutoMovieArchetypeCar.create({ kind, location, ...CAR_INPUTS[kind] }, 17);
-}
 
 /** Demand every opening designed for the class, including both window slides. */
 export function archetypeCaptureCarOpenings(): IArchetypeCaptureSubject {

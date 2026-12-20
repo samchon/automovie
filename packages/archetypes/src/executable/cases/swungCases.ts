@@ -1,5 +1,5 @@
 import { LONG_TOOL_INPUTS } from "./internal/LONG_TOOL_INPUTS";
-import { MICROPHONE_INPUTS } from "./internal/INSTRUMENT_INPUTS";
+import { MICROPHONE_INPUTS } from "./internal/MICROPHONE_INPUTS";
 import { TOOL_INPUTS } from "./internal/TOOL_INPUTS";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";

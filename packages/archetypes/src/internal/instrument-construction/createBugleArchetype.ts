@@ -3,7 +3,7 @@ import type { IAutoMovieModelDeclaration, IAutoMovieModelElement } from "@automo
 import type { AutoMovieArchetypeBugle } from "../../models/music/AutoMovieArchetypeBugle";
 import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 import { BUGLE_MARCHING_BRASS } from "../percussion-geometry/BUGLE_MARCHING_BRASS";
-import { INSTRUMENT_OPTIONS } from "./instrumentLimits";
+import { INSTRUMENT_OPTIONS } from "./INSTRUMENT_OPTIONS";
 import { INSTRUMENT_BUILD_UNITS } from "./INSTRUMENT_BUILD_UNITS";
 
 /**

@@ -4,7 +4,8 @@ import { BUILDING_INPUTS } from "../cases/internal/BUILDING_INPUTS";
 import { CONTAINER_INPUTS } from "../cases/internal/CONTAINER_INPUTS";
 import { FIREARM_SIEGE_INPUTS } from "../cases/internal/FIREARM_SIEGE_INPUTS";
 import { GYM_INPUTS } from "../cases/internal/GYM_INPUTS";
-import { INSTRUMENT_INPUTS, MICROPHONE_INPUTS } from "../cases/internal/INSTRUMENT_INPUTS";
+import { INSTRUMENT_INPUTS } from "../cases/internal/INSTRUMENT_INPUTS";
+import { MICROPHONE_INPUTS } from "../cases/internal/MICROPHONE_INPUTS";
 import { LIGHT_INPUTS } from "../cases/internal/LIGHT_INPUTS";
 import { LOAD_INPUTS } from "../cases/internal/LOAD_INPUTS";
 import { MOBILITY_INPUTS } from "../cases/internal/MOBILITY_INPUTS";
@@ -17,12 +18,15 @@ import { LONG_TOOL_INPUTS } from "../cases/internal/LONG_TOOL_INPUTS";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { BICYCLE_INPUTS } from "../cases/internal/BICYCLE_INPUTS";
 import { CHAIN_INPUTS } from "../cases/internal/CHAIN_INPUTS";
-import { CUP_INPUTS, MUG_INPUTS, impactBottle } from "../cases/internal/DRINKWARE_INPUTS";
+import { CUP_INPUTS } from "../cases/internal/CUP_INPUTS";
+import { MUG_INPUTS } from "../cases/internal/MUG_INPUTS";
+import { impactBottle } from "../cases/internal/impactBottle";
 import { MOTORCYCLE_INPUTS } from "../cases/internal/MOTORCYCLE_INPUTS";
 import { SANITARY_INPUTS } from "../cases/internal/SANITARY_INPUTS";
 import { SPORT_INPUTS } from "../cases/internal/SPORT_INPUTS";
 import { TOOL_INPUTS } from "../cases/internal/TOOL_INPUTS";
-import { CART_INPUTS, CART_SPECIMENS } from "../cases/internal/CART_INPUTS";
+import { CART_INPUTS } from "../cases/internal/CART_INPUTS";
+import { CART_SPECIMENS } from "../cases/internal/CART_SPECIMENS";
 import { WATERCRAFT_INPUTS } from "../cases/internal/WATERCRAFT_INPUTS";
 import { AutoMovieGeometryQuaternion, AutoMovieGeometryTransform } from "@automovie/geometry";
 
@@ -102,7 +106,8 @@ import { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchety
 import { archetypeCaptureAnimals } from "./archetypeCaptureAnimals";
 import { archetypeCaptureArmoury } from "./archetypeCaptureArmoury";
 import { archetypeCaptureBreakage } from "./archetypeCaptureBreakage";
-import { archetypeCaptureCarOpenings, captureCar } from "./archetypeCaptureCarOpenings";
+import { archetypeCaptureCarOpenings } from "./archetypeCaptureCarOpenings";
+import { captureCar } from "./captureCar";
 import { archetypeCaptureExtendedArmoury } from "./archetypeCaptureExtendedArmoury";
 import { archetypeCaptureFixtures } from "./archetypeCaptureFixtures";
 import { archetypeCaptureQuadrupeds } from "./archetypeCaptureQuadrupeds";
@@ -110,7 +115,8 @@ import { archetypeCaptureReferenceAnimals } from "./archetypeCaptureReferenceAni
 import type { ArchetypeCaptureSubjectFactory } from "./capture-subjects/ArchetypeCaptureSubjectFactory";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
 import { archetypeCaptureKinds } from "./capture-subjects/archetypeCaptureKinds";
-import { createStillArchetypeCaptureSubject, openCaptureJoints } from "./capture-subjects/createStillArchetypeCaptureSubject";
+import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
+import { openCaptureJoints } from "./capture-subjects/openCaptureJoints";
 
 /**
  * The archetypes the capture subjects module draws, by subject name: subjects

@@ -2,7 +2,7 @@ import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { TORCH_INPUTS } from "../../../executable/cases/internal/LIGHT_INPUTS";
+import { TORCH_INPUTS } from "../../../executable/cases/internal/TORCH_INPUTS";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import {

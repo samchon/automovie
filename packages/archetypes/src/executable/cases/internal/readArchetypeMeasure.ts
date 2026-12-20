@@ -1,18 +1,6 @@
-import type { AutoMovieCompiler } from "@automovie/compiler";
-import type {
-  IAutoMovieModelPublication,
-  IAutoMovieModelReader,
-} from "@automovie/interface";
-
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import type { ArchetypeReading } from "../ArchetypeReading";
-
-export interface IArchetypeObservation {
-  readonly compiler: AutoMovieCompiler;
-  readonly publication: IAutoMovieModelPublication;
-  readonly reader: IAutoMovieModelReader;
-  readonly state: IAutoMovieModelReader.IState;
-}
+import type { IArchetypeObservation } from "./IArchetypeObservation";
 
 /** Read one test observation at the requested joint coordinates. */
 export function readArchetypeMeasure(

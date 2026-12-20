@@ -9,7 +9,10 @@ import { requireArchetypeFixture } from "../../internal/seeded-parameters/requir
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
-import { CYMBAL_INPUTS, DRUMSTICK_INPUTS, INSTRUMENT_INPUTS, VIOLIN_BOW_INPUTS } from "../../executable/cases/internal/INSTRUMENT_INPUTS";
+import { CYMBAL_INPUTS } from "../../executable/cases/internal/CYMBAL_INPUTS";
+import { DRUMSTICK_INPUTS } from "../../executable/cases/internal/DRUMSTICK_INPUTS";
+import { INSTRUMENT_INPUTS } from "../../executable/cases/internal/INSTRUMENT_INPUTS";
+import { VIOLIN_BOW_INPUTS } from "../../executable/cases/internal/VIOLIN_BOW_INPUTS";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeBugle } from "./AutoMovieArchetypeBugle";
 import { AutoMovieArchetypeGuitar } from "./AutoMovieArchetypeGuitar";

@@ -25,25 +25,3 @@ export const INSTRUMENT_INPUTS = {
     mass: 0.68, tube: 0.013, flare: 0.06,
   },
 } as const;
-
-export const MICROPHONE_INPUTS = {
-  handheld: { kind: "handheld" },
-  boomStand: {
-    kind: "boomStand", lower: 0.025, upper: 0.019, leg: 0.016,
-    hub: 0.25, overlap: 0.1, clip: 0.04, clipWidth: 0.03,
-  },
-} as const;
-
-export const CYMBAL_INPUTS = {
-  height: 0.85, thickness: 0.002, joint: 0.18, leg: 0.009,
-  bellRadius: 0.055, bellRise: 0.022, mastRadius: 0.011, reach: 0.25, mass: 3,
-} as const;
-
-export const DRUMSTICK_INPUTS = {
-  bead: 0.009, grip: 0.105, shaftFraction: 0.8, neckRatio: 0.55, mass: 0.05,
-} as const;
-
-export const VIOLIN_BOW_INPUTS = {
-  radius: 0.004, grip: 0.042, frogWidth: 0.038, frogDepth: 0.013,
-  tipWidth: 0.01, ribbonThickness: 0.001, ribbonWidth: 0.008,
-} as const;

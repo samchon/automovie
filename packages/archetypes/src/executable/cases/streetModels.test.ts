@@ -1,4 +1,5 @@
-import { SMALL_CONE, STREET_INPUTS } from "./internal/STREET_INPUTS";
+import { SMALL_CONE } from "./internal/SMALL_CONE";
+import { STREET_INPUTS } from "./internal/STREET_INPUTS";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieModelPublication } from "@automovie/interface";
 import { OBSTACLE_INPUTS } from "./internal/OBSTACLE_INPUTS";

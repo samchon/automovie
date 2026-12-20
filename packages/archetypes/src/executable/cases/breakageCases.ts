@@ -1,4 +1,5 @@
-import { impactBottle, MUG_INPUTS } from "./internal/DRINKWARE_INPUTS";
+import { impactBottle } from "./internal/impactBottle";
+import { MUG_INPUTS } from "./internal/MUG_INPUTS";
 import { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
 import { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
 import type { IArchetypeCase } from "./IArchetypeCase";

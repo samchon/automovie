@@ -1,4 +1,7 @@
-import { CYMBAL_INPUTS, DRUMSTICK_INPUTS, INSTRUMENT_INPUTS, VIOLIN_BOW_INPUTS } from "./internal/INSTRUMENT_INPUTS";
+import { CYMBAL_INPUTS } from "./internal/CYMBAL_INPUTS";
+import { DRUMSTICK_INPUTS } from "./internal/DRUMSTICK_INPUTS";
+import { INSTRUMENT_INPUTS } from "./internal/INSTRUMENT_INPUTS";
+import { VIOLIN_BOW_INPUTS } from "./internal/VIOLIN_BOW_INPUTS";
 import { AutoMovieArchetypeGuitar } from "../../models/music/AutoMovieArchetypeGuitar";
 import { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 import { AutoMovieArchetypeSideDrum } from "../../models/music/AutoMovieArchetypeSideDrum";
