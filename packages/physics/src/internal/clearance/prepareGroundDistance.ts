@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryMath,
+  type AutoMovieGeometryPhysics,
   AutoMovieGeometryPlanarGeometry,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -8,8 +9,6 @@ import type {
   IAutoMoviePlanarPoint,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import type { AutoMovieGeometryPhysics } from "@automovie/geometry";
 
 /** Closest point on a bounded planar sheet, including every hole rim. */
 export function prepareGroundDistance(

@@ -12,9 +12,9 @@ import type {
 import type { AutoMoviePhysicsSoftBody as Soft } from "../../soft/AutoMoviePhysicsSoftBody";
 import { placementError } from "../inspection/placementError";
 import { prepareIndexedSoftClothDomain } from "../soft-body-lattice/prepareIndexedSoftClothDomain";
-import { prepareSoftBodyStepAt } from "../soft-body-solver/prepareSoftBodyStepAt";
 import { measureSoftDomainPieces } from "../soft-body-topology/measureSoftDomainPieces";
 import { validateSoftBodyDomain } from "../soft-body-validation/validateSoftBodyDomain";
+import { bindSoftReplay } from "./bindSoftReplay";
 import { prepareSoftBodyBoundaryIntegration } from "./prepareSoftBodyBoundaryIntegration";
 
 export function prepareSoftReplay(
@@ -88,31 +88,4 @@ export function prepareSoftReplay(
     ] };
   }
   return { success: true, value: bindSoftReplay(domain, { frames, forces, rims }) };
-}
-
-export function bindSoftReplay(
-  domain: IAutoMovieMotionIndexedCloth | IAutoMovieMotionLattice,
-  history: Soft.IHistory,
-): Soft.IReplay {
-  const { frames, forces, rims } = history;
-  const stepAt: (seconds: number) => number = prepareSoftBodyStepAt(domain);
-  function at(seconds: number): number {
-    const step: number = stepAt(seconds);
-    if (!(seconds >= 0 && step < frames.length)) throw new RangeError("Outside the recorded soft body.");
-    return step;
-  }
-  return {
-    history,
-    positions: (seconds) => Array.from(frames[at(seconds)]!),
-    rim(name, seconds) {
-      const positions: Float64Array = frames[at(seconds)]!;
-      return rims.get(name)?.map((i) => ({
-        x: positions[3 * i]!, y: positions[3 * i + 1]!, z: positions[3 * i + 2]!,
-      })) ?? null;
-    },
-    load(performer, side, seconds) {
-      const value: Vector | undefined = forces[at(seconds)]!.get(side + "Hand/" + performer);
-      return value ? { ...value } : { x: 0, y: 0, z: 0 };
-    },
-  };
 }

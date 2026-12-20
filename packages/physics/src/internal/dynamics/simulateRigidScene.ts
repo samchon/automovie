@@ -49,7 +49,7 @@ export function simulateRigidScene(
     return refuse("settings", "rate", "Step count and subdivision must cover the duration exactly.");
   if (![input.maximumSteps, input.maximumSegments, input.checkpointEvery, input.yieldEvery]
         .every((n) => Number.isSafeInteger(n) && n > 0) ||
-      !(steps <= input.maximumSteps && steps < 2 ** 32 - 1 && input.maximumSegments >= 1))
+      !(steps <= input.maximumSteps && steps < 0xffff_ffff && input.maximumSegments >= 1))
     return refuse("budget", "maximumSteps", "The requested frames or segments exceed the admitted limit.");
   const body = input.bodies[0];
   const segment = body?.profile.segments[0];

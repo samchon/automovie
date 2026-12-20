@@ -104,5 +104,6 @@ export function jointDelta(link: ILink, dt: number): void {
     a.torque = V.addScaled(a.torque, gradient, -impulse);
     b.torque = V.addScaled(b.torque, gradient, impulse);
   }
-  a.count = b.count = 1;
+  a.count = 1;
+  b.count = 1;
 }

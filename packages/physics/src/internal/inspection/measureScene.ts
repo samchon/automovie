@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPhysics } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryPhysics } from "@automovie/geometry";
 import type {
   IAutoMovieCollisionComparisonCounts,
   IAutoMovieCompilerInspection,
@@ -28,6 +28,7 @@ interface ICluster {
 }
 
 const axes = ["x", "y", "z"] as const;
+const FLOAT32_EPSILON: number = AutoMovieGeometryMath.pow(2, -23);
 
 function append(map: Map<string, ICluster>, key: string, leaf: ILeaf): void {
   const cluster: ICluster | undefined = map.get(key);
@@ -47,7 +48,8 @@ function regions(cluster: ICluster): ICluster[] {
   if (cluster.children) return cluster.children;
   const map: Map<string, ICluster> = new Map();
   for (const leaf of cluster.leaves) append(map, JSON.stringify(leaf.region ?? null), leaf);
-  return cluster.children = [...map.values()];
+  cluster.children = [...map.values()];
+  return cluster.children;
 }
 
 function overlaps(a: ICluster | ILeaf, b: ICluster | ILeaf): boolean {
@@ -95,7 +97,7 @@ export const measureScene: IAutoMovieCompilerInspection["scene"] = (request, exc
       continue;
     }
     // Same native float margin as placePersistentProxyGeometry in render.
-    const margin: number = 32 * 2 ** -23 * Math.max(1,
+    const margin: number = 32 * FLOAT32_EPSILON * Math.max(1,
       ...axes.flatMap((axis) => [Math.abs(bounds.min[axis]), Math.abs(bounds.max[axis])]));
     const key: string = JSON.stringify(group ? [group.kind, group.id] : [id]);
     if (group && groups.has(key)) internal.set(key, group);

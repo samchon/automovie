@@ -312,8 +312,10 @@ export function simulateFreeBodies(input: Input.IInput, substeps: number): Retur
         for (const row of advance()) {
           if (!row.impulse) continue;
           const { a, b, point, normal, separation, impulse } = row;
-          const first = row.shapeA ?? a.shape!;
-          const second = row.shapeB ?? b.shape!;
+          const first = row.shapeA ?? a.shape;
+          const second = row.shapeB ?? b.shape;
+          if (!first || !second)
+            throw new RangeError("A solver impulse requires both contact shapes.");
           const sideA = { ...sides[a.index]!, shape: first.id, material: first.material };
           const sideB = { ...sides[b.index]!, shape: second.id, material: second.material };
           if (row.impulseA > 0) contact(sideA, sideB, end);

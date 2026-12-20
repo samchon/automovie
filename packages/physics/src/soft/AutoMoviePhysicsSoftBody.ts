@@ -31,7 +31,8 @@ import {
 
 import { prepareSimulateSoftBodyWithBoundaries as prepareSimulateSoftBodyWithBoundariesInternal } from "../internal/soft-body-boundary/prepareSimulateSoftBodyWithBoundaries";
 import { prepareSoftBodyBoundaryIntegration } from "../internal/soft-body-boundary/prepareSoftBodyBoundaryIntegration";
-import { bindSoftReplay, prepareSoftReplay } from "../internal/soft-body-boundary/prepareSoftReplay";
+import { bindSoftReplay } from "../internal/soft-body-boundary/bindSoftReplay";
+import { prepareSoftReplay } from "../internal/soft-body-boundary/prepareSoftReplay";
 import { prepareSoftBodyContactProjection } from "../internal/soft-body-colliders/prepareSoftBodyContactProjection";
 import { prepareProjectSoftClothSelfContact as prepareProjectSoftClothSelfContactInternal } from "../internal/soft-body-contact/prepareProjectSoftClothSelfContact";
 import { prepareProjectSoftCordSelfContact as prepareProjectSoftCordSelfContactInternal } from "../internal/soft-body-cord-contact/prepareProjectSoftCordSelfContact";

@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { sewnSoftPanel } from "../test/engine/sewnSoftPanel";
-import { bindSoftReplay, prepareSoftReplay } from "./prepareSoftReplay";
+import { bindSoftReplay } from "./bindSoftReplay";
+import { prepareSoftReplay } from "./prepareSoftReplay";
 
 test("a hand pin carries load until released and reads never visit the boundary again", () => {
   const domain: IAutoMovieMotionIndexedCloth = {

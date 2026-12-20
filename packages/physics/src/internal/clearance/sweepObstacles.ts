@@ -1,5 +1,7 @@
-import { AutoMovieGeometryBinary64Operations as Exact } from "@automovie/geometry";
-import type { AutoMovieGeometryPhysics } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBinary64Operations as Exact,
+  type AutoMovieGeometryPhysics,
+} from "@automovie/geometry";
 import type {
   IAutoMovieEnvironmentCollisionShape,
   IAutoMovieVector3,
