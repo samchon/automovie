@@ -25,6 +25,8 @@ export interface IGoalTrack {
   };
   /** A second grip reads the displayed pose of the hand carrying the prop. */
   readonly follows?: AutoMovieHumanLimb;
+  /** A forearm bearing solves the shoulder girdle as well as the arm. */
+  readonly bearing?: boolean;
   /** End of explicit transport. Only its trailing carry may yield to a held reach. */
   readonly transport?: { readonly prop: string; readonly stop: number };
   /** Release whose incoming derivative requires an interior, unclamped fit. */
@@ -38,5 +40,7 @@ export interface IGoalTrack {
   at(
     instant: Reader.IInstant,
     owner: Reader.ISubject,
-  ): IAutoMovieResult<IAutoMovieHumanLimbGoal | null, IAutoMovieCompilerFinding, null>;
+  ): IAutoMovieResult<(IAutoMovieHumanLimbGoal & {
+    readonly fitted?: { pose: IAutoMoviePose; bones: IAutoMovieResolvedBones };
+  }) | null, IAutoMovieCompilerFinding, null>;
 }

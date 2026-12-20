@@ -33,7 +33,7 @@ export function drivenLimbs(actions: readonly IHumanAction[]): IGoalContext["dri
       mark(row, `${part.props.effector.side}Arm`);
     if (part.type === "meetingLink")
       for (const { effector } of part.props.holds)
-        if (effector.type === "hand") mark(row, `${effector.side}Arm`, part.props.start, part.props.end);
+        if (effector.type === "hand" || effector.type === "forearm") mark(row, `${effector.side}Arm`, part.props.start, part.props.end);
   }
   return driven;
 }

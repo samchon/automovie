@@ -18,6 +18,7 @@ import { prepareForceClock } from "../human-force/prepareForceClock";
 import { interceptRequest } from "../human-intercept/interceptRequest";
 import { interceptClock } from "../human-intercept/interceptClock";
 import { expandCycle } from "../human-cycles/expandCycle";
+import { followTravelClock } from "../human-travel/followTravelClock";
 import { prepareTravelClock } from "../human-travel/prepareTravelClock";
 import { prepareClimbClock } from "../human-step-climb/prepareClimbClock";
 import type { IClimbClock } from "../human-step-climb/IClimbClock";
@@ -94,14 +95,25 @@ export function prepareComposition(
   const facts = shared?.call.facts;
   const measure = (name: keyof IAutoMovieBodyMeasure) =>
     facts?.measures.find((item) => item.actor === input.performer && item.name === name)?.value;
-  const route = parts.find((item) => item.type === "travel");
+  const followers = parts.filter((item) => item.type === "meetingLink" && item.props.role === "follow");
+  const follow = followers[0];
+  let route = parts.find((item) => item.type === "travel");
+  let leadStart: number | undefined;
   let travel: ITravelClock | undefined;
   let agreedTravel: ReturnType<typeof clock> | undefined;
-  if (route) {
+  if (placed && follow?.type === "meetingLink" && selection) {
+    if (followers.length !== 1 || route)
+      return motionFailure("motion.link", "conflict", input.performer, "one walking leader",
+        "The linked actor already has another route.");
+    const sharedRoute = followTravelClock(follow.props, selection, entry?.());
+    if (!sharedRoute.success) return sharedRoute;
+    ({ route, travel, start: leadStart } = sharedRoute.value);
+    parts.push(route);
+  } else if (route) {
     const frame = entry?.();
     if (!frame) return motionFailure("motion.travel", "reference", input.performer,
       "a resolved entry placement", "The route has no placed origin.");
-    const { target, steps } = route.props;
+    const { target, steps, start, end } = route.props;
     let seconds: number | undefined;
     if (placed && shared && timing.type === "agreed" && !steps && route.props.pace === undefined) {
       // All roles use the same boundaries. Resolve them before creating
@@ -109,8 +121,8 @@ export function prepareComposition(
       agreedTravel = shared.agree(shared.call, command, input, request);
       if (agreedTravel.success) {
         const { instants } = agreedTravel.value;
-        const from = instants.find((a) => a.name === route.props.start)?.filmSecond;
-        const until = instants.find((a) => a.name === route.props.end)?.filmSecond;
+        const from = instants.find((a) => a.name === start)?.filmSecond;
+        const until = instants.find((a) => a.name === end)?.filmSecond;
         if (from !== undefined && until !== undefined) seconds = until - from;
       }
     }
@@ -301,10 +313,14 @@ export function prepareComposition(
   const travelOffset = route && phases.value.instants.find((a) => a.name === route.props.start)?.filmSecond;
   if (route && travelAnchors) {
     const arrival = phases.value.instants.find((a) => a.name === route.props.end)?.filmSecond;
-    if (travelOffset === undefined || arrival === undefined || travelOffset + travelAnchors.arrive !== arrival)
+    if (travelOffset === undefined || arrival === undefined || travelOffset + travelAnchors.arrive !== arrival ||
+        (leadStart !== undefined && request.start + travelOffset !== leadStart))
       return motionFailure("motion.travel", "timing", phases.value.seconds, "one complete step sequence",
         "The placed phase clock does not cover exactly the requested steps.");
-    const anchors = { lastFootfall: travelOffset + travelAnchors.lastFootfall, arrive: arrival };
+    const linked = leadStart !== undefined || parts.some((part) => part.type === "meetingLink" &&
+      part.props.holds.some((hold) => hold.effector.type === "forearm"));
+    const anchors = { lastFootfall: travelOffset + travelAnchors.lastFootfall, arrive: arrival,
+      ...(linked && { drape: travelOffset }) };
     operation = {
       seconds: phases.value.seconds, anchors,
       events: Object.entries(anchors).map(([name, filmSecond]) => ({ name, filmSecond })),

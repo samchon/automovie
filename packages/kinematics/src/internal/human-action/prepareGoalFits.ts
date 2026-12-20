@@ -85,8 +85,8 @@ export function prepareGoalFits(
         // hands its end to the incoming grip, which may carry new limits.
         const free = path && (filmSecond < track.end || !track.pickup) && subject.bones && !conflict
           ? path(filmSecond, pose, subject.root) : undefined;
-        const target = free ? { success: true as const, value: free.goal } :
-          track.at(instant, track.follows ? subject : owner);
+        const target: ReturnType<IGoalTrack["at"]> = free ? { success: true as const, value: free.goal } :
+          track.at(instant, track.follows || track.bearing ? subject : owner);
         if (!target.success) {
           errors.push(...target.errors);
           continue;
@@ -97,7 +97,8 @@ export function prepareGoalFits(
             "A moving goal conflicts with the base pose.", [id, action, limb]).errors);
           continue;
         }
-        const fitted = fits.get(limb)!(subject.root, free?.pose ?? pose, free?.bones ?? subject.bones, target.value, action,
+        const solved = free ?? target.value.fitted;
+        const fitted = fits.get(limb)!(subject.root, solved?.pose ?? pose, solved?.bones ?? subject.bones, target.value, action,
           left && track.regularAt === filmSecond);
         if (!fitted.success) errors.push(...fitted.errors);
         if (!fitted.value) continue;

@@ -19,6 +19,7 @@ import type { IPreparedGoals } from "./IPreparedGoals";
 import { drivenLimbs } from "./drivenLimbs";
 import { prepareThighBrace } from "./prepareThighBrace";
 import { prepareCarrier } from "./prepareCarrier";
+import { prepareLinkedWalk } from "./prepareLinkedWalk";
 import { prepareMeetings } from "./prepareMeetings";
 import { prepareReach } from "./prepareReach";
 
@@ -56,10 +57,12 @@ export function prepareGoals(
   };
   const meetings = prepareMeetings(context, actions);
   if (!meetings.success) return meetings;
-  const arms: IGoalTrack[] = [];
-  const contacts: Reader.IContact[] = [];
+  const links = prepareLinkedWalk(context, actions);
+  if (!links.success) return links;
+  const arms: IGoalTrack[] = [...links.value.arms];
+  const contacts: Reader.IContact[] = [...(links.value.contacts ?? [])];
   const digits = new Map<string, ReturnType<typeof contactHands>>();
-  const consumed = new Set<IHumanAction.Part>();
+  const consumed = new Set<IHumanAction.Part>(links.value.consumed);
   const carried = new Map<string, IGoalTrack>();
   for (const { row, parts } of actions) for (const part of parts) {
     if (part.type === "limb" && (part.props.on || part.props.alternatives)) {
@@ -111,6 +114,7 @@ export function prepareGoals(
       contacts.push(...track.value.contacts);
       if (track.value.start <= track.value.end) arms.push(track.value);
     } else if (part.type === "meetingLink") {
+      if (consumed.has(part)) continue;
       const { partner, start, end, holds, role, compliance, delay, anchor } = part.props;
       if (!actors.has(partner) || partner === row.performer || !holds.length ||
           (anchor !== undefined && !actions.some((action) =>

@@ -100,6 +100,10 @@ export function goalFrames(actions: readonly IHumanAction[], id: string) {
         for (const { effector, on } of part.props.holds) {
           if (row.performer === id && effector.type === "hand")
             sites.add(handSite(effector.side, effector.surface));
+          if (row.performer === id && effector.type === "forearm") {
+            sites.add(effector.side === "left" ? "forearmLeft" : "forearmRight");
+            sites.add(effector.side === "left" ? "wristLeft" : "wristRight");
+          }
           visit(on, part.props.partner);
         }
       }
