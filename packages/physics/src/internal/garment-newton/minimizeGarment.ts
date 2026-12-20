@@ -5,6 +5,7 @@ import type { IGarmentTerm } from "./IGarmentTerm";
 import { approachGarmentTarget } from "./approachGarmentTarget";
 import { holdGarmentLevels } from "./holdGarmentLevels";
 import { prepareGarmentDescent } from "./prepareGarmentDescent";
+import { projectGarmentSeams } from "./projectGarmentSeams";
 import { tieGarmentParticles } from "./tieGarmentParticles";
 
 /** Seconds per step, the `dt` of Codim-IPC's garment project. */
@@ -137,7 +138,11 @@ export function minimizeGarment(props: {
   function meet(): boolean {
     const target: Float64Array = props.close!(x);
     for (let i: number = 0; i < size; ++i) contacts.steps[i] = target[i]! - x[i]!;
-    if (contacts.advance(1) < 1) return false;
+    if (contacts.advance(1) < 1) {
+      if (!approach?.stalled() || !projectGarmentSeams(contacts, stitches, target)) return false;
+      for (let i: number = 0; i < size; ++i) contacts.steps[i] = target[i]! - x[i]!;
+      if (contacts.advance(1) < 1) return false;
+    }
     x.set(target);
     refresh();
     return true;

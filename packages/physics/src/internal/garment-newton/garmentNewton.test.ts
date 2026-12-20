@@ -7,11 +7,13 @@ import { describe, it } from "vitest";
 
 import { AutoMoviePhysicsGarmentFabric as Fabric } from "../../garment/AutoMoviePhysicsGarmentFabric";
 import type { IGarmentContacts } from "../garment-barrier/IGarmentContacts";
+import { advanceGarmentPair } from "../garment-barrier/advanceGarmentPair";
 import { prepareGarmentContacts } from "../garment-barrier/prepareGarmentContacts";
 import { minimizeGarment } from "./minimizeGarment";
 import { prepareGarmentDescent } from "./prepareGarmentDescent";
 import { prepareGarmentSystem } from "./prepareGarmentSystem";
 import { prepareSparseLdl } from "./prepareSparseLdl";
+import { projectGarmentSeams } from "./projectGarmentSeams";
 
 /** Synthetic moduli of a light woven sheet. */
 const fabric: IAutoMovieGarmentFabric = {
@@ -228,6 +230,34 @@ describe("garmentNewton", () => {
     for (let i: number = 0; i < size; i += 3)
       if (held.contacts.positions[i]! > 0.15 && held.contacts.positions[i]! < 0.25)
         assert.ok(held.contacts.positions[i + 1]! > -0.02 + 0.002);
+  });
+
+  it("projects all copies clear of a convex corner with one contact traversal", () => {
+    const positions = Float64Array.of(
+      0.0024, 0, 0, 0, 0.0024, 0, 0.0024, 0, 0,
+      0, 0, 0, -1, 0, 0, 0, -1, 0,
+    );
+    const steps = new Float64Array(positions.length);
+    const target = Float64Array.of(0.0012, 0.0012, 0, 0.0012, 0.0012, 0, 0.0012, 0.0012, 0);
+    let traversals = 0;
+    const pairs = [0, 1, 2].map((i) => ({
+      edges: false, vertices: [i, 3, 4, 5] as const, type: 0, offset: 0.002, parallel: 0,
+    }));
+    const contacts: IGarmentContacts = {
+      positions, steps,
+      collect: () => { ++traversals; return pairs; },
+      advance: (limit) => {
+        for (let i = 0; i < target.length; ++i) steps[i] = target[i]! - positions[i]!;
+        return Math.min(...pairs.map(({ vertices, offset }) =>
+          advanceGarmentPair(false, vertices, positions, steps, offset, limit)));
+      },
+    };
+    assert.ok(contacts.advance(1) < 1);
+    assert.ok(projectGarmentSeams(contacts, [[0, 1], [2, 1]], target));
+    assert.equal(traversals, 1);
+    assert.equal(contacts.advance(1), 1);
+    assert.deepEqual(target.slice(0, 3), target.slice(3, 6));
+    assert.deepEqual(target.slice(0, 3), target.slice(6, 9));
   });
 
   it("joins stitched corners exactly, and reports a seam that a wall keeps open", () => {
