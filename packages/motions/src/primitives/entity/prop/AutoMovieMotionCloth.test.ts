@@ -13,6 +13,10 @@ import {
   playMovement,
 } from "../../../internal/test/motions/entity/playMovement";
 
+import { AutoMovieMotionGarmentPose } from "./AutoMovieMotionGarmentPose";
+import { AutoMovieMotionGarmentClosures } from "./AutoMovieMotionGarmentClosures";
+import { AutoMovieMotionGarmentDressing } from "./AutoMovieMotionGarmentDressing";
+
 /** A triangle of cloth, one corner free and two pinned. */
 const PATCH: IAutoMovieIndexedSoftCloth = {
   type: "indexed-cloth",
@@ -115,3 +119,37 @@ test("a capsule runs into a pinned patch, moves it and is slowed", (): void => {
   const reached: number = value.bodies[0]!.pose(0.75).root.position.x;
   assert.ok(reached < free, `the capsule reaches ${reached}, as if nothing`);
 });
+test("cloth declarations keep a shared cut and the authored crossing and closure times", () => {
+  const follow = AutoMovieMotionGarmentPose.follow({ cloth: PATCH, wearer: "actor" });
+  assert.equal(follow.type, "clothFollow");
+  assert.equal(follow.cloth, PATCH);
+  const topology = {
+    type: "layer", layer: "coat",
+    dressing: {
+      type: "reference", target: "dressing", id: "costume",
+      location: { file: "packages/motions/src/primitives/entity/prop/AutoMovieMotionCloth.test.ts", line: 128, column: 5 },
+    },
+  } as const;
+  const closure = AutoMovieMotionGarmentClosures.prepare({
+    topology, garment: "coat", performer: "actor", sites: ["base", "top"],
+    mechanism: { type: "zipper", width: 0.01 },
+    strokes: [{ type: "zip", grip: "right", brace: "left", start: 2, end: 3, travel: 1 }],
+  });
+  const dressing = AutoMovieMotionGarmentDressing.prepare({
+    topology, item: "coat", garment: "shirt",
+    supports: [{
+      owner: "hanger", particle: 0, start: 0, end: 5,
+      anchor: { type: "site", entity: "rack", site: "hook" },
+    }],
+    passages: [
+      { limb: "rightHand", opening: "cuff", direction: "enter", start: 0, time: 1, end: 2 },
+      { limb: "rightHand", opening: "cuff", direction: "remove", start: 3, time: 4, end: 5 },
+    ],
+  });
+  assert.equal(closure.topology, dressing.topology);
+  assert.equal(closure.type, "clothClosure");
+  assert.equal(dressing.type, "clothDressing");
+  assert.equal(dressing.passages[0]!.end, closure.strokes[0]!.start);
+  assert.equal(dressing.passages[1]!.start, closure.strokes[0]!.end);
+});
+
