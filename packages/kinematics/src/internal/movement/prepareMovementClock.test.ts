@@ -13,10 +13,13 @@ import { test } from "vitest";
 import { planTrajectory } from "../motion-path/timing/planTrajectory";
 import { preparePerformanceClock } from "../performance/preparePerformanceClock";
 import { bindEntity } from "./bindEntity";
+import { prepareClinicalLimb } from "./prepareClinicalLimb";
+import { prepareEntityRig } from "./prepareEntityRig";
 import { prepareMovementClock } from "./prepareMovementClock";
 import { prepareTow } from "./prepareTow";
 import { publishFootfalls } from "./publishFootfalls";
 import { sampleRoute } from "./sampleRoute";
+import { stanceStation } from "./stanceStation";
 
 const reference = { type: "reference", target: "supplied-model", id: "rig" } as const;
 const x = { x: 1, y: 0, z: 0 };
@@ -160,6 +163,29 @@ test("a folded digit lands about the limb attachment and respects its measured f
   }
   assert.ok(Math.abs(body.frame("effector", "a", 30.75)!.position.y - 2.1) < 1e-12);
   assert.equal(fitted(31), null);
+});
+
+test("clinical follow keeps prescribed flexion while the shoulder reaches across the course", () => {
+  assert.equal(stanceStation(1, 4, 2), 2.5);
+  assert.equal(stanceStation(2, 1, -4), -1);
+  const animal = rig();
+  const joint: IAutoMovieJoint = { ...free, limit: { type: "clinical", constraint: {
+    flexion: { min: -30, max: 30 }, abduction: { min: -20, max: 20 }, twist: null,
+  } } };
+  animal.rig.bones.push({ bone: "blade", parent: "body", rest: at(0, 1, 0), joint });
+  animal.effectors.push({ id: "foot", kind: "paw", link: "blade", chain: ["blade"],
+    contact: { position: { x: 0, y: -1, z: 0 }, rotation: Q.identity() } });
+  const rigged = prepareEntityRig(animal, new Set())!.prepared;
+  const root = { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() };
+  const solve = prepareClinicalLimb(animal, rigged.pose({ root, links: {}, travels: {} }), animal.effectors[0]!)!;
+  const blade = Q.prepareAxisAngle(x)(10);
+  const links = { blade: Q.identity() };
+  const target = rigged.pose({ root, links: { blade: Q.multiply(Q.prepareAxisAngle(z)(15), blade) },
+    travels: {} }).effectors.foot!.position;
+  assert.equal(solve(target, links, { blade }), null);
+  const point = rigged.pose({ root, links, travels: {} }).effectors.foot!.position;
+  assert.ok(Math.hypot(point.x - target.x, point.y - target.y, point.z - target.z) <= Math.sqrt(Number.EPSILON));
+  assert.ok(solve({ ...target, x: 1 }, links, { blade }));
 });
 
 test("Ackermann front cotangents encode the measured track and rear turns differ by swept heading", () => {

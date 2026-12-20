@@ -32,7 +32,7 @@ export function prepareClinicalLimb(
       const bounds = range[key];
       if (!bounds || joint.locked?.includes(key) || bounds.min === bounds.max) return [];
       const axis = joint.axes[key];
-      return [{ axis, turn: Q.prepareAxisAngle(axis), ...bounds }];
+      return [{ key, axis, turn: Q.prepareAxisAngle(axis), ...bounds }];
     });
     return { id, axes, frame: i ? { position: frame.translation, rotation: frame.rotation } : first };
   });
@@ -40,6 +40,7 @@ export function prepareClinicalLimb(
   const chain = parts.flatMap((part) => part ? [part] : []);
   const axes = chain.flatMap((part) => part.axes);
   const length = V.distance(first.position, rest.effectors[foot.id]!.position);
+  const lateral = rest.effectors[foot.id]!.position.x;
   // Scale the diagonal floor to the squared length of this limb.
   const floor = Number.EPSILON * length * length;
   return (point: Vector, links: Record<string, Rotation>, fixed?: Readonly<Record<string, Rotation>>) => {
@@ -55,13 +56,18 @@ export function prepareClinicalLimb(
         position = V.add(position, Q.rotateVector(rotation, frame.position));
         rotation = Q.multiply(rotation, frame.rotation);
         let local = Q.identity();
-        const prescribed = fixed?.[id];
-        for (const { axis, turn } of axes) {
+        // Scapular follow and carpal fold prescribe flexion. The lateral
+        // axis is still needed to place the foot across a turning body.
+        const flexion = fixed?.[id];
+        for (const { key, axis, turn } of axes) {
+          const prescribed = key === "flexion" ? flexion : undefined;
           pivots[j] = position;
-          directions[j] = prescribed ? zero : Q.rotateVector(Q.multiply(rotation, local), axis);
-          local = Q.multiply(local, turn(angles[j++]!));
+          directions[j] = prescribed || (flexion && point.x === lateral)
+            ? zero : Q.rotateVector(Q.multiply(rotation, local), axis);
+          local = Q.multiply(local, prescribed ?? turn(angles[j]!));
+          ++j;
         }
-        turns[id] = prescribed ?? local;
+        turns[id] = local;
         rotation = Q.multiply(rotation, turns[id]!);
       }
       return V.add(position, Q.rotateVector(rotation, foot.contact.position));

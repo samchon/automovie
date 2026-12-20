@@ -16,6 +16,7 @@ import { prepareLimbIK } from "../limb-ik/prepareLimbIK";
 import type { IStrideClock } from "./IStrideClock";
 import { prepareClinicalLimb } from "./prepareClinicalLimb";
 import { sampleRoute } from "./sampleRoute";
+import { stanceStation } from "./stanceStation";
 
 // Cheetah-Software c71c5a13, convexMPC/ConvexMPCLocomotion.cpp:253-286
 // (steady forward velocity, centred stance), Gait.cpp:39-98, and
@@ -66,15 +67,17 @@ export function prepareStrideLimb(
   const peak: number = fold * (swingFold?.direction ?? 1);
   if (range && (peak < range.min || peak > range.max)) return null;
   const parent = rest.links[chain[0]!]!;
+  // A free two-bar solve has a spherical reach centred on its attachment.
+  const station = clinical ? stanceStation(parent.position.z, top.position.z, sole.z) : parent.position.z;
   const arm = V.subtract(top.position, parent.position);
   const phase: number = clock.start + foot.touchdown * clock.period;
   const duration: number = foot.duty * clock.period;
-  // Place the attachment at each stance midpoint once. A constant straight
+  // Place the foot at each stance midpoint once. A constant straight
   // has the same solution in local coordinates without a footprint table.
   const anchors = speed === undefined ? Array.from({ length: clock.strides.length + 3 }, (_, i) => {
     const time = phase + (i - 1) * clock.period + duration / 2;
     const frame = sampleRoute(clock.route, time).frame;
-    return Rigid.preparePoint(frame)({ x: sole.x, y: 0, z: parent.position.z });
+    return Rigid.preparePoint(frame)({ x: sole.x, y: 0, z: station });
   }) : undefined;
   function smooth(u: number): number {
     return u * u * (3 - 2 * u);
@@ -96,16 +99,13 @@ export function prepareStrideLimb(
     const planted = anchors && localPoint ? localPoint(swing
       ? V.addScaled(anchors[index]!, V.subtract(anchors[index + 1]!, anchors[index]!), smooth(swing))
       : anchors[index]!) : undefined;
-    const travel = planted ? planted.z - parent.position.z :
-      speed! * (duration / 2 - elapsed + smooth(swing) * clock.period);
-    // The forward station is the chain attachment, not the standing
-    // digit. Preserve the measured lateral offset from the attachment.
-    const step: IAutoMovieVector3 = { x: planted?.x ?? sole.x, y: lift * height, z: parent.position.z + travel };
+    const step: IAutoMovieVector3 = { x: planted?.x ?? sole.x, y: lift * height,
+      z: planted?.z ?? station + speed! * (duration / 2 - elapsed + smooth(swing) * clock.period) };
     const override = figure?.(t, id, step, peak * lift);
     const destination = override?.tip ?? step;
     const tip = toBody ? toBody(destination) : destination;
     const blade = offset ? Rotation.axisAngle({ x: 1, y: 0, z: 0 },
-      -Math.atan2(travel, parent.position.y) * Rotation.RAD2DEG * follow) : Q.identity();
+      -Math.atan2(tip.z - parent.position.z, parent.position.y) * Rotation.RAD2DEG * follow) : Q.identity();
     const pivot = offset ? V.add(parent.position, Q.rotateVector(blade, arm)) : top.position;
     const turn = override?.fold ?? peak * lift;
     if (turn && (!flex || (range && (turn < range.min || turn > range.max)))) return null;
