@@ -158,6 +158,18 @@ test("a stopped transfer checks both sole projections once before arbitrary seek
     assert.equal(result.value.contacts.length, 2);
     assert.equal(result.value.contacts.find((item) => item.part === "leftFoot")?.support.kind, "ground");
   }
+  const leave = crossing("dismount", 0.5);
+  const trip = snapshot(action(seated, 0, 1), leave);
+  let riderReads = 0;
+  const chained = prepareRide(trip, { ...fixed, base(id, instant) {
+    if (id === "a") {
+      ++riderReads;
+      if (instant.filmSecond !== 0) return undefined;
+    }
+    return fixed.base(id, instant);
+  } });
+  assert.ok(chained.success);
+  assert.equal(riderReads, 1);
 });
 
 function prior(part: Reader.IContact["part"], point: string): Reader.IContact {

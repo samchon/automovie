@@ -20,6 +20,7 @@ interface ISpan {
   readonly start: number;
   readonly end: number;
   readonly at: RideRoot;
+  readonly seated?: Reader.ISubject;
   readonly mounted?: Extract<IHumanAction.Part, { type: "ride" }>["props"];
 }
 
@@ -59,7 +60,12 @@ export function prepareRide(
         "A ride must be the sole controller of the base.", [performer, row.action]);
     const transferred = mounted?.get(performer)?.has(start);
     const instant: Reader.IInstant = { filmSecond: start, side: transferred ? "left" : "right" };
-    let owner = context.base(performer, instant);
+    const trip = parts.find((part) => part.type === "ride");
+    // A dismount needs the carried pelvis and neutral sole sockets. Fitting
+    // the outgoing handlebar grips against the uncarried spawn is circular.
+    const carried = previous?.end === start && trip?.type === "ride" &&
+      trip.props.transfer?.mode === "dismount" ? previous.seated : undefined;
+    let owner = carried ?? context.base(performer, instant);
     if (!owner) return motionFailure("motion.ride", "reference", performer, "a posed rider",
       "The entered body is unavailable.", [row.action]);
     if (previous?.end === start) {
@@ -71,7 +77,6 @@ export function prepareRide(
     const candidates = active.get(performer) ?? [];
     while (queued?.length && queued.at(-1)!.start < start) candidates.push(queued.pop()!);
     const inherited = candidates.filter((item) => item.end >= start);
-    const trip = parts.find((part) => part.type === "ride");
     if (trip?.type === "ride" && trip.props.posture === "astride")
       for (const side of ["left", "right"] as const) {
         const target = trip.props.feet?.[side];
@@ -88,6 +93,7 @@ export function prepareRide(
     if (!result.success) return result;
     active.set(performer, [...inherited.filter((item) => item.end > start), ...contacts.slice(first)]);
     list.push({ start, end, at: result.value,
+      seated: trip?.type === "ride" && trip.props.posture === "seat" && !trip.props.transfer ? owner : undefined,
       mounted: trip?.type === "ride" && trip.props.transfer?.mode === "mount" ? trip.props : undefined });
     spans.set(performer, list);
   }
