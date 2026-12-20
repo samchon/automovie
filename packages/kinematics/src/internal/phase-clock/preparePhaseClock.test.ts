@@ -157,3 +157,19 @@ test("reserved boundaries and duplicate aliases point to their authored names", 
     assert.deepEqual(alias.errors[0]!.segments, ["names", "a", 0]);
   }
 });
+
+test("aimed movements use measured millimetres and clamp short amplitudes", (): void => {
+  const aimed = { type: "aimed", reach: 1, target: 0.02 } as const;
+  const result = preparePhaseClock({ phases: [
+    { name: "reach", length: aimed },
+    { name: "lift", length: { ...aimed, reach: 0.1, target: 0 } },
+    { name: "short", length: { ...aimed, reach: 0.17, target: 0 } },
+  ] }, { start: 0 });
+  assert.ok(result.success);
+  assert.ok(nclose(result.value.spans[0]!, 0.59874, 1e-14));
+  assert.equal(result.value.spans[1], result.value.spans[2]);
+  for (const length of [{ ...aimed, reach: -1 }, { ...aimed, target: -1 }, { ...aimed, reach: Infinity }]) {
+    const refusal = preparePhaseClock({ phases: [{ name: "reach", length }] }, { start: 0 });
+    assert.ok(!refusal.success && refusal.errors[0]!.kind === "timing");
+  }
+});

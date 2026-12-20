@@ -11,6 +11,7 @@ import { interceptRequest } from "../human-intercept/interceptRequest";
 import type { ICallList } from "./ICallList";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 import { visitPhaseSizes } from "./visitPhaseSizes";
+import { aimedSite } from "./aimedSite";
 
 /** Select the model products that determine durations before placing any action. */
 export function clockSources(context: Context, selection: IAutoMovieCompilerSelection<"performance">, list: ICallList) {
@@ -21,6 +22,8 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
   let external = false;
   const grips = new Map<string, Set<Target>>();
   const stations = new Map<string, Set<string>>();
+  const approaches = new Map<string, Set<NonNullable<ReturnType<typeof aimedSite>>["socket"]>>();
+  const initial = new Map<string, Set<string>>();
   function select(id: string, site?: string): void {
     const sites = stations.get(id) ?? new Set<string>();
     if (site !== undefined) sites.add(site);
@@ -83,7 +86,7 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       else if (launch.apex.hipHeight) need("hipHeight");
     }
   }
-  for (const { action, performer, program } of list.calls) {
+  for (const { action, performer, program, ordinal } of list.calls) {
     for (const item of action.bindings) if (item.type === "human") {
       for (const part of Object.values(item.binding?.operands ?? {})) if (part) visit(performer, part);
       for (const group of Object.values(item.binding?.groups ?? {})) for (const part of group ?? []) visit(performer, part);
@@ -95,6 +98,16 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       const sequence = timing.type === "sequence" ? timing.props : timing.type === "input"
         ? binding?.timing : timing.type === "agreed" ? timing.roles[timing.role]?.props : undefined;
       if (sequence) visitPhaseSizes(sequence, binding?.lengths, dimensionsOf(performer));
+      if (sequence && ordinal === 0 && timing.type !== "agreed") for (const { name, length } of sequence.phases) {
+        if (typeof length === "number" || length.type !== "aimed" || binding?.lengths?.[name] !== undefined) continue;
+        const aim = aimedSite(length);
+        if (!aim) continue;
+        if (!names.has(performer)) names.set(performer, new Set());
+        if (!approaches.has(performer)) approaches.set(performer, new Set());
+        approaches.get(performer)!.add(aim.socket);
+        if (!initial.has(aim.entity)) initial.set(aim.entity, new Set());
+        initial.get(aim.entity)!.add(aim.site);
+      }
       for (const part of [command.law.base, ...command.law.parts, ...command.law.tail ?? []])
         if (part.type !== "input" && part.type !== "inputs") visit(performer, part);
     }
@@ -117,12 +130,16 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
     if (source?.type !== "spawn") return [];
     const subject = model(source.subject, { type: "performer", id: actor });
     return subject.target === "human" ? [{ actor, id: subject.id, scope: subject.scope, dimensions: [...dimensions],
+      sockets: [...approaches.get(actor) ?? []],
       response: responses.has(actor), bar: drops.has(actor) && grips.has(actor) }] : [];
   });
-  const props = [...stations].flatMap(([id, sites]) => {
+  const props = [...new Set([...stations.keys(), ...initial.keys()])].flatMap((id) => {
     const prop = root.child("props")?.named(id)?.value;
-    if (!prop?.fixed || prop.tracks?.length || prop.soft || prop.softSpan || prop.travels) return [];
-    return [{ id, frame: prop.frame, sites: [...sites],
+    if (!prop || prop.tracks?.length || prop.soft || prop.softSpan || prop.travels) return [];
+    const targets = prop.held ? undefined : initial.get(id);
+    if (!prop.fixed && !targets) return [];
+    const sites = new Set([...stations.get(id) ?? [], ...targets ?? []]);
+    return [{ id, frame: prop.frame, sites: [...sites], fixed: !!prop.fixed, targets: [...targets ?? []],
       model: sites.size && prop.subject ? model(prop.subject, { type: "prop", id }) : undefined }];
   });
   const catches = list.calls.flatMap((call) => {

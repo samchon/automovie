@@ -4,7 +4,7 @@ import { AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type { IClockFacts } from "./IClockFacts";
 import type { IRig } from "./retainedRigs";
 
-/** Clock products are plain data. Prepare FK only for a dependent fall. */
+/** Prepare entry FK only for a dependent fall or measured hand approach. */
 export function prepareBarRig({ skeleton, sites }: NonNullable<IClockFacts["bars"]>[number]): IRig {
   const pose = K.prepareResolvePose(skeleton, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
   return {

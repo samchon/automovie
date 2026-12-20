@@ -1,8 +1,11 @@
+import { nclose } from "@automovie/config";
+import { AutoMovieGeometryTransform as Transform } from "@automovie/geometry";
 import type { IAutoMovieCompilerQueryContext as Context, IAutoMovieMotionHumanBinding as Binding } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IPerformanceCall } from "./IPerformanceCall";
+import { prepareBarRig } from "./prepareBarRig";
 import { prepareComposition } from "./prepareComposition";
 import { registerPhaseClock } from "./registerPhaseClock";
 import { schedulePerformance } from "./schedulePerformance";
@@ -31,6 +34,48 @@ function call(performer: string, binding: Binding<string, string>, at: number): 
     },
   };
 }
+
+test("later aimed phases share the action's entry pose and never borrow a future prop frame", () => {
+  const frame = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const rig = prepareBarRig({
+    actor: "a",
+    skeleton: { id: "person", bones: [{ bone: "hips", parent: null, constraint: null, rest: Transform.identity() }] },
+    sites: [{ name: "palmRight", bone: "hips", frame }],
+  });
+  const target = { type: "site", entity: "tool", site: "handle" } as const;
+  const length = {
+    type: "aimed",
+    reach: { type: "effector", limb: "rightArm", side: "right", target },
+    target: { type: "grip", side: "right", target },
+  } as const;
+  let solves = 0;
+  let projections = 0;
+  function run(at: number, lengths?: Record<string, number>) {
+    const a: IPerformanceCall = {
+      ...call("a", { timing: { phases: [{ name: "first", length }, { name: "later", length }] },
+        groups: { parts: [] }, lengths }, at),
+      entry: () => ({ ...frame, position: { ...frame.position, x: 2 } }),
+      bar: () => ({ joints: [], rig: { ...rig, resolve: (pose) => {
+        ++solves;
+        return rig.resolve!(pose);
+      } } }),
+      facts: { stations: [], measures: [], targets: [{ id: "tool", site: "handle", fixed: false,
+        get frame() {
+          ++projections;
+          return { ...frame, position: { ...frame.position, x: 3 } };
+        }, aperture: 0.02 }] },
+    };
+    return schedulePerformance(context, clock, ["a"], [a], []);
+  }
+  const result = run(0);
+  assert.ok(result.success);
+  assert.ok(nclose(result.value.actions[0]!.interval.end, 2 * 0.59874, 1e-14));
+  assert.equal(solves, 1);
+  assert.ok(!run(1).success);
+  assert.ok(run(0, { first: 1, later: 2 }).success);
+  assert.equal(solves, 1);
+  assert.equal(projections, 1);
+});
 
 test("shuffle steps close after both feet land and stay inside the action", () => {
   function shuffle(count: number, type: "step" | "drag", overlap: boolean) {

@@ -40,6 +40,7 @@ import type { IPhasePlan } from "../phase-clock/IPhasePlan";
 import type { IPerformanceCall } from "./IPerformanceCall";
 import type { IPhaseRequest } from "./IPhaseRequest";
 import { phaseSizes } from "./phaseSizes";
+import { measureAimedSites } from "./measureAimedSites";
 import type { registerPhaseClock } from "./registerPhaseClock";
 
 /** Resolve the timing inputs before preparing the entered pose and its layers. */
@@ -242,6 +243,8 @@ export function prepareComposition(
       const until = length.end === undefined ? seconds : anchors?.[length.end];
       return typeof from === "number" && typeof until === "number" ? { ...phase, length: until - from } : phase;
     }) };
+  if (shared && timing.type !== "agreed")
+    declared = measureAimedSites(declared, shared.call, request.start);
   if (binding?.cycle) {
     if (timing.type !== "input") return motionFailure("motion.phase", "parameter", timing.type,
       "a bound input sequence", "Only an input sequence declares a repeatable phase range.", ["cycle"]);

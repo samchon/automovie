@@ -128,7 +128,15 @@ export function measurePhase(
       return typeof at !== "number" ? "service" : Math.max(0, at - film);
     }
     case "scaled": return scaledSeconds(length, inputs.sizes?.[length.by]);
-    case "aimed":
+    case "aimed": {
+      const { reach, target } = length;
+      if (typeof reach !== "number" || typeof target !== "number") return "service";
+      if (!(reach >= 0 && target >= 0)) return "timing";
+      // McIntosh, Mon-Williams and Tresilian (2018), table 1, as specified
+      // by IAutoMovieMotionHumanTiming. The shortest fitted reach is 170 mm.
+      const amplitude: number = Math.max(170, reach * 1000);
+      return (-306.07 + 297.27 * Math.log10(amplitude) + 0.65 * (target * 1000)) / 1000;
+    }
     case "transport": return "service";
     case "anticipation":
     case "between":

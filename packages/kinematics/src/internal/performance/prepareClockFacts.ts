@@ -16,8 +16,8 @@ export function prepareClockFacts(
   const measures: IClockFacts["measures"][number][] = [];
   const bars: NonNullable<IClockFacts["bars"]>[number][] = [];
   const balances: NonNullable<IClockFacts["balances"]>[number][] = [];
-  for (const { actor, id, scope, bar, response } of sources.people) {
-    if (!bar && !response) continue;
+  for (const { actor, id, scope, bar, response, sockets } of sources.people) {
+    if (!bar && !response && !sockets.length) continue;
     const source = { target: "human" as const, id, scope };
     if (response) {
       const profile = request.model.product(source, { type: "humanSegments" });
@@ -36,11 +36,13 @@ export function prepareClockFacts(
         center: V.scale(total, 1 / profile.value.mass),
         left: left.neutral.position, right: right.neutral.position });
     }
-    if (!bar) continue;
+    if (!bar && !sockets.length) continue;
     const body = request.model.product(source, { type: "humanoid" });
     if (!body.success) return body;
     const sites = [];
-    for (const site of ["gripLeft", "gripRight"] as const) {
+    const needed = new Set(sockets);
+    if (bar) needed.add("gripLeft").add("gripRight");
+    for (const site of needed) {
       const socket = request.model.product(source, { type: "humanoidSite", site });
       if (!socket.success) return socket;
       sites.push({ name: site, ...humanSocket(socket.value) });
@@ -53,15 +55,20 @@ export function prepareClockFacts(
     if (!value.success) return value;
     measures.push({ actor, name, value: value.value });
   }
-  for (const { id, frame, model, sites: selected } of sources.props) {
-    stations.push({ id, frame });
+  const targets: NonNullable<IClockFacts["targets"]>[number][] = [];
+  for (const { id, frame, model, sites: selected, fixed, targets: aimed } of sources.props) {
+    if (fixed) stations.push({ id, frame });
     if (!model || !selected.length) continue;
     const sites = request.model.product(model, { type: "affordances" });
     if (!sites.success) return sites;
     const place = Rigid.prepareCompose(frame);
-    for (const site of sites.value) if (selected.includes(site.id)) stations.push({ id, site: site.id,
-      frame: place({ position: site.frame.translation, rotation: site.frame.rotation }) });
+    for (const site of sites.value) if (selected.includes(site.id)) {
+      const station = { id, site: site.id, frame: place({ position: site.frame.translation, rotation: site.frame.rotation }) };
+      if (fixed) stations.push(station);
+      if (aimed.includes(site.id)) targets.push({ ...station, fixed,
+        ...(site.aperture === undefined ? {} : { aperture: site.aperture }) });
+    }
   }
-  return { success: true, value: { measures, stations, ...(bars.length && { bars }),
+  return { success: true, value: { measures, stations, ...(targets.length && { targets }), ...(bars.length && { bars }),
     ...(balances.length && { balances, forces: sources.forces }) } };
 }
