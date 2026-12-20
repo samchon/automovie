@@ -18,6 +18,9 @@ export interface IGltfGeometry {
   /** Normal directions consumed by tangent-space bindings. */
   readonly normals: Float32Array;
 
+  /** The packed UV stream, when present. */
+  readonly uvs: Float32Array | null;
+
   /** Shared tangent accessor for surfaces that require a tangent frame. */
   tangent?: number;
 

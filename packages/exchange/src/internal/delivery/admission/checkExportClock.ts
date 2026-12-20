@@ -21,7 +21,7 @@ export function checkExportClock(
   const { clips } = catalog;
   const frameRate: IAutoMovieProductionFrameRate | null = production === null
     ? null
-    : catalog.film().clock.rate([
+    : catalog.compiler().film.clock.rate([
         production.frameRate.numerator,
         production.frameRate.denominator,
       ]).value;

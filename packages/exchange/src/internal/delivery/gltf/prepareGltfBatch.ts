@@ -68,7 +68,7 @@ export function prepareGltfBatch(
     return { documents: [{ prefix: "", value }] };
   }
   const { frameRate, segments } = report.capture!.production!;
-  const clock: IAutoMovieFilmFrameClock = catalog.film().clock;
+  const clock: IAutoMovieFilmFrameClock = catalog.compiler().film.clock;
   const collect: (() => void)[] = [];
   const { clips, scenes } = catalog;
   if (

@@ -1,6 +1,7 @@
 import { AutoMovieCoreModel } from "@automovie/core";
 import { AutoMovieGeometryMath, AutoMovieGeometryMatrix4 } from "@automovie/geometry";
 import type {
+  IAutoMovieCompilerModel,
   IAutoMovieExportError,
   IAutoMovieExportObservation,
   IAutoMovieExportOptions,
@@ -24,7 +25,6 @@ import { exportError } from "../admission/exportError";
 import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfEvaluation } from "./IGltfEvaluation";
 import type { IGltfGeometry } from "./IGltfGeometry";
-import type { IGltfGeometryBlock } from "./IGltfGeometryBlock";
 import type { IGltfMaterial } from "./IGltfMaterial";
 import type { IGltfMaterialExtensions } from "./IGltfMaterialExtensions";
 import type { IGltfReduction } from "./IGltfReduction";
@@ -32,7 +32,6 @@ import type { IGltfRig } from "./IGltfRig";
 import type { IGltfSampleBudget } from "./IGltfSampleBudget";
 import type { IGltfTextureInfo } from "./IGltfTextureInfo";
 import { bindGltfSkin } from "./bindGltfSkin";
-import { deriveGltfTangents } from "./deriveGltfTangents";
 import { isClosedGltfVolume } from "./isClosedGltfVolume";
 import { placeGltfGeometry } from "./placeGltfGeometry";
 import { planGltfAttribute } from "./planGltfAttribute";
@@ -281,13 +280,18 @@ export function prepareGltfAsset(
             );
             return;
           }
-          const block: IGltfGeometryBlock | undefined = evaluation.geometry?.get(
-            part.geometry,
-          );
-          const tangents: Float32Array | null = block?.tangents ??
-            deriveGltfTangents(streams.source, streams.positions, streams.normals);
-          if (!tangents)
-            return refuse(address, "The source tangent frame is not representable on this UV chart.");
+          if (!streams.uvs)
+            return refuse(address, "A tangent frame requires texture coordinates.");
+          const frameResult: ReturnType<IAutoMovieCompilerModel["tangents"]> =
+            catalog.compiler().model.tangents({
+              positions: streams.positions,
+              normals: streams.normals,
+              uvs: streams.uvs,
+              indices: streams.source.indices,
+            });
+          if (!frameResult.success)
+            return refuse(address, frameResult.errors.map((finding) => finding.reason).join(" "));
+          const tangents: Float32Array = frameResult.value;
           const tangent: number | IAutoMovieExportError = planGltfAttribute(
             asset.buffer,
             "TANGENT",
@@ -300,7 +304,6 @@ export function prepareGltfAsset(
             return;
           }
           streams.tangent = tangent;
-          if (block) block.tangents = tangents;
         }
         const attributes: Record<string, number> = frame
           ? { ...streams.attributes, TANGENT: streams.tangent! }

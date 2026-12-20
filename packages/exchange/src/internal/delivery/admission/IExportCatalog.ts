@@ -1,4 +1,4 @@
-import type { IAutoMovieCompilerFilm } from "@automovie/compiler";
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieExportResource,
   IAutoMovieExportSource,
@@ -10,7 +10,7 @@ import type { IExportAppearance } from "./IExportAppearance";
 
 /** Admission indices borrowed by every shot, released before asynchronous I/O. */
 export interface IExportCatalog {
-  readonly film: () => IAutoMovieCompilerFilm;
+  readonly compiler: () => AutoMovieCompiler;
   /** Models and prop models by scoped identifier. */
   readonly models: Map<string, IAutoMovieModel>;
   /** Staged scenes in production identity space. */

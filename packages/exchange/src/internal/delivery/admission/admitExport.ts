@@ -1,4 +1,4 @@
-import { AutoMovieCompiler, type IAutoMovieCompilerFilm } from "@automovie/compiler";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieExportAdmission,
   IAutoMovieExportError,
@@ -76,7 +76,7 @@ export function admitExport(
     const outcomes: IAutoMovieExportOutcome[] = [];
     let resources: IAutoMovieExportResource[] = [];
     const catalog: IExportCatalog = {
-      film: (): IAutoMovieCompilerFilm => (compiler ??= new AutoMovieCompiler()).film,
+      compiler: (): AutoMovieCompiler => (compiler ??= new AutoMovieCompiler()),
       models: new Map(),
       scenes: new Map(),
       clips: new Map(),
