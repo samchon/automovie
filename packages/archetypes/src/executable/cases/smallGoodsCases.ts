@@ -37,7 +37,7 @@ function measures(
 /** The facts that make each small good right. */
 export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
   "goods-feeding-bottle": {
-    create: () => AutoMovieArchetypeFeedingBottle.create(),
+    create: () => AutoMovieArchetypeFeedingBottle.create({ location: { file: "src/executable/cases/smallGoodsCases.ts", line: 40, column: 19 }, height: 0.18, diameter: 0.06, teatLength: 0.03, teatDiameter: 0.016, mass: 0.22, teatMass: 0.012 }),
     promises: [
       RESTING,
       {
@@ -52,7 +52,7 @@ export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "a hand closes round the barrel's whole width; the width is a construction estimate no source states",
+        name: "a hand closes round the barrel's whole width",
         read: { type: "size", site: "grip", of: "aperture" },
         equals: { read: { type: "extent", parts: ["barrel"], along: "x" } },
         within: 1e-9,
