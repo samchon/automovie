@@ -38,10 +38,10 @@
   },
   "homepage": "https://automovie.dev/",
   "dependencies": {
-    "@automovie/geometry": "workspace:^",
     "@automovie/archetypes": "workspace:^",
-    "@automovie/core": "workspace:^",
+    "@automovie/compiler": "workspace:^",
     "@automovie/gallery": "workspace:^",
+    "@automovie/geometry": "workspace:^",
     "@automovie/human": "workspace:^",
     "@automovie/interface": "workspace:^",
     "@automovie/motions": "workspace:^",

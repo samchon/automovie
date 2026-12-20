@@ -63,15 +63,25 @@ function sourceTargetFromPublishedTypes(entry) {
   return path.resolve(packageRoot, sourceTarget);
 }
 
-const rootEntry = parse(rootEntryPath);
-const rootStars = new Set(
-  rootEntry.statements.flatMap((statement) => {
+function collectStarExports(entryPath) {
+  const entry = parse(entryPath);
+  const stars = new Set();
+  for (const statement of entry.statements) {
     if (!ts.isExportDeclaration(statement) || statement.exportClause !== undefined)
-      return [];
+      continue;
     const specifier = moduleSpecifierOf(statement);
-    return specifier?.startsWith("./") ? [specifier.slice(2)] : [];
-  }),
-);
+    if (!specifier?.startsWith("./")) continue;
+    const name = specifier.slice(2);
+    stars.add(name);
+    if (name === "models") {
+      const resolved = resolveSource(entryPath, specifier);
+      for (const nested of collectStarExports(resolved)) stars.add(nested);
+    }
+  }
+  return stars;
+}
+
+const rootStars = collectStarExports(rootEntryPath);
 const validatingFactories = new Map();
 
 function exportedNames(entryPath, visiting = new Set()) {

@@ -14,7 +14,6 @@ const withNextra = nextra({});
  */
 const WORKSPACE_PACKAGES: string[] = [
   "@automovie/archetypes",
-  "@automovie/core",
   "@automovie/geometry",
   "@automovie/physics",
   "@automovie/kinematics",
@@ -32,7 +31,6 @@ const WORKSPACE_PACKAGES: string[] = [
 /** Pre-bundled workspace modules emitted by `pnpm run build:prebundle`. */
 const PREBUNDLE_ALIASES: readonly [string, string][] = [
   ["@automovie/interface", "interface.mjs"],
-  ["@automovie/core", "engine.mjs"],
   ["@automovie/geometry", "geometry.mjs"],
   ["@automovie/physics", "physics.mjs"],
   ["@automovie/kinematics", "kinematics.mjs"],

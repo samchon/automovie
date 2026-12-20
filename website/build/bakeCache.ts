@@ -17,7 +17,6 @@ const SITE: string = path.resolve(__dirname, "..");
  */
 const SOURCES: readonly string[] = [
   "../packages/interface/src",
-  "../packages/core/src",
   "../packages/geometry/src",
   "../packages/physics/src",
   "../packages/kinematics/src",

@@ -28,11 +28,6 @@ const ENTRIES: readonly {
     entry: "packages/interface/src/index.ts",
   },
   {
-    specifier: "@automovie/core",
-    file: "engine.mjs",
-    entry: "packages/core/src/index.ts",
-  },
-  {
     specifier: "@automovie/geometry",
     file: "geometry.mjs",
     entry: "packages/geometry/src/index.ts",

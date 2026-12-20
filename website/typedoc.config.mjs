@@ -11,8 +11,8 @@ const config = {
   name: "AutoMovie API",
   entryPointStrategy: "packages",
   entryPoints: ["../packages/*"],
-  // The `automovie` command is a program, not an API, so it is left out.
-  exclude: ["../packages/cli"],
+  // The `automovie` command is a program and `core` is retired, so both are left out.
+  exclude: ["../packages/cli", "../packages/core"],
   packageOptions: {
     entryPoints: ["src/index.ts"],
     skipErrorChecking: true,
