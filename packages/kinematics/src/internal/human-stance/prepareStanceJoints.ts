@@ -1,8 +1,9 @@
 import {
   AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometryKinematicsOperations as K,
+  AutoMovieGeometryRigOperations as Rig,
 } from "@automovie/geometry";
-import { AutoMovieHumanDefaultHumanoidRom, AutoMovieHumanoidRestFrame } from "@automovie/human";
+import { AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
   AutoMovieHumanoidBone as Bone,
   IAutoMovieJointPose as Joint,
@@ -10,7 +11,6 @@ import type {
 } from "@automovie/interface";
 
 import type { ISupportInput } from "../human-support/ISupportInput";
-import { prepareConstraintPair } from "../joint-rom/prepareConstraintPair";
 
 // The first two coordinates are the free pitch and roll about the entered
 // heading. Root translation is eliminated by the supporting point.
@@ -22,8 +22,8 @@ export function prepareStanceJoints(input: ISupportInput, selected: ReadonlySet<
   const middle: number[] = [0, 0];
   const links = skeleton.bones.filter((item) => selected.has(item.bone)).map((item) => {
     const { bone } = item;
-    const constraint = item.constraint ?? (rig.human ? AutoMovieHumanDefaultHumanoidRom[bone] : undefined) ?? null;
-    const clamp = prepareConstraintPair(bone, constraint, () => K.swingTwistRangeOf(bone, skeleton)).joint;
+    const constraint = rig.human ? Rom.readJointRomConstraint(bone, item.constraint) : item.constraint;
+    const clamp = Rig.prepareConstraintClamp(bone, constraint, () => K.swingTwistRangeOf(bone, skeleton));
     const scan = constraint && Rom.prepareScanJointRom(bone, constraint);
     const base = AutoMovieHumanoidRestFrame[bone];
     const prior = entry.get(bone);
@@ -35,7 +35,7 @@ export function prepareStanceJoints(input: ISupportInput, selected: ReadonlySet<
       const range = constraint?.[axis];
       middle.push(range ? (range.min + range.max) / 2 : neutral[axis]!);
     }
-    return { bone, active, from, neutral, clamp, scan };
+    return { bone, active, from, neutral, clamp, scan, base };
   });
   const fixed = input.joints.filter((joint) => !selected.has(joint.bone));
   function unpack(x: readonly number[]): Joint[] {
@@ -54,11 +54,11 @@ export function prepareStanceJoints(input: ISupportInput, selected: ReadonlySet<
     }
     return values;
   }
-  function angles(pitch: number, roll: number, joints: Joints.Angles): number[] {
+  function angles(pitch: number, roll: number, joints: Joints.Angles, standing: boolean): number[] {
     const values: number[] = [pitch, roll];
-    for (const { bone, active, neutral } of links)
+    for (const { bone, active, neutral, base } of links)
       for (const axis of active)
-        values.push(joints[bone]?.[axes.indexOf(axis)] ?? neutral[axis]!);
+        values.push(joints[bone]?.[axes.indexOf(axis)] ?? (standing ? base?.[axis]?.neutral ?? 0 : neutral[axis]!));
     return values;
   }
   function valid(list: readonly Joint[]): boolean {

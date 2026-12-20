@@ -19,8 +19,8 @@ export function stanceContact(
   if (contact.target !== "on") return { effector, target: contact.target };
   if (on?.kind !== "prop") return undefined;
   const sign: number = side === "left" ? 1 : -1;
-  // The fixed face supplies the lateral and inward axes. Resolve dimensions
-  // only when the shared support fitter requests this performer's frame.
+  // The station supplies the origin. The support fitter resolves the
+  // performer's dimensions along the entered lateral and forward axes.
   return { effector, target: {
     type: "proportional", of: { type: "site", entity: on.subject, site: on.point },
     x: effector.type === "hand" ? { shares: { shoulderHalfWidth: sign } }

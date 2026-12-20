@@ -24,6 +24,8 @@ function partOf(effector: Base.ISupportEffector): Support.Part | undefined {
     case "pelvis": return !effector.point || effector.point === "seat" ? "seat" : undefined;
     case "back": return "back";
     case "chest": return "front";
+    case "elbow": case "forearm": case "head": case "held":
+    case "implied": case "region": case "shin": case "worn": return undefined;
   }
 }
 

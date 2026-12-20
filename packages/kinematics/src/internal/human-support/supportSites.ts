@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionFrameTarget as Target } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { coupledStance } from "../human-stance/coupledStance";
 import { supportSite } from "./supportSite";
 
 export function supportSites(action: IHumanAction): readonly string[] {
@@ -21,6 +22,7 @@ export function supportSites(action: IHumanAction): readonly string[] {
       }
     } else if (part.type === "support") {
       const { contacts, stances } = part.props;
+      const footprint: boolean = coupledStance(part.props);
       const { row } = action;
       const begins = (name?: string) => name === undefined ||
         row.instants.some((i) => i.name === name && i.filmSecond === row.interval.start);
@@ -29,6 +31,10 @@ export function supportSites(action: IHumanAction): readonly string[] {
       for (const { effector, target } of stances ? stances.flatMap((s) => s.contacts) : contacts) {
         const name: string | undefined = supportSite(effector);
         if (name) names.add(name);
+        if (footprint && effector.type === "foot") {
+          const suffix: string = effector.side === "left" ? "Left" : "Right";
+          names.add("heel" + suffix).add("toe" + suffix);
+        }
         if (target && "type" in target && target.type !== "seat") visit(target);
       }
     }

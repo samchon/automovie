@@ -69,7 +69,8 @@ export function supportWindows(
     if (lift !== undefined && !(lift >= 0 && lift <= Number.MAX_VALUE))
       return fail("contacts", "Invalid transfer height.", i, "range");
     const site = supportSite(effector);
-    if (!site || contact.strideFor !== undefined || contact.load || contact.friction !== undefined ||
+    if (!site || (effector.type === "knee" && !("minimumJerk" in props && props.minimumJerk)) ||
+        contact.strideFor !== undefined || contact.load || contact.friction !== undefined ||
         (contact.kind && contact.kind !== "bear"))
       return fail("contacts", "The requested effector or physical constraint needs another support law.", i, "service");
     if (!input.rig.sites.has(site)) return fail("contacts", "Missing measured site " + site + ".", i, "reference");
@@ -79,6 +80,8 @@ export function supportWindows(
       ...(effector.type === "foot" ? { part: `${effector.side}Foot` as const, limb: `${effector.side}Leg` as const }
         : effector.type === "hand" ? { part: `${effector.side}Hand` as const, limb: `${effector.side}Arm` as const,
           region: effector.side === "left" ? "palmLeft" as const : "palmRight" as const }
+        : effector.type === "knee" ? { part: `${effector.side}LowerLeg` as const,
+          region: effector.side === "left" ? "kneeLeft" as const : "kneeRight" as const }
         : effector.type === "chest" ? { part: "chest" as const, region: "sternum" as const }
         : { part: effector.type === "back" ? "back" as const : "seat" as const }),
     };

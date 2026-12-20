@@ -49,18 +49,25 @@ export function prepareStanceFit(
 ) {
   const { rig, root } = input;
   const descend = K.prepareDescendDigitTasks(model.middle.length, model.project, Rom.ROM_TOLERANCE);
+  const soles = model.links.flatMap(({ bone }) => {
+    if (bone !== "leftFoot" && bone !== "rightFoot") return [];
+    const side = bone === "leftFoot" ? "Left" : "Right";
+    return ["heel", "ball", "toe"].map((p) => p + side).filter((name) => rig.sites.has(name));
+  });
   return function fit(
     tasks: readonly IStanceTask[], heading: number, preferred: readonly number[],
     prior: readonly number[], entered: boolean, equilibrium: boolean = true,
   ) {
     const pin = tasks.find((t) => t.target && !t.moving && !t.bearing.limb) ??
       tasks.find((t) => t.target && !t.moving);
+    const first = (pin ?? tasks[0])!;
     const turn = Q.multiply(root.rotation, yaw(heading));
+    const free = soles.filter((name) => !tasks.some((task) => !task.moving &&
+      task.bearing.part === (name.endsWith("Left") ? "leftFoot" : "rightFoot")));
     function read(x: readonly number[]): IReading {
       const joints = model.unpack(x);
       const bones = entered ? input.bones : model.resolve(joints);
       const rotation = Q.multiply(Q.multiply(turn, pitch(x[0]!)), roll(x[1]!));
-      const first = pin ?? tasks[0]!;
       const local = rigSite(rig, bones, first.bearing.site)!;
       const offset = Q.rotateVector(rotation, local.position);
       const position = entered ? root.position : pin ? V.subtract(pin.target!.position, offset)
@@ -101,6 +108,16 @@ export function prepareStanceFit(
         if (error > miss) {
           miss = error;
           where = bearing.site;
+        }
+      }
+      // Releasing a foot removes its load and pin, never the floor.
+      for (const name of free) {
+        const point = world(rigSite(rig, bones, name)!).position;
+        const penetration = Math.max(0, floor - point.y);
+        primary.push(penetration);
+        if (penetration > miss) {
+          miss = penetration;
+          where = name;
         }
       }
       const outside: number = equilibrium ? supportBalance(rig, frame, bones, points) ?? Infinity : 0;

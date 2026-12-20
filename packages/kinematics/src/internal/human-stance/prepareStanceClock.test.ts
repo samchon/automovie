@@ -1,9 +1,11 @@
 import { nclose, vclose } from "@automovie/config";
 import {
+  AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryHumanoidJointAxes,
   AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryTransform as Transform,
 } from "@automovie/geometry";
 import { AutoMovieHumanoidRestFrame } from "@automovie/human";
@@ -22,10 +24,11 @@ import type { IHumanAction } from "../human-action/IHumanAction";
 import { prepareClimbClock } from "../human-step-climb/prepareClimbClock";
 import { prepareSupport } from "../human-support/prepareSupport";
 import { supportExit } from "../human-support/supportExit";
+import { supportSites } from "../human-support/supportSites";
 import { supportSwing } from "../human-support/supportSwing";
 import type { IPerformanceCall } from "../performance/IPerformanceCall";
 import { registerPhaseClock } from "../performance/registerPhaseClock";
-import type { IRig } from "../performance/retainedRigs";
+import { type IRig, rigSite } from "../performance/retainedRigs";
 import { schedulePerformance } from "../performance/schedulePerformance";
 import { prepareStanceClock } from "./prepareStanceClock";
 import { stanceEntry } from "./stanceEntry";
@@ -251,4 +254,133 @@ test("an unsupported bearing, a collapsed duration or an alias without a landing
   refuse({ stances: [{ ...hold, contacts: [{ ...feet[0], step: true }, feet[1]] }] }, "lift");
   refuse({ stances: [{ ...hold, contacts: [{ ...feet[0], step: true, lift: 0.1 }, feet[1]], bear: 0.5 }] }, "bear");
   refuse({ stances: [hold, { ...hold, event: "stance0" }] }, "event");
+});
+
+const ledge: Frame = { position: { x: 0, y: 0.5, z: 0 }, rotation: Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90) };
+const on = { kind: "prop", subject: "ledge", point: "top" } as const;
+const hands = palms.map((contact) => ({ ...contact, target: "on" as const }));
+
+function bracedRig(observe: () => void): IRig {
+  const source = rig(observe);
+  const skeleton: IAutoMovieSkeleton = { ...source.skeleton!, bones: [...source.skeleton!.bones] };
+  const sites = new Map(source.sites);
+  const down = { x: 0, y: 0, z: 1, w: 0 };
+  for (const side of ["left", "right"] as const) {
+    const suffix = side === "left" ? "Left" : "Right";
+    const foot = `${side}Foot` as const;
+    sites.set("heel" + suffix, { bone: foot, frame: {
+      rotation: down, position: { x: 0, y: -0.125, z: -0.125 },
+    } });
+    sites.set("toe" + suffix, { bone: foot, frame: {
+      rotation: down, position: { x: 0, y: -0.0625, z: 0.125 },
+    } });
+    skeleton.bones.push(
+      { bone: `${side}UpperArm`, parent: "hips", constraint: null, rest: {
+        ...Transform.identity(), translation: { x: side === "left" ? 0.25 : -0.25, y: 0.125, z: 0 },
+      } },
+      { bone: `${side}LowerArm`, parent: `${side}UpperArm`, constraint: null, rest: {
+        ...Transform.identity(), translation: { x: 0, y: -0.25, z: 0 },
+      } },
+      { bone: `${side}Hand`, parent: `${side}LowerArm`, constraint: null, rest: {
+        ...Transform.identity(), translation: { x: 0, y: -0.25, z: 0 },
+      } },
+    );
+    sites.set("palm" + suffix, { bone: `${side}Hand`, frame: {
+      position: { x: 0, y: -0.125, z: 0 }, rotation: down,
+    } });
+  }
+  sites.set("seat", { bone: "hips", frame: { position: { x: 0, y: -0.5, z: 0 }, rotation: down } });
+  // The measured knee is anterior to its hinge. Flexion through 90 degrees
+  // brings the surface down onto the ledge while the shin extends back.
+  sites.set("kneeRight", { bone: "rightLowerLeg", frame: { position: { x: 0, y: 0, z: 0.125 },
+    rotation: Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90) } });
+  const resolve = K.prepareResolvePose(skeleton, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
+  return { ...source, skeleton, sites, parents: new Map(skeleton.bones.map((b) => [b.bone, b.parent])),
+    measures: new Map([["hipHalfWidth", 0.125], ["shoulderHalfWidth", 0.25]]),
+    resolve(pose) {
+      observe();
+      return K.indexResolvedBones(resolve(pose));
+    },
+  };
+}
+
+test("a scramble bears on the measured knee after the same foot leaves and refuses absent or misplaced skin", () => {
+  const knee = { part: "rightKnee", kind: "bear", target: "on" } as const;
+  const support = [feet[0], ...hands];
+  const move = placed({ on, stances: [
+    { duration: 1, contacts: [...feet, ...hands] },
+    { duration: 1, contacts: support, free: ["rightFoot"] },
+    { duration: 1, contacts: [...support, knee], prefer: { joints: { rightLowerLeg: { flexion: 90 } } } },
+    { duration: 1, contacts: [...support, knee], prefer: { joints: { rightLowerLeg: { flexion: 90 } } } },
+    { duration: 1, contacts: support, free: ["rightKnee"] },
+  ] });
+  const part = move.parts[0]!;
+  assert.ok(part.type === "support");
+  const demanded = supportSites(move);
+  assert.ok(["kneeRight", "heelLeft", "toeRight"].every((site) => demanded.includes(site)));
+  assert.ok(!demanded.includes("kneeLeft"));
+  let reads = 0, calls = 0;
+  const body = bracedRig(() => ++calls);
+  const track = prepareSupport(move, part, body, origin, [], [], () => { ++reads; return ledge; });
+  assert.ok(track.success);
+  assert.equal(reads, 1);
+  const contact = track.value.contacts.find((c) => c.region === "kneeRight")!;
+  assert.equal(contact.part, "rightLowerLeg");
+  assert.equal(contact.kind, "bear");
+  assert.equal(contact.start, 5);
+  assert.equal(contact.end, 6);
+  assert.ok(track.value.contacts.find((c) => c.part === "rightFoot")!.end < contact.start);
+  const prepared = calls;
+  const samples = [6, 5.25, 5, 5.25, 5.75].map((t) => track.value.at(t, true));
+  assert.equal(calls, prepared);
+  for (const sample of samples) {
+    const bones = body.resolve!({ skeleton: "actor", root: null, joints: [...sample.joints] });
+    const skin = Rigid.prepareCompose(sample.root)(rigSite(body, bones, "kneeRight")!);
+    assert.ok(vclose(skin.position, { x: -0.125, y: 0.5, z: 0 }, Film.FILM_REFINEMENT));
+    assert.ok(vclose(Q.rotateVector(skin.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: -1, z: 0 }, rounding));
+  }
+  for (const name of ["kneeRight", "heelLeft", "toeRight"]) {
+    const sites = new Map(body.sites);
+    sites.delete(name);
+    const result = prepareSupport(move, part, { ...body, sites }, origin, [], [], () => ledge);
+    assert.ok(!result.success && result.value === null);
+    assert.equal(result.errors[0]!.kind, "reference");
+  }
+  const sites = new Map(body.sites);
+  sites.set("kneeRight", { ...sites.get("kneeRight")!, bone: "rightFoot" });
+  assert.ok(!prepareSupport(move, part, { ...body, sites }, origin, [], [], () => ledge).success);
+});
+
+test("five measured stations coincide at slide-off and a cut retains the incoming seat and palms", () => {
+  const seated = [...hands, { ...seat, target: "on" as const }];
+  const move = placed({ on, ends: { kind: "standing" }, stances: [
+    { duration: 1, contacts: [...seated, ...feet] },
+    { duration: 1, contacts: seated },
+    { duration: 2, bear: 1, contacts: [...hands, ...feet] },
+    { duration: 1, contacts: feet },
+  ] });
+  const part = move.parts[0]!;
+  assert.ok(part.type === "support");
+  let calls = 0;
+  const body = bracedRig(() => ++calls);
+  const result = prepareSupport(move, part, body, origin, [], [], () => ledge);
+  assert.ok(result.success);
+  const track = result.value;
+  assert.equal(track.contacts.filter((c) => c.start <= 5 && c.end >= 5).length, 5);
+  assert.deepEqual(track.footfalls.map((f) => [f.foot, f.filmSecond]), [["leftFoot", 5], ["rightFoot", 5]]);
+  const prepared = calls;
+  const before = track.at(5, true), after = track.at(5, false);
+  assert.deepEqual(before.joints, after.joints);
+  assert.equal(calls, prepared);
+  const bones = body.resolve!({ skeleton: "actor", root: null, joints: [...before.joints] });
+  const world = Rigid.prepareCompose(before.root);
+  for (const [site, x, y] of [["palmLeft", 0.25, 0.5], ["palmRight", -0.25, 0.5],
+    ["seat", 0, 0.5], ["ballLeft", 0.125, 0], ["ballRight", -0.125, 0]] as const)
+    assert.ok(vclose(world(rigSite(body, bones, site)!).position, { x, y, z: 0 }, rounding));
+  const cut = { ...move, row: { ...move.row, interval: { start: 2, end: 5 } } };
+  assert.deepEqual([...stanceEntry([cut], "a", 5)!.keys()], ["leftHand", "rightHand", "seat"]);
+  const clipped = prepareSupport(cut, part, body, origin, [], [], () => ledge);
+  assert.ok(clipped.success && clipped.value.contacts.every((c) => c.end <= 5));
+  const missing = prepareSupport(move, part, { ...body, segments: undefined }, origin, [], [], () => ledge);
+  assert.ok(!missing.success && missing.errors[0]!.kind === "reference");
 });

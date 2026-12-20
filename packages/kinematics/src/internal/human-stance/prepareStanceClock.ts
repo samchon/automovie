@@ -8,7 +8,6 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
-import { supportSite } from "../human-support/supportSite";
 import { motionFailure } from "../motion/motionFailure";
 import type { IStanceClock } from "./IStanceClock";
 import { stanceContact } from "./stanceContact";
@@ -98,9 +97,9 @@ export function prepareStanceClock(
         return fail([...where, "inset"], "An inset needs a finite share on the declared surface.", "range");
       const window: Contact | undefined = stanceContact(request, props.on);
       if (!window) return fail(where, "This contact needs a separate target, grip or material fit.");
-      if (window.effector.type === "knee" && !supportSite(window.effector))
-        return fail([...where, "part"], name + " needs a measured knee surface and a knee bearing fit.");
       const old: Contact | undefined = held.get(name);
+      if (window.effector.type === "knee" && !window.target && !old?.target)
+        return fail([...where, "part"], "A floor knee needs a measured shin bearing surface.");
       const moves: boolean = !!old && (!!request.step || (!!window.target && (!old.target ||
         (old.target !== window.target && context.digest(old.target) !== context.digest(window.target)))));
       if (moves) {

@@ -14,6 +14,8 @@ import type {
 
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { resolveFrame } from "../human-action/resolveFrame";
+import { coupledStance } from "../human-stance/coupledStance";
+import { prepareStanceTrack } from "../human-stance/prepareStanceTrack";
 import { motionFailure } from "../motion/motionFailure";
 import { type IRig, rigSite } from "../performance/retainedRigs";
 import type { ISupportInput } from "./ISupportInput";
@@ -43,6 +45,22 @@ export function prepareSupport(
   const actor = { id, root, bones, frames: [] };
   const rigs = new Map([[id, rig]]);
   const world = Rigid.prepareCompose(root);
+  const coupled = part.type === "support" && coupledStance(part.props);
+  let shared: { entity: string; name?: string; frame: Frame } | undefined;
+  function surface(entity: string, name?: string): IAutoMovieResult<Frame, IAutoMovieCompilerFinding, null> {
+    if (shared && shared.entity === entity && shared.name === name)
+      return { success: true, value: shared.frame };
+    const result = locate(entity, name);
+    if (!result.success) return result;
+    const forward = Q.rotateVector(root.rotation, { x: 0, y: 0, z: 1 });
+    const { position, rotation } = result.value;
+    if (rotation.x || rotation.z || !(Math.hypot(forward.x, forward.z) > 0))
+      return motionFailure("motion.support", "service", entity, "a horizontal face and an entered heading",
+        "The shared surface has no horizontal stance frame.");
+    const frame = { position, rotation: Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(V.heading(forward)) };
+    shared = { entity, name, frame };
+    return { success: true, value: frame };
+  }
   function locate(entity: string, name?: string): IAutoMovieResult<Frame, IAutoMovieCompilerFinding, null> {
     const local = entity === id && name ? rigSite(rig, bones, name) : undefined;
     const frame = entity === id ? (local ? world(local) : undefined) : station?.(entity, name);
@@ -71,7 +89,7 @@ export function prepareSupport(
         } else return undefined;
       } else {
         if (target.type === "seat") return undefined;
-        const result = resolveFrame(actor, target, locate, rigs);
+        const result = resolveFrame(actor, target, coupled && target.type === "proportional" ? surface : locate, rigs);
         if (!result.success) return undefined;
         frame = result.value;
         let source: Target = target;
@@ -84,7 +102,8 @@ export function prepareSupport(
       return { frame, support: support ?? { kind: "ground", frame } };
     },
   };
-  const result = part.type === "footwork" ? prepareFootwork(input, part.props) : prepareBearings(input, part.props);
+  const result = part.type === "footwork" ? prepareFootwork(input, part.props)
+    : coupled ? prepareStanceTrack(input, part.props, contacts) : prepareBearings(input, part.props);
   if (!result.success) return result;
   const track = result.value;
   return { success: true, value: {

@@ -8,8 +8,11 @@ export function supportSite(effector: Base.ISupportEffector): string | undefined
     case "hand":
       if (effector.surface && effector.surface !== "palm") return undefined;
       return effector.side === "left" ? "palmLeft" : "palmRight";
+    case "knee": return effector.side === "left" ? "kneeLeft" : "kneeRight";
     case "back": return "back";
     case "chest": return "sternum";
     case "pelvis": return !effector.point || effector.point === "seat" ? "seat" : undefined;
+    case "elbow": case "forearm": case "head": case "held":
+    case "implied": case "region": case "shin": case "worn": return undefined;
   }
 }
