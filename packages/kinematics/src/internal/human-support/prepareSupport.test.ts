@@ -22,7 +22,7 @@ import { prepareSupport } from "./prepareSupport";
 import { supportExit } from "./supportExit";
 import { supportSites } from "./supportSites";
 
-type Part = Extract<IHumanAction.Part, { type: "support" | "footwork" }>;
+type Part = Extract<IHumanAction.Part, { type: "support" | "footwork" | "stepShuffle" }>;
 
 const origin = { x: 0, y: 0, z: 0 };
 const root: Frame = { position: origin, rotation: Q.identity() };
@@ -50,6 +50,7 @@ function rig(observe?: () => void): IRig {
     sites: new Map<string, { bone: IAutoMovieBone["bone"]; frame: Frame }>([
       ["soleLeft", { bone: "leftFoot", frame: sole }], ["soleRight", { bone: "rightFoot", frame: sole }],
       ["ballLeft", { bone: "leftFoot", frame: { ...sole, position: { ...sole.position, z: 0.125 } } }],
+      ["ballRight", { bone: "rightFoot", frame: { ...sole, position: { ...sole.position, z: 0.125 } } }],
       ["back", { bone: "spine", frame: { ...root, position: { x: 0, y: 0.25, z: -0.125 } } }],
     ]),
     resolve(pose) {
@@ -104,6 +105,38 @@ test("a footfall in the support frame retains its measured socket across seeks a
   assert.equal(prefix.value.footfalls.length, 0);
   assert.ok(prefix.value.contacts.every((c) => c.end <= 3.375));
   assert.ok(vclose(prefix.value.at(3.375, true).root.position, at(3.375, true).root.position, rounding));
+});
+
+test("a shuffle opens on the near side and restores the stance at each landing", () => {
+  const shuffle: Part = { type: "stepShuffle", props: {
+    start: "start", end: "load", follow: { start: "load", end: "recover", type: "step" },
+    travel: { x: -0.5, y: 7, z: 0 }, count: 2,
+  } };
+  const plan: IHumanAction = action(shuffle);
+  const placed: IHumanAction = { ...plan, row: { ...plan.row, instants: [...plan.row.instants,
+    { name: "step1", filmSecond: 4 }, { name: "step2", filmSecond: 6 }] } };
+  const result = prepareSupport(placed, shuffle, rig(), root, [], []);
+  assert.ok(result.success);
+  const { at, footfalls, contacts } = result.value;
+  assert.deepEqual(footfalls.map((f) => [f.foot, f.filmSecond]), [
+    ["rightFoot", 3], ["leftFoot", 4], ["rightFoot", 5], ["leftFoot", 6],
+  ]);
+  for (const second of [6, 2, 4, 6]) {
+    const pose = at(second, false);
+    assert.ok(vclose(pose.root.position, { ...origin, x: (2 - second) / 4 }, rounding));
+    assert.ok(nclose(pose.limbs.leftLeg!.point.x - pose.limbs.rightLeg!.point.x, 0.25, rounding));
+  }
+  assert.equal(contacts.filter((c) => c.end === 6).length, 2);
+  assert.ok(at(2.5, false).limbs.rightLeg!.point.y > 0.125);
+  assert.ok(at(2.5, false).limbs.leftLeg!.planted);
+  const drag = prepareSupport(placed, { ...shuffle, props: { ...shuffle.props,
+    follow: { type: "drag", start: "start", end: "recover" } } }, rig(), root, [], []);
+  assert.ok(drag.success);
+  assert.deepEqual(drag.value.footfalls.map((f) => f.filmSecond), [3, 5]);
+  assert.ok(drag.value.contacts.some((c) => c.kind === "bear" && c.start === 2 && c.end === 4));
+  assert.ok(vclose(drag.value.at(6, false).root.position, { ...origin, x: -1 }, rounding));
+  for (const change of [{ first: "left" as const }, { travel: { x: Infinity, y: 0, z: 0 } }])
+    assert.ok(!prepareSupport(placed, { ...shuffle, props: { ...shuffle.props, ...change } }, rig(), root, [], []).success);
 });
 
 test("clearance is a dependency of a swing only", () => {

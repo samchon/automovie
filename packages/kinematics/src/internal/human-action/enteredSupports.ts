@@ -1,27 +1,49 @@
+import {
+  AutoMovieGeometryFilmToleranceOperations as Tolerance,
+  AutoMovieGeometryRigidTransform as Rigid,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
   IAutoMoviePerformanceReader as Reader,
+  IAutoMovieResolvedBones,
   IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
+import { type IRig, rigSite } from "../performance/retainedRigs";
 import { admitStationary } from "./admitStationary";
 import { bearsLoad } from "./bearsLoad";
 import type { IHumanAction } from "./IHumanAction";
 
-/** Transfer only incoming bearings. A strike and a carried object's grip have their own clocks. */
+interface IInitial {
+  rig: IRig;
+  root: Frame;
+  bones: IAutoMovieResolvedBones;
+}
+
+/** Measure requested initial plants, then transfer only incoming bearings. */
 export function enteredSupports(
   { row, parts }: IHumanAction,
   part: Extract<IHumanAction.Part, { type: "entered" | "enteredStanding" | "standingEntry" }>,
   previous: readonly Reader.IContact[],
   station?: (id: string, site?: string) => Frame | undefined,
+  initial?: IInitial,
 ): IAutoMovieResult<Reader.IContact[], IAutoMovieCompilerFinding, null> {
   const { require: required, releaseArm } = part.props;
   const { entry, performer, action, interval } = row;
   const incoming = previous.filter((contact) => contact.performer === performer &&
     contact.start < entry && contact.end >= entry && contact.kind !== "strike" &&
     (contact.kind !== "grip" || contact.support.kind !== "prop" || contact.support.carries === false));
+  if (initial && row.entryBase === "standing" && !previous.length && required?.planted?.length) {
+    const world = Rigid.preparePoint(initial.root);
+    for (const side of new Set(required.planted)) {
+      const site = rigSite(initial.rig, initial.bones, side === "left" ? "ballLeft" : "ballRight");
+      if (site && Math.abs(world(site.position).y - initial.root.position.y) <= Tolerance.FILM_SITE)
+        incoming.push({ performer, action, start: entry, end: entry, kind: "plant", part: `${side}Foot`,
+          counterpart: null, support: { kind: "ground", height: initial.root.position.y } });
+    }
+  }
   for (const [index, side] of (required?.planted ?? []).entries())
     if (!incoming.some((c) => c.part === `${side}Foot` && (c.kind === "plant" || c.kind === "pivot") && bearsLoad(c)))
       return motionFailure("motion.entry", "base", side, "a bearing foot on entry",

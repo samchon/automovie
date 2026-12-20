@@ -10,6 +10,7 @@ import {
   AutoMovieGeometryMath as MathOps,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryRotationOperations as RotationOps,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import { AutoMovieHumanDefaultHumanoidRom, AutoMovieHumanoidRestFrame } from "@automovie/human";
@@ -170,6 +171,31 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
         if (target) joints.set(end, c.decode(distal, target, limits));
       }
       let accepted = false;
+      // An oblique hinge at extension can put the knee beside the ideal
+      // bend plane. Swivel about the achieved ray to keep the foot's lateral
+      // axis perpendicular to the shin's forward axis (zero ankle twist).
+      // IK-Geo a3a1675e1f01, matlab/+subproblem/sp_4.m and its setup test.
+      if (!arm && rig.human && hinge && target && c.constraint?.twist === null &&
+          limits.some((limit) => limit.excessDegrees > Rom.ROM_TOLERANCE)) {
+        const ray = V.normalize(solution.end);
+        const lateral = Q.rotateVector(target, { x: 1, y: 0, z: 0 });
+        const forward = Q.rotateVector(Q.multiply(distal, tip.rest.rotation), { x: 0, y: 0, z: 1 });
+        const choices = RotationOps.solveCirclePlane(lateral, forward, ray, 0)
+          .sort((x, y) => Math.abs(x) - Math.abs(y));
+        for (const radians of choices) {
+          const turn = Q.prepareAxisAngle(ray)(radians * RotationOps.RAD2DEG);
+          const scan: Reader.ILimit[] = [];
+          const thigh = Q.multiply(turn, proximal), shin = Q.multiply(turn, distal);
+          const hip = a.decode(parent, thigh, scan);
+          const knee = b.decode(thigh, shin, scan);
+          const ankle = c.decode(shin, target, scan);
+          if (scan.some((limit) => limit.excessDegrees > Rom.ROM_TOLERANCE)) continue;
+          joints.set(upper, hip).set(lower, knee).set(end, ankle);
+          limits = scan;
+          swivel = radians * RotationOps.RAD2DEG;
+          break;
+        }
+      }
       // The pole chooses one point on the elbow circle. If it violates ROM,
       // use Geometry's hinged chain solver (Core 2765abcd37, prepareSolveChainFit)
       // to intersect the shoulder, forearm twist and wrist ranges. Keep the

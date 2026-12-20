@@ -46,6 +46,22 @@ function rig(locked = false): IRig {
     resolve: (pose) => K.indexResolvedBones(resolve(pose)) };
 }
 
+test("a straight supporting leg preserves the foot attitude despite a lateral knee pole", () => {
+  const body: IRig = { ...rig(), human: true };
+  const bones = body.resolve!(rest);
+  const world = Rigid.preparePoint(frame);
+  const solve = prepareLimbFit(body, "rightLeg")!;
+  const foot = bones[Index.rightFoot]!;
+  const result = solve(frame, rest, bones, {
+    point: world(foot.worldPosition), rotation: foot.worldRotation, reach: "exact",
+    bend: world({ ...foot.worldPosition, x: -1 }),
+  }, "side-step");
+  assert.ok(result.success, JSON.stringify(result.value?.observation));
+  assert.ok(result.value.observation.positionErrorMetres < 1e-12);
+  assert.ok(result.value.observation.orientationErrorDegrees! <= 0.01);
+  assert.deepEqual(result.value.observation.limits, []);
+});
+
 test("a reachable grip swivels away from a pole that would overbend the wrist", () => {
   const body: IRig = { ...rig(), human: true };
   const target = body.resolve!({ ...rest, joints: [

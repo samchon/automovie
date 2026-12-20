@@ -10,6 +10,7 @@ import { RAD2DEG as internalRAD2DEG } from "../internal/rotation/quaternion/RAD2
 import { rotationJacobianInverseCoefficient as internalRotationJacobianInverseCoefficient } from "../internal/rotation/rotationJacobianInverseCoefficient";
 import { rotationVectorLog as internalRotationVectorLog } from "../internal/rotation/rotationVectorLog";
 import { shortestArcBetween as internalShortestArcBetween } from "../internal/rotation/shortestArcBetween";
+import { solveCirclePlane as internalSolveCirclePlane } from "../internal/rotation/rotationOperations/solveCirclePlane";
 
 /** Shared rotation operations. */
 export namespace AutoMovieGeometryRotationOperations {
@@ -25,4 +26,5 @@ export namespace AutoMovieGeometryRotationOperations {
   export const rotationJacobianInverseCoefficient = internalRotationJacobianInverseCoefficient;
   export const rotationVectorLog = internalRotationVectorLog;
   export const shortestArcBetween = internalShortestArcBetween;
+  export const solveCirclePlane = internalSolveCirclePlane;
 }

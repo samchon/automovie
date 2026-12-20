@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySpace, AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations as Tolerance, AutoMovieGeometrySpace, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 
 import type {
   IAutoMovieModelDeclaration,
@@ -72,17 +72,26 @@ export function locomotionFeatures(cane?: {
       HERE,
       ["move", "arrive"],
     ),
-    stands(
-      "side-shuffle",
-      AutoMovieMotionHumanChain.subject("a").play({
+    {
+      name: "locomotion-side-shuffle",
+      location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 76, column: 7 },
+      performers: [{ subject: "a", body: "m-average" }],
+      composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "sideShuffle",
         location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 78, column: 9 },
         ...AutoMovieMotionHumanLocomotion.sideShuffle({ travel: SIDE, leadSeconds: 0.5, followSeconds: 0.5 }),
       }),
-      SIDE,
-      ["follow", "step1"],
-      "step1",
-    ),
+      promises: [
+        { type: "order", instants: ["follow", "step1"] },
+        { type: "meet", a: { type: "root" }, b: { type: "world", point: SIDE },
+          during: { type: "at", instants: ["step1"] }, on: "floor" },
+        // The calibrated hips can stand off the rig origin at entry.
+        { type: "travel", point: { type: "joint", bone: "hips" }, measure: "floor",
+          from: { type: "film", bound: "start" }, to: "step1",
+          minimum: SIDE.x - Tolerance.FILM_SITE, maximum: SIDE.x + Tolerance.FILM_SITE },
+        { type: "end", base: "standing" },
+      ],
+    },
     stands(
       "crouch-walk",
       AutoMovieMotionHumanChain.subject("a").play({

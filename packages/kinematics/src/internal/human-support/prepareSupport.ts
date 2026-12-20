@@ -16,6 +16,7 @@ import type { IHumanAction } from "../human-action/IHumanAction";
 import { resolveFrame } from "../human-action/resolveFrame";
 import { coupledStance } from "../human-stance/coupledStance";
 import { prepareStanceTrack } from "../human-stance/prepareStanceTrack";
+import { prepareShuffle } from "../human-step-shuffle/prepareShuffle";
 import { motionFailure } from "../motion/motionFailure";
 import { type IRig, rigSite } from "../performance/retainedRigs";
 import type { ISupportInput } from "./ISupportInput";
@@ -25,7 +26,7 @@ import { prepareFootwork } from "./prepareFootwork";
 
 export function prepareSupport(
   action: IHumanAction,
-  part: Extract<IHumanAction.Part, { type: "support" | "footwork" }>,
+  part: Extract<IHumanAction.Part, { type: "support" | "footwork" | "footPlant" | "footSlide" | "stepShuffle" }>,
   rig: IRig,
   root: Frame,
   joints: readonly IAutoMovieJointPose[],
@@ -103,6 +104,9 @@ export function prepareSupport(
     },
   };
   const result = part.type === "footwork" ? prepareFootwork(input, part.props)
+    : part.type === "stepShuffle" ? prepareShuffle(input, part.props)
+    : part.type === "footPlant" || part.type === "footSlide"
+      ? prepareFootwork(input, { start: part.props.start, end: part.props.end, steps: [] }, part)
     : coupled ? prepareStanceTrack(input, part.props, contacts) : prepareBearings(input, part.props);
   if (!result.success) return result;
   const track = result.value;

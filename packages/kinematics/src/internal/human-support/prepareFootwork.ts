@@ -16,6 +16,9 @@ import type {
 } from "@automovie/interface";
 
 import { poseCurve } from "../human-action/poseCurve";
+import type { IHumanAction } from "../human-action/IHumanAction";
+import { prepareFootContact } from "./prepareFootContact";
+import { footBend } from "./footBend";
 import type { ITravelPose } from "../human-travel/ITravelPose";
 import { motionFailure } from "../motion/motionFailure";
 import type { ISupportInput } from "./ISupportInput";
@@ -35,8 +38,11 @@ interface IStep {
 export function prepareFootwork(
   input: ISupportInput,
   props: Omit<Base.IFootwork<string>, "phases">,
+  operation?: Extract<IHumanAction.Part, { type: "footPlant" | "footSlide" | "stepShuffle" }>,
 ): IAutoMovieResult<ISupportTrack, IAutoMovieCompilerFinding, null> {
   const { row, bones, root, rig, times } = input;
+  const shuffle = operation?.type === "stepShuffle";
+  const single = shuffle ? undefined : operation;
   const { action, performer } = row;
   const start = times.get(props.start), end = times.get(props.end);
   const fail = (field: string, reason: string, kind = "service", index?: number) =>
@@ -53,6 +59,8 @@ export function prepareFootwork(
   const contacts: Reader.IContact[] = [];
   const footfalls: Reader.IFootfall[] = [];
   const knots = new Set([start, end]);
+  const opening: number = start;
+  let contact: ReturnType<typeof prepareFootContact>["value"];
   function leg(side: Side) {
     const upper = bones[Index[`${side}UpperLeg`]], lower = bones[Index[`${side}LowerLeg`]];
     const foot = bones[Index[`${side}Foot`]];
@@ -63,6 +71,7 @@ export function prepareFootwork(
     if (!(thigh > 0 && shin > 0 && thigh + shin <= Number.MAX_VALUE)) return undefined;
     const pole = V.add(hip, Q.rotateVector(root.rotation, { x: 0, y: 0, z: thigh }));
     const initial = world(Rigid.bone(foot));
+    const knee = Rigid.preparePoint(root)(lower.worldPosition);
     const steps: IStep[] = [];
     const previous = input.entry.find((c) => c.part === side + "Foot");
     let support: Reader.IContact["support"] = platform?.support ?? previous?.support ??
@@ -72,11 +81,13 @@ export function prepareFootwork(
     let current = initial;
     let highest = initial.position.y, lowest = initial.position.y;
     function hold(until: number): void {
+      if (single?.props.side === side) return;
       if (plant < until || (plant === until && until === input.end))
         contacts.push({ performer, action, kind: "plant", part: `${side}Foot`, counterpart: null,
           start: plant, end: until, support, socket: socket ? { type: "point", point: socket } : previous?.socket });
     }
     function at(second: number, left: boolean) {
+      if (contact && single?.props.side === side) return contact.at(second, left);
       let lo = 0, hi = steps.length;
       while (lo < hi) {
         const mid = Math.floor((lo + hi) / 2);
@@ -88,10 +99,10 @@ export function prepareFootwork(
       const sample = step ? step.swing(second) : { frame: initial, velocity: zero };
       return { ...sample, planted: !moving, contact: moving ? undefined : step?.socket };
     }
-    return { initial, hip, pole, reach: thigh + shin, inner: Math.abs(thigh - shin), at, hold,
+    return { initial, hip, pole, knee, thigh, shin, reach: thigh + shin, inner: Math.abs(thigh - shin), at, hold,
       get frame() { return current; },
-      get highest() { return highest; },
-      get lowest() { return lowest; },
+      get highest() { return single?.props.side === side && contact ? contact.highest : highest; },
+      get lowest() { return single?.props.side === side && contact ? contact.lowest : lowest; },
       move(step: IStep, target: Frame, next: Reader.IContact["support"], lift: number) {
         hold(step.start);
         steps.push(step);
@@ -107,14 +118,28 @@ export function prepareFootwork(
   const a = leg("left"), b = leg("right");
   if (!a || !b) return fail("steps", "Both leg chains must be measured.", "reference");
   const legs = { left: a, right: b };
+  if (single) {
+    const result = prepareFootContact(input, single, legs[single.props.side].initial, start, end);
+    if (!result.success) return result;
+    contact = result.value;
+    contacts.push(...contact.contacts);
+    for (const knot of contact.knots) knots.add(knot);
+  }
   let last = start;
+  let open: readonly [Vector, Vector] | undefined;
   let clearance: number | undefined;
   for (const [index, step] of props.steps.entries()) {
     const { side, stay, slide, point = "ball" } = step;
     const leave = step.leave === undefined ? last : times.get(step.leave);
     const touch = times.get(step.time);
-    if (leave === undefined || touch === undefined || !(last <= leave && leave < touch && touch <= end))
+    const drag = shuffle && slide && index % 2 === 1 && operation.props.follow?.type === "drag";
+    if (leave === undefined || touch === undefined ||
+        !((drag ? last <= touch : last <= leave) && leave < touch && touch <= end))
       return fail("steps", "A step is out of order or leaves no stance foot.", "timing", index);
+    // A following drag starts and ends no earlier than its leader. With
+    // identical monotone easing, relative travel is bounded by one stride.
+    // Include this fully open stance even if the two swings overlap.
+    if (drag && leave < last && !open) open = [a.frame.position, b.frame.position];
     last = touch;
     const site = point + (side === "left" ? "Left" : "Right");
     const socket = supportSocket(rig, bones, `${side}Foot`, site);
@@ -131,7 +156,7 @@ export function prepareFootwork(
     const rotation = step.kept ? foot.initial.rotation :
       Q.multiply(Q.multiply(frame.rotation, { x: 0, y: 0, z: 1, w: 0 }), Q.inverse(socket.rotation));
     const next = { rotation, position: V.subtract(frame.position, Q.rotateVector(rotation, socket.position)) };
-    if (frame.rotation.x || frame.rotation.z || frame.position.y !== root.position.y ||
+    if (frame.rotation.x || frame.rotation.z || (frame.position.y !== root.position.y && !(step.kept && frame.position.y === from.y)) ||
         (slide && (next.position.y !== foot.frame.position.y || !sameAttitude(rotation, foot.frame.rotation))))
       return fail("steps", "Only level contacts and fixed-attitude slides are supported.", "service", index);
     if (!slide && clearance === undefined) {
@@ -149,6 +174,9 @@ export function prepareFootwork(
     if (!swing) return fail("steps", "Swing exceeds the representable time or distance range.", "range", index);
     foot.move({ start: leave, end: touch, swing, socket: socket.position }, next,
       platform?.support ?? target.support, lift);
+    if (shuffle && slide) contacts.push({ performer, action, part: `${side}Foot`, start: leave,
+      end: touch, kind: "bear", counterpart: null, socket: { type: "point", point: socket.position },
+      support: { kind: "ground", height: root.position.y } });
     knots.add(leave).add(leave + (touch - leave) / 2).add(touch);
     if (!slide) footfalls.push({
       id: JSON.stringify([performer, action, row.occurrence.path, row.occurrence.iterations, "footwork", index]),
@@ -211,8 +239,10 @@ export function prepareFootwork(
   const offset = V.subtract(root.position, middle);
   const ordered = [...knots].sort((p, q) => p - q);
   let dropBound = sinkBound;
-  for (const t of ordered) {
-    const p = a.at(t, false).frame.position, q = b.at(t, false).frame.position;
+  for (let i = 0; i < ordered.length + Number(!!open); ++i) {
+    const t = ordered[i];
+    const p = t === undefined ? open![0] : a.at(t, false).frame.position;
+    const q = t === undefined ? open![1] : b.at(t, false).frame.position;
     const centre = V.add(offset, V.scale(V.add(p, q), 0.5));
     for (const chain of [a, b]) {
       const ankle = chain === a ? p : q;
@@ -255,10 +285,17 @@ export function prepareFootwork(
     }
     function goal(side: Side): IAutoMovieHumanLimbGoal {
       const foot = side === "left" ? l : r;
+      // At entry even a straight knee already has a known clinical pose.
+      if (shuffle && second <= opening) return {
+        point: legs[side].initial.position, rotation: legs[side].initial.rotation, reach: "exact",
+        planted: foot.planted, contact: foot.contact, bend: legs[side].knee,
+      };
       return { point: foot.frame.position, rotation: foot.frame.rotation, reach: "exact",
-        planted: foot.planted, contact: foot.contact, bend: V.add(position, legs[side].pole) };
+        planted: foot.planted, contact: foot.contact, bend: rig.human
+          ? footBend(V.add(position, legs[side].hip), foot.frame, legs[side].thigh, legs[side].shin, V.add(position, legs[side].pole))
+          : V.add(position, legs[side].pole) };
     }
-    return { root: { position, rotation: root.rotation }, velocity: kink ? null : velocity,
+    return { root: shuffle && second <= opening ? root : { position, rotation: root.rotation }, velocity: kink ? null : velocity,
       angularVelocity: zero, joints: [], limbs: { leftLeg: goal("left"), rightLeg: goal("right") } };
   }
   return { success: true, value: { contacts, knots: ordered, footfalls, at } };
