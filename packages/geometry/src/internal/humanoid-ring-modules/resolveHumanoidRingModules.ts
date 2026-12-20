@@ -150,6 +150,15 @@ export function resolveHumanoidRingModules(
   }
 
   const footAxes: IFootAxes = { left: undefined, right: undefined };
+  function measuredAxis(
+    heel: readonly [number, number, number], tip: readonly [number, number, number],
+  ): IAutoMovieVector3 {
+    const axis: IAutoMovieVector3 = { x: tip[0] - heel[0], y: 0, z: tip[2] - heel[2] };
+    const length: number = lengthVector3(axis);
+    if (!(length > 0 && Number.isFinite(length)))
+      throw new Error("A polygon foot needs a horizontal heel-to-tip direction");
+    return scale(axis, 1 / length);
+  }
   if (selected !== undefined && selected !== "chest") {
     if (selected === "leftHand" || selected === "rightHand")
       palm(selected === "leftHand" ? "left" : "right");
@@ -160,6 +169,13 @@ export function resolveHumanoidRingModules(
       if (digit.tip === null)
         throw new Error(`Missing fingertip on ${selected}`);
       segment(digit);
+    } else if (selected === "leftHalluxDistal" || selected === "rightHalluxDistal") {
+      const side: "left" | "right" = selected === "leftHalluxDistal" ? "left" : "right";
+      const heel = named.get(`${side}Foot`)?.heel;
+      const toe = boneAt(selected);
+      if (!heel || !toe.tip) throw new Error(`Missing heel or toe tip on ${selected}`);
+      footAxes[side] = measuredAxis(heel, toe.tip);
+      segment(toe);
     } else throw new Error(`Unsupported ring selection: ${selected}`);
     return modules;
   }
@@ -471,15 +487,7 @@ export function resolveHumanoidRingModules(
     let floor: number | null = null;
     if (foot?.heel !== undefined && tip !== null && tip !== undefined) {
       const rear: IAutoMovieVector3 = vector(foot.heel);
-      const axis: IAutoMovieVector3 = {
-        x: tip[0] - rear.x,
-        y: 0,
-        z: tip[2] - rear.z,
-      };
-      const length: number = lengthVector3(axis);
-      if (length === 0)
-        throw new Error(`Invalid polygon foot outline: ${foot.bone}`);
-      footAxis = scale(axis, 1 / length);
+      footAxis = measuredAxis(foot.heel, tip);
       footAxes[side] = footAxis;
       lateral = crossVector3(footAxis, UP);
       if (

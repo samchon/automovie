@@ -125,7 +125,7 @@ export function installModel(
         const tag = "target" in source ? source.target : source.type;
         if ((tag === "human" || tag === "skin" || tag === "dressing") &&
           ["scene", "anthropometry", "measure", "bodyMeasure", "skeleton", "jointTable", "kinematics", "control",
-            "profile", "polygon", "humanoid", "humanoidSite", "polygonBind", "polygonModules", "skin", "skinPreparation", "wearer", "garmentMeasurements",
+            "profile", "humanSegments", "polygon", "humanoid", "humanoidSite", "polygonBind", "polygonModules", "skin", "skinPreparation", "wearer", "garmentMeasurements",
             "section", "layers", "fit", "dressed"]
             .includes(demand.type)) return people().product(...args);
       }
@@ -192,8 +192,6 @@ export function installModel(
           })));
         }
         const humanSource = { target: "human", id: wearer.id, scope: wearer.scope } as const;
-        const rig = people().product(humanSource, { type: "humanoid" });
-        if (!rig.success) return rig;
         for (const name of plan.names) {
           const value = people().product(humanSource, { type: "bodyMeasure", name });
           if (!value.success) return value;
@@ -209,12 +207,14 @@ export function installModel(
           if (!contact.success) return contact;
           surface = contact.value;
         }
+        const rig = people().product(humanSource, { type: "humanoid" });
+        if (!rig.success) return rig;
         return request.run(site, () => modelAttempt("model.attachment", () => ({
           frame: mountFrame(plan, rig.value.skeleton.bones, [], surface), measured,
         })));
 
         function oriented(id: string): id is IAutoMovieCompilerModel.IHumanoidSite["site"] {
-          return id === "sternum" || /^(palm|grip|handBack|(thumb|index|middle|ring|little)(Pad|Tip))(Right|Left)$/.test(id);
+          return id === "sternum" || /^(palm|grip|handBack|heel|ball|toe|sole|instep|(thumb|index|middle|ring|little)(Pad|Tip))(Right|Left)$/.test(id);
         }
       }
 

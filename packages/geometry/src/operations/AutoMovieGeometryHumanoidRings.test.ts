@@ -263,6 +263,12 @@ test("plants the heel and ball together without lowering the ankle or instep, th
     bone("leftHalluxDistal", "leftHalluxProximal", [0.19, 0.05, 0.11], 0.01, [0.22, 0.03, 0.11]),
   );
   const modules: Module[] = resolveHumanoidRingModules(bones);
+  const toe: Bone = bones.find((item) => item.bone === "leftHalluxDistal")!;
+  const foot: Bone = bones.find((item) => item.bone === "leftFoot")!;
+  assert.deepEqual(resolveHumanoidRingModules([foot, toe], toe.bone),
+    modules.filter((item) => item.bone === toe.bone));
+  assert.throws(() => resolveHumanoidRingModules([toe], toe.bone), /heel/);
+  assert.throws(() => resolveHumanoidRingModules([foot, { ...toe, tip: null }], toe.bone), /tip/);
   const rear: Module = modules.find((item: Module): boolean => item.bone === "leftSubtalar")!;
   const front: Module = modules.find((item: Module): boolean => item.bone === "leftMidfoot")!;
   // The heel section stands on the heel's own middle, as broad as the heel,
