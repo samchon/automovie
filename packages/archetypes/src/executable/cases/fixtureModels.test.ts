@@ -120,10 +120,21 @@ describe("a wall", (): void => {
       impact(wall, 1999.9),
       null,
     );
-    const pieces = impact(wall, 2000);
+    const hit = { energy: 2000, momentum };
+    const { split: pieces, scenes } = requireArchetypeFixture(wall.reader.read({
+      type: "broken", state: {}, hit, scenes: true,
+    }));
     assert.ok(pieces !== null && pieces.remainder !== null);
     // Courses 4 to 7 have their middles inside the breach: two blocks in each even course, three in each odd one.
     assert.equal(pieces.fragments.length, 10);
+    assert.ok(scenes?.remainder);
+    assert.deepEqual(scenes.fragments.map(({ id }) => id), pieces.fragments.map(({ id }) => id));
+    const ids = [scenes.remainder.id, ...scenes.fragments.map(({ scene }) => scene.id)];
+    assert.equal(new Set(ids).size, ids.length);
+    assert.equal(requireArchetypeFixture(wall.reader.read({ type: "broken", state: {}, hit })).scenes, undefined);
+    assert.equal(requireArchetypeFixture(wall.reader.read({
+      type: "broken", state: {}, hit: { ...hit, energy: 1999.9 }, scenes: true,
+    })).scenes, undefined);
     const { breach } = BREACHING;
     const blocks = pieces.fragments.map(({ model: archetype }) => {
       assert.equal(archetype.parts.length, 1);
