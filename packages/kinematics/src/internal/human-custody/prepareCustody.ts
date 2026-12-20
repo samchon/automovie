@@ -26,6 +26,7 @@ import type { ICustodyAction } from "./ICustodyAction";
 import type { ICustodyPlan } from "./ICustodyPlan";
 import type { IHold } from "./IHold";
 import { prepareGrasp } from "./prepareGrasp";
+import { prepareHeldBearing } from "./prepareHeldBearing";
 import { prepareHeldMove } from "./prepareHeldMove";
 import { prepareLaunchRelease } from "./prepareLaunchRelease";
 import { preparePlacement } from "./preparePlacement";
@@ -390,9 +391,19 @@ export function prepareCustody(
         }, rigs);
       },
     };
+    const before: number = errors.length;
     for (const [index, part] of parts.entries()) {
       if (dressed?.has(part)) continue;
       const result = bind(context, part);
+      if (!result.success) for (const error of result.errors)
+        errors.push({ ...error, segments: ["performers", row.performer, "actions", row.action,
+          "parts", index, "props", ...error.segments] });
+    }
+    if (errors.length === before) for (const [index, part] of parts.entries()) {
+      if (part.type !== "support") continue;
+      const bearings = part.props.contacts?.filter((c) => c.effector.type === "held");
+      if (!bearings?.length) continue;
+      const result = prepareHeldBearing(context, bearings, held);
       if (!result.success) for (const error of result.errors)
         errors.push({ ...error, segments: ["performers", row.performer, "actions", row.action,
           "parts", index, "props", ...error.segments] });

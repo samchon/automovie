@@ -3,8 +3,8 @@ import type { IAutoMovieMotionHumanPartSupport as Support } from "@automovie/int
 /** A knee, palm or seat can constrain the pelvis and limbs together. */
 export function coupledStance(props: Support<string>["props"]): boolean {
   if (props.contacts && props.balance !== "free" && props.keys?.length &&
-      props.contacts.every((c) => c.target && !c.start && !c.end &&
-        (c.effector.type === "hand" || c.effector.type === "foot")) &&
+      !props.flights?.length &&
+      props.contacts.every((c) => c.effector.type === "hand" || c.effector.type === "foot") &&
       props.contacts.some((c) => c.effector.type === "hand") && props.contacts.some((c) => c.effector.type === "foot"))
     return true;
   return "minimumJerk" in props && props.minimumJerk === true && props.contacts !== undefined && props.contacts.some(({ effector }) =>

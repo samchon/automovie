@@ -70,6 +70,34 @@ function action(part: Part, end = 6): IHumanAction {
   } };
 }
 
+test("held support transfers keep the sole's entered orientation through the move", () => {
+  const held = { type: "held", prop: "aid", site: "tip" } as const;
+  const left = { type: "foot", side: "left" } as const;
+  const part = { type: "support", props: { ends: "standing", contacts: [
+    { effector: left, end: "push", lift: 0.0625 },
+    { effector: left, start: "land", lift: 0.0625, target: { type: "offset", axes: "world",
+      of: { type: "site", site: "soleLeft" }, transform: { ...root, position: { ...origin, z: 0.25 } } } },
+    { effector: { type: "foot", side: "right" } },
+    { effector: held, end: "load", lift: 0.125 },
+    { effector: held, start: "push", lift: 0.125, target: { type: "site", entity: "aid", site: "tip" } },
+  ] } } as const;
+  const move: IHumanAction = { ...action(part), parts: [part, { type: "gripOn", props: {
+    side: "right", time: "load", target: { type: "site", entity: "aid", site: "grip" },
+  } }] };
+  let calls: number = 0;
+  const result = prepareSupport(move, part, rig(() => ++calls), root, [], []);
+  assert.ok(result.success);
+  const count: number = calls;
+  for (const second of [6, 3.5, 3.25, 3.75, 3.5]) {
+    const leg = result.value.at(second, false).limbs.leftLeg!;
+    assert.ok(nclose(leg.point.y, second === 3.5 ? 0.1875 : 0.125, rounding));
+    assert.ok(nclose(leg.point.z, second === 3.5 ? 0.125 : second === 3.25 ? 0 : 0.25, rounding));
+    assert.ok(nclose(Math.abs(leg.rotation!.w), 1, rounding));
+  }
+  assert.equal(calls, count);
+  assert.ok(!prepareSupport(action(part), part, rig(), root, [], []).success);
+});
+
 const step = {
   side: "left", leave: "load", time: "land",
   target: { type: "offset", of: { type: "root", entity: "line" },

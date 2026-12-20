@@ -22,6 +22,7 @@ import { type IRig, rigSite } from "../performance/retainedRigs";
 import type { ISupportInput } from "./ISupportInput";
 import type { ISupportTrack } from "./ISupportTrack";
 import { prepareBearings } from "./prepareBearings";
+import { prepareBracedSteps } from "./prepareBracedSteps";
 import { prepareFootwork } from "./prepareFootwork";
 
 export function prepareSupport(
@@ -113,6 +114,8 @@ export function prepareSupport(
     : part.type === "stepShuffle" ? prepareShuffle(input, part.props)
     : part.type === "footPlant" || part.type === "footSlide"
       ? prepareFootwork(input, { start: part.props.start, end: part.props.end, steps: [] }, part)
+    : part.props.contacts?.some((c) => c.effector.type === "held")
+      ? prepareBracedSteps(input, part.props, action.parts)
     : coupled ? prepareStanceTrack(input, part.props, contacts) : prepareBearings(input, part.props);
   if (!result.success) return result;
   const track = result.value;

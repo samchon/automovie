@@ -1,9 +1,11 @@
 import {
+  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryTwoBoneReachOperations as Triangle,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
@@ -157,11 +159,41 @@ export function prepareStanceFit(
     let x = entered ? preferred : model.project(preferred);
     let result = read(x);
     if (!entered && !valid(result)) {
-      for (const seed of equilibrium ? [prior, model.middle] : [x]) {
+      const seeds: (readonly number[])[] = [];
+      if (equilibrium) {
+        // At full extension a knee has zero derivative along the leg.
+        // Seed the swing with the two links shortened by the vertical
+        // rise. The coupled fit still checks all pins and joint limits.
+        for (const task of tasks) {
+          if (!task.moving || !task.target) continue;
+          const side = task.bearing.part === "leftFoot" ? "left" : task.bearing.part === "rightFoot" ? "right" : null;
+          if (!side) continue;
+          const hip = input.bones[Index[`${side}UpperLeg` as const]];
+          const knee = input.bones[Index[`${side}LowerLeg` as const]];
+          const ankle = input.bones[Index[`${side}Foot` as const]];
+          if (!hip || !knee || !ankle) continue;
+          const a: number = V.distance(hip.worldPosition, knee.worldPosition);
+          const b: number = V.distance(knee.worldPosition, ankle.worldPosition);
+          const length: number = a + b - (task.target.position.y - floor);
+          if (!(a > 0 && b > 0 && Number.isFinite(a + b) && Math.abs(a - b) < length && length < a + b)) continue;
+          const { lift, bend } = Triangle.prepareSolveTwoBoneIK(a, b)(length);
+          const seed: number[] = [...prior];
+          for (const { bone, active, from } of model.links) {
+            if (active[0] !== "flexion") continue;
+            if (bone === side + "UpperLeg") seed[from] = lift;
+            if (bone === side + "LowerLeg") seed[from] = 180 - bend;
+            if (bone === side + "Foot") seed[from] = 180 - bend - lift;
+          }
+          seeds.push(model.project(seed));
+        }
+        seeds.push(prior, model.middle);
+      } else seeds.push(x);
+      for (const [i, seed] of seeds.entries()) {
+        if (seeds.slice(0, i).some((s) => s.every((value, j) => value === seed[j]))) continue;
         const attempt = descend({ start: seed, read: equilibrium ? read : (x) => ({
           primary: read(x).primary, secondary: [],
         }), secondaryAfterPrimary: true, stopAtTolerance: !equilibrium,
-          tolerance: () => precision, maxIterations: 50 });
+          tolerance: () => precision, maxIterations: 50, skipFinalJacobian: true });
         const candidate = read(attempt.values);
         const accepted = valid(candidate);
         if (accepted || Math.hypot(...candidate.primary) < Math.hypot(...result.primary)) {

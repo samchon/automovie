@@ -106,12 +106,14 @@ export function prepareStanceTrack(
       item.frame ??= { position: placed.position, rotation: Q.identity() };
       item.support ??= previous?.support ?? { kind: "ground", height: placed.position.y };
     }
-    if (item.lift !== undefined) {
+    if (item.lift !== undefined && (item.start !== start || last.has(item.part))) {
       const from = last.get(item.part);
       if (!from) return fail("support", item.site, "Missing step departure.", i);
       const instant = row.instants.find((a) => /^lift\d+$/.test(a.name) &&
-        a.filmSecond > from.end && a.filmSecond < item.start)?.filmSecond;
-      if (instant === undefined) return fail("timing", item.site, "The step has no placed apex.", i);
+        a.filmSecond > from.end && a.filmSecond < item.start)?.filmSecond ??
+        from.end + (item.start - from.end) / 2;
+      if (!(from.end < instant && instant < item.start))
+        return fail("timing", item.site, "The step has no representable apex.", i);
       const list = apex.get(instant) ?? [];
       list.push({ from, to: item });
       apex.set(instant, list);

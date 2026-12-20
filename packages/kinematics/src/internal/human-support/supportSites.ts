@@ -10,6 +10,11 @@ export function supportSites(action: IHumanAction): readonly string[] {
     if (target.type === "site" && (target.entity ?? action.row.performer) === action.row.performer)
       names.add(target.site);
     if (target.type === "offset" || target.type === "proportional" || target.type === "extended") visit(target.of);
+    if (target.type === "turn") {
+      visit(target.of);
+      visit(target.from);
+      visit(target.to);
+    }
     if (target.type === "proportional")
       for (const ref of [target.toward, target.x?.from, target.y?.from, target.z?.from])
         if (ref) visit(ref);

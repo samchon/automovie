@@ -93,6 +93,37 @@ function hand(plan: ICustodyPlan, side: Side, second: number, left = false): Fra
   return target;
 }
 
+test("a held bearing advances by its tip and loads only after settling", () => {
+  const effector = { type: "held", prop: "box", site: "foot" } as const;
+  function run(share: number, reads: number[]) {
+    return prepare([action("brace", 0, 3, [{
+      type: "support", props: { ends: "standing", contacts: [
+        { effector: { type: "foot", side: "left" } },
+        { effector, end: "close", lift: 0.125 },
+        { effector, start: "plant", lift: 0.125, load: { start: "load", share },
+          target: { type: "offset", axes: "world", transform: frame(0, 0, 0.25),
+            of: { type: "site", entity: "box", site: "foot" } } },
+      ] },
+    }, {
+      type: "gripOn", props: { side: "right", time: "close", take: true,
+        target: { type: "site", entity: "box", site: "R" } },
+    }], { close: 1, plant: 2, load: 2.5 })], props, rigs, reads);
+  }
+  const reads: number[] = [];
+  const result = run(0.25, reads);
+  assert.ok(result.success);
+  const count: number = reads.length;
+  for (const time of [3, 2, 2.75, 1.5, 2.5]) {
+    const point = hand(result.value, "right", time, time === 3).position;
+    // Binary fractional tips and offsets, rigid frame round-off in metres.
+    assert.ok(vclose(point, frame(-0.25, time === 1.5 ? 1.125 : 1, time === 1.5 ? 1.125 : 1.25).position, 1e-12));
+  }
+  assert.equal(reads.length, count);
+  assert.deepEqual(result.value.contacts.filter((c) => c.kind === "grip").map((c) => [c.start, c.end, c.load]),
+    [[1, 2.5, undefined], [2.5, 3, 0.25]]);
+  for (const invalid of [NaN, 0, 1]) assert.ok(!run(invalid, []).success);
+});
+
 const pickup: IHumanAction = action("take", 0, 2, [{
   type: "gripOn", props: {
     target: { type: "site", entity: "box", site: "R" }, side: "right", time: "close", take: true,

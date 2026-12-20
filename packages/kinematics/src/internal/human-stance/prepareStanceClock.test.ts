@@ -306,6 +306,36 @@ function bracedRig(observe: () => void): IRig {
   };
 }
 
+test("a hand-braced transfer fits the swing apex without an authored posture there", () => {
+  const source = placed({ stances: [{ duration: 4, contacts: feet }] });
+  const part = { type: "support", props: { ends: "leaning", contacts: [
+    { effector: { type: "foot", side: "left", point: "ball" }, end: "leave" },
+    { effector: { type: "foot", side: "left", point: "ball" }, start: "land", lift: 0.0625 },
+    { effector: { type: "foot", side: "right", point: "ball" } },
+    { effector: { type: "hand", side: "right" }, start: "leave", target: {
+      type: "world", transform: { ...origin, position: { x: -0.25, y: 0.5, z: 0 } },
+    } },
+  ], keys: [{ time: "end", posture: "entered" }] } } as const;
+  const move: IHumanAction = { parts: [part], row: { ...source.row, instants: [
+    ...source.row.instants, { name: "leave", filmSecond: 3 }, { name: "land", filmSecond: 5 },
+  ] } };
+  let calls: number = 0;
+  const body = bracedRig(() => ++calls);
+  const track = prepareSupport(move, part, body, origin, [], []);
+  assert.ok(track.success, JSON.stringify({ calls, errors: track.success ? [] : track.errors }));
+  const count: number = calls;
+  const pose = bracedRig(() => {});
+  for (const t of [5, 4, 3, 4]) {
+    const sample = track.value.at(t, false);
+    assert.equal(calls, count);
+    const bones = pose.resolve!({ skeleton: "actor", root: null, joints: [...sample.joints] });
+    const world = Rigid.prepareCompose(sample.root);
+    assert.ok(nclose(world(rigSite(pose, bones, "ballLeft")!).position.y, t === 4 ? 0.0625 : 0, Film.FILM_REFINEMENT));
+    assert.ok(vclose(world(rigSite(pose, bones, "palmRight")!).position,
+      { x: -0.25, y: 0.5, z: 0 }, Film.FILM_REFINEMENT));
+  }
+});
+
 test("a scramble bears on the measured knee after the same foot leaves and refuses absent or misplaced skin", () => {
   const knee = { part: "rightKnee", kind: "bear", target: "on" } as const;
   const support = [feet[0], ...hands];

@@ -11,6 +11,7 @@ export interface IHold {
   readonly performer: string;
   requiredUntil: number;
   readonly grips: IGripWindow[];
+  loads?: readonly { start: number; end: number; share: number }[];
   readonly paths: {
     readonly action: string;
     readonly start: number;

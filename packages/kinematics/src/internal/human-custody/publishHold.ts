@@ -17,11 +17,22 @@ export function publishHold(
       if (row.performer !== performer || row.overlay !== null) continue;
       const start: number = Math.max(grip.start, row.interval.start);
       const end: number = Math.min(grip.end, row.interval.end);
-      if (start < end) contacts.push({
+      if (start >= end) continue;
+      const contact: Reader.IContact = {
         performer, action: row.action, start, end, counterpart: prop,
         part: grip.side === "left" ? "leftHand" : "rightHand", kind: "grip",
         support: { kind: "prop", subject: prop, point: grip.site },
-      });
+      };
+      let cursor: number = start;
+      for (const load of hold.loads ?? []) {
+        const from: number = Math.max(start, load.start);
+        const to: number = Math.min(end, load.end);
+        if (from >= to) continue;
+        if (from > cursor) contacts.push({ ...contact, start: cursor, end: from });
+        contacts.push({ ...contact, start: from, end: to, load: load.share });
+        cursor = to;
+      }
+      if (cursor < end) contacts.push(cursor === start ? contact : { ...contact, start: cursor });
     }
     for (const [i, path] of paths.entries()) {
       const start: number = Math.max(grip.start, path.start);
