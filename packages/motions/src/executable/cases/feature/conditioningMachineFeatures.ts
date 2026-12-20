@@ -13,6 +13,7 @@ import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
 interface IEquipment {
+  crouch?: AutoMovieMotionHumanWorkout.IRope["crouch"];
   bike?: { model: AutoMovieArchetypeExerciseBike.IParams; seed: number };
   rower?: { model: AutoMovieArchetypeRowingMachine.IParams; seed: number };
   rope?: { model: Omit<AutoMovieArchetypeJumpRope.IParams, "swing">; seed: number };
@@ -27,14 +28,14 @@ export function conditioningMachineFeatures(equipment: IEquipment = {}): readonl
   return [
     {
       name: "machine-cycling",
-      location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 29, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 30, column: 7 },
       performers: [PERFORMER],
       get props() {
         const item = equipment.bike;
         if (!item) throw new MissingMotionFeatureInput("Missing bike geometry and seed.");
         return [AutoMovieMotionHumanObject.prop({
           id: "machine",
-          location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 36, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 37, column: 11 },
           subject: AutoMovieArchetypeExerciseBike.create(item.model, item.seed),
           frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
           fixed: true,
@@ -42,7 +43,7 @@ export function conditioningMachineFeatures(equipment: IEquipment = {}): readonl
       },
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "ride",
-        location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 44, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 45, column: 9 },
         ...AutoMovieMotionHumanWorkout.cycling({
           on: "machine",
           seat: "saddle",
@@ -71,14 +72,14 @@ export function conditioningMachineFeatures(equipment: IEquipment = {}): readonl
     },
     {
       name: "machine-rowing",
-      location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 73, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 74, column: 7 },
       performers: [PERFORMER],
       get props() {
         const item = equipment.rower;
         if (!item) throw new MissingMotionFeatureInput("Missing rowing machine geometry, travel limits and seed.");
         return [AutoMovieMotionHumanObject.prop({
           id: "machine",
-          location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 80, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 81, column: 11 },
           subject: AutoMovieArchetypeRowingMachine.create(item.model, item.seed),
           frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
           fixed: true,
@@ -86,7 +87,7 @@ export function conditioningMachineFeatures(equipment: IEquipment = {}): readonl
       },
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "row",
-        location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 88, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 89, column: 9 },
         ...AutoMovieMotionHumanWorkout.rowing({
           on: "machine",
           seat: "seat",
@@ -120,34 +121,37 @@ export function conditioningMachineFeatures(equipment: IEquipment = {}): readonl
     },
     {
       name: "machine-jump-rope",
-      location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 122, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 123, column: 7 },
       performers: [PERFORMER],
       get props() {
         const item = equipment.rope;
         if (!item) throw new MissingMotionFeatureInput("Missing installed rope mass, cable and handle selection or seed.");
         return [AutoMovieMotionHumanObject.prop({
           id: "rope",
-          location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 129, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 130, column: 11 },
           subject: AutoMovieArchetypeJumpRope.create({
             ...item.model, swing: { separation: 0.6, reach: 0.9 },
           }, item.seed),
           frame: { position: { x: 0, y: 0.9, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
         })];
       },
-      composition: AutoMovieMotionHumanChain.subject("a").play({
-        id: "skip",
-        location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 138, column: 9 },
-        ...AutoMovieMotionHumanWorkout.jumpRope({
-          prop: "rope",
-          rotation: "ropeTurn",
-          leftGrip: "leftGrip",
-          rightGrip: "rightGrip",
-          count: 3,
-          period: 0.6,
-          flight: 0.25,
-          enter: 1,
-        }),
-      }),
+      get composition() {
+        if (!equipment.crouch) throw new MissingMotionFeatureInput("Missing rope turn and landing crouch pose.");
+        return AutoMovieMotionHumanChain.subject("a").play({
+          id: "skip",
+          location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 141, column: 11 },
+          ...AutoMovieMotionHumanWorkout.jumpRope({
+            prop: "rope", crouch: equipment.crouch,
+            rotation: "ropeTurn",
+            leftGrip: "leftGrip",
+            rightGrip: "rightGrip",
+            count: 3,
+            period: 0.6,
+            flight: 0.25,
+            enter: 1,
+          }),
+        });
+      },
       promises: [
         { type: "order", instants: ["ropeUnder1", "ropeUnder2", "ropeUnder3"] },
         // Both feet are off the floor while the cord passes under them.
