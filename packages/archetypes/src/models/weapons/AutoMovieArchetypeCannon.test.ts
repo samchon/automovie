@@ -115,6 +115,17 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
     near(publication.model.properties!.mass, (884 + 900) * POUND, "weight");
   });
 
+  test("both carriage wheels turn freely through recoil and return to battery", (): void => {
+    const { reader } = buildGun();
+    for (const turn of [-126.63799864750894, 720, -720]) {
+      const pose = reader.read({
+        type: "pose",
+        state: { leftSpin: [turn], rightSpin: [turn] },
+      });
+      assert.ok(pose.success, pose.success ? undefined : JSON.stringify(pose.errors));
+    }
+  });
+
   test("agrees with the carriage's table and the tube's on where the muzzle stands, the trail behind on the ground", (): void => {
     const { publication, reader } = buildGun();
     const disc = assemblyParts(publication)("wheel-left", "disc");

@@ -309,12 +309,12 @@ export function declareFieldGun(
           Dimension
         > => ({
           id: side.spin,
-          kind: "knob",
+          // The axle has no stop. Running back into battery reverses the spin.
+          kind: "crank",
           at: {
             part: side.wheel,
             facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
           },
-          travel: 360,
           carries: [side.wheel],
           rides: "recoil",
         }),
