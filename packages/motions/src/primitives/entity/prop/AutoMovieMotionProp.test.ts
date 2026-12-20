@@ -33,7 +33,10 @@ import { movementRig } from "../../../internal/test/motions/movementRig";
  * holds where it stands and the stem leans downwind.
  */
 test("a wind leans the stock flower's stem downwind about its held base", (): void => {
-  const model: IMovementModel = movementModel(AutoMovieArchetypeFlower.create({ location: { file: "packages/motions/src/primitives/entity/prop/AutoMovieMotionProp.test.ts", line: 36, column: 47 }, mass: 0.00213 }));
+  const model: IMovementModel = movementModel(AutoMovieArchetypeFlower.create({
+    location: { file: "packages/motions/src/primitives/entity/prop/AutoMovieMotionProp.test.ts", line: 36, column: 47 },
+    mass: 0.00213,
+  }, 1));
   const height: number | undefined = movementDimensions(model).height;
   assert.ok(height !== undefined);
   const placement: IAutoMovieRigidTransform = {
@@ -477,6 +480,26 @@ test("vegetation bends a branch in the authored wind without a rig", (): void =>
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
   assert.deepEqual(moved.value.wind?.mean, wind.mean);
   assert.ok(moved.value.bodies.length === 1);
+  const { rotation } = moved.value.bodies[0]!.pose(1).root;
+  // Local +X of the branch leans toward world +X while still pointing up.
+  assert.ok(1 - 2 * (rotation.y ** 2 + rotation.z ** 2) > 1e-6);
+  assert.ok(rotation.x * rotation.y + rotation.w * rotation.z > 0);
+});
+
+test("vegetation reports each invalid beam in declaration order", (): void => {
+  const beam = {
+    length: 1, radius: 0.01, tip: 0.005, stiffness: 1e7,
+    density: 600, leaves: 0, damping: 0.2,
+  };
+  const direction: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+  const moved = playMovement({ type: "entity", travels: [{
+    type: "sway", wind: { mean: ZERO }, branches: [
+      { base: ZERO, direction, branch: { ...beam, length: -1 } },
+      { base: ZERO, direction, branch: { ...beam, damping: 2 } },
+    ],
+  }] });
+  assert.ok(!moved.success);
+  assert.deepEqual(moved.errors.map((error) => error.value), [-1, 2]);
 });
 
 /** Several branches of one fixed plant bend together in a shared wind window. */

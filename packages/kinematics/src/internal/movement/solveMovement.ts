@@ -21,6 +21,7 @@ import { bindMovement } from "./bindMovement";
 import { bindPlacedMovement } from "./bindPlacedMovement";
 import { bindRecurring } from "./bindRecurring";
 import { bindRigid } from "./bindRigid";
+import { bindSway } from "./bindSway";
 import { bindTrain } from "./bindTrain";
 import { bindWaterSurface } from "./bindWaterSurface";
 import { movementFinding } from "./movementFinding";
@@ -88,6 +89,8 @@ export function solveMovement(
     return bindLeggedAction(request, occurrence, movement, readPerformance);
   if (movement.type === "occurrence")
     return bindPlacedMovement(occurrence, movement, readPerformance?.());
+  if (movement.type === "entity" && movement.travels?.some((travel) => travel.type === "sway"))
+    return bindSway(request, occurrence, movement);
   const result = bindMovement(request, occurrence, movement);
   if (!result.success) return { type: "movement", occurrence, value: {
     ...result,
