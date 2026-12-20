@@ -80,12 +80,13 @@ test("a generated skeleton shares its derived tapes and T stations with motion a
     const full = compiler.model.product(subject, { type: "measure" });
     if (!full.success) assert.fail(JSON.stringify(full.errors));
     assert.deepEqual(full.value, motion.value);
-    for (const site of ["chestLeft", "chestRight"] as const) {
+    for (const site of ["chestLeft", "chestRight", "backLeft", "backRight"] as const) {
       const surface = compiler.model.product(subject, { type: "humanoidSite", site });
       if (!surface.success) assert.fail(JSON.stringify(surface.errors));
       assert.equal(surface.value.bone, "chest");
-      assert.ok(surface.value.normal.z > 0);
-      assert.ok(site === "chestLeft" ? surface.value.point.x > 0 : surface.value.point.x < 0);
+      const sign = site.startsWith("chest") ? 1 : -1;
+      assert.ok(surface.value.normal.z * sign > 0 && surface.value.point.z * sign > 0);
+      assert.ok(site.endsWith("Left") ? surface.value.point.x > 0 : surface.value.point.x < 0);
     }
     for (const site of ["face", "cheekLeft", "cheekRight", "forehead", "noseBridge", "nose", "mouth", "chin"] as const) {
       const surface = compiler.model.product(subject, { type: "humanoidSite", site });
