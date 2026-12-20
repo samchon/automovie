@@ -1,7 +1,7 @@
 import type {
   AutoMovieEnvironmentFindingKind, IAutoMovieCompiledEnvironment, IAutoMovieCompilerEnvironment,
   IAutoMovieCompilerFinding, IAutoMovieCompilerRegistry, IAutoMovieCompilerRequest, IAutoMovieCompilerSelection,
-  IAutoMovieEnvironmentAnchor, IAutoMovieEnvironmentDeclaration, IAutoMovieEnvironmentReader,
+  IAutoMovieEnvironmentAnchor, IAutoMovieEnvironmentDeclaration, IAutoMovieEnvironmentReader, IAutoMovieEnvironmentWalkable,
   IAutoMovieMotionHumanObstacle, IAutoMovieOpeningClearance, IAutoMovieResult, IAutoMovieSetPieceSupport,
 } from "@automovie/interface";
 
@@ -41,6 +41,14 @@ export function installEnvironment(
       if (errors.length) return { success: false, value: null, errors };
       return environmentAttempt("environment.layout", () => environmentLayout(input,
         (value: unknown): string => context.digest(value)));
+    },
+  });
+  const navigation = registry.register<Pick<IEnvironmentState, "patches" | "portals"> &
+    { spaceId: string; agent: IAutoMovieEnvironmentWalkable.IAgent }, IAutoMovieEnvironmentWalkable,
+    AutoMovieEnvironmentFindingKind, "content">({
+    name: "environment.walkable", keying: "content",
+    execute(_, { input }) {
+      return environmentAttempt("environment.walkable", () => walkableRegions(input, input.spaceId, input.agent));
     },
   });
   const report = registry.register<Parameters<typeof environmentReport>[0], IAutoMovieSetPieceSupport[],
@@ -145,10 +153,18 @@ export function installEnvironment(
           obstacles: state.layout.placements.flatMap((p) => p.bounds && p.entryId !== space.path[0] ? [p.bounds] : []),
         });
       }),
-      walkable: ({ environment, spaceId, agent }) => read(environment, (state) => {
-        layer(state, spaceId);
-        return walkableRegions(state, spaceId, agent);
-      }),
+      walkable({ environment, spaceId, agent }) {
+        const result = resolve(environment);
+        if (!result.success) return result;
+        const { state } = result.value;
+        const selected = environmentAttempt("environment.walkable", () => {
+          layer(state, spaceId);
+          return { spaceId, agent, patches: state.patches.filter((p) => p.support.spaceId === spaceId),
+            portals: state.portals.filter((p) => p.spaceId === spaceId) };
+        });
+        if (!selected.success) return selected;
+        return request.run({}, (context) => navigation(context, { type: "content", input: selected.value }));
+      },
       routeGraph: (key) => read(key, (state) => ({ portals: state.portals, links: state.links })),
       fixture: ({ environment, path }) => read(environment, (state) => {
         const fixture = state.fixtures.get(JSON.stringify(path));

@@ -3,36 +3,85 @@ import type {
 } from "@automovie/interface";
 
 import { rotateVector } from "../rotation/quaternion";
-import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
+import { prepareClipConvexPlan } from "../primitive-meshing/prepareClipConvexPlan";
+import { measurePlanarArea } from "../planar-area/measurePlanarArea";
+import { PLANAR_EPSILON } from "../planar-region/PLANAR_EPSILON";
 import { add, scale } from "../vectors/vector3";
+import { SURFACE_EDGE_TOLERANCE } from "../world-surface-height/SURFACE_EDGE_TOLERANCE";
+import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurfaceContainsPoint";
 import type { IEnvironmentState } from "./IEnvironmentState";
+import { planPieces } from "./planPieces";
+import { walkableGroups } from "./walkableGroups";
+import { walkableSection } from "./walkableSection";
 
 // RecastFilter.cpp:176-201 removes inadequate headroom before erosion.
-// For convex boundary rings use the half-plane form of the inward offset.
-// Clipper2 clipper.offset.cpp:455-478 computes the corresponding mitres.
+// Clipper2 4be46556 CPP/Clipper2Lib/src/clipper.offset.cpp:258-270,336-361
+// and CPP/Tests/TestOffsets.cpp:102-125. Offset only the exposed perimeter.
 export function walkableRegions(
-  state: IEnvironmentState, spaceId: string, { radius, height }: IAutoMovieEnvironmentWalkable.IAgent,
+  state: Pick<IEnvironmentState, "patches" | "portals">, spaceId: string,
+  { radius, height }: IAutoMovieEnvironmentWalkable.IAgent,
 ): IAutoMovieEnvironmentWalkable {
   if (!(Number.isFinite(radius) && radius >= 0 && Number.isFinite(height) && height >= 0))
     throw new RangeError("Invalid agent size");
   const regions: IAutoMovieEnvironmentWalkable.IRegion[] = [];
-  for (const patch of state.patches) {
-    const support = patch.support;
-    if (support.spaceId !== spaceId || !patch.walkable || (patch.headroom ?? Infinity) < height) continue;
-    const ground = prepareGroundRule(patch.rule);
-    const boundary = offset(support.boundary, radius);
+  const eps = SURFACE_EDGE_TOLERANCE;
+  const eligible = state.patches.filter((patch) => patch.support.spaceId === spaceId &&
+    patch.walkable && (patch.headroom ?? Infinity) >= height);
+  for (const group of walkableGroups(eligible)) {
+    const ground = group;
+    const boundary = offset(group.boundary, radius);
     if (boundary.length < 3) continue;
-    const holes = support.holes.map((hole) => offset(hole, -radius));
+    const holes = group.holes.map((hole) => offset(hole, -radius));
+    const id = group.rows[0]!.support.surfaceId;
+    const pieces = planPieces(boundary, holes, id);
+    const section = walkableSection(pieces, group.height);
+    const contains = prepareSurfaceContainsPoint(group.boundary);
+    const voids = group.holes.map((h) => prepareSurfaceContainsPoint(h, false));
     const openings: IAutoMovieEnvironmentWalkable.IOpening[] = [];
     for (const portal of state.portals) {
       if (portal.spaceId !== spaceId || portal.width < 2 * radius || (portal.height ?? Infinity) < height) continue;
+      const p = portal.frame.position;
+      if (!contains(p) || voids.some((test) => test(p)) || Math.abs(group.height(p.x, p.z) - p.y) > eps) continue;
       const shift = rotateVector(portal.frame.rotation, { x: portal.width / 2 - radius, y: 0, z: 0 });
-      openings.push({ portalId: portal.id, from: add(portal.frame.position, scale(shift, -1)),
-        to: add(portal.frame.position, shift) });
+      let center = p;
+      for (const ring of [group.boundary, ...group.holes]) {
+        const winding = Math.sign(area(ring)) * (ring === group.boundary ? 1 : -1);
+        for (const [i, a] of ring.entries()) {
+          const b = ring[(i + 1) % ring.length]!;
+          const length = Math.hypot(b.x - a.x, b.z - a.z);
+          const nx = (a.z - b.z) / length;
+          const nz = (b.x - a.x) / length;
+          const along = (p.x - a.x) * nz - (p.z - a.z) * nx;
+          if (along < -eps || along > length + eps || Math.abs((p.x - a.x) * nx + (p.z - a.z) * nz) > eps ||
+            Math.abs(shift.x * nx + shift.z * nz) > eps) continue;
+          center = { x: p.x + winding * radius * nx, y: p.y, z: p.z + winding * radius * nz };
+        }
+      }
+      for (const [from, to] of section(add(center, scale(shift, -1)), add(center, shift)))
+        openings.push({ portalId: portal.id, from, to });
     }
-    const { surfaceId, availableStart } = support;
-    regions.push({ id: surfaceId, boundary, holes, openings, seams: [],
-      patches: [{ surfaceId, availableStart, boundary, holes }] });
+    const seams = group.seams.flatMap(({ surfaces, points }) => points.slice(1).flatMap((p, i) =>
+      section(points[i]!, p).map((points) => ({ surfaces, points }))));
+    const patches: IAutoMovieEnvironmentWalkable.IPatch[] = [];
+    const clips = pieces.map(prepareClipConvexPlan);
+    for (const { support } of group.rows) {
+      const { surfaceId, availableStart } = support;
+      if (!radius) patches.push({ surfaceId, availableStart, boundary: support.boundary, holes: support.holes });
+      else if (group.rows.length === 1 || group.rows[0]!.rule.kind === "graded" && surfaceId === id)
+        patches.push({ surfaceId, availableStart, boundary, holes });
+      else for (const ring of planPieces([...support.boundary], support.holes.map((h) => [...h]), surfaceId))
+        for (const clip of clips) {
+          const polygon = clip(ring);
+          if (Math.abs(area(polygon)) <= PLANAR_EPSILON) continue;
+          patches.push({ surfaceId, availableStart, holes: [], boundary: polygon.map(({ x, z }) =>
+            ({ x, y: group.height(x, z), z })) });
+        }
+    }
+    regions.push({ id, boundary, holes, openings, seams, patches });
+
+    function area(ring: readonly IAutoMovieVector3[]): number {
+      return ring.length < 3 ? 0 : measurePlanarArea(ring.map((p) => ({ x: p.x, y: p.z })));
+    }
 
     function offset(ring: readonly IAutoMovieVector3[], distance: number): IAutoMovieVector3[] {
       if (!distance) return [...ring];
@@ -52,8 +101,6 @@ export function walkableRegions(
       const result: IAutoMovieVector3[] = [];
       for (const [i, curr] of edges.entries()) {
         const prev = edges[(i + edges.length - 1) % edges.length]!;
-        const determinant: number = prev.x * curr.z - prev.z * curr.x;
-        if (determinant * area < 0) throw new RangeError("A concave navigation offset needs a decomposed region");
         const divisor: number = 1 + prev.x * curr.x + prev.z * curr.z;
         if (!(divisor > 0)) throw new RangeError("Reversed navigation edge");
         const x: number = curr.a.x + distance * (prev.x + curr.x) / divisor;
@@ -63,7 +110,13 @@ export function walkableRegions(
       for (const [i, p] of result.entries()) {
         const q = result[(i + 1) % result.length]!;
         const edge = edges[i]!;
-        if (((q.x - p.x) * edge.z - (q.z - p.z) * edge.x) * area <= 0) return [];
+        if (((q.x - p.x) * edge.z - (q.z - p.z) * edge.x) * area <= 0) {
+          if (edges.some((v, k) => {
+            const u = edges[(k + edges.length - 1) % edges.length]!;
+            return (u.x * v.z - u.z * v.x) * area < 0;
+          })) throw new RangeError("Agent offset splits or collapses a concave boundary");
+          return [];
+        }
       }
       return result;
     }

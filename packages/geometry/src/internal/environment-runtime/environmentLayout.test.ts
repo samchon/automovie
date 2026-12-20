@@ -171,6 +171,27 @@ test("a later literal anchor places a block while layer samples distinguish hole
   assert.throws(() => environmentReader(state, { spaces: [], anchors: [["a", "b", "amenities", "spot"]] }));
 });
 
+test("coincident floor seams stay traversable while only the inset wall admits the portal", (): void => {
+  const spaceId = "hall";
+  const patches = [0, 2, 6].map((x) => {
+    const polygon = [{ x, y: 0, z: 0 }, { x: x + 2, y: 0, z: 0 }, { x: x + 2, y: 0, z: 2 }, { x, y: 0, z: 2 }];
+    return environmentPatch("building", spaceId, { id: "floor" + x, kind: "floor", polygon,
+      anchor: polygon[0]!, availableStart: x }, environmentFrame(), true);
+  });
+  const portal = { id: "door", kind: "opening", spaceId, width: 1, height: 2,
+    frame: environmentFrame({ x: 1, y: 0, z: 0 }) } as const;
+  const query = (height: number) => walkableRegions({ patches, portals: [portal] }, spaceId, { radius: 0.25, height });
+  const { regions } = query(1.8);
+  assert.equal(regions.length, 2);
+  assert.equal(regions[0]!.seams.length, 1);
+  assert.deepEqual(regions[0]!.patches.map((patch) => patch.availableStart), [0, 2]);
+  assert.deepEqual(regions[0]!.openings, [{ portalId: "door", from: { x: 0.75, y: 0, z: 0.25 },
+    to: { x: 1.25, y: 0, z: 0.25 } }]);
+  assert.equal(regions[1]!.openings.length, 0);
+  assert.equal(query(2.1).regions[0]!.openings.length, 0);
+  assert.equal(portal.frame.position.z, 0);
+});
+
 test("surface finishes override material classes and disagreeing equal owners are ambiguous", (): void => {
   const point = { spaceId: "floor", x: 0.1, z: 0.1 };
   const polygon = [{ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }];
