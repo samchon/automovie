@@ -333,8 +333,16 @@ export namespace TakeCompute {
         }
         function record(): ITake | IRefusedTake {
           const textiles = textileSource?.record();
-          const readers: ((seconds: number) => SceneTrack.IPlacement[])[] =
-            objects.map(propReader(ready, sample));
+          const endSample = ready.performance.read({ filmSecond: duration });
+          const endPerformers: ReadonlyMap<string, IAutoMoviePerformanceReader.ISubject> =
+            endSample.success
+              ? new Map(endSample.value.performers.map((performer) => [performer.id, performer]))
+              : new Map();
+          const readers: ((
+            seconds: number,
+            performers: ReadonlyMap<string, IAutoMoviePerformanceReader.ISubject>,
+          ) => SceneTrack.IPlacement[])[] =
+            objects.map(propReader(ready, sample, endPerformers));
           const lastFrame: number = AutoMovieRenderFrameGrid.last(duration, fps);
           const time = (frame: number): number => AutoMovieRenderFrameGrid.time(frame, duration, fps);
           // Bind every display, textile and reader before timing the first frame.
@@ -358,9 +366,11 @@ export namespace TakeCompute {
                 frameSample.value.performers,
                 seconds,
               );
+              const sampledPerformers: ReadonlyMap<string, IAutoMoviePerformanceReader.ISubject> =
+                new Map(frameSample.value.performers.map((performer) => [performer.id, performer]));
               return [
                 ...figurePlacements,
-                ...readers.map((read) => read(seconds)),
+                ...readers.map((read) => read(seconds, sampledPerformers)),
               ];
             },
             { subjects, time },
@@ -483,12 +493,20 @@ export namespace TakeCompute {
   function propReader(
     { performance, models, trajectories }: PlaygroundPerformance.IBuilt,
     observe: PlaygroundConstraintRefusal.ObserveSample,
+    endPerformers: ReadonlyMap<string, IAutoMoviePerformanceReader.ISubject>,
   ): (
     object: IPlaygroundComposition.IObject,
-  ) => (seconds: number) => SceneTrack.IPlacement[] {
+  ) => (
+    seconds: number,
+    performers: ReadonlyMap<string, IAutoMoviePerformanceReader.ISubject>,
+  ) => SceneTrack.IPlacement[] {
     return (object: IPlaygroundComposition.IObject) => {
       const subject: string = object.subject;
       const ORIGIN = { x: 0, y: 0, z: 0 } as const;
+      const ride: playgroundVehicleTrajectory.ITrajectory | undefined = trajectories.get(subject);
+      const isPerformer: boolean = ride?.movement !== undefined;
+      const poseAt: playgroundVehicleTrajectory.ITrajectory["model"] | undefined =
+        ride?.linkParts === undefined ? undefined : ride.model;
       const propAt = (filmSecond: number): IAutoMovieRigidTransform => {
         const res = performance.prop(subject, { filmSecond });
         for (const warning of res.warnings ?? [])
@@ -500,7 +518,7 @@ export namespace TakeCompute {
         }
         return res.value;
       };
-      const stateAt = (filmSecond: number): Record<string, number> => {
+      const propStateAt = (filmSecond: number): Record<string, number> => {
         const res = performance.propPose(subject, { filmSecond });
         if (!res.success) return {};
         const travels: Record<string, number> = {};
@@ -508,11 +526,17 @@ export namespace TakeCompute {
           if (value !== undefined) travels[key] = value;
         return travels;
       };
-      const ride: playgroundVehicleTrajectory.ITrajectory | undefined = trajectories.get(subject);
-      const poseAt: playgroundVehicleTrajectory.ITrajectory["model"] | undefined =
-        ride?.linkParts === undefined ? undefined : ride.model;
-      const driven: boolean =
-        Object.keys(stateAt(performance.interval.end)).length !== 0;
+      const performerTravels = (
+        performer: IAutoMoviePerformanceReader.ISubject | undefined,
+      ): Record<string, number> => {
+        if (performer === undefined || poseAt !== undefined) return {};
+        const travels: Record<string, number> = {};
+        for (const { joint, value } of performer.travel) travels[joint] = value;
+        return travels;
+      };
+      const driven: boolean = isPerformer
+        ? Object.keys(performerTravels(endPerformers.get(subject))).length !== 0
+        : Object.keys(propStateAt(performance.interval.end)).length !== 0;
       const model: SceneArchetype.Model | null = driven || poseAt !== undefined
         ? models.get(subject) ?? null
         : null;
@@ -522,10 +546,27 @@ export namespace TakeCompute {
           for (const id of affordance.parts ?? []) moving.add(id);
       let previous: string | undefined;
       let parts: SceneTrack.IPlacement[] = [];
-      return (seconds: number): SceneTrack.IPlacement[] => {
-        const frame: IAutoMovieRigidTransform = propAt(seconds);
+      return (
+        seconds: number,
+        performers: ReadonlyMap<string, IAutoMoviePerformanceReader.ISubject>,
+      ): SceneTrack.IPlacement[] => {
+        const sampledPerformer: IAutoMoviePerformanceReader.ISubject | undefined =
+          isPerformer ? performers.get(subject) : undefined;
+        if (isPerformer && sampledPerformer === undefined) {
+          const message = `Missing sampled performer transform for ${subject} at ${seconds} s.`;
+          observe(PlaygroundConstraintRefusal.sampled(
+            PlaygroundConstraintRefusal.finding(
+              subject, "performers", subject, message, "Include the moving subject in the prepared performance.",
+            ),
+            subject, seconds, ORIGIN,
+          ));
+          throw new Error(message);
+        }
+        const frame: IAutoMovieRigidTransform =
+          sampledPerformer !== undefined ? sampledPerformer.root : propAt(seconds);
         if (model !== null && moving.size !== 0) {
-          const state: Record<string, number> = stateAt(seconds);
+          const state: Record<string, number> =
+            sampledPerformer !== undefined ? performerTravels(sampledPerformer) : propStateAt(seconds);
           const key: string | undefined = poseAt === undefined ? JSON.stringify(state) : undefined;
           if (poseAt !== undefined || key !== previous) {
             const sampled: IAutoMovieResult<SceneArchetype.Model, IAutoMovieError, null> | undefined =
