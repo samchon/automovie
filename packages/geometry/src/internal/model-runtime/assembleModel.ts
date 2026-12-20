@@ -24,12 +24,13 @@ import { modelSite } from "./modelSite";
 import { placeModel } from "./placeModel";
 
 export function assembleModel(
-  input: IModelInput,
+  source: IModelInput,
   build: (shape: IAutoMovieModelShape, physical: boolean, index: number) => readonly IModelForm[],
   digest: (value: unknown) => string,
   issues: ModelIssues = new ModelIssues(),
 ): IModelRecord {
-  const layout: ReturnType<typeof placeModel> = placeModel(input, build, issues);
+  const layout: ReturnType<typeof placeModel> = placeModel(source, build, issues);
+  const input = layout.input;
   const materials: IAutoMovieMaterial[] = [...input.materials];
   const used: Set<string> = new Set(layout.placed.keys());
   const pieces: IModelPiece[] = [];

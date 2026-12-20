@@ -370,3 +370,35 @@ test("one scale grounds a slanted sole and excludes the hemispheres from the anc
   const sole = reader.read({ type: "extent", parts: ["b"], state: {}, along: { x: 0, y: 1, z: 0 } });
   assert.ok(sole.success && Math.abs(sole.value.min) < 1e-12);
 });
+
+test("a repeated handle follows the same course frame as its post and preserves explicit ids", (): void => {
+  const record = compile({ ...panel, sites: [], joints: [], connections: [],
+    parts: [{ id: "platform", shape: { type: "box", width: 4, height: 1, depth: 4 } }, {
+      id: "bar", shape: { type: "strut", radius: 0.05, from: { part: null, offset: { z: 1 } },
+        to: { part: null, offset: { z: 1, y: 1 } } },
+    }], repeats: [{ parts: ["bar"], separator: "", tail: "Post", count: 4,
+      course: { type: "circle" }, at: { part: "platform", align: { y: "max" } },
+      sites: [{ id: "bar", kind: "handle", at: { part: null, offset: { z: 1, y: 0.5 } } }],
+    }],
+  });
+  assert.deepEqual(record.model.parts.map((p) => p.id), ["platform", "bar0Post", "bar1Post", "bar2Post", "bar3Post"]);
+  for (const [i, site] of record.model.affordances.entries()) {
+    assert.equal(site.id, "bar" + i);
+    assert.deepEqual(site.frame.translation, record.model.parts[i + 1]!.transform!.translation);
+    assert.equal(site.frame.translation.y, 1);
+  }
+  assert.ok(Math.abs(record.model.affordances[1]!.frame.translation.x - 1) < 1e-12);
+});
+
+test("an open line omits the final rail, retains its last post and resolves per-copy mass", (): void => {
+  const record = compile({ ...panel, joints: [], connections: [], physics: { material: "steel" },
+    sites: [{ id: "last", kind: "handle", at: { part: "post", copy: "last" } }],
+    parts: [{ id: "post", shape: { type: "box", width: 0.1, height: 0.5, depth: 0.1 } }, {
+      id: "rail", shape: { type: "strut", radius: 0.05, from: { part: "post" }, to: { part: "post", copy: "next" } },
+    }], repeats: [{ parts: ["post", "rail"], first: 1, step: 2, mass: 3,
+      course: { type: "line", along: "x", align: "center", length: 4 }, spacing: { most: 2 } }],
+  });
+  assert.deepEqual(record.model.parts.map((p) => p.id), ["post-1", "post-3", "post-5", "rail-1", "rail-3"]);
+  assert.equal(record.model.affordances[0]!.frame.translation.x, 2);
+  assert.ok(Math.abs(record.model.properties!.mass - 9) < 1e-12);
+});

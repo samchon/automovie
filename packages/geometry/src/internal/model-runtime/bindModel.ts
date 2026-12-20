@@ -2,7 +2,7 @@ import type {
   AutoMovieModelUnit, IAutoMovieCompilerOwner, IAutoMovieCompilerQueryContext,
   IAutoMovieModelAnchor, IAutoMovieModelConnection, IAutoMovieModelDeclaration,
   IAutoMovieModelDraw, IAutoMovieModelElement, IAutoMovieModelEntity, IAutoMovieModelFragment,
-  IAutoMovieModelJoint, IAutoMovieModelLine, IAutoMovieModelPhysics, IAutoMovieModelSite,
+  IAutoMovieModelJoint, IAutoMovieModelLine, IAutoMovieModelPhysics, IAutoMovieModelRepeat, IAutoMovieModelSite,
   IAutoMovieModelVehicle,
 } from "@automovie/interface";
 
@@ -30,7 +30,7 @@ export function bindModel(
   const gear = member.field("runningGear")?.value;
   const correction = member.field("correction")?.value;
   const physics = member.field("physics")?.value;
-  for (const field of ["attachment", "bends", "repeats"] as const) {
+  for (const field of ["attachment", "bends"] as const) {
     const value = member.field(field)?.value;
     if (value && (!Array.isArray(value) || value.length))
       issues.errors.push(familyFinding("model.bind", "unsupported", [field], null,
@@ -43,6 +43,7 @@ export function bindModel(
     family: member.field("draw")!.value.family, stands: member.field("stands")?.value ?? false,
     parts: list<IAutoMovieModelElement>("parts", member.field("parts")!.value),
     partIndices,
+    repeats: list<IAutoMovieModelRepeat>("repeats", member.field("repeats")?.value),
     sites: list<IAutoMovieModelSite>("sites", member.field("sites")?.value),
     joints: list<IAutoMovieModelJoint>("joints", member.field("joints")?.value),
     connections: list<IAutoMovieModelConnection>("connections", member.field("connections")?.value),

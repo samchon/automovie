@@ -11,6 +11,7 @@ import { add, dot, normalize, scale } from "../vectors/vector3";
 import type { IModelInput } from "./IModelInput";
 import type { IModelPlacement } from "./IModelPlacement";
 import { ModelIssues } from "./ModelIssues";
+import { expandModel } from "./expandModel";
 import { floorChains } from "./floorChains";
 import { invertFrame } from "./invertFrame";
 import { modelAnchor } from "./modelAnchor";
@@ -19,13 +20,15 @@ import { partSpan } from "./partSpan";
 import { placementExtent } from "./placementExtent";
 
 export function placeModel(
-  input: IModelInput,
+  source: IModelInput,
   build: (shape: IAutoMovieModelShape, physical: boolean, index: number) => readonly IModelForm[],
   issues: ModelIssues = new ModelIssues(),
 ): {
+  input: IModelInput;
   placed: Map<string, IModelPlacement>;
   anchor: (a: IAutoMovieModelAnchor) => IAutoMovieTransform;
 } {
+  const { model: input, frame: copy } = expandModel(source);
   const elements: Map<string, IAutoMovieModelElement> = new Map();
   const connections: Map<string, IAutoMovieModelConnection> = new Map();
   const contacts: Map<string, IAutoMovieModelJoint | IAutoMovieModelSite> = new Map();
@@ -81,10 +84,10 @@ export function placeModel(
     for (const item of ordered.values())
       item.frame = { ...item.frame, translation: add(item.frame.translation, shift) };
   }
-  return { placed: ordered, anchor };
+  return { input, placed: ordered, anchor };
 
   function anchor(a: IAutoMovieModelAnchor): IAutoMovieTransform {
-    return modelAnchor(a, place, contact, (): Iterable<IModelPlacement> => placed.values());
+    return modelAnchor(a, place, contact, (): Iterable<IModelPlacement> => placed.values(), copy);
   }
 
   function contact(name: string): IAutoMovieTransform {
@@ -151,6 +154,9 @@ export function placeModel(
         item.frame.translation = add(item.frame.translation, scale(direction, Math.max(0, stop + link.clear.gap - near)));
       }
     }
+    if (!link && shape.type !== "strut" && shape.type !== "plate" && shape.type !== "oval" &&
+      shape.type !== "path" && shape.type !== "convex" && shape.type !== "loft")
+      item.frame = copy(element, anchor) ?? item.frame;
     placed.set(name, item);
     return item;
   }

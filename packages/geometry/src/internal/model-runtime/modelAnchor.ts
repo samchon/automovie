@@ -14,6 +14,8 @@ import { inverse, multiply, prepareFromEuler, rotateVector } from "../rotation/q
 import { add, dot, scale, subtract } from "../vectors/vector3";
 import type { IModelPlacement } from "./IModelPlacement";
 import { castModelAnchor } from "./castModelAnchor";
+import { courseShare } from "./courseShare";
+import type { expandModel } from "./expandModel";
 import { extrusionEdge } from "./extrusionEdge";
 import { floorContact } from "./floorContact";
 import { modelPartName } from "./modelPartName";
@@ -26,10 +28,11 @@ export function modelAnchor(
   part: (id: string) => IModelPlacement,
   contact: (id: string) => IAutoMovieTransform,
   all: () => Iterable<IModelPlacement>,
+  copy?: ReturnType<typeof expandModel>["frame"],
 ): IAutoMovieTransform {
   const name: string | null = modelPartName(anchor.part);
   const placed: IModelPlacement | undefined = name === null ? undefined : part(name);
-  let frame: IAutoMovieTransform = placed?.frame ?? identity();
+  let frame: IAutoMovieTransform = placed?.frame ?? copy?.(anchor, resolve) ?? identity();
   let forms: readonly IModelForm[] = placed?.forms ?? [];
   const feature = typeof anchor.part === "object" && anchor.part ? anchor.part.feature : undefined;
   if (placed && feature !== undefined) {
@@ -114,8 +117,7 @@ export function modelAnchor(
       position = add(position, rotateVector(frame.rotation, { x: r * Math.cos(angle), y: 0, z: r * Math.sin(angle) }));
     } else {
       const mode = "course" in spread ? spread.course.space : spread.space;
-      const t: number = mode === "around" ? (index + 0.5) / count : mode === "evenly" ? (index + 1) / (count + 1)
-        : mode === "start" ? index / count : count > 1 ? index / (count - 1) : 0.5;
+      const t: number = courseShare(index, count, mode);
       if ("to" in spread) position = add(position, scale(subtract(resolve(spread.to).translation, position), t));
       else {
         const line = spread.course;
@@ -142,6 +144,6 @@ export function modelAnchor(
   return of(position, rotation);
 
   function resolve(input: IAutoMovieModelAnchor): IAutoMovieTransform {
-    return modelAnchor(input, part, contact, all);
+    return modelAnchor(input, part, contact, all, copy);
   }
 }
