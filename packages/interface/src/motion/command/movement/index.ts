@@ -108,6 +108,7 @@ export type * from "./IAutoMovieMotionTrajectoryBeside";
 export type * from "./IAutoMovieMotionTrajectoryHitched";
 export type * from "./IAutoMovieMotionTravel";
 export type * from "./IAutoMovieMotionTravelBand";
+export type * from "./IAutoMovieMotionTravelChainWave";
 export type * from "./IAutoMovieMotionTravelHeld";
 export type * from "./IAutoMovieMotionTravelIndexed";
 export type * from "./IAutoMovieMotionTravelLever";
