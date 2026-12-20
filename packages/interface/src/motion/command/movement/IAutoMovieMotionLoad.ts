@@ -1,4 +1,4 @@
-import type { IAutoMovieEntity } from "../../../entity/IAutoMovieEntity";
+import type { IAutoMovieCompilerReference } from "../../../compiler";
 import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAutoMovieRigidTransform";
 
 /**
@@ -7,7 +7,7 @@ import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAuto
  */
 export interface IAutoMovieMotionLoad {
   /** The carried entity. */
-  readonly entity: IAutoMovieEntity<string>;
+  readonly model: IAutoMovieCompilerReference;
 
   /** Its world pose before it is taken. */
   readonly placement: IAutoMovieRigidTransform;

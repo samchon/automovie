@@ -45,7 +45,7 @@ export namespace IAutoMovieMotionSpacingDriven {
     readonly id: string;
 
     /** Its centreline in the way of travel. The trajectory's timing is unused. */
-    readonly trajectory: IAutoMovieMotionTrajectory.IPlan;
+    readonly trajectory: IAutoMovieMotionTrajectory.ITrajectory;
 
     /**
      * Metres.

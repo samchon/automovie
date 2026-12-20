@@ -1,5 +1,5 @@
-import type { IAutoMovieEntity } from "../../../entity/IAutoMovieEntity";
-import type { IAutoMovieMotionGround } from "../../trajectory/IAutoMovieMotionGround";
+import type { IAutoMovieCompilerReference } from "../../../compiler";
+import type { IAutoMovieMotionGroundSource } from "../../IAutoMovieMotionGroundSource";
 import type { IAutoMovieMotionMovement } from "./IAutoMovieMotionMovement";
 
 /**
@@ -15,7 +15,7 @@ export interface IAutoMovieMotionMovementDrawn {
   readonly type: "drawn";
 
   /** The load. */
-  readonly entity: IAutoMovieEntity<string>;
+  readonly model: IAutoMovieCompilerReference;
 
   /** The load's site the draught is hooked to. */
   readonly coupling: string;
@@ -33,8 +33,8 @@ export interface IAutoMovieMotionMovementDrawn {
    */
   readonly length: number;
 
-  /** The ground it is drawn over; level under the leader when absent. */
-  readonly ground?: IAutoMovieMotionGround;
+  /** Omission requests the leader's support. Refuse when unavailable. */
+  readonly ground?: IAutoMovieMotionGroundSource;
 
   /**
    * The load's sites that rest on the ground while nothing is in it. Sites on

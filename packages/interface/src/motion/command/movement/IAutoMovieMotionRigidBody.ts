@@ -1,4 +1,4 @@
-import type { IAutoMovieEntity } from "../../../entity/IAutoMovieEntity";
+import type { IAutoMovieCompilerReference } from "../../../compiler";
 import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieMotionPropLaunchAimSpeed } from "../../entity/prop/IAutoMovieMotionPropLaunchAimSpeed";
@@ -8,7 +8,7 @@ import type { IAutoMovieMotionRigidShape } from "./IAutoMovieMotionRigidShape";
 /** One loose or fixed body at the second it is let go. */
 export interface IAutoMovieMotionRigidBody {
   /** The displayed prop. Absent for a body without a rig. */
-  readonly entity?: IAutoMovieEntity<string>;
+  readonly model?: IAutoMovieCompilerReference;
 
   /** What its contact and its mass come from. */
   readonly shape: IAutoMovieMotionRigidShape;

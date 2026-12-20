@@ -13,19 +13,20 @@ export interface IAutoMovieModelQueries {
    * A string selects a submitted model. A declaration is local to this call.
    * Its dependencies resolve in the current forest without replacing any root.
    */
-  compile(model: string | IAutoMovieModelDeclaration | IAutoMovieSuppliedModel): IAutoMovieCompilerResult<
+  compile(model: string | IAutoMovieModelDeclaration | IAutoMovieSuppliedModel | IAutoMovieModelQueries.IKey): IAutoMovieCompilerResult<
     IAutoMovieModelPublication,
     IAutoMovieModelReader.Finding
   >;
 
   /** Resolve only the requested rest product. An unavailable measurement refuses. */
   product<const Request extends IAutoMovieModelQueries.IProduct>(
+    model: string | IAutoMovieModelPublication | IAutoMovieModelQueries.IKey,
     request: Request,
   ): IAutoMovieCompilerResult<IAutoMovieModelProducts[Request["type"]], IAutoMovieModelReader.Finding>;
 
   /** Bind the named sites and tables to this immutable model occurrence. */
   prepare(
-    key: IAutoMovieModelQueries.IKey,
+    model: string | IAutoMovieModelPublication | IAutoMovieModelQueries.IKey,
     request: IAutoMovieModelReader.IPreparation,
   ): IAutoMovieCompilerResult<IAutoMovieModelReader, IAutoMovieModelReader.Finding>;
 }
@@ -48,7 +49,7 @@ export namespace IAutoMovieModelQueries {
 
   /** Distribute over the product name so a union cannot lose required arguments. */
   export type IProduct = {
-    [Name in keyof IAutoMovieModelProducts]: IKey &
+    [Name in keyof IAutoMovieModelProducts]:
       { readonly type: Name } &
       (Name extends keyof IArguments ? IArguments[Name] : unknown);
   }[keyof IAutoMovieModelProducts];

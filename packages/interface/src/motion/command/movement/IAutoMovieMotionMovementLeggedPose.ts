@@ -1,3 +1,5 @@
+import type { IAutoMovieCompilerReference } from "../../../compiler";
+import type { IAutoMovieMotionGroundSource } from "../../IAutoMovieMotionGroundSource";
 import type { IAutoMovieMotionLegged } from "../../entity/legged/IAutoMovieMotionLegged";
 import type { IAutoMovieMotionLeggedAttention } from "../../entity/legged/IAutoMovieMotionLeggedAttention";
 import type { IAutoMovieMotionLeggedBreath } from "../../entity/legged/IAutoMovieMotionLeggedBreath";
@@ -5,7 +7,9 @@ import type { IAutoMovieMotionLeggedTwitch } from "../../entity/legged/IAutoMovi
 
 /** A legged entity passing through keyed postures over its planted feet. */
 export interface IAutoMovieMotionMovementLeggedPose
-  extends IAutoMovieMotionLegged.IPose<string, string, string> {
+  extends Omit<IAutoMovieMotionLegged.IPose<string, string, string>, "entity" | "ground"> {
+  readonly model: IAutoMovieCompilerReference;
+  readonly ground: IAutoMovieMotionGroundSource;
   /** The keyed postures. */
   readonly type: "leggedPose";
 

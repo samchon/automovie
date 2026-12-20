@@ -1,4 +1,4 @@
-import type { IAutoMovieEntity } from "../../../entity/IAutoMovieEntity";
+import type { IAutoMovieCompilerReference } from "../../../compiler";
 import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieMotionCoursePath } from "./IAutoMovieMotionCoursePath";
 
@@ -23,7 +23,7 @@ export namespace IAutoMovieMotionSpacingCoupled {
   /** One member and the stretch of path it occupies. */
   export interface IMember {
     /** The displayed entity. */
-    readonly entity: IAutoMovieEntity<string>;
+    readonly model: IAutoMovieCompilerReference;
 
     /**
      * Path distance between its leading and trailing points, metres.

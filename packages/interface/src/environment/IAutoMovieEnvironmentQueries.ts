@@ -103,23 +103,28 @@ export interface IAutoMovieEnvironmentQueries {
 
 /** Structural keys retain occurrence identity independently of content. */
 export namespace IAutoMovieEnvironmentQueries {
-  /** The enclosing scope disambiguates inline declarations. */
-  export interface IKey extends IAutoMovieCompilerScope {
-    /** Authored id in its owner's environment collection. */
+  /** A retained compilation is never looked up again by its authored id. */
+  export type IKey = string | IAutoMovieCompiledEnvironment | IAutoMovieEnvironmentQueries.IScoped;
+
+  export interface IScoped extends IAutoMovieCompilerScope {
     readonly environmentId: string;
   }
 
   /** A requested anchor, mechanism or ride in the environment. */
-  export interface INamed extends IKey {
+  export interface INamed {
+    readonly environment: IKey;
     /** Scoped occurrence path. */
     readonly path: IAutoMovieEnvironmentAnchor["path"];
   }
 
   /** World point in an identified layer. */
-  export interface IGround extends IKey, IAutoMovieEnvironmentGround.IPoint {}
+  export interface IGround extends IAutoMovieEnvironmentGround.IPoint {
+    readonly environment: IKey;
+  }
 
   /** Only the requested kind and layer participate in this projection. */
-  export interface ISupports extends IKey {
+  export interface ISupports {
+    readonly environment: IKey;
     /** Compiled space id. */
     readonly spaceId: string;
 
@@ -128,7 +133,8 @@ export namespace IAutoMovieEnvironmentQueries {
   }
 
   /** Recast.h:243–254 reads the agent dimensions separately from the mesh. */
-  export interface IWalkable extends IKey {
+  export interface IWalkable {
+    readonly environment: IKey;
     /** Layer to erode. */
     readonly spaceId: string;
 
@@ -137,13 +143,16 @@ export namespace IAutoMovieEnvironmentQueries {
   }
 
   /** Jolt AABox.h:164–168 includes touching faces. */
-  export interface IWithin extends IKey {
+  export interface IWithin {
+    readonly environment: IKey;
     /** Finite ordered world bounds of the whole query volume, in metres. */
     readonly bound: IAutoMovieWorldBounds;
   }
 
   /** Prepared demand for one environment. */
-  export interface IPrepare extends IKey, IAutoMovieEnvironmentReader.IRequest {}
+  export interface IPrepare extends IAutoMovieEnvironmentReader.IRequest {
+    readonly environment: IKey;
+  }
 
   /** Each operation infers its result directly from the selected member. */
   export type IRead<Key, Value> = (key: Key) => IAutoMovieCompilerResult<Value, AutoMovieEnvironmentFindingKind>;

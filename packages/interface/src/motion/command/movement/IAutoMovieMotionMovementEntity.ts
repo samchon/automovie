@@ -1,4 +1,4 @@
-import type { IAutoMovieEntity } from "../../../entity/IAutoMovieEntity";
+import type { IAutoMovieCompilerReference } from "../../../compiler";
 import type { IAutoMovieMotionCourse } from "./IAutoMovieMotionCourse";
 import type { IAutoMovieMotionLoad } from "./IAutoMovieMotionLoad";
 import type { IAutoMovieMotionTravel } from "./IAutoMovieMotionTravel";
@@ -9,7 +9,7 @@ export interface IAutoMovieMotionMovementEntity {
   readonly type: "entity";
 
   /** The moving rig. Absent to move a body frame without a displayed rig. */
-  readonly entity?: IAutoMovieEntity<string>;
+  readonly model?: IAutoMovieCompilerReference;
 
   /** What the root follows. The origin when absent. */
   readonly course?: IAutoMovieMotionCourse;

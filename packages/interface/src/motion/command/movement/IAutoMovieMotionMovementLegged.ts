@@ -1,3 +1,6 @@
+import type { IAutoMovieCompilerReference } from "../../../compiler";
+import type { IAutoMovieMotionGroundSource } from "../../IAutoMovieMotionGroundSource";
+import type { IAutoMovieMotionTrajectory } from "../../trajectory/IAutoMovieMotionTrajectory";
 import type { IAutoMovieMotionLegged } from "../../entity/legged/IAutoMovieMotionLegged";
 import type { IAutoMovieMotionLeggedAttention } from "../../entity/legged/IAutoMovieMotionLeggedAttention";
 import type { IAutoMovieMotionLeggedBreath } from "../../entity/legged/IAutoMovieMotionLeggedBreath";
@@ -19,18 +22,22 @@ export interface IAutoMovieMotionMovementLegged
     Partial<
       Pick<
         IAutoMovieMotionLegged.IMove<string, string, string, string>,
-        "entity" | "neck" | "tail" | "lean" | "ground"
+        "neck" | "tail" | "lean"
       >
     > {
   /** The walking, trotting or running entity. */
   readonly type: "legged";
+  /** Omit for footfall timing alone. */
+  readonly model?: IAutoMovieCompilerReference;
+  /** Required when fitting feet to a placed support. */
+  readonly ground?: IAutoMovieMotionGroundSource;
 
   /**
    * The trajectory its root follows, or its place beside a leader or in a
    * hitched team.
    */
   readonly trajectory:
-    | IAutoMovieMotionLegged.IProps["trajectory"]
+    | IAutoMovieMotionTrajectory.ITrajectory
     | IAutoMovieMotionTrajectoryBeside
     | IAutoMovieMotionTrajectoryHitched;
 

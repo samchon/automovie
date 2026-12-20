@@ -1,4 +1,4 @@
-import type { IAutoMovieCompilerReference } from "../../compiler";
+import type { IAutoMovieMotionGroundSource } from "../IAutoMovieMotionGroundSource";
 import type { IAutoMovieMotionVehicleDrive } from "../entity/vehicle/IAutoMovieMotionVehicleDrive";
 import type { IAutoMovieMotionTrajectory } from "../trajectory/IAutoMovieMotionTrajectory";
 
@@ -12,7 +12,7 @@ export interface IAutoMovieMotionVehicleCourseBinding {
 
   readonly trajectory: IAutoMovieMotionTrajectory.ITrajectory;
   /** Omit for no surface projection. */
-  readonly surface?: { readonly environment: IAutoMovieCompilerReference; readonly space: string };
+  readonly surface?: IAutoMovieMotionGroundSource;
   /** Omit for no authored slips. */
   readonly slips?: readonly IAutoMovieMotionVehicleDrive.ISlip[];
 }

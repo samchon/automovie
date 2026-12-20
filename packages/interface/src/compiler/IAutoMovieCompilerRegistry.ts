@@ -22,8 +22,12 @@ export namespace IAutoMovieCompilerRegistry {
     readonly name: string;
     /** Placement keys include enclosing calls and each repeat ordinal. */
     readonly keying: "content" | "occurrence";
-    /** Retained bytes, counting a shared allocation once. */
-    readonly byteLength: (value: Value) => number;
+    /**
+     * Report each retained owner and its full allocation size. Views report
+     * their backing buffer separately. The database counts shared owners once
+     * until eviction or release of the last memo retaining them.
+     */
+    readonly allocations: (value: Value, retain: (owner: object, bytes: number) => void) => void;
     /** Shared findings are relative. Attach current sources at each use. */
     readonly execute: (
       context: IAutoMovieCompilerQueryContext,
