@@ -54,14 +54,14 @@ export function* householdPlacementCases(
   const turn = Quaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
   const location = { file: "packages/motions/src/executable/cases/householdPlacementCases.ts", line: 68, column: 9 };
   for (const body of bodies) {
-    const id = typeof body === "string" ? body : body.id;
-    const suffix = bodies.length === 1 ? "" : `-${id}`;
+    const bodyId = typeof body === "string" ? body : body.id;
+    const suffix = bodies.length === 1 ? "" : `-${bodyId}`;
     for (const row of ["laundry", "brick", "infant"] as const) {
       const name = `household-${row}${suffix}`;
       if (only && !only(name)) continue;
       const compiler = new AutoMovieCompiler();
       try {
-        const input = stage?.[id]?.[row];
+        const input = stage?.[bodyId]?.[row];
         if (!input && row === "infant")
           throw new Error(`${name} needs measured infant dimensions and masses, bench height and pickup lift.`);
         if (!input)

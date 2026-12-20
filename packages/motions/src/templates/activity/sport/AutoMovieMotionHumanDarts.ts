@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionHumanPartLimb,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
@@ -97,7 +98,7 @@ export namespace AutoMovieMotionHumanDarts {
     };
   }
 
-  function arm(joints: IAutoMovieMotionHumanPosture["joints"]): IAutoMovieMotionHumanPosture {
+  function arm(joints: IAutoMovieMotionHumanPosture["joints"]): IAutoMovieMotionHumanPartLimb.IPosture {
     return { root: { x: 0, y: 0, z: 0 }, yaw: 0, pitch: 0, roll: 0, limbs: {}, joints };
   }
 }

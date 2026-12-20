@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanPartReachArm,
   IAutoMovieMotionHumanPartReachBoth,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanRepeat,
   IAutoMovieMotionHumanTimedOperation,
   IAutoMovieMotionHumanTool,

@@ -2,8 +2,8 @@ import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryVector3 } fr
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPartLimb,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionPerformance,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -20,7 +20,9 @@ const location: IAutoMovieCompilerLocation = {
 
 const ONE_SECOND = [{ name: "move", length: 1, fixed: true, event: false }] as const;
 
-function neutral(overrides: Partial<IAutoMovieMotionHumanPosture> = {}): IAutoMovieMotionHumanPosture {
+function neutral(
+  overrides: Partial<IAutoMovieMotionHumanPartLimb.IPosture> = {},
+): IAutoMovieMotionHumanPartLimb.IPosture {
   return {
     root: { x: 0, y: 0, z: 0 },
     yaw: 0,

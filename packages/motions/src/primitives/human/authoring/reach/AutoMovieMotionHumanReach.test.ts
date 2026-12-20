@@ -138,7 +138,6 @@ describe("AutoMovieMotionHumanReach", () => {
       contact: "touch",
       start: "hold",
       end: "back",
-      back: "end",
     });
     assert.equal(face.type, "reachFace");
     admit(face, hold);
@@ -209,7 +208,16 @@ describe("AutoMovieMotionHumanReach", () => {
     admit(leg, hold);
 
     const sided = Reach.side<string>(
-      { type: "strain", target: { type: "world", transform: { position: RIGHT_POINT, rotation: IDENTITY } } },
+      {
+        type: "strain",
+        goal: {
+          goal: {
+            effector: { type: "hand", side: "right", surface: "palm" },
+            target: { type: "world", transform: { position: RIGHT_POINT, rotation: IDENTITY } },
+            align: "frame",
+          },
+        },
+      },
       Reach.arm<string>(palmArm("left", LEFT_POINT)),
       Reach.arm<string>(palmArm("right", RIGHT_POINT)),
     );

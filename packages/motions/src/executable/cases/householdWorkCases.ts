@@ -49,7 +49,11 @@ export namespace householdWorkCases {
       lift: number;
       bring: Pick<Parameters<typeof AutoMovieMotionHumanHandling.bring>[0], "width" | "hold">;
     };
-    hoe?: { body: IAutoMovieBody; lift: number };
+    hoe?: {
+      body: IAutoMovieBody;
+      lift: number;
+      bring: Pick<Parameters<typeof AutoMovieMotionHumanHandling.bring>[0], "width" | "hold">;
+    };
     bandage?: { body: IAutoMovieBody; lift: number };
     sew?: { body: IAutoMovieBody; lift: number };
     plank?: { body: IAutoMovieBody };

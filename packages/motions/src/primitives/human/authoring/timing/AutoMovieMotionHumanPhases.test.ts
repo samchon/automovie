@@ -57,7 +57,7 @@ function eventTime(reader: IAutoMoviePerformanceReader, name: string): number {
 function refusal(result: ReturnType<typeof prepareTiming>): IAutoMovieCompilerFinding {
   assert.ok(!result.success);
   const finding = result.errors[0];
-  assert.ok(finding && "segments" in finding);
+  assert.ok(finding && "producer" in finding);
   return finding;
 }
 

@@ -187,15 +187,15 @@ describe("AutoMovieMotionHumanGroup", () => {
       partners: { bearer: "bearer", borne: "borne" },
       key: {
         rests: "abdomen" as const,
-        on: "back" as const,
+        on: "upperBack" as const,
         turn: 0,
         pitch: 20,
         legs: [70, 90, 20] as const,
         straddles: true,
         clings: ["shoulderLeft", "shoulderRight"] as const,
         holds: [
-          { grips: { type: "borne" as const, region: "thighLeft" as const } },
-          { grips: { type: "borne" as const, region: "thighRight" as const } },
+          { grips: { type: "borne" as const, region: "thighFrontLeft" as const } },
+          { grips: { type: "borne" as const, region: "thighFrontRight" as const } },
         ] as const,
       },
     };

@@ -164,7 +164,9 @@ describe("AutoMovieMotionHumanStep", () => {
 
   test("climb, climbing, prepareWalk, approach, follow, lunge, capture, shuffle, locomote, slip and board declare valid operations", () => {
     const climb = Step.climb<"ascend" | "arrived" | "end">({
-      stairs: { count: 4, riser: 0.17, tread: 0.28, width: 1.1 },
+      count: 4,
+      riser: 0.17,
+      tread: 0.28,
       direction: "up",
       pattern: "stepOverStep",
       lead: "left",

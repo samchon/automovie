@@ -21,7 +21,14 @@ test("the track setup places both feet from the measured marker distance and hol
   const support = play.binding?.operands?.blocks;
   assert.ok(support?.type === "support");
   const [, front, rear] = support.props.contacts ?? [];
-  assert.ok(front?.target?.type === "proportional" && rear?.target?.type === "proportional");
+  assert.ok(
+    front?.target !== undefined &&
+    "type" in front.target &&
+    front.target.type === "proportional" &&
+    rear?.target !== undefined &&
+    "type" in rear.target &&
+    rear.target.type === "proportional",
+  );
   assert.equal(front.target.z?.metres, -0.6);
   assert.equal(rear.target.z?.metres, -1.05);
   assert.deepEqual(support.props.keys?.[1]?.angles?.map(({ degrees }) => degrees), [

@@ -6,6 +6,7 @@ import type {
   AutoMovieMotionHumanRacketStroke,
   IAutoMovieHumanInput,
   IAutoMovieMotionPerformance,
+  IAutoMoviePerformanceReader,
   IAutoMovieVector3,
 } from "@automovie/interface";
 

@@ -144,12 +144,12 @@ function joint(bones: readonly IAutoMovieResolvedBone[], bone: string): IAutoMov
 }
 
 function toPolygonPose(
-  bind: readonly { bone: AutoMovieHumanoidBone; position: readonly [number, number, number] }[],
+  bind: readonly { bone: string; position: readonly [number, number, number] }[],
   joints: readonly { bone: string; carrier: string }[],
   resolved: readonly IAutoMovieResolvedBone[],
 ): IAutoMovieHumanBonePlacement[] {
   const carrierOf = new Map(joints.map((row) => [row.bone, row.carrier]));
-  const byBone = new Map(resolved.map((row) => [row.bone, row]));
+  const byBone = new Map<string, IAutoMovieResolvedBone>(resolved.map((row) => [row.bone, row]));
   return bind.map((bone): IAutoMovieHumanBonePlacement => {
     const carrier = byBone.get(carrierOf.get(bone.bone) ?? bone.bone);
     if (carrier === undefined)

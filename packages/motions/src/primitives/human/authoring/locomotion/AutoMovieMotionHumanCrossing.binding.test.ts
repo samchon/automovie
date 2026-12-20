@@ -23,10 +23,10 @@ test("the opposite foot takes weight before the free foot lands beyond the top",
     ]);
     const [, , palm, shoe, landing] = contacts;
     for (const [target, share] of [[palm?.target, 1 / 4], [shoe?.target, 3 / 4]] as const) {
-      assert.ok(target?.type === "proportional" && target.of.type === "surfacePatch");
+      assert.ok(target !== undefined && "type" in target && target.type === "proportional" && target.of.type === "surfacePatch");
       assert.deepEqual(target.of.placement, { type: "depth", from: { type: "root" }, share });
     }
-    assert.ok(landing?.target?.type === "proportional");
+    assert.ok(landing?.target !== undefined && "type" in landing.target && landing.target.type === "proportional");
     assert.deepEqual(landing.target.z?.shares, { footLength: 1 });
     for (const { length } of clock.phases) {
       assert.ok(typeof length === "object" && length.type === "operation");

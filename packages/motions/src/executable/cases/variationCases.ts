@@ -247,7 +247,7 @@ function gestures(
     polygon: ["a"],
     frames: [{ type: "site", performer: "a", path: ["palmRight"] }],
   });
-  const diagnostics: unknown[] = [
+  const diagnostics: IAutoMovieError[] = [
     ...(prepared.success ? [] : prepared.errors),
     ...(prepared.warnings ?? []),
   ];

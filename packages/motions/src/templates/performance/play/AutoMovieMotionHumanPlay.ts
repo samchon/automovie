@@ -1,7 +1,7 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanHandSequencePose,
-  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPartLimb,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanHand as Hand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
@@ -40,7 +40,7 @@ export namespace AutoMovieMotionHumanPlay {
   export function rockPaperScissors(
     p: IRockPaperScissors,
   ): Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding"> {
-    const arm = (flexion: number): IAutoMovieMotionHumanPosture => ({
+    const arm = (flexion: number): IAutoMovieMotionHumanPartLimb.IPosture => ({
       root: { x: 0, y: 0, z: 0 }, pitch: 0, yaw: 0, roll: 0, limbs: {},
       joints: { [`${p.side}LowerArm`]: [flexion, 0, 0] },
     });
