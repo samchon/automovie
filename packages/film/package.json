@@ -1,7 +1,7 @@
 {
   "name": "@automovie/film",
   "version": "0.5.1",
-  "description": "Film queries, rational frame timing, camera placement, take admission and the public compiler facade",
+  "description": "Film queries, rational frame timing, camera placement and take admission",
   "main": "src/index.ts",
   "scripts": {
     "test": "vitest run",

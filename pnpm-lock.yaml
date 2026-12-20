@@ -499,6 +499,49 @@ importers:
         specifier: catalog:vite
         version: 5.1.2(@types/node@22.19.20)(jsdom@26.1.0(supports-color@8.1.1))(vite@7.3.8(@types/node@22.19.20)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
 
+  packages/compiler:
+    dependencies:
+      '@automovie/film':
+        specifier: workspace:^
+        version: link:../film
+      '@automovie/geometry':
+        specifier: workspace:^
+        version: link:../geometry
+      '@automovie/human':
+        specifier: workspace:^
+        version: link:../human
+      '@automovie/interface':
+        specifier: workspace:^
+        version: link:../interface
+      '@automovie/kinematics':
+        specifier: workspace:^
+        version: link:../kinematics
+    devDependencies:
+      '@automovie/config':
+        specifier: workspace:^
+        version: link:../../config
+      '@ttsc/lint':
+        specifier: catalog:samchon
+        version: 0.40.3(ttsc@0.40.3(typescript@7.0.2))
+      '@types/node':
+        specifier: catalog:utils
+        version: 22.20.5
+      rimraf:
+        specifier: catalog:utils
+        version: 6.1.3
+      rolldown:
+        specifier: catalog:rolldown
+        version: 1.3.1
+      ttsc:
+        specifier: catalog:samchon
+        version: 0.40.3(typescript@7.0.2)
+      typescript:
+        specifier: catalog:typescript
+        version: 7.0.2
+      vitest:
+        specifier: catalog:vite
+        version: 5.1.2(@types/node@22.20.5)(jsdom@26.1.0(supports-color@8.1.1))(vite@7.3.8(@types/node@22.20.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
+
   packages/core:
     dependencies:
       '@automovie/interface':
@@ -1138,6 +1181,9 @@ importers:
       '@automovie/archetypes':
         specifier: workspace:^
         version: link:../packages/archetypes
+      '@automovie/compiler':
+        specifier: workspace:^
+        version: link:../packages/compiler
       '@automovie/core':
         specifier: workspace:^
         version: link:../packages/core

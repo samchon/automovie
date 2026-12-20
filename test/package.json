@@ -13,6 +13,7 @@
   "license": "MIT",
   "dependencies": {
     "@automovie/archetypes": "workspace:^",
+    "@automovie/compiler": "workspace:^",
     "@automovie/core": "workspace:^",
     "@automovie/evidence": "workspace:^",
     "@automovie/exchange": "workspace:^",

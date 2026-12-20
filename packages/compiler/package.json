@@ -1,0 +1,130 @@
+{
+  "name": "@automovie/compiler",
+  "version": "0.5.1",
+  "description": "AutoMovie compiler runtime and independent model, environment, Human, motion and film entry points",
+  "main": "src/index.ts",
+  "scripts": {
+    "test": "vitest run",
+    "build": "rimraf lib && ttsc -p tsconfig.build.json && rolldown -c ../../config/rolldown.config.ts",
+    "prepack": "node ../../scripts/copy-package-files.ts"
+  },
+  "keywords": [],
+  "author": "Samchon",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/samchon/automovie"
+  },
+  "files": [
+    "lib",
+    "src",
+    "!src/**/*.test.ts",
+    "!src/**/*.test.tsx",
+    "!src/internal/test",
+    "!lib/internal/test",
+    "package.json",
+    "LICENSE",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "main": "lib/index.js",
+    "types": "lib/index.d.ts",
+    "module": "lib/index.mjs",
+    "exports": {
+      ".": {
+        "types": "./lib/index.d.ts",
+        "import": "./lib/index.mjs",
+        "default": "./lib/index.mjs"
+      },
+      "./package.json": "./package.json",
+      "./model": {
+        "types": "./lib/model.d.ts",
+        "default": "./lib/model.mjs"
+      },
+      "./environment": {
+        "types": "./lib/environment.d.ts",
+        "default": "./lib/environment.mjs"
+      },
+      "./human": {
+        "types": "./lib/human.d.ts",
+        "default": "./lib/human.mjs"
+      },
+      "./motion": {
+        "types": "./lib/motion.d.ts",
+        "default": "./lib/motion.mjs"
+      },
+      "./film": {
+        "types": "./lib/film.d.ts",
+        "default": "./lib/film.mjs"
+      }
+    },
+    "typesVersions": {
+      "*": {
+        "model": [
+          "lib/model.d.ts"
+        ],
+        "environment": [
+          "lib/environment.d.ts"
+        ],
+        "human": [
+          "lib/human.d.ts"
+        ],
+        "motion": [
+          "lib/motion.d.ts"
+        ],
+        "film": [
+          "lib/film.d.ts"
+        ]
+      }
+    }
+  },
+  "dependencies": {
+    "@automovie/film": "workspace:^",
+    "@automovie/geometry": "workspace:^",
+    "@automovie/human": "workspace:^",
+    "@automovie/interface": "workspace:^",
+    "@automovie/kinematics": "workspace:^"
+  },
+  "devDependencies": {
+    "@automovie/config": "workspace:^",
+    "@ttsc/lint": "catalog:samchon",
+    "rimraf": "catalog:utils",
+    "ttsc": "catalog:samchon",
+    "typescript": "catalog:typescript",
+    "@types/node": "catalog:utils",
+    "rolldown": "catalog:rolldown",
+    "vitest": "catalog:vite"
+  },
+  "engines": {
+    "node": ">=22.23.2"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./model": "./src/model.ts",
+    "./environment": "./src/environment.ts",
+    "./human": "./src/human.ts",
+    "./motion": "./src/motion.ts",
+    "./film": "./src/film.ts",
+    "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "model": [
+        "src/model.ts"
+      ],
+      "environment": [
+        "src/environment.ts"
+      ],
+      "human": [
+        "src/human.ts"
+      ],
+      "motion": [
+        "src/motion.ts"
+      ],
+      "film": [
+        "src/film.ts"
+      ]
+    }
+  }
+}

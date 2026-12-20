@@ -1,4 +1,10 @@
 import * as archetypes from "@automovie/archetypes";
+import * as compiler from "@automovie/compiler";
+import * as compilerEnvironment from "@automovie/compiler/environment";
+import * as compilerFilm from "@automovie/compiler/film";
+import * as compilerHuman from "@automovie/compiler/human";
+import * as compilerModel from "@automovie/compiler/model";
+import * as compilerMotion from "@automovie/compiler/motion";
 import * as engine from "@automovie/core";
 import * as evidence from "@automovie/evidence";
 import * as exchange from "@automovie/exchange";
@@ -27,6 +33,12 @@ import * as cli from "automovie";
 export const typeCoverage = {
   archetypes,
   cli,
+  compiler,
+  compilerEnvironment,
+  compilerFilm,
+  compilerHuman,
+  compilerModel,
+  compilerMotion,
   engine,
   evidence,
   exchange,
