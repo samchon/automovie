@@ -12,7 +12,7 @@ import { test } from "vitest";
 
 import { AutoMovieHumanModel } from "../../model/AutoMovieHumanModel";
 import { humanHumanoid } from "./humanHumanoid";
-import { humanPolygonBind } from "./humanPolygon";
+import { humanPolygonBind } from "./humanPolygonBind";
 import { humanPolygonModules } from "./humanPolygonModules";
 
 /** A single registered path with centres on the canonical left axis. */

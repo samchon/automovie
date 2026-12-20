@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 
+import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
   IAutoMovieGeometry,
   IAutoMovieHumanMaterialCoordinate,
   IAutoMovieHumanPreparedSkin,
+  IAutoMovieHumanSharedSkeleton,
   IAutoMovieMeshSkin,
   IAutoMovieMeshSkinCorrectives,
   IAutoMovieModelProducts,
@@ -17,10 +19,12 @@ import { digestHumanSkinSpec } from "../skin-rig/archive/digestHumanSkinSpec";
 import { digestSkinArgument } from "../skin-rig/archive/digestSkinArgument";
 import { encodeHumanSkin } from "../skin-rig/archive/encodeHumanSkin";
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
+import { registeredHumanSkinRig } from "../skin-rig/registeredHumanSkinRig";
 import { createHumanParameterExample } from "../test/people/createHumanParameterExample";
 import { createRegisteredHumanSurvey } from "../test/people/createRegisteredHumanSurvey";
 import { createSyntheticHumanConstructionParams } from "../test/skin-rig/createSyntheticHumanConstructionParams";
 import { humanSkinIdentity } from "./humanSkinIdentity";
+import { installHumanParameters } from "./installHumanParameters";
 import { installModelSkin } from "./installModelSkin";
 import { verifyHumanArchive } from "./verifyHumanArchive";
 import { verifyHumanPreparation } from "./verifyHumanPreparation";
@@ -28,7 +32,8 @@ import { verifyHumanPreparation } from "./verifyHumanPreparation";
 type IPreparation = IAutoMovieModelProducts.ISkinPreparation;
 
 interface IFixture extends ReturnType<typeof installModelSkin> {
-  executions(): number;
+  generate: ReturnType<typeof installHumanParameters>["generate"];
+  executions(name?: string): number;
 }
 
 const context: IAutoMovieCompilerQueryContext = {
@@ -43,7 +48,7 @@ const context: IAutoMovieCompilerQueryContext = {
 // Exercise the same isolation boundary as a top-level compiler read. A
 // retained function fails the clone, and a second query would repeat work.
 function fixture(): IFixture {
-  let executions: number = 0;
+  const counts = new Map<string, number>();
   const registry: IAutoMovieCompilerRegistry = {
     register(definition) {
       const memo: Map<string, ReturnType<typeof definition.execute>> = new Map();
@@ -51,7 +56,7 @@ function fixture(): IFixture {
         const digest: string = current.digest(key.input);
         let result: ReturnType<typeof definition.execute> | undefined = memo.get(digest);
         if (!result) {
-          ++executions;
+          counts.set(definition.name, (counts.get(definition.name) ?? 0) + 1);
           result = definition.execute(current, structuredClone(key));
           memo.set(digest, result);
         }
@@ -59,7 +64,12 @@ function fixture(): IFixture {
       };
     },
   };
-  return { ...installModelSkin(registry), executions: (): number => executions };
+  return {
+    ...installModelSkin(registry),
+    generate: installHumanParameters(registry, () => assert.fail()).generate,
+    executions: (name?: string): number => name === undefined
+      ? [...counts.values()].reduce((a, b) => a + b, 0) : counts.get(name) ?? 0,
+  };
 }
 
 function identify(input: Omit<IPreparation, "identity">): IPreparation {
@@ -104,6 +114,54 @@ test("detached edits refuse before construction, while missing registration repo
   assert.ok(cage.errors.some((error) => error.reason.includes("skin triangles")));
   assert.ok(cage.errors.some((error) => error.reason.includes("eyelid margins")));
   assert.equal(cage.errors.some((error) => error.reason.includes("upperChest")), false);
+});
+
+test("one generated calibration straightens the native limbs and maps their bind points into T", (): void => {
+  const queries = fixture();
+  const { parameters, construction } = createRegisteredHumanSurvey();
+  const { body, head, extremities } = parameters;
+  assert.ok(extremities);
+  const shape = { body, head, extremities };
+  const generated = queries.generate(context, shape);
+  assert.ok(generated.success, generated.success ? "" : JSON.stringify(generated.errors));
+  const { skeleton, bind } = generated.value;
+  const rig = registeredHumanSkinRig(skeleton, bind, "generated");
+  const stations = (line: IAutoMovieHumanSharedSkeleton.ILine) => line.stations;
+  const rest = skeleton.centerlines.flatMap(stations);
+  const native = bind.flatMap(stations);
+  for (const side of ["left", "right"] as const) {
+    const sign = side === "left" ? 1 : -1;
+    for (const [from, to, axis] of [
+      [`${side}UpperArm`, `${side}LowerArm`, { x: sign, y: 0, z: 0 }],
+      [`${side}LowerArm`, `${side}Hand`, { x: sign, y: 0, z: 0 }],
+      [`${side}UpperLeg`, `${side}LowerLeg`, { x: 0, y: -1, z: 0 }],
+      [`${side}LowerLeg`, `${side}Foot`, { x: 0, y: -1, z: 0 }],
+    ] as const) {
+      const a = native.find((station) => station.joints.includes(from))!.position;
+      const b = native.find((station) => station.joints.includes(to))!.position;
+      const p = rest.find((station) => station.joints.includes(from))!.position;
+      const q = rest.find((station) => station.joints.includes(to))!.position;
+      const delta = V.subtract(q, p);
+      assert.ok(V.distance(delta, V.scale(axis, V.distance(a, b))) < 1e-12);
+      const inverse = rig.bindings.get(from)!.inverseBind;
+      const local = V.add(inverse.position, Q.rotateVector(inverse.rotation, { x: b.z, y: b.y, z: -b.x }));
+      assert.ok(V.distance(local, delta) < 1e-12);
+    }
+  }
+  const prepared = identify({ ...generated.value, parameters: shape, construction });
+  assert.ok(verifyHumanPreparation(prepared, context.digest));
+  const refused = queries.generate(context, { body, head });
+  assert.ok(!refused.success);
+  assert.deepEqual(refused.errors.map(({ segments }) => segments.at(-1)), ["hands", "feet"]);
+  const missing = queries.generate(context, { ...shape, body: { anatomy: {} } });
+  assert.ok(!missing.success && missing.errors.some(({ segments }) => segments.at(-1) === "stature"));
+  const original = skeleton.bones[0]!.rest.translation.y;
+  skeleton.bones[0]!.rest.translation.y += 1;
+  const again = queries.generate(context, structuredClone(shape));
+  assert.ok(again.success);
+  assert.equal(again.value.skeleton.bones[0]!.rest.translation.y, original);
+  assert.equal(queries.executions("human.parameterRig"), 3);
+  assert.equal(queries.executions("human.skin"), 0);
 });
 
 test("one registered binding supplies detached archives, anatomical toes and material readers", (): void => {
@@ -188,5 +246,19 @@ test("one registered binding supplies detached archives, anatomical toes and mat
   assert.ok(a.type === "mesh" && b.type === "mesh");
   assert.notDeepEqual(a.mesh.colors, b.mesh.colors);
   assert.deepEqual(first.model.parts.map((part) => part.id), model.parts.map((part) => part.id));
-  assert.equal(queries.executions(), 1);
+  const positions = readPreparedMeshBuffers(a.mesh)!.positions!;
+  const initial = positions[0]!;
+  const colour = a.mesh.colors![0]!;
+  positions[0] = initial + 1;
+  a.mesh.colors![0] = colour + 1;
+  const repeated = portrait(0.1);
+  const c = repeated.model.parts.find((part) => part.id === "body")!.geometry;
+  assert.ok(c.type === "mesh");
+  assert.equal(readPreparedMeshBuffers(c.mesh)!.positions![0], initial);
+  assert.equal(c.mesh.colors![0], colour);
+  assert.equal(repeated.model.id, first.model.id);
+  assert.equal(queries.executions("human.skin"), 1);
+  assert.equal(queries.executions("human.appearance"), 2);
+  assert.ok(c.mesh.physicalVertices);
+  assert.equal(c.mesh.physicalVertices.vertices.length, meshes[0]!.rows.length);
 });

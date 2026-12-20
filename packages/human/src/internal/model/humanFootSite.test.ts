@@ -52,6 +52,34 @@ test("the toe rides its own hallux pivot and keeps the distal ring above the flo
   assert.ok(!humanFootSite({ site: "toeLeft", observations: [root, ankle, { ...tip, radius: 0 }] }).success);
 });
 
+test("the instep follows the dorsal tread, with a distinct heel plane and toe pivot", (): void => {
+  const subtalar: Observation = { ...ankle, joint: "leftSubtalar" };
+  const midfoot: Observation = {
+    ...ankle, joint: "leftMidfoot", center: { x: 120, y: 45, z: 120 }, radius: 35,
+  };
+  const roots = (["Hallux", "Toe2", "Toe3", "Toe4", "Toe5"] as const).map(
+    (digit, i): Observation => ({
+      ...ankle, joint: `left${digit}Proximal`, center: { x: 180, y: 20, z: 120 + (i - 2) * 15 }, radius: 10,
+    }),
+  );
+  function read(...observations: Observation[]) {
+    return humanFootSite({ site: "instepLeft", observations });
+  }
+  const rows = [ankle, tip, subtalar, ...roots];
+  const result = read(midfoot, ...rows);
+  const higher = read({ ...midfoot, radius: 40 }, ...rows);
+  assert.ok(result.success && higher.success);
+  const { point, normal, forward, bone } = result.value;
+  assert.equal(bone, "leftFoot");
+  assert.ok(Math.abs(point.z - 0.06) < 1e-12 && Math.abs(point.x + 0.015) < 1e-12);
+  assert.ok(point.y > -0.08 && higher.value.point.y > point.y);
+  assert.equal(normal.y, 1);
+  assert.equal(forward.z, 1);
+  assert.ok(!read(midfoot, ...rows.slice(0, -1)).success);
+  assert.ok(!read(midfoot, ...rows, tip).success);
+  assert.ok(!read(midfoot, ...rows.slice(1)).success);
+});
+
 test("a rotated right foot keeps its own horizontal direction and floor", (): void => {
   const foot: Observation = {
     joint: "rightFoot", source: "fixture", posture: "T", frame: "left-up-forward-m",

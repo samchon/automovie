@@ -170,6 +170,28 @@ test("the seat follows the lower cap of the observed pelvis in the hips frame", 
   assert.ok(section && !read(bare, waist, left, right).success);
 });
 
+test("the knee exits the anterior shank at its hinge using both adjoining radii", (): void => {
+  const rows: Observation[] = [];
+  for (const side of ["left", "right"] as const) {
+    const x = side === "left" ? 0.12 : -0.12;
+    const common = { posture: "T", source: "synthetic", frame: "left-up-forward-m" } as const;
+    rows.push(
+      { ...common, joint: `${side}UpperLeg`, center: { x, y: 0.9, z: 0 }, radius: 0.08 },
+      { ...common, joint: `${side}LowerLeg`, center: { x, y: 0.5, z: 0 }, radius: side === "left" ? 0.04 : 0.05 },
+      { ...common, joint: `${side}Foot`, center: { x, y: 0.1, z: 0 }, radius: 0.03 },
+    );
+    const site = side === "left" ? "kneeLeft" : "kneeRight";
+    const result = humanMaterialSite(site, materialSiteMesh(materialSiteInput(site, rows)));
+    assert.ok(result.success);
+    const { bone, point, normal, forward } = result.value;
+    assert.equal(bone, `${side}LowerLeg`);
+    assert.ok(V.distance(point, { x: 0, y: 0, z: side === "left" ? 0.04 : 0.05 }) < 1e-12);
+    assert.ok(normal.z > 0 && forward.y < 0 && Math.abs(V.dot(normal, forward)) < 1e-12);
+    assert.ok(!materialSiteMesh(materialSiteInput(site, rows.slice(0, -1))).success);
+  }
+  assert.ok(!materialSiteMesh(materialSiteInput("kneeLeft", rows.slice(1))).success);
+});
+
 test("each inner thigh uses its own tapered polygon and the outward facet at midspan", (): void => {
   const left: Observation = {
     posture: "T", source: "synthetic", frame: "left-up-forward-m", joint: "leftUpperLeg",

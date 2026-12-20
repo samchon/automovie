@@ -1,5 +1,4 @@
-import { AutoMovieGeometryHumanoidRings } from "@automovie/geometry";
-import { AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryHumanoidRings } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerModel,
   IAutoMovieCompilerRegistry,
@@ -33,7 +32,7 @@ export function humanRings(
             !Number.isFinite(ring.breadth + ring.depth) ||
             ring.points.some(({ x, y, z }) => !Number.isFinite(Math.hypot(x, y, z))))
           throw new RangeError(`Invalid surface section for ${module.bone}.`);
-    return { success: true, value: { modules, give: AutoMovieCoreKinematics.HUMANOID_SKIN_GIVE } };
+    return { success: true, value: { modules, give: AutoMovieGeometryFilmToleranceOperations.FILM_SELF } };
   } catch (error) {
     return { success: false, value: null, errors: [humanFinding(
       "human.rings", "uncertain", ["bones"], "ordered nondegenerate ring sections",

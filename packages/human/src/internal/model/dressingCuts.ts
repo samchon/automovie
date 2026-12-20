@@ -52,7 +52,10 @@ export function dressingCuts(
             collect(choice.value);
           }
           break;
-        default:
+        case "least":
+        case "most":
+        case "product":
+        case "sum":
           for (const component of value.values) collect(component);
       }
     }

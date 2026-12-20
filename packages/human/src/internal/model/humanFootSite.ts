@@ -1,4 +1,8 @@
-import { AutoMovieGeometryHumanoidRings, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryHumanoidRings,
+  AutoMovieGeometryMeshRayQueryOperations,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanJointName,
   IAutoMovieCompilerModel,
@@ -6,12 +10,14 @@ import type {
   IAutoMovieHumanInput,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
+  IAutoMovieResolveHumanoidRingModules,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { humanFinding } from "./humanFinding";
 import { humanObservationFrame } from "./humanObservationFrame";
+import { humanPolygonMesh } from "./humanPolygonMesh";
 
 type Point = IAutoMovieVector3;
 type Observation = IAutoMovieHumanInput.IObservation;
@@ -50,11 +56,50 @@ export function humanFootSite(
     if (!(length > 0 && Number.isFinite(length)))
       throw new Error("The heel and hallux must define a horizontal axis.");
     const forward: Point = V.scale(axis, 1 / length);
-    const normal: Point = { x: 0, y: -1, z: 0 };
+    const instep: boolean = site.startsWith("instep");
+    const normal: Point = { x: 0, y: instep ? 1 : -1, z: 0 };
     const ankle: Point = foot.frame.point(foot.item.center);
     let point: Point;
     const toe: boolean = site.startsWith("toe");
-    if (toe) {
+    if (instep) {
+      const subtalar = read(`${side}Subtalar`);
+      const midfoot = read(`${side}Midfoot`);
+      const roots = (["Hallux", "Toe2", "Toe3", "Toe4", "Toe5"] as const)
+        .map((digit) => read(`${side}${digit}Proximal`));
+      if (V.distance(ankle, subtalar.frame.point(subtalar.item.center)) !== 0 ||
+          !positive(survey.heelBreadth) || !positive(survey.ballBreadth))
+        throw new Error("The ankle pivots or measured foot breadths are inconsistent.");
+      function bone(
+        { item, frame }: ReturnType<typeof read>, parent: string | null,
+      ): IAutoMovieResolveHumanoidRingModules.IBone {
+        if (!positive(item.radius)) throw new Error(`Missing radius on ${item.joint}.`);
+        return {
+          bone: item.joint, parent, position: frame.ring(item.center), tip: null,
+          radius: item.radius / frame.unitsPerMetre,
+        };
+      }
+      const [rear, front] = AutoMovieGeometryHumanoidRings.resolve([
+        {
+          ...bone(foot, null), heel: foot.frame.ring(survey.heel),
+          heelMiddle: foot.frame.ring(survey.heelMiddle), ballMiddle: foot.frame.ring(survey.ballMiddle),
+          heelBreadth: survey.heelBreadth / foot.frame.unitsPerMetre,
+          ballBreadth: survey.ballBreadth / foot.frame.unitsPerMetre,
+        },
+        bone(subtalar, foot.item.joint), bone(midfoot, subtalar.item.joint),
+        ...roots.map((root) => bone(root, midfoot.item.joint)),
+        { ...bone(distal, roots[0]!.item.joint), tip: distal.frame.ring(distal.item.toward) },
+      ], foot.item.joint);
+      if (!rear || !front) throw new Error("Missing foot bands.");
+      // The two foot bands share the tread. Join it once so the ray cannot
+      // hit an internal cap at the midpoint of the ankle and toes pivot.
+      const mesh = humanPolygonMesh({ ...rear, rings: [...rear.rings, ...front.rings.slice(1)] });
+      const pivot = roots[0]!.frame.point(roots[0]!.item.center);
+      const middle = V.prepareLerp(ankle, pivot)(0.5);
+      const hit = AutoMovieGeometryMeshRayQueryOperations.createMeshRayCaster(mesh, "linear")
+        .allHits([middle.x, heel.y, middle.z], [0, 1, 0], Infinity).at(-1);
+      if (!hit || !(hit.distance > 0)) throw new Error("No dorsal surface above the measured sole.");
+      point = V.subtract({ ...middle, y: heel.y + hit.distance }, ankle);
+    } else if (toe) {
       const root = read(`${side}HalluxProximal`);
       const origin: Point = root.frame.point(root.item.center);
       if (!positive(foot.item.radius) || !positive(distal.item.radius))

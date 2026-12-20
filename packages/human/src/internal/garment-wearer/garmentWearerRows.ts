@@ -8,19 +8,19 @@ const resolveMeshPhysicalVertices = AutoMovieGeometryMath.resolveMeshPhysicalVer
 
 /**
  * Share a cut and its normal across explicit skin seams. Only submit the
- * declared rows to Core. The other rows have no evidence of a shared bind
+ * declared rows to Geometry. The other rows have no evidence of a shared bind
  * and may touch briefly even when the two surfaces move independently.
  */
 export function garmentWearerRows(
   wearer: Pick<IAutoMovieGarmentWearer, "positions" | "physicalVertices">,
-  accepted: ((row: number) => boolean) | undefined,
+  accepted?: (row: number) => boolean,
 ): Uint32Array | undefined {
   const { physicalVertices, positions } = wearer;
   if (physicalVertices === undefined) return undefined;
   const { vertices, sources } = physicalVertices;
   if (vertices.length !== positions.length / 3)
     throw new RangeError("Expected one seam reference per wearer vertex.");
-  // Core interns source pairs by their serialized key. Non-finite IDs
+  // Geometry interns source pairs by their serialized key. Non-finite IDs
   // would all serialize as null, incorrectly joining independent edges.
   for (const { domain, id } of sources)
     if (!domain.trim() || !Number.isSafeInteger(id) || id < 0)

@@ -41,9 +41,11 @@ import { humanLegEfforts } from "./humanLegEfforts";
 import { humanBodyMeasure } from "./humanBodyMeasure";
 import { humanMeasureInput } from "./humanMeasureInput";
 import { humanMotionMeasure } from "./humanMotionMeasure";
-import { humanObservedPaths, humanObservedSkeleton } from "./humanObservedSkeleton";
+import { humanObservedPaths } from "./humanObservedPaths";
+import { humanObservedSkeleton } from "./humanObservedSkeleton";
 import { humanPosePaths } from "./humanPosePaths";
-import { humanPolygon, humanPolygonBind } from "./humanPolygon";
+import { humanPolygon } from "./humanPolygon";
+import { humanPolygonBind } from "./humanPolygonBind";
 import { humanResult } from "./humanResult";
 import { humanRings } from "./humanRings";
 import { humanRigObservations } from "./humanRigObservations";
@@ -53,7 +55,9 @@ import { humanSegmentMasses } from "./humanSegmentMasses";
 import { humanSegmentProperties } from "./humanSegmentProperties";
 import { humanSegments } from "./humanSegments";
 import { installModelSkin } from "./installModelSkin";
-import { bounds, placeDressingLayers } from "./placeDressingLayers";
+import { installHumanParameters } from "./installHumanParameters";
+import { bounds } from "./bounds";
+import { placeDressingLayers } from "./placeDressingLayers";
 import { prepareModelSkin } from "./prepareModelSkin";
 import { suppliedSection } from "./suppliedSection";
 import { suppliedWearer } from "./suppliedWearer";
@@ -69,6 +73,7 @@ export function installHumanModel(
     execute: (_context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<IBody>): IProjection<"anthropometry"> =>
       humanResult("human.anthropometry", humanAnthropometry(key.input.anatomy, key.input.prior)),
   });
+  const calibration = installHumanParameters(registry, body);
   const skeleton: IQuery<readonly IAutoMovieHumanInput.IObservation[], "skeleton"> = registry.register<readonly IAutoMovieHumanInput.IObservation[], IAutoMovieHumanSharedSkeleton, IAutoMovieModelReader.Finding, "content">({
     name: "human.skeleton", keying: "content",
     execute: (_context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<readonly IAutoMovieHumanInput.IObservation[]>): IProjection<"skeleton"> =>
@@ -292,11 +297,11 @@ export function installHumanModel(
           }
           const results: IProjections = {
             skinPreparation: (): IProjection<"skinPreparation"> =>
-              prepareModelSkin(context, source, body, skeleton),
+              prepareModelSkin(context, source, calibration, skeleton),
             appearance: (): IProjection<"appearance"> => {
               if (demand.type !== "appearance") return unavailable("appearance", "a skin appearance request");
               const author: Parameters<typeof registered.appearance>[2] = {};
-              const prepared = prepareModelSkin(context, source, body, skeleton, (parameters) => {
+              const prepared = prepareModelSkin(context, source, calibration, skeleton, (parameters) => {
                 const pigment = parameters.child("pigmentation")?.value;
                 if (pigment) author.pigmentation = pigment;
                 const surface = parameters.child("appearance");
@@ -389,15 +394,18 @@ export function installHumanModel(
             humanoidSite: (): IProjection<"humanoidSite"> => {
               if (demand.type !== "humanoidSite" ||
                   demand.site !== "sternum" && demand.site !== "seat" &&
-                  !/^(thighInner|heel|ball|toe|sole|palm|grip|handBack|(thumb|index|middle|ring|little)(Pad|Tip))(Right|Left)$/.test(demand.site))
-                return unavailable("humanoidSite", "an oriented sternum, seat, inner thigh, foot, hand or digit surface");
+                  !/^(thighInner|knee|instep|heel|ball|toe|sole|palm|grip|handBack|(thumb|index|middle|ring|little)(Pad|Tip))(Right|Left)$/.test(demand.site))
+                return unavailable("humanoidSite", "an oriented sternum, seat, inner thigh, knee, foot, hand or digit surface");
               const member = find(context, source);
               if (!member) return unavailable("humanoidSite", "a registered Human");
-              const plantar = /^(heel|ball|toe|sole)/.test(demand.site);
+              const foot = /^(heel|ball|toe|sole|instep)/.test(demand.site);
               const side = demand.site.endsWith("Left") ? "left" : "right";
-              const surface: Surface | null = plantar ? null : materialSiteInput(demand.site, []);
+              const surface: Surface | null = foot ? null : materialSiteInput(demand.site, []);
               const names: readonly string[] = surface?.names ??
-                [side + "Foot", side + "HalluxDistal", ...(demand.site.startsWith("toe") ? [side + "HalluxProximal"] : [])];
+                [side + "Foot", side + "HalluxDistal", ...(demand.site.startsWith("instep")
+                  ? ["Subtalar", "Midfoot", "HalluxProximal", "Toe2Proximal", "Toe3Proximal", "Toe4Proximal", "Toe5Proximal"]
+                    .map((name) => side + name)
+                  : demand.site.startsWith("toe") ? [side + "HalluxProximal"] : [])];
               const rows = member.child("observations");
               const observations: IAutoMovieHumanInput.IObservation[] = [];
               for (let i = 0; rows; ++i) {
@@ -502,7 +510,13 @@ export function installHumanModel(
             skeleton: (): IProjection<"skeleton"> => {
               const member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieHumanInput> | undefined = find(context, source);
               if (!member) return unavailable("skeleton", "a registered Human");
-              return skeleton(context, { type: "content", input: humanRigObservations(member.field("observations")?.value ?? [], "T") });
+              const observations = member.field("observations")?.value ?? [];
+              if (observations.length)
+                return skeleton(context, { type: "content", input: humanRigObservations(observations, "T") });
+              const admitted = calibration.admit(context, member);
+              if (!admitted.success) return admitted;
+              const generated = calibration.generate(context, admitted.value);
+              return generated.success ? { success: true, value: generated.value.skeleton } : generated;
             },
             bodyMeasure: (): IProjection<"bodyMeasure"> => {
               const member = find(context, source);
@@ -600,9 +614,10 @@ export function installHumanModel(
               if (demand.type !== "kinematics") return unavailable("kinematics", "a clinical pose");
               const member = find(context, source);
               if (!member) return unavailable("kinematics", "a registered Human");
-              const rig: IProjection<"skeleton"> = demand.joints === undefined
+              const observations = demand.joints === undefined ? undefined : member.field("observations")?.value;
+              const rig: IProjection<"skeleton"> = !observations?.length
                 ? results.skeleton!()
-                : paths(context, { type: "content", input: humanPosePaths(member.field("observations")?.value ?? [], demand) });
+                : paths(context, { type: "content", input: humanPosePaths(observations, demand) });
               if (!rig.success) return rig;
               const joints: IProjection<"jointTable"> = table(context, { type: "content", input: rig.value });
               if (!joints.success) return joints;

@@ -42,9 +42,11 @@ export function resolveHumanoidRingModules(
   type Bone = IAutoMovieResolveHumanoidRingModules.IBone;
   const named: Map<string, Bone> = new Map();
   const children: Map<string, Bone[]> = new Map();
+  const footSide = selected === "leftFoot" ? "left" : selected === "rightFoot" ? "right" : undefined;
   for (const bone of bones) {
     named.set(bone.bone, bone);
-    if (selected !== undefined) continue;
+    if (selected !== undefined && (!footSide || !bone.bone.startsWith(footSide) ||
+        !/(Hallux|Toe\d+)Proximal$/u.test(bone.bone))) continue;
     const parent: string | null = bone.parent;
     if (parent === null) continue;
     const siblings: Bone[] | undefined = children.get(parent);
@@ -170,6 +172,21 @@ export function resolveHumanoidRingModules(
       if (thigh.tip !== null || knee.parent !== selected)
         throw new Error(`Expected ${selected} to end at its knee`);
       segment(thigh, knee);
+    } else if (selected === "leftLowerLeg" || selected === "rightLowerLeg") {
+      const side = selected === "leftLowerLeg" ? "left" : "right";
+      const shank: Bone = boneAt(selected);
+      const ankle: Bone = boneAt(`${side}Foot`);
+      if (shank.parent !== `${side}UpperLeg` || shank.tip !== null || ankle.parent !== selected)
+        throw new Error(`Expected a thigh, shank and ankle for ${selected}`);
+      segment(shank, ankle);
+    } else if (footSide) {
+      if (!boneAt(selected).heel || !boneAt(`${footSide}HalluxDistal`).tip)
+        throw new Error(`Missing heel or hallux tip on ${selected}`);
+      const roots = children.get(`${footSide}Midfoot`);
+      for (const name of ["Hallux", "Toe2", "Toe3", "Toe4", "Toe5"])
+        if (!roots?.includes(boneAt(`${footSide}${name}Proximal`)))
+          throw new Error(`Missing metatarsal row for ${selected}`);
+      treadBands(footSide);
     } else if (
       /^(left|right)(Thumb|Index|Middle|Ring|Little)Distal$/.test(selected)
     ) {
@@ -482,6 +499,9 @@ export function resolveHumanoidRingModules(
 
   for (const side of ["left", "right"] as const) {
     palm(side);
+    treadBands(side);
+  }
+  function treadBands(side: "left" | "right"): void {
     const subtalar: IAutoMovieResolveHumanoidRingModules.IBone = boneAt(
       `${side}Subtalar`,
     );

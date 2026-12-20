@@ -11,7 +11,7 @@ const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 /** Project the directed hip or shoulder span onto the level measurement plane. */
 export function garmentLeftAxis(
   joints: IAutoMovieGarmentWearer["joints"],
-  segment: "pelvis" | "thorax",
+  segment: "pelvis" | "thorax" = "pelvis",
 ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieGeometryError, null> {
   const left = segment === "pelvis" ? joints.leftUpperLeg : joints.leftUpperArm;
   const right = segment === "pelvis"

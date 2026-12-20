@@ -1,4 +1,3 @@
-import { AutoMovieCoreGarmentWearer } from "@automovie/core";
 import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext,
@@ -16,8 +15,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { garmentLeftAxis } from "../garment-wearer/garmentLeftAxis";
+import { prepareGarmentSection } from "../garment-wearer/prepareGarmentSection";
+import { bounds } from "./bounds";
 import { heldOpeningBudget } from "./heldOpeningBudget";
 import { humanFinding } from "./humanFinding";
+import { separated } from "./separated";
 
 /**
  * Place rigid flat charts with the declared Y then Z turns.
@@ -36,15 +39,14 @@ export function placeDressingLayers(
 ): IAutoMovieResult<IAutoMovieModelProducts["layers"], IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
   const errors: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] = [];
   const placed: IAutoMovieModelProducts.ILayer[] = [];
-  const axis: ReturnType<typeof AutoMovieCoreGarmentWearer.leftAxis> =
-    AutoMovieCoreGarmentWearer.leftAxis(wearer.joints);
+  const axis = garmentLeftAxis(wearer.joints);
   if (!axis.success) return {
     success: false, value: null,
     errors: [humanFinding("human.layers", "range", ["wearer", "joints"], "a directed hip span", axis.errors[0]!.reason)],
   };
   const left: IAutoMovieVector3 = axis.value;
   const body: IAutoMovieSoftBounds = bounds(wearer.positions);
-  const selected: Set<number> | undefined = vertices && new Set(vertices);
+  let section: ReturnType<typeof prepareGarmentSection> | undefined;
   for (const [index, layer] of layers.entries()) {
     const cut: IAutoMovieGarmentCut = cuts[index]!;
     const topology: IAutoMovieGarmentTopology | null = cut.topology;
@@ -76,9 +78,12 @@ export function placeDressingLayers(
         refuse("unsupported", "Missing a registered support plane for each held opening.");
         continue;
       }
-      const support: ReturnType<typeof AutoMovieCoreGarmentWearer.section> =
-        AutoMovieCoreGarmentWearer.section(selected
-          ? { ...wearer, accepts: (vertex: number): boolean => selected.has(vertex) } : wearer, origin);
+      if (!section) {
+        const selected: Set<number> | undefined = vertices && new Set(vertices);
+        section = prepareGarmentSection(selected
+          ? { ...wearer, accepts: (vertex: number): boolean => selected.has(vertex) } : wearer);
+      }
+      const support = section(origin);
       for (const hold of cut.holds) {
         if (!support.success) {
           refuse("closure", `${hold.opening}: ${support.errors[0]!.reason}`);
@@ -168,24 +173,4 @@ export function placeDressingLayers(
     });
   }
   return errors.length ? { success: false, value: null, errors } : { success: true, value: placed };
-}
-
-export function bounds(positions: ArrayLike<number>): IAutoMovieSoftBounds {
-  const min: IAutoMovieVector3 = { x: Infinity, y: Infinity, z: Infinity };
-  const max: IAutoMovieVector3 = { x: -Infinity, y: -Infinity, z: -Infinity };
-  for (let i: number = 0; i < positions.length; i += 3) {
-    min.x = Math.min(min.x, positions[i]!);
-    min.y = Math.min(min.y, positions[i + 1]!);
-    min.z = Math.min(min.z, positions[i + 2]!);
-    max.x = Math.max(max.x, positions[i]!);
-    max.y = Math.max(max.y, positions[i + 1]!);
-    max.z = Math.max(max.z, positions[i + 2]!);
-  }
-  return { min, max };
-}
-
-export function separated(a: IAutoMovieSoftBounds, b: IAutoMovieSoftBounds, clearance: number): boolean {
-  for (const axis of ["x", "y", "z"] as const)
-    if (a.min[axis] - b.max[axis] > clearance || b.min[axis] - a.max[axis] > clearance) return true;
-  return false;
 }

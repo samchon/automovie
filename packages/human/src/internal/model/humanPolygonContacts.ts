@@ -1,4 +1,4 @@
-import { AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerModel,
   IAutoMovieCompilerRegistry,
@@ -62,7 +62,7 @@ export function humanPolygonContacts(
       for (const j of groups.get(name)!)
         if (i < j) exclusions.push([part, input.partIds[j]!]);
   }
-  return { success: true, value: { give: AutoMovieCoreKinematics.HUMANOID_SKIN_GIVE, exclusions } };
+  return { success: true, value: { give: AutoMovieGeometryFilmToleranceOperations.FILM_SELF, exclusions } };
 }
 
 export namespace humanPolygonContacts {

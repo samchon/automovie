@@ -25,6 +25,10 @@ export namespace AutoMovieGeometryHumanoidRings {
    * chest pivot height unless a separate height was measured.
    * Select `hips` with measured hip and spine sections and both upper legs.
    * Select an upper leg with its lower leg as the child at the knee.
+   * Select a lower leg with its upper leg parent and foot child.
+   * Select a foot to return the subtalar and midfoot bands in order. Supply
+   * the ankle, heel and ball surveys, both bands' pivots and radii, all five
+   * toe roots with radii and the endpoint of the distal hallux.
    *
    * @throws Error for an unsupported selection, missing required bone or
    *   measurement, or a degenerate section frame.

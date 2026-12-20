@@ -11,8 +11,13 @@ import type {
 
 import { dressHumanSkin } from "../appearance-model/dressHumanSkin";
 import { constructRegisteredHuman } from "../registered-construction/constructRegisteredHuman";
+import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
+import { attachPreparedMeshBuffers } from "../skin-rig/archive/attachPreparedMeshBuffers";
 import { decodeHumanSkin } from "../skin-rig/archive/decodeHumanSkin";
 import { encodeHumanSkin } from "../skin-rig/archive/encodeHumanSkin";
+import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
+import { viewPreparedMesh } from "../skin-rig/archive/viewPreparedMesh";
+import { attachRegisteredSkinTopology } from "../skin-rig/attachRegisteredSkinTopology";
 import { bindRegisteredHumanSkin } from "../skin-rig/bindRegisteredHumanSkin";
 import { registeredBodyMesh } from "../skin-rig/registeredBodyMesh";
 import { humanFinding } from "./humanFinding";
@@ -27,6 +32,16 @@ type IResult<Value> = IAutoMovieResult<Value, ReturnType<typeof humanFinding>, n
 interface IRegisteredArchive extends IAutoMovieModelProducts.ISkinArchive,
   Pick<IAutoMovieModelProducts.ISkin, "joints" | "meshes"> {
   readonly palette: Pick<IAutoMovieMeshSkin, "joints" | "boneIndices">;
+}
+
+interface IAppearanceInput {
+  readonly preparation: IPreparation;
+  readonly author: Parameters<typeof dressHumanSkin>[1];
+  readonly size: number;
+}
+
+interface IBakedAppearance extends IAutoMovieModelProducts.IAppearance {
+  readonly buffers: readonly (IPreparedMeshBuffers | undefined)[];
 }
 
 interface IQueries {
@@ -49,8 +64,37 @@ export function installModelSkin(registry: IAutoMovieCompilerRegistry): IQueries
     // before the drawing and anatomical mesh share the recipient's copy.
     const correctives: IAutoMovieMeshSkinCorrectives | undefined = prepared.bodyMesh.skin?.correctives;
     if (correctives) correctives.network = structuredClone(correctives.network);
-    return prepared;
+    return attachRegisteredSkinTopology(prepared);
   }
+  const bake = registry.register<IAppearanceInput, IBakedAppearance, IAutoMovieModelReader.Finding, "content">({
+    name: "human.appearance", keying: "content",
+    execute: (context, { input: { preparation, author, size } }) => {
+      const result = query(context, { type: "content", input: preparation });
+      if (!result.success) return result;
+      const prepared = restore(result.value.archive, preparation);
+      try {
+        const { model, losses } = dressHumanSkin(prepared, author, size);
+        const id = context.digest({ bind: preparation.identity, author, size });
+        // The registry copies enumerable data. Carry the typed slots beside
+        // each view so cloning never invokes the lazy number[] accessors.
+        const buffers = model.parts.map(({ geometry }) =>
+          geometry.type === "mesh" ? readPreparedMeshBuffers(geometry.mesh) : undefined);
+        const parts = model.parts.map((part, index) => {
+          const { geometry } = part;
+          return geometry.type === "mesh" && buffers[index]
+            ? { ...part, geometry: { ...geometry, mesh: { ...viewPreparedMesh(geometry.mesh) } } }
+            : part;
+        });
+        return { success: true, value: { model: { ...model, parts, id }, losses, buffers } };
+      } catch (error) {
+        if (!(error instanceof RangeError)) throw error;
+        return {
+          success: false, value: null,
+          errors: [humanFinding("human.appearance", "range", ["human", "parameters"], "a supported skin and hair configuration", error.message)],
+        };
+      }
+    },
+  });
   const appearance: IQueries["appearance"] = (context, input, author, size = 4096) => {
     if (!Number.isSafeInteger(size) || size < 1) return {
       success: false, value: null,
@@ -65,20 +109,15 @@ export function installModelSkin(registry: IAutoMovieCompilerRegistry): IQueries
       const construction = { ...input.construction, detail: "coordinates" as const };
       input = { ...input, construction, identity: humanSkinIdentity(context, { ...input, construction }) };
     }
-    const result = query(context, { type: "content", input });
+    const result = bake(context, { type: "content", input: { preparation: input, author, size } });
     if (!result.success) return result;
-    const prepared = restore(result.value.archive, input);
-    try {
-      const { model, losses } = dressHumanSkin(prepared, author, size);
-      const id = context.digest({ bind: input.identity, author, size });
-      return { success: true, value: { model: { ...model, id }, losses } };
-    } catch (error) {
-      if (!(error instanceof RangeError)) throw error;
-      return {
-        success: false, value: null,
-        errors: [humanFinding("human.appearance", "range", ["human", "parameters"], "a supported skin and hair configuration", error.message)],
-      };
+    const { model, losses, buffers } = result.value;
+    for (const [index, part] of model.parts.entries()) {
+      const attributes = buffers[index];
+      if (attributes && part.geometry.type === "mesh")
+        attachPreparedMeshBuffers(part.geometry.mesh, attributes);
     }
+    return { success: true, value: { model, losses } };
   };
   function skin(context: IAutoMovieCompilerQueryContext, input: IPreparation): IResult<IAutoMovieModelProducts.ISkin> {
     const result: IResult<IRegisteredArchive> = query(context, { type: "content", input });
@@ -122,7 +161,7 @@ function compile(input: IPreparation): IResult<IRegisteredArchive> {
   try {
     binding = bindRegisteredHumanSkin(source.value, identity);
   } catch (error) {
-    if (!(error instanceof Error) || error instanceof TypeError || error instanceof ReferenceError) throw error;
+    if (!(error instanceof RangeError)) throw error;
     return {
       success: false, value: null,
       errors: [humanFinding("human.skin", "unsupported", ["bind"],

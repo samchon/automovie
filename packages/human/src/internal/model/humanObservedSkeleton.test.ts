@@ -10,7 +10,9 @@ import { humanBodyMeasure } from "./humanBodyMeasure";
 import { humanBranches } from "./humanBranches";
 import { humanCenterline } from "./humanCenterline";
 import { humanMotionMeasure } from "./humanMotionMeasure";
-import { humanBindPaths, humanObservedPaths, humanObservedSkeleton } from "./humanObservedSkeleton";
+import { humanBindPaths } from "./humanBindPaths";
+import { humanObservedPaths } from "./humanObservedPaths";
+import { humanObservedSkeleton } from "./humanObservedSkeleton";
 import { humanPosePaths } from "./humanPosePaths";
 import { humanRigObservations } from "./humanRigObservations";
 

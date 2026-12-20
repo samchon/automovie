@@ -21,7 +21,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanHumanoid } from "../model/humanHumanoid";
-import { humanJointAxes } from "../model/humanJointTable";
+import { humanJointAxes } from "../model/humanJointAxes";
 import type { IRegisteredHumanSkinRig } from "./IRegisteredHumanSkinRig";
 
 // humanBindFindings pairs paths and stations before construction. Read them

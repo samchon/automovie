@@ -11,7 +11,7 @@ export function prepareGarmentSectionRanges(
   indices: Uint32Array,
   up: IAutoMovieVector3,
 ): (center: IAutoMovieVector3) => Uint32Array[] {
-  // A leaf holds 32 triangles. Grouping bounds avoids a node per triangle.
+  // Each leaf groups 32 consecutive triangles, preserving the original cut order.
   const size: number = 3 * 32;
   let leaves: number = 1;
   while (leaves * size < indices.length) leaves *= 2;

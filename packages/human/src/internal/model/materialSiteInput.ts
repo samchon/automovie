@@ -21,6 +21,7 @@ export function materialSiteInput(site: Site, observations: readonly Observation
   if (site === "seat") return select("hips", "spine", "leftUpperLeg", "rightUpperLeg");
   const side: "left" | "right" = site.endsWith("Left") ? "left" : "right";
   if (site.startsWith("thighInner")) return select(`${side}UpperLeg`, `${side}LowerLeg`);
+  if (site.startsWith("knee")) return select(`${side}LowerLeg`, `${side}Foot`, `${side}UpperLeg`);
   const digit: string | undefined = /^(thumb|index|middle|ring|little)(Pad|Tip)(Left|Right)$/.exec(site)?.[1];
   if (digit) return select((side + digit[0]!.toUpperCase() + digit.slice(1) + "Distal") as AutoMovieHumanoidBone);
   return select(`${side}Hand`, ...["Index", "Middle", "Ring", "Little"].map(

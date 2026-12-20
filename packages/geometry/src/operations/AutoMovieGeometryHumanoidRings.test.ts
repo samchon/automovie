@@ -463,6 +463,42 @@ test("requires chest calipers even when the complete bind supplies shoulder widt
   near(resolveHumanoidRingModules(bones, "chest")[0]!.rings[0]!.centre.y, 1.21);
 });
 
+test("selected shank and foot retain their measured bands without reading unrelated parents", (): void => {
+  const full = bindBones();
+  const subtalar = full.find((entry) => entry.bone === "leftSubtalar")!;
+  subtalar.parent = "leftFoot";
+  const foot: Bone = {
+    ...bone("leftFoot", "leftLowerLeg", subtalar.position, 0.035),
+    heel: [-0.04, 0, 0.11], heelMiddle: [-0.04, 0, 0.115], heelBreadth: 0.064,
+    ballMiddle: [0.16, 0, 0.12], ballBreadth: 0.08,
+  };
+  full.push(foot, bone("leftHalluxDistal", "leftHalluxProximal", [0.19, 0.05, 0.11], 0.01, [0.22, 0.03, 0.11]));
+  for (const digit of [2, 3, 4, 5])
+    full.push(bone(`leftToe${digit}Proximal`, "leftMidfoot", [0.16, 0.05, 0.11 + digit * 0.01], 0.01));
+  const all = resolveHumanoidRingModules(full);
+  let unrelated = 0;
+  let required = 0;
+  const selected = full.map((entry): Bone => ({
+    ...entry,
+    get parent() {
+      if (entry.parent === "leftMidfoot") ++required;
+      else if (entry.bone !== "leftFoot" && entry.bone !== "leftLowerLeg") ++unrelated;
+      return entry.parent;
+    },
+  }));
+  compareSelection(full, selected, "leftLowerLeg");
+  assert.equal(required, 0);
+  const bands = resolveHumanoidRingModules(selected, "leftFoot");
+  assert.equal(unrelated, 0);
+  assert.equal(required, 5);
+  assert.deepEqual(bands, all.filter(({ bone }) => bone === "leftSubtalar" || bone === "leftMidfoot"));
+  for (const name of ["leftHalluxDistal", "leftToe3Proximal", "leftMidfoot"])
+    assert.throws(() => resolveHumanoidRingModules(full.filter((entry) => entry.bone !== name), "leftFoot"), /Missing/);
+  delete foot.heel;
+  assert.throws(() => resolveHumanoidRingModules(full, "leftFoot"), /heel/);
+  assert.throws(() => resolveHumanoidRingModules(full.filter((entry) => entry !== foot), "leftLowerLeg"), /leftFoot/);
+});
+
 function compareSelection(full: Bone[], isolated: Bone[], name: string): Module {
   const all: Module[] = resolveHumanoidRingModules(full);
   const reference: Module = all.find((item: Module): boolean => item.bone === name)!;

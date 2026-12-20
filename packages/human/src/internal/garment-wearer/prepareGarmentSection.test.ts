@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { prepareGarmentSectionRanges } from "../internal/garment-wearer/prepareGarmentSectionRanges";
-import { AutoMovieCoreGarmentWearer } from "./AutoMovieCoreGarmentWearer";
+import { prepareGarmentSection } from "./prepareGarmentSection";
+import { prepareGarmentSectionRanges } from "./prepareGarmentSectionRanges";
 
 test("32 transverse cuts own one physical seam and use the upper band at a shared ring", (): void => {
   // Every band has a separate closing display vertex. Only its physical
@@ -29,7 +29,7 @@ test("32 transverse cuts own one physical seam and use the upper band at a share
     positions, indices, joints: {}, physicalVertices: { sources, vertices },
     accepts: (): boolean => { ++reads; return true; },
   };
-  const cut = AutoMovieCoreGarmentWearer.prepareSection(wearer);
+  const cut = prepareGarmentSection(wearer);
   const at = (y: number) => ({ x: 0, y, z: 0 });
   const candidates = prepareGarmentSectionRanges(
     Float64Array.from(positions), Uint32Array.from(indices), at(1),
@@ -55,13 +55,13 @@ test("32 transverse cuts own one physical seam and use the upper band at a share
   assert.equal(cut(at(32)).success, false);
   const before = cut(at(15.5));
   assert.ok(before.success);
-  assert.deepEqual(before, AutoMovieCoreGarmentWearer.section(wearer, at(15.5)));
+  assert.deepEqual(before, prepareGarmentSection(wearer)(at(15.5)));
   before.value.left.x = 42;
   vertices[16 * stride + sides] = null;
-  assert.equal(AutoMovieCoreGarmentWearer.prepareSection(wearer)(at(15.5)).success, false);
+  assert.equal(prepareGarmentSection(wearer)(at(15.5)).success, false);
   vertices[16 * stride + sides] = 16;
   positions[3 * (16 * stride + sides)]! += 0.01;
-  assert.equal(AutoMovieCoreGarmentWearer.prepareSection(wearer)(at(15.5)).success, false);
+  assert.equal(prepareGarmentSection(wearer)(at(15.5)).success, false);
   positions.fill(0);
   indices.fill(0);
   const retained = cut(at(15.5));
@@ -82,7 +82,7 @@ test("a transverse cut carries ordered physical edges and asymmetric arcs into t
   }
   const center = { x: 0, y: 1, z: 0 };
   const wearer = { positions, indices, joints: {} };
-  const measured = AutoMovieCoreGarmentWearer.section(wearer, center);
+  const measured = prepareGarmentSection(wearer)(center);
   assert.ok(measured.success);
   const section = measured.value;
   assert.deepEqual([section.frontLeft, section.frontRight, section.backLeft, section.backRight], [5, 4, 4, 3]);
@@ -102,5 +102,5 @@ test("a transverse cut carries ordered physical edges and asymmetric arcs into t
   }
   assert.equal(Math.abs(signed), 30);
   assert.equal(section.winding, signed > 0 ? "ccw" : "cw");
-  assert.equal(AutoMovieCoreGarmentWearer.section({ ...wearer, indices: indices.slice(3) }, center).success, false);
+  assert.equal(prepareGarmentSection({ ...wearer, indices: indices.slice(3) })(center).success, false);
 });

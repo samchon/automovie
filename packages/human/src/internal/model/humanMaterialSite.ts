@@ -1,4 +1,3 @@
-import { AutoMovieCoreKinematics } from "@automovie/core";
 import {
   AutoMovieGeometryKinematicsOperations,
   AutoMovieGeometryMeshRayQueryOperations,
@@ -24,6 +23,8 @@ type Result<T> = IAutoMovieResult<T, IAutoMovieCompilerRegistry.IRelative<IAutoM
 
 const down: Point = { x: 0, y: -1, z: 0 };
 const forward: Point = { x: 0, y: 0, z: 1 };
+// Grant, Habes and Steward (1992), 50 mm power-grip handle, radius in metres.
+const gripRadius: number = 0.025;
 
 /** Read the outer exit, even when the ray crosses more than one convex band. */
 export function humanMaterialSite(site: Site, surface: ReturnType<typeof materialSiteMesh>): Result<Frame> {
@@ -40,7 +41,7 @@ export function humanMaterialSite(site: Site, surface: ReturnType<typeof materia
     }
     const axis = unit(V.subtract(toward, origin));
     if (site === "sternum" || site === "thighInnerLeft" || site === "thighInnerRight" ||
-        site === "palmLeft" || site === "palmRight") {
+        site === "kneeLeft" || site === "kneeRight" || site === "palmLeft" || site === "palmRight") {
       let start: Point;
       let direction: Point;
       if (!mesh.indices) throw new Error("Missing indexed material surface.");
@@ -51,6 +52,7 @@ export function humanMaterialSite(site: Site, surface: ReturnType<typeof materia
         const region: IAutoMovieHumanoidSurfaceRegions.IDefinition | undefined =
           AutoMovieGeometryKinematicsOperations.HUMANOID_SURFACE_REGION_TABLE[site];
         const endpoint: string = site === "sternum" ? "neck" :
+          site === "kneeLeft" ? "leftFoot" : site === "kneeRight" ? "rightFoot" :
           site === "thighInnerLeft" ? "leftLowerLeg" : "rightLowerLeg";
         if (!region || region.station.type !== "station" || region.station.bone !== bone ||
             region.station.toward !== endpoint)
@@ -80,7 +82,7 @@ export function humanMaterialSite(site: Site, surface: ReturnType<typeof materia
     const normal = tip ? axis : site.startsWith("handBack") ? V.scale(down, -1) :
       site.includes("Pad") ? tangent(down, axis) : down;
     const hit = exit(grip ? toward : tip ? origin : middle, normal).point;
-    const point = grip ? V.addScaled(hit, normal, AutoMovieCoreKinematics.HUMANOID_GRIP_RADIUS) : hit;
+    const point = grip ? V.addScaled(hit, normal, gripRadius) : hit;
     return { success: true, value: {
       bone, point: V.subtract(point, origin), normal,
       forward: tangent(grip ? forward : tip ? down : axis, normal),

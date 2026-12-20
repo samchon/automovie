@@ -18,14 +18,14 @@ import { humanEyeGlobeDimensions } from "../head/eye-globe/humanEyeGlobeDimensio
 import { HUMAN_HEAD_PRIOR_PRIOR } from "../head/head-prior/HUMAN_HEAD_PRIOR_PRIOR";
 import { HUMAN_NECK_PRIOR_PRIOR } from "../neck/neck-prior/HUMAN_NECK_PRIOR_PRIOR";
 import { digestSkinArgument } from "../skin-rig/archive/digestSkinArgument";
-import { humanJointAxes } from "./humanJointTable";
+import { humanJointAxes } from "./humanJointAxes";
 
 let digest: string | undefined;
 
 // Registered construction starts before lofting. The archive's rig tables
 // alone cannot identify a different outline or anatomical prior.
 export function registeredChartDigest(): string {
-  return digest ??= digestSkinArgument({
+  digest ??= digestSkinArgument({
     axes: [...humanJointAxes()],
     AutoMovieGeometryDefaultJointAxes,
     AutoMovieGeometryHumanoidJointAxes,
@@ -47,4 +47,5 @@ export function registeredChartDigest(): string {
     HUMAN_REFERENCE_OUTLINES_TRUNK,
     HUMAN_REFERENCE_OUTLINES_UPPER_ARM,
   });
+  return digest;
 }

@@ -4,14 +4,13 @@ import {
   AutoMovieGeometryResultOperations,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieGarmentSection,
   IAutoMovieGarmentWearer,
   IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieVector2,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import type { AutoMovieCoreGarmentWearer as Wearer } from "../../garment/AutoMovieCoreGarmentWearer";
 
 import { garmentLeftAxis } from "./garmentLeftAxis";
 import { garmentWearerRows } from "./garmentWearerRows";
@@ -20,9 +19,9 @@ import { prepareGarmentSectionRanges } from "./prepareGarmentSectionRanges";
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 /** Own one pose's physical rows and its selected triangles. */
-export function garmentWearerSection(
+export function prepareGarmentSection(
   wearer: IAutoMovieGarmentWearer,
-  segment: "pelvis" | "thorax",
+  segment: "pelvis" | "thorax" = "pelvis",
 ): Reader {
   const { indices, accepts } = wearer;
   if (indices.length % 3 || wearer.positions.length % 3)
@@ -114,7 +113,17 @@ function refuseGarmentWearer(
     fix: "Check the skin generation, pose revision, selected region and measurement level.",
   });
 }
-type Section = IAutoMovieResult<Wearer.ISection, IAutoMovieGeometryError, null>;
+
+interface ISection extends IAutoMovieGarmentSection {
+  readonly points: readonly IAutoMovieVector2[];
+  readonly edges: readonly [number, number][];
+  readonly left: IAutoMovieVector3;
+  readonly front: IAutoMovieVector3;
+  readonly up: IAutoMovieVector3;
+  readonly winding: "cw" | "ccw";
+}
+
+type Section = IAutoMovieResult<ISection, IAutoMovieGeometryError, null>;
 
 type Reader = (center: IAutoMovieVector3) => Section;
 

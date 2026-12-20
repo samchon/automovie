@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanBranches } from "./humanBranches";
-import { humanJointAxes } from "./humanJointTable";
+import { humanJointAxes } from "./humanJointAxes";
 import { humanRigObservations } from "./humanRigObservations";
 
 /**

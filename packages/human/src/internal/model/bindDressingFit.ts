@@ -14,7 +14,8 @@ import { garmentStretchAdmitted } from "./garmentStretchAdmitted";
 import { garmentSurfaceBinding } from "./garmentSurfaceBinding";
 import { humanFinding } from "./humanFinding";
 import { measureDressingCoverage } from "./measureDressingCoverage";
-import { bounds, separated } from "./placeDressingLayers";
+import { bounds } from "./bounds";
+import { separated } from "./separated";
 
 /**
  * Bind each supported patch once. Measure extension, separation and coverage

@@ -1,7 +1,7 @@
-import { AutoMovieCoreGarmentWearer } from "@automovie/core";
 import type { IAutoMovieGarmentWearer, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanSkinContour } from "./IHumanSkinContour";
+import { garmentWearerRows } from "./garmentWearerRows";
 
 /**
  * Cut the whole skin with planes and separate the connected contours.
@@ -20,7 +20,7 @@ export function prepareHumanSkinContours(
 ): (point: IAutoMovieVector3, normal: IAutoMovieVector3) => IHumanSkinContour[] {
   const { positions, indices } = wearer;
   const count: number = positions.length / 3;
-  const rows: Uint32Array | undefined = AutoMovieCoreGarmentWearer.rows(wearer);
+  const rows: Uint32Array | undefined = garmentWearerRows(wearer);
   const corners: Uint32Array = Uint32Array.from(indices, (i) => rows?.[i] ?? i);
   const heights: Float64Array = new Float64Array(count);
   const lows: Float64Array = new Float64Array(corners.length / 3);

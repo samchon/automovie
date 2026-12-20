@@ -9,7 +9,8 @@ import type {
 
 import { AutoMovieHumanBodyAnatomy } from "../../../generation/anatomy/AutoMovieHumanBodyAnatomy";
 import { AutoMovieHumanBodyLaw } from "../../../generation/anatomy/AutoMovieHumanBodyLaw";
-import { humanBindPaths, humanObservedSkeleton } from "../../model/humanObservedSkeleton";
+import { humanBindPaths } from "../../model/humanBindPaths";
+import { humanObservedSkeleton } from "../../model/humanObservedSkeleton";
 import { M_AVERAGE } from "./M_AVERAGE";
 
 // Treat a generated survey mean as a synthetic scan. Supply a separate T
