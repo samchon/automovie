@@ -1,34 +1,29 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeScenicStandard } from "../../models/props/equipment/AutoMovieArchetypeScenicStandard";
-import { SCENIC_STANDARD_BANDS } from "./SCENIC_STANDARD_BANDS";
 import { SCENIC_STANDARD_UNITS } from "./SCENIC_STANDARD_UNITS";
 import { declareScenicStandard } from "./declareScenicStandard";
 
-/** Draw and compile a carried standard of one silhouette. */
+/** Declare a carried standard of one silhouette. */
 export function createScenicStandardArchetype(
   params: AutoMovieArchetypeScenicStandard.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeScenicStandard.Affordance,
   AutoMovieArchetypeScenicStandard.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeScenicStandard.Dimension,
-    { kind: AutoMovieArchetypeScenicStandard.Kind }
-  >({
+  const { location, id, kind, ...fixed } = params;
+  return declareScenicStandard({
     family: "scenicStandard",
     units: SCENIC_STANDARD_UNITS,
     seed,
-    fixed: params,
-    bands: SCENIC_STANDARD_BANDS,
-    choices: {
-      kind: { value: params.kind, options: { banner: {}, roundel: {} } },
+    fixed,
+    limits: {
+      length: { required: true, minimum: "headSpan", maximum: null, open: "minimum", unit: "m", source: "Staff extending below the head." },
+      shaftDiameter: { required: true, minimum: 0, maximum: "headSpan", open: "both", unit: "m", source: "Shaft narrower than its head." },
+      headSpan: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured width of the head." },
+      faceDepth: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured panel thickness." },
+      mass: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "kg", source: "Complete standard." },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareScenicStandard(dimensions.value, params.id),
-  );
+    choices: { kind: { value: kind, options: { banner: {}, roundel: {} } } },
+  }, { location, id, kind });
 }
