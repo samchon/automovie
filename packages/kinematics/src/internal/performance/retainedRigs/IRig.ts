@@ -17,6 +17,7 @@ import type { IBodyGeometry } from "../IBodyGeometry";
 
 export interface IRig {
   readonly saddleDepths?: ReadonlyMap<string, number>;
+  readonly roundHandles?: ReadonlySet<string>;
   readonly attributes?: IAutoMovieMotionHumanPerformer["attributes"];
   readonly airborne?: readonly Reader.IAction["interval"][];
   readonly steps?: readonly { action: Reader.IAction; clock: IStepClock }[];

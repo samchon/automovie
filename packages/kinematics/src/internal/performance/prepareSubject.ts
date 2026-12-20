@@ -353,9 +353,11 @@ export function prepareSubject(
     const stations = request.model.product(model, { type: "affordances" });
     if (!stations.success) return stations;
     const saddleDepths = new Map<string, number>();
+    const roundHandles = new Set<string>();
     for (const site of stations.value)
       if (site.kind === "seat" && site.depth !== undefined) saddleDepths.set(site.id, site.depth);
-    retained = { parents: new Map(), sites, saddleDepths };
+      else if (site.kind === "handle" && site.symmetry === "round") roundHandles.add(site.id);
+    retained = { parents: new Map(), sites, saddleDepths, roundHandles };
   }
   const shapes: IAutoMovieEnvironmentCollisionShape[] = [];
   const balance = demand.mass?.includes(id) && demand.shapes?.includes(id);
