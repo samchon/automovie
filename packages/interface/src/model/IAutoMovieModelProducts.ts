@@ -159,7 +159,7 @@ export namespace IAutoMovieModelProducts {
     /**
      * Identity of the resolved subject, skeleton, construction and producer version.
      *
-     * @pattern ^[0-9a-f]{64}$
+     * @pattern ^sha256:[0-9a-f]{64}$
      */
     readonly identity: string;
     /** Observed and resolved measurements only. Leave unmeasured channels absent. */
@@ -174,7 +174,7 @@ export namespace IAutoMovieModelProducts {
     /**
      * Verified preparation identity.
      *
-     * @pattern ^[0-9a-f]{64}$
+     * @pattern ^sha256:[0-9a-f]{64}$
      */
     readonly identity: string;
     readonly archive: Uint8Array<ArrayBuffer>;
