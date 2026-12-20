@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { preparePerformanceReader } from "./preparePerformanceReader";
+import { sampleProp } from "./sampleProp";
 import { selectWindow } from "./selectWindow";
 
 test("samples include the closing pose and events exclude its boundary", () => {
@@ -59,6 +60,12 @@ test("project retained prop points, supported arms and a slack line on the same 
   assert.ok(!missing.success);
   assert.deepEqual(missing.errors[0]?.feasible, { kind: "alternatives", values: ["rod", "bob", "ball"] });
   assert.equal(reader.prop("bob", instant, "hook").success, false);
+  const current = reader.read(instant);
+  assert.ok(current.success);
+  assert.deepEqual(sampleProp(reader, current.value, instant, "bob", "hook"),
+    { point: { x: 2, y: 1, z: 0 }, normal: up });
+  assert.deepEqual(sampleProp(reader, current.value, instant, "bob", "socket"),
+    reader.prop("bob", instant, "socket").value);
   assert.deepEqual(reader.prop("bob", instant, "socket").value, {
     ...frame, position: { x: 2, y: 1, z: 0 },
   });

@@ -14,6 +14,7 @@ import type {
 
 import { motionFailure } from "../motion/motionFailure";
 import type { IRetainedProps } from "./retainedProps";
+import { sampledMaterial, type MaterialProjection } from "./sampleProp";
 import { readTether } from "./readTether";
 
 type Services = Pick<Reader, "propPose" | "prop" | "tether" | "aim" | "bearing" | "fracture">;
@@ -49,7 +50,7 @@ export function prepareProjections(
   source?: Services,
   join?: number,
   terminal?: number,
-): Services {
+): Services & { [sampledMaterial]: MaterialProjection } {
   const props = prepared?.declarations ?? [];
   function previous(instant: Reader.IInstant): Services | undefined {
     return join === undefined || instant.filmSecond < join || (instant.filmSecond === join && instant.side === "left")
@@ -129,6 +130,11 @@ export function prepareProjections(
       : refuse(id, "prop", "site", name, [...(prepared?.sites.get(id)?.keys() ?? [])]);
   };
   return {
+    [sampledMaterial](sample, instant, id, name) {
+      if (!declarations.has(id)) return null;
+      if (name === undefined) return frameOf(sample, instant, id);
+      return siteFrame(sample, instant, id, name) ?? site(sample, instant, id, name);
+    },
     prop,
     propPose(id, instant) {
       const retained = previous(instant);
