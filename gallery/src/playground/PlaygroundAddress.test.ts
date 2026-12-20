@@ -33,7 +33,38 @@ describe("PlaygroundAddress", (): void => {
     const current: IPlaygroundComposition = composition(3, [
       { name: "walk", params: { distance: 2 } },
     ], {
-      objects: [{ subject: "crate", producer: "box", seed: 4, x: 1, z: -2, yaw: 90 }],
+      objects: [
+        {
+          subject: "crate",
+          producer: "box",
+          seed: 4,
+          params: { length: 1, widths: [0.2, 0.4, 0.3], fittings: { radii: [0.01, 0.02] } },
+          x: 1,
+          z: -2,
+          yaw: 90,
+        },
+        {
+          subject: "scull",
+          producer: "createDoubleScull",
+          x: 0,
+          z: 0,
+          yaw: 0,
+          trajectory: {
+            cruise: 1.3,
+            legs: [{ kind: "straight", length: 12 }],
+            row: {
+              stroke: 2.4,
+              driveEnd: 0.7,
+              recoveryStart: 0.25,
+              bladeClearance: 0.04,
+              catch: 62,
+              finish: 43.5,
+              slip: { catch: 7.7, finish: 14.1 },
+              rhythm: { slope: 0.0084, intercept: 0.251, minimum: 26, maximum: 36.5 },
+            },
+          },
+        },
+      ],
     }) as unknown as IPlaygroundComposition;
     const hash: string = PlaygroundAddress.encode(current);
     assert.ok(hash.startsWith("#c="));
@@ -52,6 +83,8 @@ describe("PlaygroundAddress", (): void => {
       { ...composition(3, []), seed: 1 },
       composition(3, [{ name: "walk" }]),
       composition(3, [{ name: "walk", params: {}, over: [{ params: {} }] }]),
+      composition(3, [], { objects: [{ subject: "fish", producer: "createFish", params: { widths: ["bad"] }, x: 0, z: 0, yaw: 0 }] }),
+      composition(3, [], { objects: [{ subject: "scull", producer: "createDoubleScull", x: 0, z: 0, yaw: 0, trajectory: { cruise: 1, legs: [], row: { stroke: 2.4, driveEnd: 0.7, recoveryStart: 0.25, bladeClearance: 0.04 } } }] }),
       composition(3, [], { objects: [{ subject: "cart", producer: "cart", x: 0, z: 0, yaw: 0, tow: { leader: "horse", site: "hitch" }, trajectory: { cruise: 1, legs: [] } }] }),
       composition(3, [], { water: [], entityMotion: { end: 1, laws: [] } }),
     ];

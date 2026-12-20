@@ -470,7 +470,13 @@ export namespace PlaygroundAddress {
       (value.row === undefined ||
         (record(value.row) && numeric(value.row.stroke) &&
           numeric(value.row.driveEnd) && numeric(value.row.recoveryStart) &&
-          numeric(value.row.bladeClearance))) &&
+          numeric(value.row.bladeClearance) &&
+          numeric(value.row.catch) && numeric(value.row.finish) &&
+          record(value.row.slip) &&
+          numeric(value.row.slip.catch) && numeric(value.row.slip.finish) &&
+          record(value.row.rhythm) &&
+          numeric(value.row.rhythm.slope) && numeric(value.row.rhythm.intercept) &&
+          numeric(value.row.rhythm.minimum) && numeric(value.row.rhythm.maximum))) &&
       (value.speeds === undefined ||
         (Array.isArray(value.speeds) && value.speeds.every(numeric)))
     );
@@ -497,6 +503,7 @@ export namespace PlaygroundAddress {
 
   function objectParameter(value: unknown): boolean {
     return typeof value === "number" || typeof value === "string" ||
+      (Array.isArray(value) && value.every(numeric)) ||
       (record(value) && Object.values(value).every(objectParameter));
   }
 
