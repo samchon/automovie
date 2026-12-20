@@ -15,6 +15,36 @@ import { humanSegmentLayout } from "./humanSegmentLayout";
 import { humanSegmentProperties } from "./humanSegmentProperties";
 import { humanSegments } from "./humanSegments";
 
+test("missing survey tapes report their own field without preparing a skeleton", () => {
+  const work: string[] = [];
+  const compiler = new AutoMovieCompiler({
+    observe(event) {
+      if (event.type === "execute") work.push(event.name);
+    },
+  });
+  try {
+    const parameters = structuredClone(M_AVERAGE.params);
+    delete parameters.body.anatomy.forearmCircumference;
+    parameters.body.anatomy.calfCircumference = 360;
+    const subject = { target: "human", id: "partial" } as const;
+    const added = compiler.add({
+      type: "human", id: subject.id, location: { file: "partial.ts", line: 1, column: 1 },
+      parameters, prior: { type: "mass", massKg: 78, ageYears: 30 },
+    });
+    if (!added.success) assert.fail(JSON.stringify(added.errors));
+    const missing = compiler.model.product(subject, { type: "bodyMeasure", name: "forearmRadius" });
+    assert.ok(!missing.success);
+    assert.ok(missing.errors.some(({ segments }) =>
+      segments.slice(-4).join(".") === "parameters.body.anatomy.forearmCircumference",
+    ), JSON.stringify(missing.errors));
+    const calf = compiler.model.product(subject, { type: "bodyMeasure", name: "shankRadius" });
+    assert.ok(calf.success && Math.abs(calf.value - 0.36 / (2 * Math.PI)) < Number.EPSILON);
+    assert.ok(!work.includes("human.parameterRig"));
+  } finally {
+    compiler.close();
+  }
+});
+
 test("a generated skeleton shares its derived tapes and T stations with motion and drawing", () => {
   const { body, head, extremities } = structuredClone(M_AVERAGE.params);
   assert.ok(extremities);

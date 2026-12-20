@@ -635,8 +635,13 @@ export function installHumanModel(
               const input = humanMeasureInput(member, demand.name);
               // Keep direct reads narrow. Only generate an unobserved subject
               // for joint positions or missing tapes without a declared prior.
-              if ((input.type === "joint" || (input.type === "tape" && !input.prior &&
-                  input.anatomy[TAPES[input.name]] === undefined)) && !member.child("bones") && !member.child("observations")?.child(0)) {
+              // A tape without a survey model omits the prior from its
+              // numerical key. Its absence there does not authorize replacing
+              // a measured subject with a generated body.
+              if ((input.type === "joint" || (input.type === "tape" && input.name !== "stature" &&
+                  input.anatomy[TAPES[input.name]] === undefined && !member.child("prior") &&
+                  member.child("parameters")?.child("extremities"))) &&
+                  !member.child("bones") && !member.child("observations")?.child(0)) {
                 const result = generated(member);
                 if (!result.success) return result;
                 if (input.type === "joint")
