@@ -1,3 +1,4 @@
+import { AutoMovieGeometryChainFitOperations as Fit } from "@automovie/geometry";
 import {
   AutoMovieGeometryKinematicsOperations,
   AutoMovieGeometryQuaternion,
@@ -6,7 +7,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieHingedChainGeometry, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
-import { prepareHingedArmArticulation } from "../../hinged-arm-articulation/prepareHingedArmArticulation";
 
 const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
 const multiply = AutoMovieGeometryQuaternion.multiply;
@@ -110,7 +110,7 @@ describe("prepareHingedArmSwivel", () => {
       null,
     );
     assert.equal(
-      prepareHingedArmArticulation({})({
+      Fit.prepareHingedArmArticulation({})({
         prepared: far,
         score: () => ({ overshoot: 0, deviation: 0 }),
       })?.shortfall,

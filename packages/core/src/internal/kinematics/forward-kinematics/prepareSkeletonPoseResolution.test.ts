@@ -1,3 +1,4 @@
+import { AutoMovieGeometryChainFitOperations as Fit } from "@automovie/geometry";
 import {
   AutoMovieGeometryHumanoidRomOperations,
   AutoMovieGeometryKinematicsOperations,
@@ -20,7 +21,6 @@ import type {
 
 import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
 const indexSkeletonTopology = SharedKinematics.indexSkeletonTopology;
-import { prepareAdmitPreparedSkeletonPoseSource } from "./prepareAdmitPreparedSkeletonPoseSource";
 const preparePoseResolution = SharedKinematics.preparePoseResolution;
 import { prepareRigNeutralChildDirection } from "./prepareRigNeutralChildDirection";
 import { prepareSkeletonPoseResolution } from "./prepareSkeletonPoseResolution";
@@ -269,13 +269,13 @@ describe("prepareSkeletonPoseResolution", () => {
     assert.throws(() => demand.read(otherRig.read(source)), /own rig reading/);
     assert.throws(() => demand.read({ ...reading }), /own rig reading/);
     assert.equal(
-      prepareAdmitPreparedSkeletonPoseSource(rig)(
+      Fit.prepareAdmitPreparedSkeletonPoseSource(rig)(
         source,
       ),
       true,
     );
     assert.equal(
-      prepareAdmitPreparedSkeletonPoseSource({
+      Fit.prepareAdmitPreparedSkeletonPoseSource({
         ...rig,
       })(source),
       false,

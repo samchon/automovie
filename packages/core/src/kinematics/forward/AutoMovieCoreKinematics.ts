@@ -1,3 +1,4 @@
+import { AutoMovieGeometryChainFitOperations as Fit } from "@automovie/geometry";
 import { AutoMovieGeometryRigOperations as Rig } from "@automovie/geometry";
 import type {
   AutoMovieGeometryDistalEndSwivelReadings,
@@ -110,7 +111,6 @@ import { prepareResolveExpressionJoints as prepareResolveExpressionJointsOwner }
 import { visemeExpressionWeights as visemeExpressionWeightsOwner } from "../../internal/expression-joints/visemeExpressionWeights";
 import { aimYawPitch as aimYawPitchOwner } from "../../internal/gaze-aim/aimYawPitch";
 import { prepareGazeChainJoints as prepareGazeChainJointsOwner } from "../../internal/gaze-aim/prepareGazeChainJoints";
-import { prepareHingedArmArticulation as prepareHingedArmArticulationOwner } from "../../internal/hinged-arm-articulation/prepareHingedArmArticulation";
 import type { IHumanoidNeutralBounds as IHumanoidNeutralBoundsOwner } from "../../internal/humanoid-body-measure/IHumanoidNeutralBounds";
 import type { IMeasuredBody as IMeasuredBodyOwner } from "../../internal/humanoid-body-measure/IMeasuredBody";
 import { measureHumanoidBody } from "../../internal/humanoid-body-measure/measureHumanoidBody";
@@ -131,21 +131,10 @@ import { resolveHumanoidSurfaceMirrored } from "../../internal/humanoid-surfaces
 import { resolveHumanoidSurfaceRayed } from "../../internal/humanoid-surfaces/resolveHumanoidSurfaceRayed";
 import { resolveHumanoidSurfaceTwin } from "../../internal/humanoid-surfaces/resolveHumanoidSurfaceTwin";
 import { resolveHumanoidSurfaces } from "../../internal/humanoid-surfaces/resolveHumanoidSurfaces";
-import type { IDistalEndSwivelArcsProps as IDistalEndSwivelArcsPropsOwner } from "../../internal/joint-rom/IDistalEndSwivelArcsProps";
-import type { IImmobileAxisSwivelsProps as IImmobileAxisSwivelsPropsOwner } from "../../internal/joint-rom/IImmobileAxisSwivelsProps";
 
-import type { ISwivelJoint as ISwivelJointOwner } from "../../internal/joint-rom/ISwivelJoint";
 import { markRomOvershoot } from "../../internal/joint-rom/markRomOvershoot";
-import { prepareBoxExcludedSwivels as prepareBoxExcludedSwivelsOwner } from "../../internal/joint-rom/prepareBoxExcludedSwivels";
-import { prepareBoxLeastSwivels as prepareBoxLeastSwivelsOwner } from "../../internal/joint-rom/prepareBoxLeastSwivels";
-import { prepareDistalEndSwivelArcs as prepareDistalEndSwivelArcsOwner } from "../../internal/joint-rom/prepareDistalEndSwivelArcs";
-import { prepareDistalEndSwivelMiss as prepareDistalEndSwivelMissOwner } from "../../internal/joint-rom/prepareDistalEndSwivelMiss";
-import { prepareDistalEndSwivelNearest as prepareDistalEndSwivelNearestOwner } from "../../internal/joint-rom/prepareDistalEndSwivelNearest";
 
-import { prepareHingedSwivelFeasible as prepareHingedSwivelFeasibleOwner } from "../../internal/joint-rom/prepareHingedSwivelFeasible";
-import { prepareImmobileAxisSwivels as prepareImmobileAxisSwivelsOwner } from "../../internal/joint-rom/prepareImmobileAxisSwivels";
 
-import { prepareRotatedJointRomScan as prepareRotatedJointRomScanOwner } from "../../internal/joint-rom/prepareRotatedJointRomScan";
 
 
 import { prepareValidateJointRom as prepareValidateJointRomOwner } from "../../internal/joint-rom/prepareValidateJointRom";
@@ -156,13 +145,11 @@ import { restRelativeConstraint as convertRestRelativeConstraint } from "../../i
 import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
 const indexTopology = SharedKinematics.indexSkeletonTopology;
 
-import { clinicalDeviation as clinicalDeviationOwner } from "../../internal/pose-resolution/clinicalDeviation";
 import { indexPoseJoints as indexPoseJointsOwner } from "../../internal/pose-resolution/indexPoseJoints";
 const prepareDecomposeJointRotationOwner = SharedKinematics.prepareDecomposeJointRotation;
 
 const prepareResolvePoseOwner = SharedKinematics.prepareResolvePose;
 import { prepareResolvePoseMap as prepareResolvePoseMapOwner } from "../../internal/pose-resolution/prepareResolvePoseMap";
-import type { IHingedArmSolve } from "../../internal/two-bone-reach/IHingedArmSolve";
 import { armChainFault as armChainFaultOwner } from "../../internal/two-bone-reach/armChainFault";
 import { prepareReachPose as prepareReachPoseOwner } from "../../internal/two-bone-reach/prepareReachPose";
 
@@ -621,11 +608,11 @@ export namespace AutoMovieCoreKinematics {
   ): (
     rotation: (swivel: number) => IAutoMovieQuaternion,
   ) => (low: number, high: number) => boolean {
-    return prepareBoxExcludedSwivelsOwner(props);
+    return Fit.prepareBoxExcludedSwivels(props);
   }
 
   /** A joint whose swivels are read, without its rotation by swivel. */
-  export type ISwivelJoint = ISwivelJointOwner;
+  export type ISwivelJoint = Fit.ISwivelJoint;
 
   /**
    * Prepare the swivels at which each limit of a joint's three-angle box is least
@@ -657,7 +644,7 @@ export namespace AutoMovieCoreKinematics {
   export function prepareBoxLeastSwivels(
     props: ISwivelJoint,
   ): (rotation: (swivel: number) => IAutoMovieQuaternion) => number[] | null {
-    return prepareBoxLeastSwivelsOwner(props);
+    return Fit.prepareBoxLeastSwivels(props);
   }
 
   /**
@@ -675,7 +662,7 @@ export namespace AutoMovieCoreKinematics {
   export function clinicalDeviation(
     joint: IAutoMovieResolvedJointAngles,
   ): number {
-    return clinicalDeviationOwner(joint);
+    return Fit.clinicalDeviation(joint);
   }
 
   /**
@@ -705,7 +692,7 @@ export namespace AutoMovieCoreKinematics {
   ): (
     rotation: (swivel: number) => IAutoMovieQuaternion,
   ) => IAutoMovieSwivelArcs.IArc[] | "all" {
-    return prepareHingedSwivelFeasibleOwner(props);
+    return Fit.prepareHingedSwivelFeasible(props);
   }
 
   /**
@@ -1181,11 +1168,11 @@ export namespace AutoMovieCoreKinematics {
   ): (
     direction: (swivel: number) => IAutoMovieVector3,
   ) => IAutoMovieSwivelArcs.IArc[] | "all" | null {
-    return prepareDistalEndSwivelArcsOwner(props);
+    return Fit.prepareDistalEndSwivelArcs(props);
   }
 
   /** The end joint and the margin. */
-  export type IDistalEndSwivelArcsProps = IDistalEndSwivelArcsPropsOwner;
+  export type IDistalEndSwivelArcsProps = Fit.IDistalEndSwivelArcsProps;
 
   /**
    * Prepare a certified lower bound, over an interval of swivels, of how far the end
@@ -1230,7 +1217,7 @@ export namespace AutoMovieCoreKinematics {
   ): (
     direction: (swivel: number) => IAutoMovieVector3,
   ) => ((low: number, high: number) => number) | null {
-    return prepareDistalEndSwivelMissOwner(props);
+    return Fit.prepareDistalEndSwivelMiss(props);
   }
 
   /**
@@ -1262,7 +1249,7 @@ export namespace AutoMovieCoreKinematics {
     arcs: readonly IAutoMovieSwivelArcs.IArc[] | "all",
     range: AutoMovieGeometryDistalTwistSwivelRange.IRange | null,
   ): (desired: number) => number | null {
-    return prepareDistalEndSwivelNearestOwner(arcs, range);
+    return Fit.prepareDistalEndSwivelNearest(arcs, range);
   }
 
   /**
@@ -1296,7 +1283,7 @@ export namespace AutoMovieCoreKinematics {
   export function prepareImmobileAxisSwivels(
     props: IImmobileAxisSwivelsProps,
   ): (rotation: (swivel: number) => IAutoMovieQuaternion) => number[] | null {
-    return prepareImmobileAxisSwivelsOwner(props);
+    return Fit.prepareImmobileAxisSwivels(props);
   }
 
   /**
@@ -1568,8 +1555,8 @@ export namespace AutoMovieCoreKinematics {
    */
   export function prepareHingedArmArticulation(
     fixed: AutoMovieGeometryKinematicsTypes.IAutoMovieGeometryKinematicsHingedArmArticulationFixed,
-  ): IHingedArmSolve {
-    return prepareHingedArmArticulationOwner(fixed);
+  ): Fit.IHingedArmSolve {
+    return Fit.prepareHingedArmArticulation(fixed);
   }
 
   /**
@@ -1995,7 +1982,7 @@ export namespace AutoMovieCoreKinematics {
     constraint: IAutoMovieJointConstraint | null,
     rig?: IAutoMoviePreparedJointRotationFrame,
   ): ((rotation: IAutoMovieQuaternion) => number) | null {
-    return prepareRotatedJointRomScanOwner(bone, constraint, rig);
+    return Fit.prepareRotatedJointRomScan(bone, constraint, rig);
   }
 
   /**
@@ -2680,5 +2667,5 @@ export namespace AutoMovieCoreKinematics {
   }
 
   /** The `props` argument of `prepareImmobileAxisSwivels`. */
-  export type IImmobileAxisSwivelsProps = IImmobileAxisSwivelsPropsOwner;
+  export type IImmobileAxisSwivelsProps = Fit.IImmobileAxisSwivelsProps;
 }

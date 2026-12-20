@@ -1,3 +1,4 @@
+import { AutoMovieGeometryChainFitOperations as Fit } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -6,7 +7,6 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import { prepareAdmitPreparedSkeletonPoseSource } from "./prepareAdmitPreparedSkeletonPoseSource";
 import { prepareSkeletonPoseResolution } from "./prepareSkeletonPoseResolution";
 
 function link(
@@ -37,12 +37,12 @@ const BODY: IAutoMovieSkeleton = {
   ],
 };
 
-describe("prepareAdmitPreparedSkeletonPoseSource", () => {
+describe("Fit.prepareAdmitPreparedSkeletonPoseSource", () => {
   test("admits a pose on the original rig and declines a copied rig without reading it", () => {
     const rig = prepareSkeletonPoseResolution(BODY);
     const pose = { skeleton: BODY.id, joints: [], root: null };
-    assert.equal(prepareAdmitPreparedSkeletonPoseSource(rig)(pose), true);
-    assert.equal(prepareAdmitPreparedSkeletonPoseSource({ ...rig })(pose), false);
+    assert.equal(Fit.prepareAdmitPreparedSkeletonPoseSource(rig)(pose), true);
+    assert.equal(Fit.prepareAdmitPreparedSkeletonPoseSource({ ...rig })(pose), false);
   });
 
   test("lets the rig's joint refusal escape", () => {
@@ -56,7 +56,7 @@ describe("prepareAdmitPreparedSkeletonPoseSource", () => {
     } as unknown as number;
     assert.throws(
       () =>
-        prepareAdmitPreparedSkeletonPoseSource(rig)({
+        Fit.prepareAdmitPreparedSkeletonPoseSource(rig)({
           skeleton: BODY.id,
           root: null,
           joints: [{ bone: "spine", flexion: bad, abduction: null, twist: null }],

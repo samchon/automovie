@@ -1,3 +1,4 @@
+import { kinematicsPrepareFitChainToTarget } from "../internal/motion-kinematics/kinematicsPrepareFitChainToTarget";
 import { borrowClampJoint as internalBorrowClampJoint } from "../internal/joint-rom/borrowClampJoint";
 import { clampHelperPose as internalClampHelperPose } from "../internal/helper-joints/clampHelperPose";
 import { clampJointToSkeletonOwnsConstraint as internalClampJointToSkeletonOwnsConstraint } from "../internal/joint-rom/clampJointToSkeletonOwnsConstraint";
@@ -36,6 +37,12 @@ export namespace AutoMovieGeometryRigOperations {
   export const prepareClampPose = internalPrepareClampPose;
   export const prepareConstraintClamp = internalPrepareConstraintClamp;
   export const prepareExpression = internalPrepareExpression;
+  /**
+   * Bind a fixed rig and source pose for independent model-space targets in metres.
+   * The closest candidate can miss or stay at the source pose. Measure the
+   * resulting effector before accepting contact.
+   */
+  export const prepareFitChainToTarget = kinematicsPrepareFitChainToTarget;
   export const prepareResolveHelperFollow = internalPrepareResolveHelperFollow;
   export const prepareResolveLookAt = internalPrepareResolveLookAt;
   export const prepareSwingConeBlend = internalPrepareSwingConeBlend;

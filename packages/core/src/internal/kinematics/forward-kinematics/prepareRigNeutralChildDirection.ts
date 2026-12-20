@@ -1,10 +1,9 @@
+import type { AutoMovieGeometryChainFitOperations as Fit } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
-import type { IPreparedRigReaders } from "./IPreparedRigReaders";
-import type { NeutralChildDirection } from "./NeutralChildDirection";
 
 /**
  * Bind a direct child's neutral displacement on a rig's own original readers.
@@ -15,8 +14,8 @@ export function prepareRigNeutralChildDirection(
   rig: IAutoMovieSkeletonPoseResolution.IRig,
   joint: AutoMovieHumanoidBone,
   child: AutoMovieHumanoidBone,
-): NeutralChildDirection | undefined {
-  const own: IPreparedRigReaders = rig as IPreparedRigReaders;
+): Fit.NeutralChildDirection | undefined {
+  const own: Fit.IPreparedRigReaders = rig as Fit.IPreparedRigReaders;
   return own.owner === own &&
     own.resolveMap === own.admits &&
     own.prepareBones === own.demand

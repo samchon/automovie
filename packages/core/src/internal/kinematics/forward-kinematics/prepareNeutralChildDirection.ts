@@ -1,3 +1,4 @@
+import type { AutoMovieGeometryChainFitOperations as Fit } from "@automovie/geometry";
 import {
   AutoMovieGeometryQuaternion,
   AutoMovieGeometrySkeletonBonesOperations,
@@ -15,7 +16,6 @@ import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
 import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
 type IPreparedRigJoint = SharedKinematics.IPreparedRigJoint;
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
-import type { NeutralChildDirection } from "./NeutralChildDirection";
 import { prepareAdmitPreparedJoints } from "./prepareAdmitPreparedJoints";
 import { preparePoseDemand } from "./preparePoseDemand";
 import { prepareReadPreparedPoseBones } from "./prepareReadPreparedPoseBones";
@@ -31,7 +31,7 @@ export function prepareNeutralChildDirection(
   rig: IPreparedSkeletonRig,
   joint: AutoMovieHumanoidBone,
   child: AutoMovieHumanoidBone,
-): NeutralChildDirection | undefined {
+): Fit.NeutralChildDirection | undefined {
   const jointIndex: number = BONE_INDEX[joint];
   const jointRow: number = rig.rows[jointIndex]!;
   const childRow: number = rig.rows[BONE_INDEX[child]]!;

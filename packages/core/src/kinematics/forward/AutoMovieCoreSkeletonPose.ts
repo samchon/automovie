@@ -1,3 +1,4 @@
+import { AutoMovieGeometryChainFitOperations as Fit } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieAttachment,
@@ -12,8 +13,6 @@ import type {
 } from "@automovie/interface";
 
 import { prepareResolveAttachment as prepareAttachmentReader } from "../../internal/kinematics/attachment/prepareResolveAttachment";
-import type { NeutralChildDirection } from "../../internal/kinematics/forward-kinematics/NeutralChildDirection";
-import { prepareAdmitPreparedSkeletonPoseSource as prepareSourceAdmission } from "../../internal/kinematics/forward-kinematics/prepareAdmitPreparedSkeletonPoseSource";
 import { prepareRigNeutralChildDirection as prepareOwnChildDirection } from "../../internal/kinematics/forward-kinematics/prepareRigNeutralChildDirection";
 import { prepareSkeletonPoseResolution as prepareRigReaders } from "../../internal/kinematics/forward-kinematics/prepareSkeletonPoseResolution";
 import { preparedSkeletonRest as readPreparedRest } from "../../internal/kinematics/forward-kinematics/preparedSkeletonRest";
@@ -44,7 +43,7 @@ export namespace AutoMovieCoreSkeletonPose {
   export function prepareAdmitPreparedSkeletonPoseSource(
     rig: IAutoMovieSkeletonPoseResolution.IRig,
   ): (pose: IAutoMoviePose) => boolean {
-    return prepareSourceAdmission(rig);
+    return Fit.prepareAdmitPreparedSkeletonPoseSource(rig);
   }
 
   /**
@@ -75,7 +74,7 @@ export namespace AutoMovieCoreSkeletonPose {
     rig: IAutoMovieSkeletonPoseResolution.IRig,
     joint: AutoMovieHumanoidBone,
     child: AutoMovieHumanoidBone,
-  ): NeutralChildDirection | undefined {
+  ): Fit.NeutralChildDirection | undefined {
     return prepareOwnChildDirection(rig, joint, child);
   }
 

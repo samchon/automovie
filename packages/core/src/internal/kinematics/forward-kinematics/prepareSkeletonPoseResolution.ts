@@ -1,3 +1,4 @@
+import type { AutoMovieGeometryChainFitOperations as Fit } from "@automovie/geometry";
 import { AutoMovieGeometrySkeletonBonesOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
@@ -16,7 +17,6 @@ import type {
 import { preparePoseOverlay } from "../../pose-overlay/preparePoseOverlay";
 
 import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
-import type { IPreparedRigReaders } from "./IPreparedRigReaders";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
 import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
 const indexSkeletonTopology = SharedKinematics.indexSkeletonTopology;
@@ -58,8 +58,8 @@ export function prepareSkeletonPoseResolution(
   ): IAutoMovieSkeletonPoseResolution.IBoneDemand {
     return preparePoseBones(rig, requested);
   }
-  const readers: IPreparedRigReaders = {
-    get owner(): IPreparedRigReaders {
+  const readers: Fit.IPreparedRigReaders = {
+    get owner(): Fit.IPreparedRigReaders {
       return readers;
     },
     jointAxes: rig.axes,

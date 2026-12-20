@@ -1,3 +1,4 @@
+import { AutoMovieGeometryChainPlant, AutoMovieGeometryChainFitOperations as Fit } from "@automovie/geometry";
 import { AutoMovieGeometryBoneIndex, AutoMovieGeometrySpace } from "@automovie/geometry";
 import {
   AutoMovieHumanoidBone,
@@ -15,12 +16,10 @@ import {
   type IAutoMovieTimedGround,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionPlanting } from "../../motion/retarget/AutoMovieCoreMotionPlanting";
 
 import { prepareSampleMotion } from "../keyframes/motion-sampling/prepareSampleMotion";
 import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
 const indexSkeletonTopology = SharedKinematics.indexSkeletonTopology;
-import { prepareBoneMap } from "../motion-retargeting/prepareBoneMap";
 import { sampleStanceTimes } from "../motion-stance/sampleStanceTimes";
 import { DEFAULT_GROUND_Y } from "./DEFAULT_GROUND_Y";
 import { DEFAULT_LEGS } from "./DEFAULT_LEGS";
@@ -37,10 +36,10 @@ import { preparePinLegs } from "./preparePinLegs";
  * error. Opening plants resume authoritative targets during opening stance.
  */
 export function plantingPreparePlantStanceFeet(
-  props: Omit<AutoMovieCoreMotionPlanting.IPlantStanceFeetProps, "motion" | "openingPlants">,
+  props: Omit<AutoMovieGeometryChainPlant.IPlantStanceFeetProps, "motion" | "openingPlants">,
 ): (
   motion: IAutoMovieMotion,
-  openingPlants?: AutoMovieCoreMotionPlanting.IPlantStanceFeetProps["openingPlants"],
+  openingPlants?: AutoMovieGeometryChainPlant.IPlantStanceFeetProps["openingPlants"],
 ) => IAutoMoviePlantedFeet {
   const groundAt: (x: number, z: number) => number =
     AutoMovieGeometrySpace.groundFunction(props.groundY ?? DEFAULT_GROUND_Y);
@@ -60,7 +59,7 @@ export function plantingPreparePlantStanceFeet(
     props.poseResolution?.prepareBones(requested);
   const resolve: (pose: IAutoMoviePose) => IAutoMovieResolvedBones =
     demand === undefined
-      ? prepareBoneMap(
+      ? Fit.prepareBoneMap(
           props.skeleton,
           topology,
           props.jointAxes,
@@ -78,7 +77,7 @@ export function plantingPreparePlantStanceFeet(
       poseResolution: props.poseResolution,
     });
   const support: IAutoMovieTimedGround | undefined = props.support;
-  const pin: (times: readonly number[]) => AutoMovieCoreMotionPlanting.PinStance = preparePinLegs(
+  const pin: (times: readonly number[]) => AutoMovieGeometryChainPlant.PinStance = preparePinLegs(
     {
       legs,
       groundAt,
@@ -89,14 +88,14 @@ export function plantingPreparePlantStanceFeet(
   const { sampleRate } = props;
   return (
     motion: IAutoMovieMotion,
-    openingPlants?: AutoMovieCoreMotionPlanting.IPlantStanceFeetProps["openingPlants"],
+    openingPlants?: AutoMovieGeometryChainPlant.IPlantStanceFeetProps["openingPlants"],
   ): IAutoMoviePlantedFeet => {
     const times: number[] = sampleStanceTimes(
       motion.duration,
       sampleRate,
       support?.boundaries,
     );
-    const pinOnClock: AutoMovieCoreMotionPlanting.PinStance = pin(times);
+    const pinOnClock: AutoMovieGeometryChainPlant.PinStance = pin(times);
     const sample: (t: number) => IAutoMovieMotionSample =
       prepareSampleMotion(motion);
     const poses: IAutoMovieMotionSample[] = times.map(

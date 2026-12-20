@@ -1,3 +1,4 @@
+import { AutoMovieGeometryChainPlant, AutoMovieGeometryChainFitOperations as Fit } from "@automovie/geometry";
 import {
   AutoMovieGeometryBoneIndex,
   AutoMovieGeometryKinematicsOperations,
@@ -18,13 +19,8 @@ import {
   type IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionPlanting } from "../../motion/retarget/AutoMovieCoreMotionPlanting";
 
-import { prepareChainFitWorkspace } from "../motion-chain/prepareChainFitWorkspace";
-import { prepareSolveChainFit } from "../motion-chain/prepareSolveChainFit";
 import type { IPlantedLeg } from "./IPlantedLeg";
-import { plantingPrepareChainConstants } from "./plantingPrepareChainConstants";
-import { plantingPrepareChainPlant } from "./plantingPrepareChainPlant";
 
 const skeletonJointAxes = AutoMovieGeometryKinematicsOperations.skeletonJointAxes;
 
@@ -60,9 +56,9 @@ export function preparePlantedJoints(
         "skeleton" | "chain" | "topology" | "jointAxes" | "restFrames"
       > = { skeleton, chain, topology, jointAxes: axes, restFrames };
       const place: (pose: IAutoMoviePose) => IAutoMoviePreparedChainPlant | null =
-        plantingPrepareChainPlant(source, poseResolution);
-      const fixed: AutoMovieCoreMotionPlanting.IChainConstants | null =
-        plantingPrepareChainConstants(source);
+        AutoMovieGeometryChainPlant.prepareChainPlant(source, poseResolution);
+      const fixed: AutoMovieGeometryChainPlant.IChainConstants | null =
+        AutoMovieGeometryChainPlant.prepareChainConstants(source);
       return {
         index: AutoMovieGeometryBoneIndex[leg.foot],
         chain,
@@ -85,8 +81,8 @@ export function preparePlantedJoints(
       const target: IAutoMovieVector3 | undefined = targets[index];
       if (target === undefined) continue;
       const source: IAutoMoviePose = { ...pose, joints };
-      const fitted: IAutoMoviePose = prepareSolveChainFit(
-        prepareChainFitWorkspace(
+      const fitted: IAutoMoviePose = Fit.prepareSolveChainFit(
+        Fit.prepareChainFitWorkspace(
           {
             skeleton,
             pose: source,

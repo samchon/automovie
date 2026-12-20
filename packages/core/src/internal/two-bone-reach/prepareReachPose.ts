@@ -1,3 +1,4 @@
+import { AutoMovieGeometryChainFitOperations as Fit } from "@automovie/geometry";
 import {
   AutoMovieGeometryHumanoidRomOperations,
   AutoMovieGeometryJointRomOperations,
@@ -21,17 +22,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHingedArmArticulation } from "../hinged-arm-articulation/prepareHingedArmArticulation";
 
 import { AutoMovieGeometryJointRomOperations as SharedJointRom } from "@automovie/geometry";
 const readJointRomConstraint = SharedJointRom.readJointRomConstraint;
 
-import { clinicalDeviation } from "../pose-resolution/clinicalDeviation";
 import { prepareJointReader } from "../pose-resolution/prepareJointReader";
 import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
 const prepareResolvePose = SharedKinematics.prepareResolvePose;
 import type { IClinicalJoint } from "./IClinicalJoint";
-import type { IHingedArmSolve } from "./IHingedArmSolve";
 import type { IReachPoseScoreResult } from "./IReachPoseScoreResult";
 import { armChainFault } from "./armChainFault";
 
@@ -153,8 +151,8 @@ export function prepareReachPose(
     return {
       overshoot: upperOvershoot(upperJoint) + lowerOvershoot(lowerJoint),
       deviation:
-        clinicalDeviation(upperJoint) +
-        clinicalDeviation(lowerJoint),
+        Fit.clinicalDeviation(upperJoint) +
+        Fit.clinicalDeviation(lowerJoint),
     };
   }
   const chain: IAutoMovieHingedArmSwivel.IPrepared =
@@ -164,8 +162,8 @@ export function prepareReachPose(
       endOffset: handBone.rest.translation,
       hinge: lowerAxes.flexion,
     })(upper);
-  const solve: IHingedArmSolve =
-    prepareHingedArmArticulation({});
+  const solve: Fit.IHingedArmSolve =
+    Fit.prepareHingedArmArticulation({});
   return (target: IAutoMovieVector3): IAutoMoviePose | null => {
     const articulation: IAutoMovieHingedArticulation | null = solve({
       prepared: chain.target(target),
