@@ -184,8 +184,10 @@ export function prepareReach(
   // A world hold prescribes the palm only from arrival through release.
   // Interpolating the wrist in space before contact can force a straight
   // resting arm through an infeasible swivel despite valid endpoints.
-  const world = opening.type === "goal" && !opening.touch && !props.shape &&
-    target?.type === "world" && effector?.type === "hand" && (effector.surface ?? "palm") === "palm";
+  const world = opening.type === "goal" && !opening.touch && !props.shape && effector?.type === "hand" && (
+    (target?.type === "world" && (effector.surface ?? "palm") === "palm") ||
+    (target?.type === "site" && target.entity !== undefined && effector.surface === "grip" &&
+      context.declarations.get(target.entity)?.fixed && !context.props.drives?.has(target.entity)));
   const free = !repeat && stages.length === 1 && !elbow && !enteredWrist && !held && (local || offer || world) &&
     back === end && start < prepared[0]!.start && release < end;
   return { success: true, value: {
