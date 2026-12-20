@@ -52,7 +52,7 @@ The `AutoMovieArchetypeRock.create` path through `createRockArchetype` reaches o
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeRock.create` builds a cobble or boulder in its irregular or ball form from diameter and gravity; `natureModels.test.ts` checks the stone surface and the stone-on-concrete static and kinetic friction pair for both kinds, and `archetypeFamilies.test.ts` exercises each kind's default, band extrema and out-of-band refusals.
+`AutoMovieArchetypeRock.create` declares diameter and specific gravity for each cobble and boulder. In `natureModels.test.ts`, both the ball and irregular shapes retain their span, floor contact, mass and sites when friction against concrete is unavailable. Both contact orders report an unsupported request. [Badika et al., section 2.2.1 and Figure 6](https://www.mdpi.com/2076-3417/12/11/5643) fit peak and residual shear envelopes to prepared concrete–granite interfaces. These slopes do not establish static and kinetic coefficients for loose stones.
 
 # src/models/nature/AutoMovieArchetypeShrub.ts#AutoMovieArchetypeShrub.create
 

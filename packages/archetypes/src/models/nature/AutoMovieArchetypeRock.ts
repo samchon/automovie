@@ -61,7 +61,8 @@ export namespace AutoMovieArchetypeRock {
    * of its whole X extent; a boulder's `top` is its highest point, facing up,
    * where a person sits or stands, and its `side` is where a `+Z` ray at half
    * height leaves it, facing out, where one leans or crouches behind it. Its
-   * surface is stone, granite's, and it rests on that stone, with a friction pair only when its support is named.
+   * resting material is stone. Naming a support requests a measured pair. A
+   * concrete support has no applicable static and kinetic pair for loose rocks.
    *
    * @param params The kind, the form and any dimension the author fixes.
    * @param seed Required if diameter or specific gravity is not fixed.

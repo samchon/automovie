@@ -1,3 +1,4 @@
+import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -64,21 +65,67 @@ describe("a plant drawn without a seed", (): void => {
 describe("a cobble and a boulder", (): void => {
   const compiler = new AutoMovieCompiler();
   afterAll(() => compiler.close());
-  // Stone on concrete: 0.57 static, 0.53 kinetic.
-  test("are stone resting at stone's friction pair on concrete", (): void => {
-    for (const kind of ["cobble", "boulder"] as const) {
-      const rock = requireArchetypeFixture(
-        compiler.model.compile(AutoMovieArchetypeRock.create({
-          location: { file: "src/executable/cases/natureModels.test.ts", line: 71, column: 32 },
-          kind, form: "irregular", outline: "0000000000000001", ground: "concrete",
-        }, 1)),
-      );
-      const body = requireArchetypeFixture(compiler.model.product(rock, { type: "body" }));
-      assert.ok(body);
-      assert.equal(rock.model.surfaces.stone, "stone", kind);
-      assert.equal(body.friction, 0.57, kind);
-      assert.equal(body.kineticFriction, 0.53, kind);
+  for (const kind of AutoMovieArchetypeRock.KINDS)
+    for (const form of AutoMovieArchetypeRock.FORMS)
+      test(`${kind} ${form} keeps shape and mass when concrete friction is unknown`, (): void => {
+        const diameter = kind === "cobble" ? 0.125 : 0.5;
+        const rock = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeRock.create({
+          location: { file: "src/executable/cases/natureModels.test.ts", line: 72, column: 67 },
+          kind, diameter, gravity: 2.65, ground: "concrete",
+          ...(form === "ball" ? { form } : { form, outline: "0000000000000001" }),
+        }, 1)));
+        assert.equal(rock.model.friction, null);
+        assert.equal(rock.model.kineticFriction, null);
+        for (const part of ["stone", null]) {
+          const pair = compiler.model.product(rock, { type: "friction", part, against: "concrete" });
+          assert.ok(!pair.success);
+          assert.equal(pair.errors[0]!.kind, "unsupported");
+          assert.equal(pair.errors[0]!.value, "concrete");
+          assert.equal(pair.errors[0]!.segments.at(-1), "against");
+        }
+        const body = requireArchetypeFixture(compiler.model.product(rock, { type: "body" }));
+        assert.ok(body && body.mass > 0);
+        assert.equal(body.friction, undefined);
+        assert.equal(body.kineticFriction, undefined);
+        assert.equal(rock.model.surfaces.stone, "stone");
+        assert.equal(requireArchetypeFixture(compiler.model.product(rock, {
+          type: "surface", part: "stone",
+        })), "stone");
+        const reader = requireArchetypeFixture(compiler.model.prepare(rock, {
+          tables: ["extent"], sites: [],
+        }));
+        const width = archetypeExtent(reader, "x", ["stone"]);
+        const height = archetypeExtent(reader, "y", ["stone"]);
+        assert.ok(Math.abs(width.size - diameter) < 1e-12);
+        assert.ok(Math.abs(height.low) < 1e-12);
+        if (form === "ball")
+          assert.ok(Math.abs(body.mass - 2650 * Math.PI * diameter ** 3 / 6) < 1e-9);
+        const site = rock.model.affordances.find(({ id }) => id === (kind === "cobble" ? "grip" : "top"));
+        assert.ok(site);
+        if (kind === "cobble") assert.equal(site.aperture, diameter);
+        else assert.ok(Math.abs(site.frame.translation.y - height.high) < 1e-12);
+      });
+
+  test("a concrete slab against stone also lacks a measured pair", (): void => {
+    const slab = requireArchetypeFixture(compiler.model.compile({
+      type: "model", name: "test slab", id: "slab",
+      location: { file: "src/executable/cases/natureModels.test.ts", line: 109, column: 63 },
+      draw: { family: "slab", units: {} },
+      parts: [{
+        id: "slab", surface: "concrete",
+        shape: { type: "box", width: 1, height: 0.1, depth: 1 },
+      }],
+      physics: { material: "concrete", mass: 240, rests: "concrete", ground: "stone" },
+    }));
+    assert.equal(slab.model.friction, null);
+    assert.equal(slab.model.kineticFriction, null);
+    for (const part of ["slab", null]) {
+      const pair = compiler.model.product(slab, { type: "friction", part, against: "stone" });
+      assert.ok(!pair.success);
+      assert.equal(pair.errors[0]!.kind, "unsupported");
+      assert.equal(pair.errors[0]!.value, "stone");
     }
+    assert.equal(requireArchetypeFixture(compiler.model.product(slab, { type: "body" }))?.mass, 240);
   });
 });
 

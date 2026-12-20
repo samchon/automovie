@@ -18,7 +18,7 @@ export function createRockArchetype(
   return {
     type: "model", id: params.id ?? "rock", name: kind, location: params.location,
     draw: {
-      family: "rock", units: ROCK_UNITS, seed, fixed: { ...params },
+      family: "rock", units: ROCK_UNITS, seed, fixed: { diameter: params.diameter, gravity: params.gravity },
       choices: {
         kind: {
           value: kind,
