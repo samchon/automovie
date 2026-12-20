@@ -127,7 +127,7 @@ export function prepareComposition(
   const receiving = parts.find((item) => item.type === "intercept");
   let intercept: IHumanAction["intercept"];
   if (receiving) {
-    const selected = shared && interceptRequest(shared.call, request.start);
+    const selected = shared && interceptRequest(shared.call, request.start, context);
     if (selected && !selected.success) return selected;
     if (!selected?.value)
       return motionFailure("motion.intercept", "service", input.performer, "a placed catch and timed give",

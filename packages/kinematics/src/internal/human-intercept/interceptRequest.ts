@@ -1,8 +1,10 @@
 import type {
+  IAutoMovieCompilerQueryContext as Context,
   IAutoMovieCompilerRegistry as Registry,
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { humanParts } from "../human-action/humanParts";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceCall } from "../performance/IPerformanceCall";
 import type { IInterceptRequest } from "./IInterceptRequest";
@@ -10,6 +12,7 @@ import type { IInterceptRequest } from "./IInterceptRequest";
 export function interceptRequest(
   { performer, action, program }: IPerformanceCall,
   start: number,
+  context?: Pick<Context, "digest">,
 ): IAutoMovieResult<IInterceptRequest | null, Registry.IRelative<string>, null> {
   for (const command of program.commands) {
     if (command.type !== "compose" || !program.outputs.includes(command.id)) continue;
@@ -25,22 +28,27 @@ export function interceptRequest(
         length.end !== "caught") continue;
     const operand = length.operation;
     const layer = law.parts[0];
-    if (operand.type !== "input" || layer?.type !== "input" || layer.operation !== "intercept" ||
-        operand.name !== layer.name || !binding?.operands || !Object.hasOwn(binding.operands, operand.name))
-      return motionFailure("motion.intercept", "reference", action.id, "one named interception",
+    const bound = humanParts(law, binding);
+    if (!bound.success) return bound;
+    const part = bound.value[1];
+    // Inline operands can be independent copies after a declaration round trip.
+    // A named clock must still select the exact slot, even for equal inputs.
+    if (!layer || (layer.type !== "inputs" && layer.type !== "input") ||
+        part?.type !== "intercept" || input.performer !== performer ||
+        (operand.type === "input"
+          ? layer.type !== "input" || operand.name !== layer.name
+          : operand.type !== "intercept" || (operand !== part && (!context || context.digest(operand) !== context.digest(part)))))
+      return motionFailure("motion.intercept", "reference", action.id, "one matching interception",
         "The approach must read the same catch as the receiving hands.", ["timing", "phases", 0, "length"]);
-    const part = binding.operands[operand.name];
-    if (part?.type !== "intercept" || input.performer !== performer)
-      return motionFailure("motion.intercept", "reference", operand.name, "the receiver's interception operand",
-        "The selected input does not bind this catch.", ["operands", operand.name]);
     const give = sequence.phases[1];
     const { props } = part;
     if (program.commands.length !== 1 || program.outputs.length !== 1 || action.bindings.length !== 1 ||
-        law.base.type !== "entered" || law.base.bindEnds || layer.at || layer.requires?.length ||
+        law.base.type !== "entered" || law.base.bindEnds || bound.value.length !== 2 ||
+        (layer.type === "input" && (layer.at || layer.requires?.length)) ||
         (layer.over && (layer.over.length !== 1 || layer.over[0] !== "base")) ||
         law.base.props.require || law.base.props.releaseArm || law.parts.length !== 1 || law.tail?.length ||
-        law.each || law.stages?.length || binding.cycle || binding.sided || binding.against || binding.instead ||
-        binding.lengths || sequence.phases.length !== 2 || !give || typeof give.length !== "number" ||
+        law.each || law.stages?.length || binding?.cycle || binding?.sided || binding?.against || binding?.instead ||
+        binding?.lengths || sequence.phases.length !== 2 || !give || typeof give.length !== "number" ||
         !opening.fixed || !give.fixed || length.start !== undefined || opening.name === give.name ||
         opening.name === "start" || opening.name === "end" || give.name === "start" || give.name === "end" ||
         (props.start !== undefined && props.start !== "start" && props.start !== opening.name) ||
