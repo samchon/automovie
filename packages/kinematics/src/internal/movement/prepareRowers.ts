@@ -1,4 +1,4 @@
-﻿import {
+import {
   AutoMovieGeometryRotationOperations as R,
   AutoMovieGeometryUnitStepOperations as Unit,
   AutoMovieGeometryVector3 as V,
@@ -87,7 +87,7 @@ export function prepareRowers(
         const angle = (pulling ? reach - span * f : span * f - finish) + span * f * (1 - f) * stagger;
         const covered = Math.min(ease((reach - angle) / slip.catch), ease((angle + finish) / slip.finish));
         const turn = roll && !pulling ? 90 * covered : 0;
-        const radians = turn * R.DEG2RAD;
+        const radians = turn / R.RAD2DEG;
         const elevation = pulling ? touch + covered * (working - touch) :
           raised(clearance * covered, (depth * Math.cos(radians) + thickness * Math.sin(radians)) / 2);
         travels[sweep] = angle;
@@ -111,7 +111,7 @@ export function prepareRowers(
   function drive(sample: IRoute.ISample, t: number, travels: Record<string, number>): void {
     const n = turns(sample, t);
     const phase = n % 1;
-    const share = drives[Math.floor(n)] ?? drives.at(-1)!;
+    const share = drives[Math.min(Math.floor(n), drives.length - 1)]!;
     const pulling = phase < share;
     const u = pulling ? phase / share : (phase - share) / (1 - share);
     const f = ease(u);
