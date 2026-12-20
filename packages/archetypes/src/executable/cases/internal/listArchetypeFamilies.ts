@@ -1,10 +1,13 @@
 import { AIR_INPUTS } from "./AIR_INPUTS";
 import { BUILDING_INPUTS } from "./BUILDING_INPUTS";
+import { COSTUME_INPUTS } from "./COSTUME_INPUTS";
 import { DRINKWARE_INPUTS } from "./DRINKWARE_INPUTS";
 import { INSTRUMENT_INPUTS, MICROPHONE_INPUTS } from "./INSTRUMENT_INPUTS";
+import { LIGHT_INPUTS, TORCH_INPUTS } from "./LIGHT_INPUTS";
 import { LOAD_INPUTS } from "./LOAD_INPUTS";
 import { PRAM_INPUTS } from "./PRAM_INPUTS";
 import { PROJECTILE_INPUTS } from "./PROJECTILE_INPUTS";
+import { SPORT_INPUTS } from "./SPORT_INPUTS";
 import { STATIONERY_INPUTS } from "./STATIONERY_INPUTS";
 import { TABLETOP_INPUTS } from "./TABLETOP_INPUTS";
 import { TEXTILE_INPUTS } from "./TEXTILE_INPUTS";
@@ -50,6 +53,33 @@ const VARIANTS: Readonly<
   AutoMovieArchetypePullUpBar: GYM_INPUTS.pullUpBar,
   AutoMovieArchetypeInstrument: INSTRUMENT_INPUTS,
   AutoMovieArchetypeMicrophone: MICROPHONE_INPUTS,
+  AutoMovieArchetypeLight: LIGHT_INPUTS,
+  AutoMovieArchetypeHolster: {
+    holster: { kind: "holster", ...COSTUME_INPUTS.holster },
+    scabbard: { kind: "scabbard", ...COSTUME_INPUTS.scabbard },
+    sheath: { kind: "sheath", ...COSTUME_INPUTS.sheath },
+    quiver: { kind: "quiver", ...COSTUME_INPUTS.quiver },
+    pouch: { kind: "pouch", ...COSTUME_INPUTS.pouch },
+  },
+  AutoMovieArchetypeWeaponLoop: {
+    belt: { kind: "belt", ...COSTUME_INPUTS.beltLoop },
+    back: { kind: "back", ...COSTUME_INPUTS.backLoop },
+  },
+  AutoMovieArchetypeClub: {
+    bat: { kind: "bat", ...SPORT_INPUTS.baseballBat },
+    baton: { kind: "baton", mass: 0.55 },
+  },
+  AutoMovieArchetypeBow: {
+    longbow: { kind: "longbow", nockHeight: 0.012 },
+    recurve: { kind: "recurve", depth: 0.03, mass: 1.8, draw: 160 },
+    horseBow: {
+      kind: "horseBow",
+      depth: 0.025,
+      nockHeight: 0.012,
+      riserLength: 0.25,
+    },
+    crossbow: { kind: "crossbow", triggerTravel: 0.01 },
+  },
   AutoMovieArchetypeBarrel: {
     steelDrum: LOAD_INPUTS.steelDrum,
     keg: LOAD_INPUTS.keg,
@@ -214,6 +244,8 @@ const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
     measurements: WATERCRAFT_INPUTS.boatMeasurements,
   },
   AutoMovieArchetypeDinghy: WATERCRAFT_INPUTS.dinghy,
+  AutoMovieArchetypeTorch: TORCH_INPUTS,
+  AutoMovieArchetypeWeaponRack: COSTUME_INPUTS.weaponRack,
 };
 
 function byKind(inputs: Readonly<Record<string, Readonly<Record<string, unknown>>>>) {

@@ -1,6 +1,8 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import { COSTUME_INPUTS } from "../cases/internal/COSTUME_INPUTS";
 import { PROJECTILE_INPUTS } from "../cases/internal/PROJECTILE_INPUTS";
+import { SPORT_INPUTS } from "../cases/internal/SPORT_INPUTS";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeBaseballBat } from "../../models/sport/equipment/AutoMovieArchetypeBaseballBat";
 import { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
@@ -56,7 +58,7 @@ export function archetypeCaptureArmoury(): Readonly<
       ...archetypeCaptureKinds(
         "holster",
         AutoMovieArchetypeHolster.KINDS,
-        (kind: AutoMovieArchetypeHolster.Kind): AutoMovieArchetype =>
+        (kind: AutoMovieArchetypeHolster.Kind): IAutoMovieModelDeclaration =>
           carrier(kind),
       ),
       ...archetypeCaptureKinds(
@@ -74,7 +76,8 @@ export function archetypeCaptureArmoury(): Readonly<
       ...archetypeCaptureKinds(
         "bow",
         AutoMovieArchetypeBow.KINDS,
-        (kind: AutoMovieArchetypeBow.Kind): AutoMovieArchetype => bow(kind),
+        (kind: AutoMovieArchetypeBow.Kind): IAutoMovieModelDeclaration =>
+          bow(kind),
       ),
       ...archetypeCaptureKinds(
         "cannon",
@@ -91,7 +94,8 @@ export function archetypeCaptureArmoury(): Readonly<
       ...archetypeCaptureKinds(
         "club",
         AutoMovieArchetypeClub.KINDS,
-        (kind: AutoMovieArchetypeClub.Kind): AutoMovieArchetype => club(kind),
+        (kind: AutoMovieArchetypeClub.Kind): IAutoMovieModelDeclaration =>
+          club(kind),
       ),
     }),
     blades: (): IArchetypeCaptureSubject => createStillArchetypeCaptureSubject({
@@ -121,14 +125,33 @@ export function archetypeCaptureArmoury(): Readonly<
 /*
  * The named carrier for each saved holster kind.
  */
-function carrier(kind: AutoMovieArchetypeHolster.Kind): AutoMovieArchetype {
+function carrier(
+  kind: AutoMovieArchetypeHolster.Kind,
+): IAutoMovieModelDeclaration {
+  const location = {
+    file: "src/executable/internal/archetypeCaptureArmoury.ts",
+    line: 132,
+    column: 3,
+  } as const;
   if (kind === "scabbard" || kind === "sheath")
-    return requireArchetypeFixture(AutoMovieArchetypeStageBladeCarrier.create({ kind }));
+    return AutoMovieArchetypeStageBladeCarrier.create(
+      { location, kind, ...COSTUME_INPUTS[kind] },
+      1,
+    );
   if (kind === "quiver")
-    return requireArchetypeFixture(AutoMovieArchetypeStageQuiver.create());
+    return AutoMovieArchetypeStageQuiver.create(
+      { location, ...COSTUME_INPUTS.quiver },
+      1,
+    );
   if (kind === "pouch")
-    return requireArchetypeFixture(AutoMovieArchetypeStagePouch.create());
-  return requireArchetypeFixture(AutoMovieArchetypeStageHolster.create());
+    return AutoMovieArchetypeStagePouch.create(
+      { location, ...COSTUME_INPUTS.pouch },
+      1,
+    );
+  return AutoMovieArchetypeStageHolster.create(
+    { location, ...COSTUME_INPUTS.holster },
+    1,
+  );
 }
 
 /*
@@ -181,19 +204,52 @@ function token(
 /*
  * The named bow silhouette for each saved bow kind.
  */
-function bow(kind: AutoMovieArchetypeBow.Kind): AutoMovieArchetype {
-  return kind === "crossbow"
-    ? requireArchetypeFixture(AutoMovieArchetypeStageStockBowProp.create())
-    : requireArchetypeFixture(
-        AutoMovieArchetypeStageHandBowProp.create({ kind }),
-      );
+function bow(kind: AutoMovieArchetypeBow.Kind): IAutoMovieModelDeclaration {
+  const location = {
+    file: "src/executable/internal/archetypeCaptureArmoury.ts",
+    line: 204,
+    column: 3,
+  } as const;
+  if (kind === "crossbow")
+    return AutoMovieArchetypeStageStockBowProp.create(
+      { location, triggerTravel: 0.01 },
+      1,
+    );
+  if (kind === "recurve")
+    return AutoMovieArchetypeStageHandBowProp.create(
+      { location, kind, depth: 0.03, mass: 1.8, draw: 160 },
+      1,
+    );
+  if (kind === "horseBow")
+    return AutoMovieArchetypeStageHandBowProp.create(
+      {
+        location,
+        kind,
+        depth: 0.025,
+        nockHeight: 0.012,
+        riserLength: 0.25,
+      },
+      1,
+    );
+  return AutoMovieArchetypeStageHandBowProp.create(
+    { location, kind, nockHeight: 0.012 },
+    1,
+  );
 }
 
 /*
  * The named bat or baton for each saved club kind.
  */
-function club(kind: AutoMovieArchetypeClub.Kind): AutoMovieArchetype {
+function club(kind: AutoMovieArchetypeClub.Kind): IAutoMovieModelDeclaration {
+  const location = {
+    file: "src/executable/internal/archetypeCaptureArmoury.ts",
+    line: 240,
+    column: 3,
+  } as const;
   return kind === "bat"
-    ? requireArchetypeFixture(AutoMovieArchetypeBaseballBat.create())
-    : requireArchetypeFixture(AutoMovieArchetypePracticeBaton.create());
+    ? AutoMovieArchetypeBaseballBat.create(
+        { location, ...SPORT_INPUTS.baseballBat },
+        1,
+      )
+    : AutoMovieArchetypePracticeBaton.create({ location, mass: 0.55 }, 1);
 }

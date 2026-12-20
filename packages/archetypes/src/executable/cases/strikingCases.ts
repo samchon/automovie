@@ -1,5 +1,6 @@
 import { COSTUME_INPUTS } from "./internal/COSTUME_INPUTS";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
+import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeCricketBat } from "../../models/sport/equipment/AutoMovieArchetypeCricketBat";
 import { AutoMovieArchetypeCricketWicket } from "../../models/sport/field/AutoMovieArchetypeCricketWicket";
 import { AutoMovieArchetypeCue } from "../../models/sport/equipment/AutoMovieArchetypeCue";
@@ -308,7 +309,19 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "weapon-club-bat": {
-    create: () => AutoMovieArchetypeClub.create({ kind: "bat" }, 1),
+    create: () =>
+      AutoMovieArchetypeClub.create(
+        {
+          location: {
+            file: "src/executable/cases/strikingCases.ts",
+            line: 313,
+            column: 7,
+          },
+          kind: "bat",
+          ...SPORT_INPUTS.baseballBat,
+        },
+        1,
+      ),
     promises: [
       {
         name: "the bat's sweet spot lies the published striking place below its tip, inside the 5 to 6 in (Nathan, Smith and Russell 2026)",

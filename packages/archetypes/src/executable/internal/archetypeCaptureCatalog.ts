@@ -2,6 +2,7 @@ import { AIR_INPUTS } from "../cases/internal/AIR_INPUTS";
 import { BUILDING_INPUTS } from "../cases/internal/BUILDING_INPUTS";
 import { GYM_INPUTS } from "../cases/internal/GYM_INPUTS";
 import { INSTRUMENT_INPUTS, MICROPHONE_INPUTS } from "../cases/internal/INSTRUMENT_INPUTS";
+import { LIGHT_INPUTS } from "../cases/internal/LIGHT_INPUTS";
 import { LOAD_INPUTS } from "../cases/internal/LOAD_INPUTS";
 import { MOBILITY_INPUTS } from "../cases/internal/MOBILITY_INPUTS";
 import { WRIST_INPUTS } from "../cases/internal/WRIST_INPUTS";
@@ -214,7 +215,17 @@ export function archetypeCaptureCatalog(): Readonly<
           "light",
           AutoMovieArchetypeLight.KINDS,
           (kind: AutoMovieArchetypeLight.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeLight.create({ kind }),
+            AutoMovieArchetypeLight.create(
+              {
+                location: {
+                  file: "src/executable/internal/archetypeCaptureCatalog.ts",
+                  line: 218,
+                  column: 13,
+                },
+                ...LIGHT_INPUTS[kind],
+              },
+              1,
+            ),
         ),
         umbrella: AutoMovieArchetypeUmbrella.create(),
         "umbrella-open": AutoMovieArchetypeUmbrella.create({ open: true }),

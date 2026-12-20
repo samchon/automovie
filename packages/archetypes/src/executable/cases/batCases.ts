@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeClub } from "../../models/weapons/AutoMovieArchetypeClub";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 
 /**
  * Nathan, Smith and Russell 2026 give each maple bat's moment of inertia about
@@ -25,7 +26,17 @@ export const batCases: Readonly<Record<string, IArchetypeCase>> =
       ([model, measured]): [string, IArchetypeCase] => [
         `bat-${model}`,
         {
-          create: () => AutoMovieArchetypeClub.create({ kind: "bat", model }),
+          create: () =>
+            AutoMovieArchetypeClub.create({
+              location: {
+                file: "src/executable/cases/batCases.ts",
+                line: 29,
+                column: 13,
+              },
+              kind: "bat",
+              model,
+              ...SPORT_INPUTS.baseballBat,
+            }),
           promises: [
             {
               name: "the swing moment about the point 6 in from the knob is the measured one",
