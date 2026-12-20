@@ -21,7 +21,7 @@ export function bindFracture(
   occurrence: IAutoMovieMotionOccurrence,
   movement: Context.IData<IAutoMovieMotionMovementRigid>,
   fracture: Context.IData<IAutoMovieMotionRigidBreak>,
-  readPerformance?: () => IAutoMoviePerformanceReader | undefined,
+  readPerformance?: (demand?: IAutoMoviePerformanceReader.IRequest) => IAutoMoviePerformanceReader | undefined,
 ): Output {
   const { source, time, by, corners, sites, velocities, held } = fracture;
   const { planes, end } = movement;

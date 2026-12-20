@@ -56,8 +56,13 @@ export function installProgram(
       return { success: true, value: {
         bind(inputs, options) {
           let performance: Reader | undefined;
-          function readPerformance(): Reader | undefined {
-            if (performance || options?.performance === undefined) return performance;
+          function readPerformance(demand?: Reader.IRequest): Reader | undefined {
+            if (options?.performance === undefined) return undefined;
+            if (demand && !(typeof options.performance === "object" && "read" in options.performance)) {
+              const selected = request.motion.prepare(options.performance, demand);
+              return selected.success ? selected.value : undefined;
+            }
+            if (performance) return performance;
             const prepared = request.motion.prepare(options.performance);
             if (prepared.success) performance = prepared.value;
             return performance;

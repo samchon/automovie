@@ -20,7 +20,7 @@ export function bindAttachment(
   request: IAutoMovieCompilerRequest,
   occurrence: IAutoMovieMotionOccurrence,
   movement: Context.IData<IAutoMovieMotionMovementDrawn | IAutoMovieMotionMovementMate>,
-  readPerformance?: () => Reader | undefined,
+  readPerformance?: (demand?: Reader.IRequest) => Reader | undefined,
 ): Output {
   function refuse(axis: string, value: unknown, reason: string): Output {
     return { type: "movement", occurrence, value: { success: false, value: null,

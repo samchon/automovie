@@ -18,7 +18,7 @@ import { solveMovement } from "./solveMovement";
 
 export function prepareMovementLaws(
   request: IAutoMovieCompilerRequest,
-  readPerformance?: () => IAutoMoviePerformanceReader | undefined,
+  readPerformance?: (demand?: IAutoMoviePerformanceReader.IRequest) => IAutoMoviePerformanceReader | undefined,
 ): IProgramServices["evaluate"] {
   // A timing slot is private to one invocation. Keep its source with its
   // evaluated output, even across repeated calls with identical command ids.

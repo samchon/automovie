@@ -10,6 +10,7 @@ import type {
 
 import { AutoMoviePhysicsFluid as Fluid } from "@automovie/physics";
 
+import { retainedPropsOf } from "../performance/retainedProps";
 import { bindAttachment } from "./bindAttachment";
 import { bindCloth } from "./bindCloth";
 import { bindGroup } from "./bindGroup";
@@ -28,12 +29,31 @@ export function solveMovement(
   request: IAutoMovieCompilerRequest,
   occurrence: IAutoMovieMotionOccurrence,
   movement: Context.IData<IAutoMovieMotionMovement>,
-  readPerformance?: () => IAutoMoviePerformanceReader | undefined,
+  readPerformance?: (demand?: IAutoMoviePerformanceReader.IRequest) => IAutoMoviePerformanceReader | undefined,
 ): IAutoMovieMotionMovementOutput {
   if (movement.type === "drawn" || movement.type === "mate")
     return bindAttachment(request, occurrence, movement, readPerformance);
   if (movement.type === "rigid") return bindRigid(request, occurrence, movement, readPerformance);
-  if (movement.type === "clothFollow" || movement.type === "clothClosure" || movement.type === "clothDressing")
+  if (movement.type === "clothClosure")
+    return bindCloth(request, occurrence, movement, readPerformance?.({
+      frames: ["gripLeft", "gripRight"].map((name) => ({
+        type: "site", performer: movement.performer, path: [name],
+      })),
+    }));
+  if (movement.type === "clothDressing") {
+    const seat = movement.supports.find((support) => support.owner === "wearer")?.anchor;
+    let wearer = seat && "entity" in seat ? seat.entity : undefined;
+    if (!wearer) {
+      const reader = readPerformance?.();
+      const soft = reader && retainedPropsOf(reader)?.declarations.find((prop) => prop.id === movement.item)?.soft;
+      if (soft?.type === "clothFollow") wearer = soft.wearer;
+    }
+    return bindCloth(request, occurrence, movement, wearer ? readPerformance?.({
+      keypoints: [wearer],
+      measures: [{ subject: wearer, names: [movement.garment === "shirt" ? "handBreadth" : "footBreadth"] }],
+    }) : undefined);
+  }
+  if (movement.type === "clothFollow")
     return bindCloth(request, occurrence, movement, readPerformance?.());
   if (movement.type === "line" || movement.type === "hitch")
     return bindLine(request, occurrence, movement, readPerformance?.());

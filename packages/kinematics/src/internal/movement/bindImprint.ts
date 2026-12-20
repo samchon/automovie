@@ -15,7 +15,7 @@ export function bindImprint(
   request: IAutoMovieCompilerRequest,
   occurrence: IAutoMovieMotionOccurrence,
   displacement: Context.IData<IAutoMovieMotionImprint>,
-  readPerformance?: () => IAutoMoviePerformanceReader | undefined,
+  readPerformance?: (demand?: IAutoMoviePerformanceReader.IRequest) => IAutoMoviePerformanceReader | undefined,
 ): IAutoMovieMotionMovementOutput {
   const source = solveMovement(request, {
     ...occurrence, path: [...occurrence.path, "displacement", "source"],
