@@ -1,12 +1,10 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-import type {
+﻿import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelLimit,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeAircraft } from "../../models/vehicles/air/AutoMovieArchetypeAircraft";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
@@ -16,77 +14,104 @@ import { fuselageStation } from "../vehicle-structures/fuselageStation";
 import { AIRCRAFT_BANDS } from "./AIRCRAFT_BANDS";
 import { AIRCRAFT_UNITS } from "./AIRCRAFT_UNITS";
 
+type Bind<Value> = IAutoMovieModelDeclaration.IBind<
+  Value,
+  AutoMovieArchetypeAircraft.Dimension
+>;
+
+const LENGTH: IAutoMovieModelLimit<AutoMovieArchetypeAircraft.Dimension> = {
+  required: true,
+  minimum: 0,
+  open: "minimum",
+  maximum: null,
+  unit: "m",
+  source: "Positive airframe measurement in metres.",
+};
+const RATIO: IAutoMovieModelLimit<AutoMovieArchetypeAircraft.Dimension> = {
+  ...LENGTH,
+  unit: "",
+  source: "Positive proportion of the specified airframe dimension.",
+};
+
 /** A high-wing light aircraft standing on its gear. */
 export function createAircraft(
   params: AutoMovieArchetypeAircraft.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeAircraft.Affordance,
-  AutoMovieArchetypeAircraft.Dimension
-> {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeAircraft.Dimension
-  >({
-    family: "aircraft",
-    units: AIRCRAFT_UNITS,
-    seed,
-    fixed: params,
-    bands: AIRCRAFT_BANDS,
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareAircraft(dimensions.value, params.id),
-  );
-}
-
-function declareAircraft(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeAircraft.Dimension>,
-  id: string | undefined,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeAircraft.Affordance,
   AutoMovieArchetypeAircraft.Dimension
 > {
-  const { length, span, height, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeAircraft.Dimension, number>
-  >;
+  const length = { dimension: "length" } as const;
+  const span = { dimension: "span" } as const;
+  const height = { dimension: "height" } as const;
+  const mass = { dimension: "mass" } as const;
+  const form = {
+    spinnerAheadRatio: { dimension: "spinnerAheadRatio" },
+    firewallAheadRatio: { dimension: "firewallAheadRatio" },
+    wingLeadAheadRatio: { dimension: "wingLeadAheadRatio" },
+    fuselageBottomRatio: { dimension: "fuselageBottomRatio" },
+    roofRatio: { dimension: "roofRatio" },
+    tailBottomRatio: { dimension: "tailBottomRatio" },
+    tailTopRatio: { dimension: "tailTopRatio" },
+    fuselageWidthRatio: { dimension: "fuselageWidthRatio" },
+    tailHalfWidthRatio: { dimension: "tailHalfWidthRatio" },
+    cowlHalfWidthRatio: { dimension: "cowlHalfWidthRatio" },
+    cowlHalfHeight: { dimension: "cowlHalfHeight" },
+    wingThicknessRatio: { dimension: "wingThicknessRatio" },
+    strutChordRatio: { dimension: "strutChordRatio" },
+    strutRootRatio: { dimension: "strutRootRatio" },
+    strutReachRatio: { dimension: "strutReachRatio" },
+    strutRadius: { dimension: "strutRadius" },
+    tailplaneSpanRatio: { dimension: "tailplaneSpanRatio" },
+    tailplaneChordRatio: { dimension: "tailplaneChordRatio" },
+    tailplaneThicknessRatio: { dimension: "tailplaneThicknessRatio" },
+    finRootRatio: { dimension: "finRootRatio" },
+    finTipRatio: { dimension: "finTipRatio" },
+    finThickness: { dimension: "finThickness" },
+    trackRatio: { dimension: "trackRatio" },
+    mainTyreRadius: { dimension: "mainTyreRadius" },
+    noseTyreRadius: { dimension: "noseTyreRadius" },
+    tyreWidth: { dimension: "tyreWidth" },
+    gearLegRadius: { dimension: "gearLegRadius" },
+    spinnerRadius: { dimension: "spinnerRadius" },
+    bladeChord: { dimension: "bladeChord" },
+    bladeThickness: { dimension: "bladeThickness" },
+  } as const;
   // Stations along +Z from the main axle: the spinner's tip, the propeller's
   // plane, the firewall, the wing's leading and trailing edges and the tail.
-  const tip: number = SPINNER_AHEAD * length;
-  const propeller: number = tip - SPINNER_RADIUS;
-  const firewall: number = FIREWALL_AHEAD * length;
-  const chord: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: WING_AREA, powers: { span: -1 } }] },
-    { span },
-  );
-  const lead: number = WING_LEAD_AHEAD * length;
-  const trail: number = lead - chord;
-  const tail: number = tip - length;
+  const tip: Bind<number> = { operator: "*", left: form.spinnerAheadRatio, right: length };
+  const propeller: Bind<number> = { operator: "-", left: tip, right: form.spinnerRadius };
+  const firewall: Bind<number> = { operator: "*", left: form.firewallAheadRatio, right: length };
+  const chord = { dimension: "chord" } as const;
+  const lead: Bind<number> = { operator: "*", left: form.wingLeadAheadRatio, right: length };
+  const trail: Bind<number> = { operator: "-", left: lead, right: chord };
+  const tail: Bind<number> = { operator: "-", left: tip, right: length };
 
   // Heights: the propeller's axis clears the ground by the POH's clearance
   // with a blade straight down.
   const axis: number = PROPELLER_CLEARANCE + PROPELLER_DIAMETER / 2;
-  const bottom: number = FUSELAGE_BOTTOM * height;
-  const roof: number = ROOF * height;
-  const cowl: number = axis + COWL_HALF_HEIGHT;
-  const chin: number = axis - COWL_HALF_HEIGHT;
-  const half: number = (FUSELAGE_WIDTH / 2) * span;
-  const tailTop: number = TAIL_TOP * height;
-  const tailplane: number = TAILPLANE_CHORD * length;
-  const strut: number = (1 - STRUT_CHORD) * chord;
+  const bottom: Bind<number> = { operator: "*", left: form.fuselageBottomRatio, right: height };
+  const roof: Bind<number> = { operator: "*", left: form.roofRatio, right: height };
+  const cowl: Bind<number> = { operator: "+", left: axis, right: form.cowlHalfHeight };
+  const chin: Bind<number> = { operator: "-", left: axis, right: form.cowlHalfHeight };
+  const half: Bind<number> = { operator: "*", left: { operator: "/", left: form.fuselageWidthRatio, right: 2 }, right: span };
+  const tailTop: Bind<number> = { operator: "*", left: form.tailTopRatio, right: height };
+  const tailplane: Bind<number> = { operator: "*", left: form.tailplaneChordRatio, right: length };
+  const strut: Bind<number> = { operator: "*", left: { operator: "-", left: 1, right: form.strutChordRatio }, right: chord };
   // The fin stands from the tail's top up to the overall height.
-  const fin: number = height - tailTop;
+  const fin: Bind<number> = { operator: "-", left: height, right: tailTop };
   // The strut's root above the cabin's floor and its reach along the wing.
-  const root: number = STRUT_ROOT * (roof - bottom);
+  const root: Bind<number> = { operator: "*", left: form.strutRootRatio, right: { operator: "-", left: roof, right: bottom } };
 
-  const hulls: IAutoMovieModelElement[] = [
+  const hulls: Bind<IAutoMovieModelElement>[] = [
     {
       // From the firewall to the spinner, narrowing round the axis.
       id: "cowling",
       shape: {
         type: "convex",
         points: [
-          ...fuselageStation(firewall, bottom, cowl, half),
-          ...fuselageStation(propeller, chin, cowl, COWL_HALF_WIDTH * half),
+          ...fuselageStation<AutoMovieArchetypeAircraft.Dimension>(firewall, bottom, cowl, half),
+          ...fuselageStation<AutoMovieArchetypeAircraft.Dimension>(propeller, chin, cowl, { operator: "*", left: form.cowlHalfWidthRatio, right: half }),
         ],
       },
       color: BODY,
@@ -98,9 +123,9 @@ function declareAircraft(
       shape: {
         type: "convex",
         points: [
-          ...fuselageStation(firewall, bottom, cowl, half),
-          ...fuselageStation(lead, bottom, roof, half),
-          ...fuselageStation(trail, bottom, roof, half),
+          ...fuselageStation<AutoMovieArchetypeAircraft.Dimension>(firewall, bottom, cowl, half),
+          ...fuselageStation<AutoMovieArchetypeAircraft.Dimension>(lead, bottom, roof, half),
+          ...fuselageStation<AutoMovieArchetypeAircraft.Dimension>(trail, bottom, roof, half),
         ],
       },
       color: BODY,
@@ -111,12 +136,12 @@ function declareAircraft(
       shape: {
         type: "convex",
         points: [
-          ...fuselageStation(trail, bottom, roof, half),
-          ...fuselageStation(
+          ...fuselageStation<AutoMovieArchetypeAircraft.Dimension>(trail, bottom, roof, half),
+          ...fuselageStation<AutoMovieArchetypeAircraft.Dimension>(
             tail,
-            TAIL_BOTTOM * height,
+            { operator: "*", left: form.tailBottomRatio, right: height },
             tailTop,
-            TAIL_HALF_WIDTH * half,
+            { operator: "*", left: form.tailHalfWidthRatio, right: half },
           ),
         ],
       },
@@ -127,26 +152,29 @@ function declareAircraft(
       id: "fin",
       shape: {
         type: "convex",
-        points: [FIN_THICKNESS / 2, -FIN_THICKNESS / 2].flatMap((x) => [
-          { x, y: 0, z: 0 },
-          { x, y: 0, z: FIN_ROOT * length },
-          { x, y: fin, z: FIN_TIP * length },
-          { x, y: fin, z: 0 },
-        ]),
+        points: [0.5, -0.5].flatMap((side) => {
+          const x: Bind<number> = { operator: "*", left: side, right: form.finThickness };
+          return [
+            { x, y: 0, z: 0 },
+            { x, y: 0, z: { operator: "*", left: form.finRootRatio, right: length } as const },
+            { x, y: fin, z: { operator: "*", left: form.finTipRatio, right: length } as const },
+            { x, y: fin, z: 0 },
+          ];
+        }),
       },
       color: BODY,
     },
     {
       id: "spinner",
-      shape: { type: "sphere", radius: SPINNER_RADIUS },
+      shape: { type: "sphere", radius: form.spinnerRadius },
       color: SPINNER,
     },
   ];
-  const boxes: IBoxRow[] = [
+  const boxes: Bind<IBoxRow>[] = [
     // One wing across the roof, its chord the POH's area over the span.
     {
       id: "wing",
-      size: [span, WING_THICKNESS * chord, chord],
+      size: [span, { operator: "*", left: form.wingThicknessRatio, right: chord }, chord],
       on: { part: "cabin", align: { y: "max", z: "min" } },
       by: { y: "min", z: "min" },
       color: BODY,
@@ -154,8 +182,8 @@ function declareAircraft(
     {
       id: "tailplane",
       size: [
-        TAILPLANE_SPAN * length,
-        TAILPLANE_THICKNESS * tailplane,
+        { operator: "*", left: form.tailplaneSpanRatio, right: length },
+        { operator: "*", left: form.tailplaneThicknessRatio, right: tailplane },
         tailplane,
       ],
       on: { part: null, offset: { y: tailTop, z: tail } },
@@ -169,20 +197,26 @@ function declareAircraft(
         ["lower-blade", "max"],
       ] as const
     ).map(
-      ([blade, root]): IBoxRow => ({
+      ([blade, root]): Bind<IBoxRow> => ({
         id: blade,
-        size: [BLADE_CHORD, PROPELLER_DIAMETER / 2, BLADE_THICKNESS],
+        size: [form.bladeChord, PROPELLER_DIAMETER / 2, form.bladeThickness],
         on: { part: "spinner" },
         by: { y: root },
         color: BLADE,
       }),
     ),
   ];
-  const bars: IBarRow[] = [
-    ...SIDES.flatMap(([side, sign, edge]): IBarRow[] => [
+  const halfSpan: Bind<number> = { operator: "*", left: 0.5, right: span };
+  const reach: Bind<number> = { operator: "*", left: form.strutReachRatio, right: halfSpan };
+  const halfTrack: Bind<number> = { operator: "*", left: form.trackRatio, right: halfSpan };
+  const halfTyre: Bind<number> = { operator: "*", left: 0.5, right: form.tyreWidth };
+  const inner: Bind<number> = { operator: "-", left: halfTrack, right: halfTyre };
+  const outer: Bind<number> = { operator: "+", left: halfTrack, right: halfTyre };
+  const bars: Bind<IBarRow>[] = [
+    ...SIDES.flatMap(([side, sign, edge]): Bind<IBarRow>[] => [
       {
         id: `${side}-strut`,
-        radius: STRUT_RADIUS,
+        radius: form.strutRadius,
         from: {
           part: "cabin",
           align: { x: edge, y: "min", z: "min" },
@@ -192,7 +226,7 @@ function declareAircraft(
           part: "wing",
           align: { y: "min", z: "min" },
           offset: {
-            x: ((sign * STRUT_REACH) / 2) * span,
+            x: { operator: "*", left: sign, right: reach },
             z: strut,
           },
         },
@@ -200,29 +234,29 @@ function declareAircraft(
       },
       {
         id: `${side}-gear-leg`,
-        radius: GEAR_LEG_RADIUS,
+        radius: form.gearLegRadius,
         from: {
           part: null,
-          offset: { x: sign * half, y: bottom },
+          offset: { x: { operator: "*", left: sign, right: half }, y: bottom },
         },
         to: { part: `${side}-wheel`, align: { y: "min" } },
         color: TRIM,
       },
       {
         id: `${side}-wheel`,
-        radius: MAIN_TYRE_RADIUS,
+        radius: form.mainTyreRadius,
         from: {
           part: null,
           offset: {
-            x: ((sign * TRACK) / 2) * span - (sign * TYRE_WIDTH) / 2,
-            y: MAIN_TYRE_RADIUS,
+            x: { operator: "*", left: sign, right: inner },
+            y: form.mainTyreRadius,
           },
         },
         to: {
           part: null,
           offset: {
-            x: ((sign * TRACK) / 2) * span + (sign * TYRE_WIDTH) / 2,
-            y: MAIN_TYRE_RADIUS,
+            x: { operator: "*", left: sign, right: outer },
+            y: form.mainTyreRadius,
           },
         },
         color: TYRE,
@@ -230,7 +264,7 @@ function declareAircraft(
     ]),
     {
       id: "nose-gear-leg",
-      radius: GEAR_LEG_RADIUS,
+      radius: form.gearLegRadius,
       // From the cowling's sloping floor over the nose gear.
       from: {
         part: "cowling",
@@ -245,28 +279,71 @@ function declareAircraft(
     },
     {
       id: "nose-wheel",
-      radius: NOSE_TYRE_RADIUS,
+      radius: form.noseTyreRadius,
       from: {
         part: null,
-        offset: { x: -TYRE_WIDTH / 2, y: NOSE_TYRE_RADIUS, z: WHEELBASE },
+        offset: { x: { operator: "*", left: -1, right: halfTyre }, y: form.noseTyreRadius, z: WHEELBASE },
       },
       to: {
         part: null,
-        offset: { x: TYRE_WIDTH / 2, y: NOSE_TYRE_RADIUS, z: WHEELBASE },
+        offset: { x: halfTyre, y: form.noseTyreRadius, z: WHEELBASE },
       },
       color: TYRE,
     },
   ];
-  const hub: IAutoMovieModelConnection["parent"] = {
+  const hub: Bind<IAutoMovieModelConnection["parent"]> = {
     part: null,
     offset: { y: axis, z: propeller },
   };
-  const placed = declareBoxes(boxes);
+  const placed = declareBoxes<AutoMovieArchetypeAircraft.Dimension>(boxes);
   return {
-    id,
+    type: "model",
+    id: params.id ?? "aircraft",
+    location: params.location,
     name: "aircraft",
-    dimensions,
-    parts: [...hulls, ...placed.parts, ...declareBars(bars)],
+    draw: {
+      family: "aircraft",
+      units: AIRCRAFT_UNITS,
+      seed,
+      fixed: params,
+      bands: AIRCRAFT_BANDS,
+      laws: {
+        chord: { operator: "/", left: { dimension: "wingArea" }, right: span },
+      },
+      limits: {
+        spinnerAheadRatio: RATIO,
+        firewallAheadRatio: RATIO,
+        wingLeadAheadRatio: RATIO,
+        fuselageBottomRatio: RATIO,
+        roofRatio: RATIO,
+        tailBottomRatio: RATIO,
+        tailTopRatio: RATIO,
+        fuselageWidthRatio: RATIO,
+        tailHalfWidthRatio: RATIO,
+        cowlHalfWidthRatio: RATIO,
+        cowlHalfHeight: LENGTH,
+        wingThicknessRatio: RATIO,
+        strutChordRatio: RATIO,
+        strutRootRatio: RATIO,
+        strutReachRatio: RATIO,
+        strutRadius: LENGTH,
+        tailplaneSpanRatio: RATIO,
+        tailplaneChordRatio: RATIO,
+        tailplaneThicknessRatio: RATIO,
+        finRootRatio: RATIO,
+        finTipRatio: RATIO,
+        finThickness: LENGTH,
+        trackRatio: RATIO,
+        mainTyreRadius: LENGTH,
+        noseTyreRadius: LENGTH,
+        tyreWidth: LENGTH,
+        gearLegRadius: LENGTH,
+        spinnerRadius: LENGTH,
+        bladeChord: LENGTH,
+        bladeThickness: LENGTH,
+      },
+    },
+    parts: [...hulls, ...placed.parts, ...declareBars<AutoMovieArchetypeAircraft.Dimension>(bars)],
     connections: [
       { parent: hub, child: { part: "spinner" } },
       ...placed.connections,
@@ -295,8 +372,8 @@ const SIDES = [
 
 /**
  * The Cessna 172S POH, section 1 (Textron Aviation, 172S Pilot's Operating
- * Handbook): the propeller's 76 in diameter, its 11.25 in ground clearance,
- * the 65 in wheelbase and the 174 sq ft wing area, in metres.
+ * Handbook): the propeller's 76 in diameter, its 11.25 in ground clearance and
+ * the 65 in wheelbase in metres.
  */
 const PROPELLER_DIAMETER: number = 76 * 0.0254;
 
@@ -305,122 +382,6 @@ const PROPELLER_CLEARANCE: number = 11.25 * 0.0254;
 
 /** See `PROPELLER_DIAMETER`. */
 const WHEELBASE: number = 65 * 0.0254;
-
-/** See `PROPELLER_DIAMETER`. */
-const WING_AREA: number = 174 * 0.3048 ** 2;
-
-/**
- * Stations ahead of the main axle as shares of the length, provisional, read
- * off the type's three-view: the spinner's tip, the firewall and the wing's
- * leading edge.
- */
-const SPINNER_AHEAD: number = 0.3;
-
-/** See `SPINNER_AHEAD`. */
-const FIREWALL_AHEAD: number = 0.18;
-
-/** See `SPINNER_AHEAD`. */
-const WING_LEAD_AHEAD: number = 0.1;
-
-/**
- * Heights as shares of the overall height, provisional, read off the type's
- * three-view: the fuselage's floor, the cabin's roof under the wing and the
- * tail's floor and top.
- */
-const FUSELAGE_BOTTOM: number = 0.25;
-
-/** See `FUSELAGE_BOTTOM`. */
-const ROOF: number = 0.72;
-
-/** See `FUSELAGE_BOTTOM`. */
-const TAIL_BOTTOM: number = 0.42;
-
-/** See `FUSELAGE_BOTTOM`. */
-const TAIL_TOP: number = 0.53;
-
-/**
- * Widths, provisional: the fuselage's as a share of the span, the tail's and
- * the cowling's front as shares of the fuselage's.
- */
-const FUSELAGE_WIDTH: number = 0.1;
-
-/** See `FUSELAGE_WIDTH`. */
-const TAIL_HALF_WIDTH: number = 0.15;
-
-/** See `FUSELAGE_WIDTH`. */
-const COWL_HALF_WIDTH: number = 0.55;
-
-/** The cowling's half-height round the propeller's axis, metres, provisional. */
-const COWL_HALF_HEIGHT: number = 0.25;
-
-/**
- * The wing, provisional: its thickness as a share of the chord, each strut's
- * place as a share of the chord behind the leading edge, its root as a share
- * of the cabin's height and its reach as a share of the half-span.
- */
-const WING_THICKNESS: number = 0.12;
-
-/** See `WING_THICKNESS`. */
-const STRUT_CHORD: number = 0.3;
-
-/** See `WING_THICKNESS`. */
-const STRUT_ROOT: number = 0.2;
-
-/** See `WING_THICKNESS`. */
-const STRUT_REACH: number = 0.55;
-
-/** A strut's radius, metres, provisional. */
-const STRUT_RADIUS: number = 0.04;
-
-/**
- * The tail, provisional, as shares of the length: the tailplane's span and
- * chord and the fin's root and tip chords; the tailplane's thickness as a
- * share of its chord and the fin's thickness in metres.
- */
-const TAILPLANE_SPAN: number = 0.42;
-
-/** See `TAILPLANE_SPAN`. */
-const TAILPLANE_CHORD: number = 0.13;
-
-/** See `TAILPLANE_SPAN`. */
-const TAILPLANE_THICKNESS: number = 0.08;
-
-/** See `TAILPLANE_SPAN`. */
-const FIN_ROOT: number = 0.17;
-
-/** See `TAILPLANE_SPAN`. */
-const FIN_TIP: number = 0.07;
-
-/** See `TAILPLANE_SPAN`. */
-const FIN_THICKNESS: number = 0.08;
-
-/**
- * The gear, provisional: the main track as a share of the span, the 6.00-6
- * main and 5.00-5 nose tyres' radii, a tyre's width and a leg's radius, in
- * metres.
- */
-const TRACK: number = 0.23;
-
-/** See `TRACK`. */
-const MAIN_TYRE_RADIUS: number = 0.22;
-
-/** See `TRACK`. */
-const NOSE_TYRE_RADIUS: number = 0.18;
-
-/** See `TRACK`. */
-const TYRE_WIDTH: number = 0.15;
-
-/** See `TRACK`. */
-const GEAR_LEG_RADIUS: number = 0.03;
-
-/** The propeller, provisional: the spinner's radius and a blade's chord and thickness, metres. */
-const SPINNER_RADIUS: number = 0.17;
-
-/** See `SPINNER_RADIUS`. */
-const BLADE_CHORD: number = 0.12;
-
-/** See `SPINNER_RADIUS`. */
-const BLADE_THICKNESS: number = 0.03;
 
 /** Colours: a white body, grey struts and legs, black tyres and blades, a red spinner. */
 const BODY: string = "#ecebe6";

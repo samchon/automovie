@@ -1,4 +1,4 @@
-import type { AutoMovieModelUnit } from "@automovie/interface";
+﻿import type { AutoMovieModelUnit } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHelicopter } from "../../models/vehicles/air/AutoMovieArchetypeHelicopter";
 
@@ -12,4 +12,26 @@ export const HELICOPTER_UNITS: Readonly<
   rotor: "m",
   tailRotor: "m",
   mass: "kg",
+  noseAheadRatio: "",
+  shoulderBehindRatio: "",
+  cabinBackRatio: "",
+  skidAheadRatio: "",
+  finRatio: "",
+  floorRatio: "",
+  roofRatio: "",
+  boomRatio: "",
+  chinRatio: "",
+  noseTopRatio: "",
+  noseHalfRatio: "",
+  boomHalfRatio: "",
+  boomTaperRatio: "",
+  treadRatio: "",
+  hubRadius: "m",
+  mastRadius: "m",
+  skidRadius: "m",
+  mainChord: "m",
+  tailChord: "m",
+  bladeThickness: "m",
+  tailHubOffset: "m",
+  finThickness: "m",
 };

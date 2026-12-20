@@ -1,7 +1,10 @@
-import type { IAutoMovieModelBand } from "@automovie/interface";
+﻿import type { IAutoMovieModelBand } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeAircraft } from "../../models/vehicles/air/AutoMovieArchetypeAircraft";
+
+/** Cessna 172S Pilot’s Operating Handbook, section 1, 174 square feet. */
+const WING_AREA: number = 174 * 0.3048 ** 2;
 
 /** EASA's type-certificate data sheet for the Cessna 172 series. */
 const EASA: string =
@@ -17,7 +20,7 @@ const AOPA: string =
  * weight.
  */
 export const AIRCRAFT_BANDS: Readonly<
-  Record<AutoMovieArchetypeAircraft.Dimension, IAutoMovieModelBand>
+  Record<AutoMovieArchetypeAircraft.DrawnDimension, IAutoMovieModelBand>
 > = {
   length: AutoMovieArchetypeBand.metres(
     8.28,
@@ -33,6 +36,12 @@ export const AIRCRAFT_BANDS: Readonly<
     2.72,
     2.72,
     `${AOPA}: height 8 ft 11 in (2.72 m)`,
+  ),
+  wingArea: AutoMovieArchetypeBand.of(
+    "m2",
+    WING_AREA,
+    WING_AREA,
+    "Cessna 172S Pilot’s Operating Handbook, section 1, wing area 174 sq ft",
   ),
   mass: AutoMovieArchetypeBand.of(
     "kg",
