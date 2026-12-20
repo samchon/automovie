@@ -10,6 +10,7 @@ import {
 import { AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
   IAutoMovieBone,
+  IAutoMovieCompilerQueryContext as Context,
   IAutoMovieMotionHumanPartIntercept as Intercept,
   IAutoMovieMotionPropLaunch as Launch,
   IAutoMoviePerformanceReader as Reader,
@@ -24,6 +25,12 @@ import { release } from "../audit/release";
 import { prepareGoalFits } from "../human-action/prepareGoalFits";
 import type { IPerformanceCall } from "../performance/IPerformanceCall";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
+import { bindKinematicReader } from "../performance/bindKinematicReader";
+import { interceptPrefix } from "../performance/interceptPrefix";
+import { prepareRootTracks } from "../performance/prepareRootTracks";
+import { registerPhaseClock } from "../performance/registerPhaseClock";
+import { retainedPropsOf } from "../performance/retainedProps";
+import { schedulePerformance } from "../performance/schedulePerformance";
 import { preparePerformanceReader } from "../performance/preparePerformanceReader";
 import { rigSite, type IRig } from "../performance/retainedRigs";
 import { prepareTrajectory } from "../projectile-flight/prepareTrajectory";
@@ -228,4 +235,88 @@ test("a launch-relative delay closes only the stated grip on the oriented handle
     assert.ok(goal.success && goal.value);
     assert.ok(vclose(goal.value.point, { x: 0, y: 1, z: 1.75 }, 0));
   }
+});
+test("the actual release clocks one receiver and transfers the ball at the right limit", () => {
+  const { actor, rig } = prefix();
+  const row: Reader.IAction = {
+    performer: "a", action: "delivery", program: "serve", role: null, overlay: null,
+    occurrence: { root: "serve", path: ["throw"], iterations: [] },
+    entry: 1.75, entryBase: "standing", exitBase: "standing", defaults: [], variations: [],
+    interval: { start: 1.75, end: 2 }, decisive: 2, requested: undefined,
+    instants: [{ name: "go", filmSecond: 2 }], events: [],
+  };
+  const giver: Reader.ISubject = { ...actor, id: "a", root: origin,
+    bones: K.indexResolvedBones([{ bone: "rightHand", localRotation: turn, worldRotation: turn,
+      worldPosition: launch.point }]) };
+  const hand: IRig = { parents: new Map([["rightHand", null]]),
+    sites: new Map([["gripRight", { bone: "rightHand", frame: origin }]]) };
+  const declared: IPerformanceSnapshot = {
+    ...snapshot, releaseOnly: true,
+    props: [{ id: "ball", points: {}, frame: origin, held: { subject: "a", side: "right", site: "handle" } }],
+    timing: { ...snapshot.timing, interval: { start: 0, end: 2 }, actions: [row],
+      humans: [{ row, parts: [{ type: "custodyLaunch", props: { time: "go", sides: ["right"], prop: "ball",
+        aim: { type: "velocity", velocity: launch.velocity } } }] }] },
+  };
+  const source = {
+    performers: [giver, actor], rigs: new Map([["a", hand], ["b", rig]]),
+    plans: [prepareRootTracks(giver, [], [], snapshot.timing.interval, [], hand),
+      prepareRootTracks(actor, [], [], snapshot.timing.interval, [], rig)],
+    pending: new Set<never>(), simulations: [], recording: false, domains: false,
+    props: { declarations: declared.props, sites: new Map([["ball", new Map([["handle", origin]])]]),
+      bodies: new Map([["ball", { body: null, sphere: launch.sphere }]]) },
+  };
+  const first = bindKinematicReader(declared, { performers: ["a"] }, source);
+  assert.ok(first.success);
+  const release = first.value.interactions[0]!;
+  const fact = retainedPropsOf(first.value)!.releases!.get(release.id)!;
+  assert.equal(release.filmSecond, 2);
+  const context: Context = {
+    member: () => undefined, index: () => [], untracked: () => assert.fail(), size: () => assert.fail(),
+    digest: (value) => JSON.stringify(value), service: (_name, fn, input) => fn(input),
+  };
+  const receiver = call(part);
+  const clock = registerPhaseClock({ register: (definition) => definition.execute });
+  const schedule = schedulePerformance(context, clock, ["a", "b"], [{
+    ...receiver, action: { ...receiver.action, at: 1.75 },
+    facts: { stations: [], measures: [], releases: [{ action: "delivery", event: release, launch: fact.launch }] },
+  }], []);
+  assert.ok(schedule.success);
+  const catchRow = schedule.value.humans![0]!;
+  assert.equal(catchRow.row.decisive, 2.5);
+  assert.equal(catchRow.row.interval.end, 2.625);
+  assert.deepEqual(catchRow.row.instants.filter((i) => ["caught", "secured", "held"].includes(i.name))
+    .map((i) => i.filmSecond), [2.5, 2.625, 2.625]);
+  const full: IPerformanceSnapshot = { ...declared, releaseOnly: false,
+    timing: { ...snapshot.timing, actions: [row, catchRow.row], humans: [...declared.timing.humans!, catchRow] } };
+  const ready = bindKinematicReader(full, { performers: [] }, source);
+  assert.ok(ready.success);
+  const reader = ready.value;
+  assert.deepEqual(reader.custody.map(({ carrier, interval }) => [carrier, interval.start, interval.end]),
+    [["a", 0, 2], ["b", 2.5, 3]]);
+  for (const side of ["right", "left", "right"] as const) {
+    const instant = { filmSecond: 2.5, side };
+    const state = reader.read(instant);
+    assert.ok(state.success);
+    assert.equal(state.value.flights.length, side === "left" ? 1 : 0);
+    const ball = reader.prop("ball", instant);
+    // Rigid composition and IK roundoff for a metre-scale shoulder and wrist.
+    assert.ok(ball.success && vclose(ball.value.position, { x: 0, y: 1, z: 2 }, 1e-12));
+  }
+  const changed = { ...source, props: { ...source.props, bodies: new Map([["ball",
+    { body: null, sphere: { ...launch.sphere!, radius: 0.25 } }]]) } };
+  assert.equal(bindKinematicReader(full, {}, changed).success, false);
+});
+
+test("release prefixes preserve call ordinals and refuse missing, ambiguous or recursive sources", () => {
+  const receiver = call(part);
+  const request = bind();
+  const server = { ...receiver, index: 0, performer: "a", ordinal: 1,
+    action: { ...receiver.action, id: "delivery" } };
+  const list = { performers: ["a", "b"], cues: [], calls: [receiver, server] };
+  const prefix = interceptPrefix(list, [request]);
+  assert.ok(prefix.success);
+  assert.deepEqual(prefix.value.calls, [server]);
+  assert.equal(interceptPrefix({ ...list, calls: [receiver] }, [request]).success, false);
+  assert.equal(interceptPrefix({ ...list, calls: [receiver, server, server] }, [request]).success, false);
+  assert.equal(interceptPrefix(list, [{ ...request, performer: "a", action: "delivery" }]).success, false);
 });

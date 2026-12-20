@@ -14,6 +14,8 @@ import type {
 
 import type { prepareAgreement } from "../agreed-timing/prepareAgreement";
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { interceptRequest } from "../human-intercept/interceptRequest";
+import { interceptClock } from "../human-intercept/interceptClock";
 import { expandCycle } from "../human-cycles/expandCycle";
 import { prepareTravelClock } from "../human-travel/prepareTravelClock";
 import { prepareClimbClock } from "../human-step-climb/prepareClimbClock";
@@ -51,6 +53,7 @@ export function prepareComposition(
   selection?: IHumanSelection,
 ): IAutoMovieResult<{ readonly step?: IStepClock;
   readonly aerial?: IAerialClock;
+  readonly intercept?: IHumanAction["intercept"];
   readonly climb?: IClimbClock;
   readonly stanceDefaults?: IStanceClock["defaults"];
   readonly travel?: ITravelClock; readonly travelOffset?: number; readonly parts: readonly IHumanAction.Part[]; readonly clock: IPhasePlan; readonly output: IAutoMovieMotionHumanOutput },
@@ -94,6 +97,25 @@ export function prepareComposition(
     travel = planned.value;
   }
   const facts = shared?.call.facts;
+  const receiving = parts.find((item) => item.type === "intercept");
+  let intercept: IHumanAction["intercept"];
+  if (receiving) {
+    const selected = shared && interceptRequest(shared.call, request.start);
+    if (selected && !selected.success) return selected;
+    if (!selected?.value)
+      return motionFailure("motion.intercept", "service", input.performer, "a placed catch and timed give",
+        "The receiving hands need a named release and an approach clock.");
+    const { against, prop } = receiving.props;
+    const matches = facts?.releases?.filter(({ event, action }) =>
+      action === against.action && event.actor === against.performer && event.object === prop);
+    if (matches?.length !== 1)
+      return motionFailure("motion.intercept", "reference", prop, "a unique preceding release",
+        "The receiver has no independent launch for this prop.", ["against"]);
+    const { event, launch } = matches[0]!;
+    const duration = interceptClock(event, launch, selected.value);
+    if (!duration.success) return duration;
+    intercept = { ...selected.value, occurrence, release: matches[0]!, clock: duration.value };
+  }
   const measure = (name: keyof IAutoMovieBodyMeasure) =>
     facts?.measures.find((item) => item.actor === input.performer && item.name === name)?.value;
   const station = (id: string, site?: string) =>
@@ -127,7 +149,14 @@ export function prepareComposition(
     stance = planned.value;
     parts[parts.indexOf(transition)] = stance.support;
   }
-  const operation = climb ?? stance;
+  const operation: Parameters<typeof mergeOperationClock>[1] | undefined = climb ?? stance ?? (intercept && {
+    seconds: intercept.clock.approach + intercept.give,
+    anchors: { caught: intercept.clock.approach, secured: intercept.clock.approach + intercept.give },
+    events: [
+      { name: "caught", filmSecond: intercept.clock.approach },
+      { name: "secured", filmSecond: intercept.clock.approach + intercept.give },
+    ],
+  });
   let step: IStepClock | undefined;
   let aerial: IAerialClock | undefined;
   if (stepOver) {
@@ -184,6 +213,8 @@ export function prepareComposition(
       const op = length.operation;
       const operand = op.type === "input" ? binding?.operands?.[op.name] : op;
       const active = operand && branches.has(operand) ? branches.get(operand) : operand;
+      if (intercept && active?.type === "intercept" && length.end === "caught")
+        return { ...phase, length: intercept.clock.approach };
       const owner = route ?? stepOver ?? flight ?? stairs ?? transition;
       if (!owner || !active || owner.type !== active.type || context.digest(owner) !== context.digest(active)) return phase;
       const seconds = travel?.seconds ?? step?.seconds ?? aerial?.seconds ?? operation?.seconds;
@@ -247,7 +278,7 @@ export function prepareComposition(
     tracks: [], inputs: [], contacts: [], claims: [], defaults: [], variations: [], holds: [], wears: [],
     mounts: [], drives: [], launches: [], cues, weapons: [], limits: [], forces: [], flights: 0,
   };
-  return { success: true, value: { parts: resolved, step, aerial, climb, stanceDefaults: stance?.defaults, travel, travelOffset, clock: phases.value, output: {
+  return { success: true, value: { parts: resolved, step, aerial, climb, intercept, stanceDefaults: stance?.defaults, travel, travelOffset, clock: phases.value, output: {
     type: "human", occurrence, value: { success: true, value },
   } } };
 }

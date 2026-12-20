@@ -8,6 +8,8 @@ import type {
 import type { IPerformanceTiming } from "./IPerformanceTiming";
 
 export interface IPerformanceSnapshot {
+  /** A throwing prefix resolves launch facts without playing the subsequent trajectory. */
+  readonly releaseOnly?: boolean;
   readonly selection: IAutoMovieCompilerSelection<"performance">;
   readonly timing: IPerformanceTiming;
   readonly performers: readonly (Context.IData<Pick<Performance.IPerformer, "id" | "source" | "pose" | "skins">> &

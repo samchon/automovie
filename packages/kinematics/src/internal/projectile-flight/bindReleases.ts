@@ -15,6 +15,7 @@ export function bindReleases(
   humans: readonly IHumanAction[],
   reader: Reader,
   fitted?: ReadonlyMap<IHumanAction.Part, IAutoMovieVector3>,
+  releaseOnly: boolean = false,
 ): IAutoMovieResult<Map<string, IRelease>, IAutoMovieCompilerFinding, null> {
   function holds(grip: Reader.ICustody, side: AutoMovieHumanSide, time: number): boolean {
     if (grip.site === (side === "left" ? "gripLeft" : "gripRight")) return true;
@@ -34,7 +35,7 @@ export function bindReleases(
     if (time === undefined || time < row.interval.start)
       return motionFailure("motion.flight", "reference", props.time, "a placed release instant",
         "The launch has no played anchor.", [...path, "time"]);
-    if (time > row.interval.end || time === reader.interval.end) continue;
+    if (time > row.interval.end || (!releaseOnly && time === reader.interval.end)) continue;
     const velocity = props.swing && fitted?.get(part);
     if (props.from || (props.swing && !velocity) || props.start !== undefined || aim.type === "rebound")
       return motionFailure("motion.flight", "service", prop ?? row.performer, "a measured direct hand release",

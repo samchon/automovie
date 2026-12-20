@@ -50,7 +50,7 @@ export function bindPerformance(
   }
   const domains = snapshot.simulations.some((row) => row.kind !== "kinematic") ||
     snapshot.forces.length !== 0 || snapshot.props.some((row) => row.soft);
-  const passages = timing.humans?.filter((action) => action.parts.some((part) => part.type === "keepClear")) ?? [];
+  const passages = snapshot.releaseOnly ? [] : timing.humans?.filter((action) => action.parts.some((part) => part.type === "keepClear")) ?? [];
   const extra = new Set(demand.shapes);
   for (const action of passages) {
     extra.add(action.row.performer);
@@ -130,7 +130,7 @@ export function bindPerformance(
     performers, plans, rigs, props: { ...props.value, drives }, pending, groups: groups?.value ?? undefined,
     simulations, recording, domains: domains || !!passages.length, request,
   });
-  if (!resultReader.success) return resultReader;
+  if (!resultReader.success || snapshot.releaseOnly) return resultReader;
   const native = domains ? prepareDomains(request, snapshot, resultReader.value, replay) : resultReader;
   if (!native.value) return native;
   const reader = native.value;

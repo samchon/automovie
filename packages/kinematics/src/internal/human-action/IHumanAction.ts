@@ -7,12 +7,17 @@ import type {
   IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
+import type { IClockFacts } from "../performance/IClockFacts";
+import type { IInterceptBinding } from "../human-intercept/IInterceptBinding";
 import type { IAerialClock } from "../human-aerial/IAerialClock";
 import type { IClimbClock } from "../human-step-climb/IClimbClock";
 import type { IStepClock } from "../human-step-over/IStepClock";
 import type { ITravelClock } from "../human-travel/ITravelClock";
 
 export interface IHumanAction {
+  readonly intercept?: Omit<IInterceptBinding, "terminal"> & {
+    readonly release: NonNullable<IClockFacts["releases"]>[number];
+  };
   readonly barEntry?: IAutoMovieRigidTransform;
   readonly cues?: IAutoMovieMotionHumanPrepared["cues"];
   readonly climb?: IClimbClock;

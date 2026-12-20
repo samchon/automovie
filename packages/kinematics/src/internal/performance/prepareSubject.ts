@@ -142,6 +142,9 @@ export function prepareSubject(
   if (steps.length || ownActions.some((item) => item.climb)) for (const site of ["heelLeft", "ballLeft", "toeLeft", "heelRight", "ballRight", "toeRight"])
     names.add(site);
   for (const action of ownActions) {
+    const receiver = action.intercept?.part.props.receiver;
+    if (receiver?.type === "palms") names.add("palmLeft").add("palmRight");
+    if (receiver?.type === "grip" && receiver.side) names.add(receiver.side === "left" ? "gripLeft" : "gripRight");
     const hanging = action.parts.some(isHanging);
     if (hanging || (action.aerial && action.row.entryBase === "hanging"))
       names.add("gripLeft").add("gripRight");

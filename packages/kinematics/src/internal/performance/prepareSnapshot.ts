@@ -23,6 +23,7 @@ export function prepareSnapshot(
   demand: Reader.IRequest,
   facts?: IClockFacts,
   list?: ICallList,
+  releaseOnly: boolean = false,
 ): IAutoMovieResult<IPerformanceSnapshot, Registry.IRelative<string>, null> {
   const timing: ReturnType<typeof readTiming> = readTiming(context, selection, clock, facts, list);
   if (!timing.success) return { ...timing, value: null };
@@ -38,7 +39,8 @@ export function prepareSnapshot(
     return { ...subject, scope: path };
   }
   const ids: readonly string[] = demand.performers ?? timing.value.performers;
-  const props = (root.field("props")?.value ?? []).map((prop) => prop.subject
+  const props = (root.field("props")?.value ?? []).filter((prop) => !releaseOnly ||
+    (!prop.soft && (!prop.held || ids.includes(prop.held.subject)) && (!prop.worn || ids.includes(prop.worn.subject)))).map((prop) => prop.subject
     ? { ...prop, subject: subjectAt(prop.subject, "prop", prop.id) } : prop);
   const dependencies = new Set(ids);
   const propIds = new Set(props.map((row) => row.id));
@@ -46,10 +48,14 @@ export function prepareSnapshot(
   let launches = false;
   for (const { row, parts } of timing.value.humans ?? []) for (const part of parts) {
     const prop = part.type === "moveHeld" ? part.held.prop
-      : part.type === "custodyShare" || part.type === "custodyMove" || part.type === "custodyPlace" ||
+      : part.type === "intercept" || part.type === "custodyShare" || part.type === "custodyMove" || part.type === "custodyPlace" ||
         part.type === "custodyCradle" || part.type === "custodyStrike" || part.type === "custodyCarry" || part.type === "custodyLaunch" ? part.props.prop : undefined;
     if (prop !== undefined && !propIds.has(prop)) return motionFailure("motion.custody", "reference", prop,
       "a declared prop", "The action refers to a missing prop.", ["performers", row.performer, "actions", row.action]);
+    if (part.type === "intercept") {
+      dependencies.add(part.props.against.performer);
+      dependencies.add(row.performer);
+    }
     if (part.type === "custodyStrike") {
       const time = row.instants.find((item) => item.name === part.props.time)?.filmSecond;
       if (time !== undefined && (time > row.interval.end || time === timing.value.interval.end)) continue;
@@ -63,8 +69,17 @@ export function prepareSnapshot(
       dependencies.add(row.performer);
   }
   const domainActors = new Set<string>();
-  const simulations = root.field("simulations")?.value ?? [];
-  const forces = root.field("forces")?.value ?? [];
+  const windows = root.field("simulations")?.value ?? [];
+  const applied = root.field("forces")?.value ?? [];
+  const coupled = root.field("groupContacts")?.value ?? [];
+  if (releaseOnly && (windows.some((window) => window.kind !== "kinematic" &&
+      Object.keys(window.subjects).some((subject) => dependencies.has(subject) || propIds.has(subject))) ||
+      applied.some((force) => dependencies.has(force.subject) || propIds.has(force.subject)) ||
+      coupled.some((group) => group.members.some((id) => dependencies.has(id)))))
+    return motionFailure("motion.intercept", "service", selection.id, "an independent kinematic release",
+      "The release depends on a coupled trajectory or a physical solve.");
+  const simulations = releaseOnly ? [] : windows;
+  const forces = releaseOnly ? [] : applied;
   for (const window of simulations)
     if (window.kind !== "kinematic")
       for (const subject of Object.keys(window.subjects)) domainActors.add(subject);
@@ -84,7 +99,7 @@ export function prepareSnapshot(
       if (collider.kind === "body-capsule") domainActors.add(collider.actor);
   }
   for (const id of domainActors) dependencies.add(id);
-  const groupContacts = root.field("groupContacts")?.value ?? [];
+  const groupContacts = releaseOnly ? [] : coupled;
   for (const group of groupContacts)
     for (const member of group.members) dependencies.add(member);
   for (const { held, worn, mate } of props) {
@@ -115,9 +130,9 @@ export function prepareSnapshot(
     if (!ids.includes(id)) return motionFailure("motion.prepare", "reference", id,
       "a selected performer", "The requested projection belongs to another performer.");
   return { success: true, value: {
-    selection, timing: { ...timing.value,
+    selection, releaseOnly, timing: { ...timing.value,
       humans: timing.value.humans?.filter(({ row }) => dependencies.has(row.performer)) }, performers,
-    environment: launches || performers.some((row) => row.source.type === "placement") ? root.field("environment")?.value : undefined,
+    environment: (!releaseOnly && launches) || performers.some((row) => row.source.type === "placement") ? root.field("environment")?.value : undefined,
     simulations, domainActors: [...domainActors],
     props, groupContacts, round: [...round],
     forces,

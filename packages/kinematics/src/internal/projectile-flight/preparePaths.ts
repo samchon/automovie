@@ -5,6 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { sameRelease } from "../performance/sameRelease";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import type { IFloor } from "./IFloor";
@@ -26,6 +27,7 @@ export function preparePaths(
   interface IPath {
     readonly prop: string;
     readonly time: number;
+    readonly caught?: number;
     readonly trajectory: ITrajectory;
   }
   const { timing } = snapshot;
@@ -33,7 +35,7 @@ export function preparePaths(
   if (releases.size && snapshot.environment && !request)
     return motionFailure("motion.flight", "service", snapshot.environment.id, "the environment collision reader",
       "A placed release requires its environment's measured geometry.");
-  const floor: IFloor | undefined = releases.size && request ? preparedFloor(snapshot, request.environment) : undefined;
+  const floor: IFloor | undefined = !snapshot.releaseOnly && releases.size && request ? preparedFloor(snapshot, request.environment) : undefined;
   const launches: IPreparedFlights["launches"][number][] = [];
   const interactions: Reader.IInteraction[] = [];
   const paths: IPath[] = [];
@@ -62,15 +64,36 @@ export function preparePaths(
       normal: null, impulse: null, force: null, exit: null,
       ...(body.value.body && { mass: body.value.body.mass }),
     };
-    const trajectory: ReturnType<typeof prepareTrajectory> = prepareTrajectory(launch.value, body.value, event, timing.interval.end, floor);
+    if (snapshot.releaseOnly) {
+      interactions.push(event);
+      receipts.set(event.id, { launch: launch.value, end: time });
+      continue;
+    }
+    let caught: number | undefined;
+    for (const { intercept } of timing.humans ?? []) {
+      if (!intercept) continue;
+      const { against, prop: object } = intercept.part.props;
+      if (object !== prop || against.performer !== performer || against.action !== action) continue;
+      if (caught !== undefined)
+        return motionFailure("motion.intercept", "conflict", prop, "a single receiver per release",
+          "More than one receiver claims this flight.");
+      if (!sameRelease(intercept.release, event, launch.value))
+        return motionFailure("motion.intercept", "timing", prop, "a stable release before reception",
+          "The full performance changed the launch used by the receiver.");
+      caught = intercept.clock.caught;
+    }
+    // The left limit at catch is the last incoming sample. Searching the
+    // uncut leg could invent a later landing on an already captured ball.
+    const end = caught ?? timing.interval.end;
+    const trajectory = prepareTrajectory(launch.value, body.value, event, end, floor);
     if (!trajectory.success) {
       errors.push(...trajectory.errors);
       continue;
     }
-    paths.push({ prop, time, trajectory: trajectory.value });
+    paths.push({ prop, time, caught, trajectory: trajectory.value });
     const flight = structuredClone(launch.value);
     launches.push({ performer, action, launch: flight });
-    receipts.set(event.id, { launch: flight, end: trajectory.value.interactions[1]?.filmSecond ?? timing.interval.end });
+    receipts.set(event.id, { launch: flight, end: trajectory.value.interactions[1]?.filmSecond ?? end });
     // ECMAScript array length must be strictly below 2^32. Avoid passing
     // event counts as function argument counts when a take is long.
     if (interactions.length + trajectory.value.interactions.length >= 2 ** 32)
@@ -83,8 +106,10 @@ export function preparePaths(
     releases: receipts, launches, interactions: interactions.sort((a, b) => a.filmSecond - b.filmSecond),
     read(instant) {
       const flights: Reader.IFlight[] = [];
-      for (const { prop, time, trajectory } of paths)
-        if (time < instant.filmSecond || (time === instant.filmSecond && instant.side !== "left"))
+      for (const { prop, time, trajectory, caught } of paths)
+        if ((time < instant.filmSecond || (time === instant.filmSecond && instant.side !== "left")) &&
+            (caught === undefined || instant.filmSecond < caught ||
+              (instant.filmSecond === caught && instant.side === "left")))
           flights.push({ prop, state: trajectory.read(instant) });
       return flights;
     },

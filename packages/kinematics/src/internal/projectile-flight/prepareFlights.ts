@@ -20,6 +20,6 @@ export function prepareFlights(
   request?: Pick<IAutoMovieCompilerRequest, "model" | "environment">,
   fitted?: ReadonlyMap<IHumanAction.Part, IAutoMovieVector3>,
 ): IAutoMovieResult<IPreparedFlights, IAutoMovieCompilerFinding, null> {
-  const releases = bindReleases(snapshot.timing.humans ?? [], reader, fitted);
+  const releases = bindReleases(snapshot.timing.humans ?? [], reader, fitted, snapshot.releaseOnly);
   return releases.success ? preparePaths(snapshot, reader, request, releases.value) : releases;
 }

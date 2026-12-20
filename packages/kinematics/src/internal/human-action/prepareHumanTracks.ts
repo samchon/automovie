@@ -76,7 +76,7 @@ export function prepareHumanTracks(
     const fixed = station && ((id: string, site?: string) => station(id, site, row.interval.end));
     let flying = false;
     for (const part of parts) {
-      if (part.type === "cue") continue;
+      if (part.type === "cue" || (part.type === "intercept" && action.intercept)) continue;
       if (pending && (part.type === "drive" || part.type === "keepClear")) continue;
       if (part.type === "keepClear") return motionFailure("motion.clearance", "service", row.action,
         "continuous separation on the complete declared interval",

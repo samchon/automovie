@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { interceptRequest } from "../human-intercept/interceptRequest";
 import type { ICallList } from "./ICallList";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 
@@ -105,5 +106,9 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
     return [{ id, frame: prop.frame, sites: [...sites],
       model: sites.size && prop.subject ? model(prop.subject, { type: "prop", id }) : undefined }];
   });
-  return { people, props };
+  const catches = list.calls.flatMap((call) => {
+    const request = interceptRequest(call, 0);
+    return request.success && request.value ? [request.value] : [];
+  });
+  return { people, props, catches };
 }

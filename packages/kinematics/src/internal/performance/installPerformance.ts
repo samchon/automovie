@@ -21,6 +21,8 @@ import { prepareSnapshot } from "./prepareSnapshot";
 import type { ICallList } from "./ICallList";
 import type { IClockFacts } from "./IClockFacts";
 import { clockSources } from "./clockSources";
+import { interceptPrefix } from "./interceptPrefix";
+import { retainedPropsOf } from "./retainedProps";
 import { prepareClockFacts } from "./prepareClockFacts";
 import { readCalls } from "./readCalls";
 import { observeStepOver } from "../human-step-over/observeStepOver";
@@ -67,9 +69,47 @@ export function installPerformance(
       return list.success ? { success: true, value: clockSources(context, key.input, list.value) } : list;
     },
   });
+  const launchSnapshot = registry.register<{
+    selection: Selection; facts: IClockFacts;
+  }, IPerformanceSnapshot, string, "content">({
+    name: "motion.launchSnapshot", keying: "content",
+    execute(context, { input: { selection, facts } }) {
+      const key = { type: "content" as const, input: selection };
+      const list = calls(context, key);
+      if (!list.success) return list;
+      const source = sources(context, key);
+      if (!source.success) return source;
+      const before = interceptPrefix(list.value, source.value.catches);
+      if (!before.success) return before;
+      const performers = [...new Set(before.value.calls.map((call) => call.performer))];
+      return prepareSnapshot(context, selection, clock, { performers }, facts, before.value, true);
+    },
+  });
   function products(scope: Request, selection: Selection) {
     const result = scope.run({ selection }, (context) => sources(context, { type: "content", input: selection }));
-    return result.success ? prepareClockFacts(scope, result.value) : result;
+    if (!result.success) return result;
+    const facts = prepareClockFacts(scope, result.value);
+    const { catches } = result.value;
+    if (!facts.success || !catches.length) return facts;
+    const demand = { performers: [...new Set(catches.map(({ part }) => part.props.against.performer))] };
+    const prefix = scope.run({ selection }, (context) =>
+      launchSnapshot(context, { type: "content", input: { selection, facts: facts.value } }));
+    if (!prefix.success) return prefix;
+    const bound = bindPerformance(scope, prefix.value, demand);
+    if (!bound.success) return { ...bound, value: null };
+    const receipts = retainedPropsOf(bound.value)?.releases;
+    const releases: NonNullable<IClockFacts["releases"]>[number][] = [];
+    const { timing } = prefix.value;
+    const names = new Map(timing.calls.map((item) => [
+      JSON.stringify([timing.performers[item.index], item.ordinal]), item.action,
+    ]));
+    for (const event of bound.value.interactions) {
+      const path = receipts?.get(event.id);
+      if (!path || event.kind !== "release") continue;
+      const action = names.get(JSON.stringify([event.actor, event.actionIndex]));
+      if (action !== undefined) releases.push({ action, event, launch: path.launch });
+    }
+    return { success: true as const, value: { ...facts.value, releases } };
   }
   const snapshot = registry.register<{
     selection: Selection; demand: Reader.IRequest; facts: IClockFacts;

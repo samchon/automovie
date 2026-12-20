@@ -55,8 +55,15 @@ export function placeAction(
     instants: readonly Reader.IAnchor[],
     events: readonly Reader.IAnchor[],
     decisive?: string,
+    intercept?: IHumanAction["intercept"],
   ): void {
-    const anchors: Reader.IAnchor[] = instants.map(({ name, filmSecond }) => ({ name, filmSecond: cursor + filmSecond }));
+    function absolute(name: string, second: number): number {
+      if (intercept && second === intercept.clock.approach) return intercept.clock.caught;
+      if (intercept && (name === "end" || second === intercept.clock.approach + intercept.give))
+        return intercept.clock.secured;
+      return cursor + second;
+    }
+    const anchors: Reader.IAnchor[] = instants.map(({ name, filmSecond }) => ({ name, filmSecond: absolute(name, filmSecond) }));
     rows.push({
       performer, action: action.id, occurrence, program: program.id,
       role: action.role ?? null, overlay: action.overlay ?? null, entry: cursor,
@@ -64,7 +71,7 @@ export function placeAction(
       interval: { start: cursor, end }, requested: action.duration,
       decisive: anchors.find((a) => a.name === decisive)?.filmSecond ?? null,
       instants: anchors, events: events.map(({ name, filmSecond }) =>
-        ({ performer, anchor: action.id, occurrence, name, filmSecond: cursor + filmSecond })),
+        ({ performer, anchor: action.id, occurrence, name, filmSecond: absolute(name, filmSecond) })),
     });
     cursor = end;
   }
@@ -171,10 +178,11 @@ export function placeAction(
         const barEntry = call.facts?.bars?.some((item) => item.actor === performer) &&
           prepared.value.parts.some((p) => p.type === "support" && !p.props.stances && p.props.keys?.length &&
             p.props.contacts.some((c) => c.kind === "grip")) ? travelEntry() : undefined;
-        append(occurrence, cursor + part.end, phases.instants,
-          part.events.map((event) => ({ name: event.name, filmSecond: event.time })), part.decisive);
+        const { intercept } = prepared.value;
+        append(occurrence, intercept?.clock.secured ?? cursor + part.end, phases.instants,
+          part.events.map((event) => ({ name: event.name, filmSecond: event.time })), part.decisive, intercept);
         const item: IPlacedHuman = {
-          barEntry, row: rows[rows.length - 1]!, policy: part, cues: part.cues, parts: prepared.value.parts,
+          barEntry, intercept, row: rows[rows.length - 1]!, policy: part, cues: part.cues, parts: prepared.value.parts,
           travel: prepared.value.travel, travelOffset: prepared.value.travelOffset,
           climb: prepared.value.climb, stanceDefaults: prepared.value.stanceDefaults,
           step: prepared.value.step, aerial: prepared.value.aerial,
@@ -252,6 +260,9 @@ export function placeAction(
     if ((travel || step || climb) && (base !== "standing" || row.overlay !== null || (travel && step)))
       return motionFailure(climb ? "motion.stepClimb" : step ? "motion.stepOver" : "motion.travel", "base", row.action,
         "one standing root movement", "Travel requires a standing base without another root controller.");
+    if (human.intercept && row.interval.end !== human.intercept.clock.secured)
+      return motionFailure("motion.intercept", "timing", row.action, "a complete catch and give",
+        "An interrupted catch cannot claim the receiver's custody.");
     const internal: Reader.IAction = { ...row, entryBase: base, instants: human.row.instants };
     const primary = parts[0];
     const kind = primary?.type;
@@ -280,7 +291,7 @@ export function placeAction(
       }
     }
     rows[index] = { ...row, entryBase: base, exitBase: exit, defaults };
-    humans.push({ barEntry: human.barEntry, row: { ...internal, exitBase: exit, defaults }, cues: human.cues, parts, travel, travelOffset, step, aerial, climb });
+    humans.push({ intercept: human.intercept, barEntry: human.barEntry, row: { ...internal, exitBase: exit, defaults }, cues: human.cues, parts, travel, travelOffset, step, aerial, climb });
     base = exit;
   }
   for (const clock of pendingBodies) if (clock.start <= closing)
