@@ -105,6 +105,8 @@ export interface IAutoMovieModelProducts {
   /** Neutral observations and rig products. A skeleton needs no skin. */
   readonly anthropometry: IAutoMovieModelProducts.IAnthropometry;
   readonly measure: IAutoMovieBodyMeasure;
+  /** One field of measure, in the same units. Refuse absent evidence for that field. */
+  readonly bodyMeasure: number;
   readonly skeleton: IAutoMovieHumanSharedSkeleton;
   /** Bind anatomical modules to a canonical motion rig without requiring a physical profile. */
   readonly humanoid: IAutoMovieModelProducts.IHumanoid;

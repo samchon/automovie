@@ -133,7 +133,11 @@ export namespace IAutoMovieModelDeclaration {
     /** Must resolve in the selected wearer's rest frame table. */
     readonly target: "joint" | "site";
     readonly id: string;
-    /** Mount to joint or site, in metres. */
+    /**
+     * Map mount coordinates to the target frame, with translation in metres.
+     * At rest compose the wearer's target frame with this transform once
+     * for both the mounted parts and their sites.
+     */
     readonly frame: IAutoMovieTransform;
   }
 
