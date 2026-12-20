@@ -79,7 +79,7 @@ export function prepareStepClock({
       "The placement cannot represent this stride.", ["props", "advance"]);
   // IOver specifies the height limit above and 0.1 m of sole clearance
   // independent of obstacle height (Patla and Rietdyk, Gait Posture 1:45).
-  const plan: IStepClock = { entry, exit, times, lead, near, far, advance, lift: height + 0.1 };
+  const plan: IStepClock = { entry, exit, times, lead, near, far, advance, height, clearance: 0.1 };
   if (!needsTiming || !timing) return { success: true, value: plan };
   const off: number = timing.prepare;
   const land: number = off + timing.leadSwing;

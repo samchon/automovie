@@ -13,7 +13,8 @@ export interface IStepClock {
   readonly near: number;
   readonly far: number;
   readonly advance: number;
-  readonly lift: number;
+  readonly height: number;
+  readonly clearance: number;
   // Absent when the phase sequence supplies all lengths independently.
   readonly anchors?: Readonly<Record<string, number>>;
   readonly seconds?: number;
