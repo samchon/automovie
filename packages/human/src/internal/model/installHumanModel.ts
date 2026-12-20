@@ -29,6 +29,7 @@ import { humanDriveFindings } from "./humanDriveFindings";
 import { measureGarmentWearer } from "../garment-wearer/measureGarmentWearer";
 import { humanFinding } from "./humanFinding";
 import { humanHumanoid } from "./humanHumanoid";
+import { humanPolygonContacts } from "./humanPolygonContacts";
 import { humanPolygonModules } from "./humanPolygonModules";
 import { humanJointTable } from "./humanJointTable";
 import { humanKinematics } from "./humanKinematics";
@@ -50,7 +51,7 @@ import { suppliedWearer } from "./suppliedWearer";
 /** Register independent, content-keyed reads. Only the enclosing request sees the source. */
 export function installHumanModel(
   registry: IAutoMovieCompilerRegistry,
-): (request: IAutoMovieCompilerRequest) => Pick<IAutoMovieCompilerModel, "product" | "encodeSkin" | "rings"> {
+): (request: IAutoMovieCompilerRequest) => Pick<IAutoMovieCompilerModel, "product" | "encodeSkin" | "rings" | "polygonContacts"> {
   const cut: ReturnType<typeof AutoMovieGeometryGarment.install> = AutoMovieGeometryGarment.install(registry);
   const body: IQuery<IBody, "anthropometry"> = registry.register<IBody, IAutoMovieModelProducts.IAnthropometry, IAutoMovieModelReader.Finding, "content">({
     name: "human.anthropometry", keying: "content",
@@ -75,6 +76,12 @@ export function installHumanModel(
     name: "human.rings", keying: "content",
     execute: (_context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<Parameters<typeof humanRings>[0]>): ReturnType<typeof humanRings> =>
       humanRings(key.input),
+  });
+  const contacts = registry.register<
+    humanPolygonContacts.IInput, IAutoMovieCompilerModel.IPolygonContacts, IAutoMovieModelReader.Finding, "content"
+  >({
+    name: "human.polygonContacts", keying: "content",
+    execute: (_context, key) => humanPolygonContacts(key.input),
   });
   const polygon: IQuery<IPolygon, "polygon"> = registry.register<IPolygon, IAutoMovieModelProducts["polygon"], IAutoMovieModelReader.Finding, "content">({
     name: "human.polygon", keying: "content",
@@ -164,7 +171,7 @@ export function installHumanModel(
       return humanResult("human.kinematics", humanKinematics(rig, joints, demand));
     },
   });
-  return (request: IAutoMovieCompilerRequest): Pick<IAutoMovieCompilerModel, "product" | "encodeSkin" | "rings"> => {
+  return (request: IAutoMovieCompilerRequest): Pick<IAutoMovieCompilerModel, "product" | "encodeSkin" | "rings" | "polygonContacts"> => {
     function product<const Request extends IAutoMovieCompilerModel.IProduct>(
       ...args: Request
     ): IAutoMovieResult<IAutoMovieModelProducts[Request[1]["type"]], IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null> {
@@ -436,6 +443,10 @@ export function installHumanModel(
     }
     return {
       product,
+      polygonContacts: (profile, partIds) =>
+        request.run<IAutoMovieCompilerModel.IPolygonContacts, IAutoMovieModelReader.Finding>(
+          {}, (context) => contacts(context, { type: "content", input: humanPolygonContacts.input(profile, partIds) }),
+        ),
       rings: (bones: Parameters<typeof humanRings>[0]) =>
         request.run<IAutoMovieCompilerModel.IRings, IAutoMovieModelReader.Finding>(
           {}, (context: IAutoMovieCompilerQueryContext) => rings(context, { type: "content", input: bones }),
