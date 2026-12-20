@@ -22,7 +22,6 @@ export type ArchetypeReading =
   | ArchetypeReading.IMass
   | ArchetypeReading.IMoment
   | ArchetypeReading.ICrossings
-  | ArchetypeReading.IRims
   | ArchetypeReading.IFragments;
 
 /** The measurements of {@link ArchetypeReading}. */
@@ -136,7 +135,7 @@ export namespace ArchetypeReading {
     type: "moment";
 
     /** A point of the line. */
-    through: ArchetypePoint;
+    through: ArchetypePoint.IFixed;
 
     /** The line's direction. */
     along: ArchetypeDirection;
@@ -159,15 +158,6 @@ export namespace ArchetypeReading {
 
     /** The parts it may cross. */
     parts?: readonly string[];
-  }
-
-  /** How many open rims a drawn part has: two on a skirt, none on a solid. */
-  export interface IRims {
-    /** Discriminator. */
-    type: "rims";
-
-    /** The part's id. */
-    part: string;
   }
 
   /** How many fragments a hit of this energy breaks off; 0 when it holds. */

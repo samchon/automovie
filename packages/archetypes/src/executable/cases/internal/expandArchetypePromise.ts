@@ -1,6 +1,5 @@
-import type { IAutoMovieModelPart } from "@automovie/interface";
+import type { IAutoMovieModelPart, IAutoMovieModelPublication } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../../models/core/AutoMovieArchetype";
 import type { IArchetypePromise } from "../IArchetypePromise";
 
 /**
@@ -10,7 +9,7 @@ import type { IArchetypePromise } from "../IArchetypePromise";
  * promise that names a part no model has, so that `keep` reports it.
  */
 export function expandArchetypePromise(
-  model: AutoMovieArchetype,
+  model: IAutoMovieModelPublication.IRest,
   promise: IArchetypePromise,
 ): IArchetypePromise[] {
   const { each, ...rest }: IArchetypePromise = promise;
