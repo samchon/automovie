@@ -2,41 +2,20 @@ import type {
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPartDefaults,
   IAutoMovieMotionHumanPhasesDefault,
+  IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
-import { HUMAN_DEFAULT_ENTRIES } from "../../../../internal/defaults/HUMAN_DEFAULT_ENTRIES";
-import { HUMAN_DEFAULT_REFERENCE_STATURE } from "../../../../internal/defaults/HUMAN_DEFAULT_REFERENCE_STATURE";
-
-/**
- * Declares the shared numbers a motion uses when the scene states none, such as
- * how long fingers take to open or how late a partner reacts.
- *
- * Every entry is cited from a study, derived from the body or a measurement, or
- * provisional with the missing measurement named. Give a declared default where
- * an operation takes a number or a phase length. The compiler scales it by the
- * body or the load, and the plan reports it with its source.
- */
+/** Declare a measured value at its use and keep the evidence on any override. */
 export namespace AutoMovieMotionHumanDefaults {
-  /** The stature in metres at which a body-scaled entry states its value. */
-  export const REFERENCE: number = HUMAN_DEFAULT_REFERENCE_STATURE;
-
-  /**
-   * Every default with its unit, its basis and how the body or a load scales it.
-   *
-   * @returns A fresh copy of the entries; editing it changes no reading.
-   */
-  export function entries(): Record<
-    IAutoMovieMotionHumanDefault.Key,
-    IAutoMovieMotionHumanDefault.IEntry
-  > {
-    return structuredClone(HUMAN_DEFAULT_ENTRIES);
+  /** Request the resolved quantity and its provenance for the current performer. */
+  export function value(
+    props: IAutoMovieMotionHumanDefault.IValue,
+  ): IAutoMovieMotionHumanVariation.IDefaultQuery {
+    return { type: "default", props };
   }
 
   /**
-   * Declare a default number, with the occurrence's override applied.
-   *
-   * The compiler settles it where it is used. To read its value for an
-   * occurrence, settle it with `AutoMovieMotionVariationCompiler`.
+   * Use a named numeric quantity in an operand or in the clock.
    *
    * @param props The key and, for an entry that a load scales, the load's mass.
    * @returns The quantity, in the entry's unit.
