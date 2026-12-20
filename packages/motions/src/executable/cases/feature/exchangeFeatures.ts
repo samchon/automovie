@@ -190,6 +190,7 @@ function offeringShake(hold: number): IMotionFeatureCase["composition"] {
           hand: "right",
           hold,
           outcome: subject === "a" ? "offer" : "refuse",
+          at: HANDSHAKE_SHARE.at,
           approach: 0.45,
           release: 0.45,
         }),

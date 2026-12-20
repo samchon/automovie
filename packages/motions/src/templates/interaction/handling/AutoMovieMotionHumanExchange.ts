@@ -165,7 +165,11 @@ export namespace AutoMovieMotionHumanExchange {
     /** Seconds or steady pace to withdraw the hand. Omit to match `approach`. */
     release?: ReachTiming;
   } & (
-    | { outcome: "offer" | "refuse" }
+    | {
+        outcome: "offer" | "refuse";
+        /** Optional shared contact frame for the offered handshake meeting. */
+        at?: IAutoMovieMotionHumanMeeting.IShare["at"];
+      }
     | {
         outcome: "shake";
         role: "initiator" | "responder";
@@ -190,6 +194,7 @@ export namespace AutoMovieMotionHumanExchange {
         { name: "initiator", subject: role === "initiator" ? subject : partner, side: hand },
         { name: "responder", subject: role === "responder" ? subject : partner, side: hand },
       ],
+      ...(props.outcome !== "shake" && props.at !== undefined ? { at: props.at } : {}),
     };
     function target(name: string): IAutoMovieMotionFrameTargetMeeting {
       return props.outcome === "shake"

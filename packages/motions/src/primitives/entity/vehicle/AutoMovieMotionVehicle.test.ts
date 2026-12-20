@@ -204,7 +204,25 @@ test("imprint declares tyre tracks from the driving source at each contact", ():
 
 /** A towed cart trails behind the leader's hitch while its wheels roll. */
 test("tow trails a cart behind its leader's coupling site", (): void => {
-  const cart: IMovementModel = movementModel(AutoMovieArchetypeCart.create({ location: { file: "packages/motions/src/primitives/entity/vehicle/AutoMovieMotionVehicle.test.ts", line: 207, column: 46 }, kind: "cart", model: "multiUse", shaft: "in89", mass: 98, seatHeight: 1.2954, withersHeight: 1.6, girth: 1.9 }, 73));
+  const cart: IMovementModel = movementModel(AutoMovieArchetypeCart.create({
+    location: { file: "packages/motions/src/primitives/entity/vehicle/AutoMovieMotionVehicle.test.ts", line: 207, column: 46 },
+    kind: "cart",
+    model: "multiUse",
+    shaft: "in89",
+    mass: 98,
+    seatHeight: 1.2954,
+    withersHeight: 1.6,
+    girth: 1.9,
+    saddleBehind: 0.45,
+    terretX: 0.08,
+    terretHeight: 1.54,
+    tugHeight: 1.12,
+    draftHeight: 1.016,
+    buttockLength: 1.72,
+    halfWidthPerGirth: 0.125735,
+    lineGripHeight: 1.55,
+    lineGripAhead: 0.35,
+  }, 73));
   const site = {
     id: "hitch",
     link: "base",
