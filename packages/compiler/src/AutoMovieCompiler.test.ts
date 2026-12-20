@@ -133,7 +133,12 @@ test("an edit reuses a stable placement, expires a refusal and leaves the pin un
 test("inline placements share one source index across model demands and see edits", async () => {
   const { createSession } = await import("./internal/session");
   const { productionServices } = await import("./internal/session/productionServices");
-  const session: ISession = createSession({}, productionServices);
+  let bindings = 0;
+  const session: ISession = createSession({
+    observe(event) {
+      if (event.name === "model.bind" && (event.type === "execute" || event.type === "reuse")) ++bindings;
+    },
+  }, productionServices);
   const db = session.database;
   const view = session.open("");
   const other = program("unrelated");
@@ -155,6 +160,7 @@ test("inline placements share one source index across model demands and see edit
     for (const size of [1, 3]) {
       if (size !== 1) assert.ok(db.submit("", { update: [box(size)] }).success);
       visits = 0;
+      bindings = 0;
       const result = view.environment.compile(scene);
       assert.ok(result.success);
       assert.equal(result.value.placements.length, scene.entries.length);
@@ -163,7 +169,22 @@ test("inline placements share one source index across model demands and see edit
         assert.equal(bounds.max.x - bounds.min.x, size);
       }
       assert.ok(visits <= 1, `An unrelated source was visited ${visits} times`);
+      assert.equal(bindings, 1);
     }
+    bindings = 0;
+    const seeded = view.environment.compile({ ...scene, seed: 123 });
+    assert.ok(seeded.success);
+    assert.equal(bindings, scene.entries.length);
+    const scoped = view.environment.compile({
+      ...original,
+      entries: [entry, { ...entry, id: "local", place: { offset: { x: 10, y: 0, z: 0 } },
+        content: { type: "object", model: box(2) } }],
+    });
+    assert.ok(scoped.success);
+    assert.deepEqual(scoped.value.placements.map(({ bounds }) => {
+      assert.ok(bounds);
+      return bounds.max.x - bounds.min.x;
+    }), [3, 2]);
   } finally {
     db.close();
   }

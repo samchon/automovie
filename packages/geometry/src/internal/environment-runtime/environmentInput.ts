@@ -28,6 +28,10 @@ export function environmentInput(
   if (!root.success) return root;
   const source = root.value;
   const models: Map<string, IEnvironmentInput.IModel> = new Map();
+  // Draws are occurrence-specific. Unseeded entries may share a resolved
+  // model, but each opening and actuator still owns its pose below.
+  const shared = source.seed === undefined && source.entries.length > 1
+    ? new Map<string, IEnvironmentInput.IModel>() : undefined;
   const unavailable: string[] = [];
   const requested = new Set<string>();
   const errors: IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">[] = [];
@@ -83,23 +87,32 @@ export function environmentInput(
         Number.parseInt(deriveSeed(String(source.seed), source.id, entry.id, ref.id).slice(0, 13), 16);
       const model = request.model;
       if (!bound(model)) throw new Error("Missing installed model service");
-      const publication = model[ENVIRONMENT_MODEL]({ target, id: ref.id, scope: address.value }, seed);
-      if (!publication.success) {
-        for (const e of publication.errors) errors.push({ ...e, kind: "dependency", causes: [e] });
+      const identity = shared ? JSON.stringify([target, ref.id, address.value, body.type === "terrain"]) : "";
+      let base = shared?.get(identity);
+      if (!base) {
+        const publication = model[ENVIRONMENT_MODEL]({ target, id: ref.id, scope: address.value }, seed);
+        if (!publication.success) {
+          for (const e of publication.errors) errors.push({ ...e, kind: "dependency", causes: [e] });
+          continue;
+        }
+        const scene = model.product(publication.value, { type: "scene" });
+        const fixed = model.product(publication.value, { type: "fixedParts" });
+        const joints = body.type === "terrain" ? { success: true as const, value: [] }
+          : model.product(publication.value, { type: "joints" });
+        const solids = model.product(publication.value, { type: "solids" });
+        if (!scene.success || !fixed.success || !joints.success || !solids.success) {
+          for (const result of [scene, fixed, joints, solids])
+            if (!result.success) for (const e of result.errors) errors.push({ ...e, kind: "dependency", causes: [e] });
+          continue;
+        }
+        base = { publication: publication.value, scene: scene.value, fixed: fixed.value,
+          joints: joints.value, solids: solids.value };
+        shared?.set(identity, base);
+      }
+      if (body.type !== "building" && body.type !== "lift") {
+        models.set(key, base);
         continue;
       }
-      const scene = model.product(publication.value, { type: "scene" });
-      const fixed = model.product(publication.value, { type: "fixedParts" });
-      const joints = body.type === "terrain" ? { success: true as const, value: [] }
-        : model.product(publication.value, { type: "joints" });
-      const solids = model.product(publication.value, { type: "solids" });
-      if (!scene.success || !fixed.success || !joints.success || !solids.success) {
-        for (const result of [scene, fixed, joints, solids])
-          if (!result.success) for (const e of result.errors) errors.push({ ...e, kind: "dependency", causes: [e] });
-        continue;
-      }
-      const base: IEnvironmentInput.IModel = { publication: publication.value, scene: scene.value, fixed: fixed.value,
-        joints: joints.value, solids: solids.value };
       const poses = new Map<string, IEnvironmentInput.IModel>();
       const drives = new Map<string, Record<string, readonly number[]>>();
       if (body.type === "building") {
@@ -121,7 +134,7 @@ export function environmentInput(
         }
       }
       if (drives.size) {
-        const reader = model.prepare(publication.value, { tables: ["pose"], sites: [] });
+        const reader = model.prepare(base.publication, { tables: ["pose"], sites: [] });
         if (!reader.success) {
           for (const e of reader.errors) errors.push({ ...e, kind: "dependency", causes: [e] });
         } else for (const [name, state] of drives) {
