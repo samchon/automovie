@@ -25,6 +25,7 @@ export interface Role {
 export interface Cast {
   role: string;
   participants: readonly Role[];
+  names?: Readonly<Record<string, Readonly<Record<string, string>>>>;
 }
 
 /** Bind the same phase sequence to every role, keeping each occurrence's own partners. */
@@ -39,10 +40,22 @@ export function contactPlay(
       { name: leave, length: timing.withdraw, fixed: true },
     ],
   };
+  return contactSequence(name, props, operations, enter, cast);
+}
+
+/** Use the same authored clock for every participant, with role-specific event aliases. */
+export function contactSequence(
+  name: string, props: IAutoMovieMotionHumanPhases.ISequence<string, string>,
+  operations: readonly Operand[], enter: string, cast?: Cast,
+): Play {
   const roles: Record<string, IAutoMovieMotionHumanAgreedRole<string, string>> = {};
   if (cast)
-    for (const participant of cast.participants)
-      roles[participant.role] = { action: name, props };
+    for (const participant of cast.participants) {
+      const names = cast.names?.[participant.role];
+      roles[participant.role] = {
+        action: name, props: names ? { ...props, names: { ...props.names, ...names } } : props,
+      };
+    }
   return {
     name,
     ...(cast ? { role: cast.role } : {}),

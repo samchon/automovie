@@ -59,7 +59,10 @@ export namespace AutoMovieMotionHumanHostage {
           } },
         );
     }
-    const play = contactPlay("disarm", props, parts, "gripped", outcome, { role, participants });
+    const play = contactPlay("disarm", props, parts, "gripped", outcome, {
+      role, participants,
+      ...(outcome === "taken" ? { names: { armed: { taken: "released" } } } : {}),
+    });
     return { ...play, law: { ...play.law, policy: { decisive: outcome } } };
   }
 

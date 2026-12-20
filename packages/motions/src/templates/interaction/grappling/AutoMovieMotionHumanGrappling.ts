@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanReach,
 } from "@automovie/interface";
 
-import { contactPlay, type Cast, type Operand, type Play, type Timing } from "../touch/contactPlay";
+import { contactPlay, contactSequence, type Cast, type Operand, type Play, type Timing } from "../touch/contactPlay";
 
 /** A staged cue bears no weight. A clinch requires actual partner holds. */
 export namespace AutoMovieMotionHumanGrappling {
@@ -45,7 +45,14 @@ export namespace AutoMovieMotionHumanGrappling {
           }],
         },
       });
-    return contactPlay("grapple", props, parts, "accent", "release", props);
+    return contactSequence("grapple", {
+      phases: [
+        { name: "approach", length: props.approach, fixed: true, event: false },
+        { name: "accent", length: props.hold, fixed: true },
+        { name: "release", length: props.withdraw, fixed: true },
+      ],
+      names: { end: "settled" },
+    }, parts, "accent", props);
   }
 
   export interface IClinch extends Timing {

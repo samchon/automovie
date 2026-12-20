@@ -3,6 +3,8 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanMeeting,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanSocial,
   IAutoMovieMotionHumanPartSupport,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanRepeat,
@@ -13,7 +15,7 @@ import { AutoMovieMotionHumanGroup as Group } from "../../../primitives/human/au
 import { AutoMovieMotionHumanMeeting as Meeting } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
 import { AutoMovieMotionHumanGrappling as Grappling } from "../grappling/AutoMovieMotionHumanGrappling";
 import { AutoMovieMotionHumanTouch as Touch } from "../touch/AutoMovieMotionHumanTouch";
-import { contactPlay, type Operand, type Play, type Role, type Timing } from "../touch/contactPlay";
+import { contactPlay, contactSequence, type Operand, type Play, type Role, type Timing } from "../touch/contactPlay";
 
 type Actor = Omit<Role, "role">;
 type Pair = readonly [Play, Play];
@@ -175,65 +177,110 @@ export namespace AutoMovieMotionHumanSocial {
     return [shake("first", props.strokes[0]), shake("second", props.strokes[1])];
   }
 
-  export interface IBout extends IDuet {
-    width: number;
-    table: Omit<IAutoMovieMotionHumanMeeting.IShareArmWrestle, "kind" | "roles">;
-    /** Paired hand paths from the upright clasp to the authored finish. */
-    finish: Record<"first" | "second", readonly IAutoMovieMotionHumanReach.IStage<string>[]>;
+  /** Seconds from go at which the clasp reaches each authored sway extreme. */
+  export interface IReversal {
+    second: number;
+    toward: "one" | "other";
   }
 
-  /** Both seated opponents use one table, clasp and closing instant. */
+  export type IBout = IAutoMovieMotionHumanSocial.IArmWrestle & {
+    first: Actor;
+    second: Actor;
+  } & (
+    | { sway: 0; reversals: readonly [] }
+    | { reversals: readonly [IReversal, ...IReversal[]] }
+  );
+
+  /** Both opponents share the table and the directed line between elbows. */
   export function armWrestle(props: IBout): Pair {
     return [armWrestleRole(props, "first"), armWrestleRole(props, "second")];
   }
 
-  /** Plant the elbow and follow the role's finishing path. */
+  /** The arm stays planted from set until the end of the pin. */
   export function armWrestleRole(props: IBout, role: "first" | "second"): Play {
     const participants = [{ ...props.first, role: "first" }, { ...props.second, role: "second" }];
-    const meeting = Meeting.share({
-      kind: "armWrestle", ...props.table, width: props.width, dwell: props.hold,
+    const meeting: IAutoMovieMotionHumanMeeting.IShareArmWrestle = {
+      kind: "armWrestle", over: props.table, surface: props.surface,
+      elbows: { first: props.pads?.one ?? props.surface, second: props.pads?.other ?? props.surface },
       roles: participants.map((row) => ({ name: row.role, subject: row.performer, side: "right" })),
-    });
-    return contactPlay("armWrestle", props, [
+    };
+    const palm = { type: "meeting", meeting, role } as const;
+    const first = { ...palm, role: "first", contact: "elbow" } as const;
+    const second = { ...palm, role: "second", contact: "elbow" } as const;
+    const { approach, ready, struggle, press, hold, recover } = props.timing;
+    const phases: IAutoMovieMotionHumanPhases.IPhase<string>[] = [
+      { name: "approach", length: approach, event: false },
+      { name: "set", length: ready, fixed: true },
+    ];
+    const stages: IAutoMovieMotionHumanReach.IStage<string>[] = [reach("set", palm, "go")];
+    let previous = 0;
+    let phase = "go";
+    for (const [i, reversal] of props.reversals.entries()) {
+      phases.push({ name: phase, length: reversal.second - previous, fixed: true });
+      phase = "sway" + (i + 1);
+      stages.push(reach(phase, turn(reversal.toward === "one" ? -props.sway : props.sway)));
+      previous = reversal.second;
+    }
+    phases.push(
+      { name: phase, length: struggle - previous, fixed: true },
+      { name: "turn", length: press, fixed: true },
+      { name: "pin", length: hold, fixed: true },
+      { name: "relax", length: recover, fixed: true },
+    );
+    stages.push(reach("turn", palm),
+      reach("pin", turn(props.winner === "one" ? -props.pin : props.pin), "relax"));
+    return contactSequence("armWrestle", { phases }, [
       { type: "reachArm", props: {
-        side: "right", back: "end",
+        side: "right", back: "end", stages,
         brace: {
-          start: "clasp", end: "release",
+          start: "set", end: "relax",
           goal: {
             effector: { type: "elbow", side: "right" },
-            target: { ...meeting.frames[role]!, contact: "elbow" }, align: "contact",
+            target: role === "first" ? first : second, align: "frame",
           },
         },
-        stages: [{
-          type: "goal", start: "clasp", touch: true,
-          goal: {
-            effector: { type: "hand", side: "right", surface: "grip" },
-            target: meeting.frames[role]!, align: "contact",
-          },
-        }, ...props.finish[role]],
       } },
       Meeting.clasp({
         partner: role === "first" ? props.second.performer : props.first.performer,
-        side: "right", start: "clasp", end: "release",
+        side: "right", start: "set", end: "relax",
       }),
-    ], "clasp", "release", { role, participants });
+    ], "set", { role, participants });
+
+    function turn(degrees: number): IAutoMovieMotionFrameTarget {
+      return { type: "turn", of: palm, from: first, to: second, degrees };
+    }
+
+    function reach(start: string, target: IAutoMovieMotionFrameTarget, end?: string):
+      IAutoMovieMotionHumanReach.IStage<string> {
+      return {
+        type: "goal", start, ...(end === undefined ? {} : { end }), touch: true,
+        goal: { effector: { type: "hand", side: "right", surface: "palm" }, target, align: "frame" },
+      };
+    }
   }
 
   /** Pump the shared clasp without prescribing the thumb contest. */
-  export function thumbWrestle(props: IDuet & { width: number; amplitude: number; count: number }): Pair {
+  export function thumbWrestle(props: IDuet & { width: number; amplitude: number; count: number; pumpSeconds: number }): Pair {
     const participants = [{ ...props.first, role: "first" }, { ...props.second, role: "second" }];
     const meeting = Meeting.share({
       kind: "handshake", width: props.width, dwell: props.hold,
       roles: participants.map((row) => ({ name: row.role, subject: row.performer, side: "right" })),
     });
     function pump(role: string, partner: string): Play {
-      return contactPlay("thumbWrestle", props, [
+      return contactSequence("thumbWrestle", {
+        phases: [
+          { name: "approach", length: props.approach, event: false, fixed: true },
+          { name: "clasp", length: props.pumpSeconds, fixed: true },
+          { name: "shakeEnd", length: props.hold - props.pumpSeconds, still: true, fixed: true },
+          { name: "release", length: props.withdraw, fixed: true },
+        ],
+      }, [
         { type: "reachArm", props: {
           side: "right", back: "end", stages: [{
             type: "goal", start: "clasp", end: "release", touch: true,
             goal: {
               effector: { type: "hand", side: "right", surface: "palm" },
-              target: meeting.frames[role]!, align: "contact",
+              target: meeting.frames[role]!, align: "frame",
             },
           }],
         } },
@@ -241,9 +288,9 @@ export namespace AutoMovieMotionHumanSocial {
         { type: "of", props: {
           stroke: { type: "meeting", meeting, amplitude: props.amplitude },
           effector: { type: "hand", side: "right", surface: "palm" },
-          count: props.count, cycleSeconds: props.hold / props.count, start: "clasp", end: "release",
+          count: props.count, cycleSeconds: props.pumpSeconds / props.count, start: "clasp", end: "shakeEnd",
         } },
-      ], "clasp", "release", { role, participants });
+      ], "clasp", { role, participants });
     }
     return [pump("first", props.second.performer), pump("second", props.first.performer)];
   }

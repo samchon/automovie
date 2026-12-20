@@ -28,6 +28,12 @@ test("only the accepted disarm publishes one transfer at the end of the wrist ho
       const result = compiler.motion.program(action.program);
       if (!result.success) assert.fail(JSON.stringify(result.errors));
     }
+    for (const play of plays) {
+      const clock = play.law.timing;
+      assert.ok(clock.type === "agreed");
+      assert.equal(clock.roles.defender?.props.names?.taken, undefined);
+      assert.equal(clock.roles.armed?.props.names?.taken, outcome === "taken" ? "released" : undefined);
+    }
     const parts = plays.flatMap((play) => play.binding?.groups?.contact ?? []);
     const transfers = parts.filter((part) => part.type === "custodyTransfer");
     assert.equal(transfers.length, outcome === "taken" ? 1 : 0);

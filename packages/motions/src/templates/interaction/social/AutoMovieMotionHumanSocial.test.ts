@@ -70,7 +70,18 @@ test("four glasses share a clock while each pair keeps its own rims", () => {
 test("a hug reaches both back sites while a clasp leaves one arm free", () => {
   const hugs = Social.hug(duet);
   const clasps = Social.shoulderClasp(duet);
-  admit([...hugs, ...clasps, ...Social.thumbWrestle({ ...duet, width: 0.08, count: 3, amplitude: 0.02 })]);
+  const pumping = Social.thumbWrestle({
+    ...duet, width: 0.08, count: 3, amplitude: 0.02, pumpSeconds: 0.75,
+  });
+  admit([...hugs, ...clasps, ...pumping]);
+  for (const play of pumping) {
+    const clock = play.law.timing;
+    assert.ok(clock.type === "agreed");
+    const phases = clock.roles.first?.props.phases;
+    assert.deepEqual(phases?.map(({ name, length }) => [name, length]), [
+      ["approach", 0.5], ["clasp", 0.75], ["shakeEnd", 0.25], ["release", 0.3],
+    ]);
+  }
   assert.equal(hugs[0].binding?.groups?.contact?.length, 2);
   assert.equal(clasps[1].binding?.groups?.contact?.length, 1);
 });
