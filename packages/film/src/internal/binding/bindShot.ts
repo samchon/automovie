@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import { filmFinding } from "../diagnostics/filmFinding";
-import { refuse } from "../diagnostics/refuse";
 import type { IRatio } from "../edit-clock/IRatio";
 import type { ISourceEvent } from "../edit-clock/ISourceEvent";
 import { displayTime } from "../edit-clock/displayTime";
@@ -23,23 +22,34 @@ export function bindShot(
     { target: "shot", id: input } : "target" in input ? input :
       input.type === "shot" ? { target: "shot", id: input.id } :
         { target: "shot", id: input.shotId, scope: input.scope ?? [] };
-  const projected: IFilmResult<Omit<IBinding, "range"> | null> = request.run<Omit<IBinding, "range"> | null, AutoMovieFilmFindingKind>(
-    { selection }, (context: IAutoMovieCompilerQueryContext) => ({
-      success: true, value: projectShot(context, selection),
-    }));
+  const projected: IFilmResult<Omit<IBinding, "range">> = request.run<Omit<IBinding, "range">, AutoMovieFilmFindingKind>(
+    { selection }, (context: IAutoMovieCompilerQueryContext) => {
+      const value: ReturnType<typeof projectShot> = projectShot(context, selection);
+      return "domain" in value ? { success: false, value: null, errors: [value] } : { success: true, value };
+    });
   if (!projected.success) return projected;
-  if (!projected.value) return refuse("film.bind", "edit", ["scene"], selection.id, "A shot, scene and performance",
-    "A declaration is unavailable in this scope.", "Check the shot, scene and performance references.");
   const { performance, shot } = projected.value;
   const errors: IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>[] = [];
   function fault(path: (string | number)[], value: unknown, reason: string): void {
     errors.push(filmFinding("film.bind", "edit", path, value, "A unique address inside the performance",
       reason, "Use available performers and increasing source bounds, with distinct region and event ids."));
   }
-  const start: IRatio | null = resolveBound(request.motion, performance, shot.source.start);
-  const end: IRatio | null = resolveBound(request.motion, performance, shot.source.end);
-  if (!start) fault(["source", "start"], shot.source.start, "Unknown or invalid opening bound.");
-  if (!end) fault(["source", "end"], shot.source.end, "Unknown or invalid closing bound.");
+  function resolve(bound: Parameters<typeof resolveBound>[2], path: (string | number)[]): IRatio | null {
+    const before: number = errors.length;
+    const time: IRatio | null = resolveBound(request.motion, performance, bound, (findings): void => {
+      for (const failure of findings) {
+        const finding = filmFinding("film.bind", "edit", path, bound, failure.expected, failure.reason, failure.fix);
+        errors.push(failure.domain === "compiler" ? {
+          ...finding, causes: [failure], sources: failure.sources, iterations: failure.iterations,
+          ...(failure.feasible ? { feasible: failure.feasible } : {}),
+        } : { ...finding, sources: failure.sources, iterations: failure.iterations });
+      }
+    });
+    if (!time && errors.length === before) fault(path, bound, "Invalid or unrepresentable film instant.");
+    return time;
+  }
+  const start: IRatio | null = resolve(shot.source.start, ["source", "start"]);
+  const end: IRatio | null = resolve(shot.source.end, ["source", "end"]);
   const subjects: Set<string | undefined> = new Set();
   const regions: Set<string> = new Set();
   for (const [i, region] of shot.subjects.entries()) {
@@ -79,8 +89,9 @@ export function bindShot(
     if (!event.subjects.length || new Set(event.subjects).size !== event.subjects.length)
       fault(["events", i, "subjects"], event.subjects, "An event requires unique subjects.");
     ids.add(event.id);
-    const at: IRatio | null = resolveBound(request.motion, performance, event.at);
-    if (!at || !start || !end || subtractTime(at, start).n < 0n || subtractTime(end, at).n <= 0n) {
+    const at: IRatio | null = resolve(event.at, ["events", i, "at"]);
+    if (!at || !start || !end) continue;
+    if (subtractTime(at, start).n < 0n || subtractTime(end, at).n <= 0n) {
       fault(["events", i, "at"], event.at, "Event outside the half-open source.");
       continue;
     }
@@ -90,7 +101,7 @@ export function bindShot(
       fault(["events", i, "window"], event.window, "The event falls outside its required window.");
     events.push({ id: event.id, second });
   }
-  if (!start || !end || errors.length) return { success: false, value: null, errors };
+  if (!start || !end) return { success: false, value: null, errors };
   const markers: NonNullable<typeof shot.editorialMarkers> = shot.editorialMarkers ?? [];
   const markerIds: Set<string> = new Set();
   const duration: number = displayTime(subtractTime(end, start));

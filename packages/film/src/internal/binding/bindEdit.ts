@@ -26,7 +26,13 @@ export function bindEdit(
     request.run<IBoundEdit["sequence"] | null, AutoMovieFilmFindingKind>({ selection }, (context: IAutoMovieCompilerQueryContext) => {
       const member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieSequence> | undefined =
         context.member("sequence", selection.id, selection.scope);
-      if (!member) return { success: true, value: null };
+      if (!member) return { success: false, value: null, errors: [{
+        domain: "compiler", kind: "edit", producer: "film.edit", severity: "error",
+        path: "", value: selection.id, segments: ["sequence"], sources: [], iterations: [],
+        expected: "A sequence declared in this scope", reason: "The selected edit is absent.",
+        fix: "Choose an available sequence or supply the missing declaration.",
+        feasible: { kind: "alternatives", values: context.index("sequence", selection.scope).map((item) => item.id) },
+      }] };
       const entries: IBoundEdit["sequence"]["entries"] = member.field("entries")!.value;
       const scope: readonly IAutoMovieCompilerOwner[] = eachOwner(selection);
       for (const entry of entries)
@@ -44,10 +50,13 @@ export function bindEdit(
   const ranges: Map<string, ISourceRange> = new Map();
   const errors: IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>[] = [];
   let next: number = 0;
-  for (const entry of projection.value.entries) {
+  for (const [index, entry] of projection.value.entries.entries()) {
     if (entry.type !== "play") continue;
     const bound: IFilmResult<IBinding> = bindShot(request, selected[next++]!);
-    if (!bound.success) errors.push(...bound.errors);
+    if (!bound.success) for (const error of bound.errors) errors.push({ ...error,
+      segments: ["entries", index, "shot", ...error.segments],
+      path: `$input.entries[${index}].shot${error.path.replace(/^\$input/u, "")}`,
+    });
     else {
       bindings.set(entry.id, bound.value);
       ranges.set(entry.id, bound.value.range);
