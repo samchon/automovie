@@ -25,6 +25,7 @@ import { detectHumanAttentionPose } from "../production-admission/detectHumanAtt
 import { inspectFilmProduction } from "../production-admission/inspectFilmProduction";
 import { prepareDiagnosticFrame } from "../production-admission/prepareDiagnosticFrame";
 import { prepareMarkFilmProduction } from "../production-admission/prepareMarkFilmProduction";
+import { projectInspectionRefusal } from "../production-admission/projectInspectionRefusal";
 import { projectMotionDiagnostics } from "../production-admission/projectMotionDiagnostics";
 import { bindFilmShotEffects } from "./bindFilmShotEffects";
 import { clampProductionSeconds } from "./clampProductionSeconds";
@@ -60,9 +61,14 @@ export function selectFilmSubject<VerdictSource>(
       > = await AutoMoviePhysicsPhysicalGeometry.prepare();
       const production: IAutoMovieRenderFilmProduction<VerdictSource> =
         await film.create();
-      const playback: IAutoMovieRenderFilmProduction<VerdictSource>["playback"] =
-        production.playback;
-      const reader: IAutoMovieProductionReader | undefined = playback?.production;
+      let playback: IAutoMovieRenderFilmProduction<VerdictSource>["playback"];
+      let reader: IAutoMovieProductionReader | undefined;
+      try {
+        playback = production.playback;
+        reader = playback?.production;
+      } catch (error) {
+        refuseFilmMount(production, error, "Played cue projection and film disposal both failed");
+      }
       const eventSound = production.eventSound;
       if (eventSound !== undefined && (eventSound !== true || reader === undefined))
         refuseFilmMount(
@@ -95,30 +101,8 @@ export function selectFilmSubject<VerdictSource>(
               });
             }
           }
-          if (!cues.success) {
-            const findings: IAutoMovieInspectionDiagnostics.IFinding[] = cues.errors.map(
-              (source, index): IAutoMovieInspectionDiagnostics.IFinding => ({
-                check: "playback-cue-admission",
-                key: JSON.stringify([source.path, index]),
-                code: source.kind,
-                paths: [source.path],
-                category: source.severity,
-                confidence: "confirmed",
-                message: source.reason,
-                witness: {},
-                source,
-              }),
-            );
-            playbackDiagnostics = {
-              findings,
-              coverage: findings.map(
-                (
-                  { check, key, paths },
-                ): IAutoMovieInspectionDiagnostics.ICoverage =>
-                  ({ check, key, paths, required: true, success: true }),
-              ),
-            };
-          }
+          if (!cues.success)
+            playbackDiagnostics = projectInspectionRefusal("playback-cue-admission", cues.errors);
         } catch (error) {
           refuseFilmMount(
             production,
@@ -261,7 +245,7 @@ export function selectFilmSubject<VerdictSource>(
                 lowerFilmEventSound(reader),
             }),
         ...(speak === undefined ? {} : { speak }),
-        ...(playback === undefined
+        ...(playback === undefined || timeline === undefined || reader === undefined
           ? {}
           : {
               cut: timeline,
