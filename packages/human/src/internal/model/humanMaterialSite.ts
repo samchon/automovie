@@ -14,6 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { materialSiteFailure } from "./materialSiteFailure";
+import { chestSite } from "./chestSite";
 import type { materialSiteMesh } from "./materialSiteMesh";
 
 type Site = IAutoMovieCompilerModel.IHumanoidSite["site"];
@@ -54,7 +55,7 @@ export function humanMaterialSite(site: Site, surface: ReturnType<typeof materia
       return { point: V.addScaled(start, direction, hit.distance), triangle: hit.triangle };
     }
     const axis = unit(V.subtract(toward, origin));
-    if (bone === "chest" || site === "thighInnerLeft" || site === "thighInnerRight" ||
+    if (chestSite(site) || site === "thighInnerLeft" || site === "thighInnerRight" ||
         site === "kneeLeft" || site === "kneeRight" || site === "palmLeft" || site === "palmRight") {
       let start: Point;
       let direction: Point;

@@ -1,5 +1,6 @@
-import { AutoMovieGeometryKinematicsOperations as K } from "@automovie/geometry";
 import type { AutoMovieHumanoidBone, IAutoMovieCompilerModel, IAutoMovieHumanInput } from "@automovie/interface";
+
+import { chestSite } from "./chestSite";
 
 type Site = IAutoMovieCompilerModel.IHumanoidSite["site"];
 type Observation = IAutoMovieHumanInput.IObservation;
@@ -8,11 +9,6 @@ interface IMaterialInput {
   readonly bone: AutoMovieHumanoidBone;
   readonly names: readonly string[];
   readonly observations: readonly Observation[];
-}
-
-export function chestSite(site: Site): boolean {
-  const station = K.HUMANOID_SURFACE_REGION_TABLE[site]?.station;
-  return station?.type === "station" && station.bone === "chest" && station.toward === "neck";
 }
 
 export function materialSiteInput(site: Site, observations: readonly Observation[]): IMaterialInput {
