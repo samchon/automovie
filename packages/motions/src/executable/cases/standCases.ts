@@ -8,7 +8,7 @@ import type {
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
-import { captureFigure, capturePerformance, requireValue } from "./capturePerformance";
+import { captureFigures, capturePerformance, requireValue } from "./capturePerformance";
 
 const soles = ["heelLeft", "toeLeft", "heelRight", "toeRight"] as const;
 const floor: Motion.ComparisonFrame = {
@@ -80,17 +80,16 @@ export function* standCases(
         name: `${body.id} heel and toe heights`, passed: false, detail: JSON.stringify(feet.errors),
       });
     }
-    yield {
+    yield captureFigures(compiler, reader, bodies, {
       name: label,
       times: [
         { time: reader.interval.start, label: "start" },
         { time: 0.5, label: "settled" },
         { time: at.filmSecond, label: "end" },
       ],
-      performers: ids.map((id) => captureFigure(compiler, reader, id, bodies.get(id)!)),
       verdicts,
       diagnostics: [...(played.warnings ?? []), ...(feet.warnings ?? []), ...(feet.success ? [] : feet.errors)],
-    };
+    });
   } catch (error) {
     yield {
       name: label, times: [], performers: [],

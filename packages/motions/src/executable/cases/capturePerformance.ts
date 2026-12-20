@@ -62,24 +62,45 @@ export function capturePerformance(
   return { source, bodies };
 }
 
-/** Capture only the displayed polygon placements from this performance. */
-export function captureFigure(
+/** Keep the motion findings when a required display product is unavailable. */
+export function captureFigures(
   compiler: AutoMovieCompiler,
   reader: IAutoMoviePerformanceReader,
-  id: string,
-  body: IAutoMovieHumanInput,
-): IMotionCaptureCase.IPerformer {
-  const bones = requireValue(compiler.model.product(body, { type: "polygonBind" }));
-  const profile = requireValue(compiler.model.product(body, { type: "profile" }));
-  return {
-    id, body: { bones, profile },
-    pose(filmSecond) {
-      const actor = requireValue(reader.read({ filmSecond })).performers.find((row) => row.id === id);
-      if (!actor?.polygon) throw new Error(`Missing polygon placements for ${id}.`);
-      const compression = actor.motion?.pose.compression;
-      return { posed: [...actor.polygon], ...(compression === undefined ? {} : { compression }) };
-    },
-  };
+  bodies: ReadonlyMap<string, IAutoMovieHumanInput>,
+  capture: Omit<IMotionCaptureCase, "performers">,
+): IMotionCaptureCase {
+  const diagnostics = [...(capture.diagnostics ?? [])];
+  const performers: IMotionCaptureCase.IPerformer[] = [];
+  const missing: string[] = [];
+  for (const [id, body] of bodies) {
+    const bones = compiler.model.product(body, { type: "polygonBind" });
+    const profile = compiler.model.product(body, { type: "profile" });
+    for (const product of [bones, profile]) {
+      if (!product.success) diagnostics.push(...product.errors);
+      diagnostics.push(...(product.warnings ?? []));
+    }
+    if (!bones.success) missing.push(`${id}.polygonBind`);
+    if (!profile.success) missing.push(`${id}.profile`);
+    if (!bones.success || !profile.success) continue;
+    performers.push({
+      id, body: { bones: bones.value, profile: profile.value },
+      pose(filmSecond) {
+        const actor = requireValue(reader.read({ filmSecond })).performers.find((row) => row.id === id);
+        if (!actor?.polygon) throw new Error(`Missing polygon placements for ${id}.`);
+        const compression = actor.motion?.pose.compression;
+        return { posed: [...actor.polygon], ...(compression === undefined ? {} : { compression }) };
+      },
+    });
+  }
+  if (missing.length)
+    return {
+      name: capture.name, times: [], performers: [], diagnostics,
+      verdicts: [
+        ...(capture.verdicts ?? []),
+        { name: "display products", passed: false, detail: missing.join(", ") },
+      ],
+    };
+  return { ...capture, performers, diagnostics };
 }
 
 export function requireValue<T, E extends IAutoMovieError, F>(result: IAutoMovieResult<T, E, F>): T {

@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IMotionCaptureCase } from "../../internal/IMotionCaptureCase";
-import { captureFigure, requireValue } from "../capturePerformance";
+import { captureFigures, requireValue } from "../capturePerformance";
 import { captureTimes } from "../captureTimes";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
@@ -36,11 +36,9 @@ export function checkMotionFeatureCase(
     const cast = performers.map(({ subject }) => subject);
     const audit = compiler.motion.humanVerdicts(reader, { numerator: 24, denominator: 1 });
     const report = audit.success ? audit.value : undefined;
-    return {
+    return captureFigures(compiler, reader, stage.bodies, {
       name,
       times: captureTimes(reader.interval, 0.25, listNamed(reader, promises, cast[0]!)),
-      performers: performers.map(({ subject }) =>
-        captureFigure(compiler, reader, subject, stage.bodies.get(subject)!)),
       solids: Object.entries(feature.solids ?? {}).map(([id, shapes]) => ({
         id, shapes, color: PROP_COLOR,
         frame: (filmSecond) => requireValue(reader.prop(id, { filmSecond })),
@@ -55,7 +53,7 @@ export function checkMotionFeatureCase(
           : [judgeMotionFeaturePromise(compiler.motion, reader, promise, cast)]),
       ],
       diagnostics: [...(played.warnings ?? []), ...(audit.success ? [] : audit.errors), ...(audit.warnings ?? [])],
-    };
+    });
   } catch (error) {
     return {
       name, times: [], performers: [],

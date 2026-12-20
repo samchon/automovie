@@ -43,6 +43,10 @@ export async function motionProps(): Promise<void> {
   );
   await mkdir(out, { recursive: true });
   for await (const capture of cases) {
+    for (const finding of capture.diagnostics ?? []) {
+      console.error(capture.name, finding);
+      if (finding.severity === "error") process.exitCode = 1;
+    }
     for (const verdict of capture.verdicts ?? [])
       if (!verdict.passed) {
         console.error(`${capture.name}: ${verdict.name}: ${verdict.detail}`);
