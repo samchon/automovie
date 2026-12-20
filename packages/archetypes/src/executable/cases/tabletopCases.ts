@@ -1,3 +1,4 @@
+import { STATIONERY_INPUTS } from "./internal/STATIONERY_INPUTS";
 import { AutoMovieArchetypeBanknote } from "../../models/props/equipment/AutoMovieArchetypeBanknote";
 import { AutoMovieArchetypeChessPiece } from "../../models/props/equipment/AutoMovieArchetypeChessPiece";
 import { AutoMovieArchetypeGamingChip } from "../../models/props/equipment/AutoMovieArchetypeGamingChip";
@@ -77,7 +78,7 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [RESTING],
   },
   "tabletop-pen": {
-    create: () => AutoMovieArchetypePen.create(),
+    create: () => AutoMovieArchetypePen.create({ location: { file: "src/executable/cases/tabletopCases.ts", line: 81, column: 19 },  ...STATIONERY_INPUTS.pen }),
     promises: [
       measures("z", "length"),
       {

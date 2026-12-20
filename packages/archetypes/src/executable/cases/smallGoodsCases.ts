@@ -1,3 +1,4 @@
+import { STATIONERY_INPUTS } from "./internal/STATIONERY_INPUTS";
 import { AutoMovieArchetypeFeedingBottle } from "../../models/props/container/AutoMovieArchetypeFeedingBottle";
 import { AutoMovieArchetypeEasel } from "../../models/props/equipment/AutoMovieArchetypeEasel";
 import { AutoMovieArchetypePaper } from "../../models/props/equipment/AutoMovieArchetypePaper";
@@ -75,7 +76,7 @@ export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "goods-paper-sheet": {
-    create: () => AutoMovieArchetypePaper.create(),
+    create: () => AutoMovieArchetypePaper.create({ location: { file: "src/executable/cases/smallGoodsCases.ts", line: 79, column: 19 },  ...STATIONERY_INPUTS.paper }),
     promises: [
       RESTING,
       measures("x", "width"),
@@ -95,7 +96,7 @@ export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "goods-folded-map-overopened-refused": {
-    create: () => AutoMovieArchetypePaper.create({ format: "foldedMap" }),
+    create: () => AutoMovieArchetypePaper.create({ location: { file: "src/executable/cases/smallGoodsCases.ts", line: 99, column: 19 },  format: "foldedMap", ...STATIONERY_INPUTS.map }, 1),
     state: { fold: 181 },
     refused: true,
   },

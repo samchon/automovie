@@ -1,3 +1,4 @@
+import { STATIONERY_INPUTS } from "./internal/STATIONERY_INPUTS";
 import { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
 import { AutoMovieArchetypeCostumeCuirass } from "../../models/weapons/AutoMovieArchetypeCostumeCuirass";
 import { AutoMovieArchetypeCostumeGauntlet } from "../../models/weapons/AutoMovieArchetypeCostumeGauntlet";
@@ -138,7 +139,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-clipboard": {
-    create: () => AutoMovieArchetypeClipboard.create(),
+    create: () => AutoMovieArchetypeClipboard.create({ location: { file: "src/executable/cases/personalCases.ts", line: 142, column: 19 }, }, 1),
     promises: [
       RESTING,
       spans("x", "width"),

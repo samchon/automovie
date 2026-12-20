@@ -1,3 +1,4 @@
+import { STATIONERY_INPUTS } from "./STATIONERY_INPUTS";
 import { TEXTILE_INPUTS } from "./TEXTILE_INPUTS";
 import { GYM_INPUTS } from "./GYM_INPUTS";
 import { MIRROR_INPUTS } from "./MIRROR_INPUTS";
@@ -49,6 +50,7 @@ const VARIANTS: Readonly<
     kerb: { kind: "kerb" },
     step: { kind: "step", length: 1, mass: 60 },
   },
+  AutoMovieArchetypeStationery: STATIONERY_INPUTS,
   AutoMovieArchetypeCloth: TEXTILE_INPUTS.cloth,
   AutoMovieArchetypeScenicStandard: {
     banner: { kind: "banner", ...TEXTILE_INPUTS.standard },

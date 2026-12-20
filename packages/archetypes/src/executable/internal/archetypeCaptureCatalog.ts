@@ -1,3 +1,4 @@
+import { STATIONERY_INPUTS } from "../cases/internal/STATIONERY_INPUTS";
 import { TEXTILE_INPUTS } from "../cases/internal/TEXTILE_INPUTS";
 import { EQUID_INPUTS } from "../cases/internal/EQUID_INPUTS";
 import { LONG_TOOL_INPUTS } from "../cases/internal/LONG_TOOL_INPUTS";
@@ -140,7 +141,7 @@ export function archetypeCaptureCatalog(): Readonly<
           "stationery",
           AutoMovieArchetypeStationery.KINDS,
           (kind: AutoMovieArchetypeStationery.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeStationery.create({ kind }),
+            AutoMovieArchetypeStationery.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 144, column: 13 },  ...STATIONERY_INPUTS[kind] }, 1),
         ),
         ...archetypeCaptureKinds(
           "care",
@@ -489,8 +490,8 @@ export function archetypeCaptureCatalog(): Readonly<
         }), state: {
           sash: [60],
         } },
-        "book-open": { declaration: AutoMovieArchetypeStationery.create({
-          kind: "book",
+        "book-open": { declaration: AutoMovieArchetypeStationery.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 493, column: 37 },
+          ...STATIONERY_INPUTS.book,
         }), state: {
           hinge: [150],
         } },

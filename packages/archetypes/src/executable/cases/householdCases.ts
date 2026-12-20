@@ -1,3 +1,4 @@
+import { STATIONERY_INPUTS } from "./internal/STATIONERY_INPUTS";
 import { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
 import { AutoMovieArchetypeAshtray } from "../../models/props/household/AutoMovieArchetypeAshtray";
 import { AutoMovieArchetypeBook } from "../../models/props/household/AutoMovieArchetypeBook";
@@ -193,11 +194,11 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "household-book": {
-    create: () => AutoMovieArchetypeBook.create(),
+    create: () => AutoMovieArchetypeBook.create({ location: { file: "src/executable/cases/householdCases.ts", line: 197, column: 19 },  ...STATIONERY_INPUTS.book }),
     promises: [
       ON_FLOOR,
       {
-        name: "the default closed book is 13.3 cm wide",
+        name: "the closed specimen is 13.3 cm wide",
         read: { type: "extent", along: "x" },
         equals: 0.133,
         within: 1e-9,
@@ -217,7 +218,7 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "household-book-overopened-refused": {
-    create: () => AutoMovieArchetypeBook.create(),
+    create: () => AutoMovieArchetypeBook.create({ location: { file: "src/executable/cases/householdCases.ts", line: 221, column: 19 },  ...STATIONERY_INPUTS.book }),
     state: { hinge: 181 },
     refused: true,
   },

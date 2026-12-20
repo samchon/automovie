@@ -1,3 +1,4 @@
+import { STATIONERY_INPUTS } from "./internal/STATIONERY_INPUTS";
 import { AutoMovieArchetypeStationery } from "../../models/props/equipment/AutoMovieArchetypeStationery";
 import { AutoMovieArchetypeVessel } from "../../models/props/container/AutoMovieArchetypeVessel";
 import { AutoMovieArchetypeCleaning } from "../../models/props/household/AutoMovieArchetypeCleaning";
@@ -131,9 +132,9 @@ export const dishCases: Readonly<Record<string, IArchetypeCase>> = {
     { kind: "bowl", model: "sunnyDay18" },
     AutoMovieArchetypeVessel.MODELS.bowl!.sunnyDay18.diameter!,
   ),
-  "dish-stationery-paper": stationery({ kind: "paper" }, [
+  "dish-stationery-paper": stationery({ location: { file: "src/executable/cases/dishCases.ts", line: 135, column: 28 },  ...STATIONERY_INPUTS.paper }, [
     measures("x", "width"),
     measures("z", "length"),
   ]),
-  "dish-stationery-pen": stationery({ kind: "pen" }, [measures("z", "length")]),
+  "dish-stationery-pen": stationery({ location: { file: "src/executable/cases/dishCases.ts", line: 139, column: 26 },  ...STATIONERY_INPUTS.pen }, [measures("z", "length")]),
 };
