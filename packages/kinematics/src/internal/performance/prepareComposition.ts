@@ -229,6 +229,9 @@ export function prepareComposition(
     aerial = planned.value;
   }
   let resolved: readonly IHumanAction.Part[] = parts;
+  const travelAnchors = travel && {
+    lastFootfall: travel.footfalls.at(-1)!.time, arrive: travel.seconds,
+  };
   let declared: IPhaseRequest["sequence"] = !lengths && !travel && !step && !aerial && !operation ? sequence : { ...sequence,
     phases: sequence.phases.map((phase) => {
       if (lengths && Object.hasOwn(lengths, phase.name) && lengths[phase.name] !== undefined)
@@ -241,9 +244,11 @@ export function prepareComposition(
       if (intercept && active?.type === "intercept" && length.end === "caught")
         return { ...phase, length: intercept.clock.approach };
       const owner = route ?? stepOver ?? flight ?? stairs ?? transition ?? answer;
-      if (!owner || !active || owner.type !== active.type || context.digest(owner) !== context.digest(active)) return phase;
+      if (!owner || !active || owner.type !== active.type ||
+          (owner !== active && context.digest(owner) !== context.digest(active))) return phase;
       const seconds = travel?.seconds ?? step?.seconds ?? aerial?.seconds ?? operation?.seconds;
-      const anchors = step?.anchors ?? aerial?.anchors ?? operation?.anchors;
+      const anchors: Readonly<Record<string, number>> | undefined =
+        travelAnchors ?? step?.anchors ?? aerial?.anchors ?? operation?.anchors;
       const from = length.start === undefined ? 0 : anchors?.[length.start];
       const until = length.end === undefined ? seconds : anchors?.[length.end];
       return typeof from === "number" && typeof until === "number" ? { ...phase, length: until - from } : phase;
@@ -278,6 +283,18 @@ export function prepareComposition(
       return { success: false, value: null, errors: [force.refusal] };
     operation = force;
   }
+  const travelOffset = route && phases.value.instants.find((a) => a.name === route.props.start)?.filmSecond;
+  if (route && travelAnchors) {
+    const arrival = phases.value.instants.find((a) => a.name === route.props.end)?.filmSecond;
+    if (travelOffset === undefined || arrival === undefined || travelOffset + travelAnchors.arrive !== arrival)
+      return motionFailure("motion.travel", "timing", phases.value.seconds, "one complete step sequence",
+        "The placed phase clock does not cover exactly the requested steps.");
+    const anchors = { lastFootfall: travelOffset + travelAnchors.lastFootfall, arrive: arrival };
+    operation = {
+      seconds: phases.value.seconds, anchors,
+      events: Object.entries(anchors).map(([name, filmSecond]) => ({ name, filmSecond })),
+    };
+  }
   if (operation) {
     phases = mergeOperationClock(phases.value, operation, !!binding?.omitPhaseEvents);
     if (!phases.success) return phases;
@@ -289,11 +306,6 @@ export function prepareComposition(
   if (!operation && timing.type === "sequence" && phases.value.seconds === 0)
     return motionFailure("motion.phase", "timing", 0, "a positive sequence duration",
       "Every phase in the sequence has zero length.", ["timing", "props", "phases"]);
-  const travelOffset = route && phases.value.instants.find((a) => a.name === route.props.start)?.filmSecond;
-  const arrival = route && phases.value.instants.find((a) => a.name === route.props.end)?.filmSecond;
-  if (travel && (travelOffset === undefined || arrival === undefined || travelOffset + travel.seconds !== arrival))
-    return motionFailure("motion.travel", "timing", phases.value.seconds, "one complete step sequence",
-      "The placed phase clock does not cover exactly the requested steps.");
   const failure = force?.refusal ? command.law.onBaseFailure : undefined;
   const omit = failure?.policy === "omit";
   const decisive: string | undefined = omit ? undefined : binding?.decisive ?? policy.decisive;

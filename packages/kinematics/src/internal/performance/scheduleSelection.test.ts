@@ -36,6 +36,47 @@ function call(performer: string, binding: Binding<string, string>, at: number): 
   };
 }
 
+test("travel publishes the closing step on the placed clock without hashing the same route twice", () => {
+  const entry = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const route = { type: "travel", props: {
+    start: "move", end: "rest", arrivalFacing: "path",
+    steps: { lead: "left", length: 0.3, period: 0.5, swing: 0.8, lift: 0.04 },
+    target: { type: "world", transform: { ...entry, position: { x: 0, y: 0, z: 0.6 } } },
+  } } as const;
+  let digests = 0;
+  const measured: Context = { ...context, digest: (value) => {
+    ++digests;
+    return context.digest(value);
+  } };
+  function prepare(first: string) {
+    const a = call("a", {
+      timing: { phases: [
+        { name: first, length: 1 },
+        { name: "move", length: { type: "operation", operation: { type: "input", name: "route" } } },
+        { name: "rest", length: 2 },
+      ] },
+      decisive: "arrive", omitPhaseEvents: true, operands: { route },
+    }, 3);
+    const command = a.program.commands[0]!;
+    const input = a.action.bindings[0]!;
+    assert.ok(command.type === "compose" && input.type === "human");
+    return prepareComposition(measured, clock, {
+      ...command, law: { ...command.law, base: { type: "input", operation: "travel", name: "route" }, parts: [] },
+    }, input, { root: a.program.id, path: ["play"], iterations: [] },
+    { start: 3, prior: [], cues: [], parameters: {} }, true, () => entry);
+  }
+  const result = prepare("wait");
+  assert.ok(result.success);
+  assert.equal(result.value.travelOffset, 1);
+  assert.equal(result.value.clock.seconds, 4.5);
+  assert.deepEqual(result.value.clock.events, [
+    { name: "lastFootfall", filmSecond: 2.5 }, { name: "arrive", filmSecond: 2.5 },
+  ]);
+  const conflict = prepare("arrive");
+  assert.ok(!conflict.success && conflict.errors[0]!.kind === "conflict");
+  assert.equal(digests, 0);
+});
+
 test("later aimed phases share the action's entry pose and never borrow a future prop frame", () => {
   const frame = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
   const rig = prepareBarRig({
