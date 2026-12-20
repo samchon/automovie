@@ -1,9 +1,4 @@
 import {
-  AutoMovieCoreArticulation,
-  AutoMovieCorePhysicalBalance,
-  AutoMovieCorePhysicalSimulation,
-} from "@automovie/core";
-import {
   AutoMovieGeometryPhysics,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
@@ -14,7 +9,8 @@ import type {
   IAutoMovieMeasurePhysicalJointLimits,
   IAutoMoviePhysicalFrame,
   IAutoMoviePhysicalProfile,
-  IAutoMoviePhysicalSimulation,
+  IAutoMovieCompilerInspection,
+  IAutoMoviePhysicalSupportWrench,
   IAutoMoviePhysicalSimulationInput,
   IAutoMoviePhysicalSupportPatch,
   IAutoMovieRigidTransform,
@@ -54,6 +50,7 @@ export namespace tracePhysicalSupportOnset {
    * frame.
    */
   export async function run(
+    inspection: IAutoMovieCompilerInspection,
     input: IAutoMoviePhysicalSimulationInput.IInput,
     floorOffset: number,
     reactionSeconds: number | undefined,
@@ -69,13 +66,13 @@ export namespace tracePhysicalSupportOnset {
       body.balance!.reactionDelay = reactionSeconds;
 
     const started: number = performance.now();
-    const solved = await AutoMovieCorePhysicalSimulation.compute(prefix);
+    const solved: ReturnType<typeof inspection.simulation> = inspection.simulation(prefix);
     if (!solved.success) {
       console.error(JSON.stringify(solved.errors));
       process.exitCode = 1;
       return;
     }
-    const result = solved.value;
+    const result: IAutoMovieCompilerInspection.ISimulation = solved.value;
     const integrationMs: number = performance.now() - started;
     const contacts: Contact[][] = indexContacts(result);
     const label: string =
@@ -100,14 +97,14 @@ export namespace tracePhysicalSupportOnset {
           "One representative point per collider pair and completed cache interval. Raw manifold hulls and individual native substep poses are not retained here.",
       }),
     );
-    for (const [step, frame] of result.cache.frames.entries())
+    for (const [step, { frame }] of result.steps.entries())
       console.log(
         JSON.stringify({
           event: "support-onset-frame",
           provider: body.id,
           condition: label,
           step,
-          ...observeFrame(result, body, frame, step, contacts[step]!),
+          ...observeFrame(inspection, result, body, frame, step, contacts[step]!),
         }),
       );
   }
@@ -118,13 +115,13 @@ export namespace tracePhysicalSupportOnset {
  * measurements.
  */
 function observeFrame(
-  result: IAutoMoviePhysicalSimulation,
+  inspection: IAutoMovieCompilerInspection,
+  result: IAutoMovieCompilerInspection.ISimulation,
   body: IAutoMoviePhysicalSimulationInput.IBody,
   frame: IAutoMoviePhysicalFrame,
   step: number,
   contacts: readonly Contact[],
 ) {
-  const { cache }: IAutoMoviePhysicalSimulation = result;
   const { profile, id }: IAutoMoviePhysicalSimulationInput.IBody = body;
   const { floor, gravity }: IAutoMoviePhysicalSimulationInput.IInput =
     result.input;
@@ -134,8 +131,8 @@ function observeFrame(
   const poses: IAutoMoviePhysicalFrame["bodies"][string] = frame.bodies[id]!;
   const root: string = profile.segments[0]!.bone;
   const center: ReturnType<typeof centerOfMass> = centerOfMass(profile, poses);
-  const recovery = cache.balanceCheckpoints[step]?.[id];
-  const controller = cache.controllerCheckpoints[step];
+  const recovery = result.steps[step]!.recovery[id];
+  const controller = result.steps[step]!;
   const fit = controller?.balanceTargets?.[id];
   const floorContacts = contacts.flatMap(({ a, b, sample }: Contact) => {
     const bodyIsA: boolean = a.body === id && b.body === "floor";
@@ -211,17 +208,18 @@ function observeFrame(
         ),
       )
     : floor;
-  const receiptAssessment = AutoMovieCorePhysicalBalance.prepareAssess({
+  const assessment: ReturnType<typeof inspection.balance> = inspection.balance({
     gravity: Math.abs(gravity.y),
     pattern: policy.pattern,
     maximumStep: policy.maximumStep,
     margin: policy.margin,
-  })({
     ...center,
     floor: receiptPlane,
     supports,
     unavailable: recovery?.swing ? [recovery.swing.bone] : [],
   });
+  if (!assessment.success) throw new Error(JSON.stringify(assessment.errors));
+  const receiptAssessment = assessment.value;
   let anchorError: number = 0;
   let romViolation: number = 0;
   const limitViolations = profile.joints.flatMap(
@@ -241,10 +239,10 @@ function observeFrame(
           ),
         ),
       );
-      return AutoMovieCoreArticulation.prepareMeasurePhysicalJointLimits(joint)(
-        parent,
-        child,
-      ).flatMap(
+      const measured: ReturnType<typeof inspection.jointLimits> =
+        inspection.jointLimits(joint, parent, child);
+      if (!measured.success) throw new Error(JSON.stringify(measured.errors));
+      return measured.value.flatMap(
         (coordinate: IAutoMovieMeasurePhysicalJointLimits.IResultItem) => {
           romViolation = Math.max(romViolation, coordinate.violation);
           return coordinate.violation > 0.0001
@@ -271,9 +269,9 @@ function observeFrame(
       state: receiptAssessment.state,
     },
     wrench:
-      cache.supportWrenches.find(
+      result.playback.supportWrenches.find(
         (
-          value: IAutoMoviePhysicalSimulation["cache"]["supportWrenches"][number],
+          value: IAutoMoviePhysicalSupportWrench,
         ): boolean => value.body === id && value.time === frame.time,
       ) ?? null,
     anchorError,
@@ -296,14 +294,14 @@ function observeFrame(
  * Group stored solver receipts by their completed output step without reading
  * future samples.
  */
-function indexContacts(result: IAutoMoviePhysicalSimulation): Contact[][] {
+function indexContacts(result: IAutoMovieCompilerInspection.ISimulation): Contact[][] {
   const contacts: Contact[][] = Array.from(
-    { length: result.cache.frames.length },
+    { length: result.steps.length },
     (): Contact[] => [],
   );
-  for (const { a, b, samples } of result.cache.contacts)
+  for (const { a, b, samples } of result.playback.contacts)
     for (const sample of samples ?? [])
-      contacts[Math.round(sample.start * result.cache.rate)]!.push({
+      contacts[Math.round(sample.start * result.playback.rate)]!.push({
         a,
         b,
         sample,

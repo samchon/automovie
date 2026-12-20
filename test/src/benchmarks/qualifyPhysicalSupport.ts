@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreArticulation,
-  AutoMovieCorePhysicalSimulation as Simulation,
-} from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieGeometryPhysics,
   AutoMovieGeometryQuaternion,
@@ -11,7 +8,9 @@ import type {
   IAutoMovieFootfallPattern,
   IAutoMovieMotionHumanBody,
   IAutoMoviePhysicalProfile,
-  IAutoMoviePhysicalSimulation,
+  IAutoMovieCompilerInspection,
+  IAutoMoviePhysicalFrame,
+  IAutoMoviePhysicalRecoveryState,
   IAutoMoviePhysicalSimulationInput,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -21,9 +20,6 @@ import { PhysicalModelFixtures } from "../internal/engine/PhysicalModelFixtures"
 import { motionHumanBody } from "../internal/human/motionHumanBody";
 import { preparePhysicalSupportInput } from "./preparePhysicalSupportInput";
 import { tracePhysicalSupportOnset } from "./tracePhysicalSupportOnset";
-
-/** One observed native pose, with the velocities needed to measure center of mass. */
-type Frame = IAutoMoviePhysicalSimulation["cache"]["frames"][number];
 
 /** A resolved cache interval carrying physical contact evidence from the floor. */
 type FloorSample = {
@@ -68,6 +64,15 @@ type Case = {
  * Select `onset` for the neutral control's first 18 intervals or `matrix` for #3146.
  */
 async function main(): Promise<void> {
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  try {
+    await qualify(compiler.motion.inspection);
+  } finally {
+    compiler.close();
+  }
+}
+
+async function qualify(inspection: IAutoMovieCompilerInspection): Promise<void> {
   const selection: string = process.argv[2] ?? "";
   if (
     process.argv.length !== 3 ||
@@ -119,6 +124,7 @@ async function main(): Promise<void> {
 
         if (selection === "onset") {
           await tracePhysicalSupportOnset.run(
+            inspection,
             input,
             floorOffset,
             work.reactionSeconds,
@@ -126,16 +132,17 @@ async function main(): Promise<void> {
           continue;
         }
         const integrationStarted: number = performance.now();
-        const solved = await Simulation.compute(input);
+        const solved: ReturnType<typeof inspection.simulation> = inspection.simulation(input);
         if (!solved.success) {
           console.error(JSON.stringify(solved.errors));
           process.exitCode = 1;
           continue;
         }
-        const run = solved.value;
+        const run: IAutoMovieCompilerInspection.ISimulation = solved.value;
         const integrationMs: number = performance.now() - integrationStarted;
         const floors: FloorSample[] = floorSamples(run, body.id);
         const observations: ReturnType<typeof inspect> = inspect(
+          inspection,
           run,
           body,
           work,
@@ -179,7 +186,8 @@ async function main(): Promise<void> {
 
 /** Track actual signed patch height and qualified native support events. */
 function inspect(
-  run: IAutoMoviePhysicalSimulation,
+  inspection: IAutoMovieCompilerInspection,
+  run: IAutoMovieCompilerInspection.ISimulation,
   body: IAutoMoviePhysicalSimulationInput.IBody,
   work: Case,
   rootBone: string,
@@ -188,26 +196,26 @@ function inspect(
   failures: string[];
   rootHeight: number;
   recovery:
-    | IAutoMoviePhysicalSimulation["cache"]["recovery"][string]
+    | IAutoMoviePhysicalRecoveryState
     | undefined;
   quiet?: QuietMetrics;
   preImpulseTrackingSeconds?: number;
 } {
-  const rootHeight: number = run.cache.at(work.duration).bodies[body.id]![
+  const rootHeight: number = run.playback.at(work.duration).bodies[body.id]![
     rootBone
   ]!.position.y;
   const recovery:
-    | IAutoMoviePhysicalSimulation["cache"]["recovery"][string]
-    | undefined = run.cache.recovery[body.id];
+    | IAutoMoviePhysicalRecoveryState
+    | undefined = run.playback.recovery[body.id];
   const failures: string[] = [];
   if (!recovery) failures.push("No native support assessment");
   if (work.name === "quiet" || work.name === "sustained") {
-    const quiet: QuietMetrics = quietMetrics(run, body, work, floors);
+    const quiet: QuietMetrics = quietMetrics(inspection, run, body, work, floors);
     if (
       recovery?.last !== "supported" ||
       recovery.steps.length !== 0 ||
-      run.cache.controllerCheckpoints[
-        Math.round(work.duration * run.cache.rate)
+      run.steps[
+        Math.round(work.duration * run.playback.rate)
       ]?.released?.includes(body.id)
     )
       failures.push("Quiet stance requested recovery or released the body");
@@ -238,7 +246,7 @@ function inspect(
     return { failures, rootHeight, recovery, quiet };
   }
   const before: number =
-    run.cache.at(0.9).bodies[body.id]![rootBone]!.position.y;
+    run.playback.at(0.9).bodies[body.id]![rootBone]!.position.y;
   const impulse: IAutoMoviePhysicalSimulationInput.IInput["impulses"][number] =
     run.input.impulses[0]!;
   const substeps: number = run.input.substeps!;
@@ -281,10 +289,10 @@ function inspect(
         (candidate: IAutoMovieFootfallPattern["limbs"][number]): boolean =>
           candidate.bone === landing.bone,
       );
-    const tick: number = Math.round(landing.time * run.cache.rate * substeps);
+    const tick: number = Math.round(landing.time * run.playback.rate * substeps);
 
     // Tracking reads the last integrated tick. The ledger sums its output interval.
-    const seconds: number = Math.ceil((tick - 1) / substeps) / run.cache.rate;
+    const seconds: number = Math.ceil((tick - 1) / substeps) / run.playback.rate;
     if (
       !step ||
       Math.hypot(
@@ -312,7 +320,8 @@ function inspect(
 
 /** Measure quiet stance from cache poses, actual contact impulses and joint bounds. */
 function quietMetrics(
-  run: IAutoMoviePhysicalSimulation,
+  inspection: IAutoMovieCompilerInspection,
+  run: IAutoMovieCompilerInspection.ISimulation,
   body: IAutoMoviePhysicalSimulationInput.IBody,
   work: Case,
   floors: readonly FloorSample[],
@@ -320,9 +329,9 @@ function quietMetrics(
   const profile: IAutoMoviePhysicalProfile = body.profile;
   const window: number = work.name === "quiet" ? 0.25 : 4;
   const start: number = work.duration - window;
-  const first: Frame = run.cache.frames[0]!;
-  const late: readonly Frame[] = run.cache.frames.filter(
-    (frame: Frame): boolean => frame.time >= start,
+  const first: IAutoMoviePhysicalFrame = run.steps[0]!.frame;
+  const late: readonly IAutoMoviePhysicalFrame[] = run.steps.map(({ frame }) => frame).filter(
+    (frame: IAutoMoviePhysicalFrame): boolean => frame.time >= start,
   );
   const initial: ReturnType<typeof center> = center(first);
   let height: number = 0;
@@ -353,9 +362,10 @@ function quietMetrics(
           ),
         ),
       );
-      for (const coordinate of AutoMovieCoreArticulation.prepareMeasurePhysicalJointLimits(
-        joint,
-      )(parent, child))
+      const measured: ReturnType<typeof inspection.jointLimits> =
+        inspection.jointLimits(joint, parent, child);
+      if (!measured.success) throw new Error(JSON.stringify(measured.errors));
+      for (const coordinate of measured.value)
         limit = Math.max(limit, coordinate.violation);
     }
   }
@@ -379,7 +389,7 @@ function quietMetrics(
       let angle: number = 0;
       let missing: number = 0;
       for (const frame of late) {
-        const poses: Frame["bodies"][string] = frame.bodies[body.id]!;
+        const poses: IAutoMoviePhysicalFrame["bodies"][string] = frame.bodies[body.id]!;
         const sole: number = tracePhysicalSupportOnset.patchHeight(
           profile,
           limb,
@@ -409,7 +419,7 @@ function quietMetrics(
       return { bone: limb.bone, lowest, highest, drift, creep, angle, missing };
 
       /** Evaluate the declared endpoint in the measured native pose. */
-      function endpoint(frame: Frame): IAutoMovieVector3 {
+      function endpoint(frame: IAutoMoviePhysicalFrame): IAutoMovieVector3 {
         return readEndpoint(frame.bodies[body.id]![limb.bone]!);
       }
     },
@@ -432,14 +442,14 @@ function quietMetrics(
   };
 
   /** Independently mass-average the actual segment centers and point velocities. */
-  function center(frame: Frame): {
+  function center(frame: IAutoMoviePhysicalFrame): {
     position: IAutoMovieVector3;
     velocity: IAutoMovieVector3;
   } {
     let position: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     let velocity: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     for (const segment of profile.segments) {
-      const pose: Frame["bodies"][string][string] =
+      const pose: IAutoMoviePhysicalFrame["bodies"][string][string] =
         frame.bodies[body.id]![segment.bone]!;
       const arm: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
         pose.rotation,
@@ -464,11 +474,11 @@ function quietMetrics(
 
 /** Read upward impulse actually received by the body from a touching floor. */
 function floorSamples(
-  run: IAutoMoviePhysicalSimulation,
+  run: IAutoMovieCompilerInspection.ISimulation,
   body: string,
 ): FloorSample[] {
   const samples: FloorSample[] = [];
-  for (const receipt of run.cache.contacts) {
+  for (const receipt of run.playback.contacts) {
     if (receipt.source !== "solver") continue;
     const side: "a" | "b" | undefined =
       receipt.a.body === body && receipt.b.body === "floor"
