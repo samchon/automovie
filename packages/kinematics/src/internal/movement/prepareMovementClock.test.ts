@@ -230,6 +230,7 @@ test("a serialized flight shares the exact leg boundary with its shaft ramp", ()
   assert.equal(body.end, 5);
   assert.equal(body.pose(5).travels.shaft, 720);
   assert.equal(body.pose(4).travels.shaft, 360);
+  assert.ok(body.root);
   assert.equal(body.root(4).position.z, 20);
   assert.equal(body.root(1).position.z, 0);
   assert.equal(body.root(6).position.z, 30);

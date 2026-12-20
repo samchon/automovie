@@ -48,7 +48,7 @@ export function bindStreet(
     const axis: string = result.axis.replace(/\[(\d+)\]/g, ".$1");
     const finding = movementFinding(occurrence, "spacing." + axis, result.value, result.fix);
     errors.push({ ...finding, fix: result.fix, feasible: result.range
-      ? { type: "range", minimum: result.range.minimum ?? null, maximum: result.range.maximum ?? null,
+      ? { kind: "range", minimum: result.range.minimum ?? null, maximum: result.range.maximum ?? null,
           unit: result.range.unit } : null });
   }
   return { type: "movement", occurrence, value: { success: false, value: null, errors } };
