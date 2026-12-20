@@ -111,7 +111,7 @@ export function schedulePerformance(
     let cycle: ReturnType<typeof motionFailure> | undefined;
     function visit(length: typeof input.sequence.phases[number]["length"], path: (string | number)[]): void {
       if (typeof length === "number") return;
-      if (length.type === "until") {
+      if (length.type === "until" || length.type === "reaction") {
         const { performer, action } = length.against;
         const target = index.get(performer)?.get(action);
         if (target && active.has(target)) {
@@ -119,7 +119,13 @@ export function schedulePerformance(
             "This wait returns to an action already being timed.", [...path, "against"]);
           return;
         }
-        for (const row of lookup(length.against)) prior.add(row);
+        const rows = lookup(length.against);
+        if (length.type === "reaction" && rows.length !== 1) {
+          cycle = motionFailure("motion.schedule", "reference", action, "one placed action to answer",
+            "The reaction has no unique stimulus.", [...path, "against"]);
+          return;
+        }
+        for (const row of rows) prior.add(row);
       } else if (length.type === "beat" && length.source.type !== "tempo") {
         const key = JSON.stringify([length.source.entity, length.source.event ?? "beat"]);
         beats.set(key, Math.max(beats.get(key) ?? 0, length.count));

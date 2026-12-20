@@ -34,6 +34,10 @@ export function strikePlan(
   } else {
     strike = part.props;
     const { limb, aim, outcome, taken, effector } = strike;
+    if (effector?.type === "knee" && strike.target.type === "surfacePatch" &&
+        "kind" in strike.target.of && strike.target.of.kind === "none")
+      return motionFailure("motion.strike", "reference", strike.target.of.kind, "a placed knee target",
+        "A knee needs a surface to drive into.", [...path, "at"]);
     if (taken && (effector?.type !== "held" || outcome.type !== "land" ||
         strike.follow !== 0 || strike.end !== undefined))
       return motionFailure("motion.strike", "conflict", row.action, "a stopped held strike with no return",

@@ -245,6 +245,29 @@ test("cutting one repeated thrust before impact preserves the tool and withholds
   assert.equal(result.value.arms[0]!.at({ filmSecond: 2 }, actor()).value, null);
 });
 
+test("an unreachable hand landing refuses before playback and includes its measured reach", () => {
+  const actorAt = actor();
+  const bones = [...actorAt.bones!];
+  bones[Index.rightLowerArm] = { ...bones[Index.rightLowerArm]!, worldPosition: { ...up, y: 0.5 } };
+  bones[Index.rightUpperArm] = { ...bones[Index.rightLowerArm]!, bone: "rightUpperArm", worldPosition: up };
+  const ctx: IGoalContext = { ...context(), base: () => ({ ...actorAt, bones }) };
+  const result = prepareStrike(snapshot({ row, parts: [blow()] }), ctx);
+  assert.ok(!result.success);
+  assert.equal(result.errors[0]?.segments.at(-1), "elbow");
+  assert.equal(result.errors[0]?.value, 2);
+  const exact = blow({ target: { type: "world", transform: origin } });
+  assert.ok(prepareStrike(snapshot({ row, parts: [exact] }), ctx).success);
+});
+
+test("a knee cannot extend against an unplaced shadow opponent", () => {
+  const knee = blow({ limb: "rightLeg", effector: { type: "knee", side: "right" },
+    target: { type: "surfacePatch", of: { kind: "none" }, placement: { type: "offset", up: 0, out: 0 } },
+    outcome: { type: "extend" } });
+  const result = prepareStrike(snapshot({ row, parts: [knee] }), context());
+  assert.ok(!result.success);
+  assert.equal(result.errors[0]?.segments.at(-1), "at");
+});
+
 test("incomplete clocks, ambiguous grips and permission without a stopped held landing refuse", () => {
   const blade = blow({ effector: { type: "held", prop: "blade", site: "point" }, taken: true });
   const ctx: IGoalContext = context();

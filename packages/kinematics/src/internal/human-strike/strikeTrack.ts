@@ -45,9 +45,9 @@ export function strikeTrack(
     const tip = actor?.bones?.[Index[bone]];
     return actor && tip && Rigid.prepareCompose(actor.root)(Rigid.bone(tip));
   }
-  function locate(target: Target, instant: Reader.IInstant): IAutoMovieResult<Frame, IAutoMovieCompilerFinding, null> {
+  function locate(target: Target, instant: Reader.IInstant, base?: Reader.ISubject): IAutoMovieResult<Frame, IAutoMovieCompilerFinding, null> {
     if (target.type === "world") return { success: true, value: target.transform };
-    const owner = context.base(performer, instant);
+    const owner = base ?? context.base(performer, instant);
     return owner ? goalFrame(context, target, instant, owner) : motionFailure("motion.strike", "reference",
       performer, "the placed base at the strike instant", "No target frame can be resolved.", path);
   }
@@ -73,9 +73,26 @@ export function strikeTrack(
     const pose: Frame = { position: placed.position, rotation: Q.multiply(placed.rotation, turnLocal) };
     return axis ? Rigid.prepareCompose(axis(pose))(frame) : pose;
   }
-  const target = locate(goal.target, plan.launch ? { filmSecond: start } : { filmSecond: contact, side: "left" });
+  const impact = { filmSecond: contact, side: "left" } as const;
+  const actor = plan.feint === undefined && contact <= end && goal.effector.type !== "held"
+    ? context.base(performer, impact) : undefined;
+  const target = plan.launch ? locate(goal.target, { filmSecond: start }) : locate(goal.target, impact, actor);
   if (!target.success) return target;
   const hit: Frame = landing(target.value);
+  // A two-link chain cannot span more than the sum of its measured links,
+  // even with a completely free wrist or ankle. Test the material point
+  // before playback, retaining the same 1 mm endpoint bound as prepareLimbFit.
+  const baseBone: AutoMovieHumanoidBone = arm ? `${side}UpperArm` : `${side}UpperLeg`;
+  const upper = actor?.bones?.[Index[baseBone]]?.worldPosition;
+  const middle = actor?.bones?.[Index[lower]]?.worldPosition;
+  const tip = actor?.bones?.[Index[bone]]?.worldPosition;
+  if (actor && upper && middle && tip) {
+    const reach = V.distance(upper, middle) + V.distance(middle, tip) + V.length(frame.position);
+    const distance = V.distance(Rigid.preparePoint(actor.root)(upper), hit.position);
+    if (distance > reach + 0.001)
+      return motionFailure("motion.strike", "reach", distance, `a landing within ${reach} metres of the joint`,
+        "Even the extended limb cannot reach the landing.", [...path, arm ? "elbow" : "knee"]);
+  }
   const drive: Vector = Q.rotateVector(target.value.rotation, direction);
   const velocity: Vector = V.scale(drive, speed);
   const live: boolean = goal.target.type !== "world" && goal.track !== "frozen";
