@@ -383,12 +383,12 @@ function hanging(): IMotionFeatureCase {
     props: [bell("bellL", 0.25), bell("bellR", -0.25)],
     composition: AutoMovieMotionHumanChain.subject("a")
       .play({
-        id: "pickUp",
+        id: "pickUp-left",
         location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 387, column: 9 },
         ...AutoMovieMotionHumanHandling.pickUp({ prop: "bellL", handle: "grip", hand: "left" }),
       })
       .play({
-        id: "pickUp",
+        id: "pickUp-right",
         location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 392, column: 9 },
         ...AutoMovieMotionHumanHandling.pickUp({ prop: "bellR", handle: "grip", hand: "right" }),
       })
@@ -436,12 +436,12 @@ function hanging(): IMotionFeatureCase {
 function take(left: string, right: string): AutoMovieMotionHumanChainCore {
   return AutoMovieMotionHumanChain.subject("a")
     .play({
-      id: "pickUp",
+      id: "pickUp-left",
       location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 440, column: 7 },
       ...AutoMovieMotionHumanHandling.pickUp({ prop: "load", handle: left, hand: "left", lift: 0 }),
     })
     .play({
-      id: "pickUp",
+      id: "pickUp-right",
       location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 445, column: 7 },
       ...AutoMovieMotionHumanHandling.pickUp({ prop: "load", handle: right, hand: "right", lift: 0 }),
     });

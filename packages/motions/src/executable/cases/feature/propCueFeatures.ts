@@ -59,7 +59,7 @@ export function propCueFeatures(): readonly IMotionFeatureCase[] {
  */
 function mountedDisplay(): IMotionFeatureCase {
   const model = AutoMovieArchetypeMotorcycle.create({ location: { file: "packages/motions/src/executable/cases/feature/propCueFeatures.ts", line: 61, column: 55 }, kind: "motorcycle", id: "bike" });
-  const seat = AutoMovieMotionHumanObject.prepareSeat(model, "seat", "bike");
+  const seat = AutoMovieMotionHumanObject.prepareSeat("bike", "seat");
   const shown = AutoMovieMotionHumanScene.mountedPropDisplay(
     AutoMovieMotionHumanChain.subject("a"),
     {

@@ -17,30 +17,38 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
  */
 export function faceRestFeatures(): readonly IMotionFeatureCase[] {
   return [
-    habit("face-rub-eyes", AutoMovieMotionHumanFace.rubEyes, "atEyes", [
-      meets("indexTipRight", "noseBridge", "atEyes"),
-    ]),
-    habit("face-apply-cream", AutoMovieMotionHumanFace.applyCream, "atFace", [
-      meets("palmRight", "cheekRight", "atFace"),
-      meets("palmLeft", "cheekLeft", "atFace"),
-    ]),
+    habit(
+      "face-rub-eyes",
+      AutoMovieMotionHumanFace.rubEyes({}),
+      "atEyes",
+      [
+        meets("indexTipRight", "noseBridge", "atEyes"),
+        ],
+    ),
+    habit(
+      "face-apply-cream",
+      AutoMovieMotionHumanFace.applyCream({}),
+      "atFace",
+      [
+        meets("palmRight", "cheekRight", "atFace"),
+        meets("palmLeft", "cheekLeft", "atFace"),
+        ],
+    ),
     habit(
       "face-blow-nose",
-      AutoMovieMotionHumanFace.blowNose,
+      AutoMovieMotionHumanFace.blowNose({ head: 20 }),
       "atNose",
       [meets("palmRight", "nose", "atNose")],
-      // The head bow is the author's to give.
-      { head: 20 },
     ),
     habit(
       "face-apply-lipstick",
-      AutoMovieMotionHumanFace.applyLipstick,
+      AutoMovieMotionHumanFace.applyLipstick({}),
       "atMouth",
       [meets("indexTipRight", "mouth", "atMouth")],
     ),
     habit(
       "face-light-cigarette",
-      AutoMovieMotionHumanFace.lightCigarette,
+      AutoMovieMotionHumanFace.lightCigarette({}),
       "atFlame",
       [
         {
@@ -52,16 +60,36 @@ export function faceRestFeatures(): readonly IMotionFeatureCase[] {
         },
       ],
     ),
-    habit("face-check-watch", AutoMovieMotionHumanFace.checkWatch, "atWatch", [
-      raised("leftHand", "atWatch"),
-    ]),
-    habit("face-check-phone", AutoMovieMotionHumanFace.checkPhone, "atSheet", [
-      raised("rightHand", "atSheet"),
-    ]),
-    habit("face-selfie", AutoMovieMotionHumanFace.selfie, "atCamera", [
-      raised("rightHand", "atCamera"),
-    ]),
-    habit("face-fan-self", AutoMovieMotionHumanFace.fanSelf, undefined, []),
+    habit(
+      "face-check-watch",
+      AutoMovieMotionHumanFace.checkWatch({}),
+      "atWatch",
+      [
+        raised("leftHand", "atWatch"),
+        ],
+    ),
+    habit(
+      "face-check-phone",
+      AutoMovieMotionHumanFace.checkPhone({}),
+      "atSheet",
+      [
+        raised("rightHand", "atSheet"),
+        ],
+    ),
+    habit(
+      "face-selfie",
+      AutoMovieMotionHumanFace.selfie({}),
+      "atCamera",
+      [
+        raised("rightHand", "atCamera"),
+        ],
+    ),
+    habit(
+      "face-fan-self",
+      AutoMovieMotionHumanFace.fanSelf({}),
+      undefined,
+      [],
+    ),
     ...(["side", "pocket", "hip", "chinRest"] as const).map(
       (place): IMotionFeatureCase =>
         rest(`rest-${place}`, { left: place, right: place }),
@@ -74,22 +102,21 @@ export function faceRestFeatures(): readonly IMotionFeatureCase[] {
 }
 
 /** One face habit from quiet standing, its arm coming back to where it was. */
-function habit<P extends object>(
+function habit(
   name: string,
-  template: (params: P) => Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">,
+  play: Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">,
   arrival: string | undefined,
   promises: IMotionFeaturePromise[],
-  params: Partial<P> = {},
 ): IMotionFeatureCase {
   const composition: IMotionFeatureCase["composition"] =
     AutoMovieMotionHumanChain.subject("a").play({
       id: "habit",
-      location: { file: "packages/motions/src/executable/cases/feature/faceRestFeatures.ts", line: 87, column: 7 },
-      ...template(params as P),
+      location: { file: "packages/motions/src/executable/cases/feature/faceRestFeatures.ts", line: 114, column: 7 },
+      ...play,
     });
   return {
     name,
-    location: { file: "packages/motions/src/executable/cases/feature/faceRestFeatures.ts", line: 92, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/faceRestFeatures.ts", line: 119, column: 5 },
     performers: [PERFORMER],
     composition,
     promises: [
@@ -123,15 +150,15 @@ function habit<P extends object>(
 /** Hands brought to their places stay there to the end. */
 function rest(
   name: string,
-  params: Parameters<typeof AutoMovieMotionHumanRest.rest>[0]["params"],
+  params: Omit<Parameters<typeof AutoMovieMotionHumanRest.rest>[0], "hold">,
 ): IMotionFeatureCase {
   return {
     name,
-    location: { file: "packages/motions/src/executable/cases/feature/faceRestFeatures.ts", line: 130, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/faceRestFeatures.ts", line: 157, column: 5 },
     performers: [PERFORMER],
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: "rest",
-      location: { file: "packages/motions/src/executable/cases/feature/faceRestFeatures.ts", line: 134, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/faceRestFeatures.ts", line: 161, column: 7 },
       ...AutoMovieMotionHumanRest.rest({ ...params, hold: 1 }),
     }),
     promises: [

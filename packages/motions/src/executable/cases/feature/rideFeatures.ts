@@ -44,7 +44,7 @@ function motorcycle(): IMotionFeatureCase {
       };
     },
   };
-  const seat = AutoMovieMotionHumanObject.prepareSeat(model, "seat", "bike");
+  const seat = AutoMovieMotionHumanObject.prepareSeat("bike", "seat");
   const end: IMotionFeatureCase.IFilm = { type: "film", bound: "end" };
   return {
     name: "ride-motorcycle-seated",

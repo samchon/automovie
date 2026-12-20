@@ -64,7 +64,11 @@ function work(
           },
         }),
       })
-      .play(AutoMovieMotionHumanToolUse.useToolPlaying(params)),
+      .play({
+        id: "useTool",
+        location: { file: "packages/motions/src/executable/cases/feature/toolFeatures.ts", line: 69, column: 9 },
+        ...AutoMovieMotionHumanToolUse.useToolPlaying(params),
+      }),
     promises: [
       {
         type: "meet",

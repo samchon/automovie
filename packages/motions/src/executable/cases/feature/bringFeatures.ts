@@ -70,7 +70,7 @@ export function bringFeatures(): readonly IMotionFeatureCase[] {
     during: { type: "at", instants: [arrived, { type: "film", bound: "end" }] },
   });
   const take = (prop: string, hand: AutoMovieHumanSide) => ({
-    id: "pickUp",
+    id: "pickUp-" + hand,
     location: { file: "packages/motions/src/executable/cases/feature/bringFeatures.ts", line: 74, column: 5 },
     ...AutoMovieMotionHumanHandling.pickUp({
       prop,

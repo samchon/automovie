@@ -433,7 +433,7 @@ function taken(takes: readonly ITake[]): AutoMovieMotionHumanChainCore {
   });
   for (const [prop, handle, hand] of takes)
     chain = chain.play({
-      id: "pickUp",
+      id: "pickUp-" + hand,
       location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 437, column: 7 },
       ...AutoMovieMotionHumanHandling.pickUp({ prop, handle, hand }),
     });
@@ -445,7 +445,7 @@ function unlifted(takes: readonly ITake[]): AutoMovieMotionHumanChainCore {
   let chain: AutoMovieMotionHumanChainCore = taken([]);
   for (const [prop, handle, hand] of takes)
     chain = chain.play({
-      id: "pickUp",
+      id: "pickUp-" + hand,
       location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 449, column: 7 },
       ...AutoMovieMotionHumanHandling.pickUp({ prop, handle, hand, lift: 0 }),
     });

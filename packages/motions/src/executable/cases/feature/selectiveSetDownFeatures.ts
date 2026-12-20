@@ -30,14 +30,14 @@ export function selectiveSetDownFeatures(): readonly IMotionFeatureCase[] {
     z,
   });
   const staged = AutoMovieMotionHumanSelectiveSetDown.stage({
-    id: "sort",
+    id: "selectiveSetDown/sort",
+    location: { file: "packages/motions/src/executable/cases/feature/selectiveSetDownFeatures.ts", line: 34, column: 5 },
     performer: "a",
     hand: "right",
     selected: { prop: "selected", grip: "grip" },
     retained: { prop: "retained", grip: "grip" },
     table: { prop: "table", face: "top", mark: { x: -0.05, y: 0, z: 0 } },
   });
-  if (!staged.success) throw new Error("the set-down does not stage");
   const at = (event: string): IMotionFeatureCase.IEvent => ({
     type: "event",
     subject: "a",
@@ -67,7 +67,7 @@ export function selectiveSetDownFeatures(): readonly IMotionFeatureCase[] {
         selected,
         retained,
       ],
-      composition: staged.value.chain,
+      composition: staged,
       promises: [
         {
           type: "order",

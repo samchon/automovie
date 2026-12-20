@@ -25,11 +25,7 @@ export function carrierFeatures(): readonly IMotionFeatureCase[] {
         id: "getIn",
         location: { file: "packages/motions/src/executable/cases/feature/carrierFeatures.ts", line: 26, column: 9 },
         ...AutoMovieMotionHumanCar.getIn({
-          seat: AutoMovieMotionHumanObject.prepareSeat(
-            sedan(),
-            "driverSeat",
-            "car",
-          ),
+          seat: AutoMovieMotionHumanObject.prepareSeat("car", "driverSeat"),
           through: AutoMovieMotionHumanObject.aperture("car", "driverAperture"),
         }),
       }),
@@ -45,7 +41,7 @@ export function carrierFeatures(): readonly IMotionFeatureCase[] {
 function car(): IAutoMovieMotionPerformance.IProp {
   return AutoMovieMotionHumanObject.prop({
     id: "car",
-    location: { file: "packages/motions/src/executable/cases/feature/carrierFeatures.ts", line: 48, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/carrierFeatures.ts", line: 44, column: 5 },
     subject: sedan(),
     frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
   });
@@ -56,7 +52,7 @@ function car(): IAutoMovieMotionPerformance.IProp {
  * broken archetype fails its own case and not every feature case.
  */
 function sedan() {
-  return AutoMovieArchetypeCar.create({ location: { file: "packages/motions/src/executable/cases/feature/carrierFeatures.ts", line: 59, column: 41 }, kind: "sedan" });
+  return AutoMovieArchetypeCar.create({ location: { file: "packages/motions/src/executable/cases/feature/carrierFeatures.ts", line: 55, column: 41 }, kind: "sedan" });
 }
 
 /** The floor point beside the driver's door, facing the car. */

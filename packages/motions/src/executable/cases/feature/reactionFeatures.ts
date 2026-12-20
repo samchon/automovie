@@ -1,11 +1,11 @@
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
-  IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanReaction } from "../../../templates/expression/reaction/AutoMovieMotionHumanReaction";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
@@ -121,9 +121,9 @@ export function reactionFeatures(): readonly IMotionFeatureCase[] {
 }
 
 /** One reaction played by one standing performer. */
-function single<P extends object>(
+function single(
   name: string,
-  play: IAutoMovieMotionHumanPlaying<P>,
+  play: AutoMovieMotionHumanChainCore.IProps,
   promises: IMotionFeatureCase["promises"],
 ): IMotionFeatureCase {
   return {

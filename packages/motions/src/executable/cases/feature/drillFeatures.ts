@@ -62,8 +62,8 @@ function observe(
   kind: AutoMovieMotionHumanDrill.Kind,
   side: AutoMovieHumanSide,
 ): IMotionFeaturePromise[] {
-  const mine = (bone: string): `${AutoMovieHumanSide}${string}` =>
-    `${side}${bone}`;
+  const mine = (bone: "UpperLeg" | "LowerLeg" | "UpperArm") =>
+    `${side}${bone}` as const;
   const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
   const angle = AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE;
   switch (kind) {
@@ -82,7 +82,7 @@ function observe(
       return [
         {
           type: "bend",
-          bone: mine("UpperLeg") as never,
+          bone: mine("UpperLeg"),
           axis: "flexion",
           during: { type: "at", instants: ["top1", "top2"] },
           // The thigh comes level, a right angle at the hip.
@@ -95,7 +95,7 @@ function observe(
       return [
         {
           type: "bend",
-          bone: mine("LowerLeg") as never,
+          bone: mine("LowerLeg"),
           axis: "flexion",
           during: { type: "at", instants: ["held1"] },
           // The heel is drawn to the buttock.
@@ -108,7 +108,7 @@ function observe(
       return [
         {
           type: "bend",
-          bone: mine("UpperArm") as never,
+          bone: mine("UpperArm"),
           axis: "flexion",
           during: { type: "at", instants: ["held1"] },
           // The working arm is overhead.
@@ -119,7 +119,7 @@ function observe(
       return [
         {
           type: "bend",
-          bone: mine("UpperArm") as never,
+          bone: mine("UpperArm"),
           axis: "flexion",
           during: { type: "at", instants: ["held1"] },
           // The working arm is across the chest, level with the shoulder.
@@ -144,7 +144,7 @@ function observe(
         bearing(side, ["held1"], false),
         {
           type: "bend",
-          bone: mine("LowerLeg") as never,
+          bone: mine("LowerLeg"),
           axis: "flexion",
           during: { type: "at", instants: ["held1"] },
           // The sole is drawn up against the bearing thigh.
