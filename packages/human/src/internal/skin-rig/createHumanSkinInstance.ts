@@ -1,10 +1,11 @@
-import type { AutoMovieGeometryImplicitSkinning } from "@automovie/geometry";
 import {
+  type AutoMovieGeometryImplicitSkinning,
   AutoMovieGeometryKinematicsOperations,
   AutoMovieGeometryArkitChannels,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryRigOperations as Rig,
   AutoMovieGeometrySkinning,
 } from "@automovie/geometry";
-import { AutoMovieCoreKinematics, AutoMovieCoreValidation } from "@automovie/core";
 import type {
   AutoMovieArkitChannel,
   AutoMovieHumanoidBone,
@@ -15,7 +16,6 @@ import type {
   IAutoMovieConstraintError,
   IAutoMovieConstraintValidation,
   IAutoMovieExpression,
-  IAutoMovieExpressionJoint,
   IAutoMovieHelperBone,
   IAutoMovieHelperPose,
   IAutoMovieHumanPreparedSkin,
@@ -31,17 +31,16 @@ import type {
   IAutoMovieJointPose,
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
-  IAutoMovieMotionSample,
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMovieVisemeJoint,
 } from "@automovie/interface";
 
 import { humanResultFailure } from "../result/humanResultFailure";
 import { readPreparedMeshBuffers } from "./archive/readPreparedMeshBuffers";
 import { viewPreparedMesh } from "./archive/viewPreparedMesh";
+import { prepareHumanExpression } from "./prepareHumanExpression";
 import { supportsHumanJawChannel } from "./supportsHumanJawChannel";
 
 /**
@@ -82,27 +81,16 @@ export function createHumanSkinInstance(
     prepared.skeleton.helpers ?? [];
   let skinInto: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> | undefined;
   let contact: AutoMovieGeometryImplicitSkinning.IMeshPlacement | undefined;
-  const bindings: readonly IAutoMovieExpressionJoint[] =
-    prepared.model.expressionJoints ?? [];
-  const visemeBindings: readonly IAutoMovieVisemeJoint[] =
-    prepared.model.visemeJoints ?? [];
-  const resolveJoints: ReturnType<
-    typeof AutoMovieCoreKinematics.prepareResolveExpressionJoints
-  > = AutoMovieCoreKinematics.prepareResolveExpressionJoints(
-    prepared.skeleton,
-    bindings,
-    visemeBindings,
+  const express: ReturnType<typeof prepareHumanExpression> = prepareHumanExpression(
+    prepared.skeleton, prepared.model,
   );
   // Body and mouth parts read the same resolved channels per pose revision.
   const resolvedWeights: Map<string, number> = new Map();
-  const lookAt: ReturnType<typeof AutoMovieCoreKinematics.prepareResolveLookAt> = AutoMovieCoreKinematics.prepareResolveLookAt(
-    prepared.model.lookAt,
-  );
   // The drivers read their sources' clinical angles through the same axes
   // and rest frames the pose resolves with.
   const follow: ReturnType<
-    typeof AutoMovieCoreKinematics.prepareResolveHelperFollow
-  > = AutoMovieCoreKinematics.prepareResolveHelperFollow(
+    typeof Rig.prepareResolveHelperFollow
+  > = Rig.prepareResolveHelperFollow(
     prepared.skeleton,
     prepared.jointAxes,
     prepared.restFrames,
@@ -260,29 +248,17 @@ export function createHumanSkinInstance(
       else
         resolvedWeights.set(
           name,
-          AutoMovieCoreKinematics.clampExpressionWeight(weight),
+          AutoMovieGeometryMath.clampUnitInterval(weight),
         );
     const expression: IAutoMovieExpression = {
       preset: "neutral",
       intensity: 0,
       blendshapes,
     };
-    const sample: IAutoMovieMotionSample = lookAt(
-      resolveJoints({ pose: currentPose, expression }, visemes),
-    );
+    const { sample, weights } = express({ pose: currentPose, expression }, visemes);
     cachedPlaced = follow(sample.pose);
     cachedBones = resolvePose(cachedPlaced);
-    for (const [name, weight] of AutoMovieCoreKinematics.expressionChannelWeights(
-      sample.expression,
-    ))
-      resolvedWeights.set(name, weight);
-    for (const [name, weight] of AutoMovieCoreKinematics.visemeExpressionWeights(
-      resolvedWeights,
-      visemes,
-      bindings,
-      visemeBindings,
-    ))
-      resolvedWeights.set(name, weight);
+    for (const [name, weight] of weights) resolvedWeights.set(name, weight);
     cachedRevision = poseRevision;
   }
 
@@ -417,7 +393,7 @@ export function createHumanSkinInstance(
   function validateHelperAdmission(pose: IAutoMoviePose): string | null {
     if ((pose.helpers?.length ?? 0) === 0) return null;
     const result: IAutoMovieConstraintValidation =
-      AutoMovieCoreValidation.validatePoseResult(
+      Rig.validatePose(
         {
           skeleton: pose.skeleton,
           root: null,

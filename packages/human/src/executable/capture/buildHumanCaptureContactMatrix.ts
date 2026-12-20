@@ -1,5 +1,7 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
-import { AutoMovieGeometryArkitChannels } from "@automovie/geometry";
+import {
+  AutoMovieGeometryArkitChannels,
+  AutoMovieGeometryFilmToleranceOperations as Tolerance,
+} from "@automovie/geometry";
 import type {
   AutoMovieArkitChannel,
   AutoMovieViseme,
@@ -349,7 +351,7 @@ export function buildHumanCaptureContactMatrix(input: {
                       name: "depth",
                       value: verdict.pair.depth,
                       ...(verdict.declared === "press"
-                        ? { limit: AutoMovieCoreFilmTolerance.SELF }
+                        ? { limit: Tolerance.FILM_SELF }
                         : {}),
                       unit: "m",
                     },

@@ -1,5 +1,8 @@
-import { AutoMovieCoreGeometry } from "@automovie/core";
-import { AutoMovieGeometryViewChain } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMeshBuildingOperations as Mesh,
+  AutoMovieGeometryMeshInspectionOperations as Inspection,
+  AutoMovieGeometryViewChain,
+} from "@automovie/geometry";
 import type {
   IAutoMovieHumanConicSection,
   IAutoMovieHumanConstruction,
@@ -84,8 +87,8 @@ export namespace AutoMovieHumanCaptureProbes {
     );
     if (placed.length === 0) return [];
     const hull: (point: readonly number[]) => IAutoMovieMeshWinding =
-      AutoMovieCoreGeometry.createMeshWindingQuery(
-        AutoMovieCoreGeometry.buildConvexHull(hullPoints(members)),
+      Inspection.createMeshWindingQuery(
+        Mesh.buildConvexHull(hullPoints(members)),
       );
     const skin: ((point: readonly number[]) => IAutoMovieMeshWinding) | null =
       union(pieces);
@@ -198,7 +201,7 @@ function union(
     indices,
     skin: null,
   };
-  return AutoMovieCoreGeometry.createMeshWindingQuery(mesh);
+  return Inspection.createMeshWindingQuery(mesh);
 }
 
 interface IStatesEntry {

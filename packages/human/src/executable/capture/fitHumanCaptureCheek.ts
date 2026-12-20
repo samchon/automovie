@@ -1,8 +1,10 @@
 import {
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreGeometry,
-} from "@automovie/core";
-import { AutoMovieGeometryKinematicsOperations, AutoMovieGeometryRomTolerance, AutoMovieGeometrySkinning } from "@automovie/geometry";
+  AutoMovieGeometryFilmToleranceOperations as Tolerance,
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryMeshRayQueryOperations as Ray,
+  AutoMovieGeometryRomTolerance,
+  AutoMovieGeometrySkinning,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieClampPose,
@@ -16,6 +18,7 @@ import * as THREE from "three";
 
 import { readHumanSelfContactRegions } from "../../internal/self-contact/readHumanSelfContactRegions";
 import { HUMAN_MOUTH_LINING_OWNERS } from "../../internal/skin-rig/HUMAN_MOUTH_LINING_OWNERS";
+import { viewPreparedMesh } from "../../internal/skin-rig/archive/viewPreparedMesh";
 import { captureJointPose } from "./captureJointPose";
 
 /**
@@ -84,7 +87,7 @@ export function fitHumanCaptureCheek(
       tolerance: (): number => 0,
     });
   const digits: IAutoMovieJointPose[] = joints(descend(start));
-  const { skin, indices, positions } = bodyMesh;
+  const { skin, indices, positions } = viewPreparedMesh(bodyMesh);
   if (skin === null || indices === null) return digits;
   const { regions, vertexRegions } = readHumanSelfContactRegions({
     skin,
@@ -114,8 +117,8 @@ export function fitHumanCaptureCheek(
     if (onHead[vertexRegions[indices[i]!]!])
       head.push(indices[i]!, indices[i + 1]!, indices[i + 2]!);
   if (!head.length || !hand.length) return digits;
-  const rays: ReturnType<typeof AutoMovieCoreGeometry.createMeshRayCaster> =
-    AutoMovieCoreGeometry.createMeshRayCaster({
+  const rays: ReturnType<typeof Ray.createMeshRayCaster> =
+    Ray.createMeshRayCaster({
       positions,
       indices: head,
       normals: null,
@@ -199,6 +202,6 @@ export function fitHumanCaptureCheek(
   // Aim halfway into the survey's contact band, leaving equal clearance
   // for vertex sampling and separation before contact is lost.
   if (Number.isFinite(clearance))
-    target.z += AutoMovieCoreFilmTolerance.REFINEMENT / 2 - clearance;
+    target.z += Tolerance.FILM_REFINEMENT / 2 - clearance;
   return digits;
 }

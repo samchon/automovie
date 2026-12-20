@@ -14,7 +14,7 @@ export interface IHumanSelfContactVerdict {
   /**
    * `declared` for a declared pair within its kind; `defect` for a crossing
    * no declaration admits or a press deeper than
-   * `AutoMovieCoreFilmTolerance.SELF`; `contact` for undeclared regions
+   * `AutoMovieGeometryFilmToleranceOperations.FILM_SELF`, `contact` for undeclared regions
    * that touch without crossing; `apart` for a declared pair that never met.
    */
   verdict: "declared" | "defect" | "contact" | "apart";

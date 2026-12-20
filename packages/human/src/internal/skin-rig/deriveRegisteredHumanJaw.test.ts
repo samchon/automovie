@@ -1,4 +1,3 @@
-import { AutoMovieCoreKinematics } from "@automovie/core";
 import { AutoMovieGeometryKinematicsOperations, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type {
   AutoMovieQuaternionTuple,
@@ -30,6 +29,7 @@ import { deriveHumanSkinSkeleton } from "./deriveHumanSkinSkeleton";
 import { deriveHumanVisemeJaws } from "./deriveHumanVisemeJaws";
 import { deriveRegisteredHumanJaw } from "./deriveRegisteredHumanJaw";
 import { humanVisemeJoints } from "./humanVisemeJoints";
+import { prepareHumanExpression } from "./prepareHumanExpression";
 import { prepareHumanSkin } from "./prepareHumanSkin";
 
 type Registration = IAutoMovieHumanPreparedSkinJaw.IRegistration;
@@ -321,12 +321,12 @@ test("viseme targets and playback agree at the registered range boundary", (): v
   const target: IHumanJawRig.IMotion = motions[0]!;
   assert.equal(target.flexion, jaw.flexionLimit);
   assert.equal(Math.abs(target.abduction) + Math.abs(target.twist), 0);
-  const sample: IAutoMovieMotionSample = AutoMovieCoreKinematics.prepareResolveExpressionJoints(
-    rig.skeleton, [], humanVisemeJoints(motions, [], []),
+  const sample: IAutoMovieMotionSample = prepareHumanExpression(
+    rig.skeleton, { visemeJoints: humanVisemeJoints(motions, [], []) },
   )({
     pose: { skeleton: rig.skeleton.id, root: null, joints: [] },
     expression: null,
-  }, { aa: 1 });
+  }, { aa: 1 }).sample;
   const resolved: IAutoMovieResolvedBone[] = AutoMovieGeometryKinematicsOperations.prepareResolvePose(
     rig.skeleton, rig.jointAxes, rig.restFrames,
   )(sample.pose);

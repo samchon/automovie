@@ -24,7 +24,7 @@ test("contact preserves distinct touching rows and explicit cross-part aliases t
   function part(domain: string): IAutoMovieMeshPhysicalVertices {
     return { sources: [{ domain, id: 7 }], vertices: [0, null, null] };
   }
-  for (const mode of ["indexed", "published", "separate", "shared"]) {
+  for (const mode of ["indexed", "published", "separate", "shared", "reserved"]) {
     const bodyMesh: IAutoMovieMesh = mesh(body);
     bodyMesh.skin = {
       method: "linear", joints: ["head"], boneIndices: new Array<number>(12).fill(0),
@@ -32,6 +32,10 @@ test("contact preserves distinct touching rows and explicit cross-part aliases t
     };
     const origin: number[] = [centre.x, centre.y, centre.z];
     const globe: IAutoMovieMesh = mesh(eye.map((x, i) => x - origin[i % 3]!));
+    if (mode === "reserved") {
+      globe.physicalVertices = part(`human.skin.row.${template.revision}.body`);
+      globe.physicalVertices.sources[0]!.id = 0;
+    }
     let reads: number = 0;
     if (mode === "shared" || mode === "separate") {
       bodyMesh.physicalVertices = part("host");

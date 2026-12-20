@@ -1,5 +1,7 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
-import { AutoMovieGeometryText } from "@automovie/geometry";
+import {
+  AutoMovieGeometryFilmToleranceOperations as Tolerance,
+  AutoMovieGeometryText,
+} from "@automovie/geometry";
 import { HUMAN_BODY_CORRECTIVES_SOMA } from "../../body-correctives/HUMAN_BODY_CORRECTIVES_SOMA";
 import { HUMAN_TWIST_SEGMENTS } from "../../body-rig/HUMAN_TWIST_SEGMENTS";
 import { HUMAN_BODY_WEIGHTS_SOMA } from "../../body-weights/HUMAN_BODY_WEIGHTS_SOMA";
@@ -129,7 +131,7 @@ export function prepareHumanSkinTableDigests(): (
 
   function readContactRefinementDigest(): string {
     return (contactRefinementDigest ??= digestSkinArgument(
-      AutoMovieCoreFilmTolerance.REFINEMENT,
+      Tolerance.FILM_REFINEMENT,
     ));
   }
 

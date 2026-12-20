@@ -1,6 +1,9 @@
-import type { AutoMovieGeometryImplicitSkinning } from "@automovie/geometry";
-import { AutoMovieCoreKinematics } from "@automovie/core";
-import { AutoMovieGeometryKinematicsOperations, AutoMovieGeometrySkinning } from "@automovie/geometry";
+import {
+  type AutoMovieGeometryImplicitSkinning,
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryRigOperations as Rig,
+  AutoMovieGeometrySkinning,
+} from "@automovie/geometry";
 import type {
   AutoMovieViseme,
   IAutoMovieHumanOralAnatomy,
@@ -22,6 +25,7 @@ import { viewPreparedMesh } from "./archive/viewPreparedMesh";
 import { fitHumanTongueContact } from "./fitHumanTongueContact";
 import { humanSpeechLining } from "./humanSpeechLining";
 import { humanVisemeTongueLandmarks } from "./humanVisemeTongueLandmarks";
+import { prepareHumanExpression } from "./prepareHumanExpression";
 import { prepareHumanSkinTargetShape } from "./prepareHumanSkinTargetShape";
 import { prepareHumanTongueLiningQuery } from "./prepareHumanTongueLiningQuery";
 
@@ -64,14 +68,9 @@ export function prepareHumanTongueContacts(
   > = prepared;
   const resolve: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose> =
     AutoMovieGeometryKinematicsOperations.prepareResolvePose(skeleton, jointAxes, restFrames);
-  const express: ReturnType<typeof AutoMovieCoreKinematics.prepareResolveExpressionJoints> =
-    AutoMovieCoreKinematics.prepareResolveExpressionJoints(
-      skeleton,
-      model.expressionJoints ?? [],
-      model.visemeJoints ?? [],
-    );
-  const follow: ReturnType<typeof AutoMovieCoreKinematics.prepareResolveHelperFollow> =
-    AutoMovieCoreKinematics.prepareResolveHelperFollow(
+  const express: ReturnType<typeof prepareHumanExpression> = prepareHumanExpression(skeleton, model);
+  const follow: ReturnType<typeof Rig.prepareResolveHelperFollow> =
+    Rig.prepareResolveHelperFollow(
       skeleton,
       jointAxes,
       restFrames,
@@ -168,7 +167,7 @@ export function prepareHumanTongueContacts(
     AutoMovieViseme, IHumanVisemeTongueContact,
   ][]) {
     const name: string = `viseme_${viseme}`;
-    const pose: IAutoMoviePose = follow(express(neutral, { [viseme]: 1 }).pose);
+    const pose: IAutoMoviePose = follow(express(neutral, { [viseme]: 1 }).sample.pose);
     const bones: readonly IAutoMovieResolvedBone[] = resolve(pose);
     const posed: Float64Array = surface(pose, bones, name);
     liningQuery.refit(posed);

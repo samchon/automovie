@@ -7,9 +7,8 @@ import { humanSkinPhysicalRows } from "./humanSkinPhysicalRows";
 export function attachRegisteredSkinTopology(
   prepared: IAutoMovieHumanPreparedSkin,
 ): IAutoMovieHumanPreparedSkin {
-  const { bodyMesh, eyeMeshes, mouthMeshes } = prepared;
-  bodyMesh.physicalVertices = humanSkinPhysicalRows(bodyMesh, "body");
-  for (const { mesh, name } of [...eyeMeshes, ...mouthMeshes])
-    mesh.physicalVertices = humanSkinPhysicalRows(mesh, name);
+  humanSkinPhysicalRows(prepared, (mesh, rows): void => {
+    mesh.physicalVertices = rows;
+  });
   return prepared;
 }

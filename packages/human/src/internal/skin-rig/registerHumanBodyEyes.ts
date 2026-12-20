@@ -1,4 +1,4 @@
-import { AutoMovieCoreGeometry } from "@automovie/core";
+import { AutoMovieGeometryMeshBuildingOperations as Mesh } from "@automovie/geometry";
 import type {
   IAutoMovieHumanEyelid,
   IAutoMovieProfilePoint,
@@ -28,7 +28,7 @@ export function registerHumanBodyEyes(
   const cornea: number = Math.asin(limbusRadius / cornealRadius);
   const back: number = Math.ceil(sclera / step(Math.max(axial, radial)));
   const front: number = Math.ceil(cornea / step(cornealRadius));
-  // revolveProfile emits six indices per quad into one ECMAScript array.
+  // revolveMeridians emits six indices per quad into one ECMAScript array.
   if (!(6 * segments * (back + front) <= 0xffff_ffff))
     throw new RangeError("The requested eye chord exceeds the index array capacity.");
   const profile: IAutoMovieProfilePoint[] = [];
@@ -47,7 +47,7 @@ export function registerHumanBodyEyes(
     });
   }
   profile.push({ x: 0, y: apex / 1000 });
-  const mesh = AutoMovieCoreGeometry.revolveProfile({ profile, segments });
+  const mesh = Mesh.revolveMeridians({ profile, segments });
   // Rigid pieces carry no UV seam. Share the first meridian and both
   // poles, dropping only the collapsed half of each pole quad.
   const map: number[] = [];

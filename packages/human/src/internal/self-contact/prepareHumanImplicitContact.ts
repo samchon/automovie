@@ -1,5 +1,7 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
-import { AutoMovieGeometryImplicitSkinning } from "@automovie/geometry";
+import {
+  AutoMovieGeometryFilmToleranceOperations as Tolerance,
+  AutoMovieGeometryImplicitSkinning,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -686,7 +688,7 @@ const PROBE_TOLERANCE: number = 1e-9;
  * Own: each side stops half the contact tolerance short of the crease, so the
  * two sides stay within `REFINEMENT` of each other and read as touching.
  */
-const CLEARANCE: number = AutoMovieCoreFilmTolerance.REFINEMENT / 2;
+const CLEARANCE: number = Tolerance.FILM_REFINEMENT / 2;
 
 /**
  * Own: baked in-betweens interpolate the contact within half the clearance,

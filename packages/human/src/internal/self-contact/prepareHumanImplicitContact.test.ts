@@ -1,10 +1,11 @@
 import {
+  AutoMovieGeometryFilmToleranceOperations as Tolerance,
+  AutoMovieGeometryRigOperations as Rig,
   AutoMovieGeometryKinematicsOperations,
   AutoMovieGeometryImplicitSkinning,
   AutoMovieGeometrySkinning,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import { AutoMovieCoreFilmTolerance, AutoMovieCoreKinematics } from "@automovie/core";
 import assert from "node:assert/strict";
 
 import type {
@@ -138,7 +139,7 @@ test("baked elbow flexion matches the crease and preserves the neutral arm", ():
       restNormals: mesh.normals,
       vertexRegions,
       pairs: [[1, 0]],
-      clearance: AutoMovieCoreFilmTolerance.REFINEMENT / 2,
+      clearance: Tolerance.FILM_REFINEMENT / 2,
     });
   const read: ReturnType<
     typeof AutoMovieGeometrySkinning.prepareMorphTargetWeights
@@ -185,7 +186,7 @@ test("baked elbow flexion matches the crease and preserves the neutral arm", ():
         actual[v + 2]! - expected[v + 2]!,
       );
       assert.ok(
-        error <= AutoMovieCoreFilmTolerance.REFINEMENT / 4,
+        error <= Tolerance.FILM_REFINEMENT / 4,
         `vertex ${v / 3} at ${flexion} degrees: ${error} m`,
       );
     }
@@ -197,8 +198,8 @@ test("baked elbow targets preserve triangle orientation after skinning", (): voi
   const { bodyMesh, skeleton, jointAxes, restFrames, restBones } = prepared;
   const { contact, indices } = bodyMesh;
   assert.ok(contact && indices);
-  const follow: ReturnType<typeof AutoMovieCoreKinematics.prepareResolveHelperFollow> =
-    AutoMovieCoreKinematics.prepareResolveHelperFollow(skeleton, jointAxes, restFrames);
+  const follow: ReturnType<typeof Rig.prepareResolveHelperFollow> =
+    Rig.prepareResolveHelperFollow(skeleton, jointAxes, restFrames);
   const resolve: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose> =
     AutoMovieGeometryKinematicsOperations.prepareResolvePose(skeleton, jointAxes, restFrames);
   const before: Float64Array = new Float64Array(bodyMesh.positions.length);

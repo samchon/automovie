@@ -1,5 +1,8 @@
-import { AutoMovieCoreKinematics } from "@automovie/core";
-import { AutoMovieGeometryKinematicsOperations, AutoMovieGeometrySkinning } from "@automovie/geometry";
+import {
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryRigOperations as Rig,
+  AutoMovieGeometrySkinning,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
@@ -756,8 +759,8 @@ describe("deriveHumanLidRig", (): void => {
     const skeleton: IAutoMovieSkeleton = { ...rig.skeleton, helpers: lids.helpers };
     const resolve: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose> =
       AutoMovieGeometryKinematicsOperations.prepareResolvePose(skeleton, rig.jointAxes, rig.restFrames);
-    const follow: ReturnType<typeof AutoMovieCoreKinematics.prepareResolveHelperFollow> =
-      AutoMovieCoreKinematics.prepareResolveHelperFollow(skeleton, rig.jointAxes, rig.restFrames);
+    const follow: ReturnType<typeof Rig.prepareResolveHelperFollow> =
+      Rig.prepareResolveHelperFollow(skeleton, rig.jointAxes, rig.restFrames);
     const palette: AutoMovieSkinJoint[] = ["head", side.upper, side.lower];
     const boneIndices: number[] = new Array<number>(4 * points.length).fill(0);
     const weights: number[] = new Array<number>(4 * points.length).fill(0);
@@ -807,8 +810,8 @@ describe("deriveHumanLidRig", (): void => {
     }
     // Evaluate full downward blink (eye flexed down + eyeBlink=1) and confirm
     // exterior vertices 6 and 7 keep the exact sum `blinkShift + downShift`.
-    const add: ReturnType<typeof AutoMovieCoreKinematics.prepareAddJointMotions> =
-      AutoMovieCoreKinematics.prepareAddJointMotions(skeleton, lids.expressionJoints);
+    const add: ReturnType<typeof Rig.prepareAddJointMotions> =
+      Rig.prepareAddJointMotions(skeleton, lids.expressionJoints);
     const pose: IAutoMoviePose = follow(
       add(
         {
@@ -865,8 +868,8 @@ describe("deriveHumanLidRig", (): void => {
     const skeleton: IAutoMovieSkeleton = { ...rig.skeleton, helpers: lids.helpers };
     const resolve: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose> =
       AutoMovieGeometryKinematicsOperations.prepareResolvePose(skeleton, rig.jointAxes, rig.restFrames);
-    const follow: ReturnType<typeof AutoMovieCoreKinematics.prepareResolveHelperFollow> =
-      AutoMovieCoreKinematics.prepareResolveHelperFollow(skeleton, rig.jointAxes, rig.restFrames);
+    const follow: ReturnType<typeof Rig.prepareResolveHelperFollow> =
+      Rig.prepareResolveHelperFollow(skeleton, rig.jointAxes, rig.restFrames);
     const palette: AutoMovieSkinJoint[] = ["head", side.upper, side.lower];
     const boneIndices: number[] = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
     const weights: number[] = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
@@ -883,7 +886,7 @@ describe("deriveHumanLidRig", (): void => {
       shape: prepareHumanSkinTargetShape({ positions, normals, indices }),
     });
     const pose: IAutoMoviePose = follow(
-      AutoMovieCoreKinematics.prepareAddJointMotions(skeleton, lids.expressionJoints)(
+      Rig.prepareAddJointMotions(skeleton, lids.expressionJoints)(
         { skeleton: skeleton.id, root: null, joints: [] },
         lids.expressionJoints.map((row: IAutoMovieExpressionJoint): number =>
           row.channel === name ? 1 : 0,
@@ -1055,8 +1058,8 @@ describe("deriveHumanLidRig", (): void => {
       ...rig.skeleton,
       helpers: [...(rig.skeleton.helpers ?? []), ...lids.helpers],
     };
-    const add: ReturnType<typeof AutoMovieCoreKinematics.prepareAddJointMotions> =
-      AutoMovieCoreKinematics.prepareAddJointMotions(skeleton, lids.expressionJoints);
+    const add: ReturnType<typeof Rig.prepareAddJointMotions> =
+      Rig.prepareAddJointMotions(skeleton, lids.expressionJoints);
     const locals: ReturnType<typeof AutoMovieGeometrySkinning.prepareHelperLocals> =
       AutoMovieGeometrySkinning.prepareHelperLocals(lids.helpers);
     const head: IAutoMovieResolvedBone = restBones.find(
@@ -1197,8 +1200,8 @@ describe("deriveHumanLidRig", (): void => {
 
   test("both lids follow the measured upward, downward, inward and outward shares", (): void => {
     const { rig, lids } = syntheticLids();
-    const follow: ReturnType<typeof AutoMovieCoreKinematics.prepareResolveHelperFollow> =
-      AutoMovieCoreKinematics.prepareResolveHelperFollow(
+    const follow: ReturnType<typeof Rig.prepareResolveHelperFollow> =
+      Rig.prepareResolveHelperFollow(
         { ...rig.skeleton, helpers: lids.helpers },
         rig.jointAxes,
         rig.restFrames,
@@ -1264,10 +1267,10 @@ describe("deriveHumanLidRig", (): void => {
     const skeleton: IAutoMovieSkeleton = { ...rig.skeleton, helpers: lids.helpers };
     const resolve: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose> =
       AutoMovieGeometryKinematicsOperations.prepareResolvePose(skeleton, rig.jointAxes, rig.restFrames);
-    const follow: ReturnType<typeof AutoMovieCoreKinematics.prepareResolveHelperFollow> =
-      AutoMovieCoreKinematics.prepareResolveHelperFollow(skeleton, rig.jointAxes, rig.restFrames);
-    const add: ReturnType<typeof AutoMovieCoreKinematics.prepareAddJointMotions> =
-      AutoMovieCoreKinematics.prepareAddJointMotions(skeleton, lids.expressionJoints);
+    const follow: ReturnType<typeof Rig.prepareResolveHelperFollow> =
+      Rig.prepareResolveHelperFollow(skeleton, rig.jointAxes, rig.restFrames);
+    const add: ReturnType<typeof Rig.prepareAddJointMotions> =
+      Rig.prepareAddJointMotions(skeleton, lids.expressionJoints);
     const palette: AutoMovieSkinJoint[] = [
       "head",
       ...lids.helpers.map((h: IAutoMovieHelperBone): AutoMovieSkinJoint => h.bone),
@@ -1356,9 +1359,9 @@ describe("deriveHumanLidRig", (): void => {
       ...rig.skeleton,
       helpers: [...(rig.skeleton.helpers ?? []), ...lids.helpers],
     };
-    const add: ReturnType<typeof AutoMovieCoreKinematics.prepareAddJointMotions> =
-      AutoMovieCoreKinematics.prepareAddJointMotions(skeleton, lids.expressionJoints);
-    const follow = AutoMovieCoreKinematics.prepareResolveHelperFollow(
+    const add: ReturnType<typeof Rig.prepareAddJointMotions> =
+      Rig.prepareAddJointMotions(skeleton, lids.expressionJoints);
+    const follow = Rig.prepareResolveHelperFollow(
       skeleton,
       rig.jointAxes,
       rig.restFrames,

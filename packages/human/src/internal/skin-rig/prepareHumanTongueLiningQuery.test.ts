@@ -1,4 +1,4 @@
-import { AutoMovieCoreGeometry } from "@automovie/core";
+import { AutoMovieGeometryMeshInspectionOperations as Mesh } from "@automovie/geometry";
 import type { IAutoMovieSignedMeshQueryHit } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -72,7 +72,7 @@ describe("prepareHumanTongueLiningQuery", (): void => {
       const reference: (
         point: readonly number[],
       ) => IAutoMovieSignedMeshQueryHit =
-        AutoMovieCoreGeometry.createSignedMeshQuery(
+        Mesh.createSignedMeshQuery(
           {
             positions: Array.from(posed),
             indices: rest.indices,
@@ -177,7 +177,7 @@ describe("prepareHumanTongueLiningQuery", (): void => {
       { key: cacheKey, restPositions: rest.positions },
     );
     const refA: (p: readonly number[]) => IAutoMovieSignedMeshQueryHit =
-      AutoMovieCoreGeometry.createSignedMeshQuery(
+      Mesh.createSignedMeshQuery(
         {
           positions: Array.from(warpedA),
           indices: rest.indices,
@@ -188,7 +188,7 @@ describe("prepareHumanTongueLiningQuery", (): void => {
         { boundary: "open" },
       );
     const refB: (p: readonly number[]) => IAutoMovieSignedMeshQueryHit =
-      AutoMovieCoreGeometry.createSignedMeshQuery(
+      Mesh.createSignedMeshQuery(
         {
           positions: Array.from(warpedB),
           indices: rest.indices,
@@ -352,8 +352,8 @@ describe("prepareHumanTongueLiningQuery", (): void => {
     const qSignedZero: ReturnType<typeof prepareHumanTongueLiningQuery> =
       prepareHumanTongueLiningQuery(signedZeroRest, signedZeroIndices);
     const refSignedZero: ReturnType<
-      typeof AutoMovieCoreGeometry.createSignedMeshQuery
-    > = AutoMovieCoreGeometry.createSignedMeshQuery(
+      typeof Mesh.createSignedMeshQuery
+    > = Mesh.createSignedMeshQuery(
       {
         positions: Array.from(signedZeroRest),
         normals: null,

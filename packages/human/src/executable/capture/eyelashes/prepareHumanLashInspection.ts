@@ -1,5 +1,7 @@
-import { AutoMovieCoreGeometry } from "@automovie/core";
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMeshRayQueryOperations as Ray,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMeshRayCaster,
   IAutoMovieResolvedBone,
@@ -312,7 +314,7 @@ function caster(
     }
     faces.push(slot);
   }
-  return AutoMovieCoreGeometry.createMeshRayCaster(
+  return Ray.createMeshRayCaster(
     { positions: corners, indices: faces, normals: null, uvs: null, skin: null },
     "indexed",
   );

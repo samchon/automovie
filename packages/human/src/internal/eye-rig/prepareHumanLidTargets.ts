@@ -1,5 +1,4 @@
-import { AutoMovieCoreKinematics } from "@automovie/core";
-import { AutoMovieGeometrySkinning } from "@automovie/geometry";
+import { AutoMovieGeometryRigOperations as Rig, AutoMovieGeometrySkinning } from "@automovie/geometry";
 import type {
   AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
@@ -90,8 +89,8 @@ export function prepareHumanLidTargets(
   let surfaceExtends: number = 0;
   const vertexCount: number = positions.length / 3;
   const helpers: readonly IAutoMovieHelperBone[] = rig.helpers;
-  const add: ReturnType<typeof AutoMovieCoreKinematics.prepareAddJointMotions> =
-    AutoMovieCoreKinematics.prepareAddJointMotions(
+  const add: ReturnType<typeof Rig.prepareAddJointMotions> =
+    Rig.prepareAddJointMotions(
       input.skeleton,
       rig.expressionJoints,
     );

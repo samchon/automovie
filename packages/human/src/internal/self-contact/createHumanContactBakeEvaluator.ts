@@ -1,5 +1,8 @@
-import { AutoMovieCoreKinematics } from "@automovie/core";
-import { AutoMovieGeometryKinematicsOperations, AutoMovieGeometryImplicitSkinning } from "@automovie/geometry";
+import {
+  AutoMovieGeometryImplicitSkinning,
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryRigOperations as Rig,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHelperBone,
@@ -25,8 +28,8 @@ export function createHumanContactBakeEvaluator(
   const helpers: readonly IAutoMovieHelperBone[] =
     context.skeleton.helpers ?? [];
   const follow: ReturnType<
-    typeof AutoMovieCoreKinematics.prepareResolveHelperFollow
-  > = AutoMovieCoreKinematics.prepareResolveHelperFollow(
+    typeof Rig.prepareResolveHelperFollow
+  > = Rig.prepareResolveHelperFollow(
     context.skeleton,
     context.jointAxes,
     context.restFrames,

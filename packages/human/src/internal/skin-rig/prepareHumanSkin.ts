@@ -1,5 +1,8 @@
-import { AutoMovieCoreKinematics } from "@automovie/core";
-import { AutoMovieGeometryKinematicsOperations, AutoMovieGeometryImplicitSkinning } from "@automovie/geometry";
+import {
+  AutoMovieGeometryImplicitSkinning,
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryRigOperations as Rig,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanSkinPreparationStageName,
   AutoMovieQuaternionTuple,
@@ -767,7 +770,7 @@ export function prepareHumanSkin(
           head: restBones.find((b: IAutoMovieResolvedBone): boolean => b.bone === "head")!,
           eyes: restBones,
           resolve: resolveRest,
-          follow: AutoMovieCoreKinematics.prepareResolveHelperFollow(
+          follow: Rig.prepareResolveHelperFollow(
             skeleton,
             rig.jointAxes,
             rig.restFrames,
