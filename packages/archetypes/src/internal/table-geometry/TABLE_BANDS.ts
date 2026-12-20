@@ -162,13 +162,6 @@ export const TABLE_BANDS: typeof AutoMovieArchetypeTable.BANDS = {
       63.5 * AutoMovieArchetypeUnits.CENTIMETRE,
       TABLE_RIMFORSA,
     ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      40,
-      64,
-      `${AutoMovieArchetypeBand.TYPICAL_MASS}; its three packages weigh 64.5 kg`,
-      true,
-    ),
   },
   pupilDesk: {
     length: AutoMovieArchetypeBand.metres(

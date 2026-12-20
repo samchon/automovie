@@ -52,7 +52,7 @@ function stands(
 /** The facts that make each handheld or tabletop object right. */
 export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
   "handheld-die": {
-    create: () => ({ success: true, value: AutoMovieArchetypeDie.create() }),
+    create: () => AutoMovieArchetypeDie.create({ location: { file: "src/executable/cases/handheldCases.ts", line: 55, column: 19 }, mass: 0.005 }),
     promises: [
       RESTING,
       spans("the die is 16 mm wide", "x", 0.016),

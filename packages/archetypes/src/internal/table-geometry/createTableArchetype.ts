@@ -106,7 +106,15 @@ function drawTable(
           coffee: option("coffee"),
           bar: option("bar"),
           serviceCounter: option("serviceCounter"),
-          workbench: option("workbench"),
+          workbench: {
+            ...option("workbench"),
+            limits: {
+              mass: {
+                minimum: 0, maximum: null, open: "minimum", required: true,
+                unit: "kg", source: "Weigh the assembled bench without shipping materials.",
+              },
+            },
+          },
           pupilDesk: option("pupilDesk"),
           altar: option("altar"),
         },

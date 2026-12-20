@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { TabletopStackContact } from "../../../internal/handheld-accessories/TabletopStackContact";
 import { createDieArchetype } from "../../../internal/handheld-accessories/createDieArchetype";
 
@@ -10,12 +10,12 @@ export namespace AutoMovieArchetypeDie {
    * The cube spans 0.016 metres on each axis. Its full side sets the grip
    * aperture at the upper face.
    *
-   * @param params Optional scene ID, defaulting to `die`.
+   * @param params Location, mass and optional scene ID.
    * @returns The unmarked cube with its upper pinch and two stacking sockets.
    */
   export function create(
-    params: AutoMovieArchetypeDie.IParams | undefined = undefined,
-  ): AutoMovieArchetype<
+    params: AutoMovieArchetypeDie.IParams,
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeDie.Affordance,
     AutoMovieArchetypeDie.Dimension
   > {
@@ -35,21 +35,15 @@ export namespace AutoMovieArchetypeDie {
    */
   export type Affordance = TabletopStackContact;
 
-  /** Cube side in metres and estimated whole mass in kilograms. */
+  /** Cube side in metres and authored whole mass in kilograms. */
   export type Dimension = "side" | "mass";
 
-  /** Optional scene ID for the fixed-size die. */
+  /** Measurement and provenance of the fixed-size die. */
   export interface IParams {
+    readonly location: IAutoMovieCompilerLocation;
+    /** Mass of this die in kilograms. */
+    readonly mass: number;
     /** Scene object ID, defaulting to `die`. */
     id?: string;
-  }
-
-  /** The fixed cube side and estimated mass. */
-  export interface IDie {
-    /** Cube side, 0.016 metres. */
-    side: number;
-
-    /** Estimated whole die mass, 0.005 kilograms. */
-    mass: number;
   }
 }
