@@ -348,6 +348,9 @@ importers:
       '@automovie/archetypes':
         specifier: workspace:^
         version: link:../packages/archetypes
+      '@automovie/compiler':
+        specifier: workspace:^
+        version: link:../packages/compiler
       '@automovie/core':
         specifier: workspace:^
         version: link:../packages/core
@@ -413,6 +416,9 @@ importers:
         specifier: workspace:^
         version: link:../interface
     devDependencies:
+      '@automovie/compiler':
+        specifier: workspace:^
+        version: link:../compiler
       '@automovie/config':
         specifier: workspace:^
         version: link:../../config
@@ -627,6 +633,9 @@ importers:
 
   packages/exchange:
     dependencies:
+      '@automovie/compiler':
+        specifier: workspace:^
+        version: link:../compiler
       '@automovie/core':
         specifier: workspace:^
         version: link:../core
@@ -753,9 +762,9 @@ importers:
 
   packages/host:
     dependencies:
-      '@automovie/core':
+      '@automovie/compiler':
         specifier: workspace:^
-        version: link:../core
+        version: link:../compiler
       '@automovie/film':
         specifier: workspace:^
         version: link:../film
@@ -970,6 +979,9 @@ importers:
       '@automovie/archetypes':
         specifier: workspace:^
         version: link:../archetypes
+      '@automovie/compiler':
+        specifier: workspace:^
+        version: link:../compiler
       '@automovie/config':
         specifier: workspace:^
         version: link:../../config
@@ -1131,6 +1143,9 @@ importers:
 
   packages/render:
     dependencies:
+      '@automovie/compiler':
+        specifier: workspace:^
+        version: link:../compiler
       '@automovie/core':
         specifier: workspace:^
         version: link:../core
@@ -1202,9 +1217,6 @@ importers:
       '@automovie/config':
         specifier: workspace:^
         version: link:../../config
-      '@automovie/core':
-        specifier: workspace:^
-        version: link:../core
       '@ttsc/lint':
         specifier: catalog:samchon
         version: 0.40.3(ttsc@0.40.3(typescript@7.0.2))
