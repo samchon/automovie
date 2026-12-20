@@ -11,6 +11,7 @@ export const LONG_IMPLEMENT_DRAW_UNITS: Readonly<
   length: "m",
   shaftDiameter: "m",
   edge: "m",
+  pollInset: "m",
   headLength: "m",
   headMass: "kg",
   pouchLength: "m",

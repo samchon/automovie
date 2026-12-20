@@ -1,59 +1,58 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import { FOREST_AXE_BANDS } from "./FOREST_AXE_BANDS";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeForestAxe } from "../../models/props/tool/AutoMovieArchetypeForestAxe";
 import { FOREST_AXE_HEAD_THICKNESS } from "./FOREST_AXE_HEAD_THICKNESS";
 import { FOREST_AXE_HICKORY } from "./FOREST_AXE_HICKORY";
-import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
-import { drawLongImplement } from "./drawLongImplement";
 
 /**
- * A forest axe standing on its head, the edge toward `+Z` and the poll flush
- * with the back of the handle.
+ * A forest axe standing on its head, the edge toward `+Z` and the poll set back
+ * from the back of the handle by the measured inset.
  *
  * The head has its read mass. The handle weighs the rest of the axe as a round
  * bar of solid hickory, which gives its diameter.
  */
 export function createForestAxeArchetype(
-  params: Pick<
-    ILongImplementDrawParams,
-    "id" | "length" | "edge" | "headLength" | "headMass" | "mass"
-  > = {},
+  params: AutoMovieArchetypeForestAxe.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeForestAxe.Affordance,
   AutoMovieArchetypeForestAxe.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawLongImplement("forestAxe", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const values = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeForestAxe.Dimension, number>
-  >;
-  const { length, edge, headLength, headMass, mass } = values;
-  // The bar both hands take is the handle above the head.
-  const bare: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1, powers: { length: 1 } },
-        { factor: -1, powers: { edge: 1 } },
-      ],
-    },
-    values,
-  );
+  const length = { dimension: "length" } as const;
+  const edge = { dimension: "edge" } as const;
+  const headLength = { dimension: "headLength" } as const;
+  const headMass = { dimension: "headMass" } as const;
+  const mass = { dimension: "mass" } as const;
+  const pollInset = { dimension: "pollInset" } as const;
+  const bare = { operator: "-", left: length, right: edge } as const;
   const held: IAutoMovieModelAnchor = {
     part: "shaft",
     facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
   };
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  return {
+    id: params.id ?? "longTool",
+    type: "model",
+    location: params.location,
     name: "forestAxe",
-    dimensions: dimensions.value,
+    draw: {
+      family: "longTool",
+      seed,
+      fixed: params,
+      units: { length: "m", edge: "m", headLength: "m", headMass: "kg", mass: "kg", pollInset: "m" },
+      bands: FOREST_AXE_BANDS,
+      choices: { kind: { value: "forestAxe", options: { forestAxe: {} } } },
+      limits: {
+        pollInset: {
+          required: true, minimum: 0, maximum: "headLength", open: "maximum", unit: "m",
+          source: "Measure from the poll to the back of the hickory handle.",
+        },
+      },
+    },
     parts: [
       {
         id: "head",
@@ -79,13 +78,13 @@ export function createForestAxeArchetype(
     ],
     connections: [
       {
-        parent: { part: "shaft", align: { y: "min", z: "min" } },
+        parent: { part: "shaft", align: { y: "min", z: "min" }, offset: { z: { operator: "*", left: -1, right: pollInset } }, axes: "model" },
         child: { part: "head", align: { y: "max", z: "min" } },
       },
     ],
     sites: [
       ...(["face", "edge", "strike"] as const).map(
-        (id): IAutoMovieModelSite<AutoMovieArchetypeForestAxe.Affordance> => ({
+        (id): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeForestAxe.Affordance>, AutoMovieArchetypeForestAxe.Dimension> => ({
           id,
           kind: "surface",
           direction: "normal",
@@ -122,5 +121,5 @@ export function createForestAxeArchetype(
       },
     ],
     physics: { mass, material: "composite", acoustic: "wood" },
-  });
+  };
 }

@@ -18,6 +18,7 @@ export type LongImplementDrawDimension =
   | "length"
   | "shaftDiameter"
   | "edge"
+  | "pollInset"
   | "headLength"
   | "headMass"
   | "pouchLength"

@@ -238,7 +238,7 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "workshop-forest-axe": {
-    create: () => AutoMovieArchetypeForestAxe.create({}, 2),
+    create: () => AutoMovieArchetypeForestAxe.create({ location: { file: "src/executable/cases/workshopCases.ts", line: 241, column: 19 },  pollInset: 0.02 }, 2),
     promises: [
       RESTING,
       spans("y", "length"),

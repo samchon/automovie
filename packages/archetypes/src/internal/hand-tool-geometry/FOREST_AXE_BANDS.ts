@@ -21,8 +21,7 @@ export const FOREST_AXE_BANDS: LongImplementDrawBands["forestAxe"] = {
   headLength: AutoMovieArchetypeBand.metres(
     0.163,
     0.163,
-    `${FOREST_AXE_FOREST_AXE_SHOP_SOURCE}; where the handle sits in the head no maker's page, the Axe Book or a retailer gives, and no drawing was found, so the handle's back stands flush with the poll, a provisional construction from which the edge's reach ahead of the handle follows`,
-    true,
+    FOREST_AXE_FOREST_AXE_SHOP_SOURCE,
   ),
   headMass: AutoMovieArchetypeBand.of(
     "kg",

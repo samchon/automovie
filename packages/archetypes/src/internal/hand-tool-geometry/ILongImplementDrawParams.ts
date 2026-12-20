@@ -6,5 +6,5 @@ import type { LongImplementDrawKind } from "./LongImplementDrawKind";
  * its band.
  */
 export type ILongImplementDrawParams = {
-  [K in LongImplementDrawKind]: ILongImplementDrawKindParams<K>;
+  [K in LongImplementDrawKind]: ILongImplementDrawKindParams<K> & (K extends "forestAxe" ? { pollInset: number } : object);
 }[LongImplementDrawKind];
