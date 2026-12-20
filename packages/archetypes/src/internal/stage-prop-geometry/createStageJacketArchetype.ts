@@ -150,6 +150,11 @@ export function createStageJacketArchetype(
         ),
       ]),
       {
+        id: "collar-band",
+        color: seam,
+        shape: { type: "box", width: width - 2 * frontWidth, height: 0.036, depth: wall },
+      },
+      {
         id: "closurePath",
         color: "#b6c2b7",
         shape: {
@@ -247,9 +252,13 @@ export function createStageJacketArchetype(
         child: { part: "back", align: { x: "max", y: "max" } },
       },
       {
+        parent: { part: null, offset: { y: shoulder, z: front } },
+        child: { part: "collar-band", align: { y: "max" } },
+      },
+      {
         parent: {
           part: "left-front",
-          align: { x: "max", y: "max", z: "max" },
+          align: { x: "max", y: "max", z: "min" },
           offset: { x: -0.5 * width, y: zip - 0.01 - shoulder },
         },
         child: { part: "closurePath", align: { y: "min", z: "min" } },

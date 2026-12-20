@@ -1,3 +1,4 @@
+import { JACKET_INPUTS } from "./internal/JACKET_INPUTS";
 import { FISHING_INPUTS } from "./internal/FISHING_INPUTS";
 import { LONG_TOOL_INPUTS } from "./internal/LONG_TOOL_INPUTS";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
@@ -397,7 +398,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "implement-stage-jacket": {
-    create: () => AutoMovieArchetypeStageJacket.create(),
+    create: () => AutoMovieArchetypeStageJacket.create(JACKET_INPUTS),
     promises: [
       apart("leftSleeveOpening", "leftSleeveExit", "y", {
         equals: { read: { type: "dimension", id: "sleeveLength" }, times: -1 },
