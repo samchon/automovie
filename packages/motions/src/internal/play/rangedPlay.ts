@@ -9,7 +9,7 @@ import type {
 
 import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
-/** Bind both alternatives when the entering performer determines the hand. */
+/** Bind both alternatives when the entering performer determines the firing hand. */
 export function rangedPlay(
   name: string,
   by: AutoMovieHumanSide | IAutoMovieMotionHumanSideRule,

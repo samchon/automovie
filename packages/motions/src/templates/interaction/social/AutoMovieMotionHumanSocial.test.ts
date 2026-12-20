@@ -3,7 +3,7 @@ import { test } from "vitest";
 
 import { motionSession } from "../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
-import type { contactPlay } from "../touch/contactPlay";
+import type { contactPlay } from "../../../internal/play/contactPlay";
 import { AutoMovieMotionHumanSocial as Social } from "./AutoMovieMotionHumanSocial";
 
 type Play = contactPlay.Play;

@@ -8,7 +8,7 @@ import type {
 
 import { AutoMovieMotionHumanWeapon as Weapon } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanWeapon";
 import { AutoMovieMotionHumanTouch as Touch } from "../../interaction/touch/AutoMovieMotionHumanTouch";
-import type { contactPlay } from "../../interaction/touch/contactPlay";
+import type { contactPlay } from "../../../internal/play/contactPlay";
 
 type Play = contactPlay.Play;
 type Timing = contactPlay.Timing;

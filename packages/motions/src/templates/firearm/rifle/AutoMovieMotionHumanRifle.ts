@@ -15,7 +15,7 @@ import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring
 import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import { rangedPlay } from "../rangedPlay";
+import { rangedPlay } from "../../../internal/play/rangedPlay";
 
 type Binding = rangedPlay.Binding;
 type Play = rangedPlay.Play;

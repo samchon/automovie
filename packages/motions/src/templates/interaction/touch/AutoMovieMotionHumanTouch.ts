@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanMeeting } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
-import { contactPlay } from "./contactPlay";
+import { contactPlay } from "../../../internal/play/contactPlay";
 
 type Operand = contactPlay.Operand;
 type Play = contactPlay.Play;

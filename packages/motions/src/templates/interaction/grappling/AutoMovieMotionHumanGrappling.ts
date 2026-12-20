@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanReach,
 } from "@automovie/interface";
 
-import { contactPlay } from "../touch/contactPlay";
+import { contactPlay } from "../../../internal/play/contactPlay";
 
 type Cast = contactPlay.Cast;
 type Operand = contactPlay.Operand;

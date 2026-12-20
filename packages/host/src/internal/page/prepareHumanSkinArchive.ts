@@ -1,7 +1,7 @@
 import { AutoMovieCompiler, type IAutoMovieCompilerModel } from "@automovie/compiler";
 import type { IAutoMovieModelProducts } from "@automovie/interface";
 
-/** Fixed child entry for a compiler-verified preparation. */
+/** Encode a compiler-verified preparation in the skin worker. */
 export function prepareHumanSkinArchive(
   preparation: IAutoMovieModelProducts.ISkinPreparation,
 ): IAutoMovieModelProducts.ISkinArchive {

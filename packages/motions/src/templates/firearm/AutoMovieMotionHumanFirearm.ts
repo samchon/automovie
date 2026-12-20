@@ -9,7 +9,7 @@ import type {
 import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanHandling } from "../interaction/handling/AutoMovieMotionHumanHandling";
-import { rangedPlay } from "./rangedPlay";
+import { rangedPlay } from "../../internal/play/rangedPlay";
 
 type Play = rangedPlay.Play;
 const { freeArm, sight } = rangedPlay;

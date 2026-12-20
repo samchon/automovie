@@ -10,7 +10,7 @@ import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custo
 import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import { rangedPlay } from "../firearm/rangedPlay";
+import { rangedPlay } from "../../internal/play/rangedPlay";
 import { AutoMovieMotionHumanHandling } from "../interaction/handling/AutoMovieMotionHumanHandling";
 
 type Play = rangedPlay.Play;

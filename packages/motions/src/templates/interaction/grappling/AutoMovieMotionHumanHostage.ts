@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanMeeting,
 } from "@automovie/interface";
 
-import { contactPlay } from "../touch/contactPlay";
+import { contactPlay } from "../../../internal/play/contactPlay";
 
 type Operand = contactPlay.Operand;
 type Play = contactPlay.Play;

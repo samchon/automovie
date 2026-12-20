@@ -1962,7 +1962,7 @@ async function measureCollisionSync(
   }
 }
 
-type PrepareBoxes = typeof import("../../../../packages/physics/src/internal/benchmarks/prepareBoxes").prepareBoxes;
+type PrepareBoxes = typeof import("@automovie/physics/benchmark").prepareBoxes;
 
 function measureXpbdSettle(
   count: number,
@@ -2699,8 +2699,8 @@ async function runWorkload(
       return { kind: "strike-contacts" as const, engine };
     }
     if (workload === "xpbd-settle") {
-      const { prepareBoxes }: { prepareBoxes: PrepareBoxes } =
-        fromRoot("./packages/physics/src/internal/benchmarks/prepareBoxes.ts");
+      const { prepareBoxes } = benchmark("../../../../packages/physics/benchmark.ts") as
+        typeof import("@automovie/physics/benchmark");
       return { kind: "xpbd-settle" as const, engine, prepareBoxes };
     }
     if (workload === "collision-sync") {

@@ -26,7 +26,7 @@ export async function runResolvedSkin(
   }
   try {
     const report: IHumanSkinPrepareOutcome = await runHumanSkinPreparation({
-      root, entry: path.join(__dirname, "encodeResolvedSkin"),
+      root, entry: path.join(__dirname, "prepareHumanSkinArchive"),
       spec: preparation, output, esbuild, timeoutMs, signal,
       ...(stderr === undefined ? {} : { stderr }),
     });
