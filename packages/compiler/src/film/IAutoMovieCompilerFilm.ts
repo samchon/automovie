@@ -59,7 +59,12 @@ export interface IAutoMovieCompilerFilm {
     grid?: IAutoMovieCompilerFilm.IGrid,
   ): IAutoMovieResult<IAutoMovieFilmView, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 
-  /** A sequence declaration is local to the call. A string selects a stored id. */
+  /**
+   * Prepare playback and enforce each play's event and hard-cut requirements.
+   *
+   * A sequence declaration is local to the call. A string selects a stored id.
+   * Report failed requirements at the play that declared them.
+   */
   prepare(
     sequence: IAutoMovieCompilerFilm.ISequence,
   ): IAutoMovieResult<IAutoMovieProductionReader, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;

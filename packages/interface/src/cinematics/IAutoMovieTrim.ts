@@ -2,6 +2,7 @@ import type { IAutoMovieCompilerLocation } from "../compiler";
 
 /** Half-open shot-local interval. OpenTimelineIO 363d71e8a986 item.cpp:60–84. */
 export interface IAutoMovieTrim {
+  readonly type: "seconds";
   readonly location: IAutoMovieCompilerLocation;
 
   /**
