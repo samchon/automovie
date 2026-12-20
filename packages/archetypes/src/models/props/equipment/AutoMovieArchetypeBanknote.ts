@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import type { TabletopStackContact } from "../../../internal/handheld-accessories/TabletopStackContact";
 import { createBanknoteArchetype } from "../../../internal/handheld-accessories/createBanknoteArchetype";
 
@@ -12,12 +12,12 @@ export namespace AutoMovieArchetypeBanknote {
    * (`TabletopStack`): one note's `base` mounted on the next one's `top`, so a
    * counted note is taken from the top of the bundle.
    *
-   * @param params The optional scene id.
-   * @returns The inert note and its contact frames, metres.
+   * @param params Source, scene identity and specimen inputs.
+   * @returns A model declaration with handling sites.
    */
   export function create(
-    params: AutoMovieArchetypeBanknote.IParams | undefined = undefined,
-  ): AutoMovieArchetype<
+    params: AutoMovieArchetypeBanknote.IParams,
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeBanknote.Affordance,
     AutoMovieArchetypeBanknote.Dimension
   > {
@@ -42,6 +42,7 @@ export namespace AutoMovieArchetypeBanknote {
 
   /** The scene id. */
   export interface IParams {
+    location: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `banknote` when absent. */
     id?: string;
   }

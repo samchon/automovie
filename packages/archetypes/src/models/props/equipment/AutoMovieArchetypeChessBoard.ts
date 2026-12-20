@@ -1,22 +1,16 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import { createChessBoardArchetype } from "../../../internal/handheld-accessories/createChessBoardArchetype";
 
 /** Constructs a wooden chessboard with a printable top and named square sockets. */
 export namespace AutoMovieArchetypeChessBoard {
   /**
-   * Build a 0.48 metre square wooden board with its lower centre at the origin.
-   *
-   * Its 0.055 metre squares run from `a` to `h` along `+X` and rank `1` to `8`
-   * along `+Z`. The upright square sockets and `top` surface are at Y 0.015
-   * metres. Scene graphics can print on the plain slab.
-   *
-   * @param params Optional scene ID, defaulting to `chessBoard`.
-   * @returns The fixed board with 64 placement sockets and the material-owned
-   *   top.
+   * The grid runs from a1 to h8 along +X and +Z on the upper surface.
+   * @param params Source, scene identity and specimen inputs.
+   * @returns A model declaration with handling sites.
    */
   export function create(
-    params: AutoMovieArchetypeChessBoard.IParams | undefined = undefined,
-  ): AutoMovieArchetype<
+    params: AutoMovieArchetypeChessBoard.IParams,
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeChessBoard.Affordance,
     AutoMovieArchetypeChessBoard.Dimension
   > {
@@ -36,26 +30,27 @@ export namespace AutoMovieArchetypeChessBoard {
   export type Affordance = "top" | Square;
 
   /** Square side and whole board side in metres, and board mass in kilograms. */
-  export type Dimension = "square" | "side" | "mass";
+  export type Dimension = "square" | "side" | "border" | "thickness" | "mass";
 
-  /** Optional scene ID for the fixed-size board. */
-  export interface IParams {
+  /** Measurements and source for the board. */
+  export interface IParams extends IBoard {
+    location: IAutoMovieCompilerLocation;
     /** Scene object ID, defaulting to `chessBoard`. */
     id?: string;
   }
 
   /** Record of square size, uniform border, slab thickness and mass. */
   export interface IBoard {
-    /** Fixed 0.055 metre side length of each square. */
+    /** Square side in metres, FIDE section 3.3 (50 to 60 mm). */
     square: number;
 
-    /** Estimated border outside the eight squares, 0.02 metres on each side. */
+    /** Border on each side in metres. */
     border: number;
 
-    /** Estimated 0.015 metre slab thickness and playing surface height. */
+    /** Board thickness in metres. */
     thickness: number;
 
-    /** Estimated whole-board mass, 1.2 kilograms. */
+    /** Board mass in kilograms. */
     mass: number;
   }
 }
