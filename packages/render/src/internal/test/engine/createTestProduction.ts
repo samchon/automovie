@@ -20,7 +20,8 @@ export function createTestProduction(
     rate?: number;
     dissolve?: number;
     fade?: number;
-    events?: readonly { id: string; seconds: number }[];
+    events?: readonly { id: string; seconds: number; kind?: IAutoMovieShot.IEvent["kind"] }[];
+    wooden?: boolean;
   }[],
   rate: number | IAutoMovieProductionFrameRate = 24,
   id: string = "seq",
@@ -37,21 +38,21 @@ export function createTestProduction(
         type: "shot", id, location, name: null,
         scene: {
           type: "scene", id: "studio", name: null, location,
-          performance: takePerformance(8),
+          performance: takePerformance(8, play.wooden),
         },
         source: {
           start: { type: "second", seconds: 0, location },
           end: { type: "second", seconds: 8, location },
         },
         subjects: [],
-        events: play.events?.map(({ id, seconds }): IAutoMovieShot.IEvent => ({
-          id, location, kind: "arrival", subjects: ["ball"],
+        events: play.events?.map(({ id, seconds, kind }): IAutoMovieShot.IEvent => ({
+          id, location, kind: kind ?? "arrival", subjects: ["ball"],
           at: { type: "second", seconds, location },
         })),
         placement: {
           type: "fixed", location,
           frame: {
-            position: { x: 0, y: 0, z: 4 },
+            position: { x: 0, y: 0, z: play.wooden ? 3 : 4 },
             rotation: { x: 0, y: 0, z: 0, w: 1 },
           },
         },
@@ -83,7 +84,7 @@ export function createTestProduction(
 }
 
 /** A single held transform with a known extent on the film clock. */
-function takePerformance(seconds: number): IAutoMovieMotionPerformance {
+function takePerformance(seconds: number, wooden: boolean = false): IAutoMovieMotionPerformance {
   const location: IAutoMovieCompilerLocation = { file: "input.mjs", line: 1, column: 1 };
   const frame: IAutoMovieRigidTransform = {
     position: { x: 0, y: 0, z: 0 },
@@ -99,7 +100,9 @@ function takePerformance(seconds: number): IAutoMovieMotionPerformance {
           type: "model", id: "sphere", name: "Ball", location,
           draw: { family: "ball", units: {} },
           parts: [{ id: "root", shape: { type: "sphere", radius: 0.1 } }],
-          physics: { mass: 1, material: "rubber" },
+          physics: wooden
+            ? { mass: 1, material: "wood", acoustic: "wood" }
+            : { mass: 1, material: "rubber" },
         },
       },
       actions: [{

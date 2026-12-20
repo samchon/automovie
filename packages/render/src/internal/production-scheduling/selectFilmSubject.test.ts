@@ -5,14 +5,12 @@ import { AutoMovieCoreEffect } from "@automovie/core";
 import type {
   IAutoMovieClassifyPlaybackBoundary,
   IAutoMovieCompiledEffect,
-  IAutoMovieCompiledShotSource,
   IAutoMovieProductionReader,
   IAutoMovieFilmOptics,
   IAutoMovieFluidDomain,
   IAutoMovieInteractionEvent,
   IAutoMovieMixFilmSound,
   IAutoMovieProductionSoundEvent,
-  IAutoMovieShotEventContract,
   IAutoMovieWaterFeature,
 } from "@automovie/interface";
 import * as THREE from "three";
@@ -24,7 +22,6 @@ import { mixFilmSound } from "../dialogue-audio/mixFilmSound";
 import { requireVideoValue } from "../test/requireVideoValue";
 import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
 import { FILM_COLLISION_CACHES } from "../production-admission/FILM_COLLISION_CACHES";
-import { createCompiledShotSourceFixture } from "../test/render/createCompiledShotSourceFixture";
 import { filmEffectWorld } from "../test/engine/filmEffectWorld";
 import { createTestProduction } from "../test/engine/createTestProduction";
 import { selectFilmSubject } from "./selectFilmSubject";
@@ -357,90 +354,26 @@ describe("selectFilmSubject", (): void => {
     assert.equal(mounted.scene.getObjectByName("shot-effects"), undefined);
   });
 
+  test("disposes a film requesting event sound without playback", async (): Promise<void> => {
+    const source = film({ eventSound: true });
+    await assert.rejects(selectFilmSubject("film", source.film).create(), /retained playback/);
+    assert.equal(source.record.disposed, 1);
+  });
+
   test("lowers the contact its played shot realizes onto the film's frames, and the mix plays it with no cue", async (): Promise<void> => {
-    // A wooden door 3 m in front of the shot camera is knocked at shot second
-    // 2; an earlier contact at shot second 0.5 falls before the trim.
-    const base: IAutoMovieCompiledShotSource = createCompiledShotSourceFixture();
-    const identity = {
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-      scale: { x: 1, y: 1, z: 1 },
-    };
-    const compiled: IAutoMovieCompiledShotSource = {
-      ...base,
-      eventSamples: [
-        { id: "early", time: 0.5 },
-        { id: "knock", time: 2 },
+    const source = {
+      shot: "shot:fixture", wooden: true,
+      events: [
+        { id: "early", kind: "contact", seconds: 0.5 },
+        { id: "knock", kind: "contact", seconds: 2 },
       ],
-      scene: {
-        ...base.scene,
-        nodes: [
-          {
-            id: "door",
-            model: "door-model",
-            transform: { ...identity, translation: { x: 0, y: 0, z: -3 } },
-            motion: null,
-            pose: null,
-          },
-        ],
-        cameras: [
-          {
-            id: "cam",
-            transform: { ...identity, translation: { x: 0, y: 0, z: 0 } },
-            fovY: 50,
-            near: 0.1,
-            far: 100,
-            depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 100 },
-          },
-        ],
-      },
-      models: [
-        {
-          id: "door-model",
-          name: null,
-          origin: "generated",
-          parts: [
-            {
-              id: "leaf",
-              name: null,
-              geometry: {
-                type: "primitive",
-                shape: { type: "box", width: 0.9, height: 2, depth: 0.04 },
-              },
-              material: "surface",
-              attachedBone: null,
-              transform: null,
-            },
-          ],
-          skeleton: null,
-          body: null,
-          materials: [],
-          asset: null,
-          acoustic: "wood",
-        },
-      ],
-      shot: { ...base.shot, duration: 4 },
-    };
-    const contact = (id: string): IAutoMovieShotEventContract => ({
-      id,
-      kind: "contact",
-      window: { from: 0, to: 4 },
-      subjects: ["door"],
-      predicates: [],
-    });
-    const eventSound: IAutoMovieRenderFilmProduction.IEventSound = {
-      shots: {
-        [compiled.shot.id]: {
-          contract: { events: [contact("early"), contact("knock")] },
-          compiled,
-        },
-      },
-    };
+    } as const;
     const subject: IAutoMovieRenderDrawScene = await selectFilmSubject(
       "film",
       film({
-        eventSound,
+        eventSound: true,
         playback: {
-          production: createTestProduction([{ shot: compiled.shot.id, start: 1, duration: 2, rate: 2 }]),
+          production: createTestProduction([{ ...source, start: 1, duration: 2, rate: 2 }]),
         },
       }).film,
     ).create();
@@ -467,10 +400,13 @@ describe("selectFilmSubject", (): void => {
       ), [["0:shot:fixture:knock", 12, ["wood"]]]);
     assert.ok(nclose(lowered.events[0]!.distanceMeters, 3, 1e-12));
 
-    // Without playback, the shot plays from film second zero: both contacts.
+    // The untrimmed occurrence includes both contacts.
     const whole: IAutoMovieRenderDrawScene = await selectFilmSubject(
       "film",
-      film({ eventSound }).film,
+      film({
+        eventSound: true,
+        playback: { production: createTestProduction([{ ...source, duration: 4 }]) },
+      }).film,
     ).create();
     try {
       const prepared: IAutoMovieMixFilmSound.IEventPreparation = whole.prepareSoundEvents!();

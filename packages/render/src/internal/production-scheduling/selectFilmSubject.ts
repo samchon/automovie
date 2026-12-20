@@ -61,13 +61,20 @@ export function selectFilmSubject<VerdictSource>(
         await film.create();
       const playback: IAutoMovieRenderFilmProduction<VerdictSource>["playback"] =
         production.playback;
+      const reader: IAutoMovieProductionReader | undefined = playback?.production;
+      const eventSound = production.eventSound;
+      if (eventSound !== undefined && (eventSound !== true || reader === undefined))
+        refuseFilmMount(
+          production,
+          new Error("Event sound requires a retained playback production and eventSound: true."),
+          "Invalid event sound and film disposal both failed",
+        );
       let playedCues: IAutoMoviePlaybackEvent[] | undefined;
       let playbackDiagnostics: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> | undefined;
       let timeline: ReturnType<typeof productionTimeline> | undefined;
-      if (playback !== undefined) {
+      if (reader !== undefined) {
         const compiler: AutoMovieCompiler = new AutoMovieCompiler();
         try {
-          const reader = playback.production;
           timeline = productionTimeline(reader);
           const cues: ReturnType<typeof compiler.film.events> = readEvents(compiler.film, reader);
           if (cues.success) {
@@ -199,8 +206,6 @@ export function selectFilmSubject<VerdictSource>(
       }
       // Each optional member is read once, so a closure calls the member its
       // presence test saw.
-      const eventSound: IAutoMovieRenderFilmProduction<VerdictSource>["eventSound"] =
-        production.eventSound;
       const speak: IAutoMovieRenderFilmProduction<VerdictSource>["speak"] =
         production.speak?.bind(production);
       const optics: IAutoMovieRenderFilmProduction<VerdictSource>["optics"] =
@@ -240,23 +245,18 @@ export function selectFilmSubject<VerdictSource>(
           ? {}
           : { delivery: production.delivery }),
         ...(production.sound === undefined ? {} : { sound: production.sound }),
-        ...(eventSound === undefined
+        ...(eventSound === undefined || reader === undefined
           ? {}
           : {
               prepareSoundEvents: (): IAutoMovieMixFilmSound.IEventPreparation =>
-                lowerFilmEventSound(
-                  name,
-                  film,
-                  eventSound,
-                  timeline?.entries,
-                ),
+                lowerFilmEventSound(reader),
             }),
         ...(speak === undefined ? {} : { speak }),
         ...(playback === undefined
           ? {}
           : {
               cut: timeline,
-              production: playback.production,
+              production: reader,
               ...(playback.discontinuities === undefined
                 ? {}
                 : { trailDiscontinuities: playback.discontinuities }),
