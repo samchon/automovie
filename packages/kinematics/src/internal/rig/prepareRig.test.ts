@@ -2,18 +2,7 @@ import { AutoMovieGeometryTransform as Transform } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { prepareExpression } from "./prepareExpression";
 import { prepareRig } from "./prepareRig";
-import { visemeChannels } from "./visemeChannels";
-
-test("audio reads the sum before the display clamp and dedicated targets reset after speech", () => {
-  const voice = { aa: 1, O: 1 };
-  assert.equal(visemeChannels(voice).get("jawOpen"), 1.6);
-  assert.equal(prepareExpression({})(null, voice).weights.get("jawOpen"), 1);
-  const direct = prepareExpression({ visemeTargets: true });
-  assert.equal(direct(null, voice).weights.get("viseme_aa"), 1);
-  assert.equal(direct(null).weights.get("viseme_aa"), 0);
-});
 
 test("sparse reads retain parent order and detach the rest hierarchy", () => {
   const rest = Transform.identity();

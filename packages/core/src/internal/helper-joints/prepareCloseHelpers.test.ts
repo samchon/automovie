@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigOperations as Rig } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { nclose } from "@automovie/config";
 import { describe, test } from "vitest";
@@ -10,7 +11,6 @@ import type {
 
 import { prepareResolveExpressionJoints } from "../expression-joints/prepareResolveExpressionJoints";
 import { HELPER_TEST_SKELETON } from "../test/helper-joints/HELPER_TEST_SKELETON";
-import { prepareResolveHelperFollow } from "./prepareResolveHelperFollow";
 
 const CONTACT: number = 40;
 
@@ -55,8 +55,8 @@ function angle(pose: IAutoMoviePose, bone: IAutoMovieHelperPose["bone"]): number
   return pose.helpers?.find((h: IAutoMovieHelperPose): boolean => h.bone === bone)?.flexion ?? 0;
 }
 
-describe("prepareCloseHelpers through prepareResolveHelperFollow", (): void => {
-  const resolve = prepareResolveHelperFollow(SKELETON);
+describe("prepareCloseHelpers through Rig.prepareResolveHelperFollow", (): void => {
+  const resolve = Rig.prepareResolveHelperFollow(SKELETON);
 
   test("stops the closing turns at contact for any sum and keeps a sum short of it", (): void => {
     for (let upper: number = -30; upper <= 50; upper += 5)

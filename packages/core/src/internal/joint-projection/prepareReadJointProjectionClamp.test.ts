@@ -1,8 +1,8 @@
+import { AutoMovieGeometryRigOperations as Rig } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieJointPose } from "@automovie/interface";
 
-import { declareOwnedClamp } from "../joint-rom/declareOwnedClamp";
 import type { IJointClamp } from "./IJointClamp";
 import { prepareReadJointProjectionClamp } from "./prepareReadJointProjectionClamp";
 
@@ -16,7 +16,7 @@ function bend(joint: IAutoMovieJointPose): IAutoMovieJointPose {
 describe("prepareReadJointProjectionClamp", () => {
   test("calls a native clamp directly and returns its pose", () => {
     const shown: IAutoMovieJointPose = { ...JOINT, flexion: 120 };
-    const native: IJointClamp = declareOwnedClamp((): IAutoMovieJointPose => shown, LIMIT);
+    const native: IJointClamp = Rig.declareOwnedClamp((): IAutoMovieJointPose => shown, LIMIT);
     const admit = prepareReadJointProjectionClamp({ props: { clamp: bend }, initial: bend, nativeInitial: false });
     assert.equal(admit(native, JOINT), shown);
   });

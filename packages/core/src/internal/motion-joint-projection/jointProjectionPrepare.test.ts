@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigOperations as Rig } from "@automovie/geometry";
 import { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
@@ -9,8 +10,6 @@ import type {
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
-import { declareOwnedClamp } from "../joint-rom/declareOwnedClamp";
-import { prepareClampJointRomValues } from "../joint-rom/prepareClampJointRomValues";
 
 import type { AutoMovieCoreMotionJointProjection } from "../../motion/retarget/AutoMovieCoreMotionJointProjection";
 import { jointProjectionPrepare } from "./jointProjectionPrepare";
@@ -57,9 +56,9 @@ describe("jointProjectionPrepare", (): void => {
     flexion: { sign: -1, neutral: 10 },
     abduction: { sign: 1, neutral: -5 },
   };
-  const clampValues: ReturnType<typeof prepareClampJointRomValues> =
-    prepareClampJointRomValues("rightHand", constraint);
-  const nativeClamp: AutoMovieCoreMotionJointProjection.IProps["clamp"] = declareOwnedClamp(
+  const clampValues: ReturnType<typeof Rig.prepareClampJointRomValues> =
+    Rig.prepareClampJointRomValues("rightHand", constraint);
+  const nativeClamp: AutoMovieCoreMotionJointProjection.IProps["clamp"] = Rig.declareOwnedClamp(
     (joint: IAutoMovieJointPose): IAutoMovieJointPose =>
       clampValues(joint.flexion, joint.abduction, joint.twist, joint),
     constraint,
@@ -89,9 +88,9 @@ describe("jointProjectionPrepare", (): void => {
       abduction: { min: -25, max: 30 },
       twist: null,
     };
-    const values: ReturnType<typeof prepareClampJointRomValues> =
-      prepareClampJointRomValues("rightHand", box);
-    const clamp: AutoMovieCoreMotionJointProjection.IProps["clamp"] = declareOwnedClamp(
+    const values: ReturnType<typeof Rig.prepareClampJointRomValues> =
+      Rig.prepareClampJointRomValues("rightHand", box);
+    const clamp: AutoMovieCoreMotionJointProjection.IProps["clamp"] = Rig.declareOwnedClamp(
       (joint: IAutoMovieJointPose): IAutoMovieJointPose =>
         values(joint.flexion, joint.abduction, joint.twist, joint),
       box,

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigOperations as Rig } from "@automovie/geometry";
 import type { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
 import {
   AutoMovieGeometryJointRomOperations,
@@ -18,9 +19,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieCoreMotionJointProjection } from "../../motion/retarget/AutoMovieCoreMotionJointProjection";
-import type { IClamp } from "../joint-rom/IClamp";
-import type { IOwnedJointClamp } from "../joint-rom/IOwnedJointClamp";
-import { borrowClampJoint } from "../joint-rom/borrowClampJoint";
 
 import { GAMMA } from "./GAMMA";
 import type { IJointClamp } from "./IJointClamp";
@@ -331,7 +329,7 @@ export function prepareJointProjectionScores(
 
   function refreshClampCache(liveClamp: IJointClamp): void {
     cachedClamp = liveClamp;
-    const owned: IOwnedJointClamp | undefined = (liveClamp as IClamp).owned;
+    const owned: Rig.IOwnedJointClamp | undefined = (liveClamp as Rig.IClamp).owned;
     const constraint: IAutoMovieJointConstraint | null | undefined =
       owned !== undefined && owned.producer === liveClamp
         ? owned.constraint
@@ -916,7 +914,7 @@ export function prepareJointProjectionScores(
             const isNative: boolean =
               liveClamp === initialClamp
                 ? initialNative
-                : borrowClampJoint(liveClamp) !== undefined;
+                : Rig.borrowClampJoint(liveClamp) !== undefined;
             if (isNative) {
               admitted = liveClamp(candidatePose);
             } else {

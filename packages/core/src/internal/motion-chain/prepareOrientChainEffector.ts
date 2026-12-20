@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigOperations as Rig } from "@automovie/geometry";
 import {
   AutoMovieGeometryDefaultJointAxes,
   AutoMovieGeometryKinematicsOperations,
@@ -18,7 +19,6 @@ import type {
 import { AutoMovieCoreMotionChainTwist } from "../../motion/evaluation/AutoMovieCoreMotionChainTwist";
 import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
 import { AutoMovieCoreMotionJointProjection } from "../../motion/retarget/AutoMovieCoreMotionJointProjection";
-import { prepareClampJointToSkeletonOf } from "../joint-rom/prepareClampJointToSkeletonOf";
 import { AutoMovieGeometryJointRomOperations as SharedJointRom } from "@automovie/geometry";
 const readJointRomConstraint = SharedJointRom.readJointRomConstraint;
 
@@ -111,7 +111,7 @@ export function prepareOrientChainEffector(
         "jointToQuaternion axes",
       ),
       frame,
-      clamp: prepareClampJointToSkeletonOf(
+      clamp: Rig.prepareClampJointToSkeletonOf(
         bone,
         props.skeleton,
       ),

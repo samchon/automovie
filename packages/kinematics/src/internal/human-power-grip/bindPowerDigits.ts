@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometryKinematicsOperations as K,
+  AutoMovieGeometryRigOperations as Rig,
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone as Bone,
@@ -11,7 +12,6 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import { prepareConstraintPair } from "../joint-rom/prepareConstraintPair";
 import { motionFinding } from "../motion/motionFinding";
 import type { IBodyGeometry } from "../performance/IBodyGeometry";
 import type { IPowerLink } from "./IPowerLink";
@@ -57,7 +57,7 @@ export function bindPowerDigits(
         continue;
       }
       if (!capsule) continue;
-      const clamp = prepareConstraintPair(bone, constraint, () => K.swingTwistRangeOf(bone, skeleton)).joint;
+      const clamp = Rig.prepareConstraintClamp(bone, constraint, () => K.swingTwistRangeOf(bone, skeleton));
       const flat = clamp({ bone, flexion: 0, abduction: 0, twist: 0 });
       if (flat.flexion !== 0 || flat.abduction !== 0 || flat.twist !== 0)
         errors.push(motionFinding("motion.powerGrip", "range", path, bone, "an admitted flat pose",

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigOperations as Rig } from "@automovie/geometry";
 import {
   AutoMovieGeometryBinary64Operations,
   AutoMovieGeometryJointRomOperations,
@@ -21,7 +22,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareClampJointToSkeletonOf } from "../../joint-rom/prepareClampJointToSkeletonOf";
 
 import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
 const prepareResolvePose = SharedKinematics.prepareResolvePose;
@@ -73,7 +73,7 @@ export function prepareCurlChainUntilContact(
           (bone: AutoMovieHumanoidBone): ICurlLink => ({
             bone,
             index: BONE_INDEX[bone],
-            clamp: prepareClampJointToSkeletonOf(
+            clamp: Rig.prepareClampJointToSkeletonOf(
               bone,
               input.skeleton,
             ),

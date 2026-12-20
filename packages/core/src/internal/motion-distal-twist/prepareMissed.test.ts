@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigOperations as Rig } from "@automovie/geometry";
 import {
   AutoMovieGeometryKinematicsJointRotation,
   AutoMovieGeometryQuaternion,
@@ -7,7 +8,6 @@ import { describe, test } from "vitest";
 import type { IAutoMovieJointAxes, IAutoMovieJointPose } from "@automovie/interface";
 
 import { AutoMovieCoreMotionJointProjection } from "../../motion/retarget/AutoMovieCoreMotionJointProjection";
-import { prepareClampJointRom } from "../joint-rom/prepareClampJointRom";
 
 import { prepareMissed } from "./prepareMissed";
 
@@ -28,7 +28,7 @@ describe("prepareMissed", (): void => {
   const projector = AutoMovieCoreMotionJointProjection.prepare({
     domain: { bone: "leftHand", constraint: CONSTRAINT },
     basis: BASIS,
-    clamp: prepareClampJointRom("leftHand", CONSTRAINT),
+    clamp: Rig.prepareClampJointRom("leftHand", CONSTRAINT),
   });
   const compose = AutoMovieGeometryKinematicsJointRotation.prepareJointToQuaternionOnBasis(BASIS);
 

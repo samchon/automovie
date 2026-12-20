@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigOperations as Rig } from "@automovie/geometry";
 import type {
   AutoMovieGeometryDistalEndSwivelReadings,
   AutoMovieGeometryDistalTwistSwivelRange,
@@ -109,9 +110,6 @@ import { prepareResolveExpressionJoints as prepareResolveExpressionJointsOwner }
 import { visemeExpressionWeights as visemeExpressionWeightsOwner } from "../../internal/expression-joints/visemeExpressionWeights";
 import { aimYawPitch as aimYawPitchOwner } from "../../internal/gaze-aim/aimYawPitch";
 import { prepareGazeChainJoints as prepareGazeChainJointsOwner } from "../../internal/gaze-aim/prepareGazeChainJoints";
-import { prepareResolveLookAt as prepareResolveLookAtOwner } from "../../internal/gaze-aim/prepareResolveLookAt";
-import { clampHelperPose as clampHelperPoseOwner } from "../../internal/helper-joints/clampHelperPose";
-import { prepareResolveHelperFollow as prepareResolveHelperFollowOwner } from "../../internal/helper-joints/prepareResolveHelperFollow";
 import { prepareHingedArmArticulation as prepareHingedArmArticulationOwner } from "../../internal/hinged-arm-articulation/prepareHingedArmArticulation";
 import type { IHumanoidNeutralBounds as IHumanoidNeutralBoundsOwner } from "../../internal/humanoid-body-measure/IHumanoidNeutralBounds";
 import type { IMeasuredBody as IMeasuredBodyOwner } from "../../internal/humanoid-body-measure/IMeasuredBody";
@@ -133,22 +131,13 @@ import { resolveHumanoidSurfaceMirrored } from "../../internal/humanoid-surfaces
 import { resolveHumanoidSurfaceRayed } from "../../internal/humanoid-surfaces/resolveHumanoidSurfaceRayed";
 import { resolveHumanoidSurfaceTwin } from "../../internal/humanoid-surfaces/resolveHumanoidSurfaceTwin";
 import { resolveHumanoidSurfaces } from "../../internal/humanoid-surfaces/resolveHumanoidSurfaces";
-import { prepareAddJointMotions as prepareAddJointMotionsOwner } from "../../internal/joint-motions/prepareAddJointMotions";
-import type { IClamp } from "../../internal/joint-rom/IClamp";
 import type { IDistalEndSwivelArcsProps as IDistalEndSwivelArcsPropsOwner } from "../../internal/joint-rom/IDistalEndSwivelArcsProps";
 import type { IImmobileAxisSwivelsProps as IImmobileAxisSwivelsPropsOwner } from "../../internal/joint-rom/IImmobileAxisSwivelsProps";
 
 import type { ISwivelJoint as ISwivelJointOwner } from "../../internal/joint-rom/ISwivelJoint";
-import { borrowClampJoint as borrowClampJointOwner } from "../../internal/joint-rom/borrowClampJoint";
-import { clampJointToSkeletonOwnsConstraint as clampJointToSkeletonOwnsConstraintOwner } from "../../internal/joint-rom/clampJointToSkeletonOwnsConstraint";
 import { markRomOvershoot } from "../../internal/joint-rom/markRomOvershoot";
 import { prepareBoxExcludedSwivels as prepareBoxExcludedSwivelsOwner } from "../../internal/joint-rom/prepareBoxExcludedSwivels";
 import { prepareBoxLeastSwivels as prepareBoxLeastSwivelsOwner } from "../../internal/joint-rom/prepareBoxLeastSwivels";
-import { prepareClampJointRom as prepareClampJointRomOwner } from "../../internal/joint-rom/prepareClampJointRom";
-import { prepareClampJointToSkeleton as prepareClampJointToSkeletonOwner } from "../../internal/joint-rom/prepareClampJointToSkeleton";
-import { prepareClampJointToSkeletonOf as prepareClampJointToSkeletonOfOwner } from "../../internal/joint-rom/prepareClampJointToSkeletonOf";
-import { prepareClampJointToSkeletonResolved as prepareClampJointToSkeletonResolvedOwner } from "../../internal/joint-rom/prepareClampJointToSkeletonResolved";
-import { prepareClampPose as prepareClampPoseOwner } from "../../internal/joint-rom/prepareClampPose";
 import { prepareDistalEndSwivelArcs as prepareDistalEndSwivelArcsOwner } from "../../internal/joint-rom/prepareDistalEndSwivelArcs";
 import { prepareDistalEndSwivelMiss as prepareDistalEndSwivelMissOwner } from "../../internal/joint-rom/prepareDistalEndSwivelMiss";
 import { prepareDistalEndSwivelNearest as prepareDistalEndSwivelNearestOwner } from "../../internal/joint-rom/prepareDistalEndSwivelNearest";
@@ -158,7 +147,6 @@ import { prepareImmobileAxisSwivels as prepareImmobileAxisSwivelsOwner } from ".
 
 import { prepareRotatedJointRomScan as prepareRotatedJointRomScanOwner } from "../../internal/joint-rom/prepareRotatedJointRomScan";
 
-import { prepareSwingConeBlend as prepareSwingConeBlendOwner } from "../../internal/joint-rom/prepareSwingConeBlend";
 
 import { prepareValidateJointRom as prepareValidateJointRomOwner } from "../../internal/joint-rom/prepareValidateJointRom";
 import { AutoMovieGeometryJointRomOperations as SharedJointRom } from "@automovie/geometry";
@@ -350,7 +338,7 @@ export namespace AutoMovieCoreKinematics {
   export function prepareResolveLookAt(
     lookAt: IAutoMovieLookAt | undefined,
   ): (sample: IAutoMovieMotionSample) => IAutoMovieMotionSample {
-    return prepareResolveLookAtOwner(lookAt);
+    return Rig.prepareResolveLookAt(lookAt);
   }
 
   /**
@@ -401,7 +389,7 @@ export namespace AutoMovieCoreKinematics {
     skeleton: IAutoMovieSkeleton,
     motions: readonly IAutoMovieJointMotion[],
   ): (pose: IAutoMoviePose, weights: readonly number[]) => IAutoMoviePose {
-    return prepareAddJointMotionsOwner(skeleton, motions);
+    return Rig.prepareAddJointMotions(skeleton, motions);
   }
 
   /**
@@ -497,7 +485,7 @@ export namespace AutoMovieCoreKinematics {
     jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
     restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
   ): (pose: IAutoMoviePose) => IAutoMoviePose {
-    return prepareResolveHelperFollowOwner(skeleton, jointAxes, restFrames);
+    return Rig.prepareResolveHelperFollow(skeleton, jointAxes, restFrames);
   }
 
   /**
@@ -513,7 +501,7 @@ export namespace AutoMovieCoreKinematics {
     helper: Pick<IAutoMovieHelperBone, "constraint" | "slide">,
     pose: IAutoMovieHelperPose,
   ): IAutoMovieHelperPose {
-    return clampHelperPoseOwner(helper, pose);
+    return Rig.clampHelperPose(helper, pose);
   }
 
   /**
@@ -1734,7 +1722,7 @@ export namespace AutoMovieCoreKinematics {
     constraint: IAutoMovieJointConstraint,
     rig?: IAutoMoviePreparedJointRotationFrame,
   ): (joint: IAutoMovieJointPose) => IAutoMovieJointPose {
-    return prepareClampJointRomOwner(bone, constraint, rig);
+    return Rig.prepareClampJointRom(bone, constraint, rig);
   }
 
   /**
@@ -1763,7 +1751,7 @@ export namespace AutoMovieCoreKinematics {
     skeleton: IAutoMovieSkeleton,
     resolvedAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
   ): IAutoMovieClampPose.IJoints {
-    return prepareClampJointToSkeletonOwner(skeleton, resolvedAxes);
+    return Rig.prepareClampJointToSkeleton(skeleton, resolvedAxes);
   }
 
   /**
@@ -1799,7 +1787,7 @@ export namespace AutoMovieCoreKinematics {
     bone: IAutoMovieJointPose["bone"],
     skeleton: IAutoMovieSkeleton,
   ): (joint: IAutoMovieJointPose) => IAutoMovieJointPose {
-    return prepareClampJointToSkeletonOfOwner(bone, skeleton);
+    return Rig.prepareClampJointToSkeletonOf(bone, skeleton);
   }
 
   /**
@@ -1838,7 +1826,7 @@ export namespace AutoMovieCoreKinematics {
     found: IAutoMovieBone | undefined,
     readRig: () => IAutoMovieJointRotationFrame | undefined,
   ): (joint: IAutoMovieJointPose) => IAutoMovieJointPose {
-    return prepareClampJointToSkeletonResolvedOwner(bone, found, readRig);
+    return Rig.prepareClampJointToSkeletonResolved(bone, found, readRig);
   }
 
   /**
@@ -1856,9 +1844,9 @@ export namespace AutoMovieCoreKinematics {
    * strongly; release the borrowed function with its owning operation.
    */
   export function borrowClampJoint(
-    clamp: IClamp,
+    clamp: Rig.IClamp,
   ): ((joint: IAutoMovieJointPose) => IAutoMovieJointPose) | undefined {
-    return borrowClampJointOwner(clamp);
+    return Rig.borrowClampJoint(clamp);
   }
 
   /**
@@ -1871,10 +1859,10 @@ export namespace AutoMovieCoreKinematics {
    * clamp or retaining an input or projection result.
    */
   export function clampJointToSkeletonOwnsConstraint(
-    clamp: IClamp,
+    clamp: Rig.IClamp,
     constraint: IAutoMovieJointConstraint,
   ): boolean {
-    return clampJointToSkeletonOwnsConstraintOwner(clamp, constraint);
+    return Rig.clampJointToSkeletonOwnsConstraint(clamp, constraint);
   }
 
   /**
@@ -1900,7 +1888,7 @@ export namespace AutoMovieCoreKinematics {
   export function prepareClampPose(
     skeleton: IAutoMovieSkeleton,
   ): IAutoMovieClampPose.IPrepared {
-    return prepareClampPoseOwner(skeleton);
+    return Rig.prepareClampPose(skeleton);
   }
 
   /**
@@ -2082,7 +2070,7 @@ export namespace AutoMovieCoreKinematics {
     anchorAbduction: number,
     swingDeg: number,
   ): (flexion: number, abduction: number) => number {
-    return prepareSwingConeBlendOwner(anchorFlexion, anchorAbduction, swingDeg);
+    return Rig.prepareSwingConeBlend(anchorFlexion, anchorAbduction, swingDeg);
   }
 
   /**

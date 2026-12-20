@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigOperations as Rig } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { nclose } from "@automovie/config";
 import { describe, test } from "vitest";
@@ -6,7 +7,6 @@ import type { IAutoMovieHelperPose, IAutoMoviePose } from "@automovie/interface"
 import { prepareResolveExpressionJoints } from "../expression-joints/prepareResolveExpressionJoints";
 import { HELPER_DRIVER_TEST_SKELETON } from "../test/helper-joints/HELPER_DRIVER_TEST_SKELETON";
 import { HELPER_TEST_SKELETON } from "../test/helper-joints/HELPER_TEST_SKELETON";
-import { prepareResolveHelperFollow } from "./prepareResolveHelperFollow";
 
 function pose(eye: number | null, lid?: number): IAutoMoviePose {
   return {
@@ -27,8 +27,8 @@ function lid(followed: IAutoMoviePose): number {
   return found?.flexion ?? 0;
 }
 
-describe("prepareResolveHelperFollow", (): void => {
-  const follow = prepareResolveHelperFollow(HELPER_TEST_SKELETON);
+describe("Rig.prepareResolveHelperFollow", (): void => {
+  const follow = Rig.prepareResolveHelperFollow(HELPER_TEST_SKELETON);
 
   test("adds the share of the source angle its sign selects", (): void => {
     assert.ok(nclose(lid(follow(pose(20))), 10, 1e-12));
@@ -65,8 +65,8 @@ describe("prepareResolveHelperFollow", (): void => {
   });
 });
 
-describe("prepareResolveHelperFollow with pose-space drivers", (): void => {
-  const follow = prepareResolveHelperFollow(HELPER_DRIVER_TEST_SKELETON);
+describe("Rig.prepareResolveHelperFollow with pose-space drivers", (): void => {
+  const follow = Rig.prepareResolveHelperFollow(HELPER_DRIVER_TEST_SKELETON);
 
   function arm(flexion: number, abduction: number, twist: number = 0, own?: IAutoMovieHelperPose): IAutoMoviePose {
     return {
@@ -118,7 +118,7 @@ describe("prepareResolveHelperFollow with pose-space drivers", (): void => {
   test("refuses a driver whose examples are not distinct rotations", (): void => {
     assert.throws(
       () =>
-        prepareResolveHelperFollow({
+        Rig.prepareResolveHelperFollow({
           ...HELPER_DRIVER_TEST_SKELETON,
           drivers: [
             {

@@ -1,8 +1,8 @@
+import { AutoMovieGeometryRigOperations as Rig } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieJointPose } from "@automovie/interface";
 
-import { declareOwnedClamp } from "../joint-rom/declareOwnedClamp";
 import { prepareJointProjectionClamp } from "./prepareJointProjectionClamp";
 
 const RAW: IAutoMovieJointPose = { bone: "leftLowerArm", flexion: 140, abduction: null, twist: 5 };
@@ -13,7 +13,7 @@ function bend(joint: IAutoMovieJointPose): IAutoMovieJointPose {
 
 describe("prepareJointProjectionClamp", () => {
   test("records a native clamp and admits the raw pose as the reference", () => {
-    const clamp = declareOwnedClamp(bend, { flexion: { min: 0, max: 120 }, abduction: null, twist: null });
+    const clamp = Rig.declareOwnedClamp(bend, { flexion: { min: 0, max: 120 }, abduction: null, twist: null });
     const props = { clamp };
     const record = prepareJointProjectionClamp(props)(RAW);
     assert.equal(record.props, props);

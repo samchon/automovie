@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigOperations as Rig } from "@automovie/geometry";
 import {
   AutoMovieGeometryJointRomOperations,
   AutoMovieGeometryKinematicsJointRotation,
@@ -22,9 +23,6 @@ import { AutoMovieCoreMotionDistalTwist } from "../../motion/evaluation/AutoMovi
 import type { AutoMovieCoreMotionWristChord } from "../../motion/evaluation/AutoMovieCoreMotionWristChord";
 import { AutoMovieCoreMotionJointProjection } from "../../motion/retarget/AutoMovieCoreMotionJointProjection";
 import type { AutoMovieCoreMotionJointProjectionReader } from "../../motion/retarget/AutoMovieCoreMotionJointProjectionReader";
-import type { IClamp } from "../joint-rom/IClamp";
-import type { IOwnedJointClamp } from "../joint-rom/IOwnedJointClamp";
-import { prepareClampJointToSkeletonOf } from "../joint-rom/prepareClampJointToSkeletonOf";
 
 import { AutoMovieGeometryJointRomOperations as SharedJointRom } from "@automovie/geometry";
 const readJointRomConstraint = SharedJointRom.readJointRomConstraint;
@@ -58,13 +56,13 @@ export function prepareSolveProjection(
   // its candidates, or prepared once per skeleton and bone.
   const clampLower: (joint: IAutoMovieJointPose) => IAutoMovieJointPose =
     props.clamps?.lower ??
-    prepareClampJointToSkeletonOf(
+    Rig.prepareClampJointToSkeletonOf(
       props.lower,
       props.skeleton,
     );
   const clampEffector: (joint: IAutoMovieJointPose) => IAutoMovieJointPose =
     props.clamps?.effector ??
-    prepareClampJointToSkeletonOf(
+    Rig.prepareClampJointToSkeletonOf(
       props.effector,
       props.skeleton,
     );
@@ -81,7 +79,7 @@ export function prepareSolveProjection(
   let fixedAMax: number = 0;
   let fixedTNull: boolean = false;
   let fixedHasPlainBox: boolean = false;
-  const ownedLower: IOwnedJointClamp | undefined = (clampLower as IClamp).owned;
+  const ownedLower: Rig.IOwnedJointClamp | undefined = (clampLower as Rig.IClamp).owned;
   if (ownedLower !== undefined && ownedLower.producer === clampLower) {
     const c: IAutoMovieJointConstraint | null | undefined =
       ownedLower.constraint;

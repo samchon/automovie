@@ -1,17 +1,12 @@
 import {
   AutoMovieGeometryGazeAimOperations as Gaze,
   AutoMovieGeometryKinematicsOperations as K,
+  AutoMovieGeometryRigOperations as Rig,
   AutoMovieGeometrySkinning as Skinning,
 } from "@automovie/geometry";
 import type { IAutoMovieCompilerMotion as Motion } from "@automovie/interface";
 
-import { prepareResolveLookAt } from "../gaze-aim/prepareResolveLookAt";
-import { prepareResolveHelperFollow } from "../helper-joints/prepareResolveHelperFollow";
-import { prepareAddJointMotions } from "../joint-motions/prepareAddJointMotions";
-import { prepareClampJointToSkeleton } from "../joint-rom/prepareClampJointToSkeleton";
-import { prepareClampPose } from "../joint-rom/prepareClampPose";
 import { constraintResult } from "./constraintResult";
-import { prepareExpression } from "./prepareExpression";
 
 export function prepareRig(input: Motion.IRig): ReturnType<Motion["prepareRig"]> {
   return constraintResult("$input.skeleton", () => {
@@ -20,13 +15,13 @@ export function prepareRig(input: Motion.IRig): ReturnType<Motion["prepareRig"]>
     const topology = K.indexSkeletonTopology(skeleton);
     const resolve = K.prepareResolvePose(skeleton, jointAxes, restFrames, topology);
     const bindings = [...(rig.expressionJoints ?? []), ...(rig.visemeJoints ?? [])];
-    const channels = prepareExpression(rig);
+    const channels = Rig.prepareExpression(rig);
     const clamp = bindings.length || rig.clampToRom
-      ? prepareClampJointToSkeleton(skeleton, K.skeletonJointAxes(skeleton, jointAxes)) : undefined;
-    const add = bindings.length ? prepareAddJointMotions(skeleton, bindings, clamp) : null;
-    const gaze = prepareResolveLookAt(rig.lookAt);
-    const limit = rig.clampToRom ? prepareClampPose(skeleton, clamp) : null;
-    const follow = prepareResolveHelperFollow(skeleton, jointAxes, restFrames);
+      ? Rig.prepareClampJointToSkeleton(skeleton, K.skeletonJointAxes(skeleton, jointAxes)) : undefined;
+    const add = bindings.length ? Rig.prepareAddJointMotions(skeleton, bindings, clamp) : null;
+    const gaze = Rig.prepareResolveLookAt(rig.lookAt);
+    const limit = rig.clampToRom ? Rig.prepareClampPose(skeleton, clamp) : null;
+    const follow = Rig.prepareResolveHelperFollow(skeleton, jointAxes, restFrames);
     const helpers = skeleton.helpers ?? [];
     const locals = Skinning.prepareHelperLocals(helpers, helpers.some((bone) => bone.segmentTwist)
       ? resolve({ skeleton: skeleton.id, root: null, joints: [] }) : undefined);

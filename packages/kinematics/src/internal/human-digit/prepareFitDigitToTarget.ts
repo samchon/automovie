@@ -2,6 +2,7 @@ import {
   AutoMovieGeometryJointRomOperations,
   AutoMovieGeometryKinematicsOperations,
   AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigOperations as Rig,
   AutoMovieGeometrySkeletonBonesOperations,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -19,9 +20,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IClamp } from "../joint-rom/IClamp";
-import { declareOwnedClamp } from "../joint-rom/declareOwnedClamp";
-import { prepareConstraintPair } from "../joint-rom/prepareConstraintPair";
 import type { IJacobianVariable } from "./jacobian/IJacobianVariable";
 import { prepareDirectionJacobian } from "./jacobian/prepareDirectionJacobian";
 import { preparePointJacobian } from "./jacobian/preparePointJacobian";
@@ -126,16 +124,13 @@ export function prepareFitDigitToTarget(
   const axesOf: readonly IDigitAxisReader[] | undefined = separable
     ? prepareDigitAxes(input, links, variables, records, effectorIndex)
     : undefined;
-  const clamps: readonly IClamp[] | undefined =
+  const clamps: readonly Rig.IClamp[] | undefined =
     axesOf === undefined
-      ? links.map(({ bone, constraint }: IDigitLink): IClamp =>
-          declareOwnedClamp(
-            prepareConstraintPair(
-              bone,
-              constraint,
-              (): IAutoMovieJointRotationFrame | undefined => swingTwistRangeOf(bone, skeleton),
-            ).joint,
+      ? links.map(({ bone, constraint }: IDigitLink): Rig.IClamp =>
+          Rig.prepareConstraintClamp(
+            bone,
             constraint,
+            (): IAutoMovieJointRotationFrame | undefined => swingTwistRangeOf(bone, skeleton),
           ),
         )
       : undefined;

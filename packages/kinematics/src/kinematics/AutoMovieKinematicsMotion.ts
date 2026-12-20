@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigOperations as Rig } from "@automovie/geometry";
 import { AutoMovieHumanPhysicalStandingPose } from "@automovie/human";
 import type {
   IAutoMovieCompilerMotion as Motion,
@@ -21,11 +22,8 @@ import { installRecording } from "../internal/playback/installRecording";
 import { installSimulation } from "../internal/playback/installSimulation";
 import { installProgram } from "../internal/program/installProgram";
 import { constraintResult } from "../internal/rig/constraintResult";
-import { prepareExpression } from "../internal/rig/prepareExpression";
 import { preparePlayback } from "../internal/rig/preparePlayback";
 import { prepareRig } from "../internal/rig/prepareRig";
-import { validatePose } from "../internal/rig/validatePose";
-import { visemeChannels } from "../internal/rig/visemeChannels";
 import { prepareScene } from "../internal/scene-graph/resolve/prepareScene";
 
 function movements(
@@ -50,16 +48,16 @@ export namespace AutoMovieKinematicsMotion {
       return {
         inspection: { ...AutoMoviePhysicsInspection, simulation },
         frame,
-        validatePose,
+        validatePose: Rig.validatePose,
         prepareRig,
         preparePlayback,
         prepareScene,
         pinStance,
         garment,
         ...presentation,
-        visemes: (input) => constraintResult("$input.visemes", () => visemeChannels(input)),
+        visemes: (input) => constraintResult("$input.visemes", () => Rig.visemeChannels(input)),
         expression: (input) => constraintResult("$input.expression",
-          () => prepareExpression(input)(input.expression, input.visemes).weights),
+          () => Rig.prepareExpression(input)(input.expression, input.visemes).weights),
         fitStanding: AutoMovieHumanPhysicalStandingPose.fit,
         prepareClip,
         simulate,

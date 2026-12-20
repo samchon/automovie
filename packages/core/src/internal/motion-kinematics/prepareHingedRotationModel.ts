@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigOperations as Rig } from "@automovie/geometry";
 import {
   AutoMovieGeometryJointRomOperations,
   AutoMovieGeometryKinematicsJointRotation,
@@ -17,7 +18,6 @@ import type {
 
 import { AutoMovieCoreMotionDistalTwist } from "../../motion/evaluation/AutoMovieCoreMotionDistalTwist";
 import { AutoMovieCoreMotionJointProjection } from "../../motion/retarget/AutoMovieCoreMotionJointProjection";
-import { prepareClampJointToSkeletonOf } from "../joint-rom/prepareClampJointToSkeletonOf";
 
 import { AutoMovieGeometryJointRomOperations as SharedJointRom } from "@automovie/geometry";
 const readJointRomConstraint = SharedJointRom.readJointRomConstraint;
@@ -59,13 +59,13 @@ export function prepareHingedRotationModel(
     source.restFrames?.[effector];
   const clampLower: (joint: IAutoMovieJointPose) => IAutoMovieJointPose =
     rig?.clamp(lowerBone) ??
-    prepareClampJointToSkeletonOf(
+    Rig.prepareClampJointToSkeletonOf(
       lowerBone,
       source.skeleton,
     );
   const clampEffector: (joint: IAutoMovieJointPose) => IAutoMovieJointPose =
     rig?.clamp(effector) ??
-    prepareClampJointToSkeletonOf(
+    Rig.prepareClampJointToSkeletonOf(
       effector,
       source.skeleton,
     );

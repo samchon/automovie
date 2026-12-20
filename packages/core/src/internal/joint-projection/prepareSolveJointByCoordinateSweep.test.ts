@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigOperations as Rig } from "@automovie/geometry";
 import { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -7,8 +8,6 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { declareOwnedClamp } from "../joint-rom/declareOwnedClamp";
-import { prepareClampJointRomValues } from "../joint-rom/prepareClampJointRomValues";
 
 import type { IJointClamp } from "./IJointClamp";
 import type { IJointProjectionClamp } from "./IJointProjectionClamp";
@@ -71,8 +70,8 @@ describe("prepareSolveJointByCoordinateSweep", () => {
       twist: { min: -70, max: 70 },
       swingDeg: 75,
     };
-    const clampValues = prepareClampJointRomValues("leftUpperArm", constraint);
-    const nativeClamp: IJointClamp = declareOwnedClamp(
+    const clampValues = Rig.prepareClampJointRomValues("leftUpperArm", constraint);
+    const nativeClamp: IJointClamp = Rig.declareOwnedClamp(
       (joint: IAutoMovieJointPose): IAutoMovieJointPose =>
         clampValues(joint.flexion, joint.abduction, joint.twist, joint),
       constraint,

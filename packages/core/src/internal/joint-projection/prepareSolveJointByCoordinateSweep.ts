@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigOperations as Rig } from "@automovie/geometry";
 import {
   AutoMovieGeometryRotationOperations,
   AutoMovieGeometryScalarArithmeticOperations,
@@ -8,7 +9,6 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { borrowClampJoint } from "../joint-rom/borrowClampJoint";
 
 import type { IComposed } from "./IComposed";
 import type { ICoordinateSweepFixed } from "./ICoordinateSweepFixed";
@@ -149,7 +149,7 @@ export function prepareSolveJointByCoordinateSweep({
       cachedNative =
         liveClamp === clamp.initial
           ? clamp.nativeInitial
-          : borrowClampJoint(liveClamp) !== undefined;
+          : Rig.borrowClampJoint(liveClamp) !== undefined;
       return cachedNative;
     }
 

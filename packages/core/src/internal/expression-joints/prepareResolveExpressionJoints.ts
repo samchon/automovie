@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigOperations as Rig } from "@automovie/geometry";
 import type {
   AutoMovieSkinJoint,
   IAutoMovieExpressionJoint,
@@ -10,7 +11,6 @@ import type {
 } from "@automovie/interface";
 
 import { expressionChannelWeights } from "../expression-channels/expressionChannelWeights";
-import { prepareAddJointMotions } from "../joint-motions/prepareAddJointMotions";
 import { speakingVisemeShare } from "./speakingVisemeShare";
 
 /**
@@ -55,7 +55,7 @@ export function prepareResolveExpressionJoints(
     pose: IAutoMoviePose,
     weights: readonly number[],
   ) => IAutoMoviePose =
-    prepareAddJointMotions(skeleton, motions);
+    Rig.prepareAddJointMotions(skeleton, motions);
   const owned: Set<AutoMovieSkinJoint> = new Set(
     visemeBindings.map(
       (b: IAutoMovieVisemeJoint): AutoMovieSkinJoint => b.joint,

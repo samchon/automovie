@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigOperations as Rig } from "@automovie/geometry";
 import {
   AutoMovieGeometryJointRomOperations,
   AutoMovieGeometryKinematicsJointRotation,
@@ -35,10 +36,6 @@ import { prepareJointRotationCoefficientDots } from "../joint-projection/prepare
 import { preparePairJointProjection } from "../joint-projection/preparePairJointProjection";
 import { prepareReadJointProjectionClamp } from "../joint-projection/prepareReadJointProjectionClamp";
 import { prepareSolveJointByCoordinateSweep } from "../joint-projection/prepareSolveJointByCoordinateSweep";
-import type { IClamp } from "../joint-rom/IClamp";
-import type { IOwnedJointClamp } from "../joint-rom/IOwnedJointClamp";
-import { borrowClampJoint } from "../joint-rom/borrowClampJoint";
-import { clampJointToSkeletonOwnsConstraint } from "../joint-rom/clampJointToSkeletonOwnsConstraint";
 
 import {
   prepareBilinearAngleBoxCandidates,
@@ -205,7 +202,7 @@ export function jointProjectionPrepare(
     mobile[0] === "flexion" &&
     mobile[1] === "abduction" &&
     (props.frame?.twist?.neutral ?? 0) === 0 &&
-    clampJointToSkeletonOwnsConstraint(props.clamp, constraint)
+    Rig.clampJointToSkeletonOwnsConstraint(props.clamp, constraint)
       ? prepareCardinalWristChord(props.basis, ranges[0]!, ranges[1]!)
       : undefined;
 
@@ -278,7 +275,7 @@ export function jointProjectionPrepare(
     canFastBox &&
     hasSecond &&
     constraint !== null &&
-    clampJointToSkeletonOwnsConstraint(props.clamp, constraint) &&
+    Rig.clampJointToSkeletonOwnsConstraint(props.clamp, constraint) &&
     prepareFlexedCeiling(constraint, "abduction") === null &&
     prepareFlexedCeiling(constraint, "twist") === null &&
     ranges[0]!.min < ranges[0]!.max &&
@@ -373,7 +370,7 @@ export function jointProjectionPrepare(
 
   function refreshClampCache(liveClamp: IJointClamp): void {
     cachedClamp = liveClamp;
-    const owned: IOwnedJointClamp | undefined = (liveClamp as IClamp).owned;
+    const owned: Rig.IOwnedJointClamp | undefined = (liveClamp as Rig.IClamp).owned;
     const isOwned: boolean =
       owned !== undefined && owned.producer === liveClamp;
     cachedNative = isOwned;
@@ -1046,7 +1043,7 @@ export function jointProjectionPrepare(
           cosine: IAutoMovieQuaternion,
           sine: IAutoMovieQuaternion,
         ): IAutoMoviePrepareJointRotationProjection.ISwivelCandidates =>
-          borrowClampJoint(props.clamp) === undefined
+          Rig.borrowClampJoint(props.clamp) === undefined
             ? null
             : coefficientDots!.swivels(fixed, cosine, sine)
       : (): null => null;

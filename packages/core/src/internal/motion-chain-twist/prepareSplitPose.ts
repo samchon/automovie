@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigOperations as Rig } from "@automovie/geometry";
 import {
   AutoMovieGeometryDefaultJointAxes,
   AutoMovieGeometryKinematicsJointRotation,
@@ -20,7 +21,6 @@ import type {
 import type { AutoMovieCoreMotionChainTwist } from "../../motion/evaluation/AutoMovieCoreMotionChainTwist";
 import { AutoMovieCoreMotionDistalTwist } from "../../motion/evaluation/AutoMovieCoreMotionDistalTwist";
 import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
-import { prepareClampJointToSkeletonOf } from "../joint-rom/prepareClampJointToSkeletonOf";
 
 import type { IPlaced } from "./IPlaced";
 import type { IRecords } from "./IRecords";
@@ -55,7 +55,7 @@ export function prepareSplitPose(
   const records: (pose: IAutoMoviePose) => IRecords = prepareRecords(chain);
   const clamp: (joint: IAutoMovieJointPose) => IAutoMovieJointPose =
     rig?.clamp(chain.lower) ??
-    prepareClampJointToSkeletonOf(
+    Rig.prepareClampJointToSkeletonOf(
       chain.lower,
       skeleton,
     );
@@ -107,7 +107,7 @@ export function prepareSplitPose(
       lower: clamp,
       effector:
         rig?.clamp(chain.effector) ??
-        prepareClampJointToSkeletonOf(
+        Rig.prepareClampJointToSkeletonOf(
           chain.effector,
           skeleton,
         ),

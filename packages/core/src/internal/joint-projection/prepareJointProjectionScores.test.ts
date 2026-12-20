@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigOperations as Rig } from "@automovie/geometry";
 import { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -8,8 +9,6 @@ import type {
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
-import { declareOwnedClamp } from "../joint-rom/declareOwnedClamp";
-import { prepareClampJointRomValues } from "../joint-rom/prepareClampJointRomValues";
 
 import type { IJointClamp } from "./IJointClamp";
 import type { IJointProjectionClamp } from "./IJointProjectionClamp";
@@ -72,8 +71,8 @@ describe("prepareJointProjectionScores", () => {
       abduction: { min: -30, max: 35 },
       twist: null,
     };
-    const clampValues = prepareClampJointRomValues("rightHand", constraint);
-    const nativeClamp: IJointClamp = declareOwnedClamp(
+    const clampValues = Rig.prepareClampJointRomValues("rightHand", constraint);
+    const nativeClamp: IJointClamp = Rig.declareOwnedClamp(
       (joint: IAutoMovieJointPose): IAutoMovieJointPose =>
         clampValues(joint.flexion, joint.abduction, joint.twist, joint),
       constraint,
@@ -182,7 +181,7 @@ describe("prepareJointProjectionScores", () => {
       abduction: null,
       twist: { min: -90, max: 90 },
     };
-    const nativeClamp: IJointClamp = declareOwnedClamp(
+    const nativeClamp: IJointClamp = Rig.declareOwnedClamp(
       (joint: IAutoMovieJointPose): IAutoMovieJointPose => ({
         bone: joint.bone,
         flexion: joint.flexion === null ? null : 0,

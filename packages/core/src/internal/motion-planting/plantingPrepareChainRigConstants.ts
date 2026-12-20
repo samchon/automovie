@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigOperations as Rig } from "@automovie/geometry";
 import {
   AutoMovieGeometryDefaultJointAxes,
   AutoMovieGeometryHingedArmFitOperations,
@@ -28,7 +29,6 @@ import { AutoMovieCoreMotionDistalTwist } from "../../motion/evaluation/AutoMovi
 import { AutoMovieCoreMotionJointProjection } from "../../motion/retarget/AutoMovieCoreMotionJointProjection";
 import type { AutoMovieCoreMotionPlanting } from "../../motion/retarget/AutoMovieCoreMotionPlanting";
 
-import { prepareClampJointToSkeletonResolved } from "../joint-rom/prepareClampJointToSkeletonResolved";
 
 import { prepareRotatedJointRomScan } from "../joint-rom/prepareRotatedJointRomScan";
 import { AutoMovieGeometryJointRomOperations as SharedJointRom } from "@automovie/geometry";
@@ -132,7 +132,7 @@ export function plantingPrepareChainRigConstants(
           basis,
           frame,
         ),
-      clamp: prepareClampJointToSkeletonResolved(
+      clamp: Rig.prepareClampJointToSkeletonResolved(
         bone,
         record,
         (): IAutoMovieJointRotationFrame | undefined => range,

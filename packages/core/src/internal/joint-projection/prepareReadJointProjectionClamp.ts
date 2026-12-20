@@ -1,6 +1,6 @@
+import { AutoMovieGeometryRigOperations as Rig } from "@automovie/geometry";
 import type { IAutoMovieJointPose } from "@automovie/interface";
 
-import { borrowClampJoint } from "../joint-rom/borrowClampJoint";
 import type { IJointClamp } from "./IJointClamp";
 import type { IJointProjectionClamp } from "./IJointProjectionClamp";
 
@@ -23,7 +23,7 @@ export function prepareReadJointProjectionClamp({
     joint: IAutoMovieJointPose,
   ): IAutoMovieJointPose => {
     const native: boolean =
-      clamp === initial ? nativeInitial : borrowClampJoint(clamp) !== undefined;
+      clamp === initial ? nativeInitial : Rig.borrowClampJoint(clamp) !== undefined;
     if (native) return clamp(joint);
     const shown: IAutoMovieJointPose = Reflect.apply(clamp, props, [joint]);
     return {
