@@ -119,6 +119,15 @@ test("a use fitted at closure retains its tangent and removes the second pickup 
   }], new Map([["a", { ...actor, human: true }]]));
   assert.ok(goals.success && goals.value[0]!.pickup);
   assert.equal(resolutions, before);
+
+  // An axial tool held at full reach cannot take a transverse grip.
+  // The wrist must already coincide with the entered wrist at closure.
+  const axial = { position: attachment.position, rotation: { x: 1, y: 0, z: 0, w: 0 } };
+  const bench = Rigid.prepareParent(axial)(target);
+  const driver = prepareUseHandle(actor, subject, "right", "take", bench, origin, grip, tip,
+    { tip: "tip", line: "forearm" }, "round", 0.02);
+  assert.ok(driver.success, JSON.stringify(driver));
+  assert.deepEqual(driver.value.handle, axial);
 });
 
 test("a free pickup samples one FK per interior pose and retains the exact closure goal", () => {

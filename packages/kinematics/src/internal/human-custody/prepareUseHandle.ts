@@ -74,13 +74,22 @@ export function prepareUseHandle(
   const usePole = point(bend);
   const shoulderWorld = point(shoulder);
   const entered = V.subtract(pole, shoulderWorld);
-  // The handle runs along local X. The grip site faces into the handle
-  // along its Y and spans the hand along Z. Try both directions of wrap.
+  // The handle runs along local X. A transverse wrap puts that axis
+  // across the hand (grip Z). For a round shaft presented in line with
+  // the forearm, also try a lengthwise hold (grip X). Both oppose the
+  // surface normal and keep the grip on the measured cylinder.
+  const transverse = [
+    { x: Math.SQRT1_2, y: 0, z: Math.SQRT1_2, w: 0 },
+    { x: -Math.SQRT1_2, y: 0, z: Math.SQRT1_2, w: 0 },
+  ];
+  const wraps = symmetry === "round" && use.line === "forearm"
+    ? [{ x: 1, y: 0, z: 0, w: 0 }, { x: 0, y: 0, z: 1, w: 0 }, ...transverse]
+    : transverse;
   for (const angle of rotations) {
     const spin = roll(angle);
     const position = Q.rotateVector(spin, { x: 0, y: diameter / 2, z: 0 });
-    for (const sign of [1, -1]) {
-      const rotation = Q.multiply(spin, { x: sign * Math.SQRT1_2, y: 0, z: Math.SQRT1_2, w: 0 });
+    for (const wrap of wraps) {
+      const rotation = Q.multiply(spin, wrap);
       const attachment = approach({ position, rotation });
       const wrist = joint(close(attachment));
       if (V.distance(shoulderWorld, wrist.position) > upper + lower) continue;
