@@ -3,12 +3,14 @@ import type {
   IAutoMovieResolvedCamera,
   IAutoMovieShotExposure,
   IAutoMovieShotLens,
+  IAutoMovieSurfaceGraphic,
 } from "../cinematics";
 import type { IAutoMovieCompilerEnvironment } from "../compiler";
 import type { IAutoMovieCompiledEnvironment, IAutoMovieEnvironmentLightSet } from "../environment";
 import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "../geometry";
 import type { IAutoMovieMesh } from "../model";
 import type { IAutoMoviePerformanceReader } from "../motion";
+import type { IAutoMovieFontSource } from "../typography";
 
 /** A resolved shot at one source instant, with no dependency on an edit. */
 export interface IAutoMovieFilmView {
@@ -27,6 +29,10 @@ export interface IAutoMovieFilmView {
   readonly flames: readonly IAutoMovieFilmView.IFlame[];
   /** Selected materials at the same shot second and limit side as the picture. */
   readonly practicalSurfaces: readonly IAutoMovieFilmView.ISurface[];
+  /** Active keys in track order, selected on the same clock as the materials. */
+  readonly surfaceGraphics: readonly IAutoMovieFilmView.IGraphic[];
+  /** Font resources belonging to this retained shot. */
+  readonly fonts: readonly IAutoMovieFontSource[];
   /** Actual pose after clearance. All optical reads use this pose. */
   readonly camera: IAutoMovieResolvedCamera;
   readonly projection: IAutoMovieFilmView.IProjection;
@@ -44,6 +50,21 @@ export interface IAutoMovieFilmView {
 }
 
 export namespace IAutoMovieFilmView {
+  /** Graphic selected for a placed display, including a moving rigid carrier. */
+  export interface IGraphic {
+    /** Placement id and the surface affordance on that placement. */
+    readonly node: string;
+    readonly surface: string;
+    /**
+     * Zero-based key index within this retained shot's track.
+     *
+     * @minimum 0
+     * @multipleOf 1
+     */
+    readonly key: number;
+    readonly graphic: IAutoMovieSurfaceGraphic;
+  }
+
   /** A flame ready to draw on a particular moving placement. */
   export interface IFlame {
     /** Shot-local cue id. */

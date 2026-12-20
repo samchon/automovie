@@ -1,9 +1,11 @@
 import type { IAutoMovieCompilerNode, IAutoMovieCompilerUse } from "../compiler";
 import type { IAutoMovieShotEventContract } from "../production";
 import type { IAutoMovieScene } from "../scene";
+import type { IAutoMovieFontSource } from "../typography";
 import type { IAutoMovieEditorialMarker } from "./IAutoMovieEditorialMarker";
 import type { IAutoMovieFlameCue } from "./IAutoMovieFlameCue";
 import type { IAutoMoviePracticalSurfaceTrack } from "./IAutoMoviePracticalSurfaceTrack";
+import type { IAutoMovieSurfaceGraphicTrack } from "./IAutoMovieSurfaceGraphicTrack";
 import type {
   IAutoMovieShotBound,
   IAutoMovieShotClearance,
@@ -43,6 +45,10 @@ export interface IAutoMovieShot extends IAutoMovieCompilerNode {
   readonly flames?: readonly IAutoMovieFlameCue[];
   /** One material track per placed part, keyed in shot seconds. */
   readonly practicalSurfaces?: readonly IAutoMoviePracticalSurfaceTrack[];
+  /** One graphic track per placed display surface, keyed in shot seconds. */
+  readonly surfaceGraphics?: readonly IAutoMovieSurfaceGraphicTrack[];
+  /** Fonts referenced by this shot's graphic keys. */
+  readonly fonts?: readonly IAutoMovieFontSource[];
   readonly placement: IAutoMovieShotPlacement;
   readonly solve: IAutoMovieShotSolve;
   readonly lens: IAutoMovieShotLens;
