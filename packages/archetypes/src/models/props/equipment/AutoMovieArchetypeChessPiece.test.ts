@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { TABLETOP_INPUTS } from "../../../executable/cases/internal/TABLETOP_INPUTS";
+import { prepareStationery, stationerySite } from "../../../internal/test/archetypes/prepareStationery";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeChessPiece } from "./AutoMovieArchetypeChessPiece";
 
 /**
@@ -22,20 +23,20 @@ describe("AutoMovieArchetypeChessPiece", (): void => {
   test("stands each piece of either side at FIDE's height on a base 40 to 50 percent of it, the widest part", (): void => {
     for (const kind of AutoMovieArchetypeChessPiece.KINDS)
       for (const side of AutoMovieArchetypeChessPiece.SIDES) {
-        const piece = requireArchetypeFixture(AutoMovieArchetypeChessPiece.create({ kind, side }));
+        const { reader, model: piece } = prepareStationery(AutoMovieArchetypeChessPiece.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeChessPiece.test.ts", line: 26, column: 60 }, mass: TABLETOP_INPUTS.pieces[kind], kind, side }));
         const height: number = HEIGHTS[kind];
-        const y = archetypeExtent(piece, "y");
+        const y = archetypeExtent(reader, "y");
         assert.ok(Math.abs(y.low) <= 1e-12 && Math.abs(y.high - height) <= 1e-12, `${kind} ${side} height`);
-        const base: number = archetypeExtent(piece, "x", ["base"]).size;
+        const base: number = archetypeExtent(reader, "x", ["base"]).size;
         assert.ok(base / height >= 0.4 && base / height <= 0.5, `${kind} ${side} base ${base / height}`);
-        assert.ok(archetypeExtent(piece, "x").size <= base + 1e-12, `${kind} ${side} the base is the widest part`);
-        assert.equal(piece.affordance("base").frame.translation.y, 0, `${kind} ${side} base socket on the floor`);
+        assert.ok(archetypeExtent(reader, "x").size <= base + 1e-12, `${kind} ${side} the base is the widest part`);
+        assert.equal(stationerySite(piece, "base").frame.translation.y, 0, `${kind} ${side} base socket on the floor`);
       }
   });
 
   test("pinches the piece below the head", (): void => {
-    const piece = requireArchetypeFixture(AutoMovieArchetypeChessPiece.create({ kind: "queen", side: "black" }));
-    const grip: number = piece.affordance("grip").frame.translation.y;
-    assert.ok(grip > archetypeExtent(piece, "y", ["body"]).low && grip < archetypeExtent(piece, "y", ["head"]).high, `${grip}`);
+    const { reader, model: piece } = prepareStationery(AutoMovieArchetypeChessPiece.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeChessPiece.test.ts", line: 38, column: 56 }, mass: TABLETOP_INPUTS.pieces.queen, kind: "queen", side: "black" }));
+    const grip: number = stationerySite(piece, "grip").frame.translation.y;
+    assert.ok(grip > archetypeExtent(reader, "y", ["body"]).low && grip < archetypeExtent(reader, "y", ["head"]).high, `${grip}`);
   });
 });

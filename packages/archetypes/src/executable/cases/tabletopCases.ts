@@ -1,3 +1,4 @@
+import { TABLETOP_INPUTS } from "./internal/TABLETOP_INPUTS";
 import { STATIONERY_INPUTS } from "./internal/STATIONERY_INPUTS";
 import { AutoMovieArchetypeBanknote } from "../../models/props/equipment/AutoMovieArchetypeBanknote";
 import { AutoMovieArchetypeChessPiece } from "../../models/props/equipment/AutoMovieArchetypeChessPiece";
@@ -95,10 +96,7 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "tabletop-gaming-chip": {
-    create: () => ({
-      success: true,
-      value: AutoMovieArchetypeGamingChip.create(),
-    }),
+    create: () => AutoMovieArchetypeGamingChip.create({ location: { file: "src/executable/cases/tabletopCases.ts", line: 99, column: 19 }, ...TABLETOP_INPUTS.chip }),
     promises: [
       RESTING,
       measures("x", "diameter"),
@@ -106,10 +104,7 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "tabletop-banknote": {
-    create: () => ({
-      success: true,
-      value: AutoMovieArchetypeBanknote.create(),
-    }),
+    create: () => AutoMovieArchetypeBanknote.create({ location: { file: "src/executable/cases/tabletopCases.ts", line: 107, column: 19 } }),
     promises: [
       RESTING,
       measures("x", "length"),
@@ -118,11 +113,11 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "tabletop-chess-king": {
-    create: () => AutoMovieArchetypeChessPiece.create({ kind: "king" }),
+    create: () => AutoMovieArchetypeChessPiece.create({ location: { file: "src/executable/cases/tabletopCases.ts", line: 116, column: 19 }, mass: TABLETOP_INPUTS.pieces.king, kind: "king" }),
     promises: [RESTING, measures("y", "height")],
   },
   "tabletop-chess-pawn": {
-    create: () => AutoMovieArchetypeChessPiece.create({ kind: "pawn" }),
+    create: () => AutoMovieArchetypeChessPiece.create({ location: { file: "src/executable/cases/tabletopCases.ts", line: 120, column: 19 }, mass: TABLETOP_INPUTS.pieces.pawn, kind: "pawn" }),
     promises: [RESTING, measures("y", "height")],
   },
 };

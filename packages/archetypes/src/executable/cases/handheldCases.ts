@@ -1,3 +1,4 @@
+import { TABLETOP_INPUTS } from "./internal/TABLETOP_INPUTS";
 import { LONG_TOOL_INPUTS } from "./internal/LONG_TOOL_INPUTS";
 import { AutoMovieArchetypeChessBoard } from "../../models/props/equipment/AutoMovieArchetypeChessBoard";
 import { AutoMovieArchetypeDie } from "../../models/props/equipment/AutoMovieArchetypeDie";
@@ -63,10 +64,7 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "handheld-playing-card": {
-    create: () => ({
-      success: true,
-      value: AutoMovieArchetypePlayingCard.create(),
-    }),
+    create: () => AutoMovieArchetypePlayingCard.create({ location: { file: "src/executable/cases/handheldCases.ts", line: 67, column: 19 }, ...TABLETOP_INPUTS.card }),
     promises: [
       RESTING,
       spans("the card is 63.5 mm wide", "x", 0.0635),
@@ -77,10 +75,7 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "handheld-chess-board": {
-    create: () => ({
-      success: true,
-      value: AutoMovieArchetypeChessBoard.create(),
-    }),
+    create: () => AutoMovieArchetypeChessBoard.create({ location: { file: "src/executable/cases/handheldCases.ts", line: 78, column: 19 }, ...TABLETOP_INPUTS.board }),
     promises: [
       RESTING,
       // The facade states a 0.48 m square board, its playing surface 0.015 m up.

@@ -1,3 +1,4 @@
+import { TABLETOP_INPUTS } from "./internal/TABLETOP_INPUTS";
 import { STATIONERY_INPUTS } from "./internal/STATIONERY_INPUTS";
 import { AutoMovieArchetypeFeedingBottle } from "../../models/props/container/AutoMovieArchetypeFeedingBottle";
 import { AutoMovieArchetypeEasel } from "../../models/props/equipment/AutoMovieArchetypeEasel";
@@ -101,7 +102,7 @@ export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
     refused: true,
   },
   "goods-easel": {
-    create: () => ({ success: true, value: AutoMovieArchetypeEasel.create() }),
+    create: () => AutoMovieArchetypeEasel.create({ location: { file: "src/executable/cases/smallGoodsCases.ts", line: 105, column: 19 }, ...TABLETOP_INPUTS.easel }),
     promises: [
       RESTING,
       {
