@@ -11,7 +11,7 @@ function occurrence(id: string, play: AutoMovieMotionHumanThrowing.IPlay): IAuto
     ...play, id: play.name,
     location: { file: "AutoMovieMotionHumanThrowing.test.ts", line: 10, column: 20 },
   }).actions;
-  assert.ok(action);
+  assert.ok(action?.program.type === "program");
   const result = motionSession().motion.program(action.program);
   if (!result.success) assert.fail(JSON.stringify(result.errors));
   return action;

@@ -13,6 +13,9 @@ import {
 } from "../../../internal/test/motions/humanPerformance";
 import { movementRig } from "../../../internal/test/motions/movementRig";
 
+import { movementModel } from "../../../internal/test/motions/entity/playMovement";
+import { placedRig } from "../../../internal/test/motions/placedRig";
+
 const location: IAutoMovieCompilerLocation = {
   file: "packages/motions/src/primitives/human/perform/AutoMovieMotionHumanPerformance.frameBinding.test.ts",
   line: 24,
@@ -59,9 +62,12 @@ test("duplicate prop ids refuse without corrupting the last admitted placement",
       frame: { position: { x, y: 0, z: 0 }, rotation: movementRig.ORIGIN.rotation },
     };
   }
+  const actor = movementModel(movementRig.door());
+  const submitted = compiler.replace([actor.declaration]);
+  if (!submitted.success) assert.fail(JSON.stringify(submitted.errors));
   const source: IAutoMovieMotionPerformance = {
     type: "performance", id: "lookup", location,
-    performers: [humanPerformer(location, "actor", [heldPose("stand", 1)])],
+    performers: [placedRig(location, "actor", actor, 1)],
     props: [prop("tray", 3), prop("cup", 2)],
   };
   const bound = compiler.motion.prepare(source, { performers: ["cup", "tray"] });

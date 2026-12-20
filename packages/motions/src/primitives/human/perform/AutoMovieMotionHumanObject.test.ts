@@ -17,6 +17,8 @@ import type {
 import assert from "node:assert/strict";
 import { onTestFinished, test } from "vitest";
 
+import { movementModel } from "../../../internal/test/motions/entity/playMovement";
+import { placedRig } from "../../../internal/test/motions/placedRig";
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import { M_AVERAGE } from "../../../internal/test/people/M_AVERAGE";
 import { AutoMovieMotionHumanChain } from "../chain/AutoMovieMotionHumanChain";
@@ -52,12 +54,17 @@ function standing(
   props: readonly IAutoMovieMotionPerformance.IProp[],
   frames: readonly IAutoMoviePerformanceReader.IFrameRequest[],
 ): IAutoMoviePerformanceReader {
+  const stand = movementModel(movementRig.on("support", {}));
+  if (frames.length === 0) {
+    const submitted = compiler.replace([stand.declaration]);
+    if (!submitted.success) assert.fail(JSON.stringify(submitted.errors));
+  }
   const result = compiler.motion.prepare({
     type: "performance",
     id: "stage",
     location,
     props,
-    performers: [{
+    performers: frames.length === 0 ? [placedRig(location, "a", stand, 1)] : [{
       id: "a",
       location,
       source: {
