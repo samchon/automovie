@@ -24,7 +24,7 @@ import type {
 } from "../human";
 import type { IAutoMoviePhysicalProfile } from "../physics";
 import type { IAutoMoviePhysicalShape } from "../physics/IAutoMoviePhysicalShape";
-import type { AutoMovieSkinJoint, IAutoMovieBodyMeasure, IAutoMovieSkeleton } from "../skeleton";
+import type { AutoMovieHumanoidBone, AutoMovieSkinJoint, IAutoMovieBodyMeasure, IAutoMovieSkeleton } from "../skeleton";
 import type { IAutoMovieIndexedSoftCloth, IAutoMovieSoftBodySurface } from "../soft";
 import type { IAutoMovieAffordance } from "./IAutoMovieAffordance";
 import type { IAutoMovieBody } from "./IAutoMovieBody";
@@ -113,6 +113,8 @@ export interface IAutoMovieModelProducts {
   /** Require complete drive evidence, including both efforts. Never infer a missing reverse effort. */
   readonly profile: IAutoMoviePhysicalProfile;
   readonly polygon: IAutoMovieModel;
+  /** Anatomical modules in Human coordinates, preserving the bind mesh order across poses. */
+  readonly polygonModules: readonly IAutoMovieModelProducts.IPolygonModule[];
   /** Resolve the neutral subject and construction before starting a skin worker. */
   readonly skinPreparation: IAutoMovieModelProducts.ISkinPreparation;
   readonly skin: IAutoMovieModelProducts.ISkin;
@@ -164,6 +166,16 @@ export interface IAutoMovieModelProducts {
 }
 
 export namespace IAutoMovieModelProducts {
+  /** A rigid anatomical surface and its driving motion bone. */
+  export interface IPolygonModule {
+    readonly bone: AutoMovieHumanJointName;
+    readonly carrier: AutoMovieHumanoidBone;
+    /** Posed xyz triples in metres, +X forward, +Y up and +Z left. */
+    readonly positions: readonly number[];
+    /** Outward triangles in the same basis, three zero-based indices per face. */
+    readonly indices: readonly number[];
+  }
+
   /** Canonical T-pose with one carrier for each retained anatomical joint. */
   export interface IHumanoid {
     /** The motion and exchange skeleton in model metres. */

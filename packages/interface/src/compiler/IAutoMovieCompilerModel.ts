@@ -9,6 +9,7 @@ import type {
   IAutoMovieModelProducts,
   IAutoMovieModelPublication,
   IAutoMovieModelReader,
+  IAutoMoviePose,
   IAutoMovieResolveHumanoidRingModules,
   IAutoMovieResult,
   IAutoMovieVector3,
@@ -87,6 +88,7 @@ export declare namespace IAutoMovieCompilerModel {
   export interface IArguments {
     readonly control: IAutoMovieCompilerModel.IControl;
     readonly kinematics: IAutoMovieCompilerModel.IKinematics;
+    readonly polygonModules: IAutoMovieCompilerModel.IPolygonModules;
     readonly dressed: IAutoMovieCompilerModel.IDressed;
     readonly section: IAutoMovieCompilerModel.ISection;
     readonly cut: IAutoMovieCompilerModel.ICut;
@@ -101,6 +103,12 @@ export declare namespace IAutoMovieCompilerModel {
   export interface IControl {
     readonly path: AutoMovieHumanPoseChannel;
     readonly pose: IAutoMovieHumanInput.IPose;
+  }
+
+  /** Pose the measured modules on the canonical rig. */
+  export interface IPolygonModules {
+    /** Sparse canonical pose. Omit to request the T-pose bind. */
+    readonly pose?: IAutoMoviePose;
   }
 
   export interface IKinematics {
@@ -171,7 +179,7 @@ export declare namespace IAutoMovieCompilerModel {
 
   /** Only products with distinct source requirements narrow the common input. */
   export type ISubject<Name extends keyof IAutoMovieModelProducts> =
-    Name extends "anthropometry" | "measure" | "skeleton" | "humanoid" | "jointTable" | "polygon" | "kinematics" | "control"
+    Name extends "anthropometry" | "measure" | "skeleton" | "humanoid" | "jointTable" | "polygon" | "polygonModules" | "kinematics" | "control"
       ? IAutoMovieCompilerModel.IInput<"human">
       : Name extends "skin" | "skinPreparation"
         ? IAutoMovieCompilerModel.IInput<"skin">
