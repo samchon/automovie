@@ -14,7 +14,6 @@ const SUBJECTS: Readonly<Record<string, IAutoMovieRenderDrawSubject>> =
 for (const [name, rooms] of [
   ["environment-house", ["house", "living", "kitchen", "bedroom", "study"]],
   ["environment-passages", ["bridge", "ramp", "stairs"]],
-  ["environment-land", ["ground", "ground/water/pond"]],
   ["environment-lift", ["lift/walls", "lift/cab", "lift/stops/roof/doors"]],
   ["environment-ride", ["ride/track", "ride/carrier", "ride/stops/entry"]],
 ] as const)
@@ -30,6 +29,23 @@ for (const [name, rooms] of [
       );
     drawn.dispose();
   });
+
+test("the slope carries the visible pond mesh at its authored height and extent", async () => {
+  const drawn = await SUBJECTS["environment-land"]!.create();
+  try {
+    const set = drawn.scene.getObjectByName("set")!;
+    const slope = set.children.find((node) => node.name === "slope/ground");
+    assert.ok(slope?.visible);
+    assert.ok(slope.getObjectByName("ground")?.visible);
+    const pond = slope.getObjectByName("water/pond");
+    assert.ok(pond?.visible && pond.type === "Mesh");
+    const bounds = new THREE.Box3().setFromObject(pond, true);
+    assert.deepEqual(bounds.min.toArray(), [10, Math.fround(1.2), 11]);
+    assert.deepEqual(bounds.max.toArray(), [20, Math.fround(1.2), 16]);
+  } finally {
+    drawn.dispose();
+  }
+});
 
 test("the house's furniture stands clear of its doors and its arch", async () => {
   const drawn: IAutoMovieRenderDrawScene =
