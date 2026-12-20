@@ -286,7 +286,7 @@ export function archetypeCaptureCatalog(): Readonly<
           "wheelchair",
           AutoMovieArchetypeWheelchair.KINDS,
           (kind: AutoMovieArchetypeWheelchair.Kind): AutoMovieArchetype =>
-            requireArchetypeFixture(AutoMovieArchetypeWheelchair.create({ kind })),
+            AutoMovieArchetypeWheelchair.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 289, column: 13 },  kind }, 1),
         ),
         ...archetypeCaptureKinds(
           "boat",

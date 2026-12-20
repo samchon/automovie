@@ -1,5 +1,6 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { AutoMovieArchetypeFrame } from "../../models/core/AutoMovieArchetypeFrame";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
@@ -20,6 +21,9 @@ const near = (
     Math.abs(actual - expected) <= within,
     `${label}: ${actual} is not ${expected}`,
   );
+
+const compiler = new AutoMovieCompiler();
+afterAll(() => compiler.close());
 
 describe("hulls of one published size", (): void => {
   test("keep the Pungo 120's, the dinghy's and the double scull's figures for any seed", (): void => {
@@ -102,15 +106,15 @@ describe("a scenic ship", (): void => {
 
 describe("a wheelchair", (): void => {
   const chair = requireArchetypeFixture(
-    AutoMovieArchetypeWheelchair.create({ model: "ergo3-410-7" }, 1),
-  );
+    compiler.model.compile(AutoMovieArchetypeWheelchair.create({ location: { file: "src/executable/cases/waterCraftModels.test.ts", line: 109, column: 28 },  model: "ergo3-410-7" }, 1)),
+  ).model;
 
   test("builds its read row whole, feet on the footplates and arms at the seat's sides", (): void => {
     near(chair.dimensions.seatWidth!, 0.41, "seat width");
     near(chair.dimensions.width!, 0.595, "width");
     near(chair.dimensions.mass!, 14, "mass");
-    near(chair.affordance("seat").width!, 0.41, "seat site");
-    assert.deepEqual(chair.affordance("seat").footrests, {
+    near(chair.affordances.find((site) => site.id === "seat")!.width!, 0.41, "seat site");
+    assert.deepEqual(chair.affordances.find((site) => site.id === "seat")!.footrests, {
       left: "leftFootplate",
       right: "rightFootplate",
     });
@@ -118,18 +122,18 @@ describe("a wheelchair", (): void => {
       ["leftArm", 1],
       ["rightArm", -1],
     ] as const) {
-      const arm = chair.affordance(id).frame.translation;
+      const arm = chair.affordances.find((site) => site.id === id)!.frame.translation;
       near(arm.x, sign * 0.205, `${id} x`);
       near(arm.z, 0.435 / 2, `${id} z`);
     }
-    near(chair.affordance("leftSpin").frame.translation.y, 12 * 0.0254, "axle");
+    near(chair.affordances.find((site) => site.id === "leftSpin")!.frame.translation.y, 12 * 0.0254, "axle");
   });
 
   test("gives a handrim only to a self-propelled chair", (): void => {
     assert.ok(chair.affordances.some(({ id }) => id === "leftRim"));
     const transport = requireArchetypeFixture(
-      AutoMovieArchetypeWheelchair.create({ kind: "transport" }, 1),
-    );
+      compiler.model.compile(AutoMovieArchetypeWheelchair.create({ location: { file: "src/executable/cases/waterCraftModels.test.ts", line: 135, column: 30 },  kind: "transport" }, 1)),
+    ).model;
     assert.ok(transport.affordances.every(({ id }) => !id.endsWith("Rim")));
   });
 });

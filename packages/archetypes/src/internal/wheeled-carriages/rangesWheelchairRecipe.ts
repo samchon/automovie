@@ -17,7 +17,7 @@ import { WHEELCHAIR_SHEET_SOURCE } from "../mobility-aid-geometry/WHEELCHAIR_SHE
  */
 export function rangesWheelchairRecipe(
   kind: AutoMovieArchetypeWheelchair.Kind,
-  model: AutoMovieArchetypeWheelchair.Model,
+  model: string,
 ): Readonly<
   Partial<
     Record<AutoMovieArchetypeWheelchair.Dimension, IAutoMovieModelBand>

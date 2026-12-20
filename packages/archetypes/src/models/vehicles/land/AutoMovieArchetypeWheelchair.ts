@@ -1,12 +1,10 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelBand,
-  IAutoMovieVehicleDifferential,
+  IAutoMovieCompilerLocation,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { readArchetypeOperation } from "../../../internal/seeded-parameters/readArchetypeOperation";
-import { WHEELCHAIR_VEHICLE } from "../../../internal/wheeled-carriages/WHEELCHAIR_VEHICLE";
 import { WHEELCHAIR_RECIPE_KINDS } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_KINDS";
 import { WHEELCHAIR_RECIPE_MODELS } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_MODELS";
 import { WHEELCHAIR_RECIPE_PLATE } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_PLATE";
@@ -31,21 +29,20 @@ export namespace AutoMovieArchetypeWheelchair {
    * the armrests and the push handles rising behind. Each rear wheel spins on a
    * `knob` about its axle, and a self-propelled chair's handrim, the `wheel` a
    * hand turns, rides it, so a hand on the rim goes round with the wheel.
-   * `AutoMovieArchetypeWheelchair.vehicle` gives the running gear that a
+   * `compiler.model.product` gives the running gear that a
    * vehicle law (`AutoMovieMotionVehicle.drive`) rolls along a trajectory. A
    * pushing attendant holds the handles with `HumanRide`'s hands or a carry.
    *
    * @param params The kind, its read model and any dimension the author fixes
    *   inside its model's ranges.
    * @param seed The seed that picks the model and draws the footrest's reach
-   *   and any overall length its row gives as a range; absent, the first model
-   *   and each range's middle.
-   * @returns The admitted model or findings about the authored inputs.
+   *   and any overall length its row gives as a range.
+   * @returns The declaration with differential running gear.
    */
   export function create(
-    params: AutoMovieArchetypeWheelchair.IParams | undefined = undefined,
+    params: AutoMovieArchetypeWheelchair.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeWheelchair.Affordance,
     AutoMovieArchetypeWheelchair.Dimension
   > {
@@ -77,12 +74,7 @@ export namespace AutoMovieArchetypeWheelchair {
    */
   export const SEAT_PLANE: number = WHEELCHAIR_RECIPE_SEAT_PLANE;
 
-  /**
-   * A handrim's diameter, metres: the 540 mm bead-seat size of a 24-inch
-   * wheelchair wheel, the code handrims are sold under (New Mobility's handrim
-   * guide, https://newmobility.com/gear-guide-handrims), seen in search results
-   * only; provisional.
-   */
+  /** Accessory handrim diameter in metres, independent of the tyre size. */
   export const RIM: number = WHEELCHAIR_RECIPE_RIM;
 
   /**
@@ -247,33 +239,13 @@ export namespace AutoMovieArchetypeWheelchair {
   }
 
   /**
-   * The chair's running gear as a vehicle law reads it
-   * (`AutoMovieMotionVehicle.drive` over the chair's entity): a differential
-   * vehicle, its root on the rear axle's line, its two rear wheels rolling
-   * their own paths about the axle's turn centre on their spins. A
-   * self-propelled chair's handrims ride their wheels, so a hand on a rim goes
-   * round with it. The front casters are drawn, not articulated, so the sheet
-   * names none.
-   *
-   * @param chair The wheelchair.
-   * @returns The chair's vehicle sheet.
-   */
-  export function vehicle(
-    chair: AutoMovieArchetype<Affordance, Dimension>,
-  ): IAutoMovieVehicleDifferential<Affordance> {
-    // The command's type decides the sheet's.
-    return readArchetypeOperation(
-      chair.vehicle(WHEELCHAIR_VEHICLE),
-    ) as IAutoMovieVehicleDifferential<Affordance>;
-  }
-
-  /**
    * The parameters both kinds of chair share: the id and an override for any of
    * the chair's dimensions, in that dimension's unit. An override out of its
    * band is refused, and each dimension left out comes from the chosen model or
    * is drawn from the seed.
    */
   interface ISharedParams extends Partial<Record<Dimension, number>> {
+    readonly location: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `wheelchair` when absent. */
     id?: string;
   }

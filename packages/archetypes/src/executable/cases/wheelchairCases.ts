@@ -8,7 +8,7 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 export const wheelchairCases: Readonly<Record<string, IArchetypeCase>> = {
   "wheelchair-ergo3-410-7": {
     create: () =>
-      AutoMovieArchetypeWheelchair.create({ model: "ergo3-410-7" }, 1),
+      AutoMovieArchetypeWheelchair.create({ location: { file: "src/executable/cases/wheelchairCases.ts", line: 11, column: 7 },  model: "ergo3-410-7" }, 1),
     promises: [
       {
         name: "the sitter sits on the seat's front edge, 435 mm ahead of the origin",
