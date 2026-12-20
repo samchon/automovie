@@ -28,7 +28,7 @@ export interface IAutoMovieEnvironmentSpecies {
    *
    * @minimum 0
    */
-  trunk: number;
+  trunk: number | IAutoMovieEnvironmentSpecies.IDimension;
 
   /**
    * Size over the model's; 1 when absent. It multiplies `height` and `width`.
@@ -64,7 +64,7 @@ export interface IAutoMovieEnvironmentSpecies {
    *
    * @exclusiveMinimum 0
    */
-  stature?: number;
+  stature?: number | IAutoMovieEnvironmentSpecies.IDimension;
 
   /**
    * Each plant's height in metres, drawn evenly between the two after the
@@ -89,6 +89,11 @@ export interface IAutoMovieEnvironmentSpecies {
 }
 
 export namespace IAutoMovieEnvironmentSpecies {
+  /** Resolve a length in this species' own model draw. Refuse absent or non-length dimensions. */
+  export interface IDimension {
+    readonly dimension: string;
+  }
+
   /** Two bounds drawn evenly between, a share or metres as its field says. */
   export interface IRange {
     /**

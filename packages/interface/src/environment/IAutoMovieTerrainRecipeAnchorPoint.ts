@@ -5,8 +5,8 @@ export interface IAutoMovieTerrainRecipeAnchorPoint {
    * present `anchor` identifies it.
    */
   type?: "anchor";
-  /** Environment-relative frame name. */
-  readonly anchor: string;
+  /** Entry and successive anchor names. Each segment preserves embedded slashes. */
+  readonly anchor: readonly [entry: string, ...anchors: string[]];
   /** Never present: a frame reference states no local X. */
   readonly x?: never;
   /** Never present: a frame reference states no local Z. */

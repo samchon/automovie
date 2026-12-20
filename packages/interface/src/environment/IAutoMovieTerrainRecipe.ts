@@ -1,4 +1,4 @@
-import type { IAutoMovieColor } from "../color/IAutoMovieColor";
+import type { IAutoMovieEnvironmentFinish } from "./declaration/IAutoMovieEnvironmentFinish";
 import type { IAutoMovieEnvironmentPlanting } from "./declaration/IAutoMovieEnvironmentPlanting";
 import type { IAutoMovieTerrainRecipeAnchorPoint } from "./IAutoMovieTerrainRecipeAnchorPoint";
 import type { IAutoMovieTerrainRecipeLocalHeight } from "./IAutoMovieTerrainRecipeLocalHeight";
@@ -19,8 +19,8 @@ export interface IAutoMovieTerrainRecipe {
   /** Base relief, defaulting to level at the terrain origin's height. */
   relief?: IAutoMovieTerrainRecipe.IRelief;
 
-  /** Opaque linear ground color, defaulting to an earth-colored swatch. */
-  color?: IAutoMovieColor;
+  /** Ground sRGB swatch. Omit for the recipe's earth colour. */
+  color?: IAutoMovieEnvironmentFinish["color"];
 
   /**
    * Strictly interior, disjoint void rings. The parcel contributes neither
@@ -133,7 +133,7 @@ export namespace IAutoMovieTerrainRecipe {
      */
     outline: readonly IXzPoint[];
     /** Optional environment-relative frame placing and turning the pad in plan. */
-    at?: string;
+    at?: IAutoMovieTerrainRecipeAnchorPoint["anchor"];
     /**
      * Plateau level as a terrain-local metre offset or an anchor's world Y.
      * Defaults to the placement frame's Y.
@@ -202,8 +202,8 @@ export namespace IAutoMovieTerrainRecipe {
      * ring.
      */
     outline: readonly IXzPoint[];
-    /** Opaque linear RGB applied to the inlay's tessellation. */
-    color: IAutoMovieColor;
+    /** Opaque sRGB swatch for the inlay. */
+    color: IAutoMovieEnvironmentFinish["color"];
   }
 
   /** A still, bounded water feature with a level shore. */
@@ -212,8 +212,8 @@ export namespace IAutoMovieTerrainRecipe {
     outline: readonly IXzPoint[];
     /** Water level in metres above the terrain origin. */
     height: number;
-    /** Opaque linear RGB, defaulting to a muted blue swatch. */
-    color?: IAutoMovieColor;
+    /** Water sRGB swatch. Omit for the recipe's muted blue. */
+    color?: IAutoMovieEnvironmentFinish["color"];
     /**
      * Grading shoulder in metres, defaulting to one metre. Its inner half stays
      * level and the ground returns beyond it.
