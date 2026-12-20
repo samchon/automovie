@@ -4,6 +4,26 @@ import { describe, test } from "vitest";
 import { readHumanMouthRimSides } from "./readHumanMouthRimSides";
 
 describe("readHumanMouthRimSides", (): void => {
+  test("a refined wet rim pairs each half-step through both corners and the clock wrap", (): void => {
+    // The reflected upper edge runs towards +Z. Refine a diamond once,
+    // alternating diagonals so the paired band row cannot depend on them.
+    const phase: number[] = [0, 0.5, 1, 0.5, 0, -0.5, -1, -0.5];
+    const n: number = phase.length;
+    const coordinates: number[] = phase.flatMap((angle) => [0, 0, angle]);
+    const indices: number[] = [];
+    for (let a = 0; a < n; ++a) {
+      const b: number = (a + 1) % n;
+      coordinates.push(1, 1, (a === n - 1 ? -1 : a) * Math.PI / 4);
+      if (a % 2) indices.push(a, b, a + n, b, b + n, a + n);
+      else indices.push(a, b, b + n, a, b + n, a + n);
+    }
+    const crease: Map<number, number> = new Map();
+    const sides: Int8Array = readHumanMouthRimSides(indices, coordinates, ["head.mass", "band.mouth"], crease);
+    assert.deepEqual([...sides.subarray(0, n)], [1, 1, 1, -1, -1, -1, 1, 1]);
+    assert.equal(crease.size, n);
+    for (let i = 0; i < n; ++i) assert.equal(crease.get(i + n), i);
+  });
+
   test("an incomplete clock cycle cannot drive a crease", (): void => {
     const coordinates: number[] = [
       0, 1, 0, 0, 0, 1, 0, -1, 0, 0, 0, -1,

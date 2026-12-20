@@ -13,6 +13,9 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { createRegisteredHumanSurvey } from "../test/people/createRegisteredHumanSurvey";
+import { attachPreparedMeshBuffers } from "./archive/attachPreparedMeshBuffers";
+import { readPreparedMeshBuffers } from "./archive/readPreparedMeshBuffers";
+import { registeredBodyMesh } from "./registeredBodyMesh";
 import { registeredHumanSkinRig } from "./registeredHumanSkinRig";
 import { registeredSkinJoints } from "./registeredSkinJoints";
 import { registeredSkinMesh } from "./registeredSkinMesh";
@@ -122,4 +125,39 @@ test("compaction preserves shared rows while touching sheets remain independent"
   assert.deepEqual(map.physicalVertices, [1, 2, 1, 5, 1]);
   mesh.physicalVertices!.vertices[0] = 3;
   assert.throws(() => registeredSkinMesh("body", mesh, null), /physical source/u);
+});
+
+test("a registered palette shares packed geometry until each view asks for its own array", (): void => {
+  const positions: Float32Array = Float32Array.of(0, 0, 0, 0, 1, 0, 0, 0, 1);
+  const indices: Uint16Array = Uint16Array.of(0, 1, 2);
+  const mesh: IAutoMovieMesh = {
+    positions: [], indices: [], normals: null, uvs: null, skin: null,
+    physicalVertices: {
+      sources: [{ domain: "toe", id: 0 }], vertices: [0, null, null],
+    },
+  };
+  attachPreparedMeshBuffers(mesh, { positions, indices });
+  const palette: Pick<IAutoMovieMeshSkin, "joints" | "boneIndices"> = {
+    joints: ["leftToes", "leftToe2Proximal"],
+    boneIndices: Uint16Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0),
+  };
+  assert.throws(() => registeredBodyMesh(mesh, palette), /body weights/u);
+  mesh.skin = {
+    method: "linear", joints: ["leftToes"], boneIndices: new Uint16Array(12),
+    weights: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+  };
+  const bound: IAutoMovieMesh = registeredBodyMesh(mesh, palette);
+  assert.equal(bound.skin!.boneIndices, palette.boneIndices);
+  assert.equal(bound.skin!.weights, mesh.skin.weights);
+  assert.equal(bound.physicalVertices, mesh.physicalVertices);
+  assert.equal(mesh.skin.boneIndices[0], 0);
+  for (const view of [mesh, bound]) {
+    assert.equal(readPreparedMeshBuffers(view)!.positions, positions);
+    assert.equal(readPreparedMeshBuffers(view)!.indices, indices);
+  }
+  bound.positions[0] = 1;
+  assert.equal(readPreparedMeshBuffers(bound)!.positions, undefined);
+  assert.equal(readPreparedMeshBuffers(mesh)!.positions, positions);
+  assert.equal(mesh.positions[0], 0);
+  assert.equal(readPreparedMeshBuffers(bound)!.indices, indices);
 });
