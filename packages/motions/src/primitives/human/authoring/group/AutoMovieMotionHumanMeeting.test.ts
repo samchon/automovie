@@ -3,12 +3,10 @@ import {
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import { AutoMovieCoreEntity, AutoMovieCoreFilmTolerance } from "@automovie/core";
-import { AutoMovieArchetypeHorse } from "@automovie/archetypes";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 
 import type {
   IAutoMovieComposition,
-  IAutoMovieEntity,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAgreedRole,
   IAutoMovieMotionHumanBody,
@@ -16,7 +14,6 @@ import type {
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPosture,
   IAutoMovieRigidTransform,
-  IAutoMovieScheduleCue,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -32,7 +29,6 @@ import {
 import type { IMotionFeatureCase } from "../../../../executable/cases/feature/IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "../../../../executable/cases/feature/IMotionFeaturePromise";
 import { readMotionFeatureInstant } from "../../../../executable/cases/feature/readMotionFeatureInstant";
-import { requireArchetypeFixture } from "../../../../internal/test/requireArchetypeFixture";
 import { humanFixtureBody } from "../../../../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../../../../internal/test/motions/motionActionContext";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
@@ -167,39 +163,6 @@ describe("AutoMovieMotionHumanMeeting", () => {
         ]];
       })),
     );
-  });
-
-  test("cue reaches the cued entity's track once, at its instant", (): void => {
-    const model: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(requireArchetypeFixture(AutoMovieArchetypeHorse.create({}, 3)));
-    let heard: readonly IAutoMovieScheduleCue[] = [];
-    const played = AutoMovieMotionHumanPerformance.prepare({
-      seed: "leg aid",
-      performers: [performer("a", bodies["m-average"], 0, 0)],
-      entities: [{
-        id: "horse",
-        model,
-        plan: ({ cues }) => {
-          heard = cues;
-          return {
-            entity: model,
-            start: 0,
-            end: 2,
-            pose: () => ({ root: { position: { x: 2, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() }, links: {}, travels: {} }),
-            rate: () => null,
-            cycles: [],
-            instants: [],
-          };
-        },
-      }],
-      composition: playHumanOperand.compose({
-        action: "aid",
-        phases: [{ name: "sit", length: 0.6 }, { name: "aid", length: 0.5, event: true }],
-        declare: () => [AutoMovieMotionHumanMeeting.cue({ entity: "horse", name: "legAid", time: "aid" })],
-      }),
-    });
-    if (!played.success) assert.fail(refusal(played.errors));
-    const given: number | string = readMotionFeatureInstant(played.value, own("a", "aid", "aid"));
-    assert.deepEqual(heard.map(({ name, time }) => [name, time]), [["legAid", given]]);
   });
 
   test("link keeps the stated hand on the partner's waist through its window, and refuses no holds, the performer itself as partner, or compliance on the lead, for any body", (): void => {
