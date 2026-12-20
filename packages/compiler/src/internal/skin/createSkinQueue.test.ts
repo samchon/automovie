@@ -40,6 +40,39 @@ test("join concurrent work and serialize one forced replacement behind ordinary 
   assert.equal(builds, 2);
 });
 
+test("a rejected verification releases one queued replacement without retrying the failed job", async (): Promise<void> => {
+  const enqueue = createSkinQueue(createDatabase());
+  const failure = new Error("archive decoder failed");
+  const events: string[] = [];
+  const job: ISkinJob = {
+    identity: "one", maximumBytes: 1,
+    verifyInput: () => true,
+    verifyOutput: () => {
+      events.push("reject");
+      throw failure;
+    },
+    storage: {
+      async read(): Promise<null> {
+        events.push("read");
+        return null;
+      },
+      async store(): Promise<boolean> {
+        events.push("store");
+        return true;
+      },
+    },
+    async run(): ReturnType<ISkinJob["run"]> {
+      events.push("build");
+      return { identity: "one", archive: new Uint8Array([1]) };
+    },
+  };
+  const first = enqueue("", job);
+  const next = enqueue("", { ...job, replace: true, verifyOutput: () => true });
+  await assert.rejects(first, (error: unknown) => error === failure);
+  assert.ok((await next).success);
+  assert.deepEqual(events, ["read", "build", "reject", "read", "build", "store"]);
+});
+
 test("refuse invalid input and child output, stop on close and discard stale work", async (): Promise<void> => {
   for (const condition of ["input", "limit", "child", "edit", "close", "report", "exit", "timeout", "spawn", "build"] as const) {
     const db: IDatabase = createDatabase();

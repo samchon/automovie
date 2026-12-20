@@ -17,7 +17,7 @@ export function advance(
   let { root, data, scope }: ICursor = from;
   const sources: IAutoMovieCompilerLocation[] = [...from.sources];
   for (const segment of segments) {
-    data = data != null && Object.hasOwn(data, segment)
+    data = data !== null && data !== undefined && Object.hasOwn(data, segment)
       ? (data as Record<string | number, unknown>)[segment] : undefined;
     if (!root || data === null || typeof data !== "object") continue;
     const location: IAutoMovieCompilerLocation | undefined = root.locations.get(data);

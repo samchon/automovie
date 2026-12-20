@@ -71,9 +71,10 @@ export function encode(value: unknown, handles?: WeakSet<object>): IEncoding {
     }
   }
   function write(item: unknown): void {
-    if (item === undefined) return tag(1);
     if (item === null) return tag(2);
     switch (typeof item) {
+      case "undefined":
+        return tag(1);
       case "boolean":
         return tag(item ? 4 : 3);
       case "number": {
@@ -91,7 +92,8 @@ export function encode(value: unknown, handles?: WeakSet<object>): IEncoding {
         return string(String(item));
       case "object":
         break;
-      default:
+      case "function":
+      case "symbol":
         throw new TypeError("A compiler value cannot retain a function or symbol");
     }
     if (handles?.has(item)) throw new Error("A query handle escaped its request");
@@ -123,7 +125,7 @@ export function encode(value: unknown, handles?: WeakSet<object>): IEncoding {
       if (prototype !== null && prototype !== Object.prototype)
         throw new TypeError("Expected plain compiler data");
       tag(10);
-      const keys: string[] = Object.keys(item).sort();
+      const keys: string[] = Object.keys(item).sort(compareKeys);
       length(keys.length);
       for (const key of keys) {
         string(key);

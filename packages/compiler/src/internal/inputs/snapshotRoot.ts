@@ -116,7 +116,7 @@ export function snapshotRoot(
       // Props and performers address the same subjects within one performance.
       const subjects: Map<string, IAutoMovieCompilerLocation> | undefined =
         owner?.type === "performance" ? new Map() : undefined;
-      for (const name of Object.keys(record).sort()) {
+      for (const name of Object.keys(record).sort(compareKeys)) {
         if (name === "location" && (located || source === undefined)) continue;
         path.push(name);
         data[name] = visit(record[name], name, name === "performers" || name === "props" ? subjects : undefined);

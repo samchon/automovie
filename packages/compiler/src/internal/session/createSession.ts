@@ -42,16 +42,20 @@ export function createSession(props: AutoMovieCompiler.IProps, services: IServic
     let filmView: IAutoMovieCompilerFilm | undefined;
     const view: IView = {
       get model(): IAutoMovieCompilerModel {
-        return modelView ??= (geometry ??= services.model(registry, anatomy))(view);
+        modelView ??= (geometry ??= services.model(registry, anatomy))(view);
+        return modelView;
       },
       get environment(): IAutoMovieCompilerEnvironment {
-        return environmentView ??= (environment ??= services.environment(registry))(view);
+        environmentView ??= (environment ??= services.environment(registry))(view);
+        return environmentView;
       },
       get motion(): IAutoMovieCompilerMotion {
-        return motionView ??= (motion ??= services.motion(registry))(view);
+        motionView ??= (motion ??= services.motion(registry))(view);
+        return motionView;
       },
       get film(): IAutoMovieCompilerFilm {
-        return filmView ??= (film ??= services.film(registry))(view);
+        filmView ??= (film ??= services.film(registry))(view);
+        return filmView;
       },
       with(local: IAutoMovieDeclaration): IAutoMovieCompilerRequest {
         return bind(run.extend(local));

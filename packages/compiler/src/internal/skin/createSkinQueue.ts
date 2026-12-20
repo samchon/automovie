@@ -75,8 +75,9 @@ export function createSkinQueue(
     const prior: IPending | undefined = queue.get(identity);
     if (prior && (!replace || prior.replace) && prior.source === source && prior.limit === maximumBytes)
       return structuredClone(await prior.work);
-    const work: ReturnType<AutoMovieCompiler["prepareSkin"]> =
-      (prior?.work ?? Promise.resolve()).then(produce, produce);
+    // Wait for either outcome of the prior job. Only its own caller receives its failure.
+    const ready = prior ? prior.work.catch(() => undefined) : Promise.resolve();
+    const work: ReturnType<AutoMovieCompiler["prepareSkin"]> = ready.then(produce);
     queue.set(identity, { work, limit: maximumBytes, source, replace: !!replace });
     try {
       return structuredClone(await work);

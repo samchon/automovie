@@ -9,7 +9,13 @@ export function durability(type: IAutoMovieDeclaration["type"]): number {
     case "shot":
     case "sequence":
       return 0;
-    default:
+    case "dressing":
+    case "environment":
+    case "garment":
+    case "human":
+    case "model":
+    case "skin":
+    case "supplied-model":
       return 1;
   }
 }
