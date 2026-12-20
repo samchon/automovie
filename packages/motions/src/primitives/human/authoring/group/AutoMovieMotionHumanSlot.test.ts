@@ -61,7 +61,7 @@ describe("AutoMovieMotionHumanSlot", () => {
         performers: [{ subject: "a", body: bodies[name], at: { x: 0, y: 0, z: 0 }, yaw: 0, proficiency: { type: "level", level: "trained" } }],
         props: [AutoMovieMotionHumanObject.prop(
           "trolley",
-          requireArchetypeFixture(AutoMovieArchetypeCart.create({ kind: "trolley" })),
+          requireArchetypeFixture(AutoMovieArchetypeCart.create({ location: { file: "packages/motions/src/primitives/human/authoring/group/AutoMovieMotionHumanSlot.test.ts", line: 64, column: 35 }, kind: "trolley", length: 1.15, width: 0.61, handleHeight: 1, handleSpacing: 0.61, gripDiameter: 0.03, mass: 23, castor: "mm100" })),
           { at: { x: 0, y: 0, z: 1.5 }, yaw: 0, fixed: true },
         )],
         composition: playHumanOperand.compose({

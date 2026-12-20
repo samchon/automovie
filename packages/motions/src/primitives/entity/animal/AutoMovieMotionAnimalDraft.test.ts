@@ -48,7 +48,7 @@ test("a draft cart stays on the walking ox's hitch", (): void => {
       endSpeed: 0.71,
   };
   const cart: IMovementModel = movementModel(
-    AutoMovieArchetypeCart.create({ location: { file: "packages/motions/src/primitives/entity/animal/AutoMovieMotionAnimalDraft.test.ts", line: 51, column: 5 }, kind: "cart" }, 73),
+    AutoMovieArchetypeCart.create({ location: { file: "packages/motions/src/primitives/entity/animal/AutoMovieMotionAnimalDraft.test.ts", line: 51, column: 5 }, kind: "cart", model: "multiUse", shaft: "in89", mass: 98, seatHeight: 1.2954, withersHeight: 1.6, girth: 1.9 }, 73),
   );
   const animal: AutoMovieMotionAnimalDraft.IProps["animal"] = {
     model: ox.reference,
