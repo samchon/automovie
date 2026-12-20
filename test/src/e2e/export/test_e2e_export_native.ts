@@ -618,12 +618,11 @@ function verifyRoll(
       assert.ok(Math.hypot(sample[0]! - x, sample[1]! - (blender ? -forward : y),
         sample[2]! - (blender ? y : forward)) <= limit, JSON.stringify(frames));
       if (!axle || !(wheel || hub)) continue;
-      // The cylinder's local X points down on the left and up on the right.
-      // A hub starts upright on local Y. Both turn about the world X axle.
+      // On both sides the tyre's local +X marks the crown and the hub's
+      // local +Y starts upright. Both turn about the model's +X axle.
       const offset: number = wheel ? 3 : 6;
-      const sign: number = wheel ? -side : 1;
-      const up: number = sign * Math.cos(angle);
-      const depth: number = sign * Math.sin(angle);
+      const up: number = Math.cos(angle);
+      const depth: number = Math.sin(angle);
       assert.ok(Math.hypot(sample[offset]!, sample[offset + 1]! - (blender ? -depth : up),
         sample[offset + 2]! - (blender ? up : depth)) <= limit, JSON.stringify(frames));
     }
