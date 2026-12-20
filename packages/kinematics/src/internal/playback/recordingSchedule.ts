@@ -6,7 +6,11 @@ import type {
 } from "@automovie/interface";
 
 export function recordingSchedule(
-  reader: Pick<Reader, "interval" | "actions" | "events" | "custody">,
+  reader: Pick<Reader, "interval" | "actions" | "events" | "custody"> & {
+    simulations?: readonly { duration: number;
+      window: Pick<Reader.ISimulation["window"], "start" | "end" | "step" | "kind"> }[];
+    footfalls?: readonly Pick<Reader.IFootfall, "filmSecond">[];
+  },
   rate: IAutoMovieProductionFrameRate,
 ): Motion.ISchedule | null {
   const { numerator, denominator } = rate;
@@ -32,6 +36,28 @@ export function recordingSchedule(
     previous = time;
     retain(time);
   }
+  for (const { window, duration } of reader.simulations ?? []) {
+    if (window.kind === "kinematic" || window.end < start || window.start > end) continue;
+    const rate = 1 / (window.step ?? NaN);
+    const count = Math.round(duration * rate);
+    if (!(Number.isSafeInteger(rate) && rate > 0 && count > 0 && count < 2 ** 32 - 1 &&
+        duration === count / rate && window.start + duration <= window.end)) return null;
+    retain(window.start);
+    retain(window.start + duration);
+    let lo = 1, hi = count;
+    while (lo < hi) {
+      const mid = Math.floor((lo + hi) / 2);
+      if (window.start + mid / rate < start) lo = mid + 1;
+      else hi = mid;
+    }
+    for (let i = lo; i < count; i++) {
+      const time = window.start + i / rate;
+      if (time > end) break;
+      if (!(time > window.start + (i - 1) / rate)) return null;
+      retain(time);
+    }
+  }
+  for (const row of reader.footfalls ?? []) retain(row.filmSecond);
   for (const row of reader.custody) {
     retain(row.interval.start);
     retain(row.interval.end);
