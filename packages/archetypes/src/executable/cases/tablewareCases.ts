@@ -1,4 +1,5 @@
 import { TOOL_INPUTS } from "./internal/TOOL_INPUTS";
+import { CONTAINER_INPUTS } from "./internal/CONTAINER_INPUTS";
 import { AutoMovieArchetypeCookingPot } from "../../models/props/household/AutoMovieArchetypeCookingPot";
 import { AutoMovieArchetypeFork } from "../../models/props/household/AutoMovieArchetypeFork";
 import { AutoMovieArchetypeLadle } from "../../models/props/household/AutoMovieArchetypeLadle";
@@ -148,7 +149,15 @@ export const tablewareCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "tableware-saucepan": {
-    create: () => AutoMovieArchetypeCookingPot.create({ kind: "saucepan" }),
+    create: () =>
+      AutoMovieArchetypeCookingPot.create({
+        location: {
+          file: "src/executable/cases/tablewareCases.ts",
+          line: 151,
+          column: 7,
+        },
+        ...CONTAINER_INPUTS.vessel.saucepan,
+      }),
     promises: [
       ...POT_SPAN,
       {
@@ -160,7 +169,15 @@ export const tablewareCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "tableware-stockpot": {
-    create: () => AutoMovieArchetypeCookingPot.create({ kind: "stockpot" }),
+    create: () =>
+      AutoMovieArchetypeCookingPot.create({
+        location: {
+          file: "src/executable/cases/tablewareCases.ts",
+          line: 163,
+          column: 7,
+        },
+        ...CONTAINER_INPUTS.vessel.stockpot,
+      }),
     promises: [
       ...POT_SPAN,
       {
@@ -186,7 +203,15 @@ export const tablewareCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "tableware-pot-negative-diameter-refused": {
     create: () =>
-      AutoMovieArchetypeCookingPot.create({ kind: "stockpot", diameter: -1 }),
+      AutoMovieArchetypeCookingPot.create({
+        location: {
+          file: "src/executable/cases/tablewareCases.ts",
+          line: 189,
+          column: 7,
+        },
+        ...CONTAINER_INPUTS.vessel.stockpot,
+        diameter: -1,
+      }),
     refused: true,
   },
 };

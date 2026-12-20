@@ -1,9 +1,10 @@
 import type {
   AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { BAG_HANDLE } from "../../../internal/container-geometry/BAG_HANDLE";
 import { BAG_MODELS } from "../../../internal/container-geometry/BAG_MODELS";
 import { BAG_PULLS } from "../../../internal/container-geometry/BAG_PULLS";
@@ -39,7 +40,7 @@ export namespace AutoMovieArchetypeBag {
   export function create(
     params: AutoMovieArchetypeBag.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeBag.Affordance,
     AutoMovieArchetypeBag.Dimension
   > {
@@ -229,6 +230,9 @@ export namespace AutoMovieArchetypeBag {
    * the chosen model or is drawn from the seed.
    */
   interface ISharedParams extends Partial<Record<Dimension, number>> {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
     /** Which bag. */
     kind: Kind;
 

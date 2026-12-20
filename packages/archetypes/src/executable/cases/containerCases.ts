@@ -327,7 +327,16 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
   "container-cup": {
     create: () =>
       AutoMovieArchetypePourVessel.create(
-        { kind: "cup", height: 0.055, diameter: 0.082 },
+        {
+          location: {
+            file: "src/executable/cases/containerCases.ts",
+            line: 329,
+            column: 7,
+          },
+          kind: "cup",
+          height: 0.055,
+          diameter: 0.082,
+        },
         1,
       ),
     promises: [
@@ -354,7 +363,16 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
   "container-pitcher": {
     create: () =>
       AutoMovieArchetypePourVessel.create(
-        { kind: "pitcher", height: 0.17, diameter: 0.11 },
+        {
+          location: {
+            file: "src/executable/cases/containerCases.ts",
+            line: 356,
+            column: 7,
+          },
+          kind: "pitcher",
+          height: 0.17,
+          diameter: 0.11,
+        },
         1,
       ),
     promises: [
@@ -379,7 +397,17 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "container-bowl": {
-    create: () => AutoMovieArchetypeBowl.create({}, 1),
+    create: () =>
+      AutoMovieArchetypeBowl.create(
+        {
+          location: {
+            file: "src/executable/cases/containerCases.ts",
+            line: 382,
+            column: 7,
+          },
+        },
+        1,
+      ),
     promises: [
       {
         name: "the bowl rests on the floor at Y zero",
@@ -430,7 +458,19 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "container-vase": {
     create: () =>
-      AutoMovieArchetypeVase.create({ diameter: 0.155, height: 0.3 }, 1),
+      AutoMovieArchetypeVase.create(
+        {
+          location: {
+            file: "src/executable/cases/containerCases.ts",
+            line: 433,
+            column: 7,
+          },
+          diameter: 0.155,
+          height: 0.3,
+          mass: 1.2,
+        },
+        1,
+      ),
     promises: [
       {
         name: "the vase's bottom rests at Y zero",
@@ -474,11 +514,36 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "container-vase-height-outside-band": {
-    create: () => AutoMovieArchetypeVase.create({ height: 0.25 }, 1),
+    create: () =>
+      AutoMovieArchetypeVase.create(
+        {
+          location: {
+            file: "src/executable/cases/containerCases.ts",
+            line: 477,
+            column: 7,
+          },
+          diameter: 0.155,
+          height: 0.25,
+          mass: 1.2,
+        },
+        1,
+      ),
     refused: true,
   },
   "container-vase-negative-diameter": {
-    create: () => AutoMovieArchetypeVase.create({ diameter: -0.1 }, 1),
+    create: () =>
+      AutoMovieArchetypeVase.create(
+        {
+          location: {
+            file: "src/executable/cases/containerCases.ts",
+            line: 481,
+            column: 7,
+          },
+          diameter: -0.1,
+          mass: 1.2,
+        },
+        1,
+      ),
     refused: true,
   },
   "container-molded-crate": {

@@ -1,5 +1,6 @@
 import { AIR_INPUTS } from "../cases/internal/AIR_INPUTS";
 import { BUILDING_INPUTS } from "../cases/internal/BUILDING_INPUTS";
+import { CONTAINER_INPUTS } from "../cases/internal/CONTAINER_INPUTS";
 import { GYM_INPUTS } from "../cases/internal/GYM_INPUTS";
 import { INSTRUMENT_INPUTS, MICROPHONE_INPUTS } from "../cases/internal/INSTRUMENT_INPUTS";
 import { LIGHT_INPUTS } from "../cases/internal/LIGHT_INPUTS";
@@ -166,7 +167,14 @@ export function archetypeCaptureCatalog(): Readonly<
           "bag",
           AutoMovieArchetypeBag.KINDS,
           (kind: AutoMovieArchetypeBag.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeBag.create({ kind }),
+            AutoMovieArchetypeBag.create({
+              location: {
+                file: "src/executable/internal/archetypeCaptureCatalog.ts",
+                line: 169,
+                column: 13,
+              },
+              ...CONTAINER_INPUTS.bag[kind],
+            }),
         ),
         box: AutoMovieArchetypeBox.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 157, column: 14 },  width: 0.43, height: 0.33, depth: 0.36, mass: 0.65 }),
         ...archetypeCaptureKinds(
@@ -239,7 +247,14 @@ export function archetypeCaptureCatalog(): Readonly<
           "vessel",
           AutoMovieArchetypeVessel.KINDS,
           (kind: AutoMovieArchetypeVessel.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeVessel.create({ kind }),
+            AutoMovieArchetypeVessel.create({
+              location: {
+                file: "src/executable/internal/archetypeCaptureCatalog.ts",
+                line: 237,
+                column: 13,
+              },
+              ...CONTAINER_INPUTS.vessel[kind],
+            }),
         ),
       }, {
         // Inspection room ceiling height. The pendant originates at its
@@ -675,8 +690,14 @@ export function archetypeCaptureCatalog(): Readonly<
     ...archetypeCaptureReferenceAnimals(),
     ...archetypeCaptureQuadrupeds(),
     articulated: (): IArchetypeCaptureSubject => {
-      const suitcase =
-        AutoMovieArchetypeBag.create({ kind: "suitcase" });
+      const suitcase = AutoMovieArchetypeBag.create({
+        location: {
+          file: "src/executable/internal/archetypeCaptureCatalog.ts",
+          line: 678,
+          column: 9,
+        },
+        ...CONTAINER_INPUTS.bag.suitcase,
+      });
       const carbine =
         AutoMovieArchetypeLongGun.create({ kind: "carbine" });
       return createStillArchetypeCaptureSubject({

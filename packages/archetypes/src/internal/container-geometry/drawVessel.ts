@@ -1,5 +1,6 @@
 import type {
   IAutoMovieModelDraw,
+  IAutoMovieModelLimit,
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
@@ -8,24 +9,40 @@ import { VESSEL_BANDS } from "./VESSEL_BANDS";
 import { VESSEL_MODELS } from "./VESSEL_MODELS";
 import { VESSEL_UNITS } from "./VESSEL_UNITS";
 
+type Dimension = AutoMovieArchetypeVessel.Dimension;
+
+const positiveLimit = (
+  unit: "m" | "kg",
+  source: string,
+): IAutoMovieModelLimit => ({
+  minimum: 0,
+  open: "minimum",
+  required: true,
+  unit,
+  source,
+});
+
 /**
  * The dimensions of the vessel family. A bowl or an ashtray is one of the read
- * models whole.
+ * models whole; cooking pots and vases require explicit author measurements
+ * where no published band exists.
  */
 export function drawVessel(
   kind: AutoMovieArchetypeVessel.Kind,
   params: Omit<AutoMovieArchetypeVessel.IParams, "kind">,
   seed: number | undefined,
-): IAutoMovieModelDraw<
-  AutoMovieArchetypeVessel.Dimension,
-  { kind: AutoMovieArchetypeVessel.Kind; model?: AutoMovieArchetypeVessel.Model }
-> {
+): IAutoMovieModelDraw<Dimension> {
+  const fixed: Partial<Record<Dimension, number>> = {};
+  if (params.diameter !== undefined) fixed.diameter = params.diameter;
+  if (params.height !== undefined) fixed.height = params.height;
+  if (params.mass !== undefined) fixed.mass = params.mass;
   const dish = (
     of: "bowl" | "ashtray",
-  ): IAutoMovieModelOption<AutoMovieArchetypeVessel.Dimension> => ({
+    fallback: AutoMovieArchetypeVessel.IKindModels[typeof of],
+  ): IAutoMovieModelOption<Dimension> => ({
     choices: {
       model: {
-        value: params.model,
+        value: params.model ?? (seed === undefined ? fallback : undefined),
         options: Object.fromEntries(
           Object.entries(VESSEL_MODELS[of] ?? {}).map(([model, figures]) => [
             model,
@@ -39,16 +56,32 @@ export function drawVessel(
     family: "vessel",
     units: VESSEL_UNITS,
     seed,
-    fixed: params,
+    fixed,
     choices: {
       kind: {
         value: kind,
         options: {
-          bowl: dish("bowl"),
-          ashtray: dish("ashtray"),
-          saucepan: { bands: VESSEL_BANDS.saucepan },
-          stockpot: { bands: VESSEL_BANDS.stockpot },
-          vase: { bands: VESSEL_BANDS.vase },
+          bowl: dish("bowl", "ikea365"),
+          ashtray: dish("ashtray", "nachtmann"),
+          saucepan: {
+            bands: VESSEL_BANDS.saucepan,
+            limits: {
+              mass: positiveLimit("kg", "Author-supplied saucepan mass"),
+            },
+          },
+          stockpot: {
+            bands: VESSEL_BANDS.stockpot,
+            limits: {
+              mass: positiveLimit("kg", "Author-supplied stockpot mass"),
+            },
+          },
+          vase: {
+            bands: VESSEL_BANDS.vase,
+            limits: {
+              diameter: positiveLimit("m", "Author-supplied vase rim diameter"),
+              mass: positiveLimit("kg", "Author-supplied vase mass"),
+            },
+          },
         },
       },
     },

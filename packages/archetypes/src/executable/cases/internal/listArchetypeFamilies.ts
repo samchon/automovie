@@ -1,5 +1,6 @@
 import { AIR_INPUTS } from "./AIR_INPUTS";
 import { BUILDING_INPUTS } from "./BUILDING_INPUTS";
+import { CONTAINER_INPUTS } from "./CONTAINER_INPUTS";
 import { COSTUME_INPUTS } from "./COSTUME_INPUTS";
 import { DRINKWARE_INPUTS } from "./DRINKWARE_INPUTS";
 import { INSTRUMENT_INPUTS, MICROPHONE_INPUTS } from "./INSTRUMENT_INPUTS";
@@ -55,6 +56,8 @@ const VARIANTS: Readonly<
   AutoMovieArchetypeInstrument: INSTRUMENT_INPUTS,
   AutoMovieArchetypeMicrophone: MICROPHONE_INPUTS,
   AutoMovieArchetypeLight: LIGHT_INPUTS,
+  AutoMovieArchetypeBag: CONTAINER_INPUTS.bag,
+  AutoMovieArchetypeVessel: CONTAINER_INPUTS.vessel,
   AutoMovieArchetypeMachine: MACHINE_INPUTS,
   AutoMovieArchetypeHolster: {
     holster: { kind: "holster", ...COSTUME_INPUTS.holster },

@@ -1,4 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { createDishArchetype } from "../../../internal/container-geometry/createDishArchetype";
 import type { AutoMovieArchetypeVessel } from "./AutoMovieArchetypeVessel";
 
@@ -17,9 +18,9 @@ export namespace AutoMovieArchetypeBowl {
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
-    params: AutoMovieArchetypeBowl.IParams | undefined = undefined,
+    params: AutoMovieArchetypeBowl.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeBowl.Affordance,
     AutoMovieArchetypeBowl.Dimension
   > {
@@ -41,7 +42,7 @@ export namespace AutoMovieArchetypeBowl {
   /** Optional scene ID and a complete recorded bowl model. */
   export interface IParams extends Pick<
     AutoMovieArchetypeVessel.IParams,
-    "id"
+    "location" | "id"
   > {
     /** Selects one IKEA or Thomas bowl. Omit the model and seed for `ikea365`. */
     model?: Model;

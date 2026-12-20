@@ -1,4 +1,8 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { createPourVesselArchetype } from "../../../internal/container-geometry/createPourVesselArchetype";
 
 /** A ceramic serving cup or pouring pitcher. */
@@ -22,7 +26,7 @@ export namespace AutoMovieArchetypePourVessel {
   export function create(
     params: AutoMovieArchetypePourVessel.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypePourVessel.Affordance,
     AutoMovieArchetypePourVessel.Dimension
   > {
@@ -46,6 +50,9 @@ export namespace AutoMovieArchetypePourVessel {
 
   /** Select a serving vessel and optionally fix its size and empty mass. */
   export interface IParams {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
     /** Which silhouette to construct. */
     kind: Kind;
 

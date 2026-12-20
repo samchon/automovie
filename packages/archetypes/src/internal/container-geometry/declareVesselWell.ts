@@ -1,11 +1,14 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeVessel } from "../../models/props/container/AutoMovieArchetypeVessel";
 import { VESSEL_WALL } from "./VESSEL_WALL";
+
+type Dimension = AutoMovieArchetypeVessel.Dimension;
 
 const WALLS = [
   { id: "wallFront", edge: { z: "max" } },
@@ -16,34 +19,43 @@ const WALLS = [
 
 /** An open vessel's round floor, four walls, rim and supported inside. */
 interface IVesselWell {
-  parts: readonly IAutoMovieModelElement[];
-  connections: readonly IAutoMovieModelConnection[];
-  sites: readonly IAutoMovieModelSite<"rim" | "inside">[];
+  parts: readonly IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelElement,
+    Dimension
+  >[];
+  connections: readonly IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelConnection,
+    Dimension
+  >[];
+  sites: readonly IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelSite<"rim" | "inside">,
+    Dimension
+  >[];
 }
 
 /** The floor, walls, rim and inside every vessel shares. */
-export function declareVesselWell(
-  diameter: number,
-  height: number,
-  color: string,
-): IVesselWell {
-  const radius: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { diameter: 1 } }] },
-    { diameter },
-  );
-  const tall: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1, powers: { height: 1 } }, { factor: -VESSEL_WALL }] },
-    { height },
-  );
-  const inner: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1, powers: { diameter: 1 } },
-        { factor: -2 * VESSEL_WALL },
-      ],
-    },
-    { diameter },
-  );
+export function declareVesselWell(color: string): IVesselWell {
+  const diameter: IAutoMovieModelDeclaration.IQuantity<Dimension> = {
+    dimension: "diameter",
+  };
+  const height: IAutoMovieModelDeclaration.IQuantity<Dimension> = {
+    dimension: "height",
+  };
+  const radius: IAutoMovieModelDeclaration.IArithmetic<Dimension> = {
+    operator: "*",
+    left: diameter,
+    right: 0.5,
+  };
+  const tall: IAutoMovieModelDeclaration.IArithmetic<Dimension> = {
+    operator: "-",
+    left: height,
+    right: VESSEL_WALL,
+  };
+  const inner: IAutoMovieModelDeclaration.IArithmetic<Dimension> = {
+    operator: "-",
+    left: diameter,
+    right: 2 * VESSEL_WALL,
+  };
   return {
     parts: [
       {
@@ -52,7 +64,12 @@ export function declareVesselWell(
         color,
       },
       ...WALLS.map(
-        (wall): IAutoMovieModelElement => ({
+        (
+          wall,
+        ): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelElement,
+          Dimension
+        > => ({
           id: wall.id,
           shape: {
             type: "box",
@@ -67,7 +84,12 @@ export function declareVesselWell(
     connections: [
       { parent: { part: null }, child: { part: "floor", align: { y: "min" } } },
       ...WALLS.map(
-        (wall): IAutoMovieModelConnection => ({
+        (
+          wall,
+        ): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelConnection,
+          Dimension
+        > => ({
           parent: { part: "floor", align: { ...wall.edge, y: "max" } },
           child: { part: wall.id, align: { ...wall.edge, y: "min" } },
         }),

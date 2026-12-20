@@ -89,7 +89,15 @@ function dish(
   diameter: number,
 ): IArchetypeCase {
   return {
-    create: () => AutoMovieArchetypeVessel.create(recipe),
+    create: () =>
+      AutoMovieArchetypeVessel.create({
+        location: {
+          file: "src/executable/cases/dishCases.ts",
+          line: 92,
+          column: 7,
+        },
+        ...recipe,
+      }),
     promises: [
       RESTING,
       measures("x", "diameter"),

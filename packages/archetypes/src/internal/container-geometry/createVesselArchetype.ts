@@ -1,4 +1,5 @@
-import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeVessel } from "../../models/props/container/AutoMovieArchetypeVessel";
 import { createCookingPotArchetype } from "./createCookingPotArchetype";
 import { createDishArchetype } from "./createDishArchetype";
@@ -8,7 +9,7 @@ import { createVaseArchetype } from "./createVaseArchetype";
 export function createVesselArchetype(
   params: AutoMovieArchetypeVessel.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeVessel.Affordance,
   AutoMovieArchetypeVessel.Dimension
 > {
