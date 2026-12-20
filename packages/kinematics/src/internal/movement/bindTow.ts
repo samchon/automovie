@@ -16,13 +16,15 @@ type Vehicle = Extract<IEntityClock["source"], { type: "vehicle" }>;
 
 export function bindTow(
   request: IAutoMovieCompilerRequest,
-  occurrence: IAutoMovieMotionOccurrence,
+  operation: IAutoMovieMotionOccurrence,
   leader: Moved.IBody,
   floor: number | undefined,
-  cart: Pick<Vehicle, "model" | "travels"> & { site: string; start?: number; end?: number },
+  cart: Pick<Vehicle, "model" | "travels"> & { site: string; start?: number; end?: number; name?: string },
 ): IAutoMovieResult<Moved.IBody, IAutoMovieCompilerLocated<IAutoMovieMotionError>, null> {
   const { model, site, travels, start = leader.start, end = leader.end } = cart;
   const { target, id, scope } = model;
+  const occurrence = cart.name === undefined ? operation :
+    { ...operation, path: [...operation.path, cart.name] };
   const sheet = request.model.product({ target, id, scope }, { type: "runningGear" });
   if (!sheet.success) return { success: false, value: null, errors: sheet.errors.map(error =>
     movementFinding(occurrence, "model", error.value, error.reason, "parameter", error)) };
@@ -36,6 +38,7 @@ export function bindTow(
     return { success: true, value: prepareTow(leader, site, floor, base.value, base.value.entity, sheet.value) };
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
-    return { success: false, value: null, errors: [movementFinding(occurrence, "guide.site", site, error.message)] };
+    return { success: false, value: null, errors: [movementFinding(occurrence,
+      cart.name === undefined ? "guide.site" : "site", site, error.message)] };
   }
 }
