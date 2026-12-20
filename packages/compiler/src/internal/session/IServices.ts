@@ -10,10 +10,10 @@ import type {
 export interface IServices {
   model(
     registry: IAutoMovieCompilerRegistry,
-    human: (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerModel,
+    human: ReturnType<IServices["human"]>,
   ): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerModel;
   environment(registry: IAutoMovieCompilerRegistry): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerEnvironment;
   motion(registry: IAutoMovieCompilerRegistry): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerMotion;
   film(registry: IAutoMovieCompilerRegistry): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerFilm;
-  human(registry: IAutoMovieCompilerRegistry): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerModel;
+  human(registry: IAutoMovieCompilerRegistry): (request: IAutoMovieCompilerRequest) => Omit<IAutoMovieCompilerModel, "tangents">;
 }
