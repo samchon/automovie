@@ -60,6 +60,20 @@ test("one hand supplies distinct local palm, back and grip frames without drives
   assert.ok(!materialSiteMesh(materialSiteInput("palmRight", [...observations, observations[0]!])).success);
 });
 
+test("the fist advances from the middle knuckle by its measured radius", (): void => {
+  const rows = hand();
+  for (const radius of [9, 11]) {
+    rows[2] = { ...rows[2]!, radius };
+    const fist = humanMaterialSite("fistRight", materialSiteMesh(materialSiteInput("fistRight", rows)));
+    assert.ok(fist.success);
+    const knuckle = { x: -0.1, y: 0, z: 0.01 };
+    const normal = V.scale(knuckle, 1 / V.length(knuckle));
+    assert.ok(V.distance(fist.value.point, V.addScaled(knuckle, normal, radius / 1000)) < 1e-12);
+    assert.ok(V.distance(fist.value.normal, normal) < 1e-12);
+    assert.equal(fist.value.forward.y, -1);
+  }
+});
+
 test("a pitched grip exits at the measured knuckle cap on either hand", (): void => {
   for (const sign of [-1, 1]) {
     for (const pitch of [1, 3, 7, 10, 12, 17, 20, 25]) {

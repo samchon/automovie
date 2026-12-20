@@ -67,6 +67,7 @@ test("the instep follows the dorsal tread, with a distinct heel plane and toe pi
   }
   const rows = [ankle, tip, subtalar, ...roots];
   const result = read(midfoot, ...rows);
+  assert.deepEqual(humanFootSite({ site: "footTopLeft", observations: [midfoot, ...rows] }), result);
   const higher = read({ ...midfoot, radius: 40 }, ...rows);
   assert.ok(result.success && higher.success);
   const { point, normal, forward, bone } = result.value;

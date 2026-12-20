@@ -496,15 +496,17 @@ export function installHumanModel(
               if (demand.type !== "humanoidSite" ||
                   !chestSite(demand.site) && !headSite(demand.site) && demand.site !== "seat" &&
                   !thighSite(demand.site) && demand.site !== "abdomen" && demand.site !== "lowerBack" &&
-                  !/^(knee|elbow|forearm|wrist|instep|heel|ball|toe|sole|palm|grip|handBack|(thumb|index|middle|ring|little)(Pad|Tip))(Right|Left)$/.test(demand.site))
+                  demand.site !== "nape" && demand.site !== "throat" && demand.site !== "back" &&
+                  demand.site !== "liver" && demand.site !== "spleen" && demand.site !== "groin" &&
+                  !/^(kidney|ribs|neck|knee|shin|calf|upperArm|elbow|forearm|wrist|instep|footTop|heel|ball|toe|sole|palm|grip|fist|handBack|(thumb|index|middle|ring|little)(Pad|Tip))(Right|Left)$/.test(demand.site))
                 return unavailable("humanoidSite", "an oriented head, trunk, seat, thigh, knee, forearm, foot, hand or digit surface");
               const member = find(context, source);
               if (!member) return unavailable("humanoidSite", "a registered Human");
-              const foot = /^(heel|ball|toe|sole|instep)/.test(demand.site);
+              const foot = /^(heel|ball|toe|sole|instep|footTop)/.test(demand.site);
               const side = demand.site.endsWith("Left") ? "left" : "right";
               const surface: Surface | null = foot ? null : materialSiteInput(demand.site, []);
               const names: readonly string[] = surface?.names ??
-                [side + "Foot", side + "HalluxDistal", ...(demand.site.startsWith("instep")
+                [side + "Foot", side + "HalluxDistal", ...(/^(instep|footTop)/.test(demand.site)
                   ? ["Subtalar", "Midfoot", "HalluxProximal", "Toe2Proximal", "Toe3Proximal", "Toe4Proximal", "Toe5Proximal"]
                     .map((name) => side + name)
                   : demand.site.startsWith("toe") ? [side + "HalluxProximal"] : [])];

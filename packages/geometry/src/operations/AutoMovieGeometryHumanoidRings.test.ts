@@ -23,6 +23,10 @@ test("rounds the silhouette from neck to hips and keeps the limb pivots", (): vo
   }
 
   const neckSections: Ring[] = rings("neck");
+  assert.deepEqual(
+    resolveHumanoidRingModules(bones.filter(({ bone }) => bone === "neck" || bone === "head"), "neck"),
+    modules.filter(({ bone }) => bone === "neck"),
+  );
   assert.equal(neckSections.length, 3);
   // The lower bevel lies inside the chest. The two exterior sections
   // still share the chest boundary and a vertical anterior tangent.
@@ -61,6 +65,11 @@ test("rounds the silhouette from neck to hips and keeps the limb pivots", (): vo
   near(deeperCrotch.depth, 0.085);
 
   const upper: Ring[] = rings("leftUpperArm");
+  assert.deepEqual(
+    resolveHumanoidRingModules(bones.filter(({ bone }) => bone === "leftUpperArm" || bone === "leftLowerArm"),
+      "leftUpperArm"),
+    modules.filter(({ bone }) => bone === "leftUpperArm"),
+  );
   const forearm: Ring[] = rings("leftLowerArm");
   const palm: Ring[] = rings("leftHand");
   assert.equal(upper.length, 4);

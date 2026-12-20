@@ -11,6 +11,7 @@ interface IMaterialInput {
   readonly bone: AutoMovieHumanoidBone;
   readonly names: readonly string[];
   readonly observations: readonly Observation[];
+  readonly seat?: true;
 }
 
 export function materialSiteInput(site: Site, observations: readonly Observation[]): IMaterialInput {
@@ -22,12 +23,19 @@ export function materialSiteInput(site: Site, observations: readonly Observation
     };
   }
   if (headSite(site)) return select("head", "neck", "jaw");
-  if (chestSite(site)) return select("chest", "neck", "head", "leftUpperArm", "rightUpperArm");
+  if (site === "nape" || site === "throat" || site.startsWith("neck")) return select("neck", "head");
+  if (chestSite(site) || site === "back") return select("chest", "neck", "head", "leftUpperArm", "rightUpperArm");
   if (site === "abdomen" || site === "lowerBack") return select("spine", "chest", "leftUpperArm", "rightUpperArm");
-  if (site === "seat") return select("hips", "spine", "leftUpperLeg", "rightUpperLeg");
+  if (site === "liver" || site === "spleen" || /^(ribs|kidney)/.test(site))
+    return select("spine", "chest", "leftUpperArm", "rightUpperArm", "head", "leftFoot", "rightFoot");
+  if (site === "seat" || site === "groin") {
+    const pelvis = select("hips", "spine", "leftUpperLeg", "rightUpperLeg");
+    return site === "seat" ? { ...pelvis, seat: true } : pelvis;
+  }
   const side: "left" | "right" = site.endsWith("Left") ? "left" : "right";
   if (thighSite(site)) return select(`${side}UpperLeg`, `${side}LowerLeg`);
-  if (site.startsWith("knee")) return select(`${side}LowerLeg`, `${side}Foot`, `${side}UpperLeg`);
+  if (/^(knee|calf|shin)/.test(site)) return select(`${side}LowerLeg`, `${side}Foot`, `${side}UpperLeg`);
+  if (site.startsWith("upperArm")) return select(`${side}UpperArm`, `${side}LowerArm`);
   if (/^(elbow|forearm|wrist)/.test(site)) return select(`${side}LowerArm`, `${side}Hand`, `${side}UpperArm`);
   const digit: string | undefined = /^(thumb|index|middle|ring|little)(Pad|Tip)(Left|Right)$/.exec(site)?.[1];
   if (digit) return select((side + digit[0]!.toUpperCase() + digit.slice(1) + "Distal") as AutoMovieHumanoidBone);

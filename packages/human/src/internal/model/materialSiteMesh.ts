@@ -23,10 +23,12 @@ interface ISeat {
 }
 
 interface ISurface {
-  bone: Exclude<AutoMovieHumanoidBone, "hips">;
+  bone: AutoMovieHumanoidBone;
   origin: Point;
   toward: Point;
   centre?: Point;
+  knuckleRadius?: number;
+  height?: { floor: number; crown: number };
   shoulders?: { leftUpperArm: Point; rightUpperArm: Point };
   mesh: ReturnType<typeof humanPolygonMesh>;
 }
@@ -35,6 +37,8 @@ export function materialSiteMesh(input: ReturnType<typeof materialSiteInput>): R
   const { bone, names, observations } = input;
   try {
     const bones: Bone[] = [];
+    let floor: number = Infinity;
+    let crown: number | undefined;
     // Place each observation once. Preserve diagnostic order even if the
     // survey presents an ambiguous joint before a missing one.
     const ordered: (typeof observations[number] | null | undefined)[] = [];
@@ -53,6 +57,16 @@ export function materialSiteMesh(input: ReturnType<typeof materialSiteInput>): R
         if (!Number.isFinite(Math.hypot(p.x, p.y, p.z))) throw new Error(`Invalid point on ${name}.`);
         return frame.ring(p);
       };
+      if (bone === "spine" && (name === "leftFoot" || name === "rightFoot")) {
+        if (!item.foot) throw new Error(`Missing heel on ${name}.`);
+        floor = Math.min(floor, convert(item.foot.heel)[1]);
+        continue;
+      }
+      if (bone === "spine" && name === "head") {
+        if (!item.toward) throw new Error("Missing measured crown.");
+        crown = convert(item.toward)[1];
+        continue;
+      }
       if (!(item.radius && item.radius > 0 && Number.isFinite(item.radius)))
         throw new Error(`Missing positive T radius on ${name}.`);
       if (name.endsWith("Hand") && !(item.wristRadius && item.wristRadius > 0 && Number.isFinite(item.wristRadius)))
@@ -82,7 +96,7 @@ export function materialSiteMesh(input: ReturnType<typeof materialSiteInput>): R
     if (!selected) throw new Error(`Missing surface for ${bone}.`);
     const point = ([z, y, x]: readonly number[]): Point => ({ x: x!, y: y!, z: z! });
     const origin: Point = point(bones[0]!.position);
-    if (bone === "hips") {
+    if (bone === "hips" && input.seat) {
       // The lower ring centre is the shared vertex of the polygon's flat cap.
       // OpenSim 7e60ab548bd7, Simulation/Model/Station.cpp:44-50,74-78 and
       // Simulation/tests/testPoints.cpp:61-85 store a station in its carrier.
@@ -99,7 +113,13 @@ export function materialSiteMesh(input: ReturnType<typeof materialSiteInput>): R
       ? bones.find((row: Bone): boolean => row.bone.endsWith("MiddleProximal"))!
       : bones[1]!).position);
     const surface: ISurface = { bone, origin, toward, mesh: humanPolygonMesh(selected) };
-    if (bone === "head") {
+    if (bone.endsWith("Hand"))
+      surface.knuckleRadius = bones.find((row) => row.bone.endsWith("MiddleProximal"))!.radius;
+    if (crown !== undefined) {
+      if (!(crown > floor)) throw new Error("The crown must be above the floor.");
+      surface.height = { crown, floor };
+    }
+    if (bone === "head" || bone === "hips") {
       const p = surface.mesh.positions;
       const middle = (axis: number): number => {
         let low = Infinity;

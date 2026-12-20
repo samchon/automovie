@@ -97,6 +97,21 @@ test("a generated skeleton shares its derived tapes and T stations with motion a
       if (site === "cheekLeft") assert.ok(point.x > 0);
       if (site === "cheekRight") assert.ok(point.x < 0);
     }
+    for (const [site, carrier, direction, sign] of [
+      ["headBack", "head", "z", -1], ["crown", "head", "y", 1], ["earRight", "head", "x", -1],
+      ["neckLeft", "neck", "x", 1], ["nape", "neck", "z", -1], ["throat", "neck", "z", 1],
+      ["back", "chest", "z", -1], ["ribsRight", "spine", "x", -1], ["kidneyLeft", "spine", "z", -1],
+      ["groin", "hips", "z", 1], ["footTopLeft", "leftFoot", "y", 1], ["upperArmRight", "rightUpperArm", "y", 1],
+      ["calfLeft", "leftLowerLeg", "z", -1], ["shinRight", "rightLowerLeg", "z", 1],
+      ["fistLeft", "leftHand", "x", 1], ["fistRight", "rightHand", "x", -1],
+    ] as const) {
+      const surface = compiler.model.product(subject, { type: "humanoidSite", site });
+      if (!surface.success) assert.fail(JSON.stringify(surface.errors));
+      const { bone, normal, forward } = surface.value;
+      assert.equal(bone, carrier, site);
+      assert.ok(normal[direction] * sign > 0, site);
+      assert.ok(Math.abs(normal.x * forward.x + normal.y * forward.y + normal.z * forward.z) < 1e-12, site);
+    }
     for (const site of ["shoulderLeft", "shoulderRight"] as const) {
       const surface = compiler.model.product(subject, { type: "humanoidSite", site });
       if (!surface.success) assert.fail(JSON.stringify(surface.errors));

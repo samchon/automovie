@@ -161,7 +161,7 @@ export function resolveHumanoidRingModules(
       throw new Error("A polygon foot needs a horizontal heel-to-tip direction");
     return scale(axis, 1 / length);
   }
-  if (selected !== undefined && selected !== "chest" && selected !== "head") {
+  if (selected !== undefined && selected !== "chest" && selected !== "head" && selected !== "neck") {
     if (selected === "leftHand" || selected === "rightHand")
       palm(selected === "leftHand" ? "left" : "right");
     else if (selected === "hips")
@@ -178,12 +178,13 @@ export function resolveHumanoidRingModules(
         section(average([left, right]), chest.radius, span(left, right, chest.radius)),
       );
     }
-    else if (selected === "leftUpperLeg" || selected === "rightUpperLeg") {
-      const thigh: Bone = boneAt(selected);
-      const knee: Bone = boneAt(selected === "leftUpperLeg" ? "leftLowerLeg" : "rightLowerLeg");
-      if (thigh.tip !== null || knee.parent !== selected)
-        throw new Error(`Expected ${selected} to end at its knee`);
-      segment(thigh, knee);
+    else if (selected === "leftUpperLeg" || selected === "rightUpperLeg" ||
+        selected === "leftUpperArm" || selected === "rightUpperArm") {
+      const proximal: Bone = boneAt(selected);
+      const hinge: Bone = boneAt(selected.replace("Upper", "Lower"));
+      if (proximal.tip !== null || hinge.parent !== selected)
+        throw new Error(`Expected ${selected} to end at its ${selected.endsWith("Arm") ? "elbow" : "knee"}`);
+      segment(proximal, hinge);
     } else if (selected === "leftLowerLeg" || selected === "rightLowerLeg") {
       const side = selected === "leftLowerLeg" ? "left" : "right";
       const shank: Bone = boneAt(selected);
@@ -267,6 +268,10 @@ export function resolveHumanoidRingModules(
   ];
   if (selected === "head") {
     addHead();
+    return modules;
+  }
+  if (selected === "neck") {
+    addNeck();
     return modules;
   }
   function addHead(): void {
@@ -419,15 +424,18 @@ export function resolveHumanoidRingModules(
 
   addHead();
   addChest(pelvisTopY);
-  // The throat lies in front of the cervical pivot. Continue its own
-  // section into the chest so extension does not lift the throat clear.
-  add(
-    neck,
-    [hingeBevel(neckBase.centre, UP, neck.radius, -1), ...neckRings],
-    UP,
-    null,
-    null,
-  );
+  addNeck();
+  function addNeck(): void {
+    // The throat lies in front of the cervical pivot. Continue its own
+    // section into the chest so extension does not lift the throat clear.
+    add(
+      neck,
+      [hingeBevel(neckBase.centre, UP, neck.radius, -1), ...neckRings],
+      UP,
+      null,
+      null,
+    );
+  }
 
   function pelvis(
     hips: Bone,
