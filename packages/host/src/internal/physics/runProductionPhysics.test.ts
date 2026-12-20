@@ -10,9 +10,13 @@ import { takePerformance } from "../test/takePerformance";
 import { runProductionPhysics } from "./runProductionPhysics";
 
 /*
- * One unit sphere rests in free space for three 1/30 s steps. The module
+ * One kilogram of rubber rests in free space for three 1/30 s steps. The module
  * counts its evaluations on `globalThis`, so a case can tell a refusal before
  * import from one after it.
+ *
+ * The rigid, inelastic fixture has no compliant layer. The friction input
+ * follows libuipc 60ff5bae apps/tests/sim_case/8_abd_multi_contact_model.cpp:49-53
+ * (include/uipc/core/contact_tabular.h:36-39). No contact occurs in this case.
  */
 const INPUT: string = `
 globalThis.automoviePhysicsImports = (globalThis.automoviePhysicsImports ?? 0) + 1;
@@ -24,7 +28,14 @@ export function createSimulation() {
       ...${JSON.stringify(takePerformance(0.1))},
       simulations: [{
         kind: "simulated", start: 0, end: 0.1, step: 1 / 30,
+        world: {
+          gravity: { x: 0, y: 0, z: 0 }, floor: -1,
+          floorBounds: { min: { x: -1, z: -1 }, max: { x: 1, z: 1 }, thickness: 1 },
+          maximumSteps: 3, maximumSegments: 1, substeps: 1,
+          checkpointEvery: 3, yieldEvery: 3,
+        },
         subjects: { ball: {
+          materials: [{ id: "rubber", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
           strength: 0, rootStiffness: 0, rootDamping: 0,
           maximumRootForce: 0, complianceDuration: 0, complianceStrength: 0,
         } },
@@ -64,7 +75,7 @@ describe("runProductionPhysics", () => {
         text,
       );
       const manifest: IManifest = JSON.parse(text);
-      assert.equal(manifest.protocol, "automovie/3/authored-roots/1");
+      assert.equal(manifest.protocol, "automovie/3/rigid/1");
       const header: Buffer = Buffer.from(manifest.protocol + manifest.identity, "utf8");
       assert.deepEqual(archive.subarray(0, header.length), header);
       assert.equal(manifest.duration, 0.1);
@@ -92,6 +103,8 @@ describe("runProductionPhysics", () => {
       assert.equal(playback.identity, manifest.identity);
       assert.equal(playback.rate, manifest.rate);
       assert.equal(playback.end, manifest.duration);
+      assert.equal(playback.ownershipAt("ball", "root", 0), "dynamic");
+      assert.equal(playback.contacts.length, 0);
       const terminal: ReturnType<typeof playback.at> = playback.at(playback.end);
       playback.at(0);
       assert.deepEqual(playback.at(playback.end), terminal);
