@@ -26,12 +26,10 @@ export function archetypeCaptureQuadrupeds(): Readonly<
         pony: requireArchetypeFixture(AutoMovieArchetypePony.create({ tack: "both" })),
         donkey: requireArchetypeFixture(AutoMovieArchetypeDonkey.create({ tack: "both" })),
         mule: requireArchetypeFixture(AutoMovieArchetypeMule.create({ tack: "both" })),
-        dog: requireArchetypeFixture(
-          AutoMovieArchetypeDog.create({
+        dog: AutoMovieArchetypeDog.create({ location: { file: "src/executable/internal/archetypeCaptureQuadrupeds.ts", line: 29, column: 14 },
             ...AutoMovieArchetypeDog.REFERENCE,
-            cohort: "pet",
+            cohort: "pet", tempo: 0,
           }),
-        ),
         ox: requireArchetypeFixture(
           AutoMovieArchetypeOx.create(AutoMovieArchetypeOx.REFERENCE),
         ),

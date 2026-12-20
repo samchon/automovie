@@ -1,6 +1,6 @@
-import type { AutoMovieModelUnit } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { AutoMovieModelUnit, IAutoMovieCompilerLocation } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { DOG_RECIPE_MODELS } from "../../../internal/quadruped-anatomy/DOG_RECIPE_MODELS";
 import { DOG_RECIPE_TEMPO } from "../../../internal/quadruped-anatomy/DOG_RECIPE_TEMPO";
@@ -22,17 +22,13 @@ export namespace AutoMovieArchetypeDog {
    *
    * @param params Required whole-model mass, plus optional ID, cohort, tempo
    *   and collar dimensions.
-   * @param seed Draws an omitted cohort and tempo. Omit the seed for Pet and
-   *   zero tempo displacement.
-   * @returns The dog or independent findings for its cohort, mass, tempo and
-   *   collar.
+   * @param seed Needed when either cohort or tempo is omitted.
    */
   export function create(
     params: AutoMovieArchetypeDog.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
-    AutoMovieArchetypeDog.Affordance,
-    AutoMovieArchetypeQuadrupedBody.Dimension
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeDog.Affordance
   > {
     return createDogArchetype(params, seed);
   }
@@ -44,7 +40,10 @@ export namespace AutoMovieArchetypeDog {
   export type Affordance = "lead" | AutoMovieArchetypeQuadrupedBody.Bone;
 
   /** Dimensions in metres of the optional collar and straight lead. */
-  export interface ICollar extends AutoMovieArchetypeQuadrupedLead.IParams {}
+  export interface ICollar extends AutoMovieArchetypeQuadrupedLead.IParams {
+    /** Height of the hand holding the middle of the lead. Omit for a level lead. */
+    handHeight?: number;
+  }
 
   /**
    * Sets the required mass and optional provenance and tack.
@@ -52,6 +51,7 @@ export namespace AutoMovieArchetypeDog {
    * Omit the collar to build a bare dog.
    */
   export interface IParams {
+    readonly location: IAutoMovieCompilerLocation;
     /** Scene-unique model ID. Defaults to `dog`. */
     id?: string;
     /**
@@ -61,8 +61,7 @@ export namespace AutoMovieArchetypeDog {
      */
     mass: number;
     /**
-     * Morphometric cohort. An omitted cohort is drawn, with Pet as the seedless
-     * default.
+     * Morphometric cohort. A seed selects one complete row.
      */
     cohort?: DogCohort;
     /**
@@ -90,8 +89,7 @@ export namespace AutoMovieArchetypeDog {
   /**
    * Preserves each cohort's measured withers-height and girth pair in metres.
    *
-   * The draw takes both measurements from one row. Pet first supplies the
-   * seedless pair 0.5692 m and 0.6723 m.
+   * The draw takes both measurements from one row.
    */
   export const MODELS: Readonly<
     Record<

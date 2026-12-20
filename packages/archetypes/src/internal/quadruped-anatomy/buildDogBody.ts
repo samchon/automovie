@@ -1,13 +1,7 @@
-import {
-  AutoMovieCoreGeometry,
-  AutoMovieCoreModelCompiler,
-} from "@automovie/core";
-
 import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { DOG_BODY_MEASURES } from "./DOG_BODY_MEASURES";
 import { DOG_LIMB_SEGMENTS } from "./DOG_LIMB_SEGMENTS";
 import { DOG_SKELETON_SITES } from "./DOG_SKELETON_SITES";
-import { DOG_TAIL_DOCKS } from "./DOG_TAIL_DOCKS";
 import type { DogCohort } from "./DogCohort";
 import type { IDogBodyMeasures } from "./IDogBodyMeasures";
 import type { IDogSkeletonSites } from "./IDogSkeletonSites";
@@ -33,29 +27,6 @@ export function buildDogBody(
   const back: number = over(m.tailBase);
   const trunk: number = over(m.body) + s.shoulderAhead + s.hipBehind;
 
-  // The torso's section has the dm_control dog's semi-axes in proportion and
-  // the cohort's girth for its perimeter.
-  const perimeter: number = AutoMovieCoreGeometry.ellipsePerimeterRamanujan1(
-    DOG_TORSO.across,
-    DOG_TORSO.along,
-  );
-  const section = {
-    across: DOG_TORSO.across / perimeter,
-    along: DOG_TORSO.along / perimeter,
-  };
-
-  // The hindquarters' rounded end reaches the point of buttock from the loin:
-  // its centre midway, and its depth half the distance.
-  const loinDrop: number = s.hipDrop - over(section.along * m.girth);
-  const square: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1, powers: { drop: 2 } },
-        { factor: 1, powers: { behind: 2 } },
-      ],
-    },
-    { drop: loinDrop, behind: s.buttockBehind },
-  );
   return {
     lengths: { trunk },
     stance: {},
@@ -72,12 +43,9 @@ export function buildDogBody(
     back,
     buttock: trunk + s.buttockBehind,
     croup: {
-      rise: loinDrop / 2,
+      rise: { operator: "/", left: { dimension: "loinDrop" }, right: 2 },
       behind: s.buttockBehind / 2,
-      depth: AutoMovieCoreModelCompiler.derive(
-        { terms: [{ factor: 0.5, powers: { square: 0.5 } }] },
-        { square },
-      ),
+      depth: { operator: "/", left: { dimension: "rumpSpan" }, right: 2 },
     },
     withers: 1 - back,
     neck: {
@@ -97,7 +65,7 @@ export function buildDogBody(
       radius,
       length: over(m.tail),
       pitch: -180,
-      dock: { rise: s.hipDrop, behind: DOG_TAIL_DOCKS[cohort] },
+      dock: { rise: s.hipDrop, behind: DOG_TAIL_DOCK },
     },
     bones: {
       upperLimb: radius,
@@ -105,7 +73,7 @@ export function buildDogBody(
       cannon: radius,
       pastern: radius,
     },
-    section,
+    section: DOG_TORSO,
     track: { shoulders: (0.5 * m.chestWidth) / h },
     colors: { coat: "#8a8c90", tail: "#d5d6d8" },
   };
@@ -115,4 +83,11 @@ export function buildDogBody(
  * The dm_control dog's `collision_torso` ellipsoid: its lateral and vertical
  * semi-axes, metres (`dm_control/suite/dog.xml`, Apache-2.0).
  */
-const DOG_TORSO = { across: 0.09, along: 0.11 } as const;
+export const DOG_TORSO = { across: 0.09, along: 0.11 } as const;
+
+/**
+ * dm_control f71c077d23, suite/dog.xml:365–370,480,583. Both the hip
+ * and Ca_1 use the pelvis frame. The first caudal joint is forward of the
+ * hip, so the backwards displacement is negative. Scale by rig withers.
+ */
+const DOG_TAIL_DOCK = (-0.018108 - (0.0082462 + 0.011214)) / 0.5726;

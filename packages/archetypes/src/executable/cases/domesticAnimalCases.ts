@@ -31,8 +31,7 @@ const GROUND: IArchetypePromise = {
 export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
   "dog-pet-collar-lead": {
     create: () =>
-      AutoMovieArchetypeDog.create(
-        { mass: 22, cohort: "pet", collar: COLLAR },
+      AutoMovieArchetypeDog.create({ location: { file: "src/executable/cases/domesticAnimalCases.ts", line: 34, column: 7 },  mass: 22, cohort: "pet", collar: COLLAR },
         43,
       ),
     promises: [
@@ -50,13 +49,12 @@ export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "dog-nonpositive-mass-refused": {
-    create: () => AutoMovieArchetypeDog.create({ mass: 0 }, 43),
+    create: () => AutoMovieArchetypeDog.create({ location: { file: "src/executable/cases/domesticAnimalCases.ts", line: 52, column: 19 },  mass: 0 }, 43),
     refused: true,
   },
   "dog-nonpositive-collar-refused": {
     create: () =>
-      AutoMovieArchetypeDog.create(
-        {
+      AutoMovieArchetypeDog.create({ location: { file: "src/executable/cases/domesticAnimalCases.ts", line: 57, column: 7 },
           mass: 22,
           collar: { width: 0, thickness: 0, leadLength: 0, leadRadius: 0 },
         },

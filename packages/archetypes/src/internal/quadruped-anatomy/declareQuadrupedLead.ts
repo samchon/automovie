@@ -61,7 +61,7 @@ export function declareQuadrupedLead(
                       z: 0,
                     },
                     plane: { part: null, offset: { y: hand } },
-                    within: { min: 0, max: 58.21166938 },
+                    within: { min: 0, max: 90 },
                   },
                 }),
             reach: { x: lead.leadLength },

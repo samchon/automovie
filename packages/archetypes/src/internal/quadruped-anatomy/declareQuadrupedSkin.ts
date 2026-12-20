@@ -1,5 +1,5 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
+  IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelShapeSkin,
 } from "@automovie/interface";
@@ -22,36 +22,15 @@ import { QUADRUPED_SKIN_SIDES } from "./QUADRUPED_SKIN_SIDES";
 export function declareQuadrupedSkin({
   body,
   withers,
-  girth,
-}: Pick<
-  IDeclareQuadrupedBodyProps,
-  "body" | "withers" | "girth"
->): IAutoMovieModelElement {
-  const torso = {
-    across: body.section.across * girth,
-    along: body.section.along * girth,
-  } as const;
+}: Pick<IDeclareQuadrupedBodyProps, "body" | "withers">,
+  torso: NonNullable<IDeclareQuadrupedBodyProps["section"]>,
+): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, string> {
   const ofHeight = (share: number): number => share * withers;
-  // The croup's own depth, or else the run of the hindquarters' axis behind the
-  // hip joints, which follows from the lengths as the body states it.
-  const rump: number =
-    body.croup === undefined
-      ? AutoMovieCoreModelCompiler.derive(
-          {
-            terms: [
-              { factor: 1, powers: { withers: 1, buttock: 1 } },
-              { factor: -1, powers: { withers: 1, trunk: 1 } },
-              { factor: -1, powers: { along: 1 } },
-            ],
-          },
-          {
-            withers,
-            buttock: body.buttock,
-            trunk: body.lengths.trunk,
-            along: torso.along,
-          },
-        )
-      : ofHeight(body.croup.depth);
+  const rump = body.croup?.depth ?? {
+    operator: "-",
+    left: withers * (body.buttock - body.lengths.trunk),
+    right: torso.along,
+  } as const;
   const neck: number = ofHeight(body.neck.radius);
   const nape: number = ofHeight(body.neck.blend ?? body.neck.radius);
   const radii = [
@@ -79,7 +58,7 @@ export function declareQuadrupedSkin({
           joints: [
             {
               ...torso,
-              reach: rump * CROUP_BLEND,
+              reach: { operator: "*", left: CROUP_BLEND, right: rump },
               steps: STEPS,
             },
           ],

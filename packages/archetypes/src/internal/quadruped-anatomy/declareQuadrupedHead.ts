@@ -1,4 +1,3 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelConnection,
@@ -27,7 +26,7 @@ export function declareQuadrupedHead(
   const weightless: Pick<IAutoMovieModelElement, "density" | "share"> =
     body.mass === undefined ? { density: 0 } : { share: 0 };
   const parts: IAutoMovieModelElement[] = [];
-  const connections: IAutoMovieModelConnection[] = [];
+  const connections: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, string>[] = [];
 
   if (ears !== undefined) {
     const width: number = ofHeight(ears.width);
@@ -35,24 +34,11 @@ export function declareQuadrupedHead(
     const poll: IAutoMovieModelAnchor = { part: "head", align: { y: "min" } };
     // So deep that the corners of the plate's foot stay in the skull: the head's
     // radius less half the foot's diagonal.
-    const diagonal: number = AutoMovieCoreModelCompiler.derive(
-      {
-        terms: [
-          { factor: 1, powers: { width: 2 } },
-          { factor: 1, powers: { thickness: 2 } },
-        ],
-      },
-      { width, thickness },
-    );
-    const depth: number = AutoMovieCoreModelCompiler.derive(
-      {
-        terms: [
-          { factor: 1, powers: { radius: 1 } },
-          { factor: -0.5, powers: { diagonal: 0.5 } },
-        ],
-      },
-      { radius, diagonal },
-    );
+    const depth = {
+      operator: "-",
+      left: radius,
+      right: { operator: "/", left: { dimension: "earDiagonal" }, right: 2 },
+    } as const;
     for (const [id, side] of [
       ["leftEar", 1],
       ["rightEar", -1],

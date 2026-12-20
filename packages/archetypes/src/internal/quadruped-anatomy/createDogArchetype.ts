@@ -1,121 +1,126 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-import type { IAutoMovieModelOption } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelLimit,
+  IAutoMovieModelOption,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeDog } from "../../models/animals/domestic/AutoMovieArchetypeDog";
-import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { DOG_RECIPE_MODELS } from "./DOG_RECIPE_MODELS";
 import { DOG_RECIPE_TEMPO } from "./DOG_RECIPE_TEMPO";
 import { DOG_SKELETON_SITES } from "./DOG_SKELETON_SITES";
 import type { DogCohort } from "./DogCohort";
 import { QUADRUPED_UNITS } from "./QUADRUPED_UNITS";
-import { admitQuadrupedInputs } from "./admitQuadrupedInputs";
-import { bandQuadrupedCollar } from "./bandQuadrupedCollar";
-import { buildDogBody } from "./buildDogBody";
+import { DOG_TORSO, buildDogBody } from "./buildDogBody";
 import { declareDogEars } from "./declareDogEars";
-import { declareQuadrupedAnimal } from "./declareQuadrupedAnimal";
+import { declareQuadrupedBody } from "./declareQuadrupedBody";
 import { declareQuadrupedLead } from "./declareQuadrupedLead";
-import { nameQuadrupedCollarWidth } from "./nameQuadrupedCollarWidth";
 
-/** Draw one Husky cohort and compile it with its optional collar and lead. */
+const LENGTH: IAutoMovieModelLimit = {
+  minimum: 0, maximum: null, open: "minimum", unit: "m",
+  source: "A physical collar and lead require positive lengths",
+};
+
+/** The compiler selects one complete row for the torso, limbs, ears and lead. */
 export function createDogArchetype(
   params: AutoMovieArchetypeDog.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeDog.Affordance,
-  AutoMovieArchetypeQuadrupedBody.Dimension
-> {
+): IAutoMovieModelDeclaration<AutoMovieArchetypeDog.Affordance> {
   const { collar } = params;
-  const errors = admitQuadrupedInputs("dog", {
-    mass: params.mass,
-    tempo: params.tempo,
-    lead: collar,
-    leadField: "collar",
-  });
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  // The neck runs from its root, below the back, to the poll above it: its
-  // length over the height at the withers, squared.
-  const square: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1, powers: { rise: 2 } },
-        { factor: 2, powers: { rise: 1, root: 1 } },
-        { factor: 1, powers: { root: 2 } },
-        { factor: 1, powers: { ahead: 2 } },
-      ],
-    },
-    {
-      rise: DOG_SKELETON_SITES.pollRise,
-      root: DOG_SKELETON_SITES.neckRoot,
-      ahead: DOG_SKELETON_SITES.pollAhead,
-    },
-  );
-  const option = (
-    name: DogCohort,
-  ): IAutoMovieModelOption<AutoMovieArchetypeQuadrupedBody.Dimension> => ({
+  const s = DOG_SKELETON_SITES;
+  const option = (name: DogCohort): IAutoMovieModelOption => ({
     figures: DOG_RECIPE_MODELS[name],
-    ...bandQuadrupedCollar(
-      DOG_RECIPE_TEMPO,
-      collar,
-      AutoMovieCoreModelCompiler.derive(
-        {
-          terms: [
-            {
-              factor: DOG_RECIPE_MODELS[name].withersHeight!,
-              powers: { square: 0.5 },
-            },
-          ],
-        },
-        { square },
-      ),
-    ),
   });
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeQuadrupedBody.Dimension,
-    { cohort: DogCohort }
-  >({
-    family: "dog",
-    units: QUADRUPED_UNITS,
-    seed,
-    fixed: { collarWidth: collar?.width, tempo: params.tempo },
-    choices: {
-      cohort: {
-        value: params.cohort,
-        options: {
-          pet: option("pet"),
-          show: option("show"),
-          sled: option("sled"),
+  const variants = (["pet", "show", "sled"] as const).map((cohort) => {
+    const body = buildDogBody(cohort);
+    const { withersHeight, girth } = DOG_RECIPE_MODELS[cohort];
+    const ears = declareDogEars(cohort, body.head.radius * withersHeight!);
+    const lead = collar === undefined ? undefined : declareQuadrupedLead(
+      collar, body.neck.radius * withersHeight!, collar.handHeight,
+    );
+    const skeleton = declareQuadrupedBody({
+      body,
+      withers: withersHeight!,
+      girth: girth!,
+      foot: "paw",
+      section: { across: { dimension: "barrelWidthRadius" }, along: { dimension: "barrelDepthRadius" } },
+      muzzleRadius: { dimension: "headRadius" },
+      ears: true,
+      carried: lead?.carried,
+    });
+    const when = { axis: "cohort", option: cohort };
+    return {
+      parts: [...skeleton.parts, ...ears.parts, ...(lead?.parts ?? [])].map((part) => ({ ...part, when })),
+      connections: [...skeleton.connections, ...(ears.connections ?? []), ...(lead?.connections ?? [])].map(
+        (connection) => ({ ...connection, when }),
+      ),
+      joints: skeleton.joints,
+      entity: skeleton.entity,
+      sites: lead?.sites,
+    };
+  });
+  // Limb chains and joint limits come from the same rig for every cohort.
+  const [rig] = variants;
+  return {
+    id: params.id ?? "dog",
+    type: "model",
+    location: params.location,
+    name: "Siberian Husky",
+    draw: {
+      family: "dog",
+      seed,
+      units: {
+        ...QUADRUPED_UNITS,
+        collarThickness: "m", leadLength: "m", leadRadius: "m",
+        torsoAcross: "m", torsoAlong: "m", barrelWidthRadius: "m", barrelDepthRadius: "m",
+        loinDrop: "m", buttockRun: "m", rumpSpan: "m", headRadius: "m",
+        neckRise: "m", neckRun: "m", neckLength: "m",
+      },
+      fixed: {
+        mass: params.mass, tempo: params.tempo,
+        collarWidth: collar?.width, collarThickness: collar?.thickness,
+        leadLength: collar?.leadLength, leadRadius: collar?.leadRadius,
+        torsoAcross: DOG_TORSO.across, torsoAlong: DOG_TORSO.along,
+      },
+      limits: {
+        mass: { unit: "kg", minimum: 0, maximum: null, open: "minimum", source: "Positive whole-body mass including tack" },
+        collarWidth: LENGTH, collarThickness: LENGTH, leadLength: LENGTH,
+        leadRadius: { ...LENGTH, maximum: Number.MAX_VALUE / 2, source: "The grip diameter must be finite" },
+      },
+      choices: {
+        cohort: {
+          value: params.cohort,
+          options: { pet: option("pet"), show: option("show"), sled: option("sled") },
         },
       },
+      bands: { tempo: DOG_RECIPE_TEMPO },
+      laws: {
+        barrelWidthRadius: { type: "ellipse-radius", girth: "girth", across: "torsoAcross", along: "torsoAlong", axis: "across" },
+        barrelDepthRadius: { type: "ellipse-radius", girth: "girth", across: "torsoAcross", along: "torsoAlong", axis: "along" },
+        loinDrop: {
+          operator: "-",
+          left: { operator: "*", left: s.hipDrop, right: { dimension: "withersHeight" } },
+          right: { dimension: "barrelDepthRadius" },
+        },
+        buttockRun: { operator: "*", left: s.buttockBehind, right: { dimension: "withersHeight" } },
+        rumpSpan: { type: "distance", offsets: ["loinDrop", "buttockRun"] },
+        headRadius: { operator: "*", left: s.headRadius, right: { dimension: "withersHeight" } },
+        ...(collar === undefined ? {} : {
+          neckRise: { operator: "*", left: s.pollRise + s.neckRoot, right: { dimension: "withersHeight" } },
+          neckRun: { operator: "*", left: s.pollAhead, right: { dimension: "withersHeight" } },
+          neckLength: { type: "distance", offsets: ["neckRise", "neckRun"] },
+        } as const),
+      },
+      constraints: collar === undefined ? [] : [{
+        terms: { collarWidth: 1, neckLength: -1 },
+        maximum: 0,
+        reason: "The collar width must fit between the neck root and poll",
+      }],
     },
-  });
-  if (!dimensions.success)
-    return {
-      ...dimensions,
-      errors: nameQuadrupedCollarWidth(dimensions.errors, "collar"),
-    };
-  const cohort: DogCohort = dimensions.value.choices.cohort;
-  const withers: number = dimensions.value.values.withersHeight!;
-  const body: AutoMovieArchetypeQuadrupedBody.IBody = buildDogBody(cohort);
-  return AutoMovieArchetype.compile(
-    declareQuadrupedAnimal({
-      id: params.id,
-      name: `${cohort} Husky prototype`,
-      dimensions: dimensions.value,
-      mass: params.mass,
-      body,
-      foot: "paw",
-      ears: true,
-      fragments: [
-        declareDogEars(cohort, body.head.radius * withers),
-        ...(collar === undefined
-          ? []
-          : [declareQuadrupedLead(collar, body.neck.radius * withers, HAND)]),
-      ],
-    }),
-  );
+    parts: variants.flatMap(({ parts }) => parts),
+    connections: variants.flatMap(({ connections }) => connections),
+    joints: rig!.joints,
+    entity: rig!.entity,
+    sites: rig!.sites,
+    physics: { mass: { dimension: "mass" }, material: "skin" },
+  };
 }
-
-/** Height of an adult's hand holding a walking leash, metres. */
-const HAND: number = 0.95;
