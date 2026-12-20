@@ -244,7 +244,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-balance-beam": {
-    create: () => AutoMovieArchetypeBalanceBeam.create({}, 1),
+    create: () => AutoMovieArchetypeBalanceBeam.create({ location: { file: "src/executable/cases/gymCases.ts", line: 247, column: 19 },  ...GYM_INPUTS.balanceBeam }, 1),
     promises: [
       FLOOR,
       spans("y", "height"),
@@ -374,7 +374,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-heavy-bag": {
-    create: () => AutoMovieArchetypeHeavyBag.create({}, 1),
+    create: () => AutoMovieArchetypeHeavyBag.create({ location: { file: "src/executable/cases/gymCases.ts", line: 377, column: 19 },  ...GYM_INPUTS.heavyBag }, 1),
     promises: [
       {
         name: "the bag hangs from its hook at the origin",
@@ -503,7 +503,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-ring": {
-    create: () => AutoMovieArchetypeRing.create({}, 1),
+    create: () => AutoMovieArchetypeRing.create({ location: { file: "src/executable/cases/gymCases.ts", line: 506, column: 19 },  ...GYM_INPUTS.ring }, 1),
     promises: [
       FLOOR,
       atHeight("canvas", dimension("platform")),
@@ -556,7 +556,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-sled": {
-    create: () => AutoMovieArchetypeSled.create({}, 1),
+    create: () => AutoMovieArchetypeSled.create({ location: { file: "src/executable/cases/gymCases.ts", line: 559, column: 19 },  ...GYM_INPUTS.sled }, 1),
     promises: [
       FLOOR,
       spans("z", "length"),
@@ -576,7 +576,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-springboard": {
-    create: () => AutoMovieArchetypeSpringboard.create({}, 1),
+    create: () => AutoMovieArchetypeSpringboard.create({ location: { file: "src/executable/cases/gymCases.ts", line: 579, column: 19 },  ...GYM_INPUTS.springboard }, 1),
     promises: [
       FLOOR,
       spans("x", "width"),
@@ -732,7 +732,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-trampoline": {
-    create: () => AutoMovieArchetypeTrampoline.create({}, 1),
+    create: () => AutoMovieArchetypeTrampoline.create({ location: { file: "src/executable/cases/gymCases.ts", line: 735, column: 19 },  ...GYM_INPUTS.trampoline }, 1),
     promises: [
       FLOOR,
       spans("x", "width", ["bed"]),
@@ -741,7 +741,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-wooden-dummy": {
-    create: () => AutoMovieArchetypeWoodenDummy.create({}, 1),
+    create: () => AutoMovieArchetypeWoodenDummy.create({ location: { file: "src/executable/cases/gymCases.ts", line: 744, column: 19 },  ...GYM_INPUTS.woodenDummy }, 1),
     promises: [
       FLOOR,
       spans("y", "height", ["trunk"]),

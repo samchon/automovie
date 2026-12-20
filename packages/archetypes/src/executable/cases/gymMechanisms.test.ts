@@ -1,3 +1,6 @@
+import { AutoMovieArchetypeSled } from "../../models/gym/AutoMovieArchetypeSled";
+import { AutoMovieArchetypeTrampoline } from "../../models/gym/AutoMovieArchetypeTrampoline";
+import { AutoMovieArchetypeWoodenDummy } from "../../models/gym/AutoMovieArchetypeWoodenDummy";
 import { AutoMovieArchetypeExerciseMat } from "../../models/gym/AutoMovieArchetypeExerciseMat";
 import { AutoMovieArchetypeRhythmicBall } from "../../models/gym/AutoMovieArchetypeRhythmicBall";
 import { AutoMovieArchetypeTightrope } from "../../models/gym/AutoMovieArchetypeTightrope";
@@ -180,4 +183,34 @@ test("the rhythmic ball has a minimum mass without a guessed upper cutoff", () =
   const refused = compiler.model.compile(AutoMovieArchetypeRhythmicBall.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 180, column: 42 },  mass: 0.399 }, 1));
   assert.ok(!refused.success);
   assert.ok(refused.errors.some(({ segments }) => segments.includes("mass")));
+});
+
+test("the regulation frame includes the rail diameter outside the bed", () => {
+  for (const railRadius of [0.025, 0.035]) {
+    const { reader } = prepare(AutoMovieArchetypeTrampoline.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 190, column: 32 },  ...GYM_INPUTS.trampoline, railRadius }, 1));
+    near(archetypeExtent(reader, "x").size, 2.91);
+    near(archetypeExtent(reader, "z").size, 5.05);
+    near(archetypeExtent(reader, "y", ["bed"]).high, 1.155);
+  }
+});
+
+test("the two measured pole masses are part of each sled's unloaded weight", () => {
+  for (const [model, pounds] of [["Slice", 65], ["Echo Dog", 87]] as const) {
+    const declaration = AutoMovieArchetypeSled.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 199, column: 25 },  ...GYM_INPUTS.sled, model });
+    const result = requireArchetypeFixture(compiler.model.compile(declaration)).model;
+    near(result.masses.leftPole!, 2.3);
+    near(result.masses.rightPole!, 2.3);
+    near(result.masses.base!, pounds * 0.45359237 - 4.6);
+  }
+});
+
+test("each wooden arm contact follows the mounted specimen's top rim", () => {
+  for (const shoulder of [1.2, 1.4]) {
+    const { reader } = prepare(AutoMovieArchetypeWoodenDummy.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 209, column: 32 },  ...GYM_INPUTS.woodenDummy, shoulder }));
+    const at = contacts(reader, {});
+    for (const id of ["armLeft", "armRight", "armMiddle"]) {
+      near(at(id).translation.y, archetypeExtent(reader, "y", [id]).high);
+      near(at(id).translation.y, shoulder + 0.025 - (id === "armMiddle" ? 0.24 : 0));
+    }
+  }
 });

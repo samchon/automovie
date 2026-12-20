@@ -415,7 +415,7 @@ export function archetypeCaptureCatalog(): Readonly<
       }),
     "balance-beam": (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
-        beam: AutoMovieArchetypeBalanceBeam.create(),
+        beam: AutoMovieArchetypeBalanceBeam.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 418, column: 15 },  ...GYM_INPUTS.balanceBeam }, 1),
       }),
     "still-rings": (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({ rings: AutoMovieArchetypeStillRings.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 420, column: 51 },  ...GYM_INPUTS.rings }, 1) }),
@@ -424,11 +424,11 @@ export function archetypeCaptureCatalog(): Readonly<
       }),
     "uneven-bars": (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
-        bars: AutoMovieArchetypeUnevenBars.create(),
+        bars: AutoMovieArchetypeUnevenBars.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 427, column: 15 },  ...GYM_INPUTS.unevenBars }, 1),
       }),
     "wooden-dummy": (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
-        dummy: AutoMovieArchetypeWoodenDummy.create(),
+        dummy: AutoMovieArchetypeWoodenDummy.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 431, column: 16 },  ...GYM_INPUTS.woodenDummy }, 1),
       }),
     "rhythmic-ball": (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
@@ -522,7 +522,7 @@ export function archetypeCaptureCatalog(): Readonly<
             AutoMovieArchetypePoolEdge.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 515, column: 13 },  kind, ...SPORT_INPUTS.poolEdge }, 17),
         ),
         boxingGlove: AutoMovieArchetypeBoxingGlove.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 524, column: 22 },  ...GYM_INPUTS.boxing }, 1),
-        heavyBag: AutoMovieArchetypeHeavyBag.create(),
+        heavyBag: AutoMovieArchetypeHeavyBag.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 525, column: 19 },  ...GYM_INPUTS.heavyBag }, 1),
         ...archetypeCaptureKinds(
           "goal",
           AutoMovieArchetypeGoal.KINDS,

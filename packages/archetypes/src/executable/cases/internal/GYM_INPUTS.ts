@@ -7,6 +7,18 @@ export const GYM_INPUTS = {
   plyo: { height: 0.6, width: 0.7, depth: 0.55, mass: 19 },
   rhythmic: { mass: 0.41 },
   boxing: { width: 0.13 },
+  ring: { postDiameter: 0.1, mass: 1100 },
+  heavyBag: { height: 1.32, diameter: 0.35, mass: 45 },
+  sled: { spacing: 0.5, base: 0.1, hand: 0.12, pole: 0.04, poleMass: 2.3 },
+  woodenDummy: {
+    height: 1.45, diameter: 0.21, shoulder: 1.3, arm: 0.3, leg: 0.635, mass: 35,
+    upperDrop: 0.24, lowerDrop: 0.33, armRadius: 0.025, legRadius: 0.035,
+    root: 0.06, tip: 0.12, kneeReach: 0.28,
+  },
+  trampoline: { mass: 125, railRadius: 0.035, bedThickness: 0.01 },
+  balanceBeam: { mass: 85 },
+  unevenBars: { mass: 110 },
+  springboard: { mass: 20 },
   bench: {
     kind: "flat", length: 1.25, mass: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3,
   },
