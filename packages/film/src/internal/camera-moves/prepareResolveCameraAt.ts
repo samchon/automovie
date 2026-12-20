@@ -2,7 +2,7 @@ import { AutoMovieGeometryKeyframesOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolveCameraAt,
   IAutoMovieResolvedCamera,
-  IAutoMovieShot,
+  IAutoMovieShotDisplay,
 } from "@automovie/interface";
 
 import { bindCameraTracks } from "./bindCameraTracks";
@@ -11,7 +11,7 @@ const prepareTracks = AutoMovieGeometryKeyframesOperations.prepareTracks;
 
 export function prepareResolveCameraAt(
   base: IAutoMovieResolveCameraAt.IBase,
-  cameraMotion: IAutoMovieShot["cameraMotion"],
+  cameraMotion: IAutoMovieShotDisplay["cameraMotion"],
   cameraId: string,
   clipPath?: string,
 ): (time: number) => IAutoMovieResolvedCamera {

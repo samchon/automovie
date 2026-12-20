@@ -1,8 +1,7 @@
-import type { AutoMovieKinematicsSequence } from "@automovie/kinematics";
+import type { AutoMovieGeometryKeyframesOperations } from "@automovie/geometry";
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieCompiledShotSource,
-  IAutoMovieInteractionEvent,
   IAutoMovieModel,
   IAutoMovieProductionSoundEvent,
   IAutoMovieSampledChannel,
@@ -14,6 +13,7 @@ import type { ISoundSubjectSample } from "../spatial-sound/ISoundSubjectSample";
 import type { prepareSampleSoundSubject } from "../spatial-sound/prepareSampleSoundSubject";
 
 import { CONTACT_MODES } from "./CONTACT_MODES";
+import type { IRecordedImpact } from "./IRecordedImpact";
 import { VELOCITY_STEP_SECONDS } from "./VELOCITY_STEP_SECONDS";
 import { closingSpeed } from "./closingSpeed";
 import { recordedImpact } from "./recordedImpact";
@@ -53,18 +53,16 @@ export function deriveProductionSoundContact(
   event: IAutoMovieShotEventContract,
   time: number,
   modelSize: (model: IAutoMovieModel) => number | null,
-  objects: AutoMovieKinematicsSequence.ISampleClipSequence,
+  objects: AutoMovieGeometryKeyframesOperations.ISampleClipSequence,
   readers: readonly ReturnType<typeof prepareSampleSoundSubject>[],
   currentSamples: readonly (ISoundSubjectSample | undefined)[],
 ): IAutoMovieProductionSoundEvent.IContact {
   const subjects: readonly string[] = event.subjects;
-  const recorded: IAutoMovieInteractionEvent | undefined = recordedImpact(
-    compiled,
+  const recorded: IRecordedImpact | undefined = recordedImpact(
+    compiled.shot.interactions,
     event,
     time,
   );
-  const striker: string | null =
-    recorded === undefined ? null : (recorded.object ?? recorded.actor);
   const before: number = time - VELOCITY_STEP_SECONDS;
   let earlier: (IAutoMovieSampledChannel | undefined)[] | undefined;
   const participants: IAutoMovieProductionSoundEvent.IContactParticipant[] = [];
@@ -74,9 +72,9 @@ export function deriveProductionSoundContact(
   for (const [index, subject] of subjects.entries()) {
     const current = currentSamples[index];
     if (current === undefined) continue;
-    if (subject === striker) {
+    if (recorded !== undefined && subject === recorded.striker) {
       carried = true;
-      velocities.push(recorded!.velocity!);
+      velocities.push(recorded.velocity);
     } else {
       earlier ??= objects.sample(before);
       const previous = readers[index]!(before, earlier)!;
@@ -104,7 +102,7 @@ export function deriveProductionSoundContact(
           : size * current.scale,
     });
   }
-  if (recorded !== undefined && !carried) velocities.push(recorded.velocity!);
+  if (recorded !== undefined && !carried) velocities.push(recorded.velocity);
   return {
     participants,
     impactSpeed: moving

@@ -1,4 +1,4 @@
-import type { IAutoMovieScene } from "@automovie/interface";
+import type { IAutoMovieSceneDisplay, IAutoMovieSceneNode } from "@automovie/interface";
 import { renderFixtureIdentity } from "./renderFixtureIdentity";
 import { renderFixtureNode } from "./renderFixtureNode";
 
@@ -11,8 +11,8 @@ export function sceneFixture(props?: {
   reversed?: boolean;
   /** Add one unrelated prop, to prove an irrelevant edit changes no colour. */
   extra?: boolean;
-}): IAutoMovieScene {
-  const nodes: IAutoMovieScene["nodes"] = [
+}): IAutoMovieSceneDisplay {
+  const nodes: IAutoMovieSceneNode[] = [
     renderFixtureNode("tower/hall-wall", "wall-model"),
     renderFixtureNode("tower/vault-wall", "wall-model"),
     renderFixtureNode("tower/hall-door-leaf", "door-model"),

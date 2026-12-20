@@ -1,8 +1,9 @@
 import type {
-  IAutoMovieCompiledShotSource,
-  IAutoMovieInteractionEvent,
+  IAutoMovieShotDisplay,
   IAutoMovieShotEventContract,
 } from "@automovie/interface";
+
+import type { IRecordedImpact } from "./IRecordedImpact";
 
 /**
  * The shot's interaction event that records this contact's impact: one with a
@@ -10,31 +11,33 @@ import type {
  * subject, nearest the sampled second and first in shot order on a tie.
  */
 export function recordedImpact(
-  compiled: IAutoMovieCompiledShotSource,
+  interactions: IAutoMovieShotDisplay["interactions"],
   event: IAutoMovieShotEventContract,
-  time: number,
-): IAutoMovieInteractionEvent | undefined {
-  let best: IAutoMovieInteractionEvent | undefined;
-  for (const candidate of compiled.shot.events ?? []) {
+  shotSecond: number,
+): IRecordedImpact | undefined {
+  let best: IRecordedImpact | undefined;
+  let nearest: number = Infinity;
+  for (const row of interactions) {
+    const { velocity, object, actor, target } = row.interaction;
     if (
-      candidate.velocity === undefined ||
-      candidate.time < event.window.from ||
-      candidate.time > event.window.to
+      velocity === null ||
+      row.shotSecond < event.window.from ||
+      row.shotSecond > event.window.to
     )
       continue;
-    const striker: string | null = candidate.object ?? candidate.actor;
+    const distance: number = Math.abs(row.shotSecond - shotSecond);
+    if (distance >= nearest) continue;
+    const striker: string | null = object ?? actor;
     if (
       !event.subjects.some(
         (subject: string): boolean =>
-          subject === striker || subject === candidate.target,
+          subject === striker || subject === target,
       )
     )
       continue;
-    if (
-      best === undefined ||
-      Math.abs(candidate.time - time) < Math.abs(best.time - time)
-    )
-      best = candidate;
+    best = { striker, velocity };
+    if (distance === 0) break;
+    nearest = distance;
   }
   return best;
 }

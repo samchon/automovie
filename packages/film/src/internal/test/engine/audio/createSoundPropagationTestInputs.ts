@@ -191,6 +191,7 @@ export function createSoundPropagationTestInputs(): ISoundPropagationTestInputs 
         cameraMotion: null,
         performances: [],
         objectMotions: [],
+        interactions: [],
       },
       models: [],
       formations: [],
