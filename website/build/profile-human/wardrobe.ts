@@ -57,7 +57,7 @@ function crownFrame(bodyId: "m1" | "f1", z: number, yaw: number): IAutoMovieRigi
         actions: [],
       }],
     }, { keypoints: ["p"] }));
-    const placed = admitted(film.aim("p", { type: "region", region: "crown" }, { filmSecond: 0 }));
+    const placed = admitted(film.aim("p", { kind: "self", region: "crown" }, { filmSecond: 0 }));
     const head = admitted(film.read({ filmSecond: 0 })).performers[0]!.bones![AutoMovieGeometryBoneIndex.head]!;
     return {
       position: placed.point,
@@ -217,7 +217,17 @@ export function wardrobe(cases: HumanCases): void {
     mouth: "mouth", seat: "seat", dock: "dock",
     approach: 1, firstStroke: 1, secondStroke: 1, settle: 1,
   }), () => [zipper()]);
-  stage(cases, act("dressGlasses", { prop: "glasses", hand: "right" }),
+  stage(cases, act("dressGlasses", {
+    prop: "glasses",
+    hand: "right",
+    setback: 0.05,
+    retreat: 0.06,
+    approach: 0.5,
+    recover: 0.5,
+    ready: { type: "world", transform: pose(0, 1.62, 0.22) },
+    stroke: 0.4,
+    hold: 0.3,
+  }),
     () => [inHand("glasses", "createSpectacles", "hold")]);
   stage(cases, act("dressHelmet", { prop: "helmet", lift: 1, lower: 1, seat: 0.25, recover: 0.75 }),
     () => [stagedHelmet()], [
@@ -228,18 +238,65 @@ export function wardrobe(cases: HumanCases): void {
     return [person("b", "f1", 0, distance, yaw, [act("stand", { hold: 6 })])];
   }
   stage(cases, act("slipRing", {
-    prop: "ring", partner: "b", hand: "left", finger: "ring", side: "right",
+    prop: "ring",
+    partner: "b",
+    hand: "left",
+    finger: "ring",
+    side: "right",
+    setback: 0.03,
+    retreat: 0.05,
+    approach: 0.5,
+    recover: 0.5,
+    ready: { type: "world", transform: pose(0, 1.05, 0.4) },
+    share: 0.5,
+    supportShare: 0.5,
+    align: 0.4,
+    stroke: 0.4,
+    withdraw: 0.3,
   }), () => [inHand("ring", "createFingerRing", "hold")], [],
-    [person("b", "f1", 0, 0.76, 180, [act("presentHand", { side: "left", hold: 4 })])]);
-  stage(cases, act("dressPartner", { prop: "medal", partner: "b", region: "sternum", point: "wear" }),
+    [person("b", "f1", 0, 0.76, 180, [act("presentHand", {
+      side: "left",
+      hold: 4,
+      approach: 0.4,
+      recover: 0.4,
+      target: { type: "world", transform: pose(0.12, 1.05, 0.4) },
+    })])]);
+  stage(cases, act("dressPartner", {
+    prop: "medal",
+    partner: "b",
+    region: "sternum",
+    point: "wear",
+    setback: 0.05,
+    retreat: 0.06,
+    approach: 0.5,
+    recover: 0.5,
+    hold: 0.3,
+  }),
     () => [inHand("medal", "createMedal", "hold")], [], recipient(0.56));
-  stage(cases, act("coatPartner", { prop: "coat", partner: "b", hold: 1 }),
+  stage(cases, act("coatPartner", {
+    prop: "coat",
+    partner: "b",
+    hold: 1,
+    setback: 0.06,
+    retreat: 0.08,
+    seat: { type: "offset", of: { type: "link", entity: "b", link: "chest" }, transform: pose(0, 0.14, 0) },
+    approach: 0.6,
+    recover: 0.5,
+  }),
     () => [stock("coat", "createStageJacket", pose(-0.24, 1.15, 0.34))], [
       act("pickUp", { prop: "coat", handle: "backCollar", hand: "right", lift: 0.2 }),
     ], recipient(0.54, 0));
   stage(cases, act("bindPartner", {
-    prop: "ribbon", partner: "b", region: "wristLeft", point: "wear",
-    link: { type: "region", region: "wristRight", slack: 0.66 },
+    prop: "ribbon",
+    partner: "b",
+    region: "wristLeft",
+    point: "wear",
+    setback: 0.05,
+    retreat: 0.06,
+    approach: 0.5,
+    recover: 0.5,
+    hold: 0.3,
+    bond: { to: { type: "site", entity: "b", site: "wristRight" }, length: 0.66 },
   }), () => [held("ribbon", "right", [site("wear", "socket")])], [], recipient(0.5));
   stage(cases, act("placeOverHead", {
     prop: "loop", partner: "b", lift: 1, lower: 1, seat: 0.25, recover: 0.5,

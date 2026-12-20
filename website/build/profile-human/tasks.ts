@@ -84,6 +84,7 @@ export function tasks(cases: HumanCases): void {
   ]);
   stage(cases, act("setBrick", {
     brick: "brick", side: "right", beddingSite: "bottom", course: surface,
+    setback: 0.06, retreat: 0.08,
     approachSeconds: 1, bedSeconds: 0.4, withdrawSeconds: 0.55,
   }), () => [rigProp("brick", origin, [
     { ...site("grip", "handle"), aperture: 0.075 },
@@ -127,5 +128,5 @@ export function tasks(cases: HumanCases): void {
     by: { type: "root", entity: "press" }, depth: 0.025, seconds: 1.25,
   }), () => [{
     id: "press", location: profileEntityLocation, frame: origin, points: {},
-  }], [act("lieDown", { kind: "supine", hold: 0.25 })]);
+  }], [act("lieDown", { kind: "supine", from: "standing", stage: 1.2, hold: 0.25 })]);
 }

@@ -46,7 +46,7 @@ function hostageKnife(holder: string): IAutoMovieMotionPerformance.IProp {
 
 /** Staged melee, hostage, darts, taken-blade and paired handover fixtures. */
 export function combat(cases: HumanCases): void {
-  const { act, at, person }: typeof SceneBuild = SceneBuild;
+  const { act, person }: typeof SceneBuild = SceneBuild;
 
   // Darts release on the authored delivery clock.
   stage(cases, act("throwDart", {
@@ -72,18 +72,36 @@ export function combat(cases: HumanCases): void {
   ]);
 
   // Paired hostage hold and held actions sharing the holder's anchor.
+  const hostageProps: AutoMovieMotionHumanHostage.IHold = {
+    approach: 0.4,
+    hold: 2,
+    withdraw: 0.4,
+    holder: { performer: "holder", action: "hold1" },
+    hostage: { performer: "victim", action: "held1" },
+    route: { target: { type: "world", transform: pose(0, 0, -0.6) } },
+    holds: [{
+      kind: "grip",
+      effector: { type: "hand", side: "left", surface: "palm" },
+      on: { type: "site", entity: "victim", site: "chest" },
+    }],
+    follows: [{
+      kind: "bear",
+      effector: { type: "back" },
+      on: { type: "site", entity: "holder", site: "chest" },
+    }],
+    weapon: {
+      prop: "knife",
+      point: "point",
+      side: "right",
+      target: { type: "site", entity: "victim", site: "templeRight" },
+    },
+  };
   cases.set("hostageHold", humanPlan([
     person("holder", "m1", 0, 0, 0, [
-      act("hostageHold", {
-        partner: "victim",
-        arm: "chest",
-        weapon: { prop: "knife", point: "point", hand: "right", region: "templeRight" },
-        back: 0.6,
-        duration: 2,
-      }, { anchor: "hold1" }),
+      act("hostageHold", hostageProps, { anchor: "hold1" }),
     ]),
     person("victim", "m1", 0, 0.32, 0, [
-      act("held", { partner: "holder", of: "hold1" }),
+      act("held", hostageProps, { anchor: "held1" }),
     ]),
   ], () => [hostageKnife("holder")]));
 
@@ -166,6 +184,22 @@ export function combat(cases: HumanCases): void {
   });
 
   // Use the performer's actual entry grip and final playback readers.
+  const meleeAttack = {
+    target: { type: "world" as const, transform: pose(0, 1.25, 0.65) },
+    outcome: { type: "land" as const },
+    side: "right" as const,
+    speed: 6,
+    delivery: 0.2,
+    follow: 0.12,
+    followSeconds: 0.15,
+    recovery: 0.35,
+  };
+  const meleeSwing = {
+    ...meleeAttack,
+    swing: 0.25,
+    windup: { target: { type: "world" as const, transform: pose(-0.3, 1.5, 0.2) } },
+    windupSeconds: 0.25,
+  };
   function melee(
     name: "knifeSlash" | "knifeBackslash" | "knifeStab" | "stabOverhand" | "clubStrike",
     propName: string,
@@ -173,7 +207,10 @@ export function combat(cases: HumanCases): void {
     kind: string,
     siteId: string = "grip",
   ): void {
-    stage(cases, act(name, { blade: propName }), () => [
+    const action = name === "knifeStab"
+      ? act(name, { blade: propName, ...meleeAttack })
+      : act(name, { blade: propName, ...meleeSwing });
+    stage(cases, action, () => [
       inHand(propName, producer, siteId, "right", { kind }),
     ]);
   }
@@ -192,15 +229,45 @@ export function combat(cases: HumanCases): void {
       offset: { position: { x: 0.17, y: 0.05, z: 0.08 }, rotation: { x: 1, y: 0, z: 0, w: 0 } },
     },
   });
+  const bladeAxis = { from: "grip", to: "point" } as const;
   cases.set("taken", humanPlan([
     person("red", "m1", 0, 0, 0, [
-      act("pickUp", { prop: "swordR", handle: "grip", use: SceneBuild.BLADE_USE }),
-      act("lunge", { blade: "swordR", target: at("blu", "chestLeft"), outcome: "parried" }, { anchor: "lunge" }),
-      act("taken", { blade: "swordR", against: "parry" }),
+      act("pickUp", { prop: "swordR", handle: "grip", hand: "right", lift: 0, use: SceneBuild.BLADE_USE }),
+      act("lunge", {
+        blade: "swordR",
+        side: "right",
+        lead: "right",
+        travel: 0.55,
+        target: { type: "site", entity: "blu", site: "chestLeft" },
+        outcome: { type: "land" },
+        speed: 7,
+        through: { x: 0, y: 0, z: 1 },
+        delivery: 0.25,
+        follow: 0,
+        followSeconds: 0,
+        recovery: 0.35,
+      }, { anchor: "lunge" }),
+      act("taken", {
+        blade: "swordR",
+        side: "right",
+        axis: bladeAxis,
+        along: 0.5,
+        against: { performer: "blu", action: "parry" },
+        share: 0.5,
+        until: { performer: "blu", action: "parry" },
+      }),
     ]),
     person("blu", "m2", 0, 2.2, 180, [
-      act("pickUp", { prop: "swordB", handle: "grip", use: SceneBuild.BLADE_USE }),
-      act("parry", { blade: "swordB", against: "lunge" }, { anchor: "parry", sync: { of: "lunge", align: "stroke" } }),
+      act("pickUp", { prop: "swordB", handle: "grip", hand: "right", lift: 0, use: SceneBuild.BLADE_USE }),
+      act("parry", {
+        blade: "swordB",
+        side: "right",
+        axis: bladeAxis,
+        along: 0.5,
+        line: { against: { performer: "red", action: "lunge" }, share: 0.5 },
+        approach: 0.35,
+        hold: 0.6,
+      }, { anchor: "parry", sync: { of: "lunge", align: "stroke" } }),
     ]),
   ], () => [
     hipSheath("swordR", "red", "longsword"),
@@ -258,7 +325,7 @@ export function combat(cases: HumanCases): void {
             .play({
               id: "pickUp",
               location: profileEntityLocation,
-              ...AutoMovieMotionHumanHandling.pickUp({ prop: "bottle", handle: "body", hand: "right" }),
+              ...AutoMovieMotionHumanHandling.pickUp({ prop: "bottle", handle: "body", hand: "right", lift: 0 }),
             }),
           playing: {
             id: "handOver",

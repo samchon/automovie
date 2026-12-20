@@ -158,7 +158,13 @@ export namespace MotionUsage {
               actions: [
                 { name: "stand", params: { hold: OPENING } },
                 ...(seated
-                  ? [SceneBuild.act("seatedTransitionsSit", { seat: SceneBuild.seat("chair") })]
+                  ? [SceneBuild.act("seatedTransitionsSit", {
+                      seat: SceneBuild.seat("chair"),
+                      descent: 0.9,
+                      forward: 0.6,
+                      settle: 0.5,
+                      hold: 0.5,
+                    })]
                   : []),
                 ...actions,
               ],

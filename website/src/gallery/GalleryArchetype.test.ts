@@ -11,6 +11,7 @@ describe("GalleryArchetype compiler-backed adapter", () => {
       variant: "",
       seed: null,
       state: {},
+      affordances: false,
     });
     assert.equal(rest.success, true);
     const hinge = rest.value.view.affordances.find((item) => item.id === "hinge");
@@ -24,6 +25,7 @@ describe("GalleryArchetype compiler-backed adapter", () => {
       variant: "",
       seed: null,
       state: { hinge: mid },
+      affordances: false,
     });
     assert.equal(posed.success, true);
     assert.ok(posed.value.archetype.parts.length > 0);
@@ -36,6 +38,7 @@ describe("GalleryArchetype compiler-backed adapter", () => {
       variant: "",
       seed: null,
       state: {},
+      affordances: false,
     });
     assert.equal(missing.success, false);
     assert.equal(missing.value, null);
@@ -46,6 +49,7 @@ describe("GalleryArchetype compiler-backed adapter", () => {
       variant: "",
       seed: null,
       state: { hinge: 9999 },
+      affordances: false,
     });
     assert.equal(outOfRange.success, false);
     assert.ok(outOfRange.errors.length > 0);
@@ -58,6 +62,7 @@ describe("GalleryArchetype compiler-backed adapter", () => {
       variant: "",
       seed: null,
       state: {},
+      affordances: false,
     });
     assert.equal(built.success, true);
 

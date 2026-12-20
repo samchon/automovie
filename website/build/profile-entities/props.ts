@@ -59,6 +59,7 @@ function goals() {
     location: profileEntityLocation,
     id: "ball",
     kind: "basketball",
+    grip: "two-hand",
   });
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   let diameter: number;
@@ -70,8 +71,8 @@ function goals() {
   const goalModel: IAutoMovieModelDeclaration = {
     type: "model",
     id: "goal",
-    archetype: "goal",
     name: "goal",
+    draw: { family: "goal", units: {} },
     location: profileEntityLocation,
     materials: [],
     parts: [],
@@ -80,7 +81,7 @@ function goals() {
       {
         id: "mouth",
         kind: "aperture",
-        at: { part: null, point: origin.position, normal: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+        at: { part: null },
         width: 3,
         height: 2,
       },
@@ -90,6 +91,19 @@ function goals() {
   const pass = AutoMovieMotionHumanCourt.chestPass({
     prop: "ball",
     at: { x: 0, y: 1.32, z: 2.2 },
+    flightDuration: 0.42,
+    prepare: 0.35,
+    attack: 0.2,
+    follow: 0.25,
+    hold: 0.2,
+    relax: 0.4,
+    depth: 0,
+    pitch: 0,
+    marks: {
+      ready: { x: 0, y: -0.25, z: 0.25 },
+      stroke: { x: 0, y: 0, z: 0.5 },
+      strokeEnd: { x: 0.25, y: 0, z: 0.75 },
+    },
   });
   const actions = AutoMovieMotionHumanChain.subject("passer").play({
     ...pass,
@@ -186,7 +200,7 @@ export const propFixtures: Record<string, ProfileEntityFactory> = {
         model: modelRef("arrow", "model"),
         motion: {
           origin: { x: 0, y: 1.5, z: -length },
-          velocity: { type: "aim", target: targetPoint, speed: 55 },
+          velocity: { type: "speed", point: targetPoint, speed: 55 },
           start: 0,
           duration: 2.0,
           length,
@@ -195,7 +209,7 @@ export const propFixtures: Record<string, ProfileEntityFactory> = {
           floor: 0,
           targets: [
             {
-              kind: "plane",
+              type: "plane",
               id: "bull",
               point: targetPoint,
               normal: { x: 0, y: 0, z: -1 },

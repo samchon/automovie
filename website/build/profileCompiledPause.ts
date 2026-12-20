@@ -21,7 +21,15 @@ export function profileCompiledPause(): IProfileEntityPlan {
   const track = AutoMovieMotionHumanChain.subject("a")
     .play({ id: "walk", location: profileEntityLocation, ...AutoMovieMotionHumanGait.walk({ to: { x: 0, y: 0, z: 2 } }) })
     .play({ id: "hold", name: "hold", location: profileEntityLocation, law: hold })
-    .play({ id: "wave", location: profileEntityLocation, ...AutoMovieMotionHumanEveryday.gesture({ kind: "wave", count: 3 }) });
+    .play({
+      id: "wave",
+      location: profileEntityLocation,
+      ...AutoMovieMotionHumanEveryday.gesture({
+        kind: "palmsTogether",
+        site: { type: "world", transform: { position: { x: 0, y: 1.15, z: 2.3 }, rotation: origin.rotation } },
+        hold: 0.6,
+      }),
+    });
   const source: IAutoMovieMotionPerformance = {
     type: "performance",
     id: "profile-compiled-pause",

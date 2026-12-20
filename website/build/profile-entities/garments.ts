@@ -59,6 +59,7 @@ function shirtCut(): IAutoMovieGarmentCut {
 /** Pull the slider from the lower stop with the right facing held still. */
 function closeZip(): IProfileEntityPlan {
   const cut: IAutoMovieGarmentCut = shirtCut();
+  if (cut.topology === null) throw new Error("Missing shirt garment topology");
   const moved = compileMovement(
     Closures.prepare({
       garment: "shirt",
@@ -71,7 +72,7 @@ function closeZip(): IProfileEntityPlan {
           type: "zip",
           start: 0,
           end: 1,
-          to: 1,
+          travel: 1,
           grip: "right",
           brace: "left",
         },
@@ -88,6 +89,7 @@ function closeZip(): IProfileEntityPlan {
 /** Transfer a moving shirt while independent hand envelopes cross the two cuffs. */
 function dress(): IProfileEntityPlan {
   const cut: IAutoMovieGarmentCut = shirtCut();
+  if (cut.topology === null) throw new Error("Missing shirt garment topology");
   const anchor = { type: "world" as const, transform: origin };
   const supports: IAutoMovieMotionMovementClothDressing.ISupport[] = [
     { owner: "hanger", start: 0, end: 2, particle: 0, anchor },

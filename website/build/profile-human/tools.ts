@@ -37,7 +37,7 @@ function trigger(name: string): IAutoMovieMotionPerformance.IProp {
 
 /** Keep the factory's shaft and bristles, with one grip at each hand's height. */
 function broom(frame: IAutoMovieRigidTransform): IAutoMovieMotionPerformance.IProp {
-  const model = ArchetypeRegistry.build("createBroom");
+  const model = ArchetypeRegistry.build("createBroom", {});
   const shaftSite = model.affordances.find(({ id }) => id === "shaft");
   const shapes = modelSolids(model.declaration);
   if (!shaftSite || !shapes.length) throw new Error("The broom needs its shaft and physical geometry");
@@ -102,7 +102,7 @@ export function tools(cases: HumanCases): void {
     }];
   });
   const knifeAt = pose(-0.18, 1.05, 0.24);
-  const knifeModel = ArchetypeRegistry.build("createTableKnife");
+  const knifeModel = ArchetypeRegistry.build("createTableKnife", {});
   const bladeFace = knifeModel.affordance("face").frame.translation;
   stage(cases, act("cutWithKnifeAndFork", {
     knife: "knife", knifeSide: "right", blade: "face", fork: "fork", forkSide: "left",

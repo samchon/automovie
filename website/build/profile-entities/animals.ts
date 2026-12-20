@@ -184,7 +184,9 @@ function hoof(): IProfileEntityPlan {
       body: AutoMovieArchetypeHorse.BODY,
       tack: "bare",
       tempo: 0,
-      ...AutoMovieArchetypeEquine.JENSEN,
+      withersHeight: AutoMovieArchetypeEquine.JENSEN.withers,
+      girth: AutoMovieArchetypeEquine.JENSEN.girth,
+      mass: AutoMovieArchetypeEquine.JENSEN.mass,
       saddleBehind: 0.45,
     },
     1,
@@ -198,8 +200,10 @@ function hoof(): IProfileEntityPlan {
   const body = compileMovement(movement, [horse]).bodies[0]!;
   const strideCycle = body.cycles[0];
   if (strideCycle === undefined) throw new Error("No hoof stride cycle");
-  const sample = strideCycle.footfalls(body.start + (body.end - body.start) / 2);
-  const planted = sample.find((foot) => foot.planted) ?? sample[0];
+  const mid = body.start + (body.end - body.start) / 2;
+  const sample = strideCycle.footfalls(mid);
+  const phase = strideCycle.phase(mid);
+  const planted = sample.find((foot) => ((phase - foot.touchdown + 1) % 1) < foot.duty) ?? sample[0];
   if (planted === undefined) throw new Error("No complete hoof contact");
   const sole = body.frame("effector", planted.effector, body.start + 0.5);
   if (sole === null) throw new Error("Missing hoof effector frame");
@@ -207,7 +211,6 @@ function hoof(): IProfileEntityPlan {
   const imprinted = compileMovement(
     AutoMovieMotionLegged.imprint({
       source: movement,
-      ground,
       material,
       contacts: [{ stance: 0, load: 120, outline }],
     }),
@@ -251,7 +254,6 @@ function tyres(): IProfileEntityPlan {
   const imprinted = compileMovement(
     AutoMovieMotionVehicle.imprint({
       source: drive,
-      ground,
       material,
       contacts: marks.map(({ wheel, outline }) => ({
         wheel,

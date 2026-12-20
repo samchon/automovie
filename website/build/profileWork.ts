@@ -203,7 +203,14 @@ export function createProfileWork(now: () => number, send: (event: IProfileWorkC
     const owner: IFrame | undefined = root;
     if (!owner || mode === "explain") return;
     const step: IProfileWorkCount["phase"] = phase === "recording" ? "sampling" : "setup";
-    const key: string = [phase, "compiler", event.entry, event.name, event.occurrence?.id ?? ""].join("/");
+    const occurrenceKey: string = event.occurrence === undefined
+      ? ""
+      : [
+          event.occurrence.owners.map((o) => `${o.type}:${o.id}`).join(","),
+          event.occurrence.calls.join(","),
+          event.occurrence.iterations.join(","),
+        ].join(":");
+    const key: string = [phase, "compiler", event.entry, event.name, occurrenceKey].join("/");
     let row: IProfileWorkCount | undefined = rows.get(key);
     if (!row) {
       row = {

@@ -110,11 +110,8 @@ export namespace FigurePoster {
 
     // Sample the take at its own rate from the first drawn second.
     const sample: ReturnType<typeof FigureProjection.prepare> = FigureProjection.prepare(take, camera);
-    const cut = take.garment;
-    const colour = (cut?.finish ?? take.cloth?.finish)?.baseColor;
-    const triangles = cut
-      ? cut.topology.indices.map((i) => cut.topology.particles[i]!)
-      : take.cloth?.topology.physicalVertices && take.cloth.topology.indices;
+    const colour = take.cloth?.finish?.baseColor;
+    const triangles = take.cloth?.topology.physicalVertices && take.cloth.topology.indices;
     const garment = {
       colour: colour ? "#" + new Color(colour.r, colour.g, colour.b).getHexString() : "#855b3e",
       ...(triangles ? { triangles } : {}),

@@ -1,6 +1,6 @@
 import { AutoMovieGeometrySpace } from "@automovie/geometry";
 import { ArchetypeRegistry, type IPlaygroundComposition, SceneBuild } from "@automovie/gallery";
-import type { IAutoMovieMotionFrameTargetWorld, IAutoMovieMotionTarget } from "@automovie/interface";
+import type { IAutoMovieMotionFrameTargetWorld } from "@automovie/interface";
 
 import { MOTION_SOLO_TRIALS } from "../src/motions/MOTION_SOLO_TRIALS";
 import { profileLoadFixtures } from "./profileLoadFixtures";
@@ -18,14 +18,64 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
       mutuals: [],
     });
   }
+  const identity = { x: 0, y: 0, z: 0, w: 1 } as const;
+  const worldAt = (x: number, y: number, z: number): IAutoMovieMotionFrameTargetWorld => ({
+    type: "world",
+    transform: { position: { x, y, z }, rotation: identity },
+  });
+  const closedFingers = {
+    thumb: { flexion: [40, 45, 50] as const, spread: 0 },
+    index: { flexion: [75, 85, 65] as const, spread: 0 },
+    middle: { flexion: [80, 90, 70] as const, spread: 0 },
+    ring: { flexion: [80, 90, 70] as const, spread: 0 },
+    little: { flexion: [80, 90, 70] as const, spread: 0 },
+  };
+  const openFingers = {
+    thumb: { flexion: [0, 0, 0] as const, spread: 10 },
+    index: { flexion: [0, 0, 0] as const, spread: 5 },
+    middle: { flexion: [0, 0, 0] as const, spread: 0 },
+    ring: { flexion: [0, 0, 0] as const, spread: -5 },
+    little: { flexion: [0, 0, 0] as const, spread: -10 },
+  };
+  const scissorsFingers = {
+    ...closedFingers,
+    index: { flexion: [0, 0, 0] as const, spread: 10 },
+    middle: { flexion: [0, 0, 0] as const, spread: -10 },
+  };
+  const heave = {
+    chest: [4, 0, 0] as const,
+    leftShoulder: [0, 0, 6] as const,
+    rightShoulder: [0, 0, -6] as const,
+  };
   // Expression, ritual and expressive template tests use these standing inputs.
-  solo(act("laugh"));
-  solo(act("cry"));
-  solo(act("painClutch", { site: "head" }));
-  solo(act("vocalize", { kind: "shout" }));
-  solo(act("signOfCross"));
-  solo(act("genuflect"));
-  solo(act("mountainPose", { sway: 0 }));
+  solo(act("laugh", {
+    approach: 0.25,
+    recover: 0.35,
+    pulses: [{ duration: 0.3, peak: 0.12, angles: { ...heave, jaw: [12, 0, 0] } }],
+  }));
+  solo(act("cry", {
+    approach: 0.3,
+    recover: 0.4,
+    pulses: [{ duration: 0.4, peak: 0.16, angles: heave }],
+  }));
+  solo(act("painClutch", {
+    site: "head",
+    hand: "right",
+    approach: 0.35,
+    hold: 0.6,
+    recover: 0.4,
+    guard: { chest: [6, 0, 0] },
+  }));
+  solo(act("vocalize", {
+    kind: "shout",
+    approach: 0.25,
+    hold: 0.6,
+    recover: 0.35,
+    angles: { jaw: [18, 0, 0], head: [-8, 0, 0] },
+  }));
+  solo(act("signOfCross", { hand: "right", rite: "latin" }));
+  solo(act("genuflect", { step: 0.45, lower: 0.6, settle: 0.35, posture: "entered" }));
+  solo(act("mountainPose", { hold: 1, sway: 0 }));
   solo(act("fingerspell", {
     side: "left",
     approach: 0.25,
@@ -36,13 +86,22 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     recover: 0.375,
   }));
   solo(act("rockPaperScissors", {
-    side: "left", sign: "rock", beat: 0.2, hold: 0.3, flexion: 75, pump: 15,
+    side: "left",
+    sign: "rock",
+    fist: closedFingers,
+    signs: { rock: closedFingers, paper: openFingers, scissors: scissorsFingers },
+    beat: 0.2,
+    rise: 0.08,
+    hold: 0.3,
+    recover: 0.3,
+    flexion: 75,
+    pump: 15,
   }));
 
   // The everyday capture cases enter from standing or an occupied chair.
-  solo(act("takeAKnee"));
-  solo(act("squatSit"));
-  solo(act("shiftStandingWeight", { by: 0.05, hold: 0.6, returnDuration: 0.8 }));
+  solo(act("takeAKnee", { kind: "one", knee: "right", step: 0.45, lower: 0.65, settle: 0.35, posture: "entered" }));
+  solo(act("squatSit", { degrees: 120, pitch: 18, descend: 0.8, ascend: 0.8 }));
+  solo(act("shiftStandingWeight", { by: 0.05, duration: 0.6, hold: 0.6, returnDuration: 0.8 }));
   solo(act("pointAt", {
     side: "right",
     target: {
@@ -53,11 +112,20 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     recovery: 0.75,
   }));
   solo(act("crawlDown", { toPalms: 1, settle: 1 }));
-  solo(act("jumpingJump", { to: SceneBuild.to(0, 1) }));
+  solo(act("jumpingJump", { foot: "left", to: SceneBuild.to(0, 1), apex: 0.45, push: 0.35, recover: 0.5 }));
   solo(act("stagger", { speed: 0.8 }));
   solo(act("reactToCue", {
     target: { kind: "point", frame: "world", at: { x: 0, y: 1.5, z: 3 } },
     reaction: "cheer",
+    latency: 0.2,
+    clock: {
+      phases: [
+        { name: "prepare", length: 0.25, fixed: true },
+        { name: "stroke", length: 0.5, fixed: true },
+        { name: "retract", length: 0.35, fixed: true },
+      ],
+    },
+    operations: [],
   }));
   solo(act("mimeWall", {
     side: "right",
@@ -70,19 +138,18 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     },
     approach: 0.75, hold: 0.5, recover: 0.75,
   }));
-  // Pass the authored mesh to the motion so preparation includes routing.
+  // Pass the authored floor to the motion so preparation includes routing.
   const { to }: typeof SceneBuild = SceneBuild;
   solo(act("navigate", {
-    mesh: {
+    floor: {
       area: {
         outer: AutoMovieGeometrySpace.footprintRing([to(-4, -2), to(4, -2), to(4, 8), to(-4, 8)]),
         holes: [],
       },
       obstacles: [{ footprint: [to(-1, 2), to(1, 2), to(1, 4), to(-1, 4)] }],
-      radius: 0.5,
-      height: 2,
+      clearance: 0.5,
     },
-    from: to(0, 0), to: to(0, 6), wait: 0.4, seconds: 10, hold: 0.2,
+    to: to(0, 6), wait: 0.4, seconds: 10, hold: 0.2,
   }));
   function floor(x: number, z: number): IAutoMovieMotionFrameTargetWorld {
     return { type: "world", transform: { position: to(x, z), rotation: { x: 0, y: 0, z: 0, w: 1 } } };
@@ -124,16 +191,23 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
   solo(act("surfaceInPlace", { kind: "float", water: 1.1, cycles: 2 }), enterPool(1.1));
   solo(act("butterfly", { cycles: 2, water: 0.8 }), enterPool(0.8));
   solo(act("immersed", { duration: 0.83, water: { surface: 1.2, density: 1500 } }), enterPool(1.2));
-  solo(act("turnOver", { to: "supine" }), act("lieDown", { kind: "prone", hold: 0.25 }));
+  solo(act("turnOver", { stage: 1.2, hold: 0.5, to: "supine", via: "left" }),
+    act("lieDown", { stage: 1.2, kind: "prone", from: "standing", hold: 0.25 }));
   solo(act("logRoll", { type: "halfTurns", halfTurns: 2, toward: "left" }),
-    act("lieDown", { kind: "prone", hold: 0.25 }));
-  const sit: SceneBuild.Action = act("seatedTransitionsSit", { seat: seat("chair") });
-  const slumpSit: SceneBuild.Action = act("seatedTransitionsSit", { seat: seat("chair"), back: "slump" });
+    act("lieDown", { stage: 1.2, kind: "prone", from: "standing", hold: 0.25 }));
+  const sitTiming = { descent: 0.9, forward: 0.6, settle: 0.5, hold: 0.5 } as const;
+  const sit: SceneBuild.Action = act("seatedTransitionsSit", { seat: seat("chair"), ...sitTiming });
+  const slumpSit: SceneBuild.Action = act("seatedTransitionsSit", { seat: seat("chair"), ...sitTiming, posture: { trunk: { pitch: 12 } } });
   for (const [entry, action] of [
     [sit, sit],
     [sit, act("shift", { by: 0.08, side: "left" })],
     [sit, act("rise", { seatOff: 0.9, standing: 2.15, seconds: 2.5 })],
-    [slumpSit, act("crossAnkleOverKnee", { side: "right", hold: 1.5 })],
+    [slumpSit, act("crossAnkleOverKnee", {
+      side: "right",
+      knee: { type: "site", site: "kneeLeft" },
+      travel: 0.85 * 1.25,
+      hold: 1.5,
+    })],
     [sit, act("seatedHeelBounce", { side: "left", count: 4, cadence: 3, amplitude: 0.03 })],
   ] as const)
     fixtures.set(action.name, {
@@ -155,7 +229,10 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
   fixtures.set("whisper", {
     version: 3, seed: "whisper",
     performers: [
-      person("a", "m1", 0, 0, 0, [act("whisper", { partner: "b" })]),
+      person("a", "m1", 0, 0, 0, [act("whisper", {
+        partner: "b", approach: 0.5, hold: 1, withdraw: 0.5,
+        offset: { position: { x: 0, y: 0, z: 0.04 }, rotation: identity },
+      })]),
       person("b", "m1", 0, 0.45, 90, [act("stand", { hold: 6 })]),
     ],
     mutuals: [],
@@ -163,14 +240,21 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
   fixtures.set("kiss", {
     version: 3, seed: "kiss",
     performers: [
-      person("a", "m1", 0, 0, 0, [act("kiss", { partner: "b", region: "cheekLeft" })]),
+      person("a", "m1", 0, 0, 0, [act("kiss", {
+        target: { type: "site", entity: "b", site: "cheekLeft" },
+        approach: 0.5, hold: 0.8, withdraw: 0.5,
+      })]),
       person("b", "m1", 0, 0.45, 180, [act("stand", { hold: 6 })]),
     ],
     mutuals: [],
   });
   for (const pair of [
-    mutual({ name: "hug", cast: { one: "a", other: "b" }, params: {} }),
-    mutual({ name: "fistBump", cast: { one: "a", other: "b" }, params: { window: { start: 1, end: 1.5 } } }),
+    mutual({ name: "hug", cast: { one: "a", other: "b" }, params: { approach: 0.4, hold: 0.8, withdraw: 0.4 } }),
+    mutual({
+      name: "fistBump",
+      cast: { initiator: "a", responder: "b" },
+      params: { approach: 0.4, hold: 0.3, withdraw: 0.4, width: 0.08, sides: { initiator: "right", responder: "right" } },
+    }),
   ])
     fixtures.set("mutual:" + pair.name, {
       version: 3, seed: pair.name,
@@ -182,54 +266,119 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     });
 
   // The strike row tests distinguish upper, chest, knee, trunk and floor contacts.
-  function goal(y: number, z: number): IAutoMovieMotionTarget {
-    return { kind: "point", frame: "world", at: { x: 0, y, z } };
-  }
-  const upper: IAutoMovieMotionTarget = goal(1.6, 0.5);
-  const chest: IAutoMovieMotionTarget = goal(1.25, 0.5);
-  const close: IAutoMovieMotionTarget = goal(0.9, 0.5);
-  const trunk: IAutoMovieMotionTarget = goal(1, 0.8);
-  const low: IAutoMovieMotionTarget = goal(0.05, 0.4);
+  const upper: IAutoMovieMotionFrameTargetWorld = worldAt(0, 1.6, 0.5);
+  const chest: IAutoMovieMotionFrameTargetWorld = worldAt(0, 1.25, 0.5);
+  const close: IAutoMovieMotionFrameTargetWorld = worldAt(0, 0.9, 0.5);
+  const trunk: IAutoMovieMotionFrameTargetWorld = worldAt(0, 1, 0.8);
+  const low: IAutoMovieMotionFrameTargetWorld = worldAt(0, 0.05, 0.4);
+  const guardGlove = { fist: { type: "site" as const, site: "chin" } };
+  const gloves = {
+    left: { lead: guardGlove, rear: guardGlove },
+    right: { lead: guardGlove, rear: guardGlove },
+  };
+  const blowBase = (target: IAutoMovieMotionFrameTargetWorld) => ({
+    target,
+    outcome: { type: "land" as const },
+    speed: 6,
+    through: { x: 0, y: 0, z: 1 },
+    windup: { target: worldAt(-0.15, target.transform.position.y, 0.25) },
+    preparation: 0.2,
+    delivery: 0.15,
+    followSeconds: 0.12,
+    recovery: 0.3,
+    follow: 0.1,
+    body: { type: "entered" as const, props: {} },
+  });
+  const handBlow = (target: IAutoMovieMotionFrameTargetWorld) => ({
+    ...blowBase(target),
+    gloves,
+    bend: { type: "preset" as const, preset: "akimbo" as const },
+  });
+  for (const name of ["chainPunch", "rearChainPunch", "backfist", "hammerfist"] as const)
+    solo(act(name, handBlow(upper)));
   for (const name of [
-    "chainPunch", "rearChainPunch", "backfist", "hammerfist",
     "horizontalElbow", "risingElbow", "descendingElbow", "spinningElbow",
     "spinningBackfist", "headbutt",
-  ] as const) solo(act(name, { at: upper }));
-  solo(act("palmHeel", { at: chest }));
+  ] as const) solo(act(name, blowBase(upper)));
+  solo(act("palmHeel", handBlow(chest)));
   for (const name of [
     "sideKick", "backKick", "hookKick", "crescentKick", "meiaLuaDeFrente", "armada",
     "axeKick", "spinningHookKick", "jumpingSideKick", "pushKick",
-  ] as const) solo(act(name, { at: trunk }));
-  for (const name of ["leadKnee", "rearKnee"] as const) solo(act(name, { at: close }));
-  solo(act("stagePalmStrike", { at: upper }));
-  solo(act("stageHeadbutt", { at: upper }));
-  for (const name of ["stomp", "legSweep"] as const) solo(act(name, { at: low }));
-  solo(act("closeStrike", { at: upper, technique: "horizontalElbow" }));
-  solo(act("footStrike", { at: trunk, technique: "side" }));
+  ] as const) solo(act(name, blowBase(trunk)));
+  for (const name of ["leadKnee", "rearKnee"] as const) solo(act(name, blowBase(close)));
+  solo(act("stagePalmStrike", { hand: "right", at: upper, share: 0.6, delivery: 0.2, recovery: 0.3, speed: 5 }));
+  solo(act("stageHeadbutt", { at: upper, share: 0.6, delivery: 0.2, recovery: 0.3, speed: 4 }));
+  for (const name of ["stomp", "legSweep"] as const) solo(act(name, blowBase(low)));
+  solo(act("closeStrike", { ...blowBase(upper), arm: "rear", technique: "horizontalElbow" }));
+  solo(act("footStrike", { ...blowBase(trunk), leg: "rear", technique: "side" }));
+  const courtHandGoal = (side: "left" | "right", y: number, z: number) => ({
+    effector: { type: "hand" as const, side, surface: "palm" as const },
+    target: worldAt(side === "left" ? 0.18 : -0.18, y, z),
+  });
+  const shotArm = (side: "left" | "right") => ({
+    gather: courtHandGoal(side, 1.25, 0.35),
+    lift: courtHandGoal(side, 1.75, 0.32),
+    release: courtHandGoal(side, 2.05, 0.38),
+    follow: courtHandGoal(side, 2.1, 0.45),
+  });
+  const shotHands = {
+    left: { held: shotArm("left"), open: shotArm("left") },
+    right: { held: shotArm("right"), open: shotArm("right") },
+  };
+  const jumpBase = {
+    launch: { type: "course" as const, start: "support" as const, apex: 0.45 },
+    depth: 55,
+    load: 0.25,
+    gather: 0.2,
+    recover: 0.4,
+  };
   for (const action of [
-    act("jumpShot", { prop: "ball", at: { x: 0, y: 3.05, z: 4.5 } }),
-    act("layup", { prop: "ball", at: { x: 0, y: 3.05, z: 1.5 }, feet: "both" }),
+    act("jumpShot", {
+      ...jumpBase,
+      prop: "ball",
+      at: { x: 0, y: 3.05, z: 4.5 },
+      aim: { type: "target", target: { type: "world", transform: { position: { x: 0, y: 3.05, z: 4.5 }, rotation: identity } }, duration: 0.85 },
+      air: [0.35, 0.25, 0.4],
+      hands: shotHands,
+    }),
+    act("layup", {
+      ...jumpBase,
+      prop: "ball",
+      at: { x: 0, y: 3.05, z: 1.5 },
+      feet: "both",
+      aim: { type: "target", target: { type: "world", transform: { position: { x: 0, y: 3.05, z: 1.5 }, rotation: identity } }, duration: 0.5 },
+      air: [0.35, 0.25, 0.4],
+      hands: shotHands,
+    }),
   ])
     fixtures.set(action.name, {
       version: 3,
       seed: action.name,
       performers: [person("a", "m1", 0, 0, 0, [
-        act("pickUp", { prop: "ball", handle: "grip", lift: 0.15 }),
+        act("pickUp", { prop: "ball", handle: "grip", hand: "right", lift: 0.15 }),
         action,
       ])],
       objects: [object("ball", "createSphericalBall", "basketball", 0, 0.35, 0, 0.9)],
       mutuals: [],
     });
-  solo(act("rebound", { at: { x: 0, y: 2.8, z: 0.3 } }));
-  solo(act("boxOut", { hold: 1, at: { x: 0, y: 3.05, z: 3 } }));
-  solo(act("ready", { hold: 1, at: { x: 0, y: 3.05, z: 3 } }));
+  solo(act("rebound", { ...jumpBase, at: { x: 0, y: 2.8, z: 0.3 }, grab: 0.5, arms: "yield" }));
+  const stanceHands = {
+    left: courtHandGoal("left", 1.1, 0.35),
+    right: courtHandGoal("right", 1.1, 0.35),
+  };
+  solo(act("boxOut", { hands: stanceHands, set: 0.35, hold: 1, relax: 0.35, depth: 45, pitch: 15, at: { x: 0, y: 3.05, z: 3 } }));
+  solo(act("ready", { hands: stanceHands, set: 0.35, hold: 1, relax: 0.35, depth: 45, pitch: 15, at: { x: 0, y: 3.05, z: 3 } }));
 
-  const downrange: IAutoMovieMotionTarget = { kind: "point", frame: "world", at: { x: 0, y: 1.5, z: 12 } };
+  const downrangeGoal = worldAt(0, 1.45, 0.45);
+  const downrangeRecoil = worldAt(0, 1.52, 0.42);
   fixtures.set("spanStirrup", {
     version: 3,
     seed: "spanStirrup",
     performers: [person("a", "m1", 0, 0, 0, [
-      act("spanStirrup", { crossbow: "crossbow", hand: "right", foot: "left", lean: 12 }),
+      act("spanStirrup", {
+        crossbow: "crossbow", hand: "right", foot: "left",
+        approach: 0.4, draw: 0.8, release: 0.4, travel: 0.25, lean: 12,
+      }),
     ])],
     objects: [{ ...object("crossbow", "createStageStockBowProp", undefined, 0.08, -0.52, 0, 0.48), fixed: true }],
     mutuals: [],
@@ -238,7 +387,10 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     version: 3,
     seed: "spanCranequin",
     performers: [person("a", "m1", 0, 0, 0, [
-      act("spanCranequin", { crossbow: "crossbow", hand: "right", angle: 720, wind: 1.4 }),
+      act("spanCranequin", {
+        crossbow: "crossbow", hand: "right",
+        approach: 0.4, release: 0.4, angle: 720, wind: 1.4,
+      }),
     ])],
     objects: [{ ...object("crossbow", "createStageStockBowProp", undefined, -0.05, -0.08, 0, 0.9), fixed: true }],
     mutuals: [],
@@ -260,8 +412,11 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     mutuals: [],
   });
   for (const action of [
-    act("aim", { crossbow: "crossbow", hand: "right", target: downrange }),
-    act("shoot", { crossbow: "crossbow", hand: "right", target: downrange, bolt: "bolt", speed: 50 }),
+    act("aim", { crossbow: "crossbow", hand: "right", goal: downrangeGoal, raise: 0.45, hold: 0.5 }),
+    act("shoot", {
+      crossbow: "crossbow", hand: "right", goal: downrangeGoal, recoil: downrangeRecoil,
+      press: 0.2, rise: 0.12, recover: 0.35, bolt: "bolt", speed: 50,
+    }),
   ])
     fixtures.set(action.name, {
       version: 3,
@@ -279,7 +434,12 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
       mutuals: [],
     });
 
-  const bowTarget: IAutoMovieMotionTarget = { kind: "point", frame: "world", at: { x: 0, y: 1.5, z: 20 } };
+  const bowLine = {
+    type: "aimed" as const,
+    at: { type: "site" as const, site: "eyeRight" },
+    toward: worldAt(0, 1.5, 20),
+    roll: { type: "world" as const, transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 } } },
+  };
   const bowObj = object("bow", "createBow", "horseBow", 0.22, 0.32, 0, 0.96, { model: "warrior" });
   const quiverObj = object("quiver", "createStageQuiver", undefined, -0.22, 0.14, 0, 0.55);
   const arrowObj = object("arrow", "createArrow", undefined, -0.22, 0.14, 0, 0.82, { model: "westminster", length: 0.78 });
@@ -310,7 +470,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     seed: "drawBow",
     performers: [person("a", "m1", 0, 0, 0, [
       pickBow,
-      act("drawBow", { bow: "bow", hand: "right", target: bowTarget, draw: 0.9, hold: 0.4 }),
+      act("drawBow", { bow: "bow", hand: "right", line: bowLine, raise: 0.45, draw: 0.9, hold: 0.4 }),
     ])],
     objects: [bowObj],
     mutuals: [],
@@ -322,8 +482,8 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
       pickBow,
       act("quiverDraw", { arrow: "arrow", quiver: "quiver", bow: "bow", hand: "right", lift: 0.12 }),
       act("nock", { bow: "bow", arrow: "arrow", hand: "right", duration: 0.4, hold: 0.15 }),
-      act("drawBow", { bow: "bow", hand: "right", target: bowTarget, draw: 0.9, hold: 0.3 }),
-      act("loose", { bow: "bow", arrow: "arrow", hand: "right", speed: 52, target: bowTarget, delay: 0.1, followThrough: 0.35 }),
+      act("drawBow", { bow: "bow", hand: "right", line: bowLine, raise: 0.45, draw: 0.9, hold: 0.3 }),
+      act("loose", { bow: "bow", arrow: "arrow", hand: "right", speed: 52, line: bowLine, delay: 0.1, release: 0.15, followThrough: 0.35 }),
     ])],
     objects: [bowObj, quiverObj, arrowObj],
     mutuals: [],
@@ -350,7 +510,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
       seed: name,
       performers: [person("n1", "m1", 0.45, gunMuzzle.z + rammerShaftY + 0.12, -90, [
         act("pickUp", { prop: "rammer", handle: "shaft", hand: "right", lift: 0 }),
-        act(name, { gun: "gun", rammer: "rammer", depth: 0.25 }),
+        act(name, { gun: "gun", rammer: "rammer", hand: "right", depth: 0.25 }),
       ])],
       objects: [gunObj, name === "ram" ? rammerInvertedObj : rammerObj],
       mutuals: [],
@@ -360,7 +520,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     seed: "load",
     performers: [person("n2", "m1", -0.45, gunMuzzle.z - 0.16, 90, [
       act("pickUp", { prop: "charge", handle: "grip", hand: "right", lift: 0 }),
-      act("load", { gun: "gun", charge: "charge" }),
+      act("load", { gun: "gun", charge: "charge", hand: "right" }),
     ])],
     objects: [gunObj, chargeObj],
     mutuals: [],
@@ -370,7 +530,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     seed: "prime",
     performers: [person("n3", "m1", 0.45, gunVent.z + 0.16, -90, [
       act("pickUp", { prop: "wire", handle: "grip", hand: "right", lift: 0 }),
-      act("prime", { kind: "prick", gun: "gun", wire: "wire" }),
+      act("prime", { kind: "prick", gun: "gun", wire: "wire", hand: "right" }),
     ])],
     objects: [gunObj, wireObj],
     mutuals: [],
@@ -379,7 +539,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     version: 3,
     seed: "point",
     performers: [person("gunner", "m1", gunScrew.x + 0.35, gunScrew.z - 0.35, -45, [
-      act("point", { kind: "elevate", gun: "gun", turn: 90 }),
+      act("point", { kind: "elevate", gun: "gun", hand: "right", turn: 90 }),
     ])],
     objects: [gunObj],
     mutuals: [],
@@ -388,13 +548,14 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     version: 3,
     seed: "pullLanyard",
     performers: [person("n4", "m1", gunLanyard.x + 0.35, gunLanyard.z - 0.35, -45, [
-      act("pullLanyard", { gun: "gun" }),
+      act("pullLanyard", { gun: "gun", hand: "right" }),
     ])],
     objects: [gunObj],
     mutuals: [],
   });
 
-  const rifleTarget: IAutoMovieMotionTarget = { kind: "point", frame: "world", at: { x: 0, y: 1.45, z: 10 } };
+  const rifleGoal = worldAt(0, 1.45, 0.45);
+  const rifleRecoil = worldAt(0, 1.52, 0.4);
   const rifleObj = object("rifle", "createStagePercussionRifle", undefined, -0.18, 0.02, 0, 0.98);
   const pickRifle = act("pickUp", {
     prop: "rifle",
@@ -404,10 +565,16 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     use: { tip: "muzzle", line: "forearm" },
   });
   for (const action of [
-    act("makeReady", { rifle: "rifle", hand: "right", target: rifleTarget, hold: 0.4 }),
-    act("presentRifle", { rifle: "rifle", hand: "right", target: rifleTarget, hold: 0.5 }),
-    act("fireRifle", { rifle: "rifle", hand: "right", target: rifleTarget, outcome: "fire" }),
-    act("misfireRifle", { rifle: "rifle", hand: "right", target: rifleTarget }),
+    act("makeReady", { rifle: "rifle", hand: "right", goal: rifleGoal, yaw: 0, raise: 0.45, hold: 0.4 }),
+    act("presentRifle", { rifle: "rifle", hand: "right", goal: rifleGoal, yaw: 0, raise: 0.45, hold: 0.5 }),
+    act("fireRifle", {
+      rifle: "rifle", hand: "right", goal: rifleGoal, yaw: 0, hold: 0.4,
+      press: 0.2, recoil: rifleRecoil, rise: 0.12, recover: 0.35, outcome: "fire",
+    }),
+    act("misfireRifle", {
+      rifle: "rifle", hand: "right", goal: rifleGoal, yaw: 0, hold: 0.4,
+      press: 0.2, misfire: { goal: rifleRecoil, recover: 0.35 },
+    }),
   ])
     fixtures.set(action.name, {
       version: 3,

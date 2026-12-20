@@ -102,7 +102,7 @@ export function humanPlan(
       const articulated: string[] = [];
       for (const object of objects) {
         if (!object.subject || object.subject.type === "reference" ||
-            object.subject.type === "human" || object.subject.type === "human-construction" ||
+            object.subject.type === "human" ||
             object.subject.type === "dressing")
           continue;
         const joints = compiler.model.product(object.subject, { type: "joints" });
@@ -175,7 +175,7 @@ export function rigProp(
   frame: IAutoMovieRigidTransform,
   affordances: readonly IAutoMovieAffordance[],
   shapes: readonly IAutoMoviePhysicalShape[] = [],
-  options: Pick<IAutoMovieMotionPerformance.IProp, "held" | "worn" | "fixed" | "points"> & {
+  options: Partial<Pick<IAutoMovieMotionPerformance.IProp, "held" | "worn" | "fixed" | "points">> & {
     readonly links?: readonly IRigPropLink[];
   } = {},
 ): IAutoMovieMotionPerformance.IProp {
