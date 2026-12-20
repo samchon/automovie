@@ -1,5 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { createHalter } from "../../../internal/equine-equipment/createHalter";
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import { declareHalter } from "../../../internal/equine-equipment/declareHalter";
 
 /** A halter fitted to one equid's head. */
 export namespace AutoMovieArchetypeHalter {
@@ -17,17 +17,17 @@ export namespace AutoMovieArchetypeHalter {
    *
    * @param head The head it is fitted to: the head capsule's length from poll
    *   to nose and its radius, metres, with the optional model id.
-   * @param params Optional separate model id.
-   * @returns The fitted halter or findings about the head measurements.
+   * @param params Source location and optional model id.
+   * @returns The head-sized halter declaration.
    */
   export function create(
-    head: AutoMovieArchetypeHalter.IHead & AutoMovieArchetypeHalter.IParams,
-    params: AutoMovieArchetypeHalter.IParams = head,
-  ): AutoMovieArchetype.IConstruction<
+    head: AutoMovieArchetypeHalter.IHead,
+    params: AutoMovieArchetypeHalter.IParams,
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeHalter.Affordance,
     AutoMovieArchetypeHalter.Dimension
   > {
-    return createHalter(head, params);
+    return declareHalter(head, params);
   }
 
   /**
@@ -50,6 +50,7 @@ export namespace AutoMovieArchetypeHalter {
 
   /** The model's scene id. */
   export interface IParams {
+    readonly location: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `halter` when absent. */
     id?: string;
   }

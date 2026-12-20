@@ -1,7 +1,5 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHalter } from "../../models/animals/equine/AutoMovieArchetypeHalter";
@@ -13,38 +11,16 @@ import { EQUINE_HALTER_STRAP } from "./EQUINE_HALTER_STRAP";
 
 /** Two square strap loops round the head and a cheek strap down each side. */
 export function declareHalter(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeHalter.Dimension>,
-  id: string | undefined,
+  { length, radius }: AutoMovieArchetypeHalter.IHead,
+  params: AutoMovieArchetypeHalter.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeHalter.Affordance,
   AutoMovieArchetypeHalter.Dimension
 > {
-  const { length, radius } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeHalter.Dimension, number>
-  >;
   const { width, thickness } = EQUINE_HALTER_STRAP;
-  const values = { length, radius };
-  const nose: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: EQUINE_HALTER_NOSEBAND, powers: { length: 1 } }] },
-    values,
-  );
-  /** Across the head, with the strap's thickness past it `layers` times. */
-  const across = (layers: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      {
-        terms: [
-          { factor: 2, powers: { radius: 1 } },
-          { factor: layers, powers: { thickness: 1 } },
-        ],
-      },
-      { radius, thickness },
-    );
-  /** The head's radius out to one side. */
-  const out = (sign: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor: 1, powers: { sign: 1, radius: 1 } }] },
-      { sign, radius },
-    );
+  const nose = length * EQUINE_HALTER_NOSEBAND;
+  const across = (layers: number) => 2 * radius + layers * thickness;
+  const out = (sign: number) => sign * radius;
   const color: string = "#5a3a22";
   /** The strap's inner face meets the head's radius on its side. */
   const face = (
@@ -76,7 +52,7 @@ export function declareHalter(
           {
             id: `${loop}-${sign > 0 ? "left" : "right"}`,
             color,
-            size: [thickness, width, across(1)],
+            size: [thickness, width, across(0)],
             ...face(sign, "x", y),
           },
         ],
@@ -86,17 +62,33 @@ export function declareHalter(
       (sign): IBoxRow => ({
         id: `cheek-${sign > 0 ? "left" : "right"}`,
         color,
-        size: [thickness, nose, width],
-        on: { part: null, offset: { x: out(sign) } },
+        size: [thickness, nose - width, width],
+        on: { part: null, offset: { x: out(sign), y: width / 2 } },
         by: { x: sign > 0 ? "min" : "max", y: "min" },
       }),
     ),
   ];
   const { parts, connections } = declareBoxes(straps);
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "halter",
     name: "halter",
-    dimensions,
+    draw: {
+      family: "halter",
+      units: { length: "m", radius: "m" },
+      fixed: { length, radius },
+      limits: {
+        length: {
+          unit: "m", minimum: width / EQUINE_HALTER_NOSEBAND, maximum: null,
+          required: true, open: "minimum", source: "The cheek has positive length between both loops.",
+        },
+        radius: {
+          unit: "m", minimum: width / 2, maximum: null, required: true,
+          source: "The cheek strap fits within the side of the head.",
+        },
+      },
+    },
     parts,
     connections,
     sites: [

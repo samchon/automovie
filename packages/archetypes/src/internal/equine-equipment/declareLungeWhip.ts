@@ -1,11 +1,8 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLungeWhip } from "../../models/animals/equine/AutoMovieArchetypeLungeWhip";
-import { TWICE } from "../model-laws/TWICE";
 import { EQUINE_LUNGE_WHIP_HANDLE } from "./EQUINE_LUNGE_WHIP_HANDLE";
 import { EQUINE_LUNGE_WHIP_MASS } from "./EQUINE_LUNGE_WHIP_MASS";
 import { EQUINE_LUNGE_WHIP_SHAFT } from "./EQUINE_LUNGE_WHIP_SHAFT";
@@ -13,13 +10,14 @@ import { EQUINE_LUNGE_WHIP_STOCK } from "./EQUINE_LUNGE_WHIP_STOCK";
 
 /** A handle up from the butt and the long stock that carries on from it. */
 export function declareLungeWhip(
-  dimensions: IAutoMovieModelDimensions<never>,
-  id: string | undefined,
+  params: AutoMovieArchetypeLungeWhip.IParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeLungeWhip.Affordance, never> {
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "lungeWhip",
     name: "lungeWhip",
-    dimensions,
+    draw: { family: "lungeWhip", units: {} },
     parts: [
       {
         id: "handle",
@@ -53,9 +51,7 @@ export function declareLungeWhip(
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "power",
-        aperture: AutoMovieCoreModelCompiler.derive(TWICE, {
-          a: EQUINE_LUNGE_WHIP_HANDLE.radius,
-        }),
+        aperture: 2 * EQUINE_LUNGE_WHIP_HANDLE.radius,
       },
     ],
     physics: { mass: EQUINE_LUNGE_WHIP_MASS, material: "wood" },

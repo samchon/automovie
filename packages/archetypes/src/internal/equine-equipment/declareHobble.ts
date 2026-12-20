@@ -1,8 +1,6 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
@@ -14,34 +12,42 @@ import { shapeAnnularFitting } from "./shapeAnnularFitting";
 
 /** Two cuffs a strap's length apart along X, the left at +X. */
 export function declareHobble(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeHobble.Dimension>,
-  id: string | undefined,
+  cannon: number,
+  params: AutoMovieArchetypeHobble.IParams,
 ): IAutoMovieModelDeclaration<never, AutoMovieArchetypeHobble.Dimension> {
-  const { cannon, strap } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeHobble.Dimension, number>
-  >;
-  const values = { cannon, strap };
-  const ring: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1, powers: { cannon: 1 } },
-        { factor: EQUINE_HOBBLE_CUFF.thickness },
-      ],
-    },
-    values,
-  );
-  const half: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { strap: 1 } }] },
-    values,
-  );
+  const { strap } = params;
+  const ring = cannon + EQUINE_HOBBLE_CUFF.thickness;
+  const half = strap / 2;
   const cuffs = [
     { part: "leftCuff", x: half },
     { part: "rightCuff", x: -half },
   ] as const;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "hobble",
     name: "hobble",
-    dimensions,
+    draw: {
+      family: "hobble",
+      units: { cannon: "m", strap: "m", cuffDiameter: "m" },
+      fixed: { cannon, strap },
+      limits: {
+        cannon: {
+          unit: "m", minimum: 0, maximum: null, required: true, open: "minimum",
+          source: "Measure the cannon radius where the cuff rests.",
+        },
+        strap: {
+          unit: "m", minimum: "cuffDiameter", maximum: null, required: true, open: "minimum",
+          source: "A taut strap must span a positive gap between the leather faces.",
+        },
+      },
+      laws: {
+        cuffDiameter: {
+          operator: "*", left: 2,
+          right: { operator: "+", left: { dimension: "cannon" }, right: EQUINE_HOBBLE_CUFF.thickness },
+        },
+      },
+    },
     parts: cuffs.map(
       ({ part }): IAutoMovieModelElement => ({
         id: part,
