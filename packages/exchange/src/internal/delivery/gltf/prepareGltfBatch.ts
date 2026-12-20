@@ -322,7 +322,6 @@ export function prepareGltfBatch(
 
   function capture(): void {
     const film = catalog.compiler().film;
-    let providerError: IAutoMovieExportError | undefined;
     function check(): void {
       const stopped: IAutoMovieExportError | null = interruption();
       if (stopped) throw new Error(stopped.reason);
@@ -342,17 +341,16 @@ export function prepareGltfBatch(
         check();
         const value = clip.sample!(time, side);
         check();
-        if ("domain" in value) providerError = value;
         return value;
       }),
     }));
-    let remainingBytes: number = request.limits.captureBytes - generation.captureBytes;
+    let remainingBytes: number = request.limits.outputBytes;
     for (const { value } of documents) {
       remainingBytes -= value.buffer.length;
       for (const image of value.images) remainingBytes -= image.bytes.byteLength;
       if (remainingBytes < 0) {
-        errors.push(exportError("capacity", "limits.captureBytes", request.limits.captureBytes,
-          "A bounded static capture", "The static streams exceed capture capacity.", "Reduce the selection."));
+        errors.push(exportError("capacity", "limits.outputBytes", request.limits.outputBytes,
+          "Room for the static files", "The static streams exceed output capacity.", "Reduce the selection."));
         return;
       }
     }
@@ -370,13 +368,18 @@ export function prepareGltfBatch(
     });
     if (result.success) retain(result.value, identities);
     const stopped = interruption();
-    if (stopped || providerError) {
-      errors.push(stopped ?? providerError!);
+    if (stopped) {
+      errors.push(stopped);
       return;
     }
     if (!result.success) {
-      for (const issue of result.errors)
-        errors.push(exportError("binding", issue.path, null, issue.expected, issue.reason, issue.fix));
+      for (const issue of result.errors) errors.push(issue);
+      // Admission already recorded the provider's outcomes. Append only
+      // observations made while measuring this conversion, including the
+      // refused track, which has no writable destination.
+      if (result.value)
+        for (const outcome of result.value.slice(generation.outcomes.length))
+          outcomes.push(outcome);
       return;
     }
     for (const run of evaluation.clips) {

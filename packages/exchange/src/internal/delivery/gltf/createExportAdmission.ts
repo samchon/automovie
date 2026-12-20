@@ -126,7 +126,8 @@ export function createExportAdmission(
       if (errors.length > 0) return failure(errors);
       capture?.();
       if (interrupted()) return failure(errors);
-      if (report.request.required.length) {
+      const measured: boolean = errors.length === 0;
+      if (measured && report.request.required.length) {
         const missing: Set<AutoMovieExportFeature> = new Set(
           report.request.required,
         );
@@ -140,7 +141,7 @@ export function createExportAdmission(
             "No writer produced this required channel.", "Choose a compatible subject and evaluation."));
       }
       outcomes.sort(compareExportOutcomes);
-      checkExportPolicy(policy, outcomes, errors, true);
+      if (measured) checkExportPolicy(policy, outcomes, errors, true);
       if (report.outcomes.length !== 0) {
         // Both sequences are already sorted. Merge backwards so a tie keeps
         // the writer's decision first and no unread writer entry is clobbered.
@@ -244,8 +245,21 @@ export function createExportAdmission(
       const film = catalog.compiler().film;
       const receipt = film.assessDelivery(delivery, { channels, resources });
       if (!receipt.success) {
-        for (const issue of receipt.errors)
-          errors.push(exportError("binding", issue.path, null, issue.expected, issue.reason, issue.fix));
+        for (const issue of receipt.errors) errors.push(issue);
+        if (receipt.value) {
+          const observed = receipt.value.slice(generation!.outcomes.length);
+          const measured = new Set(observed.map((item) => JSON.stringify([item.feature, item.source])));
+          const retained = audit.outcomes.filter((item) =>
+            !measured.has(JSON.stringify([item.feature, item.source])));
+          audit = { ...audit, outcomes: [...retained, ...observed].sort(compareExportOutcomes) };
+        }
+        return failure(errors);
+      }
+      if (receipt.value.type !== "accepted") {
+        receipt.value.release();
+        errors.push(exportError("loss", "delivery", null, "Accepted decoded tracks",
+          "The encoded files require a revised delivery plan.",
+          "Prepare a new delivery with the required refinement."));
         return failure(errors);
       }
       if (plan.manifest) files.push(plan.manifest);

@@ -57,6 +57,22 @@ describe("portable glTF packing", (): void => {
     assert.notDeepEqual(deliveryContent(files, identity).resources, expected);
   });
 
+  test.each(["glb", "gltf"] as const)("retains image bytes and empty scene roots in %s", (format): void => {
+    const asset = triangle("empty");
+    asset.roots.length = 0;
+    asset.images.push({ mimeType: "image/png", bytes: Uint8Array.of(1, 2, 3) });
+    const identity: IDeliveryDocument = {
+      entryId: "empty", clips: [], accessors: asset.buffer.accessors.length, views: asset.buffer.views.length,
+    };
+    const expected = structuredClone(staticResources(asset, identity));
+    const files = pack(asset, format);
+    assert.deepEqual(deliveryContent(files, identity).resources, expected);
+    const payload = files.at(-1)!.bytes;
+    const end: number = format === "glb" ? payload.length - 1 : payload.length;
+    payload[end - 1] = 4;
+    assert.notDeepEqual(deliveryContent(files, identity).resources, expected);
+  });
+
   test("refuses metadata that JSON would silently replace with null", (): void => {
     for (const value of [Infinity, NaN, -Infinity]) {
       const asset: IGltfAsset = triangle("x");
