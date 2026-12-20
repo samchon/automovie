@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   AutoMovieInspectionShade,
   IAutoMovieCaptureSubject,
@@ -53,6 +54,7 @@ export async function openRenderCheckpoint(
   const staging: string = await fs.mkdtemp(path.join(directory, ".render-"));
   const lock: string = path.join(directory, ".render-checkpoint");
   let ticket: string | undefined;
+  let compiler: AutoMovieCompiler | undefined;
   // The draw session's open, once begun.
   let opening: Promise<AutoMovieHostRender.IRenderVideoSession> | undefined;
   let pendingSpeech: IAutoMovieDialogueMouthTrack | undefined;
@@ -64,6 +66,7 @@ export async function openRenderCheckpoint(
         await opening?.catch((): undefined => undefined);
       await session?.close();
     } finally {
+      compiler?.close();
       try {
         if (ticket !== undefined) await releaseRenderOutput(lock, ticket);
       } finally {
@@ -107,6 +110,10 @@ export async function openRenderCheckpoint(
       manifest = stored;
     }
     const { subject, backend }: IManifest = manifest;
+    compiler = new AutoMovieCompiler();
+    const clock = compiler.film.clock;
+    const rate = subject.schedule?.rate ?? clock.rate(subject.fps).value;
+    if (!rate) throw new Error("Invalid checkpoint frame rate");
     const frameIdentity: string = hashBytes(
       Buffer.from(JSON.stringify(manifest)),
     );
@@ -129,8 +136,8 @@ export async function openRenderCheckpoint(
     const keptFlows: ReadonlySet<number> = listKept("flow");
     /** The native frame at `seconds`, refusing a second off the clock. */
     function indexOf(seconds: number): number {
-      const index: number = Math.round(seconds * subject.fps);
-      if (index < 0 || seconds !== index / subject.fps)
+      const index: number | null = seconds === 0 ? 0 : clock.frameCount(seconds, rate!, "exact").value;
+      if (index === null || (subject.schedule && subject.schedule.frames[index]?.productionSecond !== seconds))
         throw new Error(
           `Render checkpoint time ${seconds} is outside the native clock`,
         );

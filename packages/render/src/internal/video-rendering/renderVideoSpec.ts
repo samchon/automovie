@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieRenderAdapters,
   IAutoMovieRenderResult,
@@ -28,59 +29,69 @@ export async function renderVideoSpec(
   adapters: IAutoMovieRenderAdapters,
 ): Promise<IAutoMovieResult<IAutoMovieRenderResult, IAutoMovieVideoEncodingError, IAutoMovieRenderResult.ICapture | null>> {
   const fps: number = spec.frameFormat.fps;
-  const count: number = fps > 0 && durationSeconds > 0
-    ? Math.round(durationSeconds * fps)
-    : 0;
-  if (!(count > 0) || count > Number.MAX_SAFE_INTEGER)
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  try {
+    const clock = compiler.film.clock;
+    const rate = clock.rate(fps).value;
+    const count: number | null = !rate || !(durationSeconds > 0)
+      ? 0 : clock.frameCount(durationSeconds, rate).value;
+    if (!rate || count === null || count === 0)
     return refuseVideoEncoding(
       "clock", "$input.durationSeconds", { durationSeconds, fps, count },
       "A positive safe-integer frame count after rounding.",
-      count > Number.MAX_SAFE_INTEGER
+      count === null
         ? "The encoded frame count must be a safe integer"
         :
       `renderVideo requires at least one frame; fps ${spec.frameFormat.fps} and duration ${durationSeconds} produced zero frames`,
       "Adjust the frame rate or clip duration.",
     );
-  const inputPattern: string = `${dir}/${framePattern()}`;
-  const args: string[] = ffmpegArgs(spec, inputPattern, outputPath);
-  const capture: IAutoMovieRenderResult.ICapture = {
-    frameCount: 0,
-    times: [],
-    frames: [],
-    frameDir: dir,
-    inputPattern,
-    ffmpegArgs: args,
-  };
-  for (let index: number = 0; index < count; ++index) {
-    const timeSeconds: number = index / fps;
+    const inputPattern: string = `${dir}/${framePattern()}`;
+    const args: string[] = ffmpegArgs(spec, inputPattern, outputPath);
+    const capture: IAutoMovieRenderResult.ICapture = {
+      frameCount: 0,
+      times: [],
+      frames: [],
+      frameDir: dir,
+      inputPattern,
+      ffmpegArgs: args,
+    };
+    for (let index: number = 0; index < count; ++index) {
+      const timeSeconds = clock.seconds(index, rate).value;
+      if (timeSeconds === null)
+        return refuseVideoEncoding("clock", "$input.frame", index,
+          "A representable encoded frame", "Cannot address this frame on the video grid.",
+          "Use a shorter duration or a supported frame rate.");
+      try {
+        const path: string = await adapters.captureFrame(timeSeconds, index, dir);
+        capture.frames.push({ index, timeSeconds, path });
+        capture.times.push(timeSeconds);
+        ++capture.frameCount;
+      } catch (cause: unknown) {
+        return {
+          success: false,
+          value: capture.frameCount === 0 ? null : capture,
+          errors: [
+            videoBackendFailure(
+              "draw",
+              "$input.adapters.captureFrame",
+              cause,
+              timeSeconds,
+            ),
+          ],
+        };
+      }
+    }
     try {
-      const path: string = await adapters.captureFrame(timeSeconds, index, dir);
-      capture.frames.push({ index, timeSeconds, path });
-      capture.times.push(timeSeconds);
-      ++capture.frameCount;
+      const output: string = await adapters.encode(args, outputPath);
+      return { success: true, value: { ...capture, output } };
     } catch (cause: unknown) {
       return {
         success: false,
-        value: capture.frameCount === 0 ? null : capture,
-        errors: [
-          videoBackendFailure(
-            "draw",
-            "$input.adapters.captureFrame",
-            cause,
-            timeSeconds,
-          ),
-        ],
+        value: capture,
+        errors: [videoBackendFailure("encode", "$input.adapters.encode", cause)],
       };
     }
-  }
-  try {
-    const output: string = await adapters.encode(args, outputPath);
-    return { success: true, value: { ...capture, output } };
-  } catch (cause: unknown) {
-    return {
-      success: false,
-      value: capture,
-      errors: [videoBackendFailure("encode", "$input.adapters.encode", cause)],
-    };
+  } finally {
+    compiler.close();
   }
 }

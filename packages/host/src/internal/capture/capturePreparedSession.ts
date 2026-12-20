@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieCaptureAdmissionError,
   IAutoMovieCaptureCell,
@@ -72,7 +73,27 @@ export async function capturePreparedSession(
       > = render.AutoMovieRenderVideo.frameRate(fps);
       if (!rate.success) return rate;
       warnings.push(...(rate.warnings ?? []));
-      const frameRate: IAutoMovieProductionFrameRate = rate.value;
+      const frameRate: IAutoMovieProductionFrameRate = session.subject.schedule?.rate ?? rate.value;
+      let totalFrames: number;
+      if (session.subject.schedule) totalFrames = session.subject.schedule.frames.length;
+      else {
+        const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+        try {
+          const count = compiler.film.clock.frameCount(durationSeconds, frameRate);
+          if (!count.success)
+            return {
+              success: false, value: null, warnings,
+              errors: count.errors.map((issue): IAutoMovieVideoEncodingError => ({
+                domain: "video-encoding", kind: "clock", severity: "error",
+                path: issue.path, value: durationSeconds, expected: issue.expected,
+                reason: issue.reason, fix: issue.fix,
+              })),
+            };
+          totalFrames = count.value;
+        } finally {
+          compiler.close();
+        }
+      }
       const dialogue: IAutoMovieResult<
         IAutoMovieMixFilmSound.ILine[],
         IAutoMovieVideoEncodingError,
@@ -80,7 +101,7 @@ export async function capturePreparedSession(
       > = await render.AutoMovieRenderAudio.admitDialogue({
         sound,
         frameRate,
-        totalFrames: Math.round(durationSeconds * fps),
+        totalFrames,
         read: (file: string): Promise<Uint8Array> =>
           fs.readFile(path.resolve(host.root, file)),
       });
