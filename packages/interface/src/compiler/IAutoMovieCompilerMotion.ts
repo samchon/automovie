@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieClip,
+  IAutoMovieCompiledEffect,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerInspection,
   IAutoMovieCompilerLocated,
@@ -9,6 +10,7 @@ import type {
   IAutoMovieCompilerVerdict,
   IAutoMovieConstraintError,
   IAutoMovieConstraintValidation,
+  IAutoMovieEffectSample,
   IAutoMovieExpression,
   IAutoMovieExpressionJoint,
   IAutoMovieFitHumanPhysicalStandingPose,
@@ -21,6 +23,7 @@ import type {
   IAutoMovieJointAxes,
   IAutoMovieLookAt,
   IAutoMovieLowerWaterFeature,
+  IAutoMovieMaterializeCompiledEffects,
   IAutoMovieMotion,
   IAutoMovieMotionCondition,
   IAutoMovieMotionConditionVerdict,
@@ -38,6 +41,7 @@ import type {
   IAutoMoviePhysicalSimulation,
   IAutoMoviePhysicalSimulationError,
   IAutoMoviePhysicalSimulationInput,
+  IAutoMoviePinStanceTargets,
   IAutoMoviePose,
   IAutoMovieProductionFrameRate,
   IAutoMovieResolvedBone,
@@ -118,6 +122,28 @@ export interface IAutoMovieCompilerMotion {
     IAutoMovieCompilerFinding,
     null
   >;
+
+  /** Resolve each cue against its owner and refuse missing or ambiguous recipes and zones. */
+  effects(
+    input: IAutoMovieMaterializeCompiledEffects.IProps,
+  ): IAutoMovieResult<readonly IAutoMovieCompiledEffect[], IAutoMovieCompilerFinding, null>;
+
+  /** Bind one compiled stream. Camera distance affects only the displayed particle subset. */
+  effect(
+    effect: IAutoMovieCompiledEffect,
+  ): IAutoMovieResult<
+    IAutoMovieCompilerReader<
+      IAutoMovieCompilerMotion.IEffectTime,
+      IAutoMovieResult<IAutoMovieEffectSample, IAutoMovieCompilerFinding, null>
+    >,
+    IAutoMovieCompilerFinding,
+    null
+  >;
+
+  /** Pin each continuous stance run from parallel resolved frames and ground observations. */
+  pinStance(
+    input: IAutoMoviePinStanceTargets.IProps,
+  ): IAutoMovieResult<IAutoMoviePinStanceTargets.IResult, IAutoMovieConstraintError, null>;
 
   /** Check authored pose channels and ranges against the supplied skeleton. */
   validatePose(
@@ -308,6 +334,18 @@ export interface IAutoMovieCompilerMotion {
 }
 
 export declare namespace IAutoMovieCompilerMotion {
+  /** An observation on an effect's cue clock. */
+  export interface IEffectTime {
+    /** Requested seconds, including instants outside the active window. */
+    readonly time: number;
+    /**
+     * View distance in metres. Omit for full detail.
+     *
+     * @minimum 0
+     */
+    readonly cameraDistance?: number;
+  }
+
   /** Fixed inputs for applying successive sparse poses to one skeleton. */
   export interface IRig {
     readonly skeleton: IAutoMovieSkeleton;
