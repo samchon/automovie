@@ -3,15 +3,27 @@ import type { IAutoMovieMotionFrameTarget as Target } from "@automovie/interface
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { handSite } from "./handSite";
 
-export function goalSites(actions: readonly IHumanAction[], id: string): readonly string[] {
+export function goalFrames(actions: readonly IHumanAction[], id: string) {
   const sites: Set<string> = new Set();
+  const links: Set<string> = new Set();
   function visit(target: Target, owner: string): void {
     switch (target.type) {
       case "site":
         if ((target.entity ?? owner) === id) sites.add(target.site);
         break;
+      case "link":
+        if ((target.entity ?? owner) === id) links.add(target.link);
+        break;
       case "offset":
+        visit(target.of, owner);
+        break;
       case "extended":
+        if (owner === id) {
+          const arm = target.limb === "arm";
+          links.add(target.side + (arm ? "UpperArm" : "UpperLeg"));
+          links.add(target.side + (arm ? "LowerArm" : "LowerLeg"));
+          links.add(target.side + (arm ? "Hand" : "Foot"));
+        }
         visit(target.of, owner);
         break;
       case "proportional":
@@ -47,5 +59,13 @@ export function goalSites(actions: readonly IHumanAction[], id: string): readonl
       }
     }
   }
-  return [...sites];
+  return { sites: [...sites], links: [...links] };
+}
+
+export function goalSites(actions: readonly IHumanAction[], id: string): readonly string[] {
+  return goalFrames(actions, id).sites;
+}
+
+export function goalLinks(actions: readonly IHumanAction[], id: string): readonly string[] {
+  return goalFrames(actions, id).links;
 }
