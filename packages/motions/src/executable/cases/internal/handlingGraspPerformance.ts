@@ -48,7 +48,14 @@ export function handlingGraspPerformance(
     });
   track = track.play({
     id: "walk", location,
-    ...AutoMovieMotionHumanGait.walk({ to: { x: 0, y: 0, z: 0.6 } }),
+    ...AutoMovieMotionHumanGait.walk({
+      to: { x: 0, y: 0, z: 0.6 },
+      // Two equal advances and a closing step. WalkParams gives 120 steps/min
+      // and WalkGait gives 40% swing per stride. The 6 cm stage direction is
+      // the reference mid-swing lift in c86e551ac2^:locomotion/WALK_LIFT.ts
+      // (Perry and Burnfield mid-swing, Winter segment table).
+      steps: { lead: "left", length: 0.3, period: 0.5, swing: 0.8, lift: 0.06 },
+    }),
   });
   if (marks !== undefined)
     track = track.play({

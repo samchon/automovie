@@ -26,6 +26,14 @@ test("the rehearsal and the loaded carry share the same actor, stance and route"
   assert.deepEqual(empty.actions, [actor.actions[0], actor.actions[2]]);
   assert.deepEqual(actor.actions.map(({ id }) => id),
     ["stand", "pickUp", "walk", "putDown", "rest"]);
+  const walk = actor.actions[2]?.bindings[0];
+  assert.ok(walk && walk.type === "human");
+  const route = walk.binding?.operands?.route;
+  assert.ok(route && route.type === "travel");
+  assert.deepEqual(route.props.steps, {
+    lead: "left", length: 0.3, period: 0.5, swing: 0.8, lift: 0.06,
+  });
+  assert.equal(route.props.pace, undefined);
   assert.deepEqual(rehearsal.props, []);
   assert.equal(loaded.props?.[0]?.id, "bottle");
   assert.equal(glass.transform.position.y, 0.095);
