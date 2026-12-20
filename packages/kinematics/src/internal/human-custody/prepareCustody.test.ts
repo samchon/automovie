@@ -62,6 +62,7 @@ function action(
 
 function prepare(
   humans: IHumanAction[], retained: IRetainedProps = props, bodies: Rigs = rigs, reads: number[] = [],
+  supports: readonly Reader.IContact[] = [],
 ): ReturnType<typeof prepareCustody> {
   const interval = { start: 0, end: 8 };
   const snapshot: IPerformanceSnapshot = {
@@ -77,7 +78,7 @@ function prepare(
   return prepareCustody(snapshot, retained, bodies, initial.value, (_, instant) => {
     reads.push(instant.filmSecond);
     return actor(instant.filmSecond);
-  });
+  }, supports);
 }
 
 function hand(plan: ICustodyPlan, side: Side, second: number, left = false): Frame {
@@ -240,4 +241,37 @@ test("an unmeasured grip, absent handle and conflicting take remain distinct ref
   assert.ok(!invalid.success);
   assert.deepEqual(invalid.errors.map(({ kind }) => kind), ["affordance", "parameter"]);
   assert.equal(reads.length, 0);
+});
+
+test("incoming hand predicates distinguish a held handle, an occupied bearing and an empty hand", () => {
+  const display = action("display", 2, 3, [{ type: "entered", props: {
+    require: { held: [{ prop: "box", side: "right" }], free: ["left"] },
+  } }]);
+  assert.ok(prepare([pickup, display]).success);
+  assert.equal(prepare([display]).success, false);
+  const support: Reader.IContact = {
+    start: 1, end: 2, performer: "a", action: "take", counterpart: null,
+    part: "leftHand", kind: "bear", support: { kind: "ground", point: origin.position },
+  };
+  assert.equal(prepare([pickup, display], props, rigs, [], [support]).success, false);
+  assert.ok(prepare([pickup, display], props, rigs, [], [{ ...support, end: 1.5 }]).success);
+  const wrong = action("wrong", 2, 3, [{ type: "entered", props: {
+    require: { held: [{ prop: "box", side: "left" }] },
+  } }]);
+  assert.equal(prepare([pickup, wrong]).success, false);
+  assert.equal(prepare([pickup, secondHand, carry, place,
+    action("late", 7, 8, [...display.parts])]).success, false);
+});
+
+test("a single entered holder drives only its measured handle", () => {
+  const retained = { ...props, declarations: [{ ...props.declarations[0]!,
+    held: { subject: "a", side: "right" as const, site: "R" } }] };
+  const move = (site: string) => action("vacuum", 0, 2, [{ type: "custodyShare", props: {
+    prop: "box", holders: [{ side: "right", site }], frame: { type: "root" },
+    path: [{ time: "start", pose: frame(0, 1, 0) }, { time: "end", pose: frame(0, 1, 1) }],
+  } }]);
+  const result = prepare([move("R")], retained);
+  assert.ok(result.success);
+  assert.ok(vclose(hand(result.value, "right", 2).position, frame(-0.25, 1, 1).position, 1e-12));
+  assert.equal(prepare([move("L")], retained).success, false);
 });

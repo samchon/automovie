@@ -68,12 +68,13 @@ export function bindKinematicReader(
     };
   }
   const material = { ...props, carrier: carrier() };
-  const controlled = prepareCustody(snapshot, material, rigs, custody.value, base);
+  const contacts = plans.flatMap((plan) => plan.contacts);
+  const controlled = prepareCustody(snapshot, material, rigs, custody.value, base, contacts);
   if (!controlled.success) return controlled;
   const held = controlled.value;
   const grips = prepareGripGoals(held.arms, rigs);
   if (!grips.success) return grips;
-  const contacts = [...plans.flatMap((plan) => plan.contacts), ...held.contacts];
+  contacts.push(...held.contacts);
   const gripContacts = contacts.flatMap((contact, index) => {
     const { support, part, performer } = contact;
     if (contact.kind !== "grip" || support.kind !== "prop" || support.carries === false) return [];

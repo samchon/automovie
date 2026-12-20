@@ -37,8 +37,14 @@ export function prepareSnapshot(
   const props = (root.field("props")?.value ?? []).map((prop) => prop.subject
     ? { ...prop, subject: subjectAt(prop.subject, "prop", prop.id) } : prop);
   const dependencies = new Set(ids);
+  const propIds = new Set(props.map((row) => row.id));
   let launches = false;
   for (const { row, parts } of timing.value.humans ?? []) for (const part of parts) {
+    const prop = part.type === "moveHeld" ? part.held.prop
+      : part.type === "custodyShare" || part.type === "custodyMove" || part.type === "custodyPlace" ||
+        part.type === "custodyCarry" || part.type === "custodyLaunch" ? part.props.prop : undefined;
+    if (prop !== undefined && !propIds.has(prop)) return motionFailure("motion.custody", "reference", prop,
+      "a declared prop", "The action refers to a missing prop.", ["performers", row.performer, "actions", row.action]);
     if (part.type === "custodyLaunch" && (part.props.prop || part.props.holding || part.props.aim.type === "inherit"))
       launches = true;
     if (part.type === "gripOn" || part.type.startsWith("custody") || part.type === "moveHeld")

@@ -14,6 +14,7 @@ import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import type { IRetainedProps } from "../performance/retainedProps";
 import type { Rigs } from "../performance/retainedRigs";
+import { admitHands } from "./admitHands";
 import type { IArmTrack } from "./IArmTrack";
 import type { ICustodyAction } from "./ICustodyAction";
 import type { ICustodyPlan } from "./ICustodyPlan";
@@ -30,6 +31,7 @@ export function prepareCustody(
   rigs: Rigs,
   initial: readonly Reader.ICustody[],
   base?: ICustodyAction["base"],
+  supports: readonly Reader.IContact[] = [],
 ): IAutoMovieResult<ICustodyPlan, IAutoMovieCompilerFinding, null> {
   const { timing } = snapshot;
   const terminal: number = timing.interval.end;
@@ -129,10 +131,12 @@ export function prepareCustody(
     if (part.type === "custodyShare") {
       const { prop, path, holders, approach, recourse } = part.props;
       const first = path[0];
-      if (!first || holders.length !== 2 || holders[0]!.side === holders[1]!.side ||
+      if (!first || holders.length < 1 || holders.length > 2 ||
+          (approach === "together" && holders.length !== 2) ||
+          (holders.length === 2 && holders[0]!.side === holders[1]!.side) ||
           holders.some((g) => (g.subject !== undefined && g.subject !== performer) ||
             (g.freedom && g.freedom.type !== "fixed") || g.end !== undefined) || recourse?.length)
-        return motionFailure("motion.custody", "service", prop, "two fixed grips by one performer",
+        return motionFailure("motion.custody", "service", prop, "one or two fixed grips by one performer",
           "This shared path needs coupled performers or changing holds.");
       if (approach === "together") {
         if (held.has(prop) || holders.some((g) => g.start === undefined ||
@@ -150,10 +154,10 @@ export function prepareCustody(
         return motionFailure("motion.custody", "service", prop, "entered hand contacts",
           "The path has no approach to the named grip.");
       const hold = held.get(prop);
-      if (!hold || hold.performer !== performer || holders.some((g) =>
-          !hold.grips.some((grip) => grip.side === g.side && grip.site === g.site)))
-        return motionFailure("motion.custody", "reference", prop, "the declared pair of grips",
-          "The hands do not hold the shared prop at both sites.");
+      if (!hold || hold.performer !== performer || hold.grips.length !== holders.length || holders.some((g) =>
+          !hold.grips.some((grip) => grip.side === g.side && grip.site === g.site && grip.start <= (approach ? times.get(first.time)! : row.entry))))
+        return motionFailure("motion.custody", "reference", prop, "the declared grips",
+          "The performer does not hold the shared prop at exactly these sites.");
       return prepareHeldMove(context, hold, part);
     }
     if (part.type === "claim" && part.props.role === "grip") {
@@ -206,7 +210,14 @@ export function prepareCustody(
   }
 
   const errors: IAutoMovieCompilerFinding[] = [];
-  for (const { row, parts } of actions) {
+  for (const action of actions) {
+    const { row, parts } = action;
+    const entry = admitHands(action, history, supports);
+    if (!entry.success) {
+      for (const error of entry.errors) errors.push({ ...error,
+        segments: ["performers", row.performer, "actions", row.action, ...error.segments] });
+      continue;
+    }
     if (!parts.some((p) => p.type === "gripOn" || p.type === "moveHeld" ||
         p.type === "custodyLaunch" || p.type === "custodyShare" || p.type === "custodyPlace" ||
         p.type === "custodyMove" || p.type === "custodyCarry" || (p.type === "claim" && p.props.role === "grip")))
