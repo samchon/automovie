@@ -10,7 +10,6 @@ export type * from "./IAutoMovieCameraInspectionWitnessedOcclusion";
 export type * from "./IAutoMovieCapsuleProxy";
 export type * from "./IAutoMovieClipShapeFault";
 export type * from "./IAutoMovieClipTrackShapeFaults";
-export type * from "./IAutoMovieCollisionActor";
 export type * from "./IAutoMovieCollisionComparisonCounts";
 export type * from "./IAutoMovieConstraintValidation";
 export type * from "./IAutoMovieConstraintViolation";
