@@ -2,11 +2,12 @@ import { AutoMovieArchetypeHorse } from "@automovie/archetypes";
 import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
 
 import { type IMovementModel, movementModel } from "./entity/playMovement";
+import { HORSE_INPUTS } from "./horseInputs";
 import { walkingTable } from "./walkingTable";
 
 /** One independently registered rig shared by all declarations in a test. */
 export const HORSE: IMovementModel = movementModel(
-  AutoMovieArchetypeHorse.create({ location: { file: "packages/motions/src/internal/test/motions/leggedSubject.ts", line: 9, column: 3 }, id: "horse" }, 3),
+  AutoMovieArchetypeHorse.create({ ...HORSE_INPUTS.horse, location: { file: "packages/motions/src/internal/test/motions/leggedSubject.ts", line: 10, column: 3 }, id: "horse" }, 3),
 );
 
 /** A horse on a level plane at the origin. */

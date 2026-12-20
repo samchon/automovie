@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeHorse } from "@automovie/archetypes";
+import { AutoMovieArchetypeHorse, AutoMovieArchetypeOx } from "@automovie/archetypes";
 import type {
   IAutoMovieMotionLeggedFigure,
   IAutoMovieMotionMovementLegged,
@@ -9,15 +9,23 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { movementModel, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
+import { HORSE_INPUTS } from "../../../internal/test/motions/horseInputs";
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import { walkingTable } from "../../../internal/test/motions/walkingTable";
 import { AutoMovieMotionEquineRide } from "./AutoMovieMotionEquineRide";
 import { AutoMovieMotionLegged } from "./AutoMovieMotionLegged";
 
-/** Walk due north with a loaded harness at the study's first speed. */
-function walkingHorse(id: string) {
-  const model = movementModel(AutoMovieArchetypeHorse.create({ location: { file: "packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquineRide.test.ts", line: 19, column: 31 }, id, tack: "harness" }, 3));
-  const table = walkingTable("horse");
+/** Walk due north at the selected cohort's first speed. */
+function walkingHorse(id: string, animal: keyof typeof HORSE_INPUTS = "horse") {
+  const model = movementModel(AutoMovieArchetypeHorse.create({
+    ...HORSE_INPUTS[animal], id,
+    location: { file: "packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquineRide.test.ts", line: 20, column: 31 },
+  }, 3));
+  return walkingAnimal(model, "horse");
+}
+
+function walkingAnimal(model: ReturnType<typeof movementModel>, species: "horse" | "ox") {
+  const table = walkingTable(species);
   const speed: number = table.gaits.walk!.rows[0]!.speed;
   const route: IAutoMovieMotionTrajectory.ITrajectory = {
     start: { x: 0, z: 0, heading: 0 },
@@ -42,8 +50,8 @@ test("a four-in-hand stands each horse its spacings beside the pole and its rank
   const length = 3;
   // Wheelers left then right, then the leaders; only the off leader keeps
   // its root a further 0.2 m before its rank's line.
-  const horses = [walkingHorse("wheelLeft"), walkingHorse("wheelRight"),
-    walkingHorse("leadLeft"), walkingHorse("leadRight")] as const;
+  const horses = [walkingHorse("wheelLeft", "harness"), walkingHorse("wheelRight", "harness"),
+    walkingHorse("leadLeft", "harness"), walkingHorse("leadRight", "harness")] as const;
   const team = AutoMovieMotionEquineRide.team({
     pole,
     hitch: "fourInHand",
@@ -195,9 +203,9 @@ test("equine ride breathe compiles breathing that changes the horse's pose", ():
 
 /** A foal keeps its place beside the mare while walking her route. */
 test("equine ride follow keeps a foal beside its mare's route", (): void => {
-  const mareWalk = walkingHorse("mare");
+  const mareWalk = walkingHorse("mare", "mare");
   const mare = AutoMovieMotionLegged.move({ ...mareWalk.walk, trajectory: mareWalk.route });
-  const foalWalk = walkingHorse("foal");
+  const foalWalk = walkingHorse("foal", "foal");
   const foal = AutoMovieMotionEquineRide.follow({
     ...foalWalk.walk,
     mare,
@@ -219,7 +227,10 @@ test("equine ride follow keeps a foal beside its mare's route", (): void => {
 
 /** A cutting horse stays beside its cow, watching it through the whole work. */
 test("equine ride cut follows the cow at the authored offset", (): void => {
-  const cowWalk = walkingHorse("cow");
+  const cowWalk = walkingAnimal(movementModel(AutoMovieArchetypeOx.create({
+    ...AutoMovieArchetypeOx.REFERENCE, id: "cow", tempo: 0,
+    location: { file: "packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquineRide.test.ts", line: 230, column: 49 },
+  })), "ox");
   const cow = AutoMovieMotionLegged.move({ ...cowWalk.walk, trajectory: cowWalk.route });
   const horseWalk = walkingHorse("cutter");
   const cutter = AutoMovieMotionEquineRide.cut({
@@ -249,7 +260,7 @@ test("equine ride cut follows the cow at the authored offset", (): void => {
 
 /** Drawing leans the horse into the collar for the authored force. */
 test("equine ride draw compiles a legged movement leaning into its load", (): void => {
-  const horse = walkingHorse("drafter");
+  const horse = walkingHorse("drafter", "harness");
   const pull = AutoMovieMotionEquineRide.draw({
     site: "leftDraft",
     // Ortiz-Laurel and Cowell (2007), PM 07 001, section 5. The pony's
