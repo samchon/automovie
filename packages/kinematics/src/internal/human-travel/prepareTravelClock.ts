@@ -56,8 +56,9 @@ export function prepareTravelClock(
 
   let goal: IAutoMovieVector3 | undefined;
   const yaw: (degrees: number) => typeof entry.rotation = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const heading: number = V.heading(Q.rotateVector(entry.rotation, { x: 0, y: 0, z: 1 }));
   function aligned(degrees: number): boolean {
-    return Q.angle(entry.rotation, yaw(degrees)) === 0;
+    return (degrees - heading) % 360 === 0 || Q.angle(entry.rotation, yaw(degrees)) === 0;
   }
   if ("type" in target && target.type === "world") {
     goal = target.transform.position;
@@ -95,7 +96,8 @@ export function prepareTravelClock(
     const time: number = (i + 1) * steps.period;
     const leave: number = start + (1 - steps.swing) * steps.period;
     const apex: number = leave + (time - leave) / 2;
-    if (!(leave < apex && apex < time && (steps.swing === 1 || leave > start)))
+    if (!(leave < apex && apex < time && (steps.swing === 1 || leave > start) &&
+        3 / (time - leave) <= Number.MAX_VALUE))
       return motionFailure(owner, "timing", i, "separate support and swing boundaries",
         "The step clock cannot distinguish the authored phases.", ["props", "steps", "swing"]);
     const point: IAutoMovieVector3 = i + 1 >= count ? V.copy(goal)
