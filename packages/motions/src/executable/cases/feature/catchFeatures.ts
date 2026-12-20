@@ -5,13 +5,16 @@ import type {
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanCourt } from "../../../templates/activity/sport/AutoMovieMotionHumanCourt";
-import { THROW_CASE_BALL, THROW_CASE_SPHERE } from "../THROW_CASE_BALL";
+import { THROW_CASE_BALL } from "../THROW_CASE_BALL";
+import { THROW_CASE_SPHERE } from "../internal/THROW_CASE_SPHERE";
 import { MissingMotionFeatureInput } from "./MissingMotionFeatureInput";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
-export interface ICatchStage {
-  pass: Omit<AutoMovieMotionHumanCourt.IChestPass, "prop" | "at" | "flightDuration" | "moving">;
-  give: number;
+export namespace catchFeatures {
+  export interface IStage {
+    pass: Omit<AutoMovieMotionHumanCourt.IChestPass, "prop" | "at" | "flightDuration" | "moving">;
+    give: number;
+  }
 }
 
 /**
@@ -20,7 +23,7 @@ export interface ICatchStage {
  * the contact before the ball is secured, the passer has let go and the
  * receiver's hands keep the ball.
  */
-export function catchFeatures(staging?: { one?: ICatchStage; paired?: ICatchStage }): readonly IMotionFeatureCase[] {
+export function catchFeatures(staging?: { one?: catchFeatures.IStage; paired?: catchFeatures.IStage }): readonly IMotionFeatureCase[] {
   return [
     caught("catch-one-hand", { hand: "right" }, ["right"], staging?.one),
     caught("catch-two-palms", { hands: ["left", "right"] }, ["left", "right"], staging?.paired),
@@ -34,7 +37,7 @@ function caught(
     | { hand: AutoMovieHumanSide }
     | { hands: readonly ["left", "right"] },
   hands: readonly AutoMovieHumanSide[],
-  stage: ICatchStage | undefined,
+  stage: catchFeatures.IStage | undefined,
 ): IMotionFeatureCase {
   const received = (event: string): IMotionFeatureCase.IEvent => ({
     type: "event",

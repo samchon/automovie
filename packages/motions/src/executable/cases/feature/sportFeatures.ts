@@ -11,16 +11,16 @@ import type {
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanSport } from "../../../templates/activity/sport/AutoMovieMotionHumanSport";
-import { requireValue } from "../capturePerformance";
-import { type BallDeclaration, ballStrikeCaseBall } from "../internal/ballStrikeCaseBall";
-import { need } from "./MissingMotionFeatureInput";
+import { requireValue } from "../requireValue";
+import { ballStrikeCaseBall } from "../internal/ballStrikeCaseBall";
+import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 
 type Sprint = Extract<AutoMovieMotionHumanSport.ISprintStart, { legLength: number; drive: number }>;
 type Fielding = Pick<Extract<AutoMovieMotionHumanSport.IBaseball, { kind: "catcherCrouch" }>, "throwing" | "set">;
 interface ISportStage {
-  football?: BallDeclaration;
+  football?: ballStrikeCaseBall.Declaration;
   kick?: AutoMovieMotionHumanSport.IDelivery;
   hammer?: Record<"heel" | "ball" | "plant", IAutoMovieVector3>;
   sprint?: Omit<Sprint, "front" | "hold" | "drive">;
@@ -62,7 +62,10 @@ function football(stage: ISportStage, place: (radius: number) => IAutoMovieVecto
   const resolve = () => requireValue(ballStrikeCaseBall(place, "football",
     need(stage.football, "Missing football grip and seed or measured diameter and mass.")));
   let ball: ReturnType<typeof resolve> | undefined;
-  return () => ball ??= resolve();
+  return () => {
+    if (ball === undefined) ball = resolve();
+    return ball;
+  };
 }
 
 /**

@@ -7,10 +7,13 @@ import type {
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { THROW_CASE_BALL as BALL } from "./THROW_CASE_BALL";
 import { VARIATION_RATIO } from "./VARIATION_RATIO";
-import { captureBody, captureFigures, capturePerformance, requireValue } from "./capturePerformance";
+import { captureBody } from "./captureBody";
+import { captureFigures } from "./captureFigures";
+import { capturePerformance } from "./capturePerformance";
+import { requireValue } from "./requireValue";
 import { captureTimes } from "./captureTimes";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-import { type IThrowSwing, throwDelivery, throwRelease } from "./throwDelivery";
+import { throwDelivery } from "./throwDelivery";
 
 /*
  * The skill levels a variation series compares, and the takes per level.
@@ -31,7 +34,7 @@ const LEVELS = ["novice", "elite"] as const;
  */
 export function* throwVariationCases(
   bodies: readonly (string | IAutoMovieHumanInput)[] = ["m-average"],
-  swing?: IThrowSwing,
+  swing?: throwDelivery.ISwing,
 ): Generator<IMotionCaptureCase> {
   for (const input of bodies) {
     const id = typeof input === "string" ? input : input.id;
@@ -65,7 +68,7 @@ function buildVariation(
   compiler: AutoMovieCompiler,
   name: string,
   input: string | IAutoMovieHumanInput,
-  swing: IThrowSwing,
+  swing: throwDelivery.ISwing,
 ): IMotionCaptureCase {
   const location = { file: "packages/motions/src/executable/cases/throwVariationCases.ts", line: 76, column: 5 };
   const body = captureBody(input, location);
@@ -79,7 +82,7 @@ function buildVariation(
     });
     const played = motion.prepare(stage.source, { keypoints: ["a"], polygon: ["a"] });
     const reader = requireValue(played);
-    const event = throwRelease(reader);
+    const event = throwDelivery.release(reader);
     const release = event.filmSecond;
     const observed = motion.release(reader, { interaction: event.id });
     const { elevation } = requireValue(observed);

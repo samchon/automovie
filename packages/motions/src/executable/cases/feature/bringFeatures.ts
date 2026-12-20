@@ -10,8 +10,8 @@ import type {
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
-import { needleBench, needleTip } from "./needleBench";
-import { need } from "./MissingMotionFeatureInput";
+import { needleBench } from "./needleBench";
+import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
 /**
@@ -26,7 +26,7 @@ export function bringFeatures(input?: {
   function prepare() {
     const { model, lift } = need(input, "Both needles need a model and a pickup lift for each hand.");
     const { elbow, needle } = needleBench(model);
-    const tip = needleTip(model);
+    const tip = needleBench.tip(model);
     const crossing = { x: 0, y: elbow, z: 0.5 };
     const opened = AutoMovieGeometryTransform.compose(
       AutoMovieGeometryTransform.of(crossing, turn(-45)),
@@ -35,7 +35,10 @@ export function bringFeatures(input?: {
     return { crossing, opened, tip, lift, props: [needle("resting", 0.25), needle("tool", -0.25)] };
   }
   let prepared: ReturnType<typeof prepare> | undefined;
-  const resolve = () => prepared ??= prepare();
+  function resolve() {
+    if (prepared === undefined) prepared = prepare();
+    return prepared;
+  }
   const present = (
     prop: string,
     position: IAutoMovieVector3,

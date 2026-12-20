@@ -11,7 +11,7 @@ import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoM
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanFingerActs } from "../../../templates/interaction/handling/AutoMovieMotionHumanFingerActs";
-import { need } from "./MissingMotionFeatureInput";
+import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
 interface IFingerStage {

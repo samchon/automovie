@@ -10,7 +10,7 @@ import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoM
 import { AutoMovieMotionHumanWardrobe } from "../../../templates/everyday/dressing/AutoMovieMotionHumanWardrobe";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import { dressCaseWearable } from "../internal/dressCaseWearable";
-import { need } from "./MissingMotionFeatureInput";
+import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 

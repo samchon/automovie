@@ -4,7 +4,7 @@ import { AutoMovieArchetypeCyclingHelmet } from "@automovie/archetypes";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanWardrobe } from "../../../templates/everyday/dressing/AutoMovieMotionHumanWardrobe";
-import { need } from "./MissingMotionFeatureInput";
+import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
 /**

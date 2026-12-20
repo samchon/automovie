@@ -8,14 +8,14 @@ import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/Au
 import { AutoMovieMotionHumanBar } from "../../../templates/activity/exercise/AutoMovieMotionHumanBar";
 import { AutoMovieMotionHumanApparatus } from "../../../templates/activity/exercise/AutoMovieMotionHumanApparatus";
 import { AutoMovieMotionHumanWorkout } from "../../../templates/activity/exercise/AutoMovieMotionHumanWorkout";
-import { type GymBar, type HangingEntry, pullUpBar } from "./barFeatures";
-import { need } from "./MissingMotionFeatureInput";
+import { barFeatures } from "./barFeatures";
+import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
 interface IStage {
-  gym?: GymBar;
-  entry?: HangingEntry;
+  gym?: barFeatures.GymBar;
+  entry?: barFeatures.HangingEntry;
   rings?: AutoMovieArchetypeStillRings.IParams & { seed?: number };
 }
 
@@ -31,7 +31,7 @@ export function apparatusFeatures(stage: IStage = {}): readonly IMotionFeatureCa
       name: "apparatus-hold-bar",
       location: { file: "packages/motions/src/executable/cases/feature/apparatusFeatures.ts", line: 31, column: 7 },
       performers: [PERFORMER],
-      get props() { return [pullUpBar(stage.gym)]; },
+      get props() { return [barFeatures.pullUpBar(stage.gym)]; },
       get composition() {
         return hung(stage).play({
           id: "hold",
@@ -94,7 +94,7 @@ export function apparatusFeatures(stage: IStage = {}): readonly IMotionFeatureCa
       name: "apparatus-dead-hang",
       location: { file: "packages/motions/src/executable/cases/feature/apparatusFeatures.ts", line: 94, column: 7 },
       performers: [PERFORMER],
-      get props() { return [pullUpBar(stage.gym)]; },
+      get props() { return [barFeatures.pullUpBar(stage.gym)]; },
       get composition() {
         return hung(stage).play({
           id: "deadHang",
@@ -119,7 +119,7 @@ export function apparatusFeatures(stage: IStage = {}): readonly IMotionFeatureCa
         name: `apparatus-swing-${amplitude}`,
         location: { file: "packages/motions/src/executable/cases/feature/apparatusFeatures.ts", line: 119, column: 9 },
         performers: [PERFORMER],
-        get props() { return [pullUpBar(stage.gym)]; },
+        get props() { return [barFeatures.pullUpBar(stage.gym)]; },
         get composition() {
           return hung(stage).play({
             id: "swing",

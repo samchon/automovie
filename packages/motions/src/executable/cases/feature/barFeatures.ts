@@ -8,22 +8,34 @@ import type { IAutoMovieMotionPerformance } from "@automovie/interface";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanBar } from "../../../templates/activity/exercise/AutoMovieMotionHumanBar";
-import { need } from "./MissingMotionFeatureInput";
+import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
 type Cycle = Required<Omit<AutoMovieMotionHumanBar.ISet, "count">>;
 type Pull = Pick<AutoMovieMotionHumanBar.IPullUp, "shoulder" | "elbow" | "spread">;
-export type HangingEntry = Omit<Cycle, "exit"> & Pull & Pick<AutoMovieMotionHumanBar.IPullUp, "grip">;
-export type GymBar = Extract<AutoMovieArchetypePullUpBar.IParams, { kind: "gym" }>;
+export namespace barFeatures {
+  export type HangingEntry = Omit<Cycle, "exit"> & Pull & Pick<AutoMovieMotionHumanBar.IPullUp, "grip">;
+  export type GymBar = Extract<AutoMovieArchetypePullUpBar.IParams, { kind: "gym" }>;
+
+  export function pullUpBar(gym?: GymBar): IAutoMovieMotionPerformance.IProp {
+    return AutoMovieMotionHumanObject.prop({
+      id: SUBJECT,
+      location: { file: "packages/motions/src/executable/cases/feature/barFeatures.ts", line: 198, column: 5 },
+      subject: AutoMovieArchetypePullUpBar.create(need(gym, "Pull-up bar needs measured height, length, diameter, posts and mass.")),
+      frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
+      fixed: true,
+    });
+  }
+}
 
 interface IBarStage {
-  gym?: GymBar;
+  gym?: barFeatures.GymBar;
   parallel?: Extract<AutoMovieArchetypeParallelBars.IParams, { kind: "parallelBars" }> & { seed?: number };
   overhand?: Cycle & Pull;
   underhand?: Cycle & Pull;
   hanging?: Cycle & { knee: number };
-  stay?: HangingEntry;
+  stay?: barFeatures.HangingEntry;
   dip?: Cycle & { pitch: number };
   supported?: Cycle & { knee: number };
 }
@@ -45,7 +57,7 @@ export function barFeatures(stage: IBarStage = {}): readonly IMotionFeatureCase[
       name: `bar-${label}`,
       location: { file: "packages/motions/src/executable/cases/feature/barFeatures.ts", line: 45, column: 7 },
       performers: [PERFORMER],
-      get props() { return [pullUpBar(stage.gym)]; },
+      get props() { return [barFeatures.pullUpBar(stage.gym)]; },
       get composition() {
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "pullUp",
@@ -88,7 +100,7 @@ export function barFeatures(stage: IBarStage = {}): readonly IMotionFeatureCase[
       name: "bar-hanging-knee-raise",
       location: { file: "packages/motions/src/executable/cases/feature/barFeatures.ts", line: 88, column: 7 },
       performers: [PERFORMER],
-      get props() { return [pullUpBar(stage.gym)]; },
+      get props() { return [barFeatures.pullUpBar(stage.gym)]; },
       get composition() {
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "hangingKneeRaise",
@@ -116,7 +128,7 @@ export function barFeatures(stage: IBarStage = {}): readonly IMotionFeatureCase[
       name: "bar-stay-hanging",
       location: { file: "packages/motions/src/executable/cases/feature/barFeatures.ts", line: 116, column: 7 },
       performers: [PERFORMER],
-      get props() { return [pullUpBar(stage.gym)]; },
+      get props() { return [barFeatures.pullUpBar(stage.gym)]; },
       get composition() {
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "pullUp",
@@ -191,16 +203,6 @@ function gripWidth(instant: string, width: number): IMotionFeaturePromise {
     minimum: width - AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
     maximum: width + AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
   };
-}
-
-export function pullUpBar(gym?: GymBar): IAutoMovieMotionPerformance.IProp {
-  return AutoMovieMotionHumanObject.prop({
-    id: SUBJECT,
-    location: { file: "packages/motions/src/executable/cases/feature/barFeatures.ts", line: 198, column: 5 },
-    subject: AutoMovieArchetypePullUpBar.create(need(gym, "Pull-up bar needs measured height, length, diameter, posts and mass.")),
-    frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
-    fixed: true,
-  });
 }
 
 function parallelBars(input: IBarStage["parallel"]): IAutoMovieMotionPerformance.IProp {

@@ -26,7 +26,7 @@ import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/han
 import { rigidCaptureProp } from "../internal/rigidCaptureProp";
 import { slidingProp } from "../internal/slidingProp";
 import { toolCaseContact } from "../internal/toolCaseContact";
-import { need } from "./MissingMotionFeatureInput";
+import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";

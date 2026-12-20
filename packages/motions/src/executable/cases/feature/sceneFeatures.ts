@@ -11,12 +11,12 @@ import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/ch
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanScene } from "../../../templates/scene/AutoMovieMotionHumanScene";
-import { need } from "./MissingMotionFeatureInput";
+import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
-export interface ISceneStage {
+interface ISceneStage {
   cup?: IAutoMovieModelDeclaration;
 }
 

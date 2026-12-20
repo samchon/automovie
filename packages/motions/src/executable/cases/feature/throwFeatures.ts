@@ -4,8 +4,9 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanCourt } from "../../../templates/activity/sport/AutoMovieMotionHumanCourt";
 import { AutoMovieMotionHumanThrowing } from "../../../templates/activity/sport/AutoMovieMotionHumanThrowing";
-import { THROW_CASE_BALL, THROW_CASE_SPHERE } from "../THROW_CASE_BALL";
-import type { ICatchStage } from "./catchFeatures";
+import { THROW_CASE_BALL } from "../THROW_CASE_BALL";
+import { THROW_CASE_SPHERE } from "../internal/THROW_CASE_SPHERE";
+import type { catchFeatures } from "./catchFeatures";
 import { MissingMotionFeatureInput } from "./MissingMotionFeatureInput";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
@@ -16,7 +17,7 @@ interface IStaging {
   overarm?: Swing;
   windmill?: Swing & { stride: number };
   stride?: Pick<AutoMovieMotionHumanThrowing.IStrideThrow, "swing" | "strideSeconds" | "plantSeconds" | "recover" | "attitude">;
-  paired?: ICatchStage;
+  paired?: catchFeatures.IStage;
   unplacedGive?: number;
 }
 
@@ -201,7 +202,7 @@ function aimed(style: "overarm" | "windmill", stage: IStaging): IMotionFeatureCa
 }
 
 /** A chest pass from a partner taken in both palms by `catchObject`. */
-function paired(stage?: ICatchStage): IMotionFeatureCase {
+function paired(stage?: catchFeatures.IStage): IMotionFeatureCase {
   const received = (event: string): IMotionFeatureCase.IEvent => ({
     type: "event",
     subject: "b",

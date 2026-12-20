@@ -30,24 +30,26 @@ export function prepareMotionFeaturePoint(
 }
 
 /** Keypoints already include joints. The prop reader owns its own sites. */
-export function featureSites(
-  promises: readonly IMotionFeaturePromise[],
-  first: string,
-): IAutoMoviePerformanceReader.IFrameRequest[] {
-  const frames: IAutoMoviePerformanceReader.IFrameRequest[] = [];
-  function add(place: IMotionFeaturePoint): void {
-    if (place.type !== "region" && place.type !== "socket") return;
-    const frame = prepareMotionFeaturePoint(place, first);
-    if (frame.type === "site" && !frames.some((row) =>
-      row.performer === frame.performer && row.path[0] === frame.path[0]))
-      frames.push(frame);
+export namespace prepareMotionFeaturePoint {
+  export function sites(
+    promises: readonly IMotionFeaturePromise[],
+    first: string,
+  ): IAutoMoviePerformanceReader.IFrameRequest[] {
+    const frames: IAutoMoviePerformanceReader.IFrameRequest[] = [];
+    function add(place: IMotionFeaturePoint): void {
+      if (place.type !== "region" && place.type !== "socket") return;
+      const frame = prepareMotionFeaturePoint(place, first);
+      if (frame.type === "site" && !frames.some((row) =>
+        row.performer === frame.performer && row.path[0] === frame.path[0]))
+        frames.push(frame);
+    }
+    for (const promise of promises) {
+      if (promise.type === "meet" || promise.type === "apart") {
+        add(promise.a);
+        add(promise.b);
+      } else if (promise.type === "travel") add(promise.point);
+      else if (promise.type === "aim") add(promise.at);
+    }
+    return frames;
   }
-  for (const promise of promises) {
-    if (promise.type === "meet" || promise.type === "apart") {
-      add(promise.a);
-      add(promise.b);
-    } else if (promise.type === "travel") add(promise.point);
-    else if (promise.type === "aim") add(promise.at);
-  }
-  return frames;
 }

@@ -19,20 +19,20 @@ import { AutoMovieMotionHumanLadderTreeClimb } from "../../../templates/locomoti
 import { AutoMovieMotionHumanLedge } from "../../../templates/locomotion/climbing/AutoMovieMotionHumanLedge";
 import { AutoMovieMotionHumanTerrain } from "../../../templates/locomotion/terrain/AutoMovieMotionHumanTerrain";
 import { toolCaseContact } from "../internal/toolCaseContact";
-import type { GymBar, HangingEntry } from "./barFeatures";
-import { need } from "./MissingMotionFeatureInput";
+import type { barFeatures } from "./barFeatures";
+import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
-export interface IClimbStage {
-  bar?: GymBar;
-  stay?: HangingEntry;
+interface IClimbStage {
+  bar?: barFeatures.GymBar;
+  stay?: barFeatures.HangingEntry;
   ladder?: Omit<AutoMovieArchetypeLadder.IParams, "location" | "id" | "kind" | "rungs"> & { seed?: number };
   tree?: Omit<AutoMovieArchetypeTree.IBranches, "branches" | "branchHeight"> & { seed?: number };
   scramble?: Omit<AutoMovieMotionHumanTerrain.IScramble, "on">;
   slideOff?: {
     seatDurations: readonly [number, number, number];
-    seatBear: number;
+    seatBear?: number;
     slide: Omit<AutoMovieMotionHumanTerrain.ISlideOff, "on">;
   };
   drop?: Pick<AutoMovieMotionHumanLadderTreeClimb.IBranchDrop, "recover">;
@@ -89,7 +89,7 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
           id: "scramble",
           location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 87, column: 11 },
           ...AutoMovieMotionHumanTerrain.scramble({
-            ...need(stage.scramble, "Scramble needs stance durations, transfer bear times and step lift."),
+            ...need(stage.scramble, "Scramble needs stance durations, contact insets and step lift."),
             on: { kind: "prop", subject: "ledge", point: "top" },
           }),
         });
@@ -353,8 +353,9 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
       get composition() {
         const spec = need(
           stage.slideOff,
-          "Slide-off needs seated support durations, bear timing and slide-off durations, bear and inset.",
+          "Slide-off needs seated support durations and slide-off durations, bear and distinct seat and palm insets.",
         );
+        const seated = seatedContacts(spec.slide.insets);
         return AutoMovieMotionHumanChain.subject("a")
           .play({
             id: "seat",
@@ -363,8 +364,12 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
               on: { kind: "prop", subject: "ledge", point: "top" },
               stances: [
                 { contacts: FEET, duration: spec.seatDurations[0] },
-                { contacts: [...SEATED, ...FEET], duration: spec.seatDurations[1], bear: spec.seatBear },
-                { contacts: SEATED, duration: spec.seatDurations[2] },
+                {
+                  contacts: [...seated, ...FEET],
+                  duration: spec.seatDurations[1],
+                  ...(spec.seatBear === undefined ? {} : { bear: spec.seatBear }),
+                },
+                { contacts: seated, free: ["leftFoot", "rightFoot"], duration: spec.seatDurations[2] },
               ],
               ends: { kind: "seated" },
             }),
@@ -594,7 +599,7 @@ function ledge(): IAutoMovieMotionPerformance.IProp {
 }
 
 /** The performer takes the rim and stays hanging from it. */
-function hung(stay: HangingEntry) {
+function hung(stay: barFeatures.HangingEntry) {
   return AutoMovieMotionHumanChain.subject("a").play({
     id: "takeRim",
     location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 595, column: 5 },
@@ -602,7 +607,7 @@ function hung(stay: HangingEntry) {
   });
 }
 
-function rim(bar: GymBar): IAutoMovieMotionPerformance.IProp {
+function rim(bar: barFeatures.GymBar): IAutoMovieMotionPerformance.IProp {
   return AutoMovieMotionHumanObject.prop({
     id: SUBJECT,
     location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 603, column: 5 },
@@ -642,13 +647,14 @@ const FEET = [
   { part: "rightFoot", kind: "bear" },
 ] as const;
 
-/** The seat and both palms on the table, back from its edge. */
-const SEATED = (["seat", "leftHand", "rightHand"] as const).map((part) => ({
-  part,
-  kind: "bear" as const,
-  target: "on" as const,
-  inset: -0.5,
-}));
+/** The seat and both palms on the table at distinct longitudinal offsets from its edge. */
+function seatedContacts(insets: AutoMovieMotionHumanTerrain.ISlideOff["insets"]) {
+  return [
+    { part: "seat" as const, kind: "bear" as const, target: "on" as const, inset: insets.seat },
+    { part: "leftHand" as const, kind: "bear" as const, target: "on" as const, inset: insets.palms },
+    { part: "rightHand" as const, kind: "bear" as const, target: "on" as const, inset: insets.palms },
+  ];
+}
 
 /** The table stands behind the performer, its edge toward them. */
 const TABLE_BEHIND = {

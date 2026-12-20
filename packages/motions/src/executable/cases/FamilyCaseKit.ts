@@ -11,13 +11,10 @@ import type {
 } from "@automovie/interface";
 
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
-import {
-  type ICaptureStage,
-  captureBody,
-  captureFigures,
-  capturePerformance,
-  requireValue,
-} from "./capturePerformance";
+import { captureBody } from "./captureBody";
+import { captureFigures } from "./captureFigures";
+import { capturePerformance } from "./capturePerformance";
+import { requireValue } from "./requireValue";
 import { captureTimes } from "./captureTimes";
 import { readMotionFeatureInstant } from "./feature/readMotionFeatureInstant";
 import type { everydayVerdicts } from "./internal/everydayVerdicts";
@@ -52,7 +49,7 @@ export namespace FamilyCaseKit {
   /** Prepare a capture stage through the compiler and require a complete reader. */
   export function perform(
     compiler: AutoMovieCompiler,
-    stage: ICaptureStage,
+    stage: capturePerformance.IStage,
     request?: IAutoMoviePerformanceReader.IRequest,
   ): IPrepared {
     const { source, bodies } = capturePerformance(stage);
@@ -74,7 +71,7 @@ export namespace FamilyCaseKit {
   /** Prepare a capture stage through the compiler, keeping original findings. */
   export function prepare(
     compiler: AutoMovieCompiler,
-    stage: ICaptureStage,
+    stage: capturePerformance.IStage,
     request?: IAutoMoviePerformanceReader.IRequest,
   ): {
     readonly result: ReturnType<AutoMovieCompiler["motion"]["prepare"]>;

@@ -33,7 +33,7 @@ import { AutoMovieMotionHumanStrike } from "../../templates/activity/striking/Au
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { StrikingEventVerdicts } from "./StrikingEventVerdicts";
 import { StrikingLimb } from "./StrikingLimb";
-import { requireValue } from "./capturePerformance";
+import { requireValue } from "./requireValue";
 import { VariationSeries } from "./VariationSeries";
 import { strikingScenarios } from "./strikingScenarios";
 

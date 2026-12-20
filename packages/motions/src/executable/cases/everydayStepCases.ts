@@ -6,7 +6,9 @@ import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovi
 import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanStandingTransitions as Standing } from "../../templates/everyday/tasks/AutoMovieMotionHumanStandingTransitions";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
-import { captureFigures, capturePerformance, requireValue } from "./capturePerformance";
+import { captureFigures } from "./captureFigures";
+import { capturePerformance } from "./capturePerformance";
+import { requireValue } from "./requireValue";
 import { captureTimes } from "./captureTimes";
 import { readMotionFeatureInstant } from "./feature/readMotionFeatureInstant";
 import { everydayVerdicts } from "./internal/everydayVerdicts";

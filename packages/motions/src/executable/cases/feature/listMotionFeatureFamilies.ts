@@ -1,70 +1,72 @@
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeatureFamily } from "./IMotionFeatureFamily";
 
-/** Independent staging for cases whose inputs are supplied by the caller. */
-export interface IMotionFeatureStaging {
-  utensil?: Parameters<typeof import("./utensilFeatures").utensilFeatures>[0];
-  archery?: Parameters<typeof import("./archeryFeatures").archeryFeatures>[0];
-  crossbow?: Parameters<typeof import("./crossbowFeatures").crossbowFeatures>[0];
-  firearm?: Parameters<typeof import("./firearmFeatures").firearmFeatures>[0];
-  rifle?: Parameters<typeof import("./rifleFeatures").rifleFeatures>[0];
-  dart?: Parameters<typeof import("./dartFeatures").dartFeatures>[0];
-  music?: Parameters<typeof import("./musicFeatures").musicFeatures>[0];
-  percussion?: Parameters<typeof import("./percussionFeatures").percussionFeatures>[0];
-  violin?: Parameters<typeof import("./violinFeatures").violinFeatures>[0];
-  martialArt?: Parameters<typeof import("./martialArtFeatures").martialArtFeatures>[0];
-  carrying?: Parameters<typeof import("./carryingFeatures").carryingFeatures>[0];
-  climb?: Parameters<typeof import("./climbFeatures").climbFeatures>[0];
-  custody?: Parameters<typeof import("./custodyFeatures").custodyFeatures>[0];
-  exchange?: Parameters<typeof import("./exchangeFeatures").exchangeFeatures>[0];
-  grappling?: Parameters<typeof import("./grapplingFeatures").grapplingFeatures>[0];
-  pour?: Parameters<typeof import("./pourFeatures").pourFeatures>[0];
-  propCue?: Parameters<typeof import("./propCueFeatures").propCueFeatures>[0];
-  ring?: Parameters<typeof import("./ringFeatures").ringFeatures>[0];
-  scene?: Parameters<typeof import("./sceneFeatures").sceneFeatures>[0];
-  selectiveSetDown?: Parameters<typeof import("./selectiveSetDownFeatures").selectiveSetDownFeatures>[0];
-  terrain?: Parameters<typeof import("./terrainFeatures").terrainFeatures>[0];
-  tool?: Parameters<typeof import("./toolFeatures").toolFeatures>[0];
-  medal?: Parameters<typeof import("./medalFeatures").medalFeatures>[0];
-  gesture?: Parameters<typeof import("./gestureFeatures").gestureFeatures>[0];
-  bench?: Parameters<typeof import("./benchFeatures").benchFeatures>[0];
-  apparatus?: Parameters<typeof import("./apparatusFeatures").apparatusFeatures>[0];
-  bar?: Parameters<typeof import("./barFeatures").barFeatures>[0];
-  fasten?: Parameters<typeof import("./fastenFeatures").fastenFeatures>[0];
-  jacket?: Parameters<typeof import("./jacketFeatures").jacketFeatures>[0];
-  helmet?: Parameters<typeof import("./helmetFeatures").helmetFeatures>[0];
-  dress?: Parameters<typeof import("./dressFeatures").dressFeatures>[0];
-  writing?: Parameters<typeof import("./writingFeatures").writingFeatures>[0];
-  ride?: Parameters<typeof import("./rideFeatures").rideFeatures>[0];
-  juggling?: Parameters<typeof import("./jugglingFeatures").jugglingFeatures>[0];
-  floor?: Parameters<typeof import("./floorFeatures").floorFeatures>[0];
-  stageFight?: Parameters<typeof import("./stageFightFeatures").stageFightFeatures>[0];
-  bring?: Parameters<typeof import("./bringFeatures").bringFeatures>[0];
-  carrierTake?: Parameters<typeof import("./carrierTakeFeatures").carrierTakeFeatures>[0];
-  manner?: Parameters<typeof import("./mannerFeatures").mannerFeatures>[0];
-  faceRest?: Parameters<typeof import("./faceRestFeatures").faceRestFeatures>[0];
-  finger?: Parameters<typeof import("./fingerFeatures").fingerFeatures>[0];
-  jump?: Parameters<typeof import("./jumpFeatures").jumpFeatures>[0];
-  gymnastics?: Parameters<typeof import("./gymnasticsFeatures").gymnasticsFeatures>[0];
-  mat?: Parameters<typeof import("./matFeatures").matFeatures>[0];
-  drill?: Parameters<typeof import("./drillFeatures").drillFeatures>[0];
-  sportField?: Parameters<typeof import("./sportFieldFeatures").sportFieldFeatures>[0];
-  sport?: Parameters<typeof import("./sportFeatures").sportFeatures>[0];
-  sportStrike?: Parameters<typeof import("./sportStrikeFeatures").sportStrikeFeatures>[0];
-  strike?: Parameters<typeof import("./strikeFeatures").strikeFeatures>[0];
-  household?: Parameters<typeof import("./householdFeatures").householdFeatures>[0];
-  locomotion?: Parameters<typeof import("./locomotionFeatures").locomotionFeatures>[0];
-  weapon?: Parameters<typeof import("./weaponFeatures").weaponFeatures>[0];
-  machine?: Parameters<typeof import("./conditioningMachineFeatures").conditioningMachineFeatures>[0];
-  catch?: Parameters<typeof import("./catchFeatures").catchFeatures>[0];
-  throw?: Parameters<typeof import("./throwFeatures").throwFeatures>[0];
-  court?: Parameters<typeof import("./courtFeatures").courtFeatures>[0];
-  exercise?: Parameters<typeof import("./exerciseFeatures").exerciseFeatures>[0];
-  reaction?: Parameters<typeof import("./reactionFeatures").reactionFeatures>[0];
+export namespace listMotionFeatureFamilies {
+  /** Independent staging for cases whose inputs are supplied by the caller. */
+  export interface IStaging {
+    utensil?: Parameters<typeof import("./utensilFeatures").utensilFeatures>[0];
+    archery?: Parameters<typeof import("./archeryFeatures").archeryFeatures>[0];
+    crossbow?: Parameters<typeof import("./crossbowFeatures").crossbowFeatures>[0];
+    firearm?: Parameters<typeof import("./firearmFeatures").firearmFeatures>[0];
+    rifle?: Parameters<typeof import("./rifleFeatures").rifleFeatures>[0];
+    dart?: Parameters<typeof import("./dartFeatures").dartFeatures>[0];
+    music?: Parameters<typeof import("./musicFeatures").musicFeatures>[0];
+    percussion?: Parameters<typeof import("./percussionFeatures").percussionFeatures>[0];
+    violin?: Parameters<typeof import("./violinFeatures").violinFeatures>[0];
+    martialArt?: Parameters<typeof import("./martialArtFeatures").martialArtFeatures>[0];
+    carrying?: Parameters<typeof import("./carryingFeatures").carryingFeatures>[0];
+    climb?: Parameters<typeof import("./climbFeatures").climbFeatures>[0];
+    custody?: Parameters<typeof import("./custodyFeatures").custodyFeatures>[0];
+    exchange?: Parameters<typeof import("./exchangeFeatures").exchangeFeatures>[0];
+    grappling?: Parameters<typeof import("./grapplingFeatures").grapplingFeatures>[0];
+    pour?: Parameters<typeof import("./pourFeatures").pourFeatures>[0];
+    propCue?: Parameters<typeof import("./propCueFeatures").propCueFeatures>[0];
+    ring?: Parameters<typeof import("./ringFeatures").ringFeatures>[0];
+    scene?: Parameters<typeof import("./sceneFeatures").sceneFeatures>[0];
+    selectiveSetDown?: Parameters<typeof import("./selectiveSetDownFeatures").selectiveSetDownFeatures>[0];
+    terrain?: Parameters<typeof import("./terrainFeatures").terrainFeatures>[0];
+    tool?: Parameters<typeof import("./toolFeatures").toolFeatures>[0];
+    medal?: Parameters<typeof import("./medalFeatures").medalFeatures>[0];
+    gesture?: Parameters<typeof import("./gestureFeatures").gestureFeatures>[0];
+    bench?: Parameters<typeof import("./benchFeatures").benchFeatures>[0];
+    apparatus?: Parameters<typeof import("./apparatusFeatures").apparatusFeatures>[0];
+    bar?: Parameters<typeof import("./barFeatures").barFeatures>[0];
+    fasten?: Parameters<typeof import("./fastenFeatures").fastenFeatures>[0];
+    jacket?: Parameters<typeof import("./jacketFeatures").jacketFeatures>[0];
+    helmet?: Parameters<typeof import("./helmetFeatures").helmetFeatures>[0];
+    dress?: Parameters<typeof import("./dressFeatures").dressFeatures>[0];
+    writing?: Parameters<typeof import("./writingFeatures").writingFeatures>[0];
+    ride?: Parameters<typeof import("./rideFeatures").rideFeatures>[0];
+    juggling?: Parameters<typeof import("./jugglingFeatures").jugglingFeatures>[0];
+    floor?: Parameters<typeof import("./floorFeatures").floorFeatures>[0];
+    stageFight?: Parameters<typeof import("./stageFightFeatures").stageFightFeatures>[0];
+    bring?: Parameters<typeof import("./bringFeatures").bringFeatures>[0];
+    carrierTake?: Parameters<typeof import("./carrierTakeFeatures").carrierTakeFeatures>[0];
+    manner?: Parameters<typeof import("./mannerFeatures").mannerFeatures>[0];
+    faceRest?: Parameters<typeof import("./faceRestFeatures").faceRestFeatures>[0];
+    finger?: Parameters<typeof import("./fingerFeatures").fingerFeatures>[0];
+    jump?: Parameters<typeof import("./jumpFeatures").jumpFeatures>[0];
+    gymnastics?: Parameters<typeof import("./gymnasticsFeatures").gymnasticsFeatures>[0];
+    mat?: Parameters<typeof import("./matFeatures").matFeatures>[0];
+    drill?: Parameters<typeof import("./drillFeatures").drillFeatures>[0];
+    sportField?: Parameters<typeof import("./sportFieldFeatures").sportFieldFeatures>[0];
+    sport?: Parameters<typeof import("./sportFeatures").sportFeatures>[0];
+    sportStrike?: Parameters<typeof import("./sportStrikeFeatures").sportStrikeFeatures>[0];
+    strike?: Parameters<typeof import("./strikeFeatures").strikeFeatures>[0];
+    household?: Parameters<typeof import("./householdFeatures").householdFeatures>[0];
+    locomotion?: Parameters<typeof import("./locomotionFeatures").locomotionFeatures>[0];
+    weapon?: Parameters<typeof import("./weaponFeatures").weaponFeatures>[0];
+    machine?: Parameters<typeof import("./conditioningMachineFeatures").conditioningMachineFeatures>[0];
+    catch?: Parameters<typeof import("./catchFeatures").catchFeatures>[0];
+    throw?: Parameters<typeof import("./throwFeatures").throwFeatures>[0];
+    court?: Parameters<typeof import("./courtFeatures").courtFeatures>[0];
+    exercise?: Parameters<typeof import("./exerciseFeatures").exerciseFeatures>[0];
+    reaction?: Parameters<typeof import("./reactionFeatures").reactionFeatures>[0];
+  }
 }
 
 /** List families in report order and retain both import and declaration failures. */
-export async function listMotionFeatureFamilies(stage: IMotionFeatureStaging = {}): Promise<readonly IMotionFeatureFamily[]> {
+export async function listMotionFeatureFamilies(stage: listMotionFeatureFamilies.IStaging = {}): Promise<readonly IMotionFeatureFamily[]> {
   const families: IMotionFeatureFamily[] = [];
   for (const [family, list] of FAMILIES) {
     try {
@@ -80,7 +82,7 @@ export async function listMotionFeatureFamilies(stage: IMotionFeatureStaging = {
   return families;
 }
 
-type Family = readonly [string, (stage: IMotionFeatureStaging) => Promise<readonly IMotionFeatureCase[]>];
+type Family = readonly [string, (stage: listMotionFeatureFamilies.IStaging) => Promise<readonly IMotionFeatureCase[]>];
 
 const FAMILIES: readonly Family[] = [
   ["aerial", async () => (await import("./aerialFeatures")).aerialFeatures()],

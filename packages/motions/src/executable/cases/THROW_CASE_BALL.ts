@@ -2,22 +2,17 @@ import { AutoMovieGeometryTransform } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieMotionPerformance,
-  IAutoMoviePhysicalShapeSphere,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { THROW_CASE_SPHERE } from "./internal/THROW_CASE_SPHERE";
 import { rigidCaptureProp } from "./internal/rigidCaptureProp";
 
 const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/THROW_CASE_BALL.ts", line: 24, column: 14,
+  file: "packages/motions/src/executable/cases/THROW_CASE_BALL.ts", line: 20, column: 14,
 };
 const origin: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
-};
-
-/** The same local sphere supplies collision geometry and the capture. */
-export const THROW_CASE_SPHERE: IAutoMoviePhysicalShapeSphere = {
-  id: "ball", kind: "sphere", material: "rubber", transform: origin, radius: 0.085,
 };
 
 /** A 290 g rubber ball held at its centre in the thrower's right hand. */

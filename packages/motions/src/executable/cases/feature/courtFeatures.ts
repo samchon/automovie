@@ -7,7 +7,8 @@ import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoM
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanCourt } from "../../../templates/activity/sport/AutoMovieMotionHumanCourt";
 import { AutoMovieMotionHumanGait } from "../../../templates/locomotion/walking/AutoMovieMotionHumanGait";
-import { THROW_CASE_BALL, THROW_CASE_SPHERE } from "../THROW_CASE_BALL";
+import { THROW_CASE_BALL } from "../THROW_CASE_BALL";
+import { THROW_CASE_SPHERE } from "../internal/THROW_CASE_SPHERE";
 import { MissingMotionFeatureInput } from "./MissingMotionFeatureInput";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";

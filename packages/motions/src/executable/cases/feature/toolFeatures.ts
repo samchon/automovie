@@ -15,11 +15,11 @@ import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/han
 import { AutoMovieMotionHumanToolUse } from "../../../templates/interaction/handling/AutoMovieMotionHumanToolUse";
 import { rigidCaptureProp } from "../internal/rigidCaptureProp";
 import { toolCaseContact } from "../internal/toolCaseContact";
-import { need } from "./MissingMotionFeatureInput";
+import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 
-export interface IToolStage {
+interface IToolStage {
   tools?: Partial<Record<IAutoMovieMotionHumanToolWork.Kind, IAutoMovieBody>>;
 }
 

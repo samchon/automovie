@@ -8,10 +8,10 @@ import type { IAutoMovieQuaternion } from "@automovie/interface";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanMusic } from "../../../templates/performance/music/AutoMovieMotionHumanMusic";
-import { need } from "./MissingMotionFeatureInput";
+import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
-export interface IViolinStage {
+interface IViolinStage {
   violin?: Omit<AutoMovieArchetypeViolin.IParams, "location" | "id"> & { seed?: number };
   bow?: Omit<AutoMovieArchetypeInstrument.ICreateViolinBowParams, "location" | "id">;
   stroke?: Omit<AutoMovieMotionHumanMusic.IBow, "bow" | "violin" | "string" | "direction">;

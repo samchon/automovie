@@ -5,13 +5,14 @@ import type {
 } from "@automovie/interface";
 
 import type { IMotionCaptureCase } from "../../internal/IMotionCaptureCase";
-import { captureFigures, requireValue } from "../capturePerformance";
+import { captureFigures } from "../captureFigures";
+import { requireValue } from "../requireValue";
 import { captureTimes } from "../captureTimes";
 import { MissingMotionFeatureInput } from "./MissingMotionFeatureInput";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import { judgeMotionFeaturePromise } from "./judgeMotionFeaturePromise";
-import { playMotionFeatureCase, stageMotionFeatureCase } from "./playMotionFeatureCase";
+import { playMotionFeatureCase } from "./playMotionFeatureCase";
 import { readMotionFeatureInstant } from "./readMotionFeatureInstant";
 
 /** Keep compiler failures distinct from a promised refusal of an action. */
@@ -27,7 +28,7 @@ export function checkMotionFeatureCase(
     const refusal = promises.find((promise) => promise.type === "refuse");
     if (refusal !== undefined && promises.length !== 1)
       throw new Error("A refusal must be the case's only promise.");
-    const stage = stageMotionFeatureCase(compiler, feature);
+    const stage = playMotionFeatureCase.stage(compiler, feature);
     const played = playMotionFeatureCase(compiler, feature, stage);
     if (refusal !== undefined)
       return {

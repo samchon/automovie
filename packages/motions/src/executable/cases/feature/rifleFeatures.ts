@@ -10,10 +10,10 @@ import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/Au
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanRifle } from "../../../templates/firearm/rifle/AutoMovieMotionHumanRifle";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
-import { need } from "./MissingMotionFeatureInput";
+import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
-export interface IRifleStage {
+interface IRifleStage {
   rifle?: IAutoMovieModelDeclaration;
   makeReady?: Omit<AutoMovieMotionHumanRifle.IRaise, "rifle">;
   presentRifle?: Omit<AutoMovieMotionHumanRifle.IRaise, "rifle">;

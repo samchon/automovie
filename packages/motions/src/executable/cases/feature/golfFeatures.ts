@@ -1,9 +1,9 @@
 import {
+  AutoMovieGeometryFilmToleranceOperations,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryTransform,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import {
   AutoMovieArchetypeBall,
   AutoMovieArchetypeGolfClub,

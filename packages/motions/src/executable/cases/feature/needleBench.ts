@@ -3,7 +3,8 @@ import { AutoMovieGeometryQuaternion, AutoMovieGeometryTransform } from "@automo
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
-import { captureBody, requireValue } from "../capturePerformance";
+import { captureBody } from "../captureBody";
+import { requireValue } from "../requireValue";
 
 /** The knitting bench is 15 cm below the performer's hanging elbow. */
 export function needleBench(model: IAutoMovieModelDeclaration) {
@@ -24,14 +25,16 @@ export function needleBench(model: IAutoMovieModelDeclaration) {
 }
 
 /** Only the two-tip task needs the working frame of the needle. */
-export function needleTip(model: IAutoMovieModelDeclaration) {
-  const compiler = new AutoMovieCompiler();
-  try {
-    const reader = requireValue(compiler.model.prepare(model, { tables: ["site"], sites: ["tip"] }));
-    return requireValue(reader.read({
-      type: "site", id: "tip", state: {}, placement: AutoMovieGeometryTransform.identity(),
-    })).frame.rotation;
-  } finally {
-    compiler.close();
+export namespace needleBench {
+  export function tip(model: IAutoMovieModelDeclaration) {
+    const compiler = new AutoMovieCompiler();
+    try {
+      const reader = requireValue(compiler.model.prepare(model, { tables: ["site"], sites: ["tip"] }));
+      return requireValue(reader.read({
+        type: "site", id: "tip", state: {}, placement: AutoMovieGeometryTransform.identity(),
+      })).frame.rotation;
+    } finally {
+      compiler.close();
+    }
   }
 }

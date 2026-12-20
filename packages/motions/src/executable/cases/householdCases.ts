@@ -11,7 +11,7 @@ import { AutoMovieMotionHumanSurfaceTasks } from "../../templates/everyday/tasks
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { householdActionCases } from "./householdActionCases";
-import { type HouseholdPlacements, householdPlacementCases } from "./householdPlacementCases";
+import { householdPlacementCases } from "./householdPlacementCases";
 import { householdWorkCases } from "./householdWorkCases";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 import { prepareMotionCaseSocket } from "./internal/prepareMotionCaseSocket";
@@ -20,7 +20,7 @@ import { prepareMotionCaseSocket } from "./internal/prepareMotionCaseSocket";
 export function* householdCases(
   bodies: readonly string[] = ["m-average"],
   only?: (name: string) => boolean,
-  stage?: HouseholdPlacements,
+  stage?: householdPlacementCases.Placements,
 ): Iterable<IMotionCaptureCase> {
   yield* householdPlacementCases(bodies, only, stage);
   yield* householdOtherCases(bodies, only);

@@ -10,7 +10,9 @@ import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/Aut
 import { AutoMovieMotionHumanTasks } from "../../templates/everyday/tasks/AutoMovieMotionHumanTasks";
 import { AutoMovieMotionHumanHandling } from "../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
-import { captureFigures, capturePerformance, requireValue } from "./capturePerformance";
+import { captureFigures } from "./captureFigures";
+import { capturePerformance } from "./capturePerformance";
+import { requireValue } from "./requireValue";
 import { captureTimes } from "./captureTimes";
 import { readMotionFeatureInstant } from "./feature/readMotionFeatureInstant";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
@@ -27,20 +29,22 @@ interface IPlacement {
   retreat: number;
 }
 
-/** Each body has its own work surfaces. No reference body supplies another's heights. */
-export type HouseholdPlacements = Readonly<Record<string, {
-  infant?: Pick<IPlacement, "bench" | "lift"> & { infant: AutoMovieArchetypeInfant.IParams };
-  /** Counter height 225 mm below the standing elbow, in metres. */
-  laundry?: IPlacement & { counter: number; model: IAutoMovieModelDeclaration };
-  /** Course height 100 mm below the waist, in metres. */
-  brick?: IPlacement & { course: number; body: IAutoMovieBody };
-}>>;
+export namespace householdPlacementCases {
+  /** Each body has its own work surfaces. No reference body supplies another's heights. */
+  export type Placements = Readonly<Record<string, {
+    infant?: Pick<IPlacement, "bench" | "lift"> & { infant: AutoMovieArchetypeInfant.IParams };
+    /** Counter height 225 mm below the standing elbow, in metres. */
+    laundry?: IPlacement & { counter: number; model: IAutoMovieModelDeclaration };
+    /** Course height 100 mm below the waist, in metres. */
+    brick?: IPlacement & { course: number; body: IAutoMovieBody };
+  }>>;
+}
 
 /** Stand and take a prop from the bench before placing or cradling it. */
 export function* householdPlacementCases(
   bodies: readonly string[] = ["m-average"],
   only?: (name: string) => boolean,
-  stage?: HouseholdPlacements,
+  stage?: householdPlacementCases.Placements,
 ): Generator<IMotionCaptureCase> {
   const turn = Quaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
   const location = { file: "packages/motions/src/executable/cases/householdPlacementCases.ts", line: 68, column: 9 };

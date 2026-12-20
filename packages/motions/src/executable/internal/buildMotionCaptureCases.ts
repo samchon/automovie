@@ -1,6 +1,6 @@
 import { refusedCapture } from "../cases/refusedCapture";
 import { listMotionCaptureCases } from "../cases/listMotionCaptureCases";
-import { type IMotionCaptureStaging, prepareMotionCaptureCases } from "../cases/prepareMotionCaptureCases";
+import { prepareMotionCaptureCases } from "../cases/prepareMotionCaptureCases";
 import type { IMotionCaptureCase } from "./IMotionCaptureCase";
 
 /*
@@ -25,7 +25,7 @@ import type { IMotionCaptureCase } from "./IMotionCaptureCase";
 export function buildMotionCaptureCases(
   names: readonly string[],
   only: RegExp | null,
-  stage?: IMotionCaptureStaging,
+  stage?: prepareMotionCaptureCases.IStaging,
 ): AsyncIterable<IMotionCaptureCase> {
   const known: readonly string[] = listMotionCaptureCases();
   for (const name of names)

@@ -13,10 +13,10 @@ import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import { rigidCaptureProp } from "../internal/rigidCaptureProp";
 import { toolCaseContact } from "../internal/toolCaseContact";
-import { need } from "./MissingMotionFeatureInput";
+import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
-export interface IDartStage {
+interface IDartStage {
   dart?: IAutoMovieBody;
 }
 

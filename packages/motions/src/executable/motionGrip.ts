@@ -8,7 +8,8 @@ import assert from "node:assert/strict";
 
 import { AutoMovieMotionHumanChain } from "../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
-import { capturePerformance, requireValue } from "./cases/capturePerformance";
+import { capturePerformance } from "./cases/capturePerformance";
+import { requireValue } from "./cases/requireValue";
 import { f1 } from "./population/human-parameters/internal/f1";
 import { m2 } from "./population/human-parameters/internal/m2";
 

@@ -8,7 +8,9 @@ import type {
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
-import { captureFigures, capturePerformance, requireValue } from "./capturePerformance";
+import { captureFigures } from "./captureFigures";
+import { capturePerformance } from "./capturePerformance";
+import { requireValue } from "./requireValue";
 
 const soles = ["heelLeft", "toeLeft", "heelRight", "toeRight"] as const;
 const floor: Motion.ComparisonFrame = {

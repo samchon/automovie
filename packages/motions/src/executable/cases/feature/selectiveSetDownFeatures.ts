@@ -10,11 +10,11 @@ import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/Au
 import { AutoMovieMotionHumanSelectiveSetDown } from "../../../templates/interaction/handling/AutoMovieMotionHumanSelectiveSetDown";
 import { rigidCaptureProp } from "../internal/rigidCaptureProp";
 import { toolCaseContact } from "../internal/toolCaseContact";
-import { need } from "./MissingMotionFeatureInput";
+import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 
-export interface ISelectiveSetDownStage {
+interface ISelectiveSetDownStage {
   table?: Omit<Extract<AutoMovieArchetypeTable.IParams, { kind: "dining" }>, "location" | "kind" | "id"> & {
     seed?: number;
   };

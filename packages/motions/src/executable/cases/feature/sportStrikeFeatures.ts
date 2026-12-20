@@ -6,7 +6,7 @@ import type {
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanSport } from "../../../templates/activity/sport/AutoMovieMotionHumanSport";
-import { type IBallStrikeStage, stageBallStrike } from "../ballStrikeCases";
+import { ballStrikeCases } from "../ballStrikeCases";
 import { MissingMotionFeatureInput } from "./MissingMotionFeatureInput";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
@@ -19,7 +19,7 @@ export function sportStrikeFeatures(stage: ISportStrikeStage = {}): readonly IMo
   return [header(stage), forehand(stage), ...STROKES.map((kind) => stroke(kind, stage.swings?.[kind]))];
 }
 
-interface ISportStrikeStage extends Pick<IBallStrikeStage, "football" | "tennis" | "racket" | "forehand"> {
+interface ISportStrikeStage extends Pick<ballStrikeCases.IStage, "football" | "tennis" | "racket" | "forehand"> {
   swings?: Partial<Record<AutoMovieMotionHumanRacketStroke, Swing>>;
 }
 
@@ -27,12 +27,12 @@ type Swing = Omit<AutoMovieMotionHumanSport.IRacketStroke, "kind" | "hand" | "im
 
 /** Resolve equipment once, only when this feature is selected for playback. */
 function blocking(action: "header" | "forehand", input: ISportStrikeStage) {
-  let result: ReturnType<typeof stageBallStrike> | undefined;
+  let result: ReturnType<typeof ballStrikeCases.stage> | undefined;
   function resolve() {
     if (result !== undefined) return result;
     const compiler = new AutoMovieCompiler();
     try {
-      result = stageBallStrike(compiler, "m-average", "sport-" + action, action, input);
+      result = ballStrikeCases.stage(compiler, "m-average", "sport-" + action, action, input);
       return result;
     } finally {
       compiler.close();

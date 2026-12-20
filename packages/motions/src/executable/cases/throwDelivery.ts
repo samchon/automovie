@@ -8,17 +8,31 @@ import type {
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanThrowing } from "../../templates/activity/sport/AutoMovieMotionHumanThrowing";
 import { THROW_CASE_BALL } from "./THROW_CASE_BALL";
-import { requireValue } from "./capturePerformance";
+import { requireValue } from "./requireValue";
 import { readMotionFeatureInstant } from "./feature/readMotionFeatureInstant";
 
-export type IThrowSwing = Omit<AutoMovieMotionHumanThrowing.IStyledThrow, "ball" | "side" | "target">;
+export namespace throwDelivery {
+  export type ISwing = Omit<AutoMovieMotionHumanThrowing.IStyledThrow, "ball" | "side" | "target">;
+
+  /** The observed launch and the named release must describe the same delivery. */
+  export function release(reader: IAutoMoviePerformanceReader): IAutoMoviePerformanceReader.IInteraction {
+    const time = readMotionFeatureInstant(reader, {
+      type: "event", subject: "a", action: "delivery", event: "release",
+    });
+    if (typeof time === "string") throw new Error(time);
+    const events = reader.interactions.filter((row) => row.kind === "release" &&
+      row.actor === "a" && row.object === THROW_CASE_BALL.id && row.filmSecond === time);
+    if (events.length !== 1) throw new Error("Expected one ball launch at the delivery's release.");
+    return events[0]!;
+  }
+}
 
 /** Aim at chest height, 67 percent of the receiver's arm length before their mark. */
 export function throwDelivery(
   compiler: AutoMovieCompiler,
   body: IAutoMovieHumanInput,
   distance: number,
-  swing: IThrowSwing,
+  swing: throwDelivery.ISwing,
 ) {
   const measure = (name: "upperArm" | "forearm" | "chestHeight") =>
     requireValue(compiler.model.product(body, { type: "bodyMeasure", name }));
@@ -33,16 +47,4 @@ export function throwDelivery(
     }),
   });
   return { target, delivery };
-}
-
-/** The observed launch and the named release must describe the same delivery. */
-export function throwRelease(reader: IAutoMoviePerformanceReader): IAutoMoviePerformanceReader.IInteraction {
-  const time = readMotionFeatureInstant(reader, {
-    type: "event", subject: "a", action: "delivery", event: "release",
-  });
-  if (typeof time === "string") throw new Error(time);
-  const events = reader.interactions.filter((row) => row.kind === "release" &&
-    row.actor === "a" && row.object === THROW_CASE_BALL.id && row.filmSecond === time);
-  if (events.length !== 1) throw new Error("Expected one ball launch at the delivery's release.");
-  return events[0]!;
 }

@@ -4,7 +4,7 @@ import type {
   IAutoMoviePerformanceReader,
 } from "@automovie/interface";
 
-import { requireValue } from "./capturePerformance";
+import { requireValue } from "./requireValue";
 import type { everydayVerdicts } from "./internal/everydayVerdicts";
 
 /**

@@ -14,10 +14,10 @@ import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoM
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanPercussion } from "../../../templates/performance/percussion/AutoMovieMotionHumanPercussion";
 import { toolCaseContact } from "../internal/toolCaseContact";
-import { need } from "./MissingMotionFeatureInput";
+import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
-export interface IPercussionStage {
+interface IPercussionStage {
   drum?: Omit<AutoMovieArchetypeSideDrum.IParams, "location" | "id"> & { seed?: number };
   stick?: Omit<AutoMovieArchetypeInstrument.ICreateDrumstickParams, "location" | "id">;
   height?: AutoMovieMotionHumanPercussion.IStick["height"];

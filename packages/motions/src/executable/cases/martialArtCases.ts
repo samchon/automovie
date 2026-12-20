@@ -9,17 +9,22 @@ import type {
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanMartialArt } from "../../templates/activity/sport/AutoMovieMotionHumanMartialArt";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
-import { captureBody, captureFigures, capturePerformance, requireValue } from "./capturePerformance";
+import { captureBody } from "./captureBody";
+import { captureFigures } from "./captureFigures";
+import { capturePerformance } from "./capturePerformance";
+import { requireValue } from "./requireValue";
 import { captureTimes } from "./captureTimes";
 import { readMotionFeatureInstant } from "./feature/readMotionFeatureInstant";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 import { refusedCapture } from "./refusedCapture";
 import { StanceVerdicts } from "./StanceVerdicts";
 
-export interface IMartialArtStage {
-  horseStance?: Omit<Extract<AutoMovieMotionHumanMartialArt.IForm, { kind: "horseStance" }>, "kind">;
-  chokuZuki?: Omit<Extract<AutoMovieMotionHumanMartialArt.IForm, { kind: "chokuZuki" }>, "kind">;
-  taiChiPush?: Omit<Extract<AutoMovieMotionHumanMartialArt.IForm, { kind: "taiChiPush" }>, "kind">;
+export namespace martialArtCases {
+  export interface IStage {
+    horseStance?: Omit<Extract<AutoMovieMotionHumanMartialArt.IForm, { kind: "horseStance" }>, "kind">;
+    chokuZuki?: Omit<Extract<AutoMovieMotionHumanMartialArt.IForm, { kind: "chokuZuki" }>, "kind">;
+    taiChiPush?: Omit<Extract<AutoMovieMotionHumanMartialArt.IForm, { kind: "taiChiPush" }>, "kind">;
+  }
 }
 
 const LEGS: Record<
@@ -55,7 +60,7 @@ const X_AXIS: IAutoMovieCompilerMotion.IBearing = {
  */
 export function* martialArtCases(
   bodies: readonly (string | IAutoMovieHumanInput)[] = ["m-average"],
-  stage: IMartialArtStage = {},
+  stage: martialArtCases.IStage = {},
 ): Iterable<IMotionCaptureCase> {
   const location = { file: "packages/motions/src/executable/cases/martialArtCases.ts", line: 70, column: 13 };
   for (const input of bodies) {

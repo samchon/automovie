@@ -9,17 +9,21 @@ import type {
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanThrowing } from "../../templates/activity/sport/AutoMovieMotionHumanThrowing";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
-import { THROW_CASE_BALL as BALL, THROW_CASE_SPHERE } from "./THROW_CASE_BALL";
-import { captureBody, captureFigures, capturePerformance, requireValue } from "./capturePerformance";
+import { THROW_CASE_BALL as BALL } from "./THROW_CASE_BALL";
+import { captureBody } from "./captureBody";
+import { captureFigures } from "./captureFigures";
+import { capturePerformance } from "./capturePerformance";
+import { requireValue } from "./requireValue";
 import { captureTimes } from "./captureTimes";
 import { judgeMotionFeaturePromise } from "./feature/judgeMotionFeaturePromise";
 import { readMotionFeatureInstant } from "./feature/readMotionFeatureInstant";
+import { THROW_CASE_SPHERE } from "./internal/THROW_CASE_SPHERE";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-import { type IThrowSwing, throwDelivery, throwRelease } from "./throwDelivery";
+import { throwDelivery } from "./throwDelivery";
 
 const RADIUS = THROW_CASE_SPHERE.radius;
 const STYLES = [["overarm", 6], ["underarm", 4], ["toss", 2.5]] as const;
-type Stage = Partial<Record<(typeof STYLES)[number][0], { swing: IThrowSwing; give: number }>>;
+type Stage = Partial<Record<(typeof STYLES)[number][0], { swing: throwDelivery.ISwing; give: number }>>;
 const palms: Reader.IFrameRequest[] = ["palmLeft", "palmRight"].map((socket) => ({
   type: "site", performer: "b", path: [socket],
 }));
@@ -96,7 +100,7 @@ function observe(
   name: string,
   target: IAutoMovieVector3,
 ): Omit<IMotionCaptureCase, "performers"> {
-  const launch = throwRelease(reader);
+  const launch = throwDelivery.release(reader);
   const release = launch.filmSecond;
   function received(event: string): number {
     const time = readMotionFeatureInstant(reader, { type: "event", subject: "b", action: "catchObject", event });

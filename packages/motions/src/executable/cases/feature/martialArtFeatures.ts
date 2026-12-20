@@ -1,7 +1,7 @@
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanMartialArt } from "../../../templates/activity/sport/AutoMovieMotionHumanMartialArt";
-import type { IMartialArtStage } from "../martialArtCases";
-import { need } from "./MissingMotionFeatureInput";
+import type { martialArtCases } from "../martialArtCases";
+import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
 /**
@@ -9,7 +9,7 @@ import type { IMotionFeatureCase } from "./IMotionFeatureCase";
  * bent, the straight punches follow each other from the ready to the relax, and
  * the slow push ends with the hands ahead of the body.
  */
-export function martialArtFeatures(stage: IMartialArtStage = {}): readonly IMotionFeatureCase[] {
+export function martialArtFeatures(stage: martialArtCases.IStage = {}): readonly IMotionFeatureCase[] {
   return [
     {
       name: "martial-horse-stance",
@@ -55,7 +55,7 @@ export function martialArtFeatures(stage: IMartialArtStage = {}): readonly IMoti
 /** The performer plays one form of the martial art. */
 function form(
   kind: "horseStance" | "chokuZuki" | "taiChiPush",
-  stage: IMartialArtStage,
+  stage: martialArtCases.IStage,
 ): IMotionFeatureCase["composition"] {
   const declaration: AutoMovieMotionHumanMartialArt.IForm = kind === "horseStance"
     ? { ...need(stage.horseStance, "Horse stance needs authored lead step, hold, hand shape and postures."), kind }

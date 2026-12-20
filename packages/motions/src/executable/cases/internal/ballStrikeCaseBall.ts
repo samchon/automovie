@@ -9,16 +9,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/** A seeded draw or the authored dimensions of this particular ball. */
-export type BallDeclaration = Pick<AutoMovieArchetypeSphericalBall.IParams, "location" | "grip"> &
-  ({ seed: number; diameter?: number; mass?: number } |
-   { seed?: never; diameter: number; mass: number });
+export namespace ballStrikeCaseBall {
+  /** A seeded draw or the authored dimensions of this particular ball. */
+  export type Declaration = Pick<AutoMovieArchetypeSphericalBall.IParams, "location" | "grip"> &
+    ({ seed: number; diameter?: number; mass?: number } |
+     { seed?: never; diameter: number; mass: number });
+}
 
 /** Place the model's own collision sphere at the requested world centre. */
 export function ballStrikeCaseBall(
   place: (radius: number) => IAutoMovieVector3,
   kind: AutoMovieArchetypeSphericalBall.Kind = "football",
-  declaration?: BallDeclaration,
+  declaration?: ballStrikeCaseBall.Declaration,
 ): IAutoMovieResult<IBallCaseProp, IAutoMovieError, null> {
   if (!declaration)
     throw new Error(`The ${kind} needs an authored grip and either a draw seed or both diameter and mass.`);

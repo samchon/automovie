@@ -13,14 +13,14 @@ import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/han
 import { AutoMovieMotionHumanMusic } from "../../../templates/performance/music/AutoMovieMotionHumanMusic";
 import { rigidCaptureProp } from "../internal/rigidCaptureProp";
 import { toolCaseContact } from "../internal/toolCaseContact";
-import { need } from "./MissingMotionFeatureInput";
+import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
 type Ictus = IAutoMovieMotionHumanInstrumentStroke.IIctus;
 type ConductBase = Pick<AutoMovieMotionHumanMusic.IConduct, "frame" | "size" | "rise" | "lead">;
 
-export interface IMusicStage {
+interface IMusicStage {
   baton?: IAutoMovieBody;
   conduct?: ConductBase & {
     down: Ictus;

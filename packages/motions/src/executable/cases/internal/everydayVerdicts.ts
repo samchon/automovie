@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IMotionCaptureCase } from "../../internal/IMotionCaptureCase";
-import { requireValue } from "../capturePerformance";
+import { requireValue } from "../requireValue";
 
 const rate = { numerator: 24, denominator: 1 };
 

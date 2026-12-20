@@ -1,5 +1,4 @@
-import type { AutoMovieGeometryPhysics } from "@automovie/geometry";
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import { type AutoMovieGeometryPhysics, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /** A compound hull face belongs to the exterior when its outward side is open. */

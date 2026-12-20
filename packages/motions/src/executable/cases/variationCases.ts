@@ -12,10 +12,13 @@ import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/Aut
 import { CAPTURE_BODIES } from "../internal/CAPTURE_BODIES";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { VARIATION_RATIO } from "./VARIATION_RATIO";
-import { captureBody, captureFigures, capturePerformance, requireValue } from "./capturePerformance";
+import { captureBody } from "./captureBody";
+import { captureFigures } from "./captureFigures";
+import { capturePerformance } from "./capturePerformance";
+import { requireValue } from "./requireValue";
 import { refusedCapture } from "./refusedCapture";
 
-export interface IVariationStage {
+interface IVariationStage {
   wave?: IAutoMovieMotionHumanGesture.IStroke;
   stopPalm?: IAutoMovieMotionHumanGesture.IStroke;
 }

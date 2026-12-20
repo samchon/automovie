@@ -8,12 +8,12 @@ import type {
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanFirearm } from "../../../templates/firearm/AutoMovieMotionHumanFirearm";
-import { need } from "./MissingMotionFeatureInput";
+import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
 type Carriage = "aim" | "highReady" | "lowReady";
 
-export interface IFirearmStage {
+interface IFirearmStage {
   pistol?: IAutoMovieModelDeclaration;
   present?: Partial<Record<Carriage, Omit<AutoMovieMotionHumanFirearm.IPresent, "gun" | "hold">>>;
   fire?: Omit<AutoMovieMotionHumanFirearm.IFire, "gun">;

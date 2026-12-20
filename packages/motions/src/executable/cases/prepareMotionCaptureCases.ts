@@ -4,20 +4,22 @@ import { CAPTURE_BODIES } from "../internal/CAPTURE_BODIES";
 import { refusedCapture } from "./refusedCapture";
 import type { IMotionFeatureFamily } from "./feature/IMotionFeatureFamily";
 import { checkMotionFeatureCase } from "./feature/checkMotionFeatureCase";
-import { type IMotionFeatureStaging, listMotionFeatureFamilies } from "./feature/listMotionFeatureFamilies";
+import { listMotionFeatureFamilies } from "./feature/listMotionFeatureFamilies";
 
-/** Keep authored capture inputs distinct from similarly named feature cases. */
-export interface IMotionCaptureStaging extends IMotionFeatureStaging {
-  householdPlacement?: import("./householdPlacementCases").HouseholdPlacements;
-  crossing?: Parameters<typeof import("./everydayStepCases").everydayStepCases>[1];
-  lookTiming?: Parameters<typeof import("./everydayLookCases").everydayLookCases>[1];
-  reactionCapture?: Parameters<typeof import("./reactionCases").reactionCases>[1];
-  throwCapture?: Parameters<typeof import("./throwCases").throwCases>[1];
-  throwVariation?: Parameters<typeof import("./throwVariationCases").throwVariationCases>[1];
-  ballEquipment?: Parameters<typeof import("./ballStrikeCases").ballStrikeCases>[1];
-  athletics?: Parameters<typeof import("./athleticsCases").athleticsCases>[1];
-  martialArtCapture?: Parameters<typeof import("./martialArtCases").martialArtCases>[1];
-  variation?: Parameters<typeof import("./variationCases").variationCases>[1];
+export namespace prepareMotionCaptureCases {
+  /** Keep authored capture inputs distinct from similarly named feature cases. */
+  export interface IStaging extends listMotionFeatureFamilies.IStaging {
+    householdPlacement?: import("./householdPlacementCases").householdPlacementCases.Placements;
+    crossing?: Parameters<typeof import("./everydayStepCases").everydayStepCases>[1];
+    lookTiming?: Parameters<typeof import("./everydayLookCases").everydayLookCases>[1];
+    reactionCapture?: Parameters<typeof import("./reactionCases").reactionCases>[1];
+    throwCapture?: Parameters<typeof import("./throwCases").throwCases>[1];
+    throwVariation?: Parameters<typeof import("./throwVariationCases").throwVariationCases>[1];
+    ballEquipment?: Parameters<typeof import("./ballStrikeCases").ballStrikeCases>[1];
+    athletics?: Parameters<typeof import("./athleticsCases").athleticsCases>[1];
+    martialArtCapture?: Parameters<typeof import("./martialArtCases").martialArtCases>[1];
+    variation?: Parameters<typeof import("./variationCases").variationCases>[1];
+  }
 }
 
 /*
@@ -28,7 +30,7 @@ export interface IMotionCaptureStaging extends IMotionFeatureStaging {
 export async function prepareMotionCaptureCases(
   name: string,
   only?: (name: string) => boolean,
-  stage?: IMotionCaptureStaging,
+  stage?: prepareMotionCaptureCases.IStaging,
 ): Promise<Iterable<IMotionCaptureCase> | undefined> {
   switch (name) {
     case "feature":
@@ -166,10 +168,9 @@ export async function prepareMotionCaptureCases(
       const bodies = name === "household" ? undefined : CAPTURE_BODIES;
       const { householdPlacementCases } = await import("./householdPlacementCases");
       const placements = householdPlacementCases(bodies, only, stage?.householdPlacement);
-      const others = await import("./householdCases").then(
-        ({ householdOtherCases }) => householdOtherCases(bodies, only),
-        (error: unknown) => [refusedCapture(`${name}-work-and-care`, error)],
-      );
+      const others = await import("./householdCases")
+        .then(({ householdOtherCases }) => householdOtherCases(bodies, only))
+        .catch((error: unknown) => [refusedCapture(`${name}-work-and-care`, error)]);
       return (function* () {
         yield* placements;
         yield* others;

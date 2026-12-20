@@ -15,8 +15,9 @@ import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/ch
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanSeatedTransitions } from "../../../templates/everyday/tasks/AutoMovieMotionHumanSeatedTransitions";
 import { AutoMovieMotionHumanFloor } from "../../../templates/locomotion/floor/AutoMovieMotionHumanFloor";
-import { captureBody, requireValue } from "../capturePerformance";
-import { need } from "./MissingMotionFeatureInput";
+import { captureBody } from "../captureBody";
+import { requireValue } from "../requireValue";
+import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
@@ -413,7 +414,10 @@ function lieOnSurface(input: IFloorStage["bed"]): IMotionFeatureCase {
     }
   }
   let prepared: ReturnType<typeof prepare> | undefined;
-  const resolve = () => prepared ??= prepare();
+  function resolve() {
+    if (prepared === undefined) prepared = prepare();
+    return prepared;
+  }
   return {
     name: "floor-lie-on-surface",
     location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 418, column: 5 },

@@ -7,7 +7,8 @@ import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/Au
 import { AutoMovieMotionHumanHousehold } from "../../../templates/everyday/household/AutoMovieMotionHumanHousehold";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanPropActs } from "../../../templates/interaction/handling/AutoMovieMotionHumanPropActs";
-import { THROW_CASE_BALL, THROW_CASE_SPHERE } from "../THROW_CASE_BALL";
+import { THROW_CASE_BALL } from "../THROW_CASE_BALL";
+import { THROW_CASE_SPHERE } from "../internal/THROW_CASE_SPHERE";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
 /**
