@@ -1,110 +1,104 @@
+import { captureTimes } from "../captureTimes";
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanProp,
-  IAutoMovieMotionHumanVerdicts,
+  IAutoMovieCompilerMotion,
+  IAutoMovieError,
+  IAutoMoviePerformanceReader,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanVerdicts } from "../../../audit/AutoMovieMotionHumanVerdicts";
-import { formatHumanRefusal } from "../../../internal/human-refusal-diagnostics/formatHumanRefusal";
-import type { AutoMovieMotionHumanPerformance } from "../../../primitives/human/perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../../internal/IMotionCaptureCase";
-import { FamilyCaseKit } from "../FamilyCaseKit";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import { judgeMotionFeaturePromise } from "./judgeMotionFeaturePromise";
+import { featureBodies, playMotionFeatureCase } from "./playMotionFeatureCase";
 import { readMotionFeatureInstant } from "./readMotionFeatureInstant";
-import { playMotionFeatureCase } from "./playMotionFeatureCase";
 
-/**
- * Play one feature case through the compiler and judge it.
- *
- * Every case is held to the same bounds, which
- * `AutoMovieMotionHumanVerdicts.read` reads on the film: contact, slip,
- * clearance, joint range, continuity and balance. Then each promise of the
- * case's own action is judged. A refused case fails with its findings, unless a
- * refusal on that axis is what it promises.
- *
- * @param feature The case.
- * @returns The capture the motion harness reports, and draws when asked.
- */
+/** Keep compiler failures distinct from a promised refusal of an action. */
 export function checkMotionFeatureCase(
+  compiler: AutoMovieCompiler,
   feature: IMotionFeatureCase,
 ): IMotionCaptureCase {
   const { name, performers, promises } = feature;
-  if (performers.length === 0 || promises.length === 0)
-    return FamilyCaseKit.refused(
-      name,
-      new Error("A case states at least one performer and one promise."),
-    );
-  const people: readonly FamilyCaseKit.IBody[] = performers.map(
-    ({ body }): FamilyCaseKit.IBody => FamilyCaseKit.body(body),
-  );
-  const played: ReturnType<typeof AutoMovieMotionHumanPerformance.prepare> =
-    playMotionFeatureCase(feature, people);
-  const refusal: IMotionFeaturePromise.IRefuse | undefined = promises.find(
-    (promise): promise is IMotionFeaturePromise.IRefuse =>
-      promise.type === "refuse",
-  );
-  if (refusal !== undefined)
+  try {
+    if (performers.length === 0 || promises.length === 0)
+      throw new Error("A case states at least one performer and one promise.");
+    const bodies = featureBodies(feature);
+    const played = playMotionFeatureCase(compiler, feature, bodies);
+    const refusal = promises.find((promise) => promise.type === "refuse");
+    if (refusal !== undefined)
+      return {
+        name, times: [], performers: [],
+        verdicts: [judgeRefusal(refusal, played.success ? [] : played.errors)],
+      };
+    const reader = requireValue(played);
+    const audit = compiler.motion.humanVerdicts(reader, { numerator: 24, denominator: 1 });
+    const report = audit.success ? audit.value : undefined;
     return {
       name,
-      times: [],
-      performers: [],
-      verdicts: [judgeRefusal(refusal, played.success ? [] : played.errors)],
+      times: captureTimes(reader.interval, 0.25, listNamed(reader, promises)),
+      performers: performers.map(({ subject: id }, index) => {
+        const body = bodies[index]!;
+        const bones = requireValue(compiler.model.product(body, { type: "polygonBind" }));
+        const profile = requireValue(compiler.model.product(body, { type: "profile" }));
+        return {
+          id, body: { bones, profile },
+          pose(filmSecond) {
+            const actor = requireValue(reader.read({ filmSecond })).performers.find((row) => row.id === id);
+            if (!actor?.polygon) throw new Error(`Missing polygon placements for ${id}.`);
+            const compression = actor.motion?.pose.compression;
+            return { posed: [...actor.polygon], ...(compression === undefined ? {} : { compression }) };
+          },
+        };
+      }),
+      solids: Object.entries(feature.solids ?? {}).map(([id, shapes]) => ({
+        id, shapes, color: PROP_COLOR,
+        frame: (filmSecond) => requireValue(reader.prop(id, { filmSecond })),
+      })),
+      verdicts: [
+        {
+          name: "bounds of every motion",
+          passed: report?.clean === true,
+          detail: JSON.stringify(audit.success ? audit.value : audit.errors),
+        },
+        ...promises.flatMap((promise) => promise.type === "refuse" ? []
+          : [judgeMotionFeaturePromise(compiler.motion, reader, promise)]),
+      ],
+      diagnostics: [...(played.warnings ?? []), ...(audit.success ? [] : audit.errors), ...(audit.warnings ?? [])],
     };
-  if (!played.success) return FamilyCaseKit.declined(name, played);
-  const film: IAutoMovieMotionHumanPerformance.IView = played.value;
-  const report: IAutoMovieMotionHumanVerdicts.IReport =
-    AutoMovieMotionHumanVerdicts.read(film);
-  return {
-    name,
-    times: FamilyCaseKit.times(film, 0.25, listNamed(film, promises)),
-    performers: people.map(
-      ({ man }, i): IMotionCaptureCase.IPerformer =>
-        FamilyCaseKit.figure(film, man, performers[i]!.subject),
-    ),
-    solids: (feature.props ?? []).map(
-      (prop: IAutoMovieMotionHumanProp): IMotionCaptureCase.ISolid =>
-        FamilyCaseKit.solid(film, prop, PROP_COLOR),
-    ),
-    verdicts: [
-      {
-        name: "bounds of every motion",
-        passed: report.clean,
-        detail: AutoMovieMotionHumanVerdicts.describe(report),
-      },
-      ...promises.flatMap((promise): IMotionCaptureCase.IVerdict[] =>
-        promise.type === "refuse"
-          ? []
-          : [judgeMotionFeaturePromise(film, promise)],
-      ),
-    ],
-    ...(played.warnings === undefined
-      ? {}
-      : { diagnostics: played.warnings }),
-  };
+  } catch (error) {
+    return {
+      name, times: [], performers: [],
+      verdicts: [{ name: "planned", passed: false, detail: String(error) }],
+      ...(error instanceof AggregateError ? { diagnostics: error.errors } : {}),
+    };
+  }
+}
+
+function requireValue<T, E extends IAutoMovieError, F>(result: IAutoMovieResult<T, E, F>): T {
+  if (!result.success) throw new AggregateError([...result.errors, ...(result.warnings ?? [])], JSON.stringify(result.errors));
+  return result.value;
 }
 
 function judgeRefusal(
   promise: IMotionFeaturePromise.IRefuse,
-  errors: readonly IAutoMovieMotionError[],
+  errors: readonly IAutoMovieCompilerMotion.IFinding[],
 ): IMotionCaptureCase.IVerdict {
   return {
     name: `refused on ${promise.axis}`,
     passed:
-      errors[0]?.axis === promise.axis &&
+      errors[0] !== undefined && "axis" in errors[0] && errors[0].axis === promise.axis &&
       (!("value" in promise) || errors[0]?.value === promise.value),
     detail:
       errors.length === 0
         ? "the compiler played it"
-        : errors.map((error): string => formatHumanRefusal(error)).join("\n"),
+        : JSON.stringify(errors),
   };
 }
 
 /** The promised instants, drawn under their names. */
 function listNamed(
-  film: IAutoMovieMotionHumanPerformance.IView,
+  film: IAutoMoviePerformanceReader,
   promises: readonly IMotionFeaturePromise[],
 ): [number, string][] {
   const named: Map<number, string> = new Map();

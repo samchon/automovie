@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import { affectionCases } from "./affectionCases";
@@ -225,7 +226,13 @@ function* featureCases(
     if (failure !== undefined && (only === undefined || only(name)))
       yield FamilyCaseKit.refused(name, failure);
     for (const feature of cases)
-      if (only === undefined || only(feature.name))
-        yield checkMotionFeatureCase(feature);
+      if (only === undefined || only(feature.name)) {
+        const compiler = new AutoMovieCompiler();
+        try {
+          yield checkMotionFeatureCase(compiler, feature);
+        } finally {
+          compiler.close();
+        }
+      }
   }
 }

@@ -1,32 +1,54 @@
-import { AutoMovieMotionHumanPerformance } from "../../../primitives/human/perform/AutoMovieMotionHumanPerformance";
-import { FamilyCaseKit } from "../FamilyCaseKit";
+import type { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import type {
+  IAutoMovieHumanInput,
+  IAutoMovieMotionPerformance,
+} from "@automovie/interface";
+
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
+import { HumanPopulation } from "../../population/HumanPopulation";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
-/**
- * Play a case's staging through the compiler, without judging it: to compare
- * what two stagings compile to, such as the same case under two seeds.
- *
- * @param feature The case.
- * @param people Its performers' bodies, as `FamilyCaseKit.body` builds them;
- *   built here when absent.
- * @returns The compiler's result.
- */
-export function playMotionFeatureCase(
-  feature: IMotionFeatureCase,
-  people: readonly FamilyCaseKit.IBody[] = feature.performers.map(
-    ({ body }): FamilyCaseKit.IBody => FamilyCaseKit.body(body),
-  ),
-): ReturnType<typeof AutoMovieMotionHumanPerformance.prepare> {
-  const { name, seed, performers, promises: _promises, ...staging } = feature;
-  return AutoMovieMotionHumanPerformance.prepare({
-    ...staging,
-    seed: seed ?? name,
-    performers: performers.map((person, i) => ({
-      at: { x: 0, y: 0, z: 0 },
-      yaw: 0,
-      proficiency: { type: "level", level: "trained" },
-      ...person,
-      body: people[i]!.body,
-    })),
+/** Resolve the survey subject once for both placement and capture products. */
+export function featureBodies(feature: IMotionFeatureCase): IAutoMovieHumanInput[] {
+  return feature.performers.map(({ body }) => {
+    const end = HumanPopulation.ENDS.find((person) => person.name === body);
+    if (end === undefined) throw new Error(`Unknown population body ${body}`);
+    return { type: "human", id: body, location: feature.location, parameters: HumanPopulation.params(end) };
   });
+}
+
+/** The caller keeps the compiler open through the last displayed sample. */
+export function playMotionFeatureCase(
+  compiler: AutoMovieCompiler,
+  feature: IMotionFeatureCase,
+  bodies: readonly IAutoMovieHumanInput[] = featureBodies(feature),
+): ReturnType<AutoMovieCompiler["motion"]["prepare"]> {
+  const { name, seed, performers, composition, promises: _promises, solids: _solids, ...stage } = feature;
+  const tracks: readonly AutoMovieMotionHumanChainCore[] =
+    "subject" in composition ? [composition] : composition;
+  const ids = performers.map(({ subject }) => subject);
+  if (tracks.some((track) => !ids.includes(track.subject)))
+    throw new Error("A track names an undeclared performer.");
+  const rotate = AutoMovieGeometryQuaternion.prepareFromEuler();
+  const source: IAutoMovieMotionPerformance = {
+    ...stage, id: name, type: "performance",
+    performers: performers.map(({ subject: id, at, yaw, body: _body, ...profile }, index) => {
+      const matches = tracks.filter((track) => track.subject === id);
+      if (matches.length !== 1) throw new Error(`Expected one track for ${id}.`);
+      return {
+        id, location: stage.location, seed: seed ?? name,
+        source: {
+          type: "spawn", subject: bodies[index]!,
+          frame: {
+            position: at ?? { x: 0, y: 0, z: 0 },
+            rotation: rotate({ x: 0, y: yaw ?? 0, z: 0, order: "XYZ" }),
+          },
+        },
+        profile: { proficiency: { type: "level", level: "trained" }, ...profile },
+        actions: matches[0]!.actions,
+      };
+    }),
+  };
+  return compiler.motion.prepare(source, { shapes: ids, keypoints: ids, polygon: ids });
 }

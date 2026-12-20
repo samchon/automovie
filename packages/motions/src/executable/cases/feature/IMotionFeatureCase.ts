@@ -1,8 +1,11 @@
 import type {
-  IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanPerformer,
+  IAutoMovieCompilerLocation,
+  IAutoMovieMotionPerformance,
+  IAutoMoviePhysicalShape,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
 /**
@@ -15,29 +18,18 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
  *
  * Compute no expected value. Name the same place, mark or prop the action was
  * given.
- *
- * @example
- *   const mark = { x: 0, y: 0, z: 0.9 };
- *   const leap: IMotionFeatureCase = {
- *     name: "jump-forward",
- *     performers: [{ subject: "a", body: "m-average" }],
- *     composition: AutoMovieMotionHumanChain.subject("a").play({
- *       name: "jump",
- *       template: AutoMovieMotionHumanJumping.jump,
- *       params: { to: mark },
- *     }).node,
- *     promises: [
- *       {
- *         type: "height",
- *         bones: ["leftFoot", "rightFoot"],
- *         during: { type: "at", instants: ["apex"] },
- *         minimum: 0,
- *       },
- *     ],
- *   };
  */
 export interface IMotionFeatureCase
-  extends Omit<IAutoMovieMotionHumanPerformance.IInput, "performers" | "seed"> {
+  extends Omit<IAutoMovieMotionPerformance, "type" | "id" | "performers"> {
+  /** The declaration that owns the performance. */
+  location: IAutoMovieCompilerLocation;
+
+  /** One track per participant, in any order. */
+  composition: AutoMovieMotionHumanChainCore | readonly AutoMovieMotionHumanChainCore[];
+
+  /** Local shapes drawn for the corresponding prop ids. */
+  solids?: Readonly<Record<string, readonly IAutoMoviePhysicalShape[]>>;
+
   /** Unique, in kebab case, starting with the action's family. */
   name: string;
 
@@ -58,7 +50,11 @@ export namespace IMotionFeatureCase {
    * skill.
    */
   export interface IPerformer
-    extends Partial<Omit<IAutoMovieMotionHumanPerformer, "body" | "subject">> {
+    extends Partial<NonNullable<IAutoMovieMotionPerformance.IPerformer["profile"]>> {
+    /** Entry floor mark in metres. */
+    at?: IAutoMovieVector3;
+    /** Entry heading in degrees. */
+    yaw?: number;
     /** Their subject. */
     subject: string;
 

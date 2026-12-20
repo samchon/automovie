@@ -1,3 +1,4 @@
+import { captureTimes } from "./captureTimes";
 import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
@@ -171,21 +172,11 @@ export namespace FamilyCaseKit {
    * Returns: The instants.
    */
   export function times(
-    performance: Pick<IAutoMovieMotionHumanPerformance.IView, "end">,
+    performance: { end: number },
     step: number,
     named: [number, string][],
   ): IMotionCaptureCase.ITime[] {
-    const out: IMotionCaptureCase.ITime[] = named.map(([time, label]) => ({
-      time,
-      label,
-    }));
-    const count: number = Math.ceil(performance.end / step - 1e-9);
-    for (let i: number = 0; i <= count; i++) {
-      const time: number = Math.min(performance.end, i * step);
-      if (out.every((item) => Math.abs(item.time - time) > step / 4))
-        out.push({ time, label: `${time.toFixed(2)} s` });
-    }
-    return out.sort((a, b) => a.time - b.time);
+    return captureTimes({ start: 0, end: performance.end }, step, named);
   }
 
   /*
