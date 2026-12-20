@@ -2,7 +2,6 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
   IAutoMovieError,
-  IAutoMovieHumanBonePlacement,
   IAutoMovieModelPart,
   IAutoMovieMotionHumanVerdicts,
   IAutoMoviePerformanceReader,
@@ -31,6 +30,7 @@ import type { ITakeRequest } from "../structures/ITakeRequest";
 import type { ITakeResponse } from "../structures/ITakeResponse";
 import { describeHumanVerdicts } from "./describeHumanVerdicts";
 import { prepareTakeAttachments } from "./prepareTakeAttachments";
+import { prepareTakeFigurePlacements } from "./prepareTakeFigurePlacements";
 import { prepareTakeTextiles } from "./prepareTakeTextiles";
 import { takeEntityMotion } from "./takeEntityMotion";
 
@@ -304,6 +304,7 @@ export namespace TakeCompute {
           throw new Error(`Missing polygon bind for ${figure.subject}.`);
         return figure.bones.map(({ bone }) => bone);
       });
+      const resolveFigures = prepareTakeFigurePlacements(ready.figures);
       // Custody spans are read once per preparation, independent of any rate.
       // A reader that throws refuses the take with its reason, as any
       // preparation failure does.
@@ -353,23 +354,9 @@ export namespace TakeCompute {
               }
               textiles?.sample(seconds, frameSample.value.effects);
               if (oceans.size > 0) waterTimes.push(seconds);
-              const actors = frameSample.value.performers;
-              const figurePlacements: SceneTrack.IPlacement[][] = ready.figures.map(
-                (figure: PlaygroundPerformance.IFigure, index: number): SceneTrack.IPlacement[] => {
-                  const candidate = actors[index];
-                  const actor = candidate?.id === figure.subject
-                    ? candidate
-                    : actors.find((entry) => entry.id === figure.subject);
-                  const polygon: readonly IAutoMovieHumanBonePlacement[] | null | undefined =
-                    actor?.polygon;
-                  if (polygon === null || polygon === undefined)
-                    throw new Error(`Missing polygon placements for ${figure.subject} at ${seconds} s.`);
-                  return polygon.map((placement) => ({
-                    bone: placement.bone,
-                    position: { ...placement.position },
-                    rotation: { ...placement.rotation },
-                  }));
-                },
+              const figurePlacements: SceneTrack.IPlacement[][] = resolveFigures(
+                frameSample.value.performers,
+                seconds,
               );
               return [
                 ...figurePlacements,
