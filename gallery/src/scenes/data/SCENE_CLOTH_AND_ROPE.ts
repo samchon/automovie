@@ -160,9 +160,9 @@ export const SCENE_CLOTH_AND_ROPE: IScene = scene(
   ],
   [
     TOWEL, STAFF, FLAG, SHEET, ROPE, SHOE, LACE,
-    object("towel-bench", "createTable", "counter", TOWEL_X, TOWEL_Z, 0, 0, { length: 1.3, depth: 0.625 }),
-    object("flag-table", "createTable", "dining", -0.22, 0.65, 0, 0, { height: STAFF_TOP }),
-    ...[0.65, 1.49, 2.33].map((z, i) => object(`sheet-bench-${i}`, "createTable", "bar", SHEET_X, z, 0, 0, { length: 1.7, depth: 0.84 })),
-    ...[6.35, 7.9].map((x, i) => object(`cord-bench-${i}`, "createTable", "bar", x, 0.54, 0, 0, { length: 1.55, depth: 0.84 })),
+    object("towel-bench", "createTable", "counter", TOWEL_X, TOWEL_Z, 0, 0, { length: 1.3, depth: 0.625, mass: 65 }),
+    object("flag-table", "createTable", "dining", -0.22, 0.65, 0, 0, { height: STAFF_TOP, mass: 34 }),
+    ...[0.65, 1.49, 2.33].map((z, i) => object(`sheet-bench-${i}`, "createTable", "bar", SHEET_X, z, 0, 0, { length: 1.7, depth: 0.84, mass: 80 })),
+    ...[6.35, 7.9].map((x, i) => object(`cord-bench-${i}`, "createTable", "bar", x, 0.54, 0, 0, { length: 1.55, depth: 0.84, mass: 80 })),
   ],
 );

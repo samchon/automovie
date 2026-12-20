@@ -38,7 +38,6 @@ import { prepareParkedCar } from "./prepareParkedCar";
 const {
   act,
   at,
-  counter,
   fitted,
   mutual,
   object,
@@ -584,7 +583,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
       parting("gil", "m2", 0.8, -4.6, 0, { entry: to(2.4, -0.4), exit: to(2.4, 5.4) }, to(0.8, 8.6)),
     ],
     [
-      { ...object("carriage", "createCarriage", undefined, 0, -16), trajectory: CARRIAGE_ROUTE },
+      { ...object("carriage", "createCarriage", undefined, 0, -16, 0, 0, { mass: 500 }), trajectory: CARRIAGE_ROUTE },
       { ...object("near-horse", "createHorse", undefined, 0.6, -12.6), trajectory: CARRIAGE_ROUTE },
       { ...object("off-horse", "createHorse", undefined, -0.6, -12.6), trajectory: CARRIAGE_ROUTE },
     ],
@@ -697,9 +696,13 @@ export const SCENES_PLANNED: readonly IScene[] = [
       ]),
     ],
     [
-      ...counter("table", "revolver", "createHandgun", "revolver", 0, 0),
+      object("table", "createTable", "counter", 0, 0.53, 180, 0, { length: 1.8, mass: 65 }),
+      object("revolver", "createHandgun", "revolver", -0.18, 0.3, 0, SceneBuild.COUNTER_TOP, {
+        triggerTravel: 0.0125,
+        gripDepth: 0.05,
+      }),
       // The bar runs along his left, clear of the floor he falls back onto.
-      object("bar", "createTable", "counter", -1.1, 5, 90),
+      object("bar", "createTable", "counter", -1.1, 5, 90, 0, { length: 1.8, mass: 65 }),
     ],
   ),
   SCENE_SIEGE,
@@ -895,7 +898,15 @@ export const SCENES_PLANNED: readonly IScene[] = [
           legs: [{ kind: "straight", length: 2.7 }],
         },
       },
-      { ...object("ox-cart", "createCart", "cart", 2.4, -2.5), tow: { leader: "ox", site: "hitch" } },
+      {
+        ...object("ox-cart", "createCart", "cart", 2.4, -2.5, 0, 0, {
+          mass: 98, seatHeight: 1.2954, girth: 1.9, withersHeight: 1.6,
+          saddleBehind: 0.45, terretX: 0.08, terretHeight: 1.54, tugHeight: 1.12,
+          draftHeight: 1.016, buttockLength: 1.72, halfWidthPerGirth: 0.125735,
+          lineGripHeight: 1.55, lineGripAhead: 0.35,
+        }),
+        tow: { leader: "ox", site: "hitch" },
+      },
     ],
   ),
   scene(
@@ -1025,6 +1036,8 @@ export const SCENES_PLANNED: readonly IScene[] = [
         VAN_HANDLE.right.x - AT_HAND.side,
         VAN_REAR - CASE_STANCE + AT_HAND.ahead,
         90,
+        0,
+        { width: 0.43, height: 0.37, depth: 0.11, handleDiameter: 0.028, mass: 2.6 },
       ),
       object(
         "toolbox",
@@ -1033,6 +1046,8 @@ export const SCENES_PLANNED: readonly IScene[] = [
         TAILGATE_GRIP.x - AT_HAND.side,
         TAILGATE_OPENING - TOOLBOX_CARRY + AT_HAND.ahead,
         90,
+        0,
+        { handleDiameter: 0.028, mass: 1.5 },
       ),
     ],
   ),
@@ -1236,18 +1251,19 @@ export const SCENES_PLANNED: readonly IScene[] = [
       ]),
     ],
     [
-      { ...object("vault", "createTable", "coffee", -1.5, 0.72), fixed: true },
-      { ...object("ledge", "createTable", "coffee", -1.5, 2.95, 180), fixed: true },
+      { ...object("vault", "createTable", "coffee", -1.5, 0.72, 0, 0, { height: 0.425, mass: 14 }), fixed: true },
+      { ...object("ledge", "createTable", "coffee", -1.5, 2.95, 180, 0, { height: 0.425, mass: 14 }), fixed: true },
       {
         ...object("rails", "createLadder", "fixed", 1.5, 2.6, 180, 0, {
           rungs: 5,
           spacing: 0.3,
           width: 0.41,
           rungDiameter: 0.03,
+          mass: 1.5,
         }),
         fixed: true,
       },
-      { ...object("backstop", "createWall", "full", 1.5, 3), fixed: true },
+      { ...object("backstop", "createWall", "full", 1.5, 3, 0, 0, { height: 2.5, length: 2.4384, thickness: 0.2, mass: 1250 }), fixed: true },
     ],
   ),
   scene(
@@ -1476,7 +1492,9 @@ function heavyHaul(): IScene {
     [
       object("cart", "createCart", "trolley", 0, 0, 0, 0, trolleyParams),
       { ...object("cart-crate", "createBox", undefined, 0, 0, 0, 0, { ...crate, load }), mounted: mount("cart", "load") },
-      object("skid", "createSled", undefined, 2.05, -0.25, 180, 0, { model: "Slice", spacing: 0.45 }),
+      object("skid", "createSled", undefined, 2.05, -0.25, 180, 0, {
+        model: "Slice", spacing: 0.45, base: 0.1, hand: 0.12, pole: 0.04, poleMass: 2.3,
+      }),
       { ...object("skid-crate", "createBox", undefined, 2.05, -0.25, 0, 0, crate), mounted: mount("skid", "deck") },
       { ...object("door", "createDoor", "hinged", doorX, doorZ, 0, 0, doorParams), fixed: true },
     ],
@@ -1683,7 +1701,7 @@ function dinner(): IScene {
       ]),
     ],
     [
-      object("table", "createTable", "dining", 0, 0, 0, 0, { height: table, length: 1.2 }),
+      object("table", "createTable", "dining", 0, 0, 0, 0, { height: table, length: 1.2, mass: 34 }),
       object("seatA", "createSeat", "dining", -0.36, -0.61),
       object("seatB", "createSeat", "dining", 0.36, -0.61),
       object("seatC", "createSeat", "dining", -0.36, 0.66, 180),
@@ -1695,8 +1713,10 @@ function dinner(): IScene {
         rotation: ready.rotation,
       },
       object("morsel", "createFoodPortion", "morsel", morsel.x, morsel.z, 0, morsel.y),
-      object("mug", "createDrinkware", "mug", 0.27, 0.27, 0, table),
-      object("lamp", "createLight", "tableLamp", 0.46, 0.02, 0, table),
+      object("mug", "createDrinkware", "mug", 0.27, 0.27, 0, table, {
+        wall: 0.004, handleLoop: 0.052, handleOpening: 0.03, handleDiameter: 0.012, mass: 0.31,
+      }),
+      object("lamp", "createLight", "tableLamp", 0.46, 0.02, 0, table, { mass: 0.81 }),
     ],
   );
 }
