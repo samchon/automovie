@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 export interface IArmTrack {
+  readonly transport?: { readonly prop: string; readonly stop: number };
   readonly performer: string;
   readonly side: AutoMovieHumanSide;
   readonly action: string;

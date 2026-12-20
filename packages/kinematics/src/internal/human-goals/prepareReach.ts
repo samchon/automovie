@@ -42,6 +42,9 @@ export function prepareReach(
     return motionFailure("motion.reach", "timing", action, "stages on a bound reach clock",
       "The arm is missing a stage or boundary instant.", [action, side]);
   const end = Math.min(back ?? row.interval.end, row.interval.end);
+  const opening = stages[0]!;
+  const held = opening.type === "goal" && opening.goal.effector.type === "held"
+    ? opening.goal.effector.prop : undefined;
   const prepared: IHandStage[] = [];
   const released: Frame[] = [];
   const hand = Index[`${side}Hand`];
@@ -109,7 +112,7 @@ export function prepareReach(
     return { position: V.prepareLerp(a.position, b.position)(u), rotation: Q.prepareSlerp(a.rotation, b.rotation)(u) };
   }
   return { success: true, value: {
-    performer, action, limb: `${side}Arm`, start, end,
+    performer, action, held, limb: `${side}Arm`, start, end,
     at(instant, owner) {
       const t = instant.filmSecond;
       if (t < start || t > end) return { success: true, value: null };

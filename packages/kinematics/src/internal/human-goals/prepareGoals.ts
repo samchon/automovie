@@ -27,6 +27,7 @@ export function prepareGoals(
   rigs: Rigs,
   subjects: readonly Reader.ISubject[],
   base: IGoalContext["base"],
+  custody?: readonly Reader.ICustody[],
 ): IAutoMovieResult<IPreparedGoals, IAutoMovieCompilerFinding, null> {
   const actors = new Set(subjects.map((actor) => actor.id));
   const actions = snapshot.timing.humans?.filter(({ row }) => actors.has(row.performer)) ?? [];
@@ -71,7 +72,7 @@ export function prepareGoals(
         ? "Multiple alternatives require a coupled feasibility solve."
         : "The limbs have no shared alternative.", ["alternatives", group]);
   const context: IGoalContext = {
-    actors, props, rigs, base, driven, terminal: snapshot.timing.interval.end,
+    actors, props, rigs, base, driven, custody, terminal: snapshot.timing.interval.end,
     declarations: new Map(props.declarations.map((prop) => [prop.id, prop])),
   };
   const meetings = prepareMeetings(context, actions);

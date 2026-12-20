@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
 } from "@automovie/geometry";
@@ -12,6 +13,8 @@ import type {
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
+import { heldMaterial } from "../human-held-reach/heldMaterial";
+import { prepareAxisWrist } from "../human-held-reach/prepareAxisWrist";
 import { motionFailure } from "../motion/motionFailure";
 import { goalFrame } from "./goalFrame";
 import { handSite } from "./handSite";
@@ -32,16 +35,31 @@ export function prepareHandStage(
   const { performer, action } = row;
   const { effector, target, offset, tolerance, track, delay } = stage.goal;
   const alignment = stage.goal.align ?? (target.type === "site" ? "contact" : "frame");
-  if (effector.type !== "hand" || effector.side !== side)
-    return motionFailure("motion.reach", "service", effector.type, "a surface on the reaching hand",
-      "This effector requires another chain or a held-object transform.", [action, stage.start]);
-  const name = handSite(side, effector.surface);
-  const site = context.rigs.get(performer)?.sites.get(name);
-  if (!site || site.bone !== `${side}Hand`)
-    return motionFailure("motion.reach", "reference", name, "a measured wrist-relative hand surface",
-      "The material point and axes must be bound to this hand.", [action, stage.start]);
-  const material: Frame = effector.surface === "wrist"
-    ? { position: { x: 0, y: 0, z: 0 }, rotation: site.frame.rotation } : site.frame;
+  let material: Frame;
+  let swing: ((frame: Frame) => Frame) | undefined;
+  if (effector.type === "held") {
+    const resolved = heldMaterial(context, row, side, stage, departure, Math.min(end, row.interval.end));
+    if (!resolved.success) return resolved;
+    material = resolved.value;
+    if (effector.axis && effector.axis.edge === undefined) {
+      const actor = context.base(performer, { filmSecond: departure });
+      const bone = actor?.bones?.[Index[`${side}Hand`]];
+      if (!actor || !bone) return motionFailure("motion.reach", "reference", performer,
+        "the entered wrist", "The unkeyed axis requires a measured departure pose.", [action, stage.start]);
+      swing = prepareAxisWrist(material, Rigid.prepareCompose(actor.root)(Rigid.bone(bone)));
+    }
+  } else {
+    if (effector.type !== "hand" || effector.side !== side)
+      return motionFailure("motion.reach", "service", effector.type, "a surface on the reaching hand",
+        "This effector requires another chain.", [action, stage.start]);
+    const name = handSite(side, effector.surface);
+    const site = context.rigs.get(performer)?.sites.get(name);
+    if (!site || site.bone !== `${side}Hand`)
+      return motionFailure("motion.reach", "reference", name, "a measured wrist-relative hand surface",
+        "The material point and axes must be bound to this hand.", [action, stage.start]);
+    material = effector.surface === "wrist"
+      ? { position: { x: 0, y: 0, z: 0 }, rotation: site.frame.rotation } : site.frame;
+  }
   const { approach, setback, retreat, freedom, margin } = stage.goal;
   const position = tolerance?.position;
   const bound = position?.type === "ball" && typeof position.radius === "number" ? position.radius : undefined;
@@ -73,6 +91,7 @@ export function prepareHandStage(
   // math/test/rigid_transform_test.cc:446-514. W_wrist = W_surface * inverse(wrist_surface).
   function wrist(frame: Frame): Frame {
     const placed = offset ? Rigid.prepareCompose(frame)(offset) : frame;
+    if (swing) return swing(placed);
     return parent(alignment === "frame" ? placed : {
       position: placed.position, rotation: Q.multiply(placed.rotation, { x: 0, y: 0, z: 1, w: 0 }),
     });

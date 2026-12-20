@@ -7,6 +7,9 @@ import type {
 } from "@automovie/interface";
 
 export interface IGoalTrack {
+  /** End of explicit transport. Only its trailing carry may yield to a held reach. */
+  readonly transport?: { readonly prop: string; readonly stop: number };
+  readonly held?: string;
   readonly performer: string;
   readonly action: string;
   readonly limb: AutoMovieHumanLimb;

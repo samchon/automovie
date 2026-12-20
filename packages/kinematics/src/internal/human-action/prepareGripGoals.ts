@@ -27,7 +27,7 @@ export function prepareGripGoals(
     const parent = Rigid.prepareParent(grip.frame);
     const elbow = Index[side === "left" ? "leftLowerArm" : "rightLowerArm"];
     goals.push({
-      performer, action, start, end, limb: side === "left" ? "leftArm" : "rightArm",
+      performer, action, start, end, transport: track.transport, limb: side === "left" ? "leftArm" : "rightArm",
       at(instant, owner) {
         const frame = track.at(instant, owner);
         if (!frame) return { success: true, value: null };

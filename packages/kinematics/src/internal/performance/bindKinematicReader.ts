@@ -14,6 +14,7 @@ import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 import type { prepareRootTracks } from "./prepareRootTracks";
 import { projectPolygon, rigSite, type Rigs } from "./retainedRigs";
 import { prepareGoalFits, type ApplyGoals } from "../human-action/prepareGoalFits";
+import { mergeGrips } from "../human-action/mergeGrips";
 import { prepareGripGoals } from "../human-action/prepareGripGoals";
 import { prepareCustody } from "../human-custody/prepareCustody";
 import { prepareGoals } from "../human-goals/prepareGoals";
@@ -152,12 +153,14 @@ export function bindKinematicReader(
         const frame = prior.prop(id, instant, site);
         return frame.success ? frame.value : undefined;
       },
-    }, rigs, performers, (id, instant) => base(id, instant, initial.value));
+    }, rigs, performers, (id, instant) => base(id, instant, initial.value), held.custody);
     if (!goals.success) return goals;
     for (const part of pending) if (!goals.value.consumed.has(part))
       return motionFailure("motion.goal", "service", part.type, "a registered target law",
         "The goal has no admitted carrier binding.");
-    const combined = prepareGoalFits([...grips.value, ...goals.value.arms], rigs, terminal);
+    // Keep the guard sample for approach binding. Only its uncommanded
+    // continuation yields to a reach with the same rigid attachment.
+    const combined = prepareGoalFits(mergeGrips(grips.value, goals.value.arms), rigs, terminal);
     if (!combined.success) return combined;
     fits = combined.value;
   }
