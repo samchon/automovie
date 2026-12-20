@@ -32,6 +32,9 @@ test("a cast detects entry and simultaneous witnesses despite a clear endpoint",
     { type: "hit", hit: 0, safe: null, ids: ["a"] });
   assert.equal(C.sweep(point(0), point(1), 0, [sphere]).type, "hit");
   assert.equal(C.sweep(point(0, 2), point(4, 2), 0, [sphere]).type, "clear");
+  const invalid: IAutoMoviePhysicsSweep = C.sweep(point(0), point(1), -1, [sphere]);
+  assert.ok(invalid.type === "uncertain" && invalid.reason.length > 0);
+  assert.deepEqual(invalid.interval, [0, 1]);
 });
 
 test("the hole interior is open and its rim belongs to the ground", () => {
