@@ -34,7 +34,7 @@ import { terrainPlantings } from "./terrainPlantings";
 // Resolve dependencies first, then
 // project in declaration order. Keep literal path tuples for every lookup.
 export function environmentLayout(
-  { source, scope, models }: IEnvironmentInput, digest: (value: unknown) => string,
+  { source, scope, models, unavailable }: IEnvironmentInput, digest: (value: unknown) => string,
 ): IEnvironmentState {
   type Frame = IAutoMovieRigidTransform;
   type Path = IAutoMovieEnvironmentAnchor["path"];
@@ -57,8 +57,10 @@ export function environmentLayout(
   const builder: IEnvironmentBuilder = { state, qualify, anchor, publish, lookup, space, built, place, sites, modelSites,
     rooms: new Map(), landings: new Map(), footprints: new Map() };
   check(root);
+  for (const id of unavailable ?? [])
+    failures.set(id, new EnvironmentFault(["entries", id, "content"], "Unavailable model dependency"));
   for (const data of source.entries) {
-    if (!data.id || entries.has(data.id)) {
+    if (!data.id.trim() || entries.has(data.id)) {
       failures.set(data.id, new EnvironmentFault(["entries", data.id], "Missing or duplicate entry id"));
       continue;
     }
@@ -73,7 +75,7 @@ export function environmentLayout(
     try { emit(id, entry); }
     catch (error) { failures.set(id, located(id, error)); }
   }
-  const errors = [...new Set([...entries.keys()].map((id) => failures.get(id)).filter((e): e is Error => !!e))];
+  const errors = [...new Set(source.entries.map(({ id }) => failures.get(id)).filter((e): e is Error => !!e))];
   if (errors.length) throw new AggregateError(errors.flatMap((e) => e instanceof AggregateError ? e.errors : [e]));
   if (state.props.length) environmentProps(state);
   environmentLights(source, state);

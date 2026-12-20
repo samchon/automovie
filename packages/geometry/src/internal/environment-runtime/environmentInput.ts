@@ -12,7 +12,7 @@ import type { IEnvironmentInput } from "./IEnvironmentInput";
 
 export function environmentInput(
   request: IAutoMovieCompilerRequest, selection: IAutoMovieCompilerSelection<"environment">,
-): IAutoMovieResult<IEnvironmentInput, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null> {
+): IAutoMovieResult<IEnvironmentInput, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, IEnvironmentInput | null> {
   type Reference = IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentModelSource>;
   type Binding = IAutoMovieCompilerModel & {
     [ENVIRONMENT_MODEL]: (selection: IAutoMovieCompilerModel.ISource, seed?: number) => ReturnType<IAutoMovieCompilerModel["compile"]>;
@@ -28,8 +28,11 @@ export function environmentInput(
   if (!root.success) return root;
   const source = root.value;
   const models: Map<string, IEnvironmentInput.IModel> = new Map();
+  const unavailable: string[] = [];
+  const requested = new Set<string>();
   const errors: IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">[] = [];
   for (const entry of source.entries) {
+    const before = errors.length;
     const body = entry.content;
     const referenceKey = (ref: Reference): string => JSON.stringify([entry.id, ref.type === "reference" ? ref.target : ref.type,
       ref.id, ref.type === "reference" ? ref.scope ?? null : "inline"]);
@@ -57,7 +60,8 @@ export function environmentInput(
     for (const ref of refs) {
       const target = ref.type === "reference" ? ref.target : ref.type;
       const key: string = referenceKey(ref);
-      if (models.has(key)) continue;
+      if (requested.has(key)) continue;
+      requested.add(key);
       const address = request.run<readonly IAutoMovieCompilerOwner[], "reference">({ selection }, (context) => {
         const chain = ref.type === "reference" && ref.scope ? ref.scope : owners;
         for (let n: number = chain.length; n >= 0; --n) {
@@ -126,8 +130,10 @@ export function environmentInput(
       }
       models.set(key, poses.size ? { ...base, poses } : base);
     }
+    if (before !== errors.length) unavailable.push(entry.id);
   }
-  return errors.length ? { success: false, value: null, errors } : { success: true, value: { source, scope, models } };
+  return errors.length ? { success: false, value: { source, scope, models, unavailable }, errors }
+    : { success: true, value: { source, scope, models } };
 
   function bound(model: IAutoMovieCompilerModel): model is Binding {
     return ENVIRONMENT_MODEL in model;

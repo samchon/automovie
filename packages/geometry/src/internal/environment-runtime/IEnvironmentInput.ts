@@ -7,6 +7,7 @@ export interface IEnvironmentInput {
   readonly source: IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentDeclaration>;
   readonly scope: readonly IAutoMovieCompilerOwner[];
   readonly models: ReadonlyMap<string, IEnvironmentInput.IModel>;
+  readonly unavailable?: readonly string[];
 }
 
 export namespace IEnvironmentInput {

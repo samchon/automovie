@@ -191,8 +191,15 @@ export function installEnvironment(
       const selection: IAutoMovieCompilerSelection<"environment"> = typeof key === "string"
         ? { target: "environment", id: key } : "target" in key ? key : { target: "environment", id: key.id };
       const data = environmentInput(bound, selection);
-      if (!data.success) return data;
-      const result = bound.run({ selection }, (context) => layout(context, { type: "content", input: data.value }));
+      if (!data.success && data.value === null) return { success: false, value: null, errors: data.errors };
+      const input = data.value!;
+      const result = bound.run({ selection }, (context) => layout(context, { type: "content", input }));
+      if (!data.success) {
+        const blocked = new Set(input.unavailable);
+        const independent = result.success ? [] : result.errors.filter((e) => e.segments[0] !== "entries" ||
+          !blocked.has(String(e.segments[1])));
+        return { success: false, value: null, errors: [...data.errors, ...independent] };
+      }
       if (!result.success) return result;
       const state = result.value;
       const world = bound.run<string, "range">({ selection }, (context) =>
@@ -200,7 +207,7 @@ export function installEnvironment(
       if (!world.success) return world;
       // The data boundary clones buffers. Reattach the actual compiler-owned
       // publication handles to the detached occurrence rows after that boundary.
-      const models = new Map([...data.value.models.values()].map(({ publication }) =>
+      const models = new Map([...input.models.values()].map(({ publication }) =>
         [JSON.stringify([publication.key, publication.model.id]), publication]));
       const snapshot: IAutoMovieCompiledEnvironment = {
         ...structuredClone(state.layout), placements: state.layout.placements.map((placement) => {

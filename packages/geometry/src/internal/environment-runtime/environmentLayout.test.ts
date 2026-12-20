@@ -112,6 +112,22 @@ test("a shared wall has a real aperture and a flight joins only the declared sto
   assert.equal(sample({ spaceId, x: 2, z: 3 })?.material, "stone");
 });
 
+test("invalid lift stops and a ride beyond the end retain separate findings", (): void => {
+  const model = { type: "reference", target: "model", id: "cab" } as const;
+  const result = environmentAttempt("environment.layout", () => layout([
+    { type: "place", id: "lift", content: { type: "lift", wall: 0, gap: 0.1, car: { model, entrance: "entry" },
+      doors: { type: "model", model }, stops: [{ id: "south", at: { type: "local", height: 1 } }],
+      rest: { stop: "missing", doors: "closed" } } },
+    { type: "place", id: "ride", content: { type: "ride",
+      rail: { gauge: 1, width: 0.1, height: 0.2, segments: 2, finish: { color: "#eeeeee" } },
+      path: { join: "straight", points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 5 }] },
+      cars: [{ id: "cart", model, rest: 6 }] } },
+  ]));
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map((e) => e.segments.slice(3)), [["wall"], ["rest", "stop"], ["cars", "cart", "rest"]]);
+  assert.deepEqual(result.errors[2]!.feasible, { kind: "range", minimum: 0, maximum: 5, unit: "m" });
+});
+
 test("a placement cycle appears once alongside an independent bad dimension", (): void => {
   const block = { type: "mass", finish: { color: "#ffffff" }, height: -1,
     outline: { type: "rectangle", x: 0, z: 0, width: 1, depth: 1 } } as const;

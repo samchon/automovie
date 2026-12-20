@@ -32,6 +32,16 @@ export function environmentLift(
   const world = prepareCompose(frame);
   const relative = prepareRelative(frame);
   const eps = SURFACE_EDGE_TOLERANCE;
+  if (!(wall > 0)) fail(["wall"], "Use positive shaft wall thickness");
+  if (!(gap > 0)) fail(["gap"], "Use a positive sill gap");
+  if (body.stops.length < 2 || !body.stops.some((s) => s.id === rest.stop))
+    fail(["rest", "stop"], "Name one of at least two stops");
+  const names = new Set<string>();
+  for (const stop of body.stops) {
+    if (!stop.id.trim() || names.has(stop.id)) fail(["stops", stop.id], "Duplicate or blank stop id");
+    names.add(stop.id);
+  }
+  if (errors.length) throw new AggregateError(errors);
   const car = lookup(id, body.car.model);
   const entrance = car.scene.affordances?.find((a) => a.id === body.car.entrance && a.kind === "aperture");
   const fill = openingFill(builder, id, "doors", body.doors);
@@ -51,8 +61,7 @@ export function environmentLift(
   const face: number = front + wall / 2;
   const outer: number = landing ? gap + landing.depth : face;
   const reach = Math.max(cab.max.z, closed.max.z) + offset.position.z;
-  if (!(gap > 0 && gap + eps >= reach)) fail(["gap"], "The car projects " + reach + " m beyond its sill");
-  if (!(wall > 0)) fail(["wall"], "Use positive shaft wall thickness");
+  if (gap + eps < reach) fail(["gap"], "The car projects " + reach + " m beyond its sill");
   const inner = Math.max(Math.abs(Math.min(cab.min.x, closed.min.x) + offset.position.x),
     Math.max(cab.max.x, closed.max.x) + offset.position.x, -opened.min.x, opened.max.x, fill.width / 2) + (shaft?.clearance ?? 0);
   const span = 2 * (inner + wall);
@@ -61,7 +70,6 @@ export function environmentLift(
     fail(["landing"], "The slab must span the aperture and extend beyond the front wall");
   if (shaft && !(shaft.pit + eps >= -Math.min(cab.min.y, closed.min.y) - offset.position.y &&
     shaft.clearance >= 0 && shaft.overhead >= 0 && shaft.pit >= 0)) fail(["shaft"], "Insufficient pit or shaft clearance");
-  if (body.stops.length < 2 || !body.stops.some((s) => s.id === rest.stop)) fail(["rest", "stop"], "Name one of at least two stops");
   const stops: IAutoMovieEnvironmentFixture.IStop[] = [];
   const emit: (() => void)[] = [];
   const button = call && prepareButton(call);
