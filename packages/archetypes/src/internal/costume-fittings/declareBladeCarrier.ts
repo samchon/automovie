@@ -15,7 +15,7 @@ import { FACING_WEARER } from "./FACING_WEARER";
 export function declareBladeCarrier(
   kind: AutoMovieArchetypeStageBladeCarrier.Kind,
   draw: IAutoMovieModelDraw<AutoMovieArchetypeHolster.Dimension>,
-  params: { location: IAutoMovieCompilerLocation; id?: string },
+  params: { location: IAutoMovieCompilerLocation; id?: string; mass?: number },
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeHolster.Affordance,
   AutoMovieArchetypeHolster.Dimension
@@ -80,6 +80,6 @@ export function declareBladeCarrier(
         at: { part: "throat", align: { x: "min" }, facing: FACING_WEARER },
       },
     ],
-    physics: { mass, material: "composite", acoustic: "soft" },
+    physics: params.mass === undefined ? null : { mass, material: "composite", acoustic: "soft" },
   };
 }

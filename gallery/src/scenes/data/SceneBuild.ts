@@ -283,15 +283,19 @@ export namespace SceneBuild {
     side: "left" | "right",
     cant: number,
   ): IPlaygroundComposition.IObject {
+    // The scene specifies the carrier outline. Its hip placement reads only the mouth.
+    const params: IPlaygroundComposition.IObjectParameters = kind === "scabbard"
+      ? { blade, thickness: 0.02, throat: 0.05, throatLip: 0.006 }
+      : { blade, length: 0.34, width: 0.045, thickness: 0.016, throat: 0.04, throatLip: 0.006 };
     const mouth: IAutoMovieVector3 =
-      ArchetypeRegistry.build("createHolster", { kind, blade }).affordance("mouth").frame.translation;
+      ArchetypeRegistry.build("createHolster", { kind, ...params }).affordance("mouth").frame.translation;
     const length: number = mouth.y;
     const half: number = (cant * Math.PI) / 360;
     return {
       subject,
       producer: "createHolster",
       kind,
-      params: { blade },
+      params,
       x: 0,
       z: 0,
       yaw: 0,

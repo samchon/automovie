@@ -133,7 +133,7 @@ export function drawHolster(
               thickness: POSITIVE_LENGTH,
               throat: THROAT_LENGTH,
               throatLip: THROAT_LIP,
-              mass: POSITIVE_MASS,
+              mass: { ...POSITIVE_MASS, required: undefined },
             },
             choices: {
               blade: {
@@ -172,7 +172,7 @@ export function drawHolster(
               thickness: POSITIVE_LENGTH,
               throat: THROAT_LENGTH,
               throatLip: THROAT_LIP,
-              mass: POSITIVE_MASS,
+              mass: { ...POSITIVE_MASS, required: undefined },
             },
             choices: {
               blade: {

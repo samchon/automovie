@@ -119,6 +119,16 @@ describe("AutoMovieArchetypeStageBladeCarrier", (): void => {
       }
     });
 
+  test("the mouth and belt are independent of mass while a supplied mass must be positive", () => {
+    const create = (mass?: number) => AutoMovieArchetypeStageBladeCarrier.create({
+      location, kind: "scabbard", blade: "knight", ...COSTUME_INPUTS.scabbard, mass,
+    }, 7);
+    const outline = build(create()).model;
+    assert.equal(outline.properties, null);
+    assert.deepEqual(outline.affordances, build(create(0.45)).model.affordances);
+    assert.ok(!compiler.model.compile(create(0)).success);
+  });
+
   test("refuses throat not shorter than carrier length and missing unmeasured blade or throat dimensions", (): void => {
     assert.ok(
       !compiler.model.compile(
