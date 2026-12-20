@@ -6,8 +6,7 @@
  * with `right` and `bottom`; geometry outside those closed boundaries is not
  * delivered. The selected window is projected back onto the complete output
  * raster, so the same crop remains exact across final, proxy, and diagnostic
- * resolutions. `AutoMovieCoreProjection.resolveAutoMovieDeliveryCrop` throws
- * a `RangeError` for a malformed window instead of clamping it.
+ * resolutions. The film compiler refuses a malformed window without clamping it.
  */
 export interface IAutoMovieDeliveryCrop {
   /**

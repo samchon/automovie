@@ -2,9 +2,11 @@ import type {
   AutoMovieCompilerSide,
   AutoMovieFilmFindingKind,
   IAutoMovieCameraError,
+  IAutoMovieCameraInspection,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerLocated,
   IAutoMovieCompilerVerdict,
+  IAutoMovieDeliveryCrop,
   IAutoMovieFilmDeliveryPlan,
   IAutoMovieFilmDeliveryReceipt,
   IAutoMovieFilmEntryKey,
@@ -13,10 +15,13 @@ import type {
   IAutoMovieFilmSequenceKey,
   IAutoMovieFilmShotKey,
   IAutoMovieFilmView,
+  IAutoMovieInspectionCamera,
   IAutoMovieMotionTake,
   IAutoMovieMotionTakeAnchor,
   IAutoMovieMotionTakeProvenance,
   IAutoMoviePerformanceReader,
+  IAutoMoviePinholeCamera,
+  IAutoMoviePoseKeypoint,
   IAutoMovieProductionFrameRate,
   IAutoMovieProductionReader,
   IAutoMovieProductionSoundEvent,
@@ -43,6 +48,28 @@ import type { IAutoMovieCompilerFilmUncertain } from "./IAutoMovieCompilerFilmUn
 /** Each operation requests only its dependencies from the current source. */
 export interface IAutoMovieCompilerFilm {
   readonly clock: IAutoMovieFilmFrameClock;
+
+  /** Resolve the complete gate when omitted. Refuse reversed or out-of-gate edges. */
+  crop(
+    crop?: IAutoMovieDeliveryCrop,
+  ): IAutoMovieResult<IAutoMovieCompilerFilm.ICrop, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
+
+  /** Recover the applied raster camera. Refuse projections a pinhole cannot represent. */
+  pinhole(
+    projection: IAutoMovieInspectionCamera.IProjectionIdentity,
+  ): IAutoMovieResult<IAutoMoviePinholeCamera, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
+
+  /** Project the performer's named joints through this view's actual shifted window. */
+  keypoints(
+    view: IAutoMovieFilmView,
+    performer: string,
+    crop?: IAutoMovieDeliveryCrop,
+  ): IAutoMovieResult<IAutoMoviePoseKeypoint[], IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
+
+  /** Grade observed coverage separately from bounds. Missing evidence remains ungraded. */
+  occlusion(
+    inspection: IAutoMovieCameraInspection,
+  ): IAutoMovieResult<IAutoMovieCameraInspection.IOcclusion, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 
   /** Retain the staged shot and its resolved source interval across edits. */
   display(
@@ -162,6 +189,13 @@ export interface IAutoMovieCompilerFilm {
 }
 
 export declare namespace IAutoMovieCompilerFilm {
+  /** A validated delivery window in normalized top-left coordinates. */
+  export interface ICrop {
+    readonly crop: IAutoMovieDeliveryCrop;
+    /** True only when the window covers the entire original gate. */
+    readonly whole: boolean;
+  }
+
   /** A reader keeps the retained edit. A string or key resolves the current edit. */
   export type ISequence =
     | string

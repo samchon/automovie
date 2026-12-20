@@ -39,6 +39,11 @@ export namespace IAutoMovieFilmDeliveryPlan {
         | IAutoMovieFilmDeliveryPerformance
       ));
 
+  /** The writer identifies the destination. The compiler supplies the reference curve. */
+  export type IBinding =
+    | Omit<IAutoMovieFilmDeliveryNode, "times" | "values" | "interpolation">
+    | Omit<IAutoMovieFilmDeliveryPointer, "times" | "values" | "interpolation">;
+
   /** The decoder must supply all channels and static bindings independently. */
   export interface IContent {
     readonly channels: readonly IAutoMovieFilmDeliveryPlan.IChannel[];

@@ -5,6 +5,8 @@ import type {
   IAutoMovieCompilerVerdict,
   IAutoMovieFormationPoseTake,
   IAutoMovieGait,
+  IAutoMovieHumanoidRetargetProps,
+  IAutoMovieHumanoidRetargetResult,
   IAutoMovieImportedNodeMotionProps,
   IAutoMovieMotion,
   IAutoMovieMotionCondition,
@@ -47,6 +49,9 @@ export interface IAutoMovieCompilerMotion {
   adopt(
     request: IAutoMovieImportedNodeMotionProps,
   ): IAutoMovieResult<IAutoMovieMotion, IAutoMovieCompilerFinding, null>;
+
+  /** Retain a target-valid clip and its contact diagnostics if pinning fails. */
+  retarget(request: IAutoMovieHumanoidRetargetProps): IAutoMovieHumanoidRetargetResult;
 
   /** A supplied program is local to the call. A string resolves a submitted id. */
   program(

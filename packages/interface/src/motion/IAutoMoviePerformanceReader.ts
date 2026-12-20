@@ -132,6 +132,14 @@ export namespace IAutoMoviePerformanceReader {
     readonly display?: readonly string[];
     /** Omit or supply an empty list to skip site and rigid part projections. */
     readonly frames?: readonly IAutoMoviePerformanceReader.IFrameRequest[];
+    /**
+     * Performers whose reachable humanoid keypoint joints should be included.
+     *
+     * Append available joint frames after explicit requests in performer and
+     * skeleton order, skipping repeats. Missing optional bones are omitted.
+     * An absent performer refuses the request.
+     */
+    readonly keypoints?: readonly string[];
     /** Select physical shapes independently of visible surfaces. */
     readonly shapes?: readonly string[];
   }
