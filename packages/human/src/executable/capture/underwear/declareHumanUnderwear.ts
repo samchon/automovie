@@ -5,15 +5,18 @@ import type {
   IAutoMovieGarmentStretchSet,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanUnderwear,
+  IAutoMovieJointPose,
 } from "@automovie/interface";
 
 import { AutoMovieHumanGarmentWearer } from "../../../generation/body/measurement/AutoMovieHumanGarmentWearer";
+import { poseGarmentWearer } from "../../../internal/garment-wearer/poseGarmentWearer";
 import { HUMAN_CAPTURE_KNIT } from "./HUMAN_CAPTURE_KNIT";
 
 /** Keep the prepared skin's draw order and material selection on the one-shot declaration. */
 export function declareHumanUnderwear(
   skin: IAutoMovieHumanPreparedSkin,
   underwear: IAutoMovieHumanUnderwear,
+  stance?: readonly IAutoMovieJointPose[],
 ): IAutoMovieDressing {
   const binding: ReturnType<typeof AutoMovieHumanGarmentWearer.prepare> = AutoMovieHumanGarmentWearer.prepare(skin);
   if (!binding.success)
@@ -31,7 +34,10 @@ export function declareHumanUnderwear(
     measures,
     support: { ...HUMAN_CAPTURE_KNIT.support, at: waist },
   }, underwear);
-  const { accepts, ...surface } = binding.value.neutral;
+  const posed = stance?.length ? poseGarmentWearer(skin, stance, binding) : undefined;
+  if (posed && !posed.success)
+    throw new Error("Invalid fitting stance.", { cause: posed.errors });
+  const { accepts, ...surface } = posed?.value ?? binding.value.neutral;
   const vertices: number[] = [];
   if (accepts)
     for (let vertex: number = 0; vertex < surface.positions.length / 3; ++vertex)

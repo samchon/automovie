@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
   IAutoMovieHumanPreparedSkin,
+  IAutoMovieJointPose,
   IAutoMovieMeshSkin,
   IAutoMovieMeshSkinCorrectives,
   IAutoMovieModelProducts,
@@ -12,6 +13,7 @@ import type {
 
 import { dressHumanSkin } from "../appearance-model/dressHumanSkin";
 import { garmentWearerOwners } from "../garment-wearer/garmentWearerOwners";
+import { poseGarmentWearer } from "../garment-wearer/poseGarmentWearer";
 import type { IRegisteredHumanConstruction } from "../registered-construction/IRegisteredHumanConstruction";
 import { constructRegisteredHuman } from "../registered-construction/constructRegisteredHuman";
 import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
@@ -55,7 +57,7 @@ interface IRegisteredWearer {
 }
 
 interface IQueries {
-  wearer(context: IAutoMovieCompilerQueryContext, input: IPreparation): IResult<IRegisteredWearer>;
+  wearer(context: IAutoMovieCompilerQueryContext, input: IPreparation, stance?: readonly IAutoMovieJointPose[]): IResult<IRegisteredWearer>;
   appearance(
     context: IAutoMovieCompilerQueryContext, input: IPreparation,
     author: Parameters<typeof dressHumanSkin>[1], size?: number,
@@ -221,9 +223,35 @@ export function installModelSkin(registry: IAutoMovieCompilerRegistry): IQueries
       } } };
     },
   });
+  const posed = registry.register<
+    { preparation: IPreparation; stance: readonly IAutoMovieJointPose[] },
+    IRegisteredWearer, IAutoMovieModelReader.Finding, "content"
+  >({
+    name: "human.posedWearer", keying: "content",
+    execute: (current, { input: { preparation, stance } }) => {
+      const registered = query(current, { type: "content", input: preparation });
+      if (!registered.success) return registered;
+      const result = poseGarmentWearer(restore(registered.value.archive, preparation), stance);
+      if (!result.success) return {
+        success: false, value: null,
+        errors: result.errors.map((error) =>
+          humanFinding("human.posedWearer", "range", ["stance"], error.expected, error.reason)),
+      };
+      const { accepts, ...neutral } = result.value;
+      const vertices: number[] = [];
+      for (let i = 0; i < neutral.positions.length / 3; ++i)
+        if (!accepts || accepts(i)) vertices.push(i);
+      return { success: true, value: { neutral, vertices } };
+    },
+  });
   return {
     skin, encode, appearance,
-    wearer: (current, input) => wearer(current, { type: "content", input: withCharts(current, input) }),
+    wearer: (current, input, stance) => {
+      const preparation = withCharts(current, input);
+      return stance?.length
+        ? posed(current, { type: "content", input: { preparation, stance } })
+        : wearer(current, { type: "content", input: preparation });
+    },
   };
 }
 

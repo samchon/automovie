@@ -59,6 +59,11 @@ export function test_sdk_underwear_wear(): void {
     );
     const fit = compiler.model.product({
       ...dressing,
+      // Measure the relaxed wearer, then open both legs for fitting.
+      stance: [
+        { bone: "leftUpperLeg", abduction: 10, flexion: null, twist: null },
+        { bone: "rightUpperLeg", abduction: 10, flexion: null, twist: null },
+      ],
       layers: set.layers.map(({ name, garment, color, support }): IAutoMovieDressing.ILayer => ({
         id: name,
         location: dressing.location,

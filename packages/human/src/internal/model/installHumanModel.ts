@@ -307,7 +307,9 @@ export function installHumanModel(
             const member = dressing();
             const target = member?.field("wearer")?.value;
             if (!member || !target) return unavailable("wearer", "a registered dressing");
+            const stance = member.field("stance")?.value;
             if (target.type === "surface") {
+              if (stance?.length) return unavailable("wearer", "a registered Human for an articulated stance");
               vertices = target.vertices;
               return wearer(context, { type: "content", input: target });
             }
@@ -331,7 +333,7 @@ export function installHumanModel(
               prepared = prepareModelSkin(context, { target: "skin", id: target.id, scope: owners }, calibration, skeleton);
             } else return unavailable("wearer", "an indexed neutral surface");
             if (!prepared.success) return prepared;
-            const binding = registered.wearer(context, prepared.value);
+            const binding = registered.wearer(context, prepared.value, stance);
             if (!binding.success) return binding;
             vertices = binding.value.vertices;
             return { success: true, value: binding.value.neutral };

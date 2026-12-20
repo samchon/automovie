@@ -7,7 +7,6 @@ import type {
 import assert from "node:assert/strict";
 
 import { declareHumanUnderwear } from "../../../executable/capture/underwear/declareHumanUnderwear";
-import { fitHumanUnderwear } from "../../../executable/capture/underwear/fitHumanUnderwear";
 import { AutoMovieHumanGarmentWearer as Wearer } from "../../../generation/body/measurement/AutoMovieHumanGarmentWearer";
 
 /**
@@ -32,6 +31,13 @@ export function checkHumanGarmentSurface(
   assert.ok(1000 * chest >= record.chestCircumference - 9, JSON.stringify(found));
   assert.ok(1000 * seat >= record.hipCircumference - 9, JSON.stringify(found));
   assert.ok(1000 * waist <= record.waistCircumference + 9, JSON.stringify(found));
+  const dressing = declareHumanUnderwear(skin, { top, bottom: "boxerBriefs", color: "#124155" }, [
+    { bone: "leftUpperLeg", abduction: 10, flexion: null, twist: null },
+    { bone: "rightUpperLeg", abduction: 10, flexion: null, twist: null },
+  ]);
+  assert.equal(dressing.wearer.type, "surface");
+  assert.notDeepEqual(dressing.wearer.joints.leftLowerLeg, binding.value.neutral.joints.leftLowerLeg);
+  let fit: IAutoMovieGarmentStretchFit;
   if (top === "none") {
     // The Bibi block lowers the armhole by 4.5% of the armpit tape.
     // This wearer has less room than that between the fullest chest and armpit.
@@ -50,11 +56,17 @@ export function checkHumanGarmentSurface(
       compiler.close();
     }
   }
-  const fit: IAutoMovieGarmentStretchFit =
-    fitHumanUnderwear(skin, { top, bottom: "boxerBriefs", color: "#124155" });
+  const compiler = new AutoMovieCompiler();
+  try {
+    const result = compiler.model.product(dressing, { type: "fit" });
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    fit = result.value;
+  } finally {
+    compiler.close();
+  }
   assert.deepEqual(fit.layers.map(({ name }) => name), top === "bra" ? ["boxerBriefs", "bra"] : ["boxerBriefs"]);
   const report: IAutoMovieGarmentStretchFit.IReport = fit.update(
-    binding.value.neutral.positions,
+    dressing.wearer.positions,
     fit.layers.map(({ positions }) => new Float32Array(positions.length)),
   );
   assert.ok(report.success, JSON.stringify(report));
