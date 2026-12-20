@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryRotationOperations as Rotation,
-  AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
@@ -15,10 +15,12 @@ import type {
 // test/animation/runtime/ik_aim_job_tests.cc:157-191,449-525.
 export function prepareAxisWrist(material: Frame, entry: Frame): (placed: Frame) => Frame {
   const forward: Vector = { x: 0, y: 0, z: 1 };
-  const axis: Vector = Q.rotateVector(Q.multiply(entry.rotation, material.rotation), forward);
-  const swing: (direction: Vector) => IAutoMovieQuaternion = Rotation.prepareShortestArcFrom(axis);
+  const entered: IAutoMovieQuaternion = Q.normalize(Q.multiply(entry.rotation, material.rotation));
+  const swing: (direction: Vector) => IAutoMovieQuaternion =
+    Rotation.prepareShortestArcFrom(Q.rotateVector(entered, forward));
+  const parent: (world: Frame) => Frame = Rigid.prepareParent(material);
   return (placed: Frame): Frame => {
-    const rotation: IAutoMovieQuaternion = Q.multiply(swing(Q.rotateVector(placed.rotation, forward)), entry.rotation);
-    return { position: V.subtract(placed.position, Q.rotateVector(rotation, material.position)), rotation };
+    const turn: IAutoMovieQuaternion = swing(Q.rotateVector(placed.rotation, forward));
+    return parent({ position: placed.position, rotation: Q.multiply(turn, entered) });
   };
 }

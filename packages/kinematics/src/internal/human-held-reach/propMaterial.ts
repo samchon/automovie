@@ -33,8 +33,8 @@ export function propMaterial(
   if (!from || !to) return motionFailure("motion.reach", "reference", !from ? axis.from : axis.to,
     "two measured sites on " + prop, "The held axis lacks an endpoint.", [...path, "axis", !from ? "from" : "to"]);
   const line: Vector = V.subtract(to, from);
-  const length: number = V.length(line);
-  if (!(length > 0 && length < Infinity))
+  const extent: number = Math.max(Math.abs(line.x), Math.abs(line.y), Math.abs(line.z));
+  if (!(extent > 0 && extent < Infinity))
     return motionFailure("motion.reach", "range", prop, "a nonzero representable axis",
       "The endpoint separation does not define a direction.", [...path, "axis"]);
   // three.js 7817146 src/math/Vector3.js:840-848 and test/unit/src/math/Vector3.tests.js:801-817.

@@ -116,6 +116,36 @@ test("a free shaft swings from the entered wrist independently of goal roll and 
   }
 });
 
+test("a live target reads the prepared grip once and follows a moving root in either order", () => {
+  const ctx: IGoalContext = context();
+  const hold: Reader.ICustody = ctx.custody![0]!;
+  let reads: number = 0;
+  const counted: Reader.ICustody = {
+    ...hold,
+    get frame(): Frame {
+      ++reads;
+      return hold.frame;
+    },
+  };
+  const result = prepareHandStage({ ...ctx, custody: [counted] }, new Map(), row, "right", {
+    type: "goal", start: "arrival",
+    goal: { effector: { ...tool, site: "edge" }, target: { type: "root" }, track: "live" },
+  }, 1, 2, 0);
+  assert.ok(result.success && result.value.contact);
+  for (const filmSecond of [1.75, 1, 1.5, 1.75]) {
+    const root: Frame = { position: { ...zero, x: filmSecond }, rotation: socket.rotation };
+    const owner: Reader.ISubject = {
+      id: "actor", root, bones: null, motion: null, placement: null, frames: [], clinical: null, polygon: null,
+      velocity: null, angularVelocity: null, limbs: [], travel: [], layers: [], coverage: null, surfaces: [], bindings: [],
+    };
+    const wrist = result.value.wrist({ filmSecond }, owner);
+    assert.ok(wrist.success);
+    assert.ok(vclose(Rigid.preparePoint(wrist.value)(result.value.contact), root.position, precision));
+    assert.ok(vclose(Q.rotateVector(wrist.value.rotation, { ...zero, z: -1 }), up, precision));
+  }
+  assert.equal(reads, 1);
+});
+
 test("custody covers a static pose, the left release limit and the next hand's opening instant", () => {
   const ctx: IGoalContext = context();
   const hold: Reader.ICustody = ctx.custody![0]!;
@@ -125,10 +155,26 @@ test("custody covers a static pose, the left release limit and the next hand's o
   assert.ok(heldMaterial(transition, row, "right", stage(tool), 1, 2).success);
   assert.ok(!heldMaterial(transition, row, "right", stage(tool), 2, 2).success);
   assert.ok(!heldMaterial(transition, row, "right", stage(tool), 1, 3).success);
+  const acquired: Reader.ICustody = { ...after, carrier: row.performer, frame: origin };
+  const changed = heldMaterial({ ...ctx, custody: [before, acquired] }, row, "right", stage(tool), 2, 2);
+  assert.ok(changed.success && vclose(changed.value.position, socket.position, precision));
   assert.ok(heldMaterial(ctx, row, "right", stage(tool), 3, 3).success);
   const still: Reader.ICustody = { ...hold, interval: { start: 0, end: 0 } };
   assert.ok(heldMaterial({ ...ctx, terminal: 0, custody: [still] }, row, "right", stage(tool), 0, 0).success);
   assert.ok(!heldMaterial({ ...ctx, custody: [still] }, row, "right", stage(tool), 0, 0).success);
+});
+
+test("refuse overflow in a shaft difference or a composed wrist offset", () => {
+  const ctx: IGoalContext = context();
+  const far: Frame = { ...origin, position: { ...zero, x: Number.MAX_VALUE } };
+  const props: IRetainedProps = { ...ctx.props, sites: new Map([["tool", new Map([
+    ["near", { ...origin, position: { ...zero, x: -Number.MAX_VALUE } }], ["far", far],
+  ])]]) };
+  const hold: Reader.ICustody = { ...ctx.custody![0]!, frame: far };
+  for (const effector of [{ ...tool, axis: { from: "near", to: "far" } }, { ...tool, site: "far" }]) {
+    const result = heldMaterial({ ...ctx, props, custody: [hold] }, row, "right", stage(effector), 1, 2);
+    assert.ok(!result.success && result.errors[0]?.kind === "range");
+  }
 });
 
 test("a prop declaration cannot replace an absent, changing or mismatched held frame", () => {
