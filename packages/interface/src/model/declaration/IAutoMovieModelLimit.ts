@@ -7,9 +7,17 @@ import type { AutoMovieModelUnit } from "./AutoMovieModelUnit";
  * A named bound reads a resolved dimension in the same unit. It cannot
  * depend on the bounded field, even indirectly. Refuse an out-of-range
  * value once at the fixed field with its resolved feasible interval.
- * An absent field stays absent.
+ * An absent optional field stays absent.
  */
 export interface IAutoMovieModelLimit<Dimension extends string = string> {
+  /**
+   * Require an authored value when no measured substitute exists.
+   *
+   * Report its absence at the fixed field independently of errors in other
+   * choices or unresolved bounds. Omit for an optional measurement.
+   */
+  required?: true;
+
   /** Literal or named lower bound in `unit`, or null when unbounded below. */
   minimum: number | Dimension | null;
 
