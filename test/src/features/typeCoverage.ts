@@ -1,10 +1,5 @@
 import * as archetypes from "@automovie/archetypes";
 import * as compiler from "@automovie/compiler";
-import * as compilerEnvironment from "@automovie/compiler/environment";
-import * as compilerFilm from "@automovie/compiler/film";
-import * as compilerHuman from "@automovie/compiler/human";
-import * as compilerModel from "@automovie/compiler/model";
-import * as compilerMotion from "@automovie/compiler/motion";
 import * as engine from "@automovie/core";
 import * as evidence from "@automovie/evidence";
 import * as exchange from "@automovie/exchange";
@@ -27,18 +22,13 @@ import * as cli from "automovie";
 /**
  * Bring every package's public entry into the test program.
  *
- * The test ttsc watch checks only the files the program reaches. Importing each package index
+ * The test program checks only the files it reaches. Importing each package index
  * and using it once makes the watch type-check all package sources. Nothing runs this module.
  */
 export const typeCoverage = {
   archetypes,
   cli,
   compiler,
-  compilerEnvironment,
-  compilerFilm,
-  compilerHuman,
-  compilerModel,
-  compilerMotion,
   engine,
   evidence,
   exchange,

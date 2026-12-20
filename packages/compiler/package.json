@@ -1,7 +1,7 @@
 {
   "name": "@automovie/compiler",
   "version": "0.5.1",
-  "description": "AutoMovie compiler runtime and independent model, environment, Human, motion and film entry points",
+  "description": "AutoMovie compiler for models, environments, Human figures, motion and film",
   "main": "src/index.ts",
   "scripts": {
     "test": "vitest run",
@@ -36,46 +36,6 @@
         "types": "./lib/index.d.ts",
         "import": "./lib/index.mjs",
         "default": "./lib/index.mjs"
-      },
-      "./package.json": "./package.json",
-      "./model": {
-        "types": "./lib/model/index.d.ts",
-        "default": "./lib/model/index.mjs"
-      },
-      "./environment": {
-        "types": "./lib/environment/index.d.ts",
-        "default": "./lib/environment/index.mjs"
-      },
-      "./human": {
-        "types": "./lib/human/index.d.ts",
-        "default": "./lib/human/index.mjs"
-      },
-      "./motion": {
-        "types": "./lib/motion/index.d.ts",
-        "default": "./lib/motion/index.mjs"
-      },
-      "./film": {
-        "types": "./lib/film/index.d.ts",
-        "default": "./lib/film/index.mjs"
-      }
-    },
-    "typesVersions": {
-      "*": {
-        "model": [
-          "lib/model/index.d.ts"
-        ],
-        "environment": [
-          "lib/environment/index.d.ts"
-        ],
-        "human": [
-          "lib/human/index.d.ts"
-        ],
-        "motion": [
-          "lib/motion/index.d.ts"
-        ],
-        "film": [
-          "lib/film/index.d.ts"
-        ]
       }
     }
   },
@@ -100,31 +60,6 @@
     "node": ">=22.23.2"
   },
   "exports": {
-    ".": "./src/index.ts",
-    "./model": "./src/model/index.ts",
-    "./environment": "./src/environment/index.ts",
-    "./human": "./src/human/index.ts",
-    "./motion": "./src/motion/index.ts",
-    "./film": "./src/film/index.ts",
-    "./package.json": "./package.json"
-  },
-  "typesVersions": {
-    "*": {
-      "model": [
-        "src/model/index.ts"
-      ],
-      "environment": [
-        "src/environment/index.ts"
-      ],
-      "human": [
-        "src/human/index.ts"
-      ],
-      "motion": [
-        "src/motion/index.ts"
-      ],
-      "film": [
-        "src/film/index.ts"
-      ]
-    }
+    ".": "./src/index.ts"
   }
 }
