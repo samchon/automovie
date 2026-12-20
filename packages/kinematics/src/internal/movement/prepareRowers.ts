@@ -14,7 +14,10 @@ import type { IRoute } from "./IRoute";
 import { sampleRoute } from "./sampleRoute";
 
 function ease(u: number): number {
-  return Unit.smootherstep(Math.max(0, Math.min(1, u)));
+  // Evaluate the upper half by symmetry. The expanded polynomial can
+  // exceed one near the endpoint and would drive the slide past its stop.
+  if (u <= 0 || u >= 1) return u <= 0 ? 0 : 1;
+  return u <= 0.5 ? Unit.smootherstep(u) : 1 - Unit.smootherstep(1 - u);
 }
 
 /** Resolve the two edges of each blade from its measured oarlock geometry.
@@ -37,13 +40,16 @@ export function prepareRowers(
     used.add(link);
     return joint.limit;
   }
-  const seats: { link: string; travel: number }[] = [];
+  const seats: { link: string; from: number; to: number }[] = [];
   const blades: ((travels: Record<string, number>, pulling: boolean, f: number) => void)[] = [];
   for (const row of hull.rowers) {
     if (row.slide !== undefined) {
       const limit = claim(row.slide, "prismatic");
       if (!slide || !limit || !(limit.min <= 0 && limit.max > 0)) return null;
-      seats.push({ link: row.slide, travel: limit.max });
+      const from = slide.travel?.catch ?? 0;
+      const to = slide.travel?.finish ?? limit.max;
+      if (!(from >= 0 && from < to && to <= limit.max && Number.isFinite(to))) return null;
+      seats.push({ link: row.slide, from, to });
     }
     if (!row.oars.length) return null;
     for (const oar of row.oars) {
@@ -96,6 +102,7 @@ export function prepareRowers(
       });
     }
   }
+  if (slide?.travel && !seats.length) return null;
   function turns(sample: IRoute.ISample, t: number): number {
     const n = (offsets[sample.index]! + sample.distance) / stroke;
     const nearest = Math.round(n);
@@ -118,7 +125,7 @@ export function prepareRowers(
     if (slide) {
       const seat = pulling ? ease(u / slide.driveEnd) :
         1 - ease((u - slide.recoveryStart) / (1 - slide.recoveryStart));
-      for (const { link, travel } of seats) travels[link] = travel * seat;
+      for (const { link, from, to } of seats) travels[link] = from * (1 - seat) + to * seat;
     }
     for (const blade of blades) blade(travels, pulling, f);
   }

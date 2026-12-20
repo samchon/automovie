@@ -64,6 +64,25 @@ test("a sculling shell carries its synchronized oars over the authored course", 
     boat,
   );
   assert.ok(plan.instants.some((instant) => instant.name === "catch1"));
+  const cycle = plan.cycles.find(({ name }) => name === "stroke");
+  assert.ok(cycle);
+  for (const { time, name } of plan.instants.filter(({ name }) => name.startsWith("catch"))) {
+    assert.equal(cycle.phase(time), 0);
+    assert.equal("catch" + cycle.count(time), name);
+  }
+  // Include both sides of the seat stops and the feathered recovery.
+  for (const time of [2.5576, 2.5576 - Number.EPSILON * 2, 2.75, 2.2, 2, 0]) {
+    const { travels } = plan.pose(time);
+    for (const id of ["bow", "stroke"]) {
+      assert.ok(travels[id + "Slide"]! >= 0 && travels[id + "Slide"]! <= 0.48);
+      for (const side of ["Left", "Right"]) {
+        const handle = id + side;
+        assert.ok(Math.abs(travels[handle + "Sweep"]!) <= 60);
+        assert.ok(travels[handle + "Dip"]! >= -20 && travels[handle + "Dip"]! <= 15);
+        assert.equal(travels[handle + "Feather"], time === 2.75 ? 90 : 0);
+      }
+    }
+  }
   const travelled: number = plan.pose(plan.end).root.position.z - plan.pose(0).root.position.z;
   assert.ok(Math.abs(travelled - 30) <= 1e-3, `it travels ${travelled} m`);
 });

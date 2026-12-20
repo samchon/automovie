@@ -34,6 +34,7 @@ import type { ITravelTrack } from "../human-travel/ITravelTrack";
 import { motionFailure } from "../motion/motionFailure";
 import type { IRig } from "../performance/retainedRigs";
 import type { IHumanAction } from "./IHumanAction";
+import { prepareLeanSequence } from "./prepareLeanSequence";
 import { prepareLimbFit } from "./prepareLimbFit";
 import { prepareLook } from "./prepareLook";
 import { prepareOpenPalm } from "./prepareOpenPalm";
@@ -90,6 +91,9 @@ export function prepareHumanTracks(
     const fixed = station && ((id: string, site?: string) => station(id, site, row.interval.end));
     const firstContact = contacts.length;
     let flying = false;
+    const leans = rig && parts.length > 1 && parts.some((part) => part.type === "trunkLean")
+      ? prepareLeanSequence(parts, times, placement, entered, rig) : undefined;
+    if (leans && !leans.success) return leans;
     for (const part of parts) {
       if (part.type === "cue" || (part.type === "intercept" && action.intercept)) continue;
       if (pending && (part.type === "drive" || part.type === "keepClear")) continue;
@@ -290,7 +294,9 @@ export function prepareHumanTracks(
           if (!bindFit(`${part.props.side}Arm`)) return motionFailure("motion.palm", "reference", part.props.side,
             "a complete arm chain", "The reaching hand cannot be posed.");
         }
+        if (leans && part.type === "trunkLean" && part !== leans.first) continue;
         const hand = part.type === "poseKeys" ? undefined
+          : leans && part === leans.first ? leans
           : look ? prepareLook(part, times, subject.id, placement, entered, rig, tracks,
             part.type === "lookAt" && part.props.track === "frozen" && frozen
               ? (id, site) => frozen(id, site, times.get(part.props.start) ?? row.entry) : fixed)

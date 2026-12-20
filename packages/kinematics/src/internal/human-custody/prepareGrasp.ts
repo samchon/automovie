@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
@@ -13,6 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { rigSite } from "../performance/retainedRigs";
 import { motionFailure } from "../motion/motionFailure";
 import type { ICustodyAction } from "./ICustodyAction";
 import type { IHold } from "./IHold";
@@ -103,7 +105,17 @@ export function prepareGrasp(
     handle = use.value.handle;
     fitted = use.value.pose;
   }
-  const atHandle = (instant: Reader.IInstant) => live ? props.carrier?.(prop, target.site, instant)
+  const rowing = live && context.rowing?.hull === prop ? context.rowing : undefined;
+  // An overhand scull grip points the fingers down, with the hand's
+  // transverse axis along the loom. The oarlock carries both axes.
+  const grasp = rowing && Q.multiply(Q.multiply(
+    Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(side === "left" ? 90 : -90),
+    Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(-90)), grip.frame.rotation);
+  const carried = (instant: Reader.IInstant): Frame | undefined => {
+    const frame = props.carrier?.(prop, target.site, instant);
+    return frame && grasp ? { position: frame.position, rotation: Q.multiply(frame.rotation, grasp) } : frame;
+  };
+  const atHandle = (instant: Reader.IInstant) => live ? carried(instant)
     : drive ? drive.at(prop, target.site, instant, entry)
     : Rigid.prepareCompose(entry)(handle);
   const targetFrame = atHandle({ filmSecond: time });
@@ -136,8 +148,29 @@ export function prepareGrasp(
     });
     return { success: true, value: held };
   }
+  let seated: Reader.ISubject | undefined;
+  if (rowing) {
+    const station = props.carrier?.(prop, rowing.seat, { filmSecond: time });
+    const seat = owner.bones && rigSite(rig, owner.bones, "seat");
+    const shoulder = owner.bones?.[Index[side === "left" ? "leftUpperArm" : "rightUpperArm"]];
+    const elbow = owner.bones?.[Index[side === "left" ? "leftLowerArm" : "rightLowerArm"]];
+    const wrist = owner.bones?.[Index[side === "left" ? "leftHand" : "rightHand"]];
+    if (!station || !seat || !shoulder || !elbow || !wrist)
+      return motionFailure("motion.custody", "reference", prop,
+        "a measured seat and arm", "The rower's attachment is unavailable.");
+    const rotation = owner.root.rotation;
+    const position = V.subtract(station.position, Q.rotateVector(rotation, seat.position));
+    const root = { position, rotation };
+    const reach = V.distance(shoulder.worldPosition, elbow.worldPosition) +
+      V.distance(elbow.worldPosition, wrist.worldPosition) + V.length(grip.frame.position);
+    const distance = V.distance(Rigid.preparePoint(root)(shoulder.worldPosition), targetFrame.position);
+    if (distance > reach) return motionFailure("motion.custody", "reach", distance,
+      "an oar handle within " + reach + " m of the shoulder",
+      "The handle lies outside the seated arm's reach at the catch.", ["target", "site"]);
+    seated = { ...owner, root };
+  }
   const approach = prepareApproach(context, side, start, time, targetFrame,
-    (request.take || bar) && !held && !live && !drive ? owner : undefined, fitted);
+    (request.take || bar) && !held && !live && !drive ? owner : seated, fitted);
   if (!approach.success) return approach;
   // The performance ends on its left limit. The hand arrives but no
   // outgoing grip is displayed at a closure on that boundary.

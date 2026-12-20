@@ -204,7 +204,8 @@ export function prepareCustody(
         const at = props.carrier?.(prop, undefined, { filmSecond: row.entry });
         if (!at) return motionFailure("motion.custody", "reference", prop, "an independent handle carrier",
           "No placement is available for the moving station.");
-        const grasp = prepareGrasp(context, { ...part.props, take: false }, undefined, at, custody, contacts, terminal);
+        const grasp = prepareGrasp(context, { ...part.props, take: false }, undefined, at, custody, contacts,
+          context.rowing?.hull === prop ? row.interval.end : terminal);
         return grasp.success ? done : grasp;
       }
       if (!item || prop === undefined) return motionFailure("motion.custody", "reference", prop ?? null,
@@ -376,7 +377,13 @@ export function prepareCustody(
       continue;
     const support = parts.find((p) => p.type === "support");
     const bearing = support?.props.contacts?.find((c) => c.effector.type === "held")?.effector;
+    const ride = parts.find((p) => p.type === "ride");
+    const seat = ride?.props.posture === "seat" && ride.props.feet ? ride.props.site : undefined;
+    const rowing = seat?.type === "site" && seat.entity && timing.entities?.some((item) =>
+      item.performer === seat.entity && item.clock.route?.rowing)
+      ? { hull: seat.entity, seat: seat.site } : undefined;
     const context: ICustodyAction = {
+      rowing,
       bearing: bearing?.type === "held" ? bearing.prop : undefined,
       row, arms, props, rigs, moving, base: base ?? (() => undefined),
       times: new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond])),

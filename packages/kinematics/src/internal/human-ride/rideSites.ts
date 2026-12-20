@@ -27,7 +27,7 @@ export function rideSites(actions: readonly IHumanAction[], id: string): readonl
           (part.props.part === "seat" || part.props.part === "leftUpperLeg" || part.props.part === "rightUpperLeg" ||
             part.props.part === "leftFoot" || part.props.part === "rightFoot"))
         sites.add(part.props.support.point);
-      else if (part.type === "gripOn" && part.props.take === false && part.props.target.type === "site")
+      else if (part.type === "gripOn" && part.props.take !== true && part.props.target.type === "site")
         select(part.props.target);
       else if (part.type === "footPlant" && part.props.track === "live") {
         const { side, point, target } = part.props;

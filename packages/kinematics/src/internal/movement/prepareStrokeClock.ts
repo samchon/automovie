@@ -1,4 +1,4 @@
-﻿import type { IAutoMovieMotionRowing } from "@automovie/interface";
+import type { IAutoMovieMotionRowing } from "@automovie/interface";
 
 import type { IEntityClock } from "./IEntityClock";
 import type { IRoute } from "./IRoute";
@@ -43,11 +43,15 @@ export function prepareStrokeClock(clock: IEntityClock, rowing: IAutoMovieMotion
     length += leg.length;
   }
   const total = length / stroke;
-  if (!(total > 0 && Number.isSafeInteger(Math.ceil(total)))) return null;
+  // Two events per whole stroke plus the opening catch must fit in the
+  // serializable sequence alongside all existing route events.
+  if (!(total > 0 && Math.ceil(total) * 2 + 1 + clock.instants.length < 0x1_0000_0000)) return null;
   const when = (turns: number): number => {
     if (turns >= total) return route.end;
     const d = turns * stroke;
     const i = routeIndex(offsets, d, (v) => v);
+    // At a pause the distance is attained on arrival, before departure.
+    if (i && d === offsets[i]) return route.legs[i - 1]!.end;
     return atDistance(route.legs[i]!, d - offsets[i]!);
   };
   const instants = [...clock.instants];

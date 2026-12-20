@@ -13,6 +13,7 @@ import type { IArmTrack } from "./IArmTrack";
 export interface ICustodyAction {
   readonly row: Reader.IAction;
   readonly bearing?: string;
+  readonly rowing?: { readonly hull: string; readonly seat: string };
   readonly props: IRetainedProps;
   readonly rigs: Rigs;
   readonly times: ReadonlyMap<string, number>;
