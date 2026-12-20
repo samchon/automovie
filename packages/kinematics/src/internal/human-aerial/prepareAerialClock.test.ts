@@ -1,6 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import { AutoMovieGeometryGravity as Gravity, AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
 import type { IAutoMovieMotionHumanFlightCourse as Course, IAutoMovieRigidTransform as Frame } from "@automovie/interface";
+import { AutoMoviePhysicsPhysicalAirOperations as Air } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -77,4 +78,35 @@ test("air resistance needs measured mass and missing canopy dynamics never becom
   assert.ok(fall.value.seconds > 2 / Math.sqrt(g));
   assert.ok(fall.value.velocity.y < 0 && fall.value.velocity.y > -2 * Math.sqrt(g));
   assert.ok(nclose(fall.value.exit.position.y, 0, tolerance));
+});
+
+test("short falls retain the incident speed on either side of terminal velocity", () => {
+  // Unit inverse drag length makes terminal speed sqrt(g). During this
+  // displacement the fractional speed change is below binary64 resolution.
+  const height: number = 1e-17;
+  for (const ratio of [0.5, 1, 2, 1e6]) {
+    const speed: number = ratio * Math.sqrt(g);
+    const plan = prepareAerialClock({
+      entry: { ...entry, position: { ...entry.position, y: height } },
+      measure: () => Air.AIR_DENSITY,
+      parts: [{ type: "flightFall", props: { start: "start", end: "end", drag: 2,
+        velocity: { x: 0, y: -speed, z: 0 } } }],
+    });
+    assert.ok(plan.success);
+    assert.ok(nclose(plan.value.seconds * speed / height, 1, tolerance));
+    assert.ok(nclose(-plan.value.velocity.y / speed, 1, tolerance));
+  }
+});
+
+test("a long terminal descent takes distance divided by speed even beyond the exponential range", () => {
+  const speed: number = Math.sqrt(g);
+  const plan = prepareAerialClock({
+    entry: { ...entry, position: { ...entry.position, y: 1000 } },
+    measure: () => Air.AIR_DENSITY,
+    parts: [{ type: "flightFall", props: { start: "start", end: "end", drag: 2,
+      velocity: { x: 0, y: -speed, z: 0 } } }],
+  });
+  assert.ok(plan.success);
+  assert.ok(nclose(plan.value.seconds, 1000 / speed, tolerance));
+  assert.ok(nclose(plan.value.velocity.y, -speed, tolerance));
 });
