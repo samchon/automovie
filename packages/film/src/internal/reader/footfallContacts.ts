@@ -1,6 +1,6 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
-  AutoMovieAcousticMaterial, IAutoMovieCompilerRequest, IAutoMovieEnvironmentGround,
+  AutoMovieAcousticMaterial, IAutoMovieCompilerRequest, IAutoMovieEnvironment, IAutoMovieEnvironmentGround,
   IAutoMovieFilmView, IAutoMoviePerformanceReader, IAutoMovieProductionSoundEvent,
 } from "@automovie/interface";
 
@@ -13,6 +13,7 @@ import type { IShotReader } from "./IShotReader";
 export function footfallContacts(
   request: IAutoMovieCompilerRequest, binding: IBinding, reader: IAutoMoviePerformanceReader,
   stage: IAutoMovieFilmView["environment"], draws: IAutoMovieFilmView["draws"],
+  placed: ReadonlyMap<string, IAutoMovieEnvironment.IPlacement>,
 ): IShotReader["footfalls"] {
   const contacts: Map<string, IAutoMovieProductionSoundEvent.IContact> = new Map();
   const footwear: Map<string, AutoMovieAcousticMaterial> = new Map();
@@ -20,9 +21,10 @@ export function footfallContacts(
     const id: string = step.performer;
     if (!footwear.has(id)) {
       const selected: IBinding["models"][number] | undefined = binding.models.find((item): boolean => item.id === id);
+      const placement: string = placed.get(id)?.id ?? id;
       const shoe: AutoMovieAcousticMaterial | undefined = selected ?
         request.model.product(selected.selection, { type: "scene" }).value?.footwear :
-        draws.find((item): boolean => item.placement === id)?.model.footwear;
+        draws.find((item): boolean => item.placement === placement)?.model.footwear;
       footwear.set(id, shoe ?? "soft");
     }
     const { x, y, z } = step.point;

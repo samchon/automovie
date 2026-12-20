@@ -53,8 +53,8 @@ export function inspectSample(
   let exception: string | null = null;
   let sweep: IAutoMovieCompilerFilm.ISweep | null = null;
   for (const point of points) {
-    const shapes: IAutoMovieEnvironmentCollisionShape[] = candidates([...reader.obstacles, ...view.performance.shapes],
-      from, point, radius, check.check === "visibility" ? region?.performer : undefined);
+    const shapes: IAutoMovieEnvironmentCollisionShape[] = candidates(reader.obstacles, from, point, radius,
+      view.performance.shapes, check.check === "visibility" ? region?.performer : undefined);
     for (const shape of shapes) {
       const hit: ReturnType<typeof queries.check> = queries.check(request, { from, to: point, radius, shapes: [shape] });
       if (!hit.success) return sample;

@@ -22,7 +22,9 @@ import { cameraParent } from "./cameraParent";
 import { candidates } from "./candidates";
 import { contactParticipants } from "./contactParticipants";
 import { footfallContacts } from "./footfallContacts";
+import { placedSubjects } from "./placedSubjects";
 import { practicalMaterials } from "./practicalMaterials";
+import { restObstacles } from "./restObstacles";
 import { surfaceGraphics } from "./surfaceGraphics";
 
 export function prepareShot(
@@ -101,8 +103,6 @@ export function prepareShot(
   const world: ReturnType<IAutoMovieCompilerEnvironment["collisionWorld"]> | null =
     physical && stage ? request.environment.collisionWorld(stage) : null;
   if (world && !world.success) return fault("clearance", "The environment collision index is unavailable.");
-  const obstacles: readonly IAutoMovieEnvironmentCollisionShape[] = world ?
-    [...world.value.anchored, ...world.value.movable] : [];
   function anchor(path: IAutoMovieEnvironmentAnchor["path"]): IAutoMovieRigidTransform | null {
     return stage ? request.environment.anchor({ environment: stage, path }).value?.frame ?? null : null;
   }
@@ -121,6 +121,9 @@ export function prepareShot(
   }
   const opening: ReturnType<typeof reader.read> = reader.read({ filmSecond: held ?? interval[0] });
   if (!opening.success) return fault("source", "The opening or held pose is unavailable.");
+  const placed: ReturnType<typeof placedSubjects> = stage && (world || retainSource) ?
+    placedSubjects(stage.placements, opening.value.performers) : new Map();
+  const obstacles: readonly IAutoMovieEnvironmentCollisionShape[] = world ? restObstacles(world.value, placed) : [];
   const openingSecond: number = opening.value.filmSecond;
   const initial: IAutoMovieResolvedCamera | null = desired(opening.value);
   if (!initial) return fault("placement", placement.type === "single" ?
@@ -139,7 +142,7 @@ export function prepareShot(
         targetPoint(inputs, sample.value, safe, second - start);
       if (!from || !pose) return fault("clearance", "The safe point or intended camera is unavailable.");
       const shapes: IAutoMovieEnvironmentCollisionShape[] = candidates(
-        [...obstacles, ...sample.value.shapes], from, pose.position, clearance.radius,
+        obstacles, from, pose.position, clearance.radius, sample.value.shapes,
         "performer" in safe ? safe.performer : undefined,
       );
       const sweep: ReturnType<typeof queries.push> = queries.push(request, { from, to: pose.position, radius: clearance.radius, shapes });
@@ -179,8 +182,8 @@ export function prepareShot(
       environment: stage, draws, lighting, camera, projection: gate, focus, focusPoint, lens, settings, ...optics,
     } };
   }
-  const contacts: IShotReader["contacts"] = retainSource ? contactParticipants(request.model, binding, stage) : new Map();
+  const contacts: IShotReader["contacts"] = retainSource ? contactParticipants(request.model, binding, stage, placed) : new Map();
   const footfalls: IShotReader["footfalls"] = retainSource && reader.footfalls.length ?
-    footfallContacts(request, binding, reader, stage, draws) : new Map();
+    footfallContacts(request, binding, reader, stage, draws, placed) : new Map();
   return { success: true, value: { binding, reader, original: source.value!, stage, inputs, obstacles, pushes, contacts, footfalls, read } };
 }

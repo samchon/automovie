@@ -2,6 +2,7 @@ import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovi
 import type { IAutoMoviePerformanceReader, IAutoMovieSequenceShot } from "@automovie/interface";
 
 import type { IShotReader } from "./IShotReader";
+import { eventSubject } from "./eventSubject";
 
 export function continuity(
   previous: IShotReader,
@@ -20,10 +21,7 @@ export function continuity(
     const sample: ReturnType<typeof reader.reader.read> = reader.reader.read(
       left ? { filmSecond, side: "left" } : { filmSecond });
     if (!sample.success) return null;
-    const subjects: IAutoMoviePerformanceReader.ISubject[] = sample.value.performers.filter(
-      (subject: IAutoMoviePerformanceReader.ISubject): boolean => subject.id === requirement.node ||
-        subject.placement?.path[0] === requirement.node);
-    return subjects.length === 1 ? subjects[0]! : null;
+    return eventSubject({ performance: sample.value, environment: reader.stage }, requirement.node)?.performer ?? null;
   }
   const a: IAutoMoviePerformanceReader.ISubject | null = select(previous, before, true);
   const b: IAutoMoviePerformanceReader.ISubject | null = select(current, after, false);

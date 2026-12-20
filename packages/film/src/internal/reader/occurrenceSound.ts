@@ -62,8 +62,8 @@ export function occurrenceSound(
       sources.push({ centroid: resolved.position, count: 1, variance: 0 });
       if (declaration.kind !== "contact") continue;
       const performer = resolved.performer;
-      const placement: string = performer?.placement?.path[0] ?? subject;
-      const fixed = view.draws.find((item): boolean => item.placement === placement)?.model;
+      const fixed = resolved.placement === null ? undefined :
+        view.draws.find((item): boolean => item.placement === resolved.placement)?.model;
       participants.push(reader.contacts.get(subject) ?? { subject, material: fixed?.acoustic ?? "soft",
         sizeMeters: CONTACT_MODES.referenceSizeMeters });
       const speed: IAutoMovieVector3 | null | undefined = subject === striker ? velocity : performer?.velocity;
