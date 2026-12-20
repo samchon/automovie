@@ -1,3 +1,4 @@
+import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeJumpPit } from "../../models/sport/field/AutoMovieArchetypeJumpPit";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
@@ -5,14 +6,11 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 export const jumpPitCases: Readonly<Record<string, IArchetypeCase>> = {
   "jump-pit-10-m": {
     create: () =>
-      AutoMovieArchetypeJumpPit.create(
-        {
-          boardLength: 1.22,
+      AutoMovieArchetypeJumpPit.create({ location: { file: "src/executable/cases/jumpPitCases.ts", line: 9, column: 7 },  ...SPORT_INPUTS.jumpPit, boardLength: 1.22,
           boardWidth: 0.2,
           gap: 2,
           reach: 10,
-          width: 2.8,
-        },
+          width: 2.8, },
         11,
       ),
     promises: [

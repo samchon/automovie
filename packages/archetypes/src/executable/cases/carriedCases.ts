@@ -1,3 +1,4 @@
+import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeFootballFlag } from "../../models/sport/equipment/AutoMovieArchetypeFootballFlag";
 import { AutoMovieArchetypeLacrosseCrosse } from "../../models/sport/equipment/AutoMovieArchetypeLacrosseCrosse";
 import { AutoMovieArchetypeLariat } from "../../models/sport/equipment/AutoMovieArchetypeLariat";
@@ -24,7 +25,7 @@ const RIMS: string[] = Array.from({ length: 12 }, (_, i: number): string => `rim
 /** The implements a player carries, wears or swings: a flag, crosse, lariat, mallet and baton. */
 export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
   "carried-football-flag": {
-    create: () => AutoMovieArchetypeFootballFlag.create({}, 1),
+    create: () => AutoMovieArchetypeFootballFlag.create({ location: { file: "src/executable/cases/carriedCases.ts", line: 28, column: 19 },  ...SPORT_INPUTS.footballFlag,  }, 1),
     promises: [
       {
         name: "the strip hangs down from its socket at the origin",
@@ -40,7 +41,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "carried-lacrosse-crosse": {
-    create: () => AutoMovieArchetypeLacrosseCrosse.create({}, 3),
+    create: () => AutoMovieArchetypeLacrosseCrosse.create({ location: { file: "src/executable/cases/carriedCases.ts", line: 44, column: 19 },  ...SPORT_INPUTS.lacrosse,  }, 3),
     promises: [
       {
         name: "the scoop is on the floor",
@@ -67,7 +68,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "carried-lariat": {
-    create: () => AutoMovieArchetypeLariat.create({ loop: 1.6, spoke: 1.2 }, 2),
+    create: () => AutoMovieArchetypeLariat.create({ location: { file: "src/executable/cases/carriedCases.ts", line: 71, column: 19 },  ...SPORT_INPUTS.lariat, loop: 1.6, spoke: 1.2 }, 2),
     promises: [
       {
         name: "the hondo knot sits at the loop's far side",
@@ -94,7 +95,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "carried-polo-mallet": {
-    create: () => AutoMovieArchetypePoloMallet.create({ length: 1.3 }, 3),
+    create: () => AutoMovieArchetypePoloMallet.create({ location: { file: "src/executable/cases/carriedCases.ts", line: 98, column: 19 },  ...SPORT_INPUTS.poloMallet, length: 1.3 }, 3),
     promises: [
       {
         name: "the head lies on the ground",
@@ -499,7 +500,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "carried-relay-baton": {
-    create: () => AutoMovieArchetypeRelayBaton.create({}, 4),
+    create: () => AutoMovieArchetypeRelayBaton.create({ location: { file: "src/executable/cases/carriedCases.ts", line: 503, column: 19 },  ...SPORT_INPUTS.relayBaton,  }, 4),
     promises: [
       {
         name: "the baton weighs at least the rule's 50 g",

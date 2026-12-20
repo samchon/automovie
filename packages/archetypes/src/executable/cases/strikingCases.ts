@@ -1,3 +1,4 @@
+import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeCricketBat } from "../../models/sport/equipment/AutoMovieArchetypeCricketBat";
 import { AutoMovieArchetypeCricketWicket } from "../../models/sport/field/AutoMovieArchetypeCricketWicket";
 import { AutoMovieArchetypeCue } from "../../models/sport/equipment/AutoMovieArchetypeCue";
@@ -21,7 +22,7 @@ const INCH: number = 0.0254;
 /** The sticks, bats and clubs that strike, and the wicket they strike at. */
 export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
   "sport-cricket-bat": {
-    create: () => AutoMovieArchetypeCricketBat.create({}, 3),
+    create: () => AutoMovieArchetypeCricketBat.create({ location: { file: "src/executable/cases/strikingCases.ts", line: 25, column: 19 },  ...SPORT_INPUTS.cricketBat,  }, 3),
     promises: [
       {
         name: "the bat stands at the Law's length with the blade's toe on the floor",
@@ -38,7 +39,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "sport-cricket-wicket": {
-    create: () => AutoMovieArchetypeCricketWicket.create({}, 4),
+    create: () => AutoMovieArchetypeCricketWicket.create({ location: { file: "src/executable/cases/strikingCases.ts", line: 42, column: 19 },  ...SPORT_INPUTS.cricketWicket,  }, 4),
     promises: [
       {
         name: "the outer edges of the stumps stand 9 in apart",
@@ -64,7 +65,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "sport-cue": {
-    create: () => AutoMovieArchetypeCue.create({}, 1),
+    create: () => AutoMovieArchetypeCue.create({ location: { file: "src/executable/cases/strikingCases.ts", line: 68, column: 19 },   }, 1),
     promises: [
       {
         name: "the cue is 58 in long",
@@ -86,7 +87,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "sport-field-hockey-stick": {
-    create: () => AutoMovieArchetypeFieldHockeyStick.create({}, 3),
+    create: () => AutoMovieArchetypeFieldHockeyStick.create({ location: { file: "src/executable/cases/strikingCases.ts", line: 90, column: 19 },  ...SPORT_INPUTS.fieldHockey,  }, 3),
     promises: [
       {
         name: "the stick is the rule's 1.05 m long",
@@ -108,7 +109,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "sport-golf-club-iron": {
-    create: () => AutoMovieArchetypeGolfClub.create({ kind: "iron" }, 2),
+    create: () => AutoMovieArchetypeGolfClub.create({ location: { file: "src/executable/cases/strikingCases.ts", line: 112, column: 19 },  ...SPORT_INPUTS.iron, kind: "iron" }, 2),
     promises: [
       {
         name: "the head is soled on the ground",
@@ -135,7 +136,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "sport-golf-tee": {
-    create: () => AutoMovieArchetypeGolfTee.create({ height: 0.0214 }, 7),
+    create: () => AutoMovieArchetypeGolfTee.create({ location: { file: "src/executable/cases/strikingCases.ts", line: 139, column: 19 },  ...SPORT_INPUTS.golfTee, height: 0.0214 }, 7),
     promises: [
       {
         name: "the tee rests on the turf",
@@ -162,7 +163,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "sport-stick-dispatch-ice-hockey": {
-    create: () => AutoMovieArchetypeStick.create({ kind: "iceHockey" }, 3),
+    create: () => AutoMovieArchetypeStick.create({ location: { file: "src/executable/cases/strikingCases.ts", line: 166, column: 19 },  ...SPORT_INPUTS.iceHockey, kind: "iceHockey" }, 3),
     promises: [
       {
         name: "the stick is the rule's 1.63 m long",
@@ -381,7 +382,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "sport-kendo-armour-men": {
-    create: () => AutoMovieArchetypeKendoArmour.create({ kind: "men" }, 2),
+    create: () => AutoMovieArchetypeKendoArmour.create({ location: { file: "src/executable/cases/strikingCases.ts", line: 385, column: 19 },  ...SPORT_INPUTS.men, kind: "men" }, 2),
     promises: [
       {
         name: "the men's shell is its width across",
@@ -415,7 +416,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "sport-ice-hockey-stick": {
-    create: () => AutoMovieArchetypeIceHockeyStick.create({}, 3),
+    create: () => AutoMovieArchetypeIceHockeyStick.create({ location: { file: "src/executable/cases/strikingCases.ts", line: 419, column: 19 },  ...SPORT_INPUTS.iceHockey,  }, 3),
     promises: [
       {
         name: "the stick is the rule's 1.63 m long",

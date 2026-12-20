@@ -1,3 +1,4 @@
+import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeDiscus } from "../../models/sport/equipment/AutoMovieArchetypeDiscus";
 import { AutoMovieArchetypeHammerThrow } from "../../models/sport/equipment/AutoMovieArchetypeHammerThrow";
 import { AutoMovieArchetypeJavelin } from "../../models/sport/equipment/AutoMovieArchetypeJavelin";
@@ -7,7 +8,7 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 /** The implements an athlete throws: the discus, hammer, javelin and shot. */
 export const throwingCases: Readonly<Record<string, IArchetypeCase>> = {
   "throwing-discus-men": {
-    create: () => AutoMovieArchetypeDiscus.create({ kind: "men" }, 3),
+    create: () => AutoMovieArchetypeDiscus.create({ location: { file: "src/executable/cases/throwingCases.ts", line: 11, column: 19 },  kind: "men" }, 3),
     promises: [
       {
         name: "the men's discus weighs the admission 2 kg",
@@ -40,7 +41,7 @@ export const throwingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "throwing-hammer-men": {
-    create: () => AutoMovieArchetypeHammerThrow.create({ kind: "men" }, 3),
+    create: () => AutoMovieArchetypeHammerThrow.create({ location: { file: "src/executable/cases/throwingCases.ts", line: 44, column: 19 },  ...SPORT_INPUTS.hammerThrow, kind: "men" }, 3),
     promises: [
       {
         name: "the rule's 1.215 m runs from the handle's inside to the head's far end",
@@ -62,7 +63,7 @@ export const throwingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "throwing-hammer-women": {
-    create: () => AutoMovieArchetypeHammerThrow.create({ kind: "women" }, 3),
+    create: () => AutoMovieArchetypeHammerThrow.create({ location: { file: "src/executable/cases/throwingCases.ts", line: 66, column: 19 },  ...SPORT_INPUTS.hammerThrow, kind: "women" }, 3),
     promises: [
       {
         name: "the rule's 1.195 m runs from the handle's inside to the head's far end",
@@ -78,7 +79,7 @@ export const throwingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "throwing-javelin-men": {
-    create: () => AutoMovieArchetypeJavelin.create({ kind: "men" }, 2),
+    create: () => AutoMovieArchetypeJavelin.create({ location: { file: "src/executable/cases/throwingCases.ts", line: 82, column: 19 },  ...SPORT_INPUTS.javelin, kind: "men" }, 2),
     promises: [
       {
         name: "the javelin balances on the cord's middle, where the hand grips",
@@ -100,7 +101,7 @@ export const throwingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "throwing-javelin-women": {
-    create: () => AutoMovieArchetypeJavelin.create({ kind: "women" }, 2),
+    create: () => AutoMovieArchetypeJavelin.create({ location: { file: "src/executable/cases/throwingCases.ts", line: 104, column: 19 },  ...SPORT_INPUTS.javelin, kind: "women" }, 2),
     promises: [
       {
         name: "the women's javelin weighs the admission 0.6 kg",
@@ -111,7 +112,7 @@ export const throwingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "throwing-shot-men": {
-    create: () => AutoMovieArchetypeShot.create({ kind: "men" }, 5),
+    create: () => AutoMovieArchetypeShot.create({ location: { file: "src/executable/cases/throwingCases.ts", line: 115, column: 19 },  kind: "men" }, 5),
     promises: [
       {
         name: "the men's shot weighs the admission 7.26 kg",
@@ -122,7 +123,7 @@ export const throwingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "throwing-shot-women": {
-    create: () => AutoMovieArchetypeShot.create({ kind: "women" }, 5),
+    create: () => AutoMovieArchetypeShot.create({ location: { file: "src/executable/cases/throwingCases.ts", line: 126, column: 19 },  kind: "women" }, 5),
     promises: [
       {
         name: "the women's shot weighs the admission 4 kg",

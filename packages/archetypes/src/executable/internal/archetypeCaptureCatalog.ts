@@ -5,7 +5,8 @@ import { CUP_INPUTS, MUG_INPUTS, impactBottle } from "../cases/internal/DRINKWAR
 import { MOTORCYCLE_INPUTS } from "../cases/internal/MOTORCYCLE_INPUTS";
 import { SANITARY_INPUTS } from "../cases/internal/SANITARY_INPUTS";
 import { SPORT_INPUTS } from "../cases/internal/SPORT_INPUTS";
-import { TOOL_INPUTS } from "../cases/internal/TOOL_INPUTS"; import { CART_INPUTS, CART_SPECIMENS } from "../cases/internal/CART_INPUTS";
+import { TOOL_INPUTS } from "../cases/internal/TOOL_INPUTS";
+import { CART_INPUTS, CART_SPECIMENS } from "../cases/internal/CART_INPUTS";
 import { AutoMovieGeometryQuaternion, AutoMovieGeometryTransform } from "@automovie/geometry";
 
 import { AutoMovieArchetypeFish } from "../../models/animals/aquatic/AutoMovieArchetypeFish";
@@ -115,7 +116,7 @@ export function archetypeCaptureCatalog(): Readonly<
           "drinkware",
           AutoMovieArchetypeDrinkware.KINDS,
           (kind: AutoMovieArchetypeDrinkware.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeDrinkware.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 118, column: 13 },  ...DRINKS[kind] }, 17),
+            AutoMovieArchetypeDrinkware.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 119, column: 13 },  ...DRINKS[kind] }, 17),
         ),
       ),
     "small-props": (): IArchetypeCaptureSubject =>
@@ -153,12 +154,12 @@ export function archetypeCaptureCatalog(): Readonly<
           (kind: AutoMovieArchetypeBag.Kind): IAutoMovieModelDeclaration =>
             AutoMovieArchetypeBag.create({ kind }),
         ),
-        box: AutoMovieArchetypeBox.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 156, column: 14 },  width: 0.43, height: 0.33, depth: 0.36, mass: 0.65 }),
+        box: AutoMovieArchetypeBox.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 157, column: 14 },  width: 0.43, height: 0.33, depth: 0.36, mass: 0.65 }),
         ...archetypeCaptureKinds(
           "tool",
           AutoMovieArchetypeTool.KINDS,
           (kind: AutoMovieArchetypeTool.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeTool.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 161, column: 13 },  ...TOOL_INPUTS[kind] }, 17),
+            AutoMovieArchetypeTool.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 162, column: 13 },  ...TOOL_INPUTS[kind] }, 17),
         ),
         ...archetypeCaptureKinds(
           "longTool",
@@ -224,7 +225,7 @@ export function archetypeCaptureCatalog(): Readonly<
           "seat",
           AutoMovieArchetypeSeat.KINDS,
           (kind: AutoMovieArchetypeSeat.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeSeat.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 227, column: 13 },  kind }, 31),
+            AutoMovieArchetypeSeat.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 228, column: 13 },  kind }, 31),
         ),
       ),
     furniture: (): IArchetypeCaptureSubject =>
@@ -233,19 +234,19 @@ export function archetypeCaptureCatalog(): Readonly<
           "bed",
           AutoMovieArchetypeBed.KINDS,
           (kind: AutoMovieArchetypeBed.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeBed.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 236, column: 13 },  kind }, 31),
+            AutoMovieArchetypeBed.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 237, column: 13 },  kind }, 31),
         ),
         ...archetypeCaptureKinds(
           "table",
           AutoMovieArchetypeTable.KINDS,
           (kind: AutoMovieArchetypeTable.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeTable.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 242, column: 13 },  ...TABLES[kind] }, 17),
+            AutoMovieArchetypeTable.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 243, column: 13 },  ...TABLES[kind] }, 17),
         ),
         ...archetypeCaptureKinds(
           "storage",
           AutoMovieArchetypeStorage.KINDS,
           (kind: AutoMovieArchetypeStorage.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeStorage.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 248, column: 13 },  kind }, 31),
+            AutoMovieArchetypeStorage.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 249, column: 13 },  kind }, 31),
         ),
         ...archetypeCaptureKinds(
           "load",
@@ -274,24 +275,24 @@ export function archetypeCaptureCatalog(): Readonly<
           (kind: AutoMovieArchetypeCar.Kind): IAutoMovieModelDeclaration =>
             captureCar(kind, { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 275, column: 13 }),
         ),
-        bicycle: AutoMovieArchetypeBicycle.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 277, column: 18 },  ...BICYCLE_INPUTS }, 17),
+        bicycle: AutoMovieArchetypeBicycle.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 278, column: 18 },  ...BICYCLE_INPUTS }, 17),
         ...archetypeCaptureKinds(
           "motorcycle",
           AutoMovieArchetypeMotorcycle.KINDS,
           (kind: AutoMovieArchetypeMotorcycle.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeMotorcycle.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 282, column: 13 },  ...MOTORCYCLE_INPUTS[kind] }, 17),
+            AutoMovieArchetypeMotorcycle.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 283, column: 13 },  ...MOTORCYCLE_INPUTS[kind] }, 17),
         ),
         ...archetypeCaptureKinds(
           "cart",
           AutoMovieArchetypeCart.KINDS,
           (kind: AutoMovieArchetypeCart.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeCart.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 288, column: 13 },  kind, ...CART_INPUTS[kind], measurements: CART_SPECIMENS }, 1),
+            AutoMovieArchetypeCart.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 289, column: 13 },  kind, ...CART_INPUTS[kind], measurements: CART_SPECIMENS }, 1),
         ),
         ...archetypeCaptureKinds(
           "wheelchair",
           AutoMovieArchetypeWheelchair.KINDS,
           (kind: AutoMovieArchetypeWheelchair.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeWheelchair.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 294, column: 13 },  kind }, 1),
+            AutoMovieArchetypeWheelchair.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 295, column: 13 },  kind }, 1),
         ),
         ...archetypeCaptureKinds(
           "boat",
@@ -320,8 +321,8 @@ export function archetypeCaptureCatalog(): Readonly<
     // The snake straight, and bent 30 degrees at every third joint.
     snake: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
-        snake: AutoMovieArchetypeSnake.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 323, column: 16 },  ...CHAIN_INPUTS.snake }, 17),
-        "snake-bent": { declaration: AutoMovieArchetypeSnake.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 324, column: 38 },  ...CHAIN_INPUTS.snake }, 17), state: {
+        snake: AutoMovieArchetypeSnake.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 324, column: 16 },  ...CHAIN_INPUTS.snake }, 17),
+        "snake-bent": { declaration: AutoMovieArchetypeSnake.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 325, column: 38 },  ...CHAIN_INPUTS.snake }, 17), state: {
           segment3: [30],
           segment6: [-30],
           segment9: [30],
@@ -330,8 +331,8 @@ export function archetypeCaptureCatalog(): Readonly<
     // The fish straight, and curled toward a C-start.
     fish: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
-        fish: AutoMovieArchetypeFish.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 333, column: 15 },  ...CHAIN_INPUTS.fish }, 17),
-        "fish-curled": { declaration: AutoMovieArchetypeFish.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 334, column: 39 },  ...CHAIN_INPUTS.fish }, 17), state: {
+        fish: AutoMovieArchetypeFish.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 334, column: 15 },  ...CHAIN_INPUTS.fish }, 17),
+        "fish-curled": { declaration: AutoMovieArchetypeFish.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 335, column: 39 },  ...CHAIN_INPUTS.fish }, 17), state: {
           segment2: [20],
           segment3: [30],
           segment4: [30],
@@ -469,9 +470,8 @@ export function archetypeCaptureCatalog(): Readonly<
       const carbine =
         AutoMovieArchetypeLongGun.create({ kind: "carbine" });
       return createStillArchetypeCaptureSubject({
-        "door-open": { declaration: AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 472, column: 37 },  hardware: "lever" }, 31), state: { hinge: [70], latch: [45] } },
-        "door-sliding-open": { declaration: AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 473, column: 45 },
-          kind: "sliding",
+        "door-open": { declaration: AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 473, column: 37 },  hardware: "lever" }, 31), state: { hinge: [70], latch: [45] } },
+        "door-sliding-open": { declaration: AutoMovieArchetypeDoor.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 474, column: 45 },  kind: "sliding",
         }, 31), state: {
           slide: [0.6],
         } },
@@ -494,13 +494,11 @@ export function archetypeCaptureCatalog(): Readonly<
           wheel: [90],
         } },
         "bicycle-quarter": { declaration: AutoMovieArchetypeBicycle.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 496, column: 43 },  ...BICYCLE_INPUTS }, 17), state: { crank: [90] } },
-        "toilet-lid-down": { declaration: AutoMovieArchetypeSanitary.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 497, column: 43 },
-          ...SANITARY_INPUTS.toilet,
+        "toilet-lid-down": { declaration: AutoMovieArchetypeSanitary.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 497, column: 43 },  ...SANITARY_INPUTS.toilet,
         }), state: {
           lid: [AutoMovieArchetypeSanitary.LIFT],
         } },
-        "fridge-open": { declaration: AutoMovieArchetypeAppliance.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 502, column: 39 },
-          kind: "refrigerator",
+        "fridge-open": { declaration: AutoMovieArchetypeAppliance.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 501, column: 39 },  kind: "refrigerator",
         }, 31), state: {
           fridgeDoor: [90],
         } },
@@ -509,12 +507,12 @@ export function archetypeCaptureCatalog(): Readonly<
     },
     "sport-venues": (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
-        "pole-vault": AutoMovieArchetypeHighJump.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 512, column: 23 },  kind: "poleVault", ...SPORT_INPUTS.poleVault }, 17),
+        "pole-vault": AutoMovieArchetypeHighJump.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 510, column: 23 },  kind: "poleVault", ...SPORT_INPUTS.poleVault }, 17),
         ...archetypeCaptureKinds(
           "poolEdge",
           AutoMovieArchetypePoolEdge.KINDS,
           (kind: AutoMovieArchetypePoolEdge.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypePoolEdge.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 517, column: 13 },  kind, ...SPORT_INPUTS.poolEdge }, 17),
+            AutoMovieArchetypePoolEdge.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 515, column: 13 },  kind, ...SPORT_INPUTS.poolEdge }, 17),
         ),
         boxingGlove: AutoMovieArchetypeBoxingGlove.create(),
         heavyBag: AutoMovieArchetypeHeavyBag.create(),
@@ -522,19 +520,19 @@ export function archetypeCaptureCatalog(): Readonly<
           "goal",
           AutoMovieArchetypeGoal.KINDS,
           (kind: AutoMovieArchetypeGoal.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeGoal.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 525, column: 13 },  kind, ...SPORT_INPUTS[kind] }, 17),
+            AutoMovieArchetypeGoal.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 523, column: 13 },  ...GOALS[kind] }, 17),
         ),
         ...archetypeCaptureKinds(
           "stick",
           AutoMovieArchetypeStick.KINDS,
           (kind: AutoMovieArchetypeStick.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeStick.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 531, column: 13 },  kind, ...SPORT_INPUTS[kind] }, 17),
+            AutoMovieArchetypeStick.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 529, column: 13 },  ...STICKS[kind] }, 17),
         ),
-        cue: AutoMovieArchetypeCue.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 533, column: 14 },   }, 17),
-        cueTable: AutoMovieArchetypeCueTable.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 534, column: 19 },  ...SPORT_INPUTS.cueTable }, 17),
-        skateboard: AutoMovieArchetypeSkateboard.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 535, column: 21 },  ...SPORT_INPUTS.skateboard }, 17),
-        ski: AutoMovieArchetypeSki.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 536, column: 14 },   }, 17),
-        surfboard: AutoMovieArchetypeSurfboard.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 537, column: 20 },  ...SPORT_INPUTS.surfboard }, 17),
+        cue: AutoMovieArchetypeCue.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 531, column: 14 },  }, 17),
+        cueTable: AutoMovieArchetypeCueTable.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 532, column: 19 },  ...SPORT_INPUTS.cueTable }, 17),
+        skateboard: AutoMovieArchetypeSkateboard.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 533, column: 21 },  ...SPORT_INPUTS.skateboard }, 17),
+        ski: AutoMovieArchetypeSki.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 534, column: 14 },  }, 17),
+        surfboard: AutoMovieArchetypeSurfboard.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 535, column: 20 },  ...SPORT_INPUTS.surfboard }, 17),
       }),
     music: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
@@ -574,4 +572,22 @@ const TABLES = {
   workbench: { kind: "workbench", mass: 85 },
   bar: { kind: "bar", length: 1.8, mass: 79 },
   serviceCounter: { kind: "serviceCounter", size: "length30", mass: 62 },
+} as const;
+
+const GOALS = {
+  footballGoal: { kind: "footballGoal", ...SPORT_INPUTS.footballGoal },
+  fieldHockeyGoal: { kind: "fieldHockeyGoal", ...SPORT_INPUTS.fieldHockeyGoal },
+  iceHockeyGoal: { kind: "iceHockeyGoal", ...SPORT_INPUTS.iceHockeyGoal },
+  lacrosseGoal: { kind: "lacrosseGoal", ...SPORT_INPUTS.lacrosseGoal },
+  handballGoal: { kind: "handballGoal", ...SPORT_INPUTS.handballGoal },
+  basketballHoop: { kind: "basketballHoop", ...SPORT_INPUTS.basketballHoop },
+  volleyballNet: { kind: "volleyballNet", ...SPORT_INPUTS.volleyballNet },
+  tennisNet: { kind: "tennisNet", ...SPORT_INPUTS.tennisNet },
+} as const;
+
+const STICKS = {
+  iceHockey: { kind: "iceHockey", ...SPORT_INPUTS.iceHockey },
+  fieldHockey: { kind: "fieldHockey", ...SPORT_INPUTS.fieldHockey },
+  lacrosse: { kind: "lacrosse", ...SPORT_INPUTS.lacrosse },
+  cricketBat: { kind: "cricketBat", ...SPORT_INPUTS.cricketBat },
 } as const;

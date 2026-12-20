@@ -1,3 +1,4 @@
+import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeHoseLine } from "../../models/props/equipment/AutoMovieArchetypeHoseLine";
 import { AutoMovieArchetypeLure } from "../../models/props/equipment/AutoMovieArchetypeLure";
 import { AutoMovieArchetypeSledgehammer } from "../../models/props/equipment/AutoMovieArchetypeSledgehammer";
@@ -129,7 +130,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "implement-transition-rack": {
-    create: () => AutoMovieArchetypeTransitionRack.create({}, 1),
+    create: () => AutoMovieArchetypeTransitionRack.create({ location: { file: "src/executable/cases/implementCases.ts", line: 133, column: 19 },  ...SPORT_INPUTS.transitionRack,  }, 1),
     promises: [
       {
         name: "the rack's frames stand on the floor",
