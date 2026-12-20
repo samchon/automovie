@@ -1,3 +1,4 @@
+export * from "./AutoMovieFilmLighting";
 export * from "./AutoMovieFilmPass";
 export * from "./AutoMovieFilmRenderNode";
 export * from "./AutoMovieFilmRenderSemanticMask";

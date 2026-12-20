@@ -50,6 +50,7 @@ const channelKey = AutoMovieGeometrySceneGraphOperations.channelKey;
  */
 export function bindScene(
   input: Omit<IAutoMovieResolveInput, "seconds">,
+  copyDeferred: boolean = true,
 ): (t: number) => IAutoMovieResolveOutput {
   const nodes: readonly IAutoMovieNode[] = input.nodes;
   const nodesById: Map<string, IAutoMovieNode> = new Map();
@@ -247,7 +248,7 @@ export function bindScene(
       world,
       localById,
     );
-    return { world, weights, violations, deferredDrivers: structuredClone(deferredDrivers) };
+    return { world, weights, violations, deferredDrivers: copyDeferred ? structuredClone(deferredDrivers) : deferredDrivers };
   };
 }
 
