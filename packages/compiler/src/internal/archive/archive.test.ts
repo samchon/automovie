@@ -13,12 +13,12 @@ const identity: IAutoMovieCompilerStorage.IIdentity = {
   compilerDigest: "sdk", productionDigest: "production", runtime: "node", platform: "win32", architecture: "x64",
 };
 
-test("adopt verified data in a fresh session, rebuild corrupt or mismatched bytes", async () => {
+test("adopt verified data in a fresh session, rebuild corrupt or mismatched bytes", async (): Promise<void> => {
   const files: Map<string, IAutoMovieCompilerStorage.IStored> = new Map();
   let calls: number = 0;
   const storage: IAutoMovieCompilerStorage = {
-    async read(address) { return files.get(address) ?? null; },
-    async store(request) {
+    async read(address: string): Promise<IAutoMovieCompilerStorage.IStored | null> { return files.get(address) ?? null; },
+    async store(request: IAutoMovieCompilerStorage.IWrite): Promise<boolean> {
       assert.equal(request.expected, files.get(request.address)?.generation ?? null);
       files.set(request.address, { bytes: request.bytes, size: request.bytes.length, generation: String(calls) });
       return true;
@@ -32,30 +32,39 @@ test("adopt verified data in a fresh session, rebuild corrupt or mismatched byte
       ++calls;
       return [new Float64Array([-0, NaN]), ctx.member("program", id)?.field("name")?.value];
     });
-    const result = await archive(db, "", bundle, target, storage, () => db.bind("", [])({}, (ctx) =>
+    const result: Awaited<ReturnType<typeof archive>> = await archive(db, "", bundle, target, storage, () => db.bind("", [])({}, (ctx) =>
       ({ success: true, value: operation(ctx, "a") })));
     assert.ok(result.success);
     const read = db.bind("", [])({}, (ctx) => ({ success: true, value: operation(ctx, "a") }));
     assert.deepEqual(read.value, [new Float64Array([-0, NaN]), "left"]);
+    if (result.value.type === "restored") {
+      db.submit("", [program("a", "left", 8)]);
+      const moved = db.bind("", [])({}, (ctx) => ({ success: true, value: operation(ctx, "a") }));
+      assert.deepEqual(moved.value, read.value);
+      assert.equal(calls, 1);
+      db.submit("", [program("a", "right", 9)]);
+      const changed = db.bind("", [])({}, (ctx) => ({ success: true, value: operation(ctx, "a") }));
+      assert.deepEqual(changed.value, [new Float64Array([-0, NaN]), "right"]);
+    }
     return result.value.type;
   }
   assert.equal(await use("one"), "rebuilt");
   assert.equal(await use("one"), "restored");
-  assert.equal(calls, 1);
+  assert.equal(calls, 2);
   files.values().next().value!.bytes[0] ^= 1;
   assert.equal(await use("one"), "rebuilt");
   assert.equal(await use("two"), "rebuilt");
-  assert.equal(calls, 3);
+  assert.equal(calls, 4);
 });
 
-test("reject stale, closed, conflicting and failed asynchronous publication", async () => {
+test("reject stale, closed, conflicting and failed asynchronous publication", async (): Promise<void> => {
   for (const condition of ["edit", "close", "swap", "conflict", "io"]) {
     let current: IAutoMovieCompilerStorage.IIdentity = identity;
     const db: IDatabase = createDatabase({ identity: () => current });
     const operation = query(db, "test", () => 42);
-    const result = await archive(db, "", () => current, target, {
-      async read() { return null; },
-      async store() {
+    const result: Awaited<ReturnType<typeof archive>> = await archive(db, "", () => current, target, {
+      async read(): Promise<null> { return null; },
+      async store(): Promise<boolean> {
         if (condition === "edit") db.submit("", [program("new")]);
         if (condition === "close") db.close();
         if (condition === "swap") current = { ...identity, compilerDigest: "other" };

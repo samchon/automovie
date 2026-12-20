@@ -30,9 +30,11 @@ export function evaluate(
   }
   function valid(memo: IMemo): boolean {
     if (memo.verified === forest.revision) return true;
-    if (memo.restored) return false;
     observe("verify");
     if (forest.modified[memo.durability] <= memo.verified) return true;
+    // A private product has no saved edges. A source-only move is safe,
+    // but its first data edit must rebuild the complete dependency list.
+    if (memo.restored) return false;
     for (const read of memo.reads) {
       if (read.type === "input") {
         if (inputChanged(forest, read)) return false;

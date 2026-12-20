@@ -3,12 +3,14 @@ import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
   IAutoMovieEnvironmentDeclaration,
+  IAutoMovieModelDeclaration,
   IAutoMovieMotionDefinition,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IAutoMovieCompilerExecution } from "../../session";
+import { box } from "../test/box";
 import { guard } from "../test/guard";
 import { program } from "../test/program";
 import { query } from "../test/query";
@@ -91,6 +93,30 @@ test("bound owners shadow the live source without advancing its revision", (): v
   db.submit("", [program("a", "published")]);
   assert.equal(call({}, (ctx) => ({ success: true, value: name(ctx, "a") })).value, "bound");
   assert.equal(read(db, (ctx) => name(ctx, "a")), "published");
+});
+
+test("named projections survive reordering while ordinal projections follow the new slot", (): void => {
+  const db: IDatabase = createDatabase();
+  const model: IAutoMovieModelDeclaration = box();
+  const first: IAutoMovieModelDeclaration["parts"][number] = { ...model.parts[0], color: "#112233" };
+  const second: typeof first = { ...first, id: "second", color: "#445566" };
+  let named: number = 0;
+  let ordinal: number = 0;
+  const byName = query(db, "byName", (ctx, id) => {
+    ++named;
+    return ctx.member("model", id)?.child("parts")?.named("shape")?.child("color")?.value;
+  });
+  const byIndex = query(db, "byIndex", (ctx, id) => {
+    ++ordinal;
+    return ctx.member("model", id)?.child("parts")?.child(0)?.child("color")?.value;
+  });
+  for (const parts of [[first, second], [second, first], [second], [first]]) {
+    assert.ok(db.submit("", [{ ...model, parts }]).success);
+    assert.equal(read(db, (ctx) => byName(ctx, model.id)), parts.includes(first) ? first.color : undefined);
+    assert.equal(read(db, (ctx) => byIndex(ctx, model.id)), parts[0].color);
+  }
+  assert.equal(named, 3);
+  assert.equal(ordinal, 3);
 });
 
 test("verify in order, backdate equal output and propagate decreased durability", () => {
