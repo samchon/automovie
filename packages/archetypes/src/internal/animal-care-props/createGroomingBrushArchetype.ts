@@ -1,29 +1,102 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGroomingBrush } from "../../models/animals/equine/AutoMovieArchetypeGroomingBrush";
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
-import { GROOMING_BRUSH_BANDS } from "./GROOMING_BRUSH_BANDS";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { GROOMING_BRUSH_SOURCE } from "./GROOMING_BRUSH_SOURCE";
 import { GROOMING_BRUSH_UNITS } from "./GROOMING_BRUSH_UNITS";
-import { declareGroomingBrush } from "./declareGroomingBrush";
 
-/** Compile a horse's body brush. */
+/** Keep each maker's three measurements together when filtering by size. */
+function row(length: number, width: number, bristle: number) {
+  return {
+    bands: {
+      length: AutoMovieArchetypeBand.metres(length, length, GROOMING_BRUSH_SOURCE),
+      width: AutoMovieArchetypeBand.metres(width, width, GROOMING_BRUSH_SOURCE),
+      bristle: AutoMovieArchetypeBand.metres(bristle, bristle, GROOMING_BRUSH_SOURCE),
+    },
+  };
+}
+
+/** Lay the bristle tips on the ground and seat the back on their roots. */
 export function createGroomingBrushArchetype(
-  params: AutoMovieArchetypeGroomingBrush.IParams = {},
+  params: AutoMovieArchetypeGroomingBrush.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeGroomingBrush.Affordance,
-  AutoMovieArchetypeGroomingBrush.Dimension
-> {
-  const dimensions =
-    AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeGroomingBrush.Dimension>({
+): IAutoMovieModelDeclaration<AutoMovieArchetypeGroomingBrush.Affordance> {
+  const length = { dimension: "length" } as const;
+  const width = { dimension: "width" } as const;
+  const bristle = { dimension: "bristle" } as const;
+  const backThickness = { dimension: "backThickness" } as const;
+  return {
+    type: "model",
+    id: params.id ?? "groomingBrush",
+    location: params.location,
+    name: "body brush",
+    draw: {
       family: "groomingBrush",
-      units: GROOMING_BRUSH_UNITS,
       seed,
+      units: { ...GROOMING_BRUSH_UNITS, mass: "kg", backThickness: "m" },
       fixed: { ...params },
-      bands: GROOMING_BRUSH_BANDS,
-    });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareGroomingBrush(dimensions.value, params.id),
-  );
+      limits: {
+        mass: { minimum: 0, maximum: null, open: "minimum", required: true,
+          unit: "kg", source: "Weigh the complete brush." },
+        backThickness: { minimum: 0, maximum: null, open: "minimum", required: true,
+          unit: "m", source: "Measure the wooden back." },
+      },
+      choices: {
+        model: {
+          options: {
+            covalliero: row(0.17, 0.08, 0.03),
+            eziGroom: row(0.2, 0.085, 0.025),
+          },
+        },
+      },
+    },
+    parts: [
+      {
+        id: "bristles",
+        color: "#c9b48a",
+        shape: { type: "box", width, height: bristle, depth: length },
+      },
+      {
+        id: "back",
+        color: "#7a4a2a",
+        shape: {
+          type: "box",
+          width,
+          height: backThickness,
+          depth: length,
+        },
+      },
+    ],
+    connections: [
+      {
+        parent: { part: null },
+        child: { part: "bristles", align: { y: "min" } },
+      },
+      {
+        parent: { part: "bristles", align: { y: "max" } },
+        child: { part: "back", align: { y: "min" } },
+      },
+    ],
+    sites: [
+      {
+        id: "grip",
+        kind: "handle",
+        symmetry: "none",
+        at: { part: "back", align: { y: "max" } },
+        grip: "power",
+        aperture: backThickness,
+      },
+      {
+        id: "face",
+        kind: "surface",
+        direction: "normal",
+        at: {
+          part: "bristles",
+          align: { y: "min" },
+          facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+      },
+    ],
+    physics: { mass: { dimension: "mass" }, material: "wood" },
+  };
 }

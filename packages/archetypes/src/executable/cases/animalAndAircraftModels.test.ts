@@ -1,3 +1,4 @@
+import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { CHAIN_INPUTS } from "./internal/CHAIN_INPUTS";
 import assert from "node:assert/strict";
@@ -152,49 +153,58 @@ describe("wild animals' hinges", (): void => {
 });
 
 describe("a grooming brush", (): void => {
-  test("draws the two body brushes read, over 40 seeds", (): void => {
-    for (let seed: number = 0; seed < 40; ++seed) {
-      const brush = requireArchetypeFixture(
-        AutoMovieArchetypeGroomingBrush.create({}, seed),
-      );
-      for (const [along, parts, low, high] of [
-        ["z", null, 0.17, 0.2],
-        ["x", null, 0.08, 0.085],
-        ["y", ["bristles"], 0.025, 0.03],
-      ] as const) {
-        const value: number = size(brush, along, parts);
-        assert.ok(
-          value >= low - 1e-9 && value <= high + 1e-9,
-          `${seed} ${along}: ${value}`,
-        );
-      }
+  const inputs = {
+    location: { file: "src/executable/cases/animalAndAircraftModels.test.ts", line: 155, column: 18 },
+    mass: 0.2,
+    backThickness: 0.02,
+  };
+  function build(seed: number, params: Partial<AutoMovieArchetypeGroomingBrush.IParams> = {}) {
+    return compiler.model.compile(AutoMovieArchetypeGroomingBrush.create({ ...inputs, ...params }, seed));
+  }
+
+  test("draws complete maker rows over 40 seeds", (): void => {
+    const seen = new Set<string>();
+    for (let seed = 0; seed < 40; ++seed) {
+      const brush = requireArchetypeFixture(build(seed));
+      const reader = requireArchetypeFixture(compiler.model.prepare(brush, { tables: ["extent"], sites: [] }));
+      const maker = brush.model.provenance.models.model!;
+      seen.add(maker);
+      const [length, width, bristle] = maker === "covalliero" ? [0.17, 0.08, 0.03] as const : [0.2, 0.085, 0.025] as const;
+      near(archetypeExtent(reader, "z").size, length, "length", 1e-9);
+      near(archetypeExtent(reader, "x").size, width, "width", 1e-9);
+      near(archetypeExtent(reader, "y", ["bristles"]).size, bristle, "bristles", 1e-9);
     }
+    assert.deepEqual(seen, new Set(["covalliero", "eziGroom"]));
+    assert.equal(build(1, { length: 0.17, width: 0.085 }).success, false);
   });
 
   test("stands its bristles on the floor under a 2 cm back, gripped on top", (): void => {
-    const brush = requireArchetypeFixture(
-      AutoMovieArchetypeGroomingBrush.create({ bristle: 0.03 }),
-    );
+    const brush = requireArchetypeFixture(build(1, { bristle: 0.03 }));
+    const reader = requireArchetypeFixture(compiler.model.prepare(brush, {
+      tables: ["extent", "direction"], sites: ["grip", "face"],
+    }));
     for (const [part, low, high] of [
       ["bristles", 0, 0.03],
       ["back", 0.03, 0.05],
     ] as const) {
-      near(span(brush, "y", [part])[0], low, `${part} low`);
-      near(span(brush, "y", [part])[1], high, `${part} high`);
+      const span = archetypeExtent(reader, "y", [part]);
+      near(span.low, low, part);
+      near(span.high, high, part);
     }
-    near(brush.properties.mass, 0.2, "mass");
-    const grip = brush.affordance("grip");
+    near(brush.model.properties.mass, 0.2, "mass");
+    const up = (site: string) => requireArchetypeFixture(reader.read({
+      type: "direction", state: {}, from: { site, axis: "y" },
+    })).unit.y;
+    const grip = brush.model.affordances.find(({ id }) => id === "grip")!;
     near(grip.frame.translation.y, 0.05, "grip");
-    near(AutoMovieArchetypeFrame.axis(grip.frame, "y").y, 1, "grip up");
+    near(up("grip"), 1, "grip up");
     near(grip.aperture!, 0.02, "aperture");
-    const face = brush.affordance("face");
+    const face = brush.model.affordances.find(({ id }) => id === "face")!;
     near(face.frame.translation.y, 0, "face");
-    near(AutoMovieArchetypeFrame.axis(face.frame, "y").y, -1, "face down");
-    const refused = AutoMovieArchetypeGroomingBrush.create({ length: 0.3 });
-    assert.ok(!refused.success, "admitted");
-    assert.deepEqual(
-      refused.errors.map(({ path }) => path),
-      ["length"],
-    );
+    near(up("face"), -1, "face down");
+    const refused = build(1, { length: 0.3 });
+    assert.ok(!refused.success);
+    assert.ok(refused.errors.length > 0);
+    assert.ok(refused.errors.every(({ segments }) => segments.includes("length")));
   });
 });
