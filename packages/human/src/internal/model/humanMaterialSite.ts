@@ -60,6 +60,7 @@ export function humanMaterialSite(site: Site, surface: ReturnType<typeof materia
         site === "kneeLeft" || site === "kneeRight" || site === "palmLeft" || site === "palmRight") {
       let start: Point;
       let direction: Point;
+      let reference: Point = axis;
       if (!mesh.indices) throw new Error("Missing indexed material surface.");
       if (site === "palmLeft" || site === "palmRight") {
         start = V.prepareLerp(origin, toward)(0.5);
@@ -67,14 +68,21 @@ export function humanMaterialSite(site: Site, surface: ReturnType<typeof materia
       } else {
         const region: IAutoMovieHumanoidSurfaceRegions.IDefinition | undefined =
           AutoMovieGeometryKinematicsOperations.HUMANOID_SURFACE_REGION_TABLE[site];
-        const endpoint: string = bone === "chest" ? "neck" :
+        const endpoint: string = site === "shoulderLeft" ? "leftUpperArm" :
+          site === "shoulderRight" ? "rightUpperArm" : bone === "chest" ? "neck" :
           site === "elbowLeft" ? "leftHand" : site === "elbowRight" ? "rightHand" :
           site === "kneeLeft" ? "leftFoot" : site === "kneeRight" ? "rightFoot" :
           site === "thighInnerLeft" ? "leftLowerLeg" : "rightLowerLeg";
         if (!region || region.station.type !== "station" || region.station.bone !== bone ||
             region.station.toward !== endpoint)
           throw new Error(`Missing ${bone}-to-${endpoint} station for ${site}.`);
-        start = V.prepareLerp(origin, toward)(region.station.share);
+        let end = toward;
+        if (endpoint === "leftUpperArm" || endpoint === "rightUpperArm") {
+          if (!surface.value.shoulders) throw new Error("Missing shoulder stations.");
+          end = surface.value.shoulders[endpoint];
+          reference = forward;
+        }
+        start = V.prepareLerp(origin, end)(region.station.share);
         direction = unit(region.direction);
       }
       const hit = exit(start, direction);
@@ -90,7 +98,7 @@ export function humanMaterialSite(site: Site, surface: ReturnType<typeof materia
       const normal = unit(V.cross(V.subtract(vertex(1), a), V.subtract(vertex(2), a)));
       if (!(V.dot(normal, direction) > 0)) throw new Error(`No outward exit for ${site}.`);
       return { success: true, value: {
-        bone, point: V.subtract(hit.point, origin), normal, forward: tangent(axis, normal),
+        bone, point: V.subtract(hit.point, origin), normal, forward: tangent(reference, normal),
       } };
     }
     const tip = site.includes("Tip");

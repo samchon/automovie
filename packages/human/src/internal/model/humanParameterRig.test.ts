@@ -87,6 +87,15 @@ test("a generated skeleton shares its derived tapes and T stations with motion a
       assert.ok(surface.value.normal.z > 0);
       assert.ok(site === "chestLeft" ? surface.value.point.x > 0 : surface.value.point.x < 0);
     }
+    for (const site of ["shoulderLeft", "shoulderRight"] as const) {
+      const surface = compiler.model.product(subject, { type: "humanoidSite", site });
+      if (!surface.success) assert.fail(JSON.stringify(surface.errors));
+      const { bone, point, normal, forward } = surface.value;
+      assert.equal(bone, "chest");
+      assert.ok(site === "shoulderLeft" ? point.x > 0 : point.x < 0);
+      assert.ok(point.y > 0 && normal.y > 0 && forward.z > 0);
+      assert.ok(Math.abs(normal.x * forward.x + normal.y * forward.y + normal.z * forward.z) < 1e-12);
+    }
   } finally {
     compiler.close();
   }

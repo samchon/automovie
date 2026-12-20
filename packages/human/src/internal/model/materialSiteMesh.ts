@@ -26,6 +26,7 @@ interface ISurface {
   bone: Exclude<AutoMovieHumanoidBone, "hips">;
   origin: Point;
   toward: Point;
+  shoulders?: { leftUpperArm: Point; rightUpperArm: Point };
   mesh: ReturnType<typeof humanPolygonMesh>;
 }
 
@@ -95,7 +96,13 @@ export function materialSiteMesh(input: ReturnType<typeof materialSiteInput>): R
     const toward: Point = point(bones[0]!.tip ?? (bone.endsWith("Hand")
       ? bones.find((row: Bone): boolean => row.bone.endsWith("MiddleProximal"))!
       : bones[1]!).position);
-    return { success: true, value: { bone, origin, toward, mesh: humanPolygonMesh(selected) } };
+    const surface: ISurface = { bone, origin, toward, mesh: humanPolygonMesh(selected) };
+    if (bone === "chest")
+      surface.shoulders = {
+        leftUpperArm: point(bones.find((row) => row.bone === "leftUpperArm")!.position),
+        rightUpperArm: point(bones.find((row) => row.bone === "rightUpperArm")!.position),
+      };
+    return { success: true, value: surface };
   } catch (error) {
     return materialSiteFailure(bone, error);
   }
