@@ -1,3 +1,4 @@
+import { LOAD_INPUTS } from "../cases/internal/LOAD_INPUTS";
 import { MOBILITY_INPUTS } from "../cases/internal/MOBILITY_INPUTS";
 import { WRIST_INPUTS } from "../cases/internal/WRIST_INPUTS";
 import { CARE_INPUTS } from "../cases/internal/CARE_INPUTS";
@@ -259,13 +260,13 @@ export function archetypeCaptureCatalog(): Readonly<
           "load",
           AutoMovieArchetypeLoad.KINDS,
           (kind: AutoMovieArchetypeLoad.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeLoad.create({ kind }),
+            AutoMovieArchetypeLoad.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 263, column: 13 },  ...LOAD_INPUTS[kind] }),
         ),
         ...archetypeCaptureKinds(
           "barrel",
           AutoMovieArchetypeBarrel.KINDS,
           (kind: AutoMovieArchetypeBarrel.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeBarrel.create({ kind }),
+            AutoMovieArchetypeBarrel.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 269, column: 13 },  ...LOAD_INPUTS[kind] }, 31),
         ),
         highChair: AutoMovieArchetypeHighChair.create(),
         lectern: AutoMovieArchetypeLectern.create(),

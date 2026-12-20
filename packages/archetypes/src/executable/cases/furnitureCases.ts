@@ -1,3 +1,4 @@
+import { LOAD_INPUTS } from "./internal/LOAD_INPUTS";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeBarrel } from "../../models/furniture/AutoMovieArchetypeBarrel";
 import { AutoMovieArchetypeBookcase } from "../../models/furniture/AutoMovieArchetypeBookcase";
@@ -98,7 +99,7 @@ const lockerSizes = [
 export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
   "furniture-load-crate": {
     create: () =>
-      AutoMovieArchetypeLoad.create({ kind: "crate", mass: 2.5, load: 22.5 }),
+      AutoMovieArchetypeLoad.create({ location: { file: "src/executable/cases/furnitureCases.ts", line: 102, column: 7 },  ...LOAD_INPUTS.crate, load: 22.5 }),
     promises: [
       {
         name: "a crate weighs its own mass and its contents together",
@@ -109,7 +110,7 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "furniture-load-empty-crate": {
-    create: () => AutoMovieArchetypeLoad.create({ kind: "crate", mass: 2.5 }),
+    create: () => AutoMovieArchetypeLoad.create({ location: { file: "src/executable/cases/furnitureCases.ts", line: 113, column: 19 },  ...LOAD_INPUTS.crate }),
     promises: [
       {
         name: "a crate with no contents weighs its own mass",
@@ -120,7 +121,7 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "furniture-load-sack": {
-    create: () => AutoMovieArchetypeLoad.create({ kind: "sack", load: 0 }),
+    create: () => AutoMovieArchetypeLoad.create({ location: { file: "src/executable/cases/furnitureCases.ts", line: 124, column: 19 },  ...LOAD_INPUTS.sack, load: 0 }),
     promises: [
       {
         name: "a sack weighs its full 25 kg",
@@ -182,7 +183,7 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "furniture-barrel-steel-drum": {
-    create: () => AutoMovieArchetypeBarrel.create({ kind: "steelDrum" }, 3),
+    create: () => AutoMovieArchetypeBarrel.create({ location: { file: "src/executable/cases/furnitureCases.ts", line: 186, column: 19 },  ...LOAD_INPUTS.steelDrum }, 3),
     promises: [
       ...barrelHandling(),
       {
@@ -206,7 +207,7 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "furniture-barrel-keg": {
-    create: () => AutoMovieArchetypeBarrel.create({ kind: "keg" }, 3),
+    create: () => AutoMovieArchetypeBarrel.create({ location: { file: "src/executable/cases/furnitureCases.ts", line: 210, column: 19 },  ...LOAD_INPUTS.keg }, 3),
     promises: [
       ...barrelHandling(),
       {
