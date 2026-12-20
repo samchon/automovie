@@ -201,6 +201,8 @@ export type * from "./IAutoMovieMotionHumanPartTrunkHead";
 export type * from "./IAutoMovieMotionHumanPartTrunkLean";
 export type * from "./IAutoMovieMotionHumanPartTrunkTurn";
 export type * from "./IAutoMovieMotionHumanPartTumble";
+export type * from "./IAutoMovieMotionHumanPartTyping";
+export type * from "./IAutoMovieMotionHumanPartVoice";
 export type * from "./IAutoMovieMotionHumanPartWalkSchedule";
 export type * from "./IAutoMovieMotionHumanPartWarpEffector";
 export type * from "./IAutoMovieMotionHumanPartWarpRoot";

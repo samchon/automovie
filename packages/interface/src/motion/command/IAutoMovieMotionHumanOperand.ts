@@ -122,6 +122,8 @@ import type { IAutoMovieMotionHumanPartTrunkHead } from "./IAutoMovieMotionHuman
 import type { IAutoMovieMotionHumanPartTrunkLean } from "./IAutoMovieMotionHumanPartTrunkLean";
 import type { IAutoMovieMotionHumanPartTrunkTurn } from "./IAutoMovieMotionHumanPartTrunkTurn";
 import type { IAutoMovieMotionHumanPartTumble } from "./IAutoMovieMotionHumanPartTumble";
+import type { IAutoMovieMotionHumanPartTyping } from "./IAutoMovieMotionHumanPartTyping";
+import type { IAutoMovieMotionHumanPartVoice } from "./IAutoMovieMotionHumanPartVoice";
 import type { IAutoMovieMotionHumanPartWarpEffector } from "./IAutoMovieMotionHumanPartWarpEffector";
 import type { IAutoMovieMotionHumanPartWarpRoot } from "./IAutoMovieMotionHumanPartWarpRoot";
 
@@ -251,5 +253,7 @@ export type IAutoMovieMotionHumanOperand<Instant extends string = string> =
   | IAutoMovieMotionHumanPartIntercept<Instant>
   | IAutoMovieMotionHumanPartTogether<Instant>
   | IAutoMovieMotionHumanPartTumble<Instant>
+  | IAutoMovieMotionHumanPartTyping<Instant>
+  | IAutoMovieMotionHumanPartVoice<Instant>
   | IAutoMovieMotionHumanPartWarpEffector<Instant>
   | IAutoMovieMotionHumanPartWarpRoot<Instant>;
