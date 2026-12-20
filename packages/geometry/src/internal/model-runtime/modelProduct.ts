@@ -30,7 +30,10 @@ export function modelProduct(
     case "masses": return model.masses;
     case "convexCells": return model.cells;
     case "solids": return record.solids;
-    case "fixedParts": return model.parts.filter((part) => !Object.hasOwn(record.links, part.id)).map((part) => part.id);
+    case "fixedParts": {
+      const lines = new Set(model.spans.map((line) => line.id));
+      return model.parts.filter((part) => !lines.has(part.id) && !Object.hasOwn(record.links, part.id)).map((part) => part.id);
+    }
     case "joints": return record.joints;
     case "drivenParts": return modelDrivers(record);
     case "lines": return model.spans;

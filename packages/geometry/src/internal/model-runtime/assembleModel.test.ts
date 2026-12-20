@@ -685,3 +685,23 @@ test("named and numbered attachments choose the same segment for sites and lines
   assert.equal(record.contacts[0]!.part, end.part);
   assert.deepEqual(end.at, { x: 0, y: 0, z: 0 });
 });
+
+test("a shared nock can leave its orientation free or give it to just one string", (): void => {
+  const bow: IModelInput = { ...panel, joints: [], lines: [
+    { id: "top", from: { part: null, offset: { y: 1 } }, to: { part: null, contact: "pull" }, radius: 0.01 },
+    { id: "bottom", from: { part: null, offset: { y: -1 } }, to: { part: null, contact: "pull" }, radius: 0.01 },
+  ] };
+  const free = compile(bow);
+  assert.deepEqual(free.model.affordances[0]!.frame.rotation, identity().rotation);
+  assert.deepEqual(modelProduct(free, { type: "fixedParts" }), ["leaf"]);
+  assert.ok(free.model.masses.top! > 0);
+  assert.equal(free.solids.top, undefined);
+  const imposed = bow.lines.map((line) => ({ ...line, to: { ...line.to, overhang: 0 } }));
+  assert.notDeepEqual(compile({ ...bow, lines: [imposed[0]!, bow.lines[1]!] }).model.affordances[0]!.frame.rotation,
+    identity().rotation);
+  const conflict = modelAttempt("model.assembly", () => compile({ ...bow, lines: imposed }));
+  assert.ok(!conflict.success);
+  assert.deepEqual(conflict.errors[0]!.segments, ["lines", 1]);
+  assert.match(conflict.errors[0]!.reason, /pull/);
+  assert.throws(() => compile({ ...bow, lines: [{ ...imposed[0]!, from: { part: null, overhang: 0 } }] }));
+});

@@ -83,9 +83,11 @@ export function modelEntity(
       contact: { position: frame.translation, rotation: frame.rotation } });
   }
   const driven: Set<string> = new Set();
+  const lines = new Set(input.lines.map((line) => line.id));
   const groups: Map<string, string[]> = new Map();
   for (const piece of pieces) {
     const element = piece.element;
+    if (lines.has(element.id)) continue;
     if (element.shape.type === "skin") {
       if (owners.has(element.id)) throw new RangeError("A part skin cannot also ride a single joint");
       continue;
