@@ -6,6 +6,36 @@ import { test } from "vitest";
 import { AutoMovieGeometryTransform as Transform } from "../../math/algebra/AutoMovieGeometryTransform";
 import { prepareResolveHelperFollow } from "./prepareResolveHelperFollow";
 
+test("stop both eyelids at contact without changing the input or the next read", () => {
+  const follow = prepareResolveHelperFollow({
+    bones: [],
+    helpers: [
+      {
+        bone: "leftUpperLid", parent: "head", rest: Transform.identity(),
+        constraint: { flexion: { min: 0, max: 30 }, abduction: null, twist: null },
+        closure: { opposite: "leftLowerLid", axis: "flexion", contact: 15 },
+      },
+      {
+        bone: "leftLowerLid", parent: "head", rest: Transform.identity(),
+        constraint: { flexion: { min: -15, max: 0 }, abduction: null, twist: null },
+      },
+    ],
+  });
+  const closed: IAutoMoviePose = {
+    skeleton: "face", root: null, joints: [],
+    helpers: [
+      { bone: "leftUpperLid", flexion: 20, abduction: null, twist: null },
+      { bone: "leftLowerLid", flexion: -10, abduction: null, twist: null },
+    ],
+  };
+  const stopped = follow(closed);
+  assert.equal(stopped.helpers![0]!.flexion, 10);
+  assert.equal(stopped.helpers![1]!.flexion, -5);
+  assert.equal(follow(stopped), stopped);
+  assert.equal(closed.helpers![0]!.flexion, 20);
+  assert.equal(closed.helpers![1]!.flexion, -10);
+});
+
 test("use the last eye angle, stop the lid at its range and clear the last read", () => {
   const follow = prepareResolveHelperFollow({
     bones: [],

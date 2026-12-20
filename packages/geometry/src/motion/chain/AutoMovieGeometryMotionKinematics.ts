@@ -107,9 +107,8 @@ export namespace AutoMovieGeometryMotionKinematics {
    *
    * Keep the rig, topology, source and reference poses, mappings and callbacks
    * unchanged while it is in use. Results borrow the source root and unrelated
-   * joints, so keep those unchanged too. It holds no target and no answer of an
-   * earlier one: `prepareSolveSeededChainFit` fits one target
-   * and `prepareSolveContinuedChainFit` continues a curve to one.
+   * joints, so keep those unchanged too. Each target starts from the same
+   * source unless the caller supplies a continuation seed.
    */
   export interface ISeededChainFitWorkspace {
     /** The prepared source: its request, rest geometry and rig. */
@@ -123,12 +122,6 @@ export namespace AutoMovieGeometryMotionKinematics {
      * frame. The pose must be this workspace's result, with its root, ancestors
      * and intermediate joints unchanged; a result with null preparation uses
      * full FK.
-     *
-     * States actual rotation, fit-result admission and unchanged non-chain
-     * dependencies. Signature only; prepare delegates to the chain-frame
-     * reader. No body is declared here. The signature computes no frame. The
-     * producer documents the joint scan and constant-size FK. The producer owns
-     * prepared-frame reuse. The signature acquires nothing.
      */
     rotation(pose: IAutoMoviePose): IAutoMovieQuaternion;
 

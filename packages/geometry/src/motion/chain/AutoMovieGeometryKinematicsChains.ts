@@ -15,20 +15,12 @@ export namespace AutoMovieGeometryKinematicsChains {
   export type ITwoBonePreparedTarget = ITwoBoneChainPreparedTarget;
 
   /**
-   * Prepare fixed lengths and rest directions at the first actual geometric
-   * solve. The source frames/end must stay unchanged until caller release. Each
-   * target prepares its own reach axis and law-of-cosines lift; a root target
-   * returns null before scalar triangle admission, as in the direct entry.
-   * Source frame inverses/local fore direction are lazy at their original
-   * first-use sites and shared only after successful computation. All candidate
-   * orientations and clinical decomposition remain actual.
+   * Prepare fixed lengths, frame inverses and rest directions for one chain.
    *
-   * Preparation and each new target take constant arithmetic and fixed-size
-   * records. A target's repeated solves omit only identical completed geometry;
-   * every normal still runs the original plane, aim and quaternion formulas.
-   * The caller owns one source reader for a chain operation and each target
-   * reader for that target's search, releasing both on completion or failure.
-   * No target history, candidate result, global cache or callback is retained.
+   * Keep the source frames and target point unchanged while using their
+   * readers. Each target shares its reach axis and lift across bend normals.
+   * A link shorter than one micrometre returns null at preparation. A target
+   * closer than one micrometre to the root returns null at the target read.
    */
   export function prepareTwoBoneChainArticulation(
     props: Pick<

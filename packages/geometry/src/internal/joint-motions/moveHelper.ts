@@ -17,16 +17,12 @@ export function moveHelper(
     flexion: addTurn(helper.flexion, sum.flexion),
     abduction: addTurn(helper.abduction, sum.abduction),
     twist: addTurn(helper.twist, sum.twist),
-    ...(slid
-      ? {
-          translation: {
-            x: (own?.x ?? 0) + sum.translation.x,
-            y: (own?.y ?? 0) + sum.translation.y,
-            z: (own?.z ?? 0) + sum.translation.z,
-          },
-        }
-      : own === undefined
-        ? {}
-        : { translation: own }),
+    ...(slid ? {
+      translation: {
+        x: (own?.x ?? 0) + sum.translation.x,
+        y: (own?.y ?? 0) + sum.translation.y,
+        z: (own?.z ?? 0) + sum.translation.z,
+      },
+    } : {}),
   };
 }

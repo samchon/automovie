@@ -1,9 +1,8 @@
 import type { IAutoMovieSkeleton } from "@automovie/interface";
-
-import { AutoMovieGeometryTransform as Transform } from "../../math/algebra/AutoMovieGeometryTransform";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieGeometryTransform as Transform } from "../../math/algebra/AutoMovieGeometryTransform";
 import { validatePose } from "./validatePose";
 
 test("sparse poses retain independent ROM, membership and scalar findings", () => {
@@ -21,4 +20,12 @@ test("sparse poses retain independent ROM, membership and scalar findings", () =
   ] }, skeleton);
   assert.ok(!result.success);
   assert.equal(result.errors.length, 5);
+  assert.deepEqual(result.errors.map(({ kind, path }) => [kind, path]), [
+    ["type", "$input.skeleton"],
+    ["rom", "$input.joints[0].flexion"],
+    ["type", "$input.joints[1].bone"],
+    ["type", "$input.joints[2].bone"],
+    ["type", "$input.joints[2].twist"],
+  ]);
+  assert.equal(result.errors[1]!.overshoot, 1);
 });

@@ -35,7 +35,7 @@ import { prepareClampJointToSkeleton } from "../joint-rom/prepareClampJointToSke
 export function prepareAddJointMotions(
   skeleton: IAutoMovieSkeleton,
   motions: readonly IAutoMovieJointMotion[],
-  clamp: IAutoMovieClampPose.IJoints = prepareClampJointToSkeleton(skeleton),
+  supplied?: IAutoMovieClampPose.IJoints,
 ): (pose: IAutoMoviePose, weights: readonly number[]) => IAutoMoviePose {
   if (motions.length === 0) return (pose: IAutoMoviePose): IAutoMoviePose => pose;
   const helpers: Map<AutoMovieSkinJoint, IAutoMovieHelperBone> = new Map(
@@ -69,6 +69,12 @@ export function prepareAddJointMotions(
     sum.terms.push({ index, motion });
   });
 
+  // Tongue and lid bindings can contain only helpers. Their own angle and
+  // slide limits suffice, so they need no humanoid joint readers.
+  const clamp: IAutoMovieClampPose.IJoints | undefined = supplied ??
+    (joints.some((sum: ISum): boolean => sum.helper === null)
+      ? prepareClampJointToSkeleton(skeleton)
+      : undefined);
   let active: boolean = false;
   return (pose: IAutoMoviePose, weights: readonly number[]): IAutoMoviePose => {
     if (active) return prepareAddJointMotions(skeleton, motions, clamp)(pose, weights);
@@ -111,7 +117,7 @@ export function prepareAddJointMotions(
     const bones: IAutoMovieJointPose[] = pose.joints.map(
       (joint: IAutoMovieJointPose): IAutoMovieJointPose => {
         const sum: ISum | undefined = slots.get(joint.bone);
-        if (sum === undefined || !sum.moved) return joint;
+        if (sum === undefined || !sum.moved || clamp === undefined) return joint;
         done.add(joint.bone);
         return clamp.values(
           joint.bone,
@@ -134,7 +140,7 @@ export function prepareAddJointMotions(
       if (!sum.moved || done.has(sum.joint)) continue;
       if (sum.helper === null)
         bones.push(
-          clamp.values(
+          clamp!.values(
             sum.joint as AutoMovieHumanoidBone,
             addTurn(null, sum.flexion),
             addTurn(null, sum.abduction),
