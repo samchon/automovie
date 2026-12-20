@@ -15,7 +15,7 @@ export const WOOD_STUDY: IWoodStudy = {
   terrain: {
     size: { width: 320, depth: 260 },
     relief: { kind: "noise", amplitude: 0.8, wavelength: 60, octaves: 2 },
-    color: { r: 0.12, g: 0.17, b: 0.06, a: null, hex: null },
+    color: "#1f2b0f",
     woods: {
       stand: {
         outline: [

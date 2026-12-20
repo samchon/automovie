@@ -1,5 +1,7 @@
 import type { AutoMovieArchetypeArmour } from "@automovie/archetypes";
 import type {
+  AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanGraspUse,
   IAutoMovieMotionTarget,
   IAutoMovieVector3,
@@ -367,9 +369,10 @@ export namespace SceneBuild {
     blade: string,
     holder: string,
     handle: string = "grip",
+    hand: AutoMovieHumanSide = "right",
   ): Action[] {
     return [
-      act("takeFromCarrier", { prop: blade, handle, lift: 0 }),
+      act("takeFromCarrier", { prop: blade, handle, hand, lift: 0 }),
       act("drawFromCarrier", {
         prop: blade,
         from: {
@@ -389,11 +392,17 @@ export namespace SceneBuild {
    *
    * @param blade The blade's id.
    * @param holder The carrier's id.
+   * @param hand The hand holding the blade.
    * @returns The action.
    */
-  export function sheathe(blade: string, holder: string): Action {
+  export function sheathe(
+    blade: string,
+    holder: string,
+    hand: AutoMovieHumanSide = "right",
+  ): Action {
     return act("putDownAperture", {
       prop: blade,
+      hand,
       onto: { prop: holder, aperture: "sheathEntry", point: "sheathSeat" },
     });
   }
@@ -415,7 +424,7 @@ export namespace SceneBuild {
     producer: string,
     kind: string | undefined,
     wearer: string,
-    bone: string,
+    bone: AutoMovieHumanoidBone,
     position: IAutoMovieVector3,
   ): IPlaygroundComposition.IObject {
     return {

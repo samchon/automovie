@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionPerformance,
   IAutoMovieConstraintError,
   IAutoMovieError,
-  IAutoMovieMotionHumanMutual,
   IAutoMovieResult,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanChain, type AutoMovieMotionHumanChainCore } from "@automovie/motions";
@@ -115,26 +114,16 @@ export namespace PlaygroundChain {
         break;
       }
       const before = errors.length;
-      const bound = roles.value.flatMap(({ subject, act, role }) => {
+      const bound = roles.value.flatMap(({ subject, play, role, id }) => {
         const chain = chains.get(subject);
         if (!chain) {
           errors.push(PlaygroundConstraintRefusal.finding(subject, "cast", subject,
             "A mutual role has no performer.", "Cast a placed performer."));
           return [];
         }
-        const binding = MotionInventory.templates.get(act.name);
-        if (binding === undefined) {
-          errors.push(missingAction(act.name, MotionInventory.missingAction(act.name), subject));
-          return [];
-        }
-        const result = PlaygroundConstraintRefusal.located(binding.bind(act.params), subject);
-        warnings.push(...(result.warnings ?? []));
-        if (result.success)
-          return [{ chain, playing: {
-            ...result.value, role, location: playMovement.location, id: `mutual-${++occurrence}`,
-          } }];
-        errors.push(...result.errors);
-        return [];
+        return [{ chain, playing: {
+          ...play, role, location: playMovement.location, id,
+        } }];
       });
       if (errors.length > before) break;
       const [first, ...rest] = [...chains.values()].flatMap((chain) =>
@@ -157,24 +146,25 @@ export namespace PlaygroundChain {
   export interface IPart {
     role: string;
     subject: string;
-    act: IAutoMovieMotionHumanMutual.IAct;
+    id: string;
+    play: MotionInventory.Play;
+    act: { readonly name: string };
   }
 
-  /** Select each mutual role's act before handing its template to together. */
+  /** Select each mutual role's play before handing it to together. */
   export function parts(
     mutual: IPlaygroundComposition.IMutual,
     objects: readonly IPlaygroundComposition.IObject[],
     models?: ReadonlyMap<string, SceneArchetype.Model>,
   ): IAutoMovieResult<IPart[], IAutoMovieError, null> {
-    const binding: MotionInventory.IMutualBinding | undefined =
-      MotionInventory.mutual(mutual.name);
+    const binding = MotionInventory.mutual(mutual.name);
     if (binding === undefined)
       return {
         success: false,
         value: null,
         errors: [missingAction(mutual.name, `the mutual action "${mutual.name}" in @automovie/motions`)],
       };
-    const uncast: string[] = binding.record.roles.filter(
+    const uncast: string[] = binding.roles.filter(
       (role) => (mutual.cast[role] ?? "") === "",
     );
     if (uncast.length !== 0)
@@ -185,10 +175,18 @@ export namespace PlaygroundChain {
       );
     const params = PlaygroundObjects.resolve(mutual.params, objects, models);
     if (!params.success) return params;
-    const value = binding.record.roles.map((role) => ({
-      role, subject: mutual.cast[role]!,
-      act: binding.record.act(role, params.value, mutual.cast),
-    }));
+    const actionIds: Record<string, string> = Object.fromEntries(
+      binding.roles.map((role) => [role, `${mutual.name}-${role}`]),
+    );
+    const value: IPart[] = binding
+      .play(params.value, mutual.cast, actionIds)
+      .map(({ role, subject, play }) => ({
+        role,
+        subject,
+        id: actionIds[role]!,
+        play,
+        act: { name: play.name },
+      }));
     return { ...params, value };
   }
 

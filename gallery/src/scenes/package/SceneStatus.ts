@@ -129,10 +129,8 @@ export namespace SceneStatus {
     for (const performer of composition.performers)
       performer.actions.forEach(visit);
     for (const mutual of composition.mutuals) {
-      const binding: MotionInventory.IMutualBinding | undefined =
-        MotionInventory.mutual(mutual.name);
-      for (const role of binding?.record.roles ?? []) {
-        const law: string = binding!.record.act(role, mutual.params, mutual.cast).name;
+      const binding = MotionInventory.mutual(mutual.name);
+      for (const law of binding?.laws ?? []) {
         if (!MotionInventory.templates.has(law)) names.add(law);
       }
     }

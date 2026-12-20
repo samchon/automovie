@@ -1,6 +1,5 @@
 import type {
   IAutoMovieIntent,
-  IAutoMovieMotionHumanMutual,
   IAutoMovieMotionHumanSeated,
   IAutoMovieMotionObstacleAperture,
 } from "@automovie/interface";
@@ -132,13 +131,13 @@ export namespace SceneBuildTypes {
 
   /** The role names given by a mutual law. */
   type MutualCast<N extends MutualName> =
-    MutualLaws[N] extends () => IAutoMovieMotionHumanMutual<infer _Params, infer Role>
+    MutualLaws[N] extends MotionInventory.IMutualBinding<infer Role, object>
       ? Readonly<Record<Role, string>>
       : never;
 
   /** Common inputs given by a mutual law. */
   type MutualParams<N extends MutualName> =
-    MutualLaws[N] extends () => IAutoMovieMotionHumanMutual<infer Params, string>
+    MutualLaws[N] extends MotionInventory.IMutualBinding<string, infer Params>
       ? PlainParams<Params>
       : never;
 

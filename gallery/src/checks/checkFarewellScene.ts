@@ -2,6 +2,7 @@ import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
+  IAutoMovieMotionHumanVerdicts,
   IAutoMoviePerformanceReader,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
@@ -168,7 +169,8 @@ function checkTake(
   for (const { first: a, second: b } of PAIRS) {
     const pairKey = `${a}+${b}`;
     const reverseKey = `${b}+${a}`;
-    const hit = verdicts.value.findings.find(
+    const hit: IAutoMovieMotionHumanVerdicts.IFinding | undefined =
+      verdicts.value.findings.find(
       (finding) =>
         finding.check === "partner" &&
         (finding.subject === pairKey || finding.subject === reverseKey) &&

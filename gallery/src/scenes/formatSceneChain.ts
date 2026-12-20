@@ -39,7 +39,6 @@ export function formatSceneChain(
   ]);
   for (const row of Object.values(names.rows)) {
     bindings.add(row.expression.split(".")[0]!);
-    if (row.playing !== undefined) bindings.add(row.playing.split(".")[0]!);
   }
   const subjectNames: Map<string, string> = new Map();
   function claim(stem: string, suffixes: readonly string[] = [""]): string {
@@ -620,15 +619,11 @@ function actionSource(
     const label: string = JSON.stringify(name);
     const id: string = anchor === undefined ? "" : `, anchor: ${JSON.stringify(anchor)}`;
     const catchProp: string = catching === undefined ? "" : `, catching: ${value(catching)}`;
-    if (row?.public && row.playing !== undefined)
-      return `{ ...${use(row.playing)}(${bound}), name: ${label}${id}${catchProp} }`;
-    let template: string;
-    if (row?.public) template = use(row.expression);
-    else {
-      if (!templates.has(name)) templates.set(name, claim(`template${templates.size}`));
-      template = templates.get(name)!;
-    }
-    return `{ name: ${label}, template: ${template}, params: ${bound}${id}${catchProp} }`;
+    if (row?.public)
+      return `{ ...${use(row.expression)}(${bound}), name: ${label}${id}${catchProp} }`;
+    if (!templates.has(name)) templates.set(name, claim(`template${templates.size}`));
+    const template: string = templates.get(name)!;
+    return `{ ...${template}(${bound}), name: ${label}${id}${catchProp} }`;
   }
 
   function calls(actions: readonly IPlaygroundComposition.IAction[], by: string): string[] {
