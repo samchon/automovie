@@ -1,0 +1,202 @@
+import type {
+  AutoMovieModelUnit, IAutoMovieCompilerRegistry, IAutoMovieModelBand, IAutoMovieModelChoice,
+  IAutoMovieModelConstraint, IAutoMovieModelDeclaration, IAutoMovieModelDraw, IAutoMovieModelFigures,
+  IAutoMovieModelLaw, IAutoMovieModelLimit, IAutoMovieModelOption, IAutoMovieModelReader, IAutoMovieResult,
+} from "@automovie/interface";
+
+import { createRandom } from "../counter-random/createRandom";
+import { deriveSeed } from "../counter-random/deriveSeed";
+import { familyFinding } from "../family/familyFinding";
+import { finiteInputs } from "../family/finiteInputs";
+import type { IModelDraw } from "./IModelDraw";
+import type { IModelMeasure } from "./IModelMeasure";
+import { constrainDraw } from "./constrainDraw";
+import { modelArithmetic } from "./modelArithmetic";
+import { modelBand } from "./modelBand";
+import { modelLaw } from "./modelLaw";
+
+// GarmentCode d44962997902 pygarment/garmentcode/params.py:11-54.
+// Select active branches before resolving any dependent measurement.
+export function drawModel(draw: IAutoMovieModelDraw): IAutoMovieResult<
+  IModelDraw, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null
+> {
+  const errors: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] =
+    finiteInputs("model.draw", draw);
+  if (errors.length) return { success: false, value: null, errors };
+  const options: Map<string, string> = new Map();
+  const values: Map<string, number> = new Map();
+  const figures: Map<string, string> = new Map();
+  const bands: Map<string, IAutoMovieModelBand> = new Map();
+  const raw = new Map(Object.entries(draw.bands ?? {}));
+  const laws = new Map(Object.entries(draw.laws ?? {}));
+  const narrows: Map<string, IAutoMovieModelBand[]> = new Map();
+  const visiting: Set<string> = new Set();
+  if (draw.seed !== undefined && !Number.isSafeInteger(draw.seed))
+    refuse(["seed"], "The seed must be a safe integer.");
+  select(draw.choices ?? {});
+  for (const [name, unit] of Object.entries(draw.units)) {
+    const spec: IAutoMovieModelBand | IAutoMovieModelFigures | undefined = raw.get(name);
+    const limit: IAutoMovieModelLimit | undefined = draw.limits?.[name];
+    const fixed: number | undefined = Object.hasOwn(draw.fixed ?? {}, name) ? draw.fixed?.[name] : undefined;
+    if (limit && (spec || laws.has(name) || values.has(name))) {
+      refuse(["limits", name], "A limit conflicts with another source for this measurement.");
+      continue;
+    }
+    if (values.has(name)) {
+      if (fixed !== undefined) refuse(["fixed", name], "A selected option fixes this measurement.");
+      continue;
+    }
+    if (limit) {
+      if (limit.unit !== unit || !limit.source || (limit.minimum !== null && limit.maximum !== null &&
+        (limit.minimum > limit.maximum || (limit.minimum === limit.maximum && limit.open))))
+        refuse(["limits", name], "Inconsistent measurement limit.");
+      if (fixed === undefined) continue;
+      if ((limit.minimum !== null && (fixed < limit.minimum ||
+        (fixed === limit.minimum && (limit.open === "minimum" || limit.open === "both")))) ||
+        (limit.maximum !== null && (fixed > limit.maximum ||
+        (fixed === limit.maximum && (limit.open === "maximum" || limit.open === "both")))))
+        refuse(["fixed", name], `Value outside ${limit.source}`);
+      else values.set(name, fixed);
+      continue;
+    }
+    if (!spec) {
+      if (fixed !== undefined) {
+        if (laws.has(name) || inactive(draw.choices ?? {}, name))
+          refuse(["fixed", name], "A law owns the quantity or its option is inactive.");
+        else values.set(name, fixed);
+      }
+      continue;
+    }
+    try {
+      const band: IAutoMovieModelBand = { ...modelBand(spec) };
+      for (const narrow of narrows.get(name) ?? []) {
+        if (narrow.unit !== unit) throw new RangeError("Narrowing uses the wrong unit");
+        band.minimum = Math.max(band.minimum, narrow.minimum);
+        band.maximum = Math.min(band.maximum, narrow.maximum);
+        if (narrow.whole) band.whole = true;
+      }
+      if (band.unit !== unit || !band.source || band.minimum > band.maximum ||
+        (band.whole && (!Number.isSafeInteger(band.minimum) || !Number.isSafeInteger(band.maximum))))
+        throw new RangeError("Invalid range, count or unit");
+      bands.set(name, band);
+      if (fixed !== undefined) {
+        if (fixed < band.minimum || fixed > band.maximum || (band.whole && !Number.isSafeInteger(fixed)))
+          refuse(["fixed", name], `Value outside ${band.source}`);
+        else values.set(name, fixed);
+      }
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      refuse(["bands", name], error.message);
+    }
+  }
+  const rows: IAutoMovieModelConstraint[] = (draw.constraints ?? []).filter(
+    (row: IAutoMovieModelConstraint): boolean => Object.keys(row.terms).every(
+      (key: string): boolean => values.has(key) || bands.has(key),
+    ),
+  );
+  for (const [name, band] of bands) {
+    if (values.has(name)) continue;
+    try {
+      const [low, high] = constrainDraw(name, band, rows, values, bands);
+      const u: number = low === high ? 0 : random("dimension", name);
+      const value: number = band.whole ? low + Math.floor(u * (high - low + 1)) : low + u * (high - low);
+      if (!(value >= low && value <= high)) throw new RangeError("Nonrepresentable measurement");
+      values.set(name, value);
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      refuse(["bands", name], error.message);
+    }
+  }
+  for (const row of rows) {
+    let total: number = 0;
+    for (const [name, factor] of Object.entries(row.terms))
+      if (factor) total += factor * values.get(name)!;
+    if (!(Number.isFinite(total) && total >= (row.minimum ?? -Infinity) && total <= (row.maximum ?? Infinity)))
+      refuse(["constraints", draw.constraints!.indexOf(row)], row.reason);
+  }
+  for (const [name, law] of laws) {
+    if (!law || values.has(name) || bands.has(name)) continue;
+    try {
+      measure(name);
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      refuse(["laws", name], error.message);
+    }
+  }
+  return errors.length ? { success: false, value: null, errors } : { success: true, value: {
+    dimensions: Object.fromEntries(values), provenance: {
+      bands: Object.fromEntries(bands), models: Object.fromEntries(options),
+      figures: Object.fromEntries(figures), units: draw.units,
+    },
+  } };
+
+  function measure(name: string): IModelMeasure {
+    const unit: AutoMovieModelUnit | undefined = draw.units[name];
+    if (unit === undefined || !Object.hasOwn(draw.units, name)) throw new RangeError(`Unknown dimension ${name}`);
+    const value: number | undefined = values.get(name);
+    if (value !== undefined) return { value, unit };
+    const law: IAutoMovieModelLaw | IAutoMovieModelDeclaration.IArithmetic<string> | undefined = laws.get(name);
+    if (!law) throw new RangeError(`Unavailable input ${name}`);
+    if (visiting.has(name)) throw new RangeError(`Cyclic dimension ${name}`);
+    visiting.add(name);
+    try {
+      const result: IModelMeasure = "source" in law ? modelLaw(law, measure)
+        : modelArithmetic(law, (q: IAutoMovieModelDeclaration.IQuantity): IModelMeasure => {
+          if (q.model) throw new RangeError("Draw arithmetic only reads local dimensions");
+          return measure(q.dimension);
+        });
+      if (result.unit !== undefined && result.unit !== unit) throw new RangeError(`Expected ${unit} for ${name}`);
+      values.set(name, result.value);
+      if ("source" in law) figures.set(name, law.source);
+      return { value: result.value, unit };
+    } finally {
+      visiting.delete(name);
+    }
+  }
+
+  function random(kind: string, name: string): number {
+    if (draw.seed === undefined) throw new RangeError(`Supply a seed or a fixed ${name}`);
+    return createRandom(deriveSeed(String(draw.seed), draw.family, kind, name)).float(0);
+  }
+
+  function select(choices: Readonly<Record<string, IAutoMovieModelChoice>>): void {
+    for (const [axis, choice] of Object.entries(choices)) {
+      const keys: string[] = Object.keys(choice.options);
+      if (!keys.length || options.has(axis) || (choice.value === undefined && draw.seed === undefined)) {
+        refuse(["choices", axis], "Give a unique axis, options and a choice or seed.");
+        continue;
+      }
+      const name: string = choice.value ?? keys[Math.floor(random("axis", axis) * keys.length)]!;
+      const option: IAutoMovieModelOption | undefined = choice.options[name];
+      if (!option || !Object.hasOwn(choice.options, name)) {
+        refuse(["choices", axis, "value"], `Choose one of ${keys.join(", ")}.`);
+        continue;
+      }
+      options.set(axis, name);
+      for (const [key, value] of Object.entries(option.figures ?? {})) {
+        if (value === undefined) continue;
+        if (values.has(key) || !Object.hasOwn(draw.units, key)) refuse(["choices", axis], `Conflicting figure ${key}`);
+        values.set(key, value);
+        figures.set(key, name);
+      }
+      for (const [key, band] of Object.entries(option.bands ?? {})) if (band) raw.set(key, band);
+      for (const [key, law] of Object.entries(option.laws ?? {})) if (law) laws.set(key, law);
+      for (const [key, band] of Object.entries(option.narrows ?? {}))
+        if (band) narrows.set(key, [...(narrows.get(key) ?? []), band]);
+      select(option.choices ?? {});
+    }
+  }
+
+  function inactive(choices: Readonly<Record<string, IAutoMovieModelChoice>>, name: string): boolean {
+    for (const choice of Object.values(choices))
+      for (const option of Object.values(choice.options))
+        if (option.bands?.[name] || option.figures?.[name] !== undefined || option.laws?.[name] ||
+          inactive(option.choices ?? {}, name)) return true;
+    return false;
+  }
+
+  function refuse(path: (string | number)[], reason: string): void {
+    errors.push(familyFinding("model.draw", "range", path, null, reason,
+      `Correct the named measurement or option in ${draw.family}.`));
+  }
+}

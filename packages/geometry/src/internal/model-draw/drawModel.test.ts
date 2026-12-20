@@ -1,0 +1,54 @@
+import type { IAutoMovieModelDraw } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { drawModel } from "./drawModel";
+
+const box: IAutoMovieModelDraw = {
+  family: "box", units: { width: "m", height: "m", sum: "m" },
+  bands: {
+    width: { unit: "m", minimum: 1, maximum: 3, source: "design" },
+    height: { unit: "m", minimum: 1, maximum: 3, source: "design" },
+  },
+  laws: { sum: { operator: "+", left: { dimension: "width" }, right: { dimension: "height" } } },
+};
+
+test("each dimension owns a stream and fixed siblings restrict a coupled band", (): void => {
+  const full: ReturnType<typeof drawModel> = drawModel({ ...box, seed: 42 });
+  const fixed: ReturnType<typeof drawModel> = drawModel({ ...box, seed: 42, fixed: { width: 1 } });
+  assert.ok(full.success && fixed.success);
+  assert.equal(full.value.dimensions.height, fixed.value.dimensions.height);
+  const forced: ReturnType<typeof drawModel> = drawModel({
+    ...box, fixed: { width: 3 },
+    constraints: [{ terms: { width: 1, height: 1 }, maximum: 4, reason: "perimeter" }],
+  });
+  assert.ok(forced.success);
+  assert.deepEqual(forced.value.dimensions, { width: 3, height: 1, sum: 4 });
+});
+
+test("a draw reports both fixed range errors, missing seeds and incompatible units", (): void => {
+  const invalid: ReturnType<typeof drawModel> = drawModel({ ...box, fixed: { width: 0, height: 4 } });
+  assert.ok(!invalid.success);
+  assert.deepEqual(invalid.errors.slice(0, 2).map((e) => e.segments), [["fixed", "width"], ["fixed", "height"]]);
+  assert.ok(!drawModel(box).success);
+  assert.ok(!drawModel({ ...box, seed: 1, units: { ...box.units, sum: "kg" } }).success);
+});
+
+test("Jenkins Tables 4 and 6 convert metres to centimetres and preserve dry mass units", (): void => {
+  const trial: IAutoMovieModelDraw = {
+    family: "tree", units: { diameter: "m", biomass: "kg", stem: "kg" },
+    fixed: { diameter: 1 },
+    laws: {
+      biomass: { source: "Jenkins2003.douglasFir.aboveground", inputs: [{ variable: "dbh", dimension: "diameter" }] },
+      stem: { source: "Jenkins2003.douglasFir.stem", inputs: [{ variable: "dbh", dimension: "diameter" }] },
+    },
+  };
+  const result: ReturnType<typeof drawModel> = drawModel(trial);
+  assert.ok(result.success);
+  const total: number = Math.exp(-2.2304) * 100 ** 2.4435;
+  const fraction: number = Math.exp(-0.3737 - 0.018055) + Math.exp(-2.098 - 0.011432);
+  assert.ok(Math.abs(result.value.dimensions.biomass! / total - 1) < 1e-14);
+  assert.ok(Math.abs(result.value.dimensions.stem! / total - fraction) < 1e-14);
+  for (const diameter of [0.024, 2.11])
+    assert.ok(!drawModel({ ...trial, fixed: { diameter } }).success);
+});
