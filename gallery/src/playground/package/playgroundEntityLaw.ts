@@ -129,29 +129,21 @@ export function playgroundEntityLaw(
       if (object.producer !== "createFish")
         return requires("The tail pose needs a stock fish's segment chain.", "Place a createFish model as this subject.");
       const { tailAmplitude, frequency, start, end } = law.params;
-      const entity: IAutoMovieEntity = shape();
-      const prepared: IAutoMovieEntity.IPrepared = AutoMovieCoreEntity.prepare(entity);
-      const { length, hinges, links, restLinks } = chain(model, prepared, AutoMovieArchetypeFish.SEGMENTS);
-      let distance: number = 0;
-      const amplitudes: number[] = [0, ...links.map((link: number): number => {
-        distance += link;
-        return tailAmplitude * length * (distance / length) ** 2;
-      })];
       return play(AutoMovieMotionFish.bodyTailPose({
-        model: reference, placement: placed(), hinges, links, frequency, start, end,
-        wavelength: length, amplitudes,
-      }), [], prepared, restLinks);
+        model: reference, placement: placed(), frequency, start, end,
+        hinges: segmentHinges(AutoMovieArchetypeFish.SEGMENTS),
+        length: "length", wavelengthRatio: 1, tailRatio: tailAmplitude,
+      }));
     }
     case "AutoMovieMotionSnake.serpentinePose": {
       if (object.producer !== "createSnake")
         return requires("The serpentine pose needs a stock snake's segment chain.", "Place a createSnake model as this subject.");
-      const entity: IAutoMovieEntity = shape();
-      const prepared: IAutoMovieEntity.IPrepared = AutoMovieCoreEntity.prepare(entity);
-      const { length, hinges, links, restLinks } = chain(model, prepared, AutoMovieArchetypeSnake.SEGMENTS);
+      const { wavelength, frequency, winding, start, end } = law.params;
       return play(AutoMovieMotionSnake.serpentinePose({
-        ...law.params, model: reference, placement: placed(), hinges, links,
-        wavelength: law.params.wavelength * length,
-      }), [], prepared, restLinks);
+        model: reference, placement: placed(), frequency, winding, start, end,
+        hinges: segmentHinges(AutoMovieArchetypeSnake.SEGMENTS),
+        length: "length", wavelengthRatio: wavelength,
+      }));
     }
     case "AutoMovieMotionProp.articulate":
       return play(AutoMovieMotionProp.articulate({ ...law.params, model: reference, placement: placed() }));
@@ -353,12 +345,9 @@ function draw<Link extends string>(
   };
 }
 
-function chain(model: SceneArchetype.Model, prepared: IAutoMovieEntity.IPrepared, count: number): IAircraftRig {
-  const length: number = model.dimensions.length!;
-  const hinges: string[] = Array.from({ length: count - 1 }, (_, i): string => `segment${i + 1}`);
-  const restLinks = prepared.pose({ root: ORIGIN, links: {}, travels: {} }).links;
-  const stations: number[] = [0, ...hinges.map((name) => restLinks[name]!.position.z), -length];
-  return { length, hinges, links: stations.slice(1).map((z, i) => stations[i]! - z), restLinks };
+/** The catalogue names each successive hinge after its moving segment. */
+function segmentHinges(count: number): string[] {
+  return Array.from({ length: count - 1 }, (_, i): string => `segment${i + 1}`);
 }
 
 type IQuadrupedInput = Pick<
@@ -376,11 +365,4 @@ function quadruped(
     model: playMovement.reference(subject),
     table: AutoMovieMotionQuadrupedGait.TABLES[animal.archetype as AutoMovieMotionQuadrupedGait.Kind],
   }));
-}
-
-interface IAircraftRig {
-  length: number;
-  hinges: string[];
-  links: number[];
-  restLinks: Readonly<Record<string, IAutoMovieRigidTransform>>;
 }
