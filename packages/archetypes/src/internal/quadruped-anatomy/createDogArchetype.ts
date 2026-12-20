@@ -82,8 +82,8 @@ export function createDogArchetype(
         torsoAcross: DOG_TORSO.across, torsoAlong: DOG_TORSO.along,
       },
       limits: {
-        mass: { unit: "kg", minimum: 0, maximum: null, open: "minimum", source: "Positive whole-body mass including tack" },
-        collarWidth: LENGTH, collarThickness: LENGTH, leadLength: LENGTH,
+        mass: { required: true, unit: "kg", minimum: 0, maximum: null, open: "minimum", source: "Positive whole-body mass including tack" },
+        collarWidth: { ...LENGTH, maximum: collar === undefined ? null : "neckLength", source: "The collar width must fit between the neck root and poll" }, collarThickness: LENGTH, leadLength: LENGTH,
         leadRadius: { ...LENGTH, maximum: Number.MAX_VALUE / 2, source: "The grip diameter must be finite" },
       },
       choices: {
@@ -110,11 +110,6 @@ export function createDogArchetype(
           neckLength: { type: "distance", offsets: ["neckRise", "neckRun"] },
         } as const),
       },
-      constraints: collar === undefined ? [] : [{
-        terms: { collarWidth: 1, neckLength: -1 },
-        maximum: 0,
-        reason: "The collar width must fit between the neck root and poll",
-      }],
     },
     parts: variants.flatMap(({ parts }) => parts),
     connections: variants.flatMap(({ connections }) => connections),

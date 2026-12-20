@@ -1,5 +1,6 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { AutoMovieArchetypeOx } from "../../models/animals/domestic/AutoMovieArchetypeOx";
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
@@ -26,18 +27,23 @@ const PACK: AutoMovieArchetypeQuadrupedEquipment.IPack = {
   hook: HOOK,
 };
 
+const compiler = new AutoMovieCompiler();
+afterAll(() => compiler.close());
 const ox = (equipment: AutoMovieArchetypeQuadrupedEquipment.IParams) =>
-  AutoMovieArchetypeOx.create({ mass: 450, equipment });
+  compiler.model.compile(AutoMovieArchetypeOx.create({
+    ...AutoMovieArchetypeOx.REFERENCE, mass: 450, equipment, tempo: 0,
+    location: { file: "src/executable/cases/oxEquipment.test.ts", line: 33, column: 26 },
+  }));
 
 describe("an ox's yoke and pack", (): void => {
   test("adds the yoke's hitch and the pack's load hooks, and nothing unnamed", (): void => {
-    const bare = requireArchetypeFixture(ox({}));
-    const model = requireArchetypeFixture(ox({ yoke: YOKE, pack: PACK }));
+    const bare = requireArchetypeFixture(ox({})).model;
+    const model = requireArchetypeFixture(ox({ yoke: YOKE, pack: PACK })).model;
     for (const id of ["hitch", "leftLoad", "rightLoad"] as const) {
       assert.ok(model.affordances.some((each) => each.id === id), id);
       assert.ok(!bare.affordances.some((each) => each.id === id), id);
     }
-    assert.equal(model.affordance("hitch").kind, "hook");
+    assert.equal(model.affordances.find(({ id }) => id === "hitch")?.kind, "hook");
     const at = (id: string) => {
       const part = model.parts.find((each) => each.id === id);
       assert.ok(part?.transform, id);
@@ -67,7 +73,7 @@ describe("an ox's yoke and pack", (): void => {
       const result = ox({ yoke });
       assert.ok(!result.success, field);
       assert.ok(
-        result.errors.some(({ path }) => path.endsWith(`yoke.${field}`)),
+        result.errors.some(({ segments }) => segments.at(-1) === `yoke.${field}`),
         `${field}: ${result.errors.map(({ path }) => path)}`,
       );
     }
@@ -76,8 +82,8 @@ describe("an ox's yoke and pack", (): void => {
   test("carries a yoke down to the least neck place its refusal states", (): void => {
     const behind = ox({ yoke: { ...YOKE, neckAt: 0.02 } });
     assert.ok(!behind.success);
-    const range = behind.errors.find(({ path }) =>
-      path.endsWith("yoke.neckAt"),
+    const range = behind.errors.find(({ segments }) =>
+      segments.at(-1) === "yoke.neckAt",
     )?.feasible;
     assert.ok(range?.kind === "range" && range.minimum !== null);
     const least: number = range.minimum;
@@ -88,8 +94,8 @@ describe("an ox's yoke and pack", (): void => {
     const short = ox({ yoke: { ...YOKE, neckAt: least - 1e-6 } });
     assert.ok(!short.success);
     assert.deepEqual(
-      short.errors.map(({ axis }) => axis),
-      ["equipment.yoke.neckAt"],
+      short.errors.map(({ segments }) => segments.at(-1)),
+      ["yoke.neckAt"],
     );
   });
 
@@ -97,8 +103,8 @@ describe("an ox's yoke and pack", (): void => {
     const wide = ox({ pack: { ...PACK, width: 10 } });
     assert.ok(!wide.success);
     assert.deepEqual(
-      wide.errors.map(({ axis }) => axis),
-      ["equipment.pack.width"],
+      wide.errors.map(({ segments }) => segments.at(-1)),
+      ["pack.width"],
     );
     const range = wide.errors[0]!.feasible;
     assert.ok(range?.kind === "range" && range.maximum !== null);
@@ -107,8 +113,8 @@ describe("an ox's yoke and pack", (): void => {
     const over = ox({ pack: { ...PACK, width: most + 1e-6 } });
     assert.ok(!over.success);
     assert.deepEqual(
-      over.errors.map(({ axis }) => axis),
-      ["equipment.pack.width"],
+      over.errors.map(({ segments }) => segments.at(-1)),
+      ["pack.width"],
     );
   });
 
@@ -125,7 +131,7 @@ describe("an ox's yoke and pack", (): void => {
       const result = ox({ pack });
       assert.ok(!result.success, field);
       assert.ok(
-        result.errors.some(({ path }) => path.endsWith(`pack.${field}`)),
+        result.errors.some(({ segments }) => segments.at(-1) === `pack.${field}`),
         `${field}: ${result.errors.map(({ path }) => path)}`,
       );
     }

@@ -1,10 +1,9 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { CAMEL_CONSTRUCTION } from "../../../internal/quadruped-anatomy/CAMEL_CONSTRUCTION";
 import type { CamelCohortsName } from "../../../internal/quadruped-anatomy/CamelCohortsName";
 import { createCamel } from "../../../internal/quadruped-anatomy/createCamel";
 import type { CreateCohortQuadrupedAffordance } from "../../../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
 import type { ICreateCohortQuadrupedParams as IcreateCohortQuadrupedParams } from "../../../internal/quadruped-placement/ICreateCohortQuadrupedParams";
-import { type AutoMovieArchetypeQuadrupedBody } from "../domestic/AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedEquipment } from "../domestic/AutoMovieArchetypeQuadrupedEquipment";
 
 /** A single-hump dromedary with an optional pack and lead. */
@@ -15,17 +14,13 @@ export namespace AutoMovieArchetypeCamel {
    *
    * @param params Positive authored whole-model kilograms, optional fixed
    *   reference and equipment.
-   * @param seed Without a fixed cohort, selects one whole Maur1-Maur5 mean;
-   *   seedless construction retains the pooled mean.
-   * @returns The camel or independent findings for its cohort, mass and equipment.
+   * @param seed Resolves omitted choices and tempo.
+   * @returns The authored model and its measurement choices.
    */
   export function create(
     params: AutoMovieArchetypeCamel.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
-    CreateCohortQuadrupedAffordance,
-    AutoMovieArchetypeQuadrupedBody.Dimension
-  > {
+  ): IAutoMovieModelDeclaration<CreateCohortQuadrupedAffordance> {
     return createCamel(params, seed);
   }
 
@@ -44,6 +39,7 @@ export namespace AutoMovieArchetypeCamel {
    * required.
    */
   export interface IParams extends IcreateCohortQuadrupedParams {
+    readonly location: IAutoMovieCompilerLocation;
     /** Required authored complete kilograms; no reference row supplies mass. */
     mass: number;
 

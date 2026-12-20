@@ -1,5 +1,6 @@
 import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { CAT_BODY_REFERENCE } from "./CAT_BODY_REFERENCE";
+import { CAT_NECK } from "./CAT_NECK";
 import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
 
 /**
@@ -18,7 +19,7 @@ import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
  * @returns A fresh independent profile for the common body builder.
  */
 export function buildCatBody(): AutoMovieArchetypeQuadrupedBody.IBody {
-  const neck: number = 0.07;
+  const neck: number = CAT_NECK.length;
   const head: number = 0.1258;
   const height: number = CAT_BODY_REFERENCE.withers;
   const body: AutoMovieArchetypeQuadrupedBody.IBody = buildQuadrupedBodyProfile(
@@ -39,7 +40,7 @@ export function buildCatBody(): AutoMovieArchetypeQuadrupedBody.IBody {
         withersRadius: 0.08,
         pelvisRun: 0.13,
         neckRootDrop: 0.09,
-        neckPitch: 32,
+        neckPitch: CAT_NECK.pitch,
         headPitch: 12,
         tailPitch: 20,
         tailRadius: 0.04,

@@ -1,4 +1,3 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
@@ -28,15 +27,7 @@ export function declareQuadrupedHook(
   const { radius } = hook;
   // From the lower bar's middle to an upright's axis: half the opening and the
   // bar's radius.
-  const half: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 0.5, powers: { opening: 1 } },
-        { factor: 1, powers: { radius: 1 } },
-      ],
-    },
-    { opening: hook.opening, radius },
-  );
+  const half: number = hook.opening / 2 + radius;
   const look = { radius, color: QUADRUPED_EQUIPMENT_METAL };
   const base: string = `${name}-base`;
   const endOf = (end: -1 | 1): IAutoMovieModelAnchor => ({

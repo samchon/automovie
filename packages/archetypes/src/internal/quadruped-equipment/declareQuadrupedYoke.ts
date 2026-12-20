@@ -1,4 +1,3 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
 import type { IQuadrupedFragment } from "../quadruped-anatomy/IQuadrupedFragment";
@@ -29,16 +28,7 @@ export function declareQuadrupedYoke(
     }) as const;
   const hitch = declareQuadrupedHook("yoke-hitch", "hitch", hook, "yoke-beam", {
     // The hook's rear upright stands a bar's radius ahead of the beam.
-    z: AutoMovieCoreModelCompiler.derive(
-      {
-        terms: [
-          { factor: 1, powers: { beam: 1 } },
-          { factor: 0.5, powers: { opening: 1 } },
-          { factor: 2, powers: { bar: 1 } },
-        ],
-      },
-      { beam: radius, opening: hook.opening, bar: hook.radius },
-    ),
+    z: radius + hook.opening / 2 + 2 * hook.radius,
   });
   const parts: IQuadrupedFragment["parts"] = [
     {

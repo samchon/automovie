@@ -1,9 +1,10 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { IOxLimbSegments } from "../../../internal/quadruped-anatomy/IOxLimbSegments";
+import { OX_LIMB_SEGMENTS } from "../../../internal/quadruped-anatomy/OX_LIMB_SEGMENTS";
 import { OX_CONSTRUCTION } from "../../../internal/quadruped-anatomy/OX_CONSTRUCTION";
 import { createOxArchetype } from "../../../internal/quadruped-anatomy/createOxArchetype";
 import type { CreateCohortQuadrupedAffordance } from "../../../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
 import type { ICreateCohortQuadrupedParams as IcreateCohortQuadrupedParams } from "../../../internal/quadruped-placement/ICreateCohortQuadrupedParams";
-import { type AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedEquipment } from "./AutoMovieArchetypeQuadrupedEquipment";
 
 /** A working ox with horns and optional yoke, pack and lead. */
@@ -15,30 +16,36 @@ export namespace AutoMovieArchetypeOx {
    *
    * @param params Authored whole-model kilograms, optional lead and yoke/pack
    *   dimensions.
-   * @param seed Unused by the fixed reference.
-   * @returns The ox or independent findings for its complete mass and equipment.
+   * @param seed Chooses a tempo when omitted.
+   * @returns The model with the requested equipment and fit limits.
    */
   export function create(
     params: AutoMovieArchetypeOx.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
-    CreateCohortQuadrupedAffordance,
-    AutoMovieArchetypeQuadrupedBody.Dimension
+  ): IAutoMovieModelDeclaration<
+    CreateCohortQuadrupedAffordance
   > {
     return createOxArchetype(params, seed);
   }
 
   /**
-   * Authored gallery/test mass only, not a measured Kathani weight or a
-   * constructor default.
+   * Explicit gallery mass and control distances. Neither is a measured Kathani
+   * population trait.
    */
-  export const REFERENCE: Readonly<Pick<IParams, "mass">> = { mass: 300 };
+  export const REFERENCE: Readonly<Pick<IParams, "mass" | "rig">> = {
+    mass: 300,
+    rig: OX_LIMB_SEGMENTS,
+  };
 
   /**
    * Positive total mass is authored; no live weight was read for the source
    * cohort.
    */
   export interface IParams extends IcreateCohortQuadrupedParams {
+    readonly location: IAutoMovieCompilerLocation;
+    /** The survey lacks neck and limb control lengths. Supply them in metres. */
+    rig: Readonly<IOxLimbSegments>;
+
     /** Required authored complete kilograms; no working-ox mass was measured. */
     mass: number;
 
