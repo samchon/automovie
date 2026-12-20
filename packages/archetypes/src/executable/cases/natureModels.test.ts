@@ -169,6 +169,13 @@ describe("a tree", (): void => {
           AutoMovieArchetypeTree.create({ kind, location: { file: "src/executable/cases/natureModels.test.ts", line: 110, column: 11 } }, seed),
         ));
         const tree = publication.model;
+        if (kind === "whiteOak") {
+          assert.ok(tree.parts.some(({ id }) => id === "wood"));
+          assert.ok(tree.parts.some(({ id }) => id === "leaves"));
+          assert.equal(tree.masses.wood, undefined);
+          assert.equal(tree.masses.leaves, undefined);
+          assert.ok(tree.masses.crown! > 0);
+        }
         const body = requireArchetypeFixture(compiler.model.product(publication, { type: "body" }));
         assert.ok(body);
         const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
@@ -178,6 +185,7 @@ describe("a tree", (): void => {
         const span = (axis: "x" | "y", parts: readonly string[] | null) => {
           const { min, max } = requireArchetypeFixture(reader.read({
             type: "extent",
+            geometry: "solids",
             state: {},
             parts,
             along: axis === "x" ? { x: 1, y: 0, z: 0 } : { x: 0, y: 1, z: 0 },

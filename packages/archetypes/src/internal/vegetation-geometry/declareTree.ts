@@ -90,7 +90,7 @@ export function declareTree(
             {
               id: "wood",
               color: bark,
-              density: 0,
+              drawn: true,
               shape: {
                 type: "growth",
                 ...TREE_OAK_WOOD,
@@ -100,6 +100,7 @@ export function declareTree(
             } satisfies IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeTree.Dimension>,
             {
               id: "leaves",
+              drawn: true,
               color: leaf,
               shape: {
                 type: "foliage",
