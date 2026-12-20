@@ -1076,21 +1076,18 @@ export declare namespace IAutoMovieCompilerMotion {
   /** Independent allocation limits, including frames omitted by held runs. */
   export interface IArchiveLimits {
     /**
-     * @minimum 0
+     * @type uint64
      * @maximum 9007199254740991
-     * @multipleOf 1
      */
     readonly maximumBytes: number;
     /**
-     * @minimum 0
+     * @type uint64
      * @maximum 9007199254740991
-     * @multipleOf 1
      */
     readonly maximumFrames: number;
     /**
-     * @minimum 0
+     * @type uint64
      * @maximum 9007199254740991
-     * @multipleOf 1
      */
     readonly maximumSegments: number;
   }

@@ -167,8 +167,8 @@ export declare namespace AutoMovieCompiler {
     /**
      * Retained memo capacity in bytes. Zero disables retention across requests.
      *
-     * @minimum 0
-     * @multipleOf 1
+     * @type uint64
+     * @maximum 9007199254740991
      */
     readonly capacity?: number;
 
