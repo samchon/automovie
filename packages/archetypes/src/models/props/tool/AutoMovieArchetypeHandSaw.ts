@@ -1,5 +1,6 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { HandToolDrawDimension } from "../../../internal/hand-tool-geometry/HandToolDrawDimension";
 import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/IHandToolDrawParams";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createHandSawArchetype } from "../../../internal/hand-tool-geometry/createHandSawArchetype";
 
 /** Constructs a hand-saw proxy with a heel grip and a full-length tooth edge. */
@@ -11,22 +12,16 @@ export namespace AutoMovieArchetypeHandSaw {
    * teeth. The straight tooth ledge faces `+Z`. Two heel cheeks join the
    * transverse handle to the blade root.
    *
-   * @param params Optional ID, finite overall and blade length, grip diameter
-   *   and mass in their bands. The ID defaults to `tool`.
-   * @param seed Numeric seed for omitted values. Omit it for 0.615 metres
-   *   overall, a 0.525 metre blade and a 0.035 metre grip diameter.
-   * @returns The admitted model or independent authored input findings.
-
+   * @param params Source location and measured inputs for this specimen.
+   * @param seed Select omitted catalogue values where available.
+   * @returns A model declaration with the working face and grip.
    */
   export function create(
-    params: Pick<
-      IHandToolDrawParams,
-      "id" | "length" | "gripDiameter" | "mass" | "blade"
-    > | undefined = undefined,
+    params: IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeHandSaw.Affordance,
-    AutoMovieArchetypeHandSaw.Dimension
+    HandToolDrawDimension
   > {
     return createHandSawArchetype(params, seed);
   }
@@ -38,5 +33,7 @@ export namespace AutoMovieArchetypeHandSaw {
    * Overall and blade lengths along Y, and grip diameter in metres. Mass is in
    * kilograms.
    */
-  export type Dimension = "blade" | "gripDiameter" | "length" | "mass";
+  export type Dimension = "bladeWidth" | "blade" | "gripDiameter" | "length" | "mass";
+
+  export type IParams = Omit<Extract<IHandToolDrawParams, { kind: "saw" }>, "kind">;
 }

@@ -1,7 +1,5 @@
-import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeTool } from "../../models/props/tool/AutoMovieArchetypeTool";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import { HAND_TOOL_DRAW_BANDS } from "./HAND_TOOL_DRAW_BANDS";
 import { createForkArchetype } from "./createForkArchetype";
 import { createHammerArchetype } from "./createHammerArchetype";
 import { createHandSawArchetype } from "./createHandSawArchetype";
@@ -11,17 +9,14 @@ import { createSpoonArchetype } from "./createSpoonArchetype";
 import { createStagePrimingWireArchetype } from "./createStagePrimingWireArchetype";
 import { createTableKnifeArchetype } from "./createTableKnifeArchetype";
 
-/** Draw and compile the tool of the kind the params name. */
+/** Declare the tool of the kind the params name. */
 export function createToolArchetype(
   params: AutoMovieArchetypeTool.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeTool.Affordance,
   AutoMovieArchetypeTool.Dimension
 > {
-  // The input spans every kind; the kind's producer checks what its own kind takes.
-  if (!Object.hasOwn(HAND_TOOL_DRAW_BANDS, params.kind))
-    return refuseArchetypeVariant("tool", "kind", params.kind, HAND_TOOL_DRAW_BANDS);
   switch (params.kind) {
     case "hammer":
       return createHammerArchetype(params, seed);

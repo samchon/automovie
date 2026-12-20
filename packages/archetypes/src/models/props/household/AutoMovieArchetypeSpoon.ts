@@ -1,5 +1,6 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { HandToolDrawDimension } from "../../../internal/hand-tool-geometry/HandToolDrawDimension";
 import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/IHandToolDrawParams";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createSpoonArchetype } from "../../../internal/hand-tool-geometry/createSpoonArchetype";
 
 /** Constructs a steel spoon with a precision grip and outward bowl contact. */
@@ -10,21 +11,16 @@ export namespace AutoMovieArchetypeSpoon {
    * The handle runs along `+Y` from its butt at the origin. The bowl's outer
    * rim marks the spoon's full length and its `face` points `+Z`.
    *
-   * @param params Optional scene ID and finite length, grip diameter or mass in
-   *   their bands. The ID defaults to `tool`.
-   * @param seed Numeric seed for omitted band values. Seedless defaults are
-   *   0.15 metres long, 0.0095 metres grip diameter and 0.04 kilograms.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Source location and measured inputs for this specimen.
+   * @param seed Select omitted catalogue values where available.
+   * @returns A model declaration with the working face and grip.
    */
   export function create(
-    params: Pick<
-      IHandToolDrawParams,
-      "id" | "length" | "gripDiameter" | "mass"
-    > | undefined = undefined,
+    params: IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeSpoon.Affordance,
-    AutoMovieArchetypeSpoon.Dimension
+    HandToolDrawDimension
   > {
     return createSpoonArchetype(params, seed);
   }
@@ -33,5 +29,7 @@ export namespace AutoMovieArchetypeSpoon {
   export type Affordance = "face" | "grip";
 
   /** Overall Y length and handle diameter in metres. Mass is in kilograms. */
-  export type Dimension = "gripDiameter" | "length" | "mass";
+  export type Dimension = "bowl" | "gripDiameter" | "length" | "mass";
+
+  export type IParams = Omit<Extract<IHandToolDrawParams, { kind: "spoon" }>, "kind">;
 }

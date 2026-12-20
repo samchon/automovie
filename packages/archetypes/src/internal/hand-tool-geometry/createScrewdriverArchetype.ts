@@ -1,42 +1,30 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { HandToolDrawDimension } from "./HandToolDrawDimension";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeScrewdriver } from "../../models/props/tool/AutoMovieArchetypeScrewdriver";
-import type { IHandToolDrawParams } from "./IHandToolDrawParams";
 import { declareToolHandle } from "./declareToolHandle";
 import { drawHandTool } from "./drawHandTool";
 
 /** A screwdriver, its butt on the origin and its steel shank toward `+Y`. */
 export function createScrewdriverArchetype(
-  params: Pick<
-    IHandToolDrawParams,
-    "id" | "length" | "gripDiameter" | "mass" | "blade"
-  > = {},
+  params: AutoMovieArchetypeScrewdriver.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeScrewdriver.Affordance,
-  AutoMovieArchetypeScrewdriver.Dimension
+  HandToolDrawDimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawHandTool("screwdriver", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const values = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeScrewdriver.Dimension, number>
-  >;
-  const { blade, mass } = values;
+  const length = { dimension: "length" } as const;
+  const blade = { dimension: "blade" } as const;
+  const mass = { dimension: "mass" } as const;
   const handle = declareToolHandle(
-    [
-      { factor: 1, powers: { length: 1 } },
-      { factor: -1, powers: { blade: 1 } },
-    ],
-    values,
+    { operator: "-", left: length, right: blade },
     { round: true },
   );
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  return {
+    type: "model",
+    id: params.id ?? "tool",
+    location: params.location,
     name: "screwdriver",
-    dimensions: dimensions.value,
+    draw: drawHandTool("screwdriver", params, seed),
     parts: [
       handle.part,
       {
@@ -61,5 +49,5 @@ export function createScrewdriverArchetype(
       },
     ],
     physics: { mass, material: "composite", acoustic: "metal" },
-  });
+  };
 }

@@ -7,7 +7,6 @@ import { HAND_TOOL_DRAW_BANDS } from "./HAND_TOOL_DRAW_BANDS";
 import { HAND_TOOL_DRAW_MODELS } from "./HAND_TOOL_DRAW_MODELS";
 import { HAND_TOOL_DRAW_UNITS } from "./HAND_TOOL_DRAW_UNITS";
 import type { HandToolDrawDimension } from "./HandToolDrawDimension";
-import type { HandToolDrawFigures } from "./HandToolDrawFigures";
 import type { HandToolDrawKind } from "./HandToolDrawKind";
 import type { HandToolDrawModel } from "./HandToolDrawModel";
 
@@ -21,44 +20,49 @@ export function drawHandTool(
     readonly model?: HandToolDrawModel;
   },
   seed: number | undefined,
-): IAutoMovieModelDraw<
-  HandToolDrawDimension,
-  { kind: HandToolDrawKind; model?: HandToolDrawModel }
-> {
-  const option = (
-    name: HandToolDrawKind,
-  ): IAutoMovieModelOption<HandToolDrawDimension> => ({
-    bands: HAND_TOOL_DRAW_BANDS[name],
-    choices: {
-      model: {
-        value: params.model,
-        options: Object.fromEntries(
-          Object.entries<HandToolDrawFigures>(
-            HAND_TOOL_DRAW_MODELS[name] ?? {},
-          ).map(([model, figures]) => [model, { figures }]),
-        ),
+): IAutoMovieModelDraw<HandToolDrawDimension> {
+  const length = {
+    minimum: 0, maximum: null, open: "minimum", unit: "m", required: true,
+    source: "Measure the selected tool in metres.",
+  } as const;
+  const mass = {
+    minimum: 0, maximum: null, open: "minimum", unit: "kg", required: true,
+    source: "Weigh the complete item in kilograms.",
+  } as const;
+  const shorter = { ...length, maximum: "length", open: "both" } as const;
+  const grip = { gripDiameter: length };
+  const options: Record<HandToolDrawKind, IAutoMovieModelOption<HandToolDrawDimension>> = {
+    hammer: { limits: {
+      ...grip, length: { ...length, minimum: 0.03 }, mass,
+      headMass: { ...mass, maximum: "mass", open: "both", source: "Weigh the head without its handle." },
+    } },
+    saw: { limits: { ...grip, length, blade: shorter, bladeWidth: length, mass } },
+    screwdriver: { bands: HAND_TOOL_DRAW_BANDS.screwdriver, limits: grip },
+    fork: { bands: HAND_TOOL_DRAW_BANDS.fork, limits: { ...grip, blade: shorter, bladeWidth: length } },
+    ladle: { bands: HAND_TOOL_DRAW_BANDS.ladle, limits: grip },
+    spoon: { limits: {
+      ...grip, bowl: shorter, mass,
+      length: { ...length, maximum: 0.17, source: "This table setting accepts spoons through IKEA DRAGON 17 cm." },
+    } },
+    knife: {
+      limits: grip,
+      choices: {
+        model: {
+          value: params.model,
+          options: {
+            eichenlaub: { figures: HAND_TOOL_DRAW_MODELS.knife!.eichenlaub },
+            robertWelch: { figures: HAND_TOOL_DRAW_MODELS.knife!.robertWelch },
+          },
+        },
       },
     },
-  });
+    primingWire: { bands: HAND_TOOL_DRAW_BANDS.primingWire, limits: { mass } },
+  };
   return {
     family: "tool",
     units: HAND_TOOL_DRAW_UNITS,
     seed,
     fixed: params,
-    choices: {
-      kind: {
-        value: kind,
-        options: {
-          hammer: option("hammer"),
-          saw: option("saw"),
-          screwdriver: option("screwdriver"),
-          spoon: option("spoon"),
-          fork: option("fork"),
-          ladle: option("ladle"),
-          knife: option("knife"),
-          primingWire: option("primingWire"),
-        },
-      },
-    },
+    choices: { kind: { value: kind, options } },
   };
 }

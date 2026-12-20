@@ -1,3 +1,4 @@
+import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 import type { HandToolDrawDimension } from "./HandToolDrawDimension";
 import type { HandToolDrawKind } from "./HandToolDrawKind";
 import type { IHandToolDrawKindModels } from "./IHandToolDrawKindModels";
@@ -6,6 +7,7 @@ import type { IHandToolDrawKindModels } from "./IHandToolDrawKindModels";
 export interface IHandToolDrawKindParams<K extends HandToolDrawKind> extends Partial<
   Record<HandToolDrawDimension, number>
 > {
+  readonly location: IAutoMovieCompilerLocation;
   /** Selects the tool's measurement table, model admission and body. */
   kind: K;
 

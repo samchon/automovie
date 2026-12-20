@@ -1,14 +1,11 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { HAND_TOOL_DRAW_BANDS } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRAW_BANDS";
-import { HAND_TOOL_DRAW_BLADE_DEPTH } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRAW_BLADE_DEPTH";
-import { HAND_TOOL_DRAW_BOWL } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRAW_BOWL";
 import { HAND_TOOL_DRAW_GRIP } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRAW_GRIP";
 import { HAND_TOOL_DRAW_KINDS } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRAW_KINDS";
 import { HAND_TOOL_DRAW_KNIFE_THICKNESS } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRAW_KNIFE_THICKNESS";
 import { HAND_TOOL_DRAW_MODELS } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRAW_MODELS";
-import { HAND_TOOL_DRAW_TINES } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRAW_TINES";
 import { HAND_TOOL_DRAW_UNITS } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRAW_UNITS";
 import type { HandToolDrawAffordance } from "../../../internal/hand-tool-geometry/HandToolDrawAffordance";
 import type { HandToolDrawBands } from "../../../internal/hand-tool-geometry/HandToolDrawBands";
@@ -18,7 +15,6 @@ import type { HandToolDrawKind } from "../../../internal/hand-tool-geometry/Hand
 import type { HandToolDrawModel } from "../../../internal/hand-tool-geometry/HandToolDrawModel";
 import type { IHandToolDrawKindModels } from "../../../internal/hand-tool-geometry/IHandToolDrawKindModels";
 import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/IHandToolDrawParams";
-import type { IHandToolDrawTines } from "../../../internal/hand-tool-geometry/IHandToolDrawTines";
 import { createToolArchetype } from "../../../internal/hand-tool-geometry/createToolArchetype";
 import { AutoMovieArchetypeStagePrimingWire } from "../equipment/AutoMovieArchetypeStagePrimingWire";
 import { AutoMovieArchetypeFork } from "../household/AutoMovieArchetypeFork";
@@ -36,15 +32,13 @@ export namespace AutoMovieArchetypeTool {
    *
    * @param params The saved kind, fixed values, optional identifier and model
    *   when applicable.
-   * @param seed The seed that draws the saved dimensions and model, or
-   *   undefined for the original defaults.
-   * @returns The admitted model or independent authored input findings.
-
+   * @param seed Select omitted catalogue measurements.
+   * @returns The selected declaration.
    */
   export function create(
     params: AutoMovieArchetypeTool.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeTool.Affordance,
     AutoMovieArchetypeTool.Dimension
   > {
@@ -69,12 +63,6 @@ export namespace AutoMovieArchetypeTool {
   /** A table knife's thickness as a share of its blade width: an estimate. */
   export const KNIFE_THICKNESS: number = HAND_TOOL_DRAW_KNIFE_THICKNESS;
 
-  /** A fork's tines plate, metres across `X` and along `Y`: an estimate. */
-  export const TINES: Readonly<IHandToolDrawTines> = HAND_TOOL_DRAW_TINES;
-
-  /** A hand saw's blade depth from back to tooth edge, metres: an estimate. */
-  export const BLADE_DEPTH: number = HAND_TOOL_DRAW_BLADE_DEPTH;
-
   /**
    * The longest run a hand grips, metres: the 120 mm CCOHS recommends for a
    * tool handle
@@ -82,9 +70,6 @@ export namespace AutoMovieArchetypeTool {
    * A shorter handle is gripped over its own length.
    */
   export const GRIP: number = HAND_TOOL_DRAW_GRIP;
-
-  /** A spoon bowl's disc radius, metres: an estimate. */
-  export const BOWL: number = HAND_TOOL_DRAW_BOWL;
 
   /**
    * The affordance ids every kind builds; each kind's own producer states its

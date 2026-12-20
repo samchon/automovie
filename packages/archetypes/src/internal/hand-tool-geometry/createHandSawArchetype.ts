@@ -1,11 +1,7 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { HandToolDrawDimension } from "./HandToolDrawDimension";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeHandSaw } from "../../models/props/tool/AutoMovieArchetypeHandSaw";
-import { combine } from "../model-laws/combine";
-import { HAND_TOOL_DRAW_BLADE_DEPTH } from "./HAND_TOOL_DRAW_BLADE_DEPTH";
 import { HAND_TOOL_DRAW_GRIP } from "./HAND_TOOL_DRAW_GRIP";
-import type { IHandToolDrawParams } from "./IHandToolDrawParams";
 import { drawHandTool } from "./drawHandTool";
 
 /**
@@ -16,62 +12,29 @@ import { drawHandTool } from "./drawHandTool";
  * join it to the blade's root.
  */
 export function createHandSawArchetype(
-  params: Pick<
-    IHandToolDrawParams,
-    "id" | "length" | "gripDiameter" | "mass" | "blade"
-  > = {},
+  params: AutoMovieArchetypeHandSaw.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeHandSaw.Affordance,
-  AutoMovieArchetypeHandSaw.Dimension
+  HandToolDrawDimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawHandTool("saw", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const values = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeHandSaw.Dimension, number>
-  >;
-  const { length, blade, gripDiameter, mass } = values;
-  const wood: string = "#8a5a35";
-  const radius: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { gripDiameter: 1 } }] },
-    values,
-  );
-  // Each cheek is half as thick as the handle, and leaves it its own radius
-  // inside the handle's end.
-  const cheek: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.25, powers: { gripDiameter: 1 } }] },
-    values,
-  );
-  const inset: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: HAND_TOOL_DRAW_GRIP / 2 },
-        { factor: -0.5, powers: { gripDiameter: 1 } },
-      ],
-    },
-    values,
-  );
-  // The handle sits halfway along the run below the blade, turned toward the
-  // middle of the tooth line.
-  const heel: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 0.5, powers: { length: 1 } },
-        { factor: -0.5, powers: { blade: 1 } },
-      ],
-    },
-    values,
-  );
-  const reach: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { length: 1 } }] },
-    values,
-  );
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  const length = { dimension: "length" } as const;
+  const blade = { dimension: "blade" } as const;
+  const bladeWidth = { dimension: "bladeWidth" } as const;
+  const gripDiameter = { dimension: "gripDiameter" } as const;
+  const mass = { dimension: "mass" } as const;
+  const wood = "#8a5a35";
+  const radius = { operator: "*", left: 0.5, right: gripDiameter } as const;
+  const cheek = { operator: "*", left: 0.25, right: gripDiameter } as const;
+  const inset = { operator: "-", left: HAND_TOOL_DRAW_GRIP / 2, right: radius } as const;
+  const heel = { operator: "*", left: 0.5, right: { operator: "-", left: length, right: blade } } as const;
+  const reach = { operator: "*", left: 0.5, right: length } as const;
+  return {
+    type: "model",
+    id: params.id ?? "tool",
+    location: params.location,
     name: "saw",
-    dimensions: dimensions.value,
+    draw: drawHandTool("saw", params, seed),
     parts: [
       {
         id: "handle",
@@ -84,7 +47,7 @@ export function createHandSawArchetype(
           type: "box",
           width: 0.001,
           height: blade,
-          depth: HAND_TOOL_DRAW_BLADE_DEPTH,
+          depth: bladeWidth,
         },
         color: "#b9bcc0",
         density: 11,
@@ -100,10 +63,7 @@ export function createHandSawArchetype(
           from: {
             part: "handle",
             offset: {
-              y: AutoMovieCoreModelCompiler.derive(
-                { terms: [{ factor: side, powers: { inset: 1 } }] },
-                { inset },
-              ),
+              y: { operator: "*", left: side, right: inset } as const,
             },
           },
           to: {
@@ -111,10 +71,7 @@ export function createHandSawArchetype(
             align: { y: "min" as const },
             offset: {
               y: cheek,
-              z: AutoMovieCoreModelCompiler.derive(
-                { terms: [{ factor: 1 / 3, powers: { side: 1, depth: 1 } }] },
-                { side, depth: HAND_TOOL_DRAW_BLADE_DEPTH },
-              ),
+              z: { operator: "*", left: side / 3, right: bladeWidth } as const,
             },
           },
         },
@@ -133,7 +90,7 @@ export function createHandSawArchetype(
           facing: {
             out: {
               x: 0,
-              y: combine([-0.5, HAND_TOOL_DRAW_BLADE_DEPTH]),
+              y: { operator: "*", left: -0.5, right: bladeWidth },
               z: reach,
             },
           },
@@ -167,5 +124,5 @@ export function createHandSawArchetype(
       },
     ],
     physics: { mass, material: "composite", acoustic: "metal" },
-  });
+  };
 }

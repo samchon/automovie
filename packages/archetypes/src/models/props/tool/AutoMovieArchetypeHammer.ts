@@ -1,5 +1,6 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { HandToolDrawDimension } from "../../../internal/hand-tool-geometry/HandToolDrawDimension";
 import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/IHandToolDrawParams";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createHammerArchetype } from "../../../internal/hand-tool-geometry/createHammerArchetype";
 
 /** Constructs an upright hammer with a butt grip and transverse face. */
@@ -10,22 +11,16 @@ export namespace AutoMovieArchetypeHammer {
    * The power `grip` is near the butt and faces `-Z`. The head's working face
    * lies at its positive-Z end.
    *
-   * @param params Optional scene ID and overall length, grip diameter or mass
-   *   admitted by the bands. The ID defaults to `tool`.
-   * @param seed Numeric seed for omitted values. Omit it for 0.3302 metres in
-   *   length, 0.035 metres in grip diameter and 0.675 kilograms.
-   * @returns The admitted model or independent authored input findings.
-
+   * @param params Source location and measured inputs for this specimen.
+   * @param seed Select omitted catalogue values where available.
+   * @returns A model declaration with the working face and grip.
    */
   export function create(
-    params: Pick<
-      IHandToolDrawParams,
-      "id" | "length" | "gripDiameter" | "mass"
-    > | undefined = undefined,
+    params: IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeHammer.Affordance,
-    AutoMovieArchetypeHammer.Dimension
+    HandToolDrawDimension
   > {
     return createHammerArchetype(params, seed);
   }
@@ -34,5 +29,7 @@ export namespace AutoMovieArchetypeHammer {
   export type Affordance = "face" | "grip";
 
   /** Overall Y length and shaft grip diameter in metres. Mass is in kilograms. */
-  export type Dimension = "gripDiameter" | "length" | "mass";
+  export type Dimension = "headMass" | "gripDiameter" | "length" | "mass";
+
+  export type IParams = Omit<Extract<IHandToolDrawParams, { kind: "hammer" }>, "kind">;
 }

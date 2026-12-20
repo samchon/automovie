@@ -8,4 +8,5 @@ export type HandToolDrawDimension =
   | "blade"
   | "bladeWidth"
   | "bowl"
+  | "headMass"
   | "mass";

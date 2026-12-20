@@ -1,64 +1,46 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-import type {
-  IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
-} from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMovieModelDraw } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStagePrimingWire } from "../../models/props/equipment/AutoMovieArchetypeStagePrimingWire";
-import { combine } from "../model-laws/combine";
+import type { HandToolDrawDimension } from "./HandToolDrawDimension";
 import { PRIMING_WIRE } from "./PRIMING_WIRE";
 
-/** A thin disc for the ring at the foot and the stem up to its point. */
+/** An open ring with the stem seated at its crown. */
 export function declareStagePrimingWire(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeStagePrimingWire.Dimension,
-    object
-  >,
-  id: string | undefined,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeStagePrimingWire.Affordance,
-  AutoMovieArchetypeStagePrimingWire.Dimension
-> {
-  const values = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeStagePrimingWire.Dimension, number>
-  >;
-  const { length, mass } = values;
+  params: AutoMovieArchetypeStagePrimingWire.IParams,
+  draw: IAutoMovieModelDraw<HandToolDrawDimension>,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeStagePrimingWire.Affordance, HandToolDrawDimension> {
   const { wire, ring } = PRIMING_WIRE;
-  // The stem stands on the ring and ends at the wire's length.
-  const stem: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1, powers: { length: 1 } }, { factor: -ring }] },
-    values,
-  );
+  const length = { dimension: "length" } as const;
+  const mass = { dimension: "mass" } as const;
+  const stem = { operator: "-", left: length, right: ring } as const;
   return {
-    id,
+    id: params.id ?? "tool",
+    location: params.location,
+    type: "model",
     name: "primingWire",
-    dimensions,
+    draw,
     parts: [
       {
         id: "ring",
         color: "#4a4d52",
         surface: "steel",
         shape: {
-          type: "strut",
-          radius: combine([0.5, ring]),
-          from: {
-            part: null,
-            offset: { x: combine([-0.5, wire]), y: combine([0.5, ring]) },
-          },
-          to: {
-            part: null,
-            offset: { x: combine([0.5, wire]), y: combine([0.5, ring]) },
-          },
+          type: "torus", radius: (ring - wire) / 2, tube: wire / 2,
+          sides: 12, segments: 32,
         },
       },
       {
         id: "stem",
         color: "#4a4d52",
         surface: "steel",
-        shape: { type: "cylinder", radius: combine([0.5, wire]), height: stem },
+        shape: { type: "cylinder", radius: wire / 2, height: stem },
       },
     ],
     connections: [
+      {
+        parent: { part: null, offset: { y: ring / 2 }, turn: { z: -90 } },
+        child: { part: "ring" },
+      },
       {
         parent: { part: null, offset: { y: length } },
         child: { part: "stem", align: { y: "max" } },

@@ -1,5 +1,6 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { HandToolDrawModel } from "../../../internal/hand-tool-geometry/HandToolDrawModel";
+import type { HandToolDrawDimension } from "../../../internal/hand-tool-geometry/HandToolDrawDimension";
+import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/IHandToolDrawParams";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createTableKnifeArchetype } from "../../../internal/hand-tool-geometry/createTableKnifeArchetype";
 
 /**
@@ -10,19 +11,16 @@ export namespace AutoMovieArchetypeTableKnife {
   /**
    * Build a table knife with its butt at the origin and blade toward `+Y`.
    *
-   * @param params Optional scene ID, finite 0.006 to 0.013 metre grip diameter
-   *   and an Eichenlaub or Robert Welch model. ID defaults to `tool`.
-   * @param seed Numeric seed for the omitted model and grip diameter. The
-   *   default is Eichenlaub at 0.225 metres long with a 0.0095 metre grip.
-   * @returns The admitted model or independent authored input findings.
-
+   * @param params Source location and measured inputs for this specimen.
+   * @param seed Select omitted catalogue values where available.
+   * @returns A model declaration with the working face and grip.
    */
   export function create(
-    params: AutoMovieArchetypeTableKnife.IParams | undefined = undefined,
+    params: AutoMovieArchetypeTableKnife.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeTableKnife.Affordance,
-    AutoMovieArchetypeTableKnife.Dimension
+    HandToolDrawDimension
   > {
     return createTableKnifeArchetype(params, seed);
   }
@@ -43,21 +41,5 @@ export namespace AutoMovieArchetypeTableKnife {
     | "length"
     | "mass";
 
-  /** Optional identity, grip diameter and a complete manufacturer's knife model. */
-  export interface IParams {
-    /** Scene object ID, defaulting to `tool`. */
-    id?: string;
-    /**
-     * Finite handle diameter in metres within the 0.006 to 0.013 band.
-     *
-     * @minimum 0.006
-     * @maximum 0.013
-     */
-    gripDiameter?: number;
-    /**
-     * Selects `eichenlaub` or `robertWelch`. Omit it and the seed for
-     * `eichenlaub`.
-     */
-    model?: HandToolDrawModel;
-  }
+  export type IParams = Omit<Extract<IHandToolDrawParams, { kind: "knife" }>, "kind">;
 }
