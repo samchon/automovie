@@ -1,5 +1,4 @@
-import { AutoMovieCoreKinematics } from "@automovie/core";
-import { AutoMovieGeometrySkinning } from "@automovie/geometry";
+import { AutoMovieGeometryKinematicsOperations, AutoMovieGeometrySkinning } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHelperBone,
@@ -35,7 +34,7 @@ function restBonesOf(scale: number): IAutoMovieResolvedBone[] {
   for (const bone of rig.skeleton.bones)
     for (const axis of ["x", "y", "z"] as const)
       bone.rest.translation[axis] *= scale;
-  return AutoMovieCoreKinematics.prepareResolvePose(
+  return AutoMovieGeometryKinematicsOperations.prepareResolvePose(
     rig.skeleton, rig.jointAxes, rig.restFrames,
   )({ skeleton: rig.skeleton.id, root: null, joints: [] });
 }

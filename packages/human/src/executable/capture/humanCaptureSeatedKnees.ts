@@ -1,5 +1,4 @@
-import { AutoMovieCoreKinematics } from "@automovie/core";
-import { AutoMovieGeometryMath, AutoMovieGeometryRomTolerance } from "@automovie/geometry";
+import { AutoMovieGeometryKinematicsOperations, AutoMovieGeometryMath, AutoMovieGeometryRomTolerance } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanPreparedSkin,
@@ -28,8 +27,8 @@ export function humanCaptureSeatedKnees(
   limit: ReturnType<typeof prepareHumanCaptureLimit>,
   flexion: number,
 ): IAutoMovieJointPose[] {
-  const resolve: ReturnType<typeof AutoMovieCoreKinematics.prepareResolvePose> =
-    AutoMovieCoreKinematics.prepareResolvePose(
+  const resolve: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose> =
+    AutoMovieGeometryKinematicsOperations.prepareResolvePose(
       prepared.skeleton,
       prepared.jointAxes,
       prepared.restFrames,

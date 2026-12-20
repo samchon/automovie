@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryKinematicsOperations,
   AutoMovieGeometryHumanoidJointAxes,
   AutoMovieGeometryPhysics,
   AutoMovieGeometryQuaternion,
@@ -370,7 +371,7 @@ test("toe flexion turns the toe site about its joint and keeps the sole", () => 
   const { sockets }: IAutoMovieHumanoidSurfaces.ISurfaces = surfaces(body);
   const degrees: number = 18;
   const bones: IAutoMovieResolvedBone[] =
-    AutoMovieCoreKinematics.prepareResolvePose(
+    AutoMovieGeometryKinematicsOperations.prepareResolvePose(
       body.skeleton,
       AutoMovieGeometryHumanoidJointAxes,
       AutoMovieHumanoidRestFrame,

@@ -1,5 +1,5 @@
 import { AutoMovieCoreKinematics, AutoMovieCoreMotionKinematics } from "@automovie/core";
-import { AutoMovieGeometryRomTolerance } from "@automovie/geometry";
+import { AutoMovieGeometryKinematicsOperations, AutoMovieGeometryRomTolerance } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieVector3Tuple,
@@ -90,7 +90,7 @@ export function prepareHumanCapturePalmReach(
     handBone.worldRotation,
   );
   const topology: IAutoMovieSkeletonTopology =
-    AutoMovieCoreKinematics.indexSkeletonTopology(prepared.skeleton);
+    AutoMovieGeometryKinematicsOperations.indexSkeletonTopology(prepared.skeleton);
   const shoulder: THREE.Vector3 = origin("rightUpperArm");
   const length: number = shoulder.distanceTo(origin("rightLowerArm"));
   const local: THREE.Quaternion = rest.clone().invert();
@@ -100,8 +100,8 @@ export function prepareHumanCapturePalmReach(
     new THREE.Vector3(...knuckles[4]!).sub(wrist).applyQuaternion(local),
     palm.clone().applyQuaternion(local),
   ];
-  const resolve: ReturnType<typeof AutoMovieCoreKinematics.prepareResolvePose> =
-    AutoMovieCoreKinematics.prepareResolvePose(
+  const resolve: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose> =
+    AutoMovieGeometryKinematicsOperations.prepareResolvePose(
       prepared.skeleton,
       prepared.jointAxes,
       prepared.restFrames,

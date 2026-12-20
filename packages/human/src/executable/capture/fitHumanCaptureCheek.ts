@@ -3,7 +3,7 @@ import {
   AutoMovieCoreGeometry,
   AutoMovieCoreKinematics,
 } from "@automovie/core";
-import { AutoMovieGeometryRomTolerance, AutoMovieGeometrySkinning } from "@automovie/geometry";
+import { AutoMovieGeometryKinematicsOperations, AutoMovieGeometryRomTolerance, AutoMovieGeometrySkinning } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieClampPose,
@@ -42,8 +42,8 @@ export function fitHumanCaptureCheek(
     "rightRingProximal",
     "rightLittleProximal",
   ];
-  const resolve: ReturnType<typeof AutoMovieCoreKinematics.prepareResolvePose> =
-    AutoMovieCoreKinematics.prepareResolvePose(
+  const resolve: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose> =
+    AutoMovieGeometryKinematicsOperations.prepareResolvePose(
       skeleton,
       jointAxes,
       restFrames,

@@ -1,5 +1,5 @@
 import { AutoMovieCoreKinematics } from "@automovie/core";
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryKinematicsOperations, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type {
   AutoMovieQuaternionTuple,
   AutoMovieVector3Tuple,
@@ -265,7 +265,7 @@ test("the resolved jaw reproduces both condyles and the incisor in a tilted fram
     assert.ok(Math.abs(AutoMovieHumanJawPose.separation(prepared, 0) - V.distance(upper, lower)) < 1e-10);
     assert.equal(AutoMovieHumanJawPose.read(prepared, {}).flexion, 0);
     const rig: IHumanDerivedSkinRig = deriveHumanSkinSkeleton(createHumanSkinTubeFrames(), jaw);
-    const resolved: IAutoMovieResolvedBone[] = AutoMovieCoreKinematics.prepareResolvePose(
+    const resolved: IAutoMovieResolvedBone[] = AutoMovieGeometryKinematicsOperations.prepareResolvePose(
       rig.skeleton, rig.jointAxes, rig.restFrames,
     )({
       skeleton: rig.skeleton.id,
@@ -315,7 +315,7 @@ test("viseme targets and playback agree at the registered range boundary", (): v
     pose: { skeleton: rig.skeleton.id, root: null, joints: [] },
     expression: null,
   }, { aa: 1 });
-  const resolved: IAutoMovieResolvedBone[] = AutoMovieCoreKinematics.prepareResolvePose(
+  const resolved: IAutoMovieResolvedBone[] = AutoMovieGeometryKinematicsOperations.prepareResolvePose(
     rig.skeleton, rig.jointAxes, rig.restFrames,
   )(sample.pose);
   const bone: IAutoMovieResolvedBone = resolved.find(

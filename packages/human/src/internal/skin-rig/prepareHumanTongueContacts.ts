@@ -1,6 +1,6 @@
 import type { AutoMovieGeometryImplicitSkinning } from "@automovie/geometry";
 import { AutoMovieCoreKinematics } from "@automovie/core";
-import { AutoMovieGeometrySkinning } from "@automovie/geometry";
+import { AutoMovieGeometryKinematicsOperations, AutoMovieGeometrySkinning } from "@automovie/geometry";
 import type {
   AutoMovieViseme,
   IAutoMovieHumanOralAnatomy,
@@ -62,8 +62,8 @@ export function prepareHumanTongueContacts(
     IAutoMovieHumanPreparedSkin,
     "coordinate" | "locate" | "instantiate"
   > = prepared;
-  const resolve: ReturnType<typeof AutoMovieCoreKinematics.prepareResolvePose> =
-    AutoMovieCoreKinematics.prepareResolvePose(skeleton, jointAxes, restFrames);
+  const resolve: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose> =
+    AutoMovieGeometryKinematicsOperations.prepareResolvePose(skeleton, jointAxes, restFrames);
   const express: ReturnType<typeof AutoMovieCoreKinematics.prepareResolveExpressionJoints> =
     AutoMovieCoreKinematics.prepareResolveExpressionJoints(
       skeleton,

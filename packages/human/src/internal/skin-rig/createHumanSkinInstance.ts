@@ -1,5 +1,6 @@
 import type { AutoMovieGeometryImplicitSkinning } from "@automovie/geometry";
 import {
+  AutoMovieGeometryKinematicsOperations,
   AutoMovieGeometryArkitChannels,
   AutoMovieGeometrySkinning,
 } from "@automovie/geometry";
@@ -72,7 +73,7 @@ export function createHumanSkinInstance(
       ],
     ),
   );
-  const resolvePose: ReturnType<typeof AutoMovieCoreKinematics.prepareResolvePose> = AutoMovieCoreKinematics.prepareResolvePose(
+  const resolvePose: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose> = AutoMovieGeometryKinematicsOperations.prepareResolvePose(
     prepared.skeleton,
     prepared.jointAxes,
     prepared.restFrames,

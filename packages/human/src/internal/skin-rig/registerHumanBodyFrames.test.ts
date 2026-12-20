@@ -1,5 +1,4 @@
-import { AutoMovieCoreKinematics } from "@automovie/core";
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryKinematicsOperations, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionRealization,
@@ -27,7 +26,7 @@ test("the skin bind resolves the body law's actual asymmetric joints and palm di
     pivot: [0, 1.6, 0], incisor: [0.08, 1.6, 0], facialJaw: [0, 1.6, 0],
     headTurn: 0, reach: 0.08, flexionLimit: 35, channels: [],
   }, undefined, leftFrames);
-  const resolve = AutoMovieCoreKinematics.prepareResolvePose(
+  const resolve = AutoMovieGeometryKinematicsOperations.prepareResolvePose(
     rig.skeleton, rig.jointAxes, rig.restFrames,
   );
   const bones = resolve({ skeleton: rig.skeleton.id, root: null, joints: [] });

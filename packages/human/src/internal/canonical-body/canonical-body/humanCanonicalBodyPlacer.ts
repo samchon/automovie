@@ -1,9 +1,9 @@
 import {
+  AutoMovieGeometryKinematicsOperations,
   AutoMovieGeometryHumanoidJointAxes,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import { AutoMovieCoreKinematics } from "@automovie/core";
 import { AutoMovieHumanoidRestFrame } from "../../../rom/AutoMovieHumanoidRestFrame";
 import type {
   AutoMovieHumanoidBone,
@@ -43,7 +43,7 @@ export function humanCanonicalBodyPlacer(
       ),
   );
   const topology: IAutoMovieSkeletonTopology =
-    AutoMovieCoreKinematics.indexSkeletonTopology(body.skeleton);
+    AutoMovieGeometryKinematicsOperations.indexSkeletonTopology(body.skeleton);
   const joints = body.joints.map(
     (joint: IAutoMovieHumanCanonicalBody.IJoint, index: number) => {
       const offset: IAutoMovieVector3 = offsets[index]!;
@@ -55,7 +55,7 @@ export function humanCanonicalBodyPlacer(
       };
     },
   );
-  const resolvePose = AutoMovieCoreKinematics.prepareResolvePose(
+  const resolvePose = AutoMovieGeometryKinematicsOperations.prepareResolvePose(
     body.skeleton,
     AutoMovieGeometryHumanoidJointAxes,
     AutoMovieHumanoidRestFrame,

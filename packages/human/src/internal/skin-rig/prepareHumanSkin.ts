@@ -1,5 +1,5 @@
 import { AutoMovieCoreKinematics } from "@automovie/core";
-import { AutoMovieGeometryImplicitSkinning } from "@automovie/geometry";
+import { AutoMovieGeometryKinematicsOperations, AutoMovieGeometryImplicitSkinning } from "@automovie/geometry";
 import type {
   AutoMovieHumanSkinPreparationStageName,
   AutoMovieQuaternionTuple,
@@ -182,7 +182,7 @@ export function prepareHumanSkin(
     skeletonId,
     options.leftFrames,
   );
-  const resolveRest: ReturnType<typeof AutoMovieCoreKinematics.prepareResolvePose> = AutoMovieCoreKinematics.prepareResolvePose(
+  const resolveRest: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose> = AutoMovieGeometryKinematicsOperations.prepareResolvePose(
     rig.skeleton,
     rig.jointAxes,
     rig.restFrames,

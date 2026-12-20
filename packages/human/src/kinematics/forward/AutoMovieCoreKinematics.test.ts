@@ -4,6 +4,7 @@ import {
   AutoMovieCoreValidation,
 } from "@automovie/core";
 import {
+  AutoMovieGeometryKinematicsOperations,
   AutoMovieGeometryPhysicalInertiaOperations,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRomTolerance,
@@ -132,7 +133,7 @@ describe("AutoMovieCoreKinematics.prepareFitDigitToTarget prepared baseline", ()
       ],
     };
     const resolve: (pose: IAutoMoviePose) => IAutoMovieResolvedBone[] =
-      AutoMovieCoreKinematics.prepareResolvePose(
+      AutoMovieGeometryKinematicsOperations.prepareResolvePose(
         skeleton,
         undefined,
         undefined,

@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryKinematicsOperations,
   AutoMovieGeometryImplicitSkinning,
   AutoMovieGeometrySkinning,
   AutoMovieGeometryVector3,
@@ -89,8 +90,8 @@ test("baked elbow flexion matches the crease and preserves the neutral arm", ():
     },
   };
   const resolve: ReturnType<
-    typeof AutoMovieCoreKinematics.prepareResolvePose
-  > = AutoMovieCoreKinematics.prepareResolvePose(skeleton);
+    typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose
+  > = AutoMovieGeometryKinematicsOperations.prepareResolvePose(skeleton);
   const restBones: IAutoMovieResolvedBone[] = resolve({
     skeleton: skeleton.id,
     root: null,
@@ -198,8 +199,8 @@ test("baked elbow targets preserve triangle orientation after skinning", (): voi
   assert.ok(contact && indices);
   const follow: ReturnType<typeof AutoMovieCoreKinematics.prepareResolveHelperFollow> =
     AutoMovieCoreKinematics.prepareResolveHelperFollow(skeleton, jointAxes, restFrames);
-  const resolve: ReturnType<typeof AutoMovieCoreKinematics.prepareResolvePose> =
-    AutoMovieCoreKinematics.prepareResolvePose(skeleton, jointAxes, restFrames);
+  const resolve: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose> =
+    AutoMovieGeometryKinematicsOperations.prepareResolvePose(skeleton, jointAxes, restFrames);
   const before: Float64Array = new Float64Array(bodyMesh.positions.length);
   const after: Float64Array = new Float64Array(before.length);
   for (const bone of ["leftLowerArm", "rightLowerArm"] as const) {
@@ -372,7 +373,7 @@ test("head contact field does not let a recurved jaw child cull the face and for
       method: "linear",
     },
   };
-  const resolve = AutoMovieCoreKinematics.prepareResolvePose(skeleton);
+  const resolve = AutoMovieGeometryKinematicsOperations.prepareResolvePose(skeleton);
   const restBones: IAutoMovieResolvedBone[] = resolve({
     skeleton: skeleton.id,
     root: null,

@@ -1,4 +1,4 @@
-import { AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
 import type {
   IAutoMovieBone,
   IAutoMovieHumanSegmentFrame,
@@ -54,7 +54,7 @@ test("an oblique right wrist keeps its side and reflects its axial rotation", ()
     frames,
     deriveHumanJawRig(frames.get("eye")!.origin, createHumanSkinTubeFace().mouth),
   );
-  const resolve: ReturnType<typeof AutoMovieCoreKinematics.prepareResolvePose> = AutoMovieCoreKinematics.prepareResolvePose(
+  const resolve: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose> = AutoMovieGeometryKinematicsOperations.prepareResolvePose(
     rig.skeleton, rig.jointAxes, rig.restFrames,
   );
   const bones: IAutoMovieResolvedBone[] = resolve({ skeleton: rig.skeleton.id, root: null, joints: [] });
@@ -82,8 +82,8 @@ test("hip abduction carries the knee outward through seated flexion", (): void =
     ),
   );
   const resolve: ReturnType<
-    typeof AutoMovieCoreKinematics.prepareResolvePose
-  > = AutoMovieCoreKinematics.prepareResolvePose(
+    typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose
+  > = AutoMovieGeometryKinematicsOperations.prepareResolvePose(
     rig.skeleton,
     rig.jointAxes,
     rig.restFrames,

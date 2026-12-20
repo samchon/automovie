@@ -1,8 +1,6 @@
+import { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import {
-  AutoMovieCoreGeometry,
-  AutoMovieCoreKinematics,
-} from "@automovie/core";
+import { AutoMovieCoreGeometry } from "@automovie/core";
 import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieResolvedBone,
@@ -15,11 +13,11 @@ import { prepareHumanCapturePalmReach } from "./prepareHumanCapturePalmReach";
 test("the cheek reach keeps the thumb outside the head before skin correction", (): void => {
   const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkinTube(false).skin;
   const { skeleton, jointAxes, restFrames } = prepared;
-  const bones: IAutoMovieResolvedBone[] = AutoMovieCoreKinematics.prepareResolvePose(
+  const bones: IAutoMovieResolvedBone[] = AutoMovieGeometryKinematicsOperations.prepareResolvePose(
     skeleton,
     jointAxes,
     restFrames,
-    AutoMovieCoreKinematics.indexSkeletonTopology(skeleton),
+    AutoMovieGeometryKinematicsOperations.indexSkeletonTopology(skeleton),
   )({
     skeleton: skeleton.id,
     root: null,
