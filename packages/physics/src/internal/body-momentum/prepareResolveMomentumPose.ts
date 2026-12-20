@@ -1,3 +1,4 @@
+import { AutoMovieGeometryArticulationOperations } from "@automovie/geometry";
 import type {
   IAutoMovieCombinePhysicalMassProperties,
   IAutoMovieResolveCenterOfMass,
@@ -5,10 +6,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareResolveCenterOfMassMean } from "../center-of-mass/prepareResolveCenterOfMassMean";
 import type { IPosedBody } from "./IPosedBody";
 import type { MomentumPart } from "./MomentumPart";
 import { prepareMomentumPart } from "./prepareMomentumPart";
+
+const prepareResolveCenterOfMassMean = AutoMovieGeometryArticulationOperations.prepareResolveCenterOfMassMean;
 
 export function prepareResolveMomentumPose(
   model: IAutoMovieResolveCenterOfMass.IModel,

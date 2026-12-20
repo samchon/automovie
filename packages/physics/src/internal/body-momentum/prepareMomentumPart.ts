@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryArticulationOperations,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometrySkeletonBonesOperations,
 } from "@automovie/geometry";
@@ -10,11 +11,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { preparePosedSegmentBone } from "../center-of-mass/preparePosedSegmentBone";
-import { prepareResolveCenterOfMassPoint } from "../center-of-mass/prepareResolveCenterOfMassPoint";
-
 import type { MomentumPart } from "./MomentumPart";
 
+const preparePosedSegmentBone = AutoMovieGeometryArticulationOperations.preparePosedSegmentBone;
+const prepareResolveCenterOfMassPoint = AutoMovieGeometryArticulationOperations.prepareResolveCenterOfMassPoint;
 const multiply = AutoMovieGeometryQuaternion.multiply;
 const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
 

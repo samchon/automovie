@@ -1,5 +1,8 @@
-import type { AutoMovieGeometryKinematicsTypes } from "@automovie/geometry";
-import { AutoMovieGeometryPhysicalInertiaOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryArticulationOperations,
+  type AutoMovieGeometryKinematicsTypes,
+  AutoMovieGeometryPhysicalInertiaOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieBodyMomentum,
   IAutoMovieCombinePhysicalMassProperties,
@@ -9,11 +12,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { segmentIndices } from "../center-of-mass/segmentIndices";
-
 import type { IPartRate } from "./IPartRate";
 import type { IPosedBody } from "./IPosedBody";
 
+const segmentIndices = AutoMovieGeometryArticulationOperations.segmentIndices;
 const preparePhysicalInertiaSpin = AutoMovieGeometryPhysicalInertiaOperations.preparePhysicalInertiaSpin;
 
 export function prepareResolveMomentumRates(

@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryArticulationOperations,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometrySkeletonBonesOperations,
   AutoMovieGeometryVector3,
@@ -9,8 +10,8 @@ import { prepareResolveMomentum } from "./prepareResolveMomentum";
 import type { IAutoMovieQuaternion, IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
 import { prepareApplyMomentumTensor } from "./prepareApplyMomentumTensor";
 import { prepareResolveMomentumInertia } from "./prepareResolveMomentumInertia";
-import { prepareResolveCenterOfMassPlace } from "../center-of-mass/prepareResolveCenterOfMassPlace";
 
+const prepareResolveCenterOfMassPlace = AutoMovieGeometryArticulationOperations.prepareResolveCenterOfMassPlace;
 const prepareAxisAngle = AutoMovieGeometryQuaternion.prepareAxisAngle;
 const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
 const multiply = AutoMovieGeometryQuaternion.multiply;
