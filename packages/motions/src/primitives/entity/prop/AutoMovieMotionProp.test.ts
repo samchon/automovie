@@ -1,10 +1,10 @@
-import { AutoMovieCoreEntity } from "@automovie/core";
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import { AutoMovieArchetypeFlower, AutoMovieArchetypeSphericalBall } from "@automovie/archetypes";
 
 import type {
-  IAutoMovieEntity,
+  IAutoMovieCompilerLocation,
   IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionPerformance,
+  IAutoMovieMotionPlan,
   IAutoMovieMotionHumanPrecisionDeck,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionMovement,
@@ -17,27 +17,33 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieMotionProp } from "./AutoMovieMotionProp";
-import { humanFixtureBody } from "../../../internal/test/motions/humanFixtureBody";
-import { playMovement, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
+import { M_AVERAGE } from "../../../internal/test/people/M_AVERAGE";
+import {
+  type IMovementModel,
+  movementDimensions,
+  movementModel,
+  playPlacedMovement,
+  playMovement,
+  playMovementRig,
+} from "../../../internal/test/motions/entity/playMovement";
 import { movementRig } from "../../../internal/test/motions/movementRig";
-import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 
 /**
  * The stock daisy's stem, driven by a wind on its own hinge: the stem's base
  * holds where it stands and the stem leans downwind.
  */
 test("a wind leans the stock flower's stem downwind about its held base", (): void => {
-  const flower = requireArchetypeFixture(AutoMovieArchetypeFlower.create());
-  const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(flower);
-  const height: number = flower.dimensions.height ?? Number.NaN;
+  const model: IMovementModel = movementModel(AutoMovieArchetypeFlower.create({ location: { file: "packages/motions/src/primitives/entity/prop/AutoMovieMotionProp.test.ts", line: 36, column: 47 } }));
+  const height: number | undefined = movementDimensions(model).height;
+  assert.ok(height !== undefined);
   const placement: IAutoMovieRigidTransform = {
     position: { x: 0, y: 0, z: 0 },
     rotation: { x: 0, y: 0, z: 0, w: 1 },
   };
   const wind: IAutoMovieVector3 = { x: 0, y: 0, z: 3 };
-  const plan: IAutoMovieMotionEntityPlan = playMovementRig(
+  const plan: ReturnType<typeof playMovementRig> = playMovementRig(
     AutoMovieMotionProp.vegetationPose({
-      entity,
+      model: model.reference,
       link: "stem",
       // The stem's material is the test's own: no source gives a daisy stem's.
       branch: {
@@ -54,20 +60,22 @@ test("a wind leans the stock flower's stem downwind about its held base", (): vo
       start: 2,
       end: 6,
     }),
+    model,
   );
-  const shown = AutoMovieCoreEntity.prepare(entity);
-  const rest = shown.pose({ root: placement, links: {}, travels: {} }).links.stem!;
-  const along = (rotation: IAutoMovieRigidTransform["rotation"]): IAutoMovieVector3 =>
-    AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 1, y: 0, z: 0 });
+  const rest: IAutoMovieRigidTransform = playMovementRig(
+    { type: "entity", model: model.reference, course: { type: "placement", placement } },
+    model,
+  ).frame("link", "stem", 0)!;
   for (const time of [2, 4, 6]) {
-    const stem = shown.pose(plan.pose(time)).links.stem!;
+    const stem: IAutoMovieRigidTransform = plan.frame("link", "stem", time)!;
     assert.ok(
-      AutoMovieGeometryVector3.distance(stem.position, rest.position) <= 1e-9,
+      Math.hypot(stem.position.x - rest.position.x, stem.position.y - rest.position.y, stem.position.z - rest.position.z) <= 1e-9,
       `the stem's base moves at ${time} s`,
     );
+    // The local +X stem axis gains a positive world +Z component.
     assert.ok(
-      AutoMovieGeometryVector3.dot(along(stem.rotation), wind) >
-        AutoMovieGeometryVector3.dot(along(rest.rotation), wind),
+      stem.rotation.x * stem.rotation.z - stem.rotation.w * stem.rotation.y >
+        rest.rotation.x * rest.rotation.z - rest.rotation.w * rest.rotation.y,
       `the stem does not lean downwind at ${time} s`,
     );
   }
@@ -82,18 +90,22 @@ const TRANSFORM = {
   scale: { x: 1, y: 1, z: 1 },
 };
 const FRAME = TRANSFORM;
-const ball = (): IAutoMovieEntity =>
-  AutoMovieCoreEntity.fromModel(requireArchetypeFixture(AutoMovieArchetypeSphericalBall.create()));
+const BALL: IMovementModel = movementModel(AutoMovieArchetypeSphericalBall.create({ location: { file: "packages/motions/src/primitives/entity/prop/AutoMovieMotionProp.test.ts", line: 93, column: 44 }, id: "ball" }));
+const location: IAutoMovieCompilerLocation = {
+  file: "packages/motions/src/primitives/entity/prop/AutoMovieMotionProp.test.ts",
+  line: 94,
+  column: 5,
+};
 
 /** A joint track raises the authored hinge and holds its end value after the span. */
 test("articulate moves each named link along its track and holds the end", (): void => {
-  const entity = movementRig.entity("arm", [
+  const model: IMovementModel = movementModel(movementRig.entity("arm", [
     movementRig.bone("base", null, ZERO, { type: "fixed" }),
     movementRig.bone("shoulder", "base", ZERO, movementRig.revolute({ x: 1, y: 0, z: 0 }, -90, 90)),
-  ]);
+  ]));
   const plan: IAutoMovieMotionEntityPlan = playMovementRig(
     AutoMovieMotionProp.articulate({
-      entity,
+      model: model.reference,
       placement: ORIGIN,
       tracks: [
         {
@@ -102,6 +114,7 @@ test("articulate moves each named link along its track and holds the end", (): v
         },
       ],
     }),
+    model,
   );
   assert.ok(Math.abs(plan.pose(1).travels.shoulder! - 22.5) <= 1e-6, `${plan.pose(1).travels.shoulder}`);
   assert.ok(Math.abs(plan.pose(3).travels.shoulder! - 45) <= 1e-6, `${plan.pose(3).travels.shoulder}`);
@@ -204,7 +217,7 @@ test("goals watches the thrown ball through a fixed goal", (): void => {
   const flight: IAutoMovieMotionMovementRigid = {
     type: "rigid",
     bodies: [{
-      entity: ball(),
+      model: BALL.reference,
       shape: { type: "round", radius: 0.12, gyration: 2 / 3 },
       from: { position: { x: 0, y: 0.2, z: 0 }, rotation: IDENTITY },
       velocity: { x: 0, y: 0, z: 4 },
@@ -213,15 +226,25 @@ test("goals watches the thrown ball through a fixed goal", (): void => {
     planes: [{ point: ZERO, normal: { x: 0, y: 1, z: 0 }, friction: 0.1 }],
     end: 2,
   };
-  const goal: IAutoMovieMotionHumanProp = {
-    subject: "goal",
-    fixed: true,
-    frame: { position: { x: 0, y: 0, z: 2 }, rotation: { x: 0, y: 1, z: 0, w: 0 } },
-    points: {},
-    affordances: [{ id: "mouth", kind: "aperture", frame: FRAME, extent: null, width: 2, height: 2 }],
-  };
-  const watched = AutoMovieMotionProp.goals({ flight, ball: "ball", goal });
-  const moved = playMovement(watched);
+  const goal: IAutoMovieMotionPerformance.IProp = stageProp(
+    "goal",
+    [{ id: "mouth", kind: "aperture", frame: FRAME, extent: null, width: 2, height: 2 }],
+    {},
+  );
+  const watched = AutoMovieMotionProp.goals({ flight, ball: "ball", goal: goal.id });
+  const moved = playPlacedMovement(watched, {
+    performance: {
+      type: "performance",
+      id: "goal-shot",
+      location,
+      performers: [],
+      props: [{
+        ...goal,
+        fixed: true,
+        frame: { position: { x: 0, y: 0, z: 2 }, rotation: { x: 0, y: 1, z: 0, w: 0 } },
+      }],
+    },
+  }, BALL);
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
 });
 
@@ -229,7 +252,7 @@ test("goals watches the thrown ball through a fixed goal", (): void => {
 test("roll moves a round body forward over its support plane", (): void => {
   const moved = playMovement(
     AutoMovieMotionProp.roll({
-      entity: ball(),
+      model: BALL.reference,
       motion: {
         from: { position: { x: 0, y: 0.12, z: -2 }, rotation: IDENTITY },
         radius: 0.12,
@@ -240,6 +263,7 @@ test("roll moves a round body forward over its support plane", (): void => {
         end: 3,
       },
     }),
+    BALL,
   );
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
   const body = moved.value.bodies[0]!;
@@ -251,7 +275,7 @@ test("roll moves a round body forward over its support plane", (): void => {
 test("slide moves an upright prop along its plane and holds its attitude", (): void => {
   const moved = playMovement(
     AutoMovieMotionProp.slide({
-      entity: ball(),
+      model: BALL.reference,
       motion: {
         from: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY },
         velocity: { x: 0, y: 0, z: 1.2 },
@@ -260,6 +284,7 @@ test("slide moves an upright prop along its plane and holds its attitude", (): v
         end: 2,
       },
     }),
+    BALL,
   );
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
   const body = moved.value.bodies[0]!;
@@ -271,7 +296,7 @@ test("slide moves an upright prop along its plane and holds its attitude", (): v
 test("spinDown lays a leaning disc flat on its support", (): void => {
   const moved = playMovement(
     AutoMovieMotionProp.spinDown({
-      entity: ball(),
+      model: BALL.reference,
       motion: {
         radius: 0.06,
         thickness: 0.008,
@@ -282,6 +307,7 @@ test("spinDown lays a leaning disc flat on its support", (): void => {
         start: 0,
       },
     }),
+    BALL,
   );
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
   assert.ok(moved.value.bodies.length === 1);
@@ -291,7 +317,7 @@ test("spinDown lays a leaning disc flat on its support", (): void => {
 test("flutter drops a thin plate through still air to its landing", (): void => {
   const moved = playMovement(
     AutoMovieMotionProp.flutter({
-      entity: ball(),
+      model: BALL.reference,
       motion: {
         chord: 0.18,
         thickness: 0.004,
@@ -303,6 +329,7 @@ test("flutter drops a thin plate through still air to its landing", (): void => 
         ground: 0,
       },
     }),
+    BALL,
   );
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
   const body = moved.value.bodies[0]!;
@@ -321,13 +348,14 @@ test("flutterInWind carries a falling plate downwind", (): void => {
     start: 0.25,
     ground: 0,
   };
-  const calm = playMovement(AutoMovieMotionProp.flutter({ entity: ball(), motion: flutter }));
+  const calm = playMovement(AutoMovieMotionProp.flutter({ model: BALL.reference, motion: flutter }), BALL);
   const windy = playMovement(
     AutoMovieMotionProp.flutterInWind({
-      entity: ball(),
+      model: BALL.reference,
       motion: flutter,
       wind: { mean: { x: 3, y: 0, z: 0 } },
     }),
+    BALL,
   );
   assert.ok(calm.success && windy.success, JSON.stringify([calm, windy]));
   const drift: number = windy.value.bodies[0]!.pose(2).root.position.x - calm.value.bodies[0]!.pose(2).root.position.x;
@@ -336,7 +364,7 @@ test("flutterInWind carries a falling plate downwind", (): void => {
 
 function fractureSource(): IAutoMovieMotionMovement {
   return AutoMovieMotionProp.slide({
-    entity: ball(),
+    model: BALL.reference,
     motion: {
       from: { position: { x: 0, y: 2, z: 0 }, rotation: IDENTITY },
       velocity: ZERO,
@@ -361,6 +389,7 @@ test("fracture splits a convex prop in place at its cue", (): void => {
       time: 0,
       geometry: { corners: CORNERS, sites: SITES },
     }),
+    BALL,
   );
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
   const pieces = moved.value.bodies.filter((body) => body.piece !== undefined);
@@ -377,6 +406,7 @@ test("fractureFall drops every piece onto the level floor", (): void => {
       end: 0.5,
       floor: 0,
     }),
+    BALL,
   );
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
   const pieces = moved.value.bodies.filter((body) => body.piece !== undefined);
@@ -395,6 +425,7 @@ test("fractureSeparate sends every piece at its authored horizontal velocity", (
       floor: 0,
       velocities: [{ x: -0.4, z: 0 }, { x: 0.4, z: 0 }],
     }),
+    BALL,
   );
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
   const pieces = moved.value.bodies.filter((body) => body.piece !== undefined);
@@ -411,6 +442,7 @@ test("fractureSettle brings each piece to rest where it meets the floor", (): vo
       end: 1,
       floor: 0,
     }),
+    BALL,
   );
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
   const pieces = moved.value.bodies.filter((body) => body.piece !== undefined);
@@ -443,11 +475,11 @@ test("vegetation bends a branch in the authored wind without a rig", (): void =>
 
 /** Several branches of one fixed plant bend together in a shared wind window. */
 test("vegetationSiblingPose bends every branch on the fixed plant in one wind", (): void => {
-  const entity = movementRig.entity("shrub", [
+  const model: IMovementModel = movementModel(movementRig.entity("shrub", [
     movementRig.bone("base", null, ZERO, { type: "fixed" }),
     movementRig.bone("a", "base", { x: 0, y: 0, z: 0 }, movementRig.revolute({ x: 0, y: 1, z: 0 }, -90, 90)),
     movementRig.bone("b", "base", { x: 0, y: 0, z: 0.1 }, movementRig.revolute({ x: 0, y: 1, z: 0 }, -90, 90)),
-  ]);
+  ]));
   const branch = {
     length: 0.5,
     radius: 0.004,
@@ -459,7 +491,7 @@ test("vegetationSiblingPose bends every branch on the fixed plant in one wind", 
   };
   const plan: IAutoMovieMotionEntityPlan = playMovementRig(
     AutoMovieMotionProp.vegetationSiblingPose({
-      entity,
+      model: model.reference,
       placement: ORIGIN,
       branches: [
         { link: "a", branch },
@@ -469,6 +501,7 @@ test("vegetationSiblingPose bends every branch on the fixed plant in one wind", 
       start: 0,
       end: 2,
     }),
+    model,
   );
   for (const t of [0.5, 1, 2]) {
     assert.ok(plan.pose(t).travels.a !== undefined && plan.pose(t).travels.b !== undefined);
@@ -477,19 +510,35 @@ test("vegetationSiblingPose bends every branch on the fixed plant in one wind", 
   }
 });
 
+const WEARER: IAutoMovieMotionPlan.IProps = {
+  performance: {
+    type: "performance",
+    id: "fitting",
+    location,
+    performers: [{
+      id: "actor",
+      location,
+      source: {
+        type: "spawn",
+        subject: { type: "human", id: "wearer", location, parameters: M_AVERAGE.params },
+        frame: ORIGIN,
+      },
+      actions: [],
+    }],
+  },
+};
+
 /** Wearing a piece seats it on the named bone, and another bone seats it elsewhere. */
-test("wear seats a piece on the named body segment", async (): Promise<void> => {
-  const body = await humanFixtureBody("m-average");
-  const head = playMovement(AutoMovieMotionProp.wear({ body, bone: "head", height: 0.22 }));
-  const shin = playMovement(AutoMovieMotionProp.wear({ body, bone: "leftLowerLeg" }));
+test("wear seats a piece on the named body segment", (): void => {
+  const head = playPlacedMovement(AutoMovieMotionProp.wear({ wearer: "actor", bone: "head", height: 0.22 }), WEARER);
+  const shin = playPlacedMovement(AutoMovieMotionProp.wear({ wearer: "actor", bone: "leftLowerLeg" }), WEARER);
   assert.ok(head.success && shin.success, JSON.stringify([head, shin]));
   assert.ok(head.value.seat !== undefined && shin.value.seat !== undefined);
   assert.notDeepEqual(head.value.seat, shin.value.seat);
 });
 
 /** A hip carrier hangs at the chosen hip and height, clear of the pelvis. */
-test("hang places a carrier at the wearer's authored hip and height", async (): Promise<void> => {
-  const body = await humanFixtureBody("m-average");
+test("hang places a carrier at the wearer's authored hip and height", (): void => {
   const hip = {
     side: "left" as const,
     height: 0.1,
@@ -498,29 +547,34 @@ test("hang places a carrier at the wearer's authored hip and height", async (): 
     mouth: { x: 0, y: 0.12, z: 0 },
     rotation: IDENTITY,
   };
-  const high = playMovement(AutoMovieMotionProp.hang(body, { ...hip, height: 0.16 }));
-  const low = playMovement(AutoMovieMotionProp.hang(body, hip));
+  const high = playPlacedMovement(AutoMovieMotionProp.hang("actor", { ...hip, height: 0.16 }), WEARER);
+  const low = playPlacedMovement(AutoMovieMotionProp.hang("actor", hip), WEARER);
   assert.ok(high.success && low.success, JSON.stringify([high, low]));
   assert.ok(high.value.seat !== undefined && low.value.seat !== undefined);
   assert.notDeepEqual(high.value.seat, low.value.seat);
 });
 
-function sheathProp(
+function stageProp(
   subject: string,
-  affordances: IAutoMovieMotionHumanProp["affordances"],
+  affordances: NonNullable<IAutoMovieMotionHumanProp["affordances"]>,
   points: IAutoMovieMotionHumanProp["points"],
-): IAutoMovieMotionHumanProp {
-  return { subject, frame: ORIGIN, points, affordances };
+): IAutoMovieMotionPerformance.IProp {
+  const model: IMovementModel = movementModel(movementRig.entity(
+    subject,
+    [movementRig.bone("base", null, ZERO, { type: "fixed" })],
+    { sites: affordances.map((affordance) => ({ id: affordance.id, link: "base", affordance })) },
+  ));
+  return { id: subject, location, frame: ORIGIN, points, subject: model.declaration };
 }
 
 /** Seating a blade in its carrier stages the carried blade and the carrier pair. */
 test("sheathe seats a blade in the carrier and reports the staged pair", (): void => {
-  const carrier = sheathProp(
+  const carrier = stageProp(
     "scabbard",
     [{ id: "mouth", kind: "socket", frame: TRANSFORM, extent: null, depth: 0.1 }],
     { mouth: { point: ZERO, normal: { x: 0, y: 1, z: 0 } } },
   );
-  const blade = sheathProp(
+  const blade = stageProp(
     "sword",
     [
       { id: "handle", kind: "handle", frame: TRANSFORM, extent: null, length: 0.18 },
@@ -531,8 +585,9 @@ test("sheathe seats a blade in the carrier and reports the staged pair", (): voi
       handle: { point: { x: 0, y: 0.1, z: 0 }, normal: { x: 1, y: 0, z: 0 } },
     },
   );
-  const moved = playMovement(
-    AutoMovieMotionProp.sheathe(carrier, blade, { mouth: "mouth", tip: "tip", handle: "handle", clearance: 0.02 }),
+  const moved = playPlacedMovement(
+    AutoMovieMotionProp.sheathe(carrier.id, blade.id, { mouth: "mouth", tip: "tip", handle: "handle", clearance: 0.02 }),
+    { performance: { type: "performance", id: "seat", location, performers: [], props: [carrier, blade] } },
   );
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
   assert.equal(moved.value.sheath?.carrier, "scabbard");
@@ -573,20 +628,25 @@ test("drag trails a ground load behind its moving leader", (): void => {
     [movementRig.bone("base", null, ZERO, { type: "fixed" })],
     { sites: [site("hitch"), site("runners")] },
   );
+  const horse: IMovementModel = movementModel(leaderEntity);
+  const load: IMovementModel = movementModel(loadEntity);
   const leader: IAutoMovieMotionMovement = AutoMovieMotionProp.articulate({
-    entity: leaderEntity,
+    model: horse.reference,
     placement: ORIGIN,
     tracks: [],
   });
   const moved = playMovement(
     AutoMovieMotionProp.drag({
-      entity: loadEntity,
+      model: load.reference,
+      ground: { type: "plane", height: 0 },
       coupling: "hitch",
       leader,
       site: "collar",
       length: 1.5,
       rests: ["runners"],
     }),
+    horse,
+    load,
   );
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
   assert.ok(moved.value.bodies.length === 2);

@@ -71,6 +71,15 @@ export function playMovement(
   movement: IAutoMovieMotionMovement,
   ...models: IMovementModel[]
 ): IAutoMovieResult<IAutoMovieMotionMoved, IAutoMovieError, IAutoMovieMotionMoved | null> {
+  return playPlacedMovement(movement, {}, ...models);
+}
+
+/** Bind a movement in the placement that supplies its named participants. */
+export function playPlacedMovement(
+  movement: IAutoMovieMotionMovement,
+  placement: IAutoMovieMotionPlan.IProps,
+  ...models: IMovementModel[]
+): IAutoMovieResult<IAutoMovieMotionMoved, IAutoMovieError, IAutoMovieMotionMoved | null> {
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   onTestFinished(() => compiler.close());
   const submitted: ReturnType<AutoMovieCompiler["replace"]> = compiler.replace(
@@ -94,7 +103,7 @@ export function playMovement(
   if (!program.success) return program;
   const bound: ReturnType<IAutoMovieMotionPlan["bind"]> = program.value.bind([
     { type: "movement", name: "movement", value: movement },
-  ]);
+  ], placement);
   if (!bound.success) return { ...bound, value: null };
   const outcome: IAutoMovieMotionOutput | undefined = bound.value[0];
   assert.ok(outcome?.type === "movement", "the movement program lost its outcome");

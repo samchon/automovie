@@ -1,9 +1,6 @@
 import type {
-  IAutoMovieEntity,
   IAutoMovieMotionBranch,
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPrecisionDeck,
-  IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSheath,
   IAutoMovieMotionMateSegment,
   IAutoMovieMotionMovement,
@@ -15,6 +12,7 @@ import type {
   IAutoMovieMotionProp,
   IAutoMovieMotionRigidBody,
   IAutoMovieMotionRigidBreak,
+  IAutoMovieMotionRigidPocket,
   IAutoMovieMotionRigidShapeDisc,
   IAutoMovieMotionRigidShapePlate,
   IAutoMovieMotionRigidShapeRound,
@@ -33,9 +31,9 @@ import type {
  */
 export namespace AutoMovieMotionProp {
   /** A rigid entity and what it is let go with. */
-  export interface IRootMotion<Link extends string, Motion> {
+  export interface IRootMotion<Motion> {
     /** The displayed prop, whose root the movement places. */
-    entity: IAutoMovieEntity<Link>;
+    model: NonNullable<IAutoMovieMotionMovementEntity["model"]>;
 
     /** The release on the film clock. */
     motion: Motion;
@@ -94,7 +92,7 @@ export namespace AutoMovieMotionProp {
   }
 
   /** A falling plate in the shot's authored wind. */
-  export interface IWindFlutter<Link extends string> extends IRootMotion<Link, IFlutter> {
+  export interface IWindFlutter extends IRootMotion<IFlutter> {
     /** The world wind, with optional shear and seeded gusts. */
     wind: IAutoMovieWind;
   }
@@ -156,13 +154,13 @@ export namespace AutoMovieMotionProp {
   /** A fixed entity with branches and the twigs they carry on one film window. */
   export interface IVegetationSiblingPose<Link extends string> {
     /** The entity, with all other joints fixed. */
-    entity: IAutoMovieEntity<Link>;
+    model: NonNullable<IAutoMovieMotionMovementEntity["model"]>;
 
     /** The entity's fixed world placement. */
     placement: IAutoMovieRigidTransform;
 
     /** Distinct hinges on the fixed plant or on one another, and their beams. */
-    branches: readonly IAutoMovieMotionTravelSway.IHinge[];
+    branches: readonly (IAutoMovieMotionTravelSway.IHinge & { link: Link })[];
 
     /** The shot's wind. */
     wind: IAutoMovieWind;
@@ -210,7 +208,7 @@ export namespace AutoMovieMotionProp {
     ball: string;
 
     /** The fixed goal with a level `mouth`, its +Z toward the field. */
-    goal: IAutoMovieMotionHumanProp;
+    goal: string;
   }
 
   /**
@@ -258,15 +256,15 @@ export namespace AutoMovieMotionProp {
    *
    * Publishes `rolling` where it stops slipping and `rest` where it stops.
    */
-  export function roll<Link extends string>(
-    props: IRootMotion<Link, IRoll>,
+  export function roll(
+    props: IRootMotion<IRoll>,
   ): IAutoMovieMotionMovementRigid {
     const { radius, gyration, axis, surface, end, ...release } = props.motion;
     return {
       type: "rigid",
       bodies: [
         {
-          entity: props.entity,
+          model: props.model,
           shape: {
             type: "round",
             radius,
@@ -282,28 +280,28 @@ export namespace AutoMovieMotionProp {
   }
 
   /** Slide a released prop along a plane with its orientation held. */
-  export function slide<Link extends string>(
-    props: IRootMotion<Link, ISlide>,
+  export function slide(
+    props: IRootMotion<ISlide>,
   ): IAutoMovieMotionMovementRigid {
     const { surface, end, ...release } = props.motion;
     return {
       type: "rigid",
-      bodies: [{ entity: props.entity, shape: { type: "upright" }, ...release }],
+      bodies: [{ model: props.model, shape: { type: "upright" }, ...release }],
       planes: [surface],
       end,
     };
   }
 
   /** Spin a coin or disc down on its rim until it lies `flat`. */
-  export function spinDown<Link extends string>(
-    props: IRootMotion<Link, ISpinDown>,
+  export function spinDown(
+    props: IRootMotion<ISpinDown>,
   ): IAutoMovieMotionMovementRigid {
     const { point, surface, start, ...disc } = props.motion;
     return {
       type: "rigid",
       bodies: [
         {
-          entity: props.entity,
+          model: props.model,
           shape: { type: "disc", ...disc },
           from: { position: point, rotation: { x: 0, y: 0, z: 0, w: 1 } },
           start,
@@ -314,15 +312,15 @@ export namespace AutoMovieMotionProp {
   }
 
   /** Drop a leaf, card or sheet of paper through still air to its `landing`. */
-  export function flutter<Link extends string>(
-    props: IRootMotion<Link, IFlutter>,
+  export function flutter(
+    props: IRootMotion<IFlutter>,
   ): IAutoMovieMotionMovementRigid {
     const { chord, thickness, density, spin, ground, ...release } = props.motion;
     return {
       type: "rigid",
       bodies: [
         {
-          entity: props.entity,
+          model: props.model,
           shape: { type: "plate", chord, thickness, density, turning: spin },
           ...release,
         },
@@ -332,8 +330,8 @@ export namespace AutoMovieMotionProp {
   }
 
   /** Drop a leaf, card or sheet through the shot's wind to its `landing`. */
-  export function flutterInWind<Link extends string>(
-    props: IWindFlutter<Link>,
+  export function flutterInWind(
+    props: IWindFlutter,
   ): IAutoMovieMotionMovementRigid {
     return { ...flutter(props), wind: props.wind };
   }
@@ -361,10 +359,10 @@ export namespace AutoMovieMotionProp {
   export function vegetationSiblingPose<Link extends string>(
     props: IVegetationSiblingPose<Link>,
   ): IAutoMovieMotionMovementEntity {
-    const { entity, placement, branches, wind, start, end } = props;
+    const { model, placement, branches, wind, start, end } = props;
     return {
       type: "entity",
-      entity,
+      model,
       course: { type: "placement", placement },
       travels: [{ type: "sway", branches, wind }],
       start,
@@ -380,11 +378,13 @@ export namespace AutoMovieMotionProp {
    * leaf, each on its own track.
    */
   export function articulate<Link extends string>(
-    props: IAutoMovieMotionProp.IArticulateProps<Link>,
+    props: Omit<IAutoMovieMotionProp.IArticulateProps<Link>, "entity"> & {
+      model: NonNullable<IAutoMovieMotionMovementEntity["model"]>;
+    },
   ): IAutoMovieMotionMovementEntity {
     return {
       type: "entity",
-      entity: props.entity,
+      model: props.model,
       course: { type: "placement", placement: props.placement },
       travels: props.tracks.map(
         (track: IAutoMovieMotionProp.ITrack<Link>): IAutoMovieMotionTravelTrack => ({
@@ -438,7 +438,9 @@ export namespace AutoMovieMotionProp {
       ...props.deck,
       watch: [
         ...(props.deck.watch ?? []),
-        { type: "crossing", bodies: props.balls, mouths: props.pockets },
+        { type: "crossing", bodies: props.balls, mouths: props.pockets.map(
+          (pocket: IAutoMovieMotionHumanPrecisionDeck.IPocket): IAutoMovieMotionRigidPocket => ({ type: "pocket", ...pocket }),
+        ) },
       ],
     };
   }
@@ -449,7 +451,7 @@ export namespace AutoMovieMotionProp {
       ...props.flight,
       watch: [
         ...(props.flight.watch ?? []),
-        { type: "crossing", bodies: [props.ball], mouths: [props.goal] },
+        { type: "crossing", bodies: [props.ball], mouths: [{ type: "aperture", prop: props.goal }] },
       ],
     };
   }
@@ -462,8 +464,8 @@ export namespace AutoMovieMotionProp {
    * where a worn carrier hangs.
    */
   export function sheathe(
-    carrier: IAutoMovieMotionHumanProp,
-    blade: IAutoMovieMotionHumanProp,
+    carrier: string,
+    blade: string,
     params: IAutoMovieMotionHumanSheath.IParams,
   ): IAutoMovieMotionMovementMate {
     return { type: "mate", seat: { type: "socket", carrier, blade, ...params } };
@@ -474,10 +476,10 @@ export namespace AutoMovieMotionProp {
    * pelvis, so one authored hang fits a narrow and a broad pelvis alike.
    */
   export function hang(
-    body: Pick<IAutoMovieMotionHumanBody, "profile">,
+    wearer: string,
     hip: IAutoMovieMotionHumanSheath.IHang,
   ): IAutoMovieMotionMovementMate {
-    return { type: "mate", seat: { type: "hip", body, ...hip } };
+    return { type: "mate", seat: { type: "hip", wearer, ...hip } };
   }
 
   /**
