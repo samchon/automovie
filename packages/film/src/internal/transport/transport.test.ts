@@ -1,0 +1,39 @@
+import type { IAutoMovieCompilerFilm } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { audioStarts } from "./audioStarts";
+import { playback } from "./playback";
+
+const clock: IAutoMovieCompilerFilm.ITransport = {
+  clock: "production", interval: [0, 4], second: 0.25, rate: 1, playing: true, mode: "once",
+  grid: { origin: 0, rate: { numerator: 10, denominator: 1 } },
+};
+
+test("keeps an off-grid origin, wraps and stops exactly at the closing limit", (): void => {
+  const held: ReturnType<typeof playback> = playback(clock, 0.03);
+  assert.equal(held.value?.second, 0.25);
+  assert.equal(held.value?.next.second, 0.28);
+  assert.equal(playback(clock, 0.05).value?.second, 0.3);
+  assert.equal(playback({ ...clock, mode: "loop" }, 4).value?.second, 0.2);
+  assert.deepEqual(playback(clock, 4).value, {
+    second: 4, side: "left", next: { ...clock, second: 4, playing: false },
+  });
+});
+
+test("uses source seconds and wall delay independently for every cue", (): void => {
+  const cue: IAutoMovieCompilerFilm.ICue = {
+    clock: "production", start: 0, rate: 2, offset: 1, duration: 2, gain: 1, pan: 0,
+    id: "sound", asset: "a", digest: "d",
+  };
+  const starts: ReturnType<typeof audioStarts> = audioStarts({ ...clock, rate: 0.5 }, [
+    cue, { ...cue, digest: "old" }, { ...cue, start: 1, duration: null },
+  ], [{ asset: "a", digest: "d", duration: 6 }]);
+  assert.ok(starts.success);
+  assert.equal(starts.value[0]?.value?.offset, 1.5);
+  assert.equal(starts.value[0]?.value?.duration, 3.5);
+  assert.equal(starts.value[0]?.value?.playbackRate, 1);
+  assert.equal(starts.value[1]?.success, false);
+  assert.equal(starts.value[2]?.value?.delay, 1.5);
+  assert.equal(starts.value[2]?.value?.duration, 5);
+});
