@@ -49,9 +49,9 @@ export function lineWalkFeatures(): readonly IMotionFeatureCase[] {
             { name: "settle", length: 0.8 },
           ],
           steps: [
-            { ...fall("right", "second", 0.3), leave: "first" },
-            fall("left", "third", 0.6),
-            fall("right", "settle", 0.9),
+            { ...fall("right", "second", 0.3), event: "footfall1", leave: "first" },
+            { ...fall("left", "third", 0.6), event: "footfall2" },
+            { ...fall("right", "settle", 0.9), event: "footfall3" },
           ],
         }),
       }),
