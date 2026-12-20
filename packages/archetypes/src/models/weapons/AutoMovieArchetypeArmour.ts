@@ -1,14 +1,15 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieModelUnit,
   IAutoMovieBodyMeasure,
+  IAutoMovieCompilerLocation,
+  IAutoMovieCompilerReference,
+  IAutoMovieTransform,
   IAutoMovieModelBand,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import "../core/index";
 import { ARMOUR_BANDS } from "../../internal/costume-fittings/ARMOUR_BANDS";
-import { ARMOUR_GLANCE } from "../../internal/costume-fittings/ARMOUR_GLANCE";
 import { ARMOUR_KINDS } from "../../internal/costume-fittings/ARMOUR_KINDS";
 import { ARMOUR_MODELS } from "../../internal/costume-fittings/ARMOUR_MODELS";
 import { ARMOUR_UNITS } from "../../internal/costume-fittings/ARMOUR_UNITS";
@@ -62,7 +63,19 @@ export namespace AutoMovieArchetypeArmour {
     | "depth"
     | "thickness"
     | "pad"
-    | "mass";
+    | "mass"
+    | "headRadius"
+    | "shellRadius"
+    | "chestBreadth"
+    | "chestDepth"
+    | "shoulderHeight"
+    | "waistHeight"
+    | "forearmRadius"
+    | "forearm"
+    | "hand"
+    | "shankRadius"
+    | "shank"
+    | "sheetWidth";
 
   /**
    * The read model names each kind selects from in `MODELS`, `never` for a kind
@@ -104,14 +117,22 @@ export namespace AutoMovieArchetypeArmour {
 
   /** One kind's parameters, offering only the models that kind reads. */
   export interface IKindParams<K extends Kind> extends Partial<
-    Record<Dimension, number>
+    Record<"height" | "width" | "depth" | "mass" | "pad" | "thickness", number>
   > {
     /** The silhouette and body segment to cover. */
     kind: K;
+    location: IAutoMovieCompilerLocation;
+
+    /** Attach to a named wearer, with the shell centre expressed in bone space. */
+    wearer?: IAutoMovieCompilerReference<"human">;
+    frame?: IAutoMovieTransform;
+    side?: "left" | "right";
+
+    /** Measured glancing threshold for the stated plate and projectile, degrees. */
+    glance?: number;
 
     /**
-     * A catalogue record for this kind. The first record is the unseeded
-     * default.
+     * Choose the record explicitly or supply a seed.
      */
     model?: IKindModels[K];
 
@@ -144,7 +165,7 @@ export namespace AutoMovieArchetypeArmour {
    * The face, neck, arm, hem and limb openings stay open. An unfitted piece has
    * the height, width, depth and mass of its museum record. A fitted one lies
    * outside the body's measures by its plate, and a helmet also by its
-   * provisional pad, and its drawn height, width and depth are those it was
+   * authored pad, and its drawn height, width and depth are those it was
    * fitted to. Unfitted elliptical walls keep the plate's thickness as their
    * least gauge, which claims no uniform historical plate. The share of each
    * opening tells the kinds apart and is calibrated to no artifact.
@@ -164,16 +185,14 @@ export namespace AutoMovieArchetypeArmour {
    *
    * @param params The kind, the read piece, the body's measure, and any
    *   dimension the author fixes.
-   * @param seed The seed that picks the read piece left free and draws every
-   *   dimension left free inside its band; absent, the first piece and the
-   *   middle of each band.
-   * @returns The piece, or every finding on its catalogue, dimensions and fit.
+   * @param seed Select a museum record and any free breastplate gauge.
+   * @returns A model declaration with a wear socket.
    */
   export function create(
     params: AutoMovieArchetypeArmour.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<Affordance, Dimension> {
-    return createWornArmour<Dimension>(ARMOUR_KINDS, params, seed);
+  ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+    return createWornArmour(params.kind, params, seed);
   }
 
   /** Resolves the kind-specific public factory when its key is read. */
@@ -181,7 +200,7 @@ export namespace AutoMovieArchetypeArmour {
     get openHelmet(): (
       params: AutoMovieArchetypeCostumeHelmet.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeCostumeHelmet.Affordance,
       AutoMovieArchetypeCostumeHelmet.Dimension
     > {
@@ -190,7 +209,7 @@ export namespace AutoMovieArchetypeArmour {
     get closedHelmet(): (
       params: AutoMovieArchetypeCostumeHelmet.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeCostumeHelmet.Affordance,
       AutoMovieArchetypeCostumeHelmet.Dimension
     > {
@@ -199,52 +218,52 @@ export namespace AutoMovieArchetypeArmour {
     get brimmedHelmet(): (
       params: AutoMovieArchetypeCostumeHelmet.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeCostumeHelmet.Affordance,
       AutoMovieArchetypeCostumeHelmet.Dimension
     > {
       return AutoMovieArchetypeCostumeHelmet.create;
     },
     get cuirass(): (
-      params?: AutoMovieArchetypeCostumeCuirass.IParams,
+      params: AutoMovieArchetypeCostumeCuirass.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeCostumeCuirass.Affordance,
       AutoMovieArchetypeCostumeCuirass.Dimension
     > {
       return AutoMovieArchetypeCostumeCuirass.create;
     },
     get mail(): (
-      params?: AutoMovieArchetypeCostumeMail.IParams,
+      params: AutoMovieArchetypeCostumeMail.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeCostumeMail.Affordance,
       AutoMovieArchetypeCostumeMail.Dimension
     > {
       return AutoMovieArchetypeCostumeMail.create;
     },
     get gauntlet(): (
-      params?: AutoMovieArchetypeCostumeGauntlet.IParams,
+      params: AutoMovieArchetypeCostumeGauntlet.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeCostumeGauntlet.Affordance,
       AutoMovieArchetypeCostumeGauntlet.Dimension
     > {
       return AutoMovieArchetypeCostumeGauntlet.create;
     },
     get vambrace(): (
-      params?: AutoMovieArchetypeCostumeVambrace.IParams,
+      params: AutoMovieArchetypeCostumeVambrace.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeCostumeVambrace.Affordance,
       AutoMovieArchetypeCostumeVambrace.Dimension
     > {
       return AutoMovieArchetypeCostumeVambrace.create;
     },
     get greave(): (
-      params?: AutoMovieArchetypeCostumeGreave.IParams,
+      params: AutoMovieArchetypeCostumeGreave.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeCostumeGreave.Affordance,
       AutoMovieArchetypeCostumeGreave.Dimension
     > {
@@ -278,11 +297,11 @@ export namespace AutoMovieArchetypeArmour {
    * - Brimmed helmets: cabassets 26512 (27, 23.81, 34.3 cm, 1449 g) and 21972
    *   (25.4, 23.2, 33.5 cm, 1701 g);
    * - Cuirasses: 22359, breast and back 35.6 and 36.2 cm high, 30.5 cm wide, 4536
-   *   g, its depth not stated, taken as its width; 23084's breastplate 37.5 x
+   *   g, its depth supplied by the author; 23084's breastplate 37.5 x
    *   37.5 x 19.5 cm, 3112 g, with its backplate's 2340 g;
    * - Mail shirts: 34324 (91.5 cm long, 143 cm wide, 9071.9 g), 22415 (84, 132,
    *   9869 g), 633538 (86.4, 144.8, 7520.6 g) and 27635 (81, 137, 5562 g),
-   *   their depth not stated, taken as their chest's;
+   *   their depth supplied by the author or wearer;
    * - Gauntlets: 23255 (29.4, 14.6, 15.9 cm, 793.8 g), 23256 (21, 12.7, 12.4 cm,
    *   300.5 g), 23199 (26.7, 12.7, 11.1 cm, 581.2 g);
    * - Vambraces: 24896 (21, 11.4, 8.9 cm, 351 g) and 35850 (46.1, 16.8, 13.2 cm,
@@ -296,34 +315,7 @@ export namespace AutoMovieArchetypeArmour {
     >;
   }> = ARMOUR_MODELS;
 
-  /**
-   * A plate piece's glance angle, degrees from the plate's normal, a
-   * provisional value: Peter Jones's long bodkin against 1.5 mm mild steel
-   * "penetrated perhaps 2 mm beyond the inner surface of the plate and then
-   * broke while the rest of the arrow ricocheted" at 60 degrees and ricocheted
-   * at 70 (Hardy, Longbow, as quoted at
-   * https://willscommonplacebook.blogspot.com/2007/02/glancing-blows-and-armor-penetration.html,
-   * not read at the book), the prototype publishes 60 degrees from this quoted
-   * trial, not a universal critical angle. Williams's table of the energy to
-   * defeat mild steel at an angle (The Knight and the Blast Furnace, 2003,
-   * quoted there), rising to twice the square-on energy at 60 degrees, and
-   * Hinsley's 30-degree strikes (The Historian, 2015, pp. 31-32) give no glance
-   * angle. Searched for #3500 without a primary figure: Jones 1992 (Materials
-   * Characterization 29) and the DTIC report ADA030268 on spheres ricocheting
-   * from thin plates (unreadable). Magier et al. 2017, DOI
-   * 10.5604/01.3001.0010.5152, uses two specific 96 g arrow types against 2 mm
-   * steel in finite-element simulations and reports ricochet near 52 degrees;
-   * those specimen-specific outcomes do not establish a universal cutoff
-   * (author-hosted primary PDF,
-   * https://www.researchgate.net/profile/Pawel-Zochowski/publication/320288999_NUMERICAL_ANALYSIS_OF_ENGLISH_BOWS_USED_IN_BATTLE_OF_CRECY/links/59ef29ae458515ec0c7a1284/NUMERICAL-ANALYSIS-OF-ENGLISH-BOWS-USED-IN-BATTLE-OF-CRECY.pdf).
-   */
-  export const GLANCE: number = ARMOUR_GLANCE;
-
-  /**
-   * The band of each free dimension a piece's record leaves, by kind: the
-   * plate's thickness, a breastplate's band applied to the thinner limb plates,
-   * provisional for them, and a helmet's padding.
-   */
+  /** Only the breastplate carries a measured thickness band. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = ARMOUR_BANDS;

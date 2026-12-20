@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createCostumeMailArchetype } from "../../internal/costume-fittings/createCostumeMailArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
 
@@ -14,12 +14,12 @@ export namespace AutoMovieArchetypeCostumeMail {
    * @param params The scene id and optional measurements and model choice of
    *   this costume.
    * @param seed Resolves omitted settings.
-   * @returns The fitted model or all input findings for the selected profile.
+   * @returns The model declaration for the selected profile.
    */
   export function create(
-    params: AutoMovieArchetypeCostumeMail.IParams | undefined = undefined,
+    params: AutoMovieArchetypeCostumeMail.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeCostumeMail.Affordance,
     AutoMovieArchetypeCostumeMail.Dimension
   > {
@@ -37,7 +37,7 @@ export namespace AutoMovieArchetypeCostumeMail {
    * records kilograms. The `thickness` is derived: the solid steel sheet of the
    * shirt's mass over its torso.
    */
-  export type Dimension = "depth" | "height" | "mass" | "thickness" | "width";
+  export type Dimension = AutoMovieArchetypeArmour.Dimension;
 
   /**
    * The affordance id `wear`: the centre of the torso the mail shirt covers, an
@@ -49,7 +49,7 @@ export namespace AutoMovieArchetypeCostumeMail {
   /** The model identity, dimensions and this form's catalogue choices. */
   export interface IParams extends Pick<
     AutoMovieArchetypeArmour.IParams,
-    "id" | "measure"
+    "id" | "location" | "measure" | "wearer" | "frame" | "side" | "thickness" | "pad" | "depth" | "glance"
   > {
     /** A model from this form's catalogue. */
     model?: Model;

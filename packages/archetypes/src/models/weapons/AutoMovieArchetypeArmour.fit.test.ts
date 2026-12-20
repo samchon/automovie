@@ -1,13 +1,22 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
-import type { IAutoMovieBodyMeasure } from "@automovie/interface";
+import { afterAll, describe, test } from "vitest";
+import type { IAutoMovieBodyMeasure, IAutoMovieModelPublication, IAutoMovieModelReader } from "@automovie/interface";
 
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
-import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { spanArchetypeParts } from "../../executable/cases/internal/spanArchetypeParts";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
+
+const compiler = new AutoMovieCompiler();
+afterAll(() => compiler.close());
+
+function compile(declaration: ReturnType<typeof AutoMovieArchetypeArmour.create>) {
+  return requireArchetypeFixture(compiler.model.compile(declaration));
+}
+
+function prepare(piece: IAutoMovieModelPublication): IAutoMovieModelReader {
+  return requireArchetypeFixture(compiler.model.prepare(piece, { tables: ["extent"], sites: [] }));
+}
 
 const BODY: Partial<IAutoMovieBodyMeasure> = {
   headRadius: 0.1,
@@ -31,52 +40,58 @@ function near(got: number, wanted: number, label: string): void {
  * of directions a quarter degree apart: the radius of the circle its outer
  * faces touch, whether round or faceted.
  */
-function inscribed(piece: AutoMovieArchetype): number {
+function inscribed(piece: IAutoMovieModelPublication): number {
+  const reader = prepare(piece);
   let least: number = Infinity;
   for (let step: number = 0; step < 720; ++step) {
     const angle: number = (step * Math.PI) / 720;
-    const [low, high] = spanArchetypeParts(piece, null, { x: Math.cos(angle), y: 0, z: Math.sin(angle) });
+    const { min: low, max: high } = requireArchetypeFixture(reader.read({
+      type: "extent", state: {}, parts: null, along: { x: Math.cos(angle), y: 0, z: Math.sin(angle) },
+    }));
     least = Math.min(least, (high - low) / 2);
   }
   return least;
 }
 
-function size(piece: AutoMovieArchetype): { x: number; y: number; z: number } {
-  return {
-    x: archetypeExtent(piece, "x").size,
-    y: archetypeExtent(piece, "y").size,
-    z: archetypeExtent(piece, "z").size,
+function size(piece: IAutoMovieModelPublication): { x: number; y: number; z: number } {
+  const reader = prepare(piece);
+  const span = (x: number, y: number, z: number): number => {
+    const { min, max } = requireArchetypeFixture(reader.read({
+      type: "extent", state: {}, parts: null, along: { x, y, z },
+    }));
+    return max - min;
   };
+  return { x: span(1, 0, 0), y: span(0, 1, 0), z: span(0, 0, 1) };
 }
 
 describe("AutoMovieArchetypeArmour fit", (): void => {
   test("keeps an unfitted cuirass at its Met record's envelope and weight", (): void => {
-    // Metropolitan Museum 22359: 36.2 cm high, 30.5 cm wide and deep, 4.536 kg.
-    const piece = requireArchetypeFixture(
-      AutoMovieArchetypeArmour.create({ kind: "cuirass", model: "met22359", thickness: 0.002 }),
+    // Metropolitan Museum 22359: 36.2 cm high, 30.5 cm wide, authored depth 30.5 cm, 4.536 kg.
+    const piece = compile(
+      AutoMovieArchetypeArmour.create({ location: { file: "src/models/weapons/AutoMovieArchetypeArmour.fit.test.ts", line: 71, column: 7 },  kind: "cuirass", model: "met22359", thickness: 0.002, depth: 0.305 }),
     );
     const { x, y, z } = size(piece);
     near(x, 0.305, "width");
     near(y, 0.362, "height");
     near(z, 0.305, "depth");
-    near(piece.body.mass, 4.536, "mass");
+    near(piece.model.properties!.mass, 4.536, "mass");
   });
 
   test("fits a closed helmet round the head by its three-quarter-inch pad and its plate", (): void => {
     // US Army: a helmet's pad is three quarters of an inch.
     const ball: number = 0.1 + 0.75 * AutoMovieArchetypeUnits.INCH + 0.002;
-    const piece = requireArchetypeFixture(
-      AutoMovieArchetypeArmour.create({ kind: "closedHelmet", model: "met23232", thickness: 0.002, measure: BODY }),
+    const piece = compile(
+      AutoMovieArchetypeArmour.create({ location: { file: "src/models/weapons/AutoMovieArchetypeArmour.fit.test.ts", line: 84, column: 7 },  kind: "closedHelmet", model: "met23232", pad: 0.75 * AutoMovieArchetypeUnits.INCH, thickness: 0.002, measure: BODY }),
     );
-    near(piece.dimensions.width!, 2 * ball, "width fitted to");
-    near(piece.dimensions.depth!, 2 * ball, "depth fitted to");
+    near(piece.model.dimensions.width!, 2 * ball, "width fitted to");
+    near(piece.model.dimensions.depth!, 2 * ball, "depth fitted to");
     assert.ok(inscribed(piece) >= ball, `the plate lies outside the padded head: ${inscribed(piece)}`);
   });
 
   test("fits a cuirass across the chest by its plate and from waist to shoulders", (): void => {
     const { x, y, z } = size(
-      requireArchetypeFixture(
-        AutoMovieArchetypeArmour.create({ kind: "cuirass", model: "met22359", thickness: 0.002, measure: BODY }),
+      compile(
+        AutoMovieArchetypeArmour.create({ location: { file: "src/models/weapons/AutoMovieArchetypeArmour.fit.test.ts", line: 94, column: 9 },  kind: "cuirass", model: "met22359", thickness: 0.002, measure: BODY }),
       ),
     );
     near(x, 0.34 + 2 * 0.002, "across the chest");
@@ -89,16 +104,39 @@ describe("AutoMovieArchetypeArmour fit", (): void => {
       ["vambrace", 0.04, 0.27],
       ["greave", 0.05, 0.42],
     ] as const) {
-      const piece = requireArchetypeFixture(AutoMovieArchetypeArmour.create({ kind, thickness: 0.0015, measure: BODY }));
+      const piece = compile(AutoMovieArchetypeArmour.create({ location: { file: "src/models/weapons/AutoMovieArchetypeArmour.fit.test.ts", line: 107, column: 29 },  kind, thickness: 0.0015, measure: BODY }, 4));
       assert.ok(Math.abs(inscribed(piece) - (radius + 0.0015)) <= 1e-5, `${kind} round the limb: ${inscribed(piece)}`);
       near(size(piece).y, length, `${kind} length`);
     }
   });
 
+  test("reports absent padding and plate measurements separately", (): void => {
+    const result = compiler.model.compile(AutoMovieArchetypeArmour.create({ location: { file: "src/models/weapons/AutoMovieArchetypeArmour.fit.test.ts", line: 114, column: 43 },
+      kind: "closedHelmet", model: "met23232", measure: BODY,
+    }));
+    assert.ok(!result.success);
+    const fields = result.errors.map(({ segments }) => segments.at(-1));
+    assert.ok(fields.includes("pad"));
+    assert.ok(fields.includes("thickness"));
+  });
+
+  test("requests only the named wearer's forearm measurements for a right vambrace", (): void => {
+    const declaration = AutoMovieArchetypeArmour.create({ location: { file: "src/models/weapons/AutoMovieArchetypeArmour.fit.test.ts", line: 124, column: 25 },
+      kind: "vambrace", model: "met24896", thickness: 0.0015, side: "right",
+      wearer: {
+        type: "reference", target: "human", id: "wearer",
+        location: { file: "src/models/weapons/AutoMovieArchetypeArmour.fit.test.ts", line: 121, column: 15 },
+      },
+    });
+    assert.equal(declaration.attachment?.id, "rightLowerArm");
+    assert.deepEqual(declaration.draw.wearer, { forearmRadius: "forearmRadius", forearm: "forearm" });
+    assert.ok(!compiler.model.compile(declaration).success);
+  });
+
   test("walls a mail shirt equally outside the fitted chest and keeps its record's length", (): void => {
     // Metropolitan Museum 34324: 91.5 cm long.
     const { x, y, z } = size(
-      requireArchetypeFixture(AutoMovieArchetypeArmour.create({ kind: "mail", model: "met34324", measure: BODY })),
+      compile(AutoMovieArchetypeArmour.create({ location: { file: "src/models/weapons/AutoMovieArchetypeArmour.fit.test.ts", line: 139, column: 15 },  kind: "mail", model: "met34324", measure: BODY })),
     );
     near(y, 0.915, "length");
     assert.ok(x > 0.34, `the mail lies outside the chest: ${x}`);

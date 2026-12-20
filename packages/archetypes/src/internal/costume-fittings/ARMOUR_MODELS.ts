@@ -46,14 +46,14 @@ export const ARMOUR_MODELS: Readonly<{
     met21972: armourRecordDimensions(25.4, 23.2, 33.5, 1701),
   },
   cuirass: {
-    met22359: armourRecordDimensions(36.2, 30.5, 30.5, 4536),
+    met22359: armourRecordDimensions(36.2, 30.5, null, 4536),
     met23084: armourRecordDimensions(37.5, 37.5, 19.5, 3112 + 2340),
   },
   mail: {
-    met34324: armourRecordDimensions(91.5, 143, 62, 9071.9),
-    met22415: armourRecordDimensions(84, 132, 62, 9869),
-    met633538: armourRecordDimensions(86.4, 144.8, 62, 7520.6),
-    met27635: armourRecordDimensions(81, 137, 62, 5562),
+    met34324: armourRecordDimensions(91.5, 143, null, 9071.9),
+    met22415: armourRecordDimensions(84, 132, null, 9869),
+    met633538: armourRecordDimensions(86.4, 144.8, null, 7520.6),
+    met27635: armourRecordDimensions(81, 137, null, 5562),
   },
   gauntlet: {
     met23255: armourRecordDimensions(29.4, 14.6, 15.9, 793.8),

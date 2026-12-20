@@ -1,18 +1,20 @@
 import type {
   IAutoMovieModelConnection,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
 
-/** The walls of an armour piece round the body part it covers, centred on it. */
+/** Shell geometry refers to dimensions resolved by the selected museum record or wearer. */
 export interface IArmourShell {
-  parts: readonly IAutoMovieModelElement[];
+  parts: readonly IArmourShell.Part[];
+  connections: readonly IArmourShell.Connection[];
+}
 
-  connections: readonly IAutoMovieModelConnection[];
-
-  /** The sizes a fitted piece takes from its wearer, and a mail wall's gauge. */
-  derived: Readonly<
-    Partial<Record<AutoMovieArchetypeArmour.Dimension, number>>
-  >;
+export namespace IArmourShell {
+  export type Dimension = AutoMovieArchetypeArmour.Dimension;
+  export type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
+  export type Connection = IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, Dimension>;
+  export type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 }

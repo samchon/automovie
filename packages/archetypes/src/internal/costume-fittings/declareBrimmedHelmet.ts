@@ -1,62 +1,22 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-import type { IAutoMovieBodyMeasure } from "@automovie/interface";
-
-import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
-import { DIFFERENCE } from "../model-laws/DIFFERENCE";
-import { HALF } from "../model-laws/HALF";
-import { SUM } from "../model-laws/SUM";
 import { ARMOUR_PLATE } from "./ARMOUR_PLATE";
 import type { IArmourShell } from "./IArmourShell";
 
-/**
- * A cabasset's bowl as a share of its brim's width and depth, a coarse authoring
- * choice, not a museum measurement.
- */
-const BOWL: number = 3 / 4;
-
-/**
- * A brimmed helmet: a bowl over the head and a level brim under its base.
- *
- * A catalogue piece fills its record's height, width and depth. A fitted one has
- * a round bowl, its pad's inner side on the head, and a round brim as broad as
- * the record is deep.
- *
- * @param measure The wearer's measures in metres; absent for a catalogue piece.
- */
-export function declareBrimmedHelmet(
-  values: Readonly<Record<AutoMovieArchetypeArmour.Dimension, number>>,
-  measure: IAutoMovieBodyMeasure | undefined,
-): IArmourShell {
-  const { height, width, depth, thickness, pad } = values;
-  const fitted: boolean = measure !== undefined;
-  const ball: number | undefined =
-    measure === undefined
-      ? undefined
-      : AutoMovieCoreModelCompiler.derive(
-          {
-            terms: [
-              { factor: 1, powers: { head: 1 } },
-              { factor: 1, powers: { pad: 1 } },
-              { factor: 1, powers: { thickness: 1 } },
-            ],
-          },
-          { head: measure.headRadius, pad, thickness },
-        );
-  const bowl = (size: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor: BOWL / 2, powers: { size: 1 } }] },
-      { size },
-    );
-  const under = (radius: number): number =>
-    AutoMovieCoreModelCompiler.derive(DIFFERENCE, { a: radius, b: thickness });
-  const radii =
-    ball === undefined
-      ? { x: bowl(width), y: under(height), z: bowl(depth) }
-      : { x: ball, y: ball, z: ball };
+/** The fitted crown clears the padded head and keeps the record's brim depth. */
+export function declareBrimmedHelmet(fitted: boolean): IArmourShell {
+  const thickness = { dimension: "thickness" } as const;
+  const height = { dimension: "height" } as const;
+  const width = { dimension: "width" } as const;
+  const depth = { dimension: "depth" } as const;
+  const ball = { dimension: "shellRadius" } as const;
+  const bowl = (size: IArmourShell.Length): IArmourShell.Length =>
+    ({ operator: "*", left: 3 / 8, right: size });
+  const under = (radius: IArmourShell.Length): IArmourShell.Length =>
+    ({ operator: "-", left: radius, right: thickness });
+  const radii = fitted
+    ? { x: ball, y: ball, z: ball }
+    : { x: bowl(width), y: under(height), z: bowl(depth) };
   const base = { x: under(radii.x), z: under(radii.z) };
-  const halfDepth: number = AutoMovieCoreModelCompiler.derive(HALF, {
-    a: depth,
-  });
+  const halfDepth = { operator: "*", left: 0.5, right: depth } as const;
   return {
     parts: [
       {
@@ -91,7 +51,7 @@ export function declareBrimmedHelmet(
               outer: [0, thickness].map((y) => ({
                 y,
                 radius: {
-                  x: AutoMovieCoreModelCompiler.derive(HALF, { a: width }),
+                  x: { operator: "*" as const, left: 0.5, right: width },
                   z: halfDepth,
                 },
                 segments: 16,
@@ -112,7 +72,7 @@ export function declareBrimmedHelmet(
               parent: {
                 part: null,
                 offset: {
-                  y: AutoMovieCoreModelCompiler.derive(HALF, { a: height }),
+                  y: { operator: "*", left: 0.5, right: height },
                 },
               },
               child: { part: "bowl", align: { y: "max" } },
@@ -123,14 +83,5 @@ export function declareBrimmedHelmet(
         child: { part: "brim", align: { y: "max" } },
       },
     ],
-    derived: fitted
-      ? {
-          height: AutoMovieCoreModelCompiler.derive(SUM, {
-            a: radii.y,
-            b: thickness,
-          }),
-          width: depth,
-        }
-      : {},
   };
 }

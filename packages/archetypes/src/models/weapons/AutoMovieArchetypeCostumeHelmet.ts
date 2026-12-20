@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { COSTUME_HELMET_KINDS } from "../../internal/costume-fittings/COSTUME_HELMET_KINDS";
 import { createCostumeHelmetArchetype } from "../../internal/costume-fittings/createCostumeHelmetArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
@@ -14,12 +14,12 @@ export namespace AutoMovieArchetypeCostumeHelmet {
    * @param params The scene id and optional measurements and model choice of
    *   this costume.
    * @param seed Resolves omitted settings.
-   * @returns The fitted model or all input findings for the selected profile.
+   * @returns The model declaration for the selected profile.
    */
   export function create(
     params: AutoMovieArchetypeCostumeHelmet.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeCostumeHelmet.Affordance,
     AutoMovieArchetypeCostumeHelmet.Dimension
   > {
@@ -54,7 +54,7 @@ export namespace AutoMovieArchetypeCostumeHelmet {
   /** The model identity, dimensions and this form's catalogue choices. */
   export interface IParams extends Pick<
     AutoMovieArchetypeArmour.IParams,
-    "id" | "pad" | "thickness" | "measure"
+    "id" | "location" | "measure" | "wearer" | "frame" | "side" | "thickness" | "pad" | "depth" | "glance"
   > {
     /** The profile with the required outline. */
     kind: Kind;

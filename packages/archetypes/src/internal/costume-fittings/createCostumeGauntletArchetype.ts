@@ -1,14 +1,14 @@
-import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeCostumeGauntlet } from "../../models/weapons/AutoMovieArchetypeCostumeGauntlet";
 import { createWornArmour } from "./createWornArmour";
 
-/** Draw and compile a worn gauntlet. */
+/** Declare a worn gauntlet. */
 export function createCostumeGauntletArchetype(
-  params: AutoMovieArchetypeCostumeGauntlet.IParams = {},
+  params: AutoMovieArchetypeCostumeGauntlet.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeCostumeGauntlet.Affordance,
   AutoMovieArchetypeCostumeGauntlet.Dimension
 > {
-  return createWornArmour(["gauntlet"], params, seed);
+  return createWornArmour("gauntlet", params, seed);
 }

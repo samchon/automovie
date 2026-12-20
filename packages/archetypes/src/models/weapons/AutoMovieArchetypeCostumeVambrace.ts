@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createCostumeVambraceArchetype } from "../../internal/costume-fittings/createCostumeVambraceArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
 
@@ -12,12 +12,12 @@ export namespace AutoMovieArchetypeCostumeVambrace {
    * @param params The scene id and optional measurements and model choice of
    *   this costume.
    * @param seed Resolves omitted settings.
-   * @returns The fitted model or all input findings for the selected profile.
+   * @returns The model declaration for the selected profile.
    */
   export function create(
-    params: AutoMovieArchetypeCostumeVambrace.IParams | undefined = undefined,
+    params: AutoMovieArchetypeCostumeVambrace.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeCostumeVambrace.Affordance,
     AutoMovieArchetypeCostumeVambrace.Dimension
   > {
@@ -34,7 +34,7 @@ export namespace AutoMovieArchetypeCostumeVambrace {
    * The dimensions this producer draws or derives, in metres unless the draw
    * records kilograms.
    */
-  export type Dimension = "depth" | "height" | "mass" | "thickness" | "width";
+  export type Dimension = AutoMovieArchetypeArmour.Dimension;
 
   /**
    * The affordance id `wear`: the centre of the forearm the vambrace covers, an
@@ -46,7 +46,7 @@ export namespace AutoMovieArchetypeCostumeVambrace {
   /** The model identity, dimensions and this form's catalogue choices. */
   export interface IParams extends Pick<
     AutoMovieArchetypeArmour.IParams,
-    "id" | "thickness" | "measure"
+    "id" | "location" | "measure" | "wearer" | "frame" | "side" | "thickness" | "pad" | "depth" | "glance"
   > {
     /** A model from this form's catalogue. */
     model?: Model;
