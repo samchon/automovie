@@ -343,6 +343,38 @@ test("a loaded hand omits its free gesture while retaining its custody branch", 
   assert.deepEqual(result.value.humans?.[0]?.parts.map((part) => part.type), ["entered", "cue"]);
 });
 
+test("a pinned departure preserves measured spans and publishes one chain on a forward reference", () => {
+  const a = call("a", { timing: { phases: [
+    { name: "approach", length: 0.5, fixed: true }, { name: "hold", length: 2 },
+  ], names: { hold: "touch" } }, groups: { parts: [] } }, 0);
+  const b = call("b", { timing: { phases: [{ name: "wait", length: 3 }] }, groups: { parts: [] } }, 0);
+  const requested = { type: "instant", performer: "b", anchor: "act", calls: [],
+    iterations: [], name: "end", offset: 0.25 } as const;
+  const pins = [{ name: "touch", at: requested }, { name: "end", at: 5.25 }];
+  const entries: number[] = [];
+  const result = schedulePerformance(context, (ctx, key) => {
+    entries.push(key.input.start);
+    return clock(ctx, key);
+  }, ["a", "b"], [{ ...a, action: { ...a.action, at: undefined, pins } }, b], []);
+  assert.ok(result.success);
+  assert.deepEqual(entries, [0, 0, 2.75]);
+  assert.deepEqual(result.value.actions.map((row) => row.interval), [
+    { start: 2.75, end: 5.25 }, { start: 0, end: 3 },
+  ]);
+  assert.equal(result.value.humans?.length, 2);
+  assert.equal(result.value.actions[0]!.events.find((item) => item.name === "touch")?.filmSecond, 3.25);
+  for (const action of [
+    { ...a.action, pins },
+    { ...a.action, at: undefined, pins: [...pins, { name: "hold", at: 4 }] },
+    { ...a.action, at: undefined, pins: [{ name: "touch", at: 0.25 }] },
+  ]) {
+    const refused = schedulePerformance(context, clock, ["a", "b"], [{ ...a, action }, b], []);
+    assert.ok(!refused.success);
+    assert.equal(refused.errors[0]!.kind, "timing");
+    assert.deepEqual(refused.value?.actions.map((item) => item.performer), ["b"]);
+  }
+});
+
 test("the phase query depends on just the longest consumed beat prefix after entry", () => {
   const source = { type: "cues", entity: "band" } as const;
   const a = call("a", { timing: { phases: [

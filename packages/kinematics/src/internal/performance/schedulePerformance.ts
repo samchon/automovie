@@ -206,7 +206,18 @@ export function schedulePerformance(
       action.overlay === undefined ? "at" : "overlay", parent.action.id);
     const opening: number = !chain.length ? 0 : action.overlay === undefined
       ? chain[chain.length - 1]!.interval.end : chain[0]!.interval.start;
-    const start: number | null = starts.get(call) ?? (action.at === undefined ? opening : when(action.at));
+    let targets: Map<string, number> | undefined;
+    for (const pin of action.pins ?? []) {
+      targets ??= new Map();
+      const target = when(pin.at);
+      if (target === null || !Number.isFinite(target))
+        return refuse("reference", "The pin cue is unresolved.", "pins");
+      if (targets.has(pin.name) && targets.get(pin.name) !== target)
+        return refuse("timing", "One instant cannot satisfy conflicting pins.", "pins");
+      targets.set(pin.name, target);
+    }
+    const start: number | null = action.at === undefined ? targets?.get("start") ?? opening
+      : starts.get(call) ?? when(action.at);
     if (start === null || !Number.isFinite(start)) return refuse("reference", "The start cue is unresolved.", "at");
     if (start < opening) return refuse("timing", "The action overlaps its predecessor.", "at");
     starts.set(call, start);
@@ -219,16 +230,38 @@ export function schedulePerformance(
     const pendingTracks: IPlacedTrack[] = [];
     const pendingEntities: IPerformanceTiming.IEntity[] = [];
     const pendingHumans: IHumanAction[] = [];
-    // Count actual placements, including nested dependencies, after memo lookup.
-    // Keep clock reads and event allocation off the unobserved path.
-    progress?.({ type: "action", performer, act: action.id });
-    const began = progress ? performance.now() : 0;
-    let placed: ReturnType<typeof placeAction>;
-    try {
-      placed = placeAction(context, measure, call, start,
-        { actions: prior, cues, interactions: [] }, pendingTracks, pendingEntities, pendingHumans, agree, humans, next.get(call), state);
-    } finally {
-      progress?.({ type: "action", performer, act: action.id, milliseconds: performance.now() - began });
+    function attempt(entry: number): ReturnType<typeof placeAction> {
+      progress?.({ type: "action", performer, act: action.id });
+      const began = progress ? performance.now() : 0;
+      try {
+        return placeAction(context, measure, call, entry,
+          { actions: prior, cues, interactions: [] }, pendingTracks, pendingEntities, pendingHumans, agree, humans, next.get(call), state);
+      } finally {
+        progress?.({ type: "action", performer, act: action.id, milliseconds: performance.now() - began });
+      }
+    }
+    // AutoMovie c86e551ac2^ prepareHumanScheduleAlignment. The lead to a
+    // named instant determines departure. Rebind at that departure so that
+    // absolute cues, hand selection and moving targets see the actual entry.
+    let placed = attempt(start);
+    let measured = placed.success && targets ? pinTimes(placed.value, targets) : undefined;
+    if (measured && targets && action.at === undefined && !targets.has("start") &&
+        !(parent?.action.interruptedBy && action.overlay === undefined)) {
+      for (const [name, target] of targets) {
+        const instant = measured.get(name);
+        if (instant === undefined) return refuse("reference", "The pin needs one named instant.", "pins");
+        if (instant === target) continue;
+        const aligned = target - (instant - start);
+        if (aligned < opening || !Number.isFinite(aligned))
+          return refuse("timing", "The pinned approach would overlap its predecessor.", "pins");
+        pendingTracks.length = 0;
+        pendingEntities.length = 0;
+        pendingHumans.length = 0;
+        starts.set(call, aligned);
+        placed = attempt(aligned);
+        if (placed.success) measured = pinTimes(placed.value, targets);
+        break;
+      }
     }
     if (!placed.success) {
       errors.push(...placed.errors.map((e) => ({
@@ -242,9 +275,8 @@ export function schedulePerformance(
     const rows: readonly Reader.IAction[] = placed.value;
     if (action.overlay !== undefined && rows[rows.length - 1]!.interval.end > chain[chain.length - 1]!.interval.end)
       return refuse("timing", "The overlay outlasts its carrier.", "overlay");
-    for (const pin of action.pins ?? []) {
-      const matches: Reader.IAnchor[] = rows.flatMap((row) => row.instants.filter((item) => item.name === pin.name));
-      if (matches.length !== 1 || when(pin.at) !== matches[0]!.filmSecond)
+    if (targets) for (const [name, target] of targets) {
+      if (target !== measured?.get(name))
         return refuse("timing", "The realized instant misses its pin.", "pins");
     }
     if (done.has(call)) return [];
@@ -283,6 +315,14 @@ export function schedulePerformance(
     humans, entities, tracks, calls: calls.map(({ index, ordinal, action }) => ({ index, ordinal, action: action.id })),
   };
   return errors.length ? { success: false, value, errors } : { success: true, value };
+}
+
+/** One pass over the realized clock. Repeated names have no unique time. */
+function pinTimes(rows: readonly Reader.IAction[], targets: ReadonlyMap<string, number>): Map<string, number | undefined> {
+  const times = new Map<string, number | undefined>();
+  for (const row of rows) for (const { name, filmSecond } of row.instants)
+    if (targets.has(name)) times.set(name, times.has(name) ? undefined : filmSecond);
+  return times;
 }
 
 function independentStance({ action, program }: IPerformanceCall): boolean {
