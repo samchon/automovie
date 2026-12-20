@@ -12,8 +12,6 @@ export type * from "./IAutoMovieFilmOptics";
 export type * from "./IAutoMovieFilmShading";
 export type * from "./IAutoMovieFlameCue";
 export type * from "./IAutoMovieFootfall";
-export type * from "./IAutoMovieFramedBox";
-export type * from "./IAutoMovieFramedSubject";
 export type * from "./IAutoMovieGrammarCameraObservation";
 export type * from "./IAutoMovieGrammarDiagnostic";
 export type * from "./IAutoMovieGrammarInput";

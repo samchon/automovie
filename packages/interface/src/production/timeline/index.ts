@@ -20,7 +20,6 @@ export type * from "./IAutoMovieProductionFrameBoundaryToGridTick";
 export type * from "./IAutoMovieProductionFrameRate";
 export type * from "./IAutoMovieProductionPhonemesToVisemes";
 export type * from "./IAutoMovieProductionViseme";
-export type * from "./IAutoMovieResolveBeatProps";
 export type * from "./IAutoMovieResolveProductionFrameRate";
 export type * from "./IAutoMovieSampleDialogueExpression";
 export type * from "./IAutoMovieSampleDialogueMouth";

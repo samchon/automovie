@@ -31,8 +31,8 @@ export interface IAutoMovieEntity<
   id: string;
 
   /**
-   * The skeleton profile its link vocabulary instantiates
-   * (`IAutoMovieSkeletonProfile.id`), or null for a rig no motion is retargeted
+   * The id of the skeleton profile its link vocabulary instantiates,
+   * or null for a rig no motion is retargeted
    * onto, such as a car's or a door's.
    */
   profile: string | null;

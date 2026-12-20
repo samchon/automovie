@@ -4,8 +4,7 @@ import type { IAutoMovieExternalMotionTake } from "./IAutoMovieExternalMotionTak
 /**
  * Byte-grounded motion facts recorded for an external animation asset.
  *
- * This is an inventory, not a take or retarget decision. Those choices remain
- * in {@link IAutoMovieExternalMotionAdoption}.
+ * Take selection and retargeting consume this inventory separately.
  */
 export interface IAutoMovieExternalMotionProvenance {
   /** Versioned ingest normalization profile selected for these bytes. */

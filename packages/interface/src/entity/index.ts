@@ -21,7 +21,6 @@ export type * from "./IAutoMovieJointRevolute";
 export type * from "./IAutoMovieJointSpherical";
 export type * from "./IAutoMovieLinkBody";
 export type * from "./IAutoMovieSite";
-export type * from "./IAutoMovieSkeletonProfile";
 export type * from "./IAutoMovieVehicle";
 export type * from "./IAutoMovieVehicleAckermann";
 export type * from "./IAutoMovieVehicleDifferential";
