@@ -3,6 +3,9 @@ import type { IMotionFeatureFamily } from "./IMotionFeatureFamily";
 
 /** Independent staging for cases whose inputs are supplied by the caller. */
 export interface IMotionFeatureStaging {
+  bench?: Parameters<typeof import("./benchFeatures").benchFeatures>[0];
+  apparatus?: Parameters<typeof import("./apparatusFeatures").apparatusFeatures>[0];
+  bar?: Parameters<typeof import("./barFeatures").barFeatures>[0];
   fasten?: Parameters<typeof import("./fastenFeatures").fastenFeatures>[0];
   jacket?: Parameters<typeof import("./jacketFeatures").jacketFeatures>[0];
   helmet?: Parameters<typeof import("./helmetFeatures").helmetFeatures>[0];
@@ -57,7 +60,7 @@ type Family = readonly [string, (stage: IMotionFeatureStaging) => Promise<readon
 
 const FAMILIES: readonly Family[] = [
   ["aerial", async () => (await import("./aerialFeatures")).aerialFeatures()],
-  ["bar", async () => (await import("./barFeatures")).barFeatures()],
+  ["bar", async (stage) => (await import("./barFeatures")).barFeatures(stage.bar)],
   ["climb", async () => (await import("./climbFeatures")).climbFeatures()],
   ["drill", async (stage) => (await import("./drillFeatures")).drillFeatures(stage.drill)],
   ["gaze", async () => (await import("./gazeFeatures")).gazeFeatures()],
@@ -66,7 +69,7 @@ const FAMILIES: readonly Family[] = [
   ["floorStretch", async () => (await import("./floorStretchFeatures")).floorStretchFeatures()],
   ["conditioning", async () => (await import("./conditioningFeatures")).conditioningFeatures()],
   ["manner", async (stage) => (await import("./mannerFeatures")).mannerFeatures(stage.manner)],
-  ["apparatus", async () => (await import("./apparatusFeatures")).apparatusFeatures()],
+  ["apparatus", async (stage) => (await import("./apparatusFeatures")).apparatusFeatures(stage.apparatus)],
   ["expressive", async () => (await import("./expressiveFeatures")).expressiveFeatures()],
   ["affordance", async () => (await import("./affordanceFeatures")).affordanceFeatures()],
   ["archery", async () => (await import("./archeryFeatures")).archeryFeatures()],
@@ -119,7 +122,7 @@ const FAMILIES: readonly Family[] = [
   ["play", async () => (await import("./playFeatures")).playFeatures()],
   ["surface", async () => (await import("./surfaceFeatures")).surfaceFeatures()],
   ["music", async () => (await import("./musicFeatures")).musicFeatures()],
-  ["bench", async () => (await import("./benchFeatures")).benchFeatures()],
+  ["bench", async (stage) => (await import("./benchFeatures")).benchFeatures(stage.bench)],
   ["scene", async () => (await import("./sceneFeatures")).sceneFeatures()],
   ["helmet", async (stage) => (await import("./helmetFeatures")).helmetFeatures(stage.helmet)],
   ["medal", async () => (await import("./medalFeatures")).medalFeatures()],

@@ -10,29 +10,36 @@ import type {
   IAutoMovieMotionPerformance,
 } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanMat } from "../../../templates/activity/exercise/AutoMovieMotionHumanMat";
 import { toolCaseContact } from "../internal/toolCaseContact";
+import { need } from "./MissingMotionFeatureInput";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
+
+interface IPressEquipment {
+  bench: Omit<AutoMovieArchetypeBench.IParams, "kind">;
+  bar: Omit<AutoMovieArchetypeBarbell.IParams, "kind">;
+  benchSeed?: number;
+  barSeed?: number;
+}
 
 /**
  * A hip thrust rests the upper back on the bench, lifts the hips in every
  * repetition with both feet planted and ends standing.
  */
-export function benchFeatures(): readonly IMotionFeatureCase[] {
+export function benchFeatures(input?: IPressEquipment): readonly IMotionFeatureCase[] {
   return [
     {
       name: "bench-hip-thrust",
-      location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 30, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 36, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [bench()],
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "thrusts",
-        location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 35, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 41, column: 9 },
         ...AutoMovieMotionHumanMat.hipThrust({
           on: { kind: "prop", subject: "bench", point: "edge" },
           count: 2,
@@ -67,12 +74,12 @@ export function benchFeatures(): readonly IMotionFeatureCase[] {
         { type: "end", base: "standing" },
       ],
     },
-    benchPressCase(),
+    benchPressCase(input),
   ];
 }
 
 /** The lifter lies back with the bar, lowers it to the chest and presses it. */
-function benchPressCase(): IMotionFeatureCase {
+function benchPressCase(input?: IPressEquipment): IMotionFeatureCase {
   const bar: IMotionFeaturePoint = {
     type: "site",
     prop: "bar",
@@ -84,29 +91,32 @@ function benchPressCase(): IMotionFeatureCase {
   });
   return {
     name: "bench-press",
-    location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 87, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 93, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
-    props: [
-      AutoMovieMotionHumanObject.prop({
-        id: "bench",
-        location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 92, column: 9 },
-        subject: AutoMovieArchetypeBench.create({ location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 93, column: 51 },}),
-        frame: { position: { x: 0, y: 0, z: -0.65 }, rotation: AutoMovieGeometryQuaternion.identity() },
-        fixed: true,
-      }),
-      {
-        ...AutoMovieMotionHumanObject.prop({
-          id: "bar",
+    get props(): readonly IAutoMovieMotionPerformance.IProp[] {
+      const equipment = need(input, "Bench press needs a measured flat bench, men's bar, grip dimensions and load.");
+      return [
+        AutoMovieMotionHumanObject.prop({
+          id: "bench",
           location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 100, column: 11 },
-          subject: requireArchetypeFixture(AutoMovieArchetypeBarbell.create({ kind: "mens" })),
-          frame: { position: { x: 0, y: 0.9, z: 0.2 }, rotation: AutoMovieGeometryQuaternion.identity() },
+          subject: AutoMovieArchetypeBench.create({ ...equipment.bench, kind: "flat" }, equipment.benchSeed),
+          frame: { position: { x: 0, y: 0, z: -0.65 }, rotation: AutoMovieGeometryQuaternion.identity() },
+          fixed: true,
         }),
-        held: { subject: "a", side: "right", site: "gripRight" },
-      },
-    ],
+        {
+          ...AutoMovieMotionHumanObject.prop({
+            id: "bar",
+            location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 108, column: 13 },
+            subject: AutoMovieArchetypeBarbell.create({ ...equipment.bar, kind: "mens" }, equipment.barSeed),
+            frame: { position: { x: 0, y: 0.9, z: 0.2 }, rotation: AutoMovieGeometryQuaternion.identity() },
+          }),
+          held: { subject: "a", side: "right", site: "gripRight" },
+        },
+      ];
+    },
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: "press",
-      location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 109, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 118, column: 7 },
       ...AutoMovieMotionHumanMat.benchPress({
         count: 1,
         on: { kind: "prop", subject: "bench", point: "surface" },
@@ -154,7 +164,7 @@ function benchPressCase(): IMotionFeatureCase {
 
 /** A bench whose level edge stands behind the lifter, 0.42 m up. */
 function bench(): IAutoMovieMotionPerformance.IProp {
-  const location: IAutoMovieCompilerLocation = { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 157, column: 3 };
+  const location: IAutoMovieCompilerLocation = { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 166, column: 1 };
   const contact: IAutoMovieAffordance = toolCaseContact(
     "edge",
     "ledge",
