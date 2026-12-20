@@ -2,6 +2,7 @@ import type {
   IAutoMovieCompilerFinding,
   IAutoMovieMotionFlightLaunch as Launch,
   IAutoMovieMotionFlightReader as Flight,
+  IAutoMovieProjectileFlight,
   IAutoMovieResult,
   IAutoMovieVector3 as Vector,
   IAutoMovieWorldBounds,
@@ -10,6 +11,8 @@ import type {
 import { motionFailure } from "../motion/motionFailure";
 import type { IFloor } from "./IFloor";
 import type { ILanding } from "./ILanding";
+import { dragLanding } from "./dragLanding";
+import { dragSweep } from "./dragSweep";
 import { planeImpact } from "./planeImpact";
 import { sweptSphere } from "./sweptSphere";
 
@@ -19,9 +22,9 @@ import { sweptSphere } from "./sweptSphere";
 export function firstLanding(
   floor: IFloor,
   launch: Launch,
-  arc: Flight,
+  arc: Flight & { readonly path?: IAutoMovieProjectileFlight },
 ): IAutoMovieResult<ILanding | null, IAutoMovieCompilerFinding, null> {
-  const bound: IAutoMovieWorldBounds | null = sweptSphere(launch, arc);
+  const bound: IAutoMovieWorldBounds | null = arc.path ? dragSweep(launch, arc.path) : sweptSphere(launch, arc);
   if (!bound) return motionFailure("motion.flight", "range", null, "a representable swept sphere",
     "The flight bounds overflow or collapse on the world coordinates.");
   const candidates: ReturnType<IFloor["within"]> = floor.within(bound);
@@ -44,7 +47,7 @@ export function firstLanding(
     const normal: Vector = { x: 0, y: 1, z: 0 };
     const result: ReturnType<typeof planeImpact> = gap === 0 && launch.velocity.y === 0
       ? { id, normal, before: arc.at(launch.scope.start), point: launch.origin, time: launch.scope.start }
-      : planeImpact(launch, arc, {
+      : arc.path ? dragLanding(arc, id, centre, gap, normal) : planeImpact(launch, arc, {
         id, point: { x: 0, y: height, z: 0 }, normal, velocity: { x: 0, y: 0, z: 0 },
       }, gap);
     if (typeof result === "string") return motionFailure("motion.flight", "range", id,

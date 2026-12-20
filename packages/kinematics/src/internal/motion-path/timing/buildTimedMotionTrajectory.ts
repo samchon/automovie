@@ -40,12 +40,9 @@ export function buildTimedMotionTrajectory(
     );
   const errors: IAutoMovieMotionTrajectory.IError[] = [];
   const times: number[] = [];
-  samples.forEach(({ time, x, y = 0, z }, i: number): void => {
+  samples.forEach(({ time }, i: number): void => {
     const previous: number | undefined = times.at(-1);
     times.push(time);
-    if (![x, y, z].every(Number.isFinite))
-      errors.push(readMotionTrajectoryError(`samples[${i}]`, samples[i],
-        "Sample coordinates must be finite.", MOTION_TRAJECTORY_TIMED_FIX));
     if (!Number.isFinite(time) || (previous !== undefined && !(time > previous && Number.isFinite(time - previous))))
       errors.push(
         readMotionTrajectoryError(
@@ -69,6 +66,12 @@ export function buildTimedMotionTrajectory(
       z: s.z,
     }),
   );
+  points.forEach(({ x, y, z }, i) => {
+    if (![x, y, z].every(Number.isFinite))
+      errors.push(readMotionTrajectoryError(`samples[${i}]`, samples[i],
+        "Sample coordinates must be finite.", MOTION_TRAJECTORY_TIMED_FIX));
+  });
+  if (errors.length !== 0) return { success: false, value: null, errors };
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const first: number = times[0]!;
   const last: number = times[n - 1]!;

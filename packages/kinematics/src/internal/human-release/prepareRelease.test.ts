@@ -54,7 +54,7 @@ const pass: IRelease["props"] = {
   aim: { type: "velocity", velocity: { x: 0, y: 0, z: 0.25 } },
 };
 
-function fixture(props: IRelease["props"] = pass) {
+function fixture(props: IRelease["props"] = pass, drag = false) {
   function bone(name: IAutoMovieBone["bone"], parent: IAutoMovieBone["parent"], x: number, z: number): IAutoMovieBone {
     return { bone: name, parent, constraint: null, rest: { ...Transform.identity(), translation: { x, y: 0, z } } };
   }
@@ -73,7 +73,10 @@ function fixture(props: IRelease["props"] = pass) {
     declarations: [{ id: "ball", frame: frame(0, 0), points: {},
       held: { subject: "a", side: "right", site: "handle" } }],
     sites: new Map([["ball", new Map([["handle", frame(0, 0.03125)]])]]),
-    bodies: new Map([["ball", { body: null, sphere: { centre, radius: 0.125 } }]]),
+    bodies: new Map([["ball", {
+      body: drag ? { mass: 1, centerOfMass: centre, drag: { coefficient: 1, area: 0.1 } } : null,
+      sphere: { centre, radius: 0.125 },
+    }]]),
     carrier(id, name, _at, actor) {
       const site = id === "a" && actor?.bones && name && rigSite(rig, actor.bones, name);
       return actor && site ? Rigid.prepareCompose(actor.root)(site) : undefined;
@@ -151,6 +154,15 @@ test("a rotated eccentric ball leaves the moving arm on the named film instant",
   // The separately sampled audit uses the observation step of the throwing cases.
   const incoming = incomingRelease(playback, "ball", centre, 3, { step: 1 / 480, until: 4, target });
   assert.ok(incoming && incoming.miss < 0.01);
+});
+
+test("a fitted swing cannot disguise a drag-free aim as a measured launch velocity", () => {
+  assert.ok(fixture(pass, true).result.success);
+  const { result } = fixture({ ...pass, aim: {
+    type: "target", duration: 1, tolerance: 0, target: { type: "world", transform: release },
+  } }, true);
+  assert.ok(!result.success);
+  assert.equal(result.errors[0]!.kind, "service");
 });
 
 test("a long recovery stops at the requested forward distance without reversing", () => {

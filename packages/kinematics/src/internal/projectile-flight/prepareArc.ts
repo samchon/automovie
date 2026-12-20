@@ -26,7 +26,9 @@ export function prepareArc({ origin, velocity, gravity, scope }: Omit<Launch, "r
       const t: number = Math.min(end, Math.max(start, time)) - start;
       const dv: Vector = V.scale(gravity, t);
       return {
-        position: V.addScaled(V.addScaled(origin, velocity, t), dv, t / 2),
+        // Use the mean velocity before translating. A return to the
+        // release height then cancels exactly even with a nonzero origin.
+        position: V.addScaled(origin, V.addScaled(velocity, dv, 0.5), t),
         velocity: V.add(velocity, dv),
       };
     },

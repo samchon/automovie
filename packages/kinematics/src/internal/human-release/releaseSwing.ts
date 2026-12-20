@@ -55,6 +55,9 @@ export function releaseSwing(
   const body = context.props.bodies?.get(prop);
   if (!body) return motionFailure("motion.release", "reference", prop, "a retained flight body",
     "The material origin must be known before aiming.", ["prop"]);
+  if (body.body?.drag && aim.type !== "velocity")
+    return motionFailure("motion.release", "service", prop, "a drag-free aim or a measured launch velocity",
+      "The inverse launch law assumes constant acceleration.", ["aim"]);
   const instant: Reader.IInstant = { filmSecond: time, side: "left" };
   const actor = context.base(performer, instant);
   if (!actor) return motionFailure("motion.release", "reference", performer, "a placed performer",

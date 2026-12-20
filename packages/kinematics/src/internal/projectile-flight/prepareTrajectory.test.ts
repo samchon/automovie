@@ -72,7 +72,37 @@ test("still-air drag preserves vertical terminal speed across seeks and refuses 
     assert.ok(nclose(sample.velocity.y, -terminal, 1e-10));
   }
   assert.ok(!prepareTrajectory(falling, medium, release, 6, court().floor).success);
+  const absorbing = { ...medium, body: { ...medium.body!, restitution: 0 } };
+  const stopped = prepareTrajectory(falling, absorbing, release, 6, court().floor);
+  assert.ok(stopped.success);
+  const hit = stopped.value.interactions[1]!;
+  assert.equal(hit.outcome, "stick");
+  assert.ok(nclose(hit.filmSecond, release.filmSecond + Gravity.STANDARD / (2 * terminal), 1e-10));
+  assert.ok(nclose(stopped.value.read({ filmSecond: hit.filmSecond, side: "left" }).velocity.y, -terminal, 1e-10));
+  assert.ok(vclose(stopped.value.read({ filmSecond: 6 }).position, { x: 0, y: floorY + radius, z: 0 }, 1e-12));
+  assert.ok(!prepareTrajectory({ ...falling, aim: { point: zero, duration: 1 } }, medium, release, 6).success);
   assert.ok(!prepareTrajectory(falling, { body: { mass: 0, centerOfMass: centre, drag } }, release, 6).success);
+});
+
+test("dragged rebounds leave the floor before descending to a second impact", () => {
+  const terminal = 5;
+  const drag = { coefficient: 1, area: 2 * Gravity.STANDARD / (Air.AIR_DENSITY * terminal ** 2) };
+  const medium: IFlightBody = { body: { mass: 1, centerOfMass: centre, drag, restitution: 1 } };
+  const falling = { ...launch, point: { ...zero, y: floorY + radius }, velocity: { ...zero, y: -terminal } };
+  const result = prepareTrajectory(falling, medium, release, 5, court().floor);
+  assert.ok(result.success);
+  const { interactions, read } = result.value;
+  assert.equal(interactions.length, 3);
+  assert.equal(interactions[1]!.filmSecond, 4);
+  const time = interactions[2]!.filmSecond;
+  // For v' = -g - k |v| v, ascent uses tan and descent uses tanh.
+  // The integrated trajectory's error budget is 1e-4 m per second of flight.
+  const scale = terminal / Gravity.STANDARD;
+  assert.ok(nclose(time, 4 + scale * (Math.atan(1) + Math.asinh(1)), 1e-4 / terminal));
+  assert.ok(nclose(read({ filmSecond: time, side: "left" }).velocity.y, -terminal / Math.SQRT2, 1e-4));
+  assert.ok(nclose(read({ filmSecond: time }).velocity.y, terminal / Math.SQRT2, 1e-4));
+  assert.ok(read({ filmSecond: 4 + scale * Math.atan(1) }).position.y > floorY + radius);
+  assert.ok(!prepareTrajectory(falling, medium, release, 5, court(false).floor).success);
 });
 
 test("the absorbing floor retains the origin above a measured surface after the incoming limit", () => {

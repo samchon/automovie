@@ -31,9 +31,9 @@ export function prepareTrajectory(
   floor?: IFloor,
 ): IAutoMovieResult<ITrajectory, IAutoMovieCompilerFinding, null> {
   const { sphere, attitude, rotation, prop } = launch;
-  if (body.body?.drag && (floor || launch.aim))
-    return motionFailure("motion.flight", "service", prop, "a free flight with a given velocity",
-      "Contact sweeps and inverse aiming require drag-aware solutions.");
+  if (body.body?.drag && launch.aim)
+    return motionFailure("motion.flight", "service", prop, "a drag-free aim or a measured launch velocity",
+      "The inverse launch law assumes constant acceleration.");
   if (!rotation) return motionFailure("motion.flight", "reference", prop, "a displayed release rotation",
     "The world frame is missing at release.");
   if (floor && !sphere) return motionFailure("motion.flight", "service", prop,
@@ -42,6 +42,7 @@ export function prepareTrajectory(
   const spin: ((angle: number) => Rotation) | undefined = attitude?.kind === "spin" ? Q.prepareAxisAngle(attitude.axis) : undefined;
   const interactions: Reader.IInteraction[] = [release];
   const arcs: Flight[] = [];
+  let dragSpeedBound: number | undefined;
   const gravity: Vector = Gravity.down();
   const zero: Vector = { x: 0, y: 0, z: 0 };
   let start: number = release.filmSecond;
@@ -52,9 +53,10 @@ export function prepareTrajectory(
   const friction: Map<string, number> = new Map();
   for (;;) {
     const path: Parameters<typeof prepareArc>[0] = { origin, velocity, gravity, scope: { start, end } };
-    const arc: Flight | null = body.body?.drag && end !== start
-      ? prepareDragArc(path, body.body.drag, body.body.mass)
-      : prepareArc(path);
+    const dragged = body.body?.drag && end !== start
+      ? prepareDragArc(path, body.body.drag, body.body.mass) : undefined;
+    const arc = dragged === undefined ? prepareArc(path) : dragged;
+    if (dragged && !arcs.length) dragSpeedBound = dragged.path.fastest;
     if (!arc) return motionFailure("motion.flight", "range", prop, "a finite trajectory",
       "The arc exceeds the available range on the film clock.");
     arcs.push(arc);
@@ -136,8 +138,9 @@ export function prepareTrajectory(
       arcs.push({ interval: { start, end }, at: () => ({ position: { ...position }, velocity: { ...zero } }) });
       break;
     }
-    // Each vertical return takes 2v/g, then restitution scales the next
-    // duration. An infinite series cannot produce a finite interaction list.
+    // Each vertical return takes at most 2v/g. With drag the exact period
+    // is (atan(u) + asinh(u)) * terminal/g for u = v/terminal. The next
+    // upward speed is at most restitution times this one.
     if (velocity.x === 0 && velocity.z === 0) {
       const period: number = 2 * (velocity.y / Gravity.STANDARD);
       const remaining: number = end - start;
@@ -152,7 +155,7 @@ export function prepareTrajectory(
     }
   }
   return { success: true, value: {
-    interactions,
+    interactions, dragSpeedBound,
     read({ filmSecond, side }) {
       let low: number = 0;
       let high: number = arcs.length;

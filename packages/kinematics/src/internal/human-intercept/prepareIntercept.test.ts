@@ -293,6 +293,31 @@ test("the actual release clocks one receiver and transfers the ball at the right
     timing: { ...snapshot.timing, actions: [row, catchRow.row, settled, { ...settled, overlay: "gesture" }], humans: [...declared.timing.humans!, catchRow] } };
   const ready = bindKinematicReader(full, { performers: ["b"], keypoints: ["b"] }, source);
   assert.ok(ready.success);
+  // A crossing clock requires constant horizontal velocity. The same
+  // declared delay can instead consume the drag-aware incoming state.
+  const medium = { ...source, props: { ...source.props, bodies: new Map([["ball", {
+    sphere: launch.sphere, body: {
+      mass: 1, centerOfMass: launch.sphere!.centre, drag: { coefficient: 1, area: 0.01 },
+    },
+  }]]) } };
+  const demand = { performers: ["b"], keypoints: ["b"] };
+  const prefixWithDrag = bindKinematicReader(declared, { performers: ["a"] }, medium);
+  assert.ok(prefixWithDrag.success);
+  const crossing = bindKinematicReader(full, demand, medium);
+  assert.ok(!crossing.success);
+  assert.equal(crossing.errors[0]!.producer, "motion.intercept");
+  const timed = { ...catchRow, intercept: { ...catchRow.intercept!,
+    part: { ...part, props: { ...part.props, after: 0.5 } },
+  } };
+  const delayed = bindKinematicReader({ ...full, timing: {
+    ...full.timing, humans: [...declared.timing.humans!, timed],
+  } }, demand, medium);
+  assert.ok(delayed.success);
+  const incoming = delayed.value.read({ filmSecond: 2.5, side: "left" });
+  assert.ok(incoming.success);
+  assert.ok(incoming.value.flights[0]!.state.position.z < 2);
+  const caught = delayed.value.read({ filmSecond: 2.5, side: "right" });
+  assert.ok(caught.success && caught.value.flights.length === 0);
   const reader = ready.value;
   assert.deepEqual(reader.custody.map(({ carrier, interval }) => [carrier, interval.start, interval.end]),
     [["a", 0, 2], ["b", 2.5, 3]]);

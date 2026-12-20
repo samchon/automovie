@@ -28,6 +28,9 @@ export const release: Motion["release"] = (reader, request) => {
         "The displayed sphere centre cannot be established.");
     const { centre } = launch.sphere;
     if (request.crossing) {
+      if (path.dragSpeedBound !== undefined)
+        return motionFailure("motion.release", "service", interaction, "a gravity-only first leg",
+          "Air resistance changes horizontal velocity.", ["crossing"]);
       const origin = Rigid.preparePoint({ position: launch.point, rotation: launch.rotation })(centre);
       const elapsed = crossing(origin, event.velocity, request.crossing);
       if (elapsed === null || event.filmSecond + elapsed <= event.filmSecond ||

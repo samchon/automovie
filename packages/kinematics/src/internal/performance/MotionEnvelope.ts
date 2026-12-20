@@ -56,6 +56,8 @@ export class MotionEnvelope {
       const path = props.releases.get(event.id);
       if (!path || path.launch.prop !== id || start < event.filmSecond || end > path.end) continue;
       if (path.launch.attitude?.kind === "spin") return null;
+      if (path.dragSpeedBound !== undefined)
+        return Number.isFinite(path.dragSpeedBound) ? path.dragSpeedBound : null;
       // Under uniform gravity the velocity vector is affine. Convexity of
       // its norm bounds the whole free segment by the larger endpoint.
       const speed = (t: number) => V.length(V.add(path.launch.velocity,

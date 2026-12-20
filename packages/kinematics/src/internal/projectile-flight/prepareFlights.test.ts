@@ -25,7 +25,7 @@ const direct: IRelease["props"] = {
   aim: { type: "velocity", velocity: { x: 2, y: 0, z: 0 } },
 };
 
-function place(props: IRelease["props"], close: number = 3, defaults: Reader.IAction["defaults"] = []): {
+function place(props: IRelease["props"], close: number = 3, defaults: Reader.IAction["defaults"] = [], drag = false): {
   result: ReturnType<typeof prepareFlights>;
   samples: () => number;
 } {
@@ -61,11 +61,28 @@ function place(props: IRelease["props"], close: number = 3, defaults: Reader.IAc
     } };
   }, undefined, {
     declarations: snapshot.props, sites: new Map(),
+    bodies: drag ? new Map([["ball", { body: {
+      mass: 1, centerOfMass: frame.position, drag: { coefficient: 1, area: 0.1 },
+    }, sphere: { centre: frame.position, radius: 0.1 } }]]) : undefined,
     carrier: (subject, site, instant) => subject === "server" && site === "gripRight" && instant.side === "left"
       ? { position: { x: instant.filmSecond, y: 2, z: 1 }, rotation: frame.rotation } : undefined,
   });
   return { result: prepareFlights(snapshot, reader), samples: () => samples };
 }
+
+test("retained drag slows a free throw and declines inverse launch constraints", () => {
+  const { result } = place(direct, 3, [], true);
+  assert.ok(result.success);
+  const hit = result.value.read({ filmSecond: 4 })[0]!.state;
+  assert.ok(hit.position.x > 3 && hit.position.x < 5 && hit.velocity.x > 0 && hit.velocity.x < 2);
+  const receipt = result.value.releases.get(result.value.interactions[0]!.id);
+  assert.ok(receipt?.dragSpeedBound && receipt.dragSpeedBound >= 2);
+  const aimed = place({ ...direct,
+    aim: { type: "target", duration: 1, tolerance: 0, target: { type: "world", transform: frame } },
+  }, 3, [], true);
+  assert.ok(!aimed.result.success);
+  assert.equal(aimed.result.errors[0]!.kind, "service");
+});
 
 test("a two-hand release retains one world frame and one film occurrence through arbitrary seeks", () => {
   const { result, samples } = place({ ...direct, sides: ["left", "right"] });

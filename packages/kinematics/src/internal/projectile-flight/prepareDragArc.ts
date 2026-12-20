@@ -12,10 +12,10 @@ export function prepareDragArc(
   { origin, velocity, gravity, scope }: Parameters<typeof prepareArc>[0],
   drag: IAutoMovieBodyDrag,
   mass: number,
-): Flight | null {
+): (Flight & { readonly path: IAutoMovieProjectileFlight }) | null {
   const { start, end } = scope;
   const duration: number = end - start;
-  if (!(duration > 0 && Number.isFinite(duration))) return null;
+  if (![duration, drag.area, drag.coefficient, mass].every((value) => value > 0 && Number.isFinite(value))) return null;
   try {
     const path: IAutoMovieProjectileFlight = Air.prepareProjectileDragFlight({
       origin, velocity, gravity, drag: { coefficient: drag.coefficient, area: drag.area, mass },
@@ -24,6 +24,7 @@ export function prepareDragArc(
     if (!Number.isFinite(Math.hypot(last.position.x, last.position.y, last.position.z)) ||
         !Number.isFinite(Math.hypot(last.velocity.x, last.velocity.y, last.velocity.z))) return null;
     return {
+      path,
       interval: { start, end },
       at: (time) => path.at(Math.min(duration, Math.max(0, time - start))),
     };

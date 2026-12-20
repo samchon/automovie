@@ -39,7 +39,7 @@ export function preparePaths(
   const launches: IPreparedFlights["launches"][number][] = [];
   const interactions: Reader.IInteraction[] = [];
   const paths: IPath[] = [];
-  const receipts = new Map<string, { launch: typeof launches[number]["launch"]; end: number }>();
+  const receipts = new Map<string, { launch: typeof launches[number]["launch"]; end: number; dragSpeedBound?: number }>();
   const errors: IAutoMovieCompilerFinding[] = [];
   for (const release of releases.values()) {
     const { prop, row, time } = release;
@@ -51,9 +51,9 @@ export function preparePaths(
       errors.push(...body.errors);
       continue;
     }
-    if (body.value.body?.drag && (snapshot.releaseOnly || release.props.aim.type !== "velocity")) {
-      errors.push(...motionFailure("motion.flight", "service", prop, "a free launch with a given velocity",
-        "Intercept timing and inverse aiming require a drag-aware target solution.").errors);
+    if (body.value.body?.drag && release.props.aim.type !== "velocity") {
+      errors.push(...motionFailure("motion.flight", "service", prop, "a drag-free aim or a measured launch velocity",
+        "The inverse launch law assumes constant acceleration.", [...occurrence.path, "aim"]).errors);
       continue;
     }
     const launch: ReturnType<typeof prepareLaunch> = prepareLaunch(release, reader, releases, body.value.sphere);
@@ -85,14 +85,14 @@ export function preparePaths(
       if (!sameRelease(intercept.release, event, launch.value))
         return motionFailure("motion.intercept", "timing", prop, "a stable release before reception",
           "The full performance changed the launch used by the receiver.");
+      if (body.value.body?.drag && typeof intercept.part.props.after !== "number")
+        return motionFailure("motion.intercept", "service", prop, "a timed reception under drag",
+          "The crossing clock assumes constant horizontal velocity.", ["after"]);
       caught = intercept.clock.caught;
     }
     // The left limit at catch is the last incoming sample. Searching the
     // uncut leg could invent a later landing on an already captured ball.
     const end = caught ?? timing.interval.end;
-    if (caught !== undefined && body.value.body?.drag)
-      return motionFailure("motion.flight", "service", prop, "a free flight",
-        "The receiver requires a drag-aware intercept.");
     const trajectory = prepareTrajectory(launch.value, body.value, event, end, floor);
     if (!trajectory.success) {
       errors.push(...trajectory.errors);
@@ -101,7 +101,8 @@ export function preparePaths(
     paths.push({ prop, time, caught, trajectory: trajectory.value });
     const flight = structuredClone(launch.value);
     launches.push({ performer, action, launch: flight });
-    receipts.set(event.id, { launch: flight, end: trajectory.value.interactions[1]?.filmSecond ?? end });
+    receipts.set(event.id, { launch: flight, end: trajectory.value.interactions[1]?.filmSecond ?? end,
+      dragSpeedBound: trajectory.value.dragSpeedBound });
     // ECMAScript array length must be strictly below 2^32. Avoid passing
     // event counts as function argument counts when a take is long.
     if (interactions.length + trajectory.value.interactions.length >= 0x1_0000_0000)
