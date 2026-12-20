@@ -31,16 +31,23 @@ export function prepareGoalFits(
     if (!rig || !skeleton) return motionFailure("motion.fit", "reference", id,
       "a skeletal performer", "A moving goal requires an articulated rig.");
     const fits = new Map<AutoMovieHumanLimb, NonNullable<ReturnType<typeof prepareLimbFit>>>();
-    const previous = new Map<AutoMovieHumanLimb, IGoalTrack>();
+    const indices = new Map<AutoMovieHumanLimb, number[]>();
     tracks.sort((a, b) => a.start - b.start || a.end - b.end);
-    for (const track of tracks) {
+    for (const [index, track] of tracks.entries()) {
       const { limb, start, end } = track;
-      const before = previous.get(limb);
+      if (!(Number.isFinite(start) && Number.isFinite(end) && start <= end))
+        return motionFailure("motion.fit", "timing", limb, "an ordered finite goal interval",
+          "The moving goal has invalid boundaries.", [id, track.action, limb]);
+      const list = indices.get(limb);
+      const before = list && tracks[list[list.length - 1]!];
       if (before && (before.end > start || before.start === start && start === end))
         return motionFailure("motion.fit", "conflict", limb, "one active target per limb",
           "Two moving goals occupy the same limb.", [id, track.action, limb]);
-      previous.set(limb, track);
-      if (fits.has(limb)) continue;
+      if (list) {
+        list.push(index);
+        continue;
+      }
+      indices.set(limb, [index]);
       const fit = prepareLimbFit(rig, limb);
       if (!fit) return motionFailure("motion.fit", "reference", limb,
         "a complete articulated chain", "The goal has no upper, lower and terminal chain.");
@@ -51,11 +58,28 @@ export function prepareGoalFits(
       const left = instant.side === "left" || (instant.side === undefined && filmSecond === terminal);
       let subject = owner;
       const errors: IAutoMovieCompilerFinding[] = [];
-      for (const track of tracks) {
-        const { start, end, limb, action } = track;
-        if (start > filmSecond) break;
-        if (start !== end ? left ? start === filmSecond || end < filmSecond : end <= filmSecond : start !== filmSecond)
-          continue;
+      // An admitted limb has monotone ends. Search by end so an instant
+      // between adjacent windows remains visible on both sides. Keep the
+      // original cross-limb order for sequential fits and their findings.
+      const active: number[] = [];
+      for (const list of indices.values()) {
+        let low = 0, high = list.length;
+        while (low < high) {
+          const mid = Math.floor((low + high) / 2);
+          if (tracks[list[mid]!]!.end < filmSecond) low = mid + 1;
+          else high = mid;
+        }
+        for (let i = low; i < list.length; ++i) {
+          const index = list[i]!;
+          const { start, end } = tracks[index]!;
+          if (start > filmSecond) break;
+          if (start === end || (left ? start < filmSecond : filmSecond < end)) active.push(index);
+        }
+      }
+      if (indices.size > 1 && active.length > 1) active.sort((a, b) => a - b);
+      for (const index of active) {
+        const track = tracks[index]!;
+        const { limb, action } = track;
         const target = track.at(instant, owner);
         if (!target.success) {
           errors.push(...target.errors);

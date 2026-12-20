@@ -22,4 +22,18 @@ describe("held wrist ownership", () => {
       { ...parry, performer: "other" }, { ...parry, limb: "leftArm" as const }])
       expect(mergeGrips([guard], [other])).toEqual([guard, other]);
   });
+  it("indexes each held target once across repeated carries and keeps the authored ordering", () => {
+    let reads = 0;
+    const grips = Array.from({ length: 128 }, (_, i) => ({
+      ...guard, start: 4 * i, end: 4 * i + 4, transport: { prop: "foil", stop: 4 * i + 1 },
+    }));
+    const goals = grips.flatMap(({ start }) => [3, 2].map((offset) => ({
+      ...parry, start: start + offset, end: start + offset + 1,
+      get held() { reads++; return "foil"; },
+    }))).reverse();
+    const merged = mergeGrips(grips, goals);
+    expect(reads).toBe(goals.length);
+    expect(merged.slice(0, grips.length).map((row) => row.end)).toEqual(grips.map((row) => row.start + 2));
+    expect(merged.slice(grips.length)).toEqual(goals);
+  });
 });
