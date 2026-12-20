@@ -678,7 +678,11 @@ export namespace IAutoMovieMotionHumanCustody {
     end: Instant;
   }
 
-  /** `strike`'s inputs. */
+  /**
+   * Bind the struck prop to one landing of the same action occurrence,
+   * at the same instant and with the same effector and carrying hand.
+   * A landing can launch only one prop.
+   */
   export interface IStrike<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
   > {
@@ -700,7 +704,11 @@ export namespace IAutoMovieMotionHumanCustody {
     /** Aimed flight, a stated velocity, or a deflection off the effector. */
     aim: IStrikeAim;
 
-    /** Require the single sphere collider to meet the displayed effector. */
+    /**
+     * Require the single sphere collider to meet the displayed effector.
+     * Without this geometric witness the landing must name a site on the
+     * struck prop. A target on another subject cannot witness the impact.
+     */
     contact?: "sphere";
   }
 

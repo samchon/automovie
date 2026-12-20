@@ -143,9 +143,22 @@ export namespace IAutoMovieMotionPerformance {
     readonly overlay?: string;
     /** Film instant, track event or latest named exit. Omission continues the track. */
     readonly at?: IAutoMovieMotionPerformance.IStart;
-    /** Stop on a selected event, realized share or geometric proximity. */
+    /**
+     * Stop on a selected instant, realized share or geometric proximity.
+     * Resolve a share or an instant of this action on its uncut clock.
+     * Keep the named boundary instant in the played prefix.
+     */
     readonly until?: IAutoMovieMotionActionShare | IAutoMovieMotionPerformance.ICue | IAutoMovieIntentUntilProximity;
-    /** A different action may interrupt only if both cut policies admit it. */
+    /**
+     * The next base action of this performer, entering at the cut. Identify
+     * it by its placement id. Select each cut rule by the opposite action's
+     * playing name, then family, then `any`. A selected rule with no eligible
+     * window refuses the cut. Both ends of a source window are inclusive.
+     *
+     * A source `interrupts` rule or a target `accepts` rule must authorize
+     * the cut. A declared `accepts` table must admit this source. When both
+     * rules apply they must agree on the transition and target entry.
+     */
     readonly interruptedBy?: IAutoMovieMotionPerformance.IActionKey;
     /** Omit to keep the law's feasible timing. */
     readonly duration?: IAutoMovieMotionPerformance.IDuration;
