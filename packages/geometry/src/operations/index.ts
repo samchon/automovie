@@ -117,4 +117,5 @@ export * from "./AutoMovieGeometryVectorsOperations";
 export * from "./AutoMovieGeometryViewHermiteOperations";
 export * from "./AutoMovieGeometryViewLoftInputsOperations";
 export * from "./AutoMovieGeometryViewOutlineOperations";
+export * from "./AutoMovieGeometryObservationOperations";
 export * from "./AutoMovieGeometryWorldSurfaceHeightOperations";
