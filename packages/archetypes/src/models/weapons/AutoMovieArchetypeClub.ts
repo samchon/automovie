@@ -183,7 +183,7 @@ export namespace AutoMovieArchetypeClub {
       seed?: number,
     ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypePracticeBaton.Affordance,
-      AutoMovieArchetypePracticeBaton.Dimension
+      AutoMovieArchetypeClub.Dimension
     >;
   }
 

@@ -8,6 +8,7 @@ import type { AutoMovieArchetypeForestAxe } from "../../models/props/tool/AutoMo
 import { FOREST_AXE_BANDS } from "./FOREST_AXE_BANDS";
 import { FOREST_AXE_HEAD_THICKNESS } from "./FOREST_AXE_HEAD_THICKNESS";
 import { FOREST_AXE_HICKORY } from "./FOREST_AXE_HICKORY";
+import { LONG_IMPLEMENT_DRAW_UNITS } from "./LONG_IMPLEMENT_DRAW_UNITS";
 import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 
 /**
@@ -44,7 +45,7 @@ export function createForestAxeArchetype(
       family: "longTool",
       seed,
       fixed: params,
-      units: { length: "m", edge: "m", headLength: "m", headMass: "kg", mass: "kg", pollInset: "m" },
+      units: LONG_IMPLEMENT_DRAW_UNITS,
       bands: FOREST_AXE_BANDS,
       choices: { kind: { value: "forestAxe", options: { forestAxe: {} } } },
       limits: {

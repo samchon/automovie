@@ -47,7 +47,7 @@ export namespace AutoMovieArchetypeStorage {
       seed?: number,
     ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeHingedCabinet.Affordance,
-      AutoMovieArchetypeHingedCabinet.Dimension
+      AutoMovieArchetypeStorage.Dimension
     >;
 
     /** The drawer factory accepting the `chest` options. */
@@ -56,7 +56,7 @@ export namespace AutoMovieArchetypeStorage {
       seed?: number,
     ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeDrawerUnit.Affordance,
-      AutoMovieArchetypeDrawerUnit.Dimension
+      AutoMovieArchetypeStorage.Dimension
     >;
 
     /** The drawer factory accepting the `filingCabinet` options. */
@@ -65,7 +65,7 @@ export namespace AutoMovieArchetypeStorage {
       seed?: number,
     ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeDrawerUnit.Affordance,
-      AutoMovieArchetypeDrawerUnit.Dimension
+      AutoMovieArchetypeStorage.Dimension
     >;
 
     /** The hinged factory accepting the `locker` options. */
@@ -74,7 +74,7 @@ export namespace AutoMovieArchetypeStorage {
       seed?: number,
     ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeHingedCabinet.Affordance,
-      AutoMovieArchetypeHingedCabinet.Dimension
+      AutoMovieArchetypeStorage.Dimension
     >;
 
     /** The open bookcase factory with optional body and mass settings. */
@@ -83,7 +83,7 @@ export namespace AutoMovieArchetypeStorage {
       seed?: number,
     ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeBookcase.Affordance,
-      AutoMovieArchetypeBookcase.Dimension
+      AutoMovieArchetypeStorage.Dimension
     >;
   }
 

@@ -27,6 +27,9 @@ export function createDeerArchetype(
       const { withers, girth, mass } = DEER_COHORTS_MEASURES[key];
       const body = buildDeerBody(key);
       const male = key === "boso-adult-male";
+      const options: Record<string, IAutoMovieModelOption> = male
+        ? { false: {}, true: {} }
+        : { false: {} };
       return {
         key, body, withers, girth, bareMass: mass, foot: "hoof",
         neckLength: DEER_BODY_CONSTRUCTION.neckLength * withers,
@@ -34,9 +37,7 @@ export function createDeerArchetype(
         choices: {
           antlers: {
             value: String(params.antlers ?? male),
-            options: (male
-              ? { false: {}, true: {} }
-              : { false: {} }) satisfies Record<string, IAutoMovieModelOption>,
+            options,
           },
         },
         fragments: male && params.antlers !== false ? [declareDeerAntlers(body.head.radius * withers)] : [],

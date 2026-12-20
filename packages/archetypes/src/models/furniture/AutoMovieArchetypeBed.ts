@@ -43,7 +43,7 @@ export namespace AutoMovieArchetypeBed {
       seed?: number,
     ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypePlatformBed.Affordance,
-      AutoMovieArchetypePlatformBed.Dimension
+      AutoMovieArchetypeBed.Dimension
     >;
 
     /** Platform bed factory accepting the `double` settings. */
@@ -52,7 +52,7 @@ export namespace AutoMovieArchetypeBed {
       seed?: number,
     ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypePlatformBed.Affordance,
-      AutoMovieArchetypePlatformBed.Dimension
+      AutoMovieArchetypeBed.Dimension
     >;
 
     /** Floor mattress factory with an optional catalogue size. */
@@ -61,7 +61,7 @@ export namespace AutoMovieArchetypeBed {
       seed?: number,
     ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeMattress.Affordance,
-      AutoMovieArchetypeMattress.Dimension
+      AutoMovieArchetypeBed.Dimension
     >;
 
     /** Hospital bed factory with a patient surface and side bars. */
@@ -70,7 +70,7 @@ export namespace AutoMovieArchetypeBed {
       seed?: number,
     ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeHospitalBed.Affordance,
-      AutoMovieArchetypeHospitalBed.Dimension
+      AutoMovieArchetypeBed.Dimension
     >;
 
     /** Caster stretcher factory with a patient surface and side seats. */
@@ -79,7 +79,7 @@ export namespace AutoMovieArchetypeBed {
       seed?: number,
     ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeGurney.Affordance,
-      AutoMovieArchetypeGurney.Dimension
+      AutoMovieArchetypeBed.Dimension
     >;
 
     /** Crib factory with an enclosed mattress and side grasp bars. */
@@ -88,7 +88,7 @@ export namespace AutoMovieArchetypeBed {
       seed?: number,
     ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeCrib.Affordance,
-      AutoMovieArchetypeCrib.Dimension
+      AutoMovieArchetypeBed.Dimension
     >;
 
     /** Bunk bed factory with two mattress levels and a guard bar. */
@@ -97,7 +97,7 @@ export namespace AutoMovieArchetypeBed {
       seed?: number,
     ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeBunkBed.Affordance,
-      AutoMovieArchetypeBunkBed.Dimension
+      AutoMovieArchetypeBed.Dimension
     >;
   }
 

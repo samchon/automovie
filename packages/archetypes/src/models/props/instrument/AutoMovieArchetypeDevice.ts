@@ -154,7 +154,7 @@ export namespace AutoMovieArchetypeDevice {
       seed?: number,
     ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypePhone.Affordance,
-      AutoMovieArchetypePhone.Dimension
+      AutoMovieArchetypeDevice.Dimension
     >;
 
     /** Compact camera factory with a catalogue body choice. */
@@ -172,7 +172,7 @@ export namespace AutoMovieArchetypeDevice {
       seed?: number,
     ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeRemote.Affordance,
-      AutoMovieArchetypeRemote.Dimension
+      AutoMovieArchetypeDevice.Dimension
     >;
 
     /** Tablet factory for Wi-Fi and cellular configurations. */
@@ -181,7 +181,7 @@ export namespace AutoMovieArchetypeDevice {
       seed?: number,
     ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeTablet.Affordance,
-      AutoMovieArchetypeTablet.Dimension
+      AutoMovieArchetypeDevice.Dimension
     >;
 
     /** Radio factory with a catalogue battery and body configuration. */
@@ -190,7 +190,7 @@ export namespace AutoMovieArchetypeDevice {
       seed?: number,
     ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeRadio.Affordance,
-      AutoMovieArchetypeRadio.Dimension
+      AutoMovieArchetypeDevice.Dimension
     >;
   }
 

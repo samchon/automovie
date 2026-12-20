@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeClub } from "../../models/weapons/AutoMovieArchetypeClub";
 import type { AutoMovieArchetypePracticeBaton } from "../../models/weapons/AutoMovieArchetypePracticeBaton";
 import { CLUB_BUILD_MODELS } from "./CLUB_BUILD_MODELS";
+import { CLUB_BUILD_UNITS } from "./CLUB_BUILD_UNITS";
 import { declarePracticeBaton } from "./declarePracticeBaton";
 
 /** Declare a practice baton. */
@@ -16,7 +17,7 @@ export function createPracticeBatonArchetype(
 > {
   return declarePracticeBaton(params, {
     family: "club",
-    units: { length: "m", diameter: "m", mass: "kg" },
+    units: CLUB_BUILD_UNITS,
     seed,
     fixed: params,
     bands: { diameter: CLUB_BUILD_BANDS.baton.diameter! },

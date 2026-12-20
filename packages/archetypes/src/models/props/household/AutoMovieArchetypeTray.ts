@@ -40,7 +40,7 @@ export namespace AutoMovieArchetypeTray {
       seed?: number,
     ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeServingTray.Affordance,
-      AutoMovieArchetypeServingTray.Dimension
+      AutoMovieArchetypeTray.Dimension
     >;
 
     /** The named producer for the saved `basket` selector. */

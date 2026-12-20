@@ -24,7 +24,7 @@ export function declareQuadrupedAnimal<Id extends string>(
     const { ears } = body.head;
     const neckRadius = body.neck.radius * withers;
     const fragments: readonly IQuadrupedFragment<
-      Id | AutoMovieArchetypeQuadrupedEquipment.Affordance
+      Id | "lead" | AutoMovieArchetypeQuadrupedEquipment.Affordance
     >[] = [
       ...row.fragments,
       ...(lead ? [declareQuadrupedLead(lead, neckRadius)] : []),
