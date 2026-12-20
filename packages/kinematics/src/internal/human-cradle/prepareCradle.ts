@@ -21,6 +21,7 @@ import { heldFrame } from "../human-custody/heldFrame";
 import { motionFailure } from "../motion/motionFailure";
 import type { IRig } from "../performance/retainedRigs";
 import { cradlePose } from "./cradlePose";
+import { cradleSupportReach } from "./cradleSupportReach";
 import { prepareCradleReach } from "./prepareCradleReach";
 
 export function prepareCradle(
@@ -89,10 +90,12 @@ export function prepareCradle(
   const toHand: Frame = Rigid.prepareParent(bearing.frame)(toPalm);
   const upper: number = V.distance(opposite, joint);
   const lower: number = V.distance(joint, support.worldPosition);
-  const distance: number = V.distance(opposite, toHand.position);
-  if (!(upper > 0 && lower > 0 && Math.abs(upper - lower) <= distance && distance <= upper + lower))
-    return motionFailure("motion.custody", "reach", distance, "a nape within the opposite arm's reach",
-      "The supporting wrist cannot reach the nape at the held instant.", ["prop"]);
+  const extent: number = sway ? sway.amplitude / pose.radius : 0;
+  if (!(upper > 0 && lower > 0 && upper + lower <= Number.MAX_VALUE &&
+      cradleSupportReach(shoulder, opposite, toHand.position, upper, lower, extent,
+        sway ? (end - held) / sway.period : 0)))
+    return motionFailure("motion.custody", "reach", prop, "a nape within the opposite arm's reach",
+      "The supporting wrist cannot keep its bend plane and reach throughout the hold.", ["prop"]);
   const entered = previous?.bend?.(instant, owner);
   const pole: Point = entered ? local({ ...entry, position: entered }).position : elbow;
   const transfer = prepareCradleReach(start, held, shoulder, from, pole, pose.hand, pose.middle);
@@ -108,7 +111,6 @@ export function prepareCradle(
   // displacement in metres. Invert the circular projection about the
   // shoulder and freeze the actual phase at the cut, including partial cycles.
   const yaw = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 });
-  const extent: number = sway ? sway.amplitude / pose.radius : 0;
   const rock = sway && ((second: number): Frame => {
     const elapsed: number = Math.min(second, end) - held;
     const phase: number = (elapsed % sway.period) / sway.period;

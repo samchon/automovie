@@ -39,19 +39,21 @@ const nape: Frame = { position: { x: 0, y: 0.34, z: -0.06 },
   rotation: Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90) };
 const sway = { amplitude: 0.03, period: 1.2 };
 
-function fixture(crook: Side) {
+function fixture(crook: Side, supportingLink: number = 0.25) {
   const other: Side = crook === "left" ? "right" : "left";
   // Equal-link analytical rig (ozz-animation 744eb9d, IKTwoBoneJob Pole
   // test), scaled to a quarter metre per link with separate hand offsets.
   function bone(bone: IAutoMovieBone["bone"], parent: IAutoMovieBone["parent"], x: number): IAutoMovieBone {
     return { bone, parent, rest: { ...Transform.identity(), translation: { x, y: 0, z: 0 } }, constraint: null };
   }
+  const right: number = other === "right" ? -supportingLink : -0.25;
+  const left: number = other === "left" ? supportingLink : 0.25;
   const skeleton: IAutoMovieSkeleton = { id: "rig", bones: [
     bone("hips", null, 0),
-    bone("rightUpperArm", "hips", -0.125), bone("rightLowerArm", "rightUpperArm", -0.25),
-    bone("rightHand", "rightLowerArm", -0.25),
-    bone("leftUpperArm", "hips", 0.125), bone("leftLowerArm", "leftUpperArm", 0.25),
-    bone("leftHand", "leftLowerArm", 0.25),
+    bone("rightUpperArm", "hips", -0.125), bone("rightLowerArm", "rightUpperArm", right),
+    bone("rightHand", "rightLowerArm", right),
+    bone("leftUpperArm", "hips", 0.125), bone("leftLowerArm", "leftUpperArm", left),
+    bone("leftHand", "leftLowerArm", left),
   ] };
   const grip: string = crook === "left" ? "gripLeft" : "gripRight";
   const palm: string = other === "left" ? "palmLeft" : "palmRight";
@@ -162,6 +164,18 @@ test("a still cradle starts at the preceding carried pose and keeps the prop fix
   assert.ok(vclose(path.at(held, owner).position, path.at(end, owner).position, 1e-12));
   const moved = { ...owner, root: { ...root, position: { ...root.position, z: 3 } } };
   assert.ok(nclose(path.at(end, moved).position.z - path.at(held, owner).position.z, 2, 1e-12));
+});
+
+test("a short supporting arm reaches the near quarter but cannot follow the far swing", () => {
+  // The support wrist is about 0.322 m from its shoulder at centre and
+  // over 0.34 m away at the far excursion. A third of a metre separates them.
+  const near = fixture("right", 1 / 6);
+  assert.ok(near.prepare({ ...sway, period: 4 * (end - held) }).success);
+  const full = fixture("right", 1 / 6);
+  const result = full.prepare({ ...sway, period: end - held });
+  assert.equal(result.success, false);
+  assert.equal(result.errors[0]?.kind, "reach");
+  assert.equal(full.contacts.length, 0);
 });
 
 test("a missing hold, palm, nape or clock and invalid rocking leave no partial custody", () => {
