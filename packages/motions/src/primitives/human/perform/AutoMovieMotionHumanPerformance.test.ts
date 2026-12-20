@@ -3,8 +3,6 @@ import { AutoMovieArchetypeWall } from "@automovie/archetypes";
 
 import type {
   IAutoMovieAffordance,
-  IAutoMovieMotionKinematicWindow,
-  IAutoMovieMotionPerformance,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformanceAim,
@@ -16,10 +14,6 @@ import type {
 import assert from "node:assert/strict";
 import { beforeAll, describe, test } from "vitest";
 
-import { movementModel } from "../../../internal/test/motions/entity/playMovement";
-import { placedRig } from "../../../internal/test/motions/placedRig";
-import { motionSession } from "../../../internal/test/motions/humanPerformance";
-import { movementRig } from "../../../internal/test/motions/movementRig";
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { humanFixtureBody } from "../../../internal/test/motions/humanFixtureBody";
 import {
@@ -172,22 +166,11 @@ describe("AutoMovieMotionHumanPerformance", (): void => {
     assert.deepEqual(performance.overlays("a"), []);
   });
 
-  test("returns a held prop's attachments and a dial's articulated state", (): void => {
-    const dial: IAutoMovieMotionHumanProp = {
-      subject: "dial",
-      frame: ORIGIN,
-      points: {},
-      tracks: [{
-        articulation: "turn",
-        start: 0,
-        duration: 1,
-        travel: (t: number): number => 45 * t,
-      }],
-    };
+  test("returns a held prop's attachments", (): void => {
     const performance = new AutoMovieMotionHumanPerformance({
       seed: "prop-readers",
       performers: [actor()],
-      props: [heldBall("ball", "right"), dial],
+      props: [heldBall("ball", "right")],
       composition: stand(1),
     });
     assert.deepEqual(performance.errors, []);
@@ -198,12 +181,6 @@ describe("AutoMovieMotionHumanPerformance", (): void => {
     assert.ok(attached.some((span) => span.subject === "a" && span.bone === "rightHand"));
     const flightlessProp: IAutoMovieRigidTransform = performance.prop("ball")(0.5);
     assert.ok(Number.isFinite(flightlessProp.position.y));
-
-    const state = performance.state("dial");
-    assert.deepEqual(state(0), { turn: 0 });
-    assert.equal(state(0.5).turn, 22.5);
-    assert.equal(state(2).turn, 45);
-
   });
 
   test("reads a launched prop's flight, ball play, hit record and fracture plan", (): void => {
@@ -403,37 +380,5 @@ describe("AutoMovieMotionHumanPerformance", (): void => {
     const left = performance.softLoad("cloth", "a", "left");
     assert.ok(left.success && left.value !== null);
     assert.deepEqual(left.value(0.1), { x: 0, y: 0, z: 0 });
-  });
-
-  test("retains only completed kinematic windows on the prepared performance", (): void => {
-    const compiler = motionSession();
-    const model = movementModel(movementRig.door());
-    const submitted = compiler.replace([model.declaration]);
-    if (!submitted.success) assert.fail(JSON.stringify(submitted.errors));
-    const source: IAutoMovieMotionPerformance = {
-      type: "performance",
-      id: "kinematic-window",
-      location: { file: "AutoMovieMotionHumanPerformance.test.ts", line: 485, column: 49 },
-      performers: [placedRig(
-        { file: "AutoMovieMotionHumanPerformance.test.ts", line: 487, column: 20 },
-        "door", model, 0.5,
-      )],
-    };
-    const original = compiler.motion.prepare(source);
-    if (!original.success) assert.fail(JSON.stringify(original.errors));
-    const window: IAutoMovieMotionKinematicWindow = { kind: "kinematic", start: 0, end: 1 / 30 };
-    const baked = compiler.motion.prepare({ ...source, simulations: [window] });
-    if (!baked.success) assert.fail(JSON.stringify(baked.errors));
-    assert.deepEqual(baked.value.simulations, [{ window, duration: window.end - window.start }]);
-    const repeated = compiler.motion.prepare({ ...source, simulations: [window] });
-    if (!repeated.success) assert.fail(JSON.stringify(repeated.errors));
-    assert.deepEqual(repeated.value.simulations, baked.value.simulations);
-    const refused = compiler.motion.prepare({
-      ...source, simulations: [{ ...window, end: original.value.interval.end + 1 }],
-    });
-    assert.ok(!refused.success);
-    assert.ok(refused.errors.some((error) => error.path.includes("window") || error.segments.includes("simulations")));
-    assert.deepEqual(refused.value?.simulations ?? [], []);
-    assert.deepEqual(original.value.simulations, []);
   });
 });

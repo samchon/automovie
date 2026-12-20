@@ -1,6 +1,7 @@
 import type {
   IAutoMovieAffordance,
   IAutoMovieCompilerLocation,
+  IAutoMovieMotionKinematicWindow,
   IAutoMovieMotionPerformance,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -8,7 +9,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { movementModel } from "../../../internal/test/motions/entity/playMovement";
-import { motionSession } from "../../../internal/test/motions/humanPerformance";
+import { motionSession, readPerformance } from "../../../internal/test/motions/humanPerformance";
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import { placedRig } from "../../../internal/test/motions/placedRig";
 
@@ -115,4 +116,72 @@ test("an empty performer selection preserves prop frames and tether sag", (): vo
   assert.ok(!absent.success);
   assert.equal(absent.value, null);
   assert.deepEqual(reader.tether("rod", "line", instant), tether);
+});
+
+test("the dial turns at its keyed rate and holds its final angle", (): void => {
+  const compiler = motionSession();
+  const model = movementModel(movementRig.on("dial", {
+    turn: movementRig.revolute({ x: 0, y: 0, z: 1 }, 0, 45),
+  }));
+  const submitted = compiler.replace([model.declaration]);
+  if (!submitted.success) assert.fail(JSON.stringify(submitted.errors));
+  const dial = placedRig(location, "indicator", model, 2);
+  const prepared = compiler.motion.prepare({
+    id: "reading", type: "performance", location,
+    performers: [{
+      ...dial,
+      actions: [{
+        ...dial.actions[0]!,
+        bindings: [{
+          type: "movement", name: "rig",
+          value: {
+            type: "entity", model: model.reference, start: 0, end: 2,
+            travels: [{
+              type: "track", link: "turn",
+              profile: { type: "linear", start: 0, end: 1, from: 0, to: 45 },
+            }],
+          },
+        }],
+      }],
+    }],
+  });
+  if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+  for (const [second, degrees] of [[0, 0], [0.5, 22.5], [2, 45]] as const) {
+    const subject = readPerformance(prepared.value, second).performers[0]!;
+    const dialTravel = subject.travel.find(({ joint }) => joint === "turn");
+    assert.equal(dialTravel?.unit, "deg");
+    assert.equal(dialTravel?.value, degrees);
+  }
+});
+
+test("retains only completed kinematic windows on the prepared performance", (): void => {
+  const compiler = motionSession();
+  const model = movementModel(movementRig.door());
+  const submitted = compiler.replace([model.declaration]);
+  if (!submitted.success) assert.fail(JSON.stringify(submitted.errors));
+  const source: IAutoMovieMotionPerformance = {
+    type: "performance",
+    id: "kinematic-window",
+    location,
+    performers: [placedRig(
+      location,
+      "door", model, 0.5,
+    )],
+  };
+  const original = compiler.motion.prepare(source);
+  if (!original.success) assert.fail(JSON.stringify(original.errors));
+  const window: IAutoMovieMotionKinematicWindow = { kind: "kinematic", start: 0, end: 1 / 30 };
+  const baked = compiler.motion.prepare({ ...source, simulations: [window] });
+  if (!baked.success) assert.fail(JSON.stringify(baked.errors));
+  assert.deepEqual(baked.value.simulations, [{ window, duration: window.end - window.start }]);
+  const repeated = compiler.motion.prepare({ ...source, simulations: [window] });
+  if (!repeated.success) assert.fail(JSON.stringify(repeated.errors));
+  assert.deepEqual(repeated.value.simulations, baked.value.simulations);
+  const refused = compiler.motion.prepare({
+    ...source, simulations: [{ ...window, end: original.value.interval.end + 1 }],
+  });
+  assert.ok(!refused.success);
+  assert.ok(refused.errors.some((error) => error.path.includes("window") || error.segments.includes("simulations")));
+  assert.deepEqual(refused.value?.simulations ?? [], []);
+  assert.deepEqual(original.value.simulations, []);
 });
