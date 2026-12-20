@@ -2,10 +2,11 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
+import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
 import { readArchetypeMeasure } from "./internal/readArchetypeMeasure";
+import { WATERCRAFT_INPUTS } from "./internal/WATERCRAFT_INPUTS";
 
 /** One inch, metres. */
 const INCH: number = 0.0254;
@@ -16,6 +17,12 @@ const SIDES = [
   ["right", -1],
 ] as const;
 
+const location = {
+  file: "src/executable/cases/oarPlacement.test.ts",
+  line: 20,
+  column: 18,
+} as const;
+
 function near(actual: number, expected: number, label: string): void {
   assert.ok(
     Math.abs(actual - expected) <= 1e-6,
@@ -23,43 +30,58 @@ function near(actual: number, expected: number, label: string): void {
   );
 }
 
-/** A part's middle, from the lock it works through. */
-function fromLock(
-  boat: AutoMovieArchetype,
-  id: string,
-  lock: IAutoMovieVector3,
-): IAutoMovieVector3 {
-  const part = boat.parts.find((one) => one.id === id);
-  assert.ok(part !== undefined && part.transform !== null, `${id} is unplaced`);
-  const at = part.transform.translation;
-  return { x: at.x - lock.x, y: at.y - lock.y, z: at.z - lock.z };
-}
-
 /**
  * A rowboat's oars: half the beam and two inches inboard of each lock, 25/7 of
  * that long, the blade at its working depth.
  */
 describe("a rowboat's oars", (): void => {
-  const boat = requireArchetypeFixture(
-    AutoMovieArchetypeBoat.create({ kind: "rowboat" }, 3),
+  const publication = requireArchetypeFixture(
+    compiler.model.compile(
+      AutoMovieArchetypeBoat.create(
+        {
+          location,
+          kind: "rowboat",
+          measurements: WATERCRAFT_INPUTS.boatMeasurements,
+        },
+        3,
+      ),
+    ),
   );
+  const boat = publication.model;
+  const reader = requireArchetypeFixture(
+    compiler.model.prepare(publication, {
+      tables: ["distance", "pose"],
+      sites: boat.affordances.map(({ id }) => id),
+    }),
+  );
+  const affordance = (id: AutoMovieArchetypeBoat.Affordance) =>
+    boat.affordances.find((contact) => contact.id === id)!;
+  const fromLock = (id: string, lock: IAutoMovieVector3): IAutoMovieVector3 => {
+    const part = boat.parts.find((one) => one.id === id);
+    assert.ok(part !== undefined && part.transform !== null, `${id} is unplaced`);
+    const at = part.transform.translation;
+    return { x: at.x - lock.x, y: at.y - lock.y, z: at.z - lock.z };
+  };
   const { beam, bladeLength, bladeWidth } = boat.dimensions;
   const inboard: number = beam! / 2 + 2 * INCH;
   const outboard: number = (inboard * 18) / 7;
 
   test("work through locks on the gunwales, half the beam out", (): void => {
     for (const [side, sign] of SIDES) {
-      const lock = boat.affordance(`${side}Oarlock`).frame.translation;
+      const lock = affordance(`${side}Oarlock`).frame.translation;
       near(lock.x, (sign * beam!) / 2, `${side} lock across`);
       near(lock.z, 0, `${side} lock along`);
       near(
         lock.y -
-          readArchetypeMeasure(boat, {
-            type: "distance",
-            from: { at: {} },
-            to: { parts: ["gunwale"], align: { y: "center" } },
-            along: "y",
-          }),
+          readArchetypeMeasure(
+            { compiler, publication, reader, state: {} },
+            {
+              type: "distance",
+              from: { at: {} },
+              to: { parts: ["gunwale"], align: { y: "center" } },
+              along: "y",
+            },
+          ),
         0.05,
         `${side} lock over the gunwale`,
       );
@@ -68,9 +90,9 @@ describe("a rowboat's oars", (): void => {
 
   test("lie on one line through the lock, the grip in and the blade out and down", (): void => {
     for (const [side, sign] of SIDES) {
-      const lock = boat.affordance(`${side}Oarlock`).frame.translation;
-      const blade = fromLock(boat, `blade-${side}`, lock);
-      const grip = boat.affordance(`${side}Handle`).frame.translation;
+      const lock = affordance(`${side}Oarlock`).frame.translation;
+      const blade = fromLock(`blade-${side}`, lock);
+      const grip = affordance(`${side}Handle`).frame.translation;
       const handle = {
         x: grip.x - lock.x,
         y: grip.y - lock.y,
@@ -102,20 +124,25 @@ describe("a rowboat's oars", (): void => {
 
   test("lift on their locks until each blade's tip clears the water by 0.1 m", (): void => {
     for (const [side] of SIDES) {
-      const oar = boat.affordance(`${side}Oar`);
+      const oar = affordance(`${side}Oar`);
       assert.equal(oar.rides, `${side}Oarlock`);
-      assert.equal(boat.affordance(`${side}Handle`).rides, `${side}Oar`);
+      assert.equal(affordance(`${side}Handle`).rides, `${side}Oar`);
       assert.ok(oar.travel !== undefined, `${side} oar states no travel`);
-      const lifted = requireArchetypeFixture(
-        boat.articulate({ [`${side}Oar`]: oar.travel }),
-      );
       near(
-        readArchetypeMeasure(lifted, {
-          type: "distance",
-          from: { at: {} },
-          to: { parts: [`blade-${side}`], align: { y: "min" } },
-          along: "y",
-        }),
+        readArchetypeMeasure(
+          {
+            compiler,
+            publication,
+            reader,
+            state: { [`${side}Oar`]: [oar.travel] },
+          },
+          {
+            type: "distance",
+            from: { at: {} },
+            to: { parts: [`blade-${side}`], align: { y: "min" } },
+            along: "y",
+          },
+        ),
         0.1,
         `${side} blade lifted`,
       );

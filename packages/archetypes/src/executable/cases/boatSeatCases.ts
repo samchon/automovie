@@ -2,6 +2,7 @@ import { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArc
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
+import { WATERCRAFT_INPUTS } from "./internal/WATERCRAFT_INPUTS";
 
 /** The Peake boat's five thwarts stand 28 in apart (USNI Proceedings, June 1890). */
 const LAUNCH_APART: number = 28 * AutoMovieArchetypeUnits.INCH;
@@ -22,7 +23,18 @@ function ahead(from: string, to: string, equals: number): IArchetypePromise {
 /** A launch's thwarts and a rowboat's, which stand a thwart's apart along the boat. */
 export const boatSeatCases: Readonly<Record<string, IArchetypeCase>> = {
   "launch-thwarts-32-in-apart": {
-    create: () => AutoMovieArchetypeBoat.create({ kind: "launch" }, 1),
+    create: () =>
+      AutoMovieArchetypeBoat.create(
+        {
+          location: {
+            file: "src/executable/cases/boatSeatCases.ts",
+            line: 27,
+            column: 7,
+          },
+          kind: "launch",
+        },
+        1,
+      ),
     promises: [
       ahead("thwart0", "thwart1", LAUNCH_APART),
       ahead("thwart1", "thwart2", LAUNCH_APART),
@@ -42,7 +54,19 @@ export const boatSeatCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "rowboat-forward-thwart-32-in-ahead": {
-    create: () => AutoMovieArchetypeBoat.create({ kind: "rowboat" }, 1),
+    create: () =>
+      AutoMovieArchetypeBoat.create(
+        {
+          location: {
+            file: "src/executable/cases/boatSeatCases.ts",
+            line: 55,
+            column: 7,
+          },
+          kind: "rowboat",
+          measurements: WATERCRAFT_INPUTS.boatMeasurements,
+        },
+        1,
+      ),
     promises: [
       ahead("thwart0", "thwart1", ROWBOAT_APART),
       ...(["leftOarlock", "rightOarlock"] as const).map(

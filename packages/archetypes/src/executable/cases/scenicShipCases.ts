@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeScenicShip } from "../../models/vehicles/water/AutoMovieArchetypeScenicShip";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
+import { WATERCRAFT_INPUTS } from "./internal/WATERCRAFT_INPUTS";
 
 /** A site stands this far from the model's origin along one axis. */
 function stands(
@@ -22,7 +23,14 @@ export const scenicShipCases: Readonly<Record<string, IArchetypeCase>> = {
   "scenic-ship-oared-20-m": {
     create: () =>
       AutoMovieArchetypeScenicShip.create(
-        { kind: "oared", length: 20, beam: 4.4, freeboard: 0.65 },
+        {
+          location: {
+            file: "src/executable/cases/scenicShipCases.ts",
+            line: 25,
+            column: 7,
+          },
+          ...WATERCRAFT_INPUTS.scenicShip.oared,
+        },
         1,
       ),
     promises: [
@@ -67,7 +75,18 @@ export const scenicShipCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "scenic-ship-square-sail": {
-    create: () => AutoMovieArchetypeScenicShip.create({ kind: "squareSail" }, 1),
+    create: () =>
+      AutoMovieArchetypeScenicShip.create(
+        {
+          location: {
+            file: "src/executable/cases/scenicShipCases.ts",
+            line: 76,
+            column: 7,
+          },
+          ...WATERCRAFT_INPUTS.scenicShip.squareSail,
+        },
+        1,
+      ),
     promises: [
       stands("the boarding gap is amidships", "boarding", "z", 0),
       {
@@ -87,7 +106,17 @@ export const scenicShipCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "scenic-ship-wheelhouse-19-m": {
     create: () =>
-      AutoMovieArchetypeScenicShip.create({ kind: "wheelhouse", length: 19 }, 1),
+      AutoMovieArchetypeScenicShip.create(
+        {
+          location: {
+            file: "src/executable/cases/scenicShipCases.ts",
+            line: 103,
+            column: 7,
+          },
+          ...WATERCRAFT_INPUTS.scenicShip.wheelhouse,
+        },
+        1,
+      ),
     promises: [
       {
         name: "the helm stands under the wheelhouse roof's middle",

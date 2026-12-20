@@ -1,4 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { createBoatArchetype } from "../../../internal/watercraft-geometry/createBoatArchetype";
 import type { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
 
@@ -16,9 +17,9 @@ export namespace AutoMovieArchetypeRowboat {
    * @returns The rowboat and its authored contacts, or the independent findings.
    */
   export function create(
-    params: AutoMovieArchetypeRowboat.IParams | undefined = undefined,
+    params: AutoMovieArchetypeRowboat.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeRowboat.Affordance,
     AutoMovieArchetypeRowboat.Dimension
   > {
@@ -46,10 +47,10 @@ export namespace AutoMovieArchetypeRowboat {
    */
   export type Affordance = AutoMovieArchetypeBoat.Affordance;
 
-  /** The model identity, dimensions and this form's catalogue choices. */
+  /** The model identity, source location, dimensions and this form's catalogue choices. */
   export interface IParams extends Pick<
     AutoMovieArchetypeBoat.IParams,
-    "id" | "draft"
+    "location" | "id" | "draft" | "measurements"
   > {
     /** A model from this form's catalogue. */
     model?: Model;

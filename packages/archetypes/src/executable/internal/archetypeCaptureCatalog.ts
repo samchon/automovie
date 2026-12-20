@@ -19,6 +19,7 @@ import { SANITARY_INPUTS } from "../cases/internal/SANITARY_INPUTS";
 import { SPORT_INPUTS } from "../cases/internal/SPORT_INPUTS";
 import { TOOL_INPUTS } from "../cases/internal/TOOL_INPUTS";
 import { CART_INPUTS, CART_SPECIMENS } from "../cases/internal/CART_INPUTS";
+import { WATERCRAFT_INPUTS } from "../cases/internal/WATERCRAFT_INPUTS";
 import { AutoMovieGeometryQuaternion, AutoMovieGeometryTransform } from "@automovie/geometry";
 
 import { AutoMovieArchetypeFish } from "../../models/animals/aquatic/AutoMovieArchetypeFish";
@@ -316,7 +317,18 @@ export function archetypeCaptureCatalog(): Readonly<
           "boat",
           AutoMovieArchetypeBoat.KINDS,
           (kind: AutoMovieArchetypeBoat.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeBoat.create({ kind }),
+            AutoMovieArchetypeBoat.create(
+              {
+                location: {
+                  file: "src/executable/internal/archetypeCaptureCatalog.ts",
+                  line: 320,
+                  column: 13,
+                },
+                kind,
+                measurements: WATERCRAFT_INPUTS.boatMeasurements,
+              },
+              1,
+            ),
         ),
       }),
     deck: (): IArchetypeCaptureSubject =>

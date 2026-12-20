@@ -9,6 +9,7 @@ import { AutoMovieArchetypeDoubleScull } from "../../models/vehicles/water/AutoM
 import { AutoMovieArchetypeKayak } from "../../models/vehicles/water/AutoMovieArchetypeKayak";
 import { AutoMovieArchetypeKayakPaddle } from "../../models/vehicles/water/AutoMovieArchetypeKayakPaddle";
 import { AutoMovieArchetypeScenicShip } from "../../models/vehicles/water/AutoMovieArchetypeScenicShip";
+import { WATERCRAFT_INPUTS } from "./internal/WATERCRAFT_INPUTS";
 
 const near = (
   actual: number,
@@ -38,12 +39,24 @@ describe("hulls of one published size", (): void => {
         ["seat", "leftFoot", "rightFoot"],
       );
       const dinghy = requireArchetypeFixture(
-        AutoMovieArchetypeDinghy.create({}, seed),
-      );
+        compiler.model.compile(
+          AutoMovieArchetypeDinghy.create(
+            {
+              location: {
+                file: "src/executable/cases/waterCraftModels.test.ts",
+                line: 43,
+                column: 11,
+              },
+              ...WATERCRAFT_INPUTS.dinghy,
+            },
+            seed,
+          ),
+        ),
+      ).model;
       assert.equal(dinghy.dimensions.length, 3.64);
       assert.equal(dinghy.dimensions.beam, 1.42);
       near(
-        dinghy.affordance("rudder").frame.translation.z,
+        dinghy.affordances.find(({ id }) => id === "rudder")!.frame.translation.z,
         -1.82,
         "rudder",
         1e-12,
@@ -101,8 +114,20 @@ describe("a scenic ship", (): void => {
       ["wheelhouse", 0],
     ] as const) {
       const ship = requireArchetypeFixture(
-        AutoMovieArchetypeScenicShip.create({ kind }, 1),
-      );
+        compiler.model.compile(
+          AutoMovieArchetypeScenicShip.create(
+            {
+              location: {
+                file: "src/executable/cases/waterCraftModels.test.ts",
+                line: 112,
+                column: 11,
+              },
+              ...WATERCRAFT_INPUTS.scenicShip[kind],
+            },
+            1,
+          ),
+        ),
+      ).model;
       assert.equal(
         ship.affordances.filter(({ id }) => id.startsWith("rower-")).length,
         count,

@@ -1,4 +1,8 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { SCENIC_SHIP_KINDS } from "../../../internal/watercraft-geometry/SCENIC_SHIP_KINDS";
 import { createScenicShipArchetype } from "../../../internal/watercraft-geometry/createScenicShipArchetype";
 
@@ -16,15 +20,15 @@ export namespace AutoMovieArchetypeScenicShip {
    * aft entry model film silhouettes. The model has no interior below deck or
    * propulsion simulation.
    *
-   * @param params Profile, scene id and optional sizes within the profile's
-   *   provisional staging band.
-   * @param seed Optional number or text used to draw unfixed sizes.
-   * @returns The scenic ship and its authored contacts, or the independent findings.
+   * @param params Source location, profile, scene id and required positive
+   *   hull dimensions and mass.
+   * @param seed Optional seed forwarded to the model draw.
+   * @returns The scenic ship model declaration.
    */
   export function create(
     params: AutoMovieArchetypeScenicShip.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeScenicShip.Affordance,
     AutoMovieArchetypeScenicShip.Dimension
   > {
@@ -74,10 +78,13 @@ export namespace AutoMovieArchetypeScenicShip {
     | `rower-${"port" | "starboard"}-${0 | 1 | 2 | 3}`;
 
   /**
-   * The film scene's ship choice and fixed dimension overrides inside its
-   * admissible bands.
+   * The film scene's ship choice, source location and required positive hull
+   * dimensions and mass.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends Record<Dimension, number> {
+    /** Where the production declares this model. */
+    readonly location: IAutoMovieCompilerLocation;
+
     /** Selects the hull and scenery silhouette. */
     kind: Kind;
 

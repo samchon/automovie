@@ -4,6 +4,9 @@ import type { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMov
 
 /** The oars' share of a boat's declaration. */
 export type BoatOars = Pick<
-  IAutoMovieModelDeclaration<AutoMovieArchetypeBoat.Affordance>,
+  IAutoMovieModelDeclaration<
+    AutoMovieArchetypeBoat.Affordance,
+    AutoMovieArchetypeBoat.Dimension
+  >,
   "parts" | "connections" | "joints" | "sites"
 >;

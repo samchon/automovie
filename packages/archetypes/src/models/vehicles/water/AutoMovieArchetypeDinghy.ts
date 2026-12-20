@@ -1,9 +1,10 @@
 import type {
   AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { DINGHY_BANDS } from "../../../internal/watercraft-geometry/DINGHY_BANDS";
 import { DINGHY_EXTENSION } from "../../../internal/watercraft-geometry/DINGHY_EXTENSION";
 import { DINGHY_UNITS } from "../../../internal/watercraft-geometry/DINGHY_UNITS";
@@ -23,14 +24,15 @@ export namespace AutoMovieArchetypeDinghy {
    * The hull envelope and mainsail area use Feva Mk2 figures. The sections,
    * spars, and rig mass include staging estimates.
    *
-   * @param params Optional scene ID and fixed figures in metres or kilograms.
-   * @param seed Optional seed for the factory. The dimension bands are fixed.
-   * @returns The dinghy and its authored contacts, or the independent findings.
+   * @param params Source location, required rigged mass and optional scene ID
+   *   and fixed reference figures in metres.
+   * @param seed Optional seed for the factory. The reference bands are fixed.
+   * @returns The dinghy model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeDinghy.IParams | undefined = undefined,
+    params: AutoMovieArchetypeDinghy.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeDinghy.Affordance,
     AutoMovieArchetypeDinghy.Dimension
   > {
@@ -91,21 +93,38 @@ export namespace AutoMovieArchetypeDinghy {
    */
   export const EXTENSION: number = DINGHY_EXTENSION;
 
-  /** Overall length and beam in metres, hull and rig mass in kilograms. */
-  export type Dimension = "length" | "beam" | "mass";
-  /** Optional scene ID and values equal to the figures in {@link BANDS}. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  /** Overall length, beam, boom and luff in metres, mainsail area in square metres and rigged mass in kilograms. */
+  export type Dimension =
+    | "length"
+    | "beam"
+    | "mainArea"
+    | "boom"
+    | "luff"
+    | "mass";
+  /** Source location, required rigged mass, optional scene ID and optional reference overrides. */
+  export interface IParams {
+    /** Where the production declares this model. */
+    readonly location: IAutoMovieCompilerLocation;
+
+    /** Complete rigged dinghy mass, kilograms. */
+    mass: number;
+
+    /** Reference hull length, metres. */
+    length?: number;
+
+    /** Reference hull beam, metres. */
+    beam?: number;
+
+    /** Reference mainsail area, square metres. */
+    mainArea?: number;
+
     /** Scene subject ID. Defaults to `dinghy`. */
     id?: string;
   }
-  /** Units of fixed reference dimensions. */
+  /** Units of fixed reference, authored and derived dimensions. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     DINGHY_UNITS;
-  /**
-   * Fixed reference hull envelope and estimated complete mass.
-   *
-   * The 82 kg includes the published 73 kg hull and a staged 9 kg rig.
-   */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
+  /** Fixed reference hull envelope and mainsail area from RS Feva Mk2 specifications. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
     DINGHY_BANDS;
 }

@@ -1,4 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { createBoatArchetype } from "../../../internal/watercraft-geometry/createBoatArchetype";
 import type { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
 
@@ -18,9 +19,9 @@ export namespace AutoMovieArchetypeCanoe {
    * @returns The canoe and its authored contacts, or the independent findings.
    */
   export function create(
-    params: AutoMovieArchetypeCanoe.IParams | undefined = undefined,
+    params: AutoMovieArchetypeCanoe.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeCanoe.Affordance,
     AutoMovieArchetypeCanoe.Dimension
   > {
@@ -51,10 +52,10 @@ export namespace AutoMovieArchetypeCanoe {
    */
   export type Affordance = AutoMovieArchetypeBoat.Affordance;
 
-  /** Canoe catalogue choices, scene ID, and optional seat height in metres. */
+  /** Canoe catalogue choices, source location, scene ID, and optional seat height in metres. */
   export interface IParams extends Pick<
     AutoMovieArchetypeBoat.IParams,
-    "id" | "seatHeight"
+    "location" | "id" | "seatHeight"
   > {
     /** Catalogue hull. Defaults to the first hull when no seed is given. */
     model?: Model;

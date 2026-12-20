@@ -23,6 +23,7 @@ import { CHAIN_INPUTS } from "./CHAIN_INPUTS";
 import { MOTORCYCLE_INPUTS } from "./MOTORCYCLE_INPUTS";
 import { OBSTACLE_INPUTS } from "./OBSTACLE_INPUTS";
 import { STREET_INPUTS } from "./STREET_INPUTS";
+import { WATERCRAFT_INPUTS } from "./WATERCRAFT_INPUTS";
 import * as animals from "../../../models/animals";
 import * as architecture from "../../../models/architecture";
 import * as furniture from "../../../models/furniture";
@@ -209,6 +210,10 @@ const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   AutoMovieArchetypeMovingWalkway: {
     mass: 7500, plate: 0.05, landing: 1, railOffset: 0.1, railDiameter: 0.08,
   },
+  AutoMovieArchetypeBoat: {
+    measurements: WATERCRAFT_INPUTS.boatMeasurements,
+  },
+  AutoMovieArchetypeDinghy: WATERCRAFT_INPUTS.dinghy,
 };
 
 function byKind(inputs: Readonly<Record<string, Readonly<Record<string, unknown>>>>) {

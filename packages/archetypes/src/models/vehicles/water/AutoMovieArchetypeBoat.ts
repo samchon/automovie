@@ -1,10 +1,10 @@
 import type {
   AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
-  IAutoMovieVehicleHull,
+  IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { BOAT_BANDS } from "../../../internal/watercraft-geometry/BOAT_BANDS";
 import { BOAT_RECIPE_CANOE } from "../../../internal/watercraft-geometry/BOAT_RECIPE_CANOE";
 import { BOAT_RECIPE_DRAFT } from "../../../internal/watercraft-geometry/BOAT_RECIPE_DRAFT";
@@ -17,8 +17,6 @@ import { BOAT_RECIPE_THWART } from "../../../internal/watercraft-geometry/BOAT_R
 import { BOAT_RECIPE_TRANSOM } from "../../../internal/watercraft-geometry/BOAT_RECIPE_TRANSOM";
 import { BOAT_RECIPE_UNITS } from "../../../internal/watercraft-geometry/BOAT_RECIPE_UNITS";
 import { createBoatArchetype } from "../../../internal/watercraft-geometry/createBoatArchetype";
-import { readArchetypeOperation } from "../../../internal/seeded-parameters/readArchetypeOperation";
-import { BOAT_VEHICLE } from "../../../internal/watercraft-geometry/BOAT_VEHICLE";
 import { AutoMovieArchetypeCanoe } from "./AutoMovieArchetypeCanoe";
 import { AutoMovieArchetypePullingBoat } from "./AutoMovieArchetypePullingBoat";
 import { AutoMovieArchetypeRowboat } from "./AutoMovieArchetypeRowboat";
@@ -32,21 +30,21 @@ export namespace AutoMovieArchetypeBoat {
    * local `+Z`. Canoe thwarts face forward. Rowing thwarts face aft, and the
    * rowboat's `sternSeat` faces forward. The `floor`, `gunwale`, `bow`, and
    * `stern` mark surfaces and edges for standing and boarding. A rowboat has
-   * two built-in oars with lock, lift, hand, and blade sites. {@link vehicle}
-   * gives the hull and oars that `AutoMovieMotionRowing.pull` rows along a
-   * trajectory.
+   * two built-in oars with lock, lift, hand, and blade sites. The compiled
+   * model's `runningGear` product gives the hull and oars that
+   * `AutoMovieMotionRowing.pull` rows along a trajectory.
    *
-   * @param params Saved boat kind, scene ID, and the applicable catalogue
-   *   choices and fixed dimensions. A `launch` uses its dedicated hull.
+   * @param params Source location, saved boat kind, scene ID, and the
+   *   applicable catalogue choices and fixed dimensions. A `launch` uses its
+   *   dedicated hull.
    * @param seed Chooses omitted catalogue values and draws dimensions. Omit it
-   *   to use the first available entries and band midpoints.
-   * @returns The hull and its contacts, or independent findings for its
-   *   catalogue choices and authored values.
+   *   to use the first available entries.
+   * @returns The boat model declaration including its running gear.
    */
   export function create(
     params: AutoMovieArchetypeBoat.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeBoat.Affordance,
     AutoMovieArchetypeBoat.Dimension
   > {
@@ -56,27 +54,27 @@ export namespace AutoMovieArchetypeBoat {
   /** The canonical factories for saved kinds, read after the catalogue loads. */
   export const PRODUCERS = {
     get rowboat(): (
-      params?: AutoMovieArchetypeRowboat.IParams,
+      params: AutoMovieArchetypeRowboat.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeRowboat.Affordance,
       AutoMovieArchetypeRowboat.Dimension
     > {
       return AutoMovieArchetypeRowboat.create;
     },
     get canoe(): (
-      params?: AutoMovieArchetypeCanoe.IParams,
+      params: AutoMovieArchetypeCanoe.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeCanoe.Affordance,
       AutoMovieArchetypeCanoe.Dimension
     > {
       return AutoMovieArchetypeCanoe.create;
     },
     get launch(): (
-      params?: AutoMovieArchetypePullingBoat.IParams,
+      params: AutoMovieArchetypePullingBoat.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypePullingBoat.Affordance,
       AutoMovieArchetypePullingBoat.Dimension
     > {
@@ -317,10 +315,19 @@ export namespace AutoMovieArchetypeBoat {
     | "intek";
 
   /**
-   * The parameters: the kind, its read hull and a canoe's layup, and any free
-   * dimension the kind has fixed to a value inside its band.
+   * The parameters: source location, the kind, its read hull and a canoe's
+   * layup, and any free dimension the kind has fixed to a value inside its
+   * band or limit.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** Where the production declares this model. */
+    readonly location: IAutoMovieCompilerLocation;
+
+    /** Author measurements specific to one offered hull (e.g. `whitehall17` draft). */
+    readonly measurements?: Partial<
+      Record<Model, Partial<Record<Dimension, number>>>
+    >;
+
     /** Catalogue hull for `rowboat` or `canoe`. The launch uses its own hull. */
     model?: Model;
 
@@ -338,27 +345,6 @@ export namespace AutoMovieArchetypeBoat {
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = BOAT_BANDS;
-
-  /**
-   * The boat's hull and oars as a vehicle law reads them
-   * (`AutoMovieMotionVehicle.drive` over the boat's entity).
-   *
-   * The hull floats on its reference waterline: its support points are the
-   * waterline's ends on the centre line and its beam at midships, at the
-   * origin's height. A rowboat has one rower on a fixed seat whose two pinned
-   * oars do not feather. A canoe and a launch have no oars.
-   *
-   * @param boat The boat.
-   * @returns The boat's vehicle sheet.
-   */
-  export function vehicle(
-    boat: AutoMovieArchetype<Affordance, Dimension>,
-  ): IAutoMovieVehicleHull<Affordance> {
-    // The command's type decides the sheet's.
-    return readArchetypeOperation(
-      boat.vehicle(BOAT_VEHICLE),
-    ) as IAutoMovieVehicleHull<Affordance>;
-  }
 
   /** The bottom board's estimated size, `bottom` of `ESTIMATES`. */
   export interface IEstimatesBottom {
