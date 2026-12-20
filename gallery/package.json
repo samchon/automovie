@@ -42,7 +42,6 @@
     "@automovie/kinematics": "workspace:^",
     "@automovie/physics": "workspace:^",
     "@automovie/archetypes": "workspace:^",
-    "@automovie/core": "workspace:^",
     "@automovie/human": "workspace:^",
     "@automovie/interface": "workspace:^",
     "@automovie/motions": "workspace:^",

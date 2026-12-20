@@ -96,7 +96,6 @@
   },
   "dependencies": {
     "@automovie/geometry": "workspace:^",
-    "@automovie/core": "workspace:^",
     "@automovie/interface": "workspace:^"
   },
   "devDependencies": {
