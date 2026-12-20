@@ -15,6 +15,7 @@ import type { IAutoMovieProjectileState } from "../physics";
 import type { IAutoMovieResolvedBones } from "../pose/IAutoMovieResolvedBones";
 import type { IAutoMovieWorldBounds } from "../production";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
+import type { IAutoMovieBodyMeasure } from "../skeleton/IAutoMovieBodyMeasure";
 import type { IAutoMovieSoftBodySurface } from "../soft";
 import type { IAutoMovieMotionBeat } from "./IAutoMovieMotionBeat";
 import type { IAutoMovieMotionPerformance } from "./IAutoMovieMotionPerformance";
@@ -216,6 +217,16 @@ export namespace IAutoMoviePerformanceReader {
     readonly display?: readonly string[];
     /** Omit or supply an empty list to skip site and rigid part projections. */
     readonly frames?: readonly IAutoMoviePerformanceReader.IFrameRequest[];
+    /**
+     * Retain selected body dimensions for later proportional frame reads.
+     * Combine repeated requests with the dimensions needed by placed actions.
+     * Refuse missing subjects or unavailable measurements. Omit to request
+     * only the dimensions required by the performance itself.
+     */
+    readonly measures?: readonly {
+      readonly subject: string;
+      readonly names: readonly (keyof IAutoMovieBodyMeasure)[];
+    }[];
     /**
      * Performers whose reachable humanoid keypoint joints should be included.
      *

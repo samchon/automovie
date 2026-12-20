@@ -29,6 +29,7 @@ import type { IAutoMovieMotionHumanPerformer } from "./human/templates/interacti
 import type { IAutoMovieMotionHumanProp } from "./human/templates/interaction/IAutoMovieMotionHumanProp";
 import type { IAutoMovieMotionHumanResponse } from "./human/templates/interaction/IAutoMovieMotionHumanResponse";
 import type { IAutoMovieMotionHumanSoftCord } from "./human/templates/interaction/IAutoMovieMotionHumanSoftCord";
+import type { IAutoMovieMotionPose } from "./schedule/IAutoMovieMotionPose";
 import type { IAutoMovieIntentUntilProximity } from "./schedule/IAutoMovieIntentUntilProximity";
 import type { IAutoMovieScheduleCue } from "./schedule/IAutoMovieScheduleCue";
 
@@ -85,6 +86,14 @@ export namespace IAutoMovieMotionPerformance {
   > {
     /** Optional rest asset providing collision, mass, affordances and joint data. */
     readonly subject?: IAutoMovieMotionSpawn["subject"];
+    /**
+     * Absolute entry coordinates keyed by the link each independent joint
+     * moves. Use metres for sliders and unwrapped degrees for hinges.
+     * Hold each coordinate until driven, including throughout an undriven
+     * performance. Omitted joints start at rest or follow their coupling.
+     * Refuse unknown links, dependent axes and out-of-range values.
+     */
+    readonly travels?: Readonly<IAutoMovieMotionPose["travels"]>;
     /**
      * Stage this dependent prop on a carrier or wearer at entry.
      *
