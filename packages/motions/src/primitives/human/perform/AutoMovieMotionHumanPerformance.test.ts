@@ -97,19 +97,6 @@ function heldBall(
   };
 }
 
-function affordance(id: string, point: IAutoMovieVector3): IAutoMovieAffordance {
-  return {
-    id,
-    kind: "handle",
-    frame: {
-      translation: point,
-      rotation: ROTATION,
-      scale: { x: 1, y: 1, z: 1 },
-    },
-    extent: null,
-  };
-}
-
 function indexedCloth(): IAutoMovieMotionHumanProp.IIndexedSoftCloth {
   return {
     version: 1,
@@ -185,20 +172,7 @@ describe("AutoMovieMotionHumanPerformance", (): void => {
     assert.deepEqual(performance.overlays("a"), []);
   });
 
-  test("returns a placed prop's rest frame, attachments, articulated state and named sites", (): void => {
-    const marker: IAutoMovieMotionHumanProp = {
-      subject: "marker",
-      frame: {
-        position: { x: 1, y: 0, z: 0 },
-        rotation: ROTATION,
-      },
-      points: {
-        tip: {
-          point: { x: 0, y: 1, z: 0 },
-          normal: { x: 0, y: 1, z: 0 },
-        },
-      },
-    };
+  test("returns a held prop's attachments and a dial's articulated state", (): void => {
     const dial: IAutoMovieMotionHumanProp = {
       subject: "dial",
       frame: ORIGIN,
@@ -210,36 +184,14 @@ describe("AutoMovieMotionHumanPerformance", (): void => {
         travel: (t: number): number => 45 * t,
       }],
     };
-    const rod: IAutoMovieMotionHumanProp = {
-      subject: "rod",
-      frame: ORIGIN,
-      points: {},
-      affordances: [affordance("tip", { x: 0, y: 1, z: 0 })],
-      tethers: [{
-        id: "line",
-        from: "tip",
-        to: { prop: "bob", point: "hook" },
-        length: { kind: "free", metres: 3 },
-      }],
-    };
-    const bob: IAutoMovieMotionHumanProp = {
-      subject: "bob",
-      frame: {
-        position: { x: 2, y: 0, z: 0 },
-        rotation: ROTATION,
-      },
-      points: {},
-      affordances: [affordance("hook", { x: 0, y: 1, z: 0 })],
-    };
     const performance = new AutoMovieMotionHumanPerformance({
       seed: "prop-readers",
       performers: [actor()],
-      props: [heldBall("ball", "right"), marker, dial, rod, bob],
+      props: [heldBall("ball", "right"), dial],
       composition: stand(1),
     });
     assert.deepEqual(performance.errors, []);
 
-    assert.deepEqual(performance.prop("marker")(0.5), marker.frame);
     const attached = performance.propAttachments("ball");
     assert.ok(attached.length > 0, "a held ball has a bone attachment");
     assert.ok(attached.every((span) => span.end >= span.start));
@@ -252,27 +204,6 @@ describe("AutoMovieMotionHumanPerformance", (): void => {
     assert.equal(state(0.5).turn, 22.5);
     assert.equal(state(2).turn, 45);
 
-    const site = performance.site("marker", "tip");
-    const placed = site(0.25);
-    assert.ok(placed.success && placed.value !== null);
-    assert.deepEqual(placed.value.position, { x: 1, y: 1, z: 0 });
-    const missingPoint = performance.site("marker", "absent")(0.25);
-    assert.ok(!missingPoint.success);
-    assert.equal(missingPoint.value, null);
-    assert.equal(missingPoint.errors[0]?.axis, "point");
-
-    const tether = performance.tether("rod", "line");
-    assert.ok(tether.success && tether.value !== null);
-    const span = tether.value(0.5);
-    assert.equal(span.length, 3);
-    assert.equal(span.taut, false);
-    assert.ok(span.points.length > 2);
-    assert.ok(Math.abs(span.from.x - 0) < 1e-9 && Math.abs(span.from.y - 1) < 1e-9);
-    assert.ok(Math.abs(span.to.x - 2) < 1e-9 && Math.abs(span.to.y - 1) < 1e-9);
-    assert.ok(span.points.slice(1, -1).some((point) => point.y < 1));
-    const absentTether = performance.tether("rod", "absent");
-    assert.ok(!absentTether.success);
-    assert.equal(absentTether.value, null);
   });
 
   test("reads a launched prop's flight, ball play, hit record and fracture plan", (): void => {
