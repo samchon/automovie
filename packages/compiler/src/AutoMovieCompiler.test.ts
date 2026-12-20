@@ -3,11 +3,13 @@ import type {
   IAutoMovieCompilerModel,
   IAutoMovieCompilerMotion,
   IAutoMovieCompilerRegistry,
+  IAutoMovieEnvironmentDeclaration,
   IAutoMovieFilmFrameClock,
   IAutoMovieModelProducts,
   IAutoMoviePerformanceReader,
   IAutoMovieResolveHumanoidRingModules,
   IAutoMovieResult,
+  IAutoMovieWorldBounds,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { performance } from "node:perf_hooks";
@@ -21,6 +23,7 @@ import type {
 } from "./index";
 import type { IServices, ISession, IView } from "./internal/session";
 import { box } from "./internal/test/box";
+import { filmSequence } from "./internal/test/filmSequence";
 import { program } from "./internal/test/program";
 import { ringBones } from "./internal/test/ringBones";
 
@@ -29,6 +32,26 @@ function width(model: IAutoMovieCompilerModel): number {
     model.product("box", { type: "restExtent" });
   assert.ok(extent.success);
   return extent.value.max.x - extent.value.min.x;
+}
+
+function stage(): IAutoMovieEnvironmentDeclaration {
+  const location: IAutoMovieEnvironmentDeclaration["location"] = { file: "stage.ts", line: 1, column: 1 };
+  return {
+    type: "environment", id: "stage", location,
+    entries: [{
+      type: "place", id: "crate", location,
+      place: { offset: { x: 5, y: 0, z: 0 } },
+      content: { type: "object", model: { type: "reference", target: "model", id: "box", location } },
+    }],
+  };
+}
+
+function placedWidth(environment: AutoMovieCompiler["environment"]): number {
+  const result: ReturnType<typeof environment.compile> = environment.compile("stage");
+  assert.ok(result.success);
+  const bounds: IAutoMovieWorldBounds | null | undefined = result.value.placements[0]?.bounds;
+  assert.ok(bounds);
+  return bounds.max.x - bounds.min.x;
 }
 
 test("open independent entries and retain a source across a refused batch and live edits", async (): Promise<void> => {
@@ -244,4 +267,116 @@ test("model and motion leave the film registry untouched until first film use", 
   assert.ok(session.open("another").film.clock.rate(30).success);
   assert.equal(installs, 1);
   session.database.close();
+});
+
+test("standalone model and environment compilers isolate declarations, edits and closure", async (): Promise<void> => {
+  const sdk: typeof import("./index") = await import("./index");
+  const executions: string[] = [];
+  const model = new sdk.AutoMovieCompilerModel({
+    observe(event: IAutoMovieCompilerExecution): void {
+      if (event.type === "execute") executions.push(event.name);
+    },
+  });
+  const environment = new sdk.AutoMovieCompilerEnvironment();
+  try {
+    assert.equal(model.add(box(2)).value, true);
+    assert.equal(executions.length, 0);
+    assert.equal(width(model), 2);
+    assert.ok(executions.includes("model.product"));
+    assert.ok(executions.every((name: string): boolean => name.startsWith("model.")));
+    assert.equal(environment.add(stage()).value, true);
+    const missing = environment.compile("stage");
+    assert.ok(!missing.success);
+    assert.equal(missing.errors[0].kind, "reference");
+    assert.equal(environment.add(box(4)).value, true);
+    assert.equal(placedWidth(environment), 4);
+    model.close();
+    const stale = model.product("box", { type: "restExtent" });
+    assert.ok(!stale.success);
+    assert.equal(stale.errors[0].kind, "stale");
+    assert.equal(environment.update(box(8)).value, true);
+    assert.equal(placedWidth(environment), 8);
+    assert.equal(environment.remove("model", "box").value, true);
+    assert.ok(!environment.compile("stage").success);
+  } finally {
+    model.close();
+    environment.close();
+  }
+});
+
+test("standalone motion and film readers outlive their own compiler sessions", async (): Promise<void> => {
+  const sdk: typeof import("./index") = await import("./index");
+  const motion = new sdk.AutoMovieCompilerMotion();
+  const film = new sdk.AutoMovieCompilerFilm();
+  try {
+    assert.equal(motion.replace([{
+      type: "performance", id: "empty", location: program("empty").location, performers: [],
+    }]).value, true);
+    const performance = motion.prepare("empty");
+    assert.ok(performance.success);
+    motion.close();
+    const stale = motion.prepare("empty");
+    assert.ok(!stale.success);
+    assert.equal(stale.errors[0].kind, "stale");
+    assert.ok(performance.value.read({ filmSecond: 0 }).success);
+    assert.ok(!performance.value.read({ filmSecond: -1 }).success);
+    assert.equal(film.edit({ add: [filmSequence(100, 0)] }).value, true);
+    const playback = film.prepare("film");
+    assert.ok(playback.success);
+    film.close();
+    const expired = film.prepare("film");
+    assert.ok(!expired.success);
+    assert.equal(expired.errors[0].kind, "stale");
+    // Two seconds at 24 fps include frame 47 and exclude frame 48.
+    assert.ok(playback.value.frame(47).success);
+    assert.ok(!playback.value.frame(48).success);
+  } finally {
+    motion.close();
+    film.close();
+  }
+});
+
+test("root family instances share one lazy registry and borrow their entry lifetime", async (): Promise<void> => {
+  const sdk: typeof import("./index") = await import("./index");
+  const root = new sdk.AutoMovieCompiler();
+  try {
+    const { model, environment, motion, film } = root;
+    assert.ok(model instanceof sdk.AutoMovieCompilerModel);
+    assert.ok(environment instanceof sdk.AutoMovieCompilerEnvironment);
+    assert.ok(motion instanceof sdk.AutoMovieCompilerMotion);
+    assert.ok(film instanceof sdk.AutoMovieCompilerFilm);
+    assert.equal(root.model, model);
+    assert.equal(root.environment, environment);
+    assert.equal(root.motion, motion);
+    assert.equal(root.film, film);
+    const other = root.open("other");
+    assert.notEqual(other.model, model);
+    assert.equal(root.replace([box(2), stage(), program("wait"), filmSequence(100, 0)]).value, true);
+    const queries = root["session"].database.store.queries;
+    assert.equal(queries.size, 0);
+    assert.equal(width(model), 2);
+    assert.ok(queries.has("model.product"));
+    // The model installer also owns the shared pattern-cut query.
+    assert.ok([...queries.keys()].every((name: string): boolean =>
+      name.startsWith("model.") || name === "garment.cut"));
+    assert.equal(placedWidth(environment), 2);
+    assert.ok(queries.has("environment.layout"));
+    assert.equal(model.update(box(4)).value, true);
+    model.close();
+    assert.equal(placedWidth(environment), 4);
+    assert.ok(!other.model.compile("box").success);
+    assert.ok(motion.program("wait").success);
+    assert.ok(queries.has("motion.program"));
+    assert.ok(![...queries.keys()].some((name: string): boolean => name.startsWith("film.")));
+    assert.ok(film.prepare("film").success);
+    assert.ok(queries.has("film.projection"));
+    root.close();
+    assert.equal(queries.size, 0);
+    const stale = environment.compile("stage");
+    assert.ok(!stale.success);
+    assert.equal(stale.errors[0].kind, "stale");
+    assert.ok(!other.add(box()).success);
+  } finally {
+    root.close();
+  }
 });
