@@ -682,8 +682,21 @@ test("a seated stone shares its support, mass and ray exit at every diameter", (
   assert.equal(large.contacts[0]!.point.y, Math.max(...vertices.map((p) => p.y)));
   assert.ok(large.contacts[1]!.point.z > 0);
   assert.ok(Math.abs(large.model.properties!.mass / small.model.properties!.mass - 8) < 1e-12);
-  assert.equal(large.scene.body!.friction, 0.57);
-  assert.equal(large.scene.body!.kineticFriction, 0.53);
+  for (const record of [small, large]) {
+    assert.equal(record.model.friction, null);
+    assert.equal(record.model.kineticFriction, null);
+    assert.equal(record.scene.body!.friction, undefined);
+    assert.equal(record.scene.body!.kineticFriction, undefined);
+    for (const part of ["stone", null]) {
+      const query = modelAttempt("model.product", () => modelProduct(record,
+        { type: "friction", part, against: "concrete" }));
+      assert.ok(!query.success);
+      assert.equal(query.errors[0]!.kind, "unsupported");
+      assert.equal(query.errors[0]!.value, "concrete");
+    }
+    assert.equal(modelProduct(record, { type: "surface", part: "stone" }), "stone");
+    assert.ok(record.scene.body!.mass > 0);
+  }
   assert.equal(large.key, rock(1, seed.toUpperCase()).key);
   assert.notEqual(large.key, rock(1, "0000000000000000").key);
   assert.throws(() => rock(1, "3ff"));
