@@ -1,18 +1,38 @@
 import assert from "node:assert/strict";
-import { describe, it } from "vitest";
+import { afterAll, describe, it } from "vitest";
+import { AutoMovieCompiler } from "@automovie/compiler";
+
+import { SWING_INPUTS } from "../../../executable/cases/internal/SWING_INPUTS";
+import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 
 import { AutoMovieArchetypeSwing } from "./AutoMovieArchetypeSwing";
+
+const compiler = new AutoMovieCompiler();
+afterAll((): void => compiler.close());
+
+function assemble(params: Partial<AutoMovieArchetypeSwing.IParams>) {
+  const measurements = { ...SWING_INPUTS, ...params };
+  const frame = requireArchetypeFixture(compiler.model.compile(
+    AutoMovieArchetypeSwing.create({ location: { file: "src/models/architecture/structure/AutoMovieArchetypeSwing.test.ts", line: 16, column: 5 },  ...measurements }),
+  )).model;
+  const seat = requireArchetypeFixture(compiler.model.compile(
+    AutoMovieArchetypeSwing.seat({ location: { file: "src/models/architecture/structure/AutoMovieArchetypeSwing.test.ts", line: 19, column: 5 },  ...measurements }),
+  )).model;
+  assert.equal(frame.properties!.mass, measurements.mass);
+  assert.equal(seat.properties!.mass, measurements.seatMass);
+  for (const chain of seat.affordances.filter(({ kind }) => kind === "handle"))
+    assert.equal(chain.aperture, measurements.chainDiameter);
+  return seat.affordances;
+}
 
 describe("AutoMovieArchetypeSwing", (): void => {
   it("holds each chain the fixed grip above the seat the frame hangs", (): void => {
     for (const grip of [0.3, 0.75, 1.2]) {
-      const swing = AutoMovieArchetypeSwing.create({ grip }, 1);
-      assert.ok(swing.success, `grip ${grip}`);
-      const seat = AutoMovieArchetypeSwing.seat(swing.value);
-      const sitting = seat.affordance("seat").frame.translation.y;
+      const seat = assemble({ grip });
+      const sitting = seat.find((site) => site.id === "seat")!.frame.translation.y;
       for (const id of ["leftChain", "rightChain"] as const)
         assert.ok(
-          Math.abs(seat.affordance(id).frame.translation.y - sitting - grip) <
+          Math.abs(seat.find((site) => site.id === id)!.frame.translation.y - sitting - grip) <
             1e-9,
           `${id} at grip ${grip}`,
         );
@@ -20,14 +40,9 @@ describe("AutoMovieArchetypeSwing", (): void => {
   });
 
   it("hangs the seat below the pivot by the pivot less the clearance", (): void => {
-    const swing = AutoMovieArchetypeSwing.create(
-      { pivot: 2.2, clearance: 0.4 },
-      1,
-    );
-    assert.ok(swing.success);
-    const seat = AutoMovieArchetypeSwing.seat(swing.value);
+    const seat = assemble({ pivot: 2.2, clearance: 0.4 });
     assert.ok(
-      Math.abs(seat.affordance("seat").frame.translation.y + 1.8) < 1e-9,
+      Math.abs(seat.find((site) => site.id === "seat")!.frame.translation.y + 1.8) < 1e-9,
     );
   });
 
@@ -36,15 +51,13 @@ describe("AutoMovieArchetypeSwing", (): void => {
       [0.3, 0.15],
       [0.5, 0.22],
     ] as const) {
-      const swing = AutoMovieArchetypeSwing.create({ seatWidth, seatDepth }, 1);
-      assert.ok(swing.success);
-      const seat = AutoMovieArchetypeSwing.seat(swing.value);
-      assert.equal(seat.affordance("seat").width, seatWidth);
-      assert.equal(seat.affordance("seat").depth, seatDepth);
+      const seat = assemble({ seatWidth, seatDepth });
+      assert.equal(seat.find((site) => site.id === "seat")!.width, seatWidth);
+      assert.equal(seat.find((site) => site.id === "seat")!.depth, seatDepth);
       assert.ok(
         Math.abs(
-          seat.affordance("leftChain").frame.translation.x -
-            seat.affordance("rightChain").frame.translation.x -
+          seat.find((site) => site.id === "leftChain")!.frame.translation.x -
+            seat.find((site) => site.id === "rightChain")!.frame.translation.x -
             seatWidth,
         ) < 1e-9,
       );
@@ -52,13 +65,8 @@ describe("AutoMovieArchetypeSwing", (): void => {
   });
 
   it("changes the compiled seat with each of clearance, seatDepth and grip", (): void => {
-    const measure = (params: AutoMovieArchetypeSwing.IParams): string => {
-      const swing = AutoMovieArchetypeSwing.create(params, 1);
-      assert.ok(swing.success);
-      return JSON.stringify(
-        AutoMovieArchetypeSwing.seat(swing.value).affordances,
-      );
-    };
+    const measure = (params: Partial<AutoMovieArchetypeSwing.IParams>): string =>
+      JSON.stringify(assemble(params));
     for (const [name, low, high] of [
       ["clearance", 0.35, 0.45],
       ["seatDepth", 0.15, 0.22],
@@ -72,10 +80,16 @@ describe("AutoMovieArchetypeSwing", (): void => {
   });
 
   it("refuses a seat that cannot hang below its chain grips", (): void => {
-    assert.equal(
-      AutoMovieArchetypeSwing.create({ pivot: 1.5, clearance: 0.45, grip: 1.2 })
-        .success,
-      false,
-    );
+    for (const grip of [1.2, 1, 0.05]) {
+      const inputs = { ...SWING_INPUTS, pivot: 1.5, clearance: 0.45, grip };
+      for (const declaration of [
+        AutoMovieArchetypeSwing.create({ location: { file: "src/models/architecture/structure/AutoMovieArchetypeSwing.test.ts", line: 86, column: 9 },  ...inputs }),
+        AutoMovieArchetypeSwing.seat({ location: { file: "src/models/architecture/structure/AutoMovieArchetypeSwing.test.ts", line: 87, column: 9 },  ...inputs }),
+      ]) {
+        const result = compiler.model.compile(declaration);
+        assert.ok(!result.success);
+        assert.match(JSON.stringify(result.errors), /grip/i);
+      }
+    }
   });
 });

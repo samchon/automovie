@@ -1,3 +1,4 @@
+import { SWING_INPUTS } from "./internal/SWING_INPUTS";
 import { AutoMovieArchetypeBar } from "../../models/architecture/structure/AutoMovieArchetypeBar";
 import { AutoMovieArchetypeBellFrame } from "../../models/architecture/structure/AutoMovieArchetypeBellFrame";
 import { AutoMovieArchetypeBin } from "../../models/architecture/structure/AutoMovieArchetypeBin";
@@ -28,17 +29,8 @@ function beam(): AutoMovieArchetype.IAdmission<AutoMovieArchetype> {
 }
 
 /** The swing's seat, taken from a swing of these dimensions. */
-function seat(): AutoMovieArchetype.IAdmission<AutoMovieArchetype> {
-  const swing = AutoMovieArchetypeSwing.create({
-    pivot: 2.4,
-    clearance: 0.4,
-    seatWidth: 0.45,
-    seatDepth: 0.17,
-    grip: 0.6,
-  });
-  return swing.success
-    ? { success: true, value: AutoMovieArchetypeSwing.seat(swing.value) }
-    : swing;
+function seat() {
+  return AutoMovieArchetypeSwing.seat({ location: { file: "src/executable/cases/mountedFixtureCases.ts", line: 33, column: 10 },  ...SWING_INPUTS });
 }
 
 /**
