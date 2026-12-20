@@ -24,8 +24,8 @@ export const ENVIRONMENT_LAND_RECIPES: Readonly<
     entries: [
       {
         id: "ground",
-        type: "place", location: { file: "src/executable/internal/ENVIRONMENT_LAND_RECIPES.ts", line: 27, column: 9 }, content: requireArchetypeFixture(
-          AutoMovieArchetypeEnvironment.terrain(
+        type: "place", location: { file: "src/executable/internal/ENVIRONMENT_LAND_RECIPES.ts", line: 27, column: 9 }, content:
+          AutoMovieArchetypeEnvironment.terrain({ file: "src/executable/internal/ENVIRONMENT_LAND_RECIPES.ts", line: 28, column: 11 },
             {
               size: { width: 40, depth: 40 },
               relief: { kind: "plane", slope: { risePerX: 0, risePerZ: 0.1 } },
@@ -64,9 +64,8 @@ export const ENVIRONMENT_LAND_RECIPES: Readonly<
                 },
               },
             },
-            deriveArchetypeSeed(5, "slope/ground"),
+
           ),
-        ),
       },
     ],
   },

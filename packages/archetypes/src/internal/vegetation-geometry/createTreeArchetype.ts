@@ -1,46 +1,51 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration, IAutoMovieModelDraw } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
-import type { ITreeChoices } from "./ITreeChoices";
 import { TREE_BANDS } from "./TREE_BANDS";
-import { TREE_BRANCH_BANDS } from "./TREE_BRANCH_BANDS";
 import { TREE_COUNT_BANDS } from "./TREE_COUNT_BANDS";
 import { TREE_UNITS } from "./TREE_UNITS";
 import { declareTree } from "./declareTree";
 
-/** Draw and compile a mature white oak or an old-growth Douglas-fir. */
+/** Declare dry biomass by species and bind each limb measurement to its authored value. */
 export function createTreeArchetype(
   params: AutoMovieArchetypeTree.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeTree.Affordance,
-  AutoMovieArchetypeTree.Dimension
-> {
-  const branches: number = params.branches ?? 0;
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeTree.Dimension,
-    ITreeChoices
-  >({
+): IAutoMovieModelDeclaration<AutoMovieArchetypeTree.Affordance, AutoMovieArchetypeTree.Dimension> {
+  const { kind, height, dbh, moisture, crownBase, branches = 0 } = params;
+  const inputs = [{ variable: "dbh", dimension: "dbh" }] as const;
+  const draw: IAutoMovieModelDraw<AutoMovieArchetypeTree.Dimension> = {
     family: "tree",
     units: TREE_UNITS,
-    seed,
-    fixed: { ...params, branches },
+    ...(seed === undefined ? {} : { seed }),
+    fixed: { height, dbh, moisture, crownBase, branches },
     bands: TREE_COUNT_BANDS,
     choices: {
       kind: {
-        value: params.kind,
+        value: kind,
         options: {
           whiteOak: { bands: TREE_BANDS.whiteOak },
           douglasFir: { bands: TREE_BANDS.douglasFir },
         },
       },
       limbs: {
-        value: branches === 0 ? "bare" : "branched",
-        options: { bare: {}, branched: { bands: TREE_BRANCH_BANDS } },
+        value: "branchHeight" in params ? "branched" : "bare",
+        options: {
+          bare: {},
+          branched: "branchHeight" in params ? {
+            figures: {
+              branchHeight: params.branchHeight,
+              branchGap: params.branchGap,
+              branchDiameter: params.branchDiameter,
+              branchLength: params.branchLength,
+            },
+          } : {},
+        },
       },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(declareTree(dimensions.value, params.id));
+    laws: {
+      dryMass: { source: `Jenkins2003.${kind}.aboveground`, inputs },
+      dryStem: { source: `Jenkins2003.${kind}.stem`, inputs },
+    },
+  };
+  return declareTree(params, draw);
 }

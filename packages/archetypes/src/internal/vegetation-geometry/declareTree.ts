@@ -1,21 +1,14 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
-import type { ITreeChoices } from "./ITreeChoices";
 import { TREE_BREAST_HEIGHT } from "./TREE_BREAST_HEIGHT";
-import { TREE_DIVERGENCE } from "./TREE_DIVERGENCE";
-import { TREE_JENKINS } from "./TREE_JENKINS";
 import { TREE_OAK_LEAF } from "./TREE_OAK_LEAF";
 import { TREE_OAK_WOOD } from "./TREE_OAK_WOOD";
-import { TREE_RUPTURE } from "./TREE_RUPTURE";
-import { TREE_SEAT_OUT } from "./TREE_SEAT_OUT";
 
 /**
  * A round trunk to the crown base, a ball of a crown above it and, when asked
@@ -26,83 +19,28 @@ import { TREE_SEAT_OUT } from "./TREE_SEAT_OUT";
  * wood does per volume, and the crown takes what is left.
  */
 export function declareTree(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeTree.Dimension,
-    ITreeChoices
-  >,
-  id: string | undefined,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeTree.Affordance,
-  AutoMovieArchetypeTree.Dimension
-> {
-  const {
-    height,
-    dbh,
-    crownBase,
-    moisture,
-    branches,
-    branchHeight,
-    branchGap,
-    branchDiameter,
-    branchLength,
-  } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeTree.Dimension, number>
-  >;
-  const { kind } = dimensions.choices;
-  const { b0, b1, stemWood, stemBark } = TREE_JENKINS[kind];
-  const { derive } = AutoMovieCoreModelCompiler;
-  const centimetres: number = derive(
-    { terms: [{ factor: 1, powers: { dbh: { per: AutoMovieArchetypeUnits.CENTIMETRE, power: 1 } } }] },
-    { dbh },
-  );
-  // Jenkins Table 4 in power form, exp(b0) times diameter to b1.
-  const dry: number = derive(
-    { terms: [{ factor: 1, powers: { centimetres: b1 }, exponent: [{ factor: b0 }] }] },
-    { centimetres },
-  );
-  const total: number = derive(
-    { terms: [{ factor: dry }, { factor: dry, powers: { moisture: 1 } }] },
-    { moisture },
-  );
-  const trunk: number = derive(
-    {
-      terms: [stemWood, stemBark].map(([intercept, slope]) => ({
-        factor: total,
-        exponent: [
-          { factor: intercept },
-          { factor: slope, powers: { centimetres: -1 } },
-        ],
-      })),
-    },
-    { centimetres },
-  );
-  const base: number = derive(
-    { terms: [{ factor: height, powers: { crownBase: 1 } }] },
-    { crownBase },
-  );
-  const depth: number = derive(
-    { terms: [{ factor: height }, { factor: -1, powers: { base: 1 } }] },
-    { base },
-  );
-  const radius: number = derive(
-    { terms: [{ factor: 0.5, powers: { dbh: 1 } }] },
-    { dbh },
-  );
-  const branchRadius: number = branches === 0 ? 0 : derive(
-    { terms: [{ factor: 0.5, powers: { branchDiameter: 1 } }] },
-    { branchDiameter },
-  );
+  params: AutoMovieArchetypeTree.IParams,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeTree.Dimension>,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeTree.Affordance, AutoMovieArchetypeTree.Dimension> {
+  const { id = "tree", location, kind } = params;
+  const limb = "branchHeight" in params ? params : undefined;
+  const height = { dimension: "height" } as const;
+  const branchDiameter = { dimension: "branchDiameter" } as const;
+  const branchLength = { dimension: "branchLength" } as const;
+  const wet = { operator: "+", left: 1, right: { dimension: "moisture" } } as const;
+  const total = { operator: "*", left: { dimension: "dryMass" }, right: wet } as const;
+  const trunk = { operator: "*", left: { dimension: "dryStem" }, right: wet } as const;
+  const base = { operator: "*", left: height, right: { dimension: "crownBase" } } as const;
+  const depth = { operator: "-", left: height, right: base } as const;
+  const radius = { operator: "/", left: { dimension: "dbh" }, right: 2 } as const;
+  const branchRadius = { operator: "/", left: branchDiameter, right: 2 } as const;
   const bark: string = "#6b4a2b";
   const leaf: string = "#4f6b3a";
   const oak: boolean = kind === "whiteOak";
   // The branches wind up the trunk, each turned the divergence from the last
   // and a gap higher, the first at the branch height.
-  const bears = {
-    rupture: TREE_RUPTURE[kind],
-    root: { part: null, reach: { z: radius } },
-  } as const;
-  const limbs: IAutoMovieModelElement[] =
-    branches === 0
+  const limbs: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeTree.Dimension>[] =
+    limb === undefined
       ? []
       : [
           {
@@ -116,19 +54,18 @@ export function declareTree(
               to: {
                 part: null,
                 reach: {
-                  z: derive(
-                    { terms: [{ factor: radius }, { factor: 1, powers: { branchLength: 1 } }] },
-                    { branchLength },
-                  ),
+                  z: { operator: "+", left: radius, right: branchLength },
                 },
               },
             },
           },
         ];
   return {
+    type: "model",
+    location,
     id,
     name: kind === "whiteOak" ? "white oak" : "Douglas-fir",
-    dimensions,
+    draw,
     parts: [
       {
         id: "trunk",
@@ -145,7 +82,7 @@ export function declareTree(
         ...(oak ? { opacity: 0 } : {}),
         shape: {
           type: "sphere",
-          radius: derive({ terms: [{ factor: 0.5, powers: { depth: 1 } }] }, { depth }),
+          radius: { operator: "/", left: depth, right: 2 },
         },
       },
       ...(oak
@@ -160,7 +97,7 @@ export function declareTree(
                 height: depth,
                 radius,
               },
-            } satisfies IAutoMovieModelElement,
+            } satisfies IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeTree.Dimension>,
             {
               id: "leaves",
               color: leaf,
@@ -180,24 +117,24 @@ export function declareTree(
                 place: { type: "twigs", part: "wood", ...TREE_OAK_LEAF.twigs },
                 vary: { size: TREE_OAK_LEAF.vary },
               },
-            } satisfies IAutoMovieModelElement,
+            } satisfies IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeTree.Dimension>,
           ]
         : []),
     ],
     repeats:
-      branches === 0
+      limb === undefined
         ? []
         : [
             {
               parts: ["branch"],
               separator: "",
-              at: { part: null, offset: { y: branchHeight } },
+              at: { part: null, offset: { y: { dimension: "branchHeight" } } },
               course: {
                 type: "helix",
-                angle: TREE_DIVERGENCE,
-                rise: branchGap,
+                angle: limb.divergence,
+                rise: { dimension: "branchGap" },
               },
-              count: branches,
+              count: { dimension: "branches" },
               sites: [
                 {
                   id: "branch",
@@ -207,15 +144,12 @@ export function declareTree(
                     part: null,
                     turn: { y: -90 },
                     reach: {
-                      x: derive(
-                        { terms: [{ factor: radius }, { factor: 0.5, powers: { branchLength: 1 } }] },
-                        { branchLength },
-                      ),
+                      x: { operator: "+", left: radius, right: { operator: "/", left: branchLength, right: 2 } },
                     },
                   },
                   length: branchLength,
                   radius: branchRadius,
-                  bears,
+                  bears: { rupture: limb.rupture, root: { part: null, reach: { z: radius } } },
                 },
                 {
                   id: "seat",
@@ -225,16 +159,13 @@ export function declareTree(
                     part: null,
                     reach: {
                       y: branchRadius,
-                      z: derive(
-                        { terms: [{ factor: TREE_SEAT_OUT }, { factor: 1, powers: { radius: 1 } }] },
-                        { radius },
-                      ),
+                      z: { operator: "+", left: radius, right: limb.seatOut },
                     },
                   },
                   astride: true,
                   width: branchDiameter,
-                  depth: TREE_SEAT_OUT,
-                  bears,
+                  depth: limb.seatOut,
+                  bears: { rupture: limb.rupture, root: { part: null, reach: { z: radius } } },
                 },
               ],
             },
@@ -255,7 +186,7 @@ export function declareTree(
         : []),
     ],
     sites: [
-      ...(branches === 0
+      ...(limb === undefined
         ? []
         : [
             {

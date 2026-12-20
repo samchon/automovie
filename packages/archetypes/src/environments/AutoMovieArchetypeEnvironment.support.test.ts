@@ -23,13 +23,12 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
   const create = compileEnvironment;
   const entrySeed = (id: string, key: string, seed: number = 5): number =>
     deriveArchetypeSeed(seed, `${id}/${key}`);
-  const level = (id: string, key: string = "land"): IAutoMovieEnvironmentContent =>
-    requireArchetypeFixture(
-      AutoMovieArchetypeEnvironment.terrain(
+  const level = (): IAutoMovieEnvironmentContent =>
+
+      AutoMovieArchetypeEnvironment.terrain({ file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 28, column: 7 },
         { size: { width: 20, depth: 20 } },
-        entrySeed(id, key),
-      ),
-    );
+
+      );
   const status = (
     environment: IAutoMovieCompiledEnvironment,
     node: string,
@@ -50,8 +49,8 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
           {
             id: "land",
             place: { offset: { x: -10, y: 0, z: -10 } },
-            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 53, column: 13 }, content: requireArchetypeFixture(
-              AutoMovieArchetypeEnvironment.terrain(
+            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 53, column: 13 }, content:
+              AutoMovieArchetypeEnvironment.terrain({ file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 53, column: 15 },
                 {
                   size: { width: 40, depth: 20 },
                   pads: {
@@ -67,9 +66,8 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
                   },
                   amenities: { cafe: { x: 10, z: 10 } },
                 },
-                entrySeed("set", "land"),
+
               ),
-            ),
           },
           {
             id: "cafe",
@@ -113,7 +111,7 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
           {
             id: "land",
             place: { offset: { x: -10, y: 0, z: -10 } },
-            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 116, column: 13 }, content: level("home"),
+            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 116, column: 13 }, content: level(),
           },
           {
             id: "room",
@@ -148,7 +146,7 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
           {
             id: "land",
             place: { offset: { x: -10, y: 0, z: -10 } },
-            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 151, column: 13 }, content: level("home"),
+            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 151, column: 13 }, content: level(),
           },
           {
             id: "mirror",
@@ -179,7 +177,7 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
           {
             id: "floor",
             place: { offset: { x: -10, y: 0, z: -10 } },
-            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 182, column: 13 }, content: level("interior", "floor"),
+            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 182, column: 13 }, content: level(),
           },
           {
             id: "room",
@@ -218,8 +216,8 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
           {
             id: "land",
             place: { offset: { x: -15, y: 0, z: -10 } },
-            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 221, column: 13 }, content: requireArchetypeFixture(
-              AutoMovieArchetypeEnvironment.terrain(
+            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 221, column: 13 }, content:
+              AutoMovieArchetypeEnvironment.terrain({ file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 220, column: 15 },
                 {
                   size: { width: 30, depth: 20 },
                   paths: {
@@ -244,9 +242,8 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
                   },
                   amenities: { rock: { x: 3, z: 12 }, bench: { x: 27, z: 8 } },
                 },
-                entrySeed("outdoor", "land"),
+
               ),
-            ),
           },
           {
             id: "rock",

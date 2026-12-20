@@ -8,8 +8,8 @@ import { AutoMovieArchetypeGrass } from "../../models/nature/AutoMovieArchetypeG
 import { AutoMovieArchetypeRock } from "../../models/nature/AutoMovieArchetypeRock";
 import { AutoMovieArchetypeShrub } from "../../models/nature/AutoMovieArchetypeShrub";
 import { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
-import { readArchetypeDirection } from "./internal/readArchetypeDirection";
-import { spanArchetypeParts } from "./internal/spanArchetypeParts";
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { afterAll } from "vitest";
 
 const rounded = (values: object) =>
   Object.fromEntries(
@@ -75,13 +75,13 @@ describe("a cobble and a boulder", (): void => {
   });
 });
 
-// USDA silvics, Spiecker 2021, Ishii and Wilson 2001, Hummel 2009; dry mass
+// USDA silvics, Allegheny National Forest FHM Table 4, Ishii and Wilson 2001, Hummel 2009; dry mass
 // ln(m) = b0 + b1 ln(dbh cm), wood and bark shares exp(c0 + c1 / dbh cm).
 const SPECIES = {
   whiteOak: {
     height: [24, 30],
     dbh: [0.91, 1.22],
-    crown: [0.5, 0.6],
+    crown: [0.251, 0.75],
     b: [-2.0127, 2.4342],
     wood: [-0.3065, -5.424],
     bark: [-2.0129, -1.6805],
@@ -99,15 +99,32 @@ const SPECIES = {
 } as const;
 
 describe("a tree", (): void => {
+  const compiler = new AutoMovieCompiler();
+  afterAll((): void => compiler.close());
+
   test("stays in its species' bands and weighs and balances by its allometry", (): void => {
     for (const kind of ["whiteOak", "douglasFir"] as const)
       for (let seed: number = 0; seed < 8; ++seed) {
         const read = SPECIES[kind];
-        const tree = requireArchetypeFixture(
-          AutoMovieArchetypeTree.create({ kind }, seed),
-        );
-        const span = (along: "x" | "y", parts: readonly string[] | null) =>
-          spanArchetypeParts(tree, parts, readArchetypeDirection(tree, along));
+        const publication = requireArchetypeFixture(compiler.model.compile(
+          AutoMovieArchetypeTree.create({ kind, location: { file: "src/executable/cases/natureModels.test.ts", line: 110, column: 11 } }, seed),
+        ));
+        const tree = publication.model;
+        const body = requireArchetypeFixture(compiler.model.product(publication, { type: "body" }));
+        assert.ok(body);
+        const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
+          tables: ["extent"],
+          sites: [],
+        }));
+        const span = (axis: "x" | "y", parts: readonly string[] | null) => {
+          const { min, max } = requireArchetypeFixture(reader.read({
+            type: "extent",
+            state: {},
+            parts,
+            along: axis === "x" ? { x: 1, y: 0, z: 0 } : { x: 0, y: 1, z: 0 },
+          }));
+          return [min, max] as const;
+        };
         const inside = (
           value: number,
           [low, high]: readonly [number, number],
@@ -130,7 +147,7 @@ describe("a tree", (): void => {
         const mass: number =
           Math.exp(read.b[0] + read.b[1] * Math.log(dbh)) * (1 + moisture);
         assert.ok(
-          Math.abs(tree.body!.mass - mass) <= 1e-6 * mass,
+          Math.abs(body.mass - mass) <= 1e-6 * mass,
           `${kind}@${seed} mass`,
         );
         // The stem's share sits at half the bole, the crown's at its middle.
@@ -140,30 +157,44 @@ describe("a tree", (): void => {
         const balance: number =
           stem * (base / 2) + (1 - stem) * ((base + top) / 2);
         assert.ok(
-          Math.abs(tree.body!.centerOfMass!.y - balance) <= 1e-6 * top,
-          `${kind}@${seed} balance: ${tree.body!.centerOfMass!.y} is not ${balance}`,
+          Math.abs(body.centerOfMass!.y - balance) <= 1e-6 * top,
+          `${kind}@${seed} balance: ${body.centerOfMass!.y} is not ${balance}`,
         );
       }
   });
 
   test("rates each branch by the load its root ruptures under, and grows none unasked", (): void => {
     for (const kind of ["whiteOak", "douglasFir"] as const) {
-      const bare = requireArchetypeFixture(
-        AutoMovieArchetypeTree.create({ kind }, 2),
-      );
-      assert.ok(!bare.affordances.some(({ id }) => id.startsWith("branch")));
-      const tree = requireArchetypeFixture(
-        AutoMovieArchetypeTree.create({ kind, branches: 2 }, 2),
-      );
+      const bare = requireArchetypeFixture(compiler.model.product(
+        AutoMovieArchetypeTree.create({ kind, location: { file: "src/executable/cases/natureModels.test.ts", line: 166, column: 9 } }, 2),
+        { type: "affordances" },
+      ));
+      assert.ok(!bare.some(({ id }) => id.startsWith("branch")));
+      const seatOut = 0.45;
+      const rupture = kind === "whiteOak" ? 57e6 : 53e6;
+      const tree = requireArchetypeFixture(compiler.model.compile(
+        AutoMovieArchetypeTree.create({
+          location: { file: "src/executable/cases/natureModels.test.ts", line: 173, column: 9 },
+          kind,
+          branches: 2,
+          branchHeight: 2,
+          branchGap: 0.75,
+          branchLength: 2,
+          branchDiameter: 0.14,
+          divergence: 137.5,
+          seatOut,
+          rupture,
+        }, 2),
+      )).model;
       const diameter: number = tree.dimensions.branchDiameter!;
       for (const [id, distance] of [
         ["branch0", tree.dimensions.branchLength! / 2],
-        ["seat0", AutoMovieArchetypeTree.SEAT_OUT],
+        ["seat0", seatOut],
       ] as const) {
         const load: number =
-          (AutoMovieArchetypeTree.RUPTURE[kind] * Math.PI * diameter ** 3) /
+          (rupture * Math.PI * diameter ** 3) /
           (32 * distance);
-        const stated: number = tree.affordance(id).load!;
+        const stated: number = tree.affordances.find((site) => site.id === id)!.load!;
         assert.ok(Math.abs(stated - load) <= 1e-6 * load, `${id}: ${stated}`);
       }
     }

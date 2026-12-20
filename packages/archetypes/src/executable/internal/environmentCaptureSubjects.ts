@@ -184,8 +184,8 @@ const HOUSE: IAutoMovieEnvironmentDeclaration = {
       id: "land",
       place: { offset: { x: -5, y: 0, z: -5 } },
       // The ground is open under the house, up to the outer faces of its walls.
-      type: "place", location: { file: "src/executable/internal/environmentCaptureSubjects.ts", line: 187, column: 7 }, content: requireArchetypeFixture(
-        AutoMovieArchetypeEnvironment.terrain(
+      type: "place", location: { file: "src/executable/internal/environmentCaptureSubjects.ts", line: 187, column: 7 }, content:
+        AutoMovieArchetypeEnvironment.terrain({ file: "src/executable/internal/environmentCaptureSubjects.ts", line: 188, column: 9 },
           {
             size: { width: 20, depth: 20 },
             pads: {
@@ -201,9 +201,8 @@ const HOUSE: IAutoMovieEnvironmentDeclaration = {
               },
             },
           },
-          seedOf("site", "land", 5),
+
         ),
-      ),
     },
     {
       id: "house",

@@ -58,7 +58,7 @@ function parcel(
 
 /** The parcel the public call declares, as the environment compiler places it. */
 function declare(recipe: IAutoMovieTerrainRecipe, seed?: number): IAutoMovieEnvironmentTerrain {
-  return requireArchetypeFixture(AutoMovieArchetypeEnvironment.terrain(recipe, seed));
+  return AutoMovieArchetypeEnvironment.terrain({ file: "src/environments/AutoMovieArchetypeEnvironmentTerrain.test.ts", line: 61, column: 10 },recipe, seed);
 }
 
 function terrainHeight(
@@ -78,7 +78,7 @@ function terrainHeight(
     return point === null ? null : point.height;
   };
 }
-function compile(recipe: IAutoMovieTerrainRecipe, seed?: number): IAutoMovieCompiledEnvironment {
+function compile(recipe: IAutoMovieTerrainRecipe, seed: number = 5): IAutoMovieCompiledEnvironment {
   const result = compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentTerrain.test.ts", line: 82, column: 18 },
     id: "yard",
     entries: [{ id: "land", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironmentTerrain.test.ts", line: 84, column: 29 }, content: declare(recipe, seed) }],
@@ -90,11 +90,11 @@ function compile(recipe: IAutoMovieTerrainRecipe, seed?: number): IAutoMovieComp
 }
 
 function refuse(recipe: IAutoMovieTerrainRecipe): readonly IAutoMovieError[] {
-  const declared = AutoMovieArchetypeEnvironment.terrain(recipe);
-  if (!declared.success) return declared.errors;
+  const declared = AutoMovieArchetypeEnvironment.terrain({ file: "src/environments/AutoMovieArchetypeEnvironmentTerrain.test.ts", line: 93, column: 20 },recipe);
+
   const result = compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironmentTerrain.test.ts", line: 95, column: 18 },
     id: "yard",
-    entries: [{ id: "land", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironmentTerrain.test.ts", line: 97, column: 29 }, content: declared.value }],
+    entries: [{ id: "land", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironmentTerrain.test.ts", line: 97, column: 29 }, content: declared }],
   });
   assert.ok(!result.success, "the parcel refuses");
   return result.errors;
@@ -340,7 +340,7 @@ describe("the trees of a wood, each its own", (): void => {
     return set.transforms;
   }
   /** Each species' model height and trunk, as the declaration drew them. */
-  function models(recipe: IAutoMovieTerrainRecipe, seed?: number): ReadonlyMap<string, { height: number; dbh: number }> {
+  function models(recipe: IAutoMovieTerrainRecipe, seed: number = 5): ReadonlyMap<string, { height: number; dbh: number }> {
     const [planting] = declare(recipe, seed).plantings ?? [];
     assert.ok(planting !== undefined);
     return new Map(

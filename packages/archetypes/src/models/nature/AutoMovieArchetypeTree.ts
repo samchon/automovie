@@ -1,15 +1,10 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { TREE_BANDS } from "../../internal/vegetation-geometry/TREE_BANDS";
-import { TREE_BRANCH_BANDS } from "../../internal/vegetation-geometry/TREE_BRANCH_BANDS";
 import { TREE_BREAST_HEIGHT } from "../../internal/vegetation-geometry/TREE_BREAST_HEIGHT";
-import { TREE_DIVERGENCE } from "../../internal/vegetation-geometry/TREE_DIVERGENCE";
 import { TREE_JENKINS } from "../../internal/vegetation-geometry/TREE_JENKINS";
 import { TREE_KINDS } from "../../internal/vegetation-geometry/TREE_KINDS";
 import { TREE_MAX_BRANCHES } from "../../internal/vegetation-geometry/TREE_MAX_BRANCHES";
-import { TREE_RUPTURE } from "../../internal/vegetation-geometry/TREE_RUPTURE";
-import { TREE_SEAT_OUT } from "../../internal/vegetation-geometry/TREE_SEAT_OUT";
 import { TREE_UNITS } from "../../internal/vegetation-geometry/TREE_UNITS";
 import { createTreeArchetype } from "../../internal/vegetation-geometry/createTreeArchetype";
 
@@ -33,21 +28,21 @@ export namespace AutoMovieArchetypeTree {
    * so its body carries no friction.
    *
    * Asked for `branches`, it also has that many lower branches, level rods from
-   * the trunk turned `DIVERGENCE` apart and `branchGap` apart in height from
+   * the trunk turned the authored divergence apart and `branchGap` apart in height from
    * `branchHeight`, published as `branch<k>` bars and `seat<k>` astride seats
-   * with the load each bears before its root ruptures at the wood's `RUPTURE`,
+   * with the load each bears before its root ruptures at the wood's stated bending strength,
    * and the trunk as the `bole` bar. Their mass share comes from the crown's by
    * their wood volume against the trunk's.
    *
    * @param params The kind, the branch count and any dimension the author
    *   fixes.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or findings about the authored inputs.
+   * @param seed Draws within each free dimension's band. An environment can supply the seed.
+   * @returns The model declaration for compiler.model.
    */
   export function create(
     params: AutoMovieArchetypeTree.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeTree.Affordance,
     AutoMovieArchetypeTree.Dimension
   > {
@@ -144,7 +139,7 @@ export namespace AutoMovieArchetypeTree {
     | "branchLength";
 
   /** Every dimension; `branches` is the count of lower branches. */
-  export type Dimension = TreeDimension | BranchDimension | "branches";
+  export type Dimension = TreeDimension | BranchDimension | "branches" | "dryMass" | "dryStem";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -155,56 +150,26 @@ export namespace AutoMovieArchetypeTree {
    * The parameters: the kind, and any free dimension fixed to a value inside
    * its band.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
-    /** Which tree. */
-    kind: Kind;
+  export type IParams = Partial<Record<TreeDimension, number>> & {
+    readonly location: IAutoMovieCompilerLocation;
+    readonly kind: Kind;
+    readonly id?: string;
+  } & ({ readonly branches?: 0 } | IBranches);
 
-    /** The model's id, unique in a scene; `tree` when absent. */
-    id?: string;
-
-    /**
-     * How many lower branches to draw below the crown, a whole number from 0 to
-     * `MAX_BRANCHES`; none when absent, and a branch dimension fixed then is
-     * refused.
-     *
-     * @minimum 0
-     * @maximum 6
-     * @multipleOf 1
-     */
-    branches?: number;
+  /** Staged limb geometry in metres, with strength supplied by the author. */
+  export interface IBranches extends Record<BranchDimension, number> {
+    /** Whole count of lower branches, up to MAX_BRANCHES. */
+    readonly branches: number;
+    /** Turn per branch in degrees. */
+    readonly divergence: number;
+    /** Seat centre from the trunk surface in metres. */
+    readonly seatOut: number;
+    /** Bending strength at the branch root in pascals. */
+    readonly rupture: number;
   }
 
   /** The most lower branches a tree draws. */
   export const MAX_BRANCHES: number = TREE_MAX_BRANCHES;
-
-  /**
-   * The turn about the trunk from each branch to the next, degrees: the golden
-   * angle of spiral phyllotaxis, provisional for a tree's lower limbs.
-   */
-  export const DIVERGENCE: number = TREE_DIVERGENCE;
-
-  /**
-   * How far out from the trunk face a branch's seat lies, metres (provisional:
-   * the sitter's hips clear of the bole).
-   */
-  export const SEAT_OUT: number = TREE_SEAT_OUT;
-
-  /**
-   * Green wood's modulus of rupture in static bending, pascals: Wood Handbook,
-   * FPL-GTR-190 (2010), Table 5-3a, green: oak, white, 57 MPa; Douglas-fir,
-   * coast, 53 MPa (https://research.fs.usda.gov/download/treesearch/37428.pdf).
-   * Stem wood's, applied to branches, so provisional.
-   */
-  export const RUPTURE: Readonly<Record<Kind, number>> = TREE_RUPTURE;
-
-  /**
-   * Each branch dimension's band, provisional: no forestry source states a
-   * climbable tree's lower limbs, so the bands stage one, the lowest branch
-   * from a standing reach to beyond a jump's.
-   */
-  export const BRANCH_BANDS: Readonly<
-    Record<BranchDimension, IAutoMovieModelBand>
-  > = TREE_BRANCH_BANDS;
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<

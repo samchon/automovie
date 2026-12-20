@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieEnvironmentObject,
   IAutoMovieEnvironmentPassage,
@@ -497,9 +498,10 @@ export namespace AutoMovieArchetypeEnvironment {
    * @returns The terrain declaration.
    */
   export function terrain(
+    location: IAutoMovieCompilerLocation,
     recipe: IAutoMovieTerrainRecipe,
     seed?: number,
   ): ReturnType<typeof declareEnvironmentTerrain> {
-    return declareEnvironmentTerrain(recipe, seed);
+    return declareEnvironmentTerrain(location, recipe, seed);
   }
 }

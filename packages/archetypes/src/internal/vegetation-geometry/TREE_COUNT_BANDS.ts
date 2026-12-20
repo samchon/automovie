@@ -9,7 +9,7 @@ export const TREE_COUNT_BANDS: Readonly<
   Record<"branches", IAutoMovieModelBand>
 > = {
   branches: {
-    ...AutoMovieArchetypeBand.of("", 0, TREE_MAX_BRANCHES, TREE_BRANCHES, true),
+    ...AutoMovieArchetypeBand.of("", 0, TREE_MAX_BRANCHES, TREE_BRANCHES),
     whole: true,
   },
 };

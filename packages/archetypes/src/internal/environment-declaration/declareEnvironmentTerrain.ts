@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieArchetypeError,
+  IAutoMovieCompilerLocation,
   IAutoMovieEnvironmentGrade,
   IAutoMovieEnvironmentHeight,
   IAutoMovieEnvironmentPad,
@@ -7,7 +7,6 @@ import type {
   IAutoMovieEnvironmentPathPoint,
   IAutoMovieEnvironmentRelief,
   IAutoMovieEnvironmentTerrain,
-  IAutoMovieResult,
   IAutoMovieTerrainRecipe,
 } from "@automovie/interface";
 
@@ -40,75 +39,69 @@ const SHOULDER: number = 1;
  *   the environment's own.
  */
 export function declareEnvironmentTerrain(
+  location: IAutoMovieCompilerLocation,
   recipe: IAutoMovieTerrainRecipe,
   seed?: number,
-): IAutoMovieResult<
-  IAutoMovieEnvironmentTerrain,
-  IAutoMovieArchetypeError,
-  null
-> {
+): IAutoMovieEnvironmentTerrain {
   return {
-    success: true,
-    value: {
-      type: "terrain",
-      width: recipe.size.width,
-      depth: recipe.size.depth,
-      relief: declareRelief(recipe.relief ?? { kind: "level" }),
-      finish: { color: recipe.color ?? EARTH },
-      tolerance: recipe.meshTolerance ?? TOLERANCE,
-      pads: Object.entries(recipe.pads ?? {}).map(
-        ([id, pad]): IAutoMovieEnvironmentPad => ({
-          id,
-          area: {
-            type: "outline",
-            outline: { type: "polygon", vertices: pad.outline },
-            ...(pad.at === undefined ? {} : { on: pad.at }),
-          },
-          ...(pad.height === undefined
-            ? {}
-            : { height: declareHeight(pad.height) }),
-          grade: grade(pad, SHOULDER),
-          ...(pad.cut === true ? { open: true } : {}),
-        }),
-      ),
-      paths: Object.entries(recipe.paths ?? {}).map(
-        ([id, path]): IAutoMovieEnvironmentPath => ({
-          id,
-          points: path.points.map(
-            (point): IAutoMovieEnvironmentPathPoint =>
-              point.anchor === undefined
-                ? { type: "local", x: point.x, z: point.z }
-                : { type: "anchor", anchor: point.anchor },
-          ),
-          width: path.width,
-          grade: grade(path),
-          ...(path.maxSlope === undefined
-            ? {}
-            : { maximumSlope: path.maxSlope }),
-        }),
-      ),
-      water: Object.entries(recipe.water ?? {}).map(([id, water]) => ({
+    type: "terrain",
+    width: recipe.size.width,
+    depth: recipe.size.depth,
+    relief: declareRelief(recipe.relief ?? { kind: "level" }),
+    finish: { color: recipe.color ?? EARTH },
+    tolerance: recipe.meshTolerance ?? TOLERANCE,
+    pads: Object.entries(recipe.pads ?? {}).map(
+      ([id, pad]): IAutoMovieEnvironmentPad => ({
         id,
-        outline: { type: "polygon", vertices: water.outline },
-        height: water.height,
-        grade: grade(water, SHOULDER),
-        finish: { color: water.color ?? WATER },
-      })),
-      regions: Object.entries(recipe.regions ?? {}).map(([id, region]) => ({
+        area: {
+          type: "outline",
+          outline: { type: "polygon", vertices: pad.outline },
+          ...(pad.at === undefined ? {} : { on: pad.at }),
+        },
+        ...(pad.height === undefined
+          ? {}
+          : { height: declareHeight(pad.height) }),
+        grade: grade(pad, SHOULDER),
+        ...(pad.cut === true ? { open: true } : {}),
+      }),
+    ),
+    paths: Object.entries(recipe.paths ?? {}).map(
+      ([id, path]): IAutoMovieEnvironmentPath => ({
         id,
-        outline: { type: "polygon", vertices: region.outline },
-        finish: { color: region.color },
-      })),
-      holes: (recipe.holes ?? []).map((vertices, i) => ({
-        id: `${i}`,
-        outline: { type: "polygon", vertices },
-      })),
-      plantings: declareTerrainPlantings(recipe, seed ?? 0),
-      amenities: Object.entries(recipe.amenities ?? {}).map(([id, at]) => ({
-        id,
-        at,
-      })),
-    },
+        points: path.points.map(
+          (point): IAutoMovieEnvironmentPathPoint =>
+            point.anchor === undefined
+              ? { type: "local", x: point.x, z: point.z }
+              : { type: "anchor", anchor: point.anchor },
+        ),
+        width: path.width,
+        grade: grade(path),
+        ...(path.maxSlope === undefined
+          ? {}
+          : { maximumSlope: path.maxSlope }),
+      }),
+    ),
+    water: Object.entries(recipe.water ?? {}).map(([id, water]) => ({
+      id,
+      outline: { type: "polygon", vertices: water.outline },
+      height: water.height,
+      grade: grade(water, SHOULDER),
+      finish: { color: water.color ?? WATER },
+    })),
+    regions: Object.entries(recipe.regions ?? {}).map(([id, region]) => ({
+      id,
+      outline: { type: "polygon", vertices: region.outline },
+      finish: { color: region.color },
+    })),
+    holes: (recipe.holes ?? []).map((vertices, i) => ({
+      id: `${i}`,
+      outline: { type: "polygon", vertices },
+    })),
+    plantings: declareTerrainPlantings(location, recipe, seed),
+    amenities: Object.entries(recipe.amenities ?? {}).map(([id, at]) => ({
+      id,
+      at,
+    })),
   };
 }
 

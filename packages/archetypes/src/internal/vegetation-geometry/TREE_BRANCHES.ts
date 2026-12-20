@@ -1,5 +1,3 @@
-/**
- * The lower branches' bands' source.
- */
+/** The author chooses a count within the tree family's published site budget. */
 export const TREE_BRANCHES: string =
-  "provisional: a staged climbable tree's lower limbs, the lowest from a short climber's overhead reach to beyond a jump's, set a hand-to-foot climbing step apart, and a forearm to a thigh thick";
+  "AutoMovieArchetypeTree.MAX_BRANCHES: supported lower branch and seat pairs";
