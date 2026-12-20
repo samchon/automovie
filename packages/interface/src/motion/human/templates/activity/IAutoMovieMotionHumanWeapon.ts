@@ -5,7 +5,7 @@ import type { IAutoMovieMotionHumanVariation } from "../../authoring/IAutoMovieM
 import type { AutoMovieHumanLimb } from "../../body/AutoMovieHumanLimb";
 import type { IAutoMovieMotionHumanReach } from "../../reach/IAutoMovieMotionHumanReach";
 import type { IAutoMovieMotionHumanPhases } from "../../timing/IAutoMovieMotionHumanPhases";
-import type { IAutoMovieMotionHumanDefenceOutcome } from "../interaction/IAutoMovieMotionHumanDefenceOutcome";
+import type { IAutoMovieMotionHumanPhasesReaction } from "../../timing/IAutoMovieMotionHumanPhasesReaction";
 import type { IAutoMovieMotionHumanEffector } from "../interaction/IAutoMovieMotionHumanEffector";
 import type { IAutoMovieMotionHumanWeaponExtend } from "./IAutoMovieMotionHumanWeaponExtend";
 import type { IAutoMovieMotionHumanWeaponFeintOutcome } from "./IAutoMovieMotionHumanWeaponFeintOutcome";
@@ -54,18 +54,12 @@ export namespace IAutoMovieMotionHumanWeapon {
   }
 
   /** A defence timed against one placed strike. */
-  export interface IDefend {
-    /** The anchor of the strike answered. */
-    against: string;
-
-    /** How long the defence takes to come into place. */
-    movement: IAutoMovieMotionHumanPhases.Length;
-
+  export interface IDefend extends Pick<
+    IAutoMovieMotionHumanPhasesReaction,
+    "against" | "reading" | "movement" | "outcome"
+  > {
     /** How long the return takes. */
     recovery: IAutoMovieMotionHumanPhases.Length;
-
-    /** The outcome the author asks for; the defender's skill decides when absent. */
-    outcome?: IAutoMovieMotionHumanDefenceOutcome.Outcome;
   }
 
   /** The phases of a defence, each named for the instant it opens at. */

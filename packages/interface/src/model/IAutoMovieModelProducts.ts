@@ -69,7 +69,7 @@ export interface IAutoMovieModelProducts {
   /** Named sites in carrying link frames. */
   readonly sites: readonly IAutoMovieSite[];
 
-  /** Non-Human links and effectors. Null when no entity is declared. */
+  /** Non-Human rig from an entity, running gear or ball joints, otherwise null. */
   readonly entity: IAutoMovieCompiledModel["entity"];
 
   /** Fixed groups included. Null for a drawing without mass. */
