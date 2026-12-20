@@ -192,11 +192,13 @@ export function installModel(
           })));
         }
         const humanSource = { target: "human", id: wearer.id, scope: wearer.scope } as const;
+        const errors: IAutoMovieCompilerFinding<Finding | "stale">[] = [];
         for (const name of plan.names) {
           const value = people().product(humanSource, { type: "bodyMeasure", name });
-          if (!value.success) return value;
-          measured[name] = value.value;
+          if (value.success) measured[name] = value.value;
+          else errors.push(...value.errors);
         }
+        if (errors.length) return { success: false, value: null, errors };
         let surface: IAutoMovieModelProducts.IHumanoidSite | undefined;
         if (plan.target === "site") {
           if (!oriented(plan.id)) return request.run<IModelMount, Finding>(site, () => ({
