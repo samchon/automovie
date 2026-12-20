@@ -28,7 +28,7 @@ function buildMid() {
   const { model } = publication;
   const reader = requireArchetypeFixture(
     compiler.model.prepare(publication, {
-      tables: ["pose", "extent", "direction", "distance"],
+      tables: ["pose", "extent", "direction", "distance", "gap"],
       sites: model.affordances.map(({ id }) => id),
     }),
   );
@@ -89,6 +89,10 @@ describe("a pigeon", (): void => {
   test("lays each hand wing under its arm wing and turns the wrist about the wings' normal", (): void => {
     const { reader } = buildMid();
     for (const side of SIDES) {
+      const gap = requireArchetypeFixture(reader.read({
+        type: "gap", state: {}, from: [`${side}-arm-wing`], to: [`${side}-hand-wing`],
+      }));
+      assert.equal(gap.metres, 0);
       assert.ok(
         archetypeExtent(reader, "y", [`${side}-hand-wing`]).high <=
           archetypeExtent(reader, "y", [`${side}-arm-wing`]).low + 1e-12,
@@ -139,14 +143,12 @@ describe("a pigeon", (): void => {
       )!.chain;
       assert.deepEqual(chain, [`${side}Knee`, `${side}Hock`, `${side}Foot`]);
       for (const [step, length] of [0.0581, 0.0317].entries()) {
-        const span = requireArchetypeFixture(
-          reader.read({
-            type: "distance",
-            state: {},
-            from: { site: chain[step]! },
-            to: { site: chain[step + 1]! },
-          }),
-        ).metres;
+        // Ball joints have no working affordance. Their rest translations
+        // locate each pivot in the preceding bone's frame.
+        const joint = reader.joints.find(({ id }) => id === chain[step + 1])!;
+        assert.equal(joint.parent, chain[step]);
+        const { x, y, z } = joint.rest.translation;
+        const span: number = Math.hypot(x, y, z);
         assert.ok(
           Math.abs(span - length) < 1e-12,
           `${side} bone ${step}: ${span}`,
