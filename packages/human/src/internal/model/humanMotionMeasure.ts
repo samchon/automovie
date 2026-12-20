@@ -26,6 +26,7 @@ export function humanMotionMeasure(
   prior: IAutoMovieHumanSurveyPrior | undefined,
   extremities: IAutoMovieHumanExtremityDimensions | undefined,
   headCircumference: number,
+  massKg?: number,
 ): IAutoMovieResult<IAutoMovieBodyMeasure, IAutoMovieHumanError, null> {
   const errors: IAutoMovieHumanError[] = [];
   const positions: Map<AutoMovieHumanJointName, IAutoMovieVector3> = new Map();
@@ -57,19 +58,22 @@ export function humanMotionMeasure(
   const feet: IAutoMovieHumanExtremityDimensions["feet"] = extremities?.feet;
   if (!feet || !hands)
     errors.push(humanParameterError("constraint", "$.parameters.extremities", "sided hands and feet", "Missing extremity measurements."));
-  if (!prior)
-    errors.push(humanParameterError("constraint", "$.prior", "a mass or BMI", "No mass observation."));
+  if (massKg !== undefined && prior && (prior.type !== "mass" || prior.massKg !== massKg))
+    errors.push(humanParameterError("constraint", "$.massKg", "agreement with a mass prior only", "Conflicting mass inputs."));
+  const mass: number | undefined = massKg ?? (prior?.type === "bmi" ? prior.bmi * stature * stature : prior?.massKg);
+  if (mass === undefined || !Number.isFinite(mass) || mass <= 0)
+    errors.push(humanParameterError("constraint", "$.massKg", "a positive mass in kg or a survey prior", "Missing or invalid mass."));
   const chestDepth: number = metres("chestDepth");
   const chestBreadth: number = metres("chestBreadth");
   const upperArmRadius: number = metres("axillaryArmCircumference") / (2 * Math.PI);
   const forearmRadius: number = metres("forearmCircumference") / (2 * Math.PI);
   const thighRadius: number = metres("thighCircumference") / (2 * Math.PI);
   const shankRadius: number = metres("calfCircumference") / (2 * Math.PI);
-  if (errors.length || !prior || !hands || !feet) return { success: false, value: null, errors };
+  if (errors.length || mass === undefined || !hands || !feet) return { success: false, value: null, errors };
   const footLength: number = mean((side: "left" | "right"): number => feet[side].footLength);
   const value: IAutoMovieBodyMeasure = {
     stature,
-    mass: prior.type === "mass" ? prior.massKg : prior.bmi * stature * stature,
+    mass,
     hipHeight: mean((side: "left" | "right"): number => at(`${side}UpperLeg`).y),
     hipHalfWidth: distance("leftUpperLeg", "rightUpperLeg") / 2,
     waistHeight: at("spine").y,

@@ -74,20 +74,30 @@ test("T landmarks preserve units, parent order and coincident control identities
     forearmCircumference: 240, thighCircumference: 520, calfCircumference: 360,
   });
   assert.ok(anatomy.success);
-  const measured: ReturnType<typeof humanMotionMeasure> = humanMotionMeasure(
-    result.value, anatomy.value, { type: "bmi", ageYears: 31, bmi: 20 },
-    {
-      hands: {
-        left: { handLength: 190, handBreadth: 82, palmLength: 100, thumbLength: 60 },
-        right: { handLength: 180, handBreadth: 78, palmLength: 95, thumbLength: 58 },
-      },
-      feet: {
-        left: { footLength: 255, footBreadth: 100, ankleHeight: 70 },
-        right: { footLength: 245, footBreadth: 90, ankleHeight: 65 },
-      },
+  const dimensions = {
+    hands: {
+      left: { handLength: 190, handBreadth: 82, palmLength: 100, thumbLength: 60 },
+      right: { handLength: 180, handBreadth: 78, palmLength: 95, thumbLength: 58 },
     },
-    550,
+    feet: {
+      left: { footLength: 255, footBreadth: 100, ankleHeight: 70 },
+      right: { footLength: 245, footBreadth: 90, ankleHeight: 65 },
+    },
+  };
+  const measured: ReturnType<typeof humanMotionMeasure> = humanMotionMeasure(
+    result.value, anatomy.value, { type: "bmi", ageYears: 31, bmi: 20 }, dimensions, 550,
   );
+  const direct = humanMotionMeasure(result.value, anatomy.value, undefined, dimensions, 550, 70);
+  assert.ok(direct.success);
+  assert.equal(direct.value.mass, 70);
+  for (const mass of [0, -1, Number.NaN, Infinity])
+    assert.equal(humanMotionMeasure(result.value, anatomy.value, undefined, dimensions, 550, mass).success, false);
+  assert.equal(humanMotionMeasure(
+    result.value, anatomy.value, { type: "mass", ageYears: 31, massKg: 72 }, dimensions, 550, 70,
+  ).success, false);
+  assert.equal(humanMotionMeasure(
+    result.value, anatomy.value, { type: "bmi", ageYears: 31, bmi: 20 }, dimensions, 550, 70,
+  ).success, false);
   assert.ok(measured.success);
   assert.equal(measured.value.handBreadth, 0.08);
   assert.equal(measured.value.footLength, 0.25);

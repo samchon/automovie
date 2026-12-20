@@ -72,7 +72,7 @@ export function installHumanModel(
     execute: (_context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<IMeasure>): IProjection<"measure"> => {
       const input: IMeasure = key.input;
       return humanResult("human.measure", humanMotionMeasure(
-        input.skeleton, input.anatomy, input.prior, input.extremities, input.headCircumference,
+        input.skeleton, input.anatomy, input.prior, input.extremities, input.headCircumference, input.massKg,
       ));
     },
   });
@@ -293,6 +293,7 @@ export function installHumanModel(
               };
               return measure(context, { type: "content", input: {
                 skeleton: rig.value, anatomy: anatomy.value, prior: member.field("prior")?.value,
+                massKg: member.field("massKg")?.value,
                 extremities: member.child("parameters")!.child("extremities")?.value,
                 headCircumference: member.child("parameters")!.child("head")!.child("circumference")!.value,
               } });
@@ -400,6 +401,7 @@ interface IBody {
 }
 
 interface IMeasure {
+  readonly massKg: number | undefined;
   readonly skeleton: IAutoMovieHumanSharedSkeleton;
   readonly anatomy: IAutoMovieModelProducts.IAnthropometry;
   readonly prior: IAutoMovieHumanSurveyPrior | undefined;
