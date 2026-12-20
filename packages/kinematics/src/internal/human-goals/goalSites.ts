@@ -60,6 +60,10 @@ export function goalFrames(actions: readonly IHumanAction[], id: string) {
           else if (!effector) sites.add((limb.endsWith("Arm") ? "palm" : "sole") + (side === "left" ? "Left" : "Right"));
         }
       }
+      if (part.type === "reachOpenPalmReturn") {
+        if (row.performer === id) sites.add(handSite(part.props.side, "palm"));
+        visit(part.props.target, row.performer);
+      }
       if (part.type === "reachArm") {
         if (part.props.elbow?.type === "pole") visit(part.props.elbow.target, row.performer);
         for (const stage of part.props.stages) {

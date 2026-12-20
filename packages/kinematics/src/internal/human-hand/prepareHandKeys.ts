@@ -11,6 +11,7 @@ import type {
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
+import { digitChains } from "./digitChains";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { poseKeys } from "../human-action/poseKeys";
 import { motionFailure } from "../motion/motionFailure";
@@ -30,13 +31,7 @@ export function prepareHandKeys(
   fit?: (contact: Contact, index: number) => Result<readonly IAutoMovieJointPose[], Finding, null>,
 ): Result<Track, Finding, null> {
   const { side, start = "start" } = part.props;
-  const chain: Record<Digit, readonly [Bone, Bone, Bone]> = {
-    thumb: [`${side}ThumbMetacarpal`, `${side}ThumbProximal`, `${side}ThumbDistal`],
-    index: [`${side}IndexProximal`, `${side}IndexIntermediate`, `${side}IndexDistal`],
-    middle: [`${side}MiddleProximal`, `${side}MiddleIntermediate`, `${side}MiddleDistal`],
-    ring: [`${side}RingProximal`, `${side}RingIntermediate`, `${side}RingDistal`],
-    little: [`${side}LittleProximal`, `${side}LittleIntermediate`, `${side}LittleDistal`],
-  };
+  const chain = digitChains(side);
   const available: Set<Bone> = new Set(bones);
   function key(time: string, joints: Joints, stop: boolean): Key {
     return { time, stop, posture: { root: { x: 0, y: 0, z: 0 }, yaw: 0, pitch: 0, roll: 0, limbs: {}, joints } };

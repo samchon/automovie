@@ -28,6 +28,7 @@ import { motionFailure } from "../motion/motionFailure";
 import type { IRig } from "../performance/retainedRigs";
 import type { IHumanAction } from "./IHumanAction";
 import { prepareLimbFit } from "./prepareLimbFit";
+import { prepareOpenPalm } from "./prepareOpenPalm";
 import { poseKeys } from "./poseKeys";
 
 type Keys = NonNullable<ReturnType<typeof poseKeys>>;
@@ -233,9 +234,23 @@ export function prepareHumanTracks(
           performer: subject.id, action: row.action, counterpart: null });
         continue;
       }
-      if ((part.type === "poseKeys" || part.type === "handSequence" || part.type === "handShape") &&
+      if ((part.type === "poseKeys" || part.type === "handSequence" || part.type === "handShape" ||
+          part.type === "reachOpenPalmReturn") &&
           rig?.skeleton && rig.resolve) {
+        if (part.type === "reachOpenPalmReturn") {
+          if (!parts.some((item) => item.type === "entered" || item.type === "enteredStanding" ||
+              item.type === "standingEntry" || item.type === "stand") || row.overlay !== null ||
+              parts.some((item) => item.type === "poseKeys" || item.type === "ride" ||
+                (item.type === "stand" && (item.props.sway || item.props.on))))
+            return motionFailure("motion.palm", "service", row.action, "a stationary entered base",
+              "A moving base needs a live palm solve.");
+          if (!bindFit(`${part.props.side}Arm`)) return motionFailure("motion.palm", "reference", part.props.side,
+            "a complete arm chain", "The reaching hand cannot be posed.");
+        }
         const hand = part.type === "poseKeys" ? undefined
+          : part.type === "reachOpenPalmReturn" ? prepareOpenPalm(row, part.props, placement, {
+            skeleton: rig.skeleton.id, root: subject.motion?.pose.root ?? null, joints: entered,
+          }, rig, fits.get(`${part.props.side}Arm`)!)
           : prepareHandKeys(row, part, placement, entered, rig.parents.keys());
         if (hand && !hand.success) return hand;
         const keys = part.type === "poseKeys"
