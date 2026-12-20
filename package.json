@@ -13,7 +13,7 @@
   },
   "scripts": {
     "automovie": "ttsx --no-plugins -P packages/cli/tsconfig.json packages/cli/src/bin.ts",
-    "build": "pnpm --filter=./packages/** -r build",
+    "build": "pnpm --filter-prod=./packages/** -r build",
     "evidence": "evidence",
     "predicate": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON config/check-predicate.ts",
     "unused": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON config/find-unused-files.ts",
