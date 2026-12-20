@@ -18,13 +18,14 @@ export function percussionFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "percussion-side-drum",
+      location: { file: "packages/motions/src/executable/cases/feature/percussionFeatures.ts", line: 21, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [drum(), stick()],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "strike",
-        template: AutoMovieMotionHumanPercussion.sideDrumStrike,
-        params: { drum: "drum", stick: "stick", hand: "right" },
-      }).node,
+        id: "strike",
+        location: { file: "packages/motions/src/executable/cases/feature/percussionFeatures.ts", line: 26, column: 9 },
+        ...AutoMovieMotionHumanPercussion.sideDrumStrike({ drum: "drum", stick: "stick", hand: "right" }),
+      }),
       promises: [
         { type: "order", instants: ["contact1", "recover"] },
         {
@@ -52,13 +53,14 @@ export function percussionFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "percussion-cymbal",
+      location: { file: "packages/motions/src/executable/cases/feature/percussionFeatures.ts", line: 56, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [cymbal(), stick()],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "strike",
-        template: AutoMovieMotionHumanPercussion.cymbalStrike,
-        params: { cymbal: "cymbal", stick: "stick", hand: "right" },
-      }).node,
+        id: "strike",
+        location: { file: "packages/motions/src/executable/cases/feature/percussionFeatures.ts", line: 61, column: 9 },
+        ...AutoMovieMotionHumanPercussion.cymbalStrike({ cymbal: "cymbal", stick: "stick", hand: "right" }),
+      }),
       promises: [
         { type: "order", instants: ["contact1", "recover"] },
         {

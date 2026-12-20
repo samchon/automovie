@@ -7,6 +7,7 @@ import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
@@ -25,30 +26,32 @@ export function crossbowFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "crossbow-aim",
+      location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 29, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [crossbow()],
       composition: held().play({
-        name: "aim",
-        template: AutoMovieMotionHumanCrossbow.aim,
-        params: { crossbow: "crossbow" },
-      }).node,
+        id: "aim",
+        location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 34, column: 9 },
+        ...AutoMovieMotionHumanCrossbow.aim({ crossbow: "crossbow" }),
+      }),
       promises: [gripped("aim", "aimed")],
     },
     {
       name: "crossbow-shoot",
+      location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 41, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [crossbow()],
       composition: held()
         .play({
-          name: "aim",
-          template: AutoMovieMotionHumanCrossbow.aim,
-          params: { crossbow: "crossbow" },
+          id: "aim",
+          location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 47, column: 11 },
+          ...AutoMovieMotionHumanCrossbow.aim({ crossbow: "crossbow" }),
         })
         .play({
-          name: "shoot",
-          template: AutoMovieMotionHumanCrossbow.shoot,
-          params: { crossbow: "crossbow" },
-        }).node,
+          id: "shoot",
+          location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 52, column: 11 },
+          ...AutoMovieMotionHumanCrossbow.shoot({ crossbow: "crossbow" }),
+        }),
       promises: [
         {
           type: "order",
@@ -59,13 +62,14 @@ export function crossbowFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "crossbow-span-stirrup",
+      location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 65, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [standing()],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "span",
-        template: AutoMovieMotionHumanCrossbow.spanStirrup,
-        params: { crossbow: "crossbow" },
-      }).node,
+        id: "span",
+        location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 70, column: 9 },
+        ...AutoMovieMotionHumanCrossbow.spanStirrup({ crossbow: "crossbow" }),
+      }),
       promises: [
         { type: "order", instants: [at("span", "draw"), at("span", "spanned")] },
         {
@@ -87,13 +91,14 @@ export function crossbowFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "crossbow-span-cranequin",
+      location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 94, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [crossbow()],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "span",
-        template: AutoMovieMotionHumanCrossbow.spanCranequin,
-        params: { crossbow: "crossbow" },
-      }).node,
+        id: "span",
+        location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 99, column: 9 },
+        ...AutoMovieMotionHumanCrossbow.spanCranequin({ crossbow: "crossbow" }),
+      }),
       promises: [
         { type: "order", instants: [at("span", "wind"), at("span", "spanned")] },
         {
@@ -108,13 +113,14 @@ export function crossbowFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "crossbow-load-bolt",
+      location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 116, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [crossbow(), bolt()],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "load",
-        template: AutoMovieMotionHumanCrossbow.loadBolt,
-        params: { crossbow: "crossbow", bolt: "bolt", hand: "right" },
-      }).node,
+        id: "load",
+        location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 121, column: 9 },
+        ...AutoMovieMotionHumanCrossbow.loadBolt({ crossbow: "crossbow", bolt: "bolt", hand: "right" }),
+      }),
       promises: [
         {
           type: "meet",
@@ -177,17 +183,17 @@ function bolt(): IAutoMovieMotionHumanProp {
 }
 
 /** The crossbowman stands and takes the crossbow by its grip in the right hand. */
-function held(): AutoMovieMotionHumanChain {
+function held(): AutoMovieMotionHumanChainCore {
   return AutoMovieMotionHumanChain.subject("a")
     .play({
-      name: "stand",
-      template: AutoMovieMotionHumanEveryday.stand,
-      params: { hold: 0.3 },
+      id: "stand",
+      location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 190, column: 7 },
+      ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
     })
     .play({
-      name: "pickUp",
-      template: AutoMovieMotionHumanHandling.pickUp,
-      params: { prop: "crossbow", handle: "grip", hand: "right", lift: 0 },
+      id: "pickUp",
+      location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 195, column: 7 },
+      ...AutoMovieMotionHumanHandling.pickUp({ prop: "crossbow", handle: "grip", hand: "right", lift: 0 }),
     });
 }
 

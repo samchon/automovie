@@ -14,6 +14,7 @@ import type {
 
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanHousehold } from "../../../templates/everyday/household/AutoMovieMotionHumanHousehold";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
@@ -35,6 +36,7 @@ export function householdFeatures(): readonly IMotionFeatureCase[] {
     {
       // Played through its playing, which names the action `loadLaundry`.
       name: "household-load-laundry",
+      location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 39, column: 7 },
       performers: [PERFORMER],
       props: [cloth()],
       composition: taken().play(
@@ -50,7 +52,7 @@ export function householdFeatures(): readonly IMotionFeatureCase[] {
           dwellSeconds: 0.3,
           retractSeconds: 0.6,
         }),
-      ).node,
+      ),
       promises: [
         { type: "order", instants: [laundry("loaded"), laundry("released")] },
         {
@@ -71,12 +73,13 @@ export function householdFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "household-wash-dish",
+      location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 76, column: 7 },
       performers: [PERFORMER],
       props: [sponge()],
       composition: taken().play({
-        name: "work",
-        template: AutoMovieMotionHumanHousehold.washDish,
-        params: {
+        id: "work",
+        location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 81, column: 9 },
+        ...AutoMovieMotionHumanHousehold.washDish({
           sponge: "item",
           side: "right",
           dish: world({ x: -0.15, y: 0.87, z: 0.35 }),
@@ -87,8 +90,8 @@ export function householdFeatures(): readonly IMotionFeatureCase[] {
           outSeconds: 0.4,
           backSeconds: 0.4,
           liftSeconds: 0.5,
-        },
-      }).node,
+        }),
+      }),
       promises: [
         {
           type: "order",
@@ -116,12 +119,13 @@ export function householdFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "household-chop-on-board",
+      location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 122, column: 7 },
       performers: [PERFORMER],
       props: [slim(0.28, 0.012, LAID)],
       composition: taken().play({
-        name: "work",
-        template: AutoMovieMotionHumanHousehold.chopOnBoard,
-        params: {
+        id: "work",
+        location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 127, column: 9 },
+        ...AutoMovieMotionHumanHousehold.chopOnBoard({
           knife: "item",
           side: "right",
           board: world({ x: -0.12, y: 0.87, z: 0.22 }),
@@ -131,8 +135,8 @@ export function householdFeatures(): readonly IMotionFeatureCase[] {
           raiseSeconds: 0.5,
           cutSeconds: 0.25,
           liftSeconds: 0.35,
-        },
-      }).node,
+        }),
+      }),
       promises: [
         { type: "order", instants: [at("raised"), at("cut")] },
         {
@@ -149,12 +153,13 @@ export function householdFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "household-use-inhaler",
+      location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 156, column: 7 },
       performers: [PERFORMER],
       props: [slim(0.09, 0.015, AutoMovieGeometryQuaternion.identity())],
       composition: taken().play({
-        name: "work",
-        template: AutoMovieMotionHumanHousehold.useInhaler,
-        params: {
+        id: "work",
+        location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 161, column: 9 },
+        ...AutoMovieMotionHumanHousehold.useInhaler({
           inhaler: "item",
           side: "right",
           mouth: { type: "site", site: "mouth" },
@@ -165,8 +170,8 @@ export function householdFeatures(): readonly IMotionFeatureCase[] {
           pressSeconds: 0.25,
           releaseSeconds: 0.3,
           lowerSeconds: 0.7,
-        },
-      }).node,
+        }),
+      }),
       promises: [
         { type: "order", instants: [at("sealed"), at("actuated")] },
         {
@@ -206,12 +211,13 @@ function medicine(): IMotionFeatureCase {
   );
   return {
     name: "household-take-medicine",
+    location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 214, column: 5 },
     performers: [PERFORMER],
     props: [AutoMovieMotionHumanObject.prop("item", model, { at: SHELF, yaw: 0 })],
     composition: taken("handle").play({
-      name: "work",
-      template: AutoMovieMotionHumanHousehold.takeMedicine,
-      params: {
+      id: "work",
+      location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 219, column: 7 },
+      ...AutoMovieMotionHumanHousehold.takeMedicine({
         cup: "item",
         side: "right",
         mouth: { type: "site", site: "mouth" },
@@ -222,8 +228,8 @@ function medicine(): IMotionFeatureCase {
         tipSeconds: 0.4,
         dwellSeconds: 0.5,
         lowerSeconds: 0.7,
-      },
-    }).node,
+      }),
+    }),
     promises: [
       { type: "order", instants: [at("atLips"), at("tipped"), at("lower")] },
       {
@@ -238,17 +244,17 @@ function medicine(): IMotionFeatureCase {
 }
 
 /** Stand, then take the object from the bench beside the right hand. */
-function taken(handle: string = "grip"): AutoMovieMotionHumanChain {
+function taken(handle: string = "grip"): AutoMovieMotionHumanChainCore {
   return AutoMovieMotionHumanChain.subject("a")
     .play({
-      name: "stand",
-      template: AutoMovieMotionHumanEveryday.stand,
-      params: { hold: 0.3 },
+      id: "stand",
+      location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 251, column: 7 },
+      ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
     })
     .play({
-      name: "pickUp",
-      template: AutoMovieMotionHumanHandling.pickUp,
-      params: { prop: "item", handle, hand: "right" },
+      id: "pickUp",
+      location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 256, column: 7 },
+      ...AutoMovieMotionHumanHandling.pickUp({ prop: "item", handle, hand: "right" }),
     });
 }
 

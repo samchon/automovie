@@ -22,6 +22,7 @@ export function leadFeatures(): readonly IMotionFeatureCase[] {
       const release = event("release");
       return {
         name: `lead-animal-hold-${hand}-${duration}s`,
+        location: { file: "packages/motions/src/executable/cases/feature/leadFeatures.ts", line: 25, column: 9 },
         performers: [{ subject: "a", body: "m-average" }],
         props: [dog(hand)],
         composition: lead({ on: "dog", hand, duration, transition }),
@@ -67,6 +68,7 @@ export function leadFeatures(): readonly IMotionFeatureCase[] {
       // gave: its value is that id, and the missing-affordance axis is the one
       // every grip service of the compiler uses.
       name: "lead-animal-without-the-lead",
+      location: { file: "packages/motions/src/executable/cases/feature/leadFeatures.ts", line: 71, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [dog("right")],
       composition: lead({ on: "dog", hand: "right", point: "absent", duration: 2, transition: 0.5 }),
@@ -100,15 +102,15 @@ function lead(
 ): IMotionFeatureCase["composition"] {
   return AutoMovieMotionHumanChain.subject("a")
     .play({
-      name: "stand",
-      template: AutoMovieMotionHumanEveryday.stand,
-      params: { hold: 0.3 },
+      id: "stand",
+      location: { file: "packages/motions/src/executable/cases/feature/leadFeatures.ts", line: 106, column: 7 },
+      ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
     })
     .play({
-      name: "leadAnimal",
-      template: AutoMovieMotionHumanAnimalLeading.leadAnimal,
-      params,
-    }).node;
+      id: "leadAnimal",
+      location: { file: "packages/motions/src/executable/cases/feature/leadFeatures.ts", line: 111, column: 7 },
+      ...AutoMovieMotionHumanAnimalLeading.leadAnimal(params),
+    });
 }
 
 /**

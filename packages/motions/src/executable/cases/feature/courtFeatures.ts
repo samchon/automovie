@@ -23,12 +23,13 @@ export function courtFeatures(): readonly IMotionFeatureCase[] {
     shot("court-layup", "layup", AutoMovieMotionHumanCourt.layup),
     {
       name: "court-rebound",
+      location: { file: "packages/motions/src/executable/cases/feature/courtFeatures.ts", line: 26, column: 7 },
       performers: [PERFORMER],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "rebound",
-        template: AutoMovieMotionHumanCourt.rebound,
-        params: { at: BOARD },
-      }).node,
+        id: "rebound",
+        location: { file: "packages/motions/src/executable/cases/feature/courtFeatures.ts", line: 30, column: 9 },
+        ...AutoMovieMotionHumanCourt.rebound({ at: BOARD }),
+      }),
       promises: [
         {
           type: "order",
@@ -55,12 +56,13 @@ export function courtFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "court-high-hand-contest",
+      location: { file: "packages/motions/src/executable/cases/feature/courtFeatures.ts", line: 59, column: 7 },
       performers: [PERFORMER],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "contest",
-        template: AutoMovieMotionHumanCourt.highHandContest,
-        params: { at: BOARD },
-      }).node,
+        id: "contest",
+        location: { file: "packages/motions/src/executable/cases/feature/courtFeatures.ts", line: 63, column: 9 },
+        ...AutoMovieMotionHumanCourt.highHandContest({ at: BOARD }),
+      }),
       promises: [
         { type: "order", instants: ["ready", "stroke", "strokeEnd", "relax"] },
         // The palms rise to `stroke` and come back to their entry placement.
@@ -87,12 +89,13 @@ export function courtFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "court-box-out",
+      location: { file: "packages/motions/src/executable/cases/feature/courtFeatures.ts", line: 92, column: 7 },
       performers: [PERFORMER],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "boxOut",
-        template: AutoMovieMotionHumanCourt.boxOut,
-        params: { hold: 0.5 },
-      }).node,
+        id: "boxOut",
+        location: { file: "packages/motions/src/executable/cases/feature/courtFeatures.ts", line: 96, column: 9 },
+        ...AutoMovieMotionHumanCourt.boxOut({ hold: 0.5 }),
+      }),
       promises: [
         { type: "order", instants: ["ready", "relax"] },
         sinks("ready"),
@@ -110,12 +113,13 @@ export function courtFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "court-ready",
+      location: { file: "packages/motions/src/executable/cases/feature/courtFeatures.ts", line: 116, column: 7 },
       performers: [PERFORMER],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "ready",
-        template: AutoMovieMotionHumanCourt.ready,
-        params: { hold: 0.6 },
-      }).node,
+        id: "ready",
+        location: { file: "packages/motions/src/executable/cases/feature/courtFeatures.ts", line: 120, column: 9 },
+        ...AutoMovieMotionHumanCourt.ready({ hold: 0.6 }),
+      }),
       promises: [
         { type: "order", instants: ["ready", "relax"] },
         // Without `relax` seconds the stance stays crouched to the end.
@@ -125,6 +129,7 @@ export function courtFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "court-guard",
+      location: { file: "packages/motions/src/executable/cases/feature/courtFeatures.ts", line: 132, column: 7 },
       performers: [
         PERFORMER,
         { subject: "b", body: "m-average", at: ATTACKER, yaw: 180 },
@@ -133,20 +138,20 @@ export function courtFeatures(): readonly IMotionFeatureCase[] {
         {
           chain: AutoMovieMotionHumanChain.subject("b"),
           playing: {
-            name: "drive",
-            template: AutoMovieMotionHumanGait.walk,
-            params: { to: DRIVE },
+            id: "drive",
+            location: { file: "packages/motions/src/executable/cases/feature/courtFeatures.ts", line: 142, column: 13 },
+            ...AutoMovieMotionHumanGait.walk({ to: DRIVE }),
           },
         },
         {
           chain: AutoMovieMotionHumanChain.subject("a"),
           playing: {
-            name: "guard",
-            template: AutoMovieMotionHumanCourt.guard,
-            params: { opponent: "b", protect: BASKET, gap: GAP, seconds: 3 },
+            id: "guard",
+            location: { file: "packages/motions/src/executable/cases/feature/courtFeatures.ts", line: 150, column: 13 },
+            ...AutoMovieMotionHumanCourt.guard({ opponent: "b", protect: BASKET, gap: GAP, seconds: 3 }),
           },
         },
-      ] as const).node,
+      ] as const),
       promises: [
         // Settled, the defender stands the requested gap from the attacker.
         {
@@ -214,13 +219,14 @@ function dribble(): IMotionFeatureCase {
   const ball = { type: "site", prop: THROW_CASE_BALL.id, site: "grip" } as const;
   return {
     name: "court-dribble",
+    location: { file: "packages/motions/src/executable/cases/feature/courtFeatures.ts", line: 222, column: 5 },
     performers: [PERFORMER],
     props: [THROW_CASE_BALL],
     solids: { ball: [THROW_CASE_SPHERE] },
     composition: AutoMovieMotionHumanChain.subject("a").play({
-      name: "dribble",
-      template: AutoMovieMotionHumanCourt.dribble,
-      params: {
+      id: "dribble",
+      location: { file: "packages/motions/src/executable/cases/feature/courtFeatures.ts", line: 228, column: 7 },
+      ...AutoMovieMotionHumanCourt.dribble({
         ball: THROW_CASE_BALL.id,
         hand: "right",
         count: 2,
@@ -228,8 +234,8 @@ function dribble(): IMotionFeatureCase {
         contact: 0.3,
         palm: { x: -0.25, y: 0.1, z: 0.25 },
         stroke: STROKE,
-      },
-    }).node,
+      }),
+    }),
     promises: [
       {
         type: "order",
@@ -269,6 +275,7 @@ function shot(
   });
   return {
     name,
+    location: { file: "packages/motions/src/executable/cases/feature/courtFeatures.ts", line: 278, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     props: [THROW_CASE_BALL],
     solids: { ball: [THROW_CASE_SPHERE] },
@@ -276,7 +283,7 @@ function shot(
       name: action,
       template,
       params: { prop: THROW_CASE_BALL.id, at: RIM },
-    }).node,
+    }),
     promises: [
       {
         type: "order",

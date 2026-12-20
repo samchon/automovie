@@ -37,6 +37,7 @@ function highJump(): IMotionFeatureCase {
   });
   return {
     name: "sport-high-jump",
+    location: { file: "packages/motions/src/executable/cases/feature/sportFieldFeatures.ts", line: 40, column: 5 },
     performers: [
       {
         subject: "a",
@@ -58,9 +59,9 @@ function highJump(): IMotionFeatureCase {
     ],
     composition: AutoMovieMotionHumanChain.subject("a")
       .play({
-        name: "run",
-        template: AutoMovieMotionHumanGait.run,
-        params: {
+        id: "run",
+        location: { file: "packages/motions/src/executable/cases/feature/sportFieldFeatures.ts", line: 63, column: 9 },
+        ...AutoMovieMotionHumanGait.run({
           to: { x: -0.62, y: 0, z: 0.3 },
           via: [
             { x: -3.2, y: 0, z: -1.25 },
@@ -68,7 +69,7 @@ function highJump(): IMotionFeatureCase {
             { x: -1.35, y: 0, z: -0.28 },
           ],
           pace: "run",
-        },
+        }),
       })
       .until(
         AutoMovieKinematicsScheduleCut.normalize({
@@ -77,9 +78,9 @@ function highJump(): IMotionFeatureCase {
         }),
       )
       .play({
-        name: "fosburyFlop",
-        template: AutoMovieMotionHumanSport.fosburyFlop,
-        params: {
+        id: "fosburyFlop",
+        location: { file: "packages/motions/src/executable/cases/feature/sportFieldFeatures.ts", line: 82, column: 9 },
+        ...AutoMovieMotionHumanSport.fosburyFlop({
           takeoffFoot: "right",
           push: 0.16,
           velocity: { x: 3.8, y: 4.6, z: 0.15 },
@@ -89,8 +90,8 @@ function highJump(): IMotionFeatureCase {
           frequency: 5,
           travel: 0.3,
           absorb: 0.45,
-        },
-      }).node,
+        }),
+      }),
     promises: [
       { type: "order", instants: [at("flight"), at("touchdown")] },
       {

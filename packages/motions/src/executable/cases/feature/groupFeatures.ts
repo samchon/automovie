@@ -14,6 +14,7 @@ export function groupFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "group-react-to-cue",
+      location: { file: "packages/motions/src/executable/cases/feature/groupFeatures.ts", line: 17, column: 7 },
       performers: REACTIONS.map(
         (reaction: string, index: number): IMotionFeatureCase.IPerformer => ({
           subject: reaction,
@@ -24,23 +25,20 @@ export function groupFeatures(): readonly IMotionFeatureCase[] {
       ),
       props: [focus()],
       cues: { ball: [{ name: "score", time: 0.25 }] },
-      composition: {
-        type: "parallel",
-        parts: REACTIONS.map(
-          (reaction) =>
-            AutoMovieMotionHumanChain.subject(reaction)
-              .play({
-                name: "react",
-                anchor: reaction,
-                params: {
-                  reaction,
-                  target: { kind: "prop", subject: "focus", point: "centre" },
-                },
-                template: AutoMovieMotionHumanGroup.reactToCue,
-              })
-              .sync({ of: "ball", event: "score" }).node,
-        ),
-      },
+      composition: REACTIONS.map(
+        (reaction) =>
+          AutoMovieMotionHumanChain.subject(reaction)
+            .play({
+              name: "react",
+              anchor: reaction,
+              params: {
+                reaction,
+                target: { kind: "prop", subject: "focus", point: "centre" },
+              },
+              template: AutoMovieMotionHumanGroup.reactToCue,
+            })
+            .sync({ of: "ball", event: "score" }),
+      ),
       promises: REACTIONS.map(
         (reaction: string): IMotionFeaturePromise => ({
           type: "order",

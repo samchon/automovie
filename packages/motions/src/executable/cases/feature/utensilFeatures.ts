@@ -18,6 +18,7 @@ import type {
 
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanUtensilTasks } from "../../../templates/everyday/utensil/AutoMovieMotionHumanUtensilTasks";
@@ -51,6 +52,7 @@ export function utensilFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "utensil-snip",
+      location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 55, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [
         {
@@ -63,17 +65,17 @@ export function utensilFeatures(): readonly IMotionFeatureCase[] {
         },
       ],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "snip",
-        template: AutoMovieMotionHumanUtensilTasks.snip,
-        params: {
+        id: "snip",
+        location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 69, column: 9 },
+        ...AutoMovieMotionHumanUtensilTasks.snip({
           scissors: "scissors",
           side: "right",
           thumbRing: "thumbRing",
           openSeconds: 0.3,
           dwellSeconds: 0.1,
           closeSeconds: 0.3,
-        },
-      }).node,
+        }),
+      }),
       promises: [
         {
           type: "order",
@@ -130,7 +132,7 @@ function worked(): IMotionFeatureCase[] {
     (site) => site.id === "face",
   )!.frame.translation;
   // The vessel in the left hand, its top in the right.
-  const both = (): AutoMovieMotionHumanChain =>
+  const both = (): AutoMovieMotionHumanChainCore =>
     taken([
       ["steady", "grip", "left"],
       ["tool", "grip", "right"],
@@ -138,21 +140,22 @@ function worked(): IMotionFeatureCase[] {
   return [
     {
       name: "utensil-chopsticks",
+      location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 143, column: 7 },
       performers: [PERFORMER],
       props: [placed("tool", AutoMovieArchetypeChopsticks.create(), RIGHT_BENCH)],
       // Taken where they lie, so the pair enters the pinch as it was staged.
       composition: unlifted([["tool", "grip", "right"]]).play({
-        name: "work",
-        template: AutoMovieMotionHumanUtensilTasks.pinchChopsticks,
-        params: {
+        id: "work",
+        location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 149, column: 9 },
+        ...AutoMovieMotionHumanUtensilTasks.pinchChopsticks({
           chopsticks: "tool",
           side: "right",
           indexSite: "index",
           pinchSeconds: 0.3,
           dwellSeconds: 0.3,
           openSeconds: 0.4,
-        },
-      }).node,
+        }),
+      }),
       promises: [
         { type: "order", instants: [at("pinched"), at("opening")] },
         moved({ type: "site", prop: "tool", site: "index" }, FILM_START, at("pinched")),
@@ -162,6 +165,7 @@ function worked(): IMotionFeatureCase[] {
     },
     {
       name: "utensil-cutlery",
+      location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 168, column: 7 },
       performers: [PERFORMER],
       props: [
         placed("tool", knife, RIGHT_BENCH),
@@ -171,9 +175,9 @@ function worked(): IMotionFeatureCase[] {
         ["steady", "grip", "left"],
         ["tool", "grip", "right"],
       ]).play({
-        name: "work",
-        template: AutoMovieMotionHumanUtensilTasks.cutWithKnifeAndFork,
-        params: {
+        id: "work",
+        location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 179, column: 9 },
+        ...AutoMovieMotionHumanUtensilTasks.cutWithKnifeAndFork({
           knife: "tool",
           knifeSide: "right",
           blade: "face",
@@ -192,8 +196,8 @@ function worked(): IMotionFeatureCase[] {
             ],
           },
           seconds: 0.8,
-        },
-      }).node,
+        }),
+      }),
       promises: [
         { type: "order", instants: [at("cutStart"), at("cutEnd")] },
         moved({ type: "site", prop: "tool", site: "face" }, at("cutStart"), at("cutEnd")),
@@ -204,13 +208,14 @@ function worked(): IMotionFeatureCase[] {
     },
     {
       name: "utensil-scoop",
+      location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 211, column: 7 },
       performers: [PERFORMER],
       props: [placed("tool", requireArchetypeFixture(AutoMovieArchetypeSpoon.create()), RIGHT_BENCH)],
       // Taken without a lift, so the spoon enters the scoop where it lay.
       composition: unlifted([["tool", "grip", "right"]]).play({
-        name: "work",
-        template: AutoMovieMotionHumanUtensilTasks.scoop,
-        params: {
+        id: "work",
+        location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 217, column: 9 },
+        ...AutoMovieMotionHumanUtensilTasks.scoop({
           spoon: "tool",
           side: "right",
           frame: ahead(RIGHT_BENCH.x, RIGHT_BENCH.y, RIGHT_BENCH.z),
@@ -219,8 +224,8 @@ function worked(): IMotionFeatureCase[] {
           lifted: pose(0, 0.08, 0.03, tilted(12)),
           scoopSeconds: 0.5,
           liftSeconds: 0.4,
-        },
-      }).node,
+        }),
+      }),
       promises: [
         { type: "order", instants: [at("scooped"), at("lifted")] },
         {
@@ -237,6 +242,7 @@ function worked(): IMotionFeatureCase[] {
     ...(["openJar", "openBottle"] as const).map(
       (action): IMotionFeatureCase => ({
         name: action === "openJar" ? "utensil-open-jar" : "utensil-open-bottle",
+        location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 245, column: 9 },
         performers: [PERFORMER],
         props:
           action === "openJar"
@@ -244,16 +250,16 @@ function worked(): IMotionFeatureCase[] {
             : [vessel("steady", 0.22, 0.035, LEFT_BENCH), vessel("tool", 0.02, 0.015, RIGHT_BENCH)],
         composition: (action === "openJar"
           ? both().play({
-              name: "work",
-              template: AutoMovieMotionHumanUtensilTasks.openJar,
-              params: { ...CLOSURE, jar: "steady", lid: "tool" },
+              id: "work",
+              location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 254, column: 15 },
+              ...AutoMovieMotionHumanUtensilTasks.openJar({ ...CLOSURE, jar: "steady", lid: "tool" }),
             })
           : both().play({
-              name: "work",
-              template: AutoMovieMotionHumanUtensilTasks.openBottle,
-              params: { ...CLOSURE, bottle: "steady", cap: "tool" },
+              id: "work",
+              location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 259, column: 15 },
+              ...AutoMovieMotionHumanUtensilTasks.openBottle({ ...CLOSURE, bottle: "steady", cap: "tool" }),
             })
-        ).node,
+        ),
         promises: [
           { type: "order", instants: [at("loosened"), at("opened")] },
           {
@@ -277,12 +283,13 @@ function worked(): IMotionFeatureCase[] {
     ),
     {
       name: "utensil-wrench-turn",
+      location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 286, column: 7 },
       performers: [PERFORMER],
       props: [vessel("tool", 0.2, 0.012, RIGHT_BENCH)],
       composition: taken([["tool", "grip", "right"]]).play({
-        name: "work",
-        template: AutoMovieMotionHumanUtensilTasks.wrenchTurn,
-        params: {
+        id: "work",
+        location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 291, column: 9 },
+        ...AutoMovieMotionHumanUtensilTasks.wrenchTurn({
           wrench: "tool",
           side: "right",
           frame: ahead(BOLT.x, BOLT.y, BOLT.z),
@@ -290,8 +297,8 @@ function worked(): IMotionFeatureCase[] {
           turned: pose(0, 0, 0, yawed(40)),
           firstSeconds: 0.4,
           finishSeconds: 0.35,
-        },
-      }).node,
+        }),
+      }),
       promises: [
         {
           type: "meet",
@@ -304,14 +311,15 @@ function worked(): IMotionFeatureCase[] {
     },
     {
       name: "utensil-drill",
+      location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 314, column: 7 },
       performers: [PERFORMER],
       props: [drill("tool", RIGHT_BENCH)],
       // Taken without a lift, so the bit enters on `ready` where it lay: the
       // work frame stands at the bit, and the feed runs 12 mm along it.
       composition: unlifted([["tool", "grip", "right"]]).play({
-        name: "work",
-        template: AutoMovieMotionHumanUtensilTasks.drill,
-        params: {
+        id: "work",
+        location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 321, column: 9 },
+        ...AutoMovieMotionHumanUtensilTasks.drill({
           drill: "tool",
           side: "right",
           trigger: "triggerPad",
@@ -323,8 +331,8 @@ function worked(): IMotionFeatureCase[] {
           feedSeconds: 0.6,
           withdrawSeconds: 0.4,
           releaseSeconds: 0.2,
-        },
-      }).node,
+        }),
+      }),
       promises: [
         { type: "order", instants: [at("feed"), at("fed"), at("withdrawn")] },
         moved({ type: "site", prop: "tool", site: "tip" }, at("feed"), at("fed")),
@@ -371,29 +379,30 @@ function floorStroke(
   };
   const reach = AutoMovieMotionHumanChain.subject("a")
     .play({
-      name: "stand",
-      template: AutoMovieMotionHumanEveryday.stand,
-      params: { hold: 0.3 },
+      id: "stand",
+      location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 383, column: 7 },
+      ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
     })
     .play({
-      name: action === "mop" ? "work" : "take",
-      template: AutoMovieMotionHumanUtensilTasks.mop,
-      params: { ...course, approachSeconds: 0.6 },
+      id: action === "mop" ? "work" : "take",
+      location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 388, column: 7 },
+      ...AutoMovieMotionHumanUtensilTasks.mop({ ...course, approachSeconds: 0.6 }),
     });
   const face: IMotionFeaturePoint = { type: "site", prop: "tool", site: "face" };
   const standing: IAutoMovieMotionHumanProp = placed("tool", model, { x: 0, y: 0, z: 0.55 });
   return {
     name: `utensil-${action}`,
+    location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 395, column: 5 },
     performers: [PERFORMER],
     props: [{ ...standing, frame: { ...standing.frame, rotation: tilted(-35) } }],
     composition: (action === "mop"
       ? reach
       : reach.play({
-          name: "work",
-          template: AutoMovieMotionHumanUtensilTasks.sweep,
-          params: course,
+          id: "work",
+          location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 402, column: 11 },
+          ...AutoMovieMotionHumanUtensilTasks.sweep(course),
         })
-    ).node,
+    ),
     promises: [
       { type: "order", instants: [at("stroke"), at(turn), at("recovered")] },
       {
@@ -415,29 +424,29 @@ function floorStroke(
 type ITake = readonly [prop: string, handle: string, hand: "left" | "right"];
 
 /** Stand, then take each prop up from its bench. */
-function taken(takes: readonly ITake[]): AutoMovieMotionHumanChain {
-  let chain: AutoMovieMotionHumanChain = AutoMovieMotionHumanChain.subject("a").play({
-    name: "stand",
-    template: AutoMovieMotionHumanEveryday.stand,
-    params: { hold: 0.3 },
+function taken(takes: readonly ITake[]): AutoMovieMotionHumanChainCore {
+  let chain: AutoMovieMotionHumanChainCore = AutoMovieMotionHumanChain.subject("a").play({
+    id: "stand",
+    location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 430, column: 5 },
+    ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
   });
   for (const [prop, handle, hand] of takes)
     chain = chain.play({
-      name: "pickUp",
-      template: AutoMovieMotionHumanHandling.pickUp,
-      params: { prop, handle, hand },
+      id: "pickUp",
+      location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 436, column: 7 },
+      ...AutoMovieMotionHumanHandling.pickUp({ prop, handle, hand }),
     });
   return chain;
 }
 
 /** Stand, then close each hand on its prop where it lies, lifting none. */
-function unlifted(takes: readonly ITake[]): AutoMovieMotionHumanChain {
-  let chain: AutoMovieMotionHumanChain = taken([]);
+function unlifted(takes: readonly ITake[]): AutoMovieMotionHumanChainCore {
+  let chain: AutoMovieMotionHumanChainCore = taken([]);
   for (const [prop, handle, hand] of takes)
     chain = chain.play({
-      name: "pickUp",
-      template: AutoMovieMotionHumanHandling.pickUp,
-      params: { prop, handle, hand, lift: 0 },
+      id: "pickUp",
+      location: { file: "packages/motions/src/executable/cases/feature/utensilFeatures.ts", line: 448, column: 7 },
+      ...AutoMovieMotionHumanHandling.pickUp({ prop, handle, hand, lift: 0 }),
     });
   return chain;
 }

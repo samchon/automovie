@@ -16,11 +16,12 @@ export function floorStationFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "floor-burpee",
+      location: { file: "packages/motions/src/executable/cases/feature/floorStationFeatures.ts", line: 19, column: 7 },
       performers: [PERFORMER],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "burpee",
-        template: AutoMovieMotionHumanMat.burpee,
-        params: {
+        id: "burpee",
+        location: { file: "packages/motions/src/executable/cases/feature/floorStationFeatures.ts", line: 23, column: 9 },
+        ...AutoMovieMotionHumanMat.burpee({
           count: 1,
           palms: PALMS,
           toes: TOES,
@@ -41,8 +42,8 @@ export function floorStationFeatures(): readonly IMotionFeatureCase[] {
             absorb: 0.3,
             return: 0.6,
           },
-        },
-      }).node,
+        }),
+      }),
       promises: [
         { type: "order", instants: ["takeoff1", "landed1"] },
         {
@@ -56,18 +57,19 @@ export function floorStationFeatures(): readonly IMotionFeatureCase[] {
     ...(["plank", "downwardDog"] as const).map(
       (kind): IMotionFeatureCase => ({
         name: `floor-hold-${kind}`,
+        location: { file: "packages/motions/src/executable/cases/feature/floorStationFeatures.ts", line: 60, column: 9 },
         performers: [PERFORMER],
         composition: AutoMovieMotionHumanChain.subject("a").play({
-          name: "hold",
-          template: AutoMovieMotionHumanWorkout.floorHold,
-          params: {
+          id: "hold",
+          location: { file: "packages/motions/src/executable/cases/feature/floorStationFeatures.ts", line: 64, column: 11 },
+          ...AutoMovieMotionHumanWorkout.floorHold({
             kind,
             palms: PALMS,
             feet: kind === "plank" ? TOES : SOLES,
             approach: 2,
             hold: 2,
-          },
-        }).node,
+          }),
+        }),
         promises: [
           { type: "order", instants: ["supported", "held"] },
           { type: "last", from: "supported", to: "held", minimum: 2 },

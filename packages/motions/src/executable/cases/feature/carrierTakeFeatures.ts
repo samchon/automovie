@@ -35,13 +35,14 @@ function lifted(): IMotionFeatureCase {
   });
   return {
     name: "handling-take-from-carrier",
+    location: { file: "packages/motions/src/executable/cases/feature/carrierTakeFeatures.ts", line: 38, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     props: [needle],
     composition: AutoMovieMotionHumanChain.subject("a").play({
-      name: "takeFromCarrier",
-      template: AutoMovieMotionHumanHandling.takeFromCarrier,
-      params: { prop: "needle", handle: "grip", hand: "right", lift: 0.1 },
-    }).node,
+      id: "takeFromCarrier",
+      location: { file: "packages/motions/src/executable/cases/feature/carrierTakeFeatures.ts", line: 43, column: 7 },
+      ...AutoMovieMotionHumanHandling.takeFromCarrier({ prop: "needle", handle: "grip", hand: "right", lift: 0.1 }),
+    }),
     promises: [
       {
         type: "travel",

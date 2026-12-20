@@ -158,6 +158,7 @@ function hit(props: {
   };
   return {
     name: props.name,
+    location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 161, column: 5 },
     performers: [{ subject: "a", body: props.body, at: props.at }],
     props: [
       AutoMovieMotionHumanObject.prop(
@@ -175,26 +176,26 @@ function hit(props: {
     ],
     composition: AutoMovieMotionHumanChain.subject("a")
       .play({
-        name: "pickUp",
-        template: AutoMovieMotionHumanHandling.pickUp,
-        params: {
+        id: "pickUp",
+        location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 180, column: 9 },
+        ...AutoMovieMotionHumanHandling.pickUp({
           prop: props.club.prop,
           hand: "right",
           handle: "primaryGrip",
           lift: 0.05,
           use: { tip: "head", line: "forearm" },
-        },
+        }),
       })
       .play({
-        name: "racket",
-        template: AutoMovieMotionHumanSport.racket,
-        params: address(props.club.prop, props.hold),
+        id: "racket",
+        location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 191, column: 9 },
+        ...AutoMovieMotionHumanSport.racket(address(props.club.prop, props.hold)),
       })
       .play({
-        name: "implementHit",
-        template: AutoMovieMotionHumanSport.implementHit,
-        params: props.stroke,
-      }).node,
+        id: "implementHit",
+        location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 196, column: 9 },
+        ...AutoMovieMotionHumanSport.implementHit(props.stroke),
+      }),
     promises: [
       {
         type: "travel",

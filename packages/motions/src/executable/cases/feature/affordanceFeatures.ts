@@ -31,12 +31,13 @@ function operate(
     throw new Error("A staged mark is a point");
   return {
     name: `affordance-${label}`,
+    location: { file: "packages/motions/src/executable/cases/feature/affordanceFeatures.ts", line: 34, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     composition: AutoMovieMotionHumanChain.subject("a").play({
-      name: "operate",
-      template: AutoMovieMotionHumanAffordance.operate,
-      params: { kind: mechanism },
-    }).node,
+      id: "operate",
+      location: { file: "packages/motions/src/executable/cases/feature/affordanceFeatures.ts", line: 38, column: 7 },
+      ...AutoMovieMotionHumanAffordance.operate({ kind: mechanism }),
+    }),
     promises: [
       {
         type: "order",

@@ -34,12 +34,13 @@ function header(): IMotionFeatureCase {
   ).prop;
   return {
     name: "sport-header",
+    location: { file: "packages/motions/src/executable/cases/feature/sportStrikeFeatures.ts", line: 37, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     props: [ball],
     composition: AutoMovieMotionHumanChain.subject("a").play({
-      name: "header",
-      template: AutoMovieMotionHumanSport.header,
-      params: {
+      id: "header",
+      location: { file: "packages/motions/src/executable/cases/feature/sportStrikeFeatures.ts", line: 42, column: 7 },
+      ...AutoMovieMotionHumanSport.header({
         ball: ball.subject,
         target: {
           kind: "point",
@@ -49,8 +50,8 @@ function header(): IMotionFeatureCase {
         impact: 0.4,
         recovery: 0.5,
         speed: 8,
-      },
-    }).node,
+      }),
+    }),
     promises: [
       {
         type: "order",
@@ -83,36 +84,37 @@ function forehand(): IMotionFeatureCase {
   };
   return {
     name: "sport-forehand",
+    location: { file: "packages/motions/src/executable/cases/feature/sportStrikeFeatures.ts", line: 87, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     props: [ball, racket],
     composition: AutoMovieMotionHumanChain.subject("a")
       .play({
-        name: "stand",
-        template: AutoMovieMotionHumanEveryday.stand,
-        params: { hold: 0.3 },
+        id: "stand",
+        location: { file: "packages/motions/src/executable/cases/feature/sportStrikeFeatures.ts", line: 93, column: 9 },
+        ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
       })
       .play({
-        name: "pickUp",
-        template: AutoMovieMotionHumanHandling.pickUp,
-        params: {
+        id: "pickUp",
+        location: { file: "packages/motions/src/executable/cases/feature/sportStrikeFeatures.ts", line: 98, column: 9 },
+        ...AutoMovieMotionHumanHandling.pickUp({
           prop: "racket",
           handle: "grip",
           lift: 0.11,
           use: { tip: "sweetSpot", line: "oblique" },
-        },
+        }),
       })
       .play({
-        name: "forehand",
-        template: AutoMovieMotionHumanSport.forehand,
-        params: {
+        id: "forehand",
+        location: { file: "packages/motions/src/executable/cases/feature/sportStrikeFeatures.ts", line: 108, column: 9 },
+        ...AutoMovieMotionHumanSport.forehand({
           tool: "racket",
           ball: ball.subject,
           target: { kind: "point", frame: "world", at: { x: 0.8, y: 0, z: 5.6 } },
           impact: 0.55,
           recovery: 0.4,
           speed: 8.9,
-        },
-      }).node,
+        }),
+      }),
     promises: [
       {
         type: "order",
@@ -133,12 +135,13 @@ function forehand(): IMotionFeatureCase {
 function stroke(kind: AutoMovieMotionHumanRacketStroke): IMotionFeatureCase {
   return {
     name: `sport-racket-${kind}`,
+    location: { file: "packages/motions/src/executable/cases/feature/sportStrikeFeatures.ts", line: 138, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     composition: AutoMovieMotionHumanChain.subject("a").play({
-      name: "racket",
-      template: AutoMovieMotionHumanSport.racket,
-      params: { kind },
-    }).node,
+      id: "racket",
+      location: { file: "packages/motions/src/executable/cases/feature/sportStrikeFeatures.ts", line: 142, column: 7 },
+      ...AutoMovieMotionHumanSport.racket({ kind }),
+    }),
     promises: [
       {
         type: "order",

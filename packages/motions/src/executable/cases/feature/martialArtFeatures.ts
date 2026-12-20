@@ -11,6 +11,7 @@ export function martialArtFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "martial-horse-stance",
+      location: { file: "packages/motions/src/executable/cases/feature/martialArtFeatures.ts", line: 14, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: form("horseStance"),
       promises: [
@@ -30,6 +31,7 @@ export function martialArtFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "martial-choku-zuki",
+      location: { file: "packages/motions/src/executable/cases/feature/martialArtFeatures.ts", line: 34, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: form("chokuZuki"),
       promises: [
@@ -38,6 +40,7 @@ export function martialArtFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "martial-tai-chi-push",
+      location: { file: "packages/motions/src/executable/cases/feature/martialArtFeatures.ts", line: 43, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: form("taiChiPush"),
       promises: [
@@ -52,10 +55,10 @@ function form(
   kind: "horseStance" | "chokuZuki" | "taiChiPush",
 ): IMotionFeatureCase["composition"] {
   return AutoMovieMotionHumanChain.subject("a").play({
-    name: "martialArt",
-    template: AutoMovieMotionHumanMartialArt.martialArt,
-    params: { kind },
-  }).node;
+    id: "martialArt",
+    location: { file: "packages/motions/src/executable/cases/feature/martialArtFeatures.ts", line: 59, column: 5 },
+    ...AutoMovieMotionHumanMartialArt.martialArt({ kind }),
+  });
 }
 
 /** An event of the form. */

@@ -18,6 +18,7 @@ export function violinFeatures(): readonly IMotionFeatureCase[] {
   return (["down", "up"] as const).map(
     (direction): IMotionFeatureCase => ({
       name: `violin-bow-${direction}`,
+      location: { file: "packages/motions/src/executable/cases/feature/violinFeatures.ts", line: 21, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [
         AutoMovieMotionHumanObject.prop(
@@ -37,15 +38,15 @@ export function violinFeatures(): readonly IMotionFeatureCase[] {
         },
       ],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "bow",
-        template: AutoMovieMotionHumanMusic.bowViolin,
-        params: {
+        id: "bow",
+        location: { file: "packages/motions/src/executable/cases/feature/violinFeatures.ts", line: 42, column: 9 },
+        ...AutoMovieMotionHumanMusic.bowViolin({
           bow: "bow",
           violin: "violin",
           string: "string1",
           direction,
-        },
-      }).node,
+        }),
+      }),
       promises: [
         { type: "order", instants: ["contact", "lift"] },
         {

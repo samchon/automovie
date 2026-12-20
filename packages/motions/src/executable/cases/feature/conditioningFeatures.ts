@@ -17,19 +17,20 @@ export function conditioningFeatures(): readonly IMotionFeatureCase[] {
       const other: AutoMovieHumanSide = lead === "left" ? "right" : "left";
       return {
         name: `conditioning-a-skip-${lead}`,
+        location: { file: "packages/motions/src/executable/cases/feature/conditioningFeatures.ts", line: 20, column: 9 },
         performers: [{ subject: "a", body: "m-average" }],
         composition: AutoMovieMotionHumanChain.subject("a").play({
-          name: "skip",
-          template: AutoMovieMotionHumanWorkout.aSkip,
-          params: {
+          id: "skip",
+          location: { file: "packages/motions/src/executable/cases/feature/conditioningFeatures.ts", line: 24, column: 11 },
+          ...AutoMovieMotionHumanWorkout.aSkip({
             count: 2,
             lead,
             timing: TIMING,
             dip: 20,
             knee: KNEE,
             arms: [45, 20, 90],
-          },
-        }).node,
+          }),
+        }),
         promises: [
           {
             type: "order",

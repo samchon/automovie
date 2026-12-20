@@ -48,6 +48,7 @@ function stroke(): IMotionFeatureCase {
   });
   return {
     name: "handling-write-stroke",
+    location: { file: "packages/motions/src/executable/cases/feature/writingFeatures.ts", line: 51, column: 5 },
     performers: [{ subject: "a", body: "f-average" }],
     props: [
       AutoMovieMotionHumanObject.prop("table", table, {
@@ -66,14 +67,14 @@ function stroke(): IMotionFeatureCase {
     ],
     composition: AutoMovieMotionHumanChain.subject("a")
       .play({
-        name: "pickUp",
-        template: AutoMovieMotionHumanHandling.pickUp,
-        params: { prop: "pen", handle: "grip", hand: "right" },
+        id: "pickUp",
+        location: { file: "packages/motions/src/executable/cases/feature/writingFeatures.ts", line: 71, column: 9 },
+        ...AutoMovieMotionHumanHandling.pickUp({ prop: "pen", handle: "grip", hand: "right" }),
       })
       .play({
-        name: "bring",
-        template: AutoMovieMotionHumanHandling.bring,
-        params: {
+        id: "bring",
+        location: { file: "packages/motions/src/executable/cases/feature/writingFeatures.ts", line: 76, column: 9 },
+        ...AutoMovieMotionHumanHandling.bring({
           hands: {
             right: {
               prop: "pen",
@@ -88,12 +89,12 @@ function stroke(): IMotionFeatureCase {
               },
             },
           },
-        },
+        }),
       })
       .play({
-        name: "write",
-        template: AutoMovieMotionHumanHeldTool.write,
-        params: {
+        id: "write",
+        location: { file: "packages/motions/src/executable/cases/feature/writingFeatures.ts", line: 96, column: 9 },
+        ...AutoMovieMotionHumanHeldTool.write({
           tool: "pen",
           tip: "face",
           side: "right",
@@ -107,8 +108,8 @@ function stroke(): IMotionFeatureCase {
           lifted: { x: 0.007, y: 0.018, z: -0.018 },
           approach: 0.2,
           lift: 0.25,
-        },
-      }).node,
+        }),
+      }),
     promises: [
       { type: "order", instants: [at("strokeStart"), at("strokeEnd")] },
       {

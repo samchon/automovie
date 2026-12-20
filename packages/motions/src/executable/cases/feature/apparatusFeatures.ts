@@ -24,19 +24,20 @@ export function apparatusFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "apparatus-hold-bar",
+      location: { file: "packages/motions/src/executable/cases/feature/apparatusFeatures.ts", line: 27, column: 7 },
       performers: [PERFORMER],
       props: [bar()],
       composition: hung().play({
-        name: "hold",
-        template: AutoMovieMotionHumanApparatus.hold,
-        params: {
+        id: "hold",
+        location: { file: "packages/motions/src/executable/cases/feature/apparatusFeatures.ts", line: 32, column: 9 },
+        ...AutoMovieMotionHumanApparatus.hold({
           apparatus: "bar",
           left: BAR,
           right: BAR,
           approach: 0.8,
           hold: 2,
-        },
-      }).node,
+        }),
+      }),
       promises: [
         { type: "order", instants: ["supported", "held"] },
         { type: "last", from: "supported", to: "held", minimum: 2 },
@@ -46,18 +47,19 @@ export function apparatusFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "apparatus-ring-hang",
+      location: { file: "packages/motions/src/executable/cases/feature/apparatusFeatures.ts", line: 50, column: 7 },
       performers: [PERFORMER],
       props: [rings()],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "hangRings",
-        template: AutoMovieMotionHumanWorkout.hangRings,
-        params: {
+        id: "hangRings",
+        location: { file: "packages/motions/src/executable/cases/feature/apparatusFeatures.ts", line: 55, column: 9 },
+        ...AutoMovieMotionHumanWorkout.hangRings({
           left: { type: "site", entity: "rings", site: "leftGrip" },
           right: { type: "site", entity: "rings", site: "rightGrip" },
           approach: 0.8,
           hold: 2,
-        },
-      }).node,
+        }),
+      }),
       promises: [
         { type: "order", instants: ["supported", "held"] },
         {
@@ -81,13 +83,14 @@ export function apparatusFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "apparatus-dead-hang",
+      location: { file: "packages/motions/src/executable/cases/feature/apparatusFeatures.ts", line: 86, column: 7 },
       performers: [PERFORMER],
       props: [bar()],
       composition: hung().play({
-        name: "deadHang",
-        template: AutoMovieMotionHumanWorkout.deadHang,
-        params: { left: BAR, right: BAR, approach: 0.8, hold: 2 },
-      }).node,
+        id: "deadHang",
+        location: { file: "packages/motions/src/executable/cases/feature/apparatusFeatures.ts", line: 91, column: 9 },
+        ...AutoMovieMotionHumanWorkout.deadHang({ left: BAR, right: BAR, approach: 0.8, hold: 2 }),
+      }),
       promises: [
         { type: "order", instants: [deadHang("supported"), deadHang("held")] },
         {
@@ -103,20 +106,21 @@ export function apparatusFeatures(): readonly IMotionFeatureCase[] {
     ...([20, 60] as const).map(
       (amplitude): IMotionFeatureCase => ({
         name: `apparatus-swing-${amplitude}`,
+        location: { file: "packages/motions/src/executable/cases/feature/apparatusFeatures.ts", line: 109, column: 9 },
         performers: [PERFORMER],
         props: [bar()],
         composition: hung().play({
-          name: "swing",
-          template: AutoMovieMotionHumanApparatus.swing,
-          params: {
+          id: "swing",
+          location: { file: "packages/motions/src/executable/cases/feature/apparatusFeatures.ts", line: 114, column: 11 },
+          ...AutoMovieMotionHumanApparatus.swing({
             grips: [
               { side: "left", target: BAR },
               { side: "right", target: BAR },
             ],
             amplitude,
             seconds: 4,
-          },
-        }).node,
+          }),
+        }),
         promises: [
           { type: "order", instants: ["bottom1", "bottom2"] },
           // The swing starts at its turning point, away from the plumb line.
@@ -178,9 +182,9 @@ function grips(
 /** The performer takes the bar and stays hanging from it. */
 function hung() {
   return AutoMovieMotionHumanChain.subject("a").play({
-    name: "takeBar",
-    template: AutoMovieMotionHumanBar.pullUp,
-    params: { bar: BAR, count: 1, stay: true },
+    id: "takeBar",
+    location: { file: "packages/motions/src/executable/cases/feature/apparatusFeatures.ts", line: 186, column: 5 },
+    ...AutoMovieMotionHumanBar.pullUp({ bar: BAR, count: 1, stay: true }),
   });
 }
 

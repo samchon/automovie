@@ -35,6 +35,7 @@ function pageTurns(
   return (["right", "left"] as const).map(
     (side): IMotionFeatureCase => ({
       name: `finger-turn-page-${side}`,
+      location: { file: "packages/motions/src/executable/cases/feature/fingerFeatures.ts", line: 38, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [
         AutoMovieMotionHumanObject.prop(
@@ -45,22 +46,22 @@ function pageTurns(
       ],
       composition: AutoMovieMotionHumanChain.subject("a")
         .play({
-          name: "stand",
-          template: AutoMovieMotionHumanEveryday.stand,
-          params: { hold: 0.3 },
+          id: "stand",
+          location: { file: "packages/motions/src/executable/cases/feature/fingerFeatures.ts", line: 50, column: 11 },
+          ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
         })
         .play({
-          name: "turnPage",
-          template: AutoMovieMotionHumanFingerActs.turnPage,
-          params: {
+          id: "turnPage",
+          location: { file: "packages/motions/src/executable/cases/feature/fingerFeatures.ts", line: 55, column: 11 },
+          ...AutoMovieMotionHumanFingerActs.turnPage({
             book: "book",
             side,
             angle: 150,
             approach: 0.6,
             turn: 0.8,
             recover: 0.5,
-          },
-        }).node,
+          }),
+        }),
       promises: [
         { type: "order", instants: [event("pageHeld"), event("pageTurned")] },
         {
@@ -129,6 +130,7 @@ function placements(): readonly IMotionFeatureCase[] {
     });
     return {
       name: row.name,
+      location: { file: "packages/motions/src/executable/cases/feature/fingerFeatures.ts", line: 133, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [held(row.piece, row.model)],
       composition: AutoMovieMotionHumanChain.subject("a").play({
@@ -149,7 +151,7 @@ function placements(): readonly IMotionFeatureCase[] {
           hold: 0.2,
           recover: 0.5,
         },
-      }).node,
+      }),
       promises: [
         {
           type: "order",
@@ -196,20 +198,21 @@ function twisted(): IMotionFeatureCase {
   };
   return {
     name: "finger-regrasp-twist",
+    location: { file: "packages/motions/src/executable/cases/feature/fingerFeatures.ts", line: 201, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     props: [
       held("pen", requireArchetypeFixture(AutoMovieArchetypePen.create())),
     ],
     composition: AutoMovieMotionHumanChain.subject("a").play({
-      name: "regrasp",
-      template: AutoMovieMotionHumanFingerActs.regrasp,
-      params: {
+      id: "regrasp",
+      location: { file: "packages/motions/src/executable/cases/feature/fingerFeatures.ts", line: 208, column: 7 },
+      ...AutoMovieMotionHumanFingerActs.regrasp({
         prop: "pen",
         side: "right",
         move: { type: "twist", axis: "grip", angle: 90 },
         duration: 0.6,
-      },
-    }).node,
+      }),
+    }),
     promises: [
       {
         type: "contact",

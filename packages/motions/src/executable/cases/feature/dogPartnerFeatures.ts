@@ -14,6 +14,7 @@ export function dogPartnerFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "scene-dog-partner-touch",
+      location: { file: "packages/motions/src/executable/cases/feature/dogPartnerFeatures.ts", line: 17, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [
         AutoMovieMotionHumanObject.prop(
@@ -38,7 +39,7 @@ export function dogPartnerFeatures(): readonly IMotionFeatureCase[] {
           site: "lead",
           touch: true,
         },
-      ).node,
+      ),
       promises: [
         {
           type: "travel",

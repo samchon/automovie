@@ -13,11 +13,12 @@ export function expressiveFeatures(): readonly IMotionFeatureCase[] {
   return (["left", "right"] as const).map(
     (side): IMotionFeatureCase => ({
       name: `expressive-mime-wall-${side}`,
+      location: { file: "packages/motions/src/executable/cases/feature/expressiveFeatures.ts", line: 16, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "mimeWall",
-        template: AutoMovieMotionHumanExpressive.mimeWall,
-        params: {
+        id: "mimeWall",
+        location: { file: "packages/motions/src/executable/cases/feature/expressiveFeatures.ts", line: 20, column: 9 },
+        ...AutoMovieMotionHumanExpressive.mimeWall({
           side,
           wall: {
             type: "world",
@@ -26,8 +27,8 @@ export function expressiveFeatures(): readonly IMotionFeatureCase[] {
           approach: 0.8,
           hold: 1,
           recover: 0.8,
-        },
-      }).node,
+        }),
+      }),
       promises: [
         { type: "order", instants: ["wallTouched", "wallReleased"] },
         {

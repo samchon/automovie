@@ -12,6 +12,7 @@ import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompil
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
@@ -29,9 +30,10 @@ export function custodyFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "custody-bend-pole",
+      location: { file: "packages/motions/src/executable/cases/feature/custodyFeatures.ts", line: 33, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [standing(pole, top)],
-      composition: taken().play(bendOf(planted(top, 0.96))).node,
+      composition: taken().play(bendOf(planted(top, 0.96))),
       promises: [
         // While it bends, the tip stays on its plant, the top grip stays in
         // the hand and the grip stays open: the pole is shorter than a
@@ -60,26 +62,27 @@ export function custodyFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "custody-bend-pole-beyond-its-length",
+      location: { file: "packages/motions/src/executable/cases/feature/custodyFeatures.ts", line: 65, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [standing(pole, top)],
-      composition: taken().play(bendOf(planted(top, 1 + FAR))).node,
+      composition: taken().play(bendOf(planted(top, 1 + FAR))),
       promises: [{ type: "refuse", axis: "groups[1][0].props.plant" }],
     },
   ];
 }
 
 /** The right hand takes the pole by its top grip, as it stands. */
-function taken(): AutoMovieMotionHumanChain {
+function taken(): AutoMovieMotionHumanChainCore {
   return AutoMovieMotionHumanChain.subject("a")
     .play({
-      name: "stand",
-      template: AutoMovieMotionHumanEveryday.stand,
-      params: { hold: 0.3 },
+      id: "stand",
+      location: { file: "packages/motions/src/executable/cases/feature/custodyFeatures.ts", line: 79, column: 7 },
+      ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
     })
     .play({
-      name: "pickUp",
-      template: AutoMovieMotionHumanHandling.pickUp,
-      params: { prop: "pole", handle: "topGrip", hand: "right", lift: 0 },
+      id: "pickUp",
+      location: { file: "packages/motions/src/executable/cases/feature/custodyFeatures.ts", line: 84, column: 7 },
+      ...AutoMovieMotionHumanHandling.pickUp({ prop: "pole", handle: "topGrip", hand: "right", lift: 0 }),
     });
 }
 

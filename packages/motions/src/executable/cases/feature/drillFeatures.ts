@@ -18,16 +18,17 @@ export function drillFeatures(): readonly IMotionFeatureCase[] {
     KINDS.map(
       (kind): IMotionFeatureCase => ({
         name: `drill-${kind}-${side}`,
+        location: { file: "packages/motions/src/executable/cases/feature/drillFeatures.ts", line: 21, column: 9 },
         performers: [{ subject: "a", body: "m-average" }],
         composition: AutoMovieMotionHumanChain.subject("a").play({
-          name: "drill",
-          template: AutoMovieMotionHumanDrill.drill,
-          params: {
+          id: "drill",
+          location: { file: "packages/motions/src/executable/cases/feature/drillFeatures.ts", line: 25, column: 11 },
+          ...AutoMovieMotionHumanDrill.drill({
             kind,
             side,
             ...(REPEATED.includes(kind) ? { count: 2 } : { hold: HOLD }),
-          },
-        }).node,
+          }),
+        }),
         promises: [...cues(kind), ...observe(kind, side), END],
       }),
     ),

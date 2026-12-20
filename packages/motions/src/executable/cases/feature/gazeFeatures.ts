@@ -34,12 +34,13 @@ export function gazeFeatures(): readonly IMotionFeatureCase[] {
       // A look with no cue goes only to a place the performer knows, within the
       // field of its sight: a target behind the shoulder is refused as unseen.
       name: "gaze-look-refuses-unseen-target",
+      location: { file: "packages/motions/src/executable/cases/feature/gazeFeatures.ts", line: 37, column: 7 },
       performers: [PERFORMER],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "look",
-        template: AutoMovieMotionHumanEveryday.look,
-        params: { target: from(at(120)), recruit: "trunk", duration: 2 },
-      }).node,
+        id: "look",
+        location: { file: "packages/motions/src/executable/cases/feature/gazeFeatures.ts", line: 41, column: 9 },
+        ...AutoMovieMotionHumanEveryday.look({ target: from(at(120)), recruit: "trunk", duration: 2 }),
+      }),
       promises: [{ type: "refuse", axis: "operands[0].props.target" }],
     },
     ...(
@@ -50,17 +51,18 @@ export function gazeFeatures(): readonly IMotionFeatureCase[] {
     ).map(
       ([recruit, degrees, cue]): IMotionFeatureCase => ({
         name: `gaze-look-${recruit}-${degrees}`,
+        location: { file: "packages/motions/src/executable/cases/feature/gazeFeatures.ts", line: 54, column: 9 },
         performers: [PERFORMER],
         composition: AutoMovieMotionHumanChain.subject("a").play({
-          name: "look",
-          template: AutoMovieMotionHumanEveryday.look,
-          params: {
+          id: "look",
+          location: { file: "packages/motions/src/executable/cases/feature/gazeFeatures.ts", line: 58, column: 11 },
+          ...AutoMovieMotionHumanEveryday.look({
             target: from(at(degrees)),
             recruit,
             duration: 2,
             ...(cue === undefined ? {} : { cue }),
-          },
-        }).node,
+          }),
+        }),
         promises: [
           { type: "order", instants: ["gazeOn", "settled"] },
           // A recruited part turns after the eyes have arrived.
@@ -82,12 +84,13 @@ export function gazeFeatures(): readonly IMotionFeatureCase[] {
     ...(["seen", "signal"] as const).map(
       (cue): IMotionFeatureCase => ({
         name: `gaze-look-cued-${cue}`,
+        location: { file: "packages/motions/src/executable/cases/feature/gazeFeatures.ts", line: 87, column: 9 },
         performers: [PERFORMER],
         composition: AutoMovieMotionHumanChain.subject("a").play({
-          name: "look",
-          template: AutoMovieMotionHumanEveryday.look,
-          params: { target: from(at(120)), recruit: "trunk", cue, duration: 2 },
-        }).node,
+          id: "look",
+          location: { file: "packages/motions/src/executable/cases/feature/gazeFeatures.ts", line: 91, column: 11 },
+          ...AutoMovieMotionHumanEveryday.look({ target: from(at(120)), recruit: "trunk", cue, duration: 2 }),
+        }),
         promises: [
           { type: "order", instants: [START, "gazeOn", "settled", END] },
           // The cue's reaction time passes before the eyes move.
@@ -105,6 +108,7 @@ export function gazeFeatures(): readonly IMotionFeatureCase[] {
     ...(["novice", "elite"] as const).map(
       (level): IMotionFeatureCase => ({
         name: `gaze-quiet-eye-${level}`,
+        location: { file: "packages/motions/src/executable/cases/feature/gazeFeatures.ts", line: 111, column: 9 },
         performers: [{ ...PERFORMER, proficiency: { type: "level", level } }],
         composition: AutoMovieMotionHumanChain.subject("a").play({
           name: "aimed",
@@ -114,7 +118,7 @@ export function gazeFeatures(): readonly IMotionFeatureCase[] {
             quiet: { opens: "approach", decisive: "contact" },
           }),
           params: {},
-        }).node,
+        }),
         promises: [
           // The eyes are on the target before the aimed movement opens and
           // stay on it past the decisive instant; nothing moves before the act.
@@ -140,6 +144,7 @@ export function gazeFeatures(): readonly IMotionFeatureCase[] {
       // The same act by two performers: the elite's eyes are on the target
       // earlier than the novice's, by the longer quiet-eye lead.
       name: "gaze-quiet-eye-skill",
+      location: { file: "packages/motions/src/executable/cases/feature/gazeFeatures.ts", line: 147, column: 7 },
       performers: [
         {
           subject: "novice",
@@ -156,22 +161,19 @@ export function gazeFeatures(): readonly IMotionFeatureCase[] {
           proficiency: { type: "level", level: "elite" },
         },
       ],
-      composition: {
-        type: "parallel",
-        parts: (["novice", "elite"] as const).map(
-          (subject) =>
-            AutoMovieMotionHumanChain.subject(subject).play({
-              name: "aimed",
-              anchor: subject,
-              template: act({
-                target: world(at(30)),
-                recruit: "eyes",
-                quiet: { opens: "approach", decisive: "contact" },
-              }),
-              params: {},
-            }).node,
-        ),
-      },
+      composition: (["novice", "elite"] as const).map(
+        (subject) =>
+          AutoMovieMotionHumanChain.subject(subject).play({
+            name: "aimed",
+            anchor: subject,
+            template: act({
+              target: world(at(30)),
+              recruit: "eyes",
+              quiet: { opens: "approach", decisive: "contact" },
+            }),
+            params: {},
+          }),
+      ),
       promises: [
         {
           type: "last",
@@ -190,6 +192,7 @@ export function gazeFeatures(): readonly IMotionFeatureCase[] {
     ).map(
       ([recruit, degrees]): IMotionFeatureCase => ({
         name: `gaze-hanging-arms-${recruit}-${degrees}`,
+        location: { file: "packages/motions/src/executable/cases/feature/gazeFeatures.ts", line: 195, column: 9 },
         performers: [PERFORMER],
         composition: AutoMovieMotionHumanChain.subject("a").play({
           name: "turning",
@@ -199,7 +202,7 @@ export function gazeFeatures(): readonly IMotionFeatureCase[] {
             hanging: ["left", "right"],
           }),
           params: {},
-        }).node,
+        }),
         promises: [
           { type: "order", instants: ["gazeOn", "settled"] },
           // The arms are let out only when the look turns the trunk; they never

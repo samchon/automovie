@@ -31,17 +31,18 @@ export function matFeatures(): readonly IMotionFeatureCase[] {
             : [];
       return {
         name: `mat-push-up-${variant}`,
+        location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 34, column: 9 },
         performers: [PERFORMER],
         ...(props.length === 0 ? {} : { props }),
         composition: AutoMovieMotionHumanChain.subject("a").play({
-          name: "pushUp",
-          template: AutoMovieMotionHumanMat.pushUp,
-          params: {
+          id: "pushUp",
+          location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 39, column: 11 },
+          ...AutoMovieMotionHumanMat.pushUp({
             count: 2,
             variant,
             ...(props.length === 0 ? {} : { on: BENCH }),
-          },
-        }).node,
+          }),
+        }),
         promises: [
           {
             type: "order",
@@ -60,12 +61,13 @@ export function matFeatures(): readonly IMotionFeatureCase[] {
     ...(["left", "right"] as const satisfies readonly AutoMovieHumanSide[]).map(
       (side): IMotionFeatureCase => ({
         name: `mat-side-plank-${side}`,
+        location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 64, column: 9 },
         performers: [PERFORMER],
         composition: AutoMovieMotionHumanChain.subject("a").play({
-          name: "sidePlank",
-          template: AutoMovieMotionHumanMat.sidePlank,
-          params: { hold: 2, side },
-        }).node,
+          id: "sidePlank",
+          location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 68, column: 11 },
+          ...AutoMovieMotionHumanMat.sidePlank({ hold: 2, side }),
+        }),
         promises: [
           { type: "order", instants: [...DOWN, "sided", "held"] },
           { type: "last", from: "sided", to: "held", minimum: 2 },
@@ -89,12 +91,13 @@ export function matFeatures(): readonly IMotionFeatureCase[] {
     ),
     {
       name: "mat-sun-salutation",
+      location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 94, column: 7 },
       performers: [PERFORMER],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "sunSalutation",
-        template: AutoMovieMotionHumanMat.sunSalutation,
-        params: { hold: 1 },
-      }).node,
+        id: "sunSalutation",
+        location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 98, column: 9 },
+        ...AutoMovieMotionHumanMat.sunSalutation({ hold: 1 }),
+      }),
       promises: [
         {
           type: "order",
@@ -113,12 +116,13 @@ export function matFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "mat-plank",
+      location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 119, column: 7 },
       performers: [PERFORMER],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "plank",
-        template: AutoMovieMotionHumanMat.plank,
-        params: { hold: 2 },
-      }).node,
+        id: "plank",
+        location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 123, column: 9 },
+        ...AutoMovieMotionHumanMat.plank({ hold: 2 }),
+      }),
       promises: [
         { type: "order", instants: [...DOWN, "held"] },
         { type: "last", from: "plank", to: "held", minimum: 2 },
@@ -128,12 +132,13 @@ export function matFeatures(): readonly IMotionFeatureCase[] {
     ...SETS.map(
       ([name, template, events, moves]): IMotionFeatureCase => ({
         name: `mat-${name}`,
+        location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 135, column: 9 },
         performers: [PERFORMER],
         composition: AutoMovieMotionHumanChain.subject("a").play({
           name,
           template,
           params: { count: 2 },
-        }).node,
+        }),
         promises: [
           {
             type: "order",

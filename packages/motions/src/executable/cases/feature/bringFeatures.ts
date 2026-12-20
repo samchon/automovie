@@ -70,39 +70,40 @@ export function bringFeatures(): readonly IMotionFeatureCase[] {
     during: { type: "at", instants: [arrived, { type: "film", bound: "end" }] },
   });
   const take = (prop: string, hand: AutoMovieHumanSide) => ({
-    name: "pickUp",
-    template: AutoMovieMotionHumanHandling.pickUp,
-    params: {
+    id: "pickUp",
+    location: { file: "packages/motions/src/executable/cases/feature/bringFeatures.ts", line: 74, column: 5 },
+    ...AutoMovieMotionHumanHandling.pickUp({
       prop,
       handle: "grip",
       hand,
       use: { tip: "tip", line: "forearm" as const },
-    },
+    }),
   });
   return [
     {
       name: "handling-bring-needle-tips",
+      location: { file: "packages/motions/src/executable/cases/feature/bringFeatures.ts", line: 85, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [resting, working],
       composition: AutoMovieMotionHumanChain.subject("a")
         .play({
-          name: "stand",
-          template: AutoMovieMotionHumanEveryday.stand,
-          params: { hold: 0.3 },
+          id: "stand",
+          location: { file: "packages/motions/src/executable/cases/feature/bringFeatures.ts", line: 91, column: 11 },
+          ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
         })
         .play(take("resting", "left"))
         .play(take("tool", "right"))
         .play({
-          name: "bring",
-          template: AutoMovieMotionHumanHandling.bring,
-          params: {
+          id: "bring",
+          location: { file: "packages/motions/src/executable/cases/feature/bringFeatures.ts", line: 98, column: 11 },
+          ...AutoMovieMotionHumanHandling.bring({
             hands: {
               left: present(resting, crossing, turn(-45)),
               right: present(working, opened, turn(45)),
             },
             hold: 0.5,
-          },
-        }).node,
+          }),
+        }),
       promises: [tipOn("resting", crossing), tipOn("tool", opened)],
     },
   ];

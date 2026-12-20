@@ -21,13 +21,14 @@ export function firearmFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "firearm-draw",
+      location: { file: "packages/motions/src/executable/cases/feature/firearmFeatures.ts", line: 24, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [pistol()],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "draw",
-        template: AutoMovieMotionHumanFirearm.draw,
-        params: { prop: "gun", hand: "right" },
-      }).node,
+        id: "draw",
+        location: { file: "packages/motions/src/executable/cases/feature/firearmFeatures.ts", line: 29, column: 9 },
+        ...AutoMovieMotionHumanFirearm.draw({ prop: "gun", hand: "right" }),
+      }),
       promises: [
         gripped({ type: "film", bound: "end" }, true),
         {
@@ -42,21 +43,22 @@ export function firearmFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "firearm-holster",
+      location: { file: "packages/motions/src/executable/cases/feature/firearmFeatures.ts", line: 46, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [inHand()],
       // The holster at the right hip, beside the hips' joint.
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "holster",
-        template: AutoMovieMotionHumanFirearm.holster,
-        params: {
+        id: "holster",
+        location: { file: "packages/motions/src/executable/cases/feature/firearmFeatures.ts", line: 52, column: 9 },
+        ...AutoMovieMotionHumanFirearm.holster({
           prop: "gun",
           hand: "right",
           on: {
             bone: "hips",
             offset: { position: { x: -0.2, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
           },
-        },
-      }).node,
+        }),
+      }),
       promises: [
         gripped({ type: "film", bound: "start" }, true),
         gripped({ type: "film", bound: "end" }, false),
@@ -65,13 +67,14 @@ export function firearmFeatures(): readonly IMotionFeatureCase[] {
     ...(["aim", "highReady", "lowReady"] as const).map(
       (carriage): IMotionFeatureCase => ({
         name: `firearm-present-${carriage}`,
+        location: { file: "packages/motions/src/executable/cases/feature/firearmFeatures.ts", line: 70, column: 9 },
         performers: [{ subject: "a", body: "m-average" }],
         props: [inHand()],
         composition: AutoMovieMotionHumanChain.subject("a").play({
-          name: "present",
-          template: AutoMovieMotionHumanFirearm.present,
-          params: { gun: "gun", target: TARGET, carriage, hold: 0.6 },
-        }).node,
+          id: "present",
+          location: { file: "packages/motions/src/executable/cases/feature/firearmFeatures.ts", line: 75, column: 11 },
+          ...AutoMovieMotionHumanFirearm.present({ gun: "gun", target: TARGET, carriage, hold: 0.6 }),
+        }),
         promises: [
           {
             type: "order",
@@ -83,13 +86,14 @@ export function firearmFeatures(): readonly IMotionFeatureCase[] {
     ),
     {
       name: "firearm-fire",
+      location: { file: "packages/motions/src/executable/cases/feature/firearmFeatures.ts", line: 89, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [inHand()],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "fire",
-        template: AutoMovieMotionHumanFirearm.fire,
-        params: { gun: "gun", target: TARGET },
-      }).node,
+        id: "fire",
+        location: { file: "packages/motions/src/executable/cases/feature/firearmFeatures.ts", line: 94, column: 9 },
+        ...AutoMovieMotionHumanFirearm.fire({ gun: "gun", target: TARGET }),
+      }),
       promises: [
         { type: "order", instants: [at("fire", "break"), at("fire", "risen")] },
         gripped(at("fire", "risen"), true),
@@ -97,12 +101,13 @@ export function firearmFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "firearm-surrender",
+      location: { file: "packages/motions/src/executable/cases/feature/firearmFeatures.ts", line: 104, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "surrender",
-        template: AutoMovieMotionHumanFirearm.surrender,
-        params: { hold: 1.2 },
-      }).node,
+        id: "surrender",
+        location: { file: "packages/motions/src/executable/cases/feature/firearmFeatures.ts", line: 108, column: 9 },
+        ...AutoMovieMotionHumanFirearm.surrender({ hold: 1.2 }),
+      }),
       promises: (["leftHand", "rightHand"] as const).map((part) => ({
         type: "contact",
         part,

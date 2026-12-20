@@ -6,6 +6,7 @@ import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanArchery } from "../../../templates/archery/AutoMovieMotionHumanArchery";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
@@ -22,9 +23,10 @@ export function archeryFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "archery-quiver-draw",
+      location: { file: "packages/motions/src/executable/cases/feature/archeryFeatures.ts", line: 26, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [bow(), arrow()],
-      composition: ready().node,
+      composition: ready(),
       promises: [
         {
           type: "contact",
@@ -46,13 +48,14 @@ export function archeryFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "archery-nock",
+      location: { file: "packages/motions/src/executable/cases/feature/archeryFeatures.ts", line: 51, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [bow(), arrow()],
       composition: ready().play({
-        name: "nock",
-        template: AutoMovieMotionHumanArchery.nock,
-        params: { bow: "bow", arrow: "arrow" },
-      }).node,
+        id: "nock",
+        location: { file: "packages/motions/src/executable/cases/feature/archeryFeatures.ts", line: 56, column: 9 },
+        ...AutoMovieMotionHumanArchery.nock({ bow: "bow", arrow: "arrow" }),
+      }),
       promises: [
         {
           type: "meet",
@@ -68,19 +71,20 @@ export function archeryFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "archery-draw",
+      location: { file: "packages/motions/src/executable/cases/feature/archeryFeatures.ts", line: 74, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [bow(), arrow()],
       composition: ready()
         .play({
-          name: "nock",
-          template: AutoMovieMotionHumanArchery.nock,
-          params: { bow: "bow", arrow: "arrow" },
+          id: "nock",
+          location: { file: "packages/motions/src/executable/cases/feature/archeryFeatures.ts", line: 80, column: 11 },
+          ...AutoMovieMotionHumanArchery.nock({ bow: "bow", arrow: "arrow" }),
         })
         .play({
-          name: "drawBow",
-          template: AutoMovieMotionHumanArchery.drawBow,
-          params: { bow: "bow" },
-        }).node,
+          id: "drawBow",
+          location: { file: "packages/motions/src/executable/cases/feature/archeryFeatures.ts", line: 85, column: 11 },
+          ...AutoMovieMotionHumanArchery.drawBow({ bow: "bow" }),
+        }),
       promises: [
         {
           type: "meet",
@@ -96,24 +100,25 @@ export function archeryFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "archery-loose",
+      location: { file: "packages/motions/src/executable/cases/feature/archeryFeatures.ts", line: 103, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [bow(), arrow()],
       composition: ready()
         .play({
-          name: "nock",
-          template: AutoMovieMotionHumanArchery.nock,
-          params: { bow: "bow", arrow: "arrow" },
+          id: "nock",
+          location: { file: "packages/motions/src/executable/cases/feature/archeryFeatures.ts", line: 109, column: 11 },
+          ...AutoMovieMotionHumanArchery.nock({ bow: "bow", arrow: "arrow" }),
         })
         .play({
-          name: "drawBow",
-          template: AutoMovieMotionHumanArchery.drawBow,
-          params: { bow: "bow" },
+          id: "drawBow",
+          location: { file: "packages/motions/src/executable/cases/feature/archeryFeatures.ts", line: 114, column: 11 },
+          ...AutoMovieMotionHumanArchery.drawBow({ bow: "bow" }),
         })
         .play({
-          name: "loose",
-          template: AutoMovieMotionHumanArchery.loose,
-          params: { bow: "bow", arrow: "arrow", speed: ARROW_SPEED },
-        }).node,
+          id: "loose",
+          location: { file: "packages/motions/src/executable/cases/feature/archeryFeatures.ts", line: 119, column: 11 },
+          ...AutoMovieMotionHumanArchery.loose({ bow: "bow", arrow: "arrow", speed: ARROW_SPEED }),
+        }),
       promises: [
         {
           type: "order",
@@ -141,22 +146,22 @@ export function archeryFeatures(): readonly IMotionFeatureCase[] {
 }
 
 /** The archer stands, takes the bow in the left hand and the arrow in the right. */
-function ready(): AutoMovieMotionHumanChain {
+function ready(): AutoMovieMotionHumanChainCore {
   return AutoMovieMotionHumanChain.subject("a")
     .play({
-      name: "stand",
-      template: AutoMovieMotionHumanEveryday.stand,
-      params: { hold: 0.3 },
+      id: "stand",
+      location: { file: "packages/motions/src/executable/cases/feature/archeryFeatures.ts", line: 153, column: 7 },
+      ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
     })
     .play({
-      name: "pickUpBow",
-      template: AutoMovieMotionHumanHandling.pickUp,
-      params: { prop: "bow", handle: "grip", hand: "left", lift: 0 },
+      id: "pickUpBow",
+      location: { file: "packages/motions/src/executable/cases/feature/archeryFeatures.ts", line: 158, column: 7 },
+      ...AutoMovieMotionHumanHandling.pickUp({ prop: "bow", handle: "grip", hand: "left", lift: 0 }),
     })
     .play({
-      name: "quiverDraw",
-      template: AutoMovieMotionHumanArchery.quiverDraw,
-      params: { arrow: "arrow", bow: "bow" },
+      id: "quiverDraw",
+      location: { file: "packages/motions/src/executable/cases/feature/archeryFeatures.ts", line: 163, column: 7 },
+      ...AutoMovieMotionHumanArchery.quiverDraw({ arrow: "arrow", bow: "bow" }),
     });
 }
 

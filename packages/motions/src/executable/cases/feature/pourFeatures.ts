@@ -26,6 +26,7 @@ export function pourFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "handling-pour-into-cup",
+      location: { file: "packages/motions/src/executable/cases/feature/pourFeatures.ts", line: 29, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [
         {
@@ -47,9 +48,9 @@ export function pourFeatures(): readonly IMotionFeatureCase[] {
         ),
       ],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "pour",
-        template: AutoMovieMotionHumanHandling.pour,
-        params: {
+        id: "pour",
+        location: { file: "packages/motions/src/executable/cases/feature/pourFeatures.ts", line: 52, column: 9 },
+        ...AutoMovieMotionHumanHandling.pour({
           source: "pitcher",
           target: "cup",
           tilt: 70,
@@ -65,8 +66,8 @@ export function pourFeatures(): readonly IMotionFeatureCase[] {
           targetMl: 0,
           capacityMl: 250,
           transferMl: 150,
-        },
-      }).node,
+        }),
+      }),
       promises: [
         { type: "order", instants: [event("flowStart"), event("flowEnd")] },
         {

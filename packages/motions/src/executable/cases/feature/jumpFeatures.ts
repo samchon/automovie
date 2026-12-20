@@ -9,12 +9,13 @@ export function jumpFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "jump-forward",
+      location: { file: "packages/motions/src/executable/cases/feature/jumpFeatures.ts", line: 12, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "jump",
-        template: AutoMovieMotionHumanJumping.jump,
-        params: { to: MARK },
-      }).node,
+        id: "jump",
+        location: { file: "packages/motions/src/executable/cases/feature/jumpFeatures.ts", line: 16, column: 9 },
+        ...AutoMovieMotionHumanJumping.jump({ to: MARK }),
+      }),
       promises: [
         {
           type: "height",

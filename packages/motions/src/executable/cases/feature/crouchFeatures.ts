@@ -25,12 +25,13 @@ function crouch(depth: IAutoMovieMotionHumanCrouch.IParams["depth"]): IMotionFea
   const lowest: IMotionFeatureCase.Span = { type: "at", instants: ["lowest"] };
   return {
     name: `crouch-${depth}`,
+    location: { file: "packages/motions/src/executable/cases/feature/crouchFeatures.ts", line: 28, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     composition: AutoMovieMotionHumanChain.subject("a").play({
-      name: "crouch",
-      template: AutoMovieMotionHumanEveryday.crouch,
-      params: { depth } satisfies IAutoMovieMotionHumanCrouch.IParams,
-    }).node,
+      id: "crouch",
+      location: { file: "packages/motions/src/executable/cases/feature/crouchFeatures.ts", line: 32, column: 7 },
+      ...AutoMovieMotionHumanEveryday.crouch({ depth } satisfies IAutoMovieMotionHumanCrouch.IParams),
+    }),
     promises: [
       { type: "order", instants: ["descend", "lowest", "ascend"] },
       ...(["leftLowerLeg", "rightLowerLeg"] as const).map(
@@ -56,12 +57,13 @@ function kneel(kind: IAutoMovieMotionHumanKneel.IParams["kind"]): IMotionFeature
   };
   return {
     name: `kneel-${kind}`,
+    location: { file: "packages/motions/src/executable/cases/feature/crouchFeatures.ts", line: 60, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     composition: AutoMovieMotionHumanChain.subject("a").play({
-      name: "kneel",
-      template: AutoMovieMotionHumanEveryday.kneel,
-      params: { kind, knee: "right" } satisfies IAutoMovieMotionHumanKneel.IParams,
-    }).node,
+      id: "kneel",
+      location: { file: "packages/motions/src/executable/cases/feature/crouchFeatures.ts", line: 64, column: 7 },
+      ...AutoMovieMotionHumanEveryday.kneel({ kind, knee: "right" } satisfies IAutoMovieMotionHumanKneel.IParams),
+    }),
     promises: [
       {
         type: "order",

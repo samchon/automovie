@@ -16,23 +16,24 @@ export function dartFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "darts-throw-right",
+      location: { file: "packages/motions/src/executable/cases/feature/dartFeatures.ts", line: 19, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [dart(), board()],
       composition: AutoMovieMotionHumanChain.subject("a")
         .play({
-          name: "stand",
-          template: AutoMovieMotionHumanEveryday.stand,
-          params: { hold: 0.3 },
+          id: "stand",
+          location: { file: "packages/motions/src/executable/cases/feature/dartFeatures.ts", line: 25, column: 11 },
+          ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
         })
         .play({
-          name: "take",
-          template: AutoMovieMotionHumanHandling.pickUp,
-          params: { prop: "dart", handle: "grip", hand: "right", lift: 0 },
+          id: "take",
+          location: { file: "packages/motions/src/executable/cases/feature/dartFeatures.ts", line: 30, column: 11 },
+          ...AutoMovieMotionHumanHandling.pickUp({ prop: "dart", handle: "grip", hand: "right", lift: 0 }),
         })
         .play({
-          name: "throw",
-          template: AutoMovieMotionHumanDarts.throwDart,
-          params: {
+          id: "throw",
+          location: { file: "packages/motions/src/executable/cases/feature/dartFeatures.ts", line: 35, column: 11 },
+          ...AutoMovieMotionHumanDarts.throwDart({
             dart: "dart",
             side: "right",
             board: { type: "site", entity: "board", site: "bull" },
@@ -44,8 +45,8 @@ export function dartFeatures(): readonly IMotionFeatureCase[] {
             ready: { rightUpperArm: [60, 0, 0], rightLowerArm: [100, 0, 0] },
             released: { rightUpperArm: [60, 0, 0], rightLowerArm: [30, 0, 0] },
             followed: { rightUpperArm: [50, 0, 0], rightLowerArm: [10, 0, 0] },
-          },
-        }).node,
+          }),
+        }),
       promises: [
         { type: "order", instants: [at("ready"), at("release"), at("relax")] },
         {

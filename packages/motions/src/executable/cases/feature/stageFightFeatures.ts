@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanStageFight } from "../../../templates/activity/striking/AutoMovieMotionHumanStageFight";
 import { AutoMovieMotionHumanReaction } from "../../../templates/expression/reaction/AutoMovieMotionHumanReaction";
 import { FamilyCaseKit } from "../FamilyCaseKit";
@@ -128,11 +129,12 @@ function clear(
   const b: IMotionFeaturePoint = { type: "region", subject: "b", region: staged.region };
   return {
     name: `stagefight-${name}`,
+    location: { file: "packages/motions/src/executable/cases/feature/stageFightFeatures.ts", line: 132, column: 5 },
     performers: [
       { subject: "a", body: "m-average" },
       { subject: "b", body: "m-average", at: { x: 0, y: 0, z: staged.distance }, yaw: 180 },
     ],
-    composition: staged.blow("a", name).node,
+    composition: staged.blow("a", name),
     promises: [
       {
         type: "apart",
@@ -175,6 +177,7 @@ function blow(
 ): IMotionFeatureCase {
   return {
     name: `stagefight-${name}`,
+    location: { file: "packages/motions/src/executable/cases/feature/stageFightFeatures.ts", line: 180, column: 5 },
     performers: [
       { subject: "a", body: "m-average" },
       {
@@ -184,13 +187,10 @@ function blow(
         yaw: 180,
       },
     ],
-    composition: {
-      type: "parallel",
-      parts: [
-        staged.blow("a", name, "blow").node,
-        staged.react("b", "reaction").sync({ of: "blow", event: "ready" }).node,
-      ],
-    },
+    composition: [
+      staged.blow("a", name, "blow"),
+      staged.react("b", "reaction").sync({ of: "blow", event: "ready" }),
+    ],
     promises: [
       {
         type: "meet",
@@ -209,8 +209,7 @@ function blow(
 type Row = (
   subject: string,
   name: string,
-  anchor?: string,
-) => AutoMovieMotionHumanChain;
+) => AutoMovieMotionHumanChainCore;
 
 /** One template with its parameters, each checked against the other. */
 function row<P extends object>(
@@ -220,8 +219,7 @@ function row<P extends object>(
   return (subject, name, anchor) =>
     AutoMovieMotionHumanChain.subject(subject).play({
       name,
-      ...(anchor === undefined ? {} : { anchor }),
-      template,
+        template,
       params,
     });
 }

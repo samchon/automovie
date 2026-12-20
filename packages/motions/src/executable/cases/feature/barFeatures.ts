@@ -27,13 +27,14 @@ export function barFeatures(): readonly IMotionFeatureCase[] {
   ).map(
     ([label, grip, width]): IMotionFeatureCase => ({
       name: `bar-${label}`,
+      location: { file: "packages/motions/src/executable/cases/feature/barFeatures.ts", line: 30, column: 7 },
       performers: [PERFORMER],
       props: [pullUpBar()],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "pullUp",
-        template: AutoMovieMotionHumanBar.pullUp,
-        params: { bar: BAR, count: 2, grip },
-      }).node,
+        id: "pullUp",
+        location: { file: "packages/motions/src/executable/cases/feature/barFeatures.ts", line: 35, column: 9 },
+        ...AutoMovieMotionHumanBar.pullUp({ bar: BAR, count: 2, grip }),
+      }),
       promises: [
         {
           type: "order",
@@ -67,13 +68,14 @@ export function barFeatures(): readonly IMotionFeatureCase[] {
     ...overhead,
     {
       name: "bar-hanging-knee-raise",
+      location: { file: "packages/motions/src/executable/cases/feature/barFeatures.ts", line: 71, column: 7 },
       performers: [PERFORMER],
       props: [pullUpBar()],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "hangingKneeRaise",
-        template: AutoMovieMotionHumanBar.hangingKneeRaise,
-        params: { bar: BAR, count: 2 },
-      }).node,
+        id: "hangingKneeRaise",
+        location: { file: "packages/motions/src/executable/cases/feature/barFeatures.ts", line: 76, column: 9 },
+        ...AutoMovieMotionHumanBar.hangingKneeRaise({ bar: BAR, count: 2 }),
+      }),
       promises: [
         {
           type: "order",
@@ -92,13 +94,14 @@ export function barFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "bar-stay-hanging",
+      location: { file: "packages/motions/src/executable/cases/feature/barFeatures.ts", line: 97, column: 7 },
       performers: [PERFORMER],
       props: [pullUpBar()],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "pullUp",
-        template: AutoMovieMotionHumanBar.pullUp,
-        params: { bar: BAR, count: 1, stay: true },
-      }).node,
+        id: "pullUp",
+        location: { file: "packages/motions/src/executable/cases/feature/barFeatures.ts", line: 102, column: 9 },
+        ...AutoMovieMotionHumanBar.pullUp({ bar: BAR, count: 1, stay: true }),
+      }),
       promises: [
         { type: "order", instants: ["grip", "hang", "top1", "bottom1"] },
         ...HANDS.map(
@@ -126,13 +129,14 @@ export function barFeatures(): readonly IMotionFeatureCase[] {
     ).map(
       ([label, template, events]): IMotionFeatureCase => ({
         name: `bar-${label}`,
+        location: { file: "packages/motions/src/executable/cases/feature/barFeatures.ts", line: 132, column: 9 },
         performers: [PERFORMER],
         props: [parallelBars()],
         composition: AutoMovieMotionHumanChain.subject("a").play({
           name: "parallel",
           template,
           params: { left: LEFT, right: RIGHT, count: 2 },
-        }).node,
+        }),
         promises: [
           { type: "order", instants: ["grip", "support", ...events, "landed", "stood"] },
           ...HANDS.map(

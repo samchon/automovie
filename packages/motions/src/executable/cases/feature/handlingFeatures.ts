@@ -17,22 +17,22 @@ export function handlingFeatures(): readonly IMotionFeatureCase[] {
   return (["right", "left"] as const).map(
     (hand): IMotionFeatureCase => ({
       name: `handling-put-down-${hand}`,
+      location: { file: "packages/motions/src/executable/cases/feature/handlingFeatures.ts", line: 20, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [carton()],
       composition: AutoMovieMotionHumanChain.subject("a")
         .play({
-          name: "stand",
-          template: AutoMovieMotionHumanEveryday.stand,
-          params: { hold: 0.3 },
+          id: "stand",
+          location: { file: "packages/motions/src/executable/cases/feature/handlingFeatures.ts", line: 26, column: 11 },
+          ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
         })
         .play({
-          name: "pickUp",
-          template: AutoMovieMotionHumanHandling.pickUp,
-          params: { prop: "load", handle: hand, hand },
+          id: "pickUp",
+          location: { file: "packages/motions/src/executable/cases/feature/handlingFeatures.ts", line: 31, column: 11 },
+          ...AutoMovieMotionHumanHandling.pickUp({ prop: "load", handle: hand, hand }),
         })
         // The chain's put-down step, which names the action `putDown`.
-        .play(AutoMovieMotionHumanHandling.putDownPlaying({ prop: "load", hand, to: MARK }))
-        .node,
+        .play(AutoMovieMotionHumanHandling.putDownPlaying({ prop: "load", hand, to: MARK })),
       promises: [
         {
           type: "order",

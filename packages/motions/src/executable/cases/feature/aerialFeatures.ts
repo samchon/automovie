@@ -2,6 +2,7 @@ import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanAerial } from "../../../templates/locomotion/airborne/AutoMovieMotionHumanAerial";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
@@ -12,25 +13,26 @@ import type { IMotionFeatureCase } from "./IMotionFeatureCase";
  */
 export function aerialFeatures(): readonly IMotionFeatureCase[] {
   const land = (
-    chain: AutoMovieMotionHumanChain,
+    chain: AutoMovieMotionHumanChainCore,
     feet?: "both" | "left" | "right",
-  ): AutoMovieMotionHumanChain =>
+  ): AutoMovieMotionHumanChainCore =>
     chain.play({
-      name: "land",
-      template: AutoMovieMotionHumanAerial.land,
-      params: feet === undefined ? { recover: 0.6 } : { recover: 0.6, feet },
+      id: "land",
+      location: { file: "packages/motions/src/executable/cases/feature/aerialFeatures.ts", line: 21, column: 7 },
+      ...AutoMovieMotionHumanAerial.land(feet === undefined ? { recover: 0.6 } : { recover: 0.6, feet }),
     });
   return [
     {
       name: "aerial-jump-up",
+      location: { file: "packages/motions/src/executable/cases/feature/aerialFeatures.ts", line: 27, column: 7 },
       performers: [PERFORMER],
       composition: land(
         AutoMovieMotionHumanChain.subject("a").play({
-          name: "jump",
-          template: AutoMovieMotionHumanAerial.jump,
-          params: { apex: 0.3, push: 0.5 },
+          id: "jump",
+          location: { file: "packages/motions/src/executable/cases/feature/aerialFeatures.ts", line: 32, column: 11 },
+          ...AutoMovieMotionHumanAerial.jump({ apex: 0.3, push: 0.5 }),
         }),
-      ).node,
+      ),
       promises: [
         { type: "order", instants: ["takeoff", "touchdown"] },
         {
@@ -46,21 +48,22 @@ export function aerialFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "aerial-jump-to-spot",
+      location: { file: "packages/motions/src/executable/cases/feature/aerialFeatures.ts", line: 51, column: 7 },
       performers: [PERFORMER],
       composition: land(
         AutoMovieMotionHumanChain.subject("a").play({
-          name: "jump",
-          template: AutoMovieMotionHumanAerial.jump,
-          params: {
+          id: "jump",
+          location: { file: "packages/motions/src/executable/cases/feature/aerialFeatures.ts", line: 56, column: 11 },
+          ...AutoMovieMotionHumanAerial.jump({
             apex: 0.3,
             push: 0.5,
             to: {
               type: "world",
               transform: { position: SPOT, rotation: UPRIGHT },
             },
-          },
+          }),
         }),
-      ).node,
+      ),
       promises: [
         { type: "order", instants: ["takeoff", "touchdown"] },
         {
@@ -75,14 +78,15 @@ export function aerialFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "aerial-jump-deep-crouch",
+      location: { file: "packages/motions/src/executable/cases/feature/aerialFeatures.ts", line: 81, column: 7 },
       performers: [PERFORMER],
       composition: land(
         AutoMovieMotionHumanChain.subject("a").play({
-          name: "jump",
-          template: AutoMovieMotionHumanAerial.jump,
-          params: { apex: 0.3, push: 0.5, depth: 110, arms: false },
+          id: "jump",
+          location: { file: "packages/motions/src/executable/cases/feature/aerialFeatures.ts", line: 86, column: 11 },
+          ...AutoMovieMotionHumanAerial.jump({ apex: 0.3, push: 0.5, depth: 110, arms: false }),
         }),
-      ).node,
+      ),
       promises: [
         { type: "order", instants: ["takeoff", "touchdown"] },
         { type: "end", base: "standing" },
@@ -91,15 +95,16 @@ export function aerialFeatures(): readonly IMotionFeatureCase[] {
     ...(["left", "right"] as const).map(
       (foot): IMotionFeatureCase => ({
         name: `aerial-land-${foot}-foot`,
+        location: { file: "packages/motions/src/executable/cases/feature/aerialFeatures.ts", line: 98, column: 9 },
         performers: [PERFORMER],
         composition: land(
           AutoMovieMotionHumanChain.subject("a").play({
-            name: "jump",
-            template: AutoMovieMotionHumanAerial.jump,
-            params: { apex: 0.3, push: 0.5 },
+            id: "jump",
+            location: { file: "packages/motions/src/executable/cases/feature/aerialFeatures.ts", line: 103, column: 13 },
+            ...AutoMovieMotionHumanAerial.jump({ apex: 0.3, push: 0.5 }),
           }),
           foot,
-        ).node,
+        ),
         promises: [
           { type: "order", instants: ["takeoff", "touchdown"] },
           // The bearing foot arrives on its ball, as the push left it, and
@@ -124,14 +129,15 @@ export function aerialFeatures(): readonly IMotionFeatureCase[] {
     ),
     {
       name: "aerial-canopy-descent",
+      location: { file: "packages/motions/src/executable/cases/feature/aerialFeatures.ts", line: 132, column: 7 },
       performers: [{ ...PERFORMER, at: { x: 0, y: JUMP_HEIGHT, z: 0 } }],
       composition: land(
         AutoMovieMotionHumanChain.subject("a").play({
-          name: "canopyDescent",
-          template: AutoMovieMotionHumanAerial.canopyDescent,
-          params: { canopy: { height: 100, drag: 25, inflation: 2 } },
+          id: "canopyDescent",
+          location: { file: "packages/motions/src/executable/cases/feature/aerialFeatures.ts", line: 137, column: 11 },
+          ...AutoMovieMotionHumanAerial.canopyDescent({ canopy: { height: 100, drag: 25, inflation: 2 } }),
         }),
-      ).node,
+      ),
       promises: [
         {
           type: "order",

@@ -50,6 +50,7 @@ function motorcycle(): IMotionFeatureCase {
   const end: IMotionFeatureCase.IFilm = { type: "film", bound: "end" };
   return {
     name: "ride-motorcycle-seated",
+    location: { file: "packages/motions/src/executable/cases/feature/rideFeatures.ts", line: 53, column: 5 },
     performers: [
       // Beside the seat, so the sit does not reach along the bike for it.
       {
@@ -65,21 +66,21 @@ function motorcycle(): IMotionFeatureCase {
     props: [bike],
     composition: AutoMovieMotionHumanChain.subject("a")
       .play({
-        name: "sit",
-        template: AutoMovieMotionHumanEveryday.sit,
-        params: { seat, hold: 0.25 },
+        id: "sit",
+        location: { file: "packages/motions/src/executable/cases/feature/rideFeatures.ts", line: 70, column: 9 },
+        ...AutoMovieMotionHumanEveryday.sit({ seat, hold: 0.25 }),
       })
       .play({
-        name: "rideSeated",
-        template: AutoMovieMotionHumanVehicleRiding.rideSeated,
-        params: {
+        id: "rideSeated",
+        location: { file: "packages/motions/src/executable/cases/feature/rideFeatures.ts", line: 75, column: 9 },
+        ...AutoMovieMotionHumanVehicleRiding.rideSeated({
           on: "bike",
           duration: 10,
           seat: "seat",
           hands: { left: "leftGrip", right: "rightGrip" },
           feet: { left: "leftFootrest", right: "rightFootrest" },
-        },
-      }).node,
+        }),
+      }),
     promises: [
       {
         type: "travel",

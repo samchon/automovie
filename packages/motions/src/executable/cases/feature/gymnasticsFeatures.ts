@@ -14,12 +14,13 @@ export function gymnasticsFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "gymnastics-handstand",
+      location: { file: "packages/motions/src/executable/cases/feature/gymnasticsFeatures.ts", line: 17, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "gymnastics",
-        template: AutoMovieMotionHumanGymnastics.handstand,
-        params: { hold: 2 },
-      }).node,
+        id: "gymnastics",
+        location: { file: "packages/motions/src/executable/cases/feature/gymnasticsFeatures.ts", line: 21, column: 9 },
+        ...AutoMovieMotionHumanGymnastics.handstand({ hold: 2 }),
+      }),
       promises: [
         { type: "order", instants: ["handsDown", "inverted", "release"] },
         ...(["leftHand", "rightHand"] as const).map(
@@ -41,12 +42,13 @@ export function gymnasticsFeatures(): readonly IMotionFeatureCase[] {
     ).map(
       ([way, somersaults, spot]): IMotionFeatureCase => ({
         name: `gymnastics-salto-${way}`,
+        location: { file: "packages/motions/src/executable/cases/feature/gymnasticsFeatures.ts", line: 45, column: 9 },
         performers: [{ subject: "a", body: "m-average" }],
         composition: AutoMovieMotionHumanChain.subject("a")
           .play({
-            name: "salto",
-            template: AutoMovieMotionHumanAerial.salto,
-            params: {
+            id: "salto",
+            location: { file: "packages/motions/src/executable/cases/feature/gymnasticsFeatures.ts", line: 50, column: 13 },
+            ...AutoMovieMotionHumanAerial.salto({
               apex: 0.7,
               push: 0.672,
               depth: 90,
@@ -56,13 +58,13 @@ export function gymnasticsFeatures(): readonly IMotionFeatureCase[] {
                 type: "world",
                 transform: { position: spot, rotation: UPRIGHT },
               },
-            },
+            }),
           })
           .play({
-            name: "land",
-            template: AutoMovieMotionHumanAerial.land,
-            params: { recover: 0.6 },
-          }).node,
+            id: "land",
+            location: { file: "packages/motions/src/executable/cases/feature/gymnasticsFeatures.ts", line: 65, column: 13 },
+            ...AutoMovieMotionHumanAerial.land({ recover: 0.6 }),
+          }),
         promises: [
           { type: "order", instants: ["takeoff", "touchdown"] },
           {
@@ -78,13 +80,14 @@ export function gymnasticsFeatures(): readonly IMotionFeatureCase[] {
     ),
     {
       name: "gymnastics-platform-dive",
+      location: { file: "packages/motions/src/executable/cases/feature/gymnasticsFeatures.ts", line: 83, column: 7 },
       performers: [
         { subject: "a", body: "m-average", at: { x: 0, y: PLATFORM, z: 0 } },
       ],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "dive",
-        template: AutoMovieMotionHumanAerial.dive,
-        params: {
+        id: "dive",
+        location: { file: "packages/motions/src/executable/cases/feature/gymnasticsFeatures.ts", line: 89, column: 9 },
+        ...AutoMovieMotionHumanAerial.dive({
           support: { kind: "ground", height: PLATFORM },
           water: WATER,
           to: {
@@ -105,8 +108,8 @@ export function gymnasticsFeatures(): readonly IMotionFeatureCase[] {
           },
           lineup: 0.15,
           stop: 0.8,
-        },
-      }).node,
+        }),
+      }),
       promises: [
         { type: "order", instants: ["takeoff", "lined", "waterEntry"] },
       ],

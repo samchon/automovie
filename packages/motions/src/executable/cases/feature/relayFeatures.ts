@@ -23,56 +23,56 @@ function mimedPass(): IMotionFeatureCase {
   const time: number = 3.9;
   const incoming = AutoMovieMotionHumanChain.subject("a")
     .play({
-      name: "athletics",
-      template: AutoMovieMotionHumanSport.athletics,
-      params: { hold: 1.3 },
+      id: "athletics",
+      location: { file: "packages/motions/src/executable/cases/feature/relayFeatures.ts", line: 27, column: 7 },
+      ...AutoMovieMotionHumanSport.athletics({ hold: 1.3 }),
     })
     .play({
-      name: "sprint",
-      anchor: "leg",
-      template: AutoMovieMotionHumanGait.sprint,
-      params: { to: { x: 3, y: 0, z: 0 } },
+      id: "sprint",
+      location: { file: "packages/motions/src/executable/cases/feature/relayFeatures.ts", line: 32, column: 7 },
+      ...AutoMovieMotionHumanGait.sprint({ to: { x: 3, y: 0, z: 0 } }),
     })
     .over((overlay) =>
       overlay.play({
-        name: "relayPass",
-        template: AutoMovieMotionHumanSport.relayPass,
-        params: {
+        id: "relayPass",
+        location: { file: "packages/motions/src/executable/cases/feature/relayFeatures.ts", line: 38, column: 9 },
+        ...AutoMovieMotionHumanSport.relayPass({
           role: "incoming",
           partner: "b",
           time,
           hand: "right",
           partnerHand: "left",
-        },
+        }),
       }),
     );
   const outgoing = AutoMovieMotionHumanChain.subject("b")
     .play({
-      name: "stand",
-      template: AutoMovieMotionHumanEveryday.stand,
-      params: { hold: 0.5 },
+      id: "stand",
+      location: { file: "packages/motions/src/executable/cases/feature/relayFeatures.ts", line: 51, column: 7 },
+      ...AutoMovieMotionHumanEveryday.stand({ hold: 0.5 }),
     })
     .play({
-      name: "sprint",
-      template: AutoMovieMotionHumanGait.sprint,
-      params: { to: { x: 3.04, y: 0, z: 0.42 } },
+      id: "sprint",
+      location: { file: "packages/motions/src/executable/cases/feature/relayFeatures.ts", line: 56, column: 7 },
+      ...AutoMovieMotionHumanGait.sprint({ to: { x: 3.04, y: 0, z: 0.42 } }),
     })
     .over((overlay) =>
       overlay.play({
-        name: "relayPass",
-        template: AutoMovieMotionHumanSport.relayPass,
-        params: {
+        id: "relayPass",
+        location: { file: "packages/motions/src/executable/cases/feature/relayFeatures.ts", line: 62, column: 9 },
+        ...AutoMovieMotionHumanSport.relayPass({
           role: "outgoing",
           partner: "a",
           time,
           hand: "left",
           palm: { x: 0.2, y: 0.1, z: -0.3 },
-        },
+        }),
       }),
     )
-    .sync({ of: "leg", event: "start" });
+    .sync({ type: "instant", performer: "a", anchor: "sprint", calls: [], iterations: [], name: "start" });
   return {
     name: "sport-relay-pass",
+    location: { file: "packages/motions/src/executable/cases/feature/relayFeatures.ts", line: 75, column: 5 },
     performers: [
       {
         subject: "a",
@@ -87,7 +87,7 @@ function mimedPass(): IMotionFeatureCase {
         yaw: 90,
       },
     ],
-    composition: { type: "parallel", parts: [incoming.node, outgoing.node] },
+    composition: [incoming, outgoing],
     promises: [
       {
         type: "order",

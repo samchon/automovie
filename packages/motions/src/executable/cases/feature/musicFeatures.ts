@@ -24,24 +24,25 @@ export function musicFeatures(): readonly IMotionFeatureCase[] {
     );
     return {
       name: `music-conduct-${beats}-beats`,
+      location: { file: "packages/motions/src/executable/cases/feature/musicFeatures.ts", line: 27, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [baton()],
       composition: AutoMovieMotionHumanChain.subject("a")
         .play({
-          name: "stand",
-          template: AutoMovieMotionHumanEveryday.stand,
-          params: { hold: 0.3 },
+          id: "stand",
+          location: { file: "packages/motions/src/executable/cases/feature/musicFeatures.ts", line: 33, column: 11 },
+          ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
         })
         .play({
-          name: "take",
-          template: AutoMovieMotionHumanHandling.pickUp,
-          params: { prop: "baton", handle: "grip", hand: "right", lift: 0 },
+          id: "take",
+          location: { file: "packages/motions/src/executable/cases/feature/musicFeatures.ts", line: 38, column: 11 },
+          ...AutoMovieMotionHumanHandling.pickUp({ prop: "baton", handle: "grip", hand: "right", lift: 0 }),
         })
         .play({
-          name: "conduct",
-          template: AutoMovieMotionHumanMusic.conduct,
-          params: { baton: "baton", meter, bars: 1, bpm: 96 },
-        }).node,
+          id: "conduct",
+          location: { file: "packages/motions/src/executable/cases/feature/musicFeatures.ts", line: 43, column: 11 },
+          ...AutoMovieMotionHumanMusic.conduct({ baton: "baton", meter, bars: 1, bpm: 96 }),
+        }),
       promises: [
         { type: "order", instants: ictuses },
         ...ictuses.slice(1).map(

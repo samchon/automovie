@@ -23,12 +23,13 @@ export function benchFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "bench-hip-thrust",
+      location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 26, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [bench()],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "thrusts",
-        template: AutoMovieMotionHumanMat.hipThrust,
-        params: {
+        id: "thrusts",
+        location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 31, column: 9 },
+        ...AutoMovieMotionHumanMat.hipThrust({
           on: { kind: "prop", subject: "bench", point: "edge" },
           count: 2,
           enter: 2,
@@ -36,8 +37,8 @@ export function benchFeatures(): readonly IMotionFeatureCase[] {
           lower: 1,
           recover: 2,
           loweredAngle: 30,
-        },
-      }).node,
+        }),
+      }),
       promises: [
         {
           type: "order",
@@ -79,6 +80,7 @@ function benchPressCase(): IMotionFeatureCase {
   });
   return {
     name: "bench-press",
+    location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 83, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     props: [
       AutoMovieMotionHumanObject.prop(
@@ -96,9 +98,9 @@ function benchPressCase(): IMotionFeatureCase {
       },
     ],
     composition: AutoMovieMotionHumanChain.subject("a").play({
-      name: "press",
-      template: AutoMovieMotionHumanMat.benchPress,
-      params: {
+      id: "press",
+      location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 102, column: 7 },
+      ...AutoMovieMotionHumanMat.benchPress({
         count: 1,
         on: { kind: "prop", subject: "bench", point: "surface" },
         prop: "bar",
@@ -111,8 +113,8 @@ function benchPressCase(): IMotionFeatureCase {
         lower: 1.5,
         hold: 0.5,
         press: 1,
-      },
-    }).node,
+      }),
+    }),
     promises: [
       { type: "order", instants: ["lower1", "chest1", "press1", "locked"] },
       {

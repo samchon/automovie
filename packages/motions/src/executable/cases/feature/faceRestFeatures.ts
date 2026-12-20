@@ -86,9 +86,10 @@ function habit<P extends object>(
       name: "habit",
       template,
       params: params as P,
-    }).node;
+    });
   return {
     name,
+    location: { file: "packages/motions/src/executable/cases/feature/faceRestFeatures.ts", line: 92, column: 5 },
     performers: [PERFORMER],
     composition,
     promises: [
@@ -126,12 +127,13 @@ function rest(
 ): IMotionFeatureCase {
   return {
     name,
+    location: { file: "packages/motions/src/executable/cases/feature/faceRestFeatures.ts", line: 130, column: 5 },
     performers: [PERFORMER],
     composition: AutoMovieMotionHumanChain.subject("a").play({
-      name: "rest",
-      template: AutoMovieMotionHumanRest.rest,
-      params: { ...params, hold: 1 },
-    }).node,
+      id: "rest",
+      location: { file: "packages/motions/src/executable/cases/feature/faceRestFeatures.ts", line: 134, column: 7 },
+      ...AutoMovieMotionHumanRest.rest({ ...params, hold: 1 }),
+    }),
     promises: [
       ...(["leftHand", "rightHand"] as const).map(
         (bone): IMotionFeaturePromise => ({

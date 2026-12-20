@@ -22,6 +22,7 @@ export function lineWalkFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "balance-line-walk",
+      location: { file: "packages/motions/src/executable/cases/feature/lineWalkFeatures.ts", line: 25, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [
         {
@@ -36,9 +37,9 @@ export function lineWalkFeatures(): readonly IMotionFeatureCase[] {
         },
       ],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "walk",
-        template: AutoMovieMotionHumanBalanceWalk.lineWalk,
-        params: {
+        id: "walk",
+        location: { file: "packages/motions/src/executable/cases/feature/lineWalkFeatures.ts", line: 41, column: 9 },
+        ...AutoMovieMotionHumanBalanceWalk.lineWalk({
           type: "footwork",
           on: "line",
           phases: [
@@ -53,8 +54,8 @@ export function lineWalkFeatures(): readonly IMotionFeatureCase[] {
             fall("left", "third", 0.6),
             fall("right", "settle", 0.9),
           ],
-        },
-      }).node,
+        }),
+      }),
       promises: [
         {
           type: "order",

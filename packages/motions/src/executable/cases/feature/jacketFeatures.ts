@@ -38,6 +38,7 @@ function sleevesIn(): IMotionFeatureCase {
   });
   return {
     name: "handling-jacket-sleeves-in",
+    location: { file: "packages/motions/src/executable/cases/feature/jacketFeatures.ts", line: 41, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     props: [
       AutoMovieMotionHumanObject.prop("jacket", jacket, {
@@ -47,30 +48,30 @@ function sleevesIn(): IMotionFeatureCase {
     ],
     composition: AutoMovieMotionHumanChain.subject("a")
       .play({
-        name: "stand",
-        template: AutoMovieMotionHumanEveryday.stand,
-        params: { hold: 0.3 },
+        id: "stand",
+        location: { file: "packages/motions/src/executable/cases/feature/jacketFeatures.ts", line: 52, column: 9 },
+        ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
       })
       .play({
-        name: "pickUp",
-        template: AutoMovieMotionHumanHandling.pickUp,
-        params: { prop: "jacket", handle: "hold", hand: "left", lift: 0.02 },
+        id: "pickUp",
+        location: { file: "packages/motions/src/executable/cases/feature/jacketFeatures.ts", line: 57, column: 9 },
+        ...AutoMovieMotionHumanHandling.pickUp({ prop: "jacket", handle: "hold", hand: "left", lift: 0.02 }),
       })
       .play({
-        name: "jacketOn",
-        template: AutoMovieMotionHumanWardrobe.jacketOn,
-        params: { prop: "jacket", hand: "left" },
+        id: "jacketOn",
+        location: { file: "packages/motions/src/executable/cases/feature/jacketFeatures.ts", line: 62, column: 9 },
+        ...AutoMovieMotionHumanWardrobe.jacketOn({ prop: "jacket", hand: "left" }),
       })
       .play({
-        name: "right",
-        template: AutoMovieMotionHumanWardrobe.thread,
-        params: { kind: "sleeveIn", prop: "jacket", side: "right" },
+        id: "right",
+        location: { file: "packages/motions/src/executable/cases/feature/jacketFeatures.ts", line: 67, column: 9 },
+        ...AutoMovieMotionHumanWardrobe.thread({ kind: "sleeveIn", prop: "jacket", side: "right" }),
       })
       .play({
-        name: "left",
-        template: AutoMovieMotionHumanWardrobe.thread,
-        params: { kind: "sleeveIn", prop: "jacket", side: "left" },
-      }).node,
+        id: "left",
+        location: { file: "packages/motions/src/executable/cases/feature/jacketFeatures.ts", line: 72, column: 9 },
+        ...AutoMovieMotionHumanWardrobe.thread({ kind: "sleeveIn", prop: "jacket", side: "left" }),
+      }),
     promises: [
       {
         type: "order",

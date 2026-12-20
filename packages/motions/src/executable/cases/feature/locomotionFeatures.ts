@@ -9,6 +9,7 @@ import type {
 
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanLocomotion } from "../../../templates/locomotion/walking/AutoMovieMotionHumanLocomotion";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
@@ -26,9 +27,9 @@ export function locomotionFeatures(): readonly IMotionFeatureCase[] {
         stands(
           `travel-${mode}`,
           AutoMovieMotionHumanChain.subject("a").play({
-            name: "travel",
-            template: AutoMovieMotionHumanLocomotion.travel,
-            params: { mode, path: [AHEAD], seconds: 6 },
+            id: "travel",
+            location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 31, column: 13 },
+            ...AutoMovieMotionHumanLocomotion.travel({ mode, path: [AHEAD], seconds: 6 }),
           }),
           AHEAD,
           ["move", "arrive"],
@@ -37,9 +38,9 @@ export function locomotionFeatures(): readonly IMotionFeatureCase[] {
     stands(
       "travel-backpedal",
       AutoMovieMotionHumanChain.subject("a").play({
-        name: "travel",
-        template: AutoMovieMotionHumanLocomotion.travel,
-        params: { mode: "backpedal", path: [BEHIND], seconds: 6 },
+        id: "travel",
+        location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 42, column: 9 },
+        ...AutoMovieMotionHumanLocomotion.travel({ mode: "backpedal", path: [BEHIND], seconds: 6 }),
       }),
       BEHIND,
       ["move", "arrive"],
@@ -47,9 +48,9 @@ export function locomotionFeatures(): readonly IMotionFeatureCase[] {
     stands(
       "navigate",
       AutoMovieMotionHumanChain.subject("a").play({
-        name: "navigate",
-        template: AutoMovieMotionHumanLocomotion.navigate,
-        params: { floor: floor(), to: ACROSS, seconds: 8 },
+        id: "navigate",
+        location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 52, column: 9 },
+        ...AutoMovieMotionHumanLocomotion.navigate({ floor: floor(), to: ACROSS, seconds: 8 }),
       }),
       ACROSS,
       ["move", "arrive"],
@@ -57,9 +58,9 @@ export function locomotionFeatures(): readonly IMotionFeatureCase[] {
     stands(
       "turn-in-place",
       AutoMovieMotionHumanChain.subject("a").play({
-        name: "turnInPlace",
-        template: AutoMovieMotionHumanLocomotion.turnInPlace,
-        params: { facing: { type: "yaw", yaw: 90 }, seconds: 4 },
+        id: "turnInPlace",
+        location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 62, column: 9 },
+        ...AutoMovieMotionHumanLocomotion.turnInPlace({ facing: { type: "yaw", yaw: 90 }, seconds: 4 }),
       }),
       HERE,
       ["move", "arrive"],
@@ -67,9 +68,9 @@ export function locomotionFeatures(): readonly IMotionFeatureCase[] {
     stands(
       "side-shuffle",
       AutoMovieMotionHumanChain.subject("a").play({
-        name: "sideShuffle",
-        template: AutoMovieMotionHumanLocomotion.sideShuffle,
-        params: { travel: SIDE, leadSeconds: 0.5, followSeconds: 0.5 },
+        id: "sideShuffle",
+        location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 72, column: 9 },
+        ...AutoMovieMotionHumanLocomotion.sideShuffle({ travel: SIDE, leadSeconds: 0.5, followSeconds: 0.5 }),
       }),
       SIDE,
       ["follow", "step1"],
@@ -78,13 +79,13 @@ export function locomotionFeatures(): readonly IMotionFeatureCase[] {
     stands(
       "crouch-walk",
       AutoMovieMotionHumanChain.subject("a").play({
-        name: "crouchWalk",
-        template: AutoMovieMotionHumanLocomotion.crouchWalk,
-        params: {
+        id: "crouchWalk",
+        location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 83, column: 9 },
+        ...AutoMovieMotionHumanLocomotion.crouchWalk({
           target: world(AHEAD),
           pelvis: -0.15,
           seconds: 6,
-        },
+        }),
       }),
       AHEAD,
       ["move", "arrive"],
@@ -93,14 +94,14 @@ export function locomotionFeatures(): readonly IMotionFeatureCase[] {
       ...stands(
         "route-with-stop",
         AutoMovieMotionHumanChain.subject("a").play({
-          name: "routeWithStop",
-          template: AutoMovieMotionHumanLocomotion.routeWithStop,
-          params: {
+          id: "routeWithStop",
+          location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 98, column: 11 },
+          ...AutoMovieMotionHumanLocomotion.routeWithStop({
             target: world(AHEAD),
             stop: world(HALFWAY),
             firstSeconds: 4,
             secondSeconds: 4,
-          },
+          }),
         }),
         AHEAD,
         ["resume", "arrive"],
@@ -120,6 +121,7 @@ export function locomotionFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "locomotion-aid-walk",
+      location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 124, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [
         AutoMovieMotionHumanObject.prop(
@@ -129,14 +131,14 @@ export function locomotionFeatures(): readonly IMotionFeatureCase[] {
         ),
       ],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "aidWalk",
-        template: AutoMovieMotionHumanLocomotion.aidWalk,
-        params: {
+        id: "aidWalk",
+        location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 135, column: 9 },
+        ...AutoMovieMotionHumanLocomotion.aidWalk({
           kind: "cane",
           prop: "cane",
           stations: [{ x: 0, z: 1.5, duration: 4 }],
-        },
-      }).node,
+        }),
+      }),
       promises: [
         { type: "order", instants: ["aidReady", "aidPlant1"] },
         {
@@ -154,15 +156,16 @@ export function locomotionFeatures(): readonly IMotionFeatureCase[] {
 /** An action that ends with the hips over `at`, its events in the given order. */
 function stands(
   label: string,
-  chain: AutoMovieMotionHumanChain,
+  chain: AutoMovieMotionHumanChainCore,
   at: IAutoMovieVector3,
   events: readonly [string, string],
   decisive: string = "arrive",
 ): IMotionFeatureCase {
   return {
     name: `locomotion-${label}`,
+    location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 166, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
-    composition: chain.node,
+    composition: chain,
     promises: [
       { type: "order", instants: events },
       meetsAt(at, decisive),

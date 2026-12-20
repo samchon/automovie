@@ -2,6 +2,7 @@ import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { AutoMovieHumanoidRegion } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanExchange } from "../../../templates/interaction/handling/AutoMovieMotionHumanExchange";
 import { AutoMovieMotionHumanTouch } from "../../../templates/interaction/touch/AutoMovieMotionHumanTouch";
@@ -19,14 +20,17 @@ export function socialFeatures(): readonly IMotionFeatureCase[] {
     ...KISSES.map(
       ({ name, template, region }): IMotionFeatureCase => ({
         name: `social-${name}`,
+        location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 23, column: 9 },
         performers: FACING_PAIR,
-        composition: stood(0.4)
-          .play({
-            name,
-            template,
-            params: { partner: "b", ...(name === "whisper" ? {} : { region }) },
-          } as never)
-          .with(AutoMovieMotionHumanChain.subject("b").play(STAND_4)).node,
+        composition: [
+          stood(0.4)
+            .play({
+              name,
+              template,
+              params: { partner: "b", ...(name === "whisper" ? {} : { region }) },
+            } as never),
+          AutoMovieMotionHumanChain.subject("b").play(STAND_4),
+        ],
         promises: [
           orderedHold("a", name),
           {
@@ -41,16 +45,19 @@ export function socialFeatures(): readonly IMotionFeatureCase[] {
     ...PALMS.map(
       ({ name, template, hand, effector }): IMotionFeatureCase => ({
         name: `social-${name}`,
+        location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 48, column: 9 },
         performers: FACING_PAIR,
-        composition: stood(0.4)
-          .play({
-            name,
-            template,
-            params: {
-              target: { kind: "person", subject: "b", region: "shoulderLeft" },
-            },
-          } as never)
-          .with(AutoMovieMotionHumanChain.subject("b").play(STAND_4)).node,
+        composition: [
+          stood(0.4)
+            .play({
+              name,
+              template,
+              params: {
+                target: { kind: "person", subject: "b", region: "shoulderLeft" },
+              },
+            } as never),
+          AutoMovieMotionHumanChain.subject("b").play(STAND_4),
+        ],
         promises: [
           orderedHold("a", name),
           {
@@ -67,17 +74,18 @@ export function socialFeatures(): readonly IMotionFeatureCase[] {
     ...EMBRACES.map(
       ({ name, record, region, hand, also }): IMotionFeatureCase => ({
         name: `social-${name}`,
+        location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 77, column: 9 },
         performers: FACING_PAIR,
         composition: AutoMovieMotionHumanChain.together(
           (["one", "other"] as const).map((role, index) => ({
             chain: AutoMovieMotionHumanChain.subject(index === 0 ? "a" : "b").play(STAND_1),
             playing: {
-              name: "touch",
-              template: AutoMovieMotionHumanTouch.touch,
-              params: record.act(role, {}, { one: "a", other: "b" }).params,
+              id: "touch",
+              location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 84, column: 15 },
+              ...AutoMovieMotionHumanTouch.touch(record.act(role, {}, { one: "a", other: "b" }).params),
             } as never,
           })),
-        ).node,
+        ),
         promises: [
           orderedHold("a", "touch"),
           {
@@ -103,21 +111,22 @@ export function socialFeatures(): readonly IMotionFeatureCase[] {
       // Without glasses the toast is mimed with fists: both fists meet at one
       // shared second, as a fist bump's do.
       name: "social-toast-mimed",
+      location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 114, column: 7 },
       performers: ARMS_LENGTH_PAIR,
       composition: AutoMovieMotionHumanChain.together(
         (["host", "guest"] as const).map((role, index) => ({
           chain: AutoMovieMotionHumanChain.subject(index === 0 ? "a" : "b").play(STAND_1),
           playing: {
-            name: "fistBump",
-            template: AutoMovieMotionHumanSocial.fistBump,
-            params: AutoMovieMotionHumanSocial.toast().act(
+            id: "fistBump",
+            location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 121, column: 13 },
+            ...AutoMovieMotionHumanSocial.fistBump(AutoMovieMotionHumanSocial.toast().act(
               role,
               {},
-              { host: "a", guest: "b" },
+              { host: "a", guest: "b" }),
             ).params,
           } as never,
         })),
-      ).node,
+      ),
       promises: [
         { type: "order", instants: [meeting("a", "fistBump"), rebound("a", "fistBump")] },
         {
@@ -139,21 +148,22 @@ export function socialFeatures(): readonly IMotionFeatureCase[] {
       // The bump's window: the fists meet no earlier than it opens and part by
       // the time it closes.
       name: "social-bump-window",
+      location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 151, column: 7 },
       performers: ARMS_LENGTH_PAIR,
       composition: AutoMovieMotionHumanChain.together(
         (["one", "other"] as const).map((role, index) => ({
           chain: AutoMovieMotionHumanChain.subject(index === 0 ? "a" : "b").play(STAND_1),
           playing: {
-            name: "fistBump",
-            template: AutoMovieMotionHumanSocial.fistBump,
-            params: AutoMovieMotionHumanSocial.bump().act(
+            id: "fistBump",
+            location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 158, column: 13 },
+            ...AutoMovieMotionHumanSocial.fistBump(AutoMovieMotionHumanSocial.bump().act(
               role,
               { window: BUMP_WINDOW },
-              { one: "a", other: "b" },
+              { one: "a", other: "b" }),
             ).params,
           } as never,
         })),
-      ).node,
+      ),
       promises: [
         { type: "order", instants: [meeting("a", "fistBump"), rebound("a", "fistBump")] },
         {
@@ -187,6 +197,7 @@ export function socialFeatures(): readonly IMotionFeatureCase[] {
       // Two pairs, host with guest and third with fourth, bring their fists to
       // one world point at one second.
       name: "social-toast-of-four-at",
+      location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 200, column: 7 },
       performers: [
         { subject: "a", body: "m-average" },
         { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 0.6 }, yaw: 180 },
@@ -204,16 +215,16 @@ export function socialFeatures(): readonly IMotionFeatureCase[] {
         ).map(([role, subject]) => ({
           chain: AutoMovieMotionHumanChain.subject(subject).play(STAND_1),
           playing: {
-            name: "fistBump",
-            template: AutoMovieMotionHumanSocial.fistBump,
-            params: AutoMovieMotionHumanSocial.toastOfFour().act(
+            id: "fistBump",
+            location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 219, column: 13 },
+            ...AutoMovieMotionHumanSocial.fistBump(AutoMovieMotionHumanSocial.toastOfFour().act(
               role,
               { at: TOAST_POINT },
-              { host: "a", guest: "b", third: "c", fourth: "d" },
+              { host: "a", guest: "b", third: "c", fourth: "d" }),
             ).params,
           } as never,
         })),
-      ).node,
+      ),
       promises: [
         ...(["b", "c", "d"] as const).map(
           (subject): IMotionFeaturePromise => ({
@@ -238,21 +249,22 @@ export function socialFeatures(): readonly IMotionFeatureCase[] {
       // A thumb wrestle holds the handshake's clasp through five pumps at the
       // handshake's 2.43 Hz, about 2.1 s, as the record states.
       name: "social-thumb-wrestle",
+      location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 252, column: 7 },
       performers: ARMS_LENGTH_PAIR,
       composition: AutoMovieMotionHumanChain.together(
         (["one", "other"] as const).map((role, index) => ({
           chain: AutoMovieMotionHumanChain.subject(index === 0 ? "a" : "b").play(STAND_1),
           playing: {
-            name: "handshake",
-            template: AutoMovieMotionHumanExchange.handshake,
-            params: AutoMovieMotionHumanSocial.thumbWrestle().act(
+            id: "handshake",
+            location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 259, column: 13 },
+            ...AutoMovieMotionHumanExchange.handshake(AutoMovieMotionHumanSocial.thumbWrestle().act(
               role,
               {},
-              { one: "a", other: "b" },
+              { one: "a", other: "b" }),
             ).params,
           } as never,
         })),
-      ).node,
+      ),
       promises: [
         {
           type: "order",
@@ -277,6 +289,7 @@ export function socialFeatures(): readonly IMotionFeatureCase[] {
       // the right, all three facing +Z: each drapes or takes hold before the
       // walk starts.
       name: "social-support-walk",
+      location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 292, column: 7 },
       performers: [
         { subject: "a", body: "m-average" },
         { subject: "b", body: "m-average", at: { x: 0.5, y: 0, z: 0 } },
@@ -300,7 +313,7 @@ export function socialFeatures(): readonly IMotionFeatureCase[] {
             playing: { name: act.name, template, params: act.params } as never,
           };
         }),
-      ).node,
+      ),
       promises: [
         { type: "order", instants: [walking("a", "supportedWalk", "drape"), walking("a", "supportedWalk", "walk")] },
         { type: "order", instants: [walking("b", "supportingWalk", "drape"), walking("b", "supportingWalk", "walk")] },
@@ -310,6 +323,7 @@ export function socialFeatures(): readonly IMotionFeatureCase[] {
     ...MEETINGS.map(
       ({ name, template, side }): IMotionFeatureCase => ({
         name: `social-${name}`,
+        location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 326, column: 9 },
         performers: ARMS_LENGTH_PAIR,
         composition: AutoMovieMotionHumanChain.together(
           (
@@ -321,7 +335,7 @@ export function socialFeatures(): readonly IMotionFeatureCase[] {
             chain: AutoMovieMotionHumanChain.subject(subject).play(STAND_1),
             playing: { name, template, params: { partner } } as never,
           })),
-        ).node,
+        ),
         promises: [
           { type: "order", instants: [meeting("a", name), rebound("a", name)] },
           {
@@ -451,26 +465,26 @@ function orderedHold(subject: string, action: string): IMotionFeaturePromise {
 }
 
 /** A standing chain of the first performer. */
-function stood(hold: number): AutoMovieMotionHumanChain {
+function stood(hold: number): AutoMovieMotionHumanChainCore {
   return AutoMovieMotionHumanChain.subject("a").play({
-    name: "stand",
-    template: AutoMovieMotionHumanEveryday.stand,
-    params: { hold },
+    id: "stand",
+    location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 471, column: 5 },
+    ...AutoMovieMotionHumanEveryday.stand({ hold }),
   });
 }
 
 /** The partner who only stands while the first performer acts. */
 const STAND_4 = {
-  name: "stand",
-  template: AutoMovieMotionHumanEveryday.stand,
-  params: { hold: 4 },
+  id: "stand",
+  location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 479, column: 3 },
+  ...AutoMovieMotionHumanEveryday.stand({ hold: 4 }),
 } as const;
 
 /** The stand each partner of a shared act starts from. */
 const STAND_1 = {
-  name: "stand",
-  template: AutoMovieMotionHumanEveryday.stand,
-  params: { hold: 0.3 },
+  id: "stand",
+  location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 486, column: 3 },
+  ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
 } as const;
 
 /** Two average people 0.45 m apart, face to face. */

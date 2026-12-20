@@ -17,6 +17,7 @@ export function armWrestleFeatures(): readonly IMotionFeatureCase[] {
   return (["one", "other"] as const).map(
     (winner): IMotionFeatureCase => ({
       name: `social-arm-wrestle-${winner}-wins`,
+      location: { file: "packages/motions/src/executable/cases/feature/armWrestleFeatures.ts", line: 20, column: 7 },
       performers: [
         { subject: "a", body: "m-average", at: { x: 0, y: 0, z: -CHAIR }, yaw: 0 },
         { subject: "b", body: "m-average", at: { x: 0, y: 0, z: CHAIR }, yaw: 180 },
@@ -25,23 +26,23 @@ export function armWrestleFeatures(): readonly IMotionFeatureCase[] {
       composition: AutoMovieMotionHumanChain.together(
         (["one", "other"] as const).map((role, index) => ({
           chain: AutoMovieMotionHumanChain.subject(index === 0 ? "a" : "b").play({
-            name: "sit",
-            template: AutoMovieMotionHumanEveryday.sit,
-            params: {
+            id: "sit",
+            location: { file: "packages/motions/src/executable/cases/feature/armWrestleFeatures.ts", line: 30, column: 13 },
+            ...AutoMovieMotionHumanEveryday.sit({
               seat: { carrier: index === 0 ? "chairA" : "chairB", point: "seat" },
-            },
+            }),
           } as never),
           playing: {
-            name: "armWrestleRole",
-            template: AutoMovieMotionHumanSocial.armWrestleRole,
-            params: AutoMovieMotionHumanSocial.armWrestle().act(
+            id: "armWrestleRole",
+            location: { file: "packages/motions/src/executable/cases/feature/armWrestleFeatures.ts", line: 37, column: 13 },
+            ...AutoMovieMotionHumanSocial.armWrestleRole(AutoMovieMotionHumanSocial.armWrestle().act(
               role,
               CONTEST(winner),
-              { one: "a", other: "b" },
+              { one: "a", other: "b" }),
             ).params,
           } as never,
         })),
-      ).node,
+      ),
       promises: [
         {
           type: "order",

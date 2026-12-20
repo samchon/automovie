@@ -36,31 +36,33 @@ function caught(
     action: "stageCatch",
   });
   const passer = AutoMovieMotionHumanChain.subject("a").play({
-    name: "chestPass",
-    anchor: "pass",
-    template: AutoMovieMotionHumanCourt.chestPass,
-    params: { prop: THROW_CASE_BALL.id, at: TARGET, flightDuration: FLIGHT },
+    id: "chestPass",
+    location: { file: "packages/motions/src/executable/cases/feature/catchFeatures.ts", line: 40, column: 5 },
+    ...AutoMovieMotionHumanCourt.chestPass({ prop: THROW_CASE_BALL.id, at: TARGET, flightDuration: FLIGHT }),
   });
   const receiver = AutoMovieMotionHumanChain.subject("b").play({
-    name: "stageCatch",
-    template: AutoMovieMotionHumanCourt.stageCatch,
-    params: {
-      partner: "pass",
+    id: "stageCatch",
+    location: { file: "packages/motions/src/executable/cases/feature/catchFeatures.ts", line: 45, column: 5 },
+    ...AutoMovieMotionHumanCourt.stageCatch({
+      partner: { performer: "a", action: "chestPass" },
       ball: THROW_CASE_BALL.id,
       intercept: FLIGHT,
       ...selection,
-    } as AutoMovieMotionHumanCourt.IStageCatch,
-    catching: { prop: THROW_CASE_BALL.id, hands },
+    }),
   });
   return {
     name,
+    location: { file: "packages/motions/src/executable/cases/feature/catchFeatures.ts", line: 55, column: 5 },
     performers: [
       { subject: "a", body: "m-average" },
       { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 2.5 }, yaw: 180 },
     ],
     props: [THROW_CASE_BALL],
     solids: { ball: [THROW_CASE_SPHERE] },
-    composition: passer.with(receiver).node,
+    composition: [
+      passer,
+      receiver,
+    ],
     promises: [
       {
         type: "order",

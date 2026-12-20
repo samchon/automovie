@@ -21,6 +21,7 @@ export function conditioningMachineFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "machine-cycling",
+      location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 24, column: 7 },
       performers: [PERFORMER],
       props: [
         AutoMovieMotionHumanObject.prop(
@@ -30,9 +31,9 @@ export function conditioningMachineFeatures(): readonly IMotionFeatureCase[] {
         ),
       ],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "ride",
-        template: AutoMovieMotionHumanWorkout.cycling,
-        params: {
+        id: "ride",
+        location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 35, column: 9 },
+        ...AutoMovieMotionHumanWorkout.cycling({
           on: "machine",
           seat: "saddle",
           feet: { left: "leftPedal", right: "rightPedal" },
@@ -41,8 +42,8 @@ export function conditioningMachineFeatures(): readonly IMotionFeatureCase[] {
           count: 2,
           period: 1,
           ready: 2,
-        },
-      }).node,
+        }),
+      }),
       promises: [
         { type: "order", instants: ["drive1", "drive2", "pedalled"] },
         { type: "last", from: "drive1", to: "drive2", minimum: 1 },
@@ -60,6 +61,7 @@ export function conditioningMachineFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "machine-rowing",
+      location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 64, column: 7 },
       performers: [PERFORMER],
       props: [
         AutoMovieMotionHumanObject.prop(
@@ -69,9 +71,9 @@ export function conditioningMachineFeatures(): readonly IMotionFeatureCase[] {
         ),
       ],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "row",
-        template: AutoMovieMotionHumanWorkout.rowing,
-        params: {
+        id: "row",
+        location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 75, column: 9 },
+        ...AutoMovieMotionHumanWorkout.rowing({
           on: "machine",
           seat: "seat",
           feet: { left: "leftFoot", right: "rightFoot" },
@@ -86,8 +88,8 @@ export function conditioningMachineFeatures(): readonly IMotionFeatureCase[] {
           pull: 0.4,
           handsAway: 0.4,
           recover: 0.8,
-        },
-      }).node,
+        }),
+      }),
       promises: [
         { type: "order", instants: ["finish1", "finish2", "returned"] },
         // The hips ride the seat back through the drive.
@@ -104,6 +106,7 @@ export function conditioningMachineFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "machine-jump-rope",
+      location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 109, column: 7 },
       performers: [PERFORMER],
       props: [
         AutoMovieMotionHumanObject.prop(
@@ -117,9 +120,9 @@ export function conditioningMachineFeatures(): readonly IMotionFeatureCase[] {
         ),
       ],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "skip",
-        template: AutoMovieMotionHumanWorkout.jumpRope,
-        params: {
+        id: "skip",
+        location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 124, column: 9 },
+        ...AutoMovieMotionHumanWorkout.jumpRope({
           prop: "rope",
           rotation: "ropeTurn",
           leftGrip: "leftGrip",
@@ -129,8 +132,8 @@ export function conditioningMachineFeatures(): readonly IMotionFeatureCase[] {
           period: 0.6,
           flight: 0.25,
           enter: 1,
-        },
-      }).node,
+        }),
+      }),
       promises: [
         { type: "order", instants: ["ropeUnder1", "ropeUnder2", "ropeUnder3"] },
         // Both feet are off the floor while the cord passes under them.

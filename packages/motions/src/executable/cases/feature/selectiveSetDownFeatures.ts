@@ -55,6 +55,7 @@ export function selectiveSetDownFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "handling-selective-set-down",
+      location: { file: "packages/motions/src/executable/cases/feature/selectiveSetDownFeatures.ts", line: 58, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [
         AutoMovieMotionHumanObject.prop("table", table, {
@@ -65,7 +66,7 @@ export function selectiveSetDownFeatures(): readonly IMotionFeatureCase[] {
         selected,
         retained,
       ],
-      composition: staged.value.chain.node,
+      composition: staged.value.chain,
       promises: [
         {
           type: "order",

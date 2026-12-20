@@ -15,6 +15,7 @@ export function medalFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "medal-over-head",
+      location: { file: "packages/motions/src/executable/cases/feature/medalFeatures.ts", line: 18, column: 7 },
       performers: [
         { subject: "a", body: "m-average" },
         { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 0.55 }, yaw: 180 },
@@ -31,29 +32,26 @@ export function medalFeatures(): readonly IMotionFeatureCase[] {
           held: { subject: "a", side: "right", site: "holdRight" },
         },
       ],
-      composition: {
-        type: "parallel",
-        parts: [
-          AutoMovieMotionHumanChain.subject("b").play({
-            name: "bow",
-            template: AutoMovieMotionHumanEveryday.gesture,
-            params: { kind: "bow" },
-          }).node,
-          AutoMovieMotionHumanChain.subject("a").play({
-            name: "award",
-            template: AutoMovieMotionHumanWardrobe.placeOverHead,
-            params: {
-              prop: "medal",
-              partner: "b",
-              side: "right",
-              lift: 1,
-              lower: 0.8,
-              seat: 0.5,
-              recover: 0.8,
-            },
-          }).node,
-        ],
-      },
+      composition: [
+        AutoMovieMotionHumanChain.subject("b").play({
+          id: "bow",
+          location: { file: "packages/motions/src/executable/cases/feature/medalFeatures.ts", line: 38, column: 11 },
+          ...AutoMovieMotionHumanEveryday.gesture({ kind: "bow" }),
+        }),
+        AutoMovieMotionHumanChain.subject("a").play({
+          id: "award",
+          location: { file: "packages/motions/src/executable/cases/feature/medalFeatures.ts", line: 43, column: 11 },
+          ...AutoMovieMotionHumanWardrobe.placeOverHead({
+            prop: "medal",
+            partner: "b",
+            side: "right",
+            lift: 1,
+            lower: 0.8,
+            seat: 0.5,
+            recover: 0.8,
+          }),
+        }),
+      ],
       promises: [
         {
           type: "meet",

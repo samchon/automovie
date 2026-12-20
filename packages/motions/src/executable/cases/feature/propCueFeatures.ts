@@ -18,6 +18,7 @@ export function propCueFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "scene-prop-cue-fall",
+      location: { file: "packages/motions/src/executable/cases/feature/propCueFeatures.ts", line: 21, column: 7 },
       performers: [
         { subject: "a", body: "m-average" },
         { subject: "b", body: "m-average", at: { x: 1.2, y: 0, z: 1.5 }, yaw: 180 },
@@ -88,6 +89,7 @@ function mountedDisplay(): IMotionFeatureCase {
   if (!shown.success) throw new Error(JSON.stringify(shown.errors));
   return {
     name: "scene-mounted-prop-display",
+    location: { file: "packages/motions/src/executable/cases/feature/propCueFeatures.ts", line: 92, column: 5 },
     performers: [
       // Beside the seat, so the sit does not reach along the bike for it.
       {
@@ -107,7 +109,7 @@ function mountedDisplay(): IMotionFeatureCase {
       }),
       heldCup(),
     ],
-    composition: shown.value.node,
+    composition: shown.value,
     promises: [
       { type: "order", instants: ["accent", "restore"] },
       {

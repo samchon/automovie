@@ -1,6 +1,7 @@
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanPlay } from "../../../templates/performance/play/AutoMovieMotionHumanPlay";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
@@ -12,6 +13,7 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 export function playFeatures(): readonly IMotionFeatureCase[] {
   return ROUNDS.map(([mine, theirs]): IMotionFeatureCase => ({
     name: `play-rock-paper-scissors-${mine}-${theirs}`,
+    location: { file: "packages/motions/src/executable/cases/feature/playFeatures.ts", line: 16, column: 5 },
     performers: [
       { subject: "a", body: "m-average" },
       {
@@ -21,10 +23,7 @@ export function playFeatures(): readonly IMotionFeatureCase[] {
         yaw: 180,
       },
     ],
-    composition: {
-      type: "parallel",
-      parts: [play("a", mine).node, play("b", theirs).node],
-    },
+    composition: [play("a", mine), play("b", theirs)],
     promises: [
       { type: "order", instants: [at("a", "reveal"), at("a", "relax")] },
       {
@@ -50,18 +49,18 @@ export function playFeatures(): readonly IMotionFeatureCase[] {
 function play(
   subject: string,
   sign: AutoMovieMotionHumanPlay.Sign,
-): AutoMovieMotionHumanChain {
+): AutoMovieMotionHumanChainCore {
   return AutoMovieMotionHumanChain.subject(subject).play({
-    name: "round",
-    template: AutoMovieMotionHumanPlay.rockPaperScissors,
-    params: {
+    id: "round",
+    location: { file: "packages/motions/src/executable/cases/feature/playFeatures.ts", line: 55, column: 5 },
+    ...AutoMovieMotionHumanPlay.rockPaperScissors({
       side: "right",
       sign,
       beat: 0.4,
       hold: 1,
       flexion: 60,
       pump: 25,
-    },
+    }),
   });
 }
 

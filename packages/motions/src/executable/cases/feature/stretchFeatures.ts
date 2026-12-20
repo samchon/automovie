@@ -18,12 +18,13 @@ export function stretchFeatures(): readonly IMotionFeatureCase[] {
   return KINDS.map(
     (kind): IMotionFeatureCase => ({
       name: `stretch-${kind}`,
+      location: { file: "packages/motions/src/executable/cases/feature/stretchFeatures.ts", line: 21, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "stretch",
-        template: AutoMovieMotionHumanStretching.stretch,
-        params: { kind, side: "right", hold: 3, depth: "moderate" },
-      }).node,
+        id: "stretch",
+        location: { file: "packages/motions/src/executable/cases/feature/stretchFeatures.ts", line: 25, column: 9 },
+        ...AutoMovieMotionHumanStretching.stretch({ kind, side: "right", hold: 3, depth: "moderate" }),
+      }),
       promises: [
         { type: "order", instants: ["enter", "reachEnd", "release"] },
         { type: "last", from: "reachEnd", to: "release", minimum: 3 },

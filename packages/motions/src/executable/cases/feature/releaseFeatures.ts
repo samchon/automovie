@@ -38,22 +38,23 @@ export function releaseFeatures(): readonly IMotionFeatureCase[] {
     dropped(),
     {
       name: "release-held-ball",
+      location: { file: "packages/motions/src/executable/cases/feature/releaseFeatures.ts", line: 41, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [THROW_CASE_BALL],
       solids: { ball: [THROW_CASE_SPHERE] },
       composition: AutoMovieMotionHumanChain.subject("a")
         .play({
-          name: "stand",
-          template: AutoMovieMotionHumanEveryday.stand,
-          params: { hold: 1.5 },
+          id: "stand",
+          location: { file: "packages/motions/src/executable/cases/feature/releaseFeatures.ts", line: 48, column: 11 },
+          ...AutoMovieMotionHumanEveryday.stand({ hold: 1.5 }),
         })
         .over((overlay) =>
           overlay.play({
-            name: "release",
-            template: AutoMovieMotionHumanPropActs.release,
-            params: { hand: "right", prop: THROW_CASE_BALL.id },
+            id: "release",
+            location: { file: "packages/motions/src/executable/cases/feature/releaseFeatures.ts", line: 54, column: 13 },
+            ...AutoMovieMotionHumanPropActs.release({ hand: "right", prop: THROW_CASE_BALL.id }),
           }),
-        ).node,
+        ),
       promises: [
         held({ type: "film", bound: "start" }, true),
         held(end, false),
@@ -99,18 +100,19 @@ function dropped(): IMotionFeatureCase {
   });
   return {
     name: "release-dropped-cup",
+    location: { file: "packages/motions/src/executable/cases/feature/releaseFeatures.ts", line: 103, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     props: [cup],
     composition: AutoMovieMotionHumanChain.subject("a").play({
-      name: "dropObject",
-      template: AutoMovieMotionHumanHousehold.dropObject,
-      params: {
+      id: "dropObject",
+      location: { file: "packages/motions/src/executable/cases/feature/releaseFeatures.ts", line: 108, column: 7 },
+      ...AutoMovieMotionHumanHousehold.dropObject({
         prop: cup.subject,
         side: "right",
         holdSeconds: 0.4,
         openSeconds: 0.45,
-      },
-    }).node,
+      }),
+    }),
     promises: [
       grip("start", true),
       grip("end", false),

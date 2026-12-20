@@ -2,6 +2,7 @@ import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanStretching } from "../../../templates/activity/exercise/AutoMovieMotionHumanStretching";
 import { AutoMovieMotionHumanFloor } from "../../../templates/locomotion/floor/AutoMovieMotionHumanFloor";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
@@ -15,21 +16,22 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
  */
 export function floorStretchFeatures(): readonly IMotionFeatureCase[] {
   const angle: number = AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE;
-  const sit = (): AutoMovieMotionHumanChain =>
+  const sit = (): AutoMovieMotionHumanChainCore =>
     AutoMovieMotionHumanChain.subject("a").play({
-      name: "sit",
-      template: AutoMovieMotionHumanFloor.sitOnFloor,
-      params: {},
+      id: "sit",
+      location: { file: "packages/motions/src/executable/cases/feature/floorStretchFeatures.ts", line: 22, column: 7 },
+      ...AutoMovieMotionHumanFloor.sitOnFloor({}),
     });
   return [
     {
       name: "floor-stretch-seated-fold",
+      location: { file: "packages/motions/src/executable/cases/feature/floorStretchFeatures.ts", line: 28, column: 7 },
       performers: [PERFORMER],
       composition: sit().play({
-        name: "fold",
-        template: AutoMovieMotionHumanStretching.seatedFold,
-        params: { bend: BEND, ...TIMES },
-      }).node,
+        id: "fold",
+        location: { file: "packages/motions/src/executable/cases/feature/floorStretchFeatures.ts", line: 32, column: 9 },
+        ...AutoMovieMotionHumanStretching.seatedFold({ bend: BEND, ...TIMES }),
+      }),
       promises: [
         { type: "order", instants: [at("reached"), at("release")] },
         {
@@ -56,12 +58,13 @@ export function floorStretchFeatures(): readonly IMotionFeatureCase[] {
         const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
         return {
           name: `floor-stretch-hurdler-${side}`,
+          location: { file: "packages/motions/src/executable/cases/feature/floorStretchFeatures.ts", line: 61, column: 11 },
           performers: [PERFORMER],
           composition: sit().play({
-            name: "fold",
-            template: AutoMovieMotionHumanStretching.hurdlerStretch,
-            params: { bend: BEND, ...TIMES, side, bent: BENT },
-          }).node,
+            id: "fold",
+            location: { file: "packages/motions/src/executable/cases/feature/floorStretchFeatures.ts", line: 65, column: 13 },
+            ...AutoMovieMotionHumanStretching.hurdlerStretch({ bend: BEND, ...TIMES, side, bent: BENT }),
+          }),
           promises: [
             { type: "order", instants: [at("reached"), at("release")] },
             {
@@ -94,18 +97,19 @@ export function floorStretchFeatures(): readonly IMotionFeatureCase[] {
     ...(["left", "right"] as const).map(
       (side): IMotionFeatureCase => ({
         name: `floor-stretch-pnf-hamstring-${side}`,
+        location: { file: "packages/motions/src/executable/cases/feature/floorStretchFeatures.ts", line: 100, column: 9 },
         performers: [PERFORMER],
         composition: AutoMovieMotionHumanChain.subject("a")
           .play({
-            name: "lie",
-            template: AutoMovieMotionHumanFloor.lieStill,
-            params: { kind: "supine" },
+            id: "lie",
+            location: { file: "packages/motions/src/executable/cases/feature/floorStretchFeatures.ts", line: 105, column: 13 },
+            ...AutoMovieMotionHumanFloor.lieStill({ kind: "supine" }),
           })
           .play({
-            name: "pnf",
-            template: AutoMovieMotionHumanStretching.pnfHamstring,
-            params: { side, ...PNF },
-          }).node,
+            id: "pnf",
+            location: { file: "packages/motions/src/executable/cases/feature/floorStretchFeatures.ts", line: 110, column: 13 },
+            ...AutoMovieMotionHumanStretching.pnfHamstring({ side, ...PNF }),
+          }),
         promises: [
           {
             type: "order",

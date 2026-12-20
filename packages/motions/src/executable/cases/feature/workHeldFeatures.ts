@@ -35,26 +35,27 @@ function squeezed(): IMotionFeatureCase {
   } as const;
   return {
     name: "handling-work-held-lever",
+    location: { file: "packages/motions/src/executable/cases/feature/workHeldFeatures.ts", line: 38, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     props: [extinguisher],
     composition: AutoMovieMotionHumanChain.subject("a")
       .play({
-        name: "pickUp",
-        template: AutoMovieMotionHumanHandling.pickUp,
-        params: { prop: "extinguisher", handle: "handle", hand: "right", lift: 0.1 },
+        id: "pickUp",
+        location: { file: "packages/motions/src/executable/cases/feature/workHeldFeatures.ts", line: 44, column: 9 },
+        ...AutoMovieMotionHumanHandling.pickUp({ prop: "extinguisher", handle: "handle", hand: "right", lift: 0.1 }),
       })
       .play({
-        name: "workHeld",
-        template: AutoMovieMotionHumanHeldTool.workHeld,
-        params: {
+        id: "workHeld",
+        location: { file: "packages/motions/src/executable/cases/feature/workHeldFeatures.ts", line: 49, column: 9 },
+        ...AutoMovieMotionHumanHeldTool.workHeld({
           tool: "extinguisher",
           side: "right",
           by: { digit: "thumb", site: "leverTip" },
           squeeze: 0.3,
           dwell: 0.5,
           release: 0.3,
-        },
-      }).node,
+        }),
+      }),
     promises: [
       {
         type: "travel",

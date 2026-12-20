@@ -15,12 +15,13 @@ export function exerciseFeatures(): readonly IMotionFeatureCase[] {
     ...KINDS.map(
       (kind): IMotionFeatureCase => ({
         name: `exercise-${kind}`,
+        location: { file: "packages/motions/src/executable/cases/feature/exerciseFeatures.ts", line: 18, column: 9 },
         performers: [PERFORMER],
         composition: AutoMovieMotionHumanChain.subject("a").play({
-          name: "exercise",
-          template: AutoMovieMotionHumanWorkout.exercise,
-          params: { kind, count: 3 },
-        }).node,
+          id: "exercise",
+          location: { file: "packages/motions/src/executable/cases/feature/exerciseFeatures.ts", line: 22, column: 11 },
+          ...AutoMovieMotionHumanWorkout.exercise({ kind, count: 3 }),
+        }),
         promises: [
           { type: "order", instants: ["bottom1", "bottom2", "bottom3"] },
           ...observe(kind),
@@ -31,12 +32,13 @@ export function exerciseFeatures(): readonly IMotionFeatureCase[] {
     ...ROWS.map(
       (kind): IMotionFeatureCase => ({
         name: `exercise-row-${kind}`,
+        location: { file: "packages/motions/src/executable/cases/feature/exerciseFeatures.ts", line: 35, column: 9 },
         performers: [PERFORMER],
         composition: AutoMovieMotionHumanChain.subject("a").play({
-          name: "workout",
-          template: AutoMovieMotionHumanWorkout.workout,
-          params: { kind, count: 2 },
-        }).node,
+          id: "workout",
+          location: { file: "packages/motions/src/executable/cases/feature/exerciseFeatures.ts", line: 39, column: 11 },
+          ...AutoMovieMotionHumanWorkout.workout({ kind, count: 2 }),
+        }),
         promises: [
           { type: "order", instants: ["bottom1", "top1", "bottom2", "top2"] },
           // The squats and the lifts from the floor bring the hips down and
@@ -67,12 +69,13 @@ export function exerciseFeatures(): readonly IMotionFeatureCase[] {
     ).map(
       ([label, params]): IMotionFeatureCase => ({
         name: `exercise-dance-${label}`,
+        location: { file: "packages/motions/src/executable/cases/feature/exerciseFeatures.ts", line: 72, column: 9 },
         performers: [PERFORMER],
         composition: AutoMovieMotionHumanChain.subject("a").play({
-          name: "dance",
-          template: AutoMovieMotionHumanWorkout.dance,
-          params,
-        }).node,
+          id: "dance",
+          location: { file: "packages/motions/src/executable/cases/feature/exerciseFeatures.ts", line: 76, column: 11 },
+          ...AutoMovieMotionHumanWorkout.dance(params),
+        }),
         promises: [
           // Each beat takes `60 / bpm` seconds and every figure lasts its beats.
           {
@@ -87,12 +90,13 @@ export function exerciseFeatures(): readonly IMotionFeatureCase[] {
     ),
     {
       name: "exercise-mountain-pose",
+      location: { file: "packages/motions/src/executable/cases/feature/exerciseFeatures.ts", line: 93, column: 7 },
       performers: [PERFORMER],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "mountainPose",
-        template: AutoMovieMotionHumanWorkout.mountainPose,
-        params: {},
-      }).node,
+        id: "mountainPose",
+        location: { file: "packages/motions/src/executable/cases/feature/exerciseFeatures.ts", line: 97, column: 9 },
+        ...AutoMovieMotionHumanWorkout.mountainPose({}),
+      }),
       promises: [
         {
           type: "last",

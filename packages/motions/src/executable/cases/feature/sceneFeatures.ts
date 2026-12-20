@@ -7,6 +7,7 @@ import type {
 
 import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanScene } from "../../../templates/scene/AutoMovieMotionHumanScene";
@@ -22,6 +23,7 @@ export function sceneFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "scene-respond-look",
+      location: { file: "packages/motions/src/executable/cases/feature/sceneFeatures.ts", line: 26, column: 7 },
       performers: [LISTENER, SPEAKER],
       composition: addressed({ type: "look" }),
       promises: [
@@ -34,6 +36,7 @@ export function sceneFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "scene-respond-still",
+      location: { file: "packages/motions/src/executable/cases/feature/sceneFeatures.ts", line: 39, column: 7 },
       performers: [LISTENER, SPEAKER],
       composition: addressed({ type: "still", hold: 1 }),
       promises: [
@@ -51,6 +54,7 @@ export function sceneFeatures(): readonly IMotionFeatureCase[] {
     {
       // The mug is set down 0.4 m to the side and the hand lets it go.
       name: "scene-clear-mug",
+      location: { file: "packages/motions/src/executable/cases/feature/sceneFeatures.ts", line: 57, column: 7 },
       performers: [LISTENER],
       props: [
         AutoMovieMotionHumanObject.prop(
@@ -68,7 +72,7 @@ export function sceneFeatures(): readonly IMotionFeatureCase[] {
           handle: "handle",
           deposit: { type: "mark", to: { ...TAKEN, x: TAKEN.x - 0.2 } },
         },
-      ).node,
+      ),
       promises: [
         {
           type: "travel",
@@ -91,6 +95,7 @@ export function sceneFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "scene-look-back-planted",
+      location: { file: "packages/motions/src/executable/cases/feature/sceneFeatures.ts", line: 98, column: 7 },
       performers: [LISTENER],
       cues: { noise: [{ name: "call", time: 0.75 }] },
       composition: AutoMovieMotionHumanScene.lookBack(
@@ -102,7 +107,7 @@ export function sceneFeatures(): readonly IMotionFeatureCase[] {
           hold: 1,
         },
         { of: "noise", event: "call" },
-      ).node,
+      ),
       promises: [
         ...facing({ type: "world", point: BEHIND }, answered("look")),
         ...planted(answered("look")),
@@ -118,17 +123,14 @@ const TAKEN: IAutoMovieVector3 = { x: -0.1, y: 0.9, z: 0.35 };
 function addressed(
   response: IAutoMovieMotionHumanScene.IAddressResponse,
 ): IMotionFeatureCase["composition"] {
-  return {
-    type: "parallel",
-    parts: [
-      standing("b", "line", 3, "line").node,
-      AutoMovieMotionHumanScene.respond(standing("a", "wait", 0.5), {
-        speaker: "b",
-        cue: { of: "line", offset: 0.5 },
-        response,
-      }).node,
-    ],
-  };
+  return [
+    standing("b", "line", 3),
+    AutoMovieMotionHumanScene.respond(standing("a", "wait", 0.5), {
+      speaker: "b",
+      cue: { of: "line", offset: 0.5 },
+      response,
+    }),
+  ];
 }
 
 /** A person standing quietly for a while. */
@@ -136,13 +138,11 @@ function standing(
   subject: string,
   name: string,
   hold: number,
-  anchor?: string,
-): AutoMovieMotionHumanChain {
+): AutoMovieMotionHumanChainCore {
   return AutoMovieMotionHumanChain.subject(subject).play({
-    name,
-    template: AutoMovieMotionHumanEveryday.stand,
-    params: { hold },
-    ...(anchor === undefined ? {} : { anchor }),
+    id: name,
+    location: { file: "packages/motions/src/executable/cases/feature/sceneFeatures.ts", line: 144, column: 5 },
+    ...AutoMovieMotionHumanEveryday.stand({ hold }),
   });
 }
 

@@ -21,14 +21,15 @@ export function throwFeatures(): readonly IMotionFeatureCase[] {
     ...STYLES.map(
       ([style, mark]): IMotionFeatureCase => ({
         name: `throw-${style}`,
+        location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 24, column: 9 },
         performers: [{ subject: "a", body: "m-average" }],
         props: [THROW_CASE_BALL],
         solids: { ball: [THROW_CASE_SPHERE] },
         composition: AutoMovieMotionHumanChain.subject("a").play({
-          name: "throwObject",
-          template: AutoMovieMotionHumanThrowing.throwBall,
-          params: { style, ball: THROW_CASE_BALL.id, target: mark, side: "right" },
-        }).node,
+          id: "throwObject",
+          location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 30, column: 11 },
+          ...AutoMovieMotionHumanThrowing.throwBall({ style, ball: THROW_CASE_BALL.id, target: mark, side: "right" }),
+        }),
         promises: thrown("throwObject"),
       }),
     ),
@@ -36,20 +37,21 @@ export function throwFeatures(): readonly IMotionFeatureCase[] {
     aimed("windmill"),
     {
       name: "throw-stride",
+      location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 40, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [THROW_CASE_BALL],
       solids: { ball: [THROW_CASE_SPHERE] },
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "strideThrow",
-        template: AutoMovieMotionHumanThrowing.strideThrow,
-        params: {
+        id: "strideThrow",
+        location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 46, column: 9 },
+        ...AutoMovieMotionHumanThrowing.strideThrow({
           side: "right",
           ball: THROW_CASE_BALL.id,
           stride: STRIDE,
           target: MARK,
           speed: 8,
-        },
-      }).node,
+        }),
+      }),
       promises: [
         ...thrown("strideThrow"),
         { type: "order", instants: [at("strideThrow", "plant"), at("strideThrow", "release")] },
@@ -66,13 +68,14 @@ export function throwFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "throw-pass",
+      location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 71, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [THROW_CASE_BALL],
       solids: { ball: [THROW_CASE_SPHERE] },
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "pass",
-        template: AutoMovieMotionHumanThrowing.pass,
-        params: {
+        id: "pass",
+        location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 77, column: 9 },
+        ...AutoMovieMotionHumanThrowing.pass({
           side: "right",
           ball: THROW_CASE_BALL.id,
           release: { position: RELEASE, rotation: { x: 0, y: 0, z: 0, w: 1 } },
@@ -80,8 +83,8 @@ export function throwFeatures(): readonly IMotionFeatureCase[] {
           deliver: 0.3,
           recover: 0.3,
           follow: 0.2,
-        },
-      }).node,
+        }),
+      }),
       promises: [
         ...thrown("pass"),
         {
@@ -95,14 +98,15 @@ export function throwFeatures(): readonly IMotionFeatureCase[] {
     paired(),
     {
       name: "throw-catch-unplaced",
+      location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 101, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [THROW_CASE_BALL],
       solids: { ball: [THROW_CASE_SPHERE] },
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "catchObject",
-        template: AutoMovieMotionHumanThrowing.catchObject,
-        params: { partner: "delivery", ball: THROW_CASE_BALL.id, intercept: 1 },
-      }).node,
+        id: "catchObject",
+        location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 107, column: 9 },
+        ...AutoMovieMotionHumanThrowing.catchObject({ partner: { performer: "a", action: "delivery" }, ball: THROW_CASE_BALL.id, intercept: 1 }),
+      }),
       promises: [{ type: "refuse", axis: "partner", value: "delivery" }],
     },
   ];
@@ -114,18 +118,19 @@ function aimed(style: "overarm" | "windmill"): IMotionFeatureCase {
   const end: IMotionFeatureCase.IFilm = { type: "film", bound: "end" };
   return {
     name: `throw-object-${style}`,
+    location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 121, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     props: [THROW_CASE_BALL],
     solids: { ball: [THROW_CASE_SPHERE] },
     composition: AutoMovieMotionHumanChain.subject("a").play({
-      name: "throwObject",
-      template: AutoMovieMotionHumanThrowing.throwObject,
-      params: {
+      id: "throwObject",
+      location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 127, column: 7 },
+      ...AutoMovieMotionHumanThrowing.throwObject({
         target: { kind: "point", frame: "world", at: MARK },
         style,
         prop: THROW_CASE_BALL.id,
-      },
-    }).node,
+      }),
+    }),
     promises: [
       ...thrown("throwObject"),
       ...(style === "windmill"
@@ -164,27 +169,26 @@ function paired(): IMotionFeatureCase {
   });
   return {
     name: "throw-catch-paired",
+    location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 172, column: 5 },
     performers: [
       { subject: "a", body: "m-average" },
       { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 2.5 }, yaw: 180 },
     ],
     props: [THROW_CASE_BALL],
     solids: { ball: [THROW_CASE_SPHERE] },
-    composition: AutoMovieMotionHumanChain.subject("a")
-      .play({
-        name: "chestPass",
-        anchor: "pass",
-        template: AutoMovieMotionHumanCourt.chestPass,
-        params: { prop: THROW_CASE_BALL.id, at: CATCH, flightDuration: FLIGHT },
-      })
-      .with(
-        AutoMovieMotionHumanChain.subject("b").play({
-          name: "catchObject",
-          template: AutoMovieMotionHumanThrowing.catchObject,
-          params: { partner: "pass", ball: THROW_CASE_BALL.id, intercept: FLIGHT },
-          catching: { prop: THROW_CASE_BALL.id, hands: ["left", "right"] },
+    composition: [
+      AutoMovieMotionHumanChain.subject("a")
+        .play({
+          id: "chestPass",
+          location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 183, column: 11 },
+          ...AutoMovieMotionHumanCourt.chestPass({ prop: THROW_CASE_BALL.id, at: CATCH, flightDuration: FLIGHT }),
         }),
-      ).node,
+      AutoMovieMotionHumanChain.subject("b").play({
+          id: "catchObject",
+          location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 188, column: 11 },
+          ...AutoMovieMotionHumanThrowing.catchObject({ partner: { performer: "a", action: "chestPass" }, ball: THROW_CASE_BALL.id, intercept: FLIGHT }),
+        }),
+    ],
     promises: [
       {
         type: "order",

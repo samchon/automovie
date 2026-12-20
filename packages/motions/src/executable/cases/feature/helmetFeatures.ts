@@ -14,6 +14,7 @@ export function helmetFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "helmet-put-on",
+      location: { file: "packages/motions/src/executable/cases/feature/helmetFeatures.ts", line: 17, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [
         {
@@ -26,16 +27,16 @@ export function helmetFeatures(): readonly IMotionFeatureCase[] {
         },
       ],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "helmet",
-        template: AutoMovieMotionHumanWardrobe.dressHelmet,
-        params: {
+        id: "helmet",
+        location: { file: "packages/motions/src/executable/cases/feature/helmetFeatures.ts", line: 31, column: 9 },
+        ...AutoMovieMotionHumanWardrobe.dressHelmet({
           prop: "helmet",
           lift: 1,
           lower: 0.8,
           seat: 0.5,
           recover: 0.8,
-        },
-      }).node,
+        }),
+      }),
       promises: [
         { type: "order", instants: ["lifted", "placed", "release", "relax"] },
         {

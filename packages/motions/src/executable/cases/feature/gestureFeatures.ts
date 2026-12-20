@@ -31,12 +31,13 @@ function gesture(
   };
   return {
     name: `gesture-${kind}`,
+    location: { file: "packages/motions/src/executable/cases/feature/gestureFeatures.ts", line: 34, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     composition: AutoMovieMotionHumanChain.subject("a").play({
-      name: "gesture",
-      template: AutoMovieMotionHumanEveryday.gesture,
-      params,
-    }).node,
+      id: "gesture",
+      location: { file: "packages/motions/src/executable/cases/feature/gestureFeatures.ts", line: 38, column: 7 },
+      ...AutoMovieMotionHumanEveryday.gesture(params),
+    }),
     promises: [
       {
         type: "order",

@@ -43,27 +43,28 @@ function work(
     : { type: "world", point };
   return {
     name: `tool-${tool}`,
+    location: { file: "packages/motions/src/executable/cases/feature/toolFeatures.ts", line: 46, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     props,
     composition: AutoMovieMotionHumanChain.subject("a")
       .play({
-        name: "stand",
-        template: AutoMovieMotionHumanEveryday.stand,
-        params: { hold: 0.3 },
+        id: "stand",
+        location: { file: "packages/motions/src/executable/cases/feature/toolFeatures.ts", line: 52, column: 9 },
+        ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
       })
       .play({
-        name: "pickUp",
-        template: AutoMovieMotionHumanHandling.pickUp,
-        params: {
+        id: "pickUp",
+        location: { file: "packages/motions/src/executable/cases/feature/toolFeatures.ts", line: 57, column: 9 },
+        ...AutoMovieMotionHumanHandling.pickUp({
           prop: "tool",
           handle: "grip",
           use: {
             tip: "face",
             line: tool === "saw" || tool === "screwdriver" ? "forearm" : "square",
           },
-        },
+        }),
       })
-      .play(AutoMovieMotionHumanToolUse.useToolPlaying(params)).node,
+      .play(AutoMovieMotionHumanToolUse.useToolPlaying(params)),
     promises: [
       {
         type: "meet",

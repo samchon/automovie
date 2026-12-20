@@ -15,6 +15,7 @@ export function ringFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "dress-slip-ring",
+      location: { file: "packages/motions/src/executable/cases/feature/ringFeatures.ts", line: 18, column: 7 },
       performers: [
         { subject: "a", body: "m-average" },
         { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 0.6 }, yaw: 180 },
@@ -29,21 +30,18 @@ export function ringFeatures(): readonly IMotionFeatureCase[] {
           held: { subject: "a", side: "right", site: "hold" },
         },
       ],
-      composition: {
-        type: "parallel",
-        parts: [
-          AutoMovieMotionHumanChain.subject("b").play({
-            name: "present",
-            template: AutoMovieMotionHumanWardrobe.presentHand,
-            params: { hold: 6 },
-          }).node,
-          AutoMovieMotionHumanChain.subject("a").play({
-            name: "slip",
-            template: AutoMovieMotionHumanWardrobe.slipRing,
-            params: { prop: "ring", partner: "b" },
-          }).node,
-        ],
-      },
+      composition: [
+        AutoMovieMotionHumanChain.subject("b").play({
+          id: "present",
+          location: { file: "packages/motions/src/executable/cases/feature/ringFeatures.ts", line: 36, column: 11 },
+          ...AutoMovieMotionHumanWardrobe.presentHand({ hold: 6 }),
+        }),
+        AutoMovieMotionHumanChain.subject("a").play({
+          id: "slip",
+          location: { file: "packages/motions/src/executable/cases/feature/ringFeatures.ts", line: 41, column: 11 },
+          ...AutoMovieMotionHumanWardrobe.slipRing({ prop: "ring", partner: "b" }),
+        }),
+      ],
       promises: [
         { type: "order", instants: ["ready", "strokeEnd"] },
         {

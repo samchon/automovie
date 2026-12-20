@@ -20,28 +20,29 @@ export function jugglingFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "juggling-two-balls-31",
+      location: { file: "packages/motions/src/executable/cases/feature/jugglingFeatures.ts", line: 23, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [ball("ballRight", -0.2), ball("ballLeft", 0.2)],
       composition: AutoMovieMotionHumanChain.subject("a")
         .play({
-          name: "stand",
-          template: AutoMovieMotionHumanEveryday.stand,
-          params: { hold: 0.3 },
+          id: "stand",
+          location: { file: "packages/motions/src/executable/cases/feature/jugglingFeatures.ts", line: 29, column: 11 },
+          ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
         })
         .play({
-          name: "takeRight",
-          template: AutoMovieMotionHumanHandling.pickUp,
-          params: { prop: "ballRight", handle: "body", hand: "right", lift: 0 },
+          id: "takeRight",
+          location: { file: "packages/motions/src/executable/cases/feature/jugglingFeatures.ts", line: 34, column: 11 },
+          ...AutoMovieMotionHumanHandling.pickUp({ prop: "ballRight", handle: "body", hand: "right", lift: 0 }),
         })
         .play({
-          name: "takeLeft",
-          template: AutoMovieMotionHumanHandling.pickUp,
-          params: { prop: "ballLeft", handle: "body", hand: "left", lift: 0 },
+          id: "takeLeft",
+          location: { file: "packages/motions/src/executable/cases/feature/jugglingFeatures.ts", line: 39, column: 11 },
+          ...AutoMovieMotionHumanHandling.pickUp({ prop: "ballLeft", handle: "body", hand: "left", lift: 0 }),
         })
         .play({
-          name: "juggle",
-          template: AutoMovieMotionHumanJuggling.juggle,
-          params: {
+          id: "juggle",
+          location: { file: "packages/motions/src/executable/cases/feature/jugglingFeatures.ts", line: 44, column: 11 },
+          ...AutoMovieMotionHumanJuggling.juggle({
             pattern: "31",
             height: 0.5,
             throws: 6,
@@ -49,8 +50,8 @@ export function jugglingFeatures(): readonly IMotionFeatureCase[] {
             lead: "right",
             prepare: 0.5,
             perform: PERFORM,
-          },
-        }).node,
+          }),
+        }),
       promises: [
         { type: "order", instants: [at("juggling"), at("relax")] },
         {

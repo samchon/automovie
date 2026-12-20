@@ -34,12 +34,13 @@ function separatingZip(): IMotionFeatureCase {
     ({ type: "site", entity: "jacket", site: id }) as const;
   return {
     name: "dress-separating-zip-close",
+    location: { file: "packages/motions/src/executable/cases/feature/fastenFeatures.ts", line: 37, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     props: [jacket()],
     composition: AutoMovieMotionHumanChain.subject("a").play({
-      name: "zip",
-      template: AutoMovieMotionHumanDressing.separatingZip,
-      params: {
+      id: "zip",
+      location: { file: "packages/motions/src/executable/cases/feature/fastenFeatures.ts", line: 42, column: 7 },
+      ...AutoMovieMotionHumanDressing.separatingZip({
         side: "right",
         pull: { pull: [face("pullFront"), face("pullBack")], articulation: "pull" },
         pin: { pull: [face("pinFront"), face("pinBack")], articulation: "pin" },
@@ -51,8 +52,8 @@ function separatingZip(): IMotionFeatureCase {
         firstStroke: 0.5,
         secondStroke: 1,
         settle: 0.5,
-      },
-    }).node,
+      }),
+    }),
     promises: [
       { type: "order", instants: ["pinHeld", "pinSeated", "zipClosed"] },
       {
@@ -193,12 +194,13 @@ function zip(
     ({ type: "site", entity: "placket", site: id }) as const;
   return {
     name: `dress-zip-${direction}`,
+    location: { file: "packages/motions/src/executable/cases/feature/fastenFeatures.ts", line: 197, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     props: [pull(from)],
     composition: AutoMovieMotionHumanChain.subject("a").play({
-      name: "zip",
-      template: AutoMovieMotionHumanDressing.fasten,
-      params: {
+      id: "zip",
+      location: { file: "packages/motions/src/executable/cases/feature/fastenFeatures.ts", line: 202, column: 7 },
+      ...AutoMovieMotionHumanDressing.fasten({
         fastener: {
           type: "zip",
           pull: [site("face"), site("back")],
@@ -206,8 +208,8 @@ function zip(
         },
         direction,
         duration: 0.45,
-      },
-    }).node,
+      }),
+    }),
     promises: [
       { type: "order", instants: ["stroke", "relax"] },
       {
@@ -236,12 +238,13 @@ function button(
 ): IMotionFeatureCase {
   return {
     name: `dress-button-${direction}`,
+    location: { file: "packages/motions/src/executable/cases/feature/fastenFeatures.ts", line: 241, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     props: [placket(from)],
     composition: AutoMovieMotionHumanChain.subject("a").play({
-      name: "button",
-      template: AutoMovieMotionHumanDressing.fasten,
-      params: {
+      id: "button",
+      location: { file: "packages/motions/src/executable/cases/feature/fastenFeatures.ts", line: 246, column: 7 },
+      ...AutoMovieMotionHumanDressing.fasten({
         fastener: {
           type: "button",
           button: { type: "site", entity: "placket", site: "face" },
@@ -249,8 +252,8 @@ function button(
         },
         direction,
         duration: 0.45,
-      },
-    }).node,
+      }),
+    }),
     promises: [
       { type: "order", instants: ["stroke", "relax"] },
       {

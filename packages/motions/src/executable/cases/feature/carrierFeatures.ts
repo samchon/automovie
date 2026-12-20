@@ -16,22 +16,23 @@ export function carrierFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "carrier-car-get-in",
+      location: { file: "packages/motions/src/executable/cases/feature/carrierFeatures.ts", line: 19, column: 7 },
       performers: [
         { subject: "a", body: "m-average", at: BESIDE_DOOR, yaw: 90 },
       ],
       props: [car()],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "getIn",
-        template: AutoMovieMotionHumanCar.getIn,
-        params: {
+        id: "getIn",
+        location: { file: "packages/motions/src/executable/cases/feature/carrierFeatures.ts", line: 26, column: 9 },
+        ...AutoMovieMotionHumanCar.getIn({
           seat: AutoMovieMotionHumanObject.prepareSeat(
             sedan(),
             "driverSeat",
             "car",
           ),
           through: AutoMovieMotionHumanObject.aperture("car", "driverAperture"),
-        },
-      }).node,
+        }),
+      }),
       promises: [
         { type: "order", instants: ["leadIn", "seated", "swung"] },
         { type: "end", base: "seated" },

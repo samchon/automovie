@@ -1,4 +1,5 @@
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanExpression } from "../../../templates/everyday/tasks/AutoMovieMotionHumanExpression";
 import { AutoMovieMotionHumanRitual } from "../../../templates/everyday/tasks/AutoMovieMotionHumanRitual";
 import { AutoMovieMotionHumanStandingTransitions } from "../../../templates/everyday/tasks/AutoMovieMotionHumanStandingTransitions";
@@ -17,27 +18,27 @@ export function mannerFeatures(): readonly IMotionFeatureCase[] {
     play(
       "ritual-sign-of-cross-latin",
       AutoMovieMotionHumanChain.subject("a").play({
-        name: "cross",
-        template: AutoMovieMotionHumanRitual.signOfCross,
-        params: {},
+        id: "cross",
+        location: { file: "packages/motions/src/executable/cases/feature/mannerFeatures.ts", line: 22, column: 9 },
+        ...AutoMovieMotionHumanRitual.signOfCross({}),
       }),
       order("forehead", "sternum", "shoulderLeft", "shoulderRight"),
     ),
     play(
       "ritual-sign-of-cross-byzantine",
       AutoMovieMotionHumanChain.subject("a").play({
-        name: "cross",
-        template: AutoMovieMotionHumanRitual.signOfCross,
-        params: { rite: "byzantine" },
+        id: "cross",
+        location: { file: "packages/motions/src/executable/cases/feature/mannerFeatures.ts", line: 31, column: 9 },
+        ...AutoMovieMotionHumanRitual.signOfCross({ rite: "byzantine" }),
       }),
       order("forehead", "sternum", "shoulderRight", "shoulderLeft"),
     ),
     play(
       "ritual-genuflect",
       AutoMovieMotionHumanChain.subject("a").play({
-        name: "genuflect",
-        template: AutoMovieMotionHumanRitual.genuflect,
-        params: {},
+        id: "genuflect",
+        location: { file: "packages/motions/src/executable/cases/feature/mannerFeatures.ts", line: 40, column: 9 },
+        ...AutoMovieMotionHumanRitual.genuflect({}),
       }),
       [
         ...order("stepBack", "kneeContact", "settled", "kneeOff", "stood"),
@@ -47,9 +48,9 @@ export function mannerFeatures(): readonly IMotionFeatureCase[] {
     play(
       "transition-kneel-briefly",
       AutoMovieMotionHumanChain.subject("a").play({
-        name: "kneel",
-        template: AutoMovieMotionHumanStandingTransitions.kneelBriefly,
-        params: {},
+        id: "kneel",
+        location: { file: "packages/motions/src/executable/cases/feature/mannerFeatures.ts", line: 52, column: 9 },
+        ...AutoMovieMotionHumanStandingTransitions.kneelBriefly({}),
       }),
       [
         ...order("kneeContact", "settled", "stood"),
@@ -59,9 +60,9 @@ export function mannerFeatures(): readonly IMotionFeatureCase[] {
     play(
       "transition-squat-sit",
       AutoMovieMotionHumanChain.subject("a").play({
-        name: "squat",
-        template: AutoMovieMotionHumanStandingTransitions.squatSit,
-        params: {},
+        id: "squat",
+        location: { file: "packages/motions/src/executable/cases/feature/mannerFeatures.ts", line: 64, column: 9 },
+        ...AutoMovieMotionHumanStandingTransitions.squatSit({}),
       }),
       [
         ...order("descend", "lowest", "ascend"),
@@ -71,18 +72,18 @@ export function mannerFeatures(): readonly IMotionFeatureCase[] {
     play(
       "expression-laugh",
       AutoMovieMotionHumanChain.subject("a").play({
-        name: "laugh",
-        template: AutoMovieMotionHumanExpression.laugh,
-        params: {},
+        id: "laugh",
+        location: { file: "packages/motions/src/executable/cases/feature/mannerFeatures.ts", line: 76, column: 9 },
+        ...AutoMovieMotionHumanExpression.laugh({}),
       }),
       [...order("voice", "recover"), { type: "end", base: "standing" }],
     ),
     play(
       "expression-cry",
       AutoMovieMotionHumanChain.subject("a").play({
-        name: "cry",
-        template: AutoMovieMotionHumanExpression.cry,
-        params: {},
+        id: "cry",
+        location: { file: "packages/motions/src/executable/cases/feature/mannerFeatures.ts", line: 85, column: 9 },
+        ...AutoMovieMotionHumanExpression.cry({}),
       }),
       [...order("cover", "release"), { type: "end", base: "standing" }],
     ),
@@ -90,9 +91,9 @@ export function mannerFeatures(): readonly IMotionFeatureCase[] {
       play(
         `expression-vocalize-${kind}`,
         AutoMovieMotionHumanChain.subject("a").play({
-          name: "vocalize",
-          template: AutoMovieMotionHumanExpression.vocalize,
-          params: { kind },
+          id: "vocalize",
+          location: { file: "packages/motions/src/executable/cases/feature/mannerFeatures.ts", line: 95, column: 11 },
+          ...AutoMovieMotionHumanExpression.vocalize({ kind }),
         }),
         [...order("voice", "recover"), { type: "end", base: "standing" }],
       ),
@@ -101,9 +102,9 @@ export function mannerFeatures(): readonly IMotionFeatureCase[] {
       play(
         `expression-pain-clutch-${site}`,
         AutoMovieMotionHumanChain.subject("a").play({
-          name: "clutch",
-          template: AutoMovieMotionHumanExpression.painClutch,
-          params: { site },
+          id: "clutch",
+          location: { file: "packages/motions/src/executable/cases/feature/mannerFeatures.ts", line: 106, column: 11 },
+          ...AutoMovieMotionHumanExpression.painClutch({ site }),
         }),
         [...order("grip", "release"), { type: "end", base: "standing" }],
       ),
@@ -114,13 +115,14 @@ export function mannerFeatures(): readonly IMotionFeatureCase[] {
 /** One act by one standing performer. */
 function play(
   name: string,
-  chain: AutoMovieMotionHumanChain,
+  chain: AutoMovieMotionHumanChainCore,
   promises: IMotionFeatureCase["promises"],
 ): IMotionFeatureCase {
   return {
     name,
+    location: { file: "packages/motions/src/executable/cases/feature/mannerFeatures.ts", line: 123, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
-    composition: chain.node,
+    composition: chain,
     promises,
   };
 }

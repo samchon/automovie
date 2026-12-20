@@ -17,19 +17,20 @@ export function surfaceFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "surface-wipe-counter",
+      location: { file: "packages/motions/src/executable/cases/feature/surfaceFeatures.ts", line: 20, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "wipe",
-        template: AutoMovieMotionHumanSurfaceTasks.wipe,
-        params: {
+        id: "wipe",
+        location: { file: "packages/motions/src/executable/cases/feature/surfaceFeatures.ts", line: 24, column: 9 },
+        ...AutoMovieMotionHumanSurfaceTasks.wipe({
           on: {
             kind: "point",
             at: { x: -0.15, y: COUNTER, z: 0.4 },
             frame: "world",
           },
           count: 3,
-        },
-      }).node,
+        }),
+      }),
       promises: [
         { type: "order", instants: ["strokeStart", "strokeEnd"] },
         {

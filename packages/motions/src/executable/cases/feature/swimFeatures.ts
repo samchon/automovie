@@ -19,24 +19,26 @@ export function swimFeatures(): readonly IMotionFeatureCase[] {
     params: P,
   ): IMotionFeatureCase => ({
     name,
+    location: { file: "packages/motions/src/executable/cases/feature/swimFeatures.ts", line: 22, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     composition: AutoMovieMotionHumanChain.subject("a").play({
       name,
       template,
       params,
-    }).node,
+    }),
     promises: [{ type: "end", base: "immersed" }],
   });
   return [
     ...KINDS.map(
       (kind): IMotionFeatureCase => ({
         name: `swim-${kind}`,
+        location: { file: "packages/motions/src/executable/cases/feature/swimFeatures.ts", line: 35, column: 9 },
         performers: [{ subject: "a", body: "m-average" }],
         composition: AutoMovieMotionHumanChain.subject("a").play({
-          name: "swim",
-          template: AutoMovieMotionHumanAquatic.swim,
-          params: { kind, water: WATER, count: 3 },
-        }).node,
+          id: "swim",
+          location: { file: "packages/motions/src/executable/cases/feature/swimFeatures.ts", line: 39, column: 11 },
+          ...AutoMovieMotionHumanAquatic.swim({ kind, water: WATER, count: 3 }),
+        }),
         promises: [
           { type: "order", instants: ["cycle1", "cycle2", "cycle3"] },
           { type: "end", base: "immersed" },
@@ -46,12 +48,13 @@ export function swimFeatures(): readonly IMotionFeatureCase[] {
     ...(["frontCrawl", "falter"] as const).map(
       (kind): IMotionFeatureCase => ({
         name: `swim-surface-in-place-${kind}`,
+        location: { file: "packages/motions/src/executable/cases/feature/swimFeatures.ts", line: 51, column: 9 },
         performers: [{ subject: "a", body: "m-average" }],
         composition: AutoMovieMotionHumanChain.subject("a").play({
-          name: "swim",
-          template: AutoMovieMotionHumanAquatic.surfaceInPlace,
-          params: { kind, water: WATER, cycles: 2 },
-        }).node,
+          id: "swim",
+          location: { file: "packages/motions/src/executable/cases/feature/swimFeatures.ts", line: 55, column: 11 },
+          ...AutoMovieMotionHumanAquatic.surfaceInPlace({ kind, water: WATER, cycles: 2 }),
+        }),
         promises: [{ type: "end", base: "immersed" }],
       }),
     ),

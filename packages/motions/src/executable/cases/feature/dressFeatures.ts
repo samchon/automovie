@@ -33,29 +33,30 @@ function tipHat(): IMotionFeatureCase {
   });
   return {
     name: "dress-tip-hat",
+    location: { file: "packages/motions/src/executable/cases/feature/dressFeatures.ts", line: 36, column: 5 },
     performers: worn.performers,
     props: worn.props,
     composition: AutoMovieMotionHumanChain.subject("a")
       .play({
-        name: "pickUp",
-        template: AutoMovieMotionHumanHandling.pickUp,
-        params: {
+        id: "pickUp",
+        location: { file: "packages/motions/src/executable/cases/feature/dressFeatures.ts", line: 42, column: 9 },
+        ...AutoMovieMotionHumanHandling.pickUp({
           prop: "item",
           handle: "hold",
           hand: "right",
           use: { tip: "wear", line: "worn", at: { region: "crown" }, round: true },
-        },
+        }),
       })
       .play({
-        name: "dress",
-        template: AutoMovieMotionHumanWardrobe.dress,
-        params: { item: "hat", prop: "item", hand: "right" },
+        id: "dress",
+        location: { file: "packages/motions/src/executable/cases/feature/dressFeatures.ts", line: 52, column: 9 },
+        ...AutoMovieMotionHumanWardrobe.dress({ item: "hat", prop: "item", hand: "right" }),
       })
       .play({
-        name: "tipHat",
-        template: AutoMovieMotionHumanWardrobe.tipHat,
-        params: { prop: "item", hand: "right" },
-      }).node,
+        id: "tipHat",
+        location: { file: "packages/motions/src/executable/cases/feature/dressFeatures.ts", line: 57, column: 9 },
+        ...AutoMovieMotionHumanWardrobe.tipHat({ prop: "item", hand: "right" }),
+      }),
     promises: [
       {
         type: "order",
@@ -86,12 +87,13 @@ function presentHand(): IMotionFeatureCase {
   const palm: IMotionFeaturePoint = { type: "socket", socket: "palmLeft" };
   return {
     name: "dress-present-hand",
+    location: { file: "packages/motions/src/executable/cases/feature/dressFeatures.ts", line: 90, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     composition: AutoMovieMotionHumanChain.subject("a").play({
-      name: "present",
-      template: AutoMovieMotionHumanWardrobe.presentHand,
-      params: { hold: 2 },
-    }).node,
+      id: "present",
+      location: { file: "packages/motions/src/executable/cases/feature/dressFeatures.ts", line: 94, column: 7 },
+      ...AutoMovieMotionHumanWardrobe.presentHand({ hold: 2 }),
+    }),
     promises: [
       { type: "order", instants: ["ready", "relax"] },
       { type: "last", from: "ready", to: "relax", minimum: 2 },
@@ -128,13 +130,14 @@ function dress(item: IAutoMovieMotionHumanDress.Item): IMotionFeatureCase {
   const stroke: IMotionFeatureCase.Span = { type: "at", instants: ["stroke"] };
   return {
     name: `dress-${item}`,
+    location: { file: "packages/motions/src/executable/cases/feature/dressFeatures.ts", line: 133, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     props: [dressCaseWearable(item, TAKEN)],
     composition: AutoMovieMotionHumanChain.subject("a")
       .play({
-        name: "pickUp",
-        template: AutoMovieMotionHumanHandling.pickUp,
-        params: {
+        id: "pickUp",
+        location: { file: "packages/motions/src/executable/cases/feature/dressFeatures.ts", line: 139, column: 9 },
+        ...AutoMovieMotionHumanHandling.pickUp({
           prop: "item",
           handle: "hold",
           hand: "right",
@@ -144,13 +147,13 @@ function dress(item: IAutoMovieMotionHumanDress.Item): IMotionFeatureCase {
             at: { region: WORN[item] },
             round: item === "hat",
           },
-        },
+        }),
       })
       .play({
-        name: "dress",
-        template: AutoMovieMotionHumanWardrobe.dress,
-        params: { item, prop: "item", hand: "right" },
-      }).node,
+        id: "dress",
+        location: { file: "packages/motions/src/executable/cases/feature/dressFeatures.ts", line: 154, column: 9 },
+        ...AutoMovieMotionHumanWardrobe.dress({ item, prop: "item", hand: "right" }),
+      }),
     promises: [
       {
         type: "meet",

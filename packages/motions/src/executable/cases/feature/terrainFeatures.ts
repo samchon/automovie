@@ -23,12 +23,13 @@ export function terrainFeatures(): readonly IMotionFeatureCase[] {
     ).map(
       ([label, medium]): IMotionFeatureCase => ({
         name: `terrain-medium-walk-${label}`,
+        location: { file: "packages/motions/src/executable/cases/feature/terrainFeatures.ts", line: 26, column: 9 },
         performers: [{ subject: "a", body: "m-average" }],
         composition: AutoMovieMotionHumanChain.subject("a").play({
-          name: "mediumWalk",
-          template: AutoMovieMotionHumanTerrain.mediumWalk,
-          params: medium === undefined ? { to: AHEAD } : { to: AHEAD, medium },
-        }).node,
+          id: "mediumWalk",
+          location: { file: "packages/motions/src/executable/cases/feature/terrainFeatures.ts", line: 30, column: 11 },
+          ...AutoMovieMotionHumanTerrain.mediumWalk(medium === undefined ? { to: AHEAD } : { to: AHEAD, medium }),
+        }),
         promises: [
           {
             type: "meet",
@@ -51,12 +52,13 @@ export function terrainFeatures(): readonly IMotionFeatureCase[] {
     ).map(
       ([label, params]): IMotionFeatureCase => ({
         name: `terrain-climb-stairs-${label}`,
+        location: { file: "packages/motions/src/executable/cases/feature/terrainFeatures.ts", line: 55, column: 9 },
         performers: [{ subject: "a", body: "m-average" }],
         composition: AutoMovieMotionHumanChain.subject("a").play({
-          name: "climbStairs",
-          template: AutoMovieMotionHumanTerrain.climbStairs,
-          params,
-        }).node,
+          id: "climbStairs",
+          location: { file: "packages/motions/src/executable/cases/feature/terrainFeatures.ts", line: 59, column: 11 },
+          ...AutoMovieMotionHumanTerrain.climbStairs(params),
+        }),
         promises: [
           {
             type: "order",
@@ -83,19 +85,20 @@ export function terrainFeatures(): readonly IMotionFeatureCase[] {
     ).map(
       ([label, slide]): IMotionFeatureCase => ({
         name: `terrain-traverse-${label}`,
+        location: { file: "packages/motions/src/executable/cases/feature/terrainFeatures.ts", line: 88, column: 9 },
         performers: [{ subject: "a", body: "m-average" }],
         composition: AutoMovieMotionHumanChain.subject("a").play({
-          name: "traverse",
-          template: AutoMovieMotionHumanTerrain.traverse,
-          params: {
+          id: "traverse",
+          location: { file: "packages/motions/src/executable/cases/feature/terrainFeatures.ts", line: 92, column: 11 },
+          ...AutoMovieMotionHumanTerrain.traverse({
             steps: [
               step("left", 0.4, 0.6),
               step("right", 0.8, 0.6),
               { ...step("left", 1.2, 0.6), slide },
             ],
             settle: 0.5,
-          },
-        }).node,
+          }),
+        }),
         promises: [
           { type: "order", instants: ["footfall1", "footfall2", "arrived"] },
           {
@@ -123,11 +126,12 @@ export function terrainFeatures(): readonly IMotionFeatureCase[] {
       // The body is carried from standing onto hands and knees: the hands and
       // knees bear where the second stance holds, and the feet bear no more.
       name: "terrain-support-all-fours",
+      location: { file: "packages/motions/src/executable/cases/feature/terrainFeatures.ts", line: 129, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "support",
-        template: AutoMovieMotionHumanTerrain.support,
-        params: {
+        id: "support",
+        location: { file: "packages/motions/src/executable/cases/feature/terrainFeatures.ts", line: 133, column: 9 },
+        ...AutoMovieMotionHumanTerrain.support({
           stances: [
             {
               contacts: [
@@ -146,8 +150,8 @@ export function terrainFeatures(): readonly IMotionFeatureCase[] {
               event: "allFours",
             },
           ],
-        },
-      }).node,
+        }),
+      }),
       promises: [
         { type: "order", instants: ["standing", "allFours"] },
         // A knee bears through its lower leg.
