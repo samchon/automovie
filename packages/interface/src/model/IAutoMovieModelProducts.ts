@@ -110,6 +110,8 @@ export interface IAutoMovieModelProducts {
   readonly section: IAutoMovieGarmentSection;
   readonly cut: IAutoMovieGarmentCut;
   readonly layers: readonly IAutoMovieModelProducts.ILayer[];
+  /** Bind neutral topology once. Measure coverage on the exact posed draw buffers. */
+  readonly fit: IAutoMovieGarmentStretchFit;
   /** Posed draw copy and per-layer coverage before any renderer-specific upload. */
   readonly dressed: IAutoMovieModelProducts.IDressed;
 

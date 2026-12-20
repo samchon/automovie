@@ -117,7 +117,7 @@ export declare namespace IAutoMovieCompilerModel {
         ? IAutoMovieCompilerModel.IInput<"skin">
         : Name extends "cut"
           ? IAutoMovieCompilerModel.IInput<"garment">
-          : Name extends "wearer" | "section" | "layers" | "dressed"
+          : Name extends "wearer" | "section" | "layers" | "fit" | "dressed"
             ? IAutoMovieCompilerModel.IInput<"dressing">
             : IAutoMovieCompilerModel.ISource | IAutoMovieModelPublication;
 
