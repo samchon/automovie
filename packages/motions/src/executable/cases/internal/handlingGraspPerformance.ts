@@ -20,11 +20,13 @@ const origin: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
 };
 
-/** The original 70 by 190 mm probe, centred above the bottle's floor mark. */
-export const glass: IAutoMoviePhysicalShapeCapsule = {
-  id: "glass", material: "glass", kind: "capsule", radius: 0.035, halfLength: 0.06,
-  transform: { position: { x: 0, y: 0.095, z: 0 }, rotation: origin.rotation },
-};
+export namespace handlingGraspPerformance {
+  /** The original 70 by 190 mm probe, centred above the bottle's floor mark. */
+  export const glass: IAutoMoviePhysicalShapeCapsule = {
+    id: "glass", material: "glass", kind: "capsule", radius: 0.035, halfLength: 0.06,
+    transform: { position: { x: 0, y: 0.095, z: 0 }, rotation: origin.rotation },
+  };
+}
 
 interface IMarks {
   place: IAutoMovieVector3;
@@ -100,10 +102,10 @@ function bottle(position: IAutoMovieVector3): IAutoMovieMotionPerformance.IProp 
           sites: [{
             id: "handle", link: "glass",
             affordance: {
-              id: "handle", kind: "handle", grip: "power", aperture: 2 * glass.radius,
+              id: "handle", kind: "handle", grip: "power", aperture: 2 * handlingGraspPerformance.glass.radius,
               extent: null,
               frame: {
-                translation: glass.transform.position,
+                translation: handlingGraspPerformance.glass.transform.position,
                 rotation: { x: -0.5, y: -0.5, z: 0.5, w: 0.5 },
                 scale: { x: 1, y: 1, z: 1 },
               },

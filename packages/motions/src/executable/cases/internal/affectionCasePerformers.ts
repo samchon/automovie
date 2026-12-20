@@ -1,7 +1,6 @@
-import type {
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPerformer,
-} from "@automovie/interface";
+import type { IAutoMovieHumanInput } from "@automovie/interface";
+
+import type { IMotionFeatureCase } from "../feature/IMotionFeatureCase";
 
 /*
  * The two performers of an affection case, trained: `a` at the origin heading
@@ -12,10 +11,10 @@ import type {
  * Returns: The performers, `a` first.
  */
 export function affectionCasePerformers(
-  body: IAutoMovieMotionHumanBody,
+  body: string | IAutoMovieHumanInput,
   facing: boolean,
   gap: number,
-): IAutoMovieMotionHumanPerformer[] {
+): IMotionFeatureCase.IPerformer[] {
   return [
     {
       subject: "a",

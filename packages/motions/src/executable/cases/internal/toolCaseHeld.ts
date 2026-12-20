@@ -1,12 +1,13 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieAffordance,
-  IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanToolWork,
+  IAutoMovieMotionPerformance,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { rigidCaptureProp } from "./rigidCaptureProp";
 import { toolCaseContact } from "./toolCaseContact";
 
 /*
@@ -24,14 +25,11 @@ const LAID: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.prepareAxisAngle(
  * `-Z` near the butt and its `face` at the working end (a hammer's on the
  * head's `+Z` side, a saw's teeth along `+Z`, a screwdriver's tip and a spoon's
  * bowl).
- * Parameter kind: The work the tool serves.
- * Parameter at: Where its butt lies, world metres.
- * Returns: The tool.
  */
 export function toolCaseHeld(
   kind: IAutoMovieMotionHumanToolWork.Kind,
   at: IAutoMovieVector3,
-): IAutoMovieMotionHumanProp {
+): IAutoMovieMotionPerformance.IProp {
   const x: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
   const y: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   const z: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
@@ -49,14 +47,21 @@ export function toolCaseHeld(
               z,
               x,
             );
-  return {
-    subject: "tool",
-    frame: {
-      position: at,
-      rotation: LAID,
+  const location = {
+    file: "packages/motions/src/executable/cases/internal/toolCaseHeld.ts",
+    line: 52,
+    column: 3,
+  };
+  return rigidCaptureProp(
+    {
+      id: "tool",
+      location,
+      frame: { position: at, rotation: LAID },
+      points: {},
     },
-    points: {},
-    shapes: [
+    `tool-${kind}`,
+    { mass: 0.5, centerOfMass: null, restitution: 0.2 },
+    [
       {
         id: "handle",
         material: "wood",
@@ -69,7 +74,7 @@ export function toolCaseHeld(
         halfLength: 0.135,
       },
     ],
-    affordances: [
+    [
       toolCaseContact(
         "grip",
         "handle",
@@ -80,5 +85,5 @@ export function toolCaseHeld(
       ),
       face,
     ],
-  };
+  );
 }

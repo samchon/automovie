@@ -40,8 +40,8 @@ export namespace FamilyCaseKit {
 
   /** Build a human declaration for a population name or custom human input. */
   export function body(
-    input: ICaptureStage["performers"][number]["body"],
-    location: ICaptureStage["location"],
+    input: capturePerformance.IStage["performers"][number]["body"],
+    location: capturePerformance.IStage["location"],
   ): IAutoMovieHumanInput {
     return captureBody(input, location);
   }

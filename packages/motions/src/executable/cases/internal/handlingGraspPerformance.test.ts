@@ -4,8 +4,8 @@ import { test } from "vitest";
 
 import { M_AVERAGE } from "../../../internal/test/people/M_AVERAGE";
 import { motionSession } from "../../../internal/test/motions/humanPerformance";
-import { glass, handlingGraspPerformance } from "./handlingGraspPerformance";
-import { graspDemand } from "./handlingGraspVerdicts";
+import { handlingGraspPerformance } from "./handlingGraspPerformance";
+import { handlingGraspVerdicts } from "./handlingGraspVerdicts";
 
 test("the rehearsal and the loaded carry share the same actor, stance and route", () => {
   const subject: IAutoMovieHumanInput = {
@@ -44,10 +44,10 @@ test("the rehearsal and the loaded carry share the same actor, stance and route"
   assert.equal(route.props.pace, undefined);
   assert.deepEqual(rehearsal.props, []);
   assert.equal(loaded.props?.[0]?.id, "bottle");
-  assert.equal(glass.transform.position.y, 0.095);
-  assert.equal(glass.radius, 0.035);
+  assert.equal(handlingGraspPerformance.glass.transform.position.y, 0.095);
+  assert.equal(handlingGraspPerformance.glass.radius, 0.035);
   // Survey tapes alone supply neither a registered hand nor its fingertip frames.
-  const result = motionSession().motion.prepare(loaded, graspDemand);
+  const result = motionSession().motion.prepare(loaded, handlingGraspVerdicts.demand);
   assert.equal(result.success, false);
   assert.ok(result.errors.length > 0);
 });

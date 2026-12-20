@@ -1,18 +1,20 @@
-import type { IAutoMovieMotionHumanPerformance } from "@automovie/interface";
+import type { AutoMovieCompiler } from "@automovie/compiler";
+import type { IAutoMoviePerformanceReader } from "@automovie/interface";
 
-import { formatHumanRefusal } from "../../../internal/human-refusal-diagnostics/formatHumanRefusal";
-import { AutoMovieMotionHumanPerformance } from "../../../primitives/human/perform/AutoMovieMotionHumanPerformance";
+import { capturePerformance } from "../capturePerformance";
+import { requireValue } from "../requireValue";
 
-/** Require complete choreography before measuring a capture's display. */
+/** Require complete choreography through the compiler before measuring a capture's display. */
 export function requireCapturePerformance(
-  input: IAutoMovieMotionHumanPerformance.IInput,
-): AutoMovieMotionHumanPerformance {
-  const performance = AutoMovieMotionHumanPerformance.prepare(input);
-  if (performance.success) return performance.value;
-  throw new AggregateError(
-    performance.errors,
-    performance.errors.map((error): string => formatHumanRefusal(error)).join(
-      "\n",
-    ),
-  );
+  compiler: AutoMovieCompiler,
+  stage: capturePerformance.IStage,
+  request?: IAutoMoviePerformanceReader.IRequest,
+): IAutoMoviePerformanceReader {
+  const { source, bodies } = capturePerformance(stage);
+  const ids = [...bodies.keys()];
+  return requireValue(compiler.motion.prepare(source, request ?? {
+    shapes: ids,
+    keypoints: ids,
+    polygon: ids,
+  }));
 }
