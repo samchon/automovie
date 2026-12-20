@@ -29,50 +29,51 @@ import type { IAutoMovieCompilerMotion } from "./motion";
 export declare class AutoMovieCompiler {
   private readonly database: IDatabase;
 
-  constructor(props?: AutoMovieCompiler.IProps);
+  public constructor(props?: AutoMovieCompiler.IProps);
 
   /** Request static geometry, anatomy and rig data. */
-  get model(): IAutoMovieCompilerModel;
+  public get model(): IAutoMovieCompilerModel;
 
   /** Resolve placements and their spatial relationships. */
-  get environment(): IAutoMovieCompilerEnvironment;
+  public get environment(): IAutoMovieCompilerEnvironment;
 
   /** Compose and sample performances without a camera or edit. */
-  get motion(): IAutoMovieCompilerMotion;
+  public get motion(): IAutoMovieCompilerMotion;
 
   /** Prepare shots, edits and delivery plans. */
-  get film(): IAutoMovieCompilerFilm;
+  public get film(): IAutoMovieCompilerFilm;
 
   /** Append one declaration. A duplicate refuses with both locations. */
-  add(
+  public add(
     node: IAutoMovieDeclaration,
   ): IAutoMovieResult<boolean, IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>, null>;
 
   /** Replace an existing root in place. A missing target refuses. */
-  update(
+  public update(
     node: IAutoMovieDeclaration,
   ): IAutoMovieResult<boolean, IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>, null>;
 
   /** Remove exactly this root. A missing target refuses. */
-  remove(
-    type: IAutoMovieDeclaration["type"], id: string,
+  public remove(
+    type: IAutoMovieDeclaration["type"],
+    id: string,
   ): IAutoMovieResult<boolean, IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>, null>;
 
   /** Commit disjoint changes together. Omitted roots remain in place. */
-  edit(
+  public edit(
     change: IAutoMovieCompilerEdit,
   ): IAutoMovieResult<boolean, IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>, null>;
 
   /** Submit the entire ordered forest. Omitted roots disappear. Empty clears it. */
-  replace(
+  public replace(
     nodes: readonly IAutoMovieDeclaration[],
   ): IAutoMovieResult<boolean, IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>, null>;
 
   /** Return a view of another entry without changing this view. */
-  open(entry: string): this;
+  public open(entry: string): this;
 
   /** Retain this source across edits. Release after multi-request work. */
-  pin(): AutoMovieCompiler.IPin;
+  public pin(): AutoMovieCompiler.IPin;
 
   /**
    * Restore or rebuild a product for the current entry.
@@ -82,20 +83,28 @@ export declare class AutoMovieCompiler {
    * Adopt verified bytes only if the source and bundle still match at adoption.
    * Admit user-authored takes through the film service.
    */
-  archive(
+  public archive(
     target: AutoMovieCompiler.IArchive,
     storage: IAutoMovieCompilerStorage,
-  ): Promise<IAutoMovieResult<AutoMovieCompiler.IAdoption, IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind | "stale" | "storage">, null>>;
+  ): Promise<
+    IAutoMovieResult<
+      AutoMovieCompiler.IAdoption,
+      IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind | "stale" | "storage">,
+      null
+    >
+  >;
 
   /** Release database storage. Already prepared readers retain their data. */
-  close(): void;
+  public close(): void;
 }
 
 export declare namespace AutoMovieCompiler {
   export interface IAdoption {
     readonly type: "restored" | "rebuilt";
+
     /** Immutable address of the verified bytes adopted by this entry. */
     readonly address: string;
+
     /**
      * Verified payload size in bytes.
      *
@@ -119,6 +128,7 @@ export declare namespace AutoMovieCompiler {
      * @multipleOf 1
      */
     readonly capacity?: number;
+
     /**
      * Supply the current bundle identity for live reload and persistence.
      *
@@ -126,6 +136,7 @@ export declare namespace AutoMovieCompiler {
      * retain their data. Omission fixes one bundle for the session.
      */
     readonly identity?: (entry: string) => IAutoMovieCompilerStorage.IIdentity;
+
     /** Observe work independently of authored events. Omit for no telemetry. */
     readonly observe?: (event: AutoMovieCompiler.IExecution) => void;
   }
@@ -134,8 +145,10 @@ export declare namespace AutoMovieCompiler {
     readonly type: "execute" | "reuse" | "verify" | "evict" | "service";
     readonly name: string;
     readonly entry: string;
+
     /** Only placement-sensitive operations have an occurrence. */
     readonly occurrence?: IAutoMovieCompilerRegistry.IOccurrence;
+
     /**
      * Committed changes within this entry. An unchanged edit advances nothing.
      *
