@@ -33,10 +33,16 @@ export function materialSiteMesh(input: ReturnType<typeof materialSiteInput>): R
   const { bone, names, observations } = input;
   try {
     const bones: Bone[] = [];
-    for (const name of names) {
-      const selected = observations.filter((item) => item.joint === name);
-      const item = selected[0];
-      if (!item || selected.length !== 1 || !item.source.trim())
+    // Place each observation once. Preserve diagnostic order even if the
+    // survey presents an ambiguous joint before a missing one.
+    const ordered: (typeof observations[number] | null | undefined)[] = [];
+    for (const observation of observations) {
+      const index: number = names.indexOf(observation.joint);
+      if (index >= 0) ordered[index] = ordered[index] === undefined ? observation : null;
+    }
+    for (const [index, name] of names.entries()) {
+      const item = ordered[index];
+      if (!item || !item.source.trim())
         throw new Error(`Expected one attributed T observation for ${name}.`);
       const frame = humanObservationFrame(item.frame);
       if (!frame) throw new Error(`Unknown observation frame on ${name}.`);

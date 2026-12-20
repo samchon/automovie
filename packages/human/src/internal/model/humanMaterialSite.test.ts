@@ -60,6 +60,58 @@ test("one hand supplies distinct local palm, back and grip frames without drives
   assert.ok(!materialSiteMesh(materialSiteInput("palmRight", [...observations, observations[0]!])).success);
 });
 
+test("a pitched grip exits at the measured knuckle cap on either hand", (): void => {
+  for (const sign of [-1, 1]) {
+    for (const pitch of [1, 3, 7, 10, 12, 17, 20, 25]) {
+      const rows: Observation[] = hand().map((item: Observation, index: number): Observation => ({
+        ...item,
+        joint: sign < 0 ? item.joint : item.joint.replace("right", "left") as Observation["joint"],
+        center: {
+          x: item.center.x + (index ? 8 : 0),
+          y: index ? 1200 - pitch : 1200,
+          z: -sign * (item.center.z - (index === 2 ? 3.75 : 0)),
+        },
+      }));
+      const site = sign < 0 ? "gripRight" : "gripLeft";
+      const hit = humanMaterialSite(site, materialSiteMesh(materialSiteInput(site, rows)));
+      assert.ok(hit.success, JSON.stringify({ sign, pitch, hit }));
+      // The middle knuckle sets the tilted end plane. Moving down from the middle
+      // knuckle immediately leaves the inclined polygon through its cap.
+      assert.ok(V.distance(hit.value.point, { x: sign * 0.10375, y: -pitch / 1000 - 0.025, z: 0.018 }) < 1e-12);
+    }
+  }
+});
+
+test("each selected joint is read once even for a duplicate knuckle", (): void => {
+  for (const duplicate of [false, true]) {
+    const input = materialSiteInput("gripRight", hand());
+    let reads: number = 0;
+    const rows: Observation[] = [...input.observations];
+    if (duplicate) rows.push(rows[1]!);
+    const observations: Observation[] = rows.map((row: Observation): Observation => ({
+      ...row,
+      get joint(): Observation["joint"] {
+        ++reads;
+        return row.joint;
+      },
+    }));
+    let probes: number = 0;
+    const names: string[] = [];
+    for (const [i, name] of input.names.entries())
+      Object.defineProperty(names, i, {
+        get(): string {
+          ++probes;
+          return name;
+        },
+      });
+    assert.equal(materialSiteMesh({ ...input, names, observations }).success, !duplicate);
+    assert.equal(reads, rows.length);
+    // At most 1+2+3+4+5 searches and five ordered validations for
+    // a complete hand. A duplicate index knuckle stops validation early.
+    assert.ok(probes <= 20);
+  }
+});
+
 test("independent hands retain their own reach and calipers across survey frames", () => {
   const left: Observation[] = (["leftHand", "leftIndexProximal", "leftMiddleProximal",
     "leftRingProximal", "leftLittleProximal"] as const).map((joint, i) => ({

@@ -34,6 +34,20 @@ export function humanMaterialSite(site: Site, surface: ReturnType<typeof materia
   const { bone, origin, toward, mesh } = surface.value;
   try {
     const caster = AutoMovieGeometryMeshRayQueryOperations.createMeshRayCaster(mesh, "linear");
+    if (site === "gripLeft" || site === "gripRight") {
+      // The middle knuckle can lie on the tilted end cap. Starting there
+      // rounds a zero crossing behind the ray. The first hit from below
+      // is the same outer palmar exit without collecting and sorting hits.
+      const positions = mesh.positions;
+      let bottom: number = Infinity;
+      for (let i = 1; i < positions.length; i += 3) bottom = Math.min(bottom, positions[i]!);
+      const distance: number | null = caster.nearest([toward.x, bottom, toward.z], [0, 1, 0], Infinity);
+      if (distance === null) throw new Error(`Ray misses ${bone} for ${site}.`);
+      const point: Point = { x: toward.x, y: bottom + distance - gripRadius, z: toward.z };
+      return { success: true, value: {
+        bone, point: V.subtract(point, origin), normal: { ...down }, forward: { ...forward },
+      } };
+    }
     function exit(start: Point, direction: Point) {
       const hit = caster.allHits([start.x, start.y, start.z], [direction.x, direction.y, direction.z], Infinity).at(-1);
       if (!hit) throw new Error(`Ray misses ${bone} for ${site}.`);
@@ -76,16 +90,13 @@ export function humanMaterialSite(site: Site, surface: ReturnType<typeof materia
         bone, point: V.subtract(hit.point, origin), normal, forward: tangent(axis, normal),
       } };
     }
-    const middle = V.prepareLerp(origin, toward)(0.5);
-    const grip = site.startsWith("grip");
     const tip = site.includes("Tip");
     const normal = tip ? axis : site.startsWith("handBack") ? V.scale(down, -1) :
       site.includes("Pad") ? tangent(down, axis) : down;
-    const hit = exit(grip ? toward : tip ? origin : middle, normal).point;
-    const point = grip ? V.addScaled(hit, normal, gripRadius) : hit;
+    const point = exit(tip ? origin : V.prepareLerp(origin, toward)(0.5), normal).point;
     return { success: true, value: {
       bone, point: V.subtract(point, origin), normal,
-      forward: tangent(grip ? forward : tip ? down : axis, normal),
+      forward: tangent(tip ? down : axis, normal),
     } };
   } catch (error) {
     return materialSiteFailure(bone, error);
