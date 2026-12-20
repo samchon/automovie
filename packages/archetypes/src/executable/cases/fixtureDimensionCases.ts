@@ -1,3 +1,4 @@
+import { STREET_INPUTS } from "./internal/STREET_INPUTS";
 import { AutoMovieArchetypeBollard } from "../../models/architecture/structure/AutoMovieArchetypeBollard";
 import { AutoMovieArchetypeFireHydrant } from "../../models/architecture/structure/AutoMovieArchetypeFireHydrant";
 import { AutoMovieArchetypeLampPost } from "../../models/architecture/structure/AutoMovieArchetypeLampPost";
@@ -40,7 +41,7 @@ export const fixtureDimensionCases: Readonly<Record<string, IArchetypeCase>> =
       refused: true,
     },
     "bollard-reliance-stands-36-in": {
-      create: () => AutoMovieArchetypeBollard.create({}),
+      create: () => AutoMovieArchetypeBollard.create({ location: { file: "src/executable/cases/fixtureDimensionCases.ts", line: 44, column: 21 },  model: "R-1007-04" }),
       promises: [
         {
           name: "it stands 36 in",
@@ -52,7 +53,7 @@ export const fixtureDimensionCases: Readonly<Record<string, IArchetypeCase>> =
       ],
     },
     "fire-hydrant-american-darling": {
-      create: () => AutoMovieArchetypeFireHydrant.create({}),
+      create: () => AutoMovieArchetypeFireHydrant.create({ location: { file: "src/executable/cases/fixtureDimensionCases.ts", line: 56, column: 21 },  ...STREET_INPUTS.hydrant }),
       promises: [
         {
           name: "it stands AMERICAN-Darling's 30.5 in",
@@ -77,11 +78,11 @@ export const fixtureDimensionCases: Readonly<Record<string, IArchetypeCase>> =
       ],
     },
     ...Object.fromEntries(
-      [18, 28].map((inches: number): [string, IArchetypeCase] => [
+      ([18, 28] as const).map((inches): [string, IArchetypeCase] => [
         `traffic-cone-${inches}-in`,
         {
           create: () =>
-            AutoMovieArchetypeTrafficCone.create({
+            AutoMovieArchetypeTrafficCone.create({ location: { file: "src/executable/cases/fixtureDimensionCases.ts", line: 85, column: 13 },
               model: `cone ${inches} in` as AutoMovieArchetypeTrafficCone.Model,
             }),
           promises: [
@@ -92,7 +93,7 @@ export const fixtureDimensionCases: Readonly<Record<string, IArchetypeCase>> =
               within: MM,
             },
             {
-              name: "its base is Brimar's 13.4 in per 28 in of height",
+              name: "this specimen uses the Brimar base-to-height ratio",
               read: { type: "extent", along: "x", parts: ["base"] },
               equals: (13.4 / 28) * inches * INCH,
               within: MM,
@@ -102,7 +103,7 @@ export const fixtureDimensionCases: Readonly<Record<string, IArchetypeCase>> =
       ]),
     ),
     "lamp-post-wave": {
-      create: () => AutoMovieArchetypeLampPost.create({}),
+      create: () => AutoMovieArchetypeLampPost.create({ location: { file: "src/executable/cases/fixtureDimensionCases.ts", line: 106, column: 21 },  ...STREET_INPUTS.lampPost }),
       promises: [
         {
           name: "the shaft's top stands 12 ft above the ground",

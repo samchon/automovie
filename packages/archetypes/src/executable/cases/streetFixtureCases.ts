@@ -1,3 +1,4 @@
+import { STREET_INPUTS } from "./internal/STREET_INPUTS";
 import { OBSTACLE_INPUTS } from "./internal/OBSTACLE_INPUTS";
 import { AutoMovieArchetypeCrowdBarrier } from "../../models/architecture/structure/AutoMovieArchetypeCrowdBarrier";
 import { AutoMovieArchetypeFireHydrant } from "../../models/architecture/structure/AutoMovieArchetypeFireHydrant";
@@ -24,7 +25,7 @@ export const streetFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "fire-hydrant-nut": {
-    create: () => AutoMovieArchetypeFireHydrant.create(),
+    create: () => AutoMovieArchetypeFireHydrant.create({ location: { file: "src/executable/cases/streetFixtureCases.ts", line: 28, column: 19 },  ...STREET_INPUTS.hydrant }),
     promises: [
       {
         name: "the operating nut is the top of the hydrant",
@@ -40,7 +41,7 @@ export const streetFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "kerb-edge": {
-    create: () => AutoMovieArchetypeKerb.create({ kind: "kerb", height: 0.12 }),
+    create: () => AutoMovieArchetypeKerb.create({ location: { file: "src/executable/cases/streetFixtureCases.ts", line: 44, column: 19 },  kind: "kerb", height: 0.12 }),
     promises: [
       {
         name: "the edge a foot clears is the front of the top",
@@ -59,7 +60,7 @@ export const streetFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "sign-post-face": {
-    create: () => AutoMovieArchetypeSignPost.create(),
+    create: () => AutoMovieArchetypeSignPost.create({ location: { file: "src/executable/cases/streetFixtureCases.ts", line: 63, column: 19 },  ...STREET_INPUTS.signPost, model: "STOP 30 in" }),
     promises: [
       {
         name: "the face lies on the plate's outer face",
