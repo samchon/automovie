@@ -23,3 +23,10 @@ export interface IAutoMovieSuppliedModel extends IAutoMovieCompilerNode {
    */
   readonly runningGear?: IAutoMovieVehicle | IAutoMovieVehicle.ITowed;
 }
+
+export namespace IAutoMovieSuppliedModel {
+  /** A decoded geometry source that can be inspected before compilation. */
+  export interface IGeometry extends IAutoMovieSuppliedModel {
+    readonly source: IAutoMovieSuppliedAsset;
+  }
+}

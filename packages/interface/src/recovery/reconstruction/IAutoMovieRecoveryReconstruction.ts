@@ -1,10 +1,10 @@
 import type {
   IAutoMovieContourLoft64,
-  IAutoMovieModel,
   IAutoMovieRecoveryAnalyticReport,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryTensorConstruction,
   IAutoMovieRecoveryTensorReport,
+  IAutoMovieSuppliedModel,
 } from "../..";
 
 /**
@@ -17,7 +17,7 @@ export interface IAutoMovieRecoveryReconstruction {
    * Generated model with parts retained by the contour, tensor and analytic
    * owners.
    */
-  model: IAutoMovieModel;
+  model: IAutoMovieSuppliedModel.IGeometry;
 
   /** Actual generated construction coordinates in model metres. */
   construction: IAutoMovieRecoveryTensorConstruction[];
