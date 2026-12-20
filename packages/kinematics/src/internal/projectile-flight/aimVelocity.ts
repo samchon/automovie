@@ -32,7 +32,7 @@ export function aimVelocity(
     const c: number = V.dot(delta, delta);
     if (!(aim.speed > 0 && b < 0 && -b <= Number.MAX_VALUE && c <= Number.MAX_VALUE)) return null;
     // Jolt 7f019b73 Jolt/Math/FindRoot.h:12-46, UnitTests/Math/MathTests.cpp:86-132.
-    const sign = Binary.binary64SumProductsSign([[b, b], [-4, a, c]]);
+    const sign: ReturnType<typeof Binary.binary64SumProductsSign> = Binary.binary64SumProductsSign([[b, b], [-4, a, c]]);
     if (sign === -1) return null;
     const roots: number[] = Roots.quadraticRoots(a, b, c);
     if (sign === 1 && roots.length !== 2) return null;

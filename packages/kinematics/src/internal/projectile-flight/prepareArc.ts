@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionFlightLaunch as Launch,
   IAutoMovieMotionFlightReader as Flight,
   IAutoMovieProjectileState,
+  IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
 // Drake a09e1934, multibody/benchmarks/free_body/free_body.cc:115-128 and
@@ -23,7 +24,7 @@ export function prepareArc({ origin, velocity, gravity, scope }: Omit<Launch, "r
     interval: { start, end },
     at(time: number): IAutoMovieProjectileState {
       const t: number = Math.min(end, Math.max(start, time)) - start;
-      const dv = V.scale(gravity, t);
+      const dv: Vector = V.scale(gravity, t);
       return {
         position: V.addScaled(V.addScaled(origin, velocity, t), dv, t / 2),
         velocity: V.add(velocity, dv),

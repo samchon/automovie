@@ -35,7 +35,7 @@ export function planeImpact(
   if (c === 0 && b === 0 && a <= 0)
     return "A sustained initial contact requires a support law.";
   if (a >= 0 && b >= 0) return null;
-  const sign = Binary.binary64SumProductsSign([[b, b], [-4, a, c]]);
+  const sign: ReturnType<typeof Binary.binary64SumProductsSign> = Binary.binary64SumProductsSign([[b, b], [-4, a, c]]);
   if (sign === -1) return null;
   const roots: number[] = Roots.quadraticRoots(a, b, c);
   if (!roots.length || (a !== 0 && sign === 1 && roots.length !== 2))

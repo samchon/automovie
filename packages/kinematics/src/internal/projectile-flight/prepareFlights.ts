@@ -1,8 +1,6 @@
 import type {
-  IAutoMovieCompilerEnvironment,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerRequest,
-  IAutoMovieMotionPropLaunch,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -10,34 +8,13 @@ import type {
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import type { IFloor } from "./IFloor";
+import type { IPreparedFlights } from "./IPreparedFlights";
+import type { ITrajectory } from "./ITrajectory";
 import { bindReleases } from "./bindReleases";
 import { flightBody } from "./flightBody";
 import { prepareLaunch } from "./prepareLaunch";
-import { type ITrajectory, prepareTrajectory } from "./prepareTrajectory";
-
-export interface IPreparedFlights {
-  readonly launches: readonly {
-    readonly performer: string;
-    readonly action: string;
-    readonly launch: IAutoMovieMotionPropLaunch;
-  }[];
-  readonly interactions: readonly Reader.IInteraction[];
-  read(instant: Reader.IInstant): readonly Reader.IFlight[];
-}
-
-function preparedFloor(
-  { environment, selection }: IPerformanceSnapshot, service: IAutoMovieCompilerEnvironment,
-): IFloor | undefined {
-  if (!environment) return undefined;
-  const key: IAutoMovieCompilerEnvironment.IKey = {
-    target: "environment", id: environment.id, scope: environment.type === "reference" ? environment.scope
-      : [...(selection.scope ?? []), { type: "performance", id: selection.id }],
-  };
-  return {
-    within: (bound) => service.collisionWithin({ environment: key, bound }),
-    at: (point) => service.ground({ environment: key, ...point }),
-  };
-}
+import { prepareTrajectory } from "./prepareTrajectory";
+import { preparedFloor } from "./preparedFloor";
 
 /** Prepare once against the complete kinematic clock, before any playback cut. */
 export function prepareFlights(
@@ -45,31 +22,36 @@ export function prepareFlights(
   reader: Reader,
   request?: Pick<IAutoMovieCompilerRequest, "model" | "environment">,
 ): IAutoMovieResult<IPreparedFlights, IAutoMovieCompilerFinding, null> {
+  interface IPath {
+    readonly prop: string;
+    readonly time: number;
+    readonly trajectory: ITrajectory;
+  }
   const { timing } = snapshot;
-  const releases = bindReleases(timing.humans ?? [], reader);
+  const releases: ReturnType<typeof bindReleases> = bindReleases(timing.humans ?? [], reader);
   if (!releases.success) return releases;
   if (releases.value.size && snapshot.environment && !request)
     return motionFailure("motion.flight", "service", snapshot.environment.id, "the environment collision reader",
       "A placed release requires its environment's measured geometry.");
-  const floor = releases.value.size && request ? preparedFloor(snapshot, request.environment) : undefined;
+  const floor: IFloor | undefined = releases.value.size && request ? preparedFloor(snapshot, request.environment) : undefined;
   const launches: IPreparedFlights["launches"][number][] = [];
   const interactions: Reader.IInteraction[] = [];
-  const paths: { prop: string; time: number; trajectory: ITrajectory }[] = [];
+  const paths: IPath[] = [];
   const errors: IAutoMovieCompilerFinding[] = [];
   for (const release of releases.value.values()) {
     const { prop, row, time } = release;
     const { performer, action, occurrence } = row;
-    const body = flightBody(snapshot, prop, request);
+    const body: ReturnType<typeof flightBody> = flightBody(snapshot, prop, request);
     if (!body.success) {
       errors.push(...body.errors);
       continue;
     }
-    const launch = prepareLaunch(release, reader, releases.value, body.value.sphere);
+    const launch: ReturnType<typeof prepareLaunch> = prepareLaunch(release, reader, releases.value, body.value.sphere);
     if (!launch.success) {
       errors.push(...launch.errors);
       continue;
     }
-    const index = timing.calls.find((call) => timing.performers[call.index] === performer && call.action === action);
+    const index: typeof timing.calls[number] | undefined = timing.calls.find((call) => timing.performers[call.index] === performer && call.action === action);
     const event: Reader.IInteraction = {
       id: JSON.stringify(["release", performer, prop, time]), kind: "release", source: "scriptedCue",
       filmSecond: time, actor: performer, object: prop, target: null, actionIndex: index?.ordinal ?? null,
@@ -77,14 +59,19 @@ export function prepareFlights(
       normal: null, impulse: null, force: null, exit: null,
       ...(body.value.body && { mass: body.value.body.mass }),
     };
-    const trajectory = prepareTrajectory(launch.value, body.value, event, timing.interval.end, floor);
+    const trajectory: ReturnType<typeof prepareTrajectory> = prepareTrajectory(launch.value, body.value, event, timing.interval.end, floor);
     if (!trajectory.success) {
       errors.push(...trajectory.errors);
       continue;
     }
     paths.push({ prop, time, trajectory: trajectory.value });
     launches.push({ performer, action, launch: structuredClone(launch.value) });
-    interactions.push(...structuredClone(trajectory.value.interactions));
+    // ECMAScript array length must be strictly below 2^32. Avoid passing
+    // event counts as function argument counts when a take is long.
+    if (interactions.length + trajectory.value.interactions.length >= 2 ** 32)
+      return motionFailure("motion.flight", "range", prop, "a representable interaction list",
+        "The combined flight receipts exceed array capacity.");
+    for (const event of structuredClone(trajectory.value.interactions)) interactions.push(event);
   }
   if (errors.length) return { success: false, errors, value: null };
   return { success: true, value: {

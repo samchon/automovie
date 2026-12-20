@@ -17,14 +17,10 @@ import type {
 import { motionFailure } from "../motion/motionFailure";
 import type { IFlightBody } from "./IFlightBody";
 import type { IFloor } from "./IFloor";
+import type { ITrajectory } from "./ITrajectory";
 import { firstLanding } from "./firstLanding";
 import { prepareArc } from "./prepareArc";
 import { sphereResponse } from "./sphereResponse";
-
-export interface ITrajectory {
-  readonly interactions: readonly Reader.IInteraction[];
-  read(instant: Reader.IInstant): State;
-}
 
 export function prepareTrajectory(
   launch: Launch,
@@ -39,7 +35,7 @@ export function prepareTrajectory(
   if (floor && !sphere) return motionFailure("motion.flight", "service", prop,
     "one measured spherical collision shape", "The swept prop requires a supported collider in this environment.");
   const offset: Vector | undefined = sphere && Q.rotateVector(rotation, sphere.centre);
-  const spin = attitude?.kind === "spin" ? Q.prepareAxisAngle(attitude.axis) : undefined;
+  const spin: ((angle: number) => Rotation) | undefined = attitude?.kind === "spin" ? Q.prepareAxisAngle(attitude.axis) : undefined;
   const interactions: Reader.IInteraction[] = [release];
   const arcs: Flight[] = [];
   const gravity: Vector = Gravity.down();
@@ -51,18 +47,21 @@ export function prepareTrajectory(
   let gyration: number | undefined = body.body?.contact?.gyration;
   const friction: Map<string, number> = new Map();
   for (;;) {
-    const path = { origin, velocity, gravity, scope: { start, end } };
+    const path: Parameters<typeof prepareArc>[0] = { origin, velocity, gravity, scope: { start, end } };
     const arc: Flight | null = prepareArc(path);
     if (!arc) return motionFailure("motion.flight", "range", prop, "a finite trajectory",
       "The arc exceeds the available range on the film clock.");
     arcs.push(arc);
     if (!floor || !sphere) break;
-    const result = firstLanding(floor, { ...path, radius: sphere.radius }, arc);
+    const result: ReturnType<typeof firstLanding> = firstLanding(floor, { ...path, radius: sphere.radius }, arc);
     if (!result.success) return result;
     if (!result.value) break;
     const { impact, shape } = result.value;
     const { time, before, normal, point } = impact;
     const incoming: Vector = before.velocity;
+    if (incoming.y > 0 || (incoming.y === 0 && (time !== start || velocity.y !== 0)))
+      return motionFailure("motion.flight", "range", prop, "a descending arrival",
+        "The film clock cannot separate approach from departure.");
     const stopped: boolean = incoming.y === 0;
     if (stopped && (incoming.x !== 0 || incoming.z !== 0))
       return motionFailure("motion.flight", "service", prop, "a resolved rolling or sliding contact",
@@ -76,7 +75,7 @@ export function prepareTrajectory(
     if (restitution === undefined || !(restitution >= 0 && restitution <= 1))
       return motionFailure("motion.flight", "reference", prop, "measured normal restitution",
         "The body has no admitted contact response.");
-    const contact = body.body?.contact;
+    const contact: NonNullable<IFlightBody["body"]>["contact"] = body.body?.contact;
     if (contact?.fracture !== undefined || contact?.passLoss !== undefined ||
         contact?.embed !== undefined || contact?.glance !== undefined)
       return motionFailure("motion.flight", "service", prop, "a non-destructive sphere contact",
@@ -92,7 +91,7 @@ export function prepareTrajectory(
       if (gyration === undefined) {
         if (!body.inertia) return motionFailure("motion.flight", "reference", prop,
           "the sphere's measured inertia ratio", "A tangential contact changes both speed and spin.");
-        const ratio = body.inertia();
+        const ratio: ReturnType<typeof body.inertia> = body.inertia();
         if (!ratio.success) return ratio;
         gyration = ratio.value;
       }
@@ -102,12 +101,12 @@ export function prepareTrajectory(
       if (coefficient === undefined) {
         if (!body.friction) return motionFailure("motion.flight", "reference", shape.id,
           "kinetic friction for this material pair", "The incident sphere has a tangential rate.");
-        const pair = body.friction(shape);
+        const pair: ReturnType<typeof body.friction> = body.friction(shape);
         if (!pair.success) return pair;
         coefficient = pair.value;
         friction.set(shape.id, coefficient);
       }
-      const response = sphereResponse(impact, zero, sphere.radius, {
+      const response: ReturnType<typeof sphereResponse> = sphereResponse(impact, zero, sphere.radius, {
         restitution, friction: coefficient, gyration,
       }, angular);
       if (!response) return motionFailure("motion.flight", "range", prop, "a resolved sphere impulse",
@@ -155,7 +154,8 @@ export function prepareTrajectory(
       // on the right. A spherical launch keeps its registered rotation.
       const turn: Rotation = spin && attitude?.kind === "spin"
         ? Q.multiply(rotation, spin(attitude.rate * (filmSecond - release.filmSecond))) : { ...rotation };
-      const position: Vector = offset ? V.subtract(state.position, offset) : state.position;
+      const position: Vector = filmSecond === release.filmSecond ? { ...launch.point }
+        : offset ? V.subtract(state.position, offset) : state.position;
       return { position, velocity: state.velocity, rotation: turn };
     },
   } };
