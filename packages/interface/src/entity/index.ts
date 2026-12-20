@@ -20,6 +20,8 @@ export type * from "./IAutoMovieJointPrismatic";
 export type * from "./IAutoMovieJointRevolute";
 export type * from "./IAutoMovieJointSpherical";
 export type * from "./IAutoMovieLinkBody";
+export type * from "./IAutoMovieLinkBodyDriven";
+export type * from "./IAutoMovieLinkBodyDynamic";
 export type * from "./IAutoMovieSite";
 export type * from "./IAutoMovieVehicle";
 export type * from "./IAutoMovieVehicleAckermann";

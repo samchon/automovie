@@ -40,7 +40,7 @@ export interface IAutoMovieEntity<
   /** The links and the joints between them. */
   rig: IAutoMovieArticulatedRig<Link>;
 
-  /** The rigid body of each link that has one. */
+  /** Link-owned geometry, including driven parts with no independent mass. */
   bodies: IAutoMovieLinkBody<Link>[];
 
   /** Contact frames carried by links. */
