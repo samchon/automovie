@@ -62,7 +62,7 @@ export function prepareSupport(
     if (shared && shared.entity === entity && shared.name === name)
       return { success: true, value: shared.frame };
     const result = locate(entity, name);
-    if (!result.success) return result;
+    if (!result.success || entity === id) return result;
     const forward = Q.rotateVector(root.rotation, { x: 0, y: 0, z: 1 });
     const { position, rotation } = result.value;
     if (rotation.x || rotation.z || !(Math.hypot(forward.x, forward.z) > 0))

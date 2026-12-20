@@ -137,7 +137,7 @@ function declareStepVault(
       type: "proportional",
       of: { type: "root" },
       axes: "heading",
-      x: { shares: { hipHalfWidth: side === "left" ? 1 : -1 } },
+      x: { from: { type: "site", site: side === "left" ? "soleLeft" : "soleRight" } },
       z: { from: top(1), shares: { footLength: props.clearance } },
     };
   }

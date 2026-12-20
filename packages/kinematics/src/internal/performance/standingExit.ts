@@ -39,6 +39,13 @@ export function standingExit(action: IHumanAction, call: IPerformanceCall): Fram
     const sole = rigSite(entry.rig, bones, effector.side === "left" ? "soleLeft" : "soleRight");
     if (!sole) return;
     const placed = resolveFrame(actor, target, (id, site) => {
+      if (id === actor.id && site) {
+        const local = rigSite(entry.rig, bones, site);
+        if (local) return { success: true, value: {
+          position: V.add(standingEntry.position, Q.rotateVector(rotation, local.position)),
+          rotation: Q.multiply(rotation, local.rotation),
+        } };
+      }
       const found = call.facts?.stations.find((s) => s.id === id && s.site === site);
       return found ? { success: true, value: found.frame } :
         motionFailure("motion.travel", "reference", id, "a fixed station", "The landing surface is not fixed.");
