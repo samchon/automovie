@@ -155,8 +155,21 @@ export function drawModel(
     if (values.has(name)) continue;
     try {
       const [low, high] = constrainDraw(name, band, rows, values, bands);
-      const u: number = low === high ? 0 : random("dimension", name);
-      const value: number = band.whole ? low + Math.floor(u * (high - low + 1)) : low + u * (high - low);
+      let value: number = low;
+      if (low !== high && draw.seed === undefined && draw.unseeded === "midpoint") {
+        // Opposite signs keep the sum exact for safe integers. For like
+        // signs the difference is safe even at the last adjacent integers.
+        if (band.whole) value = low < 0 && high > 0
+          ? Math.ceil((low + high) / 2) || 0
+          : low + Math.ceil((high - low) / 2);
+        else {
+          const sum: number = low + high;
+          value = Number.isFinite(sum) ? sum / 2 : low / 2 + high / 2;
+        }
+      } else if (low !== high) {
+        const u: number = random("dimension", name);
+        value = band.whole ? low + Math.floor(u * (high - low + 1)) : low + u * (high - low);
+      }
       if (!(value >= low && value <= high)) throw new RangeError("Nonrepresentable measurement");
       values.set(name, value);
     } catch (error) {

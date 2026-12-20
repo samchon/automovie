@@ -26,9 +26,14 @@ export function chooseModelOptions(
   while (pending.length) {
     const [axis, choice] = pending.shift()!;
     const names: string[] = Object.keys(choice.options).sort(compareCodeUnits);
-    if (selected.has(axis) || !names.length || (choice.value === undefined && draw.seed === undefined)) {
+    if (selected.has(axis) || !names.length) {
       errors.push(familyFinding("model.draw", "range", ["choices", axis], null,
-        "A draw needs unique axes, options and a choice or seed.", "Supply the missing choice or seed."));
+        "A draw needs unique axes with at least one option.", "Give each axis its own name and options."));
+      continue;
+    }
+    if (choice.value === undefined && draw.seed === undefined && draw.unseeded !== "midpoint") {
+      errors.push(familyFinding("model.draw", "range", ["choices", axis], null,
+        "The axis has no selection policy.", "Supply a choice, a seed or the unseeded midpoint policy."));
       continue;
     }
     let name: string | undefined = choice.value;
@@ -40,17 +45,21 @@ export function chooseModelOptions(
     }
     if (name === undefined) {
       const reasons: string[] = [];
-      const eligible = names.filter((candidate: string): boolean => {
+      const eligible: string[] = [];
+      for (const candidate of names) {
         const reason = check(axis, candidate, choice.options[candidate]!, pending);
         if (reason) reasons.push(`${candidate}: ${reason}`);
-        return !reason;
-      });
+        else {
+          eligible.push(candidate);
+          if (draw.seed === undefined) break;
+        }
+      }
       if (!eligible.length) {
         errors.push(familyFinding("model.draw", "range", ["choices", axis], null,
           reasons.join(". "), "Supply measurements compatible with an available option."));
         continue;
       }
-      name = eligible[Math.floor(random("axis", axis) * eligible.length)]!;
+      name = eligible[draw.seed === undefined ? 0 : Math.floor(random("axis", axis) * eligible.length)]!;
     }
     const option = choice.options[name]!;
     selected.set(axis, { name, option });

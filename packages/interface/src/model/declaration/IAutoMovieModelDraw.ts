@@ -34,9 +34,17 @@ export interface IAutoMovieModelDraw<
    * An explicit seed takes precedence over an enclosing environment's stream.
    *
    * Equal draws with the same explicit seed share their resolved dimensions
-   * across models. Without an effective seed only fixed inputs resolve.
+   * across models. Without a seed, free choices require an explicit policy.
    */
   seed?: number;
+
+  /**
+   * Without an explicit or inherited seed, select the first eligible option
+   * in UTF-16 code unit order. Resolve free dimensions in that order at the
+   * midpoint of each constrained band, taking the upper middle for integers.
+   * Omit to refuse unresolved choices or free dimensions without a seed.
+   */
+  unseeded?: "midpoint";
 
   /**
    * The author's values. A family's whole parameter record fits here; only the

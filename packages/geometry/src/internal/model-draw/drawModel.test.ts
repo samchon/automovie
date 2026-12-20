@@ -14,6 +14,58 @@ const box: IAutoMovieModelDraw = {
   laws: { sum: { operator: "+", left: { dimension: "width" }, right: { dimension: "height" } } },
 };
 
+test("an explicit unseeded policy respects fixed choices and constrained bands", () => {
+  const result = drawModel({
+    ...box, unseeded: "midpoint",
+    choices: { size: { options: { small: { fixed: { width: 1 } }, large: { fixed: { width: 2 } } } } },
+    constraints: [{ terms: { width: 1, height: 1 }, maximum: 4, reason: "perimeter" }],
+  });
+  assert.ok(result.success);
+  assert.deepEqual(result.value.dimensions, { width: 2, height: 1.5, sum: 3.5 });
+  assert.deepEqual(drawModel({ ...box, seed: 7, unseeded: "midpoint" }), drawModel({ ...box, seed: 7 }));
+});
+
+test("midpoints cover finite ranges even when their sum or width overflows", (): void => {
+  const max: number = Number.MAX_VALUE;
+  const whole: number = Number.MAX_SAFE_INTEGER;
+  for (const [minimum, maximum, integer, expected] of [
+    [-max, max, false, 0], [max / 2, max, false, 0.75 * max],
+    [-whole, whole - 2, true, -1], [whole - 1, whole, true, whole],
+    [-6, -1, true, -3], [2, 8, true, 5],
+  ] as const) {
+    const result: ReturnType<typeof drawModel> = drawModel({
+      family: "scale", units: { x: "" }, unseeded: "midpoint",
+      bands: { x: { unit: "", source: "design", minimum, maximum, whole: integer || undefined } },
+    });
+    assert.ok(result.success);
+    assert.equal(result.value.dimensions.x, expected);
+  }
+});
+
+test("unseeded axes skip incompatible options and preserve explicit choices", (): void => {
+  const input: IAutoMovieModelDraw = {
+    family: "rack", unseeded: "midpoint", units: { slots: "" },
+    bands: { slots: { minimum: 1, maximum: 8, whole: true, source: "capacity", unit: "" } },
+    constraints: [{ terms: { slots: 1 }, minimum: 2.2, maximum: 6.9, reason: "load" }],
+  };
+  const options = { wide: { fixed: { slots: 6 } }, absent: { fixed: { slots: 9 } }, medium: {} };
+  const auto = drawModel({ ...input, choices: { rack: { options } } });
+  assert.ok(auto.success);
+  assert.equal(auto.value.provenance.models.rack, "medium");
+  assert.equal(auto.value.dimensions.slots, 5);
+  const explicit = drawModel({ ...input, choices: { rack: { options, value: "wide" } } });
+  assert.ok(explicit.success);
+  assert.equal(explicit.value.dimensions.slots, 6);
+  for (const result of [
+    drawModel({ ...input, choices: { rack: { options, value: "absent" } } }),
+    drawModel({ ...input, unseeded: undefined, choices: { rack: { options } } }),
+  ]) {
+    assert.ok(!result.success);
+    assert.equal(result.value, null);
+    assert.ok(result.errors.length);
+  }
+});
+
 test("each dimension owns a stream and fixed siblings restrict a coupled band", (): void => {
   const full: ReturnType<typeof drawModel> = drawModel({ ...box, seed: 42 });
   const fixed: ReturnType<typeof drawModel> = drawModel({ ...box, seed: 42, fixed: { width: 1 } });
