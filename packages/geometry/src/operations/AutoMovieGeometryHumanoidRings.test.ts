@@ -133,10 +133,43 @@ test("keeps the untapered lumbar end inside the rib cage and closes the chest be
   near(socket.depth / scale, waist.depth);
   near(socket.breadth / scale, waist.breadth);
   near((socket.centre.y - ribs.centre.y) / scale + waist.depth, ribs.depth);
+  const hips: Module = modules.find((item: Module): boolean => item.bone === "hips")!;
+  const hipsTopY: number = hips.rings.at(-1)!.centre.y;
+  const expectedDrop: number = Math.min(ribs.depth, 0.5 * (ribs.centre.y - hipsTopY));
   assert.ok(chest.basePole);
-  near(chest.basePole.y, ribs.centre.y - ribs.depth);
+  assert.ok(chest.basePole.y > hipsTopY, "chest closure must stay strictly above the pelvis bevel");
+  near(chest.basePole.y, ribs.centre.y - expectedDrop);
   near(chest.basePole.x, ribs.centre.x);
   near(chest.basePole.z, ribs.centre.z);
+});
+
+test("keeps non-adjacent hips and chest closures separated even with deep torso calipers", (): void => {
+  const bones: Bone[] = bindBones();
+  bones[0]!.section = { breadth: 0.36, depth: 0.28 };
+  bones[1]!.section = { breadth: 0.32, depth: 0.26, height: 1.11 };
+  bones[2]!.section = { breadth: 0.38, depth: 0.28, height: 1.25 };
+  const modules: Module[] = resolveHumanoidRingModules(bones);
+  const hips: Module = modules.find((item: Module): boolean => item.bone === "hips")!;
+  const chest: Module = modules.find((item: Module): boolean => item.bone === "chest")!;
+  const hipsMaxY: number = Math.max(...hips.rings.flatMap((r) => r.points.map((p) => p.y)));
+  const chestMinY: number = Math.min(
+    ...chest.rings.flatMap((r) => r.points.map((p) => p.y)),
+    chest.basePole?.y ?? Infinity,
+  );
+  assert.ok(chest.basePole !== undefined);
+  assert.ok(
+    chestMinY - hipsMaxY > 0.02,
+    `Expected > 20 mm neutral clearance between hips and chest, got ${(chestMinY - hipsMaxY) * 1000} mm`,
+  );
+  // Every vertex of the bounded pelvis bevel still lies on the waist ellipsoid.
+  const waist: Ring = hips.rings.at(-2)!;
+  const bevel: Ring = hips.rings.at(-1)!;
+  for (const point of bevel.points)
+    near(Math.hypot(
+      (point.x - waist.centre.x) / waist.depth,
+      (point.y - waist.centre.y) / waist.depth,
+      (point.z - waist.centre.z) / waist.breadth,
+    ), 1);
 });
 
 test("fits a half-facet turn exactly in the planar chest octagon", (): void => {

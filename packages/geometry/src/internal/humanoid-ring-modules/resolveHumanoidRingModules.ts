@@ -260,7 +260,7 @@ export function resolveHumanoidRingModules(
     neck.radius,
     neck.radius,
   );
-  function addChest(): void {
+  function addChest(pelvisTopY?: number): void {
     // The midpoint of a quarter-ellipse keeps the shoulder cap on the broad
     // side of the neck-to-shoulder chord.
     const trapezius: ISection = {
@@ -268,16 +268,26 @@ export function resolveHumanoidRingModules(
       depth: (shoulderRing.depth + neckBase.depth) / 2,
       breadth: neckBase.breadth + (shoulderBreadth - neckBase.breadth) * Math.sqrt(0.75),
     };
-    // Close the ribs on the inferior pole of the same joint ellipsoid.
+    // Close the ribs on the inferior pole of the joint ellipsoid, bounded
+    // within half the remaining lumbar span above the pelvis bevel so the
+    // non-adjacent hips and chest closures never interpenetrate upright.
     // As in three.js 7817146e973c src/geometries/CylinderGeometry.js:169-180
     // (MIT), one triangle per edge tapers to zero radius.
+    const clearance: number | undefined =
+      pelvisTopY === undefined ? undefined : chestRing.centre.y - pelvisTopY;
+    const baseDrop: number =
+      clearance === undefined
+        ? chestRing.depth
+        : clearance > 0
+          ? Math.min(chestRing.depth, 0.5 * clearance)
+          : 0;
     add(
       chest,
       [chestRing, shoulderRing, trapezius, neckBase],
       UP,
       null,
       null,
-      addScaled(chestRing.centre, UP, -chestRing.depth),
+      baseDrop > 0 ? addScaled(chestRing.centre, UP, -baseDrop) : undefined,
     );
   }
   if (lowerTrunk === undefined) {
@@ -286,7 +296,12 @@ export function resolveHumanoidRingModules(
   }
 
   const [hips, spine]: [Bone, Bone] = lowerTrunk;
-  const lumbarRing: ISection = pelvis(hips, spine, shoulderBreadth, chestRing.centre.y);
+  const { lumbarRing, topY: pelvisTopY } = pelvis(
+    hips,
+    spine,
+    shoulderBreadth,
+    chestRing.centre.y,
+  );
   // Duplicating the rib cage on the lumbar carrier exposes its upper
   // facets when the chest twists.
   const socket: ISection = lumbarSocket(lumbarRing, chestRing, shoulderRing);
@@ -376,7 +391,7 @@ export function resolveHumanoidRingModules(
     null,
     crown,
   );
-  addChest();
+  addChest(pelvisTopY);
   // The throat lies in front of the cervical pivot. Continue its own
   // section into the chest so extension does not lift the throat clear.
   add(
@@ -387,7 +402,12 @@ export function resolveHumanoidRingModules(
     null,
   );
 
-  function pelvis(hips: Bone, spine: Bone, shoulders?: number, chestHeight?: number): ISection {
+  function pelvis(
+    hips: Bone,
+    spine: Bone,
+    shoulders?: number,
+    chestHeight?: number,
+  ): { lumbarRing: ISection; topY: number } {
     const leftThigh: Bone = boneAt("leftUpperLeg");
     const rightThigh: Bone = boneAt("rightUpperLeg");
     const hipRing: ISection = trunk(
@@ -411,8 +431,31 @@ export function resolveHumanoidRingModules(
       Math.abs(leftThigh.position[2] - rightThigh.position[2]) / 2 -
       thighRadius;
     // Shared flat caps separate as soon as their carriers pitch. Extend
-    // the lower module into the upper one on the joint ellipsoid,
-    // keeping the waist overlap on the pelvis clear of the flexing thigh.
+    // the lower module into the upper one on the joint ellipsoid, keeping
+    // the waist overlap on the pelvis clear of the flexing thigh and
+    // strictly below the chest ring so the chest closure keeps clearance.
+    const lumbarSpan: number | undefined =
+      chestHeight === undefined ? undefined : chestHeight - lumbarRing.centre.y;
+    const nominalRise: number = lumbarRing.depth * Math.SQRT1_2;
+    let waistBevel: ISection;
+    if (lumbarSpan !== undefined && lumbarSpan > 0 && nominalRise > 0.75 * lumbarSpan) {
+      const rise: number = 0.75 * lumbarSpan;
+      const ratio: number = rise / lumbarRing.depth;
+      const latitude: number = Math.sqrt(Math.max(0, 1 - ratio * ratio));
+      waistBevel = {
+        centre: addScaled(lumbarRing.centre, UP, rise),
+        depth: lumbarRing.depth * latitude,
+        breadth: lumbarRing.breadth * latitude,
+      };
+    } else {
+      waistBevel = hingeBevel(
+        lumbarRing.centre,
+        UP,
+        lumbarRing.depth,
+        1,
+        lumbarRing.breadth,
+      );
+    }
     add(
       hips,
       [
@@ -423,13 +466,13 @@ export function resolveHumanoidRingModules(
         },
         hipRing,
         lumbarRing,
-        hingeBevel(lumbarRing.centre, UP, lumbarRing.depth, 1, lumbarRing.breadth),
+        waistBevel,
       ],
       UP,
       null,
       null,
     );
-    return lumbarRing;
+    return { lumbarRing, topY: waistBevel.centre.y };
   }
 
   function palm(side: "left" | "right"): void {
