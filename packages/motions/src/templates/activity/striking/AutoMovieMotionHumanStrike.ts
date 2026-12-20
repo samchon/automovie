@@ -22,7 +22,6 @@ import { AutoMovieMotionHumanStep as Step } from "../../../primitives/human/auth
 import { AutoMovieMotionHumanGuard as Guard } from "../../../primitives/human/authoring/gesture/AutoMovieMotionHumanGuard";
 import { AutoMovieMotionHumanWeapon as Weapon } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanWeapon";
 import { AutoMovieMotionHumanBase as Base } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanFlight as Flight } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
 import { AutoMovieMotionHumanReach as Reach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanFencing as Fencing } from "./AutoMovieMotionHumanFencing";
 
@@ -398,14 +397,32 @@ export namespace AutoMovieMotionHumanStrike {
     return { ...closeStrike({ ...props, arm: "rear", technique: "descendingElbow" }), name: "descendingElbow" };
   }
 
-  /** Supply the full turn and its support in body. */
-  export function spinningElbow(props: IBlow): Play {
-    return { ...closeStrike({ ...props, arm: "rear", technique: "spinningElbow" }), name: "spinningElbow" };
+  /** The supporting foot and its pivot stay with the authored contact windows. */
+  export interface ISpin extends Omit<IBlow, "body"> {
+    contacts: readonly IAutoMovieMotionHumanBase.ISupportContact<string>[];
+    turn: "left" | "right";
   }
 
-  /** Supply the full turn and its support in body. */
-  export function spinningBackfist(props: IBlow): Play {
-    return { ...closeStrike({ ...props, arm: "rear", technique: "spinningBackfist" }), name: "spinningBackfist" };
+  /** Face away at chamber and complete a full turn at impact. */
+  function spinning({ contacts, turn, ...p }: ISpin): IBlow {
+    return {
+      ...p,
+      body: Base.support({
+        contacts, balance: "free", ends: "standing",
+        keys: [
+          { time: "chamber", posture: { trunk: { yaw: turn === "left" ? 180 : -180 } } },
+          { time: "impact", posture: { trunk: { yaw: turn === "left" ? 360 : -360 } } },
+        ],
+      }),
+    };
+  }
+
+  export function spinningElbow(props: ISpin): Play {
+    return { ...closeStrike({ ...spinning(props), arm: "rear", technique: "spinningElbow" }), name: "spinningElbow" };
+  }
+
+  export function spinningBackfist(props: ISpin): Play {
+    return { ...closeStrike({ ...spinning(props), arm: "rear", technique: "spinningBackfist" }), name: "spinningBackfist" };
   }
 
   export function headbutt(props: IBlow): Play {
@@ -432,9 +449,8 @@ export namespace AutoMovieMotionHumanStrike {
     return { ...footStrike({ ...props, leg: "rear", technique: "crescent" }), name: "meiaLuaDeFrente" };
   }
 
-  /** Supply the full turn and its support in body. */
-  export function armada(props: IBlow): Play {
-    return { ...footStrike({ ...props, leg: "rear", technique: "hook" }), name: "armada" };
+  export function armada(props: ISpin): Play {
+    return { ...spinningHookKick(props), name: "armada" };
   }
 
   export function axeKick(props: IBlow): Play {
@@ -449,9 +465,8 @@ export namespace AutoMovieMotionHumanStrike {
     return { ...footStrike({ ...props, leg: "lead", technique: "sweep" }), name: "legSweep" };
   }
 
-  /** Supply the full turn and its support in body. */
-  export function spinningHookKick(props: IBlow): Play {
-    return { ...footStrike({ ...props, leg: "rear", technique: "hook" }), name: "spinningHookKick" };
+  export function spinningHookKick(props: ISpin): Play {
+    return { ...footStrike({ ...spinning(props), leg: "rear", technique: "hook" }), name: "spinningHookKick" };
   }
 
   export function roundKick(props: IBlow): Play {
@@ -478,12 +493,20 @@ export namespace AutoMovieMotionHumanStrike {
     return { ...knee({ ...props, leg: "rear" }), name: "rearKnee" };
   }
 
-  /** Carry the side kick through the airborne interval. */
-  export function jumpingSideKick(props: IBlow): Play {
+  export interface IJumpingSideKick extends Omit<IBlow, "body" | "recovery"> {
+    contacts: readonly IAutoMovieMotionHumanBase.ISupportContact<string>[];
+  }
+
+  /** Leave the floor at chamber and land after an equal interval past impact. */
+  export function jumpingSideKick({ contacts, ...props }: IJumpingSideKick): Play {
     return {
       ...sideKick({
         ...props,
-        layers: [...(props.layers ?? []), Flight.arc({ start: "launch", end: "end", landing: "feet" })],
+        recovery: props.delivery,
+        body: Base.support({
+          contacts, balance: "free", ends: "standing",
+          flights: [{ start: "chamber", end: "end" }],
+        }),
       }),
       name: "jumpingSideKick",
     };
