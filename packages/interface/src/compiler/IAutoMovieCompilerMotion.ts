@@ -528,6 +528,7 @@ export declare namespace IAutoMovieCompilerMotion {
     | IAutoMovieMotionFrameTargetWorld
     | IAutoMovieCompilerMotion.IMidpoint
     | IAutoMovieCompilerMotion.ICenterOfMass
+    | IAutoMovieCompilerMotion.IBearing
     | IAutoMovieCompilerMotion.IPoint;
 
   /** Midpoint of two posed joint origins in world metres, without axes. */
@@ -552,6 +553,20 @@ export declare namespace IAutoMovieCompilerMotion {
     readonly point: IAutoMovieVector3;
     /** Unit outward direction for comparisons using +Y. No forward axis. */
     readonly normal?: IAutoMovieVector3;
+  }
+
+  /**
+   * A fixed point at `from` with a horizontal +Y axis and no forward axis.
+   * For the unit XZ direction (x, z) from `from` to `to`, along uses (x, 0, z)
+   * and across uses (z, 0, -x). Coincident XZ coordinates have no bearing.
+   */
+  export interface IBearing {
+    readonly type: "bearing";
+    /** World origin of the bearing, in metres. */
+    readonly from: IAutoMovieVector3;
+    /** World point defining its direction, in metres. */
+    readonly to: IAutoMovieVector3;
+    readonly direction: "along" | "across";
   }
 
   /** Signed support of a posed set of physical shapes at one instant. */
@@ -582,6 +597,8 @@ export declare namespace IAutoMovieCompilerMotion {
     /**
      * Linear measures use metres. Distance is spatial, horizontal uses XZ,
      * rise and depth take second minus first along world Y and Z respectively.
+     * Projection takes second minus first along the first operand's +Y axis.
+     * It is signed and requires that axis.
      * Drift measures displacement of the first origin in the second frame
      * since the opening sample.
      *
@@ -596,6 +613,7 @@ export declare namespace IAutoMovieCompilerMotion {
       | "horizontal"
       | "rise"
       | "depth"
+      | "projection"
       | "drift"
       | "tilt"
       | "opposition"

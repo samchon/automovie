@@ -56,7 +56,7 @@ export interface IAutoMoviePerformanceReader extends IAutoMovieCompilerReader<
   readonly actions: readonly IAutoMoviePerformanceReader.IAction[];
   /** Half-open events in film time, preserving effect order at ties. */
   readonly events: readonly IAutoMoviePerformanceReader.IEvent[];
-  /** Independent tracks, including unreferenced score cues and generated gait changes. */
+  /** Score cues, including unreferenced ones, and cues delivered to entities. */
   readonly cues: readonly IAutoMoviePerformanceReader.ICue[];
   /** Prop custody used for exact reconstruction between recording samples. */
   readonly custody: readonly IAutoMoviePerformanceReader.ICustody[];
@@ -390,6 +390,12 @@ export namespace IAutoMoviePerformanceReader {
     readonly force: Readonly<IAutoMovieVector3> | null;
   }
 
+  /**
+   * A cue sent by an action uses the receiving entity id as its track and the
+   * cue name as its event. For each track and event, authored occurrences keep
+   * their indices. Generated occurrences follow in film order, breaking ties
+   * by source occurrence and then part order.
+   */
   export interface ICue extends Pick<IAutoMovieMotionBeat, "track" | "event" | "index"> {
     readonly filmSecond: number;
   }
@@ -503,6 +509,7 @@ export namespace IAutoMoviePerformanceReader {
     readonly requested: IAutoMovieVector3;
     readonly actual: IAutoMovieVector3;
     readonly errorMetres: number;
+    /** Null reports the residual without judging contact. Endpoint precision applies separately. */
     readonly boundMetres: number | null;
   }
 
