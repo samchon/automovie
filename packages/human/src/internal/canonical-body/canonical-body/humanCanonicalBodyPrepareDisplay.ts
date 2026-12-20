@@ -1,15 +1,17 @@
 import {
+  AutoMovieGeometryKinematicsOperations,
   AutoMovieGeometryHumanoidJointAxes,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import { AutoMovieCoreKinematics } from "@automovie/core";
 import { AutoMovieHumanoidRestFrame } from "../../../rom/AutoMovieHumanoidRestFrame";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanBindBone,
   IAutoMovieHumanBonePlacement,
   IAutoMovieHumanCanonicalBody,
+  IAutoMovieModelProducts,
+  IAutoMovieResolvedBones,
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
@@ -48,6 +50,25 @@ export function humanCanonicalBodyPrepareDisplay(
       ...(j.ballBreadth === undefined ? {} : { ballBreadth: j.ballBreadth }),
     }),
   );
+  const topology: IAutoMovieSkeletonTopology =
+    AutoMovieGeometryKinematicsOperations.indexSkeletonTopology(body.skeleton);
+  const resolvePose: (pose: IAutoMoviePose) => IAutoMovieResolvedBone[] =
+    AutoMovieGeometryKinematicsOperations.prepareResolvePose(
+      body.skeleton,
+      AutoMovieGeometryHumanoidJointAxes,
+      AutoMovieHumanoidRestFrame,
+      topology,
+    );
+  const display = prepareHumanDisplay(body, bones, (name) => topology.reachableBones.indexOf(name));
+  return { bones, posed: (pose) => display.posed(resolvePose(pose)) };
+}
+
+/** Carry the measured joint offsets with frames already resolved by the motion compiler. */
+export function prepareHumanDisplay(
+  body: IAutoMovieModelProducts.IHumanoid,
+  bones: readonly IAutoMovieHumanBindBone[],
+  index: (bone: AutoMovieHumanoidBone) => number,
+): { posed(resolved: IAutoMovieResolvedBones): IAutoMovieHumanBonePlacement[] } {
   const rest: Map<AutoMovieHumanoidBone, IAutoMovieVector3> = new Map();
   for (const bone of body.skeleton.bones)
     rest.set(
@@ -59,17 +80,17 @@ export function humanCanonicalBodyPrepareDisplay(
         bone.rest.translation,
       ),
     );
-  const topology: IAutoMovieSkeletonTopology =
-    AutoMovieCoreKinematics.indexSkeletonTopology(body.skeleton);
-  const count: number = body.joints.length;
+  const byName = new Map(body.joints.map((joint) => [joint.bone, joint]));
+  const count: number = bones.length;
   const jointNames: string[] = new Array<string>(count);
   const carrierIndices: Int32Array = new Int32Array(count);
   const offsets: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(count);
   const hasOffset: Uint8Array = new Uint8Array(count);
   for (let i: number = 0; i < count; ++i) {
-    const joint: IAutoMovieHumanCanonicalBody.IJoint = body.joints[i]!;
+    const joint = byName.get(bones[i]!.bone);
+    if (!joint) throw new Error(`Missing polygon joint ${bones[i]!.bone}.`);
     jointNames[i] = joint.bone;
-    carrierIndices[i] = topology.reachableBones.indexOf(joint.carrier);
+    carrierIndices[i] = index(joint.carrier);
     const offset: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
       humanCanonicalBodyVector(joint.position),
       rest.get(joint.carrier)!,
@@ -78,21 +99,13 @@ export function humanCanonicalBodyPrepareDisplay(
     hasOffset[i] =
       offset.x !== 0 || offset.y !== 0 || offset.z !== 0 ? 1 : 0;
   }
-  const resolvePose: (pose: IAutoMoviePose) => IAutoMovieResolvedBone[] =
-    AutoMovieCoreKinematics.prepareResolvePose(
-      body.skeleton,
-      AutoMovieGeometryHumanoidJointAxes,
-      AutoMovieHumanoidRestFrame,
-      topology,
-    );
   return {
-    bones,
-    posed: (pose: IAutoMoviePose): IAutoMovieHumanBonePlacement[] => {
-      const resolved: IAutoMovieResolvedBone[] = resolvePose(pose);
+    posed: (resolved: IAutoMovieResolvedBones): IAutoMovieHumanBonePlacement[] => {
       const out: IAutoMovieHumanBonePlacement[] =
         new Array<IAutoMovieHumanBonePlacement>(count);
       for (let i: number = 0; i < count; ++i) {
-        const r: IAutoMovieResolvedBone = resolved[carrierIndices[i]!]!;
+        const r = resolved[carrierIndices[i]!];
+        if (!r) throw new Error(`Missing resolved carrier for ${jointNames[i]}.`);
         const wp: IAutoMovieVector3 = r.worldPosition;
         const wr: IAutoMovieQuaternion = r.worldRotation;
         let px: number = wp.x;
