@@ -73,6 +73,7 @@ function row(action: string, start: number, end: number, cut: number = end): Rea
 
 const prior: Reader.IContact[] = (["rightHand", "leftHand"] as const).map((part) => ({
   performer: "a", action: "takeRim", part, kind: "grip", start: 1, end: 2, counterpart: "ledge",
+  load: part === "leftHand" ? 0.75 : 0.25,
   support: { kind: "prop", subject: "ledge", point: "rim", carries: false },
 }));
 
@@ -119,11 +120,13 @@ test("a hold retains the two material offsets through release and hands off to b
   assert.ok(grips.every((c) => c.kind === "grip" && c.action === "hang" && c.start === 2 && c.end === 3 &&
     c.support.kind === "prop" && c.support.point === "rim" && c.support.carries === false));
   assert.ok(nclose(grips[0]!.load! + grips[1]!.load!, 1, rounding));
+  assert.deepEqual(grips.map((c) => [c.part, c.load]), [["leftHand", 0.75], ["rightHand", 0.25]]);
   const released = prepareHangingRelease(drop(0.5), body, root, [], grips, station);
   assert.ok(released.success);
   const { at, contacts, footfalls } = released.value;
   assert.deepEqual(contacts.map((c) => c.kind), ["grip", "grip", "plant", "plant"]);
   assert.ok(contacts.slice(0, 2).every((c) => c.start === 3 && c.end === 3.5 && c.counterpart === "ledge"));
+  assert.deepEqual(contacts.slice(0, 2).map((c) => [c.part, c.load]), [["leftHand", 0.75], ["rightHand", 0.25]]);
   assert.ok(contacts.slice(2).every((c) => nclose(c.start, 4, rounding) && nclose(c.end, 4.5, rounding)));
   for (const t of [3.5, 3.125, 3, 3.5]) {
     assert.ok(vclose(at(t, true).root.position, held.value.at(3, true).root.position, rounding));
@@ -135,6 +138,23 @@ test("a hold retains the two material offsets through release and hands off to b
   assert.ok(nclose(at(4.5, true).velocity!.y, 0, rounding));
   assert.equal(reads, 2);
   assert.equal(stations, 1);
+});
+
+test("an unloaded grip stays unloaded and two unloaded grips cannot support a hang", () => {
+  const body = rig();
+  const part = hang();
+  const action = { row: row("hang", 2, 3), parts: [part] };
+  const unloaded = prior.map(({ load, ...contact }) => contact);
+  assert.ok(!prepareHanging(action, part, body, root, [], unloaded, station).success);
+  assert.ok(!prepareHanging(action, part, body, root, [], prior.map((c) => ({ ...c, load: 0 })), station).success);
+  const held = prepareHanging(action, part, body, root, [], [
+    unloaded[0]!, { ...prior[1]!, load: 1 },
+  ], station);
+  assert.ok(held.success);
+  const released = prepareHangingRelease(drop(0.5), body, root, [], held.value.contacts, station);
+  assert.ok(released.success);
+  for (const contacts of [held.value.contacts, released.value.contacts.slice(0, 2)])
+    assert.deepEqual(contacts.map((c) => [c.part, c.load]), [["leftHand", 1], ["rightHand", undefined]]);
 });
 
 test("a cut before release retains only the clipped grips and an immediate release leaves none", () => {

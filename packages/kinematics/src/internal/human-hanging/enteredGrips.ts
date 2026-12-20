@@ -47,6 +47,11 @@ export function enteredGrips(
     c.start < start && start <= c.end && c.kind !== "strike");
   if (entered.length !== 2 || entered.some((c) => c.kind !== "grip" || c.end !== start))
     return fail("support", "Only the preceding pair of grips may bear at the handoff.");
+  // A retained grip with no load bears no weight. Only the initial acquisition
+  // can distribute the body's weight between newly declared supports.
+  if (!entered.some((c) => (c.load ?? 0) > 0) ||
+      entered.some((c) => c.load !== undefined && !(0 <= c.load && c.load <= 1)))
+    return fail("support", "The entered grips must already bear the hanging body.");
   const bones: IAutoMovieResolvedBones = rig.resolve({ skeleton: rig.skeleton.id, root: null, joints: [...joints] });
   // Drake a09e1934 math/rigid_transform.h:809-817 and math/test/rigid_transform_test.cc:449-489.
   // A hand's fitted offset on a shared bar is part of the entered pose.
@@ -100,9 +105,7 @@ export function enteredGrips(
     if (goal && !(V.distance(actual.position, goal.position) <= Tolerance.FILM_SITE &&
         Q.angle(actual.rotation, gripRotation(goal)) <= Tolerance.FILM_SITE_ATTITUDE * Q.DEG2RAD))
       return fail("support", "The entered grip centre or orientation misses the requested frame.", part);
-    contacts.push({
-      ...held, action, start, end, load: windows ? 1 / windows.length : held.load ?? 1 / entered.length,
-    });
+    contacts.push({ ...held, action, start, end });
   }
   return { success: true, value: { bones, contacts: start < end ? contacts : [] } };
 }
