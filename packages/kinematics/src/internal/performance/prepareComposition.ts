@@ -91,17 +91,24 @@ export function prepareComposition(
       if (chosen.value) parts.push(chosen.value);
     } else parts.push(part);
   }
+  const facts = shared?.call.facts;
+  const measure = (name: keyof IAutoMovieBodyMeasure) =>
+    facts?.measures.find((item) => item.actor === input.performer && item.name === name)?.value;
   const route = parts.find((item) => item.type === "travel");
   let travel: ITravelClock | undefined;
   if (route) {
     const frame = entry?.();
     if (!frame) return motionFailure("motion.travel", "reference", input.performer,
       "a resolved entry placement", "The route has no placed origin.");
-    const planned = prepareTravelClock({ entry: frame, part: route });
+    const { target, steps } = route.props;
+    const planned = prepareTravelClock({ entry: frame, part: route, measure: {
+      hipHeight: steps ? undefined : measure("hipHeight"),
+      stature: "kind" in target && target.kind === "point" && target.frame === "stature"
+        ? measure("stature") : undefined,
+    } });
     if (!planned.success) return planned;
     travel = planned.value;
   }
-  const facts = shared?.call.facts;
   const receiving = parts.find((item) => item.type === "intercept");
   let intercept: IHumanAction["intercept"];
   if (receiving) {
@@ -121,8 +128,6 @@ export function prepareComposition(
     if (!duration.success) return duration;
     intercept = { ...selected.value, occurrence, release: matches[0]!, clock: duration.value };
   }
-  const measure = (name: keyof IAutoMovieBodyMeasure) =>
-    facts?.measures.find((item) => item.actor === input.performer && item.name === name)?.value;
   const station = (id: string, site?: string) =>
     facts?.stations.find((item) => item.id === id && item.site === site)?.frame;
   const stairs = parts.find((item) => item.type === "stepClimb");

@@ -89,3 +89,38 @@ test("travel refuses missing measures, turns, changes of floor and collapsed tim
     assert.ok(!result.success && result.errors.length);
   }
 });
+
+test("measured walking reads the hip once per plan and explicit steps never read it", () => {
+  let reads = 0;
+  const measure = { get hipHeight() { ++reads; return 0.93; } };
+  assert.ok(prepareTravelClock({ entry, part, measure }).success);
+  assert.equal(reads, 0);
+  const { steps: explicit, ...route } = part.props;
+  assert.ok(explicit);
+  const plan = prepareTravelClock({ entry, measure,
+    part: { type: "travel", props: { ...route, target: {
+      kind: "point", frame: "world", at: { x: 0, y: 0, z: 100 },
+    } } } });
+  assert.ok(plan.success && plan.value.footfalls.length > 100);
+  assert.equal(reads, 1);
+  for (const change of [{ pace: "jog" }, { stride: 0 }, { stride: 1.5 }] as const)
+    assert.ok(!prepareTravelClock({ entry, measure,
+      part: { type: "travel", props: { ...route, ...change } } }).success);
+});
+
+test("a measured two metre walk restores normal pace and scales slow and fast steps", () => {
+  const { steps: explicit, ...route } = part.props;
+  assert.ok(explicit);
+  const target = { kind: "point", frame: "world", at: { x: 0, y: 0, z: 2 } } as const;
+  for (const pace of [undefined, "slow", "fast"] as const) {
+    const plan = prepareTravelClock({ entry, measure: { hipHeight: 0.93 },
+      part: { type: "travel", props: { ...route, target, pace } } });
+    assert.ok(plan.success, JSON.stringify(plan));
+    assert.equal(plan.value.footfalls[0]!.side, "right");
+    assert.equal(plan.value.footfalls.length, 4);
+    const speed = pace === "slow" ? 0.82 : pace === "fast" ? 1.72 : Math.sqrt(0.25 * 9.80665 * 0.93);
+    assert.ok(nclose(plan.value.advance / plan.value.period, speed, rounding));
+    assert.ok(plan.value.lift > 0.05 && plan.value.lift < 0.07);
+    assert.deepEqual(plan.value.exit.position, target.at);
+  }
+});
