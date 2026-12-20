@@ -16,7 +16,7 @@ import type { IMotionFeatureCase } from "./feature/IMotionFeatureCase";
 export type ICaptureStage = Omit<IMotionFeatureCase, "promises" | "solids">;
 
 /** Keep each actor's original registration paired with its own measurements. */
-function captureBody(
+export function captureBody(
   body: IMotionFeatureCase.IPerformer["body"],
   location: ICaptureStage["location"],
 ): IAutoMovieHumanInput {
