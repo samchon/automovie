@@ -1,14 +1,11 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieArchetypeTable";
 import { TABLE_ALTAR_PEDESTAL } from "./TABLE_ALTAR_PEDESTAL";
 import { TABLE_BANDS } from "./TABLE_BANDS";
@@ -19,15 +16,14 @@ import { TABLE_PUPIL_TOP } from "./TABLE_PUPIL_TOP";
 import { TABLE_SIZES } from "./TABLE_SIZES";
 import { TABLE_UNITS } from "./TABLE_UNITS";
 
-interface IChoices {
-  kind: AutoMovieArchetypeTable.Kind;
-  size?: AutoMovieArchetypeTable.Size;
-}
+type Dimension = AutoMovieArchetypeTable.Dimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
 
 /** What stands under a top: its parts and how they meet the top. */
 interface ISupport {
-  parts: readonly IAutoMovieModelElement[];
-  connections: readonly IAutoMovieModelConnection[];
+  parts: readonly Part[];
+  connections: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, Dimension>[];
 }
 
 /** A top's thickness on every kind but a pupil desk: an estimate, metres. */
@@ -66,24 +62,22 @@ const PEDESTALS = [
 export function createTableArchetype(
   params: AutoMovieArchetypeTable.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeTable.Affordance,
   AutoMovieArchetypeTable.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(drawTable(params, seed));
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(declareTable(dimensions.value, params.id));
+  return declareTable(params, drawTable(params, seed));
 }
 
 function drawTable(
   params: AutoMovieArchetypeTable.IParams,
   seed: number | undefined,
-): IAutoMovieModelDraw<AutoMovieArchetypeTable.Dimension, IChoices> {
+): IAutoMovieModelDraw<Dimension> {
   const option = (
     kind: AutoMovieArchetypeTable.Kind,
   ): IAutoMovieModelOption<AutoMovieArchetypeTable.Dimension> => ({
     bands: TABLE_BANDS[kind],
-    choices: {
+    ...(TABLE_SIZES[kind] === undefined ? {} : { choices: {
       size: {
         value: params.size,
         options: Object.fromEntries(
@@ -95,13 +89,13 @@ function drawTable(
           ]),
         ),
       },
-    },
+    } }),
   });
   return {
     family: "table",
     units: TABLE_UNITS,
-    seed,
-    fixed: params,
+    ...(seed === undefined ? {} : { seed }),
+    fixed: { length: params.length, depth: params.depth, height: params.height, mass: params.mass },
     choices: {
       kind: {
         value: params.kind,
@@ -122,31 +116,23 @@ function drawTable(
 }
 
 function declareTable(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeTable.Dimension,
-    IChoices
-  >,
-  id: string | undefined,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeTable.Affordance,
-  AutoMovieArchetypeTable.Dimension
-> {
-  const { length, height, depth, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeTable.Dimension, number>
-  >;
-  const { kind } = dimensions.choices;
-  const thickness: number = kind === "pupilDesk" ? TABLE_PUPIL_TOP : TOP;
-  const under: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [{ factor: 1, powers: { height: 1 } }, { factor: -thickness }],
-    },
-    { height },
-  );
+  params: AutoMovieArchetypeTable.IParams,
+  draw: IAutoMovieModelDraw<Dimension>,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeTable.Affordance, Dimension> {
+  const { kind, id = "table", location } = params;
+  const length = { dimension: "length" } as const;
+  const height = { dimension: "height" } as const;
+  const depth = { dimension: "depth" } as const;
+  const mass = { dimension: "mass" } as const;
+  const thickness = kind === "pupilDesk" ? TABLE_PUPIL_TOP : TOP;
+  const under: Value = { operator: "-", left: height, right: thickness };
   const support: ISupport = declareSupport(kind, length, under, depth);
   return {
+    type: "model",
+    location,
     id,
     name: NAMES[kind],
-    dimensions,
+    draw,
     parts: [
       {
         id: "top",
@@ -219,14 +205,10 @@ function declareTable(
 /** Legs, pedestals or a set back base, `height` tall, under the top. */
 function declareSupport(
   kind: AutoMovieArchetypeTable.Kind,
-  length: number,
-  height: number,
-  depth: number,
+  length: Value,
+  height: Value,
+  depth: Value,
 ): ISupport {
-  const law = (
-    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
-  ): number =>
-    AutoMovieCoreModelCompiler.derive({ terms }, { length, height, depth });
   switch (kind) {
     case "dining":
     case "desk":
@@ -234,7 +216,7 @@ function declareSupport(
     case "workbench":
     case "pupilDesk":
       return {
-        parts: LEGS.map((leg): IAutoMovieModelElement => {
+        parts: LEGS.map((leg): Part => {
           // Each leg drops from under the top's corner to the floor.
           const under = {
             part: "top",
@@ -267,20 +249,13 @@ function declareSupport(
     case "altar":
       return {
         parts: PEDESTALS.map(
-          (pedestal): IAutoMovieModelElement => ({
+          (pedestal): Part => ({
             id: pedestal.id,
             shape: {
               type: "box",
-              width: law([
-                {
-                  factor: TABLE_ALTAR_PEDESTAL.width,
-                  powers: { length: 1 },
-                },
-              ]),
+              width: { operator: "*", left: TABLE_ALTAR_PEDESTAL.width, right: length },
               height,
-              depth: law([
-                { factor: TABLE_ALTAR_PEDESTAL.depth, powers: { depth: 1 } },
-              ]),
+              depth: { operator: "*", left: TABLE_ALTAR_PEDESTAL.depth, right: depth },
             },
             color: WOOD,
           }),
@@ -307,12 +282,7 @@ function declareSupport(
               type: "box",
               width: length,
               height,
-              depth: law([
-                { factor: 1, powers: { depth: 1 } },
-                {
-                  factor: -(kind === "bar" ? BAR_KNEE : TABLE_COUNTER_OVERHANG),
-                },
-              ]),
+              depth: { operator: "-", left: depth, right: kind === "bar" ? BAR_KNEE : TABLE_COUNTER_OVERHANG },
             },
             color: "#d9d5cc",
             density: 0.3,

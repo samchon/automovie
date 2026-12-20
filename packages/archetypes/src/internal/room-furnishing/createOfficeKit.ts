@@ -1,14 +1,11 @@
-import type { IAutoMovieModel } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieEnvironmentFurnishing } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
-import { declareModelSource } from "../environment-declaration/declareModelSource";
 import { createSeat } from "../seat-geometry/createSeat";
-import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
-import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { createBookcaseArchetype } from "../storage-mechanisms/createBookcaseArchetype";
 import { createDrawerUnitArchetype } from "../storage-mechanisms/createDrawerUnitArchetype";
 import { createTableArchetype } from "../table-geometry/createTableArchetype";
-import type { FurnishingResult } from "./FurnishingResult";
 import { ROOM_CLEARANCES } from "./ROOM_CLEARANCES";
 import { declareFurnishing } from "./declareFurnishing";
 import { furnishingAisle } from "./furnishingAisle";
@@ -31,30 +28,19 @@ import { furnishingAisle } from "./furnishingAisle";
  * @returns What stands in the room.
  */
 export function createOfficeKit(
+  location: IAutoMovieCompilerLocation,
   params: AutoMovieArchetypeEnvironmentFurnishing.IOfficeKitParams,
   seed?: number,
-): FurnishingResult {
-  const draw = (role: string): number | undefined =>
-    seed === undefined ? undefined : deriveArchetypeSeed(seed, role);
-  const desk: IAutoMovieModel = requireStockArchetype(
-    createTableArchetype({ kind: "desk" }, draw("desk")),
-  );
-  const chair: IAutoMovieModel = requireStockArchetype(
-    createSeat({ kind: "office" }, draw("chair")),
-  );
-  const filing: IAutoMovieModel = requireStockArchetype(
-    createDrawerUnitArchetype({ kind: "filingCabinet" }, draw("filing")),
-  );
-  const bookcase: IAutoMovieModel = requireStockArchetype(
-    createBookcaseArchetype({}, draw("bookcase")),
-  );
-  return declareFurnishing(
-    "officeKit",
-    params,
+): IAutoMovieEnvironmentFurnishing {
+  const desk: IAutoMovieModelDeclaration = createTableArchetype({ location, kind: "desk" }, seed);
+  const chair: IAutoMovieModelDeclaration = createSeat({ location, kind: "office" }, seed);
+  const filing: IAutoMovieModelDeclaration = createDrawerUnitArchetype({ location, kind: "filingCabinet" }, seed);
+  const bookcase: IAutoMovieModelDeclaration = createBookcaseArchetype({ location }, seed);
+  return declareFurnishing(params,
     [
       {
         id: "filing",
-        model: declareModelSource(filing),
+        model: filing,
         relation: {
           type: "wall",
           wall: "-x",
@@ -72,7 +58,7 @@ export function createOfficeKit(
       },
       {
         id: "bookcase",
-        model: declareModelSource(bookcase),
+        model: bookcase,
         relation: { type: "wall", wall: "+x", along: { align: "start" } },
       },
     ],
@@ -85,12 +71,12 @@ export function createOfficeKit(
         pieces: [
           {
             id: "desk",
-            model: declareModelSource(desk),
+            model: desk,
             relation: { type: "at", at: { x: 0, z: 0 } },
           },
           {
             id: "chair",
-            model: declareModelSource(chair),
+            model: chair,
             relation: {
               type: "beside",
               piece: "desk",

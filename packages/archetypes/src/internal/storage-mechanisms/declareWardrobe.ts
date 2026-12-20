@@ -1,8 +1,7 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
   IAutoMovieModelSite,
@@ -31,44 +30,30 @@ const DOORS = [
  * carry a pull near the meeting edge.
  */
 export function declareWardrobe(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeStorage.Dimension,
-    object
-  >,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeStorage.Dimension>,
+  params: AutoMovieArchetypeHingedCabinet.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeHingedCabinet.Affordance,
   AutoMovieArchetypeStorage.Dimension
 > {
-  const { width, height, depth, pullHeight, swing, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeStorage.Dimension, number>
-    >;
-  const law = (
-    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
-  ): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms },
-      { width, depth, pullHeight },
-    );
-  const carcass: number = law([
-    { factor: 1, powers: { depth: 1 } },
-    { factor: -PANEL },
-  ]);
-  const leaf: number = law([{ factor: 0.5, powers: { width: 1 } }]);
-  const rear: number = law([{ factor: -0.5, powers: { depth: 1 } }]);
-  const low: number = law([
-    { factor: 1, powers: { pullHeight: 1 } },
-    { factor: -GRIP / 2 },
-  ]);
-  const high: number = law([
-    { factor: 1, powers: { pullHeight: 1 } },
-    { factor: GRIP / 2 },
-  ]);
+  type Node<T> = IAutoMovieModelDeclaration.INode<T, AutoMovieArchetypeStorage.Dimension>;
+  const width = { dimension: "width" } as const;
+  const height = { dimension: "height" } as const;
+  const depth = { dimension: "depth" } as const;
+  const mass = { dimension: "mass" } as const;
+  const pullHeight = { dimension: "pullHeight" } as const;
+  const swing = { dimension: "swing" } as const;
+  const carcass = { operator: "-", left: depth, right: PANEL } as const;
+  const leaf = { operator: "/", left: width, right: 2 } as const;
+  const low = { operator: "-", left: pullHeight, right: GRIP / 2 } as const;
+  const high = { operator: "+", left: pullHeight, right: GRIP / 2 } as const;
+  const rear = { operator: "*", left: depth, right: -0.5 } as const;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "storage",
     name: "wardrobe",
-    dimensions,
+    draw,
     parts: [
       {
         id: "carcass",
@@ -76,7 +61,7 @@ export function declareWardrobe(
         color: "#9b7a55",
         density: 0.3,
       },
-      ...DOORS.flatMap(([side, , inner, sign]): IAutoMovieModelElement[] => [
+      ...DOORS.flatMap(([side, , inner, sign]): Node<IAutoMovieModelElement>[] => [
         {
           id: `door-${side}`,
           shape: { type: "box", width: leaf, height, depth: PANEL },
@@ -108,7 +93,7 @@ export function declareWardrobe(
         child: { part: "carcass", align: { y: "min", z: "min" } },
       },
       ...DOORS.map(
-        ([side, outer]): IAutoMovieModelConnection => ({
+        ([side, outer]): Node<IAutoMovieModelConnection> => ({
           parent: { part: "carcass", align: { x: outer, z: "max" } },
           child: { part: `door-${side}`, align: { x: outer, z: "min" } },
         }),
@@ -120,7 +105,7 @@ export function declareWardrobe(
         outer,
         ,
         sign,
-      ]): IAutoMovieModelJoint<AutoMovieArchetypeHingedCabinet.Affordance> => ({
+      ]): Node<IAutoMovieModelJoint<AutoMovieArchetypeHingedCabinet.Affordance>> => ({
         id: `${side}Door`,
         kind: "hinge",
         at: {
@@ -144,7 +129,7 @@ export function declareWardrobe(
           ,
           inner,
           sign,
-        ]): IAutoMovieModelSite<AutoMovieArchetypeHingedCabinet.Affordance> => ({
+        ]): Node<IAutoMovieModelSite<AutoMovieArchetypeHingedCabinet.Affordance>> => ({
           id: `${side}Pull`,
           kind: "handle",
           symmetry: "none",

@@ -1,6 +1,6 @@
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { APPLIANCE_BANDS } from "../../../internal/cabinet-and-appliance/APPLIANCE_BANDS";
 import { APPLIANCE_UNITS } from "../../../internal/cabinet-and-appliance/APPLIANCE_UNITS";
 import { createApplianceArchetype } from "../../../internal/cabinet-and-appliance/createApplianceArchetype";
@@ -18,12 +18,12 @@ export namespace AutoMovieArchetypeAppliance {
    *   identifier.
    * @param seed The seed used by the selected producer under the original draw
    *   key.
-   * @returns The admitted fixture or independent authored input findings.
+   * @returns The model declaration for the compiler.
    */
   export function create(
     params: AutoMovieArchetypeAppliance.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeAppliance.Affordance,
     AutoMovieArchetypeAppliance.Dimension
   > {
@@ -107,6 +107,7 @@ export namespace AutoMovieArchetypeAppliance {
    * its band.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    readonly location: IAutoMovieCompilerLocation;
     /** Which appliance. */
     kind: Kind;
 
@@ -128,6 +129,6 @@ export namespace AutoMovieArchetypeAppliance {
   } as const satisfies Readonly<
     Record<Kind, (
       ...args: never[]
-    ) => AutoMovieArchetype.IAdmission<AutoMovieArchetype>>
+    ) => IAutoMovieModelDeclaration>
   >;
 }

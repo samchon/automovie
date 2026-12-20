@@ -1,11 +1,8 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawerUnit } from "../../models/furniture/AutoMovieArchetypeDrawerUnit";
 import type { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovieArchetypeStorage";
 import { declareStorageFaces } from "./declareStorageFaces";
@@ -26,55 +23,33 @@ const GRIP: number = 0.12;
 export function createDrawerUnitArchetype(
   params: AutoMovieArchetypeDrawerUnit.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeDrawerUnit.Affordance,
-  AutoMovieArchetypeStorage.Dimension
-> {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawStorage(params.kind, params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(declareDrawerUnit(dimensions.value, params));
-}
-
-function declareDrawerUnit(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeStorage.Dimension,
-    object
-  >,
-  params: AutoMovieArchetypeDrawerUnit.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeDrawerUnit.Affordance,
   AutoMovieArchetypeStorage.Dimension
 > {
-  const { width, height, depth, travel, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeStorage.Dimension, number>
-  >;
-  const chest: boolean = params.kind === "chest";
-  const drawers: number = chest ? 3 : 4;
-  const law = (
-    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
-    values: Parameters<typeof AutoMovieCoreModelCompiler.derive>[1],
-  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
-  const pitch: number = law([{ factor: 1, powers: { height: 1, drawers: -1 } }], {
-    height,
-    drawers,
-  });
-  const less = (name: string, value: number, by: number): number =>
-    law([{ factor: 1, powers: { [name]: 1 } }, { factor: -by }], {
-      [name]: value,
-    });
-  const carcass: number = less("depth", depth, PANEL);
-  const boxWidth: number = less("width", width, 0.06);
-  const boxHeight: number = less("pitch", pitch, 0.06);
-  const boxDepth: number = less("depth", depth, PANEL + 0.03);
-  const frontWidth: number = less("width", width, 0.02);
-  const frontHeight: number = less("pitch", pitch, 0.02);
-  const rear: number = law([{ factor: -0.5, powers: { depth: 1 } }], { depth });
+  const draw = drawStorage(params.kind, params, seed);
+  type Node<T> = IAutoMovieModelDeclaration.INode<T, AutoMovieArchetypeStorage.Dimension>;
+  const width = { dimension: "width" } as const;
+  const height = { dimension: "height" } as const;
+  const depth = { dimension: "depth" } as const;
+  const mass = { dimension: "mass" } as const;
+  const travel = { dimension: "travel" } as const;
+  const chest = params.kind === "chest";
+  const drawers = chest ? 3 : 4;
+  const pitch = { operator: "/", left: height, right: drawers } as const;
+  const carcass = { operator: "-", left: depth, right: PANEL } as const;
+  const boxWidth = { operator: "-", left: width, right: 0.06 } as const;
+  const boxHeight = { operator: "-", left: pitch, right: 0.06 } as const;
+  const boxDepth = { operator: "-", left: depth, right: PANEL + 0.03 } as const;
+  const frontWidth = { operator: "-", left: width, right: 0.02 } as const;
+  const frontHeight = { operator: "-", left: pitch, right: 0.02 } as const;
+  const rear = { operator: "*", left: depth, right: -0.5 } as const;
   return {
-    id: params.id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "storage",
     name: chest ? "chest of drawers" : "filing cabinet",
-    dimensions,
+    draw,
     parts: [
       {
         id: "carcass",
@@ -122,7 +97,7 @@ function declareDrawerUnit(
                 },
               },
               color: "#55595f",
-            } satisfies IAutoMovieModelElement,
+            } satisfies Node<IAutoMovieModelElement>,
           ]
         : []),
     ],

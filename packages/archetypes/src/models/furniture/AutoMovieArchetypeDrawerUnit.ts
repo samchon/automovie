@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createDrawerUnitArchetype } from "../../internal/storage-mechanisms/createDrawerUnitArchetype";
 import { type AutoMovieArchetypeStorage } from "./AutoMovieArchetypeStorage";
 
@@ -24,7 +24,7 @@ export namespace AutoMovieArchetypeDrawerUnit {
   export function create(
     params: AutoMovieArchetypeDrawerUnit.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeDrawerUnit.Affordance,
     AutoMovieArchetypeDrawerUnit.Dimension
   > {
@@ -61,7 +61,7 @@ export namespace AutoMovieArchetypeDrawerUnit {
    */
   export type IBaseParams = Pick<
     AutoMovieArchetypeStorage.IParams,
-    "id" | "width" | "depth" | "height" | "mass"
+    "location" | "id" | "width" | "depth" | "height" | "mass"
   >;
 
   /**

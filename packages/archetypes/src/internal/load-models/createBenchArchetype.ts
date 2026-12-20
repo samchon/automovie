@@ -1,34 +1,28 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetypeBench";
 import { BENCH_BANDS } from "./BENCH_BANDS";
 import { BENCH_UNITS } from "./BENCH_UNITS";
 import { declareBench } from "./declareBench";
 
-/** Draw and compile a flat weight bench. */
+/** Declare a flat weight bench. */
 export function createBenchArchetype(
   params: AutoMovieArchetypeBench.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBench.Affordance,
   AutoMovieArchetypeBench.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeBench.Dimension,
-    { kind: AutoMovieArchetypeBench.Kind }
-  >({
+  const { length, width, height, mass } = params;
+  return declareBench({
     family: "bench",
     units: BENCH_UNITS,
-    seed,
-    fixed: params,
+    ...(seed === undefined ? {} : { seed }),
+    fixed: { length, width, height, mass },
     choices: {
       kind: {
-        value: params.kind,
+        value: params.kind ?? "flat",
         options: { flat: { bands: BENCH_BANDS.flat } },
       },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(declareBench(dimensions.value, params.id));
+  }, params);
 }

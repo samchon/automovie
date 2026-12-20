@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createHospitalBedArchetype } from "../../internal/bed-geometry/createHospitalBedArchetype";
 import { type AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
 
@@ -18,9 +18,9 @@ export namespace AutoMovieArchetypeHospitalBed {
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
-    params: AutoMovieArchetypeHospitalBed.IParams | undefined = undefined,
+    params: AutoMovieArchetypeHospitalBed.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeHospitalBed.Affordance,
     AutoMovieArchetypeHospitalBed.Dimension
   > {
@@ -70,6 +70,7 @@ export namespace AutoMovieArchetypeHospitalBed {
    */
   export type IParams = Pick<
     AutoMovieArchetypeBed.IParams,
+    | "location"
     | "id"
     | "width"
     | "length"

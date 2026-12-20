@@ -1,9 +1,9 @@
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelBand,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { BED_BANDS } from "../../internal/bed-geometry/BED_BANDS";
 import { BED_UNITS } from "../../internal/bed-geometry/BED_UNITS";
 import { createBedArchetype } from "../../internal/bed-geometry/createBedArchetype";
@@ -28,7 +28,7 @@ export namespace AutoMovieArchetypeBed {
   export function create(
     params: AutoMovieArchetypeBed.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeBed.Affordance,
     AutoMovieArchetypeBed.Dimension
   > {
@@ -41,7 +41,7 @@ export namespace AutoMovieArchetypeBed {
     single: (
       params: AutoMovieArchetypePlatformBed.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypePlatformBed.Affordance,
       AutoMovieArchetypePlatformBed.Dimension
     >;
@@ -50,52 +50,52 @@ export namespace AutoMovieArchetypeBed {
     double: (
       params: AutoMovieArchetypePlatformBed.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypePlatformBed.Affordance,
       AutoMovieArchetypePlatformBed.Dimension
     >;
 
     /** Floor mattress factory with an optional catalogue size. */
     mattress: (
-      params?: AutoMovieArchetypeMattress.IParams,
+      params: AutoMovieArchetypeMattress.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeMattress.Affordance,
       AutoMovieArchetypeMattress.Dimension
     >;
 
     /** Hospital bed factory with a patient surface and side bars. */
     hospital: (
-      params?: AutoMovieArchetypeHospitalBed.IParams,
+      params: AutoMovieArchetypeHospitalBed.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeHospitalBed.Affordance,
       AutoMovieArchetypeHospitalBed.Dimension
     >;
 
     /** Caster stretcher factory with a patient surface and side seats. */
     gurney: (
-      params?: AutoMovieArchetypeGurney.IParams,
+      params: AutoMovieArchetypeGurney.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeGurney.Affordance,
       AutoMovieArchetypeGurney.Dimension
     >;
 
     /** Crib factory with an enclosed mattress and side grasp bars. */
     crib: (
-      params?: AutoMovieArchetypeCrib.IParams,
+      params: AutoMovieArchetypeCrib.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeCrib.Affordance,
       AutoMovieArchetypeCrib.Dimension
     >;
 
     /** Bunk bed factory with two mattress levels and a guard bar. */
     bunk: (
-      params?: AutoMovieArchetypeBunkBed.IParams,
+      params: AutoMovieArchetypeBunkBed.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeBunkBed.Affordance,
       AutoMovieArchetypeBunkBed.Dimension
     >;
@@ -252,6 +252,7 @@ export namespace AutoMovieArchetypeBed {
    * refused, and each dimension left out is drawn from the seed.
    */
   interface ISharedParams extends Partial<Record<Dimension, number>> {
+    readonly location: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `bed` when absent. */
     id?: string;
   }

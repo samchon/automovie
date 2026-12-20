@@ -1,15 +1,11 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import type { AutoMovieArchetypeBunkBed } from "../../models/furniture/AutoMovieArchetypeBunkBed";
-import { HALF } from "../model-laws/HALF";
 import { BED_BANDS } from "./BED_BANDS";
 import { BED_CORNERS } from "./BED_CORNERS";
 import { declareBedSites } from "./declareBedSites";
@@ -42,71 +38,38 @@ const GUARD_GAP: number = 0.38;
  * one stops short of the foot end, where the bed is climbed.
  */
 export function createBunkBedArchetype(
-  params: AutoMovieArchetypeBunkBed.IParams = {},
+  params: AutoMovieArchetypeBunkBed.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeBunkBed.Affordance,
-  AutoMovieArchetypeBed.Dimension
-> {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawBed("bunk", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareBunkBed(dimensions.value, params.id),
-  );
-}
-
-function declareBunkBed(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeBed.Dimension,
-    object
-  >,
-  id: string | undefined,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBunkBed.Affordance,
   AutoMovieArchetypeBed.Dimension
 > {
-  const {
-    width,
-    length,
-    height,
-    thickness,
-    overallWidth,
-    overallLength,
-    gap,
-    clearance,
-    mass,
-  } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeBed.Dimension, number>
-  >;
-  const law = (
-    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
-  ): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms },
-      { clearance, gap, overallWidth, overallLength },
-    );
-  // The rail clears the thickest mattress the frame admits, not only this one.
-  const guard: number = law([
-    { factor: 1, powers: { clearance: 1 } },
-    { factor: 1, powers: { gap: 1 } },
-    { factor: BED_BANDS.bunk.thickness!.maximum + GUARD - BAR / 2 },
-  ]);
-  const rail: number = law([
-    { factor: 1, powers: { overallLength: 1 } },
-    { factor: -POST },
-  ]);
+  const width = { dimension: "width" } as const;
+  const length = { dimension: "length" } as const;
+  const height = { dimension: "height" } as const;
+  const thickness = { dimension: "thickness" } as const;
+  const overallWidth = { dimension: "overallWidth" } as const;
+  const overallLength = { dimension: "overallLength" } as const;
+  const gap = { dimension: "gap" } as const;
+  const clearance = { dimension: "clearance" } as const;
+  const mass = { dimension: "mass" } as const;
+  // Guard height must clear the thickest mattress the frame admits.
+  const guard = {
+    operator: "+",
+    left: { operator: "+", left: clearance, right: gap },
+    right: BED_BANDS.bunk.thickness!.maximum + GUARD - BAR / 2,
+  } as const;
+  const rail = { operator: "-", left: overallLength, right: POST } as const;
   const guardrail = (
     part: string,
     head: string,
     foot: string,
     short: number,
-  ): IAutoMovieModelElement => ({
+  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBed.Dimension> => ({
     id: part,
     shape: {
       type: "strut",
-      radius: AutoMovieCoreModelCompiler.derive(HALF, { a: BAR }),
+      radius: BAR / 2,
       from: { part: head, align: { y: "min" }, offset: { y: guard } },
       to: {
         part: foot,
@@ -117,20 +80,23 @@ function declareBunkBed(
     color: PINE,
     surface: "wood",
   });
+
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "bed",
     name: "bunk bed",
-    dimensions,
+    draw: drawBed("bunk", params, seed),
     parts: [
       ...BED_CORNERS.map(
-        ([k]): IAutoMovieModelElement => ({
+        ([k]): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBed.Dimension> => ({
           id: `post-${k}`,
           shape: { type: "box", width: POST, height, depth: POST },
           color: PINE,
           surface: "wood",
         }),
       ),
-      ...["lower", "upper"].flatMap((level): IAutoMovieModelElement[] => [
+      ...["lower", "upper"].flatMap((level): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBed.Dimension>[] => [
         {
           id: `base-${level}`,
           shape: { type: "box", width, height: BASE, depth: length },
@@ -149,12 +115,12 @@ function declareBunkBed(
     ],
     connections: [
       ...BED_CORNERS.map(
-        ([k, sx, x, sz, z]): IAutoMovieModelConnection => ({
+        ([k, sx, x, sz, z]): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeBed.Dimension> => ({
           parent: {
             part: null,
             offset: {
-              x: law([{ factor: 0.5 * sx, powers: { overallWidth: 1 } }]),
-              z: law([{ factor: 0.5 * sz, powers: { overallLength: 1 } }]),
+              x: { operator: "*", left: 0.5 * sx, right: overallWidth },
+              z: { operator: "*", left: 0.5 * sz, right: overallLength },
             },
           },
           child: { part: `post-${k}`, align: { x, y: "min", z } },
@@ -169,7 +135,7 @@ function declareBunkBed(
         child: { part: "base-upper" },
       },
       ...["lower", "upper"].map(
-        (level): IAutoMovieModelConnection => ({
+        (level): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeBed.Dimension> => ({
           parent: { part: `base-${level}`, align: { y: "max" } },
           child: { part: `mattress-${level}`, align: { y: "min" } },
         }),

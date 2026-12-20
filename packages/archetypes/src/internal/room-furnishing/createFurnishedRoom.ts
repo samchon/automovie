@@ -1,19 +1,13 @@
-import { AutoMovieCoreEnvironmentCompiler } from "@automovie/core";
 import type {
   IAutoMovieEnvironmentFreeSpace,
   IAutoMovieEnvironmentPiece,
-  IAutoMovieEnvironmentRelation,
   IAutoMovieFurnishingClearance,
-  IAutoMovieFurnishingPiece,
-  IAutoMovieFurnishingRelation,
+  IAutoMovieEnvironmentFurnishing,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
-import { declareModelSource } from "../environment-declaration/declareModelSource";
-import type { FurnishingResult } from "./FurnishingResult";
 import { declareFurnishing } from "./declareFurnishing";
 import { furnishingAisle } from "./furnishingAisle";
-import { furnishingOrigin } from "./furnishingOrigin";
 
 /**
  * Furnish a room by relations: pieces against walls, after one another along a
@@ -24,68 +18,28 @@ import { furnishingOrigin } from "./furnishingOrigin";
  * active relations before they are translated to placement instructions.
  *
  * @param params The room layout and its pieces by role.
- * @returns What stands in the room, or the relations that cannot be read.
+ * @returns The authored pieces and their original placement relations.
  */
 export function createFurnishedRoom(
   params: AutoMovieArchetypeEnvironmentFurnishing.IFurnishedRoomParams,
-): FurnishingResult {
+): IAutoMovieEnvironmentFurnishing {
   const roles: readonly string[] = Object.keys(params.pieces);
   const aisle: number = furnishingAisle(params);
-  const refusals = AutoMovieCoreEnvironmentCompiler.checkRelations(
-    params.pieces,
-    params.overrides ?? {},
-  );
   const pieces: IAutoMovieEnvironmentPiece[] = roles.map(
     (role): IAutoMovieEnvironmentPiece => {
-      const { model, place, clear }: IAutoMovieFurnishingPiece =
+      const { model, place, clear } =
         params.pieces[role]!;
       return {
         id: role,
-        model: declareModelSource(model),
-        relation: relate(place),
+        model,
+        relation: { type: "furnishing", place },
         clear: (clear ?? []).map(
           (space): IAutoMovieEnvironmentFreeSpace => reserve(space, aisle),
         ),
       };
     },
   );
-  return declareFurnishing("furnishedRoom", params, pieces, [], refusals);
-}
-
-/** The compiler's relation that places the same box. */
-function relate(
-  place: IAutoMovieFurnishingRelation,
-): IAutoMovieEnvironmentRelation {
-  switch (place.kind) {
-    case "at":
-      return furnishingOrigin(place);
-    case "facing":
-      return {
-        type: "beside",
-        piece: place.target,
-        side: "front",
-        gap: place.distance,
-        along: { align: "center", offset: place.offset ?? 0 },
-        faces: "toward",
-      };
-    case "wall": {
-      const elevation =
-        place.elevation === undefined ? {} : { elevation: place.elevation };
-      return place.after === undefined
-        ? {
-            type: "wall",
-            wall: place.wall,
-            along: { align: "start", offset: place.offset ?? 0 },
-            ...elevation,
-          }
-        : {
-            type: "next",
-            piece: place.after,
-            gap: place.gap ?? 0,
-            ...elevation,
-          };
-    }
-  }
+  return declareFurnishing(params, pieces);
 }
 
 /**

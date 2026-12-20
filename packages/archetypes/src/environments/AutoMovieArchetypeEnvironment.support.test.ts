@@ -72,15 +72,13 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
           {
             id: "cafe",
             place: { on: ["land", "amenities", "cafe"] },
-            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 77, column: 13 }, content: requireArchetypeFixture(
-              AutoMovieArchetypeEnvironmentFurnishing.cafeKit(
+            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 77, column: 13 }, content: AutoMovieArchetypeEnvironmentFurnishing.cafeKit({ file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 75, column: 145 },
                 {
                   room: { width: 10, depth: 8 },
                   tables: 2,
                 },
                 entrySeed("set", "cafe"),
               ),
-            ),
           },
         ],
       }),
@@ -115,8 +113,7 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
           },
           {
             id: "room",
-            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 120, column: 13 }, content: requireArchetypeFixture(
-              AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom({
+            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 120, column: 13 }, content: AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom({
                 room: { width: 4, depth: 3.2 },
                 pieces: {
                   mirror: {
@@ -125,7 +122,6 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
                   },
                 },
               }),
-            ),
           },
         ],
       }),
@@ -181,20 +177,15 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
           },
           {
             id: "room",
-            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 186, column: 13 }, content: requireArchetypeFixture(
-              AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom({
+            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 186, column: 13 }, content: AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom({
                 room: { width: 4, depth: 3.2 },
                 pieces: {
                   sofa: {
-                    model: requireArchetypeFixture(
-                      AutoMovieArchetypeSeat.create({ kind: "sofa" }, 1022),
-                    ),
+                    model: AutoMovieArchetypeSeat.create({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 184, column: 28 },  kind: "sofa" }, 1022),
                     place: { kind: "wall", wall: "-z", offset: 0.4 },
                   },
                   coffee: {
-                    model: requireArchetypeFixture(
-                      AutoMovieArchetypeTable.create({ kind: "coffee" }, 1016),
-                    ),
+                    model: AutoMovieArchetypeTable.create({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 188, column: 28 },  kind: "coffee" }, 1016),
                     place: { kind: "facing", target: "sofa", distance: 0.45 },
                   },
                   mirror: {
@@ -203,7 +194,6 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
                   },
                 },
               }),
-            ),
           },
         ],
       }),
@@ -258,9 +248,7 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
             id: "bench",
             place: { on: ["land", "amenities", "bench"] },
             type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 263, column: 13 }, content: AutoMovieArchetypeEnvironmentFurnishing.prop({
-              model: requireArchetypeFixture(
-                AutoMovieArchetypeSeat.create({ kind: "bench" }, 1024),
-              ),
+              model: AutoMovieArchetypeSeat.create({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 251, column: 22 },  kind: "bench" }, 1024),
             }),
           },
         ],

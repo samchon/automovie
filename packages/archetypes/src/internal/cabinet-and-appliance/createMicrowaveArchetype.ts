@@ -1,12 +1,9 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeAppliance } from "../../models/architecture/interior/AutoMovieArchetypeAppliance";
 import type { AutoMovieArchetypeMicrowave } from "../../models/architecture/interior/AutoMovieArchetypeMicrowave";
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { APPLIANCE_LOOK } from "./APPLIANCE_LOOK";
 import { drawAppliance } from "./drawAppliance";
 
@@ -15,94 +12,39 @@ import { drawAppliance } from "./drawAppliance";
  * door.
  */
 export function createMicrowaveArchetype(
-  params: AutoMovieArchetypeMicrowave.IParams = {},
+  params: AutoMovieArchetypeMicrowave.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeMicrowave.Affordance,
-  AutoMovieArchetypeMicrowave.Dimension
-> {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawAppliance("microwave", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareMicrowave(dimensions.value, params.id),
-  );
-}
-
-/**
- * Walls round the maker's cavity, which lies on the `-X` side behind the door,
- * with the control panel on the `+X` side.
- *
- * The top, the bottom and the side wall share one thickness, and so do the door
- * and the back. The maker gives no opening angle, so the hinge states no travel.
- */
-function declareMicrowave(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeAppliance.Dimension,
-    object
-  >,
-  id: string | undefined,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeMicrowave.Affordance,
   AutoMovieArchetypeAppliance.Dimension
 > {
-  const { height, width, depth, cavityHeight, cavityWidth, cavityDepth, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeAppliance.Dimension, number>
-    >;
+  const height = { dimension: "height" } as const;
+  const width = { dimension: "width" } as const;
+  const depth = { dimension: "depth" } as const;
+  const cavityHeight = { dimension: "cavityHeight" } as const;
+  const cavityWidth = { dimension: "cavityWidth" } as const;
+  const cavityDepth = { dimension: "cavityDepth" } as const;
+  const mass = { dimension: "mass" } as const;
   const { white, dark } = APPLIANCE_LOOK;
-  const law = (
-    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
-  ): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms },
-      { height, width, depth, cavityHeight, cavityWidth, cavityDepth },
-    );
-  const wall: number = law([
-    { factor: 0.5, powers: { height: 1 } },
-    { factor: -0.5, powers: { cavityHeight: 1 } },
-  ]);
-  const door: number = law([
-    { factor: 0.5, powers: { depth: 1 } },
-    { factor: -0.5, powers: { cavityDepth: 1 } },
-  ]);
-  // The wall and the cavity together: the width of the door's side.
-  const oven: number = law([
-    { factor: 0.5, powers: { height: 1 } },
-    { factor: -0.5, powers: { cavityHeight: 1 } },
-    { factor: 1, powers: { cavityWidth: 1 } },
-  ]);
-  const shell: number = law([
-    { factor: 0.5, powers: { depth: 1 } },
-    { factor: 0.5, powers: { cavityDepth: 1 } },
-  ]);
-  const panel: number = law([
-    { factor: 1, powers: { width: 1 } },
-    { factor: -0.5, powers: { height: 1 } },
-    { factor: 0.5, powers: { cavityHeight: 1 } },
-    { factor: -1, powers: { cavityWidth: 1 } },
-  ]);
-  const left: number = law([{ factor: -0.5, powers: { width: 1 } }]);
-  const right: number = law([{ factor: 0.5, powers: { width: 1 } }]);
-  const front: number = law([{ factor: 0.5, powers: { depth: 1 } }]);
-  const back: number = law([{ factor: -0.5, powers: { depth: 1 } }]);
-  const cavityLeft: number = law([
-    { factor: -0.5, powers: { cavityWidth: 1 } },
-  ]);
-  const cavityRight: number = law([
-    { factor: 0.5, powers: { cavityWidth: 1 } },
-  ]);
-  const cavityBack: number = law([
-    { factor: -0.5, powers: { cavityDepth: 1 } },
-  ]);
-  const cavityFront: number = law([
-    { factor: 0.5, powers: { cavityDepth: 1 } },
-  ]);
+  const wall = { operator: "/", left: { operator: "-", left: height, right: cavityHeight }, right: 2 } as const;
+  const door = { operator: "/", left: { operator: "-", left: depth, right: cavityDepth }, right: 2 } as const;
+  const oven = { operator: "+", left: wall, right: cavityWidth } as const;
+  const shell = { operator: "-", left: depth, right: door } as const;
+  const panel = { operator: "-", left: width, right: oven } as const;
+  const left = { operator: "*", left: -0.5, right: width } as const;
+  const right = { operator: "*", left: 0.5, right: width } as const;
+  const front = { operator: "*", left: 0.5, right: depth } as const;
+  const back = { operator: "*", left: -0.5, right: depth } as const;
+  const cavityLeft = { operator: "*", left: -0.5, right: cavityWidth } as const;
+  const cavityRight = { operator: "*", left: 0.5, right: cavityWidth } as const;
+  const cavityBack = { operator: "*", left: -0.5, right: cavityDepth } as const;
+  const cavityFront = { operator: "*", left: 0.5, right: cavityDepth } as const;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "appliance",
     name: "microwave",
-    dimensions,
+    draw: drawAppliance("microwave", params, seed),
     parts: [
       {
         id: "bottom",

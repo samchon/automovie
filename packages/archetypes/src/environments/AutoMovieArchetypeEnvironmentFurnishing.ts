@@ -3,7 +3,7 @@ import type {
   IAutoMovieEnvironmentObject,
   IAutoMovieFurnishingLayout,
   IAutoMovieFurnishingPiece,
-  IAutoMovieModel,
+  IAutoMovieCompilerLocation,
   IAutoMoviePropSpec,
 } from "@automovie/interface";
 
@@ -67,7 +67,7 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
   /** The room layout and its ordered pieces. */
   export interface IFurnishedRoomParams extends IAutoMovieFurnishingLayout {
     /** Pieces by role, resolved in record order. */
-    readonly pieces: Readonly<Record<string, IAutoMovieFurnishingPiece>>;
+    readonly pieces: Readonly<Record<string, Omit<IAutoMovieFurnishingPiece, "model"> & { readonly model: IAutoMovieEnvironmentModelSource }>>;
   }
 
   /** The room layout and the positive integer count of the kit's repeated group. */
@@ -120,7 +120,7 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    */
   export function prop(
     props: Readonly<
-      { model: IAutoMovieModel | IAutoMovieEnvironmentModelSource } &
+      { model: IAutoMovieEnvironmentModelSource } &
         Pick<IAutoMoviePropSpec, "placement" | "modelRef"> &
         Partial<Pick<IAutoMoviePropSpec, "articulation">>
     >,
@@ -143,10 +143,11 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    *   an aisle without positive size and an override that names no piece.
    */
   export function cafeKit(
+    location: IAutoMovieCompilerLocation,
     params: ICafeKitParams,
     seed?: number,
   ): ReturnType<typeof createCafeKit> {
-    return createCafeKit(params, seed);
+    return createCafeKit(location, params, seed);
   }
 
   /**
@@ -167,10 +168,11 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    *   an aisle without positive size and an override that names no piece.
    */
   export function officeKit(
+    location: IAutoMovieCompilerLocation,
     params: IOfficeKitParams,
     seed?: number,
   ): ReturnType<typeof createOfficeKit> {
-    return createOfficeKit(params, seed);
+    return createOfficeKit(location, params, seed);
   }
 
   /**
@@ -193,10 +195,11 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    *   an override that names no piece.
    */
   export function bedroomKit(
+    location: IAutoMovieCompilerLocation,
     params: IBedroomKitParams,
     seed?: number,
   ): ReturnType<typeof createBedroomKit> {
-    return createBedroomKit(params, seed);
+    return createBedroomKit(location, params, seed);
   }
 
   /**
@@ -237,10 +240,11 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    *   an aisle without positive size and an override that names no piece.
    */
   export function gymKit(
+    location: IAutoMovieCompilerLocation,
     params: IGymKitParams,
     seed?: number,
   ): ReturnType<typeof createGymKit> {
-    return createGymKit(params, seed);
+    return createGymKit(location, params, seed);
   }
 
   /**
@@ -262,10 +266,11 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    *   that names no piece.
    */
   export function kitchenKit(
+    location: IAutoMovieCompilerLocation,
     params: IKitchenKitParams,
     seed?: number,
   ): ReturnType<typeof createKitchenKit> {
-    return createKitchenKit(params, seed);
+    return createKitchenKit(location, params, seed);
   }
 
   /**
@@ -288,9 +293,10 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    *   positive size, and an override that names no piece.
    */
   export function livingRoomKit(
+    location: IAutoMovieCompilerLocation,
     params: ILivingRoomKitParams,
     seed?: number,
   ): ReturnType<typeof createLivingRoomKit> {
-    return createLivingRoomKit(params, seed);
+    return createLivingRoomKit(location, params, seed);
   }
 }

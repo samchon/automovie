@@ -1,16 +1,14 @@
+import type { IAutoMovieCompilerLocation, IAutoMovieEnvironmentFurnishing } from "@automovie/interface";
+import { TABLE_BANDS } from "../table-geometry/TABLE_BANDS";
 import type {
   IAutoMovieEnvironmentPiece,
-  IAutoMovieModel,
+  IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { createRangeArchetype } from "../cabinet-and-appliance/createRangeArchetype";
 import { createRefrigeratorArchetype } from "../cabinet-and-appliance/createRefrigeratorArchetype";
-import { declareModelSource } from "../environment-declaration/declareModelSource";
-import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
-import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { createTableArchetype } from "../table-geometry/createTableArchetype";
-import type { FurnishingResult } from "./FurnishingResult";
 import { ROOM_CLEARANCES } from "./ROOM_CLEARANCES";
 import { declareFurnishing } from "./declareFurnishing";
 
@@ -33,44 +31,37 @@ import { declareFurnishing } from "./declareFurnishing";
  * @returns What stands in the room.
  */
 export function createKitchenKit(
+  location: IAutoMovieCompilerLocation,
   params: AutoMovieArchetypeEnvironmentFurnishing.IKitchenKitParams,
   seed?: number,
-): FurnishingResult {
+): IAutoMovieEnvironmentFurnishing {
   const aisle: number = (
     (params.cooks ?? 1) === 1
       ? ROOM_CLEARANCES.workAisle
       : ROOM_CLEARANCES.sharedWorkAisle
   ).depth;
-  const draw = (role: string): number | undefined =>
-    seed === undefined ? undefined : deriveArchetypeSeed(seed, role);
-  const refrigerator: IAutoMovieModel = requireStockArchetype(
-    createRefrigeratorArchetype({}, draw("refrigerator")),
-  );
-  const counter = requireStockArchetype(
-    createTableArchetype({ kind: "counter" }, draw("counter")),
-  );
-  const range: IAutoMovieModel = requireStockArchetype(
-    createRangeArchetype(
-      { height: counter.dimensions.height! },
-      draw("range"),
-    ),
-  );
+  const refrigerator: IAutoMovieModelDeclaration = createRefrigeratorArchetype({ location }, seed);
+  const counter = createTableArchetype({ location, kind: "counter" }, seed);
+  const range: IAutoMovieModelDeclaration = createRangeArchetype(
+      { location, height: TABLE_BANDS.counter.height!.minimum },
+      seed,
+    );
 
   /** A run piece after the one before, keeping the work aisle across its front. */
   const work = (
     id: string,
-    model: IAutoMovieModel,
+    model: IAutoMovieModelDeclaration,
     after: string,
   ): IAutoMovieEnvironmentPiece => ({
     id,
-    model: declareModelSource(model),
+    model,
     relation: { type: "next", piece: after },
     clear: [{ name: "work aisle", side: "front", depth: aisle }],
   });
-  return declareFurnishing("kitchenKit", params, [
+  return declareFurnishing(params, [
     {
       id: "refrigerator",
-      model: declareModelSource(refrigerator),
+      model: refrigerator,
       relation: { type: "wall", wall: "-z", along: { align: "start" } },
     },
     work("counter-1", counter, "refrigerator"),

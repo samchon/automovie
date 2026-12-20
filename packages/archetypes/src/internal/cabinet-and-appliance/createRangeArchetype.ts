@@ -1,8 +1,6 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
   IAutoMovieModelElement,
   IAutoMovieModelEllipticArc,
   IAutoMovieModelSite,
@@ -10,8 +8,6 @@ import type {
 
 import type { AutoMovieArchetypeAppliance } from "../../models/architecture/interior/AutoMovieArchetypeAppliance";
 import type { AutoMovieArchetypeRange } from "../../models/architecture/interior/AutoMovieArchetypeRange";
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
-import { HALF } from "../model-laws/HALF";
 import { APPLIANCE_LOOK } from "./APPLIANCE_LOOK";
 import { drawAppliance } from "./drawAppliance";
 
@@ -41,59 +37,27 @@ const RING: number = 0.003;
 
 /** A freestanding range with a cooktop and four pan landing surfaces. */
 export function createRangeArchetype(
-  params: AutoMovieArchetypeRange.IParams = {},
+  params: AutoMovieArchetypeRange.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeRange.Affordance,
-  AutoMovieArchetypeRange.Dimension
-> {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawAppliance("cooker", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(declareRange(dimensions.value, params.id));
-}
-
-/**
- * A body behind an oven door on its plinth and a fascia above it. The oven door,
- * its handle and the knobs are drawn but are no contacts, since no source read
- * places them or gives their travel.
- */
-function declareRange(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeAppliance.Dimension,
-    object
-  >,
-  id: string | undefined,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeRange.Affordance,
   AutoMovieArchetypeAppliance.Dimension
 > {
-  const { height, width, depth, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeAppliance.Dimension, number>
-  >;
+  const height = { dimension: "height" } as const;
+  const width = { dimension: "width" } as const;
+  const depth = { dimension: "depth" } as const;
+  const mass = { dimension: "mass" } as const;
   const { white, dark, metal, door } = APPLIANCE_LOOK;
-  const law = (
-    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
-  ): number =>
-    AutoMovieCoreModelCompiler.derive({ terms }, { height, width, depth });
-  const body: number = law([
-    { factor: 1, powers: { depth: 1 } },
-    { factor: -door },
-  ]);
-  const oven: number = law([
-    { factor: 1, powers: { height: 1 } },
-    { factor: -FASCIA - PLINTH },
-  ]);
-  // A share of the width to either side of the middle, and of the body's depth.
-  const across = (share: number): number =>
-    law([{ factor: share, powers: { width: 1 } }]);
-  const along = (share: number): number =>
-    law([{ factor: share, powers: { depth: 1 } }, { factor: -share * door }]);
+  const body = { operator: "-", left: depth, right: door } as const;
+  const oven = { operator: "-", left: height, right: FASCIA + PLINTH } as const;
+  const across = (share: number) => ({ operator: "*", left: share, right: width } as const);
+  const along = (share: number) => ({ operator: "*", left: share, right: body } as const);
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "appliance",
     name: "cooker",
-    dimensions,
+    draw: drawAppliance("cooker", params, seed),
     parts: [
       {
         id: "body",
@@ -139,7 +103,7 @@ function declareRange(
         color: metal,
       },
       ...ZONES.map(
-        ({ k, knob }): IAutoMovieModelElement => ({
+        ({ k, knob }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeAppliance.Dimension> => ({
           id: `knob-${k}`,
           shape: {
             type: "strut",
@@ -159,27 +123,12 @@ function declareRange(
         }),
       ),
       ...ZONES.map(
-        ({ k, diameter }): IAutoMovieModelElement => ({
+        ({ k, diameter }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeAppliance.Dimension> => ({
           id: `zone-mark-${k}`,
           color: dark,
           shape: {
             type: "sheet",
-            outline: [ring(AutoMovieCoreModelCompiler.derive(HALF, { a: diameter }))],
-            holes: [
-              [
-                ring(
-                  AutoMovieCoreModelCompiler.derive(
-                    {
-                      terms: [
-                        { factor: 0.5, powers: { diameter: 1 } },
-                        { factor: -RING },
-                      ],
-                    },
-                    { diameter },
-                  ),
-                ),
-              ],
-            ],
+            outline: [ring(diameter / 2)], holes: [[ring(diameter / 2 - RING)]],
           },
         }),
       ),
@@ -203,7 +152,7 @@ function declareRange(
       },
       // A mark lies flush on the top, facing up, at its zone's centre.
       ...ZONES.map(
-        ({ k, x, z }): IAutoMovieModelConnection => ({
+        ({ k, x, z }): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeAppliance.Dimension> => ({
           parent: {
             part: "body",
             align: { y: "max" },
@@ -226,7 +175,7 @@ function declareRange(
           x,
           z,
           diameter,
-        }): IAutoMovieModelSite<AutoMovieArchetypeRange.Affordance> => ({
+        }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeRange.Affordance>, AutoMovieArchetypeAppliance.Dimension> => ({
           id: `zone${k}`,
           kind: "stack-top",
           at: {
@@ -242,15 +191,9 @@ function declareRange(
               [-1, 1],
             ] as const
           ).map(([sx, sz]) => ({
-            x: AutoMovieCoreModelCompiler.derive(
-              { terms: [{ factor: 0.5 * sx, powers: { diameter: 1 } }] },
-              { diameter },
-            ),
+            x: sx * diameter / 2,
             y: 0,
-            z: AutoMovieCoreModelCompiler.derive(
-              { terms: [{ factor: 0.5 * sz, powers: { diameter: 1 } }] },
-              { diameter },
-            ),
+            z: sz * diameter / 2,
           })),
         }),
       ),

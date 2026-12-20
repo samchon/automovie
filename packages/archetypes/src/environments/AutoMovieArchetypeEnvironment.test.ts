@@ -31,12 +31,13 @@ function planDistance(box: IAutoMovieSubjectBox, point: IAutoMovieVector3): numb
  * bedroom's `+x -z` corner.
  */
 function prepare() {
-  const wardrobe = requireArchetypeFixture(AutoMovieArchetypeStorage.create({ kind: "wardrobe" }));
+  const wardrobe = AutoMovieArchetypeStorage.create({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.test.ts", line: 34, column: 20 },  kind: "wardrobe" }, 5);
   const rest: IAutoMoviePropBox = requireArchetypeFixture(environmentCompiler.model.product(wardrobe, { type: "restExtent" }));
   // The bedroom spans x 5 to 9 and z 0 to 4 on 0.15 m wall centrelines, so the
   // wardrobe's box meets the inner faces of the +x and -z walls.
   const corner: IAutoMovieVector3 = { x: 9 - 0.075 - rest.max.x, y: 0, z: 0.075 - rest.min.z };
   const declaration: Omit<IAutoMovieEnvironmentDeclaration, "type"> = {
+    location: { file: "src/environments/AutoMovieArchetypeEnvironment.test.ts", line: 40, column: 9 },
     id: "set",
     seed: 5,
     entries: [

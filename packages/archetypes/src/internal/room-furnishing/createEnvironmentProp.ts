@@ -1,11 +1,9 @@
 import type {
   IAutoMovieEnvironmentModelSource,
   IAutoMovieEnvironmentObject,
-  IAutoMovieModel,
   IAutoMoviePropSpec,
 } from "@automovie/interface";
 
-import { declareModelSource } from "../environment-declaration/declareModelSource";
 
 /**
  * Make a placeable environment prop from a model and its declared affordances.
@@ -22,14 +20,14 @@ import { declareModelSource } from "../environment-declaration/declareModelSourc
  */
 export function createEnvironmentProp(
   props: Readonly<
-    { model: IAutoMovieModel | IAutoMovieEnvironmentModelSource } &
+    { model: IAutoMovieEnvironmentModelSource } &
       Pick<IAutoMoviePropSpec, "placement" | "modelRef"> &
       Partial<Pick<IAutoMoviePropSpec, "articulation">>
   >,
 ): IAutoMovieEnvironmentObject {
   return {
     type: "object",
-    model: declareModelSource(props.model),
+    model: props.model,
     prop: {
       articulation: props.articulation ?? null,
       ...(props.placement === undefined ? {} : { placement: props.placement }),

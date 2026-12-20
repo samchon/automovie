@@ -1,11 +1,8 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBookcase } from "../../models/furniture/AutoMovieArchetypeBookcase";
 import type { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovieArchetypeStorage";
 import { declareStorageFaces } from "./declareStorageFaces";
@@ -20,61 +17,38 @@ const PLINTH: number = 0.12;
 
 /** An open bookcase standing on the floor with its front toward `+Z`. */
 export function createBookcaseArchetype(
-  params: AutoMovieArchetypeBookcase.IParams = {},
+  params: AutoMovieArchetypeBookcase.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeBookcase.Affordance,
-  AutoMovieArchetypeStorage.Dimension
-> {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawStorage("bookcase", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareBookcase(dimensions.value, params.id),
-  );
-}
-
-function declareBookcase(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeStorage.Dimension,
-    object
-  >,
-  id: string | undefined,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBookcase.Affordance,
   AutoMovieArchetypeStorage.Dimension
 > {
-  const { width, height, depth, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeStorage.Dimension, number>
-  >;
-  const law = (
-    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
-  ): number =>
-    AutoMovieCoreModelCompiler.derive({ terms }, { width, depth });
-  const inner: number = law([
-    { factor: 1, powers: { width: 1 } },
-    { factor: -2 * PANEL },
-  ]);
-  const shelf: number = law([
-    { factor: 1, powers: { depth: 1 } },
-    { factor: -PANEL },
-  ]);
-  const left: number = law([{ factor: 0.5, powers: { width: 1 } }]);
-  const right: number = law([{ factor: -0.5, powers: { width: 1 } }]);
-  const rear: number = law([{ factor: -0.5, powers: { depth: 1 } }]);
-  const board = (part: string, tall: number): IAutoMovieModelElement => ({
+  const draw = drawStorage("bookcase", params, seed);
+  type Node<T> = IAutoMovieModelDeclaration.INode<T, AutoMovieArchetypeStorage.Dimension>;
+  const width = { dimension: "width" } as const;
+  const height = { dimension: "height" } as const;
+  const depth = { dimension: "depth" } as const;
+  const mass = { dimension: "mass" } as const;
+  const inner = { operator: "-", left: width, right: 2 * PANEL } as const;
+  const shelf = { operator: "-", left: depth, right: PANEL } as const;
+  const left = { operator: "/", left: width, right: 2 } as const;
+  const right = { operator: "*", left: width, right: -0.5 } as const;
+  const board = (part: string, tall: number): Node<IAutoMovieModelElement> => ({
     id: part,
     shape: { type: "box", width: inner, height: tall, depth: shelf },
     color: "#efece6",
   });
+
+  const rear = { operator: "*", left: depth, right: -0.5 } as const;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "storage",
     name: "bookcase",
-    dimensions,
+    draw,
     parts: [
       ...["side-left", "side-right"].map(
-        (side): IAutoMovieModelElement => ({
+        (side): Node<IAutoMovieModelElement> => ({
           id: side,
           shape: { type: "box", width: PANEL, height, depth },
           color: "#efece6",

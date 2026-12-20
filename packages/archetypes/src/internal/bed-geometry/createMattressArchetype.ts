@@ -1,6 +1,4 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import type { AutoMovieArchetypeMattress } from "../../models/furniture/AutoMovieArchetypeMattress";
 import { declareBedSites } from "./declareBedSites";
@@ -8,22 +6,23 @@ import { drawBed } from "./drawBed";
 
 /** A mattress resting directly on the floor. */
 export function createMattressArchetype(
-  params: AutoMovieArchetypeMattress.IParams = {},
+  params: AutoMovieArchetypeMattress.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeMattress.Affordance,
   AutoMovieArchetypeBed.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawBed("mattress", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const { width, length, thickness, mass } = dimensions.value
-    .values as Readonly<Record<AutoMovieArchetypeBed.Dimension, number>>;
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  const width = { dimension: "width" } as const;
+  const length = { dimension: "length" } as const;
+  const thickness = { dimension: "thickness" } as const;
+  const mass = { dimension: "mass" } as const;
+
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "bed",
     name: "mattress",
-    dimensions: dimensions.value,
+    draw: drawBed("mattress", params, seed),
     parts: [
       {
         id: "mattress",
@@ -40,5 +39,5 @@ export function createMattressArchetype(
     ],
     sites: declareBedSites("mattress", width, length),
     physics: { mass, material: "composite", acoustic: "soft" },
-  });
+  };
 }

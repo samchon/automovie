@@ -1,7 +1,7 @@
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
@@ -13,18 +13,16 @@ import { BENCH_SEAT } from "./BENCH_SEAT";
 
 /** A padded top on four legs. */
 export function declareBench(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeBench.Dimension,
-    { kind: AutoMovieArchetypeBench.Kind }
-  >,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeBench.Dimension>,
+  params: AutoMovieArchetypeBench.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBench.Affordance,
   AutoMovieArchetypeBench.Dimension
 > {
-  const { length, width, height, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeBench.Dimension, number>
-  >;
+  const length = { dimension: "length" } as const;
+  const width = { dimension: "width" } as const;
+  const height = { dimension: "height" } as const;
+  const mass = { dimension: "mass" } as const;
   const corners = [
     { name: "left-front", x: 1, z: 1 },
     { name: "left-back", x: 1, z: -1 },
@@ -32,16 +30,18 @@ export function declareBench(
     { name: "right-back", x: -1, z: -1 },
   ] as const;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "bench",
     name: "weight bench",
-    dimensions,
+    draw,
     parts: [
       {
         id: "pad",
         color: "#2c2f33",
         shape: { type: "box", width, height: BENCH_PAD, depth: length },
       },
-      ...corners.map(({ name, x, z }): IAutoMovieModelElement => {
+      ...corners.map(({ name, x, z }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBench.Dimension> => {
         // Under the pad's corner, inset from its two edges, and down to the floor.
         const under: IAutoMovieModelAnchor = {
           part: "pad",

@@ -1,4 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeAppliance } from "./AutoMovieArchetypeAppliance";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createRangeArchetype } from "../../../internal/cabinet-and-appliance/createRangeArchetype";
 
 /** Public operations for Auto Movie Archetype Range. */
@@ -13,14 +14,14 @@ export namespace AutoMovieArchetypeRange {
    * @param params The scene identifier and any dimensions to fix inside their
    *   bands.
    * @param seed Resolves unspecified values.
-   * @returns The admitted fixture or independent authored input findings.
+   * @returns The model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeRange.IParams | undefined = undefined,
+    params: AutoMovieArchetypeRange.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeRange.Affordance,
-    AutoMovieArchetypeRange.Dimension
+    AutoMovieArchetypeAppliance.Dimension
   > {
     return createRangeArchetype(params, seed);
   }
@@ -44,6 +45,7 @@ export namespace AutoMovieArchetypeRange {
 
   /** The numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    readonly location: IAutoMovieCompilerLocation;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
   }

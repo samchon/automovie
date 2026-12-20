@@ -1,8 +1,7 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
@@ -38,55 +37,39 @@ const LEGS = [
  * recessed handle, so the hinge states no travel and no handle is declared.
  */
 export function declareLocker(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeStorage.Dimension,
-    object
-  >,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeStorage.Dimension>,
+  params: AutoMovieArchetypeHingedCabinet.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeHingedCabinet.Affordance,
   AutoMovieArchetypeStorage.Dimension
 > {
-  const { width, height, depth, legs, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeStorage.Dimension, number>
-  >;
+  type Node<T> = IAutoMovieModelDeclaration.INode<T, AutoMovieArchetypeStorage.Dimension>;
+  const width = { dimension: "width" } as const;
+  const height = { dimension: "height" } as const;
+  const depth = { dimension: "depth" } as const;
+  const mass = { dimension: "mass" } as const;
+  const legs = { dimension: "legs" } as const;
+  type Value = IAutoMovieModelDeclaration.IBind<number, AutoMovieArchetypeStorage.Dimension>;
   const panel = (
     part: string,
-    size: readonly [number, number, number],
-  ): IAutoMovieModelElement => ({
+    size: readonly [Value, Value, Value],
+  ): Node<IAutoMovieModelElement> => ({
     id: part,
     shape: { type: "box", width: size[0], height: size[1], depth: size[2] },
     color: STEEL,
     surface: "steel",
   });
-  const law = (
-    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
-  ): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms },
-      { width, height, depth, legs },
-    );
-  const inner: number = law([
-    { factor: 1, powers: { width: 1 } },
-    { factor: -2 * PANEL },
-  ]);
-  const inside: number = law([
-    { factor: 1, powers: { depth: 1 } },
-    { factor: -2 * PANEL },
-  ]);
-  const side: number = law([
-    { factor: 1, powers: { depth: 1 } },
-    { factor: -PANEL },
-  ]);
-  const rear: number = law([{ factor: -0.5, powers: { depth: 1 } }]);
-  const stature: number = law([
-    { factor: 1, powers: { legs: 1 } },
-    { factor: 1, powers: { height: 1 } },
-  ]);
+  const inner = { operator: "-", left: width, right: 2 * PANEL } as const;
+  const inside = { operator: "-", left: depth, right: 2 * PANEL } as const;
+  const side = { operator: "-", left: depth, right: PANEL } as const;
+  const stature = { operator: "+", left: legs, right: height } as const;
+  const rear = { operator: "*", left: depth, right: -0.5 } as const;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "storage",
     name: "locker",
-    dimensions,
+    draw,
     parts: [
       ...LEGS.map(([leg]) => panel(leg, [LEG, legs, LEG])),
       panel("side-left", [PANEL, height, side]),
@@ -99,12 +82,12 @@ export function declareLocker(
     ],
     connections: [
       ...LEGS.map(
-        ([leg, sx, x, sz, z]): IAutoMovieModelConnection => ({
+        ([leg, sx, x, sz, z]): Node<IAutoMovieModelConnection> => ({
           parent: {
             part: null,
             offset: {
-              x: law([{ factor: 0.5 * sx, powers: { width: 1 } }]),
-              z: law([{ factor: 0.5 * sz, powers: { depth: 1 } }]),
+              x: { operator: "*", left: 0.5 * sx, right: width },
+              z: { operator: "*", left: 0.5 * sz, right: depth },
             },
           },
           child: { part: leg, align: { x, y: "min", z } },

@@ -1,6 +1,6 @@
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { BENCH_BANDS } from "../../internal/load-models/BENCH_BANDS";
 import { BENCH_INSET } from "../../internal/load-models/BENCH_INSET";
 import { BENCH_LEG } from "../../internal/load-models/BENCH_LEG";
@@ -28,7 +28,7 @@ export namespace AutoMovieArchetypeBench {
   export function create(
     params: AutoMovieArchetypeBench.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeBench.Affordance,
     AutoMovieArchetypeBench.Dimension
   > {
@@ -85,6 +85,7 @@ export namespace AutoMovieArchetypeBench {
 
   /** The parameters: any free dimension fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    readonly location: IAutoMovieCompilerLocation;
     /** Which bench; `flat` when absent. */
     kind?: Kind;
 

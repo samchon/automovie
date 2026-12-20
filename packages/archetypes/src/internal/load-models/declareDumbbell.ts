@@ -1,6 +1,6 @@
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
@@ -17,23 +17,22 @@ import { DUMBBELL_SQUAT } from "./DUMBBELL_SQUAT";
  * share the rest.
  */
 export function declareDumbbell(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeDumbbell.Dimension,
-    { kind: AutoMovieArchetypeDumbbell.Kind }
-  >,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeDumbbell.Dimension>,
+  params: AutoMovieArchetypeDumbbell.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeDumbbell.Affordance,
   AutoMovieArchetypeDumbbell.Dimension
 > {
-  const { handle, diameter, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeDumbbell.Dimension, number>
-  >;
-  const slim: number = 0.5 * diameter;
+  const handle = { dimension: "handle" } as const;
+  const diameter = { dimension: "diameter" } as const;
+  const mass = { dimension: "mass" } as const;
+  const slim = { operator: "/", left: diameter, right: 2 } as const;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "dumbbell",
     name: "dumbbell",
-    dimensions,
+    draw,
     parts: [
       {
         id: "handle",
@@ -43,16 +42,16 @@ export function declareDumbbell(
           radius: slim,
           from: {
             part: null,
-            offset: { x: -0.5 * handle },
+            offset: { x: { operator: "*", left: -0.5, right: handle } },
           },
-          to: { part: null, offset: { x: 0.5 * handle } },
+          to: { part: null, offset: { x: { operator: "*", left: 0.5, right: handle } } },
         },
       },
       ...([
         { name: "left", side: 1 },
         { name: "right", side: -1 },
       ] as const).map(
-        ({ name, side }): IAutoMovieModelElement => ({
+        ({ name, side }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeDumbbell.Dimension> => ({
           id: `head-${name}`,
           color: "#2c2f33",
           shape: {
@@ -67,7 +66,7 @@ export function declareDumbbell(
             from: { part: "handle", align: { y: side > 0 ? "max" : "min" } },
             to: {
               part: null,
-              offset: { x: side * handle },
+              offset: { x: { operator: "*", left: side, right: handle } },
             },
           },
         }),

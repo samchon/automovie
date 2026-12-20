@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createBookcaseArchetype } from "../../internal/storage-mechanisms/createBookcaseArchetype";
 import type { AutoMovieArchetypeStorage } from "./AutoMovieArchetypeStorage";
 
@@ -21,9 +21,9 @@ export namespace AutoMovieArchetypeBookcase {
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
-    params: AutoMovieArchetypeBookcase.IParams | undefined = undefined,
+    params: AutoMovieArchetypeBookcase.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeBookcase.Affordance,
     AutoMovieArchetypeBookcase.Dimension
   > {
@@ -46,6 +46,6 @@ export namespace AutoMovieArchetypeBookcase {
    */
   export type IParams = Pick<
     AutoMovieArchetypeStorage.IParams,
-    "id" | "width" | "depth" | "height" | "mass"
+    "location" | "id" | "width" | "depth" | "height" | "mass"
   >;
 }

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createMattressArchetype } from "../../internal/bed-geometry/createMattressArchetype";
 import { type AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
 
@@ -14,9 +14,9 @@ export namespace AutoMovieArchetypeMattress {
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
-    params: AutoMovieArchetypeMattress.IParams | undefined = undefined,
+    params: AutoMovieArchetypeMattress.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeMattress.Affordance,
     AutoMovieArchetypeMattress.Dimension
   > {
@@ -49,6 +49,6 @@ export namespace AutoMovieArchetypeMattress {
    */
   export type IParams = Pick<
     AutoMovieArchetypeBed.IParams,
-    "id" | "size" | "thickness" | "mass"
+    "location" | "id" | "size" | "thickness" | "mass"
   >;
 }

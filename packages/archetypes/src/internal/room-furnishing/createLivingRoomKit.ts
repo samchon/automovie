@@ -1,19 +1,15 @@
+import type { IAutoMovieCompilerLocation, IAutoMovieEnvironmentFurnishing } from "@automovie/interface";
 import type {
   IAutoMovieEnvironmentPiece,
-  IAutoMovieModel,
+  IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
-import { declareModelSource } from "../environment-declaration/declareModelSource";
 import { createSeat } from "../seat-geometry/createSeat";
-import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
-import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { createBookcaseArchetype } from "../storage-mechanisms/createBookcaseArchetype";
 import { createTableArchetype } from "../table-geometry/createTableArchetype";
-import type { FurnishingResult } from "./FurnishingResult";
 import { LIVING_ROOM_TABLE_GAP } from "./LIVING_ROOM_TABLE_GAP";
 import { declareFurnishing } from "./declareFurnishing";
-import { refuseFurnishingGap } from "./refuseFurnishingGap";
 
 /**
  * Furnish a living room: a sofa centred on the `-z` wall, a coffee table facing
@@ -33,31 +29,22 @@ import { refuseFurnishingGap } from "./refuseFurnishingGap";
  * @returns What stands in the room.
  */
 export function createLivingRoomKit(
+  location: IAutoMovieCompilerLocation,
   params: AutoMovieArchetypeEnvironmentFurnishing.ILivingRoomKitParams,
   seed?: number,
-): FurnishingResult {
-  const draw = (role: string): number | undefined =>
-    seed === undefined ? undefined : deriveArchetypeSeed(seed, role);
+): IAutoMovieEnvironmentFurnishing {
   const gap: number = params.tableGap ?? LIVING_ROOM_TABLE_GAP;
-  const sofa: IAutoMovieModel = requireStockArchetype(
-    createSeat({ kind: "sofa" }, draw("sofa")),
-  );
-  const coffee: IAutoMovieModel = requireStockArchetype(
-    createTableArchetype({ kind: "coffee" }, draw("coffee")),
-  );
-  const armchair: IAutoMovieModel = requireStockArchetype(
-    createSeat({ kind: "armchair" }, draw("armchair")),
-  );
-  const bookcase: IAutoMovieModel = requireStockArchetype(
-    createBookcaseArchetype({}, draw("bookcase")),
-  );
+  const sofa: IAutoMovieModelDeclaration = createSeat({ location, kind: "sofa" }, seed);
+  const coffee: IAutoMovieModelDeclaration = createTableArchetype({ location, kind: "coffee" }, seed);
+  const armchair: IAutoMovieModelDeclaration = createSeat({ location, kind: "armchair" }, seed);
+  const bookcase: IAutoMovieModelDeclaration = createBookcaseArchetype({ location }, seed);
   /**
    * An armchair past the coffee table from the sofa, `gap` apart from the other
    * about the sofa's middle.
    */
   const seat = (id: string, own: "start" | "end"): IAutoMovieEnvironmentPiece => ({
     id,
-    model: declareModelSource(armchair),
+    model: armchair,
     relation: {
       type: "beside",
       piece: "sofa",
@@ -68,23 +55,22 @@ export function createLivingRoomKit(
       faces: "toward",
     },
   });
-  return declareFurnishing(
-    "livingRoomKit",
-    params,
+  return declareFurnishing(params,
     [
       {
         id: "sofa",
-        model: declareModelSource(sofa),
+        model: sofa,
         relation: { type: "wall", wall: "-z" },
       },
       {
         id: "coffee",
-        model: declareModelSource(coffee),
+        model: coffee,
         relation: {
           type: "beside",
           piece: "sofa",
           side: "front",
           gap,
+          minimumGap: 0,
           faces: "toward",
         },
       },
@@ -92,11 +78,9 @@ export function createLivingRoomKit(
       seat("armchair-right", "start"),
       {
         id: "bookcase",
-        model: declareModelSource(bookcase),
+        model: bookcase,
         relation: { type: "wall", wall: "-x" },
       },
     ],
-    [],
-    refuseFurnishingGap("tableGap", gap),
   );
 }

@@ -11,10 +11,7 @@ export function drawAppliance(
     Partial<Record<AutoMovieArchetypeAppliance.Dimension, number>>
   >,
   seed: number | undefined,
-): IAutoMovieModelDraw<
-  AutoMovieArchetypeAppliance.Dimension,
-  { kind: AutoMovieArchetypeAppliance.Kind }
-> {
+): IAutoMovieModelDraw<AutoMovieArchetypeAppliance.Dimension> {
   return {
     family: "appliance",
     units: APPLIANCE_UNITS,

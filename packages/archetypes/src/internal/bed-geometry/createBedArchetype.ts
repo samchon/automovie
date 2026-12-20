@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import { createBunkBedArchetype } from "./createBunkBedArchetype";
 import { createCribArchetype } from "./createCribArchetype";
@@ -11,7 +11,7 @@ import { createPlatformBedArchetype } from "./createPlatformBedArchetype";
 export function createBedArchetype(
   params: AutoMovieArchetypeBed.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBed.Affordance,
   AutoMovieArchetypeBed.Dimension
 > {
@@ -28,7 +28,6 @@ export function createBedArchetype(
       return createBunkBedArchetype(params, seed);
     case "double":
     case "single":
-    default:
       return createPlatformBedArchetype(
         { ...params, kind: params.kind },
         seed,

@@ -1,6 +1,5 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { TABLE_ALTAR_PEDESTAL } from "../../internal/table-geometry/TABLE_ALTAR_PEDESTAL";
 import { TABLE_BANDS } from "../../internal/table-geometry/TABLE_BANDS";
 import { TABLE_COUNTER_OVERHANG } from "../../internal/table-geometry/TABLE_COUNTER_OVERHANG";
@@ -36,7 +35,7 @@ export namespace AutoMovieArchetypeTable {
   export function create(
     params: AutoMovieArchetypeTable.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeTable.Affordance,
     AutoMovieArchetypeTable.Dimension
   > {
@@ -213,6 +212,7 @@ export namespace AutoMovieArchetypeTable {
   export interface IKindParams<K extends Kind> extends Partial<
     Record<Dimension, number>
   > {
+    readonly location: IAutoMovieCompilerLocation;
     /** Table or counter kind. */
     kind: K;
 

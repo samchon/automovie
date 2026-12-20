@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createGurneyArchetype } from "../../internal/bed-geometry/createGurneyArchetype";
 import { type AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
 
@@ -14,9 +14,9 @@ export namespace AutoMovieArchetypeGurney {
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
-    params: AutoMovieArchetypeGurney.IParams | undefined = undefined,
+    params: AutoMovieArchetypeGurney.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeGurney.Affordance,
     AutoMovieArchetypeGurney.Dimension
   > {
@@ -55,6 +55,7 @@ export namespace AutoMovieArchetypeGurney {
    */
   export type IParams = Pick<
     AutoMovieArchetypeBed.IParams,
+    | "location"
     | "id"
     | "width"
     | "length"

@@ -1,9 +1,6 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
-  IAutoMovieModelAnchor,
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
   IAutoMovieModelSite,
@@ -11,7 +8,6 @@ import type {
 
 import type { AutoMovieArchetypeAppliance } from "../../models/architecture/interior/AutoMovieArchetypeAppliance";
 import type { AutoMovieArchetypeRefrigerator } from "../../models/architecture/interior/AutoMovieArchetypeRefrigerator";
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { APPLIANCE_LOOK } from "./APPLIANCE_LOOK";
 import { drawAppliance } from "./drawAppliance";
 
@@ -48,79 +44,34 @@ const GRIP: number = 0.3;
  * four shelf landing surfaces.
  */
 export function createRefrigeratorArchetype(
-  params: AutoMovieArchetypeRefrigerator.IParams = {},
+  params: AutoMovieArchetypeRefrigerator.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeRefrigerator.Affordance,
-  AutoMovieArchetypeRefrigerator.Dimension
-> {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawAppliance("refrigerator", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareRefrigerator(dimensions.value, params.id),
-  );
-}
-
-/**
- * A solid freezer block under a hollow fridge with four glass shelves, and on
- * each a door hinged on its `+X` edge with a handle bar near the free edge.
- *
- * The fridge's bar is centred on the pull height; the freezer's runs down from
- * the top of its door, where it is pulled.
- */
-function declareRefrigerator(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeAppliance.Dimension,
-    object
-  >,
-  id: string | undefined,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeRefrigerator.Affordance,
   AutoMovieArchetypeAppliance.Dimension
 > {
-  const { height, width, depth, pullHeight, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeAppliance.Dimension, number>
-    >;
+  const height = { dimension: "height" } as const;
+  const width = { dimension: "width" } as const;
+  const depth = { dimension: "depth" } as const;
+  const pullHeight = { dimension: "pullHeight" } as const;
+  const mass = { dimension: "mass" } as const;
   const { white, metal, door } = APPLIANCE_LOOK;
-  const law = (
-    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
-  ): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms },
-      { height, width, depth, pullHeight },
-    );
-  const behind = (less: number): number =>
-    law([{ factor: 1, powers: { depth: 1 } }, { factor: -less }]);
-  const pulled = (rise: number): number =>
-    law([{ factor: 1, powers: { pullHeight: 1 } }, { factor: rise }]);
-  const carcass: number = behind(door + HANDLE);
-  const shelf: number = behind(door + HANDLE + WALL);
-  const freezer: number = law([{ factor: FREEZER, powers: { height: 1 } }]);
-  const fridge: number = law([{ factor: 1 - FREEZER, powers: { height: 1 } }]);
-  const inner: number = law([
-    { factor: 1, powers: { width: 1 } },
-    { factor: -2 * WALL },
-  ]);
-  const clear: number = law([
-    { factor: 1 - FREEZER, powers: { height: 1 } },
-    { factor: -WALL },
-  ]);
-  const x: number = law([
-    { factor: -0.5, powers: { width: 1 } },
-    { factor: BAR },
-  ]);
-  const z: number = behind(BAR);
+  const carcass = { operator: "-", left: depth, right: door + HANDLE } as const;
+  const shelf = { operator: "-", left: carcass, right: WALL } as const;
+  const freezer = { operator: "*", left: FREEZER, right: height } as const;
+  const fridge = { operator: "-", left: height, right: freezer } as const;
+  const inner = { operator: "-", left: width, right: 2 * WALL } as const;
+  const clear = { operator: "-", left: fridge, right: WALL } as const;
+  const x = { operator: "-", left: BAR, right: { operator: "/", left: width, right: 2 } } as const;
+  const z = { operator: "-", left: depth, right: BAR } as const;
   const doors = [
     {
       id: "fridgeDoor",
       handle: "fridgeHandle",
       height: fridge,
       behind: { part: "roof", align: { y: "max", z: "max" } },
-      low: pulled(-GRIP / 2),
-      high: pulled(GRIP / 2),
+      low: { operator: "-", left: pullHeight, right: GRIP / 2 },
+      high: { operator: "+", left: pullHeight, right: GRIP / 2 },
       pull: "center",
     },
     {
@@ -128,26 +79,17 @@ function declareRefrigerator(
       handle: "freezerHandle",
       height: freezer,
       behind: { part: "freezer", align: { y: "max", z: "max" } },
-      low: law([
-        { factor: FREEZER, powers: { height: 1 } },
-        { factor: -GRIP },
-      ]),
+      low: { operator: "-", left: freezer, right: GRIP },
       high: freezer,
       pull: "max",
     },
-  ] as const satisfies readonly {
-    id: string;
-    handle: string;
-    height: number;
-    behind: IAutoMovieModelAnchor;
-    low: number;
-    high: number;
-    pull: "center" | "max";
-  }[];
+  ] as const;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "appliance",
     name: "fridge-freezer",
-    dimensions,
+    draw: drawAppliance("refrigerator", params, seed),
     parts: [
       {
         id: "freezer",
@@ -186,14 +128,14 @@ function declareRefrigerator(
         density: 2.5,
       },
       ...doors.map(
-        (leaf): IAutoMovieModelElement => ({
+        (leaf): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeAppliance.Dimension> => ({
           id: `${leaf.id}-leaf`,
           shape: { type: "box", width, height: leaf.height, depth: door },
           color: white,
         }),
       ),
       ...doors.map(
-        (leaf): IAutoMovieModelElement => ({
+        (leaf): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeAppliance.Dimension> => ({
           id: `${leaf.handle}-bar`,
           shape: {
             type: "strut",
@@ -231,7 +173,7 @@ function declareRefrigerator(
         child: { part: "shelf", align: { y: "max", z: "min" } },
       },
       ...doors.map(
-        (leaf): IAutoMovieModelConnection => ({
+        (leaf): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeAppliance.Dimension> => ({
           parent: leaf.behind,
           child: { part: `${leaf.id}-leaf`, align: { y: "max", z: "min" } },
         }),
@@ -279,7 +221,7 @@ function declareRefrigerator(
       ...doors.map(
         (
           leaf,
-        ): IAutoMovieModelSite<AutoMovieArchetypeRefrigerator.Affordance> => ({
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeRefrigerator.Affordance>, AutoMovieArchetypeAppliance.Dimension> => ({
           id: leaf.handle,
           kind: "handle",
           symmetry: "round",

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovieArchetypeStorage";
 import { createBookcaseArchetype } from "./createBookcaseArchetype";
 import { createDrawerUnitArchetype } from "./createDrawerUnitArchetype";
@@ -8,7 +8,7 @@ import { createHingedCabinetArchetype } from "./createHingedCabinetArchetype";
 export function createStorageArchetype(
   params: AutoMovieArchetypeStorage.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStorage.Affordance,
   AutoMovieArchetypeStorage.Dimension
 > {
@@ -20,7 +20,6 @@ export function createStorageArchetype(
       return createDrawerUnitArchetype(params, seed);
     case "locker":
     case "wardrobe":
-    default:
       return createHingedCabinetArchetype(params, seed);
   }
 }

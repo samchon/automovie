@@ -1,23 +1,17 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-import type { IAutoMovieModelSite } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMovieModelSite } from "@automovie/interface";
 
-/**
- * The `push` face on the `+X` side, where a cabinet is pushed when it is moved,
- * and its `top`.
- */
+import type { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovieArchetypeStorage";
+
+type Value = IAutoMovieModelDeclaration.IBind<number, AutoMovieArchetypeStorage.Dimension>;
+
+/** The exposed side for pushing the cabinet and its upper surface. */
 export function declareStorageFaces(
-  width: number,
-  height: number,
-  depth: number,
-): readonly IAutoMovieModelSite<"push" | "top">[] {
-  const side: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { width: 1 } }] },
-    { width },
-  );
-  const middle: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { height: 1 } }] },
-    { height },
-  );
+  width: Value,
+  height: Value,
+  depth: Value,
+): readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<"push" | "top">, AutoMovieArchetypeStorage.Dimension>[] {
+  const side = { operator: "/", left: width, right: 2 } as const;
+  const middle = { operator: "/", left: height, right: 2 } as const;
   return [
     {
       id: "push",

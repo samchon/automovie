@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createPlatformBedArchetype } from "../../internal/bed-geometry/createPlatformBedArchetype";
 import { type AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
 
@@ -16,7 +16,7 @@ export namespace AutoMovieArchetypePlatformBed {
   export function create(
     params: AutoMovieArchetypePlatformBed.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypePlatformBed.Affordance,
     AutoMovieArchetypePlatformBed.Dimension
   > {
@@ -53,7 +53,7 @@ export namespace AutoMovieArchetypePlatformBed {
   /** Required bed size and optional scene ID and fixed band dimensions. */
   export interface IParams extends Pick<
     AutoMovieArchetypeBed.IParams,
-    "id" | "width" | "length" | "height" | "thickness" | "mass"
+    "location" | "id" | "width" | "length" | "height" | "thickness" | "mass"
   > {
     /** Selects the single or double platform width and mass interval. */
     kind: Kind;

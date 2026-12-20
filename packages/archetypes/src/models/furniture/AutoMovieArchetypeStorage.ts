@@ -1,9 +1,9 @@
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelBand,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { STORAGE_BANDS } from "../../internal/storage-mechanisms/STORAGE_BANDS";
 import { STORAGE_UNITS } from "../../internal/storage-mechanisms/STORAGE_UNITS";
 import { createStorageArchetype } from "../../internal/storage-mechanisms/createStorageArchetype";
@@ -32,7 +32,7 @@ export namespace AutoMovieArchetypeStorage {
   export function create(
     params: AutoMovieArchetypeStorage.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeStorage.Affordance,
     AutoMovieArchetypeStorage.Dimension
   > {
@@ -45,7 +45,7 @@ export namespace AutoMovieArchetypeStorage {
     wardrobe: (
       params: AutoMovieArchetypeHingedCabinet.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeHingedCabinet.Affordance,
       AutoMovieArchetypeHingedCabinet.Dimension
     >;
@@ -54,7 +54,7 @@ export namespace AutoMovieArchetypeStorage {
     chest: (
       params: AutoMovieArchetypeDrawerUnit.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeDrawerUnit.Affordance,
       AutoMovieArchetypeDrawerUnit.Dimension
     >;
@@ -63,7 +63,7 @@ export namespace AutoMovieArchetypeStorage {
     filingCabinet: (
       params: AutoMovieArchetypeDrawerUnit.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeDrawerUnit.Affordance,
       AutoMovieArchetypeDrawerUnit.Dimension
     >;
@@ -72,16 +72,16 @@ export namespace AutoMovieArchetypeStorage {
     locker: (
       params: AutoMovieArchetypeHingedCabinet.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeHingedCabinet.Affordance,
       AutoMovieArchetypeHingedCabinet.Dimension
     >;
 
     /** The open bookcase factory with optional body and mass settings. */
     bookcase: (
-      params?: AutoMovieArchetypeBookcase.IParams,
+      params: AutoMovieArchetypeBookcase.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeBookcase.Affordance,
       AutoMovieArchetypeBookcase.Dimension
     >;
@@ -229,6 +229,7 @@ export namespace AutoMovieArchetypeStorage {
   export interface IKindParams<K extends Kind> extends Partial<
     Record<Exclude<Dimension, "swing">, number>
   > {
+    readonly location: IAutoMovieCompilerLocation;
     /** Chooses the saved construction, catalogue and applicable dimensions. */
     kind: K;
 

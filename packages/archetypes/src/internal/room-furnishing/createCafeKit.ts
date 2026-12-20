@@ -1,12 +1,9 @@
-import type { IAutoMovieModel } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieEnvironmentFurnishing } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
-import { declareModelSource } from "../environment-declaration/declareModelSource";
 import { createSeat } from "../seat-geometry/createSeat";
-import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
-import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { createTableArchetype } from "../table-geometry/createTableArchetype";
-import type { FurnishingResult } from "./FurnishingResult";
 import { declareFurnishing } from "./declareFurnishing";
 import { furnishingAisle } from "./furnishingAisle";
 
@@ -25,28 +22,19 @@ import { furnishingAisle } from "./furnishingAisle";
  * @returns What stands in the room.
  */
 export function createCafeKit(
+  location: IAutoMovieCompilerLocation,
   params: AutoMovieArchetypeEnvironmentFurnishing.ICafeKitParams,
   seed?: number,
-): FurnishingResult {
-  const draw = (role: string): number | undefined =>
-    seed === undefined ? undefined : deriveArchetypeSeed(seed, role);
-  const counter: IAutoMovieModel = requireStockArchetype(
-    createTableArchetype({ kind: "serviceCounter" }, draw("counter")),
-  );
-  const table: IAutoMovieModel = requireStockArchetype(
-    createTableArchetype({ kind: "dining" }, draw("table")),
-  );
-  const chair: IAutoMovieModel = requireStockArchetype(
-    createSeat({ kind: "dining" }, draw("chair")),
-  );
+): IAutoMovieEnvironmentFurnishing {
+  const counter: IAutoMovieModelDeclaration = createTableArchetype({ location, kind: "serviceCounter" }, seed);
+  const table: IAutoMovieModelDeclaration = createTableArchetype({ location, kind: "dining" }, seed);
+  const chair: IAutoMovieModelDeclaration = createSeat({ location, kind: "dining" }, seed);
   const aisle: number = furnishingAisle(params);
-  return declareFurnishing(
-    "cafeKit",
-    params,
+  return declareFurnishing(params,
     [
       {
         id: "counter",
-        model: declareModelSource(counter),
+        model: counter,
         relation: { type: "wall", wall: "-z" },
         clear: [
           {
@@ -67,12 +55,12 @@ export function createCafeKit(
         pieces: [
           {
             id: "table",
-            model: declareModelSource(table),
+            model: table,
             relation: { type: "at", at: { x: 0, z: 0 } },
           },
           {
             id: "chair-near",
-            model: declareModelSource(chair),
+            model: chair,
             relation: {
               type: "beside",
               piece: "table",
@@ -82,7 +70,7 @@ export function createCafeKit(
           },
           {
             id: "chair-far",
-            model: declareModelSource(chair),
+            model: chair,
             relation: {
               type: "beside",
               piece: "table",

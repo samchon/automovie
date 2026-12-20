@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createHingedCabinetArchetype } from "../../internal/storage-mechanisms/createHingedCabinetArchetype";
 import { type AutoMovieArchetypeStorage } from "./AutoMovieArchetypeStorage";
 
@@ -27,7 +27,7 @@ export namespace AutoMovieArchetypeHingedCabinet {
   export function create(
     params: AutoMovieArchetypeHingedCabinet.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeHingedCabinet.Affordance,
     AutoMovieArchetypeHingedCabinet.Dimension
   > {
@@ -101,7 +101,7 @@ export namespace AutoMovieArchetypeHingedCabinet {
   /** Optional scene ID, body height in metres and empty mass in kilograms. */
   export type IBaseParams = Pick<
     AutoMovieArchetypeStorage.IParams,
-    "id" | "height" | "mass"
+    "location" | "id" | "height" | "mass"
   >;
 
   /**

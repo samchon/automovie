@@ -1,6 +1,6 @@
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { DUMBBELL_BANDS } from "../../internal/load-models/DUMBBELL_BANDS";
 import { DUMBBELL_KINDS } from "../../internal/load-models/DUMBBELL_KINDS";
 import { DUMBBELL_SQUAT } from "../../internal/load-models/DUMBBELL_SQUAT";
@@ -24,7 +24,7 @@ export namespace AutoMovieArchetypeDumbbell {
   export function create(
     params: AutoMovieArchetypeDumbbell.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeDumbbell.Affordance,
     AutoMovieArchetypeDumbbell.Dimension
   > {
@@ -65,6 +65,7 @@ export namespace AutoMovieArchetypeDumbbell {
 
   /** The parameters: any free dimension fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    readonly location: IAutoMovieCompilerLocation;
     /** Which dumbbell; `fixed` when absent. */
     kind?: Kind;
 

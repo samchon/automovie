@@ -1,4 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeAppliance } from "./AutoMovieArchetypeAppliance";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createMicrowaveArchetype } from "../../../internal/cabinet-and-appliance/createMicrowaveArchetype";
 
 /** Public operations for Auto Movie Archetype Microwave. */
@@ -14,14 +15,14 @@ export namespace AutoMovieArchetypeMicrowave {
    * @param params The scene identifier and any dimensions to fix inside their
    *   bands.
    * @param seed Resolves unspecified values.
-   * @returns The admitted fixture or independent authored input findings.
+   * @returns The model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeMicrowave.IParams | undefined = undefined,
+    params: AutoMovieArchetypeMicrowave.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeMicrowave.Affordance,
-    AutoMovieArchetypeMicrowave.Dimension
+    AutoMovieArchetypeAppliance.Dimension
   > {
     return createMicrowaveArchetype(params, seed);
   }
@@ -53,6 +54,7 @@ export namespace AutoMovieArchetypeMicrowave {
 
   /** The numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    readonly location: IAutoMovieCompilerLocation;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
   }

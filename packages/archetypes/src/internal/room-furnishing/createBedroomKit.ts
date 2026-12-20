@@ -1,20 +1,16 @@
+import type { IAutoMovieCompilerLocation, IAutoMovieEnvironmentFurnishing } from "@automovie/interface";
 import type {
   IAutoMovieEnvironmentFreeSpace,
-  IAutoMovieModel,
+  IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { createPlatformBedArchetype } from "../bed-geometry/createPlatformBedArchetype";
-import { declareModelSource } from "../environment-declaration/declareModelSource";
-import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
-import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { createDrawerUnitArchetype } from "../storage-mechanisms/createDrawerUnitArchetype";
 import { createHingedCabinetArchetype } from "../storage-mechanisms/createHingedCabinetArchetype";
 import { BEDROOM_CHEST_GAP } from "./BEDROOM_CHEST_GAP";
-import type { FurnishingResult } from "./FurnishingResult";
 import { ROOM_CLEARANCES } from "./ROOM_CLEARANCES";
 import { declareFurnishing } from "./declareFurnishing";
-import { refuseFurnishingGap } from "./refuseFurnishingGap";
 
 /**
  * Furnish a bedroom: a bed with its head centred on the `-z` wall, and a
@@ -33,20 +29,13 @@ import { refuseFurnishingGap } from "./refuseFurnishingGap";
  * @returns What stands in the room.
  */
 export function createBedroomKit(
+  location: IAutoMovieCompilerLocation,
   params: AutoMovieArchetypeEnvironmentFurnishing.IBedroomKitParams,
   seed?: number,
-): FurnishingResult {
-  const draw = (role: string): number | undefined =>
-    seed === undefined ? undefined : deriveArchetypeSeed(seed, role);
-  const bed: IAutoMovieModel = requireStockArchetype(
-    createPlatformBedArchetype({ kind: params.bed ?? "double" }, draw("bed")),
-  );
-  const wardrobe: IAutoMovieModel = requireStockArchetype(
-    createHingedCabinetArchetype({ kind: "wardrobe" }, draw("wardrobe")),
-  );
-  const chest: IAutoMovieModel = requireStockArchetype(
-    createDrawerUnitArchetype({ kind: "chest" }, draw("chest")),
-  );
+): IAutoMovieEnvironmentFurnishing {
+  const bed: IAutoMovieModelDeclaration = createPlatformBedArchetype({ location, kind: params.bed ?? "double" }, seed);
+  const wardrobe: IAutoMovieModelDeclaration = createHingedCabinetArchetype({ location, kind: "wardrobe" }, seed);
+  const chest: IAutoMovieModelDeclaration = createDrawerUnitArchetype({ location, kind: "chest" }, seed);
   const front: IAutoMovieEnvironmentFreeSpace = {
     name: "forward approach",
     side: "front",
@@ -54,13 +43,11 @@ export function createBedroomKit(
     width: ROOM_CLEARANCES.clearFloor.width!,
   };
   const gap: number = params.chestGap ?? BEDROOM_CHEST_GAP;
-  return declareFurnishing(
-    "bedroomKit",
-    params,
+  return declareFurnishing(params,
     [
       {
         id: "bed",
-        model: declareModelSource(bed),
+        model: bed,
         relation: { type: "wall", wall: "-z" },
         // Left is that of a person who faces the bed from its foot.
         clear: (
@@ -79,18 +66,16 @@ export function createBedroomKit(
       },
       {
         id: "wardrobe",
-        model: declareModelSource(wardrobe),
+        model: wardrobe,
         relation: { type: "wall", wall: "+z", along: { align: "start" } },
         clear: [front],
       },
       {
         id: "chest",
-        model: declareModelSource(chest),
-        relation: { type: "next", piece: "wardrobe", gap },
+        model: chest,
+        relation: { type: "next", piece: "wardrobe", gap, minimumGap: 0 },
         clear: [front],
       },
     ],
-    [],
-    refuseFurnishingGap("chestGap", gap),
   );
 }

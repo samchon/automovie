@@ -1,36 +1,28 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeDumbbell } from "../../models/gym/AutoMovieArchetypeDumbbell";
 import { DUMBBELL_BANDS } from "./DUMBBELL_BANDS";
 import { DUMBBELL_UNITS } from "./DUMBBELL_UNITS";
 import { declareDumbbell } from "./declareDumbbell";
 
-/** Draw and compile a dumbbell. */
+/** Declare a dumbbell. */
 export function createDumbbellArchetype(
   params: AutoMovieArchetypeDumbbell.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeDumbbell.Affordance,
   AutoMovieArchetypeDumbbell.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeDumbbell.Dimension,
-    { kind: AutoMovieArchetypeDumbbell.Kind }
-  >({
+  const { handle, diameter, mass } = params;
+  return declareDumbbell({
     family: "dumbbell",
     units: DUMBBELL_UNITS,
-    seed,
-    fixed: params,
+    ...(seed === undefined ? {} : { seed }),
+    fixed: { handle, diameter, mass },
     choices: {
       kind: {
-        value: params.kind,
+        value: params.kind ?? "fixed",
         options: { fixed: { bands: DUMBBELL_BANDS.fixed } },
       },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareDumbbell(dimensions.value, params.id),
-  );
+  }, params);
 }
