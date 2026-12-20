@@ -38,7 +38,8 @@ import type { IAutoMovieModelShapeTube } from "./IAutoMovieModelShapeTube";
  * what they name, so no connection places them. `sweep`, `revolution`, `net`,
  * `track`, `sheet`, `growth`, `foliage` and `skin` are drawn surfaces without
  * mass or collider. `assembly` places a whole declared model as one part. Every
- * other shape is a solid with both.
+ * other shape is a solid unless its element explicitly requests drawing only.
+ * Never infer volume or collision geometry from an open drawing.
  */
 export type IAutoMovieModelShape =
   | IAutoMovieMeshGeometry

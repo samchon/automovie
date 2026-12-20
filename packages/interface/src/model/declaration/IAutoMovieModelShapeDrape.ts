@@ -9,7 +9,7 @@ import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
  * centre leaves it and covers `length` of the surface toward `toward`. The part
  * gives its place, so no connection places it.
  *
- * It publishes `segments` boxes of equal run from `<id>-0` on, with `+X` along
+ * It publishes `segments` boxes of equal run from feature zero, with `+X` along
  * the run and `+Y` out of the part.
  *
  * Follows `MakeCable` of MuJoCo's `user_composite.cc`, which lays one box along

@@ -242,8 +242,17 @@ if (repeated.success) {
   });
   const events = compiler.film.events(repeated.value);
   if (events.success)
+    for (const row of events.value) {
+      if (row.interaction === null || row.interaction.velocity === null) continue;
+      [row.interaction.filmSecond, row.shotSecond, row.productionSecond, row.interaction.velocity.x];
+      // @ts-expect-error Motion evidence is not editable through a film occurrence.
+      row.interaction.velocity.x = 0;
+    }
+  if (events.success)
     events.value.map(row => [row.entryId, row.frame, row.action?.name,
-      row.sound?.contact?.participants, row.sound?.distanceMeters]);
+      row.interaction?.velocity, row.interaction?.actor, row.interaction?.target,
+      row.interaction?.object, row.shotSecond, row.sound?.contact?.participants,
+      row.sound?.distanceMeters]);
 }
 const subframe = compiler.film.inspect({
   subject: { sequenceId: "seq", entryId: "short" }, target: "guest",

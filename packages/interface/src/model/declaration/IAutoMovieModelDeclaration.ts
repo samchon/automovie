@@ -143,7 +143,7 @@ export namespace IAutoMovieModelDeclaration {
       ? Value
       : Value extends number
         ? number extends Value
-          ? Value | IQuantity<Dimension>
+          ? Value | IQuantity<Dimension> | IArithmetic<Dimension>
           : Value
         : Value extends object
           ? { readonly [K in keyof Value]: Bind<Value[K], Dimension> }
@@ -156,6 +156,20 @@ export namespace IAutoMovieModelDeclaration {
     /** Omission refers to the local draw. */
     readonly model?: IAutoMovieCompilerReference<"model" | "supplied-model">;
     /** Authored parameter use, distinct from its definition. */
+    readonly location: IAutoMovieCompilerLocation;
+  }
+
+  /**
+   * Ordinary arithmetic over the same placement's chosen dimensions.
+   * Addition and subtraction require matching units. A literal beside a
+   * dimension in a sum uses that dimension's unit. Literal factors are
+   * dimensionless. Reject incompatible results, zero divisors and overflow.
+   * Measured and physical relationships remain distinct compiler services.
+   */
+  export interface IArithmetic<Dimension extends string> {
+    readonly operator: "+" | "-" | "*" | "/";
+    readonly left: number | IQuantity<Dimension> | IArithmetic<Dimension>;
+    readonly right: number | IQuantity<Dimension> | IArithmetic<Dimension>;
     readonly location: IAutoMovieCompilerLocation;
   }
 }

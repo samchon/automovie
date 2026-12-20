@@ -15,8 +15,8 @@ export interface IAutoMovieModelFragment {
 
   /**
    * Breaks the parts into their loose solids, such as the `loose` blocks of a
-   * `masonry`. Solid `n` leaves alone as the fragment `<id>-<n>`, under the number
-   * it is published with, and the others stay. It takes no `sites`.
+   * `masonry`. Solid `n` leaves alone under its fragment id and ordinal,
+   * and the others stay. It takes no `sites`.
    */
   each?: "loose";
 

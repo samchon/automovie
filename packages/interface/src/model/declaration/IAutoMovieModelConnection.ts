@@ -17,7 +17,7 @@ export interface IAutoMovieModelConnection {
   parent: IAutoMovieModelAnchor;
 
   /** The anchor on the part that is placed. */
-  child: IAutoMovieModelAnchor & { part: string };
+  child: IAutoMovieModelAnchor & { part: string | IAutoMovieModelAnchor.IPart };
 
   /**
    * Moves the placed part along a direction until it keeps a gap from other
@@ -34,7 +34,7 @@ export namespace IAutoMovieModelConnection {
    */
   export interface IClear {
     /** The solid parts it keeps the gap from. */
-    parts: readonly string[];
+    parts: readonly (string | IAutoMovieModelAnchor.IPart)[];
 
     /** The way out, in the model's axes at rest, of any nonzero length. */
     toward: IAutoMovieVector3;

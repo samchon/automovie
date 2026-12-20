@@ -172,11 +172,19 @@ export namespace IAutoMoviePerformanceReader {
     readonly counterpart: string | null;
   }
 
-  export interface IInteraction extends Omit<IAutoMovieInteractionEvent, "time"> {
+  export interface IInteraction extends Readonly<Omit<IAutoMovieInteractionEvent,
+    "time" | "point" | "velocity" | "normal" | "impulse" | "exit"
+  >> {
     readonly filmSecond: number;
     readonly occurrence: IAutoMovieMotionOccurrence | null;
+    /** Null means unobserved. A recorded zero vector means stationary. */
+    readonly velocity: Readonly<IAutoMovieVector3> | null;
+    readonly exit: Readonly<IAutoMovieVector3> | null;
+    readonly point: Readonly<IAutoMovieVector3> | null;
+    readonly normal: Readonly<IAutoMovieVector3> | null;
+    readonly impulse: Readonly<IAutoMovieVector3> | null;
     /** World force in newtons when measured, distinct from the impulse. */
-    readonly force: IAutoMovieVector3 | null;
+    readonly force: Readonly<IAutoMovieVector3> | null;
   }
 
   export interface IEvent {

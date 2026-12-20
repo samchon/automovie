@@ -11,7 +11,7 @@ import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
  * the surface than the strap's centre does, starts at the nearest point of the
  * strap's way round. The anchors give its place, so no connection places it.
  *
- * It publishes `segments` straight bars of equal run from `<id>-0` on, each with
+ * It publishes `segments` straight bars of equal run from feature zero, each with
  * `+Y` toward `to`.
  *
  * Follows `WrapEllipsoid` of OpenSim, which wraps a line in a plane, and

@@ -20,6 +20,7 @@ import type { IAutoMovieCompiledModel } from "./IAutoMovieCompiledModel";
 import type { IAutoMovieHingeResistance } from "./IAutoMovieHingeResistance";
 import type { IAutoMovieModel } from "./IAutoMovieModel";
 import type { AutoMovieModelMaterial } from "./declaration/AutoMovieModelMaterial";
+import type { IAutoMovieModelAnchor } from "./declaration/IAutoMovieModelAnchor";
 import type { IAutoMovieModelJoint } from "./declaration/IAutoMovieModelJoint";
 
 /**
@@ -28,6 +29,14 @@ import type { IAutoMovieModelJoint } from "./declaration/IAutoMovieModelJoint";
  * MeshAdjacencyData in newton/_src/geometry/mesh.py.
  */
 export interface IAutoMovieModelProducts {
+  /** Lossless mapping from authored features to published part and cell ids. */
+  readonly features: readonly {
+    readonly source: IAutoMovieModelAnchor.IPart;
+    readonly partId: string;
+    readonly cells: readonly number[];
+    readonly frame: IAutoMovieTransform;
+  }[];
+
   /** Rigid body projection. A visual-only model has no body. */
   readonly body: IAutoMovieBody | null;
 

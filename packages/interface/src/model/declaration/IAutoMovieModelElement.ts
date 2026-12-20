@@ -12,6 +12,9 @@ export interface IAutoMovieModelElement {
    */
   id: string;
 
+  /** Names for authored features such as path bars, indexed from zero. */
+  features?: Readonly<Record<string, number>>;
+
   /** The part's shape. */
   shape: IAutoMovieModelShape;
 
@@ -20,7 +23,8 @@ export interface IAutoMovieModelElement {
 
   /**
    * Draws the shape as one whole surface without mass or collider, for a part
-   * another part weighs and collides for. Only an `extrusion` takes it.
+   * another part weighs and collides for. This permits open indexed meshes
+   * with parallel UV rows as well as visual extrusions.
    */
   drawn?: true;
 

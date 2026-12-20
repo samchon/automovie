@@ -20,12 +20,10 @@ export interface IAutoMovieModelAnchor {
   /**
    * The part the frame is fixed to, or `null` for the model's own frame: `+Y`
    * up, `+Z` the front, the origin on the floor of a thing that stands on one. A
-   * part inside an `assembly` part is named `<assembly>/<part>`, and the
-   * assembly's own id names the nested model's frame. One cell of a part of
-   * several is named as it is published, `<part>-<n>`; a `path`'s bar has `y`
-   * from its first point to its second.
+   * string is always a literal local part id. A path addresses an assembly
+   * member or an authored feature. A bar's +Y follows its two endpoints.
    */
-  part: string | null;
+  part: string | IAutoMovieModelAnchor.IPart | null;
 
   /**
    * Which copy of the repeated part `part` names by the id it was declared with,
@@ -154,6 +152,13 @@ export interface IAutoMovieModelAnchor {
 
 /** Starting frames and orientations of an anchor. */
 export namespace IAutoMovieModelAnchor {
+  /** Feature ordinals follow authored order, independent of collision decomposition. */
+  export interface IPart {
+    readonly path: readonly [string, ...string[]];
+    /** Omit for the whole part. Refuse an unknown name or out-of-range ordinal. */
+    readonly feature?: string | number;
+  }
+
   /** One of several places spread from the starting point. */
   export type ISpread = IDisc | IRow | ISpan;
 
@@ -227,7 +232,7 @@ export namespace IAutoMovieModelAnchor {
   /** A point of a hanging part that stands on the floor. */
   export interface IStand {
     /** The part, which hangs from the anchor directly or through others. */
-    part: string;
+    part: string | IPart;
 
     /** The point of its local bounds, as an anchor's `align` names it. */
     align?: IAutoMovieModelAnchor["align"];
@@ -312,10 +317,12 @@ export namespace IAutoMovieModelAnchor {
     section: number;
 
     /**
-     * Direction around the section in degrees, from the part's `+X` toward its
-     * `+Z`. Present, the origin lies on the surface.
+     * Direction around the section in degrees, from the first axis toward
+     * the second. Present, the origin lies on the surface.
      */
     angle?: number;
+    /** Oriented section axes in the part frame. Omit for an XZ section only. */
+    axes?: readonly [first: IAutoMovieVector3, second: IAutoMovieVector3];
   }
 
   /** A place on an elliptic arc of a `path`. */
