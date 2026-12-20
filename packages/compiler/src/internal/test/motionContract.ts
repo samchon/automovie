@@ -3,6 +3,11 @@ import type {
   IAutoMovieHumanInput,
   IAutoMovieMotionHumanAgainst,
   IAutoMovieMotionHumanPartLimb,
+  IAutoMovieMotionHumanPartPoseKeys,
+  IAutoMovieMotionHumanOperationLength,
+  IAutoMovieMotionFlightBounce,
+  IAutoMovieMotionFlightLaunch,
+  IAutoMovieMotionFlightPlane,
   IAutoMovieMotionHumanPartStanceSupport,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionBinding,
@@ -24,6 +29,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCompiler } from "../../index";
+import type { IAutoMovieCompilerMotion } from "../../index";
 
 /** Type-check the public authoring boundary without executing any laws. */
 declare const body: IAutoMovieHumanInput;
@@ -107,7 +113,22 @@ const flight = compiler.motion.program({
       ] },
   ], outputs: ["impact", "follow"],
 });
+declare const launch: IAutoMovieMotionFlightLaunch;
+declare const plane: IAutoMovieMotionFlightPlane;
+declare const bounce: IAutoMovieMotionFlightBounce;
 if (!flight.success) flight.errors.map(error => error.kind);
+else {
+  const attempt = flight.value.bind([
+    { type: "flightLaunch", name: "launch", value: launch },
+    { type: "flightPlane", name: "plane", value: plane },
+    { type: "flightBounce", name: "bounce", value: bounce },
+  ]);
+  for (const output of attempt.value ?? [])
+    if (output.type === "flightImpact") {
+      if (!output.value.success) output.value.errors.map(error => error.axis);
+      else if (output.value.value !== null) output.value.value.time satisfies number;
+    }
+}
 const contact = { x: 0, y: 0.1, z: 0 };
 const fixed = {
   type: "limb", props: {
@@ -136,8 +157,11 @@ const keys = { type: "poseKeys", props: { frame: "entry", keys: [
 const fitted = { ...posture, limbs: { rightArm: solved } };
 // @ts-expect-error Entering a live frame still requires authored goals.
 ({ ...settle, props: { ...settle.props, posture: fitted } } satisfies IAutoMovieMotionHumanOperand);
-// @ts-expect-error A nested key cannot bring back a previously solved family.
-({ ...keys, props: { ...keys.props, keys: [{ time: "ready", posture }, { time: "release", posture: fitted }] } } satisfies IAutoMovieMotionHumanOperand);
+const changedKeys = [{ time: "ready", posture }, { time: "release", posture: fitted }] as const;
+// @ts-expect-error Check the public key before array inference can erase the second goal's family.
+changedKeys[1] satisfies IAutoMovieMotionHumanPartPoseKeys["props"]["keys"][number];
+// @ts-expect-error The pair keeps the same frame and times, changing only the second goal.
+({ ...keys, props: { ...keys.props, keys: changedKeys } } satisfies IAutoMovieMotionHumanOperand);
 const blade = { type: "wields", against: { performer: "a", action: "strike" } } satisfies IAutoMovieMotionHumanAgainst;
 // @ts-expect-error A second performer can have an action with the same name.
 ({ ...blade, against: "strike" } satisfies IAutoMovieMotionHumanAgainst);
@@ -242,6 +266,10 @@ const support = { type: "stanceSupport", props: {
 } } satisfies IAutoMovieMotionHumanOperand;
 // @ts-expect-error Solved event rows are unavailable to the authored operation.
 ({ ...support, props: { ...support.props, eventsOf: () => [] } } satisfies IAutoMovieMotionHumanOperand);
+const timedWalk = { type: "operation", operation: walk } satisfies IAutoMovieMotionHumanOperationLength;
+({ ...timedWalk, operation: { type: "input", name: "approach" } } satisfies IAutoMovieMotionHumanOperationLength);
+// @ts-expect-error Measuring a phase uses the same terrain boundary as placing the step.
+({ ...timedWalk, operation: { ...walk, props: { ...walk.props, ground: { height: () => 0 } } } } satisfies IAutoMovieMotionHumanOperationLength);
 const actor = {
   type: "human", name: "who", performer: "a",
   binding: { operands: {
@@ -283,6 +311,18 @@ const session = {
   } } }],
   forces: [{ kind: "impulse", subject: "b", time: 1, at: "sternum", impulse: { x: 0, y: 0, z: 1 } }],
 } satisfies IAutoMovieMotionPerformance;
+const music = {
+  type: "performance", id: "stage", location, performers: [],
+  cues: { stage: [{ name: "charge", time: 6 }] },
+} satisfies IAutoMovieMotionPerformance;
+const charge = { track: "stage", event: "charge", index: 0 };
+compiler.motion.instant(music, charge);
+const noTrack = compiler.motion.instant(music, { ...charge, track: "missing" });
+if (!noTrack.success)
+  for (const finding of noTrack.errors)
+    if (finding.domain === "motion") [finding.axis, finding.feasible, finding.value];
+// @ts-expect-error Equal event names on a track require an occurrence.
+compiler.motion.instant(music, { track: "stage", event: "charge" });
 const program = compiler.motion.program(bell);
 if (program.success) {
   program.value.bind([actor], { performance: session });
@@ -310,6 +350,14 @@ if (!prepared.success) {
 }
 if (prepared.success) {
   const take = prepared.value;
+  const atPress = compiler.motion.instant(take, {
+    performer: "a", anchor: "press", name: "press", calls: [], iterations: [], offset: 0,
+  });
+  if (atPress.success) {
+    const pressPose = take.read({ filmSecond: atPress.value });
+    if (pressPose.success)
+      pressPose.value.performers.map(person => person.frames.map(frame => frame.world.translation));
+  }
   const reached = take.read({ filmSecond: 0.5 });
   if (reached.success)
     for (const subject of reached.value.performers)
@@ -321,6 +369,18 @@ if (prepared.success) {
   const missing = take.softRim("cloth", "unknown", instant);
   if (!missing.success) missing.errors.map(error => error.axis);
   take.contacts.map(contact => [contact.performer, contact.counterpart, contact.kind]);
+  for (const contact of take.contacts)
+    if (contact.material) {
+      // @ts-expect-error Contact material is shared across reads.
+      contact.material.point.x = 1;
+    }
+  if (reached.success) {
+    reached.value.inHand.map(grip => [grip.contact, grip.displacement.position]);
+    for (const item of reached.value.effects)
+      if (item.type === "water")
+        item.spray?.particles.map(drop => [drop.spray, drop.index, drop.size, drop.ageRatio, item.spray?.step]);
+      else [item.surface.step, item.surface.mesh.positions];
+  }
   take.interactions.map(hit => [hit.filmSecond, hit.point, hit.force, hit.impulse]);
   // @ts-expect-error A caller cannot alter the attachment retained for replay.
   take.custody[0]!.frame.position.x = 0;
@@ -340,6 +400,25 @@ if (prepared.success) {
   if (check.success) check.value.evidence.map(row => [row.shapes, row.domain, row.verdict.type]);
 }
 const tow = { ...load, leader: { type: "occurrence", performer: "ox2", action: "walk" } } satisfies IAutoMovieMotionMovementDrawn;
+declare const yokedTeam: IAutoMovieMotionPerformance;
+if (movement.success)
+  movement.value.bind([{ type: "movement", name: "route", value: tow }], { performance: yokedTeam });
+declare const decoded: IAutoMovieCompilerMotion.IDecoded;
+declare const waterAndCloth: IAutoMovieMotionPerformance;
+const recorded = compiler.motion.record(waterAndCloth, [{ numerator: 30, denominator: 1 }], { display: ["water", "cloth"] });
+if (recorded.success) {
+  compiler.motion.replay(recorded.value, decoded);
+  const { effects, ...positionsOnly } = decoded;
+  // @ts-expect-error Particle positions cannot verify the surface or spray clock.
+  compiler.motion.replay(recorded.value, positionsOnly);
+  for (const row of effects)
+    for (const sample of row.samples)
+      if (sample.type === "water" && sample.spray)
+        sample.spray.particles.map(drop => [row.filmSecond, sample.spray?.step, drop.ageRatio]);
+} else if (recorded.value) {
+  // @ts-expect-error A failed preview has no identity for replay.
+  compiler.motion.replay(recorded.value, decoded);
+}
 const twoHands = {
   type: "reachBoth", clock: { type: "prepared", command: "approach" }, props: { left: hand, right: hand },
 } satisfies IAutoMovieMotionHumanPartReachBoth;
@@ -353,6 +432,12 @@ const glove = {
     },
   },
 } satisfies IAutoMovieMotionHumanPartReachThread;
+declare const fitting: IAutoMovieMotionDefinition;
+declare const holder: IAutoMovieMotionPerformance;
+compiler.add({ ...holder, id: "holder" });
+const fit = compiler.motion.program(fitting);
+if (fit.success)
+  fit.value.bind([{ ...actor, binding: { operands: { grasp: twoHands, insert: glove } } }], { performance: session });
 // @ts-expect-error A solved clock cannot enter the authored reach.
 ({ ...twoHands, clock: { time: () => 1 } } satisfies IAutoMovieMotionHumanPartReachBoth);
 // @ts-expect-error The holder supplies particles through the named performance.

@@ -1,6 +1,6 @@
 import type { IAutoMovieSite } from "../entity/IAutoMovieSite";
 import type { IAutoMovieVehicle } from "../entity/IAutoMovieVehicle";
-import type { IAutoMovieGarmentCut, IAutoMovieGarmentSection } from "../garment";
+import type { IAutoMovieGarmentCut, IAutoMovieGarmentSection, IAutoMovieGarmentStretchFit } from "../garment";
 import type { IAutoMovieRigidTransform } from "../geometry";
 import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
@@ -130,6 +130,8 @@ export interface IAutoMovieModelProducts {
   readonly dressed: {
     readonly body: readonly IAutoMovieMesh[];
     readonly layers: readonly IAutoMovieModelProducts.ILayer[];
+    /** Square metres per requested region. Null when unchecked. Only a passing report certifies coverage. */
+    readonly report: IAutoMovieGarmentStretchFit.IReport | null;
     readonly coverage: readonly {
       readonly mesh: string;
       readonly triangle: number;

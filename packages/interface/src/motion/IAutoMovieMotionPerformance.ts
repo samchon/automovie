@@ -1,6 +1,6 @@
 import type { IAutoMovieCompilerNode, IAutoMovieCompilerUse } from "../compiler";
 import type { IAutoMovieEnvironmentDeclaration } from "../environment";
-import type { IAutoMovieHumanInput } from "../human";
+import type { IAutoMovieHumanConstructionInput, IAutoMovieHumanInput } from "../human";
 import type { IAutoMoviePose } from "../pose";
 import type { IAutoMovieMotionPlacement } from "./IAutoMovieMotionPlacement";
 import type { IAutoMovieMotionSpawn } from "./IAutoMovieMotionSpawn";
@@ -31,7 +31,12 @@ export interface IAutoMovieMotionPerformance extends IAutoMovieCompilerNode {
   readonly forces?: readonly (
     | IAutoMovieMotionHumanForceImpulseInput
     | (Omit<IAutoMovieMotionHumanSustainedForce, "force"> & {
-        readonly force: IAutoMovieMotionHumanSustainedForceConstant | { readonly track: string };
+        /** Select one force from a placed action, in world newtons. Resolve against this subject and site. */
+        readonly force: IAutoMovieMotionHumanSustainedForceConstant | {
+          readonly type: "action";
+          readonly source: IAutoMovieMotionPerformance.IActionKey;
+          readonly output: string;
+        };
       })
   )[];
   /** Empty or absent keeps all motion kinematic. */
@@ -58,6 +63,16 @@ export namespace IAutoMovieMotionPerformance {
   export interface IPerformer extends IAutoMovieCompilerNode {
     /** Refuse duplicate control of one placement or motion of a welded part. */
     readonly source: IAutoMovieMotionSpawn | IAutoMovieMotionPlacement;
+    /**
+     * Select independent surface demands on this same rig. Each reference
+     * must match its role and the source human, including through a dressing.
+     * Omitted roles use only what the source already supplies.
+     */
+    readonly skins?: {
+      readonly [Role in IAutoMovieHumanConstructionInput["detail"]]?: IAutoMovieCompilerUse<
+        IAutoMovieHumanConstructionInput & { readonly detail: Role }
+      >;
+    };
     /** Omit for the subject's rest pose. */
     readonly pose?: IAutoMoviePose | { readonly type: "clinical"; readonly pose: IAutoMovieHumanInput.IPose };
     /** Same rig, independent traits and abilities. Missing required skills refuse. */

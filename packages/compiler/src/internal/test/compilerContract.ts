@@ -101,6 +101,8 @@ const before = pin.motion.prepare(performance.id);
 const local = compiler.motion.prepare(performance, {
   frames: [
     { performer: "door", type: "part", path: ["leaf"] },
+    { performer: "door", type: "part", path: ["rim"], feature: 0 },
+    { performer: "door", type: "part", path: ["rim-0"] },
     { performer: "guest", type: "display-site", path: ["indexTip"] },
   ],
 });
@@ -283,6 +285,13 @@ const view = compiler.film.view({
   focus: { type: "site", location, performer: "door", path: ["bell", "button"] },
 }, 2);
 if (view.success) [view.value.pupilDiameter, view.value.focusPoint, view.value.exposure];
+compiler.film.view({
+  ...shot,
+  source: { ...shot.source, start: { type: "cue", location, track: "stage", event: "charge", index: 0 } },
+  focus: { type: "part", location, performer: "door", path: ["rim"], feature: 0 },
+}, 6);
+// @ts-expect-error Generated part ordinals do not address a joint or site.
+compiler.film.view({ ...shot, focus: { type: "site", location, performer: "door", path: ["rim"], feature: 0 } }, 6);
 compiler.film.view({ ...shot, placement: {
   type: "fixed", location, anchor: ["west/door", "hinge"],
   frame: { position: { x: 0, y: 0, z: 0 }, rotation: truck.rotation },

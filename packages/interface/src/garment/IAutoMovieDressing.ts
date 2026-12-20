@@ -4,6 +4,7 @@ import type { IAutoMovieHumanConstructionInput } from "../human/IAutoMovieHumanC
 import type { IAutoMovieHumanInput } from "../human/IAutoMovieHumanInput";
 import type { IAutoMovieModelDeclaration, IAutoMovieSuppliedModel } from "../model";
 import type { IAutoMovieGarmentDeclaration } from "./IAutoMovieGarmentDeclaration";
+import type { IAutoMovieGarmentStretchSet } from "./IAutoMovieGarmentStretchSet";
 import type { IAutoMovieGarmentSupport } from "./IAutoMovieGarmentSupport";
 
 /** An ordered dressing on one wearer. Reuse a cut through distinct layer ids. */
@@ -12,6 +13,8 @@ export interface IAutoMovieDressing extends IAutoMovieCompilerNode {
   readonly wearer: IAutoMovieCompilerUse<IAutoMovieHumanInput | IAutoMovieHumanConstructionInput | IAutoMovieModelDeclaration | IAutoMovieSuppliedModel>;
   /** Innermost first. Empty removes all layers. */
   readonly layers: readonly IAutoMovieDressing.ILayer[];
+  /** Regions and permitted standoff on this wearer. Omission requests no coverage judgement. */
+  readonly coverage?: IAutoMovieGarmentStretchSet.ICoverage;
 }
 
 export namespace IAutoMovieDressing {

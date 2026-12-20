@@ -210,6 +210,8 @@ export declare namespace IAutoMovieCompilerFilm {
     /** Null for a subframe occurrence outside the encoded frame range. */
     readonly frame: number | null;
     readonly action: IAutoMoviePerformanceReader.IEvent | null;
+    /** The originating track event, independent of any performer or action. */
+    readonly cue: IAutoMoviePerformanceReader.ICue | null;
     /** Physical occurrence before editing. Use shotSecond for shot-local windows. */
     readonly interaction: IAutoMoviePerformanceReader.IInteraction | null;
     /** Recompute listener, emitter and materials for each actual edit occurrence. */

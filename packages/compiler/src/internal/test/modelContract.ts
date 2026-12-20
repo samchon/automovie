@@ -5,6 +5,8 @@ import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
+  IAutoMovieMotionPerformance,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { AutoMovieCompiler } from "../../index";
@@ -18,14 +20,27 @@ declare const original: IAutoMovieHumanInput;
 declare const wearer: IAutoMovieHumanInput;
 declare const garment: IAutoMovieDressing.ILayer;
 declare const chord: number;
+declare const coverage: NonNullable<IAutoMovieDressing["coverage"]>;
+declare const frame: IAutoMovieRigidTransform;
 const contact = {
   type: "skin", id: "contact", location, human: wearer, construction: "conic",
   detail: "contact", chord, piecesChord: chord,
 } as const;
 const dressing = {
-  type: "dressing", id: "uniform", location, wearer: contact,
+  type: "dressing", id: "uniform", location, wearer: contact, coverage,
   layers: [{ ...garment, cutFor: original, at: { type: "section", name: "waist" } }],
 } satisfies IAutoMovieDressing;
+const drawSkin = { ...contact, id: "portrait", detail: "draw" } as const;
+compiler.add(contact);
+const guest = {
+  id: "guest", location, actions: [],
+  source: { type: "spawn", subject: dressing, frame },
+  skins: { draw: drawSkin, contact: { type: "reference", target: "skin", id: contact.id, location } },
+} satisfies IAutoMovieMotionPerformance.IPerformer;
+compiler.motion.prepare({ type: "performance", id: "fit", location, performers: [guest] },
+  { display: ["guest"], shapes: ["guest"] });
+// @ts-expect-error The contact role cannot substitute a draw-only request.
+({ ...guest, skins: { contact: drawSkin } } satisfies IAutoMovieMotionPerformance.IPerformer);
 const pose = { legs: { left: { knee: { flexion: 90 } }, right: {} } } satisfies IAutoMovieHumanPose;
 const oneSide = { legs: { left: { knee: { flexion: 90 } } } } satisfies IAutoMovieHumanInput.IPose;
 compiler.model.product(wearer, { type: "kinematics", pose: oneSide });
@@ -41,7 +56,15 @@ if (measures.success)
 const skin = compiler.model.product(contact, { type: "skin" });
 if (skin.success) skin.value.joints.map(joint => [joint.pivot, joint.inverseBind]);
 const dressed = compiler.model.product(dressing, { type: "dressed", pose });
-if (dressed.success) dressed.value.coverage.map(row => [row.mesh, row.triangle, row.layers]);
+if (dressed.success) {
+  dressed.value.coverage.map(row => [row.mesh, row.triangle, row.layers]);
+  for (const region of dressed.value.report?.regions ?? []) {
+    if (region.name === "chest" || region.name === "pelvis")
+      [region.required, region.uncovered, region.unresolved, region.reason, region.success];
+    // @ts-expect-error A failed area measurement may have a reason.
+    region.reason satisfies null;
+  }
+}
 // @ts-expect-error A dressing query needs the selected layers and wearer.
 compiler.model.product(wearer, { type: "dressed", pose });
 // @ts-expect-error A control query cannot silently substitute an unrecognized channel.

@@ -26,11 +26,11 @@ export interface IAutoMovieCompilerMotion {
     performance: IAutoMoviePerformanceReader.ISource,
     performerId?: string,
   ): IAutoMovieCompilerResult<IAutoMovieMotionInterval>;
-  /** Film seconds after resolving the requested action occurrence. */
+  /** Resolve either an action occurrence or a track cue, including unreferenced tracks. */
   instant(
     performance: IAutoMoviePerformanceReader.ISource,
-    cue: IAutoMovieMotionPerformance.ICue,
-  ): IAutoMovieCompilerResult<number>;
+    cue: IAutoMovieMotionPerformance.ICue | IAutoMovieMotionPerformance.IBeat,
+  ): IAutoMovieResult<number, IAutoMovieCompilerMotion.IFinding, null>;
   /** Prepare a full performance or selected tracks with their dependencies. */
   prepare(
     performance: IAutoMoviePerformanceReader.ISource,
@@ -113,6 +113,11 @@ export declare namespace IAutoMovieCompilerMotion {
     readonly rate: IAutoMovieProductionFrameRate;
     readonly tracks: readonly ITrack[];
     readonly custody: readonly IAutoMoviePerformanceReader.ICustody[];
+    /** Independently decoded meshes and spray. Check every scheduled frame and domain step. */
+    readonly effects: readonly {
+      readonly filmSecond: number;
+      readonly samples: readonly IAutoMoviePerformanceReader.IEffect[];
+    }[];
     readonly particles: readonly {
       readonly prop: string;
       readonly filmSecond: number;

@@ -12,12 +12,12 @@ export type IAutoMovieShotTarget =
   | Pick<IAutoMovieShotPath, "type" | "location" | "path" | "keys">;
 
 export namespace IAutoMovieShotTarget {
-  export interface IFrame extends Omit<IAutoMoviePerformanceReader.IFrameRequest, "type"> {
+  export type IFrame = IAutoMoviePerformanceReader.IFrameRequest & {
     readonly type: "site" | "part" | "display-site";
     readonly location: IAutoMovieCompilerLocation;
     /** Metres in the named local frame. Omit for the origin. */
     readonly offset?: IAutoMovieVector3;
-  }
+  };
 
   export interface IPoint {
     readonly type: "point";

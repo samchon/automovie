@@ -1,10 +1,13 @@
 import type { AutoMovieCompilerSide, IAutoMovieCompilerReader, IAutoMovieCompilerResult, IAutoMovieCompilerSelection } from "../compiler";
 import type { IAutoMovieInteractionEvent } from "../cinematics";
+import type { IAutoMovieFluidSpraySample } from "../fluid";
+import type { IAutoMovieGarmentStretchFit } from "../garment";
 import type { IAutoMovieEnvironmentCollisionShape } from "../environment";
 import type { IAutoMovieCompilerVerdict, IAutoMovieMotionError, IAutoMovieResult } from "../errors";
 import type { IAutoMovieRigidTransform, IAutoMovieTransform, IAutoMovieVector3 } from "../geometry";
 import type { IAutoMovieHumanPose, IAutoMovieHumanPoseProjection } from "../human";
 import type { IAutoMovieMesh } from "../model";
+import type { IAutoMovieModelAnchor } from "../model/declaration/IAutoMovieModelAnchor";
 import type { IAutoMovieProjectileState } from "../physics";
 import type { IAutoMovieWorldBounds } from "../production";
 import type { IAutoMovieSoftBodySurface } from "../soft";
@@ -31,6 +34,8 @@ export interface IAutoMoviePerformanceReader extends IAutoMovieCompilerReader<
   readonly actions: readonly IAutoMoviePerformanceReader.IAction[];
   /** Half-open events in film time, preserving effect order at ties. */
   readonly events: readonly IAutoMoviePerformanceReader.IEvent[];
+  /** Independent tracks, including unreferenced score cues and generated gait changes. */
+  readonly cues: readonly IAutoMoviePerformanceReader.ICue[];
   /** Prop custody used for exact reconstruction between recording samples. */
   readonly custody: readonly IAutoMoviePerformanceReader.ICustody[];
   /** All contact windows, including brief grips missed by a frame grid. */
@@ -103,18 +108,22 @@ export namespace IAutoMoviePerformanceReader {
     readonly shapes?: readonly string[];
   }
 
-  export interface IFrameRequest {
+  export type IFrameRequest = {
     readonly performer: string;
-    /** A displayed site includes skin and contact corrections. */
-    readonly type: "part" | "site" | "display-site" | "joint";
-    /** Each assembly in order, then a literal local id. */
-    readonly path: readonly [string, ...string[]];
-  }
+  } & (
+    | ({ readonly type: "part" } & IAutoMovieModelAnchor.IPart)
+    | {
+        /** A displayed site includes skin and contact corrections. */
+        readonly type: "site" | "display-site" | "joint";
+        readonly path: readonly [string, ...string[]];
+        readonly feature?: never;
+      }
+  );
 
-  export interface IFrame extends IFrameRequest {
+  export type IFrame = IFrameRequest & {
     /** Requested local frame to world, translation in metres. */
     readonly world: IAutoMovieTransform;
-  }
+  };
 
   export interface ISample {
     readonly filmSecond: number;
@@ -123,7 +132,21 @@ export namespace IAutoMoviePerformanceReader {
     readonly shapes: readonly IAutoMovieEnvironmentCollisionShape[];
     /** Active free flights with world positions and velocities. */
     readonly flights: readonly { readonly prop: string; readonly state: IAutoMovieProjectileState }[];
+    /** Grip-relative displacements at this instant, indexed into the reader's contacts. */
+    readonly inHand: readonly { readonly contact: number; readonly displacement: IAutoMovieRigidTransform }[];
+    /** Water and textile surfaces in display request order, including their own simulation clocks. */
+    readonly effects: readonly IEffect[];
   }
+
+  export type IEffect =
+    | {
+        readonly type: "water";
+        readonly subject: string;
+        readonly mesh: IAutoMovieMesh;
+        /** Null if no spray state exists. A sample with zero particles is still observed. */
+        readonly spray: IAutoMovieFluidSpraySample | null;
+      }
+    | { readonly type: "cloth"; readonly subject: string; readonly surface: IAutoMovieSoftBodySurface };
 
   export interface ISubject {
     readonly id: string;
@@ -151,6 +174,8 @@ export namespace IAutoMoviePerformanceReader {
     readonly limbs: readonly ILimb[];
     /** Displayed textile layers from inside to outside. */
     readonly layers: readonly IAutoMovieSoftBodySurface[];
+    /** Same posed surfaces as the visible layers. Null without a coverage request. */
+    readonly coverage: IAutoMovieGarmentStretchFit.IReport | null;
   }
 
   export interface ISurface {
@@ -202,7 +227,10 @@ export namespace IAutoMoviePerformanceReader {
     }[];
   }
 
-  export interface IContact extends Readonly<IAutoMovieMotionHumanPreparedContact> {
+  type IContactData<Value> = { readonly [Key in keyof Value]: IContactData<Value[Key]> };
+
+  /** The compiler samples the displayed grip and its displacement together. */
+  export interface IContact extends IContactData<Omit<IAutoMovieMotionHumanPreparedContact, "inHand">> {
     readonly performer: string;
     readonly action: string;
     readonly counterpart: string | null;
@@ -221,6 +249,10 @@ export namespace IAutoMoviePerformanceReader {
     readonly impulse: Readonly<IAutoMovieVector3> | null;
     /** World force in newtons when measured, distinct from the impulse. */
     readonly force: Readonly<IAutoMovieVector3> | null;
+  }
+
+  export interface ICue extends Pick<IAutoMovieMotionPerformance.IBeat, "track" | "event" | "index"> {
+    readonly filmSecond: number;
   }
 
   export interface IEvent {
