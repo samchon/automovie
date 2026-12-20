@@ -3,10 +3,15 @@ import type { AutoMovieCompilerSide, IAutoMovieCompilerEnvironment, IAutoMovieFi
 import type { IBinding } from "../binding/IBinding";
 import type { IFilmResult } from "../binding/IFilmResult";
 import { refuse } from "../diagnostics/refuse";
+import { surfaceKey } from "./surfaceKey";
 
 export function practicalMaterials(
-  shot: IBinding["shot"], draws: readonly IAutoMovieCompilerEnvironment.IDraw[], duration: number,
+  shot: Pick<IBinding["shot"], "practicalSurfaces" | "flames">,
+  draws: readonly IAutoMovieCompilerEnvironment.IDraw[], duration: number,
 ): IFilmResult<(second: number, side?: AutoMovieCompilerSide) => IAutoMovieFilmView.ISurface[]> {
+  if (shot.flames?.length)
+    return refuse("film.flame", "service", ["flames", 0], shot.flames[0]!.id, "A supported flame emission law",
+      "The seeded emitter mesh and area law is unavailable.", "Use a resolved practical light or material track.");
   const tracks: NonNullable<typeof shot.practicalSurfaces> = shot.practicalSurfaces ?? [];
   const targets: Map<string, Set<string>> = new Map();
   for (const [i, track] of tracks.entries()) {
@@ -34,13 +39,7 @@ export function practicalMaterials(
   }
   return { success: true, value: (second: number, side?: AutoMovieCompilerSide): IAutoMovieFilmView.ISurface[] =>
     tracks.map((track): IAutoMovieFilmView.ISurface => {
-      let lo: number = 0;
-      let hi: number = track.keys.length;
-      while (lo + 1 < hi) {
-        const mid: number = Math.floor((lo + hi) / 2);
-        if (side === "left" ? track.keys[mid]!.time < second : track.keys[mid]!.time <= second) lo = mid;
-        else hi = mid;
-      }
-      return { node: track.node, part: track.part, material: track.keys[lo]!.material };
+      const index: number = surfaceKey(track.keys, second, side);
+      return { node: track.node, part: track.part, material: track.keys[index]!.material };
     }) };
 }

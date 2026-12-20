@@ -37,6 +37,8 @@ export function projectShot(
       source: member.field("source")!.value, subjects: member.field("subjects")!.value,
       editorialMarkers: member.field("editorialMarkers")?.value ?? [],
       practicalSurfaces: member.field("practicalSurfaces")?.value ?? [],
+      surfaceGraphics: member.field("surfaceGraphics")?.value ?? [],
+      fonts: member.field("fonts")?.value ?? [],
       flames: member.field("flames")?.value ?? [],
       events: member.field("events")?.value ?? [], placement: member.field("placement")!.value,
       solve: member.field("solve")!.value, lens: member.field("lens")!.value,

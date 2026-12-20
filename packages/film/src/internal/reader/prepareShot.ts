@@ -1,5 +1,5 @@
 import type {
-  AutoMovieCompilerSide, IAutoMovieCompilerEnvironment, IAutoMovieCompilerFilm, IAutoMovieCompilerMotion,
+  AutoMovieCompilerSide, IAutoMovieCompilerEnvironment, IAutoMovieCompilerMotion,
   IAutoMovieCompilerRequest, IAutoMovieEnvironmentAnchor, IAutoMovieEnvironmentCollisionShape,
   IAutoMovieEnvironmentLightSet, IAutoMovieFilmView, IAutoMoviePerformanceReader, IAutoMovieResolvedCamera,
   IAutoMovieRigidTransform, IAutoMovieVector3,
@@ -21,6 +21,7 @@ import type { IShotReader } from "./IShotReader";
 import { cameraParent } from "./cameraParent";
 import { candidates } from "./candidates";
 import { practicalMaterials } from "./practicalMaterials";
+import { surfaceGraphics } from "./surfaceGraphics";
 
 export function prepareShot(
   request: IAutoMovieCompilerRequest,
@@ -40,9 +41,6 @@ export function prepareShot(
       "A supported shot with all dependencies available", reason, "Review the selected shot field and its referenced inputs.");
   }
   if (!(clearance.radius > 0 && Number.isFinite(clearance.radius))) return fault("clearance", "Invalid camera radius.");
-  if (shot.flames?.length)
-    return refuse("film.flame", "service", ["flames", 0], shot.flames[0]!.id, "A supported flame emission law",
-      "The seeded emitter mesh and area law is unavailable.", "Use a resolved practical light or material track.");
   if (placement.type === "single" || placement.type === "pair" || placement.type === "move")
     return refuse("film.frame", "service", ["placement"], placement.type, "An evidenced camera law",
       "No supported solver determines this constrained pose.", "Use fixed, path, aim or fixed-orientation group placement.");
@@ -71,7 +69,7 @@ export function prepareShot(
   if (environment && !stage) return fault("scene", "The environment could not be compiled.");
   let lighting: IAutoMovieFilmView["lighting"] = null;
   let draws: IAutoMovieFilmView["draws"] = [];
-  if (stage && (display || shot.practicalSurfaces?.length)) {
+  if (stage && (display || shot.practicalSurfaces?.length || shot.surfaceGraphics?.length)) {
     const surfaces: ReturnType<IAutoMovieCompilerEnvironment["display"]> = request.environment.display(stage);
     if (!surfaces.success) return fault("scene", "The environment surfaces are unavailable.");
     draws = surfaces.value;
@@ -89,6 +87,9 @@ export function prepareShot(
   const surfaces: ReturnType<typeof practicalMaterials> = practicalMaterials(shot, draws, end - start);
   if (!surfaces.success) return surfaces;
   const materials: NonNullable<typeof surfaces.value> = surfaces.value;
+  const graphics: ReturnType<typeof surfaceGraphics> = surfaceGraphics(shot, draws, end - start);
+  if (!graphics.success) return graphics;
+  const pictures: NonNullable<typeof graphics.value> = graphics.value;
   const world: ReturnType<IAutoMovieCompilerEnvironment["collisionWorld"]> | null =
     stage && request.environment.collisionWorld(stage);
   if (world && !world.success) return fault("clearance", "The environment collision index is unavailable.");
@@ -103,13 +104,17 @@ export function prepareShot(
   const safeAnchor: IAutoMovieRigidTransform | null = clearance.type === "push" && clearance.safe.type === "anchor" ?
     anchor(clearance.safe.anchor) : null;
 
-  function desired(sample: IAutoMoviePerformanceReader.ISample, tracked: boolean): IAutoMovieResolvedCamera | null {
-    const key: IPlacement | null = placementInput(placement, inputs, sample, gate, sample.filmSecond - start, parent);
-    return key ? (tracked ? queries.placement(request, key).value : placeCamera(key)) : null;
+  function keyOf(sample: IAutoMoviePerformanceReader.ISample): IPlacement | null {
+    return placementInput(placement, inputs, sample, gate, sample.filmSecond - start, parent);
+  }
+  function desired(sample: IAutoMoviePerformanceReader.ISample): IAutoMovieResolvedCamera | null {
+    const key: IPlacement | null = keyOf(sample);
+    return key ? queries.placement(request, key).value : null;
   }
   const opening: ReturnType<typeof reader.read> = reader.read({ filmSecond: held ?? interval[0] });
   if (!opening.success) return fault("source", "The opening or held pose is unavailable.");
-  const initial: IAutoMovieResolvedCamera | null = desired(opening.value, true);
+  const openingSecond: number = opening.value.filmSecond;
+  const initial: IAutoMovieResolvedCamera | null = desired(opening.value);
   if (!initial) return fault("placement", "A target, path or orientation is degenerate.");
   const fixed: IAutoMovieResolvedCamera | null = held !== null || placement.type === "fixed" ? initial : null;
   const pushes: IShotReader["pushes"][number][] = [];
@@ -117,9 +122,9 @@ export function prepareShot(
     if (!samples.length) return fault("clearance", "Push requires a production grid or a standalone grid.");
     const safe: typeof clearance.safe = clearance.safe;
     for (const second of samples) {
-      const sample: ReturnType<typeof reader.read> = second === opening.value.filmSecond ? opening : reader.read({ filmSecond: second });
+      const sample: ReturnType<typeof reader.read> = second === openingSecond ? opening : reader.read({ filmSecond: second });
       if (!sample.success) return fault("clearance", "A required push pose is unavailable.");
-      const pose: IAutoMovieResolvedCamera | null = fixed ?? (sample === opening ? initial : desired(sample.value, true));
+      const pose: IAutoMovieResolvedCamera | null = fixed ?? (sample === opening ? initial : desired(sample.value));
       const from: IAutoMovieVector3 | null = safe.type === "anchor" ? safeAnchor?.position ?? null :
         targetPoint(inputs, sample.value, safe, second - start);
       if (!from || !pose) return fault("clearance", "The safe point or intended camera is unavailable.");
@@ -139,8 +144,11 @@ export function prepareShot(
       return fault("source", "The requested pose lies outside the source.");
     const sample: ReturnType<typeof reader.read> = reader.read(side ? { filmSecond: second, side } : { filmSecond: second });
     if (!sample.success) return fault("source", "The requested performance pose or limit is unavailable.");
-    const pose: IAutoMovieResolvedCamera | null = fixed ??
-      (!side && second === opening.value.filmSecond ? initial : desired(sample.value, false));
+    let pose: IAutoMovieResolvedCamera | null = fixed ?? (!side && second === openingSecond ? initial : null);
+    if (!pose) {
+      const key: IPlacement | null = keyOf(sample.value);
+      if (key) pose = placeCamera(key);
+    }
     if (!pose) return fault("placement", "The camera placement is unresolved at this time.");
     let lo: number = 0;
     let hi: number = pushes.length;
@@ -157,6 +165,7 @@ export function prepareShot(
     return { success: true, value: {
       shotId: shot.id, shotSecond: second - start, performance: sample.value,
       flames: [], practicalSurfaces: materials(second - start, side),
+      surfaceGraphics: pictures(second - start, side), fonts: shot.fonts ?? [],
       environment: stage, draws, lighting, camera, projection: gate, focus, focusPoint, lens, settings, ...optics,
     } };
   }

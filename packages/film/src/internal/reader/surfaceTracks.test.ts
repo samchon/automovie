@@ -1,0 +1,56 @@
+import type {
+  IAutoMovieCompilerEnvironment, IAutoMovieMaterial, IAutoMoviePracticalSurfaceTrack, IAutoMovieSurfaceGraphicTrack,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { practicalMaterials } from "./practicalMaterials";
+import { surfaceGraphics } from "./surfaceGraphics";
+
+const draws: IAutoMovieCompilerEnvironment.IDraw[] = [{ placement: "reader", model: {
+  id: "display", name: null, origin: "generated", asset: null, body: null, skeleton: null,
+  parts: [{ id: "screen", name: null, material: "dark", transform: null, attachedBone: null,
+    geometry: { type: "primitive", shape: { type: "box", width: 1, height: 0.05, depth: 1 } } }],
+  materials: ["dark", "lit"].map((id: string, value: number): IAutoMovieMaterial => ({
+    id, name: null, baseColor: { r: value, g: value, b: value, a: 1, hex: null }, metallic: 0, roughness: 1,
+    emissive: null, opacity: 1, baseColorTexture: null,
+  })),
+  affordances: [{ kind: "surface", id: "face", width: 1, depth: 1, extent: null, frame: {
+    translation: { x: 0, y: 0.025, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 },
+  } }],
+} }];
+const material: IAutoMoviePracticalSurfaceTrack = { node: "reader", part: "screen",
+  keys: [{ time: 0, material: "dark" }, { time: 0.5, material: "lit" }] };
+const graphic: IAutoMovieSurfaceGraphicTrack = { node: "reader", surface: "face", keys: [
+  { time: 0, graphic: { emission: { kind: "printed" }, background: null, layers: [] } },
+  { time: 0.5, graphic: { emission: { kind: "emissive", luminance: 100 }, background: null, layers: [] } },
+] };
+
+test("material and graphic keys share shot-local limits in arbitrary read order", (): void => {
+  const materials: ReturnType<typeof practicalMaterials> = practicalMaterials({ practicalSurfaces: [material] }, draws, 1);
+  const pictures: ReturnType<typeof surfaceGraphics> = surfaceGraphics({ surfaceGraphics: [graphic] }, draws, 1);
+  assert.ok(materials.success && pictures.success);
+  for (const [t, side, key] of [[1, "left", 1], [0.5, undefined, 1], [0, undefined, 0],
+    [0.5, "left", 0], [0.5, "right", 1]] as const) {
+    assert.equal(materials.value(t, side)[0]?.material, material.keys[key]!.material);
+    assert.deepEqual(pictures.value(t, side), [{ node: "reader", surface: "face", key, graphic: graphic.keys[key]!.graphic }]);
+  }
+});
+
+test("rejects missing and ambiguous bindings and out-of-range keys", (): void => {
+  assert.equal(practicalMaterials({ practicalSurfaces: [material] }, [], 1).success, false);
+  assert.equal(practicalMaterials({ practicalSurfaces: [material, material] }, draws, 1).success, false);
+  assert.equal(practicalMaterials({ practicalSurfaces: [material] }, draws, 0.5).success, false);
+  assert.equal(surfaceGraphics({ surfaceGraphics: [graphic] }, [], 1).success, false);
+  assert.equal(surfaceGraphics({ surfaceGraphics: [graphic, graphic] }, draws, 1).success, false);
+  assert.equal(surfaceGraphics({ surfaceGraphics: [graphic] }, draws, 0.5).success, false);
+});
+
+test("refuses an emitter without a supported law before publishing a partial view", (): void => {
+  const result: ReturnType<typeof practicalMaterials> = practicalMaterials({ flames: [{
+    id: "cue", node: "reader", emitter: "fire", seed: 1, size: { kind: "ember", radius: 0.1 },
+  }] }, draws, 1);
+  assert.ok(!result.success);
+  assert.equal(result.errors[0]?.producer, "film.flame");
+  assert.deepEqual(result.errors[0]?.segments, ["flames", 0]);
+});
