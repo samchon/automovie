@@ -9,6 +9,7 @@ export * from "./AutoMovieGeometryConstructionPortOperations";
 export * from "./AutoMovieGeometryConstructionProfileOperations";
 export * from "./AutoMovieGeometryConstructionSkinOperations";
 export * from "./AutoMovieGeometryConstructionSplitOperations";
+export * from "./AutoMovieGeometryConvexFracture";
 export * from "./AutoMovieGeometryConvexHullOperations";
 export * from "./AutoMovieGeometryCounterRandomOperations";
 export * from "./AutoMovieGeometryCurveInterpolationOperations";

@@ -2,7 +2,7 @@ import {
   AutoMovieGeometryBinary64Operations,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import { AutoMoviePhysicsPhysicalAirOperations } from "@automovie/physics";
+import { AutoMoviePhysicsPhysicalAirOperations, AutoMoviePhysicsTrajectory } from "@automovie/physics";
 import type {
   IAutoMovieIntegrateMotionTrajectory,
   IAutoMovieMotionTrajectoryInterval,
@@ -13,9 +13,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { integrateMotionTrajectoryStepImplementation } from "../motion-trajectory/integrateMotionTrajectoryStepImplementation";
-import { integrateMotionTrajectoryDynamics } from "../motion-trajectory/integration/integrateMotionTrajectoryDynamics";
-
 import type { IProjectileDragSearch } from "./IProjectileDragSearch";
 import { PROJECTILE_DRAG_INTEGRATION } from "./PROJECTILE_DRAG_INTEGRATION";
 import type { ProjectileDragFlightChunk } from "./ProjectileDragFlightChunk";
@@ -23,6 +20,8 @@ import { flightProjectileDragFlightTime } from "./flightProjectileDragFlightTime
 import { projectileDragSearchStart } from "./projectileDragSearchStart";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
+const integrateMotionTrajectoryStepImplementation = AutoMoviePhysicsTrajectory.step;
+const integrateMotionTrajectoryDynamics = AutoMoviePhysicsTrajectory.integrate;
 const AIR_DENSITY = AutoMoviePhysicsPhysicalAirOperations.AIR_DENSITY;
 const length = AutoMovieGeometryVector3.length;
 const scale = AutoMovieGeometryVector3.scale;
