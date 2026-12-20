@@ -7,11 +7,8 @@ import { planMotionCaptureProps } from "./planMotionCaptureProps";
 
 test("keeps exact film samples when captions share a millisecond", () => {
   const body: IMotionCaptureProps.IBody = {
+    id: "probe",
     bones: [{ bone: "probe", parent: null, position: [0, 0, 0], radius: 0.1, tip: [0, 1, 0] }],
-    profile: {
-      id: "probe", mass: 1, centerOfMass: { x: 0, y: 0, z: 0 },
-      segments: [], joints: [], materials: [], provenance: "capture serialization test",
-    },
   };
   function pose(time: number): IMotionCaptureProps.IPose {
     return {
@@ -36,6 +33,8 @@ test("keeps exact film samples when captions share a millisecond", () => {
     width: 720,
     height: 720,
   });
+  assert.deepEqual(props.performers[0]?.body, body);
+  assert.deepEqual(props.ghosts[0]?.body, body);
   assert.deepEqual(props.times, [0.1, 0.05, 0.0501, 0, 1 / 32, 2 / 32, 3 / 32]);
   assert.deepEqual(props.instants, [{ time: 0.1, label: "a" }, { time: 0.05, label: "b / c" }]);
   assert.deepEqual(props.performers[0]?.poses.map(({ posed }) => posed[0]?.position.x), props.times);

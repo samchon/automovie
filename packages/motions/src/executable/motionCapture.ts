@@ -171,7 +171,7 @@ export async function motionCapture(): Promise<void> {
               times: capture.times,
               performers: capture.performers.map(
                 (p: IMotionCaptureCase.IPerformer): string =>
-                  `${p.id}:${p.body.profile.id}`,
+                  `${p.id}:${p.body.id}`,
               ),
               verdicts: capture.verdicts ?? [],
               metrics: capture.metrics ?? {},

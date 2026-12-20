@@ -74,8 +74,8 @@ export function* racketCases(
     try {
       const subject = captureBody(input, LOCATION);
       const m = requireValue(compiler.model.product(subject, { type: "measure" }));
-      const profile = requireValue(compiler.model.product(subject, { type: "profile" }));
-      const allBones = profile.segments.map((s) => s.bone) as [AutoMovieHumanoidBone, ...AutoMovieHumanoidBone[]];
+      const solids = requireValue(compiler.model.product(subject, { type: "solids" }));
+      const allBones = Object.keys(solids) as [AutoMovieHumanoidBone, ...AutoMovieHumanoidBone[]];
 
       for (const kind of KINDS) {
         const name: string = `racket-${kind}${suffix}`;

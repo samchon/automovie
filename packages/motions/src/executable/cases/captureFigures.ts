@@ -19,16 +19,14 @@ export function captureFigures(
   const missing: string[] = [];
   for (const [id, body] of bodies) {
     const bones = compiler.model.product(body, { type: "polygonBind" });
-    const profile = compiler.model.product(body, { type: "profile" });
-    for (const product of [bones, profile]) {
-      if (!product.success) diagnostics.push(...product.errors);
-      diagnostics.push(...(product.warnings ?? []));
+    if (!bones.success) {
+      diagnostics.push(...bones.errors);
+      missing.push(`${id}.polygonBind`);
     }
-    if (!bones.success) missing.push(`${id}.polygonBind`);
-    if (!profile.success) missing.push(`${id}.profile`);
-    if (!bones.success || !profile.success) continue;
+    diagnostics.push(...(bones.warnings ?? []));
+    if (!bones.success) continue;
     performers.push({
-      id, body: { bones: bones.value, profile: profile.value },
+      id, body: { id: body.id, bones: bones.value },
       pose(filmSecond) {
         const actor = requireValue(reader.read({ filmSecond })).performers.find((row) => row.id === id);
         if (!actor?.polygon) throw new Error(`Missing polygon placements for ${id}.`);

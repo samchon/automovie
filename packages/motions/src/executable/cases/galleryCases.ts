@@ -28,7 +28,6 @@ export function galleryCases(): IMotionCaptureCase[] {
   try {
     const subject = captureBody("m-average", location);
     const bones = requireValue(compiler.model.product(subject, { type: "polygonBind" }));
-    const profile = requireValue(compiler.model.product(subject, { type: "profile" }));
     const humanoid = requireValue(compiler.model.product(subject, { type: "humanoid" }));
     const rig = requireValue(compiler.motion.prepareRig({ skeleton: humanoid.skeleton }));
     const poses: IGalleryCasesPosesItem[] = [
@@ -80,7 +79,7 @@ export function galleryCases(): IMotionCaptureCase[] {
       performers: [
         {
           id: "a",
-          body: { bones, profile },
+          body: { id: subject.id, bones },
           pose: (t: number) => ({ posed: resolved[Math.round(t)]!.placed }),
         },
       ],
@@ -104,7 +103,6 @@ export function galleryCases(): IMotionCaptureCase[] {
         (id: string, i: number): IMotionCaptureCase.IPerformer => {
           const item = captureBody(id, location);
           const itemBones = requireValue(compiler.model.product(item, { type: "polygonBind" }));
-          const itemProfile = requireValue(compiler.model.product(item, { type: "profile" }));
           const itemHumanoid = requireValue(compiler.model.product(item, { type: "humanoid" }));
           const itemRig = requireValue(compiler.motion.prepareRig({ skeleton: itemHumanoid.skeleton }));
           const neutral = requireValue(itemRig.read({
@@ -120,7 +118,7 @@ export function galleryCases(): IMotionCaptureCase[] {
           const placed = toPolygonPose(itemBones, itemHumanoid.joints, neutral.bones);
           return {
             id,
-            body: { bones: itemBones, profile: itemProfile },
+            body: { id: item.id, bones: itemBones },
             pose: () => ({ posed: placed }),
           };
         },

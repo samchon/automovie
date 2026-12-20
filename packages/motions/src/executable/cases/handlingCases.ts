@@ -128,7 +128,6 @@ export namespace handlingCases {
     });
 
     const bones = requireValue(model.product(subject, { type: "polygonBind" }));
-    const profile = requireValue(model.product(subject, { type: "profile" }));
     function performer(filmSecond: number): IAutoMoviePerformanceReader.ISubject {
       const actor = requireValue(reader.read({ filmSecond })).performers[0];
       if (actor === undefined) throw new Error("Missing displayed performer a.");
@@ -159,7 +158,7 @@ export namespace handlingCases {
         { time: reader.interval.end, label: "end" },
       ],
       performers: [{
-        id: "a", body: { bones, profile },
+        id: "a", body: { id: subject.id, bones },
         pose(filmSecond) {
           const actor = performer(filmSecond);
           if (actor.polygon === null) throw new Error("Missing measured polygon placements.");

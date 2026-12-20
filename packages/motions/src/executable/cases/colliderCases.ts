@@ -28,7 +28,7 @@ import { requireValue } from "./requireValue";
 /*
  * Capture cases of the polygon man's colliders against its drawn surface
  * (`colliders-<body>`), one for each body of `CAPTURE_BODIES`: the body
- * stands at its T-pose rest, where the contact profile's shapes are placed by
+ * stands at its T-pose rest, where the physical segments' shapes are placed by
  * each segment's neutral transform and the drawing by each joint's rest
  * position, and the two are measured against each other in both directions.
  */
@@ -49,7 +49,7 @@ export function* colliderCases(
     try {
       const subject = captureBody(input, location);
       const bones = requireValue(compiler.model.product(subject, { type: "polygonBind" }));
-      const profile = requireValue(compiler.model.product(subject, { type: "profile" }));
+      const { segments } = requireValue(compiler.model.product(subject, { type: "humanSegments" }));
       const humanoid = requireValue(compiler.model.product(subject, { type: "humanoid" }));
       const posed: IAutoMovieHumanBonePlacement[] = bones.map(
         (bone: IAutoMovieHumanBindBone): IAutoMovieHumanBonePlacement => ({
@@ -59,7 +59,7 @@ export function* colliderCases(
         }),
       );
       const drawing: AutoMovieRenderHumanPolygon.IDrawing =
-        AutoMovieRenderHumanPolygon.build({ bones: [...bones], posed }, { profile });
+        AutoMovieRenderHumanPolygon.build({ bones: [...bones], posed });
       const meshes: IMesh[] = [];
       for (const joint of humanoid.joints) {
         const part: THREE.Mesh | undefined = drawing.parts.get(joint.bone);
@@ -102,7 +102,7 @@ export function* colliderCases(
           slot.where = where;
         }
       }
-      const left: IAutoMoviePhysicalSegment[] = profile.segments.filter(
+      const left: IAutoMoviePhysicalSegment[] = segments.filter(
         (segment: IAutoMoviePhysicalSegment): boolean =>
           !segment.bone.startsWith("right"),
       );
@@ -208,7 +208,7 @@ export function* colliderCases(
         performers: [
           {
             id: "a",
-            body: { bones, profile },
+            body: { id: subject.id, bones },
             pose: () => ({ posed }),
           },
         ],

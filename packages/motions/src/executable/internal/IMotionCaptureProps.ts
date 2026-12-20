@@ -1,7 +1,6 @@
 import type {
   IAutoMovieHumanBindBone,
   IAutoMovieHumanSkeleton,
-  IAutoMoviePhysicalProfile,
   IAutoMovieMark,
   IAutoMovieMotionHumanMotionCaptureOverlays,
   IAutoMoviePhysicalShape,
@@ -101,13 +100,10 @@ export namespace IMotionCaptureProps {
     frames: IAutoMovieRigidTransform[];
   }
 
-  /*
-   * One figure: its body, its colour and its pose at every instant.
-   */
-  /** Compiler products retained in the same bind order as each posed sample. */
+  /** Subject identity and the polygon bind in the same order as each pose. */
   export interface IBody {
+    readonly id: string;
     readonly bones: readonly IAutoMovieHumanBindBone[];
-    readonly profile: IAutoMoviePhysicalProfile;
   }
 
   export type IPose = Pick<IAutoMovieHumanSkeleton.IOutput, "posed" | "compression">;
@@ -119,7 +115,7 @@ export namespace IMotionCaptureProps {
     id: string;
 
     /*
-     * The measured polygon bind and collision profile.
+     * The subject and its polygon bind.
      */
     body: IBody;
 

@@ -126,7 +126,7 @@ export namespace IMotionCaptureCase {
     id: string;
 
     /*
-     * The measured bind and physical profile.
+     * The subject and its polygon bind.
      */
     body: IMotionCaptureProps.IBody;
 

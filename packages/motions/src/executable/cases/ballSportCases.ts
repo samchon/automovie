@@ -121,8 +121,8 @@ export function* ballSportCases(
     const compiler = new AutoMovieCompiler();
     try {
       const subject = captureBody(input, LOCATION);
-      const profile = requireValue(compiler.model.product(subject, { type: "profile" }));
-      const allBones = profile.segments.map((s) => s.bone) as [AutoMovieHumanoidBone, ...AutoMovieHumanoidBone[]];
+      const solids = requireValue(compiler.model.product(subject, { type: "solids" }));
+      const allBones = Object.keys(solids) as [AutoMovieHumanoidBone, ...AutoMovieHumanoidBone[]];
 
       for (const kind of KINDS) {
         const name: string = `team-ball-${kind}${suffix}`;

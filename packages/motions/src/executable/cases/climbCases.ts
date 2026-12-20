@@ -3,7 +3,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieHumanInput,
   IAutoMoviePerformanceReader,
-  IAutoMoviePhysicalProfile,
+  IAutoMovieModelProducts,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -47,7 +47,7 @@ export function* climbCases(
     const compiler = new AutoMovieCompiler();
     try {
       const subject = captureBody(input, LOCATION);
-      const profile = requireValue(compiler.model.product(subject, { type: "profile" }));
+      const solids = requireValue(compiler.model.product(subject, { type: "solids" }));
       const frames: IAutoMoviePerformanceReader.IFrameRequest[] = [
         { type: "site", performer: "a", path: ["gripLeft"] },
         { type: "site", performer: "a", path: ["gripRight"] },
@@ -95,7 +95,7 @@ export function* climbCases(
       };
       const grip = (side: AutoMovieHumanSide, t: number): IAutoMovieVector3 =>
         point(t, "site", side === "left" ? "gripLeft" : "gripRight");
-      const depth = (bone: string): number => depthOf(profile, bone);
+      const depth = (bone: string): number => depthOf(solids, bone);
 
       let held: IWorst = { value: 0, where: "none" };
       let wrapped: IWorst = { value: -Infinity, where: "none" };
@@ -159,14 +159,12 @@ export function* climbCases(
   }
 }
 
-function depthOf(profile: IAutoMoviePhysicalProfile, bone: string): number {
+function depthOf(solids: IAutoMovieModelProducts["solids"], bone: string): number {
   return (
     2 *
     Math.max(
       0,
-      ...profile.segments
-        .filter((s): boolean => s.bone === bone)
-        .flatMap((s) => s.shapes)
+      ...(solids[bone] ?? [])
         .map((shape): number =>
           shape.kind === "capsule" || shape.kind === "sphere" ? shape.radius : 0,
         ),

@@ -30,7 +30,6 @@ export class MotionCaptureFigure {
         ),
       },
       {
-        profile: body.profile,
         ...(color === undefined
           ? {}
           : {
