@@ -28,6 +28,7 @@ import { humanAnthropometry } from "./humanAnthropometry";
 import { humanDriveFindings } from "./humanDriveFindings";
 import { measureGarmentWearer } from "../garment-wearer/measureGarmentWearer";
 import { humanFinding } from "./humanFinding";
+import { handSiteInput, handSiteMesh, humanHandSite } from "./humanHandSite";
 import { humanHumanoid } from "./humanHumanoid";
 import { humanPolygonContacts } from "./humanPolygonContacts";
 import { humanPolygonModules } from "./humanPolygonModules";
@@ -76,6 +77,20 @@ export function installHumanModel(
     name: "human.rings", keying: "content",
     execute: (_context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<Parameters<typeof humanRings>[0]>): ReturnType<typeof humanRings> =>
       humanRings(key.input),
+  });
+  type Hand = ReturnType<typeof handSiteInput>;
+  const hand = registry.register<
+    Hand, Extract<ReturnType<typeof handSiteMesh>, { success: true }>["value"], IAutoMovieModelReader.Finding, "content"
+  >({
+    name: "human.handSiteMesh", keying: "content",
+    execute: (_context, key) => handSiteMesh(key.input),
+  });
+  const material = registry.register<
+    { site: IAutoMovieCompilerModel.IHumanoidSite["site"]; hand: Hand },
+    IAutoMovieModelProducts.IHumanoidSite, IAutoMovieModelReader.Finding, "content"
+  >({
+    name: "human.humanoidSite", keying: "content",
+    execute: (context, key) => humanHandSite(key.input.site, hand(context, { type: "content", input: key.input.hand })),
   });
   const contacts = registry.register<
     humanPolygonContacts.IInput, IAutoMovieCompilerModel.IPolygonContacts, IAutoMovieModelReader.Finding, "content"
@@ -293,6 +308,17 @@ export function installHumanModel(
               if (!result.success) return result;
               const id = find(context, source)!.id;
               return { success: true, value: { ...result.value, skeleton: { ...result.value.skeleton, id } } };
+            },
+            humanoidSite: (): IProjection<"humanoidSite"> => {
+              if (demand.type !== "humanoidSite" ||
+                  !/^(palm|grip|handBack|(thumb|index|middle|ring|little)(Pad|Tip))(Right|Left)$/.test(demand.site))
+                return unavailable("humanoidSite", "an oriented hand or digit surface");
+              const member = find(context, source);
+              if (!member) return unavailable("humanoidSite", "a registered Human");
+              const observations = member.field("observations")?.value ?? [];
+              return material(context, { type: "content", input: {
+                site: demand.site, hand: handSiteInput(demand.site, observations),
+              } });
             },
             polygonBind: (): IProjection<"polygonBind"> => {
               const rig = results.skeleton!();
