@@ -1,5 +1,8 @@
-import { AutoMovieCoreKinematics, AutoMovieCoreMotionKinematics } from "@automovie/core";
-import { AutoMovieGeometryKinematicsOperations, AutoMovieGeometryRomTolerance } from "@automovie/geometry";
+import {
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryRigOperations as Rig,
+  AutoMovieGeometryRomTolerance,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieVector3Tuple,
@@ -109,7 +112,7 @@ export function prepareHumanCapturePalmReach(
       ["rightLowerArm", "rightHand"],
     );
   const clamp: IAutoMovieClampPose.IJoints =
-    AutoMovieCoreKinematics.prepareClampJointToSkeleton(
+    Rig.prepareClampJointToSkeleton(
       prepared.skeleton,
       prepared.jointAxes,
     );
@@ -167,7 +170,7 @@ export function prepareHumanCapturePalmReach(
       length,
     );
     const orientation: THREE.Quaternion = rotation.multiply(rest);
-    const seed: IAutoMoviePose = AutoMovieCoreMotionKinematics.prepareFitChainToTarget({
+    const seed: IAutoMoviePose = Rig.prepareFitChainToTarget({
       skeleton: prepared.skeleton,
       jointAxes: prepared.jointAxes,
       restFrames: prepared.restFrames,

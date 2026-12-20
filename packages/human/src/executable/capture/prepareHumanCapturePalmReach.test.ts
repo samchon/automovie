@@ -1,12 +1,15 @@
-import { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryMeshRayQueryOperations as Ray,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { AutoMovieCoreGeometry } from "@automovie/core";
 import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 import { test } from "vitest";
 
+import { viewPreparedMesh } from "../../internal/skin-rig/archive/viewPreparedMesh";
 import { prepareHumanSkinTube } from "../../internal/test/skin-rig/prepareHumanSkinTube";
 import { prepareHumanCapturePalmReach } from "./prepareHumanCapturePalmReach";
 
@@ -23,8 +26,8 @@ test("the cheek reach keeps the thumb outside the head before skin correction", 
     root: null,
     joints: prepareHumanCapturePalmReach(prepared)("cheek"),
   });
-  const surface: ReturnType<typeof AutoMovieCoreGeometry.createMeshRayCaster> =
-    AutoMovieCoreGeometry.createMeshRayCaster(prepared.bodyMesh);
+  const surface: ReturnType<typeof Ray.createMeshRayCaster> =
+    Ray.createMeshRayCaster(viewPreparedMesh(prepared.bodyMesh));
   for (const name of ["rightThumbMetacarpal", "rightThumbProximal", "rightThumbDistal"]) {
     const { x, y, z } = bones.find(
       (bone: IAutoMovieResolvedBone): boolean => bone.bone === name,

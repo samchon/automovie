@@ -1,13 +1,11 @@
-import type {
-  AutoMovieCoreMotionJointProjectionPairReader,
-  AutoMovieCoreMotionWristChord,
-} from "@automovie/core";
 import {
-  AutoMovieCoreKinematics,
-  AutoMovieCoreMotionDistalTwist,
-  AutoMovieCoreMotionJointProjection,
-} from "@automovie/core";
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+  AutoMovieGeometryMotionDistalTwist as Twist,
+  AutoMovieGeometryMotionJointProjection as Projection,
+  type AutoMovieGeometryMotionJointProjectionPairReader as PairReader,
+  type AutoMovieGeometryMotionWristChord as WristChord,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigOperations as Rig,
+} from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -29,7 +27,7 @@ function wrist(turn: number): IAutoMovieQuaternion {
   return { x: c * x, y: s * x, z: s * w, w: c * w };
 }
 
-describe("AutoMovieCoreMotionDistalTwist.prepareWithProjection", (): void => {
+describe("AutoMovieGeometryMotionDistalTwist.prepareWithProjection", (): void => {
   /**
    * A continued distal-twist solve projects each wrist demand once and skips the
    * candidates its chord bound rules out: the basin candidate whose bound lies
@@ -68,12 +66,12 @@ describe("AutoMovieCoreMotionDistalTwist.prepareWithProjection", (): void => {
     };
     const skeleton = { id: "distal-twist-reads", bones: [] };
     const clampEffector: (joint: IAutoMovieJointPose) => IAutoMovieJointPose =
-      AutoMovieCoreKinematics.prepareClampJointToSkeletonOf(
+      Rig.prepareClampJointToSkeletonOf(
         "rightHand",
         skeleton,
       );
     const project: IAutoMoviePrepareJointRotationProjection.IProjector =
-      AutoMovieCoreMotionJointProjection.prepare({
+      Projection.prepare({
         domain: {
           bone: "rightHand",
           constraint: AutoMovieHumanDefaultHumanoidRom.rightHand!,
@@ -83,13 +81,11 @@ describe("AutoMovieCoreMotionDistalTwist.prepareWithProjection", (): void => {
         clamp: clampEffector,
       });
     const reads: IAutoMovieQuaternion[] = [];
-    const chord: AutoMovieCoreMotionWristChord | undefined = (
-      project.withQuaternion as AutoMovieCoreMotionJointProjectionPairReader &
-        AutoMovieCoreMotionJointProjection.IChorded
+    const chord: WristChord | undefined = (
+      project.withQuaternion as PairReader & Projection.IChorded
     ).chord;
     assert.ok(chord !== undefined, "native cardinal wrist has a chord bound");
-    const recorded: AutoMovieCoreMotionJointProjectionPairReader &
-      AutoMovieCoreMotionJointProjection.IChorded =
+    const recorded: PairReader & Projection.IChorded =
       Object.assign(
         (
           local: IAutoMovieQuaternion,
@@ -104,9 +100,9 @@ describe("AutoMovieCoreMotionDistalTwist.prepareWithProjection", (): void => {
         },
       );
     const fit: (
-      request: AutoMovieCoreMotionDistalTwist.IRequest,
-    ) => AutoMovieCoreMotionDistalTwist.IResult =
-      AutoMovieCoreMotionDistalTwist.prepareWithProjection({
+      request: Twist.IRequest,
+    ) => Twist.IResult =
+      Twist.prepareWithProjection({
         lower: "rightLowerArm",
         effector: "rightHand",
         lowerBasis: { ...axes, twistPlacement: "distal" },
@@ -128,7 +124,7 @@ describe("AutoMovieCoreMotionDistalTwist.prepareWithProjection", (): void => {
         },
         projectEffectorWithQuaternion: recorded,
       });
-    const result: AutoMovieCoreMotionDistalTwist.IResult = fit({
+    const result: Twist.IResult = fit({
       joint: { ...hand, bone: "rightLowerArm" },
       effector: hand,
       above: identity,
@@ -185,7 +181,7 @@ describe("AutoMovieCoreMotionDistalTwist.prepareWithProjection", (): void => {
   });
 });
 
-describe("AutoMovieCoreMotionDistalTwist continuation", (): void => {
+describe("AutoMovieGeometryMotionDistalTwist continuation", (): void => {
   /** Hamilton product of a Z turn in degrees and a Y tilt in radians. */
   function turnWithTilt(turn: number, tilt: number): IAutoMovieQuaternion {
     const s: number = Math.sin((turn * Math.PI) / 360);
@@ -240,9 +236,9 @@ describe("AutoMovieCoreMotionDistalTwist continuation", (): void => {
       twist: 0,
     };
     const solve: (
-      request: AutoMovieCoreMotionDistalTwist.IRequest,
-    ) => AutoMovieCoreMotionDistalTwist.IResult =
-      AutoMovieCoreMotionDistalTwist.prepareWithProjection({
+      request: Twist.IRequest,
+    ) => Twist.IResult =
+      Twist.prepareWithProjection({
         lower: "rightLowerArm",
         effector: "rightHand",
         lowerBasis: { ...axes, twistPlacement: "distal" },
@@ -260,7 +256,7 @@ describe("AutoMovieCoreMotionDistalTwist continuation", (): void => {
         },
         projectEffector: (): IAutoMovieJointPose => hand,
       });
-    function fit(a: number): AutoMovieCoreMotionDistalTwist.IResult {
+    function fit(a: number): Twist.IResult {
       return solve({
         joint: { ...hand, bone: "rightLowerArm" },
         effector: hand,
@@ -278,8 +274,8 @@ describe("AutoMovieCoreMotionDistalTwist continuation", (): void => {
     const residualSlope: number =
       Math.sin(outsideTurn / (2 * degrees)) / Math.sin(tilt / 2);
     const residualTolerance: number = residualSlope * error + angleRoundoff;
-    const inside: AutoMovieCoreMotionDistalTwist.IResult = fit(d - excess);
-    const outside: AutoMovieCoreMotionDistalTwist.IResult = fit(outsideTurn);
+    const inside: Twist.IResult = fit(d - excess);
+    const outside: Twist.IResult = fit(outsideTurn);
     const selected: number = outside.joint.twist ?? 0;
     const demand: IAutoMovieQuaternion = turnWithTilt(
       outsideTurn - selected,
