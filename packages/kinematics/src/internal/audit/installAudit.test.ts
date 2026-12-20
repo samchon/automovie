@@ -199,7 +199,9 @@ test("only an unplanted sole sliding inside the bearing band skates", () => {
     const reader = take((t) => {
       const x = -1 + t / 10;
       return { ...person(), frames: [joint("hips", 0, 1), joint("leftFoot", x, y), joint("rightFoot", 1),
-        ...["heelLeft", "ballLeft", "toeLeft"].map((name) => ({ ...joint(name, x, y), type: "site" as const }))] };
+        ...["heelLeft", "ballLeft", "toeLeft"].map((name): Reader.IFrame => ({
+          type: "site", performer: "a", path: [name], world: T.of({ x, y, z: 0 }, Q.identity()),
+        }))] };
     }, [feet[1]!]);
     const result = audit(reader).humanVerdicts(reader, rate);
     assert.ok(result.success && !result.value.errors?.some((e) => e.axis === "skate"));
