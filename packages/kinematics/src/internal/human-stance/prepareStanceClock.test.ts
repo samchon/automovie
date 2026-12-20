@@ -1,0 +1,229 @@
+import { nclose, vclose } from "@automovie/config";
+import {
+  AutoMovieGeometryHumanoidJointAxes,
+  AutoMovieGeometryKinematicsOperations as K,
+  AutoMovieGeometryMotionSampling as Sampling,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryTransform as Transform,
+} from "@automovie/geometry";
+import { AutoMovieHumanoidRestFrame } from "@automovie/human";
+import type {
+  IAutoMovieBone,
+  IAutoMovieCompilerQueryContext as Context,
+  IAutoMovieMotionHumanPartStanceSupport as Stance,
+  IAutoMovieMotionHumanSupport as Support,
+  IAutoMovieRigidTransform as Frame,
+  IAutoMovieSkeleton,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import type { IHumanAction } from "../human-action/IHumanAction";
+import { prepareSupport } from "../human-support/prepareSupport";
+import { supportExit } from "../human-support/supportExit";
+import { supportSwing } from "../human-support/supportSwing";
+import type { IPerformanceCall } from "../performance/IPerformanceCall";
+import { registerPhaseClock } from "../performance/registerPhaseClock";
+import type { IRig } from "../performance/retainedRigs";
+import { schedulePerformance } from "../performance/schedulePerformance";
+import { prepareStanceClock } from "./prepareStanceClock";
+import { stanceEntry } from "./stanceEntry";
+
+const context: Context = {
+  member: () => undefined, index: () => [], untracked: () => assert.fail(),
+  size: () => assert.fail(), digest: (value) => JSON.stringify(value),
+  service: (_, fn, input) => fn(input),
+};
+const clock = registerPhaseClock({ register: (definition) => definition.execute });
+const feet = [{ part: "leftFoot", kind: "bear" }, { part: "rightFoot", kind: "bear" }] as const;
+const palms = [{ part: "leftHand", kind: "bear" }, { part: "rightHand", kind: "bear" }] as const;
+const seat = { part: "seat", kind: "bear" } as const;
+const origin: Frame = { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() };
+// Binary fractions at metre scale, followed by clinical rotations and FK.
+const rounding: number = 1e-12;
+
+function placed(props: Stance.IProps, cut?: number): IHumanAction {
+  const call: IPerformanceCall = {
+    performer: "a", index: 0, ordinal: 0,
+    action: {
+      id: "move", at: 2, program: { type: "reference", target: "program", id: "transfer" },
+      until: cut === undefined ? undefined : { type: "share", ratio: cut },
+      bindings: [{ type: "human", name: "actor", performer: "a", binding: {
+        operands: { terrain: { type: "stanceSupport", props } }, omitPhaseEvents: true,
+        timing: { phases: [{ name: "transfer", fixed: true, length: {
+          type: "operation", operation: { type: "input", name: "terrain" },
+        } }] },
+      } }],
+    },
+    program: {
+      id: "transfer", outputs: ["play"], children: [[]],
+      parameters: [{ name: "actor", type: "human" }],
+      commands: [{ type: "compose", id: "play", input: "actor", law: {
+        type: "human", timing: { type: "input" }, parts: [], policy: { decisive: "end" },
+        base: { type: "input", operation: "stanceSupport", name: "terrain" },
+      } }],
+    },
+  };
+  const result = schedulePerformance(context, clock, ["a"], [call], []);
+  assert.ok(result.success);
+  return result.value.humans![0]!;
+}
+
+test("a transfer holds its entry bearings through set-down and retains the two clocks after a cut", () => {
+  const props: Stance.IProps = {
+    stances: [
+      { duration: 2, contacts: [...palms, seat], bear: 1, event: "braced" },
+      { duration: 4, contacts: [...palms, ...feet], bear: 1, event: "landed" },
+      { duration: 2, contacts: feet, free: ["leftHand", "rightHand"], event: "standing" },
+    ],
+    events: [{ name: "impact", at: "bear", stance: 1 }, { name: "ready", at: "stance", stance: 2 }],
+  };
+  const action = placed(props);
+  assert.equal(action.row.interval.end, 10);
+  assert.deepEqual(action.row.events.map((e) => [e.name, e.filmSecond]), [
+    ["bear0", 3], ["braced", 4], ["bear1", 5], ["impact", 5], ["landed", 8], ["standing", 10], ["ready", 10],
+  ]);
+  const part = action.parts[0]!;
+  assert.ok(part.type === "support");
+  assert.equal(supportExit(part, action.row), "standing");
+  const atImpact = placed(props, 3 / 8);
+  assert.deepEqual([...stanceEntry([atImpact], "a", 5)!.keys()], ["leftHand", "rightHand", "seat"]);
+  assert.equal(atImpact.row.exitBase, "leaning");
+  assert.deepEqual([...stanceEntry([placed(props, 1 / 2)], "a", 6)!.keys()],
+    ["leftHand", "rightHand", "leftFoot", "rightFoot"]);
+  const next = prepareStanceClock({ type: "stanceSupport", props: {
+    enter: [
+      { from: ["seat", "leftFoot"], stances: [{ contacts: feet }] },
+      { from: ["seat"], stances: [{ contacts: [...palms, seat], duration: 2 }] },
+      { from: [], stances: [{ contacts: feet }] },
+    ],
+    stances: [{ contacts: feet, duration: 4, bear: 1 }],
+    events: [{ name: "first", stance: 0, at: "bear" }],
+  } }, stanceEntry([atImpact], "a", 5), 5, context);
+  assert.ok(next.success);
+  assert.equal(next.value.anchors.first, 3);
+  assert.equal(next.value.anchors.stance1, 6);
+});
+
+function rig(observe: () => void): IRig {
+  function bone(bone: IAutoMovieBone["bone"], parent: IAutoMovieBone["parent"], x: number, y: number): IAutoMovieBone {
+    return { bone, parent, constraint: null, rest: { ...Transform.identity(), translation: { x, y, z: 0 } } };
+  }
+  const skeleton: IAutoMovieSkeleton = { id: "actor", bones: [
+    bone("hips", null, 0, 1), bone("spine", "hips", 0, 0.25),
+    ...(["left", "right"] as const).flatMap((side) => [
+      bone(`${side}UpperLeg`, "hips", side === "left" ? 0.125 : -0.125, 0),
+      bone(`${side}LowerLeg`, `${side}UpperLeg`, 0, -0.375),
+      bone(`${side}Foot`, `${side}LowerLeg`, 0, -0.5),
+    ]),
+  ] };
+  const resolve = K.prepareResolvePose(skeleton, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
+  const frame: Frame = { position: { x: 0, y: -0.125, z: 0 }, rotation: { x: 0, y: 0, z: 1, w: 0 } };
+  return {
+    skeleton, parents: new Map(skeleton.bones.map((b) => [b.bone, b.parent])),
+    sites: new Map([["ballLeft", { bone: "leftFoot", frame }], ["ballRight", { bone: "rightFoot", frame }]]),
+    segments: { id: "fixture", mass: 1, centerOfMass: { x: 0, y: 1, z: 0 }, provenance: "Pelvis point mass",
+      segments: [{ bone: "hips", mass: 1, neutral: origin, centerOfMass: origin.position, shapes: [],
+        inertia: { x: 1, y: 1, z: 1 }, inertiaRotation: origin.rotation }], joints: [] },
+    resolve(pose) {
+      observe();
+      return K.indexResolvedBones(resolve(pose));
+    },
+  };
+}
+
+test("repeated steps keep independent clearances and minimum-jerk posture across seeks", () => {
+  const move = placed({ stances: [
+    { duration: 1, contacts: feet, prefer: { joints: { spine: { flexion: 32 } } } },
+    { duration: 3, contacts: [{ ...feet[0], step: true, lift: 0.125 }, feet[1]] },
+    { duration: 3, contacts: [{ ...feet[0], step: true, lift: 0.25 }, feet[1]] },
+  ] });
+  const part = move.parts[0]!;
+  assert.ok(part.type === "support");
+  let calls: number = 0;
+  const result = prepareSupport(move, part, rig(() => ++calls), origin, [], []);
+  assert.ok(result.success);
+  const { at, contacts, footfalls } = result.value;
+  const prepared: number = calls;
+  assert.deepEqual(contacts.filter((c) => c.part === "leftFoot").map((c) => [c.start, c.end]),
+    [[2, 3], [5, 6], [8, 9]]);
+  assert.deepEqual(footfalls.map((f) => f.filmSecond), [5, 8]);
+  for (const [instant, height] of [["lift2", 0.375], ["lift1", 0.25], ["lift2", 0.375]] as const) {
+    const t: number = move.row.instants.find((i) => i.name === instant)!.filmSecond;
+    const state = at(t, false);
+    assert.equal(state.limbs.leftLeg?.planted, false);
+    assert.ok(vclose(state.limbs.leftLeg!.point, { x: 0.125, y: height, z: 0 }, rounding));
+    assert.ok(state.limbs.rightLeg?.planted);
+  }
+  // A quarter of a rest-to-rest quintic spans 53/512 of the angle.
+  assert.ok(nclose(at(2.25, false).joints.find((j) => j.bone === "spine")!.flexion!, 3.3125, rounding));
+  assert.equal(calls, prepared);
+});
+
+test("a shared surface uses the measured hip spacing once and refuses missing or misaligned frames", () => {
+  const left = { ...feet[0], target: "on" } as const;
+  const move = placed({ on: { kind: "prop", subject: "ledge", point: "top" }, stances: [
+    { duration: 3, contacts: [{ ...left, lift: 0.125 }, feet[1]] },
+    { duration: 1, contacts: [left, feet[1]] },
+  ] });
+  const part = move.parts[0]!;
+  assert.ok(part.type === "support");
+  const bare: IRig = rig(() => {});
+  const body: IRig = { ...bare, measures: new Map([["hipHalfWidth", 0.125]]) };
+  let reads: number = 0;
+  const result = prepareSupport(move, part, body, origin, [], [], (id, site) => {
+    ++reads;
+    return id === "ledge" && site === "top" ? origin : undefined;
+  });
+  assert.ok(result.success);
+  const { at, footfalls } = result.value;
+  assert.equal(footfalls.length, 1);
+  assert.ok(vclose(footfalls[0]!.point, { x: 0.125, y: 0, z: 0 }, rounding));
+  assert.ok(at(5, false).limbs.leftLeg?.planted);
+  assert.ok(!at(3, false).limbs.leftLeg?.planted);
+  assert.equal(reads, 1);
+  assert.ok(!prepareSupport(move, part, bare, origin, [], [], () => origin).success);
+  const reverse: Frame = { ...origin, rotation: { x: 0, y: 1, z: 0, w: 0 } };
+  assert.ok(!prepareSupport(move, part, body, origin, [], [], () => reverse).success);
+});
+
+test("an uphill swing clears the higher endpoint and the ordinary swing retains its departure datum", () => {
+  const to: Frame = { ...origin, position: { x: 1, y: 0.25, z: 0 } };
+  const swing = supportSwing(origin, to, 2, 4, 0.5, Sampling.prepareMinimumJerk());
+  const cubic = supportSwing(origin, to, 2, 4, 0.5);
+  assert.ok(swing && cubic);
+  assert.ok(vclose(swing(3).frame.position, { x: 0.5, y: 0.75, z: 0 }, rounding));
+  assert.ok(vclose(cubic(3).frame.position, { x: 0.5, y: 0.5, z: 0 }, rounding));
+  assert.ok(nclose(swing(3).velocity.y, 0, rounding));
+  assert.ok(vclose(swing(2).velocity, origin.position, rounding));
+  assert.ok(vclose(swing(4).velocity, origin.position, rounding));
+});
+
+test("a cut on the stairs reads the planted side and the arrival restores both feet", () => {
+  const move = placed({ stances: [{ duration: 3, contacts: feet }] });
+  const climb = { entry: origin, exit: origin, end: "arrive", arrival: 2, seconds: 3, clearance: 0.1, advance: 0.5,
+    steps: [{ side: "right", leave: 1, touch: 2, nosing: 0.25, station: 0.5, height: 0.125 }] } as const;
+  const cut = (end: number) => stanceEntry([{ ...move, climb, row: { ...move.row, interval: { start: 2, end } } }],
+    "a", end);
+  assert.deepEqual([...cut(3.5)!.keys()], ["leftFoot"]);
+  assert.deepEqual([...cut(4)!.keys()], ["leftFoot", "rightFoot"]);
+});
+
+test("an unsupported bearing, a collapsed duration or an alias without a landing refuses at the source", () => {
+  const hold: Support.IStance = { contacts: feet, duration: 1 };
+  function refuse(props: Stance.IProps, field: string | number, start: number = 0): void {
+    const result = prepareStanceClock({ type: "stanceSupport", props }, stanceEntry([], "a", start), start, context);
+    assert.ok(!result.success && result.value === null);
+    assert.equal(result.errors[0]!.segments.at(-1), field);
+  }
+  for (const duration of [undefined, 0, -1, Infinity, NaN])
+    refuse({ stances: [{ ...hold, duration }] }, "duration");
+  refuse({ stances: [hold] }, "duration", 2 ** 53);
+  for (const bear of [undefined, 0, 1, 2])
+    refuse({ stances: [{ ...hold, contacts: [seat], bear }] }, "bear");
+  refuse({ stances: [{ ...hold, event: "bear0" }], events: [{ name: "missing", at: "bear", stance: 0 }] }, 0);
+  refuse({ stances: [{ ...hold, contacts: [{ ...feet[0], target: "on" }, feet[1]] }] }, "target");
+  refuse({ stances: [{ ...hold, contacts: [{ ...feet[0], step: true }, feet[1]] }] }, "lift");
+  refuse({ stances: [{ ...hold, contacts: [{ ...feet[0], step: true, lift: 0.1 }, feet[1]], bear: 0.5 }] }, "bear");
+  refuse({ stances: [hold, { ...hold, event: "stance0" }] }, "event");
+});

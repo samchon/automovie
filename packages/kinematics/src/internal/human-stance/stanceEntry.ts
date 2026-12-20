@@ -36,10 +36,17 @@ export function stanceEntry(
 ): IStanceClock.Entry | undefined {
   for (let i: number = previous.length - 1; i >= 0; --i) {
     const action: IHumanAction = previous[i]!;
-    const { row, parts, travel, travelOffset = 0, step } = action;
+    const { row, parts, travel, travelOffset = 0, step, climb } = action;
     const stop: number = row.interval.end;
     if (row.performer !== performer || row.overlay !== null || stop > start || stop <= row.entry) continue;
     const feet: Map<Support.Part, Contact> = standing();
+    if (climb) {
+      if (stop < row.entry + climb.arrival)
+        for (const swing of climb.steps)
+          if (row.entry + swing.leave < stop && stop <= row.entry + swing.touch)
+            feet.delete(`${swing.side}Foot`);
+      return feet;
+    }
     if (travel) {
       const at = (t: number): number => row.entry + (travelOffset + t);
       for (const fall of travel.footfalls)
