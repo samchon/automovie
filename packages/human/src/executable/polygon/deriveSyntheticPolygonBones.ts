@@ -52,10 +52,14 @@ export function deriveSyntheticPolygonBones(
           !name.endsWith("Scapula") && !name.endsWith("Subtalar"),
       )!;
       const obs: IAutoMovieHumanInput.IObservation | undefined = byJoint.get(joint);
-      if (!obs || !obs.toward)
+      const nextJoint: AutoMovieHumanJointName | undefined =
+        slot + 1 < groups.length ? groups[slot + 1]![0]! : end;
+      const target: IAutoMovieVector3 | undefined =
+        nextJoint !== undefined ? byJoint.get(nextJoint)?.center : obs?.toward;
+      if (!obs || !target)
         throw new Error(`Missing T observation or endpoint for ${joint}.`);
 
-      const delta: IAutoMovieVector3 = V.subtract(obs.toward, obs.center);
+      const delta: IAutoMovieVector3 = V.subtract(target, obs.center);
       const nominalLength: number = Math.hypot(delta.x, delta.y, delta.z);
       if (!(nominalLength > 0))
         throw new Error(`Degenerate bone segment for ${joint}.`);

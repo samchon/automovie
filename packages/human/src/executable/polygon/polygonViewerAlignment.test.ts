@@ -297,6 +297,110 @@ describe("Human polygon-man visual debugging against the shared skeleton", (): v
       assert.equal(armReport.totalTriangles, nomReport.totalTriangles);
       assert.equal(legReport.totalTriangles, nomReport.totalTriangles);
 
+      // Every joint position and every polygon ring vertex in nominal bones.T
+      // must match the parameter-generated figure within alignment tolerance
+      // (guards against foot/midfoot length overshoot detaching the toes).
+      const paramJoints = paramMounted.compiled.resolveSharedJoints(
+        paramMounted.compiled.resolveRig(),
+      );
+      const paramJointMap = new Map(paramJoints.map((j) => [j.bone, j.position]));
+      for (const joint of nomJoints) {
+        const expected = paramJointMap.get(joint.bone)!;
+        const err = Math.hypot(
+          joint.position.x - expected.x,
+          joint.position.y - expected.y,
+          joint.position.z - expected.z,
+        );
+        assert.ok(
+          err <= HUMAN_POLYGON_ALIGNMENT_TOLERANCE_M,
+          `nominal bones.T joint ${joint.bone} diverged from parameters by ${(err * 1000).toFixed(3)} mm`,
+        );
+      }
+      const paramModMap = new Map(
+        paramMounted.compiled.rings.modules.map((m) => [m.bone, m]),
+      );
+      for (const mod of nominalMounted.compiled.rings.modules) {
+        const expected = paramModMap.get(mod.bone)!;
+        assert.equal(mod.rings.length, expected.rings.length, mod.bone);
+        for (let r = 0; r < mod.rings.length; r++) {
+          const ring = mod.rings[r]!;
+          const expRing = expected.rings[r]!;
+          for (let p = 0; p < ring.points.length; p++) {
+            const pt = ring.points[p]!;
+            const expPt = expRing.points[p]!;
+            const err = Math.hypot(pt.x - expPt.x, pt.y - expPt.y, pt.z - expPt.z);
+            assert.ok(
+              err <= HUMAN_POLYGON_ALIGNMENT_TOLERANCE_M,
+              `nominal bones.T ring vertex ${mod.bone}[${r}][${p}] diverged by ${(err * 1000).toFixed(3)} mm`,
+            );
+          }
+        }
+      }
+
+      // Forefoot-to-toe continuity: all 5 toe roots on both feet must sit
+      // inside/flush with the non-collapsed forefoot wedge across parameter
+      // and bones.T (nominal, long-arm, long-legs) rigs.
+      const fNominalMounted = buildMountedDrawing(
+        {
+          type: "human",
+          id: "f-bones-nominal",
+          location: TEST_LOCATION,
+          bones: deriveSyntheticPolygonBones(F_AVERAGE_PARAMETERS, "f-average nominal"),
+        },
+        "f-bones-nominal",
+      );
+      try {
+        for (const [label, mounted] of [
+          ["param-base", paramMounted],
+          ["bones-nominal", nominalMounted],
+          ["bones-long-arm", longArmMounted],
+          ["bones-long-legs", longLegMounted],
+          ["f-bones-nominal", fNominalMounted],
+        ] as const) {
+          for (const side of ["left", "right"] as const) {
+            const midfootMod = mounted.compiled.rings.modules.find(
+              (m) => m.bone === `${side}Midfoot`,
+            )!;
+            const rearRing = midfootMod.rings[0]!;
+            const foreRing = midfootMod.rings[midfootMod.rings.length - 1]!;
+            assert.ok(
+              foreRing.depth >= 0.008 && foreRing.breadth >= 0.03,
+              `${label} ${side}Midfoot forefoot collapsed: depth=${(foreRing.depth * 1000).toFixed(2)} mm breadth=${(foreRing.breadth * 1000).toFixed(2)} mm`,
+            );
+            const minX = Math.min(...rearRing.points.map((p) => p.x));
+            const maxX = Math.max(...foreRing.points.map((p) => p.x));
+            const minY = Math.min(...foreRing.points.map((p) => p.y));
+            const maxY = Math.max(...foreRing.points.map((p) => p.y));
+            const minZ = Math.min(...foreRing.points.map((p) => p.z));
+            const maxZ = Math.max(...foreRing.points.map((p) => p.z));
+            for (const toe of [
+              "HalluxProximal",
+              "Toe2Proximal",
+              "Toe3Proximal",
+              "Toe4Proximal",
+              "Toe5Proximal",
+            ] as const) {
+              const bone = mounted.compiled.bind.find((b) => b.bone === `${side}${toe}`)!;
+              const [tx, ty, tz] = bone.position;
+              assert.ok(
+                tx >= minX - 0.002 && tx <= maxX + 0.002,
+                `${label} ${side}${toe} longitudinal discontinuity: x=${tx.toFixed(4)} outside [${minX.toFixed(4)}, ${maxX.toFixed(4)}]`,
+              );
+              assert.ok(
+                tz >= minZ - 0.002 && tz <= maxZ + 0.002,
+                `${label} ${side}${toe} lateral discontinuity: z=${tz.toFixed(4)} outside [${minZ.toFixed(4)}, ${maxZ.toFixed(4)}]`,
+              );
+              assert.ok(
+                ty >= minY - 0.002 && ty <= maxY + 0.002,
+                `${label} ${side}${toe} vertical discontinuity: y=${ty.toFixed(4)} outside [${minY.toFixed(4)}, ${maxY.toFixed(4)}]`,
+              );
+            }
+          }
+        }
+      } finally {
+        fNominalMounted.dispose();
+      }
+
       // Exact bone length deltas on the lengthened left arm, with right arm untouched.
       assert.ok(
         Math.abs(armReport.boneLengths.leftUpperArm! - nomReport.boneLengths.leftUpperArm! - 0.12) < 1e-6,

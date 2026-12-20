@@ -12,7 +12,9 @@
     "build": "rimraf lib && ttsc",
     "prepack": "node ../../scripts/copy-package-files.ts",
     "capture": "ttsx --no-plugins --noCheck node_modules/automovie/src/bin.ts capture --module src/executable/subjects.ts",
-    "inspect": "ttsx --no-plugins --noCheck node_modules/automovie/src/bin.ts inspect --module src/executable/subjects.ts"
+    "capture:polygon": "ttsx --no-plugins --noCheck node_modules/automovie/src/bin.ts capture --module src/executable/polygonSubjects.ts",
+    "inspect": "ttsx --no-plugins --noCheck node_modules/automovie/src/bin.ts inspect --module src/executable/subjects.ts",
+    "inspect:polygon": "ttsx --no-plugins --noCheck node_modules/automovie/src/bin.ts inspect --module src/executable/polygonSubjects.ts"
   },
   "keywords": [],
   "author": "Samchon",
