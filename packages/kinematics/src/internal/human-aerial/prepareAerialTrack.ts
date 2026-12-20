@@ -9,6 +9,7 @@ import type {
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBase as Base,
   IAutoMoviePerformanceReader as Reader,
+  IAutoMovieResolvedBones,
   IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
   IAutoMovieVector3 as Vector,
@@ -33,6 +34,7 @@ export function prepareAerialTrack(
   action: IHumanAction,
   entered: readonly IAutoMovieJointPose[],
   station?: IAerialInput["station"],
+  enteredBones?: IAutoMovieResolvedBones,
 ): IAutoMovieResult<ISupportTrack, IAutoMovieCompilerFinding, null> {
   const { parts, row } = action;
   const { entry, origin, exit, seconds, gravity, launch, impact, drag } = clock;
@@ -104,7 +106,7 @@ export function prepareAerialTrack(
   }
   if (push || landing || flight?.type === "flightFall" || props?.landing === "feet") {
     if (!rig.skeleton || !rig.resolve) return fail("feet", "Foot contact needs the articulated skeleton.", "reference");
-    const bones = rig.resolve({ skeleton: rig.skeleton.id, root: null, joints: [...entered] });
+    const bones = enteredBones ?? rig.resolve({ skeleton: rig.skeleton.id, root: null, joints: [...entered] });
     if (!landing && (flight?.type === "flightFall" || props?.landing === "feet")) {
       for (const name of ["soleLeft", "soleRight"]) {
         const sole = rigSite(rig, bones, name);
