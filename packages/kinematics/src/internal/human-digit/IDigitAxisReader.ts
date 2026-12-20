@@ -3,7 +3,7 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import type { IJacobianVariable } from "../kinematics/jacobian/IJacobianVariable";
+import type { IJacobianVariable } from "./jacobian/IJacobianVariable";
 
 /** One fixed coordinate's current world axis and origin. */
 export type IDigitAxisReader = (

@@ -16,27 +16,15 @@ import type {
   IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
-  IAutoMovieSkeletonPoseResolution,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareResolveHumanoidSurfaceNormal } from "../humanoid-surfaces/prepareResolveHumanoidSurfaceNormal";
-import { prepareResolveHumanoidSurfacePoint } from "../humanoid-surfaces/prepareResolveHumanoidSurfacePoint";
 import type { IClamp } from "../joint-rom/IClamp";
-
-import { prepareConstraintClamp } from "../joint-rom/prepareConstraintClamp";
-import { AutoMovieGeometryJointRomOperations as SharedJointRom } from "@automovie/geometry";
-const readJointRomConstraint = SharedJointRom.readJointRomConstraint;
-import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
-type IDigitTaskDescentResult = SharedKinematics.IDigitTaskDescentResult;
-const prepareDescendDigitTasks = SharedKinematics.prepareDescendDigitTasks;
-const indexSkeletonTopology = SharedKinematics.indexSkeletonTopology;
-
-import type { IJacobianVariable } from "../kinematics/jacobian/IJacobianVariable";
-import { prepareDirectionJacobian } from "../kinematics/jacobian/prepareDirectionJacobian";
-import { preparePointJacobian } from "../kinematics/jacobian/preparePointJacobian";
-
-const prepareResolvePose = SharedKinematics.prepareResolvePose;
+import { declareOwnedClamp } from "../joint-rom/declareOwnedClamp";
+import { prepareConstraintPair } from "../joint-rom/prepareConstraintPair";
+import type { IJacobianVariable } from "./jacobian/IJacobianVariable";
+import { prepareDirectionJacobian } from "./jacobian/prepareDirectionJacobian";
+import { preparePointJacobian } from "./jacobian/preparePointJacobian";
 
 import { DIGIT_AXES } from "./DIGIT_AXES";
 import type { IDigitAxisReader } from "./IDigitAxisReader";
@@ -47,8 +35,12 @@ import type { IDigitVariable } from "./IDigitVariable";
 import { prepareDigitAxes } from "./prepareDigitAxes";
 import { prepareSoftTarget } from "./prepareSoftTarget";
 
+type IDigitTaskDescentResult = AutoMovieGeometryKinematicsOperations.IDigitTaskDescentResult;
+const prepareDescendDigitTasks = AutoMovieGeometryKinematicsOperations.prepareDescendDigitTasks;
+const indexSkeletonTopology = AutoMovieGeometryKinematicsOperations.indexSkeletonTopology;
+const readJointRomConstraint = AutoMovieGeometryJointRomOperations.readJointRomConstraint;
+const rotate = AutoMovieGeometryQuaternion.rotateVector;
 const ROM_TOLERANCE = AutoMovieGeometryJointRomOperations.ROM_TOLERANCE;
-const indexResolvedBones = AutoMovieGeometryKinematicsOperations.indexResolvedBones;
 const swingTwistRangeOf = AutoMovieGeometryKinematicsOperations.swingTwistRangeOf;
 const DEG2RAD = AutoMovieGeometryQuaternion.DEG2RAD;
 const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
@@ -65,7 +57,8 @@ export function prepareFitDigitToTarget(
   target: IAutoMovieVector3,
   normal?: IAutoMovieVector3,
   plane?: boolean,
-) => IAutoMovieFitDigitToTarget.IResult {
+  forward?: IAutoMovieVector3,
+) => IAutoMovieFitDigitToTarget.IResult & IDigitFrame {
   if (input.bones.length === 0)
     throw new Error("A digit fit needs the digit's joints");
   if (input.rate !== undefined && input.rate <= 0)
@@ -73,7 +66,8 @@ export function prepareFitDigitToTarget(
   const pointTolerance: number | undefined = input.pointTolerance;
   if (pointTolerance !== undefined && pointTolerance <= 0)
     throw new Error("A point tolerance must be positive");
-  const { skeleton, rig, rate } = input;
+  const { skeleton, rig, rate, contactTolerance } = input;
+  const tangentAxis = input.forward && { ...input.forward };
   const effector: IAutoMovieFitDigitToTarget.IInputEffector = {
     bone: input.effector.bone,
     point: { ...input.effector.point },
@@ -135,13 +129,13 @@ export function prepareFitDigitToTarget(
   const clamps: readonly IClamp[] | undefined =
     axesOf === undefined
       ? links.map(({ bone, constraint }: IDigitLink): IClamp =>
-          prepareConstraintClamp(
-            bone,
+          declareOwnedClamp(
+            prepareConstraintPair(
+              bone,
+              constraint,
+              (): IAutoMovieJointRotationFrame | undefined => swingTwistRangeOf(bone, skeleton),
+            ).joint,
             constraint,
-            (): IAutoMovieJointRotationFrame | undefined =>
-              (constraint?.swingTwist ?? null) === null
-                ? undefined
-                : swingTwistRangeOf(bone, skeleton),
           ),
         )
       : undefined;
@@ -158,13 +152,14 @@ export function prepareFitDigitToTarget(
     | ((pose: IAutoMoviePose) => IAutoMovieResolvedBone[])
     | undefined =
     rig === undefined
-      ? prepareResolvePose(
+      ? AutoMovieGeometryKinematicsOperations.preparePoseResolution(
           skeleton,
           input.jointAxes,
           input.restFrames,
           input.topology ??
             indexSkeletonTopology(skeleton),
           requested,
+          true,
         )
       : undefined;
   const soften: ReturnType<typeof prepareSoftTarget> | undefined =
@@ -192,10 +187,9 @@ export function prepareFitDigitToTarget(
             : (v.link === 2 ? 1 : v.link === 1 ? -coupling : 0) *
               couplingScale,
         );
-  const pointOf: ReturnType<typeof prepareResolveHumanoidSurfacePoint> =
-    prepareResolveHumanoidSurfacePoint(effector);
-  const normalOf: ReturnType<typeof prepareResolveHumanoidSurfaceNormal> =
-    prepareResolveHumanoidSurfaceNormal(effector);
+  function pointOf(bone: IAutoMovieResolvedBone): IAutoMovieVector3 {
+    return AutoMovieGeometryVector3.add(bone.worldPosition, rotate(bone.worldRotation, effector.point));
+  }
 
   const varCount: number = variables.length;
   const linkCount: number = links.length;
@@ -326,44 +320,23 @@ export function prepareFitDigitToTarget(
     point: IAutoMovieVector3,
     normal?: IAutoMovieVector3,
     plane?: boolean,
-  ): IAutoMovieFitDigitToTarget.IResult => {
-    // A rate's first source FK also owns the later probe baseline. Complete
-    // candidate edits override every claimed bone by the same last-record law.
-    const source:
-      | IAutoMovieSkeletonPoseResolution.IOverlayReader
-      | undefined =
-      rig === undefined || rate === undefined
-        ? undefined
-        : rig.preparePose(posed, requested);
-    const target: IAutoMovieVector3 =
-      soften === undefined
-        ? point
-        : soften(
-            source === undefined
-              ? indexResolvedBones(raw!(posed))
-              : source.resolveMap([]),
-          )(point);
+    forward?: IAutoMovieVector3,
+  ): IAutoMovieFitDigitToTarget.IResult & IDigitFrame => {
+    const baseline = rig?.preparePose(posed);
+    const target: IAutoMovieVector3 = soften === undefined
+      ? point
+      : soften(baseline ? baseline([]) : raw!(posed))(point);
 
-    // A full-source baseline needs no second non-digit prefix.
-    const first: (IAutoMovieJointPose | undefined)[] = [];
+    // The last override of a joint also wins in the source FK.
+    const entered: (IAutoMovieJointPose | undefined)[] = [];
     const others: IAutoMovieJointPose[] = [];
     for (const joint of posed.joints) {
       const index: number = BONE_INDEX[joint.bone];
-      if (claimed[index] === true) {
-        if (first[index] === undefined) first[index] = joint;
-      } else if (source === undefined) others.push(joint);
+      if (claimed[index] === true) entered[index] = joint;
+      else if (!baseline) others.push(joint);
     }
-    const baseline:
-      | IAutoMovieSkeletonPoseResolution.IOverlayReader
-      | undefined =
-      source ?? rig?.preparePose({ ...posed, joints: others }, requested);
-
-    function resolve(
-      list: readonly IAutoMovieJointPose[],
-    ): IAutoMovieResolvedBones {
-      return baseline === undefined
-        ? indexResolvedBones(raw!({ ...posed, joints: [...others, ...list] }))
-        : baseline.resolveMap(list);
+    function resolve(list: IAutoMovieJointPose[]): IAutoMovieResolvedBones {
+      return baseline ? baseline(list) : raw!({ ...posed, joints: [...others, ...list] });
     }
     function boneOf(frames: IAutoMovieResolvedBones): IAutoMovieResolvedBone {
       const resolved: IAutoMovieResolvedBone | undefined =
@@ -374,7 +347,11 @@ export function prepareFitDigitToTarget(
     }
     function place(frames: IAutoMovieResolvedBones): IDigitFrame {
       const bone: IAutoMovieResolvedBone = boneOf(frames);
-      return { point: pointOf(bone), normal: normalOf(bone) };
+      return {
+        point: pointOf(bone),
+        normal: rotate(bone.worldRotation, effector.normal),
+        ...(tangentAxis && forward ? { forward: rotate(bone.worldRotation, tangentAxis) } : {}),
+      };
     }
 
     // The primary residual, metres: where the effector is less the target.
@@ -396,14 +373,15 @@ export function prepareFitDigitToTarget(
     }
     function facingResidual(direction: IAutoMovieVector3): number[] {
       // Drake a09e1934c7ef (BSD-3-Clause), multibody/inverse_kinematics/
-      // angle_between_vectors_cost.cc, uses 1 - cos(theta). The squared
+      // angle_between_vectors_cost.cc:39-52 and test/angle_between_vectors_cost_test.cc:49-88
+      // use 1 - cos(theta). The squared
       // unit chord gives twice that cost and increases with the principal
       // angle through pi. Its Jacobian is the transported normal's
       // derivative scaled by the lever, with no singular angular factors.
       return normalRows(subtract(direction, targetNormal!));
     }
     function tasks(
-      frame: Pick<IDigitFrame, "point"> & Partial<Pick<IDigitFrame, "normal">>,
+      frame: Pick<IDigitFrame, "point"> & Partial<IDigitFrame>,
       list: readonly IAutoMovieJointPose[],
     ): IAutoMovieFitDigitDescent.IReading {
       const off: IAutoMovieVector3 = subtract(frame.point, target);
@@ -415,6 +393,10 @@ export function prepareFitDigitToTarget(
         secondary.push(within.x, within.y, within.z);
       } else if (targetNormal !== undefined)
         secondary.push(...facingResidual(frame.normal!));
+      // A fixed material frame also constrains rotation about the normal.
+      // Its orthogonal tangent uses the same distal lever and unit chord.
+      if (forward && frame.forward)
+        secondary.push(...normalRows(subtract(frame.forward, forward)));
       if (coupling !== null) secondary.push(couplingResidual(list));
       return {
         primary:
@@ -429,7 +411,7 @@ export function prepareFitDigitToTarget(
         axesOf !== undefined ? fillScratchJoints(x) : joints(x);
       const frames: IAutoMovieResolvedBones = resolve(list);
       // A point-only descent consumes the normal just once, on output.
-      const frame: Pick<IDigitFrame, "point"> & Partial<Pick<IDigitFrame, "normal">> =
+      const frame: Pick<IDigitFrame, "point"> & Partial<IDigitFrame> =
         targetNormal === undefined
           ? { point: pointOf(boneOf(frames)) }
           : place(frames);
@@ -443,7 +425,7 @@ export function prepareFitDigitToTarget(
       readAxes: readonly IDigitAxisReader[],
       list: readonly IAutoMovieJointPose[],
       frames: IAutoMovieResolvedBones,
-      frame: Pick<IDigitFrame, "point"> & Partial<Pick<IDigitFrame, "normal">>,
+      frame: Pick<IDigitFrame, "point"> & Partial<IDigitFrame>,
     ): number[][] {
       const colCount: number = readAxes.length;
       const axes: IJacobianVariable[] = new Array<IJacobianVariable>(colCount);
@@ -454,8 +436,10 @@ export function prepareFitDigitToTarget(
         normalScale === 0 ? undefined : directionColumns!(axes, frame.normal!);
       const baseRows: number =
         targetNormal === undefined ? 3 : face !== undefined ? 7 : 6;
-      const totalRows: number =
-        couplingRow !== undefined ? baseRows + 1 : baseRows;
+      const tangent = forward && frame.forward && directionColumns
+        ? directionColumns(axes, frame.forward)
+        : undefined;
+      const totalRows: number = baseRows + (tangent ? 3 : 0) + (couplingRow ? 1 : 0);
       const rows: number[][] = new Array<number[]>(totalRows);
       for (let r: number = 0; r < baseRows; ++r)
         rows[r] = new Array<number>(colCount);
@@ -522,22 +506,34 @@ export function prepareFitDigitToTarget(
           }
         }
       }
-      if (couplingRow !== undefined) rows[baseRows] = couplingRow.slice();
+      if (tangent) {
+        rows[baseRows] = tangent.map((v) => v.x * normalScale);
+        rows[baseRows + 1] = tangent.map((v) => v.y * normalScale);
+        rows[baseRows + 2] = tangent.map((v) => v.z * normalScale);
+      }
+      if (couplingRow !== undefined) rows[totalRows - 1] = couplingRow.slice();
       return rows;
     }
     const seed: number[] = variables.map(
-      (v: IDigitVariable): number => first[v.index]?.[v.axis] ?? 0,
+      (v: IDigitVariable): number => entered[v.index]?.[v.axis] ?? 0,
     );
     const precision: number | undefined =
       normal === undefined && coupling === null ? pointTolerance : undefined;
+    // A contact may need finer placement than one clinical step. Keep
+    // secondary turns inside both the contact budget and that resolution.
     const tolerance: IAutoMovieFitDigitDescent.IProps["tolerance"] =
-      precision === undefined ? resolution : (): number => precision;
+      precision !== undefined
+        ? (): number => precision
+        : contactTolerance === undefined
+          ? resolution
+          : (x, jacobian): number => Math.min(contactTolerance, resolution(x, jacobian));
     // The sum of column lengths bounds point motion per degree of maximum
     // joint change. Keep the original ROM probe when that motion is zero.
     function convergenceStep(jacobian: readonly (readonly number[])[]): number {
       const distance: number = resolution(seed, jacobian);
-      return precision !== undefined && distance > precision
-        ? ROM_TOLERANCE * (precision / distance)
+      const limit = precision ?? contactTolerance;
+      return limit !== undefined && distance > limit
+        ? ROM_TOLERANCE * (limit / distance)
         : ROM_TOLERANCE;
     }
     function descend(start: readonly number[]): IDigitTaskDescentResult {
@@ -545,7 +541,8 @@ export function prepareFitDigitToTarget(
         start,
         read,
         tolerance,
-        ...(precision === undefined ? {} : { convergenceStep, stopAtTolerance: true }),
+        ...(precision === undefined && !contactTolerance ? {} : { convergenceStep }),
+        ...(precision === undefined ? {} : { stopAtTolerance: true }),
         secondaryAfterPrimary: face !== undefined,
         ...(axesOf === undefined ? {} : { projectCoordinate }),
       });
@@ -571,6 +568,10 @@ export function prepareFitDigitToTarget(
       }
     }
 
+    function opposed(frame: IDigitFrame): boolean {
+      return dot(frame.normal, targetNormal!) < 0 ||
+        (forward !== undefined && frame.forward !== undefined && dot(frame.forward, forward) < 0);
+    }
     let fitted: IAutoMovieJointPose[] = joints(x);
     let shown: IDigitFrame = place(resolve(fitted));
     if (
@@ -579,7 +580,7 @@ export function prepareFitDigitToTarget(
       (face === undefined
         ? reach <= primaryTolerance
         : reach > primaryTolerance) &&
-      dot(shown.normal, targetNormal!) < 0
+      opposed(shown)
     ) {
       let secondary: number = Math.hypot(...tasks(shown, fitted).secondary);
       function consider(candidate: number[]): void {
@@ -607,7 +608,7 @@ export function prepareFitDigitToTarget(
         )
           consider(descend(middles).values);
       }
-      if (dot(shown.normal, targetNormal!) < 0) {
+      if (opposed(shown)) {
         // At an antipode the chord is maximal but its gradient is zero,
         // and the range middle can share that same stationary point. Poll
         // the signed coordinate directions of Kolda, Lewis and Torczon
@@ -635,8 +636,7 @@ export function prepareFitDigitToTarget(
     const left: IAutoMovieVector3 = subtract(shown.point, point);
     return {
       joints: fitted,
-      point: shown.point,
-      normal: shown.normal,
+      ...shown,
       residual:
         face === undefined
           ? lengthVector3(left)

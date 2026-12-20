@@ -13,7 +13,7 @@ const scale = AutoMovieGeometryVector3.scale;
 const subtract = AutoMovieGeometryVector3.subtract;
 
 /*
- * /** Exponential soft IK in the radial coordinate: identity below L-s and L-s
+ * Exponential soft IK in the radial coordinate: identity below L-s and L-s
  * exp(-(d-(L-s))/s) above it. For a hinge dividing the straight chain into
  * lengths a and b, the cosine rule gives L-d = k theta² + O(theta⁴), k =
  * ab/(2L) (pi/180)² in metres per degree squared. In that leading-order model

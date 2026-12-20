@@ -4,7 +4,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieJointAxes, IAutoMovieJointConstraint, IAutoMoviePose, IAutoMovieSkeleton, IAutoMovieVector3 } from "@automovie/interface";
 import { prepareFitDigitToTarget } from "./prepareFitDigitToTarget";
 
-import { prepareSkeletonPoseResolution } from "../kinematics/forward-kinematics/prepareSkeletonPoseResolution";
+import { prepareDigitRig } from "./prepareDigitRig";
 
 const ROM_TOLERANCE = AutoMovieGeometryJointRomOperations.ROM_TOLERANCE;
 
@@ -108,8 +108,9 @@ describe("prepareFitDigitToTarget", () => {
           [DIGIT]: { flexion: { sign: -1, neutral: 10 } },
         } as const;
         const prepared =
-          prepareSkeletonPoseResolution(
+          prepareDigitRig(
             rig,
+            [DIGIT],
             undefined,
             restFrames,
           );

@@ -12,6 +12,7 @@ export function column(
 ): IAutoMovieVector3 {
   // Pinocchio b4a22836a550 (BSD-2-Clause), getFrameJacobian and
   // translateJointJacobian, include/pinocchio/src/algorithm/{frames,jacobian}.hxx.
+  // See jacobian.hxx:238-247 and unittest/frames.cpp:400-405.
   // LOCAL_WORLD_ALIGNED shifts the linear part by -p × w. A revolute
   // column at the world origin is o × w (spatial/motion-dense.hxx,
   // se3Action_impl), so the point column is w × (p - o).

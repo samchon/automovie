@@ -17,7 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IJacobianVariable } from "../kinematics/jacobian/IJacobianVariable";
+import type { IJacobianVariable } from "./jacobian/IJacobianVariable";
 
 import { DIGIT_AXES } from "./DIGIT_AXES";
 import type { IDigitAxisReader } from "./IDigitAxisReader";
@@ -77,6 +77,8 @@ export function prepareDigitAxes(
     const basis: IAutoMovieJointAxes =
       normalizeClinicalJointAxes(given, "digit axes");
     const frame: IAutoMovieRestFrame | undefined = input.restFrames?.[bone];
+    // Only differentiate in the same clinical frame used for FK.
+    if (input.rig && input.rig.restFrames[bone] !== frame) return undefined;
     const compose: IJointComposer =
       prepareJointToQuaternionOnBasis(basis, frame);
     const order: readonly IDigitVariable["axis"][] =
@@ -92,31 +94,6 @@ export function prepareDigitAxes(
         basis[axis],
         frame?.[axis]?.sign ?? 1,
       );
-      if (input.rig !== undefined) {
-        // A supplied rig owns its affine frames. Match the zero and quarter
-        // turn of this isolated coordinate before using the supplied mapping.
-        const neutral: number = frame?.[axis]?.neutral ?? 0;
-        const quarterTurn: number = neutral + 90;
-        if (quarterTurn - neutral !== 90) return undefined;
-        for (const angle of [neutral, quarterTurn]) {
-          const probe: IAutoMovieJointPose = {
-            bone,
-            flexion: null,
-            abduction: null,
-            twist: null,
-            [axis]: angle,
-          };
-          const expected: IAutoMovieQuaternion = compose(probe);
-          const actual: IAutoMovieQuaternion = input.rig.joint(probe);
-          if (
-            actual.x !== expected.x ||
-            actual.y !== expected.y ||
-            actual.z !== expected.z ||
-            actual.w !== expected.w
-          )
-            return undefined;
-        }
-      }
       const after: readonly IDigitVariable["axis"][] = order.slice(
         order.indexOf(axis) + 1,
       );

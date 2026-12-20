@@ -6,4 +6,5 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 export interface IDigitFrame {
   point: IAutoMovieVector3;
   normal: IAutoMovieVector3;
+  forward?: IAutoMovieVector3;
 }

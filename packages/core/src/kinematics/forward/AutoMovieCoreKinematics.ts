@@ -30,7 +30,6 @@ import {
   type IAutoMovieConstraintError,
   type IAutoMovieExpression,
   type IAutoMovieExpressionJoint,
-  type IAutoMovieFitDigitToTarget,
   type IAutoMovieHelperBone,
   type IAutoMovieHelperPose,
   type IAutoMovieHumanVisemeWeights,
@@ -104,8 +103,6 @@ import { resolveCenterOfMass } from "../../internal/center-of-mass/resolveCenter
 import { resolveCenterOfMassFrequency } from "../../internal/center-of-mass/resolveCenterOfMassFrequency";
 import { resolveCenterOfMassFromRig } from "../../internal/center-of-mass/resolveCenterOfMassFromRig";
 import { resolveCenterOfMassPendulum } from "../../internal/center-of-mass/resolveCenterOfMassPendulum";
-import type { IDigitFit as IDigitFitOwner } from "../../internal/digit-reach/IDigitFit";
-import { prepareFitDigitToTarget as prepareFitDigitToTargetOwner } from "../../internal/digit-reach/prepareFitDigitToTarget";
 import { clampExpressionWeight as clampExpressionWeightOwner } from "../../internal/expression-channels/clampExpressionWeight";
 import { expressionChannelWeights as expressionChannelWeightsOwner } from "../../internal/expression-channels/expressionChannelWeights";
 import { prepareResolveExpressionJoints as prepareResolveExpressionJointsOwner } from "../../internal/expression-joints/prepareResolveExpressionJoints";
@@ -692,47 +689,6 @@ export namespace AutoMovieCoreKinematics {
   ): number {
     return clinicalDeviationOwner(joint);
   }
-
-  /**
-   * Prepare a digit fit using its clinical joints within range of motion.
-   *
-   * The point goal takes priority over optional normal alignment and the
-   * middle-to-distal flexion ratio. With a normal and `plane`, plane
-   * distance and normal alignment take priority over position in the plane.
-   * The normal error measures the chord between the two unit directions.
-   * Normal and ratio errors use the effector offset length as their lever.
-   *
-   * The descent starts from the posed digit. It tries the middle of the ranges
-   * when the first solve misses its primary tolerance or satisfies a point
-   * goal with the normal facing away. If the same problem persists, a
-   * projected coordinate step can give the descent a better starting pose.
-   * Each trial is projected before measurement. Independent clinical intervals
-   * use analytic world columns from the accepted trial's forward kinematics.
-   * Coupled projections and unverified conventions use feasible differences.
-   *
-   * Supply a rig prepared from the same skeleton and clinical convention to
-   * reuse its forward kinematics. An optional positive `rate`, in degrees
-   * per metre, eases the positional goal near full extension. The returned
-   * residual measures distance from the original point or plane in metres.
-   *
-   * @param input The fixed rig, joint list and effector.
-   * @returns The reader of a current pose and a world goal.
-   * @throws {Error} If the joint list is empty, the rate is nonpositive,
-   *   or a required bone cannot be resolved.
-   */
-  export function prepareFitDigitToTarget(
-    input: IDigitFit,
-  ): (
-    posed: IAutoMoviePose,
-    target: IAutoMovieVector3,
-    normal?: IAutoMovieVector3,
-    plane?: boolean,
-  ) => IAutoMovieFitDigitToTarget.IResult {
-    return prepareFitDigitToTargetOwner(input);
-  }
-
-  /** What a digit's fit is fixed to: all but the pose and its goal. */
-  export type IDigitFit = IDigitFitOwner;
 
   /**
    * Prepare the feasible swivels of a chain's root joint: the intervals of the swivel
