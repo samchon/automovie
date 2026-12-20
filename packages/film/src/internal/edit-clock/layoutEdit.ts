@@ -133,7 +133,7 @@ export function layoutEdit(
         subtractTime(played, addTime(exactSeconds(previous.outOffset), exactSeconds(transition.inOffset))).n < 0n)
       fault(i, "transition", transition, "Three pictures would be active together.", "Keep consecutive blends disjoint.");
     spans.push({
-      start, end: cursor, activeStart, activeEnd, offset, speed, origin: source.start,
+      start, end: cursor, activeStart, activeEnd, offset, speed, origin: source.start, markers: source.markers ?? [],
       entry: {
         type: "play", entryId, filler: null, start: displayTime(start), end: displayTime(cursor),
         activeStart: displayTime(activeStart), activeEnd: displayTime(activeEnd),

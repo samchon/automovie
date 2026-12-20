@@ -1,8 +1,9 @@
-import type { IAutoMovieSequenceDisplay } from "@automovie/interface";
+import type { IAutoMovieEditorialMarker, IAutoMovieSequenceDisplay } from "@automovie/interface";
 
 import type { IRatio } from "./IRatio";
 
 export interface ISpan {
+  readonly markers?: readonly IAutoMovieEditorialMarker[];
   readonly entry: IAutoMovieSequenceDisplay.IEntry;
   readonly start: IRatio;
   readonly end: IRatio;

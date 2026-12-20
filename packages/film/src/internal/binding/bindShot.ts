@@ -80,5 +80,16 @@ export function bindShot(
     events.push({ id: event.id, second });
   }
   if (!start || !end || errors.length) return { success: false, value: null, errors };
-  return { success: true, value: { ...projected.value, range: { start, end, events } } };
+  const markers: NonNullable<typeof shot.editorialMarkers> = shot.editorialMarkers ?? [];
+  const markerIds: Set<string> = new Set();
+  const duration: number = displayTime(subtractTime(end, start));
+  for (const [i, marker] of markers.entries()) {
+    if (markerIds.has(marker.id) || !marker.label.trim() ||
+      !(marker.startSeconds >= 0 && marker.startSeconds < duration &&
+        marker.endSeconds >= marker.startSeconds && marker.endSeconds <= duration))
+      fault(["editorialMarkers", i], marker.id, "A marker must be unique, labelled and inside the shot.");
+    markerIds.add(marker.id);
+  }
+  if (errors.length) return { success: false, value: null, errors };
+  return { success: true, value: { ...projected.value, range: { start, end, events, markers } } };
 }

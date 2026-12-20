@@ -7,8 +7,10 @@ import type { ISpan } from "./ISpan";
 import { activeSpans } from "./activeSpans";
 import { addTime } from "./addTime";
 import { displayTime } from "./displayTime";
+import { editMetadata } from "./editMetadata";
 import { frameTime } from "./frameTime";
 import { localTime } from "./localTime";
+import { pictureIdentity } from "./pictureIdentity";
 
 export function scheduleEdit(edit: IEdit): ReturnType<IAutoMovieCompilerFilm["schedule"]> {
   if (edit.count > 0xffffffff)
@@ -28,8 +30,9 @@ export function scheduleEdit(edit: IEdit): ReturnType<IAutoMovieCompilerFilm["sc
       sources.push({ entryId: span.entry.entryId, shotId: span.entry.play.shotId,
         shotSecond: displayTime(second), filmSecond: displayTime(addTime(span.origin, second)) });
     }
-    frames.push({ index, productionSecond: displayTime(t), sources,
+    const { live, shown } = pictureIdentity(active, t, false);
+    frames.push({ index, productionSecond: displayTime(t), sources, live, shown,
       entries: active[1] ? [first, active[1].entry.entryId] : [first] });
   }
-  return { success: true, value: { rate: edit.display.rate, frames, terminal: edit.display.duration } };
+  return { success: true, value: { rate: { ...edit.display.rate }, frames, terminal: edit.display.duration, ...editMetadata(edit) } };
 }

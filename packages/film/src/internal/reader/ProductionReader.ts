@@ -13,8 +13,7 @@ import { addTime } from "../edit-clock/addTime";
 import { displayTime } from "../edit-clock/displayTime";
 import { frameTime } from "../edit-clock/frameTime";
 import { localTime } from "../edit-clock/localTime";
-import { scaleTime } from "../edit-clock/scaleTime";
-import { subtractTime } from "../edit-clock/subtractTime";
+import { pictureIdentity } from "../edit-clock/pictureIdentity";
 import type { IShotReader } from "./IShotReader";
 import { editInstant } from "./editInstant";
 
@@ -23,6 +22,10 @@ export class ProductionReader implements IAutoMovieProductionReader {
   public readonly sequenceId: string;
   public readonly rate: IAutoMovieProductionFrameRate;
   public readonly duration: number;
+
+  public get layout(): IAutoMovieProductionReader["layout"] {
+    return structuredClone(this.bound.edit.display);
+  }
 
   public constructor(
     public readonly bound: IBoundEdit,
@@ -45,6 +48,21 @@ export class ProductionReader implements IAutoMovieProductionReader {
     return this.at(second);
   }
 
+  public layer(entryId: string, second: number): ReturnType<IAutoMovieProductionReader["layer"]> {
+    const span: ISpan | undefined = this.bound.edit.spans.find((item: ISpan): boolean => item.entry.entryId === entryId);
+    if (!Number.isFinite(second) || !span?.entry.play)
+      return refuse("film.layer", "presentation", ["entryId"], entryId, "A known play and finite shutter time",
+        "There is no picture for this request.", "Select a play and specify a finite time.");
+    const before: boolean = second < span.entry.activeStart;
+    const after: boolean = second >= span.entry.activeEnd;
+    const time: IRatio = before ? span.activeStart : after ? span.activeEnd : editInstant(this.bound.edit, second);
+    const local: IRatio = localTime(span, time);
+    const view: IFilmResult<IAutoMovieFilmView> = this.plays.get(entryId)!.read(
+      displayTime(addTime(span.origin, local)), before ? "right" : after ? "left" : undefined);
+    return view.success ? { success: true, value: { type: "play", entryId,
+      view: structuredClone({ ...view.value, shotSecond: displayTime(local) }) } } : view;
+  }
+
   public present(second: number, side: AutoMovieCompilerSide): ReturnType<IAutoMovieProductionReader["present"]> {
     return this.at(second, side);
   }
@@ -64,8 +82,9 @@ export class ProductionReader implements IAutoMovieProductionReader {
     const active: ISpan[] = activeSpans(this.bound.edit, time, side === "left");
     const productionSecond: number = displayTime(time);
     const first: ISpan = active[0]!;
+    const { live, shown, weights } = pictureIdentity(active, time, side === "left");
     if (first.entry.type === "gap") return { success: true, value: {
-      productionSecond, picture: { type: "gap", entryId: first.entry.entryId, filler: { ...first.entry.filler } },
+      productionSecond, live, shown, picture: { type: "gap", entryId: first.entry.entryId, filler: { ...first.entry.filler } },
     } };
     const layers: IAutoMovieFilmLayer[] = [];
     for (const span of active) {
@@ -77,13 +96,10 @@ export class ProductionReader implements IAutoMovieProductionReader {
       layers.push({ type: "play", entryId, view: structuredClone({ ...view.value, shotSecond: displayTime(local) }) });
     }
     const outgoing: IAutoMovieFilmLayer = layers[0]!;
-    if (layers.length === 1) return { success: true, value: { productionSecond, picture: outgoing } };
-    const begin: IRatio = active[1]!.activeStart;
-    const duration: IRatio = subtractTime(first.activeEnd, begin);
-    const progress: number = displayTime(scaleTime(subtractTime(time, begin), { n: duration.d, d: duration.n }));
-    return { success: true, value: { productionSecond, picture: {
+    if (layers.length === 1) return { success: true, value: { productionSecond, live, shown, picture: outgoing } };
+    return { success: true, value: { productionSecond, live, shown, picture: {
       type: "blend", outgoing, incoming: layers[1]!, kind: first.entry.play.transition!.kind,
-      weights: [1 - progress, progress],
+      weights,
     } } };
   }
 }
