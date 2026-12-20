@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. It returns a mutual record casting `initiator` and `receiver` of one authored grappling scene, each performing `grapple` with the same scene, lead side and result.
+Both roles share the accent but retain separate blocking choices.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It calls `src/internal/coupled-choreography/humanCoupledGrappling.ts#humanCoupledGrappling`, which builds literal role-action records and copies the authored scene parameters with the partner cast; no throw or posture is computed in the record, and the Motion compiler executes the declared grapple action.
+The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanSocial.grappling: Motion template. It returns a mutual record casting `initiator` and `receiver` of one authored grappling scene, each performing `grapple` with the same scene, lead side and result. The feature case `grappling-stage-seoi-nage` in `packages/motions/src/executable/cases/feature/grapplingFeatures.ts` casts `a` as initiator and `b` as receiver, on marks 1 m apart, through the record with the scene `{ kind: "seoiNage", outcome: "complete" }`, and plays each role's `AutoMovieMotionHumanGrappling.grapple` with `AutoMovieMotionHumanChain.together`. It requires each actor's `accent` to come no later than that actor's `settled`. It does not read the turn, the dip or the receiver's settle on the back.
+AutoMovieMotionHumanSocial.grappling requests this outcome. AutoMovieMotionHumanSocial.test.ts covers group program admission, paired rims, wrist assignment and arm counts. Each displayed outcome still requires playback verification.

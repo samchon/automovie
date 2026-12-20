@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. It plays the helped person in a supported walk, composing the two-arm drape goals with a straight walk through the mutual support-walk family; `src/internal/coupled-choreography/playSupportedWalk.ts#playSupportedWalk` builds the `Reach.both` drape arms and calls `performSupportWalk`.
+The walker rests one forearm on each helper and leads the route.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The `playSupportedWalk` helper only wraps each helper's `supportWalkDrape` goal in an arm stage and passes the cast, duration and limbs to `src/internal/coupled-choreography/performSupportWalk.ts#performSupportWalk`. The Motion compiler solves the drape, walk and contacts.
+The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanSocial.supportedWalk: Motion template. It plays the helped person in a supported walk, composing the two-arm drape goals with a straight walk through the mutual support-walk family; `src/internal/coupled-choreography/playSupportedWalk.ts#playSupportedWalk` builds the `Reach.both` drape arms and calls `performSupportWalk`. The feature case `social-support-walk` in `packages/motions/src/executable/cases/feature/socialFeatures.ts` plays `supportedWalk` for `a` between two helpers standing 0.5 m to each side, as `AutoMovieMotionHumanSocial.supportWalk()` casts it. It requires `a`'s `drape` to come no later than `a`'s `walk`. It does not read the wrists on the helpers' shoulders or the 0.82 m/s pace.
+AutoMovieMotionHumanSocial.supportedWalk requests this outcome. AutoMovieMotionHumanSocial.test.ts covers group program admission, paired rims, wrist assignment and arm counts. Each displayed outcome still requires playback verification.

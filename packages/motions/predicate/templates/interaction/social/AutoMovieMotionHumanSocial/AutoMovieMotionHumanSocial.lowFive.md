@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. It plays one role of a low five at hip height by setting the meeting kind to the low variant and composing the shared palm contact, responder strike and hand shape through the high-five family; `src/internal/coupled-choreography/humanSocialLowFive.ts#humanSocialLowFive` calls `playHighFive`.
+Both palms reach the negotiated low meeting.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The `humanSocialLowFive` helper only supplies `kind: "low"` and the action name before `src/internal/partner-contact/playHighFive.ts#playHighFive` builds the declaration. The Motion compiler computes the meeting place, strike and timing.
+The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanSocial.lowFive: Motion template. It plays one role of a low five at hip height by setting the meeting kind to the low variant and composing the shared palm contact, responder strike and hand shape through the high-five family; `src/internal/coupled-choreography/humanSocialLowFive.ts#humanSocialLowFive` calls `playHighFive`. The feature case `social-lowFive` in `packages/motions/src/executable/cases/feature/socialFeatures.ts` has `a` and `b`, 0.6 m apart face to face, each stand and `lowFive` the other with `AutoMovieMotionHumanChain.together`. It requires `a`'s `meet` to come no later than `a`'s `rebound`, `a`'s and `b`'s `meet` to fall on the same second, and both right `palm` sockets to meet within the shared site tolerance at `meet`. It does not read the hip height or which palm faces up.
+AutoMovieMotionHumanSocial.lowFive requests this outcome. AutoMovieMotionHumanSocial.test.ts covers group program admission, paired rims, wrist assignment and arm counts. Each displayed outcome still requires playback verification.

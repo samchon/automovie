@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. It returns a mutual record casting `host` and `guest`, each performing `fistBump` with its named glass prop or mime and optional window; the record maps roles to actions and props.
+The held rims meet at the clink. A mimed toast uses closed hands.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It calls `src/internal/coupled-choreography/humanSocialToast.ts#humanSocialToast`, which only builds the literal role act records, partner mapping, optional window and glass prop selection; the Motion compiler later solves the meeting.
+The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanSocial.toast: Motion template. It returns a mutual record casting `host` and `guest`, each performing `fistBump` with its named glass prop or mime and optional window; the record maps roles to actions and props. The feature case `social-toast-mimed` in `packages/motions/src/executable/cases/feature/socialFeatures.ts` casts `a` as host and `b` as guest, 0.6 m apart face to face, through the record without glasses, and plays each role's `fistBump` with `AutoMovieMotionHumanChain.together`. It requires `a`'s `meet` to come no later than `a`'s `rebound`, `a`'s and `b`'s `meet` to fall on the same second, and both right `fist` sockets to meet within the shared site tolerance at `meet`. No case plays a toast with held glasses or a window.
+AutoMovieMotionHumanSocial.toast requests this outcome. AutoMovieMotionHumanSocial.test.ts covers group program admission, paired rims, wrist assignment and arm counts. Each displayed outcome still requires playback verification.

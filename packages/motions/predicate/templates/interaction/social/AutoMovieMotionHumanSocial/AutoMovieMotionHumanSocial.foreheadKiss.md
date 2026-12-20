@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. It composes a kiss on the partner's forehead by forwarding the occurrence to `AutoMovieMotionHumanTouch.kiss` with the region fixed to `forehead`; the kiss helper declares the head approach, contact and part layers.
+The mouth follows the forehead through the hold.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It calls `src/internal/coupled-choreography/humanSocialForeheadKiss.ts#humanSocialForeheadKiss`, which only sets the literal `forehead` region and delegates to `AutoMovieMotionHumanTouch.kiss`. The Motion compiler computes the motion and timing.
+The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanSocial.foreheadKiss: Motion template. It composes a kiss on the partner's forehead by forwarding the occurrence to `AutoMovieMotionHumanTouch.kiss` with the region fixed to `forehead`; the kiss helper declares the head approach, contact and part layers. The feature case `social-foreheadKiss` in `packages/motions/src/executable/cases/feature/socialFeatures.ts` has `a` stand and `foreheadKiss` `b`, who stands 0.45 m ahead facing `a`. It requires `ready` to come no later than `relax`, and `a`'s mouth to meet `b`'s forehead within the shared site tolerance from `ready` to `relax`.
+AutoMovieMotionHumanSocial.foreheadKiss requests this outcome. AutoMovieMotionHumanSocial.test.ts covers group program admission, paired rims, wrist assignment and arm counts. Each displayed outcome still requires playback verification.

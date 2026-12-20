@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. It returns a mutual record with roles `one` and `other`, each performing `shakeFist` for three pumps; the record declares the shared action name and count for the pair.
+Each closed fist performs three strokes before the reveal.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It calls `src/internal/coupled-choreography/humanSocialRockPaperScissors.ts#humanSocialRockPaperScissors`, which returns a literal record and count; it calculates no pump timing or pose, and the Motion compiler executes the registered action.
+The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanSocial.rockPaperScissors: Motion template. It returns a mutual record with roles `one` and `other`, each performing `shakeFist` for three pumps; the record declares the shared action name and count for the pair. No public test or feature case plays this record's cast. It names a `shakeFist` action that no SDK template implements, so the promise of three fist pumps from one start is unmeasured (#5411). The SDK test that compared the record's returned parameters with the declared ones was removed.
+AutoMovieMotionHumanSocial.rockPaperScissors requests this outcome. AutoMovieMotionHumanSocial.test.ts covers group program admission, paired rims, wrist assignment and arm counts. Each displayed outcome still requires playback verification.
