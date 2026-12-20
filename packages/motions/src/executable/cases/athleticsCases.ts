@@ -69,7 +69,7 @@ export function* athleticsCases(
     const compiler = new AutoMovieCompiler();
     try {
       const body = captureBody(input, location);
-      const sex = body.parameters.body.anatomy.sex;
+      const sex = body.parameters?.body.anatomy.sex;
       if (sex === undefined) throw new Error(`Missing declared sex for ${id}.`);
       const footLength = requireValue(compiler.model.product(body, { type: "bodyMeasure", name: "footLength" }));
       const { source, bodies: cast } = capturePerformance({

@@ -8,9 +8,13 @@ import type { IAutoMovieHumanPose } from "./rig/IAutoMovieHumanPose";
 import type { IAutoMovieHumanPreparedSkinJaw } from "./skin/IAutoMovieHumanPreparedSkinJaw";
 
 /** Shared identity for the polygon figure, fitted garments and detailed skin. */
-export interface IAutoMovieHumanInput extends IAutoMovieCompilerNode {
+export type IAutoMovieHumanInput = IIdentity & (
+  | { readonly parameters: IAutoMovieHumanInput.IParameters; readonly bones?: IAutoMovieHumanInput.IBones }
+  | { readonly parameters?: never; readonly bones: IAutoMovieHumanInput.IBones }
+);
+
+interface IIdentity extends IAutoMovieCompilerNode {
   readonly type: "human";
-  readonly parameters: IAutoMovieHumanInput.IParameters;
   /**
    * Independently measured body mass in kilograms.
    *
@@ -44,6 +48,50 @@ export interface IAutoMovieHumanInput extends IAutoMovieCompilerNode {
 }
 
 export namespace IAutoMovieHumanInput {
+  /**
+   * Independent rest and native postures. Each supplied posture replaces the
+   * absolute observations for that posture. Supply only one representation.
+   * Skeleton and joint queries require no face, section or skin measurements.
+   */
+  export interface IBones {
+    readonly T: readonly IAutoMovieHumanInput.IBone[];
+    readonly bind?: readonly IAutoMovieHumanInput.IBone[];
+    /**
+     * T-posture calipers in metres. Foot points are offsets from the Foot
+     * pivot in the same +X left, +Y up, +Z forward axes. The landmarks
+     * move with the ankle when an ancestor changes length or direction.
+     * Absolute observations retain their own frame and absolute points.
+     */
+    readonly sections?: Readonly<Partial<Record<AutoMovieHumanJointName, ICalipers>>>;
+  }
+
+  export type ICalipers = Pick<IObservation, "radius" | "section" | "wristRadius" | "foot">;
+
+  /**
+   * One directed anatomical station in metres, +X left, +Y up, +Z forward.
+   * Parent rest axes are parallel to the figure axes. The upper arm shares
+   * the scapula pivot and the subtalar joint shares the foot pivot. Author
+   * those stations once as upper arm and foot respectively.
+   */
+  export interface IBone extends Pick<IObservation, "joint" | "source"> {
+    /**
+     * Root position or branch origin relative to its parent's joint.
+     * Supply for hips, jaw, eyes, shoulders, upper legs, toes and the
+     * thumb, index, ring and little finger roots. Continuations start
+     * at the preceding endpoint, including neck, head, foot and middle finger.
+     */
+    readonly offset?: IAutoMovieVector3;
+    /** Nonzero direction to the next station or terminal tip. */
+    readonly direction: IAutoMovieVector3;
+    /**
+     * Distance to that station or tip in metres.
+     * @exclusiveMinimum 0
+     */
+    readonly length: number;
+    /** Transverse anatomical datum at the start of each path, transported along it. */
+    readonly transverse?: IAutoMovieVector3;
+  }
+
   /** Mass of one carrier, with uniform density within its registered solids. */
   export interface ISegmentMass {
     readonly bone: AutoMovieHumanoidBone;

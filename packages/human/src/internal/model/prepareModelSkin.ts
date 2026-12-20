@@ -32,7 +32,7 @@ export function prepareModelSkin(
     context: IAutoMovieCompilerQueryContext,
     key: IAutoMovieCompilerContentKey<readonly IAutoMovieHumanInput.IObservation[]>,
   ) => IAutoMovieResult<IAutoMovieHumanSharedSkeleton, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null>,
-  readAppearance?: (parameters: IAutoMovieCompilerQueryContext.IProjection<IAutoMovieHumanInput.IParameters>) => void,
+  readAppearance?: (parameters: IAutoMovieCompilerQueryContext.IProjection<IAutoMovieHumanInput["parameters"]>) => void,
 ): IAutoMovieResult<IAutoMovieModelProducts.ISkinPreparation, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
   const producer: string = "human.skinPreparation";
   const scope: readonly IAutoMovieCompilerOwner[] = typeof source !== "string" && "target" in source
@@ -56,11 +56,18 @@ export function prepareModelSkin(
     errors: [humanFinding(producer, "reference", ["human"], "a registered Human", "Unknown wearer.", id)],
   };
   const resolved = calibration.admit(context, human);
-  const observations: readonly IAutoMovieHumanInput.IObservation[] = human.field("observations")?.value ?? [];
-  const rig = observations.length ? skeleton(context, {
-    type: "content", input: humanRigObservations(observations, "T"),
+  if (!resolved.success && !human.child("parameters")) return resolved;
+  const rest = calibration.stations(context, human, "T");
+  const original = calibration.stations(context, human, "bind");
+  if (!rest.success || !original.success) return {
+    success: false, value: null,
+    errors: [...(!resolved.success ? resolved.errors : []), ...(!rest.success ? rest.errors : []),
+      ...(!original.success ? original.errors : [])],
+  };
+  const rig = human.child("bones") || human.child("observations")?.child(0) ? skeleton(context, {
+    type: "content", input: humanRigObservations(rest.value, "T"),
   }) : undefined;
-  const native: IAutoMovieHumanInput.IObservation[] = humanRigObservations(observations, "bind");
+  const native: IAutoMovieHumanInput.IObservation[] = humanRigObservations(original.value, "bind");
   const bind: ReturnType<typeof humanBindPaths> | undefined = native.length ? humanBindPaths(native) : undefined;
   const errors: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] = [];
   if (bind && !bind.success) {
