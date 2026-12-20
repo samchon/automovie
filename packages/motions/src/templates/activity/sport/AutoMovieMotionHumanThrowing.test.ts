@@ -47,7 +47,7 @@ test("the catch reads the same named launch for its clock and its two palms", ()
     },
   });
   assert.deepEqual(receiver.binding?.timing, {
-    names: { end: "secured" },
+    names: { end: "held" },
     phases: [
       {
         name: "approach", fixed: true, event: false,

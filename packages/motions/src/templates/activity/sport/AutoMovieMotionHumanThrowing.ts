@@ -205,7 +205,7 @@ export namespace AutoMovieMotionHumanThrowing {
             },
             { name: "contact", length: props.give, fixed: true },
           ],
-          names: { end: "secured" },
+          names: { end: "held" },
         },
         operands: {
           catch: props.hand === undefined
