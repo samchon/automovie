@@ -6,7 +6,7 @@ The photographPlaying declaration brings the photograph and its grip, screen, su
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The compiler resolves the live frames and hand path on the authored clock.
+The compiler resolves the live frames and hand path on the authored clock. Without an authored side the camera holder selects the screen, lens and support operations together.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

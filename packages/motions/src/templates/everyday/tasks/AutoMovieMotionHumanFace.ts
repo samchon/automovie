@@ -166,31 +166,49 @@ export namespace AutoMovieMotionHumanFace {
     return play("selfie", p, "atCamera", 0, entry(p.hand, p.prop), [display(p)]);
   }
 
+  /** The author may leave the operating side to the actual camera grip. */
+  export interface IPhotograph extends IVisit {
+    prop: string;
+    hand?: AutoMovieHumanSide;
+    target: Target;
+  }
+
   /** Hold the screen at the nose bridge and aim the lens while supporting the camera. */
-  export function photograph(p: Hand & { prop: string; target: Target }): IPlay {
+  export function photograph(p: IPhotograph): IPlay {
     const { hand, prop, target } = p;
-    const other = hand === "left" ? "right" : "left";
-    return play("photograph", p, "atCamera", 0, { held: [{ prop, side: hand }], free: [other] }, [
-      reach(hand, { type: "held", prop, site: "screen" }, { type: "site", site: "noseBridge" }, "contact"),
-      AutoMovieMotionHumanLook.aim<string>({
-        effector: { type: "held", prop, site: "lens" }, target,
-        axis: { x: 0, y: 1, z: 0 }, root: hand === "left" ? "leftHand" : "rightHand",
-        start: "start", end: "end",
-        rise: { start: "start", end: "ready" }, fall: { start: "relax", end: "end" },
-      }),
-      AutoMovieMotionHumanGrip.on<string>({
-        side: other, target: { type: "site", entity: prop, site: "support" },
-        time: "ready", release: "relax", back: "end",
-      }),
-    ]);
+    const by = { type: "holder", prop } as const;
+    function camera(side: AutoMovieHumanSide): readonly [Operation, Operation, Operation] {
+      const other = side === "left" ? "right" : "left";
+      return [
+        reach(side, { type: "held", prop, site: "screen" }, { type: "site", site: "noseBridge" }, "contact"),
+        AutoMovieMotionHumanLook.aim<string>({
+          effector: { type: "held", prop, site: "lens" }, target,
+          axis: { x: 0, y: 1, z: 0 }, root: side === "left" ? "leftHand" : "rightHand",
+          start: "start", end: "end",
+          rise: { start: "start", end: "ready" }, fall: { start: "relax", end: "end" },
+        }),
+        AutoMovieMotionHumanGrip.on<string>({
+          side: other, target: { type: "site", entity: prop, site: "support" },
+          time: "ready", release: "relax", back: "end",
+        }),
+      ];
+    }
+    if (hand !== undefined)
+      return play("photograph", p, "atCamera", 0, {
+        held: [{ prop, side: hand }], free: [hand === "left" ? "right" : "left"],
+      }, camera(hand));
+    const left = camera("left");
+    const right = camera("right");
+    return play("photograph", p, "atCamera", 0, { held: [{ prop }] },
+      left.map((part, index) => ({ type: "sided", by, left: part, right: right[index]! })));
   }
 
   /** Keep the lens target and the supporting handle available to the preceding pickup. */
-  export function photographPlaying(p: Hand & { prop: string; target: Target }) {
+  export function photographPlaying(p: IPhotograph) {
     return {
       ...photograph(p),
       presentation: {
-        prop: p.prop, side: p.hand, handle: "grip", point: "screen",
+        prop: p.prop, ...(p.hand === undefined ? {} : { side: p.hand }), handle: "grip", point: "screen",
         aim: { site: "lens", target: p.target }, other: "support",
       },
     };
