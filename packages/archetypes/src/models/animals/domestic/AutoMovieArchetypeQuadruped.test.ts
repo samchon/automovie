@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { inspectArchetypeKindSelection } from "../../../executable/cases/internal/inspectArchetypeKindSelection";
-import { assertArchetypeRefused } from "../../../internal/test/archetypes/assertArchetypeRefused";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { QUADRUPED_INPUTS } from "../../../executable/cases/internal/QUADRUPED_INPUTS";
 import { AutoMovieArchetypeHorse } from "../equine/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypePony } from "../equine/AutoMovieArchetypePony";
 import { AutoMovieArchetypeCamel } from "../wildlife/AutoMovieArchetypeCamel";
@@ -15,45 +15,23 @@ import { AutoMovieArchetypeMule } from "./AutoMovieArchetypeMule";
 import { AutoMovieArchetypeOx } from "./AutoMovieArchetypeOx";
 import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 
-/** The masses the shared quadruped kind cases state for a dog, an ox and a camel. */
-const DOG = 23;
-const OX = 300;
-const CAMEL = 450;
-
-/** The family that builds each kind on its own. */
-const OWN: Readonly<
-  Record<
-    AutoMovieArchetypeQuadruped.Kind,
-    (seed: number) => AutoMovieArchetype.IAdmission<AutoMovieArchetype>
-  >
-> = {
-  horse: (seed) => AutoMovieArchetypeHorse.create({}, seed),
-  pony: (seed) => AutoMovieArchetypePony.create({}, seed),
-  donkey: (seed) => AutoMovieArchetypeDonkey.create({}, seed),
-  mule: (seed) => AutoMovieArchetypeMule.create({}, seed),
-  dog: (seed) => AutoMovieArchetypeDog.create({ mass: DOG }, seed),
-  cat: (seed) => AutoMovieArchetypeCat.create({}, seed),
-  ox: (seed) => AutoMovieArchetypeOx.create({ mass: OX }, seed),
-  camel: (seed) => AutoMovieArchetypeCamel.create({ mass: CAMEL }, seed),
-  deer: (seed) => AutoMovieArchetypeDeer.create({}, seed),
+const OWN = {
+  horse: (seed: number) => AutoMovieArchetypeHorse.create(QUADRUPED_INPUTS.horse, seed),
+  pony: (seed: number) => AutoMovieArchetypePony.create(QUADRUPED_INPUTS.pony, seed),
+  donkey: (seed: number) => AutoMovieArchetypeDonkey.create(QUADRUPED_INPUTS.donkey, seed),
+  mule: (seed: number) => AutoMovieArchetypeMule.create(QUADRUPED_INPUTS.mule, seed),
+  dog: (seed: number) => AutoMovieArchetypeDog.create(QUADRUPED_INPUTS.dog, seed),
+  cat: (seed: number) => AutoMovieArchetypeCat.create(QUADRUPED_INPUTS.cat, seed),
+  ox: (seed: number) => AutoMovieArchetypeOx.create(QUADRUPED_INPUTS.ox, seed),
+  camel: (seed: number) => AutoMovieArchetypeCamel.create(QUADRUPED_INPUTS.camel, seed),
+  deer: (seed: number) => AutoMovieArchetypeDeer.create(QUADRUPED_INPUTS.deer, seed),
 };
-
-/** The selector's params for one kind, with the mass a dog, an ox and a camel need. */
-function params(kind: AutoMovieArchetypeQuadruped.Kind): AutoMovieArchetypeQuadruped.IParams {
-  const masses: Partial<Record<AutoMovieArchetypeQuadruped.Kind, number>> = {
-    dog: DOG,
-    ox: OX,
-    camel: CAMEL,
-  };
-  const mass: number | undefined = masses[kind];
-  return (mass === undefined ? { kind } : { kind, mass }) as AutoMovieArchetypeQuadruped.IParams;
-}
 
 test("builds each kind as that kind's own family builds it from the same seed", (): void => {
   assert.deepEqual(
     inspectArchetypeKindSelection(
       AutoMovieArchetypeQuadruped.KINDS,
-      (kind, seed) => AutoMovieArchetypeQuadruped.create(params(kind), seed),
+      (kind, seed) => AutoMovieArchetypeQuadruped.create(QUADRUPED_INPUTS[kind], seed),
       OWN,
     ),
     [],
@@ -61,14 +39,13 @@ test("builds each kind as that kind's own family builds it from the same seed", 
 });
 
 test("refuses an undocumented kind, offering the documented kinds", (): void => {
-  assertArchetypeRefused(
-    AutoMovieArchetypeQuadruped.create(
-      { kind: "zebra" } as unknown as AutoMovieArchetypeQuadruped.IParams,
-      1,
-    ),
-    {
-      axis: "kind",
-      feasible: { kind: "alternatives", values: [...AutoMovieArchetypeQuadruped.KINDS] },
-    },
-  );
+  const input = { ...QUADRUPED_INPUTS.dog };
+  Reflect.set(input, "kind", "zebra");
+  const result = compiler.model.compile(AutoMovieArchetypeQuadruped.create(input, 1));
+  assert.ok(!result.success);
+  const issue = result.errors.find(({ segments }) => segments.includes("kind"));
+  assert.equal(issue?.value, "zebra");
+  assert.deepEqual(issue?.feasible, {
+    kind: "alternatives", values: [...AutoMovieArchetypeQuadruped.KINDS],
+  });
 });

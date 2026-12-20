@@ -1,24 +1,22 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { test } from "vitest";
 
+import { EQUID_INPUTS } from "../../../executable/cases/internal/EQUID_INPUTS";
+import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeMule } from "./AutoMovieArchetypeMule";
 
-describe("AutoMovieArchetypeMule profile", (): void => {
-  test("keeps the read figures and mass and transfers the sex's ear donor", (): void => {
-    for (const sex of ["female", "male"] as const) {
-      const figures = AutoMovieArchetypeMule.MEASURES[sex];
-      const profile = AutoMovieArchetypeMule.profile(figures, sex);
-      assert.equal(profile.archetype, AutoMovieArchetypeMule.ARCHETYPE);
-      assert.equal(profile.names.saddle, "saddle mule");
-      assert.deepEqual(profile.figures, figures);
-      assert.equal(profile.mass, figures.mass);
-    }
-    const female = AutoMovieArchetypeMule.profile(AutoMovieArchetypeMule.MEASURES.female, "female");
-    const male = AutoMovieArchetypeMule.profile(AutoMovieArchetypeMule.MEASURES.male, "male");
-    assert.notDeepEqual(female.body.head.ears, male.body.head.ears);
-    assert.deepEqual(
-      AutoMovieArchetypeMule.profile(AutoMovieArchetypeMule.MEASURES.female).body.head.ears,
-      female.body.head.ears,
-    );
-  });
+test("preserves both measured mule cohorts without assigning ears from sex", () => {
+  for (const sex of ["female", "male"] as const) {
+    const figures = AutoMovieArchetypeMule.MEASURES[sex];
+    const declaration = AutoMovieArchetypeMule.create({ ...EQUID_INPUTS.mule, ...figures });
+    const { model } = requireArchetypeFixture(compiler.model.compile(declaration));
+    assert.equal(model.archetype, AutoMovieArchetypeMule.ARCHETYPE);
+    assert.equal(model.dimensions.withersHeight, figures.withersHeight);
+    assert.equal(model.dimensions.girth, figures.girth);
+    assert.equal(model.properties.mass, figures.mass);
+    assert.equal(model.dimensions.earWidth, EQUID_INPUTS.mule.body.head.ears === undefined
+      ? undefined : EQUID_INPUTS.mule.body.head.ears.width * figures.withersHeight);
+    assert.ok(model.affordances.some(({ id }) => id === "saddle"));
+  }
 });

@@ -6,7 +6,7 @@ import { AutoMovieArchetypeHorse } from "../../models/animals/equine/AutoMovieAr
 import { AutoMovieArchetypePony } from "../../models/animals/equine/AutoMovieArchetypePony";
 import { AutoMovieArchetypeCamel } from "../../models/animals/wildlife/AutoMovieArchetypeCamel";
 import { AutoMovieArchetypeDeer } from "../../models/animals/wildlife/AutoMovieArchetypeDeer";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { EQUID_INPUTS } from "../cases/internal/EQUID_INPUTS";
 import type { ArchetypeCaptureSubjectFactory } from "./capture-subjects/ArchetypeCaptureSubjectFactory";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
 import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
@@ -22,10 +22,18 @@ export function archetypeCaptureQuadrupeds(): Readonly<
   return {
     "canonical-quadrupeds": (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
-        horse: requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "both" })),
-        pony: requireArchetypeFixture(AutoMovieArchetypePony.create({ tack: "both" })),
-        donkey: requireArchetypeFixture(AutoMovieArchetypeDonkey.create({ tack: "both" })),
-        mule: requireArchetypeFixture(AutoMovieArchetypeMule.create({ tack: "both" })),
+        horse: AutoMovieArchetypeHorse.create({
+          ...EQUID_INPUTS.horse, ...EQUID_INPUTS.equipment.both, mass: 665,
+        }),
+        pony: AutoMovieArchetypePony.create({
+          ...EQUID_INPUTS.pony, ...EQUID_INPUTS.equipment.both, mass: 245,
+        }),
+        donkey: AutoMovieArchetypeDonkey.create({
+          ...EQUID_INPUTS.donkey, ...EQUID_INPUTS.equipment.both, mass: 375,
+        }),
+        mule: AutoMovieArchetypeMule.create({
+          ...EQUID_INPUTS.mule, ...EQUID_INPUTS.equipment.both, mass: 305,
+        }),
         dog: AutoMovieArchetypeDog.create({ location: { file: "src/executable/internal/archetypeCaptureQuadrupeds.ts", line: 29, column: 14 },
             ...AutoMovieArchetypeDog.REFERENCE,
             cohort: "pet", tempo: 0,

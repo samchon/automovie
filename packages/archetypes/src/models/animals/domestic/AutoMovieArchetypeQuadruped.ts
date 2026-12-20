@@ -33,6 +33,7 @@ export namespace AutoMovieArchetypeQuadruped {
     params: AutoMovieArchetypeQuadruped.IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance> {
+    const { kind, location, id } = params;
     switch (params.kind) {
       case "horse": return PRODUCERS.horse(params, seed);
       case "pony": return PRODUCERS.pony(params, seed);
@@ -44,6 +45,16 @@ export namespace AutoMovieArchetypeQuadruped {
       case "camel": return PRODUCERS.camel(params, seed);
       case "deer": return PRODUCERS.deer(params, seed);
     }
+    // Untyped callers can name an unknown species. Keep the supplied choice
+    // and all admissible alternatives for the compiler to diagnose.
+    return {
+      type: "model", location, id: id ?? "quadruped", name: "quadruped",
+      draw: {
+        family: "quadruped", units: {}, seed,
+        choices: { kind: { value: kind, options: Object.fromEntries(KINDS.map((key) => [key, {}])) } },
+      },
+      parts: [], physics: null,
+    };
   }
   /**
    * The animal species `create` builds, each by its own producer.

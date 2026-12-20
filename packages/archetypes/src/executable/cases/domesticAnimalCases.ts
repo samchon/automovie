@@ -1,3 +1,4 @@
+import { EQUID_INPUTS } from "./internal/EQUID_INPUTS";
 import { AutoMovieArchetypeDog } from "../../models/animals/domestic/AutoMovieArchetypeDog";
 import { AutoMovieArchetypeOx } from "../../models/animals/domestic/AutoMovieArchetypeOx";
 import { AutoMovieArchetypeCamel } from "../../models/animals/wildlife/AutoMovieArchetypeCamel";
@@ -63,11 +64,11 @@ export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
     refused: true,
   },
   "pony-default-builds": {
-    create: () => AutoMovieArchetypePony.create(),
+    create: () => AutoMovieArchetypePony.create(EQUID_INPUTS.pony),
     promises: [GROUND],
   },
   "donkey-default-builds": {
-    create: () => AutoMovieArchetypeDonkey.create(),
+    create: () => AutoMovieArchetypeDonkey.create(EQUID_INPUTS.donkey),
     promises: [GROUND],
   },
   "ox-roping-targets": {
