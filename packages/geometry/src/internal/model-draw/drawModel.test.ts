@@ -48,6 +48,15 @@ test("legacy provisional ranges cannot fix or narrow a measurement", (): void =>
   }).success);
 });
 
+test("constraints on arithmetic results are checked after resolving their inputs", (): void => {
+  const result: ReturnType<typeof drawModel> = drawModel({
+    ...box, fixed: { width: 2, height: 2 },
+    constraints: [{ terms: { sum: 1 }, maximum: 3, reason: "span" }],
+  });
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors[0]!.segments, ["constraints", 0]);
+});
+
 test("lesser spans retain units and both operands must be valid", (): void => {
   assert.deepEqual(modelArithmetic({ operator: "min", left: 3, right: { dimension: "depth" } },
     () => ({ value: 2, unit: "m" })), { value: 2, unit: "m" });

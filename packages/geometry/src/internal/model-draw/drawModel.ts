@@ -108,13 +108,6 @@ export function drawModel(draw: IAutoMovieModelDraw): IAutoMovieResult<
       refuse(["bands", name], error.message);
     }
   }
-  for (const row of rows) {
-    let total: number = 0;
-    for (const [name, factor] of Object.entries(row.terms).sort(compare))
-      if (factor) total += factor * values.get(name)!;
-    if (!(Number.isFinite(total) && total >= (row.minimum ?? -Infinity) && total <= (row.maximum ?? Infinity)))
-      refuse(["constraints", draw.constraints!.indexOf(row)], row.reason);
-  }
   for (const [name, law] of laws) {
     if (!law || values.has(name) || bands.has(name)) continue;
     try {
@@ -123,6 +116,15 @@ export function drawModel(draw: IAutoMovieModelDraw): IAutoMovieResult<
       if (!(error instanceof RangeError)) throw error;
       refuse(["laws", name], error.message);
     }
+  }
+  for (const [index, row] of (draw.constraints ?? []).entries()) {
+    const terms = Object.entries(row.terms).sort(compare);
+    if (terms.some(([name]) => !values.has(name) && inactive(draw.choices ?? {}, name))) continue;
+    let total: number = 0;
+    for (const [name, factor] of terms)
+      if (factor) total += factor * values.get(name)!;
+    if (!(Number.isFinite(total) && total >= (row.minimum ?? -Infinity) && total <= (row.maximum ?? Infinity)))
+      refuse(["constraints", index], row.reason);
   }
   return errors.length ? { success: false, value: null, errors } : { success: true, value: {
     dimensions: Object.fromEntries(values), provenance: {
