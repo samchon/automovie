@@ -1,4 +1,5 @@
-import { AutoMovieCoreKinematics } from "@automovie/core";
+import { prepareRenderRig } from "../skeletal-pose/prepareRenderRig";
+import { readRenderRig } from "../skeletal-pose/readRenderRig";
 import { AutoMovieGeometryMaterial, AutoMovieGeometryMeshInspectionOperations, AutoMovieGeometrySkinning } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -645,10 +646,10 @@ describe("skinned morph regions", (): void => {
     const pose: IAutoMoviePose = { skeleton: "tube-rig", root: null, joints: [{ bone: "spine", flexion: 50, abduction: null, twist: null }] };
     prepareApplyPose(built, model.skeleton!)(pose);
     built.object.updateMatrixWorld(true);
-    const resolve = AutoMovieCoreKinematics.prepareResolvePose(model.skeleton!);
-    const skinInto = AutoMovieGeometrySkinning.prepareSkinMeshInto(mesh, resolve({ skeleton: "tube-rig", root: null, joints: [] }));
+    const rig = prepareRenderRig({ skeleton: model.skeleton! });
+    const skinInto = AutoMovieGeometrySkinning.prepareSkinMeshInto(mesh, readRenderRig(rig, { pose: { skeleton: "tube-rig", root: null, joints: [] } }).bones);
     const expected: Float64Array = new Float64Array(mesh.positions.length);
-    skinInto(resolve(pose), expected, AutoMovieGeometrySkinning.prepareMorphTargetWeights(mesh.targets!)(pose));
+    skinInto(readRenderRig(rig, { pose: pose }).bones, expected, AutoMovieGeometrySkinning.prepareMorphTargetWeights(mesh.targets!)(pose));
     const sourceOf: Map<string, number> = new Map();
     for (let v: number = 0; v < mesh.positions.length / 3; ++v)
       sourceOf.set(mesh.positions.slice(3 * v, 3 * v + 3).map((x: number): string => Math.fround(x).toFixed(5)).join(), v);

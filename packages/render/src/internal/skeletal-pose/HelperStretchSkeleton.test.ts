@@ -1,4 +1,5 @@
-import { AutoMovieCoreKinematics } from "@automovie/core";
+import { prepareRenderRig } from "./prepareRenderRig";
+import { readRenderRig } from "./readRenderRig";
 import { AutoMovieGeometrySkinning } from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
@@ -114,9 +115,9 @@ function fixture(method: "linear" | "dual-quaternion"): IFixture {
   const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
   const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
   const drawn: PosedSkinnedMesh = instance.model.parts.get("skin") as PosedSkinnedMesh;
-  const resolve: ReturnType<typeof AutoMovieCoreKinematics.prepareResolvePose> = AutoMovieCoreKinematics.prepareResolvePose(RIG);
+  const rig = prepareRenderRig({ skeleton: RIG });
   const skin: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> = AutoMovieGeometrySkinning.prepareSkinMeshInto(
-    mesh, resolve(NEUTRAL), RIG.helpers,
+    mesh, readRenderRig(rig, { pose: NEUTRAL }).bones, RIG.helpers,
   );
   const positions: Float64Array = new Float64Array(mesh.positions.length);
   return {
@@ -124,7 +125,7 @@ function fixture(method: "linear" | "dual-quaternion"): IFixture {
     pose(pose: IAutoMoviePose): Float64Array {
       instance.applyPose(pose);
       instance.model.object.updateMatrixWorld(true);
-      return skin(resolve({ ...pose, root: null }), positions, undefined, pose.helpers);
+      return skin(readRenderRig(rig, { pose: { ...pose, root: null } }).bones, positions, undefined, pose.helpers);
     },
     dispose(): void {
       instance.dispose();

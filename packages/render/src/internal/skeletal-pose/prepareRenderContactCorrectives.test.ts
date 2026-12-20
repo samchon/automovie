@@ -2,7 +2,8 @@ import {
   AutoMovieGeometryImplicitSkinning,
   AutoMovieGeometrySkinning,
 } from "@automovie/geometry";
-import { AutoMovieCoreKinematics } from "@automovie/core";
+import { prepareRenderRig } from "./prepareRenderRig";
+import { readRenderRig } from "./readRenderRig";
 import type {
   IAutoMovieImplicitRegion,
   IAutoMovieMesh,
@@ -104,12 +105,11 @@ function poseOf(
 /** The CPU evaluator's surface, which motion and contact queries read. */
 function evaluate(model: IAutoMovieModel, pose: IAutoMoviePose): Float64Array {
   const mesh: IAutoMovieMesh = meshOf(model);
-  const resolve: ReturnType<typeof AutoMovieCoreKinematics.prepareResolvePose> =
-    AutoMovieCoreKinematics.prepareResolvePose(model.skeleton!);
+  const rig = prepareRenderRig({ skeleton: model.skeleton! });
   return AutoMovieGeometrySkinning.prepareSkinMeshInto(
     mesh,
-    resolve(poseOf(model, 0)),
-  )(resolve(pose), new Float64Array(mesh.positions.length));
+    readRenderRig(rig, { pose: poseOf(model, 0) }).bones,
+  )(readRenderRig(rig, { pose: pose }).bones, new Float64Array(mesh.positions.length));
 }
 
 /** Compare every drawn vertex with a surface, and return the drawn normals. */
@@ -341,9 +341,8 @@ describe("a drawn skin with a corrective network", (): void => {
       pairs: [[0, 1]],
       clearance: 0.00025,
     };
-    const resolve: ReturnType<typeof AutoMovieCoreKinematics.prepareResolvePose> =
-      AutoMovieCoreKinematics.prepareResolvePose(model.skeleton!);
-    const rest: IAutoMovieResolvedBone[] = resolve(poseOf(model, 0));
+    const rig = prepareRenderRig({ skeleton: model.skeleton! });
+    const rest: readonly IAutoMovieResolvedBone[] = readRenderRig(rig, { pose: poseOf(model, 0) }).bones;
     const folded: IAutoMoviePose = poseOf(model, 150);
     const expected: Float64Array = evaluate(model, folded);
     const projection: AutoMovieGeometryImplicitSkinning.IProjection =
@@ -354,7 +353,7 @@ describe("a drawn skin with a corrective network", (): void => {
         restPositions: mesh.positions,
         indices: mesh.indices,
         restNormals: mesh.normals,
-      })(resolve(folded), expected);
+      })(readRenderRig(rig, { pose: folded }).bones, expected);
     assert.ok(projection.vertices.length > 0);
     projection.vertices.forEach((v: number, i: number): void => {
       for (let k: number = 0; k < 3; ++k)

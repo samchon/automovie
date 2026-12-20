@@ -2,7 +2,8 @@ import {
   AutoMovieGeometryImplicitSkinning,
   AutoMovieGeometrySkinning,
 } from "@automovie/geometry";
-import { AutoMovieCoreKinematics } from "@automovie/core";
+import { prepareRenderRig } from "./prepareRenderRig";
+import { readRenderRig } from "./readRenderRig";
 import assert from "node:assert/strict";
 
 import type {
@@ -116,11 +117,9 @@ test("a folded polygon skin projects its driven rings independently and clears o
     ...neutral,
     joints: [{ bone: "spine", flexion: 150, abduction: null, twist: null }],
   };
-  const resolve: ReturnType<
-    typeof AutoMovieCoreKinematics.prepareResolvePose
-  > = AutoMovieCoreKinematics.prepareResolvePose(skeleton);
-  const rest: IAutoMovieResolvedBone[] = resolve(neutral);
-  const posed: IAutoMovieResolvedBone[] = resolve(bent);
+  const rig = prepareRenderRig({ skeleton: skeleton });
+  const rest: readonly IAutoMovieResolvedBone[] = readRenderRig(rig, { pose: neutral }).bones;
+  const posed: readonly IAutoMovieResolvedBone[] = readRenderRig(rig, { pose: bent }).bones;
   const weights: (number | undefined)[] =
     AutoMovieGeometrySkinning.prepareMorphTargetWeights(mesh.targets!)(bent);
   weights[2] = 0.5;

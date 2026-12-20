@@ -3,7 +3,7 @@ import {
   AutoMovieGeometryMotionSampling,
   AutoMovieGeometryQuaternion as Quaternion,
 } from "@automovie/geometry";
-import { AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieHumanoidRestFrame } from "@automovie/human";
 import { nclose, vclose } from "@automovie/config";
 
@@ -12,6 +12,7 @@ import type {
   IAutoMovieImportedNodeBoneMapping,
   IAutoMovieMotion,
   IAutoMovieMotionImport,
+  IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
@@ -48,12 +49,24 @@ function turn(x: number, y: number, z: number, degrees: number): IAutoMovieQuate
 /** Reads poses on the humanoid tables that clinical motion is written on. */
 function resolver(
   skeleton: IAutoMovieMotionImport.IPrepared["source"],
-): ReturnType<typeof AutoMovieCoreKinematics.prepareResolvePose> {
-  return AutoMovieCoreKinematics.prepareResolvePose(
-    skeleton,
-    AutoMovieGeometryHumanoidJointAxes,
-    AutoMovieHumanoidRestFrame,
-  );
+): (pose: IAutoMoviePose) => readonly IAutoMovieResolvedBone[] {
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  try {
+    const rig = compiler.motion.prepareRig({
+      skeleton,
+      jointAxes: AutoMovieGeometryHumanoidJointAxes,
+      restFrames: AutoMovieHumanoidRestFrame,
+    });
+    assert.ok(rig.success);
+    const reader = rig.value;
+    return (pose: IAutoMoviePose): readonly IAutoMovieResolvedBone[] => {
+      const sample = reader.read({ pose });
+      assert.ok(sample.success);
+      return sample.value.bones;
+    };
+  } finally {
+    compiler.close();
+  }
 }
 
 function prepare(
@@ -132,7 +145,7 @@ function deviation(
     const next: number | undefined = MOTION_FIXTURE_TIMES[key + 1];
     if (next === undefined && fraction > 0) break;
     const wanted: Map<AutoMovieHumanoidBone, IAutoMovieVector3> = expected(key, fraction);
-    const bones: IAutoMovieResolvedBone[] = resolve(
+    const bones: readonly IAutoMovieResolvedBone[] = resolve(
       sample(time + ((next ?? time) - time) * fraction),
     );
     assert.equal(bones.length, wanted.size);
