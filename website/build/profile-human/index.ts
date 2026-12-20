@@ -21,8 +21,24 @@ export function profileHumanFixtures(): ReadonlyMap<string, IPlaygroundCompositi
       performers: [person("a", "m1", 0, 0, 0, [...entry, action])],
     });
   }
-  add(act("presentHand", { side: "left", hold: 2 }));
-  add(act("tipHat", { prop: "hat", hand: "right" }), [{
+  add(act("presentHand", {
+    side: "left",
+    hold: 2,
+    approach: 0.4,
+    recover: 0.4,
+    target: { type: "world", transform: pose(0.18, 1.05, 0.45) },
+  }));
+  add(act("tipHat", {
+    prop: "hat",
+    hand: "right",
+    approach: 0.4,
+    recover: 0.4,
+    brim: "brim",
+    lifted: { type: "world", transform: pose(0, 1.85, 0.12) },
+    seat: { type: "world", transform: pose(0, 1.78, 0) },
+    lift: 0.35,
+    lower: 0.35,
+  }), [{
     ...object("hat", "createHat", undefined, 0, 0),
     worn: {
       subject: "a", bone: "head", offset: pose(0, 0, 0),
@@ -30,7 +46,7 @@ export function profileHumanFixtures(): ReadonlyMap<string, IPlaygroundCompositi
     },
   }]);
   add(act("swipeTouchscreen", {
-    prop: "phone", screen: "screen", from: -0.25, to: 0.25, approach: 0.8, withdraw: 0.6,
+    prop: "phone", screen: "screen", from: -0.25, to: 0.25, hand: "right", duration: 0.4, approach: 0.8, withdraw: 0.6,
   }), [{ ...object("phone", "createPhone", undefined, -0.24, 0.35, 180, 1.02), fixed: true }]);
   add(act("pour", {
     source: "jug", target: "cup", hand: "right", tilt: 42, gap: 0.08,
@@ -68,12 +84,21 @@ export function profileHumanFixtures(): ReadonlyMap<string, IPlaygroundCompositi
       transform: { position: { x: -0.21, y: 0.48, z: -1.24 }, rotation: { x: 1, y: 0, z: 0, w: 0 } },
     },
     approachSeconds: 0.8, holdSeconds: 0.3, withdrawSeconds: 0.8,
-  }), [], [act("lieDown", { kind: "supine", hold: 0.25 })]);
+  }), [], [act("lieDown", { kind: "supine", from: "standing", stage: 1.2, hold: 0.25 })]);
   add(act("cprReach", {
     leftPalm: { type: "world", transform: pose(0.16, 0.53, 0.32) },
     rightPalm: { type: "world", transform: pose(-0.16, 0.53, 0.32) },
     reachSeconds: 0.65, holdSeconds: 0.3,
-  }), [], [act("kneel", { kind: "both", hold: 0.3, rise: false })]);
+  }), [], [act("kneel", {
+    kind: "both",
+    knee: "right",
+    hold: 0.3,
+    rise: false,
+    step: 0.5,
+    lower: 0.7,
+    settle: 0.4,
+    posture: "entered",
+  })]);
   return cases;
 }
 

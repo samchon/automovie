@@ -1,12 +1,19 @@
-import type { AutoMovieHumanoidBone, IAutoMovieBone, IAutoMovieResolvedBones } from "@automovie/interface";
-import { type AutoMovieMotionHumanPerformance, AutoMovieMotionHumanVerdicts } from "@automovie/motions";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieCompilerMotion,
+  IAutoMoviePerformanceReader,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 
+import { PlaygroundPerformance } from "../playground/package/PlaygroundPerformance";
 import { SCENES } from "../scenes/SCENES";
+import { SceneTrack } from "../scenes/SceneTrack";
 import type { IScene } from "../scenes/structures/IScene";
 import { FILM_FPS } from "../takes/FILM_FPS";
+import { describeHumanVerdicts } from "../takes/package/describeHumanVerdicts";
+import { readPerformance } from "../takes/package/readPerformance";
 import type { checkSceneTakes } from "./checkSceneTakes";
-import { prepareContactTrack } from "./prepareContactTrack";
+import { canonicalBoneOf, storedFigureToWorld } from "./readStoredFigure";
 
 /**
  * Hold every performer of every published take to the physical bounds that any
@@ -14,13 +21,11 @@ import { prepareContactTrack } from "./prepareContactTrack";
  * partner or the floor, no plant slides or lifts, and no joint jumps, snaps or
  * leaves its range.
  *
- * Each take is read twice: as the performance moves, at the film rate, and with
- * the bones of the stored track as the player decodes and interpolates them, at
- * twice that rate so the middle between two stored frames is read. A fault only
- * the second reading finds comes from storing the take. Both use the
- * performance's declared contact windows, joint poses and props. The readings sample the film: a
- * finding is a counterexample, and a clean report proves nothing between its
- * samples.
+ * Each take is read twice: as the performance moves, at twice the film rate,
+ * and with the bones of the stored track as the player decodes and interpolates
+ * them via `compiler.motion.humanVerdicts`'s `IDisplayedCast` observation.
+ * Shapes and mass are requested on demand here rather than during normal take
+ * playback.
  */
 export namespace checkHumanMotion {
   /** Every take of every playing scene with a performer. */
@@ -36,41 +41,93 @@ export namespace checkHumanMotion {
   }));
 
   /**
+   * Decode a baked take's stored figures into the compiler's `IDisplayedCast`
+   * observation, reading canonical world bone placements in one `track.seek`
+   * per audit instant without fabricating a performance reader.
+   */
+  export function displayedCast(
+    baked: {
+      readonly track: checkSceneTakes.IPlayed["baked"]["track"];
+      readonly figures: readonly Pick<checkSceneTakes.IPlayed["baked"]["figures"][number], "subject">[];
+    },
+  ): IAutoMovieCompilerMotion.IDisplayedCast {
+    const track = SceneTrack.prepare(baked.track);
+    const subjects = baked.figures.map((figure, group) => {
+      const base = track.offsets[group]!;
+      const order = baked.track.orders[group]!;
+      const slots: { bone: AutoMovieHumanoidBone; offset: number }[] = [];
+      for (let i = 0; i < order.length; ++i) {
+        const bone = canonicalBoneOf(order[i]!);
+        if (bone === undefined) continue;
+        slots.push({ bone, offset: base + i * SceneTrack.STRIDE });
+      }
+      return { subject: figure.subject, slots };
+    });
+    const frame: SceneTrack.ITransform = {
+      position: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    };
+    return {
+      read(seconds: number): readonly IAutoMovieCompilerMotion.IDisplayedSubject[] {
+        track.seek(seconds);
+        return subjects.map(({ subject, slots }) => ({
+          subject,
+          bones: slots.map(({ bone, offset }): IAutoMovieCompilerMotion.IDisplayedBone => {
+            track.read(offset, frame);
+            const world = storedFigureToWorld(frame);
+            return {
+              bone,
+              position: world.position,
+              rotation: world.rotation,
+            };
+          }),
+        }));
+      },
+    };
+  }
+
+  /**
    * Hold one played take to the bounds.
    *
-   * @param played The performance and its decoded track.
+   * @param played The performance, decoded track, and optional composition
+   *   (when present, shapes and mass are requested on demand).
    * @throws AssertionError With every finding when a bound does not hold.
    */
-  export function read(played: Pick<checkSceneTakes.IPlayed, "performance" | "baked">): void {
+  export function read(
+    played: Pick<checkSceneTakes.IPlayed, "performance" | "baked"> &
+      Partial<Pick<checkSceneTakes.IPlayed, "composition">>,
+  ): void {
+    let live: IAutoMoviePerformanceReader = played.performance;
+    if (played.composition !== undefined) {
+      const people: string[] = played.composition.performers.map(({ subject }) => subject);
+      const prepared = PlaygroundPerformance.prepare(
+        played.composition,
+        undefined,
+        undefined,
+        false,
+        { keypoints: people, shapes: people, mass: people },
+      );
+      assert.ok(prepared.success, prepared.success ? undefined : JSON.stringify(prepared.errors));
+      live = prepared.value.performance;
+    }
+    const decoded: IAutoMovieCompilerMotion.IDisplayedCast = displayedCast(played.baked);
     const failures: string[] = [];
-    for (const [source, performance] of [
-      ["performance", played.performance],
-      ["decoded", displayed(played)],
+    for (const [source, display] of [
+      ["performance", undefined],
+      ["decoded", decoded],
     ] as const) {
-      const report = AutoMovieMotionHumanVerdicts.read(performance, 2 * FILM_FPS);
+      const audited = readPerformance.humanVerdicts(live, 2 * FILM_FPS, undefined, display);
+      if (!audited.success) {
+        failures.push(...audited.errors.map(({ reason }) => `${source}: ${reason}`));
+        continue;
+      }
+      const report = audited.value;
       if (!report.clean)
         failures.push([
-          `${source}: ${AutoMovieMotionHumanVerdicts.describe(report)}`,
+          `${source}: ${describeHumanVerdicts(report)}`,
           ...(report.errors ?? []).map(({ reason }): string => `${source}: ${reason}`),
         ].join("\n"));
     }
     assert.equal(failures.length, 0, failures.join("\n"));
   }
-}
-
-/** The performance with the bones the player draws in place of its own. */
-function displayed({ performance, baked }: Pick<checkSceneTakes.IPlayed, "performance" | "baked">): AutoMovieMotionHumanPerformance {
-  const track = prepareContactTrack(baked);
-  return Object.create(performance, {
-    bones: {
-      value: (subject: string): ((time: number) => IAutoMovieResolvedBones) => {
-        const rig: readonly IAutoMovieBone[] = performance.segments(subject)[0]!.context.body.skeleton.bones;
-        return track.bones(
-          subject,
-          rig,
-          new Set(rig.map(({ bone }: IAutoMovieBone): AutoMovieHumanoidBone => bone)),
-        );
-      },
-    },
-  });
 }

@@ -1,30 +1,51 @@
+import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
+
+import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 
-const { act, at, object, person, scene, to }: typeof SceneBuild = SceneBuild;
+const { act, object, person, scene, to }: typeof SceneBuild = SceneBuild;
 
-/**
- * A work point the hands go to, world metres.
- *
- * @param x To the left of a person facing +Z.
- * @param y Height.
- * @param z Forward.
- * @returns The target.
- */
-function point(x: number, y: number, z: number): SceneBuild.PointTarget {
-  return {
-    kind: "point",
-    at: { x, y, z },
-    frame: "world",
-  };
+const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
+
+function world(x: number, y: number, z: number): IAutoMovieMotionFrameTarget {
+  return { type: "world", transform: { position: { x, y, z }, rotation: IDENTITY } };
 }
 
 /** Inside the stove counter's saucepan, where the cook's spoon stirs. */
-const PAN: SceneBuild.PropTarget = {
-  kind: "prop",
-  subject: "pan",
-  point: "inside",
+const PAN: IAutoMovieMotionFrameTarget = {
+  type: "site",
+  entity: "pan",
+  site: "inside",
 };
+
+const STIR_PATH = { type: "circle", radius: 0.055, turns: 1, start: "near" } as const;
+
+const WATCH_TARGET: IAutoMovieMotionFrameTarget = {
+  type: "proportional",
+  of: { type: "site", site: "chest" },
+  axes: "heading",
+  y: { metres: 0.08 },
+  z: { shares: { forearm: 0.85 } },
+};
+
+const OVERARM_SWING = {
+  start: "start",
+  point: {
+    type: "proportional" as const,
+    of: { type: "site" as const, site: "shoulderRight" },
+    axes: "heading" as const,
+    x: { metres: -0.08 },
+    y: { shares: { forearm: 0.85 } },
+    z: { shares: { forearm: 0.7 } },
+  },
+  follow: { metres: 0.3 },
+  end: "end",
+};
+
+const OVERARM_APPROACH = [
+  { name: "deliver", length: 0.45, fixed: true, event: false },
+] as const;
 
 /** The work scenes of the labour templates: a kitchen and a yard. */
 export const SCENES_LABOUR: readonly IScene[] = [
@@ -45,75 +66,147 @@ export const SCENES_LABOUR: readonly IScene[] = [
           prop: "spoon",
           hand: "right",
           handle: "grip",
+          lift: 0.08,
           use: { tip: "face", line: "square" },
         }),
-        act("useTool", { tool: "stir", prop: "spoon", on: PAN, manner: { pace: 0.4 } }),
-        act("look", { target: at("lev", "face"), cue: "seen" }),
-        act("gesture", { kind: "nod" }),
-        act("useTool", { tool: "stir", prop: "spoon", on: PAN, count: 6, manner: { pace: 0.4 } }),
-        act("look", { target: at("mak", "face"), cue: "seen" }),
-        act("useTool", { tool: "stir", prop: "spoon", on: PAN, count: 6, manner: { pace: 0.4 } }),
+        act("useTool", {
+          tool: "stir",
+          prop: "spoon",
+          side: "right",
+          on: PAN,
+          count: 3,
+          cycleSeconds: 0.7,
+          path: STIR_PATH,
+          manner: { pace: 0.4 },
+        }),
+        act("look", { target: { type: "site", entity: "lev", site: "face" }, rise: 0.3, hold: 0.5, fall: 0.3 }),
+        act("gesture", galleryGestureStroke({ kind: "nod" })),
+        act("useTool", {
+          tool: "stir",
+          prop: "spoon",
+          side: "right",
+          on: PAN,
+          count: 6,
+          cycleSeconds: 0.7,
+          path: STIR_PATH,
+          manner: { pace: 0.4 },
+        }),
+        act("look", { target: { type: "site", entity: "mak", site: "face" }, rise: 0.3, hold: 0.5, fall: 0.3 }),
+        act("useTool", {
+          tool: "stir",
+          prop: "spoon",
+          side: "right",
+          on: PAN,
+          count: 6,
+          cycleSeconds: 0.7,
+          path: STIR_PATH,
+          manner: { pace: 0.4 },
+        }),
       ]),
       person("lev", "m2", 0, 0, 0, [
-        act("wipe", { on: point(0, SceneBuild.COUNTER_TOP, 0.45), count: 6 }),
-        act("gesture", { kind: "touchFace" }),
         act("wipe", {
-          on: point(-0.1, SceneBuild.COUNTER_TOP, 0.42),
-          count: 3,
+          hand: "right",
+          on: world(0, SceneBuild.COUNTER_TOP, 0.45),
+          count: 6,
+          radius: 0.09,
+          speed: 0.45,
+          approachSeconds: 0.45,
+          recoverSeconds: 0.45,
         }),
-        act("gesture", { kind: "squareShoulders" }),
+        act("gesture", galleryGestureStroke({ kind: "touchFace" })),
         act("wipe", {
-          on: point(-0.2, SceneBuild.COUNTER_TOP, 0.4),
+          hand: "right",
+          on: world(-0.1, SceneBuild.COUNTER_TOP, 0.42),
+          count: 3,
+          radius: 0.09,
+          speed: 0.45,
+          approachSeconds: 0.45,
+          recoverSeconds: 0.45,
+        }),
+        act("gesture", galleryGestureStroke({ kind: "squareShoulders" })),
+        act("wipe", {
+          hand: "right",
+          on: world(-0.2, SceneBuild.COUNTER_TOP, 0.4),
           count: 1,
+          radius: 0.09,
+          speed: 0.45,
+          approachSeconds: 0.45,
+          recoverSeconds: 0.45,
         }),
       ]),
       // The porter carries the cases up the yard hanging at his sides, the
       // carry's 4 s outlasting the 3.4 m walk at a comfortable pace so they
       // hang still until he stands, and sets them down before his feet.
       person("mak", "m2", 2, -1, 0, [
-        act("pickUp", { prop: "caseR", handle: "handle", hand: "right" }),
-        act("pickUp", { prop: "caseL", handle: "handle", hand: "left" }),
+        act("pickUp", { prop: "caseR", handle: "handle", hand: "right", lift: 0.08 }),
+        act("pickUp", { prop: "caseL", handle: "handle", hand: "left", lift: 0.08 }),
         act(
           "walk",
           { to: to(2, 2.4) },
           {
             over: [
-              act("carryHang", { left: "caseL", right: "caseR", duration: 4 }),
+              act("carryHang", {
+                loads: [
+                  {
+                    prop: "caseL",
+                    side: "left",
+                    pose: { position: { x: 0.28, y: 0.7, z: 0 }, rotation: IDENTITY },
+                  },
+                  {
+                    prop: "caseR",
+                    side: "right",
+                    pose: { position: { x: -0.28, y: 0.7, z: 0 }, rotation: IDENTITY },
+                  },
+                ],
+                seconds: 0.5,
+                hold: 3.5,
+              }),
             ],
           },
         ),
-        act("putDown", { prop: "caseR", hand: "right", to: { x: 1.74, y: 0, z: 2.75 } }),
-        act("putDown", { prop: "caseL", hand: "left", to: { x: 2.26, y: 0, z: 2.75 } }),
-        act("gesture", { kind: "touchFace" }),
-        act("gesture", { kind: "raiseHand" }, { anchor: "ky-ready" }),
+        act("putDown", { type: "world", prop: "caseR", hand: "right", to: { x: 1.74, y: 0, z: 2.75 } }),
+        act("putDown", { type: "world", prop: "caseL", hand: "left", to: { x: 2.26, y: 0, z: 2.75 } }),
+        act("gesture", galleryGestureStroke({ kind: "touchFace" })),
+        act("gesture", galleryGestureStroke({ kind: "raiseHand" }), { anchor: "ky-ready" }),
         // The right hand takes the apple 0.5 s after its release, a little
         // short of his chest: the scene's choice, which the bake checks.
         act(
           "stageCatch",
-          { partner: "ky-throw", ball: "apple", hand: "right", intercept: 0.5 },
-          { catching: { prop: "apple", hands: ["right"] } },
+          { partner: { performer: "nel", action: "ky-throw" }, give: 1.15, ball: "apple", hand: "right", intercept: 0.5 },
+
         ),
         act("thumbsUp", { hand: "left" }),
-        act("gesture", { kind: "nod" }),
+        act("gesture", galleryGestureStroke({ kind: "nod" })),
       ]),
       person("nel", "f2", 2, 6, 180, [
-        act("checkWatch"),
-        act("gesture", { kind: "rubHands" }),
-        act("gesture", { kind: "raiseHand" }),
-        act("pickUp", { prop: "apple", handle: "grip" }),
+        act("checkWatch", { approach: 0.4, hold: 0.8, recover: 0.4, target: WATCH_TARGET }),
+        act("gesture", galleryGestureStroke({ kind: "rubHands" })),
+        act("gesture", galleryGestureStroke({ kind: "raiseHand" })),
+        act("pickUp", { prop: "apple", handle: "grip", hand: "right", lift: 0.08 }),
         act("stand", { hold: 1.5 }),
         // She answers the porter's raised hand once it is down, so his hand
         // is free to take the apple.
         act(
           "throwObject",
-          { style: "overarm", target: at("mak", "sternum"), prop: "apple" },
+          {
+            prop: "apple",
+            side: "right",
+            aim: {
+              type: "angle",
+              target: { type: "site", entity: "mak", site: "sternum" },
+              elevation: 25,
+            },
+            swing: OVERARM_SWING,
+            approach: OVERARM_APPROACH,
+            recover: 0.4,
+          },
           {
             anchor: "ky-throw",
             sync: { of: "ky-ready", event: "end", latency: "reaction" },
           },
         ),
-        act("gesture", { kind: "wave" }),
-        act("gesture", { kind: "nod" }),
+        act("gesture", galleryGestureStroke({ kind: "wave" })),
+        act("gesture", galleryGestureStroke({ kind: "nod" })),
       ]),
     ],
     [

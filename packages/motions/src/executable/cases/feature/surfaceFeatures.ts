@@ -1,14 +1,22 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanSurfaceTasks } from "../../../templates/everyday/tasks/AutoMovieMotionHumanSurfaceTasks";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import { need } from "./need";
+
+interface ISurfaceStage {
+  wipe?: Pick<
+    AutoMovieMotionHumanSurfaceTasks.IWipe,
+    "radius" | "speed" | "approachSeconds" | "recoverSeconds"
+  >;
+}
 
 /**
  * A hand wiping a counter stays on its top from the first stroke to the last,
  * with both feet planted.
  */
-export function surfaceFeatures(): readonly IMotionFeatureCase[] {
+export function surfaceFeatures(stage: ISurfaceStage = {}): readonly IMotionFeatureCase[] {
   const stroking: IMotionFeatureCase.Span = {
     type: "between",
     from: "strokeStart",
@@ -17,27 +25,35 @@ export function surfaceFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "surface-wipe-counter",
+      location: { file: "packages/motions/src/executable/cases/feature/surfaceFeatures.ts", line: 20, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
-      composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "wipe",
-        template: AutoMovieMotionHumanSurfaceTasks.wipe,
-        params: {
-          on: {
-            kind: "point",
-            at: { x: -0.15, y: COUNTER, z: 0.4 },
-            frame: "world",
-          },
-          count: 3,
-        },
-      }).node,
+      get composition() {
+        const wipe = need(stage.wipe, "surface-wipe-counter needs authored wipe radius, speed, approach and recover durations.");
+        return AutoMovieMotionHumanChain.subject("a").play({
+          id: "wipe",
+          location: { file: "packages/motions/src/executable/cases/feature/surfaceFeatures.ts", line: 24, column: 9 },
+          ...AutoMovieMotionHumanSurfaceTasks.wipe({
+            ...wipe,
+            hand: "right",
+            on: {
+              type: "world",
+              transform: {
+                position: { x: -0.15, y: COUNTER, z: 0.4 },
+                rotation: AutoMovieGeometryQuaternion.identity(),
+              },
+            },
+            count: 3,
+          }),
+        });
+      },
       promises: [
         { type: "order", instants: ["strokeStart", "strokeEnd"] },
         {
           type: "height",
           bones: ["rightHand"],
           during: stroking,
-          minimum: COUNTER - AutoMovieCoreFilmTolerance.SITE,
-          maximum: COUNTER + AutoMovieCoreFilmTolerance.SITE,
+          minimum: COUNTER - AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+          maximum: COUNTER + AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
         ...(["leftFoot", "rightFoot"] as const).map((part) => ({
           type: "contact" as const,

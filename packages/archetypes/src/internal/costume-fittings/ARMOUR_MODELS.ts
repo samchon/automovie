@@ -13,11 +13,11 @@ import { armourRecordDimensions } from "./armourRecordDimensions";
  * - Brimmed helmets: cabassets 26512 (27, 23.81, 34.3 cm, 1449 g) and 21972
  *   (25.4, 23.2, 33.5 cm, 1701 g);
  * - Cuirasses: 22359, breast and back 35.6 and 36.2 cm high, 30.5 cm wide, 4536
- *   g, its depth not stated, taken as its width; 23084's breastplate 37.5 x
+ *   g, its depth supplied by the author or wearer; 23084's breastplate 37.5 x
  *   37.5 x 19.5 cm, 3112 g, with its backplate's 2340 g;
  * - Mail shirts: 34324 (91.5 cm long, 143 cm wide, 9071.9 g), 22415 (84, 132,
  *   9869 g), 633538 (86.4, 144.8, 7520.6 g) and 27635 (81, 137, 5562 g),
- *   their depth not stated, taken as their chest's;
+ *   their depth supplied by the author or wearer;
  * - Gauntlets: 23255 (29.4, 14.6, 15.9 cm, 793.8 g), 23256 (21, 12.7, 12.4 cm,
  *   300.5 g), 23199 (26.7, 12.7, 11.1 cm, 581.2 g);
  * - Vambraces: 24896 (21, 11.4, 8.9 cm, 351 g) and 35850 (46.1, 16.8, 13.2 cm,
@@ -46,14 +46,14 @@ export const ARMOUR_MODELS: Readonly<{
     met21972: armourRecordDimensions(25.4, 23.2, 33.5, 1701),
   },
   cuirass: {
-    met22359: armourRecordDimensions(36.2, 30.5, 30.5, 4536),
+    met22359: armourRecordDimensions(36.2, 30.5, null, 4536),
     met23084: armourRecordDimensions(37.5, 37.5, 19.5, 3112 + 2340),
   },
   mail: {
-    met34324: armourRecordDimensions(91.5, 143, 62, 9071.9),
-    met22415: armourRecordDimensions(84, 132, 62, 9869),
-    met633538: armourRecordDimensions(86.4, 144.8, 62, 7520.6),
-    met27635: armourRecordDimensions(81, 137, 62, 5562),
+    met34324: armourRecordDimensions(91.5, 143, null, 9071.9),
+    met22415: armourRecordDimensions(84, 132, null, 9869),
+    met633538: armourRecordDimensions(86.4, 144.8, null, 7520.6),
+    met27635: armourRecordDimensions(81, 137, null, 5562),
   },
   gauntlet: {
     met23255: armourRecordDimensions(29.4, 14.6, 15.9, 793.8),

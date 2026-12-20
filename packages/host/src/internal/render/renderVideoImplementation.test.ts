@@ -1,20 +1,23 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { takeSequence } from "../test/takeSequence";
+import { AutoMovieFilmSound } from "@automovie/film";
 import type { AutoMovieHostFfmpeg } from "../../ffmpeg/AutoMovieHostFfmpeg";
 import type { IRenderDeliveryHost as Host } from "../test/cli/IRenderDeliveryHost";
 import type { IAutoMovieHostCaptureSessionInput } from "../../capture/IAutoMovieHostCaptureSessionInput";
-import { AutoMovieCoreSound } from "@automovie/core";
+
 import type {
   IAutoMovieDeliveryDecodeError,
   IAutoMovieResult,
   AutoMovieInspectionShade,
   IAutoMovieControlRecord,
-  IAutoMovieDeliveredCutEntry,
+  IAutoMovieCompilerFilm,
   IAutoMovieDialogueLipSync,
   IAutoMovieDrawCall,
   IAutoMovieDrawnFilmCameras,
   IAutoMovieDrawnPass,
   IAutoMovieDrawnVideoResult,
   IAutoMovieInspectionDiagnostics,
-  IAutoMoviePlaybackTimeline,
+  IAutoMovieSequenceShot,
   IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
 import {
@@ -253,17 +256,34 @@ describe("render progress", () => {
 
 describe("published cut", () => {
   /** At 4 fps a 0.6 s cut falls between frames 2 and 3, so the entries live on [0, 3) and [3, 4). */
-  const cut: IAutoMoviePlaybackTimeline = {
-    runtime: 1,
-    entries: [
-      { entry: 0, shot: "shot:a", start: 0, played: 0.6, offset: 0 },
-      { entry: 1, shot: "shot:a", start: 0.6, played: 0.4, offset: 2 },
-    ],
-  };
+  function schedule(): IAutoMovieCompilerFilm.ISchedule {
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+    try {
+      const sequence = takeSequence(["shot:a", "shot:a"], 4);
+      const plan = compiler.film.schedule({
+        ...sequence,
+        rate: { numerator: 4, denominator: 1 },
+        entries: sequence.entries.map((entry, index: number): IAutoMovieSequenceShot => {
+          assert.equal(entry.type, "play");
+          return {
+            ...entry,
+            trim: {
+              type: "seconds", location: entry.location,
+              start: index === 0 ? 0 : 2, duration: index === 0 ? 0.6 : 0.4,
+            },
+          };
+        }),
+      });
+      assert(plan.success);
+      return plan.value;
+    } finally {
+      compiler.close();
+    }
+  }
 
   test("keeps the cut with its live frames beside the digest of the published film", async () => {
     await withHost(async (host: Host): Promise<void> => {
-      host.state.cut = cut;
+      host.state.schedule = schedule();
       await host.render();
       const published = await host.readReport();
       assert.equal(published.status, "published");
@@ -271,24 +291,14 @@ describe("published cut", () => {
         published.source.sha256,
         host.sha256(await fs.readFile(host.video)),
       );
-      assert.deepEqual(published.cut, [
-        {
-          entry: 0,
-          shot: "shot:a",
-          start: 0,
-          played: 0.6,
-          offset: 0,
-          liveFrames: [0, 3],
-        },
-        {
-          entry: 1,
-          shot: "shot:a",
-          start: 0.6,
-          played: 0.4,
-          offset: 2,
-          liveFrames: [3, 4],
-        },
-      ] satisfies IAutoMovieDeliveredCutEntry[]);
+      assert.deepEqual(published.cut, host.state.schedule.deliveredCut);
+      assert.deepEqual(host.state.schedule.deliveredCut.map((entry) => [
+        entry.entryId, entry.play?.shotId, entry.start, entry.play?.played,
+        entry.play?.trim.start, entry.liveFrames,
+      ]), [
+        ["play-0", "shot:a", 0, 0.6, 0, [0, 3]],
+        ["play-1", "shot:a", 0.6, 0.4, 2, [3, 4]],
+      ]);
     });
   });
 
@@ -301,7 +311,7 @@ describe("published cut", () => {
 
   test("installs a blocked report with its own digest beside the kept earlier film", async () => {
     await withHost(async (host: Host): Promise<void> => {
-      host.state.cut = cut;
+      host.state.schedule = schedule();
       await host.render();
       const kept: Buffer = await fs.readFile(host.video);
       // A limited-range colour box is refused.
@@ -954,7 +964,7 @@ describe("control channels", () => {
     const host: AutoMovieHostRender.IRenderVideoInputHost = {
       render: {
         AutoMovieRenderVideo,
-        createAutoMovieLoudnessMeter: AutoMovieCoreSound.createLoudnessMeter,
+        createAutoMovieLoudnessMeter: AutoMovieFilmSound.createLoudnessMeter,
         AutoMovieRenderMp4SrgbColour,
         AutoMovieRenderDelivery,
       },
@@ -1266,7 +1276,7 @@ describe("transparent layer", () => {
       host: {
         render: {
           AutoMovieRenderVideo,
-          createAutoMovieLoudnessMeter: AutoMovieCoreSound.createLoudnessMeter,
+          createAutoMovieLoudnessMeter: AutoMovieFilmSound.createLoudnessMeter,
           AutoMovieRenderMp4SrgbColour,
           AutoMovieRenderDelivery,
         },

@@ -1,20 +1,19 @@
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryFilmToleranceOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanPreparedContact,
-  IAutoMovieMotionHumanSegment,
+  IAutoMoviePerformanceReader,
   IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
+import { readPerformance } from "../takes/package/readPerformance";
 import type { checkSceneTakes } from "./checkSceneTakes";
 import { requireSceneResult } from "./requireSceneResult";
 
@@ -28,10 +27,10 @@ const RATE: number = 120;
  * A grip window names the prop and, for a moving part such as a cart's handle
  * or a door's pull, the part's point. From the window's first instant to its
  * last, that point keeps its place in the gripping hand's frame, moved only by
- * the window's declared in-hand motion, within the
- * distance a contact site may lie from where it is held
- * (`AutoMovieCoreFilmTolerance.SITE`). A hand that slides along a handle, lets
- * a cart roll ahead or lags a door leaf breaks it.
+ * the window's declared in-hand motion, within the distance a contact site may
+ * lie from where it is held (`AutoMovieGeometryFilmToleranceOperations.FILM_SITE`).
+ * A hand that slides along a handle, lets a cart roll ahead or lags a door leaf
+ * breaks it.
  *
  * Each window is read at every 120 Hz sample and its ends; the samples search
  * for counterexamples and prove nothing between them.
@@ -80,22 +79,33 @@ export namespace checkPropGrips {
   /**
    * Measure every hand grip window of every performer.
    *
-   * @param performance The played performance.
+   * @param performance The played performance reader.
    * @param subjects The performers to read.
    * @returns Each window's worst slip.
    */
   export function measure(
-    performance: AutoMovieMotionHumanPerformance,
+    performance: IAutoMoviePerformanceReader,
     subjects: readonly string[],
   ): ISlip[] {
+    const selected = new Set(subjects);
     const slips: ISlip[] = [];
-    for (const subject of subjects) {
-      const bones: (t: number) => IAutoMovieResolvedBones = performance.bones(subject);
-      for (const segment of performance.segments(subject))
-        for (const contact of segment.motion.contacts) {
-          const slip: ISlip | null = window(performance, subject, bones, segment, contact);
-          if (slip !== null) slips.push(slip);
-        }
+    for (const [contactIndex, contact] of performance.contacts.entries()) {
+      if (!selected.has(contact.performer)) continue;
+      const action = performance.actions.find(
+        (candidate) =>
+          candidate.performer === contact.performer &&
+          candidate.action === contact.action &&
+          candidate.interval.start <= contact.start + 1e-9 &&
+          candidate.interval.end >= contact.end - 1e-9,
+      );
+      const slip: ISlip | null = window(
+        performance,
+        contact.performer,
+        action?.program ?? contact.action,
+        contactIndex,
+        contact,
+      );
+      if (slip !== null) slips.push(slip);
     }
     return slips;
   }
@@ -105,7 +115,7 @@ function read(played: checkSceneTakes.IPlayed): void {
   const subjects: string[] = played.composition.performers.map(({ subject }) => subject);
   const slips: checkPropGrips.ISlip[] = checkPropGrips.measure(played.performance, subjects);
   const broken: checkPropGrips.ISlip[] = slips.filter(
-    ({ slip }: checkPropGrips.ISlip): boolean => slip > AutoMovieCoreFilmTolerance.SITE,
+    ({ slip }: checkPropGrips.ISlip): boolean => slip > AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
   );
   assert.equal(
     broken.length,
@@ -118,42 +128,45 @@ function read(played: checkSceneTakes.IPlayed): void {
 }
 
 function window(
-  performance: AutoMovieMotionHumanPerformance,
+  performance: IAutoMoviePerformanceReader,
   subject: string,
-  bones: (t: number) => IAutoMovieResolvedBones,
-  segment: IAutoMovieMotionHumanSegment,
-  contact: IAutoMovieMotionHumanPreparedContact,
+  actionName: string,
+  contactIndex: number,
+  contact: IAutoMoviePerformanceReader.IContact,
 ): checkPropGrips.ISlip | null {
   const { part, kind, support } = contact;
   if (kind !== "grip" || support.kind !== "prop") return null;
   if (part !== "leftHand" && part !== "rightHand") return null;
-  const from: number = segment.offset + contact.start * segment.motion.end;
-  const to: number = segment.offset + contact.end * segment.motion.end;
+  const from: number = contact.start;
+  const to: number = contact.end;
   if (!(to > from)) return null;
   const point: string | undefined = support.point;
-  const site = point === undefined ? undefined : performance.site(support.subject, point);
-  const frame = performance.prop(support.subject);
+  const site = point === undefined ? undefined : readPerformance.site(performance, support.subject, point);
+  const frame = readPerformance.prop(performance, support.subject);
   const held = (time: number): IAutoMovieVector3 =>
     site === undefined ? frame(time).position : requireSceneResult(site(time)).position;
-  const local = (time: number): IAutoMovieVector3 => {
-    const hand: IAutoMovieResolvedBone | undefined = bones(time)[AutoMovieCoreBoneIndex[part]];
-    assert(hand, `${subject} has a ${part}`);
-    return AutoMovieCoreQuaternion.rotateVector(
-      AutoMovieCoreQuaternion.inverse(hand.worldRotation),
-      AutoMovieCoreVector3.subtract(held(time), hand.worldPosition),
+  const handIndex = AutoMovieGeometryBoneIndex[part];
+  const observe = (time: number): { local: IAutoMovieVector3; inHand: IAutoMoviePerformanceReader.IGrip | undefined } => {
+    const sample = readPerformance.sample(performance, time);
+    const actor = sample.performers.find((candidate) => candidate.id === subject);
+    assert(actor !== undefined && actor.bones !== null, `${subject} has keypoint bones at ${time} s`);
+    const localBone: IAutoMovieResolvedBone | undefined = actor.bones[handIndex];
+    assert(localBone, `${subject} has a ${part}`);
+    const worldHand = AutoMovieGeometryRigidTransform.prepareCompose(actor.root)({
+      position: localBone.worldPosition,
+      rotation: localBone.worldRotation,
+    });
+    const local = AutoMovieGeometryQuaternion.rotateVector(
+      AutoMovieGeometryQuaternion.inverse(worldHand.rotation),
+      AutoMovieGeometryVector3.subtract(held(time), worldHand.position),
     );
+    const inHand = sample.inHand.find((entry) => entry.contact === contactIndex);
+    return { local, inHand };
   };
-  const taken: IAutoMovieVector3 = local(from);
-  // A declared in-hand motion moves the held object in the hand's frame:
-  // position R_d p + t_d at each share of the window.
-  const expected = (time: number): IAutoMovieVector3 => {
-    if (contact.inHand === undefined) return taken;
-    const moved = contact.inHand((time - from) / (to - from));
-    return AutoMovieCoreVector3.add(AutoMovieCoreQuaternion.rotateVector(moved.rotation, taken), moved.position);
-  };
+  const taken: IAutoMovieVector3 = observe(from).local;
   let worst: checkPropGrips.ISlip = {
     subject,
-    action: segment.name,
+    action: actionName,
     hand: part,
     prop: point === undefined ? support.subject : `${support.subject}.${point}`,
     time: from,
@@ -162,24 +175,15 @@ function window(
   const times: number[] = [to];
   for (let i: number = 1; from + i / RATE < to; ++i) times.push(from + i / RATE);
   for (const time of times) {
-    const slip: number = AutoMovieCoreVector3.distance(local(time), expected(time));
+    const { local, inHand } = observe(time);
+    const expected: IAutoMovieVector3 = inHand === undefined
+      ? taken
+      : AutoMovieGeometryVector3.add(
+        AutoMovieGeometryQuaternion.rotateVector(inHand.displacement.rotation, taken),
+        inHand.displacement.position,
+      );
+    const slip: number = AutoMovieGeometryVector3.distance(local, expected);
     if (slip > worst.slip) worst = { ...worst, time, slip };
-  }
-  if (segment.name.startsWith("rideSeated") && to - from > 2) {
-    const rows: string[] = [];
-    for (let i: number = 0; i <= 30; ++i) {
-      const time: number = worst.time + (i - 15) / 120;
-      const now: IAutoMovieVector3 = local(time);
-      const all = bones(time);
-      const hand = all[AutoMovieCoreBoneIndex[part]]!;
-      const body = all[AutoMovieCoreBoneIndex.hips]!;
-      const inverse = AutoMovieCoreQuaternion.inverse(frame(time).rotation);
-      const seat = AutoMovieCoreQuaternion.rotateVector(inverse, AutoMovieCoreVector3.subtract(body.worldPosition, frame(time).position));
-      const grip = AutoMovieCoreQuaternion.rotateVector(inverse, AutoMovieCoreVector3.subtract(held(time), frame(time).position));
-      const wrist = AutoMovieCoreQuaternion.rotateVector(inverse, AutoMovieCoreVector3.subtract(hand.worldPosition, frame(time).position));
-      rows.push(`${time.toFixed(3)} slip ${(AutoMovieCoreVector3.distance(now, expected(time)) * 1000).toFixed(1)} local ${[now.x, now.y, now.z].map((v) => (v * 1000).toFixed(1)).join(",")} wrist ${[wrist.x, wrist.y, wrist.z].map((v) => v.toFixed(4)).join(",")} grip ${[grip.x, grip.y, grip.z].map((v) => v.toFixed(4)).join(",")} hips ${[seat.x, seat.y, seat.z].map((v) => v.toFixed(4)).join(",")} turn ${(AutoMovieCoreQuaternion.angle(AutoMovieCoreQuaternion.multiply(inverse, hand.worldRotation), AutoMovieCoreQuaternion.multiply(AutoMovieCoreQuaternion.inverse(frame(from).rotation), bones(from)[AutoMovieCoreBoneIndex[part]]!.worldRotation)) * 180 / Math.PI).toFixed(1)}`);
-    }
-    console.log(`DIAG ${subject} ${segment.name} ${segment.offset.toFixed(3)} ${from.toFixed(3)}-${to.toFixed(3)} worst ${(worst.slip * 1000).toFixed(1)} at ${worst.time.toFixed(3)}\n${rows.join("\n")}`);
   }
   return worst;
 }

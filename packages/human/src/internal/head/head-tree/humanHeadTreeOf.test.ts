@@ -1,4 +1,4 @@
-import { AutoMovieCoreConstruction } from "@automovie/core";
+import { AutoMovieGeometryConstruction } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -62,7 +62,7 @@ test.each([M_AVERAGE, F_AVERAGE])("the auricles and orbit cutters join the origi
       feature, view: humanHeadTreeLeaf(feature.part), get loft(): never { throw new Error("Unexpected raw loft request"); },
     })),
   });
-  const result = AutoMovieCoreConstruction.realize(tree, {
+  const result = AutoMovieGeometryConstruction.realize(tree, {
     chord: 0.00005, skin: false, sources,
   });
   assert.deepEqual(result.diagnostics.map((d) => [d.node, d.contract, d.detail.slice(0, 130)]), []);
@@ -98,7 +98,7 @@ test.each([M_AVERAGE, F_AVERAGE])("the head and neck seat share physical origin 
   const body = trunk.value.sources.find((entry) => entry.name === "trunk")!.result.part!;
   const axis = body.axis;
   const mass = head.value.originals(["nose"]).sources.get("head.mass")!;
-  const result = AutoMovieCoreConstruction.realize({
+  const result = AutoMovieGeometryConstruction.realize({
     name: "neck",
     root: {
       type: "continue", name: "continue.head.mass.trunk",
@@ -135,7 +135,7 @@ test.each([M_AVERAGE, F_AVERAGE])("the nasal tip and lips trace closed joins on 
       feature, view: humanHeadTreeLeaf(feature.part), get loft() { return originals.loft(feature.part.name); },
     })),
   });
-  const result = AutoMovieCoreConstruction.realize(tree, {
+  const result = AutoMovieGeometryConstruction.realize(tree, {
     chord: 0.00005, skin: true, sources: originals.sources,
   });
   assert.deepEqual(result.diagnostics.map((d) => [d.node, d.contract, d.detail.slice(0, 150)]), []);

@@ -1,0 +1,31 @@
+import { AutoMovieGeometryMath, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import type { IAutoMoviePhysicalShapeCapsule, IAutoMovieVector3 } from "@automovie/interface";
+
+// The proximal ball is centred on the carrier pivot. At a fingertip the
+// outer cap reaches the measured end, while joint balls meet centre to centre.
+export function humanPhalanxCapsule(
+  from: IAutoMovieVector3,
+  end: IAutoMovieVector3,
+  radius: number,
+  tip: boolean,
+): IAutoMoviePhysicalShapeCapsule {
+  const axis: IAutoMovieVector3 = V.subtract(end, from);
+  const span: number = V.length(axis);
+  if (!(span > 0 && span < Infinity && radius > 0 && radius < Infinity))
+    throw new RangeError("A phalanx needs distinct centres and a positive measured radius.");
+  const length: number = tip ? span - Math.min(radius, span) : span;
+  const halfLength: number = length / 2;
+  if (length > 0 && halfLength === 0)
+    throw new RangeError("Unrepresentable phalanx half-length.");
+  return {
+    id: "body",
+    material: "skin",
+    kind: "capsule",
+    radius,
+    halfLength,
+    transform: {
+      position: V.scale(axis, halfLength / span),
+      rotation: AutoMovieGeometryMath.rotationBetween({ x: 0, y: 1, z: 0 }, axis),
+    },
+  };
+}

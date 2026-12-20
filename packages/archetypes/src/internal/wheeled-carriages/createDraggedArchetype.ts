@@ -1,21 +1,13 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
-  IAutoMovieModelBand,
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
   IAutoMovieModelElement,
-  IAutoMovieModelOption,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeDragged } from "../../models/vehicles/land/AutoMovieArchetypeDragged";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
-import { DRAGGED_DIMENSIONS } from "./DRAGGED_DIMENSIONS";
-import { DRAGGED_SIZES } from "./DRAGGED_SIZES";
 import { DRAGGED_UNITS } from "./DRAGGED_UNITS";
 
 type Dimension = AutoMovieArchetypeDragged.Dimension;
@@ -37,101 +29,67 @@ const SIDES = [
 /** A plough, a harrow, a chained log or a sledge on runners. */
 export function createDraggedArchetype(
   params: AutoMovieArchetypeDragged.IParams,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeDragged.Affordance,
   Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    Dimension,
-    { kind: AutoMovieArchetypeDragged.Kind }
-  >({
-    family: "dragged",
-    units: DRAGGED_UNITS,
-    choices: {
-      kind: {
-        value: params.kind,
-        options: {
-          plough: sizesOf("plough", params),
-          harrow: sizesOf("harrow", params),
-          log: sizesOf("log", params),
-          sledge: sizesOf("sledge", params),
-        },
-      },
-    },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareDragged(dimensions.value, params.id),
-  );
-}
-
-/** A kind's sizes: the author's where given, else the estimate. */
-function sizesOf(
-  kind: AutoMovieArchetypeDragged.Kind,
-  params: AutoMovieArchetypeDragged.IParams,
-): IAutoMovieModelOption<Dimension> {
+  const { id, kind, location, ...fixed } = params;
+  const span = {
+    required: true, minimum: 0, maximum: null, open: "minimum",
+    unit: "m", source: "Measured implement dimension.",
+  } as const;
+  const form = params.kind === "plough" ? FORMS.plough(params)
+    : params.kind === "sledge" ? FORMS.sledge(params)
+    : params.kind === "harrow" ? FORMS.harrow(params)
+    : FORMS.log(params);
   return {
-    bands: Object.fromEntries(
-      DRAGGED_DIMENSIONS.map((key: Dimension) => {
-        const size: number = params[key] ?? DRAGGED_SIZES[kind][key];
-        return [
-          key,
-          AutoMovieArchetypeBand.of(
-            DRAGGED_UNITS[key],
-            size,
-            size,
-            params[key] === undefined
-              ? "a construction estimate, none read from a maker"
-              : "the author's size",
-            true,
-          ),
-        ];
-      }),
-    ) as Record<Dimension, IAutoMovieModelBand>,
-  };
-}
-
-function declareDragged(
-  dimensions: IAutoMovieModelDimensions<
-    Dimension,
-    { kind: AutoMovieArchetypeDragged.Kind }
-  >,
-  id: string | undefined,
-): IAutoMovieModelDeclaration<AutoMovieArchetypeDragged.Affordance, Dimension> {
-  const d = dimensions.values as Readonly<Record<Dimension, number>>;
-  const { kind } = dimensions.choices;
-  const form: IForm = FORMS[kind](d);
-  return {
-    id,
+    type: "model", id: id ?? "dragged", location,
     name: kind,
-    dimensions,
+    draw: {
+      family: "dragged",
+      units: DRAGGED_UNITS,
+      fixed,
+      limits: {
+        length: span,
+        width: kind === "sledge" ? {
+          required: true, minimum: 0.12, maximum: null, unit: "m",
+          source: "Two runners fit under the bed.",
+        } : span,
+        mass: { ...span, unit: "kg", source: "Measured implement mass." },
+      },
+      choices: { kind: { value: kind, options: {
+        plough: { limits: { height: span, handleSpread: span, handleHeight: span } },
+        harrow: { limits: { height: { ...span, minimum: 0.03 } } },
+        log: {},
+        sledge: {
+          limits: {
+            height: { ...span, minimum: 0.13 },
+            bedLength: { ...span, maximum: "length" },
+          },
+        },
+      } } },
+    },
     parts: form.parts,
     connections: form.connections,
     sites: [
       ...(form.sites ?? []),
       {
-        id: "coupling",
-        kind: "hook",
-        at: {
-          part: null,
-          offset: { y: form.hitch, z: 0.5 * d.length },
-        },
+        id: "coupling", kind: "hook",
+        at: { part: null, offset: { y: form.hitch, z: 0.5 * params.length } },
       },
     ],
-    physics: { mass: d.mass, material: "wood" },
+    physics: { mass: { dimension: "mass" }, material: "wood" },
   };
 }
-
-const FORMS: Readonly<
-  Record<
-    AutoMovieArchetypeDragged.Kind,
-    (d: Readonly<Record<Dimension, number>>) => IForm
-  >
-> = {
+const FORMS: {
+  [K in AutoMovieArchetypeDragged.Kind]: (
+    d: Extract<AutoMovieArchetypeDragged.IParams, { kind: K }>,
+  ) => IForm;
+} = {
   plough: (d) => {
     const nose: number = 0.5 * d.length;
     const tail: number = -0.5 * d.length;
-    const heel: number = -0.125 * d.length;
+    const heel = 0;
     const grip = (sign: number) => ({
       x: (sign / 2) * d.handleSpread,
       y: d.handleHeight,
@@ -145,13 +103,19 @@ const FORMS: Readonly<
         by: { y: "min" },
       },
       {
+        id: "standard",
+        size: [0.05, 0.25, 0.05],
+        on: { part: "share", align: { y: "max" } },
+        by: { y: "min" },
+      },
+      {
         id: "mouldboard",
         size: [0.03, 0.25, 0.4],
         on: {
           part: null,
           offset: {
             x: -0.5 * d.width,
-            y: 0.15,
+            y: 0.175,
             z: -0.05,
           },
         },
@@ -258,7 +222,7 @@ const FORMS: Readonly<
     };
   },
   sledge: (d) => {
-    const bed: number = 0.9 * d.length;
+    const bed = d.bedLength;
     return {
       hitch: d.height,
       ...declareBoxes([
@@ -268,6 +232,12 @@ const FORMS: Readonly<
           on: { part: null, offset: { y: d.height } },
           by: { y: "max" },
         },
+        ...SIDES.map(({ side, sign, edge }) => ({
+          id: `support-${side}`,
+          size: [0.06, d.height - 0.13, bed] as const,
+          on: { part: null, offset: { x: sign * d.width / 2, y: 0.08 } },
+          by: { x: edge, y: "min" as const },
+        })),
         ...SIDES.map(({ side, sign, edge }) => ({
           id: `runner-${side}`,
           size: [0.06, 0.08, d.length] as const,

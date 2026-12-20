@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createCostumeGauntletArchetype } from "../../internal/costume-fittings/createCostumeGauntletArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
 
@@ -9,19 +9,18 @@ export namespace AutoMovieArchetypeCostumeGauntlet {
    *
    * A segmented costume piece registered to the chosen hand through its wear
    * frame: a cuff at the wrist end, `+Y`, the back of the hand, mitten fingers
-   * down to their tip and a thumb on the `+Z` side. Its fingers and its thumb
-   * are each also their own model (`AutoMovieArchetypeArmour.IRecord`), worn on
-   * their own bones so they close with the hand.
+   * down to their tip and a thumb on the `+Z` side. Its finger parts map to
+   * their finger bones through `AutoMovieArchetypeArmour.FINGERS`.
    *
    * @param params The scene id and optional measurements and model choice of
    *   this costume.
    * @param seed Resolves omitted settings.
-   * @returns The fitted model or all input findings for the selected profile.
+   * @returns The model declaration for the selected profile.
    */
   export function create(
-    params: AutoMovieArchetypeCostumeGauntlet.IParams | undefined = undefined,
+    params: AutoMovieArchetypeCostumeGauntlet.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeCostumeGauntlet.Affordance,
     AutoMovieArchetypeCostumeGauntlet.Dimension
   > {
@@ -38,7 +37,7 @@ export namespace AutoMovieArchetypeCostumeGauntlet {
    * The dimensions this producer draws or derives, in metres unless the draw
    * records kilograms.
    */
-  export type Dimension = "depth" | "height" | "mass" | "thickness" | "width";
+  export type Dimension = AutoMovieArchetypeArmour.Dimension;
 
   /**
    * The affordance id `wear`: the centre of the hand the gauntlet covers, an
@@ -50,7 +49,7 @@ export namespace AutoMovieArchetypeCostumeGauntlet {
   /** The model identity, dimensions and this form's catalogue choices. */
   export interface IParams extends Pick<
     AutoMovieArchetypeArmour.IParams,
-    "id" | "thickness" | "measure"
+    "id" | "location" | "measure" | "wearer" | "frame" | "side" | "thickness" | "pad" | "depth" | "glance"
   > {
     /** A model from this form's catalogue. */
     model?: Model;

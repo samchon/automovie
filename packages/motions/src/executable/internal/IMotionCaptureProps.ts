@@ -1,9 +1,9 @@
 import type {
-  IAutoMovieHumanCanonicalBody,
+  IAutoMovieHumanBindBone,
+  IAutoMovieHumanSkeleton,
   IAutoMovieMark,
   IAutoMovieMotionHumanMotionCaptureOverlays,
   IAutoMoviePhysicalShape,
-  IAutoMoviePose,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -72,7 +72,7 @@ export interface IMotionCaptureProps
   ghosts: (IMotionCaptureProps.IFigure & IMotionCapturePropsGhostsItem)[];
 
   /** Prepared world-space overlay marks, when supplied by the case planner. */
-  marks?: IAutoMovieMark[];
+  marks: IAutoMovieMark[];
 
   /*
    * Static boxes the figures meet, such as a bag or a seat: centre and half
@@ -100,9 +100,14 @@ export namespace IMotionCaptureProps {
     frames: IAutoMovieRigidTransform[];
   }
 
-  /*
-   * One figure: its body, its colour and its pose at every instant.
-   */
+  /** Subject identity and the polygon bind in the same order as each pose. */
+  export interface IBody {
+    readonly id: string;
+    readonly bones: readonly IAutoMovieHumanBindBone[];
+  }
+
+  export type IPose = Pick<IAutoMovieHumanSkeleton.IOutput, "posed" | "compression">;
+
   export interface IFigure {
     /*
      * Stable id, the figure's object name.
@@ -110,9 +115,9 @@ export namespace IMotionCaptureProps {
     id: string;
 
     /*
-     * The canonical body drawn.
+     * The subject and its polygon bind.
      */
-    body: IAutoMovieHumanCanonicalBody.IBody;
+    body: IBody;
 
     /*
      * SRGB hex colour of every part, or null for clay.
@@ -120,9 +125,9 @@ export namespace IMotionCaptureProps {
     color: number | null;
 
     /*
-     * The canonical pose at each of the case's seconds, in their order.
+     * The world polygon placement at each of the case's seconds, in their order.
      */
-    poses: IAutoMoviePose[];
+    poses: IPose[];
   }
 }
 

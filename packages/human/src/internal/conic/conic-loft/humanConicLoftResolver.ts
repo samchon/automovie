@@ -1,4 +1,4 @@
-import { AutoMovieCoreMotionSampling } from "@automovie/core";
+import { AutoMovieGeometryMotionSampling } from "@automovie/geometry";
 import type {
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanConicSection,
@@ -37,7 +37,7 @@ export function humanConicLoftResolver(
   const match: IAutoMovieHumanConicLoft.ICurvatureMatch | undefined =
     family.curvatureMatch;
   const smoother: (u: number) => number =
-    AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
+    AutoMovieGeometryMotionSampling.prepareMinimumJerk().share;
   const cache: Map<number, IAutoMovieHumanConicSection.IChain> = new Map();
   const resolver: IHumanConicLoftResolver = {
     reads: 0,

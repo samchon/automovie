@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import { createEaselArchetype } from "../../../internal/handheld-accessories/createEaselArchetype";
 
 /** Public operations for Auto Movie Archetype Easel. */
@@ -11,12 +11,12 @@ export namespace AutoMovieArchetypeEasel {
    * frame) toward `-Z` and its `X` along world `+X`, `width` across and `depth`
    * up, centred at `centre` above the floor.
    *
-   * @param params The optional scene id.
-   * @returns The easel and its canvas surface, metres.
+   * @param params Source, scene identity and specimen inputs.
+   * @returns A model declaration with handling sites.
    */
   export function create(
-    params: AutoMovieArchetypeEasel.IParams | undefined = undefined,
-  ): AutoMovieArchetype<
+    params: AutoMovieArchetypeEasel.IParams,
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeEasel.Affordance,
     AutoMovieArchetypeEasel.Dimension
   > {
@@ -35,7 +35,8 @@ export namespace AutoMovieArchetypeEasel {
   export type Dimension = "width" | "height" | "centre" | "mass";
 
   /** The scene id. */
-  export interface IParams {
+  export interface IParams extends ISize {
+    location: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `easel` when absent. */
     id?: string;
   }

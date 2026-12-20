@@ -1,21 +1,22 @@
-import type { IAutoMovieModelSite } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelSite,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeWheelService } from "../../models/vehicles/land/AutoMovieArchetypeWheelService";
 import { AXLE } from "../vehicle-structures/AXLE";
 import { WHEEL_SERVICE_SIZE } from "./WHEEL_SERVICE_SIZE";
-import { compileWheelServicePart } from "./compileWheelServicePart";
+import { declareWheelServicePart } from "./declareWheelServicePart";
 
 /** A tyre on a rim whose bore fits the hub's pilot. */
 export function createWheelServiceWheel(
-  id: string | undefined,
-): AutoMovieArchetype<AutoMovieArchetypeWheelService.WheelAffordance, "mass"> {
+  { id, location, mass }: AutoMovieArchetypeWheelService.IParams,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeWheelService.WheelAffordance, "mass"> {
   const size: typeof WHEEL_SERVICE_SIZE = WHEEL_SERVICE_SIZE;
-  return compileWheelServicePart<AutoMovieArchetypeWheelService.WheelAffordance>({
+  return declareWheelServicePart<AutoMovieArchetypeWheelService.WheelAffordance>({
     family: "serviceWheel",
     name: "detachable wheel",
-    id,
-    mass: 18,
+    id, location, mass,
     material: "composite",
     rests: "rubber",
     // 24 sides put a corner on the floor and one under each grip.

@@ -1,6 +1,5 @@
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
@@ -13,23 +12,44 @@ import { declareDeviceSlab } from "./declareDeviceSlab";
  * @param name The device's readable name.
  * @param face The front's site id.
  */
-export function declareFacedDevice<Face extends "screen" | "speaker">(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeDevice.Dimension,
-    object
+export function declareFacedDevice(
+  header: Pick<
+    IAutoMovieModelDeclaration<string, AutoMovieArchetypeDevice.Dimension>,
+    "type" | "id" | "location" | "draw"
   >,
-  id: string | undefined,
   name: string,
-  face: Face,
+  face: "screen",
 ): IAutoMovieModelDeclaration<
-  "grip" | Face,
+  "grip" | "screen",
+  AutoMovieArchetypeDevice.Dimension
+>;
+export function declareFacedDevice(
+  header: Pick<
+    IAutoMovieModelDeclaration<string, AutoMovieArchetypeDevice.Dimension>,
+    "type" | "id" | "location" | "draw"
+  >,
+  name: string,
+  face: "speaker",
+): IAutoMovieModelDeclaration<
+  "grip" | "speaker",
+  AutoMovieArchetypeDevice.Dimension
+>;
+export function declareFacedDevice(
+  header: Pick<
+    IAutoMovieModelDeclaration<string, AutoMovieArchetypeDevice.Dimension>,
+    "type" | "id" | "location" | "draw"
+  >,
+  name: string,
+  face: "screen" | "speaker",
+): IAutoMovieModelDeclaration<
+  "grip" | "screen" | "speaker",
   AutoMovieArchetypeDevice.Dimension
 > {
-  const { width, height, thickness } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeDevice.Dimension, number>
-  >;
+  const height = { dimension: "height" } as const;
+  const thickness = { dimension: "thickness" } as const;
+  const width = { dimension: "width" } as const;
   return {
-    ...declareDeviceSlab(dimensions, id, name),
+    ...declareDeviceSlab(header, name),
     sites: [
       {
         id: "grip",

@@ -121,7 +121,7 @@ export function reconstructRecoveryModel(
     );
     if (
       !result.success &&
-      value.model.parts.length === 0 &&
+      value.model.source.model.parts.length === 0 &&
       value.construction.length === 0
     )
       return { ...result, type: cancelled ? "cancelled" : "refused", value: null };

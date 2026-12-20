@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { IAutoMovieHumanSegmentFrame } from "@automovie/interface";
 
 /**
@@ -15,8 +15,8 @@ export function measureHumanShoulderReach(
   );
   if (thorax === undefined || humerus === undefined)
     throw new Error("Shoulder reach needs both thorax and humerus frames.");
-  const reach: number = AutoMovieCoreSolidVector.dot(
-    AutoMovieCoreSolidVector.sub(humerus.origin, thorax.origin),
+  const reach: number = AutoMovieGeometrySolidVector.dot(
+    AutoMovieGeometrySolidVector.sub(humerus.origin, thorax.origin),
     thorax.axes[2],
   );
   if (!(Number.isFinite(reach) && reach !== 0))

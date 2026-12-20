@@ -1,9 +1,9 @@
-import { AutoMovieCoreFrameClock } from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { buildEncodedFrameTimes } from "../encoded-timing/buildEncodedFrameTimes";
 import type {
   AutoMovieGuidePass,
   IAutoMovieConstraintError,
   IAutoMovieControlRecordCamera,
-  IAutoMovieDeliveredCutEntry,
   IAutoMovieDialogueMouthTrack,
   IAutoMovieDrawnMouth,
   IAutoMovieDrawnPass,
@@ -30,7 +30,6 @@ import { bindTrackSeeds } from "../delivery-verification/bindTrackSeeds";
 import { createControlChannelWriter } from "../delivery-verification/createControlChannelWriter";
 import { finishControlChannels } from "../delivery-verification/finishControlChannels";
 import { finishFlowChannel } from "../delivery-verification/finishFlowChannel";
-import { planDeliveredCut } from "../delivery-verification/planDeliveredCut";
 import { recordControlCamera } from "../delivery-verification/recordControlCamera";
 import { recordControlLandmarks } from "../delivery-verification/recordControlLandmarks";
 import { recordControlTracks } from "../delivery-verification/recordControlTracks";
@@ -112,16 +111,37 @@ export async function renderDrawnVideo(
     : filmSound === undefined
       ? props.audio
       : `${props.frameDir}/soundtrack.wav`;
-  // Only a complete, matching hard-cut timeline can establish a duration
-  // that accumulated seconds no longer spell as one scalar quotient.
-  const grid: AutoMovieCoreFrameClock.ISchedule | null =
-    subject.cut !== undefined && subject.cut.runtime === subject.durationSeconds
-      && Number.isFinite(subject.fps) && subject.fps > 0
-      ? AutoMovieCoreFrameClock.preparePlayback(subject.fps).schedule(subject.cut)
-      : null;
-  const durationSeconds: number = grid === null
-    ? subject.durationSeconds
-    : grid.frames / subject.fps;
+  const { schedule } = subject;
+  if ((subject.cut !== undefined && schedule === undefined) ||
+      (schedule !== undefined && (
+        schedule.rate.numerator / schedule.rate.denominator !== subject.fps ||
+        schedule.terminal !== subject.durationSeconds ||
+        schedule.frames.some((frame, index) => frame.index !== index)
+      )))
+    return refuseVideoEncoding(
+      "clock", "$input.subject.schedule", subject.name,
+      "The retained production schedule in encoded frame order.",
+      "The capture subject and production clock disagree.",
+      "Describe the subject from its retained production reader.",
+    );
+  let durationSeconds: number = subject.durationSeconds;
+  if (schedule !== undefined) {
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+    try {
+      const end: ReturnType<typeof compiler.film.clock.seconds> =
+        compiler.film.clock.seconds(schedule.frames.length, schedule.rate);
+      if (!end.success)
+        return refuseVideoEncoding(
+          "clock", "$input.subject.schedule", schedule.rate,
+          "An addressable encoded frame boundary.",
+          end.errors.map((error) => error.reason).join(" "),
+          "Supply a production with a supported frame rate and duration.",
+        );
+      durationSeconds = end.value;
+    } finally {
+      compiler.close();
+    }
+  }
   const streaming: boolean = props.streamEncode !== undefined;
   const planned: ReturnType<typeof planVideoEncoding> = streaming
     ? planVideoRawPipeEncoding({
@@ -229,14 +249,10 @@ export async function renderDrawnVideo(
 
   // The cut is mapped onto the very instants the frames are drawn at, before
   // any is drawn, so a malformed cut costs no drawing.
-  const times: number[] = Array.from(
-    { length: plan.frameCount },
-    (_: unknown, index: number): number => grid?.seconds(index) ?? index / subject.fps,
-  );
-  const cut: IAutoMovieDeliveredCutEntry[] | undefined =
-    subject.cut === undefined
-      ? undefined
-      : planDeliveredCut({ timeline: subject.cut, times });
+  const times: number[] = schedule === undefined
+    ? buildEncodedFrameTimes(subject.fps, durationSeconds)
+    : schedule.frames.map((frame) => frame.productionSecond);
+  const cut: IAutoMovieDrawnVideoResult["cut"] = schedule?.deliveredCut;
 
   // Control channels are admitted before any frame is drawn.
   const channels: IControlChannelWriter | undefined =
@@ -424,6 +440,7 @@ export async function renderDrawnVideo(
     .map((_: number, index: number): Promise<IDrawnFrame> => draw(index));
   let filmTime: number | undefined;
   let path: string = "$input.session.frame";
+  let projection: AutoMovieCompiler | undefined;
   try {
     for (const [index, seconds] of times.entries()) {
       filmTime = seconds;
@@ -441,7 +458,12 @@ export async function renderDrawnVideo(
       mouths.push(pictures[0]!.mouths);
       if (channels !== undefined)
         cameras.push(
-          recordControlCamera(index, seconds, pictures[0]!.filmCameras),
+          recordControlCamera(
+            (projection ??= new AutoMovieCompiler()).film,
+            index,
+            seconds,
+            pictures[0]!.filmCameras,
+          ),
         );
       if (surfaces.length !== 0) {
         const { tracked }: IAutoMovieDrawnPass = pictures[0]!;
@@ -578,6 +600,8 @@ export async function renderDrawnVideo(
           },
       errors,
     };
+  } finally {
+    projection?.close();
   }
 
   const diagnostics: IAutoMovieInspectionDiagnostics.IAudit | undefined =

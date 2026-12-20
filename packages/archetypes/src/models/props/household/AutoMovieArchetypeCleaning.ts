@@ -1,6 +1,10 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { CLEANING_BANDS } from "../../../internal/handheld-accessories/CLEANING_BANDS";
 import { CLEANING_UNITS } from "../../../internal/handheld-accessories/CLEANING_UNITS";
 import { createCleaningArchetype } from "../../../internal/handheld-accessories/createCleaningArchetype";
@@ -15,14 +19,14 @@ export namespace AutoMovieArchetypeCleaning {
    * thickness the aperture; `face` its underside, facing down, the side that
    * meets what is wiped.
    *
-   * @param params The kind and any dimension the author fixes.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Source location, kind and any authored dimension.
+   * @param seed Draws within each free dimension's band.
+   * @returns The cleaning prop declaration.
    */
   export function create(
     params: AutoMovieArchetypeCleaning.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeCleaning.Affordance,
     AutoMovieArchetypeCleaning.Dimension
   > {
@@ -62,10 +66,13 @@ export namespace AutoMovieArchetypeCleaning {
   > = CLEANING_UNITS;
 
   /**
-   * The parameters: the kind, and any free dimension fixed to a value inside
-   * its band.
+   * The parameters: source location, kind, and any free dimension fixed to a
+   * value inside its band or required by a sponge's mass.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** Authoring source location. */
+    location: IAutoMovieCompilerLocation;
+
     /** Which thing. */
     kind: Kind;
 
@@ -75,6 +82,6 @@ export namespace AutoMovieArchetypeCleaning {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = CLEANING_BANDS;
 }

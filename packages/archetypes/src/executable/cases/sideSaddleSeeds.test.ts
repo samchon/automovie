@@ -1,32 +1,39 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { afterAll, test } from "vitest";
 
-import { AutoMovieArchetypeHorse } from "../../models/animals/equine/AutoMovieArchetypeHorse";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { AutoMovieArchetypeHorse } from "../../models/animals/equine/AutoMovieArchetypeHorse";
+import { EQUID_INPUTS } from "./internal/EQUID_INPUTS";
 
-/**
- * A narrow horse's side saddle must still hang its leathers on its trunk. Seeds
- * 4, 5, 7 and 77 drew horses whose leathers missed it; 0 to 3 did not.
- */
+const compiler = new AutoMovieCompiler();
+afterAll(() => compiler.close());
+
+const side = EQUID_INPUTS.equipment.sidesaddle;
+
+// Exercise the narrower barrel directly. Replaying a seed no longer draws a different girth.
 for (const seed of [0, 1, 2, 3, 4, 5, 7, 77])
-  test(`hangs both leathers of the side saddle at seed ${seed}`, (): void => {
-    const horse = requireArchetypeFixture(
-      AutoMovieArchetypeHorse.create({ tack: "sidesaddle" }, seed),
-    );
-    const parts: string[] = horse.parts.map(({ id }) => id);
-    for (const leather of ["leather-left-fore", "leather-left-aft"])
-      assert.ok(
-        parts.some((part) => part.startsWith(`${leather}-`)),
-        `${leather} is missing`,
-      );
+  test(`hangs both leathers on a narrow side-saddled equid at seed ${seed}`, () => {
+    const horse = requireArchetypeFixture(compiler.model.compile(
+      AutoMovieArchetypeHorse.create({ ...EQUID_INPUTS.pony, ...side }, seed),
+    ));
+    const features = requireArchetypeFixture(compiler.model.product(horse, { type: "features" }));
+    for (const leather of ["leather-left-fore", "leather-left-aft"]) {
+      const bars = features.filter(({ source }) => source.path[0] === leather);
+      assert.equal(bars.length, side.segments, leather);
+      assert.equal(bars.at(-1)!.source.feature, side.segments - 1);
+      for (const { frame } of bars) assert.ok(frame.translation.x > 0, leather);
+    }
   });
 
-test("builds a side-saddled horse at every seed from 0 to 99", (): void => {
+test("builds a side-saddled horse at every seed from 0 to 99", () => {
   const refused: string[] = [];
-  for (let seed: number = 0; seed < 100; ++seed) {
-    const result = AutoMovieArchetypeHorse.create({ tack: "sidesaddle" }, seed);
+  for (let seed = 0; seed < 100; ++seed) {
+    const result = compiler.model.compile(
+      AutoMovieArchetypeHorse.create({ ...EQUID_INPUTS.horse, ...side }, seed),
+    );
     if (!result.success)
-      refused.push(`${seed}: ${result.errors.map((e) => e.axis).join(", ")}`);
+      refused.push(`${seed}: ${result.errors.map((e) => e.path).join(", ")}`);
   }
   assert.deepEqual(refused, []);
 });

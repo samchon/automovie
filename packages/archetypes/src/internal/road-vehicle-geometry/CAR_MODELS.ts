@@ -1,16 +1,12 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import { combine } from "../model-laws/combine";
 import { CAR_CIVIC_BODY } from "./CAR_CIVIC_BODY";
 import { CAR_HONDA_SOURCE } from "./CAR_HONDA_SOURCE";
 import { CAR_JAZZ_BODY } from "./CAR_JAZZ_BODY";
 import { CAR_RANGER_TYRES } from "./CAR_RANGER_TYRES";
-import { CAR_TOYOTA_SOURCE } from "./CAR_TOYOTA_SOURCE";
 import { CAR_TRANSIT_L1 } from "./CAR_TRANSIT_L1";
 import { CAR_TRANSIT_L2_LENGTH } from "./CAR_TRANSIT_L2_LENGTH";
-import { CAR_TRANSIT_LONG_SOURCE } from "./CAR_TRANSIT_LONG_SOURCE";
 import { CAR_TRANSIT_NOSE } from "./CAR_TRANSIT_NOSE";
 import { CAR_TRANSIT_SOURCE } from "./CAR_TRANSIT_SOURCE";
 import { CAR_TRANSIT_TYRES } from "./CAR_TRANSIT_TYRES";
@@ -24,13 +20,11 @@ import type { ICarModels } from "./ICarModels";
  * A hatchback is one of the Jazz's grades (Elegance, Advance, Crosstar Advance,
  * Advance Sport) or the Civic's (Elegance, Sport, Advance), each with its own
  * body, tyre, lock-to-lock turns and kerb mass, read at Honda UK's
- * specification pages; a sedan the Corolla saloon (international) or the Camry,
- * secondary; a van the Transit Custom L1H1, read at Ford's specification, or
- * the L2H1, read at a dealer's guide, secondary, whose load length to the
- * bulkhead is the L1's lengthened by the 400 mm the L2's body is longer; a
+ * specification pages. The saloons and the longer Transit require author
+ * measurements where a complete row is unavailable. A
  * pickup the 2025 Ranger SuperCrew 4x2 or 4x4, which differ in height, curb
  * weight and lift-in height (Ford's specification, p. 3). A tyre's outer
- * diameter is derived from its size (`AutoMovieArchetypeUnits.TYRE`). Where one model's source states
+ * diameter is the rim plus two sidewalls. Where one model's source states
  * a range, as a grade's kerb mass over its options or a saloon's height over
  * its trims, the range is that model's band; nothing is drawn across two
  * models.
@@ -40,12 +34,12 @@ export const CAR_MODELS: Readonly<ICarModels> = {
     hatchback: {
       jazzElegance: {
         ...CAR_JAZZ_BODY,
-        wheelDiameter: AutoMovieCoreModelCompiler.derive(AutoMovieArchetypeUnits.TYRE, { width: 185, aspect: 60, rim: 15 }),
+        wheelDiameter: 15 * AutoMovieArchetypeUnits.INCH + 2 * 185 * AutoMovieArchetypeUnits.MILLIMETRE * 60 / 100,
         lockTurns: 2.51,
       },
       jazzAdvance: {
         ...CAR_JAZZ_BODY,
-        wheelDiameter: AutoMovieCoreModelCompiler.derive(AutoMovieArchetypeUnits.TYRE, { width: 185, aspect: 55, rim: 16 }),
+        wheelDiameter: 16 * AutoMovieArchetypeUnits.INCH + 2 * 185 * AutoMovieArchetypeUnits.MILLIMETRE * 55 / 100,
         lockTurns: 2.35,
       },
       jazzCrosstarAdvance: {
@@ -53,28 +47,28 @@ export const CAR_MODELS: Readonly<ICarModels> = {
         width: 1.725,
         height: 1.526,
         wheelbase: 2.52,
-        wheelDiameter: AutoMovieCoreModelCompiler.derive(AutoMovieArchetypeUnits.TYRE, { width: 185, aspect: 60, rim: 16 }),
+        wheelDiameter: 16 * AutoMovieArchetypeUnits.INCH + 2 * 185 * AutoMovieArchetypeUnits.MILLIMETRE * 60 / 100,
         lockTurns: 2.63,
       },
       jazzAdvanceSport: {
         ...CAR_JAZZ_BODY,
-        wheelDiameter: AutoMovieCoreModelCompiler.derive(AutoMovieArchetypeUnits.TYRE, { width: 185, aspect: 55, rim: 16 }),
+        wheelDiameter: 16 * AutoMovieArchetypeUnits.INCH + 2 * 185 * AutoMovieArchetypeUnits.MILLIMETRE * 55 / 100,
         lockTurns: 2.35,
       },
       civicElegance: {
         ...CAR_CIVIC_BODY,
-        wheelDiameter: AutoMovieCoreModelCompiler.derive(AutoMovieArchetypeUnits.TYRE, { width: 215, aspect: 50, rim: 17 }),
+        wheelDiameter: 17 * AutoMovieArchetypeUnits.INCH + 2 * 215 * AutoMovieArchetypeUnits.MILLIMETRE * 50 / 100,
         lockTurns: 2.3,
       },
       civicSport: {
         ...CAR_CIVIC_BODY,
-        wheelDiameter: AutoMovieCoreModelCompiler.derive(AutoMovieArchetypeUnits.TYRE, { width: 235, aspect: 40, rim: 18 }),
+        wheelDiameter: 18 * AutoMovieArchetypeUnits.INCH + 2 * 235 * AutoMovieArchetypeUnits.MILLIMETRE * 40 / 100,
         lockTurns: 2.2,
         mass: 1503,
       },
       civicAdvance: {
         ...CAR_CIVIC_BODY,
-        wheelDiameter: AutoMovieCoreModelCompiler.derive(AutoMovieArchetypeUnits.TYRE, { width: 235, aspect: 40, rim: 18 }),
+        wheelDiameter: 18 * AutoMovieArchetypeUnits.INCH + 2 * 235 * AutoMovieArchetypeUnits.MILLIMETRE * 40 / 100,
         lockTurns: 2.2,
       },
     },
@@ -90,11 +84,6 @@ export const CAR_MODELS: Readonly<ICarModels> = {
         width: 2.032,
         height: 1.966,
         wheelbase: 3.5,
-        loadLength: combine(
-          [1, CAR_TRANSIT_L1.loadLength],
-          [1, CAR_TRANSIT_L2_LENGTH],
-          [-1, CAR_TRANSIT_L1.length],
-        ),
       },
     },
     pickup: {
@@ -159,50 +148,14 @@ export const CAR_MODELS: Readonly<ICarModels> = {
         `${CAR_HONDA_SOURCE}: Civic Advance kerb weight 1461-1503 kg`,
       ),
     },
-    corolla: {
-      height: AutoMovieArchetypeBand.metres(
-        1.435,
-        1.455,
-        `${CAR_TOYOTA_SOURCE}: the international saloon's height, 1,435-1,455 mm`,
-        true,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        1290,
-        1430,
-        `${CAR_TOYOTA_SOURCE}: saloon kerb weight 1,290-1,430 kg`,
-        true,
-      ),
-    },
-    camry: {
-      length: AutoMovieArchetypeBand.metres(
-        4.88,
-        4.91,
-        `${CAR_TOYOTA_SOURCE}: Camry length 4,880-4,910 mm`,
-        true,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        1480,
-        1660,
-        `${CAR_TOYOTA_SOURCE}: Camry curb weight 1,480-1,660 kg`,
-        true,
-      ),
-    },
     transitL1: {
+      sideDoorHeight: AutoMovieArchetypeBand.metres(1.301, 1.301, CAR_TRANSIT_SOURCE),
+      sideStep: AutoMovieArchetypeBand.metres(0.393, 0.435, CAR_TRANSIT_SOURCE),
+      cargoFloor: AutoMovieArchetypeBand.metres(0.575, 0.593, CAR_TRANSIT_SOURCE),
       height: AutoMovieArchetypeBand.metres(
         1.968,
         1.983,
         `${CAR_TRANSIT_SOURCE}: overall height 1,968-1,983 mm`,
-      ),
-    },
-    transitL2: {
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        1864,
-        2283,
-        `${CAR_TRANSIT_LONG_SOURCE}: kerbweight over the page's engine and trim rows, 1864-2283 kg`,
-        true,
       ),
     },
   },

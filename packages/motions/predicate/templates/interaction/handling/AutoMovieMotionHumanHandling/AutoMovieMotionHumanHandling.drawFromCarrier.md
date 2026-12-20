@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. It composes a carried object's move from its carrier seat to the opening along the carrier line, with an aimed frame-length phase and a custody move path to the opening frame, decisive at `drawn`.
+The carrier drives the named slider and socket to the aperture, where the drawing hand takes custody. A pull from the other hand is part of the same withdrawal request.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It calls `src/internal/carrier-draw/prepareHumanCarrierDraw.ts#prepareHumanCarrierDraw`, which builds the literal site target, aimed phase, phase alias and `custodyMove` path declaration bound to the precompiled `CARRIER_DRAW` template. The Motion compiler solves the prop path and hand grip.
+AutoMovieMotionHumanHandling.drawFromCarrier binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-AutoMovieMotionHumanHandling.drawFromCarrier: Motion template. It composes a carried object's move from its carrier seat to the opening along the carrier line, with an aimed frame-length phase and a custody move path to the opening frame, decisive at `drawn`. The public SDK test `packages/motions/src/templates/interaction/handling/AutoMovieMotionHumanHandling.remaining.test.ts` ("handling drawFromCarrier refuses an unstaged carrier draw") calls the template on the shared fixture, which stages no prop, with params cast past their type: a `sword` drawn by the right hand from a `scabbard`'s `seat` through its `mouth`. It checks only that the result is a failure with a non-empty finding path, not which parameter is refused. No feature case draws from a carrier, so a successful draw is unmeasured.
+The carrier drives the named slider and socket to the aperture, where the drawing hand takes custody. A pull from the other hand is part of the same withdrawal request. The public SDK test `packages/motions/src/templates/interaction/handling/AutoMovieMotionHumanHandling.remaining.test.ts` ("handling drawFromCarrier refuses an unstaged carrier draw") calls the template on the shared fixture, which stages no prop, with params cast past their type: a `sword` drawn by the right hand from a `scabbard`'s `seat` through its `mouth`. It checks only that the result is a failure with a non-empty finding path, not which parameter is refused. No feature case draws from a carrier, so a successful draw is unmeasured.

@@ -2,11 +2,11 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Composes a staged palm-heel punch stopping at 0.85 of reach through Strike.punch; the compiler solves the punch, feint cutoff and support.
+The named arm carries a feinted palm delivery to the authored share.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Adds literal technique palmHeel, hand rear and feint 0.85 overrides to the authored params before calling Strike.punch, without computing the stop pose.
+AutoMovieMotionHumanStageFight.stagePalmStrike binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

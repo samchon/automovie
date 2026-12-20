@@ -1,36 +1,47 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
-import type {
-  IAutoMovieMotionHumanCrouch,
-  IAutoMovieMotionHumanKneel,
-} from "@automovie/interface";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
+import { need } from "./need";
+
+type CrouchKind = "partial" | "full";
+type KneelKind = "one" | "both" | "sitBack";
+
+interface ICrouchStage {
+  crouch?: Partial<Record<CrouchKind, Parameters<typeof AutoMovieMotionHumanEveryday.crouch>[0]>>;
+  kneel?: Partial<Record<KneelKind, Omit<Parameters<typeof AutoMovieMotionHumanEveryday.kneel>[0], "kind" | "knee">>>;
+}
 
 /**
  * A crouch reaches the knee flexion of its depth at its lowest, and a kneel
  * rests its shank on the floor under the hip at the knee's contact.
  */
-export function crouchFeatures(): readonly IMotionFeatureCase[] {
+export function crouchFeatures(stage: ICrouchStage = {}): readonly IMotionFeatureCase[] {
   return [
-    ...(["partial", "full"] as const).map(crouch),
-    ...(["one", "both", "sitBack"] as const).map(kneel),
+    ...(["partial", "full"] as const).map((depth) => crouch(depth, stage.crouch?.[depth])),
+    ...(["one", "both", "sitBack"] as const).map((kind) => kneel(kind, stage.kneel?.[kind])),
   ];
 }
 
 /** A crouch from quiet standing. */
-function crouch(depth: IAutoMovieMotionHumanCrouch.IParams["depth"]): IMotionFeatureCase {
+function crouch(
+  depth: CrouchKind,
+  params?: Parameters<typeof AutoMovieMotionHumanEveryday.crouch>[0],
+): IMotionFeatureCase {
   const lowest: IMotionFeatureCase.Span = { type: "at", instants: ["lowest"] };
   return {
     name: `crouch-${depth}`,
+    location: { file: "packages/motions/src/executable/cases/feature/crouchFeatures.ts", line: 28, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     composition: AutoMovieMotionHumanChain.subject("a").play({
-      name: "crouch",
-      template: AutoMovieMotionHumanEveryday.crouch,
-      params: { depth } satisfies IAutoMovieMotionHumanCrouch.IParams,
-    }).node,
+      id: "crouch",
+      location: { file: "packages/motions/src/executable/cases/feature/crouchFeatures.ts", line: 32, column: 7 },
+      ...AutoMovieMotionHumanEveryday.crouch(
+        need(params, `crouch-${depth} needs authored depth, pitch, descend, hold and ascend parameters.`),
+      ),
+    }),
     promises: [
       { type: "order", instants: ["descend", "lowest", "ascend"] },
       ...(["leftLowerLeg", "rightLowerLeg"] as const).map(
@@ -49,19 +60,27 @@ function crouch(depth: IAutoMovieMotionHumanCrouch.IParams["depth"]): IMotionFea
 }
 
 /** A kneel with the right knee. */
-function kneel(kind: IAutoMovieMotionHumanKneel.IParams["kind"]): IMotionFeatureCase {
+function kneel(
+  kind: KneelKind,
+  params?: Omit<Parameters<typeof AutoMovieMotionHumanEveryday.kneel>[0], "kind" | "knee">,
+): IMotionFeatureCase {
   const contact: IMotionFeatureCase.Span = {
     type: "at",
     instants: ["kneeContact"],
   };
   return {
     name: `kneel-${kind}`,
+    location: { file: "packages/motions/src/executable/cases/feature/crouchFeatures.ts", line: 60, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     composition: AutoMovieMotionHumanChain.subject("a").play({
-      name: "kneel",
-      template: AutoMovieMotionHumanEveryday.kneel,
-      params: { kind, knee: "right" } satisfies IAutoMovieMotionHumanKneel.IParams,
-    }).node,
+      id: "kneel",
+      location: { file: "packages/motions/src/executable/cases/feature/crouchFeatures.ts", line: 64, column: 7 },
+      ...AutoMovieMotionHumanEveryday.kneel({
+        ...need(params, `kneel-${kind} needs authored step, lower, settle, hold, rise and posture parameters.`),
+        kind,
+        knee: "right",
+      }),
+    }),
     promises: [
       {
         type: "order",
@@ -71,8 +90,8 @@ function kneel(kind: IAutoMovieMotionHumanKneel.IParams["kind"]): IMotionFeature
         type: "height",
         bones: ["rightLowerLeg"],
         during: contact,
-        minimum: -AutoMovieCoreFilmTolerance.RIGID,
-        maximum: AutoMovieCoreFilmTolerance.SITE,
+        minimum: -AutoMovieGeometryFilmToleranceOperations.FILM_RIGID,
+        maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       },
       {
         type: "meet",

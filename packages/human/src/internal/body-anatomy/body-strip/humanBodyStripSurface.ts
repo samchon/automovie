@@ -1,4 +1,4 @@
-import { AutoMovieCoreLoftPoint } from "@automovie/core";
+import { AutoMovieGeometryLoftPoint } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -14,5 +14,5 @@ export function humanBodyStripSurface(
   s: number,
   t: number,
 ): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> {
-  return AutoMovieCoreLoftPoint.point(chain, humanBodyStripClamp(chain, s), t);
+  return AutoMovieGeometryLoftPoint.point(chain, humanBodyStripClamp(chain, s), t);
 }

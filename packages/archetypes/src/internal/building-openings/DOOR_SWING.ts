@@ -10,6 +10,5 @@ export const DOOR_SWING: IAutoMovieModelBand = AutoMovieArchetypeBand.of(
   "degrees",
   90,
   90,
-  `${DOOR_ADA} 404.2.3 measures the clear width with the door open 90 degrees; no greater opening was found at a source`,
-  true,
+  `${DOOR_ADA} 404.2.3 measures the clear width with the door open 90 degrees`,
 );

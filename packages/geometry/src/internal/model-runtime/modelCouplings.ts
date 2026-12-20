@@ -1,0 +1,133 @@
+import type {
+  IAutoMovieAffordance, IAutoMovieAffordanceCoupling, IAutoMovieModelProducts,
+} from "@automovie/interface";
+
+import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
+import { mechanismRows } from "./mechanismRows";
+import type { placeModel } from "./placeModel";
+
+/** Resolve transmission ranges after all rest frames exist, independently of the rigid parent tree. */
+export function modelCouplings(
+  layout: ReturnType<typeof placeModel>, owners: ReadonlyMap<string, string>,
+  joints: IAutoMovieModelProducts.IJoint[], affordances: IAutoMovieAffordance[],
+): void {
+  const byId = new Map(affordances.map((site) => [site.id, site]));
+  const slots = new Map(joints.map((joint, i) => [joint.id, i]));
+  const ratios = new Map<string, { other: IAutoMovieAffordance; factor: number; inverse: boolean }[]>();
+  const queue: IAutoMovieAffordance[] = [];
+  for (const source of layout.input.joints) {
+    if (source.kind === "ball" || !source.follows) continue;
+    const spec = source.follows;
+    const leader = byId.get(spec.id);
+    const follower = byId.get(source.id)!;
+    if (!leader) throw new RangeError(`Missing leader ${spec.id} of ${source.id}`);
+    if (spec.type === "ratio") {
+      if (!Number.isFinite(spec.ratio) || (!spec.ratio && spec.reversible))
+        throw new RangeError(`Invalid transmission ratio at ${source.id}`);
+      follower.follows = spec;
+      connect(leader, follower, spec.ratio, false);
+      if (spec.ratio) connect(follower, leader, spec.ratio, true);
+      continue;
+    }
+    const table = spec.type === "table" ? spec.table : mechanismRows(spec, leader, follower, layout, owners);
+    const first = table[0];
+    if (!first || table.length < 2) throw new RangeError(`Missing transmission intervals at ${source.id}`);
+    const sign = Math.sign(table[1]!.follower - first.follower);
+    let min = Infinity;
+    let max = -Infinity;
+    let resting = false;
+    for (const [i, row] of table.entries()) {
+      const last = table[i - 1];
+      if (!Number.isFinite(row.leader) || !Number.isFinite(row.follower) || (last &&
+        (last.leader >= row.leader || (spec.reversible && !(sign * (row.follower - last.follower) > 0)))))
+        throw new RangeError(`Invalid transmission interval at ${source.id} row ${i}`);
+      if (!row.leader && !row.follower) resting = true;
+      if (last && last.leader < 0 && row.leader > 0 &&
+        last.follower * row.leader === row.follower * last.leader) resting = true;
+      min = Math.min(min, row.follower);
+      max = Math.max(max, row.follower);
+    }
+    if (!resting) throw new RangeError(`Transmission on ${source.id} does not preserve rest`);
+    assign(leader, first.leader, table.at(-1)!.leader, true);
+    assign(follower, min, max, false);
+    follower.follows = { type: "table", id: spec.id, table,
+      ...(spec.reversible !== undefined && { reversible: spec.reversible }) };
+  }
+
+  // A measured screw pitch can propagate the elevation stop backwards to its knob.
+  for (const id of ratios.keys()) if (byId.get(id)!.travel !== undefined) queue.push(byId.get(id)!);
+  for (const joint of queue) {
+    for (const { other, factor, inverse } of ratios.get(joint.id) ?? []) {
+      if (other.travel !== undefined) continue;
+      const a = inverse ? driverLimit(low(joint), factor) : low(joint) * factor;
+      const b = inverse ? driverLimit(joint.travel!, factor) : joint.travel! * factor;
+      assign(other, Math.min(a, b), Math.max(a, b), false);
+      queue.push(other);
+    }
+  }
+  const done = new Set<string>();
+  for (const joint of affordances) {
+    const chain = new Set<string>();
+    let next = joint;
+    while (next.follows && !done.has(next.id)) {
+      if (chain.has(next.id)) throw new RangeError(`Cyclic transmission at ${next.id}`);
+      chain.add(next.id);
+      const edge: IAutoMovieAffordanceCoupling = next.follows;
+      const leader = byId.get(edge.id)!;
+      if (edge.type === "ratio") {
+        if (leader.travel === undefined || next.travel === undefined) {
+          if (next.kind !== "crank" || leader.kind !== "crank")
+            throw new RangeError(`Missing travel on transmission ${next.id}`);
+        } else {
+          const a = low(leader) * edge.ratio;
+          const b = leader.travel * edge.ratio;
+          assign(next, Math.min(a, b), Math.max(a, b), false);
+        }
+      }
+      next = leader;
+    }
+    for (const id of chain) done.add(id);
+  }
+
+  // A correctly rounded quotient is at most one adjacent value beyond the stop.
+  // Check the same binary64 multiplication that will move the follower.
+  function driverLimit(stop: number, ratio: number): number {
+    if (stop === 0) return 0;
+    let driver = stop / ratio;
+    if (!Number.isFinite(driver))
+      throw new RangeError("Unrepresentable inverse transmission stop");
+    if (Math.abs(driver * ratio) > Math.abs(stop))
+      driver = adjacentFloat64(driver, driver < 0);
+    if (driver === 0)
+      throw new RangeError("Unrepresentable inverse transmission stop");
+    return driver;
+  }
+
+  function connect(from: IAutoMovieAffordance, other: IAutoMovieAffordance, factor: number, inverse: boolean): void {
+    const edges = ratios.get(from.id) ?? [];
+    edges.push({ other, factor, inverse });
+    ratios.set(from.id, edges);
+  }
+
+  function low(site: IAutoMovieAffordance): number {
+    return -(site.kind === "wheel" ? site.travel! : site.reverse ?? 0);
+  }
+
+  function assign(site: IAutoMovieAffordance, min: number, max: number, entire: boolean): void {
+    if (!(Number.isFinite(min) && Number.isFinite(max) && min <= 0 && max >= 0))
+      throw new RangeError(`Invalid derived range of ${site.id}`);
+    if (site.travel !== undefined) {
+      if (entire ? min !== low(site) || max !== site.travel : min < low(site) || max > site.travel)
+        throw new RangeError(`Transmission outside declared range of ${site.id}`);
+      return;
+    }
+    if (site.kind === "wheel") {
+      max = Math.max(max, -min);
+      min = -max;
+    } else if (min < 0) site.reverse = -min;
+    site.travel = max || 0;
+    const index = slots.get(site.id)!;
+    const joint = joints[index]!;
+    joints[index] = { ...joint, axes: [{ ...joint.axes[0]!, range: [min || 0, max || 0] }] };
+  }
+}

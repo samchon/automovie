@@ -1,8 +1,7 @@
-import { AutoMovieCoreGarmentCompiler } from "@automovie/core";
 import type {
-  IAutoMovieArchetypeError,
-  IAutoMovieGarmentCut,
-  IAutoMovieResult,
+  IAutoMovieCompilerLocation,
+  IAutoMovieGarmentDeclaration,
+  IAutoMovieGarmentSectionMeasure,
   IAutoMovieVector2,
 } from "@automovie/interface";
 
@@ -19,7 +18,7 @@ export namespace AutoMovieArchetypePattern {
     readonly id: string;
 
     /** Body arc before ease. */
-    readonly waist: number;
+    readonly waist: number | IAutoMovieGarmentSectionMeasure;
 
     /** Signed addition to the sewn waist. */
     readonly ease: number;
@@ -50,14 +49,15 @@ export namespace AutoMovieArchetypePattern {
   }
 
   /**
-   * Cut each block from its own measurements. No block is scaled from another.
+   * Declare each block from its own measurements.
    *
    * @param blocks The blocks in output order.
-   * @returns The cut pieces, or every finding on the measures.
+   * @returns The pieces, measurements and limits for the cut.
    */
   export function draft(
+    location: IAutoMovieCompilerLocation,
     blocks: readonly IBlock[],
-  ): IAutoMovieResult<IAutoMovieGarmentCut, IAutoMovieArchetypeError, null> {
-    return AutoMovieCoreGarmentCompiler.cut(declareBlocks(blocks));
+  ): IAutoMovieGarmentDeclaration {
+    return declareBlocks(location, blocks);
   }
 }

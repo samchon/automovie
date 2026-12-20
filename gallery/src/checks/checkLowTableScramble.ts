@@ -1,18 +1,19 @@
-import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
+import type { IAutoMoviePerformanceReader } from "@automovie/interface";
 import { strict as assert } from "node:assert";
 
+import { readPerformance } from "../takes/package/readPerformance";
 import type { checkSceneTakes } from "./checkSceneTakes";
 
 /**
- * Verify that the low table scramble releases the athlete's hands while the
- * knee and foot still bear on the table.
+ * Verify that the low table scramble plants the knee and foot on the table
+ * before releasing the hands once both feet bear on the table.
  *
- * Scenario:
+ * Scenarios:
  *
- * 1. At the scramble's `handsFree` event, exactly the left foot and the right
- *    lower leg bear, each on the table's `front` point.
- *
- * It reads the scene's first take as its job plays it.
+ * 1. At `step`, both palms, the left foot and the right knee/lower leg bear on
+ *    the table's `front` point.
+ * 2. At `handsFree`, both feet bear on the table's `front` point and neither
+ *    hand bears.
  */
 export namespace checkLowTableScramble {
   /** The played take the scenario reads. */
@@ -21,31 +22,43 @@ export namespace checkLowTableScramble {
   ];
 }
 
-/** The scramble's bearing parts at its hand release on one played take. */
+/** The scramble's bearing parts at `step` and `handsFree` on one played take. */
 function read(played: checkSceneTakes.IPlayed): void {
   const label: string = played.take.label;
-  const scramble: IAutoMovieMotionHumanSegment | undefined = played.performance
-    .segments("ath")
-    .find(({ name }): boolean => name === "scramble");
+  const scramble: IAutoMoviePerformanceReader.IAction | undefined = readPerformance
+    .actions(played.performance, "ath", false)
+    .find(({ program }): boolean => program === "scramble");
   assert(scramble, `${label}: the athlete has no scramble`);
-  const duration: number = scramble.motion.end;
+  const duration: number = scramble.interval.end - scramble.interval.start;
   assert(
     Number.isFinite(duration) && duration > 0,
     `${label}: invalid scramble duration`,
   );
-  const released: number | undefined = scramble.motion.events.find(
-    ({ name }): boolean => name === "handsFree",
-  )?.time;
-  assert(released !== undefined, `${label}: the scramble has no hand release`);
-  const share: number = released / duration;
-  const bearing: typeof scramble.motion.contacts =
-    scramble.motion.contacts.filter(
-      ({ start, end }): boolean => start <= share && share < end,
-    );
+  const contacts = played.performance.contacts.filter(
+    (contact) => contact.performer === "ath" && contact.action === scramble.action,
+  );
+  const stepTime: number = readPerformance.eventTime(scramble, "step");
+  const atStep = contacts.filter(({ start, end }) => start <= stepTime && stepTime < end);
+  assert(
+    atStep.some(({ part }) => part === "leftFoot") &&
+      atStep.some(({ part }) => part === "rightLowerLeg"),
+    `${label}: the left foot and right knee bear at step`,
+  );
+  assert(
+    atStep.every(
+      ({ support }): boolean =>
+        support.kind === "prop" &&
+        support.subject === "table" &&
+        support.point === "front",
+    ),
+    `${label}: the step contacts keep the table's material frame`,
+  );
+  const released: number = readPerformance.eventTime(scramble, "handsFree");
+  const bearing = contacts.filter(({ start, end }) => start <= released && released < end);
   assert.deepEqual(
     bearing.map(({ part }) => part).sort(),
-    ["leftFoot", "rightLowerLeg"],
-    `${label}: the parts bearing at the hand release`,
+    ["leftFoot", "rightFoot"],
+    `${label}: both feet bear at the hand release`,
   );
   assert(
     bearing.every(
@@ -54,6 +67,6 @@ function read(played: checkSceneTakes.IPlayed): void {
         support.subject === "table" &&
         support.point === "front",
     ),
-    `${label}: the knee and foot keep the table's material frame`,
+    `${label}: the feet keep the table's material frame`,
   );
 }

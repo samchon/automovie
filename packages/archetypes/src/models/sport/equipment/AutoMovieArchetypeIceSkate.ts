@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createIceSkateArchetype } from "../../../internal/sport-implements/createIceSkateArchetype";
 
 /** Public operations for Auto Movie Archetype Ice Skate. */
@@ -6,17 +6,17 @@ export namespace AutoMovieArchetypeIceSkate {
   /**
    * One coarse hockey skate, resting on the runner with the toe toward +Z. Its
    * intended foot length and runner length are from the CCM 2016 size guide.
-   * The boot, holder and steel cross section use provisional outer dimensions.
+   * The boot, holder and steel cross section use the supplied outer dimensions.
    * https://www.iceglace.com/catalogues/Catalogue_ICE_CCM_2016.pdf
    *
    * @param params The scene id and optional mass in kilograms.
-   * @param seed Draws the mass if the author leaves it open.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Supply a seed for any unfixed choices or measurements.
+   * @returns The model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeIceSkate.IParams | undefined = undefined,
+    params: AutoMovieArchetypeIceSkate.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<AutoMovieArchetypeIceSkate.Affordance, "mass"> {
+  ): IAutoMovieModelDeclaration<AutoMovieArchetypeIceSkate.Affordance, "mass"> {
     return createIceSkateArchetype(params, seed);
   }
 
@@ -35,13 +35,16 @@ export namespace AutoMovieArchetypeIceSkate {
 
   /** A scene id and optional fixed mass in kilograms. */
   export interface IParams {
+    location: IAutoMovieCompilerLocation;
+    mass: number;
+    width: number;
+    sole: number;
+    collar: number;
+    holder: number;
+    steel: number;
+    thickness: number;
     /** Scene id, unique when staging more than one skate. */
     id?: string;
 
-    /**
-     * Mass in kilograms, drawn from the documented provisional band when
-     * absent.
-     */
-    mass?: number;
-  }
+    }
 }

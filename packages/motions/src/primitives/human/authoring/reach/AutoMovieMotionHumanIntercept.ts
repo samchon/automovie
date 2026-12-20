@@ -1,6 +1,9 @@
 import type {
   IAutoMovieMotionHumanOperationLength,
   IAutoMovieMotionHumanPartIntercept,
+  IAutoMovieMotionHumanPartInterceptGrip,
+  IAutoMovieMotionHumanPartInterceptPocket,
+  IAutoMovieMotionHumanPartInterceptSurface,
 } from "@automovie/interface";
 
 /**
@@ -21,7 +24,7 @@ export namespace AutoMovieMotionHumanIntercept {
    */
   export function take<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanPartIntercept<Instant>["props"], "receiver"> &
-      Omit<IAutoMovieMotionHumanPartIntercept.IGrip, "type">,
+      Omit<IAutoMovieMotionHumanPartInterceptGrip, "type">,
   ): IAutoMovieMotionHumanPartIntercept<Instant> {
     const { side, ...rest } = props;
     return { type: "intercept", props: { ...rest, receiver: { type: "grip", side } } };
@@ -36,7 +39,7 @@ export namespace AutoMovieMotionHumanIntercept {
    */
   export function takeGloved<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanPartIntercept<Instant>["props"], "receiver"> &
-      Omit<IAutoMovieMotionHumanPartIntercept.IPocket, "type">,
+      Omit<IAutoMovieMotionHumanPartInterceptPocket, "type">,
   ): IAutoMovieMotionHumanPartIntercept<Instant> {
     const { target, side, ...rest } = props;
     return { type: "intercept", props: { ...rest, receiver: { type: "pocket", target, side } } };
@@ -63,7 +66,7 @@ export namespace AutoMovieMotionHumanIntercept {
    */
   export function give<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanPartIntercept<Instant>["props"], "receiver"> &
-      Omit<IAutoMovieMotionHumanPartIntercept.ISurface, "type">,
+      Omit<IAutoMovieMotionHumanPartInterceptSurface, "type">,
   ): IAutoMovieMotionHumanPartIntercept<Instant> {
     const { sides, ...rest } = props;
     return { type: "intercept", props: { ...rest, receiver: { type: "surface", sides } } };

@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. Returns the prepared hat lift and reseat from src/internal/apparel/tipHat.ts#tipHat for the wearer, worn hat and acting hand, composing grip, reach and custody declarations for the Motion compiler.
+Grip the brim and raise the wear socket before replacing the hat.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-AutoMovieMotionHumanWardrobe.tipHat delegates to prepareTipHat, whose helper composes only the authored hat phases, contacts and custody events; the Motion compiler solves the lift and seating.
+The caller supplies the raised frame and original seat.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanWardrobe.tipHat declares: Returns the prepared hat lift and reseat from src/internal/apparel/tipHat.ts#tipHat for the wearer, worn hat and acting hand, composing grip, reach and custody declarations for the Motion compiler. The public SDK feature cases in packages/motions/src/executable/cases/feature/dressFeatures.ts ("dress-tip-hat", "pickUp", "dress") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.
+The dress feature checks upward travel and return to the original seat.

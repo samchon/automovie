@@ -1,12 +1,10 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeKayak } from "../../models/vehicles/water/AutoMovieArchetypeKayak";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
@@ -20,51 +18,38 @@ import { declareHullWall } from "./declareHullWall";
 
 /** A sit-inside kayak with an open cockpit and fixed footbraces. */
 export function createKayakArchetype(
-  params: AutoMovieArchetypeKayak.IParams = {},
+  params: AutoMovieArchetypeKayak.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeKayak.Affordance,
   AutoMovieArchetypeKayak.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw({
+  const draw: IAutoMovieModelDraw<AutoMovieArchetypeKayak.Dimension> = {
     family: "kayak",
     units: KAYAK_UNITS,
     seed,
     fixed: params,
     bands: KAYAK_BANDS,
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(declareKayak(dimensions.value, params.id));
-}
-
-function declareKayak(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeKayak.Dimension>,
-  id: string | undefined,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeKayak.Affordance,
-  AutoMovieArchetypeKayak.Dimension
-> {
-  const d = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeKayak.Dimension, number>
-  >;
-  const end: number = 0.5 * d.length;
-  const middle: number = 0.5 * d.cockpitLength;
-  const rim: number = (KAYAK_FLOOR + d.depth);
-  const opening: number = 0.5 * d.cockpitWidth;
+  };
+  // The catalogue specifies one fixed hull and cockpit.
+  const end: number = 0.5 * KAYAK_BANDS.length.minimum;
+  const middle: number = 0.5 * KAYAK_BANDS.cockpitLength.minimum;
+  const rim: number = (KAYAK_FLOOR + KAYAK_BANDS.depth.minimum);
+  const opening: number = 0.5 * KAYAK_BANDS.cockpitWidth.minimum;
   const back: number = -end;
   const tail: number = -middle;
   const aftMiddle: number = -0.78 * middle;
   const foreMiddle: number = 0.78 * middle;
-  const widest: number = 0.5 * d.beam;
+  const widest: number = 0.5 * KAYAK_BANDS.beam.minimum;
   // Station, half-width, keel and the cockpit's half-width there.
   const stations: readonly (readonly [number, number, number, number])[] = [
     [back, 0.008, (rim - 0.06), 0],
-    [-0.7 * end, 0.31 * d.beam, KAYAK_FLOOR * 0.68, 0],
-    [tail, 0.46 * d.beam, KAYAK_FLOOR, 0],
+    [-0.7 * end, 0.31 * KAYAK_BANDS.beam.minimum, KAYAK_FLOOR * 0.68, 0],
+    [tail, 0.46 * KAYAK_BANDS.beam.minimum, KAYAK_FLOOR, 0],
     [aftMiddle, widest, KAYAK_FLOOR, opening],
     [foreMiddle, widest, KAYAK_FLOOR, opening],
-    [middle, 0.44 * d.beam, KAYAK_FLOOR, 0],
-    [0.7 * end, 0.26 * d.beam, KAYAK_FLOOR * 0.59, 0],
+    [middle, 0.44 * KAYAK_BANDS.beam.minimum, KAYAK_FLOOR, 0],
+    [0.7 * end, 0.26 * KAYAK_BANDS.beam.minimum, KAYAK_FLOOR * 0.59, 0],
     [end, 0.008, (rim - 0.05), 0],
   ];
   const sides = [
@@ -105,9 +90,11 @@ function declareKayak(
     ),
   ]);
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "kayak",
     name: "sit-inside kayak",
-    dimensions,
+    draw,
     parts: [
       declareHullWall(
         "side",
@@ -192,6 +179,6 @@ function declareKayak(
         }),
       ),
     ],
-    physics: { mass: d.mass, material: "composite", acoustic: "plastic" },
+    physics: { mass: { dimension: "mass" }, material: "composite", acoustic: "plastic" },
   };
 }

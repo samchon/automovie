@@ -1,50 +1,26 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import { combine } from "../model-laws/combine";
+import type { LongImplementDrawDimension as Dimension } from "./LongImplementDrawDimension";
 
-/**
- * The head that stands on the ground and the round shaft two hands hold above
- * it, as a broom, a mop and a shovel share them.
- *
- * `face` is the head's underside and `shaft` the whole bar above the head.
- *
- * @param head The head's width, height and depth in metres, its colour and its
- *   density beside the shaft's.
- * @param values The drawn figures, of which the tool's length places the
- *   shaft's end and the shaft diameter sizes it.
- * @param drop How far below that length the shaft ends, metres.
- */
+/** Bind the bare grip to the shaft above the head and below any crossbar. */
 export function declareGroundTool(
-  head: {
-    width: number;
-    height: number;
-    depth: number;
-    color: string;
-    density: number;
-  },
-  values: Readonly<Record<"length" | "shaftDiameter", number>>,
-  drop: number = 0,
+  head: { height: number; depth: number; color: string; density: number },
+  drop = 0,
 ): {
-  parts: readonly IAutoMovieModelElement[];
+  parts: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>[];
   connections: readonly IAutoMovieModelConnection[];
-  sites: readonly IAutoMovieModelSite<"face" | "shaft">[];
+  sites: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<"face" | "shaft">, Dimension>[];
 } {
-  const { width, height, depth, color, density } = head;
-  const radius: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { shaftDiameter: 1 } }] },
-    values,
-  );
-  /** The tool's length less a constant run, metres. */
-  const short = (run: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor: 1, powers: { length: 1 } }, { factor: -run }] },
-      values,
-    );
+  const { height, depth, color, density } = head;
+  const width = { dimension: "width" } as const;
+  const shaftDiameter = { dimension: "shaftDiameter" } as const;
+  const radius = { operator: "*", left: 0.5, right: shaftDiameter } as const;
+  const top = { operator: "-", left: { dimension: "length" }, right: drop } as const;
   return {
     parts: [
       { id: "head", shape: { type: "box", width, height, depth }, color, density },
@@ -54,7 +30,7 @@ export function declareGroundTool(
           type: "strut",
           radius,
           from: { part: "head", align: { y: "max" } },
-          to: { part: null, offset: { y: short(drop) } },
+          to: { part: null, offset: { y: top } },
         },
         color: "#b98d5b",
       },
@@ -83,8 +59,8 @@ export function declareGroundTool(
           facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
         },
         grip: "two-hand",
-        aperture: values.shaftDiameter,
-        length: short(combine([1, drop], [1, height])),
+        aperture: shaftDiameter,
+        length: { operator: "-", left: top, right: height },
       },
     ],
   };

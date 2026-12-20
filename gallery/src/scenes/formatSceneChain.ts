@@ -1,4 +1,5 @@
-import { AutoMovieCoreQuaternion, AutoMovieCoreScheduleCut, AutoMovieCoreText } from "@automovie/core";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryText } from "@automovie/geometry";
+import { AutoMovieKinematicsScheduleCut } from "@automovie/kinematics";
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
 import { ArchetypeRegistry } from "../archetypes/ArchetypeRegistry";
@@ -31,14 +32,13 @@ export function formatSceneChain(
   const seats: Map<string, ISeatSource> = new Map();
   const bindings: Set<string> = new Set([
     "bodies", "errors", "warnings", "readResult", "readMate", "unavailable", "cues", "scene", "props", "garments", "input", "value",
-    "prepared", "performance", "archetypes", "Object", "undefined", "seconds",
+    "prepared", "performance", "AutoMovieCompiler", "compiler", "archetypes", "Object", "undefined", "seconds",
     "AutoMovieMotionHumanChain", "AutoMovieMotionHumanObject",
     "AutoMovieMotionHumanPerformance", "AutoMovieMotionProp", "AutoMovieMotionHumanLocomotion",
-    "AutoMovieCoreQuaternion", "AutoMovieCoreRigidTransform", "AutoMovieCoreTransform", "AutoMovieCoreVector3",
+    "AutoMovieGeometryQuaternion", "AutoMovieGeometryRigidTransform", "AutoMovieGeometryTransform", "AutoMovieGeometryVector3",
   ]);
   for (const row of Object.values(names.rows)) {
     bindings.add(row.expression.split(".")[0]!);
-    if (row.playing !== undefined) bindings.add(row.playing.split(".")[0]!);
   }
   const subjectNames: Map<string, string> = new Map();
   function claim(stem: string, suffixes: readonly string[] = [""]): string {
@@ -108,16 +108,16 @@ export function formatSceneChain(
   const mates: boolean = fits || objects.some((o) =>
     o.sheath !== undefined || (o.worn !== undefined && "hip" in o.worn && o.worn.hip !== undefined));
   if (mates) {
-    imports.add("AutoMovieMotionCompiler");
     body.push(
       "function readMate(movement: IAutoMovieMotionMovement): IAutoMovieMotionMoved | null {",
-      "  const program = readResult(AutoMovieMotionCompiler.compile({ roots: [{",
-      '    name: "mate", parameters: [{ type: "movement", name: "movement" }],',
-      '    commands: [{ type: "solve", source: "seat", law: { type: "movement", movement: "movement" } }],',
-      "    outputs: [0],",
-      "  }] }));",
+      '  const location = { file: "scene.ts", line: 1, column: 1 };',
+      "  const program = readResult(compiler.motion.program({",
+      '    type: "program", id: "mate", location, parameters: [{ type: "movement", name: "movement" }],',
+      '    commands: [{ type: "solve", id: "seat", location, source: "seat", law: { type: "movement", movement: "movement" } }],',
+      '    outputs: ["seat"],',
+      "  }));",
       "  if (program === null) return null;",
-      '  const output = readResult(program.bind([{ type: "movement", name: "movement", generation: 1, value: movement }]))?.[0];',
+      '  const output = readResult(program.bind([{ type: "movement", name: "movement", value: movement }]))?.[0];',
       '  return output?.type === "movement" ? readResult(output.value) : null;',
       "}",
       "",
@@ -164,13 +164,13 @@ export function formatSceneChain(
       body.push(
         `const ${name}Site = ${name}.affordance(${JSON.stringify(contact.site)}).frame;`,
         `const ${name}Region = ${wearer(o.worn.subject)}.surfaces.regions[${JSON.stringify(contact.region)}];`,
-        `const ${name}Contact = AutoMovieCoreTransform.facing(`,
-        `  AutoMovieCoreVector3.add(${name}Region.point, ${value(o.worn.offset.position)}),`,
-        `  AutoMovieCoreVector3.scale(${name}Region.normal, -1),`,
-        `  AutoMovieCoreQuaternion.rotateVector(${value(o.worn.offset.rotation)}, AutoMovieCoreTransform.axis(${name}Site, "x")),`,
+        `const ${name}Contact = AutoMovieGeometryTransform.facing(`,
+        `  AutoMovieGeometryVector3.add(${name}Region.point, ${value(o.worn.offset.position)}),`,
+        `  AutoMovieGeometryVector3.scale(${name}Region.normal, -1),`,
+        `  AutoMovieGeometryQuaternion.rotateVector(${value(o.worn.offset.rotation)}, AutoMovieGeometryTransform.axis(${name}Site, "x")),`,
         ");",
-        `const ${name}Wear = AutoMovieCoreRigidTransform.prepareCompose({ position: ${name}Contact.translation, rotation: ${name}Contact.rotation })(`,
-        `  AutoMovieCoreRigidTransform.inverse({ position: ${name}Site.translation, rotation: ${name}Site.rotation }),`,
+        `const ${name}Wear = AutoMovieGeometryRigidTransform.prepareCompose({ position: ${name}Contact.translation, rotation: ${name}Contact.rotation })(`,
+        `  AutoMovieGeometryRigidTransform.inverse({ position: ${name}Site.translation, rotation: ${name}Site.rotation }),`,
         ");",
       );
     }
@@ -457,7 +457,7 @@ ${parts.map(({ subject, act }) =>
       }
       const cloth: string = nameOf(subject);
       const { x, y, z, yaw } = performer;
-      const rotation = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw);
+      const rotation = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw);
       body.push(`declare const ${cloth}: IAutoMovieIndexedSoftCloth; // ${kind} cut to ${performer.body}'s measures and worn at rest`);
       return [
         `  { subject: ${JSON.stringify(subject)}, frame: { position: { x: ${x}, y: ${y ?? 0}, z: ${z} }, rotation: ${literal(rotation, imports)} }, points: {}, soft: ${cloth}, movement: AutoMovieMotionGarmentPose.follow({ cloth: ${cloth}, wearer: ${JSON.stringify(performer.subject)} }) },`,
@@ -498,10 +498,11 @@ ${parts.map(({ subject, act }) =>
   );
 
   const header: string[] = [
+    ...(mates ? ['import type { AutoMovieCompiler } from "@automovie/compiler";'] : []),
     `import type { IAutoMovieError, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPerformance, IAutoMovieResult${objects.length + garments.length === 0 ? "" : ", IAutoMovieMotionHumanProp"}${garments.length === 0 ? "" : ", IAutoMovieIndexedSoftCloth"}${mates ? ", IAutoMovieMotionMoved" : ""}${mates || trajectories.size !== 0 ? ", IAutoMovieMotionMovement" : ""}${templates.size === 0 ? "" : ", IAutoMovieMotionHumanTemplate"}${trajectories.size === 0 ? "" : ", IAutoMovieMotionTrajectory"} } from "@automovie/interface";`,
-    `import { ${[...imports].sort(AutoMovieCoreText.compareCodeUnits).join(", ")} } from "@automovie/motions";`,
+    `import { ${[...imports].sort(AutoMovieGeometryText.compareCodeUnits).join(", ")} } from "@automovie/motions";`,
     ...(fitsWornRegion
-      ? ['import { AutoMovieCoreQuaternion, AutoMovieCoreRigidTransform, AutoMovieCoreTransform, AutoMovieCoreVector3 } from "@automovie/core";']
+      ? ['import { AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform, AutoMovieGeometryTransform, AutoMovieGeometryVector3 } from "@automovie/geometry";']
       : []),
     ...(objects.length === 0
       ? []
@@ -510,6 +511,7 @@ ${parts.map(({ subject, act }) =>
     ...Array.from(templates, ([name, template]) =>
       `declare const ${template}: IAutoMovieMotionHumanTemplate; // ${JSON.stringify(name)}`,
     ),
+    ...(mates ? ["declare const compiler: AutoMovieCompiler;"] : []),
     ...requiredParts,
     ...(templates.size === 0 && requiredParts.length === 0 ? [] : [""]),
   ];
@@ -575,7 +577,7 @@ export namespace formatSceneChain {
     if (templates.size !== 0)
       throw new Error(`The scene excerpt names unpublished templates: ${[...templates.keys()].join(", ")}`);
     return [
-      ...(imports.size === 0 ? [] : [`import { ${[...imports].sort(AutoMovieCoreText.compareCodeUnits).join(", ")} } from "@automovie/motions";`]),
+      ...(imports.size === 0 ? [] : [`import { ${[...imports].sort(AutoMovieGeometryText.compareCodeUnits).join(", ")} } from "@automovie/motions";`]),
       ...(previous === undefined ? [] : [`import { ${previous} } from "./${previous}";`]),
       "",
       ...notes,
@@ -617,15 +619,11 @@ function actionSource(
     const label: string = JSON.stringify(name);
     const id: string = anchor === undefined ? "" : `, anchor: ${JSON.stringify(anchor)}`;
     const catchProp: string = catching === undefined ? "" : `, catching: ${value(catching)}`;
-    if (row?.public && row.playing !== undefined)
-      return `{ ...${use(row.playing)}(${bound}), name: ${label}${id}${catchProp} }`;
-    let template: string;
-    if (row?.public) template = use(row.expression);
-    else {
-      if (!templates.has(name)) templates.set(name, claim(`template${templates.size}`));
-      template = templates.get(name)!;
-    }
-    return `{ name: ${label}, template: ${template}, params: ${bound}${id}${catchProp} }`;
+    if (row?.public)
+      return `{ ...${use(row.expression)}(${bound}), name: ${label}${id}${catchProp} }`;
+    if (!templates.has(name)) templates.set(name, claim(`template${templates.size}`));
+    const template: string = templates.get(name)!;
+    return `{ ...${template}(${bound}), name: ${label}${id}${catchProp} }`;
   }
 
   function calls(actions: readonly IPlaygroundComposition.IAction[], by: string): string[] {
@@ -634,7 +632,7 @@ function actionSource(
         `${by}.play(${indent(playing(action.name, action.params, action.anchor, action.catching), by)})`,
       ];
       if (action.until !== undefined)
-        out.push(`${by}.until(${indent(value(AutoMovieCoreScheduleCut.normalize(action.until)), by)})`);
+        out.push(`${by}.until(${indent(value(AutoMovieKinematicsScheduleCut.normalize(action.until)), by)})`);
       if (action.over !== undefined && action.over.length !== 0)
         out.push(`${by}.over((overlay) =>`, `${by}  overlay`, ...calls(action.over, `${by}    `), `${by})`);
       if (action.sync !== undefined)

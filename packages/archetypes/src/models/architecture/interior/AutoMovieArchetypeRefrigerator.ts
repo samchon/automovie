@@ -1,4 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeAppliance } from "./AutoMovieArchetypeAppliance";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createRefrigeratorArchetype } from "../../../internal/cabinet-and-appliance/createRefrigeratorArchetype";
 
 /** Public operations for Auto Movie Archetype Refrigerator. */
@@ -13,14 +14,14 @@ export namespace AutoMovieArchetypeRefrigerator {
    * @param params The scene identifier and any dimensions to fix inside their
    *   bands.
    * @param seed Resolves unspecified values.
-   * @returns The admitted fixture or independent authored input findings.
+   * @returns The model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeRefrigerator.IParams | undefined = undefined,
+    params: AutoMovieArchetypeRefrigerator.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeRefrigerator.Affordance,
-    AutoMovieArchetypeRefrigerator.Dimension
+    AutoMovieArchetypeAppliance.Dimension
   > {
     return createRefrigeratorArchetype(params, seed);
   }
@@ -54,6 +55,7 @@ export namespace AutoMovieArchetypeRefrigerator {
 
   /** The numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    readonly location: IAutoMovieCompilerLocation;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
   }

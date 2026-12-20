@@ -1,6 +1,9 @@
 import type { IAutoMovieMotionLegged } from "../entity/legged/IAutoMovieMotionLegged";
+import type { IAutoMovieMotionTrajectory } from "../trajectory/IAutoMovieMotionTrajectory";
+import type { IAutoMovieMotionLeggedTimingMeasured } from "./IAutoMovieMotionLeggedTimingMeasured";
+import type { IAutoMovieMotionLeggedTimingModel } from "./IAutoMovieMotionLeggedTimingModel";
 
-/** Immutable timing inputs for one generation of gait planning. */
+/** Timing can be requested without building a performer or a display rig. */
 export interface IAutoMovieMotionLeggedTimingBinding {
   /** The input category. */
   readonly type: "leggedTiming";
@@ -8,12 +11,19 @@ export interface IAutoMovieMotionLeggedTimingBinding {
   /** Name in the binding environment. */
   readonly name: string;
 
-  /** Revision of this binding. Advance it whenever an observed input changes. */
-  readonly generation: number;
+  /** Gait facts and an authored course. The compiler plans the trajectory. */
+  readonly value: IAutoMovieMotionLeggedTimingBinding.IValue;
+}
 
-  /**
-   * Owned timing inputs. The trajectory methods and all data they read
-   * must remain stable for this generation and its returned readers.
-   */
-  readonly value: IAutoMovieMotionLegged.IProps<string, string, string>;
+export namespace IAutoMovieMotionLeggedTimingBinding {
+  /** Choose one source of body dimensions for the entire shared clock. */
+  export type IValue =
+    | IAutoMovieMotionLeggedTimingMeasured
+    | IAutoMovieMotionLeggedTimingModel;
+
+  /** Gait and trajectory inputs common to both timing sources. */
+  export interface ICourse
+    extends Omit<IAutoMovieMotionLegged.IProps<string, string, string>, "trajectory" | "body"> {
+    readonly trajectory: IAutoMovieMotionTrajectory.ITrajectory;
+  }
 }

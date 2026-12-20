@@ -1,4 +1,4 @@
-import { AutoMovieCoreResolve } from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieCopyDriver,
   IAutoMovieExportError,
@@ -6,7 +6,7 @@ import type {
   IAutoMovieNode,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { onTestFinished, test } from "vitest";
 
 import { AutoMovieRenderExport } from "../../delivery";
 
@@ -91,11 +91,20 @@ test("uses the final driver result and refuses the same pose if a driver is unre
     type: "copy", source: "handle", owner: "token", influence: 0.5,
     translation: true, rotation: false, scale: false,
   };
-  const read: ReturnType<typeof AutoMovieCoreResolve.prepareResolveFrame> =
-    AutoMovieCoreResolve.prepareResolveFrame({
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  onTestFinished((): void => compiler.close());
+  const prepared: ReturnType<typeof compiler.motion.prepareScene> =
+    compiler.motion.prepareScene({
       nodes: [node("van", null, 8), node("handle", "van", 6), node("token", "van", 2)],
       clip: null, limits: [], drivers: [copy],
     });
+  assert.ok(prepared.success);
+  const reader = prepared.value;
+  const read = (time: number): Frame => {
+    const result: ReturnType<typeof reader.read> = reader.read(time);
+    assert.ok(result.success);
+    return result.value;
+  };
   const props: AutoMovieRenderExport.IClip = { id: "carry", duration: 1, channels: [prop], read };
   // Half the local distance from 2 to 6 gives 4 exactly, while world x is 12.
   assert.deepEqual(prepare(props)(0, "at"), [[4, 0, 0]]);

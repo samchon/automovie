@@ -1,3 +1,4 @@
+import type { IAutoMovieCompilerLocated } from "../../../compiler/IAutoMovieCompilerLocated";
 import type { IAutoMovieConstraintError } from "../../../errors/IAutoMovieConstraintError";
 import type { IAutoMovieMotionError } from "../../../errors/IAutoMovieMotionError";
 import type { IAutoMovieResult } from "../../../errors/IAutoMovieResult";
@@ -15,7 +16,7 @@ export interface IAutoMovieMotionMovementOutput {
   /** The prepared movement, or its findings with whatever can still play. */
   readonly value: IAutoMovieResult<
     IAutoMovieMotionMoved,
-    IAutoMovieConstraintError | IAutoMovieMotionError,
+    IAutoMovieCompilerLocated<IAutoMovieConstraintError | IAutoMovieMotionError>,
     IAutoMovieMotionMoved | null
   >;
 }

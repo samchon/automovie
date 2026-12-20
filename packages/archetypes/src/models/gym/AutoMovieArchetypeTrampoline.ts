@@ -1,10 +1,12 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { TRAMPOLINE_BANDS } from "../../internal/training-apparatus/TRAMPOLINE_BANDS";
-import { TRAMPOLINE_BED } from "../../internal/training-apparatus/TRAMPOLINE_BED";
 import { TRAMPOLINE_MARGIN } from "../../internal/training-apparatus/TRAMPOLINE_MARGIN";
-import { TRAMPOLINE_RAIL } from "../../internal/training-apparatus/TRAMPOLINE_RAIL";
 import { TRAMPOLINE_UNITS } from "../../internal/training-apparatus/TRAMPOLINE_UNITS";
 import { createTrampolineArchetype } from "../../internal/training-apparatus/createTrampolineArchetype";
 
@@ -18,31 +20,25 @@ export namespace AutoMovieArchetypeTrampoline {
    * bounces anywhere on it, the bed giving under load by the jumping law's
    * force-deflection relation.
    *
-   * @param params Any dimension the author fixes.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Installed mass, regulation dimensions and source.
+   * @param seed Selects unspecified dimensions within their tolerances.
+   * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeTrampoline.IParams | undefined = undefined,
+    params: AutoMovieArchetypeTrampoline.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeTrampoline.Affordance,
     AutoMovieArchetypeTrampoline.Dimension
   > {
     return createTrampolineArchetype(params, seed);
   }
 
-  /** The bed's drawn thickness, metres. */
-  export const BED: number = TRAMPOLINE_BED;
-
   /**
    * The frame's margin around the bed, where the springs run, metres (the
    * norm's frame less its bed, halved).
    */
   export const MARGIN: number = TRAMPOLINE_MARGIN;
-
-  /** A rail's and a leg's radius, metres. An estimate. */
-  export const RAIL: number = TRAMPOLINE_RAIL;
 
   /** The affordance ids: `bed`, the bed's middle at rest, `+Y` up. */
   export type Affordance = "bed";
@@ -55,7 +51,7 @@ export namespace AutoMovieArchetypeTrampoline {
    * - `length`: the bed's, along.
    * - `mass`: kilograms.
    */
-  export type Dimension = "height" | "width" | "length" | "mass";
+  export type Dimension = "height" | "width" | "length" | "railRadius" | "bedThickness" | "mass";
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
@@ -64,11 +60,15 @@ export namespace AutoMovieArchetypeTrampoline {
 
   /** The parameters: any free dimension fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
+    mass: number;
+    railRadius: number;
+    bedThickness: number;
     /** The model's id, unique in a scene; `trampoline` when absent. */
     id?: string;
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
     TRAMPOLINE_BANDS;
 }

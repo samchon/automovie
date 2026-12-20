@@ -4,7 +4,7 @@ import type {
   IAutoMovieAssessRenderBudgetProps,
   IAutoMovieRenderBudgetAssessment,
   IAutoMovieRenderTargetSettings,
-  IAutoMovieScene,
+  IAutoMovieSceneNode,
 } from "@automovie/interface";
 
 import { createCompiledShotSourceFixture } from "../test/render/createCompiledShotSourceFixture";
@@ -90,7 +90,7 @@ describe("assessRenderBudget", (): void => {
 
   test("keeps a refused semantic mask attached to its unmeasured shot", (): void => {
     const input: IAutoMovieAssessRenderBudgetProps = props();
-    const node: IAutoMovieScene["nodes"][number] = {
+    const node: IAutoMovieSceneNode = {
       id: "fixture",
       model: "fixture",
       transform: {
@@ -118,13 +118,37 @@ describe("assessRenderBudget", (): void => {
     });
   });
 
+  test("retains every refused raster dimension and the admitted mask before sealing", (): void => {
+    const result = AutoMovieRenderBudgetPreflight.assessBudget(props({
+      shot: "s:bad", settings: { ...SETTINGS, width: 0, height: -1, pixelRatio: 0 },
+    }));
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map(({ domain, kind, path, value }) => [domain, kind, path, value]), [
+      ["constraint", "range", "$input.settings.pixelRatio", 0],
+      ["constraint", "range", "$input.settings.width", 0],
+      ["constraint", "range", "$input.settings.height", -1],
+    ]);
+    assert.ok(result.value.mask);
+    assert.equal(result.value.shot, "s:bad");
+    assert.equal(result.value.status, "not-run");
+    assert.equal(result.value.reason, result.errors.map(({ reason }) => reason).join("\n"));
+    assert.equal(result.value.inventory, null);
+    assert.equal(result.value.target, null);
+    assert.equal(result.value.report, null);
+  });
+
   test("names the shot and keeps the engine's error as the cause when measurement fails", (): void => {
+    const cause = new Error("Raster dimensions unavailable");
     assert.throws(
-      () => assessRenderBudget(props({ shot: "s:bad", settings: { ...SETTINGS, width: 0 } })),
+      () => assessRenderBudget(props({
+        shot: "s:bad",
+        settings: { ...SETTINGS, get width(): number { throw cause; } },
+      })),
       (error: unknown): boolean => {
         assert.ok(error instanceof Error);
         assert.match(error.message, /^render budget preflight could not measure shot "s:bad": /);
         assert.ok(error.cause instanceof Error);
+        assert.equal(error.cause, cause);
         assert.ok(error.message.endsWith(String(error.cause)));
         return true;
       },

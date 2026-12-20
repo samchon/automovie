@@ -1,9 +1,13 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelLimit,
+} from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeLectern } from "../../models/furniture/AutoMovieArchetypeLectern";
 import { LECTERN_BANDS } from "./LECTERN_BANDS";
 import { LECTERN_UNITS } from "./LECTERN_UNITS";
+
+type Dimension = AutoMovieArchetypeLectern.Dimension;
 
 /** The reading surface's thickness: an estimate, metres. */
 const SLAB: number = 0.02;
@@ -15,32 +19,44 @@ const SLAB: number = 0.02;
 const RISE: number = 0.1035405589932634;
 const RUN: number = 0.3864186268069418;
 
+const MASS_LIMIT: IAutoMovieModelLimit<Dimension> = {
+  minimum: 0,
+  maximum: null,
+  open: "minimum",
+  required: true,
+  unit: "kg",
+  source: "Supply the measured empty lectern mass in kilograms.",
+};
+
 /** A wooden lectern whose reading surface slopes down toward `+Z`. */
 export function createLecternArchetype(
-  params: AutoMovieArchetypeLectern.IParams = {},
+  params: AutoMovieArchetypeLectern.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeLectern.Affordance,
-  AutoMovieArchetypeLectern.Dimension
+  Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw({
-    family: "lectern",
-    units: LECTERN_UNITS,
-    seed,
-    fixed: params,
-    bands: LECTERN_BANDS,
-  });
-  if (!dimensions.success) return dimensions;
-  const { width, depth, height, slope, mass } = dimensions.value
-    .values as Readonly<Record<AutoMovieArchetypeLectern.Dimension, number>>;
-  const cabinet: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1, powers: { height: 1 } }, { factor: -RISE }] },
-    { height },
-  );
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  const width = { dimension: "width" } as const;
+  const depth = { dimension: "depth" } as const;
+  const slope = { dimension: "slope" } as const;
+  const cabinet: IAutoMovieModelDeclaration.IArithmetic<Dimension> = {
+    operator: "-",
+    left: { dimension: "height" },
+    right: RISE,
+  };
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "lectern",
     name: "lectern",
-    dimensions: dimensions.value,
+    draw: {
+      family: "lectern",
+      units: LECTERN_UNITS,
+      seed,
+      fixed: params,
+      bands: LECTERN_BANDS,
+      limits: { mass: MASS_LIMIT },
+    },
     parts: [
       {
         id: "cabinet",
@@ -87,6 +103,6 @@ export function createLecternArchetype(
         length: width,
       },
     ],
-    physics: { mass, material: "wood" },
-  });
+    physics: { mass: { dimension: "mass" }, material: "wood" },
+  };
 }

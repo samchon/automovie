@@ -1,8 +1,7 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
@@ -13,41 +12,30 @@ import { AutoMovieArchetypeHurdle } from "../../models/sport/field/AutoMovieArch
  * the uprights.
  */
 export function declareHurdle(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeHurdle.Dimension,
-    { kind: AutoMovieArchetypeHurdle.Kind }
-  >,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeHurdle.Dimension>,
+  params: AutoMovieArchetypeHurdle.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeHurdle.Affordance,
   AutoMovieArchetypeHurdle.Dimension
 > {
-  const values = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeHurdle.Dimension, number>
-  >;
-  const { height, width, mass } = values;
-  const post: number = AutoMovieArchetypeHurdle.POST;
+  const height = { dimension: "height" } as const;
+  const width = { dimension: "width" } as const;
+  const mass = { dimension: "mass" } as const;
+  const post: number = params.postThickness;
   // Each upright's middle stands half its thickness inside the bar's end.
-  const inset = (side: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      {
-        terms: [
-          { factor: side * 0.5, powers: { width: 1 } },
-          { factor: side * (-post / 2) },
-        ],
-      },
-      values,
-    );
+  const inset = (side: number) => ({ operator: "+", left: { operator: "*", left: { dimension: "width" }, right: side * 0.5 }, right: side * (-post / 2) } as const);
   const sides = [
     { name: "left", x: inset(-1) },
     { name: "right", x: inset(1) },
   ] as const;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "hurdle",
     name: "hurdle",
-    dimensions,
+    draw,
     parts: [
-      ...sides.flatMap(({ name, x }): IAutoMovieModelElement[] => [
+      ...sides.flatMap(({ name, x }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeHurdle.Dimension>[] => [
         {
           id: `${name}Foot`,
           color: "#2c2f33",
@@ -55,7 +43,7 @@ export function declareHurdle(
             type: "box",
             width: post,
             height: post,
-            depth: AutoMovieArchetypeHurdle.FOOT,
+            depth: params.footLength,
           },
         },
         {
@@ -72,18 +60,18 @@ export function declareHurdle(
       {
         id: "bar",
         color: "#f2f2f2",
-        density: 0.3,
+        density: params.barDensity,
         shape: {
           type: "box",
           width,
           height: AutoMovieArchetypeHurdle.BAR,
-          depth: AutoMovieArchetypeHurdle.BAR_DEPTH,
+          depth: params.barDepth,
         },
       },
     ],
     connections: [
       ...sides.map(
-        ({ name, x }): IAutoMovieModelConnection => ({
+        ({ name, x }): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeHurdle.Dimension> => ({
           parent: { part: null, offset: { x } },
           child: { part: `${name}Foot`, align: { y: "min", z: "min" } },
         }),
@@ -113,7 +101,7 @@ export function declareHurdle(
         symmetry: "half",
         at: { part: "bar", facing: { out: { x: 0, y: 0, z: -1 } } },
         grip: "power",
-        aperture: AutoMovieArchetypeHurdle.BAR_DEPTH,
+        aperture: params.barDepth,
         length: width,
       },
     ],

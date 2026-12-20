@@ -1,5 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
-
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IRecoveryPhotoBudget } from "./IRecoveryPhotoBudget";
 import type { IRecoveryPhotoFace } from "./IRecoveryPhotoFace";
 import type { IRecoveryPhotoRow } from "./IRecoveryPhotoRow";
@@ -45,7 +44,7 @@ export function fitRecoveryPhotoBox(
   function certify(vector: readonly number[]): number {
     let norm: number = 0;
     for (const value of vector) norm = Math.hypot(norm, value);
-    if (AutoMovieCoreMath.overflowsBinary64(norm))
+    if (AutoMovieGeometryMath.overflowsBinary64(norm))
       throw recoveryPhotoNumericalError("photo-face: residual norm overflow");
     if (norm > 0) {
       const exponent: number = Math.ceil(Math.log2(norm));
@@ -72,7 +71,7 @@ export function fitRecoveryPhotoBox(
       if (active[k] || radius === null || Math.abs(value) <= radius) continue;
       const bound: number = Math.sign(value) * radius;
       const distance: number = value - current[k]!;
-      if (AutoMovieCoreMath.overflowsBinary64(distance))
+      if (AutoMovieGeometryMath.overflowsBinary64(distance))
         throw recoveryPhotoNumericalError("photo-face: step overflow");
       const alpha: number = (bound - current[k]!) / distance;
       if (blocker < 0 || alpha < fraction) {
@@ -87,7 +86,7 @@ export function fitRecoveryPhotoBox(
       const next: number = blocker < 0
         ? value
         : (1 - fraction) * current[k]! + fraction * value;
-      if (AutoMovieCoreMath.overflowsBinary64(next))
+      if (AutoMovieGeometryMath.overflowsBinary64(next))
         throw recoveryPhotoNumericalError("photo-face: interpolation overflow");
       current[k] =
         radius === null ? next : Math.max(-radius, Math.min(radius, next));

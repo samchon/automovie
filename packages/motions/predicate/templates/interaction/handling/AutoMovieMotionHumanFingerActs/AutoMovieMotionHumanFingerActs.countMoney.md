@@ -2,11 +2,11 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. It composes one held banknote or coin's placement on its fixed destination with the decisive `pieceCounted` release, through an approach, landed hold and release phase sequence.
+Custody places the held piece at its bearing site and retains the grip from pieceLanded to pieceCounted.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It calls `src/internal/finger-acts/fingerActsCountMoney.ts#fingerActsCountMoney`, which forwards to `placePiece` to build the `custodyPlace` operand, named phase records and cut table from authored piece/target/time data before binding `PIECE_PLACEMENT`. The Motion compiler solves the piece and hand motion.
+AutoMovieMotionHumanFingerActs.countMoney binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

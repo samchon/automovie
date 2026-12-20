@@ -1,4 +1,4 @@
-import { AutoMovieCoreProductionValidation } from "@automovie/core";
+import { gradeOcclusion } from "./gradeOcclusion";
 import type { IAutoMovieCameraInspection } from "@automovie/interface";
 import { Box3, Frustum, Matrix4, Mesh, Plane } from "three";
 
@@ -21,7 +21,7 @@ export function observeCameraSubject(
 ): IAutoMovieCameraInspection.IResult {
   const { camera, scene, target, maxOcclusionRatio, pixels } = props;
   function unavailable(): IAutoMovieCameraInspection.IResult {
-    return AutoMovieCoreProductionValidation.classifyAutoMovieCameraInspection({
+    return gradeOcclusion({
       framing: "unavailable",
       maxOcclusionRatio,
       pixels,
@@ -102,7 +102,7 @@ export function observeCameraSubject(
           ...(prepared?.cameraScene === undefined ? {} : { cameraScene: prepared.cameraScene }),
         })
       : undefined;
-  return AutoMovieCoreProductionValidation.classifyAutoMovieCameraInspection({
+  return gradeOcclusion({
     framing,
     maxOcclusionRatio,
     pixels,

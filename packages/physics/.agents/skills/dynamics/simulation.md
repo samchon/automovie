@@ -1,0 +1,19 @@
+# Simulation
+
+## Integrate
+
+Step position-based dynamics in substeps of length $h$. A positional correction $\Delta x$ and a multiplier $\lambda$ along a constraint normal $n$ stand for an acceleration and a force (Müller, Macklin, Chentanez, Jeschke and Kim 2020, §3.3):
+
+```math
+a=\frac{\Delta x}{h^{2}},\qquad f=\frac{\lambda n}{h^{2}}.
+```
+
+Convert every physical limit through these relations. A torque cap $\tau$ becomes an impulse cap $\tau h$ over the substep. Fix each substep's mass blocks before projecting its constraints.
+
+## Checkpoints
+
+Write the settings, bodies, colliders and joints in creation order, the warm-started contacts and the next handle. Omitting warm contacts or the handle counter makes a resumed run diverge from an uninterrupted one.
+
+The compiler decides which checkpoint remains valid after an edit. Recompute a supplied record's digest from its own admitted inputs and integrator version. Reject the record on a mismatch. Compare the inputs that affect the prefix, including the initial state and step schedule. Resume from the last verified checkpoint and integrate the remainder. Start at the first step if no prefix qualifies.
+
+Compare a resumed run with an uninterrupted one over the whole interval, including contacts, ownership changes and diagnostics.

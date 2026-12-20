@@ -5,8 +5,7 @@ import type { AutoMovieArchetypeChessPiece } from "../../models/props/equipment/
  * 8.5 cm", "Bishop – 7 cm", "Knight – 6 cm", "Rook – 5.5 cm", "Pawn – 5 cm";
  * section 2.4: "The diameter of a piece's base should measure 40-50% of its
  * height" (handbook.fide.com, version effective until 28 February 2026, read
- * 2026-11-21). The base is taken at 45 percent. The profile's proportions and
- * the weighted mass are provisional estimates.
+ * 2026-11-21). The base is taken at 45 percent. The author supplies each piece's mass.
  */
 export const CHESS_PIECE_HEIGHTS: Readonly<Record<AutoMovieArchetypeChessPiece.Kind, number>> = {
   king: 0.095,

@@ -5,15 +5,21 @@ import { AutoMovieArchetypeWashingMachine } from "../../models/architecture/inte
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 
+const location = {
+  file: "src/executable/cases/applianceCases.ts",
+  line: 8,
+  column: 1,
+} as const;
+
 /** The facts that make each appliance right beyond what every model keeps. */
 export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
   "appliance-microwave-door-shut": {
-    create: () => AutoMovieArchetypeMicrowave.create({}, 6),
+    create: () => AutoMovieArchetypeMicrowave.create({ location }, 6),
     state: { door: 30 },
     refused: true,
   },
   "appliance-refrigerator-door": {
-    create: () => AutoMovieArchetypeRefrigerator.create({}, 6),
+    create: () => AutoMovieArchetypeRefrigerator.create({ location }, 6),
     state: { fridgeDoor: 90 },
     promises: [
       {
@@ -35,7 +41,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "appliance-range-cooktop": {
-    create: () => AutoMovieArchetypeRange.create({}, 6),
+    create: () => AutoMovieArchetypeRange.create({ location }, 6),
     promises: [
       ...[1, 2, 3, 4].flatMap((k: number): IArchetypePromise[] => [
         {
@@ -94,7 +100,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "appliance-washing-machine-door": {
-    create: () => AutoMovieArchetypeWashingMachine.create({}, 6),
+    create: () => AutoMovieArchetypeWashingMachine.create({ location }, 6),
     promises: [
       {
         name: "the washing machine's door opens the maker's 160 degrees",
@@ -117,7 +123,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "appliance-washing-machine-door-square": {
-    create: () => AutoMovieArchetypeWashingMachine.create({}, 6),
+    create: () => AutoMovieArchetypeWashingMachine.create({ location }, 6),
     state: { door: 90 },
     promises: [
       {

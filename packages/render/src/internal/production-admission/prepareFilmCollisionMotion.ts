@@ -1,4 +1,4 @@
-import { AutoMovieCorePlayback } from "@automovie/core";
+import { withFrameGrid } from "../encoded-timing/withFrameGrid";
 
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
@@ -29,35 +29,25 @@ export function prepareFilmCollisionMotion(
   if (sample.place === undefined || fps === undefined || fps <= 0)
     return undefined;
   const seconds: number = sample.time.filmTime;
-  // The output index at or after this second, from the delivery schedule when
-  // known; otherwise rounded up past binary rounding of seconds * fps.
-  const index: number =
-    sample.time.outputFrame ?? Math.ceil(seconds * fps - 2 ** -20);
-  const from: number = (index - 1) / fps;
-  const playback: IAutoMovieRenderFilmProduction["playback"] =
-    production.playback;
-  const classified: ReturnType<
-    typeof AutoMovieCorePlayback.classifyAutoMoviePlaybackBoundary
-  > | null =
-    playback === undefined || from < 0
-      ? null
-      : AutoMovieCorePlayback.classifyAutoMoviePlaybackBoundary({
-          sequence: playback.sequence,
-          timeline: playback.timeline,
-          before: from,
-          after: seconds,
-          ...(playback.discontinuities === undefined
-            ? {}
-            : { discontinuities: playback.discontinuities }),
-        });
-  const relation: string =
-    classified === null
-      ? "continuous"
-      : (classified.value?.boundary ?? "unavailable");
+  const playback: IAutoMovieRenderFilmProduction["playback"] = production.playback;
+  const { from, continuous } = withFrameGrid(playback?.production.rate ?? fps, (grid, film) => {
+    const index: number = sample.time.outputFrame ?? grid.frame(seconds, "ceiling");
+    const from: number = index === 0 ? -1 : grid.seconds(index - 1);
+    if (playback === undefined || from < 0) return { from, continuous: true };
+    const classified: ReturnType<typeof film.boundary> = film.boundary({
+      production: playback.production,
+      before: from,
+      after: seconds,
+      ...(playback.discontinuities === undefined
+        ? {}
+        : { discontinuities: playback.discontinuities }),
+    });
+    return { from, continuous: classified.value?.boundary === "continuous" };
+  });
   return {
     time: sample.time,
     fromSeconds: Math.max(0, from),
-    continuous: relation !== "cut" && relation !== "discontinuity",
+    continuous,
     place: sample.place,
     layers: layersAt,
     geometry,

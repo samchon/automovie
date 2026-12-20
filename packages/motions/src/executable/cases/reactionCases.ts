@@ -1,23 +1,25 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionTarget,
+  IAutoMovieCompilerMotion as Motion,
+  IAutoMovieHumanInput,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanCollidersLowest } from "../../internal/collider-placement/bounds/prepareHumanCollidersLowest";
-import { prepareStrikingRegion } from "../../internal/striking-body/prepareStrikingRegion";
-import { measureStrikingFistRadius } from "../../internal/striking-contact/measureStrikingFistRadius";
-import { AutoMovieMotionHumanBody } from "../../primitives/human/body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanReaction } from "../../templates/expression/reaction/AutoMovieMotionHumanReaction";
+import { AutoMovieMotionHumanReaction as Reaction } from "../../templates/expression/reaction/AutoMovieMotionHumanReaction";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
-import { MotionBodies } from "../internal/MotionBodies";
-import type { humanPolygonMan } from "../internal/humanPolygonMan";
-import { FamilyCaseKit } from "./FamilyCaseKit";
+import { captureBody } from "./captureBody";
+import { captureFigures } from "./captureFigures";
+import { capturePerformance } from "./capturePerformance";
+import { requireValue } from "./requireValue";
+import { captureTimes } from "./captureTimes";
+import { readMotionFeatureInstant } from "./feature/readMotionFeatureInstant";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-import { requireCapturePerformance } from "./internal/requireCapturePerformance";
+
+interface IStaging {
+  flinch?: Omit<Reaction.IFlinch, "target">;
+  knockdown?: Reaction.IKnockdown;
+}
 
 /*
  * Capture cases of the reaction laws on the polygon man, each performed alone
@@ -48,285 +50,171 @@ import { requireCapturePerformance } from "./internal/requireCapturePerformance"
  * Returns: The cases.
  */
 export function* reactionCases(
-  bodies: readonly string[] = ["m-average"],
-): Iterable<IMotionCaptureCase> {
-  const out: IMotionCaptureCase[] = [];
-  for (const id of bodies) {
-    const man: humanPolygonMan.IPolygonMan = MotionBodies.population(id);
-    const body: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.create(
-      man.body.skeleton,
-      man.body.profile,
-    );
-    const suffix: string = bodies.length === 1 ? "" : `-${id}`;
-    const head: number = body.measure.stature * 0.93;
-    // The body's face region and lowest collider readers, prepared once.
-    const faceOf: ReturnType<typeof prepareStrikingRegion> =
-      prepareStrikingRegion(body, "face");
-    const lowestOf: ReturnType<typeof prepareHumanCollidersLowest> =
-      prepareHumanCollidersLowest(body);
-    const threats: [string, IAutoMovieVector3][] = [
-      ["ahead", { x: 0, y: head, z: 1 }],
-      ["side", { x: 1, y: head, z: 0 }],
-    ];
-
-    for (const [label, at] of threats) {
-      const from: IAutoMovieMotionTarget = {
-        kind: "point",
-        at,
-        frame: "world",
-      };
-      const performance: IAutoMovieMotionHumanPerformance.IView = perform(
-        body,
-        AutoMovieMotionHumanChain.subject("a").play({
-          name: "flinch",
-          template: AutoMovieMotionHumanReaction.flinch,
-          params: { target: from },
-        }),
-      );
-      const peak: number = FamilyCaseKit.event(performance, "stroke");
-      const bonesOf: ReturnType<typeof performance.bones> =
-        performance.bones("a");
-      function gap(t: number): number {
-        return AutoMovieCoreVector3.length(
-          AutoMovieCoreVector3.subtract(
-            bonesOf(t)[AutoMovieCoreBoneIndex.head]!.worldPosition,
-            at,
-          ),
-        );
+  bodies: readonly (string | IAutoMovieHumanInput)[] = ["m-average"],
+  stage: IStaging = {},
+): Generator<IMotionCaptureCase> {
+  const location = { file: "packages/motions/src/executable/cases/reactionCases.ts", line: 93, column: 13 };
+  for (const input of bodies) {
+    const id = typeof input === "string" ? input : input.id;
+    const suffix = bodies.length === 1 ? "" : `-${id}`;
+    const compiler = new AutoMovieCompiler();
+    try {
+      const body = captureBody(input, location);
+      const stature = compiler.model.product(body, { type: "bodyMeasure", name: "stature" });
+      for (const [action, label] of [
+        ["flinch", "ahead"], ["flinch", "side"],
+        ["stagger", "back"], ["stagger", "side"], ["knockdown", ""],
+      ] as const) {
+        const name = `reaction-${action}${label ? "-" + label : ""}${suffix}`;
+        try {
+          const head = requireValue(stature) * 0.93;
+          const at = label === "side" ? { x: 1, y: head, z: 0 } : { x: 0, y: head, z: 1 };
+          const target = { kind: "point", at, frame: "world" } as const;
+          let play: Reaction.IPlay;
+          if (action === "flinch") {
+            const radius = compiler.model.product(body, { type: "bodyMeasure", name: "forearmRadius" });
+            const hand = compiler.model.product(body, { type: "bodyMeasure", name: "hand" });
+            if (!radius.success || !hand.success || !stage.flinch) {
+              const errors = [...(radius.success ? [] : radius.errors), ...(hand.success ? [] : hand.errors)];
+              yield {
+                name, times: [], performers: [], diagnostics: errors,
+                verdicts: [
+                  ...errors.map((error) => ({ name: "cover measurements", passed: false, detail: JSON.stringify(error) })),
+                  ...(stage.flinch ? [] : [{ name: "flinch pose", passed: false, detail: "Missing lean, shift, duck and cover goals." }]),
+                ],
+              };
+              continue;
+            }
+            play = Reaction.flinch({ ...stage.flinch, target });
+          } else if (action === "stagger") play = Reaction.stagger({ target, speed: 1 });
+          else {
+            if (!stage.knockdown) throw new Error("Missing knockdown seat, roll and hold durations.");
+            play = Reaction.knockdown(stage.knockdown);
+          }
+          const { source, bodies: cast } = capturePerformance({
+            name, location, seed: "reaction", performers: [{ subject: "a", body }],
+            composition: AutoMovieMotionHumanChain.subject("a").play({ id: action, location, ...play }),
+          });
+          const { motion } = compiler;
+          const played = motion.prepare(source, {
+            shapes: ["a"], keypoints: ["a"], polygon: ["a"],
+            frames: action === "flinch" ? [{ type: "site", performer: "a", path: ["face"] }] : [],
+          });
+          const reader = requireValue(played);
+          const event = action === "flinch" ? "stroke" : action === "stagger" ? "caught" : "seated";
+          const time = readMotionFeatureInstant(reader, { type: "event", action, subject: "a", event });
+          if (typeof time === "string") throw new Error(time);
+          const playback = { motion, reader };
+          const verdicts = action === "knockdown"
+            ? [everydayVerdicts.overshoot(playback, "a")]
+            : everydayVerdicts.standard(playback, "a", "ground");
+          if (action === "flinch") verdicts.push(...cover(playback, at, time));
+          else {
+            verdicts.push(...floor(playback, action === "knockdown" ? time : undefined));
+            if (action === "stagger") {
+              const bearing: Motion.IBearing = {
+                type: "bearing", from: at, to: { x: 0, y: 0, z: 0 }, direction: "along",
+              };
+              const hips = (filmSecond: number) => requireValue(motion.compareFrames(reader, {
+                first: bearing, second: { type: "joint", performer: "a", path: ["hips"] },
+                at: { filmSecond }, measure: "projection",
+              })).value;
+              const start = hips(reader.interval.start);
+              const end = hips(reader.interval.end);
+              verdicts.push({
+                name: "hips carried away from the push by the end",
+                passed: end > start, detail: `${start} to ${end} m along the push`,
+              });
+            }
+          }
+          yield captureFigures(compiler, reader, cast, {
+            name, verdicts, targets: [{ at, radius: 0.04, color: 0xd04040 }],
+            times: captureTimes(reader.interval, action === "knockdown" ? 0.1 : 0.05,
+              [[time, action === "flinch" ? "peak" : event]]),
+            diagnostics: played.warnings ?? [],
+          });
+        } catch (error) {
+          yield {
+            name, times: [], performers: [],
+            verdicts: [{ name: "planned", passed: false, detail: String(error) }],
+            ...(error instanceof AggregateError ? { diagnostics: error.errors } : {}),
+          };
+        }
       }
-      const bones = bonesOf(peak);
-      const face = faceOf(bones);
-      const reach: number =
-        body.measure.forearmRadius +
-        2 * measureStrikingFistRadius(body.measure.hand) +
-        body.measure.hand;
-      const start = bonesOf(0);
-      const verdicts: IMotionCaptureCase.IVerdict[] = [
-        ...everydayVerdicts.standard(performance, "a", body),
-        planted(performance, body),
-        {
-          name: "head farther from the threat at the peak",
-          passed: gap(peak) > gap(0),
-          detail: `${((gap(peak) - gap(0)) * 1000).toFixed(1)} mm farther`,
-        },
-        everydayVerdicts.within(
-          "head travel at the peak",
-          AutoMovieCoreVector3.length(
-            AutoMovieCoreVector3.subtract(
-              bones[AutoMovieCoreBoneIndex.head]!.worldPosition,
-              start[AutoMovieCoreBoneIndex.head]!.worldPosition,
-            ),
-          ),
-          (start[AutoMovieCoreBoneIndex.head]!.worldPosition.y -
-            start[AutoMovieCoreBoneIndex.hips]!.worldPosition.y) *
-            Math.sin((FLINCH_LEAN * Math.PI) / 180) +
-            FLINCH_SHIFT * body.measure.stature +
-            0.03,
-          "mm",
-        ),
-      ];
-      for (const side of ["left", "right"] as const) {
-        const wrist: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-          bones[AutoMovieCoreBoneIndex[`${side}Hand`]]!.worldPosition,
-          face.point,
-        );
-        const ahead: number = AutoMovieCoreVector3.dot(wrist, face.normal);
-        verdicts.push({
-          name: `${side} wrist before the face at the peak`,
-          passed: ahead > 0 && AutoMovieCoreVector3.length(wrist) <= reach,
-          detail: `${(ahead * 1000).toFixed(1)} mm ahead, ${(AutoMovieCoreVector3.length(wrist) * 1000).toFixed(1)} mm away (limit ${(reach * 1000).toFixed(1)} mm)`,
-        });
-      }
-      out.push({
-        name: `reaction-flinch-${label}${suffix}`,
-        times: FamilyCaseKit.times(performance, 0.05, [[peak, "peak"]]),
-        performers: [FamilyCaseKit.figure(performance, man)],
-        targets: [{ at, radius: 0.04, color: 0xd04040 }],
-        verdicts,
-      });
+    } finally {
+      compiler.close();
     }
-
-    for (const [label, at] of [
-      ["back", threats[0]![1]],
-      ["side", threats[1]![1]],
-    ] as const) {
-      const name: string = `reaction-stagger-${label}${suffix}`;
-      const staged = FamilyCaseKit.attempt(out, name, () => {
-        const performance: IAutoMovieMotionHumanPerformance.IView = perform(
-          body,
-          AutoMovieMotionHumanChain.subject("a").play({
-            name: "stagger",
-            template: AutoMovieMotionHumanReaction.stagger,
-            params: {
-              target: { kind: "point", at, frame: "world" },
-              speed: STAGGER_SPEED,
-            },
-          }),
-        );
-        return {
-          performance,
-          caught: FamilyCaseKit.event(performance, "caught"),
-        };
-      });
-      if (staged === null) continue;
-      const { performance, caught } = staged;
-      const end: number = performance.end;
-      const bonesOf: ReturnType<typeof performance.bones> =
-        performance.bones("a");
-      let deepest: number = Infinity;
-      for (let t: number = 0; t <= end + 1e-9; t += 1 / 120)
-        deepest = Math.min(deepest, lowestOf(bonesOf(t)));
-      // The push's way along the floor: from the threat through the body.
-      const away: IAutoMovieVector3 = AutoMovieCoreVector3.normalize({
-        x: -at.x,
-        y: 0,
-        z: -at.z,
-      });
-      const hips = (t: number): IAutoMovieVector3 =>
-        bonesOf(t)[AutoMovieCoreBoneIndex.hips]!.worldPosition;
-      const carried: number = AutoMovieCoreVector3.dot(
-        AutoMovieCoreVector3.subtract(hips(end), hips(0)),
-        away,
-      );
-      out.push({
-        name,
-        times: FamilyCaseKit.times(performance, 0.05, [[caught, "caught"]]),
-        performers: [FamilyCaseKit.figure(performance, man)],
-        targets: [{ at, radius: 0.04, color: 0xd04040 }],
-        verdicts: [
-          ...everydayVerdicts.standard(performance, "a", body),
-          planted(performance, body),
-          everydayVerdicts.within(
-            "deepest point below the floor",
-            Math.max(0, -deepest),
-            0.01,
-            "mm",
-          ),
-          {
-            name: "hips carried away from the push by the end",
-            passed: carried > 0,
-            detail: `${(carried * 1000).toFixed(1)} mm along the push`,
-          },
-        ],
-      });
-    }
-
-    {
-      const at: IAutoMovieVector3 = threats[0]![1];
-      const performance: IAutoMovieMotionHumanPerformance.IView = perform(
-        body,
-        AutoMovieMotionHumanChain.subject("a").play({
-          name: "knockdown",
-          template: AutoMovieMotionHumanReaction.knockdown,
-          params: {},
-        }),
-      );
-      const end: number = performance.end;
-      const bonesOf: ReturnType<typeof performance.bones> =
-        performance.bones("a");
-      let deepest: number = Infinity;
-      for (let t: number = 0; t <= end + 1e-9; t += 1 / 120)
-        deepest = Math.min(deepest, lowestOf(bonesOf(t)));
-      const lying: number = lowestOf(bonesOf(end));
-      const seated: number = FamilyCaseKit.event(performance, "seated");
-      function low(of: (bone: string) => boolean): number {
-        return FamilyCaseKit.prepareLowest(performance, body, "a", of)(seated);
-      }
-      out.push({
-        name: `reaction-knockdown${suffix}`,
-        times: FamilyCaseKit.times(performance, 0.1, [[seated, "seated"]]),
-        performers: [FamilyCaseKit.figure(performance, man)],
-        targets: [{ at, radius: 0.04, color: 0xd04040 }],
-        verdicts: [
-          everydayVerdicts.within(
-            "a ROM overshoot",
-            everydayVerdicts.overshoot(performance, "a"),
-            1e-6,
-            "deg",
-          ),
-          everydayVerdicts.within(
-            "deepest point below the floor",
-            Math.max(0, -deepest),
-            0.01,
-            "mm",
-          ),
-          everydayVerdicts.within(
-            "seat off the floor as it lands",
-            Math.abs(low((b) => b === "hips" || b.endsWith("UpperLeg"))),
-            0.01,
-            "mm",
-          ),
-          everydayVerdicts.within(
-            "feet off the floor as the seat lands",
-            Math.abs(low((b) => /(LowerLeg|Foot|Toes)$/.test(b))),
-            0.01,
-            "mm",
-          ),
-          everydayVerdicts.within(
-            "lying body's lowest point off the floor",
-            Math.abs(lying),
-            0.01,
-            "mm",
-          ),
-        ],
-      });
-    }
-    // Release this body's performances before the next body is built.
-    yield* out.splice(0);
   }
-  yield* out;
 }
 
-/*
- * The flinch's largest full-intensity size: its law's nominal trunk tilt away
- * from the threat, degrees, and hips' travel, a share of the stature, each
- * times the farthest a truncated draw of a novice's 20 % scatter reaches,
- * three spreads.
- */
-const FLINCH_LEAN: number = 11.25 * 1.6;
-const FLINCH_SHIFT: number = 0.018 * 1.6;
-
-/*
- * The push both stagger cases stage: the centre of mass's speed away from the
- * threat, m/s.
- */
-const STAGGER_SPEED: number = 1;
-
-/*
- * A planted foot stays on the floor: within 5 mm in its plant windows.
- */
-function planted(
-  performance: IAutoMovieMotionHumanPerformance.IView,
-  body: IAutoMovieMotionHumanBody,
-): IMotionCaptureCase.IVerdict {
-  const off = everydayVerdicts.grounded(performance, "a", body);
-  const verdict: IMotionCaptureCase.IVerdict = everydayVerdicts.within(
-    "a planted foot off the floor",
-    off.value,
-    0.005,
-    "mm",
-  );
-  return { ...verdict, detail: `${verdict.detail}, worst in ${off.where}` };
+function floor(
+  { motion, reader }: everydayVerdicts.IPlayback,
+  seated?: number,
+): IMotionCaptureCase.IVerdict[] {
+  const checks: IMotionCaptureCase.IVerdict[] = [];
+  function check(name: string, bones: Motion.IBoneExtent["bones"], filmSecond?: number): void {
+    const result = motion.boneExtent(reader, {
+      subject: "a", bones, along: { x: 0, y: 1, z: 0 },
+      at: filmSecond === undefined
+        ? { interval: reader.interval, rate: { numerator: 120, denominator: 1 } }
+        : { filmSecond },
+    });
+    if (!result.success) checks.push({ name, passed: false, detail: JSON.stringify(result.errors) });
+    else {
+      const height = result.value.min;
+      checks.push({
+        name, passed: height >= -0.01 && (filmSecond === undefined || height <= 0.01),
+        detail: `lowest height ${height} m`,
+      });
+    }
+  }
+  check("deepest point below the floor", "all");
+  if (seated !== undefined) {
+    check("seat off the floor as it lands", ["hips", "leftUpperLeg", "rightUpperLeg"], seated);
+    check("feet off the floor as the seat lands", [
+      "leftLowerLeg", "rightLowerLeg", "leftFoot", "rightFoot", "leftToes", "rightToes",
+    ], seated);
+    check("lying body's lowest point off the floor", "all", reader.interval.end);
+  }
+  return checks;
 }
 
-/*
- * A performance of one polygon man standing at the origin heading +Z.
- */
-function perform(
-  body: IAutoMovieMotionHumanBody,
-  chain: AutoMovieMotionHumanChain,
-): IAutoMovieMotionHumanPerformance.IView {
-  return requireCapturePerformance({
-    seed: "reaction",
-    performers: [
+function cover(
+  { motion, reader }: everydayVerdicts.IPlayback,
+  point: IAutoMovieVector3,
+  peak: number,
+): IMotionCaptureCase.IVerdict[] {
+  const head = { type: "joint", performer: "a", path: ["head"] } as const;
+  const gap = (filmSecond: number) => requireValue(motion.compareFrames(reader, {
+    first: head, second: { type: "point", point }, at: { filmSecond }, measure: "distance",
+  })).value;
+  const start = gap(reader.interval.start);
+  const end = gap(peak);
+  const travel = requireValue(motion.compareFrames(reader, {
+    first: head, second: head, firstAt: { filmSecond: reader.interval.start },
+    at: { filmSecond: peak }, measure: "distance",
+  })).value;
+  const checks = [
+    { name: "head farther from the threat at the peak", passed: end > start, detail: `${start} to ${end} m` },
+    {
+      name: "head travel at the peak", passed: false,
+      detail: `${travel} m. Missing compiler limit for lean, hip shift and 30 mm neck allowance.`,
+    },
+  ];
+  for (const side of ["left", "right"] as const) {
+    const observe = (measure: "projection" | "distance") => requireValue(motion.compareFrames(reader, {
+      first: { type: "site", performer: "a", path: ["face"] },
+      second: { type: "joint", performer: "a", path: [`${side}Hand`] },
+      at: { filmSecond: peak }, measure,
+    })).value;
+    const ahead = observe("projection");
+    checks.push(
+      { name: `${side} wrist before the face at the peak`, passed: ahead > 0, detail: `${ahead} m ahead` },
       {
-        subject: "a",
-        body,
-        at: { x: 0, y: 0, z: 0 },
-        yaw: 0,
-        proficiency: { type: "level", level: "trained" as const },
+        name: `${side} wrist within cover reach`, passed: false,
+        detail: `${observe("distance")} m. Missing compiler reach for forearm radius, two fists and hand length.`,
       },
-    ],
-    composition: chain.node,
-  });
+    );
+  }
+  return checks;
 }

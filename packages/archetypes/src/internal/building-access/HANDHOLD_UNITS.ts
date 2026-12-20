@@ -9,5 +9,7 @@ export const HANDHOLD_UNITS: Readonly<
   height: "m",
   diameter: "m",
   length: "m",
+  run: "m",
+  tape: "m",
   mass: "kg",
 };

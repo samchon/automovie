@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Calls ledgeAscend with the climb-up family and standing ending, composing the authored rim grips, top footsteps and press, step, transfer and finish postures on the sequence clock.
+Declares an `AutoMovieMotionHumanBase.support` operand keeping both rim grips through `handsFree`, planting the lead and trailing feet at `leadFootDown` and `bothFeetDown`, passing through the authored press, step, transfer and finish postures and ending standing.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-climbUp delegates to ledgeAscend, which only maps the authored frames and poses into literal support contacts and keys, uses OTHER_SIDE for the trailing foot and binds them to its module-constant AutoMovieMotionCompiler.human composition; the compiler resolves the mantle and stand.
+The template assembles only the authored grip and foothold targets, phase durations and posture keys into declaration data. Press geometry, foot contact fitting and balance remain with the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanLedge.climbUp declares: Calls ledgeAscend with the climb-up family and standing ending, composing the authored rim grips, top footsteps and press, step, transfer and finish postures on the sequence clock. The public SDK feature cases in packages/motions/src/executable/cases/feature/climbFeatures.ts ("climb-ledge-hang", "hang", "climb-scramble-ledge") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.
+AutoMovieMotionHumanLedge.test.ts verifies the hand-release-after-both-feet contact order, posture key instants, standing ending base and public compiler program admission.

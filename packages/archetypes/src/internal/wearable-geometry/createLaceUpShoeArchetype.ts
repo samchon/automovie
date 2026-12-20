@@ -1,14 +1,30 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelLimit,
   IAutoMovieModelSite,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeLaceUpShoe } from "../../models/props/equipment/AutoMovieArchetypeLaceUpShoe";
+
+type Dimension = AutoMovieArchetypeLaceUpShoe.Dimension;
+type BoundVector3 = IAutoMovieModelDeclaration.IBind<
+  IAutoMovieVector3,
+  Dimension
+>;
+
+function limit(source: string): IAutoMovieModelLimit<Dimension> {
+  return {
+    minimum: 0,
+    maximum: null,
+    open: "minimum",
+    required: true,
+    unit: "m",
+    source,
+  };
+}
 
 /**
  * A practice shoe with three open steel eyelets on each side of its tongue, the
@@ -20,35 +36,20 @@ import type { AutoMovieArchetypeLaceUpShoe } from "../../models/props/equipment/
 export function createLaceUpShoeArchetype(
   params: AutoMovieArchetypeLaceUpShoe.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeLaceUpShoe.Affordance,
-  AutoMovieArchetypeLaceUpShoe.Dimension
+  Dimension
 > {
-  const dimensions =
-    AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeLaceUpShoe.Dimension>({
-      family: "laceUpShoe",
-      units: { width: "m", length: "m" },
-      seed,
-      fixed: params,
-      bands: {
-        length: AutoMovieArchetypeBand.metres(0.27, 0.31, FOOTPRINT, true),
-        width: AutoMovieArchetypeBand.metres(0.104, 0.126, FOOTPRINT, true),
-      },
-    });
-  if (!dimensions.success) return dimensions;
-  const { length, width } = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeLaceUpShoe.Dimension, number>
-  >;
-  const at = (x: number, y: number, z: number): IAutoMovieVector3 => ({
-    x: AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor: x / 0.115, powers: { width: 1 } }] },
-      { width },
-    ),
+  const at = (x: number, y: number, z: number): BoundVector3 => ({
+    x:
+      x === 0
+        ? 0
+        : { operator: "*", left: x / 0.115, right: { dimension: "width" } },
     y,
-    z: AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor: z / 0.29, powers: { length: 1 } }] },
-      { length },
-    ),
+    z:
+      z === 0
+        ? 0
+        : { operator: "*", left: z / 0.29, right: { dimension: "length" } },
   });
   const boxes = [
     {
@@ -87,10 +88,21 @@ export function createLaceUpShoeArchetype(
       outer,
     })),
   );
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "laceUpShoe",
     name: "lace-up practice shoe",
-    dimensions: dimensions.value,
+    draw: {
+      family: "laceUpShoe",
+      units: { width: "m", length: "m" },
+      seed,
+      fixed: params,
+      limits: {
+        length: limit("Supply shoe sole footprint length in metres."),
+        width: limit("Supply shoe sole footprint width in metres."),
+      },
+    },
     parts: [
       {
         id: "sole",
@@ -120,7 +132,14 @@ export function createLaceUpShoeArchetype(
         color: UPPER,
       },
       ...boxes.map(
-        ({ id, size, color }): IAutoMovieModelElement => ({
+        ({
+          id,
+          size,
+          color,
+        }): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelElement,
+          Dimension
+        > => ({
           id,
           shape: {
             type: "box",
@@ -132,7 +151,15 @@ export function createLaceUpShoeArchetype(
         }),
       ),
       ...eyelets.flatMap(
-        ({ id, end, sign, outer }): IAutoMovieModelElement[] => [
+        ({
+          id,
+          end,
+          sign,
+          outer,
+        }): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelElement,
+          Dimension
+        >[] => [
           {
             id: `${id}-tab`,
             shape: {
@@ -165,7 +192,13 @@ export function createLaceUpShoeArchetype(
       ),
     ],
     connections: [...boxes, ...eyelets].map(
-      ({ id, centre }): IAutoMovieModelConnection => ({
+      ({
+        id,
+        centre,
+      }): IAutoMovieModelDeclaration.INode<
+        IAutoMovieModelConnection,
+        Dimension
+      > => ({
         parent: { part: null, offset: centre },
         child: { part: id },
       }),
@@ -182,7 +215,7 @@ export function createLaceUpShoeArchetype(
       }),
     ),
     physics: { mass: 0.24, material: "composite", acoustic: "soft" },
-  });
+  };
 }
 
 /** Radius of an eyelet's opening, metres. */
@@ -193,9 +226,6 @@ const WIRE: number = 0.001;
 
 /** The upper's colour. */
 const UPPER: string = "#304b65";
-
-/** Where the footprint's bands come from. */
-const FOOTPRINT: string = "Coarse stage shoe footprint";
 
 /** The shoe's sides, the left at `+X`. */
 const SIDES = [

@@ -11,7 +11,7 @@ NVIDIA, [SOMA-X revision 01ab5b5](https://github.com/NVlabs/SOMA-X/tree/01ab5b5c
 | Rest frames of the twist joints | `soma/procedural_transforms.py`, `_bind_alignment_quaternions` | [deriveHumanBodyRig](../../src/internal/body-rig/deriveHumanBodyRig.ts) |
 | Twist of each joint under a pose | `soma/procedural_transforms.py`, `_aligned_virtual_quaternions` and `_aligned_twist_channels_from_world`; `soma/geometry/transforms.py`, `quaternion_twist_angle_xyzw` | Core's segment twists |
 | Pose corrective network | `assets/correctives_model.pt`, SHA-256 95d61f4b35cfc287b2288c67349aa2128b710680e8fea333b04c42c95b98af31 | [HUMAN_BODY_CORRECTIVES_SOMA](../../src/internal/body-correctives/HUMAN_BODY_CORRECTIVES_SOMA.ts) |
-| Its evaluation | `soma/correctives_model.py`, `CorrectivesMLP.forward` | Core's [prepareSkinCorrectives](../../../core/src/internal/skinning/prepareSkinCorrectives.ts) |
+| Its evaluation | `soma/correctives_model.py`, `CorrectivesMLP.forward` | Geometry's [prepareSkinCorrectives](../../../geometry/src/internal/skinning/prepareSkinCorrectives.ts) |
 
 From packages/human run `pnpm exec ttsx --no-plugins --noCheck src/executable/convertHumanSomaWeights.ts --write`, and `convertHumanSomaCorrectives.ts` likewise. Each converter checks the SHA-256. The weight converter maps SOMA-X's joints to ours and turns its centimetres (+X left, +Y up, +Z forward) into Human metres by (z, y, −x) / 100. The template has 18,056 vertices, 36,108 triangles and 35,940 weights.
 

@@ -1,3 +1,4 @@
+import type { IAutoMovieModelDeclaration } from "../../model";
 import type { IAutoMovieEnvironmentModelSource } from "./IAutoMovieEnvironmentModelSource";
 
 /** The plate that calls the car, on the landing's side of the front wall. */
@@ -17,6 +18,10 @@ export interface IAutoMovieEnvironmentLiftCall {
    */
   x?: number;
 
-  /** Height above the landing's floor, metres. */
-  y: number;
+  /**
+   * Height above the landing's floor in metres.
+   *
+   * Resolve a dimension in the plate's draw. Refuse a missing or non-length dimension.
+   */
+  y: number | Pick<IAutoMovieModelDeclaration.IQuantity, "dimension">;
 }

@@ -1,6 +1,5 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { RAMP_BANDS } from "../../../internal/building-access/RAMP_BANDS";
 import { RAMP_LANDING } from "../../../internal/building-access/RAMP_LANDING";
 import { RAMP_UNITS } from "../../../internal/building-access/RAMP_UNITS";
@@ -16,14 +15,14 @@ export namespace AutoMovieArchetypeRamp {
    * the floor. `landing` covers the level platform beyond `top`.
    *
    * @param params Scene ID and any fixed rise, slope, width or total mass.
-   * @param seed Draws omitted dimensions. Without a seed they take their band
-   *   midpoints, giving a rise of 0.455 m and a slope of 1:15.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Compiler seed for free measurements and options. Supply all
+   *   free inputs when no enclosing seed is available.
+   * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeRamp.IParams | undefined = undefined,
+    params: AutoMovieArchetypeRamp.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeRamp.Affordance,
     AutoMovieArchetypeRamp.Dimension
   > {
@@ -44,15 +43,16 @@ export namespace AutoMovieArchetypeRamp {
   /**
    * Measurements of the flight and the full ramp body.
    *
-   * `slope` is rise divided by horizontal run. `rise` is the landing height in
-   * metres, `width` the width across the run in metres, and `mass` the whole
-   * model's kilograms.
+   * `slope` is rise divided by horizontal run. `run` and inclined `length` are
+   * compiler-resolved in metres. `rise` is the landing height in metres,
+   * `width` the width across the run in metres, and `mass` the whole model's
+   * kilograms.
    */
-  export type Dimension = "slope" | "rise" | "width" | "mass";
+  export type Dimension = "run" | "length" | "slope" | "rise" | "width" | "mass";
 
   /**
-   * A ratio for `slope`, metres for `rise` and `width`, and kilograms for
-   * `mass`.
+   * A ratio for `slope`, metres for `run`, `length`, `rise` and `width`, and
+   * kilograms for `mass`.
    */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
@@ -61,18 +61,20 @@ export namespace AutoMovieArchetypeRamp {
   /**
    * Sets optional fixed ramp dimensions and the scene ID.
    *
-   * Supply finite values in `BANDS`. Omitted values use the seed draw or band
-   * midpoint. Landing depth comes from `LANDING`.
+   * Supply width and mass. The compiler resolves run and inclined length.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends Partial<Record<Exclude<Dimension, "run" | "length">, number>> {
+    readonly location: IAutoMovieCompilerLocation;
+    width: number;
+    mass: number;
+
     /** Scene-unique model ID. Defaults to `ramp`. */
     id?: string;
   }
 
   /**
-   * Accepts slope 1:20 to 1:12, rise 0.15-0.76 m, width 0.915-1.2 m and mass
-   * 200-600 kg, including both ends.
+   * Slope and rise can be drawn within these intervals.
    */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
+  export const BANDS: Readonly<Record<"slope" | "rise", IAutoMovieModelBand>> =
     RAMP_BANDS;
 }

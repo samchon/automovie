@@ -1,0 +1,21 @@
+import type {
+  IAutoMovieCompilerFinding,
+  IAutoMovieHumanLimbGoal,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieResult,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
+export interface IHandStage {
+  readonly start: number;
+  readonly end: number;
+  readonly contact: IAutoMovieHumanLimbGoal["contact"];
+  readonly limits: IAutoMovieHumanLimbGoal["limits"];
+  readonly touch?: true;
+  readonly fixed?: IAutoMovieRigidTransform;
+  readonly independent?: (instant: Reader.IInstant) => ReturnType<IHandStage["wrist"]>;
+  wrist(
+    instant: Reader.IInstant,
+    owner: Reader.ISubject,
+  ): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieCompilerFinding, null>;
+}

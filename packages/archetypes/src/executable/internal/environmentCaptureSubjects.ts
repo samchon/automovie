@@ -1,8 +1,8 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
-  IAutoMovieEnvironment,
+  IAutoMovieCompiledEnvironment,
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieEnvironmentEntry,
-  IAutoMovieModel,
 } from "@automovie/interface";
 import {
   AutoMovieRenderSceneLayout,
@@ -15,7 +15,6 @@ import * as THREE from "three";
 
 import { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
-import { deriveArchetypeSeed } from "../../internal/seeded-parameters/deriveArchetypeSeed";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { ENVIRONMENT_LAND_RECIPES } from "./ENVIRONMENT_LAND_RECIPES";
 
@@ -49,35 +48,35 @@ function draw(
 ): IAutoMovieRenderDrawSubject {
   return {
     create: async (): Promise<IAutoMovieRenderDrawScene> => {
-      const place: IAutoMovieEnvironment = requireArchetypeFixture(
-        AutoMovieArchetypeEnvironment.create(declaration),
-      );
-      return build(place);
+      const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+      try {
+        return build(compiler, requireArchetypeFixture(compiler.environment.compile(declaration)));
+      } finally {
+        compiler.close();
+      }
     },
   };
 }
 
-/** The seed of one entry, drawn from the declaration's seed and the entry's name. */
-function seedOf(id: string, entry: string, seed: number): number {
-  return deriveArchetypeSeed(seed, `${id}/${entry}`);
-}
 
 /** Draw every staged piece under one sun with shadows. */
-function build({ stage, runtime }: IAutoMovieEnvironment): IAutoMovieRenderDrawScene {
+function build(compiler: AutoMovieCompiler, environment: IAutoMovieCompiledEnvironment): IAutoMovieRenderDrawScene {
   const scene: THREE.Scene = new THREE.Scene();
   scene.background = new THREE.Color(0xdfe8f0);
   const set: THREE.Group = new THREE.Group();
   set.name = "set";
   scene.add(set);
-  const models: ReadonlyMap<string, IAutoMovieModel> = new Map(
-    runtime.models.map((model) => [model.id, model]),
-  );
-  for (const { node, model, position, rotation } of stage.set) {
-    const { object } = AutoMovieRenderSceneLayout.buildModel(models.get(model)!);
-    object.name = node;
+  for (const { placement, model } of requireArchetypeFixture(
+    compiler.environment.display(environment),
+  )) {
+    const occurrence = environment.placements.find(({ id }) => id === placement);
+    if (occurrence === undefined)
+      throw new Error(`Missing display placement ${placement}`);
+    const { position, rotation } = occurrence.frame;
+    const { object } = AutoMovieRenderSceneLayout.buildModel(model);
+    object.name = placement;
     object.position.set(position.x, position.y, position.z);
-    if (rotation !== undefined)
-      object.quaternion.set(rotation.x, rotation.y, rotation.z, rotation.w);
+    object.quaternion.set(rotation.x, rotation.y, rotation.z, rotation.w);
     set.add(object);
   }
   set.updateMatrixWorld(true);
@@ -172,6 +171,7 @@ function window(
 }
 
 const HOUSE: IAutoMovieEnvironmentDeclaration = {
+  type: "environment", location: { file: "src/executable/internal/environmentCaptureSubjects.ts", line: 179, column: 3 },
   id: "site",
   seed: 5,
   entries: [
@@ -179,8 +179,8 @@ const HOUSE: IAutoMovieEnvironmentDeclaration = {
       id: "land",
       place: { offset: { x: -5, y: 0, z: -5 } },
       // The ground is open under the house, up to the outer faces of its walls.
-      content: requireArchetypeFixture(
-        AutoMovieArchetypeEnvironment.terrain(
+      type: "place", location: { file: "src/executable/internal/environmentCaptureSubjects.ts", line: 187, column: 7 }, content:
+        AutoMovieArchetypeEnvironment.terrain({ file: "src/executable/internal/environmentCaptureSubjects.ts", line: 188, column: 9 },
           {
             size: { width: 20, depth: 20 },
             pads: {
@@ -196,14 +196,12 @@ const HOUSE: IAutoMovieEnvironmentDeclaration = {
               },
             },
           },
-          seedOf("site", "land", 5),
+
         ),
-      ),
     },
     {
       id: "house",
-      content: requireArchetypeFixture(
-        AutoMovieArchetypeEnvironment.building(
+      type: "place", location: { file: "src/executable/internal/environmentCaptureSubjects.ts", line: 210, column: 7 }, content: AutoMovieArchetypeEnvironment.building({ file: "src/executable/internal/environmentCaptureSubjects.ts", line: 209, column: 130 },
           {
             type: "levels",
             levels: [
@@ -278,49 +276,35 @@ const HOUSE: IAutoMovieEnvironmentDeclaration = {
               },
             ],
           },
-          seedOf("site", "house", 5),
         ),
-      ),
     },
     {
       id: "living",
-      place: { on: "house/ground/living" },
-      content: requireArchetypeFixture(
-        AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit(
-          { room: { width: 5.85, depth: 4.85 } },
-          seedOf("site", "living", 5),
+      place: { on: ["house", "ground", "living"] },
+      type: "place", location: { file: "src/executable/internal/environmentCaptureSubjects.ts", line: 293, column: 7 }, content: AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit({ file: "src/executable/internal/environmentCaptureSubjects.ts", line: 289, column: 130 },
+          { coffeeHeight: 0.43, coffeeMass: 12,  room: { width: 5.85, depth: 4.85 } },
         ),
-      ),
     },
     {
       id: "kitchen",
-      place: { on: "house/ground/kitchen" },
-      content: requireArchetypeFixture(
-        AutoMovieArchetypeEnvironmentFurnishing.kitchenKit(
-          { room: { width: 5.85, depth: 3.85 } },
-          seedOf("site", "kitchen", 5),
+      place: { on: ["house", "ground", "kitchen"] },
+      type: "place", location: { file: "src/executable/internal/environmentCaptureSubjects.ts", line: 303, column: 7 }, content: AutoMovieArchetypeEnvironmentFurnishing.kitchenKit({ file: "src/executable/internal/environmentCaptureSubjects.ts", line: 297, column: 130 },
+          { counterLength: 1.8, counterMass: 65,  room: { width: 5.85, depth: 3.85 } },
         ),
-      ),
     },
     {
       id: "bedroom",
-      place: { on: "house/upper/bedroom" },
-      content: requireArchetypeFixture(
-        AutoMovieArchetypeEnvironmentFurnishing.bedroomKit(
+      place: { on: ["house", "upper", "bedroom"] },
+      type: "place", location: { file: "src/executable/internal/environmentCaptureSubjects.ts", line: 313, column: 7 }, content: AutoMovieArchetypeEnvironmentFurnishing.bedroomKit({ file: "src/executable/internal/environmentCaptureSubjects.ts", line: 305, column: 130 },
           { room: { width: 5.85, depth: 4.85 } },
-          seedOf("site", "bedroom", 5),
         ),
-      ),
     },
     {
       id: "study",
-      place: { on: "house/upper/study" },
-      content: requireArchetypeFixture(
-        AutoMovieArchetypeEnvironmentFurnishing.officeKit(
-          { room: { width: 5.85, depth: 3.85 }, desks: 1 },
-          seedOf("site", "study", 5),
+      place: { on: ["house", "upper", "study"] },
+      type: "place", location: { file: "src/executable/internal/environmentCaptureSubjects.ts", line: 323, column: 7 }, content: AutoMovieArchetypeEnvironmentFurnishing.officeKit({ file: "src/executable/internal/environmentCaptureSubjects.ts", line: 313, column: 130 },
+          { deskLength: 1.4, deskMass: 28,  room: { width: 5.85, depth: 3.85 }, desks: 1 },
         ),
-      ),
     },
   ],
 };
@@ -331,7 +315,6 @@ const HOUSE: IAutoMovieEnvironmentDeclaration = {
  */
 function gatehouse(
   id: string,
-  seed: number,
   x: number,
   y: number,
   z: number,
@@ -340,8 +323,7 @@ function gatehouse(
   return {
     id,
     place: { offset: { x, y, z } },
-    content: requireArchetypeFixture(
-      AutoMovieArchetypeEnvironment.building(
+    type: "place", location: { file: "src/executable/internal/environmentCaptureSubjects.ts", line: 348, column: 5 }, content: AutoMovieArchetypeEnvironment.building({ file: "src/executable/internal/environmentCaptureSubjects.ts", line: 344, column: 128 },
         {
           type: "levels",
           levels: [
@@ -366,46 +348,45 @@ function gatehouse(
             },
           ],
         },
-        seed,
       ),
-    ),
   };
 }
 
 const PASSAGES: IAutoMovieEnvironmentDeclaration = {
+  type: "environment", location: { file: "src/executable/internal/environmentCaptureSubjects.ts", line: 381, column: 3 },
   id: "spans",
   seed: 5,
   entries: [
-    gatehouse("bridge-from", seedOf("spans", "bridge-from", 5), 0, 2, 0, 1),
-    gatehouse("bridge-to", seedOf("spans", "bridge-to", 5), 0, 2, 5, -1),
+    gatehouse("bridge-from", 0, 2, 0, 1),
+    gatehouse("bridge-to", 0, 2, 5, -1),
     {
       id: "bridge",
-      content: AutoMovieArchetypeEnvironment.passage({
+      type: "connect", location: { file: "src/executable/internal/environmentCaptureSubjects.ts", line: 389, column: 7 }, content: AutoMovieArchetypeEnvironment.passage({
         kind: "bridge",
-        from: "bridge-from/room/gate",
-        to: "bridge-to/room/gate",
+        from: ["bridge-from", "room", "gate"],
+        to: ["bridge-to", "room", "gate"],
         width: 1.5,
       }),
     },
-    gatehouse("ramp-from", seedOf("spans", "ramp-from", 5), 5, 0, 0, 1),
-    gatehouse("ramp-to", seedOf("spans", "ramp-to", 5), 5, 0.8, 8, -1),
+    gatehouse("ramp-from", 5, 0, 0, 1),
+    gatehouse("ramp-to", 5, 0.8, 8, -1),
     {
       id: "ramp",
-      content: AutoMovieArchetypeEnvironment.passage({
+      type: "connect", location: { file: "src/executable/internal/environmentCaptureSubjects.ts", line: 400, column: 7 }, content: AutoMovieArchetypeEnvironment.passage({
         kind: "ramp",
-        from: "ramp-from/room/gate",
-        to: "ramp-to/room/gate",
+        from: ["ramp-from", "room", "gate"],
+        to: ["ramp-to", "room", "gate"],
         width: 1.5,
       }),
     },
-    gatehouse("stairs-from", seedOf("spans", "stairs-from", 5), 10, 0, 0, 1),
-    gatehouse("stairs-to", seedOf("spans", "stairs-to", 5), 10, 2, 3.6, -1),
+    gatehouse("stairs-from", 10, 0, 0, 1),
+    gatehouse("stairs-to", 10, 2, 3.6, -1),
     {
       id: "stairs",
-      content: AutoMovieArchetypeEnvironment.passage({
+      type: "connect", location: { file: "src/executable/internal/environmentCaptureSubjects.ts", line: 411, column: 7 }, content: AutoMovieArchetypeEnvironment.passage({
         kind: "stairs",
-        from: "stairs-from/room/gate",
-        to: "stairs-to/room/gate",
+        from: ["stairs-from", "room", "gate"],
+        to: ["stairs-to", "room", "gate"],
         width: 1.5,
         steps: 12,
       }),

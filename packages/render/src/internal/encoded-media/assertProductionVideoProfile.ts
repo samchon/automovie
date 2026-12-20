@@ -1,6 +1,7 @@
-import { AutoMovieCoreProduction } from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieAssertProductionVideoProfileProps,
+  IAutoMovieFilmFrameClock,
   IAutoMovieProductionFrameRate,
   IAutoMovieProductionVideoProbe,
   IAutoMovieProductionVideoProfile,
@@ -26,16 +27,27 @@ import type {
 export function assertProductionVideoProfile(
   props: IAutoMovieAssertProductionVideoProfileProps,
 ): void {
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  try {
+    inspect(props, compiler.film.clock);
+  } finally {
+    compiler.close();
+  }
+}
+
+function inspect(
+  props: IAutoMovieAssertProductionVideoProfileProps,
+  clock: IAutoMovieFilmFrameClock,
+): void {
   const expected: IAutoMovieProductionVideoProfile = props.expected;
   const actual: IAutoMovieProductionVideoProbe = props.actual;
-  const clockValid: boolean =
-    actual.samples.timescale > 0 && actual.samples.duration > 0;
-  const actualRate: IAutoMovieProductionFrameRate = {
-    numerator: actual.samples.timescale,
-    denominator: actual.samples.duration,
-  };
-  const lastSampleTime: number =
-    (actual.samples.count - 1) * actual.samples.duration;
+  function matches(rate: IAutoMovieProductionFrameRate): boolean {
+    const ticks: ReturnType<IAutoMovieFilmFrameClock["ticksPerFrame"]> =
+      clock.ticksPerFrame([1, actual.samples.timescale], rate);
+    return ticks.success && ticks.value === actual.samples.duration;
+  }
+  const lastSampleTime: number | null =
+    clock.boundary(actual.samples.count - 1, actual.samples.duration).value;
   const comparisons: Array<[string, unknown, unknown]> = [
     ["container", "mp4", actual.container],
     ["codec", "h264", actual.codec],
@@ -62,15 +74,7 @@ export function assertProductionVideoProfile(
     [
       "frameRate",
       true,
-      clockValid &&
-        AutoMovieCoreProduction.equalProductionFrameRates(
-          expected.frameRate,
-          actualRate,
-        ) &&
-        AutoMovieCoreProduction.equalProductionFrameRates(
-          actual.frameRate,
-          actualRate,
-        ),
+      matches(expected.frameRate) && matches(actual.frameRate),
     ],
     ["samples.firstDts", 0, actual.samples.firstDts],
     ["samples.lastDts", lastSampleTime, actual.samples.lastDts],
@@ -88,17 +92,21 @@ export function assertProductionVideoProfile(
     ],
     [
       "presentation.mediaDuration",
-      actual.samples.count * actual.samples.duration,
+      clock.boundary(actual.samples.count, actual.samples.duration).value,
       actual.presentation.mediaDuration,
     ],
     [
       "runtimeSeconds.media",
-      actual.presentation.mediaDuration / actual.presentation.mediaTimescale,
+      clock.seconds(actual.presentation.mediaDuration, {
+        numerator: actual.presentation.mediaTimescale, denominator: 1,
+      }).value,
       actual.runtimeSeconds,
     ],
     [
       "runtimeSeconds.movie",
-      actual.presentation.movieDuration / actual.presentation.movieTimescale,
+      clock.seconds(actual.presentation.movieDuration, {
+        numerator: actual.presentation.movieTimescale, denominator: 1,
+      }).value,
       actual.runtimeSeconds,
     ],
     ["color.container.kind", "nclx", actual.color.container.kind],

@@ -1,7 +1,7 @@
 import {
-  AutoMovieCoreConstructionPortField,
-  AutoMovieCoreNaturalSpline,
-} from "@automovie/core";
+  AutoMovieGeometryConstructionPortField,
+  AutoMovieGeometryNaturalSpline,
+} from "@automovie/geometry";
 import type {
   IAutoMovieConstructionPortLoop,
   IAutoMovieNaturalCubicSpline,
@@ -13,7 +13,7 @@ export function humanMasterLodPortBounds(
 ): [number, number] {
   const reach: number = loop.shape === undefined
     ? 1
-    : AutoMovieCoreConstructionPortField.periodic(loop.shape).bounds[1];
+    : AutoMovieGeometryConstructionPortField.periodic(loop.shape).bounds[1];
   const radius: number = reach * loop.semi.stationMetres;
   if (!(Number.isFinite(radius) && radius > 0))
     throw new Error("Invalid port station radius");
@@ -33,11 +33,11 @@ export function humanMasterLodPortBounds(
     -1 + (2 * i) / (bend.length - 1),
   );
   const spline: IAutoMovieNaturalCubicSpline =
-    AutoMovieCoreNaturalSpline.create(knots, bend);
+    AutoMovieGeometryNaturalSpline.create(knots, bend);
   let low: number = Infinity;
   let high: number = -Infinity;
   for (const [i, value] of bend.entries()) {
-    const slope: number = AutoMovieCoreNaturalSpline.derivative(
+    const slope: number = AutoMovieGeometryNaturalSpline.derivative(
       spline,
       knots[i]!,
     )[0];

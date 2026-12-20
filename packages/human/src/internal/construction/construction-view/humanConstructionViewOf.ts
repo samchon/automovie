@@ -1,4 +1,4 @@
-import { AutoMovieCoreViewOutline } from "@automovie/core";
+import { AutoMovieGeometryViewOutline } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionAxis,
   IAutoMovieConstructionFullness,
@@ -44,7 +44,7 @@ export function humanConstructionViewOf(
 function share(
   outline: IAutoMovieViewPart.IOutline,
 ): IAutoMovieConstructionOutline {
-  return AutoMovieCoreViewOutline.scale(
+  return AutoMovieGeometryViewOutline.scale(
     outline,
     HUMAN_CONSTRUCTION_VIEW_METRES,
     1,

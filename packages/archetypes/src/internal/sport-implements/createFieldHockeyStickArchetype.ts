@@ -1,23 +1,17 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { AutoMovieArchetypeStick } from "../../models/sport/equipment/AutoMovieArchetypeStick";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeFieldHockeyStick } from "../../models/sport/equipment/AutoMovieArchetypeFieldHockeyStick";
 import { declareFieldHockeyStick } from "./declareFieldHockeyStick";
 import { drawStick } from "./drawStick";
 
-/** Draw and compile a field hockey stick. */
+/** Declare a field hockey stick. */
 export function createFieldHockeyStickArchetype(
-  params: AutoMovieArchetypeFieldHockeyStick.IParams = {},
+  params: AutoMovieArchetypeFieldHockeyStick.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeFieldHockeyStick.Affordance,
-  AutoMovieArchetypeFieldHockeyStick.Dimension
+  AutoMovieArchetypeStick.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawStick("fieldHockey", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareFieldHockeyStick(dimensions.value, params.id),
-  );
+  return declareFieldHockeyStick(drawStick("fieldHockey", params, seed), params);
 }

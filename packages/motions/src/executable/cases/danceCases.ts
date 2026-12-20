@@ -1,408 +1,314 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanDance,
-  IAutoMovieMotionHumanPerformance,
-  IAutoMovieResolvedBones,
+  IAutoMovieHumanInput,
+  IAutoMoviePerformanceReader,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBody } from "../../primitives/human/body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanWorkout } from "../../templates/activity/exercise/AutoMovieMotionHumanWorkout";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
-import { MotionBodies } from "../internal/MotionBodies";
-import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { TouchVerdicts } from "./TouchVerdicts";
+import { captureBody } from "./captureBody";
+import { need } from "./feature/need";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-import { requireCapturePerformance } from "./internal/requireCapturePerformance";
+import { requireValue } from "./requireValue";
+
+type DanceKind = "spin" | "underarmTurn" | "bounce" | "sway" | "stepTouch" | "boxStep";
+
+export namespace danceCases {
+  export type IStage = Partial<Record<DanceKind, AutoMovieMotionHumanWorkout.IDance>>;
+}
+
+const LOCATION = {
+  file: "packages/motions/src/executable/cases/danceCases.ts",
+  line: 30,
+  column: 3,
+} as const;
+
+const TURN_BEATS = 4;
 
 /*
- * Capture cases of the solo dance steps, eight beats at 120 bpm from quiet
- * standing.
- *
- * Every case reports foot slip at most 5 mm and no range-of-motion overshoot.
- * The issue's acceptance, that footfalls and accents land within one frame
- * (1/24 s) of the beat, is read on a 96 Hz grid as:
- *
- * - `dance-bounce`: the hips' lowest point of each beat within one frame of it;
- * - `dance-sway`: the hips' sideways extremes within one frame of beats;
- * - `dance-stepTouch`: each footfall (the ankle and ball come to rest after
- *   the ball moved) within one frame of its beat, and a footfall on
- *   every beat;
- * - `dance-boxStep`: the same two readings of its footfalls.
- *
- * The turns, `dance-spin` and `dance-underarmTurn`, take four beats at 120 bpm
- * about the right foot, and read the stepping left foot's footfalls the same
- * way against their `step<k>` landings: one within a frame of each. They also
- * read the head's lead and the arms' carriage: at every landing but the last,
- * the head faces at least 5 degrees further into the turn than the hips, the
- * floor the conversation cases read a turned head by, and each free hand lies
- * at least a forearm's length ahead of the hips' frontal plane, where a
- * hanging hand, beside the thigh, cannot be.
- * Parameter bodies: The bodies; `m-average` when absent.
- * Returns: The cases.
+ * Capture cases of the solo dance steps, eight beats (four for turns) at 120 bpm
+ * from quiet standing.
  */
 export function* danceCases(
-  bodies: readonly string[] = ["m-average"],
+  bodies: readonly (string | IAutoMovieHumanInput)[] = ["m-average"],
+  stage: danceCases.IStage = {},
 ): Iterable<IMotionCaptureCase> {
-  const out: IMotionCaptureCase[] = [];
   const frame: number = 1 / 24;
-  for (const id of bodies) {
-    const man: humanPolygonMan.IPolygonMan = MotionBodies.population(id);
-    const body: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.create(
-      man.body.skeleton,
-      man.body.profile,
-    );
+  for (const input of bodies) {
+    const id = typeof input === "string" ? input : input.id;
     const suffix: string = bodies.length === 1 ? "" : `-${id}`;
-    function perform(
-      params: AutoMovieMotionHumanWorkout.IDance,
-    ): IAutoMovieMotionHumanPerformance.IView {
-      return requireCapturePerformance({
-        seed: "dance",
-        performers: [
-          {
-            subject: "a",
-            body,
-            at: { x: 0, y: 0, z: 0 },
-            yaw: 0,
-            proficiency: { type: "level", level: "trained" as const },
-          },
-        ],
-        composition: AutoMovieMotionHumanChain.subject("a").play({
-          name: "dance",
-          params,
-          template: AutoMovieMotionHumanWorkout.dance,
-        }).node,
-      });
-    }
-    for (const kind of ["spin", "underarmTurn"] as const) {
-      const name: string = `dance-${kind}${suffix}`;
-      let performance: IAutoMovieMotionHumanPerformance.IView;
+    const compiler = new AutoMovieCompiler();
+    try {
+      const subject = captureBody(input, LOCATION);
+      const measure = requireValue(compiler.model.product(subject, { type: "measure" }));
 
-      // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
-      try {
-        performance =
-          perform({ kind, bpm: 120, count: TURN_BEATS, side: "right" });
-      } catch (error) {
-        out.push(FamilyCaseKit.refused(name, error));
-        continue;
-      }
-      const landings: number[] = [];
-      for (let k: number = 1; k <= TURN_BEATS; k++)
-        landings.push(TouchVerdicts.event(performance, "a", `step${k}`));
-      const falls: number[] = footfalls(performance, body, ["leftFoot"]);
-      const bones = performance.bones("a");
-      // A bone's forward yaw, degrees, positive toward the performer's left.
-      function yaw(t: number, bone: number): number {
-        const ahead: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
-          bones(t)[bone]!.worldRotation,
-          { x: 0, y: 0, z: 1 },
-        );
-        return (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI;
-      }
-      // The right pivot turns the body toward its right, the negative yaw; the
-      // last landing ends the lead.
-      const lead: number = Math.min(
-        ...landings.slice(0, -1).map((t: number): number => {
-          const ahead: number =
-            yaw(t, AutoMovieCoreBoneIndex.head) - yaw(t, AutoMovieCoreBoneIndex.hips);
-          return -(((ahead % 360) + 540) % 360 - 180);
-        }),
-      );
-      // The free hands, both in a spin and the unraised left in an underarm
-      // turn, measured ahead of the hips' frontal plane.
-      const free: readonly ("leftHand" | "rightHand")[] =
-        kind === "spin" ? ["leftHand", "rightHand"] : ["leftHand"];
-      const carried: number = Math.min(
-        ...landings.slice(0, -1).flatMap((t: number): number[] => {
-          const hips = bones(t)[AutoMovieCoreBoneIndex.hips]!;
-          const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
-            hips.worldRotation,
-            { x: 0, y: 0, z: 1 },
+      for (const kind of ["spin", "underarmTurn"] as const) {
+        const name: string = `dance-${kind}${suffix}`;
+        const refusals: IMotionCaptureCase[] = [];
+        const built = FamilyCaseKit.attempt(refusals, name, (): IMotionCaptureCase => {
+          const params = need(stage[kind], `${kind} dance case needs authored beat sequence and tempo.`);
+          const { motion, reader, bodies: cast, warnings } = FamilyCaseKit.perform(
+            compiler,
+            {
+              name,
+              seed: "dance",
+              location: LOCATION,
+              performers: [{ subject: "a", body: subject }],
+              composition: AutoMovieMotionHumanChain.subject("a").play({
+                id: "dance",
+                location: LOCATION,
+                ...AutoMovieMotionHumanWorkout.dance(params),
+              }),
+            },
+            {
+              shapes: ["a"],
+              keypoints: ["a"],
+              polygon: ["a"],
+              frames: [
+                { type: "joint", performer: "a", path: ["head"] },
+                { type: "joint", performer: "a", path: ["hips"] },
+                { type: "joint", performer: "a", path: ["leftHand"] },
+                { type: "joint", performer: "a", path: ["rightHand"] },
+                { type: "joint", performer: "a", path: ["leftFoot"] },
+                { type: "site", performer: "a", path: ["ballLeft"] },
+              ],
+            },
           );
-          return free.map((hand: "leftHand" | "rightHand"): number => {
-            const at: IAutoMovieVector3 = bones(t)[AutoMovieCoreBoneIndex[hand]]!.worldPosition;
-            return (
-              (at.x - hips.worldPosition.x) * forward.x +
-              (at.y - hips.worldPosition.y) * forward.y +
-              (at.z - hips.worldPosition.z) * forward.z
+          const landings: number[] = [];
+          for (let k: number = 1; k <= TURN_BEATS; k++)
+            landings.push(TouchVerdicts.event(reader, "a", `step${k}`, "dance"));
+          const falls: number[] = footfalls(reader, ["leftFoot"]);
+          const yaw = (t: number, bone: AutoMovieHumanoidBone): number => {
+            const ahead = AutoMovieGeometryQuaternion.rotateVector(
+              readJoint(reader, t, bone).world.rotation,
+              { x: 0, y: 0, z: 1 },
             );
-          });
-        }),
-      );
-      const late: number =
-        falls.length === 0
-          ? Infinity
-          : Math.max(
-              ...landings.map((b: number): number =>
-                Math.min(...falls.map((t: number): number => Math.abs(t - b))),
-              ),
-            );
-      out.push({
-        name,
-        times: TouchVerdicts.times(
-          performance.end,
-          0.125,
-          landings.map((t: number, i: number): [number, string] => [
-            t,
-            `step${i + 1}`,
-          ]),
-        ),
-        performers: [TouchVerdicts.figure(performance, "a", man)],
-        verdicts: [
-          ...everydayVerdicts.standard(performance, "a", body),
-          {
-            name: "a stepping footfall within one frame of every landing",
-            passed: late <= frame + 1e-9,
-            detail: `${(late * 1000).toFixed(1)} ms (limit ${(frame * 1000).toFixed(1)} ms)`,
-          },
-          {
-            name: "one stepping footfall a landing",
-            passed: falls.length === landings.length,
-            detail: `${falls.length} footfalls for ${landings.length} landings`,
-          },
-          {
-            name: "the head leads the turn at every landing but the last",
-            passed: lead >= 5,
-            detail: `${lead.toFixed(1)} deg (at least 5.0 deg)`,
-          },
-          {
-            name: "each free hand is carried before the hips at every landing but the last",
-            passed: carried >= body.measure.forearm,
-            detail: `${(carried * 1000).toFixed(1)} mm (at least a forearm, ${(body.measure.forearm * 1000).toFixed(1)} mm)`,
-          },
-        ],
-      });
-    }
-    for (const kind of [
-      "bounce",
-      "sway",
-      "stepTouch",
-      "boxStep",
-    ] as IAutoMovieMotionHumanDance.Kind[]) {
-      const name: string = `dance-${kind}${suffix}`;
-      let performance: IAutoMovieMotionHumanPerformance.IView;
-
-      // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
-      try {
-        performance = perform({ ...figure(kind), bpm: 120, count: 8 });
-      } catch (error) {
-        out.push(FamilyCaseKit.refused(name, error));
-        continue;
-      }
-      const beats: number[] = [];
-      for (let k: number = 1; k <= 8; k++)
-        beats.push(TouchVerdicts.event(performance, "a", `beat${k}`));
-      const bonesOf: ReturnType<typeof performance.bones> =
-        performance.bones("a");
-      function at(t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-        return bonesOf(t)[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
-      }
-      const grid: number[] = [];
-      for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 96)
-        grid.push(t);
-      // The film seconds where a measure has a strict local extreme.
-      function extremes(
-        measure: (t: number) => number,
-        sign: DanceCasesExtremesSign,
-      ): number[] {
-        const v: number[] = grid.map((t: number): number => sign * measure(t));
-        const found: number[] = [];
-        for (let i: number = 1; i + 1 < v.length; i++)
-          if (v[i]! < v[i - 1]! && v[i]! <= v[i + 1]!) found.push(grid[i]!);
-        return found;
-      }
-      // The worst distance from each instant of `of` to its nearest found
-      // instant; with nothing to place, none is near, so the reading is
-      // infinite rather than the empty maximum's -Infinity.
-      function worst(found: readonly number[], of: readonly number[]): number {
-        return of.length === 0
-          ? Infinity
-          : Math.max(
-              ...of.map((b: number): number =>
-                Math.min(
-                  ...found.map((t: number): number => Math.abs(t - b)),
-                  Infinity,
-                ),
-              ),
-            );
-      }
-      const verdicts: IMotionCaptureCase.IVerdict[] = [
-        ...everydayVerdicts.standard(performance, "a", body),
-      ];
-      function timed(label: string, value: number): void {
-        verdicts.push({
-          name: label,
-          passed: value <= frame + 1e-9,
-          detail: `${(value * 1000).toFixed(1)} ms (limit ${(frame * 1000).toFixed(1)} ms)`,
-        });
-      }
-      switch (kind) {
-        case "bounce":
-          timed(
-            "hips lowest within one frame of every beat",
-            worst(
-              extremes((t: number): number => at(t, "hips").y, 1),
-              beats,
+            return (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI;
+          };
+          const lead: number = Math.min(
+            ...landings.slice(0, -1).map((t: number): number => {
+              const ahead = yaw(t, "head") - yaw(t, "hips");
+              return -(((ahead % 360) + 540) % 360 - 180);
+            }),
+          );
+          const free: readonly ("leftHand" | "rightHand")[] =
+            kind === "spin" ? ["leftHand", "rightHand"] : ["leftHand"];
+          const carried: number = Math.min(
+            ...landings.slice(0, -1).flatMap((t: number): number[] => {
+              const hips = readJoint(reader, t, "hips").world;
+              const forward = AutoMovieGeometryQuaternion.rotateVector(hips.rotation, { x: 0, y: 0, z: 1 });
+              return free.map((hand): number => {
+                const at = readJoint(reader, t, hand).world.translation;
+                return (
+                  (at.x - hips.translation.x) * forward.x +
+                  (at.y - hips.translation.y) * forward.y +
+                  (at.z - hips.translation.z) * forward.z
+                );
+              });
+            }),
+          );
+          const late: number = falls.length === 0
+            ? Infinity
+            : Math.max(...landings.map((b) => Math.min(...falls.map((t) => Math.abs(t - b)))));
+          return FamilyCaseKit.figures(compiler, reader, cast, {
+            name,
+            times: TouchVerdicts.times(
+              reader.interval,
+              0.125,
+              landings.map((t, i): [number, string] => [t, `step${i + 1}`]),
             ),
-          );
-          break;
-        case "sway": {
-          function x(t: number): number {
-            return at(t, "hips").x;
-          }
-          const found: number[] = [...extremes(x, 1), ...extremes(x, -1)];
-          timed(
-            "hips at a side within one frame of a beat",
-            worst(beats, found),
-          );
-          break;
-        }
-        case "stepTouch":
-        case "boxStep": {
-          const falls: number[] = footfalls(performance, body, [
-            "leftFoot",
-            "rightFoot",
-          ]);
-          timed(
-            "every footfall within one frame of a beat",
-            falls.length === 0 ? Infinity : worst(beats, falls),
-          );
-          verdicts.push({
-            name: "a footfall on every beat",
-            passed: falls.length === beats.length,
-            detail: `${falls.length} footfalls for ${beats.length} beats`,
+            verdicts: [
+              ...everydayVerdicts.standard({ motion, reader }, "a"),
+              {
+                name: "a stepping footfall within one frame of every landing",
+                passed: late <= frame + 1e-9,
+                detail: `${(late * 1000).toFixed(1)} ms (limit ${(frame * 1000).toFixed(1)} ms)`,
+              },
+              {
+                name: "one stepping footfall a landing",
+                passed: falls.length === landings.length,
+                detail: `${falls.length} footfalls for ${landings.length} landings`,
+              },
+              {
+                name: "the head leads the turn at every landing but the last",
+                passed: lead >= 5,
+                detail: `${lead.toFixed(1)} deg (at least 5.0 deg)`,
+              },
+              {
+                name: "each free hand is carried before the hips at every landing but the last",
+                passed: carried >= measure.forearm,
+                detail: `${(carried * 1000).toFixed(1)} mm (at least a forearm, ${(measure.forearm * 1000).toFixed(1)} mm)`,
+              },
+            ],
+            diagnostics: warnings,
           });
-          break;
-        }
+        });
+        if (built !== null) yield built;
+        else yield* refusals;
       }
-      out.push({
-        name,
-        times: TouchVerdicts.times(
-          performance.end,
-          0.125,
-          beats.map((t: number, i: number): [number, string] => [
-            t,
-            `beat${i + 1}`,
-          ]),
-        ),
-        performers: [TouchVerdicts.figure(performance, "a", man)],
-        verdicts,
-      });
+
+      for (const kind of ["bounce", "sway", "stepTouch", "boxStep"] as const) {
+        const name: string = `dance-${kind}${suffix}`;
+        const refusals: IMotionCaptureCase[] = [];
+        const built = FamilyCaseKit.attempt(refusals, name, (): IMotionCaptureCase => {
+          const params = need(stage[kind], `${kind} dance case needs authored beat sequence and tempo.`);
+          const { motion, reader, bodies: cast, warnings } = FamilyCaseKit.perform(
+            compiler,
+            {
+              name,
+              seed: "dance",
+              location: LOCATION,
+              performers: [{ subject: "a", body: subject }],
+              composition: AutoMovieMotionHumanChain.subject("a").play({
+                id: "dance",
+                location: LOCATION,
+                ...AutoMovieMotionHumanWorkout.dance(params),
+              }),
+            },
+            {
+              shapes: ["a"],
+              keypoints: ["a"],
+              polygon: ["a"],
+              frames: [
+                { type: "joint", performer: "a", path: ["hips"] },
+                { type: "joint", performer: "a", path: ["leftFoot"] },
+                { type: "joint", performer: "a", path: ["rightFoot"] },
+                { type: "site", performer: "a", path: ["ballLeft"] },
+                { type: "site", performer: "a", path: ["ballRight"] },
+              ],
+            },
+          );
+          const beats: number[] = [];
+          for (let k: number = 1; k <= 8; k++)
+            beats.push(TouchVerdicts.event(reader, "a", `beat${k}`, "dance"));
+          const grid: number[] = [];
+          for (let t: number = reader.interval.start; t <= reader.interval.end + 1e-9; t += 1 / 96)
+            grid.push(Math.min(t, reader.interval.end));
+          function extremes(measureFn: (t: number) => number, sign: 1 | -1): number[] {
+            const v = grid.map((t) => sign * measureFn(t));
+            const found: number[] = [];
+            for (let i = 1; i + 1 < v.length; i++)
+              if (v[i]! < v[i - 1]! && v[i]! <= v[i + 1]!) found.push(grid[i]!);
+            return found;
+          }
+          function worst(found: readonly number[], of: readonly number[]): number {
+            return of.length === 0
+              ? Infinity
+              : Math.max(...of.map((b) => Math.min(...found.map((t) => Math.abs(t - b)), Infinity)));
+          }
+          const verdicts: IMotionCaptureCase.IVerdict[] = [...everydayVerdicts.standard({ motion, reader }, "a")];
+          const timed = (label: string, value: number): void => {
+            verdicts.push({
+              name: label,
+              passed: value <= frame + 1e-9,
+              detail: `${(value * 1000).toFixed(1)} ms (limit ${(frame * 1000).toFixed(1)} ms)`,
+            });
+          };
+          switch (kind) {
+            case "bounce":
+              timed(
+                "hips lowest within one frame of every beat",
+                worst(extremes((t) => readJoint(reader, t, "hips").world.translation.y, 1), beats),
+              );
+              break;
+            case "sway": {
+              const x = (t: number) => readJoint(reader, t, "hips").world.translation.x;
+              timed("hips at a side within one frame of a beat", worst(beats, [...extremes(x, 1), ...extremes(x, -1)]));
+              break;
+            }
+            case "stepTouch":
+            case "boxStep": {
+              const falls = footfalls(reader, ["leftFoot", "rightFoot"]);
+              timed("every footfall within one frame of a beat", falls.length === 0 ? Infinity : worst(beats, falls));
+              verdicts.push({
+                name: "a footfall on every beat",
+                passed: falls.length === beats.length,
+                detail: `${falls.length} footfalls for ${beats.length} beats`,
+              });
+              break;
+            }
+          }
+          return FamilyCaseKit.figures(compiler, reader, cast, {
+            name,
+            times: TouchVerdicts.times(
+              reader.interval,
+              0.125,
+              beats.map((t, i): [number, string] => [t, `beat${i + 1}`]),
+            ),
+            verdicts,
+            diagnostics: warnings,
+          });
+        });
+        if (built !== null) yield built;
+        else yield* refusals;
+      }
+    } finally {
+      compiler.close();
     }
-    // Release this body's performances before the next body is built.
-    yield* out.splice(0);
-  }
-  yield* out;
-}
-
-/*
- * The figure `AutoMovieMotionHumanWorkout.dance` plays for a kind: a stepping
- * pattern as it is, a planted one with its excursion.
- * Parameter kind: The vocabulary's dance kind.
- * Returns: The figure without its tempo.
- */
-function figure(
-  kind: IAutoMovieMotionHumanDance.Kind,
-): DanceCasesFigure {
-  switch (kind) {
-    case "bounce":
-      return { kind, excursion: BOUNCE };
-    case "sway":
-      return { kind, excursion: SWAY };
-    case "stepTouch":
-    case "boxStep":
-      return { kind };
   }
 }
 
-/*
- * The film seconds at which each named foot comes to rest, on a 96 Hz grid:
- * the first sample after the ball has moved more than 1 mm per sample
- * at which both it and the ankle are still. A heel rising around the
- * planted ball has no intervening flight and cannot land a second time.
- * Parameter performance: The performed take.
- * Parameter body: The dancer's displayed sole geometry.
- * Parameter feet: The feet read.
- * Returns: Every footfall of those feet, in time order.
- */
+function readJoint(
+  reader: IAutoMoviePerformanceReader,
+  filmSecond: number,
+  bone: AutoMovieHumanoidBone,
+): IAutoMoviePerformanceReader.IFrame {
+  const sample = requireValue(reader.read({ filmSecond }));
+  const frame = sample.performers.find((actor) => actor.id === "a")?.frames.find(
+    (f) => f.type === "joint" && f.path.length === 1 && f.path[0] === bone,
+  );
+  if (frame === undefined) throw new Error(`Missing joint frame ${bone} at ${filmSecond} s.`);
+  return frame;
+}
+
+function readSite(
+  reader: IAutoMoviePerformanceReader,
+  filmSecond: number,
+  site: string,
+): IAutoMovieVector3 {
+  const sample = requireValue(reader.read({ filmSecond }));
+  const frame = sample.performers.find((actor) => actor.id === "a")?.frames.find(
+    (f) => f.type === "site" && f.path.length === 1 && f.path[0] === site,
+  );
+  if (frame === undefined) throw new Error(`Missing site frame ${site} at ${filmSecond} s.`);
+  return frame.world.translation;
+}
+
 function footfalls(
-  performance: IAutoMovieMotionHumanPerformance.IView,
-  body: IAutoMovieMotionHumanBody,
+  reader: IAutoMoviePerformanceReader,
   feet: readonly ("leftFoot" | "rightFoot")[],
 ): number[] {
-  const bonesOf: ReturnType<typeof performance.bones> = performance.bones("a");
   const falls: number[] = [];
-  const readers: ((bones: IAutoMovieResolvedBones, t: number) => void)[] = feet.map((
-    foot: "leftFoot" | "rightFoot",
-  ) => {
-    const index: number = AutoMovieCoreBoneIndex[foot];
-    const ball: ReturnType<typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint> =
-      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
-        body.surfaces.sockets[foot === "leftFoot" ? "ballLeft" : "ballRight"],
-      );
-    let moving: boolean = false;
-    let prior: IAutoMovieVector3 | undefined;
-    let ankle: IAutoMovieVector3 | undefined;
-    return (bones: IAutoMovieResolvedBones, t: number): void => {
-      const point: IAutoMovieVector3 = ball(bones[index]!);
-      const joint: IAutoMovieVector3 = bones[index]!.worldPosition;
-      if (
-        prior !== undefined && AutoMovieCoreVector3.distance(prior, point) > 0.001
-      )
-        moving = true;
-      else if (
-        moving && ankle !== undefined && AutoMovieCoreVector3.distance(ankle, joint) <= 0.001
-      ) {
-        falls.push(t);
-        moving = false;
+  const state = feet.map((foot) => ({
+    foot,
+    ball: foot === "leftFoot" ? "ballLeft" : "ballRight",
+    moving: false,
+    prior: undefined as IAutoMovieVector3 | undefined,
+    ankle: undefined as IAutoMovieVector3 | undefined,
+  }));
+  for (let t: number = reader.interval.start; t <= reader.interval.end + 1e-9; t += 1 / 96) {
+    const time = Math.min(t, reader.interval.end);
+    for (const s of state) {
+      const point = readSite(reader, time, s.ball);
+      const joint = readJoint(reader, time, s.foot).world.translation;
+      if (s.prior !== undefined && AutoMovieGeometryVector3.distance(s.prior, point) > 0.001)
+        s.moving = true;
+      else if (s.moving && s.ankle !== undefined && AutoMovieGeometryVector3.distance(s.ankle, joint) <= 0.001) {
+        falls.push(time);
+        s.moving = false;
       }
-      prior = point;
-      ankle = joint;
-    };
-  });
-  for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 96) {
-    const bones: IAutoMovieResolvedBones = bonesOf(t);
-    for (const read of readers) read(bones, t);
+      s.prior = point;
+      s.ankle = joint;
+    }
   }
   return falls;
 }
-
-/*
- * Beats of a capture turn: four pivot steps of a quarter turn each. A staging
- * choice, not a measurement.
- */
-const TURN_BEATS: number = 4;
-
-/*
- * Metres the hips drop on each beat of the bounce, and travel toward each foot
- * in the sway: a small knee bounce and a slightly wider sway, a social
- * dancer's easy groove, as the gallery's dance circle stages them. A staging
- * choice, not a measurement; the sway stays well inside half the stance.
- */
-const BOUNCE: number = 0.04;
-
-/*
- * See `BOUNCE`.
- */
-const SWAY: number = 0.05;
-
-/*
- * A dance figure without its tempo.
- */
-type DanceCasesFigure =
-  | Pick<AutoMovieMotionHumanWorkout.IDanceSteps, "kind">
-  | Pick<AutoMovieMotionHumanWorkout.IDancePlanted, "kind" | "excursion">;
-
-/*
- * The alternatives of `DanceCasesExtremesSign`'s site.
- */
-type DanceCasesExtremesSign = 1 | -1;

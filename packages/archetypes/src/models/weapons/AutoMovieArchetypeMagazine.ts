@@ -1,6 +1,10 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { MAGAZINE_BANDS } from "../../internal/stage-prop-geometry/MAGAZINE_BANDS";
 import { MAGAZINE_ROUNDS } from "../../internal/stage-prop-geometry/MAGAZINE_ROUNDS";
 import { MAGAZINE_UNITS } from "../../internal/stage-prop-geometry/MAGAZINE_UNITS";
@@ -29,7 +33,7 @@ export namespace AutoMovieArchetypeMagazine {
   export function create(
     params: AutoMovieArchetypeMagazine.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeMagazine.Affordance,
     AutoMovieArchetypeMagazine.Dimension
   > {
@@ -84,6 +88,9 @@ export namespace AutoMovieArchetypeMagazine {
    * fixed to a value inside its band.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
     /** Which magazine. */
     kind: Kind;
 

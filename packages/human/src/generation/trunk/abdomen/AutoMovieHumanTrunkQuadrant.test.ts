@@ -1,5 +1,6 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
-import { AutoMovieCoreMath } from "@automovie/core";
+
 import type { IAutoMovieArcLengthJet, IAutoMovieHumanTrunkSection } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -56,7 +57,7 @@ describe("AutoMovieHumanTrunkQuadrant", (): void => {
     const at = (z: number): P => [AutoMovieHumanTrunkQuadrant.quadrant(z, n)[0]];
     for (const zeta of [0.25, 0.6, 0.9]) {
       const [xi, d1, d2] = AutoMovieHumanTrunkQuadrant.quadrant(zeta, n);
-      assert.ok(nclose(AutoMovieCoreMath.pow(zeta, n) + AutoMovieCoreMath.pow(xi, n), 1, 1e-12));
+      assert.ok(nclose(AutoMovieGeometryMath.pow(zeta, n) + AutoMovieGeometryMath.pow(xi, n), 1, 1e-12));
       const [[slope], [bend]] = differences(at, zeta, 1e-4);
       assert.ok(nclose(d1, slope!, 1e-6) && nclose(d2, bend!, 1e-4));
     }
@@ -73,7 +74,7 @@ describe("AutoMovieHumanTrunkQuadrant", (): void => {
         const velocity: number[] = [-sign * D * Math.sin(theta), W * Math.cos(theta)].map((v: number): number => run * v);
         const speed: number = Math.hypot(...velocity);
         assert.ok(near(jet.tangent, velocity.map((v: number): number => v / speed), 1e-9));
-        const kappa: number = (D * W) / AutoMovieCoreMath.pow(D * D * Math.sin(theta) ** 2 + W * W * Math.cos(theta) ** 2, 1.5);
+        const kappa: number = (D * W) / AutoMovieGeometryMath.pow(D * D * Math.sin(theta) ** 2 + W * W * Math.cos(theta) ** 2, 1.5);
         assert.ok(nclose(Math.hypot(...jet.curvature), kappa, 1e-9));
         const inward: number[] = [20 - jet.point[0]!, -jet.point[1]!];
         assert.ok(jet.curvature[0]! * inward[0]! + jet.curvature[1]! * inward[1]! > 0);

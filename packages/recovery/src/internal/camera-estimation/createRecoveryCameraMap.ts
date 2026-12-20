@@ -1,4 +1,4 @@
-import { AutoMovieCoreMatrix3 } from "@automovie/core";
+import { AutoMovieGeometryMatrix3 } from "@automovie/geometry";
 import type {
   AutoMovieRecoveryBudgetCallback,
   IAutoMovieRecoveryCameraChartCreation,
@@ -327,10 +327,10 @@ export function createRecoveryCameraMap(
   if (fitted?.success === false) return { ...fitted, value: result };
   if (!joint.report.converged)
     result.refusalReasons.push("joint-not-converged");
-  const back: number[] = AutoMovieCoreMatrix3.transpose(
+  const back: number[] = AutoMovieGeometryMatrix3.transpose(
     joint.poses[1]!.rotation,
   );
-  const cameraCentre: [number, number, number] = AutoMovieCoreMatrix3.apply(
+  const cameraCentre: [number, number, number] = AutoMovieGeometryMatrix3.apply(
     back,
     joint.poses[1]!.translation.map((value: number): number => -value),
   );

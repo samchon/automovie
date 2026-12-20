@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template combinator. Appends the mount, ride and display plays to a performer's chain through src/internal/scene/sceneMountedPropDisplay.ts#sceneMountedPropDisplay for the authored props and anchor, returning the updated chain or a channel-claim finding.
+A seated carrier holds the named footrests and grips. The other arm shows a held prop on an overlay with an optional accent pin.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-AutoMovieMotionHumanScene.mountedPropDisplay calls sceneMountedPropDisplay, which appends template intents to the chain and reports claim conflicts as data; the Motion compiler prepares the film later and no display motion is computed here.
+AutoMovieMotionHumanScene.mountedPropDisplay binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-AutoMovieMotionHumanScene.mountedPropDisplay declares: Motion template combinator. Appends the mount, ride and display plays to a performer's chain through src/internal/scene/sceneMountedPropDisplay.ts#sceneMountedPropDisplay for the authored props and anchor, returning the updated chain or a channel-claim The public SDK feature cases in packages/motions/src/executable/cases/feature/propCueFeatures.ts ("scene-prop-cue-fall", "scene-mounted-prop-display") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.
+A seated carrier holds the named footrests and grips. The other arm shows a held prop on an overlay with an optional accent pin. The public SDK feature cases in packages/motions/src/executable/cases/feature/propCueFeatures.ts ("scene-prop-cue-fall", "scene-mounted-prop-display") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

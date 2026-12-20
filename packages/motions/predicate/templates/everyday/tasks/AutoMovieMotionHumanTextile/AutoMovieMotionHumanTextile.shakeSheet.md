@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. Composes the sheet open, snap and catch strokes through src/internal/textile-actions/handleTextile.ts#handleTextile with the authored course, events opened, snapped and caught and decisive snapped.
+Both hands open, snap and catch the sheet.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-AutoMovieMotionHumanTextile.shakeSheet calls handleTextile to declare both grips, the three stroke transports and release events from its parameters; the Motion compiler solves the hand paths and timing.
+One clock drives the paired material goals and releases.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanTextile.shakeSheet` opens a soft sheet, snaps it through the unsupported span and checks it at the catch pose before release through `opened`, `snapped`, `caught` and `released`; its test `opens, snaps and catches a sheet on its three authored keys` in `packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanTextile.test.ts` specifies decisive `snapped`, opened/snapped/caught/released cue times 0.5, 0.75, 1 and 1.25 s, and a longer authored snap lengthening the phrase end.
+The sheet case requires the snap before the catch and both grips through the final hold.

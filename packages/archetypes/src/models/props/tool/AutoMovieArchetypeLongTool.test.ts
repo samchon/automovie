@@ -3,7 +3,7 @@ import { test } from "vitest";
 
 import { inspectArchetypeKindRefusals } from "../../../executable/cases/internal/inspectArchetypeKindRefusals";
 import { inspectArchetypeKindSelection } from "../../../executable/cases/internal/inspectArchetypeKindSelection";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { LONG_TOOL_INPUTS } from "../../../executable/cases/internal/LONG_TOOL_INPUTS";
 import { AutoMovieArchetypeStageAtlatl } from "../equipment/AutoMovieArchetypeStageAtlatl";
 import { AutoMovieArchetypeStageSling } from "../equipment/AutoMovieArchetypeStageSling";
 import { AutoMovieArchetypeStageSpongeRammer } from "../equipment/AutoMovieArchetypeStageSpongeRammer";
@@ -17,30 +17,25 @@ import { AutoMovieArchetypeMop } from "./AutoMovieArchetypeMop";
 import { AutoMovieArchetypeShovel } from "./AutoMovieArchetypeShovel";
 
 /** The family that builds each kind on its own. */
-const OWN: Readonly<
-  Record<
-    AutoMovieArchetypeLongTool.Kind,
-    (seed: number) => AutoMovieArchetype.IAdmission<AutoMovieArchetype>
-  >
-> = {
-  broom: (seed) => AutoMovieArchetypeBroom.create({}, seed),
-  mop: (seed) => AutoMovieArchetypeMop.create({}, seed),
-  shovel: (seed) => AutoMovieArchetypeShovel.create({}, seed),
-  forestAxe: (seed) => AutoMovieArchetypeForestAxe.create({}, seed),
-  fishingRod: (seed) => AutoMovieArchetypeFishingRod.create({}, seed),
-  spongeRammer: (seed) => AutoMovieArchetypeStageSpongeRammer.create({}, seed),
-  worm: (seed) => AutoMovieArchetypeStageWorm.create({}, seed),
-  trailHandspike: (seed) =>
-    AutoMovieArchetypeStageTrailHandspike.create({}, seed),
-  sling: (seed) => AutoMovieArchetypeStageSling.create({}, seed),
-  atlatl: (seed) => AutoMovieArchetypeStageAtlatl.create({}, seed),
+const OWN = {
+  broom: (seed: number) => AutoMovieArchetypeBroom.create(LONG_TOOL_INPUTS.broom, seed),
+  mop: (seed: number) => AutoMovieArchetypeMop.create(LONG_TOOL_INPUTS.mop, seed),
+  shovel: (seed: number) => AutoMovieArchetypeShovel.create(LONG_TOOL_INPUTS.shovel, seed),
+  forestAxe: (seed: number) => AutoMovieArchetypeForestAxe.create(LONG_TOOL_INPUTS.forestAxe, seed),
+  fishingRod: (seed: number) => AutoMovieArchetypeFishingRod.create(LONG_TOOL_INPUTS.fishingRod, seed),
+  spongeRammer: (seed: number) => AutoMovieArchetypeStageSpongeRammer.create(LONG_TOOL_INPUTS.spongeRammer, seed),
+  worm: (seed: number) => AutoMovieArchetypeStageWorm.create(LONG_TOOL_INPUTS.worm, seed),
+  trailHandspike: (seed: number) =>
+    AutoMovieArchetypeStageTrailHandspike.create(LONG_TOOL_INPUTS.trailHandspike, seed),
+  sling: (seed: number) => AutoMovieArchetypeStageSling.create(LONG_TOOL_INPUTS.sling, seed),
+  atlatl: (seed: number) => AutoMovieArchetypeStageAtlatl.create(LONG_TOOL_INPUTS.atlatl, seed),
 };
 
 test("builds each kind as that kind's own family builds it from the same seed", (): void => {
   assert.deepEqual(
     inspectArchetypeKindSelection(
       AutoMovieArchetypeLongTool.KINDS,
-      (kind, seed) => AutoMovieArchetypeLongTool.create({ kind }, seed),
+      (kind, seed) => AutoMovieArchetypeLongTool.create(LONG_TOOL_INPUTS[kind], seed),
       OWN,
     ),
     [],
@@ -53,7 +48,7 @@ test("refuses every kind's banded dimension at twice its maximum, naming it", ()
       AutoMovieArchetypeLongTool.BANDS,
       (kind, dimensions) =>
         AutoMovieArchetypeLongTool.create(
-          { kind, ...dimensions } as AutoMovieArchetypeLongTool.IParams,
+          { ...LONG_TOOL_INPUTS[kind], ...dimensions },
           1,
         ),
     ),

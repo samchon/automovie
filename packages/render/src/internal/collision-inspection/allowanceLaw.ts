@@ -1,3 +1,4 @@
+import { beforeAllowanceEnd } from "./beforeAllowanceEnd";
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 
 import type { IFindCollisionWitnessProps } from "./IFindCollisionWitnessProps";
@@ -16,7 +17,7 @@ export function allowanceLaw(
   const active: IAutoMovieSceneCollision.IAllowance[] = allowances.filter(
     (entry: IAutoMovieSceneCollision.IAllowance): boolean =>
       seconds >= entry.startSeconds &&
-      seconds < entry.endSeconds &&
+      beforeAllowanceEnd(entry, seconds) &&
       ((entry.first === pair.first && entry.second === pair.second) ||
         (entry.first === pair.second && entry.second === pair.first)),
   );

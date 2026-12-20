@@ -1,23 +1,16 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeStageAtlatl } from "../../models/props/equipment/AutoMovieArchetypeStageAtlatl";
 import { declareStageAtlatl } from "./declareStageAtlatl";
 import { drawLongImplement } from "./drawLongImplement";
 
-/** Draw and compile an atlatl. */
+/** Declare an atlatl. */
 export function createStageAtlatlArchetype(
-  params: AutoMovieArchetypeStageAtlatl.IParams = {},
+  params: AutoMovieArchetypeStageAtlatl.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStageAtlatl.Affordance,
-  AutoMovieArchetypeStageAtlatl.Dimension
+  LongImplementDrawDimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawLongImplement("atlatl", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareStageAtlatl(dimensions.value, params.id),
-  );
+  return declareStageAtlatl(params, drawLongImplement("atlatl", params, seed));
 }

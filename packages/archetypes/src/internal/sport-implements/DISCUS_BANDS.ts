@@ -8,7 +8,7 @@ import { DISCUS_RULE_SOURCE } from "./DISCUS_RULE_SOURCE";
 export const DISCUS_BANDS: Readonly<
   Record<
     AutoMovieArchetypeDiscus.Kind,
-    Readonly<Record<AutoMovieArchetypeDiscus.Dimension, IAutoMovieModelBand>>
+    Readonly<Partial<Record<AutoMovieArchetypeDiscus.Dimension, IAutoMovieModelBand>>>
   >
 > = {
   men: {

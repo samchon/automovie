@@ -1,0 +1,127 @@
+import type { IAutoMovieEnvironmentWalkable, IAutoMovieVector3 } from "@automovie/interface";
+
+import { measurePlanarArea } from "../planar-area/measurePlanarArea";
+import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
+import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurfaceContainsPoint";
+import { SURFACE_EDGE_TOLERANCE } from "../world-surface-height/SURFACE_EDGE_TOLERANCE";
+import type { IEnvironmentState } from "./IEnvironmentState";
+
+// RecastNavigation 9f4ce64458dfae86e1239c525ddc219c4e9e06f1
+// Detour/Source/DetourNavMesh.cpp:304-356,391-426 and Recast/Source/RecastMesh.cpp:522-539.
+// Split partial common edges at both ends before walking the remaining perimeter.
+// The SDK has no implicit climb allowance. Adjacent storeys never join this way.
+export function walkableGroups(patches: readonly IEnvironmentState.IPatch[]) {
+  type V = IAutoMovieVector3;
+  type Seam = IAutoMovieEnvironmentWalkable.ISeam;
+  const eps = SURFACE_EDGE_TOLERANCE;
+  const floors = patches.filter((p) => !p.finish).map((patch, index) => {
+    const { support } = patch;
+    const boundary = [...support.boundary];
+    if (area(boundary) < 0) boundary.reverse();
+    const edges = boundary.map((p, i) => {
+      const q = boundary[(i + 1) % boundary.length]!;
+      const length = Math.hypot(q.x - p.x, q.z - p.z);
+      if (!(length > 0)) throw new RangeError("Collapsed navigation edge");
+      return { p, q, length, dx: (q.x - p.x) / length, dz: (q.z - p.z) / length,
+        cuts: [] as { lo: number; hi: number }[] };
+    });
+    const contains = prepareSurfaceContainsPoint(boundary);
+    const holes = support.holes.map((h) => prepareSurfaceContainsPoint(h, false));
+    const ground = prepareGroundRule(patch.rule);
+    const seams: Seam[] = [];
+    const adjacent = new Set<number>();
+    const overlays = patches.filter((p) => p.finish && p.support.entryId === support.entryId);
+    for (const row of overlays) {
+      const ring = row.support.boundary;
+      seams.push({ surfaces: [support.surfaceId, row.support.surfaceId], points: [...ring, ring[0]!] });
+    }
+    return { index, patch, edges, seams, adjacent, overlays, ground, contains, holes };
+  });
+  type Edge = typeof floors[number]["edges"][number];
+  for (const [i, a] of floors.entries()) for (let j = i + 1; j < floors.length; ++j) {
+    const b = floors[j]!;
+    for (const first of a.edges) for (const second of b.edges) {
+      const { p, dx, dz, length } = first;
+      const across = (r: V) => (r.z - p.z) * dx - (r.x - p.x) * dz;
+      if (Math.abs(across(second.p)) > eps || Math.abs(across(second.q)) > eps) continue;
+      const along = (r: V) => (r.x - p.x) * dx + (r.z - p.z) * dz;
+      const u = along(second.p);
+      const v = along(second.q);
+      const lo = Math.max(0, v);
+      const hi = Math.min(length, u);
+      if (hi - lo <= eps) continue;
+      const points = [at(first, lo), at(first, hi)];
+      if (points.some((r) => Math.abs(r.y - b.ground.height(r.x, r.z)) > eps)) continue;
+      if ([a, b].some((floor) => floor.patch.rule.kind === "heightfield" || floor.patch.rule.kind === "graded"))
+        throw new RangeError("Nonlinear seam needs a common height rule");
+      first.cuts.push({ lo, hi });
+      second.cuts.push({ lo: u - hi, hi: u - lo });
+      a.seams.push({ surfaces: [a.patch.support.surfaceId, b.patch.support.surfaceId], points });
+      a.adjacent.add(j);
+      b.adjacent.add(i);
+    }
+  }
+  const assigned = new Set<number>();
+  return floors.flatMap((seed) => {
+    if (assigned.has(seed.index)) return [];
+    const component = new Set([seed.index]);
+    for (const index of component) for (const next of floors[index]!.adjacent) component.add(next);
+    const members = [...component].sort((a, b) => a - b).map((i) => floors[i]!);
+    const rows = members.flatMap((m) => [m.patch, ...m.overlays]);
+    const seams = members.flatMap((m) => m.seams);
+    const holes = members.flatMap((m) => m.patch.support.holes.map((h) => [...h]));
+    const edges: { p: V; q: V }[] = [];
+    for (const member of members) {
+      assigned.add(member.index);
+      for (const edge of member.edges) {
+        let start = 0;
+        for (const { lo, hi } of edge.cuts.sort((a, b) => a.lo - b.lo)) {
+          if (lo < start - eps) throw new RangeError("Ambiguous navigation seam");
+          if (lo - start > eps) edges.push({ p: at(edge, start), q: at(edge, lo) });
+          start = hi;
+        }
+        if (edge.length - start > eps) edges.push({ p: at(edge, start), q: edge.q });
+      }
+    }
+    let boundary: V[] | undefined;
+    const remaining = new Set(edges);
+    for (const start of remaining) {
+      let edge = start;
+      const loop: V[] = [];
+      do {
+        loop.push(edge.p);
+        remaining.delete(edge);
+        if (same(edge.q, start.p)) break;
+        const next = edges.find((candidate) => remaining.has(candidate) && same(candidate.p, edge.q));
+        if (!next) throw new RangeError("Open navigation perimeter");
+        edge = next;
+      } while (true);
+      if (area(loop) < 0) holes.push(loop);
+      else if (boundary) throw new RangeError("Disconnected navigation perimeter");
+      else boundary = loop;
+    }
+    if (!boundary) throw new RangeError("Missing navigation perimeter");
+    return [{ rows, seams, boundary, holes, height }];
+
+    function height(x: number, z: number): number {
+      if (members.length === 1) return seed.ground.height(x, z);
+      const point = { x, z };
+      const owner = members.find((m) => m.contains(point) && !m.holes.some((test) => test(point)));
+      if (!owner) throw new RangeError("No support at the eroded navigation point");
+      return owner.ground.height(x, z);
+    }
+  });
+
+  function at(edge: Edge, t: number): V {
+    const { p, q, dx, dz, length } = edge;
+    if (t <= eps) return p;
+    if (t >= length - eps) return q;
+    return { x: p.x + dx * t, y: p.y + (q.y - p.y) * (t / length), z: p.z + dz * t };
+  }
+  function area(ring: V[]): number {
+    return measurePlanarArea(ring.map((p) => ({ x: p.x, y: p.z })));
+  }
+  function same(a: V, b: V): boolean {
+    return Math.hypot(a.x - b.x, a.z - b.z) <= eps;
+  }
+}

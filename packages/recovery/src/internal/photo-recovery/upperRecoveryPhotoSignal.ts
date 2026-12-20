@@ -1,5 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
-
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IRecoveryPhotoRow } from "./IRecoveryPhotoRow";
 import { encloseRecoveryPhotoRows } from "./encloseRecoveryPhotoRows";
 
@@ -14,7 +13,7 @@ export function upperRecoveryPhotoSignal(
   rows: readonly IRecoveryPhotoRow[],
   compensation: readonly number[],
 ): number {
-  const step: typeof AutoMovieCoreMath.adjacentFloat64 = AutoMovieCoreMath.adjacentFloat64;
+  const step: typeof AutoMovieGeometryMath.adjacentFloat64 = AutoMovieGeometryMath.adjacentFloat64;
   const magnitudes: number[] = [];
   let scale: number = 0;
   for (const [low, high] of encloseRecoveryPhotoRows(rows, compensation)) {

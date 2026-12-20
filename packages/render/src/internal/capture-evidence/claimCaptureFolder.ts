@@ -1,4 +1,4 @@
-import { AutoMovieCoreCaptureRecord } from "@automovie/core";
+import { AutoMovieGeometryCaptureRecord } from "@automovie/geometry";
 import type { IAutoMovieCaptureRecord } from "@automovie/interface";
 
 import { CAPTURE_RECORD_FILE } from "./CAPTURE_RECORD_FILE";
@@ -17,7 +17,7 @@ export async function claimCaptureFolder(
 ): Promise<void> {
   for (const name of names) {
     if (
-      !AutoMovieCoreCaptureRecord.isFileName(name) ||
+      !AutoMovieGeometryCaptureRecord.isFileName(name) ||
       name === CAPTURE_RECORD_FILE
     )
       throw new Error(`A capture cannot write "${name}" in its folder`);

@@ -1,7 +1,7 @@
 import {
-  AutoMovieCoreBernsteinAlgebra64,
-  AutoMovieCoreBernsteinSubdivision64,
-} from "@automovie/core";
+  AutoMovieGeometryBernsteinAlgebra64,
+  AutoMovieGeometryBernsteinSubdivision64,
+} from "@automovie/geometry";
 import type {
   AutoMovieBernsteinPolynomial64,
   AutoMovieCubicBezierControls3,
@@ -43,7 +43,7 @@ export function readRecoveryEventCurveControls(
     controls = parent;
   else {
     const restricted: AutoMovieBernsteinPolynomial64 =
-      AutoMovieCoreBernsteinSubdivision64.restrict(
+      AutoMovieGeometryBernsteinSubdivision64.restrict(
         parent.map(
           (p: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple => [...p],
         ),
@@ -60,10 +60,10 @@ export function readRecoveryEventCurveControls(
       (p: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple => [...p],
     );
     controls = [
-      AutoMovieCoreBernsteinAlgebra64.value(net, start),
+      AutoMovieGeometryBernsteinAlgebra64.value(net, start),
       controls[1],
       controls[2],
-      AutoMovieCoreBernsteinAlgebra64.value(net, end),
+      AutoMovieGeometryBernsteinAlgebra64.value(net, end),
     ];
   }
   return controls;

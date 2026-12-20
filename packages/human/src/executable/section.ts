@@ -1,10 +1,10 @@
-import { AutoMovieCorePlanarHull } from "@automovie/core";
+import { AutoMovieGeometryPlanarHull } from "@automovie/geometry";
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import type { ISection } from "./ISection";
 
-const hullOf = AutoMovieCorePlanarHull.prepareVertices("x", "y");
-const lengthOf = AutoMovieCorePlanarHull.prepareBoundaryLength("x", "y");
+const hullOf = AutoMovieGeometryPlanarHull.prepareVertices("x", "y");
+const lengthOf = AutoMovieGeometryPlanarHull.prepareBoundaryLength("x", "y");
 
 export function section(points: readonly IAutoMovieVector2[]): ISection {
   const hull: IAutoMovieVector2[] = hullOf([...points]);

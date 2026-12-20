@@ -1,4 +1,4 @@
-import { AutoMovieCoreSha256DigestPattern } from "@automovie/core";
+import { AutoMovieGeometrySha256DigestPattern } from "@automovie/geometry";
 import type { IAutoMovieExternalMotionSource } from "@automovie/interface";
 
 /**
@@ -26,7 +26,7 @@ export function admitMotionConversion(
   ] as const)
     if (text.trim().length === 0)
       throw new Error(`Motion conversion ${label} must be non-blank.`);
-  if (AutoMovieCoreSha256DigestPattern.test(original.digest) === false)
+  if (AutoMovieGeometrySha256DigestPattern.test(original.digest) === false)
     throw new Error(
       `Motion conversion original digest "${original.digest}" must be a lowercase SHA-256 digest.`,
     );

@@ -1,8 +1,8 @@
 import {
-  AutoMovieCoreLoftChain,
-  AutoMovieCoreSolidVector,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryLoftChain,
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -50,8 +50,8 @@ export function humanWebColumnsOf(
   for (const share of input.shares)
     for (const arc of share.arcs)
       for (let i: number = 1; i < arc.length; i++) {
-        spacing += AutoMovieCoreSolidVector.norm(
-          AutoMovieCoreSolidVector.sub(
+        spacing += AutoMovieGeometrySolidVector.norm(
+          AutoMovieGeometrySolidVector.sub(
             position(arc[i]!),
             position(arc[i - 1]!),
           ),
@@ -79,16 +79,16 @@ export function humanWebColumnsOf(
     if (prepared.warnings !== undefined) warnings.push(...prepared.warnings);
     if (!prepared.success) return { ...prepared, warnings };
     const { point: onChild, tangent, sample: arrival }: typeof prepared.value = prepared.value;
-    const placed: ReturnType<typeof AutoMovieCoreLoftChain.placement> =
-      AutoMovieCoreLoftChain.placement(child, sc);
+    const placed: ReturnType<typeof AutoMovieGeometryLoftChain.placement> =
+      AutoMovieGeometryLoftChain.placement(child, sc);
     if (placed.warnings !== undefined) warnings.push(...placed.warnings);
     if (!placed.success) return { ...placed, warnings };
     const f: IAutoMovieLoftSectionFrame = placed.value.frame;
     const O: AutoMovieVector3Tuple = placed.value.axis;
     function angle(p: AutoMovieVector3Tuple): number {
       return Math.atan2(
-        AutoMovieCoreSolidVector.dot(AutoMovieCoreSolidVector.sub(p, O), f.v),
-        AutoMovieCoreSolidVector.dot(AutoMovieCoreSolidVector.sub(p, O), f.u),
+        AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(p, O), f.v),
+        AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(p, O), f.u),
       );
     }
 
@@ -172,8 +172,8 @@ export function humanWebColumnsOf(
         const point: ReturnType<typeof onChild> = onChild(phaseOf(theta));
         if (point.warnings !== undefined) warnings.push(...point.warnings);
         if (!point.success) return { ...point, warnings };
-        const value: number = AutoMovieCoreSolidVector.dot(
-          AutoMovieCoreSolidVector.sub(point.value, web.S),
+        const value: number = AutoMovieGeometrySolidVector.dot(
+          AutoMovieGeometrySolidVector.sub(point.value, web.S),
           web.xi,
         );
         return { success: true, value };
@@ -233,8 +233,8 @@ export function humanWebColumnsOf(
       for (let i: number = 1; i < arc.length; i++)
         lengths.push(
           lengths[i - 1]! +
-            AutoMovieCoreSolidVector.norm(
-              AutoMovieCoreSolidVector.sub(
+            AutoMovieGeometrySolidVector.norm(
+              AutoMovieGeometrySolidVector.sub(
                 position(arc[i]!),
                 position(arc[i - 1]!),
               ),
@@ -343,42 +343,42 @@ export function humanWebColumnsOf(
       if (end.warnings !== undefined) warnings.push(...end.warnings);
       if (!end.success) return { ...end, warnings };
       const q: AutoMovieVector3Tuple = end.value.point;
-      const run: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(q, web.S);
-      const flat: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+      const run: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(q, web.S);
+      const flat: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
         run,
-        AutoMovieCoreSolidVector.scale(
+        AutoMovieGeometrySolidVector.scale(
           web.ea,
-          AutoMovieCoreSolidVector.dot(run, web.ea),
+          AutoMovieGeometrySolidVector.dot(run, web.ea),
         ),
       );
-      const toward: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+      const toward: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
         O,
         web.S,
       );
       const eta: AutoMovieVector3Tuple =
-        AutoMovieCoreSolidVector.norm(flat) > 1e-3 * web.rho
-          ? AutoMovieCoreVector3.normalizeTuple(flat)
-          : AutoMovieCoreVector3.normalizeTuple(
-              AutoMovieCoreSolidVector.sub(
-                AutoMovieCoreSolidVector.sub(
+        AutoMovieGeometrySolidVector.norm(flat) > 1e-3 * web.rho
+          ? AutoMovieGeometryVector3.normalizeTuple(flat)
+          : AutoMovieGeometryVector3.normalizeTuple(
+              AutoMovieGeometrySolidVector.sub(
+                AutoMovieGeometrySolidVector.sub(
                   toward,
-                  AutoMovieCoreSolidVector.scale(
+                  AutoMovieGeometrySolidVector.scale(
                     web.ea,
-                    AutoMovieCoreSolidVector.dot(toward, web.ea),
+                    AutoMovieGeometrySolidVector.dot(toward, web.ea),
                   ),
                 ),
-                AutoMovieCoreSolidVector.scale(
+                AutoMovieGeometrySolidVector.scale(
                   web.xi,
-                  AutoMovieCoreSolidVector.dot(toward, web.xi),
+                  AutoMovieGeometrySolidVector.dot(toward, web.xi),
                 ),
               ),
             );
-      const xi: AutoMovieVector3Tuple = AutoMovieCoreVector3.normalizeTuple(
-        AutoMovieCoreSolidVector.sub(
+      const xi: AutoMovieVector3Tuple = AutoMovieGeometryVector3.normalizeTuple(
+        AutoMovieGeometrySolidVector.sub(
           web.xi,
-          AutoMovieCoreSolidVector.scale(
+          AutoMovieGeometrySolidVector.scale(
             eta,
-            AutoMovieCoreSolidVector.dot(web.xi, eta),
+            AutoMovieGeometrySolidVector.dot(web.xi, eta),
           ),
         ),
       );
@@ -388,11 +388,11 @@ export function humanWebColumnsOf(
       // than its chord since that need not be the chart's own direction.
       const lateral: number = Math.max(
         0,
-        AutoMovieCoreSolidVector.dot(run, eta),
+        AutoMovieGeometrySolidVector.dot(run, eta),
       );
       const depth: number = Math.max(
         0.25 * web.rho,
-        AutoMovieCoreSolidVector.dot(run, web.ea),
+        AutoMovieGeometrySolidVector.dot(run, web.ea),
       );
       // Its depth rises monotonically from the crest to the section, so its
       // rows, which are depth levels, never fold back: a cubic Hermite that
@@ -400,16 +400,16 @@ export function humanWebColumnsOf(
       // three times its rise (Fritsch and Carlson 1980), which bounds the
       // arrival speed by the rise over the arrival's own share along `e_a`.
       const d: AutoMovieVector3Tuple = end.value.direction;
-      const rise: number = AutoMovieCoreSolidVector.dot(run, web.ea);
-      const descent: number = AutoMovieCoreSolidVector.dot(d, web.ea);
+      const rise: number = AutoMovieGeometrySolidVector.dot(run, web.ea);
+      const descent: number = AutoMovieGeometrySolidVector.dot(d, web.ea);
       const arrive: number = Math.min(
-        AutoMovieCoreSolidVector.norm(
-          AutoMovieCoreSolidVector.add(
-            AutoMovieCoreSolidVector.scale(eta, lateral),
-            AutoMovieCoreSolidVector.scale(web.ea, 2 * depth),
+        AutoMovieGeometrySolidVector.norm(
+          AutoMovieGeometrySolidVector.add(
+            AutoMovieGeometrySolidVector.scale(eta, lateral),
+            AutoMovieGeometrySolidVector.scale(web.ea, 2 * depth),
           ),
         ),
-        AutoMovieCoreSolidVector.norm(run),
+        AutoMovieGeometrySolidVector.norm(run),
         rise > 0 && descent > 0 ? (3 * rise) / descent : Infinity,
       );
       const fitted: IAutoMovieHumanWebChild = {
@@ -424,9 +424,9 @@ export function humanWebColumnsOf(
           (u: number): AutoMovieVector3Tuple =>
             humanSeamHermite(
               web.S,
-              AutoMovieCoreSolidVector.scale(eta, lateral),
+              AutoMovieGeometrySolidVector.scale(eta, lateral),
               q,
-              AutoMovieCoreSolidVector.scale(d, arrive),
+              AutoMovieGeometrySolidVector.scale(d, arrive),
               u,
             ) as AutoMovieVector3Tuple,
           web.ea,
@@ -452,8 +452,8 @@ export function humanWebColumnsOf(
         below = Math.max(
           below,
           Math.ceil(
-            (AutoMovieCoreSolidVector.dot(
-              AutoMovieCoreSolidVector.sub(col.q, col.p),
+            (AutoMovieGeometrySolidVector.dot(
+              AutoMovieGeometrySolidVector.sub(col.q, col.p),
               col.o,
             ) -
               col.rho) /
@@ -465,8 +465,8 @@ export function humanWebColumnsOf(
       below = Math.max(
         below,
         Math.ceil(
-          AutoMovieCoreSolidVector.norm(
-            AutoMovieCoreSolidVector.sub(own.q, web.S),
+          AutoMovieGeometrySolidVector.norm(
+            AutoMovieGeometrySolidVector.sub(own.q, web.S),
           ) /
             (CELL * rhoLeast),
         ),

@@ -1,6 +1,7 @@
+import { AutoMovieGeometrySkinning } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreSkinning } from "@automovie/core";
+
 import { nclose } from "@automovie/config";
 import type {
   AutoMovieQuaternionTuple,
@@ -58,7 +59,7 @@ function place(
   jaw: IFrame,
   helpers: readonly IAutoMovieHelperPose[] = [],
 ): Map<AutoMovieSkinJoint, IFrame> {
-  const locals = AutoMovieCoreSkinning.prepareHelperLocals(rig.helpers)({
+  const locals = AutoMovieGeometrySkinning.prepareHelperLocals(rig.helpers)({
     helpers: [...helpers],
   });
   const frames: Map<AutoMovieSkinJoint, IFrame> = new Map([["jaw", jaw]]);

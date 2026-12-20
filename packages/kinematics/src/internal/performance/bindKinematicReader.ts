@@ -1,0 +1,404 @@
+import { AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
+import type {
+  IAutoMovieCompilerFinding,
+  IAutoMovieCompilerRequest,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import type { prepareGroupContacts } from "../group-contacts/prepareGroupContacts";
+import type { IHumanAction } from "../human-action/IHumanAction";
+import { motionFailure } from "../motion/motionFailure";
+import type { IPreparedFlights } from "../projectile-flight/IPreparedFlights";
+import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
+import type { prepareRootTracks } from "./prepareRootTracks";
+import { projectPolygon, rigSite, type Rigs } from "./retainedRigs";
+import { prepareGoalFits } from "../human-action/prepareGoalFits";
+import type { ApplyGoals } from "../human-action/ApplyGoals";
+import { mergeGrips } from "../human-action/mergeGrips";
+import { prepareGripGoals } from "../human-action/prepareGripGoals";
+import { prepareIntercept } from "../human-intercept/prepareIntercept";
+import type { IInterceptPlan } from "../human-intercept/IInterceptPlan";
+import { prepareCustody } from "../human-custody/prepareCustody";
+import type { IGoalContext } from "../human-goals/IGoalContext";
+import { prepareRelease } from "../human-release/prepareRelease";
+import { admitTaken } from "../human-against/admitTaken";
+import { prepareStrike, type IStrikeLocator } from "../human-strike/prepareStrike";
+import { prepareImpacts } from "../projectile-impact/prepareImpacts";
+import { fitRiders } from "./fitRiders";
+import { isMount, prepareMount } from "../human-mount/prepareMount";
+import { prepareRide } from "../human-ride/prepareRide";
+import type { IRide } from "../human-ride/IRide";
+import type { RideRoot } from "../human-ride/RideRoot";
+import { prepareTrace } from "../human-trace/prepareTrace";
+import { prepareTraceRun } from "../human-trace/prepareTraceRun";
+import { prepareHandContacts } from "../human-hand/prepareHandContacts";
+import type { IPreparedGoals } from "../human-goals/IPreparedGoals";
+import type { IGoalTrack } from "../human-goals/IGoalTrack";
+import { prepareGoals } from "../human-goals/prepareGoals";
+import { prepareFlights } from "../projectile-flight/prepareFlights";
+import type { IRetainedProps } from "./retainedProps";
+import { preparePerformanceReader } from "./preparePerformanceReader";
+import { initialCustody } from "./initialCustody";
+
+interface IBinding {
+  readonly performers: readonly Reader.ISubject[];
+  readonly plans: readonly ReturnType<typeof prepareRootTracks>[];
+  readonly rigs: Rigs;
+  readonly props: IRetainedProps;
+  readonly station?: Parameters<typeof prepareCustody>[7];
+  readonly pending: ReadonlySet<IHumanAction.Part>;
+  readonly groups?: NonNullable<ReturnType<typeof prepareGroupContacts>["value"]>;
+  readonly simulations: readonly Reader.ISimulation[];
+  readonly recording: boolean;
+  readonly domains: boolean;
+  readonly request?: Pick<IAutoMovieCompilerRequest, "model" | "environment">;
+}
+
+export function bindKinematicReader(
+  snapshot: IPerformanceSnapshot,
+  demand: Reader.IRequest,
+  { performers, plans, rigs, props, pending, station, groups, simulations, recording, domains, request }: IBinding,
+): IAutoMovieResult<Reader, IAutoMovieCompilerFinding, null> {
+  const { timing } = snapshot;
+  const domainActors = new Set(snapshot.domainActors);
+  const ids = new Set(domains ? timing.performers : demand.performers ?? timing.performers);
+  const interval = demand.interval ?? timing.interval;
+  const byId = new Map(performers.map(({ id }, index) => [id, index]));
+  const order = domains ? undefined : demand.performers?.map((id) => byId.get(id)!);
+  const custody = initialCustody(props, rigs, timing.interval);
+  if (!custody.success) return custody;
+  const offsets = groups?.offsets;
+  type Fits = ReadonlyMap<string, ApplyGoals>;
+  const base = (id: string, instant: Reader.IInstant, fits?: Fits): Reader.ISubject | undefined => {
+    const index = byId.get(id);
+    if (index === undefined) return undefined;
+    const sample = plans[index]!.sample(instant, offsets?.get(id), fits?.get(id));
+    return sample.errors?.length ? undefined : sample.subject;
+  };
+  function carrier(fits?: Fits): NonNullable<IRetainedProps["carrier"]> {
+    return (id, site, instant, selected) => {
+      const index = byId.get(id);
+      if (index === undefined) return undefined;
+      const subject = selected?.bones ? selected : base(id, instant, fits);
+      if (!subject) return undefined;
+      if (site === undefined) return selected?.root ?? subject.root;
+      const rig = rigs.get(id);
+      const local = rig && subject.bones && rigSite(rig, subject.bones, site);
+      if (local) return Rigid.prepareCompose(selected?.root ?? subject.root)(local);
+      if (rig?.human) return undefined;
+      const frame = subject.frames.find((item) => item.type === "site" && item.path.length === 1 && item.path[0] === site);
+      return frame && { position: frame.world.translation, rotation: frame.world.rotation };
+    };
+  }
+  const material = { ...props, carrier: carrier() };
+  const contacts = plans.flatMap((plan) => plan.contacts);
+  const controlled = prepareCustody(snapshot, material, rigs, custody.value, base, contacts, true, station);
+  if (!controlled.success) return controlled;
+  const held = controlled.value;
+  const grips = prepareGripGoals(held.arms, rigs);
+  if (!grips.success) return grips;
+  contacts.push(...held.contacts);
+  function carrying(custody: Reader["custody"], contacts: Reader["contacts"]) {
+    return contacts.flatMap((contact, index) => {
+      const { support, part, performer } = contact;
+      if (contact.kind !== "grip" || support.kind !== "prop" || support.carries === false) return [];
+      const site = part === "leftHand" ? "gripLeft" : part === "rightHand" ? "gripRight" : null;
+      const attachment = custody.find((row) => row.carrier === performer && (row.site === site || row.site === contact.region) &&
+        !row.moving && row.prop === support.subject && row.interval.start <= contact.start &&
+        row.interval.end >= contact.end);
+      return attachment ? [{ contact, index }] : [];
+    });
+  }
+  const gripsInHand = carrying(held.custody, contacts);
+  const footfalls = plans.flatMap((plan) => plan.footfalls).filter((row) => ids.has(row.performer))
+    .sort((a, b) => a.filmSecond - b.filmSecond);
+  const terminal = timing.interval.end;
+  const requested = new Set(demand.frames?.map((f) => JSON.stringify([f.performer, f.type, f.path])));
+  const keypoints = new Set(demand.keypoints);
+  function prepareReader(fits: Fits, full: boolean, flights?: IPreparedFlights,
+    catches?: ReadonlyMap<string, IInterceptPlan>, published: Reader["contacts"] = contacts): Reader {
+    const custody = catches ? [...held.custody, ...Array.from(catches.values(), (item) => item.custody)] : held.custody;
+    const gripContacts = catches ? carrying(custody, published) : gripsInHand;
+    const complete = full || domains;
+    const actors = complete ? undefined : order;
+    const visible = actors && !groups ? [...new Set(actors)] : plans.map((_, index) => index);
+    const projection = actors && !groups ? new Map(visible.map((id, i) => [id, i])) : undefined;
+    const output = projection ? actors!.map((i) => projection.get(i)!) : actors;
+    return preparePerformanceReader({
+      actions: timing.actions.filter((row) => complete || ids.has(row.performer)),
+      events: timing.events.filter((event) => complete || ids.has(event.performer)),
+      cues: timing.cues, interactions: flights
+        ? [...timing.interactions, ...flights.interactions].sort((a, b) => a.filmSecond - b.filmSecond)
+        : timing.interactions,
+      footfalls, custody, contacts: published, simulations,
+    }, complete ? timing.interval : interval, (instant) => {
+      const { filmSecond, side } = instant;
+      const left = side === "left" || (side === undefined && filmSecond === terminal);
+      const sampled = visible.map((index) => {
+        const plan = plans[index]!;
+        return plan.sample(instant, offsets?.get(plan.id), fits.get(plan.id));
+      });
+      if (sampled.some((row) => row.errors?.length))
+        return { success: false, value: null, errors: sampled.flatMap((row) => row.errors ?? []) };
+      function project(index: number) {
+        const subject = sampled[index]!.subject;
+        const { id, bones, root } = subject;
+        const rig = rigs.get(id);
+        return { ...subject, polygon: !full && rig && bones ? projectPolygon(rig, root, bones) : null,
+          frames: full || !pending.size ? subject.frames : subject.frames.filter((frame) =>
+            (frame.type === "joint" && keypoints.has(id)) || requested.has(JSON.stringify([id, frame.type, frame.path]))),
+          bones: full || recording || domainActors.has(id) || keypoints.has(id) ? bones : null };
+      }
+      // The rigid custody law binds a constant prop-to-grip frame. Only
+      // contacts active on this side have a displacement in the sample.
+      const inHand: Reader.IGrip[] = [];
+      for (const { contact: { start, end }, index } of gripContacts) {
+        if (left ? start < filmSecond && filmSecond <= end : start <= filmSecond && filmSecond < end)
+          inHand.push({ contact: index, displacement: {
+            position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
+          } });
+      }
+      return { success: true, value: {
+        filmSecond, performers: output ? output.map((i) => structuredClone(project(i)))
+          : structuredClone(sampled.map((_, i) => project(i))),
+        shapes: structuredClone(sampled.flatMap((row) => demand.shapes?.includes(row.subject.id) ? row.shapes : [])),
+        flights: flights?.read(instant) ?? [], inHand, effects: [],
+        groupContacts: groups?.read(instant, sampled) ?? [],
+      } };
+    }, undefined, { ...material, terminal,
+      movements: (id) => complete || ids.has(id) ? plans[byId.get(id) ?? -1]?.movements : undefined,
+      releases: flights?.releases, placed: held.placed, carrier: carrier(fits) }, undefined, rigs.size ? rigs : undefined);
+  }
+  const arms: IGoalTrack[] = [...(held.goals ?? [])];
+  // A supporting wrist cannot read a moving grip until its lead reach
+  // has been bound. The base read that binds the reach precedes this fit.
+  let activeGrips = grips.value;
+  if (activeGrips.some((grip) => grip.follows) && timing.humans?.some(({ parts }) =>
+    parts.some((part) => part.type === "reachArm")))
+    activeGrips = activeGrips.filter((grip) => !grip.follows);
+  const initial = prepareGoalFits(mergeGrips(activeGrips, arms), rigs, terminal);
+  if (!initial.success) return initial;
+  function context(fits: Fits, prior?: Reader): IGoalContext {
+    const fittedCarrier = carrier(fits);
+    return {
+      actors: new Set(byId.keys()), rigs, custody: held.custody, terminal,
+      declarations: new Map(material.declarations.map((prop) => [prop.id, prop])),
+      driven: new Map(),
+      base: (id, instant) => base(id, instant, fits),
+      props: { ...material, placed: held.placed,
+        carrier(id, site, instant, selected) {
+          if (byId.has(id)) return fittedCarrier(id, site, instant, selected);
+          prior ??= prepareReader(fits, true);
+          const frame = prior.prop(id, instant, site);
+          return frame.success ? frame.value : undefined;
+        },
+      },
+    };
+  }
+  let fits = initial.value;
+
+  const consumed = new Set<IHumanAction.Part>();
+  function collect(result: IPreparedGoals): void {
+    for (const part of result.consumed) consumed.add(part);
+    if (result.contacts) contacts.push(...result.contacts);
+    arms.push(...result.arms);
+  }
+  const roots = new Map<string, RideRoot[]>();
+  function carry(ride: IRide) {
+    collect(ride);
+    for (const [id, root] of ride.roots) roots.set(id, [...roots.get(id) ?? [], root]);
+    return refit();
+  }
+  function refit() {
+    const combined = prepareGoalFits(mergeGrips(activeGrips, arms), rigs, terminal);
+    if (combined.success) fits = fitRiders(roots, rigs, combined.value);
+    return combined;
+  }
+  const launched = timing.humans?.some(({ parts }) =>
+    parts.some((part) => part.type === "custodyLaunch" || part.type === "custodyLoose"));
+  const swing = launched && timing.humans?.some(({ parts }) =>
+    parts.some((part) => part.type === "custodyLaunch" && part.props.swing));
+  let locators: readonly IStrikeLocator[] = [];
+  let release: NonNullable<ReturnType<typeof prepareRelease>["value"]> | undefined;
+  if (pending.size || swing) {
+    const mounted = new Map<string, Set<number>>();
+    for (const action of timing.humans ?? []) if (action.parts.some((part) => isMount(action, part))) {
+      const { performer, interval } = action.row;
+      const exits = mounted.get(performer) ?? new Set<number>();
+      exits.add(interval.end);
+      mounted.set(performer, exits);
+    }
+    if (mounted.size) {
+      const mount = prepareMount(snapshot, context(fits, prepareReader(fits, true)), contacts);
+      if (!mount.success) return mount;
+      const bound = carry(mount.value);
+      if (!bound.success) return bound;
+      footfalls.push(...mount.value.footfalls.filter((row) => ids.has(row.performer)));
+      footfalls.sort((a, b) => a.filmSecond - b.filmSecond);
+    }
+    if (timing.humans?.some(({ parts }) => parts.some((part) => part.type === "ride" ||
+        (part.type === "stand" && part.props.on !== undefined)))) {
+      const ride = prepareRide(snapshot, context(fits, prepareReader(fits, true)), contacts, mounted);
+      if (!ride.success) return ride;
+      const bound = carry(ride.value);
+      if (!bound.success) return bound;
+    }
+    const prior = prepareReader(fits, true);
+    const before = context(fits, prior);
+    if (swing) {
+      const result = prepareRelease(snapshot, before, prior);
+      if (!result.success) return result;
+      release = result.value;
+      collect(release);
+    }
+    const strike = prepareStrike(snapshot, before);
+    if (!strike.success) return strike;
+    locators = strike.value.locators;
+    collect(strike.value);
+    if (arms.length) {
+      const combined = refit();
+      if (!combined.success) return combined;
+    }
+    // A parry reads the incoming blade. A later take reads that fitted
+    // parry, never its own moving grip or an unfinished opposing solve.
+    const takes = new Set(timing.humans?.filter(({ parts }) => parts.some((part) =>
+      (part.type === "entered" || part.type === "enteredStanding" || part.type === "standingEntry") &&
+      part.props.require?.held?.some((item) => item.takenBy))));
+    for (const take of takes.size ? [false, true] : [false]) {
+      const active = takes.size ? { ...snapshot, timing: { ...timing,
+        humans: timing.humans?.filter((action) => takes.has(action) === take) } } : snapshot;
+      const current = fits === initial.value ? before : context(fits, prepareReader(fits, true));
+      const goals = prepareGoals(active, current.props, rigs, performers, current.base, held.custody, locators);
+      if (!goals.success) return goals;
+      collect(goals.value);
+      const attach = activeGrips !== grips.value && (take || !takes.size);
+      if (attach) activeGrips = grips.value;
+      if (attach || goals.value.arms.length) {
+        const combined = refit();
+        if (!combined.success) return combined;
+      }
+    }
+    const traces = timing.humans?.filter(({ parts }) => parts.some((part) => part.type === "traceAlong"))
+      .sort((a, b) => a.row.entry - b.row.entry) ?? [];
+    const run = traces.length > 1 && prepareTraceRun(traces, context(fits), (span) => {
+      const bound = prepareGoalFits(mergeGrips(grips.value, [...arms, span]), rigs, terminal);
+      if (!bound.success) return undefined;
+      const incoming = fitRiders(roots, rigs, bound.value);
+      return (id, instant) => base(id, instant, incoming);
+    });
+    if (run) {
+      if (!run.success) return run;
+      collect(run.value);
+      const combined = refit();
+      if (!combined.success) return combined;
+    } else for (const action of traces) {
+      const trace = prepareTrace({ ...snapshot, timing: { ...timing, humans: [action] } },
+        context(fits));
+      if (!trace.success) return trace;
+      collect(trace.value);
+      if (trace.value.arms.length) {
+        const combined = refit();
+        if (!combined.success) return combined;
+      }
+    }
+    const fingers = new Set<string>();
+    for (const { row, parts } of timing.humans ?? [])
+      if (parts.some((part) => part.type === "handSequence" && pending.has(part) && !consumed.has(part)))
+        fingers.add(row.performer);
+    if (fingers.size) {
+      const wrists = fits;
+      const hand = prepareHandContacts(snapshot, context(wrists, prepareReader(wrists, true)));
+      if (!hand.success) return hand;
+      for (const part of hand.value.consumed) consumed.add(part);
+      const apply = hand.value.apply;
+      if (apply) {
+        const overlay = new Map(wrists);
+        for (const id of fingers) {
+          const wrist = wrists.get(id);
+          overlay.set(id, (instant, actor) => {
+            const posed = wrist?.(instant, actor);
+            if (posed && !posed.success) return posed;
+            return apply(instant, posed?.value ?? actor);
+          });
+        }
+        fits = overlay;
+      }
+    }
+    for (const part of pending) if (!consumed.has(part))
+      return motionFailure("motion.goal", "service", part.type, "a registered target law",
+        "The goal has no admitted carrier binding.");
+  }
+  const proof = locators.some((item) => item.taken) || timing.humans?.some(({ parts }) => parts.some((part) =>
+    (part.type === "entered" || part.type === "enteredStanding" || part.type === "standingEntry") &&
+    part.props.require?.held?.some((item) => item.takenBy)));
+  const prefix = launched || proof || held.attach ? prepareReader(fits, true) : undefined;
+  if (held.attach && prefix) {
+    const attached = held.attach(prefix);
+    if (!attached.success) return attached;
+  }
+  if (proof && prefix) {
+    const taken = admitTaken(snapshot, prefix, locators);
+    if (!taken.success) return taken;
+  }
+  const velocities = prefix && release?.fitted(prefix);
+  if (velocities && !velocities.success) return velocities;
+  const flight = launched && prefix ? prepareFlights(snapshot, prefix, request, velocities?.value) : undefined;
+  if (flight && !flight.success) return flight;
+  let paths = flight?.value;
+  if (timing.humans?.some(({ parts }) => parts.some((part) => part.type === "custodyStrike"))) {
+    const incoming = paths || !prefix ? prepareReader(fits, true, paths) : prefix;
+    const impacts = prepareImpacts(snapshot, incoming, request, locators);
+    if (!impacts.success) return impacts;
+    const a = paths, b = impacts.value;
+    contacts.push(...b.contacts);
+    paths = a ? {
+      releases: new Map([...a.releases, ...b.releases]),
+      launches: [...a.launches, ...b.launches],
+      interactions: [...a.interactions, ...b.interactions].sort((x, y) => x.filmSecond - y.filmSecond),
+      read: (instant) => [...a.read(instant), ...b.read(instant)],
+    } : b;
+  }
+  const requests = timing.humans?.flatMap(({ intercept }) => intercept ? [intercept] : []) ?? [];
+  if (!requests.length) return { success: true, value: prepareReader(fits, false, paths) };
+  const incoming = prepareReader(fits, true, paths);
+  const catches = new Map<string, IInterceptPlan>();
+  const receiving: IGoalTrack[] = [];
+  const occupied = mergeGrips(grips.value, arms);
+  for (const request of requests) {
+    const plan = prepareIntercept(snapshot, incoming, { ...request, terminal });
+    if (!plan.success) return plan;
+    const { prop } = plan.value.custody;
+    if (catches.has(prop)) return motionFailure("motion.intercept", "conflict", prop,
+      "a unique receiving grip", "Another receiver already controls this prop.");
+    for (const arm of plan.value.arms)
+      if (occupied.some((other) => other.performer === arm.performer && other.limb === arm.limb &&
+          other.start < arm.end && arm.start < other.end))
+        return motionFailure("motion.intercept", "conflict", arm.limb, "one active target per limb",
+          "Another goal already controls the receiving arm.", [arm.performer, arm.action, arm.limb]);
+    catches.set(prop, plan.value);
+    receiving.push(...plan.value.arms);
+  }
+  const received = prepareGoalFits(receiving, rigs, terminal);
+  if (!received.success) return received;
+  const combined = new Map(fits);
+  for (const [id, apply] of received.value) {
+    const previous = fits.get(id);
+    combined.set(id, (instant, actor) => {
+      const before = previous?.(instant, actor);
+      if (before && !before.success) return before;
+      return apply(instant, before?.value ?? actor);
+    });
+  }
+  // Custody survives the catch. The public contact ledger belongs to the
+  // base action active on each interval, including later settled actions.
+  const published = [...contacts];
+  for (const plan of catches.values()) for (const contact of plan.contacts)
+    for (const row of timing.actions) {
+      if (row.performer !== contact.performer || row.overlay !== null) continue;
+      const start = Math.max(row.interval.start, contact.start);
+      const end = Math.min(row.interval.end, contact.end);
+      if (start < end) published.push({ ...contact, action: row.action, start, end });
+    }
+  return { success: true, value: prepareReader(combined, false, paths, catches, published) };
+}

@@ -7,6 +7,6 @@ import { listMotionFeatureFamilies } from "./listMotionFeatureFamilies";
  * @returns The cases, in report order. A family that failed to state its cases
  *   adds none; {@link listMotionFeatureFamilies} reports it.
  */
-export function listMotionFeatureCases(): readonly IMotionFeatureCase[] {
-  return listMotionFeatureFamilies().flatMap(({ cases }) => cases);
+export async function listMotionFeatureCases(stage?: listMotionFeatureFamilies.IStaging): Promise<readonly IMotionFeatureCase[]> {
+  return (await listMotionFeatureFamilies(stage)).flatMap(({ cases }) => cases);
 }

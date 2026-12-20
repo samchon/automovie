@@ -1,8 +1,3 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { EQUINE_SADDLE_PILLION } from "./EQUINE_SADDLE_PILLION";
-import { EQUINE_SADDLE_SADDLE_GAP } from "./EQUINE_SADDLE_SADDLE_GAP";
-import { EQUINE_SADDLE_SEAT_WIDTH } from "./EQUINE_SADDLE_SEAT_WIDTH";
 import type { IEquineTackForm } from "./IEquineTackForm";
 import type { IEquineTackProps } from "./IEquineTackProps";
 import { placeEquineBack } from "./placeEquineBack";
@@ -11,8 +6,8 @@ import { placeEquineBack } from "./placeEquineBack";
  * A pillion pad on the loins behind the riding saddle's cantle, with the
  * passenger's seat astride on it, entered from the near side.
  */
-export function declareEquinePillion({ d }: IEquineTackProps): IEquineTackForm {
-  const { depth, thick } = EQUINE_SADDLE_PILLION;
+export function declareEquinePillion(d: IEquineTackProps<"double">): IEquineTackForm {
+  const { depth, thick } = d.pillion;
   return {
     parts: [
       {
@@ -21,7 +16,7 @@ export function declareEquinePillion({ d }: IEquineTackProps): IEquineTackForm {
         share: 0,
         shape: {
           type: "box",
-          width: EQUINE_SADDLE_SEAT_WIDTH,
+          width: d.seatWidth,
           height: thick,
           depth,
         },
@@ -29,16 +24,8 @@ export function declareEquinePillion({ d }: IEquineTackProps): IEquineTackForm {
     ],
     connections: [
       {
-        parent: placeEquineBack({
-          z: AutoMovieCoreModelCompiler.derive(
-            {
-              terms: [
-                { factor: -0.5, powers: { seat: 1 } },
-                { factor: -1, powers: { gap: 1 } },
-              ],
-            },
-            { seat: d.seatSize, gap: EQUINE_SADDLE_SADDLE_GAP },
-          ),
+        parent: placeEquineBack(d.saddleBehind, {
+          z: -d.seatSize / 2 - d.pillion.gap,
         }),
         child: { part: "pillionPad", align: { y: "min", z: "max" } },
       },
@@ -49,7 +36,7 @@ export function declareEquinePillion({ d }: IEquineTackProps): IEquineTackForm {
         kind: "seat",
         at: { part: "pillionPad", align: { y: "max", z: "max" } },
         depth,
-        width: EQUINE_SADDLE_SEAT_WIDTH,
+        width: d.seatWidth,
         astride: true,
         mount: "left",
       },

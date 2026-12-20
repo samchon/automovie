@@ -4,11 +4,6 @@ export interface IMotionTakeBindings {
     readonly id: string;
     readonly value: unknown;
   }[];
-  readonly human: Readonly<
-    Record<
-      string,
-      { readonly performers: readonly { readonly body: unknown }[] }
-    >
-  >;
-  readonly branch?: { readonly suffix: unknown };
+  readonly branch?: unknown;
+  readonly declarations: unknown;
 }

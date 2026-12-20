@@ -1,16 +1,14 @@
-import { AutoMovieCoreEnvironmentCompiler } from "@automovie/core";
 import type {
-  IAutoMovieCompiledEnvironment,
+  IAutoMovieCompilerLocation,
   IAutoMovieEnvironmentDeclaration,
-  IAutoMovieEnvironmentModel,
+  IAutoMovieEnvironmentObject,
   IAutoMovieEnvironmentPassage,
-  IAutoMovieError,
-  IAutoMovieResult,
   IAutoMovieTerrainRecipe,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDoor } from "../models/architecture/building/AutoMovieArchetypeDoor";
 import type { AutoMovieArchetypeElevator } from "../models/architecture/building/AutoMovieArchetypeElevator";
+import { declareEnvironment } from "../internal/environment-declaration/declareEnvironment";
 import { declareEnvironmentBuilding } from "../internal/environment-declaration/declareEnvironmentBuilding";
 import { declareEnvironmentLift } from "../internal/environment-declaration/declareEnvironmentLift";
 import { declareEnvironmentModel } from "../internal/environment-declaration/declareEnvironmentModel";
@@ -22,8 +20,7 @@ import type { IAutoMovieArchetypeEnvironmentBuildingPoint } from "./IAutoMovieAr
 /**
  * Places made of buildings, passages, lifts, ground and models.
  *
- * Each function declares environment content as plain data; `create` compiles a
- * whole declaration with the Environment compiler.
+ * Compose entries in source order. The compiler resolves placement dependencies.
  */
 export namespace AutoMovieArchetypeEnvironment {
   /** The room pair joined by an opening; `to` is null for outdoors. */
@@ -261,7 +258,7 @@ export namespace AutoMovieArchetypeEnvironment {
     /** Selects an anchored stop; optional, since `anchor` alone implies it. */
     type?: "anchor";
     /** Existing placed anchor whose upright sill the shaft must align to. */
-    anchor: string;
+    anchor: readonly [entry: string, ...anchors: string[]];
     /** Not admitted: the anchor sets the stop's height. */
     height?: never;
   }
@@ -304,10 +301,9 @@ export namespace AutoMovieArchetypeEnvironment {
     rest: ILiftRest;
 
     /**
-     * Metres between the cab floor edge and the fixed landing edge, at least
-     * the cab leaf's depth of 0.03.
+     * Metres between the cab floor edge and the fixed landing edge, at least the authored panel thickness.
      *
-     * @minimum 0.03
+     * @exclusiveMinimum 0
      */
     gap: number;
 
@@ -319,7 +315,7 @@ export namespace AutoMovieArchetypeEnvironment {
     landingDepth: number;
 
     /** The catalogue car choices. The composer owns the instance id. */
-    car?: Omit<AutoMovieArchetypeElevator.IParams, "id">;
+    car: Omit<AutoMovieArchetypeElevator.IParams, "id" | "location">;
   }
 
   /** A generated opening anchor carrying clear section frames. */
@@ -327,7 +323,7 @@ export namespace AutoMovieArchetypeEnvironment {
     /** Selects an opening endpoint; optional, since `opening` alone implies it. */
     readonly type?: "opening";
     /** Scoped opening anchor carrying generated clear section frames. */
-    readonly opening: string;
+    readonly opening: IAutoMovieEnvironmentPassage["from"];
     /** Not admitted: the opening places the endpoint. */
     readonly anchor?: never;
   }
@@ -337,14 +333,14 @@ export namespace AutoMovieArchetypeEnvironment {
     /** Selects a plain anchor endpoint. */
     readonly type: "anchor";
     /** Scoped anchor path the passage lands on. */
-    readonly anchor: string;
+    readonly anchor: IAutoMovieEnvironmentPassage["from"];
     /** Not admitted: the anchor places the endpoint. */
     readonly opening?: never;
   }
 
   /** A plain scenic anchor or a generated opening with a clear section. */
   export type IPassageEndpoint =
-    | string
+    | IAutoMovieEnvironmentPassage["from"]
     | IPassageAnchorEndpoint
     | IPassageOpeningEndpoint;
 
@@ -392,26 +388,11 @@ export namespace AutoMovieArchetypeEnvironment {
     | IPassageRampProps
     | IPassageStairsProps;
 
-  /**
-   * Compile a declared place in one call.
-   *
-   * Entry ids are stable within the declaration. References address an entry's
-   * origin or its named anchors. The environment compiler orders and computes
-   * what the entries state, and emitted arrays keep source entry order even
-   * when a reference is forward.
-   *
-   * @param declaration Entries, optional seed and optional rigid world frame.
-   * @returns The stage set and space, compile runtime records, architectural
-   *   records, named world frames, the support of every set piece, judged
-   *   against the merged space, the other pieces, the walls furnishing
-   *   relations hung pieces on and each building's own sweep at its placement
-   *   height, and the clearance findings where each building opening's moving
-   *   leaf meets a staged piece, or every finding.
-   */
+  /** Declare one place, retaining forward references and source order. */
   export function create(
-    declaration: IAutoMovieEnvironmentDeclaration,
-  ): IAutoMovieResult<IAutoMovieCompiledEnvironment, IAutoMovieError, null> {
-    return AutoMovieCoreEnvironmentCompiler.compile(declaration);
+    declaration: Omit<IAutoMovieEnvironmentDeclaration, "type">,
+  ): IAutoMovieEnvironmentDeclaration {
+    return declareEnvironment(declaration);
   }
 
   /**
@@ -422,15 +403,15 @@ export namespace AutoMovieArchetypeEnvironment {
    * pointing from the first room toward the second or outdoors.
    *
    * @param props Floor plans or an exterior shell.
-   * @param seed Draws the doors, each from its own name.
-   * @returns The building or mass declaration, or the findings of a door that
-   *   cannot be drawn. Placement reports plan, opening and orientation findings.
+   * @param seed Explicit shared door seed. Omit to inherit distinct environment streams.
+   * @returns The building or mass declaration. The compiler validates its openings.
    */
   export function building(
+    location: IAutoMovieCompilerLocation,
     props: IBuildingProps,
     seed?: number,
   ): ReturnType<typeof declareEnvironmentBuilding> {
-    return declareEnvironmentBuilding(props, seed);
+    return declareEnvironmentBuilding(location, props, seed);
   }
 
   /**
@@ -457,10 +438,11 @@ export namespace AutoMovieArchetypeEnvironment {
    *   rest state.
    */
   export function lift(
+    location: IAutoMovieCompilerLocation,
     input: ILiftProps,
-    seed?: number,
+    seed: number,
   ): ReturnType<typeof declareEnvironmentLift> {
-    return declareEnvironmentLift(input, seed);
+    return declareEnvironmentLift(location, input, seed);
   }
 
   /**
@@ -487,10 +469,10 @@ export namespace AutoMovieArchetypeEnvironment {
    *
    * @param input Model and optional locally authored anchors, support and prop
    *   facts.
-   * @returns The object declaration, or a finding for each scaled anchor.
+   * @returns The object with its local rigid anchors.
    */
   export function model(
-    input: IAutoMovieEnvironmentModel,
+    input: Omit<IAutoMovieEnvironmentObject, "type">,
   ): ReturnType<typeof declareEnvironmentModel> {
     return declareEnvironmentModel(input);
   }
@@ -516,9 +498,10 @@ export namespace AutoMovieArchetypeEnvironment {
    * @returns The terrain declaration.
    */
   export function terrain(
+    location: IAutoMovieCompilerLocation,
     recipe: IAutoMovieTerrainRecipe,
     seed?: number,
   ): ReturnType<typeof declareEnvironmentTerrain> {
-    return declareEnvironmentTerrain(recipe, seed);
+    return declareEnvironmentTerrain(location, recipe, seed);
   }
 }

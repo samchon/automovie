@@ -1,10 +1,11 @@
 import type {
   AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { STREET_FIXTURE_BANDS } from "../../../internal/street-fixtures/STREET_FIXTURE_BANDS";
 import { STREET_FIXTURE_MODELS } from "../../../internal/street-fixtures/STREET_FIXTURE_MODELS";
 import { STREET_FIXTURE_UNITS } from "../../../internal/street-fixtures/STREET_FIXTURE_UNITS";
@@ -22,12 +23,12 @@ export namespace AutoMovieArchetypeStreetFixture {
    *
    * @param params The kind, its read model and any dimension to fix.
    * @param seed Resolves unspecified values.
-   * @returns The admitted model or independent authored input findings.
+   * @returns The model declaration.
    */
   export function create(
     params: AutoMovieArchetypeStreetFixture.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeStreetFixture.Affordance,
     AutoMovieArchetypeStreetFixture.Dimension
   > {
@@ -88,7 +89,8 @@ export namespace AutoMovieArchetypeStreetFixture {
    * - `nozzleHeight`: a hydrant's nozzles' centreline above the ground;
    *   `pumperReach`, `hoseReach`: its pumper's and hose nozzles' faces from its
    *   axis.
-   * - `base`, `baseHeight`: a lamp post's base across and high.
+   * - `base`, `baseHeight`: a lamp or cone base across and high.
+   * - `foot`, `tip`: lower and upper cone diameters. A sign uses `headHeight` for plate thickness.
    * - `mass`: kilograms.
    */
   export type Dimension =
@@ -97,6 +99,8 @@ export namespace AutoMovieArchetypeStreetFixture {
     | "nozzleHeight"
     | "pumperReach"
     | "hoseReach"
+    | "foot"
+    | "tip"
     | "base"
     | "baseHeight"
     | "head"
@@ -152,6 +156,7 @@ export namespace AutoMovieArchetypeStreetFixture {
   export interface IKindParams<K extends Kind> extends Partial<
     Record<Dimension, number>
   > {
+    location: IAutoMovieCompilerLocation;
     /** Which fixture. */
     kind: K;
     /**
@@ -176,6 +181,6 @@ export namespace AutoMovieArchetypeStreetFixture {
   } as const satisfies Readonly<
     Record<Kind, (
       ...args: never[]
-    ) => AutoMovieArchetype.IAdmission<AutoMovieArchetype>>
+    ) => IAutoMovieModelDeclaration>
   >;
 }

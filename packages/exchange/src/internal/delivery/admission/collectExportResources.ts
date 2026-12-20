@@ -1,8 +1,8 @@
 import {
-  AutoMovieCoreModelValidation,
-  AutoMovieCoreSha256DigestPattern,
-  AutoMovieCoreText,
-} from "@automovie/core";
+  AutoMovieGeometryModelValidationOperations,
+  AutoMovieGeometrySha256DigestPattern,
+  AutoMovieGeometryText,
+} from "@automovie/geometry";
 import type {
   IAutoMovieExportError,
   IAutoMovieExportResource,
@@ -116,7 +116,7 @@ export function collectExportResources(
       }
       for (
         const { reference } of
-        AutoMovieCoreModelValidation.materialTextureSlots(material)
+        AutoMovieGeometryModelValidationOperations.materialTextureSlots(material)
       ) {
         const asset: string = reference.asset;
         const image: IAutoMovieImage | undefined = images.get(asset);
@@ -131,11 +131,11 @@ export function collectExportResources(
   const required: IAutoMovieExportResource[] = [];
   for (
     const id of
-    Array.from(external).sort(AutoMovieCoreText.compareCodeUnits)
+    Array.from(external).sort(AutoMovieGeometryText.compareCodeUnits)
   ) {
     const resource: IAutoMovieExportResource | undefined = available.get(id);
     if (embedded.has(id) || resource === undefined || !resource.distributable
-      || !AutoMovieCoreSha256DigestPattern.test(resource.digest) || resource.mimeType.length === 0
+      || !AutoMovieGeometrySha256DigestPattern.test(resource.digest) || resource.mimeType.length === 0
       || !Number.isSafeInteger(resource.bytes) || resource.bytes <= 0)
       errors.push(exportError("resource", "resources", id, "One permitted, pinned external asset",
         "The resource identity is missing, conflicting, incomplete or restricted.",

@@ -1,4 +1,6 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
+import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createStageTrailHandspikeArchetype } from "../../../internal/hand-tool-geometry/createStageTrailHandspikeArchetype";
 
 /** An inert trail handspike of a field carriage. */
@@ -6,17 +8,16 @@ export namespace AutoMovieArchetypeStageTrailHandspike {
   /**
    * A hickory lever with a conical foot.
    *
-   * @param params The optional scene id and any fixed dimension in metres or
-   *   kilograms.
-   * @param seed Draws the rest; absent, every band gives its midpoint.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Location and measured inputs for the selected implement.
+   * @param seed Select any omitted catalogue values.
+   * @returns The declaration and its named contacts.
    */
   export function create(
-    params?: AutoMovieArchetypeStageTrailHandspike.IParams,
+    params: AutoMovieArchetypeStageTrailHandspike.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeStageTrailHandspike.Affordance,
-    AutoMovieArchetypeStageTrailHandspike.Dimension
+    LongImplementDrawDimension
   > {
     return createStageTrailHandspikeArchetype(params, seed);
   }
@@ -34,11 +35,9 @@ export namespace AutoMovieArchetypeStageTrailHandspike {
   export type Affordance = "face" | "shaft";
 
   /** The overall `length` in metres and the `mass` in kilograms. */
-  export type Dimension = "length" | "mass";
+  export type Dimension =  "length" | "mass";
 
   /** The scene id and the dimensions to fix. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
-    /** Scene-unique model id. */
-    id?: string;
-  }
+
+  export type IParams = Omit<Extract<ILongImplementDrawParams, { kind: "trailHandspike" }>, "kind">;
 }

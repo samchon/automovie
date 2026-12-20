@@ -1,4 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeAppliance } from "./AutoMovieArchetypeAppliance";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createWashingMachineArchetype } from "../../../internal/cabinet-and-appliance/createWashingMachineArchetype";
 
 /** Public operations for Auto Movie Archetype Washing Machine. */
@@ -16,14 +17,14 @@ export namespace AutoMovieArchetypeWashingMachine {
    * @param params The scene identifier and any dimensions to fix inside their
    *   bands.
    * @param seed Resolves unspecified values.
-   * @returns The admitted fixture or independent authored input findings.
+   * @returns The model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeWashingMachine.IParams | undefined = undefined,
+    params: AutoMovieArchetypeWashingMachine.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeWashingMachine.Affordance,
-    AutoMovieArchetypeWashingMachine.Dimension
+    AutoMovieArchetypeAppliance.Dimension
   > {
     return createWashingMachineArchetype(params, seed);
   }
@@ -66,6 +67,7 @@ export namespace AutoMovieArchetypeWashingMachine {
 
   /** The numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    readonly location: IAutoMovieCompilerLocation;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
   }

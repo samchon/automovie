@@ -1,10 +1,8 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
-  IAutoMovieModelLaw,
   IAutoMovieModelShape,
   IAutoMovieModelSite,
 } from "@automovie/interface";
@@ -13,9 +11,7 @@ import type { AutoMovieArchetypeRacket } from "../../models/sport/equipment/Auto
 import { RACKET_HEAD_COLORS } from "./RACKET_HEAD_COLORS";
 import { RACKET_NAMES } from "./RACKET_NAMES";
 import { RACKET_PADEL_RIM_SEGMENTS } from "./RACKET_PADEL_RIM_SEGMENTS";
-import { RACKET_THICKNESS } from "./RACKET_THICKNESS";
 import { TENNIS_RACKET_HEAD_RIM_STATIONS } from "./TENNIS_RACKET_HEAD_RIM_STATIONS";
-import { TENNIS_RACKET_HEAD_RIM_WIDTH } from "./TENNIS_RACKET_HEAD_RIM_WIDTH";
 import { TENNIS_RACKET_HEAD_STRING_GAUGE } from "./TENNIS_RACKET_HEAD_STRING_GAUGE";
 import { TENNIS_RACKET_HEAD_STRING_SEAT_DEPTH } from "./TENNIS_RACKET_HEAD_STRING_SEAT_DEPTH";
 import { TENNIS_RACKET_HEAD_STRING_SEAT_LENGTH } from "./TENNIS_RACKET_HEAD_STRING_SEAT_LENGTH";
@@ -27,40 +23,34 @@ import { TENNIS_RACKET_HEAD_STRING_SEAT_LENGTH } from "./TENNIS_RACKET_HEAD_STRI
  * carries its mass and meets the ball.
  */
 export function declareRacket(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeRacket.Dimension,
-    { kind: AutoMovieArchetypeRacket.Kind }
-  >,
-  id: string | undefined,
+  params: Pick<AutoMovieArchetypeRacket.IParams, "id" | "location" | "kind">,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeRacket.Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeRacket.Affordance,
   AutoMovieArchetypeRacket.Dimension
 > {
-  const values = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeRacket.Dimension, number>
-  >;
-  const { headWidth, headLength, handleLength, gripDiameter, mass } = values;
-  const { kind } = dimensions.choices;
-  const tennis: boolean = kind === "tennis";
-  const thick: number = RACKET_THICKNESS[kind];
-  /** A sum of drawn figures and constants, in metres. */
-  const sum = (
-    ...terms: IAutoMovieModelLaw.ITerm<AutoMovieArchetypeRacket.Dimension>[]
-  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
+  const headWidth = { dimension: "headWidth" } as const;
+  const headLength = { dimension: "headLength" } as const;
+  const handleLength = { dimension: "handleLength" } as const;
+  const gripDiameter = { dimension: "gripDiameter" } as const;
+  const mass = { dimension: "mass" } as const;
+  const length = { dimension: "length" } as const;
+  const thickness = { dimension: "thickness" } as const;
+  const rimWidth = { dimension: "rimWidth" } as const;
+  const neckRadius = { dimension: "neckRadius" } as const;
+  type Dimension = AutoMovieArchetypeRacket.Dimension;
+  type Measure = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+  type Element = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
+  const { kind } = params;
+  const tennis = kind === "tennis";
   const headRadii = {
-    x: sum({ factor: 1 / 2, powers: { headWidth: 1 } }),
-    y: sum({ factor: 1 / 2, powers: { headLength: 1 } }),
-  };
-  const gripRadius: number = sum({
-    factor: 1 / 2,
-    powers: { gripDiameter: 1 },
-  });
-  // The head's foot: the overall length less the head's.
-  const base: number = sum(
-    { factor: 1, powers: { length: 1 } },
-    { factor: -1, powers: { headLength: 1 } },
-  );
-  const head: IAutoMovieModelShape =
+    x: { operator: "*", left: 0.5, right: headWidth },
+    y: { operator: "*", left: 0.5, right: headLength },
+  } as const;
+  const gripRadius = { operator: "*", left: 0.5, right: gripDiameter } as const;
+  const base = { operator: "-", left: length, right: headLength } as const;
+  const halfDepth = { operator: "*", left: 0.5, right: thickness } as const;
+  const head: IAutoMovieModelDeclaration.IBind<IAutoMovieModelShape, Dimension> =
     kind === "padel"
       ? {
           type: "extrusion",
@@ -73,13 +63,15 @@ export function declareRacket(
               segments: RACKET_PADEL_RIM_SEGMENTS,
             },
           ],
-          depth: thick,
+          depth: thickness,
         }
-      : { type: "box", width: headWidth, height: headLength, depth: thick };
+      : { type: "box", width: headWidth, height: headLength, depth: thickness };
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "racket",
     name: RACKET_NAMES[kind],
-    dimensions,
+    draw,
     parts: [
       {
         id: "handle",
@@ -91,7 +83,7 @@ export function declareRacket(
           to: { part: null, offset: { y: handleLength } },
         },
       },
-      ...(base > handleLength
+      ...(kind !== "tableTennis"
         ? [
             {
               id: "throat",
@@ -99,11 +91,11 @@ export function declareRacket(
               opacity: tennis ? 0 : 1,
               shape: {
                 type: "strut",
-                radius: thick / 2,
+                radius: halfDepth,
                 from: { part: "handle", align: { y: "max" } },
                 to: { part: "head", align: { y: "min" } },
               },
-            } satisfies IAutoMovieModelElement,
+            } satisfies Element,
           ]
         : []),
       {
@@ -127,11 +119,11 @@ export function declareRacket(
               // The cross strings' front lies flush with the frame's face.
               parent: {
                 part: "head",
-                offset: { z: thick / 2 - TENNIS_RACKET_HEAD_STRING_GAUGE },
+                offset: { z: { operator: "-", left: halfDepth, right: TENNIS_RACKET_HEAD_STRING_GAUGE } },
               },
               child: { part: "head-strings" },
             },
-          ] satisfies IAutoMovieModelConnection[])
+          ] satisfies IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, Dimension>[])
         : []),
     ],
     sites: [
@@ -189,47 +181,35 @@ export function declareRacket(
   };
 
   /** The drawn frame and strings, about the head's centre. */
-  function tennisHead(): IAutoMovieModelElement[] {
-    /** The grip's top about the head's centre, raised by a constant. */
-    const aboveGrip = (rise: number): number =>
-      sum(
-        { factor: 1, powers: { handleLength: 1 } },
-        { factor: -1, powers: { length: 1 } },
-        { factor: 0.5, powers: { headLength: 1 } },
-        { factor: rise },
-      );
-    // The neck is as wide as the plate fits inside the round grip: the chord of
-    // the grip's circle at half the plate's thickness.
-    const square: number = sum(
-      { factor: 0.25, powers: { gripDiameter: 2 } },
-      { factor: -((thick / 2) ** 2) },
-    );
-    /** A share of the root of that square. */
-    const root = (factor: number): number =>
-      AutoMovieCoreModelCompiler.derive(
-        { terms: [{ factor, powers: { square: 0.5 } }] },
-        { square },
-      );
-    const neck = { left: root(-1), right: root(1) };
-    const prong = { left: root(-0.5), right: root(0.5) };
-    const foot: number = aboveGrip(-TENNIS_RACKET_HEAD_RIM_WIDTH / 2);
-    const fork: number = aboveGrip(2 * TENNIS_RACKET_HEAD_RIM_WIDTH);
+  function tennisHead(): Element[] {
+    const gripTop = {
+      operator: "-",
+      left: { operator: "-", left: handleLength, right: base },
+      right: headRadii.y,
+    } as const;
+    const inset = { operator: "*", left: -0.5, right: rimWidth } as const;
+    const foot: Measure = { operator: "+", left: gripTop, right: inset };
+    const fork: Measure = {
+      operator: "+", left: gripTop, right: { operator: "*", left: 2, right: rimWidth },
+    };
+    const neck = {
+      left: { operator: "*", left: -1, right: neckRadius },
+      right: neckRadius,
+    } as const;
+    const prong = {
+      left: { operator: "*", left: -0.5, right: neckRadius },
+      right: { operator: "*", left: 0.5, right: neckRadius },
+    } as const;
     const opening = {
       center: { x: 0, y: 0 },
       radii: {
-        x: sum(
-          { factor: 0.5, powers: { headWidth: 1 } },
-          { factor: -TENNIS_RACKET_HEAD_RIM_WIDTH },
-        ),
-        y: sum(
-          { factor: 0.5, powers: { headLength: 1 } },
-          { factor: -TENNIS_RACKET_HEAD_RIM_WIDTH },
-        ),
+        x: { operator: "-", left: headRadii.x, right: rimWidth },
+        y: { operator: "-", left: headRadii.y, right: rimWidth },
       },
       from: 0,
       to: 360,
       segments: TENNIS_RACKET_HEAD_RIM_STATIONS,
-    };
+    } as const;
     return [
       {
         id: "head-rim",
@@ -253,7 +233,7 @@ export function declareRacket(
             [opening],
             [
               {
-                center: { x: 0, y: -TENNIS_RACKET_HEAD_RIM_WIDTH / 2 },
+                center: { x: 0, y: inset },
                 radii: headRadii,
                 from: 247.5,
                 to: 292.5,
@@ -263,7 +243,7 @@ export function declareRacket(
               { x: prong.left, y: fork },
             ],
           ],
-          depth: thick,
+          depth: thickness,
         },
       },
       {

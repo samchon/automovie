@@ -1,4 +1,5 @@
-import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeLight } from "../../models/props/household/AutoMovieArchetypeLight";
 import { createCandleArchetype } from "./createCandleArchetype";
 import { createFireTorchArchetype } from "./createFireTorchArchetype";
@@ -10,7 +11,7 @@ import { createStandingLampArchetype } from "./createStandingLampArchetype";
 export function createLightArchetype(
   params: AutoMovieArchetypeLight.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeLight.Affordance,
   AutoMovieArchetypeLight.Dimension
 > {
@@ -25,7 +26,6 @@ export function createLightArchetype(
       return createLanternArchetype(params, seed);
     case "floorLamp":
     case "tableLamp":
-    default:
-      return createStandingLampArchetype({ ...params, kind: params.kind }, seed);
+      return createStandingLampArchetype(params, seed);
   }
 }

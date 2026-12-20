@@ -1,0 +1,88 @@
+import type { IAutoMovieCompilerQueryContext, IAutoMovieCompilerRegistry } from "@automovie/interface";
+
+import type { IFrame } from "./IFrame";
+import type { IMemo } from "./IMemo";
+import type { IQuery } from "./IQuery";
+import type { IRequest } from "./IRequest";
+import { createContext } from "./createContext";
+import { inputChanged } from "./inputChanged";
+import { saveMemo } from "./saveMemo";
+
+// Salsa 72657530fc98 src/function/maybe_changed_after.rs:363–398,595–619
+// and src/function/fetch.rs:136–172. Verification alone never counts as a use.
+export function evaluate(
+  request: IRequest,
+  id: string,
+  query: IQuery,
+  key: IAutoMovieCompilerRegistry.IKey<unknown>,
+  fetch: boolean,
+  content?: string,
+): IMemo {
+  if (request.stack.has(id))
+    throw new Error("Compiler query cycle: " + [...request.stack.values(), query.name].join(" -> "));
+  const { store, forest }: IRequest = request;
+  const old: IMemo | undefined = store.memos.get(id);
+  function observe(type: "execute" | "reuse" | "verify"): void {
+    store.observe?.({
+      type, name: query.name, revision: forest.revision, entry: request.entry,
+      occurrence: key.occurrence && structuredClone(key.occurrence),
+    });
+  }
+  function valid(memo: IMemo): boolean {
+    if (memo.verified === forest.revision) return true;
+    observe("verify");
+    if (forest.modified[memo.durability] <= memo.verified) return true;
+    // A private product has no saved edges. A source-only move is safe,
+    // but its first data edit must rebuild the complete dependency list.
+    if (memo.restored) return false;
+    for (const read of memo.reads) {
+      if (read.type === "input") {
+        if (inputChanged(forest, read)) return false;
+      } else {
+        const child: IMemo = store.memos.get(read.id)!;
+        const current: IMemo = evaluate(request, child.id, store.queries.get(child.name)!, child.key, false);
+        if (current.untracked || current.changed > memo.verified) return false;
+      }
+    }
+    return true;
+  }
+  request.stack.set(id, query.name);
+  const caller: IAutoMovieCompilerQueryContext | undefined = request.context;
+  const parent: IFrame | undefined = request.frame;
+  try {
+    if (store.enabled && old && (!fetch || old.value) && valid(old)) {
+      old.verified = forest.revision;
+      if (fetch) {
+        ++old.count;
+        old.access = store.revision;
+        observe("reuse");
+      }
+      return old;
+    }
+    const frame: IFrame = { reads: [], changed: 0, durability: 2, untracked: !store.enabled };
+    const shared: boolean = key.input !== null && typeof key.input === "object" && store.values.has(key.input);
+    const owned: IAutoMovieCompilerRegistry.IKey<unknown> = old?.key ?? (shared
+      ? { ...structuredClone({ ...key, input: null }), input: key.input }
+      : structuredClone(key));
+    const restored: ReturnType<IQuery["execute"]> | undefined = store.restore?.get(id);
+    if (restored && store.enabled) {
+      observe("reuse");
+      frame.changed = forest.revision;
+      frame.durability = 0;
+      frame.restored = true;
+      return saveMemo(request, id, query, owned, frame, restored, fetch);
+    }
+    request.frame = frame;
+    request.context = createContext(request, frame);
+    observe("execute");
+    const result: ReturnType<IQuery["execute"]> = query.execute(request.context, owned);
+    // Only immutable, dependency-free content can cross entry or pin boundaries.
+    const address: string = content && !old && key.type === "content" && frame.durability === 2
+      && !frame.untracked ? content : id;
+    return saveMemo(request, address, query, owned, frame, result, fetch);
+  } finally {
+    request.context = caller;
+    request.frame = parent;
+    request.stack.delete(id);
+  }
+}

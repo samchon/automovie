@@ -11,7 +11,7 @@ const MM: number = 1e-3;
 function car(seed: number): Readonly<Record<string, IArchetypeCase>> {
   return {
     [`elevator-ada-seed-${seed}`]: {
-      create: () => AutoMovieArchetypeElevator.create({}, seed),
+      create: () => AutoMovieArchetypeElevator.create({ location: { file: "src/executable/cases/elevatorCases.ts", line: 14, column: 21 },  mass: 750, wall: 0.05, leaf: 0.03 }, seed),
       promises: [
         {
           name: "the inside plan is 80 in wide",
@@ -89,7 +89,7 @@ export const elevatorCases: Readonly<Record<string, IArchetypeCase>> = {
   ...car(8),
   ...car(21),
   "elevator-call-button": {
-    create: () => AutoMovieArchetypeElevator.create({}, 4),
+    create: () => AutoMovieArchetypeElevator.create({ location: { file: "src/executable/cases/elevatorCases.ts", line: 92, column: 19 },  mass: 750, wall: 0.05, leaf: 0.03 }, 4),
     promises: [
       {
         name: "the call button stands outside the entrance's half width",

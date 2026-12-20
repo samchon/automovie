@@ -1,5 +1,6 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeMachine } from "../../models/architecture/interior/AutoMovieArchetypeMachine";
-import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { createAtmArchetype } from "./createAtmArchetype";
 import { createPayStationArchetype } from "./createPayStationArchetype";
 import { createVendingMachineArchetype } from "./createVendingMachineArchetype";
@@ -8,7 +9,7 @@ import { createVendingMachineArchetype } from "./createVendingMachineArchetype";
 export function createMachineArchetype(
   params: AutoMovieArchetypeMachine.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeMachine.Affordance,
   AutoMovieArchetypeMachine.Dimension
 > {

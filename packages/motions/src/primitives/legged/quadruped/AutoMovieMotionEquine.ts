@@ -4,18 +4,12 @@ import type {
   IAutoMovieMotionLegged,
   IAutoMovieMotionMovementHitch,
   IAutoMovieMotionMovementLeggedPose,
+  IAutoMovieMotionMovementLeggedAct,
+  IAutoMovieMotionMovementLeggedSpans,
   IAutoMovieMotionMovementRecurring,
 } from "@automovie/interface";
 
-import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
-import { EQUINE_CARRIAGES } from "../../../internal/equine-posture/EQUINE_CARRIAGES";
-import { EQUINE_FOLDS } from "../../../internal/equine-posture/EQUINE_FOLDS";
-import { EQUINE_HABITS } from "../../../internal/equine-posture/EQUINE_HABITS";
-import { EQUINE_STANDING_CHAIN } from "../../../internal/equine-posture/EQUINE_STANDING_CHAIN";
-import { declareEquineAct } from "../../../internal/equine-posture/declareEquineAct";
-import { declareEquineFold } from "../../../internal/equine-posture/declareEquineFold";
-import { declareEquineSteps } from "../../../internal/equine-posture/declareEquineSteps";
-import { turnEquineLimb } from "../../../internal/equine-posture/turnEquineLimb";
+import { AutoMovieMotionLegged } from "./AutoMovieMotionLegged";
 
 /**
  * Acts of a halted horse, each from a square stand to a square stand.
@@ -28,106 +22,102 @@ import { turnEquineLimb } from "../../../internal/equine-posture/turnEquineLimb"
  * are authored.
  */
 export namespace AutoMovieMotionEquine {
-  /**
-   * Seconds each idle act of a standing horse lasts, shortest and longest, and
-   * the gap between two: authored.
-   *
-   * A doze has no length here: standing drowsiness fills 58 % of a sleep cycle
-   * of 31 min (Oliveira et al. 2026, doi:10.1038/s41598-026-73425-7, table 1),
-   * so its caller gives the window.
-   */
-  export const HABITS: Readonly<
-    Record<
-      | "rest"
-      | "swish"
-      | "paw"
-      | "stamp"
-      | "shake"
-      | "cowKick"
-      | "yawn"
-      | "flehmen"
-      | "gap",
-      readonly [number, number]
-    >
-  > = {
-    rest: [8, 14],
-    swish: [1.5, 3],
-    paw: [2, 3.5],
-    stamp: [0.6, 0.9],
-    shake: [1.5, 2.5],
-    cowKick: [0.8, 1.2],
-    yawn: [2.5, 4],
-    flehmen: [3, 5],
-    gap: [1, 3],
-  };
+  /** The model owns its anatomy. Keep only authored action fields from the ethogram. */
+  export type IPlaced<Props> = Omit<Props, keyof IAutoMovieMotionEquine.ISubject | "trajectory"> &
+    Pick<IAutoMovieMotionMovementLeggedPose, "model" | "table" | "ground" | "trajectory">;
 
-  /**
-   * Rear: gather 0.06 m onto the haunches, then lift the forehand over the
-   * planted hind hooves with the forelegs folded.
-   */
+  /** The local hinge changes of one limb from the proximal joint to the pastern. */
+  export type IFold = readonly [number, number, number, number];
+
+  function turnEquineLimb(
+    limb: AutoMovieQuadrupedLimb,
+    fold: IFold,
+  ): NonNullable<IAutoMovieMotionLegged.IPoseKey["turns"]> {
+    const fore: boolean = limb === "leftFore" || limb === "rightFore";
+    return {
+      [limb + (fore ? "Humerus" : "Femur")]: [fold[0], 0, 0],
+      [limb + (fore ? "Radius" : "Tibia")]: [fold[1], 0, 0],
+      [limb + "Cannon"]: [fold[2], 0, 0],
+      [limb + "Pastern"]: [fold[3], 0, 0],
+    };
+  }
+
+  function folded(
+    props: AutoMovieMotionLegged.IAct,
+    limb: AutoMovieQuadrupedLimb,
+    fold: IFold,
+  ): IAutoMovieMotionMovementLeggedAct {
+    const key: Omit<IAutoMovieMotionLegged.IPoseKey, "time"> = {
+      posture: "stand",
+      turns: turnEquineLimb(limb, fold),
+      planted: LIMBS.filter((name) => name !== limb),
+      bears: { [limb]: 0 },
+      stop: true,
+    };
+    return AutoMovieMotionLegged.keyed(props, [{ ...key, share: 0 }, { ...key, share: 1 }]);
+  }
+
+  const LIMBS: readonly AutoMovieQuadrupedLimb[] = [
+    "leftFore", "rightFore", "leftHind", "rightHind",
+  ];
+
+  /** Gather over the haunches and raise the forehand. */
   export function rear(
-    props: IAutoMovieMotionEquine.IPitched,
-  ): IAutoMovieMotionMovementLeggedPose {
+    props: IPlaced<IAutoMovieMotionEquine.IPitched> & { gather: number },
+  ): IAutoMovieMotionMovementLeggedAct {
     const key: Omit<IAutoMovieMotionLegged.IPoseKey, "time"> = {
       posture: "rear",
       pitch: props.pitch,
     };
-    return declareEquineAct(
+    return AutoMovieMotionLegged.keyed(
       props,
       [
         { ...key, share: 0 },
         { ...key, share: 1 },
       ],
-      { posture: "stand", shift: { x: 0, y: -0.06, z: 0 } },
+      { posture: "stand", shift: { x: 0, y: -props.gather, z: 0 } },
     );
   }
 
-  /**
-   * Buck: lower the forehand 0.06 m, then lift the hindquarters over the planted
-   * fore hooves. Several bucks make a run of crow hops.
-   */
+  /** Lower the forehand, then buck over the planted fore hooves. */
   export function buck(
-    props: IAutoMovieMotionEquine.IBuck,
-  ): IAutoMovieMotionMovementLeggedPose {
-    return AutoMovieMotionCompiler.leggedPose(props, {
+    props: IPlaced<IAutoMovieMotionEquine.IBuck> & { gather: number; count: number },
+  ): IAutoMovieMotionMovementLeggedAct {
+    return AutoMovieMotionLegged.act(props, {
       type: "alternating",
-      pair: [{ posture: "buck" }, { posture: "stand" }],
-      count: props.count ?? 1,
+      pair: [{ posture: "buck", pitch: -props.pitch }, { posture: "stand" }],
+      count: props.count,
       finish: "first",
-      downward: props.pitch,
-      gather: { posture: "stand", shift: { x: 0, y: -0.06, z: 0 } },
+      gather: { posture: "stand", shift: { x: 0, y: -props.gather, z: 0 } },
     });
   }
 
   /** Move the body over the four planted hooves and back. */
   export function shift(
-    props: IAutoMovieMotionEquine.IShift,
-  ): IAutoMovieMotionMovementLeggedPose {
+    props: IPlaced<IAutoMovieMotionEquine.IShift>,
+  ): IAutoMovieMotionMovementLeggedAct {
     const key: Omit<IAutoMovieMotionLegged.IPoseKey, "time"> = {
       posture: "stand",
       shift: props.shift,
     };
-    return declareEquineAct(props, [
+    return AutoMovieMotionLegged.keyed(props, [
       { ...key, share: 0 },
       { ...key, share: 1 },
     ]);
   }
 
-  /**
-   * Startle in place: drop 0.05 m and draw back 0.06 m over the planted hooves,
-   * as horses answer a novel object (doi:10.5187/jast.2021.e51).
-   */
+  /** Drop and draw back with all four hooves planted. */
   export function startle(
-    props: IAutoMovieMotionEquine.IPhases,
-  ): IAutoMovieMotionMovementLeggedPose {
-    return shift({ ...props, shift: { x: 0, y: -0.05, z: -0.06 } });
+    props: IPlaced<IAutoMovieMotionEquine.IPhases> & { drop: number; back: number },
+  ): IAutoMovieMotionMovementLeggedAct {
+    return shift({ ...props, shift: { x: 0, y: -props.drop, z: -props.back } });
   }
 
-  /** Baulk: brace 0.12 m back and 0.02 m down against going forward. */
+  /** Brace against forward movement by dropping and shifting back. */
   export function baulk(
-    props: IAutoMovieMotionEquine.IPhases,
-  ): IAutoMovieMotionMovementLeggedPose {
-    return shift({ ...props, shift: { x: 0, y: -0.02, z: -0.12 } });
+    props: IPlaced<IAutoMovieMotionEquine.IPhases> & { drop: number; back: number },
+  ): IAutoMovieMotionMovementLeggedAct {
+    return shift({ ...props, shift: { x: 0, y: -props.drop, z: -props.back } });
   }
 
   /**
@@ -135,14 +125,14 @@ export namespace AutoMovieMotionEquine {
    * and stand up again.
    */
   export function setBack(
-    props: IAutoMovieMotionEquine.ISetBack,
-  ): IAutoMovieMotionMovementLeggedPose {
+    props: IPlaced<IAutoMovieMotionEquine.ISetBack>,
+  ): IAutoMovieMotionMovementLeggedAct {
     const key: Omit<IAutoMovieMotionLegged.IPoseKey, "time"> = {
       posture: "stand",
       pitch: props.pitch,
       stop: true,
     };
-    return declareEquineAct(props, [
+    return AutoMovieMotionLegged.keyed(props, [
       { ...key, share: 0 },
       { ...key, share: 1 },
     ]);
@@ -154,19 +144,16 @@ export namespace AutoMovieMotionEquine {
    * ground").
    */
   export function air(
-    props: IAutoMovieMotionEquine.IAir,
-  ): IAutoMovieMotionMovementLeggedPose {
+    props: IPlaced<IAutoMovieMotionEquine.IAir> & { gather: number },
+  ): IAutoMovieMotionMovementLeggedAct {
     return rear({ ...props, pitch: props.air === "pesade" ? 45 : 32.5 });
   }
 
-  /**
-   * Courbette: from the levade leap forward on the hind legs, 0.35 m a leap, the
-   * forelegs off the ground until the last one lands.
-   */
+  /** Advance in repeated leaps from the levade with both hinds folded in flight. */
   export function courbette(
-    props: IAutoMovieMotionEquine.ICourbette,
-  ): IAutoMovieMotionMovementLeggedPose {
-    return AutoMovieMotionCompiler.leggedPose(props, {
+    props: IPlaced<IAutoMovieMotionEquine.ICourbette> & { gather: number; tuckHind: IFold; length: number },
+  ): IAutoMovieMotionMovementLeggedAct {
+    return AutoMovieMotionLegged.act(props, {
       type: "alternating",
       count: props.leaps,
       finish: "nextFirst",
@@ -177,41 +164,38 @@ export namespace AutoMovieMotionEquine {
           pitch: 32.5,
           planted: [],
           turns: {
-            ...turnEquineLimb("leftHind", EQUINE_FOLDS.tuckHind),
-            ...turnEquineLimb("rightHind", EQUINE_FOLDS.tuckHind),
+            ...turnEquineLimb("leftHind", props.tuckHind),
+            ...turnEquineLimb("rightHind", props.tuckHind),
           },
         },
       ],
-      gather: { posture: "stand", shift: { x: 0, y: -0.06, z: 0 } },
+      gather: { posture: "stand", shift: { x: 0, y: -props.gather, z: 0 } },
       advance: {
-        length: 0.35,
+        length: props.length,
         landing: ["leftHind", "rightHind"],
         end: ["leftFore", "rightFore", "leftHind", "rightHind"],
       },
     });
   }
 
-  /**
-   * Capriole: gather 0.06 m down, leap off all four legs for the hold, kick out
-   * behind at the top and land where it took off.
-   */
+  /** Gather, leap, tuck the forelegs and kick both hind legs before landing. */
   export function capriole(
-    props: IAutoMovieMotionEquine.IPhases,
-  ): IAutoMovieMotionMovementLeggedPose {
+    props: IPlaced<IAutoMovieMotionEquine.IPhases> & { gather: number; tuckFore: IFold; kick: IFold },
+  ): IAutoMovieMotionMovementLeggedAct {
     const gathered: Omit<IAutoMovieMotionLegged.IPoseKey, "time"> = {
       posture: "stand",
-      shift: { x: 0, y: -0.06, z: 0 },
+      shift: { x: 0, y: -props.gather, z: 0 },
     };
-    return declareEquineAct(props, [
+    return AutoMovieMotionLegged.keyed(props, [
       { ...gathered, share: 0 },
       {
         posture: "stand",
         planted: [],
         turns: {
-          ...turnEquineLimb("leftFore", EQUINE_FOLDS.tuckFore),
-          ...turnEquineLimb("rightFore", EQUINE_FOLDS.tuckFore),
-          ...turnEquineLimb("leftHind", EQUINE_FOLDS.kick),
-          ...turnEquineLimb("rightHind", EQUINE_FOLDS.kick),
+          ...turnEquineLimb("leftFore", props.tuckFore),
+          ...turnEquineLimb("rightFore", props.tuckFore),
+          ...turnEquineLimb("leftHind", props.kick),
+          ...turnEquineLimb("rightHind", props.kick),
         },
         share: 0.5,
       },
@@ -221,8 +205,8 @@ export namespace AutoMovieMotionEquine {
 
   /** Bow: one foreleg stretched forward on the ground, the other knelt. */
   export function bow(
-    props: IAutoMovieMotionEquine.IBow,
-  ): IAutoMovieMotionMovementLeggedPose {
+    props: IPlaced<IAutoMovieMotionEquine.IBow>,
+  ): IAutoMovieMotionMovementLeggedAct {
     const key: Omit<IAutoMovieMotionLegged.IPoseKey, "time"> = {
       posture: "kneel",
       reaches: [
@@ -234,7 +218,7 @@ export namespace AutoMovieMotionEquine {
       ],
       stop: true,
     };
-    return declareEquineAct(props, [
+    return AutoMovieMotionLegged.keyed(props, [
       { ...key, share: 0 },
       { ...key, share: 1 },
     ]);
@@ -245,51 +229,47 @@ export namespace AutoMovieMotionEquine {
    * and the far hind.
    */
   export function stepAside(
-    props: IAutoMovieMotionEquine.IStepAside,
-  ): IAutoMovieMotionMovementLeggedPose {
+    props: IPlaced<IAutoMovieMotionEquine.IStepAside> & { lift: number },
+  ): IAutoMovieMotionMovementLeggedAct {
     const far: "left" | "right" = props.side === "left" ? "right" : "left";
-    return declareEquineSteps(props, {
+    return AutoMovieMotionLegged.act(props, {
+      type: "steps", limbs: LIMBS, lift: props.lift,
       count: 1,
-      stride: { side: props.side, width: props.width },
+      stride: { x: props.side === "left" ? props.width : -props.width, z: 0 },
       sequence: (
         [`${props.side}Fore`, `${props.side}Hind`, `${far}Fore`, `${far}Hind`] as const
       ).map((limb: AutoMovieQuadrupedLimb) => ({ limbs: [limb] })),
     });
   }
 
-  /**
-   * Hop forward in a fore hobble: both fores lifted and set down together, the
-   * trunk raised 6 degrees, then the left and the right hind stepping up.
-   */
+  /** Lead with the forelegs and bring the left then right hind hoof forward. */
   export function hop(
-    props: IAutoMovieMotionEquine.IHops,
-  ): IAutoMovieMotionMovementLeggedPose {
-    return declareEquineSteps(props, {
+    props: IPlaced<IAutoMovieMotionEquine.IHops> & { lift: number; pitch: number },
+  ): IAutoMovieMotionMovementLeggedAct {
+    return AutoMovieMotionLegged.act(props, {
+      type: "steps", limbs: LIMBS, lift: props.lift,
       count: props.count,
-      stride: { length: props.length },
+      stride: { x: 0, z: props.length },
       sequence: [
-        { limbs: ["leftFore", "rightFore"], pitch: 6 },
+        { limbs: ["leftFore", "rightFore"], pitch: props.pitch },
         { limbs: ["leftHind"] },
         { limbs: ["rightHind"] },
       ],
     });
   }
 
-  /**
-   * Turn in place, at most 15 degrees a round of steps: the outside fore, the
-   * inside fore, the outside hind and the inside hind.
-   */
+  /** Turn about the stated supports in rounds of ordered hoof transfers. */
   export function spin(
-    props: IAutoMovieMotionEquine.ISpin,
-  ): IAutoMovieMotionMovementLeggedPose {
+    props: IPlaced<IAutoMovieMotionEquine.ISpin> & { round: number },
+  ): IAutoMovieMotionMovementLeggedAct {
     const outside: "left" | "right" = props.degrees > 0 ? "right" : "left";
     const inside: "left" | "right" = props.degrees > 0 ? "left" : "right";
-    return declareEquineAct(props, [{
+    return AutoMovieMotionLegged.keyed(props, [{
       share: 0,
       posture: "stand",
       heading: {
         degrees: props.degrees,
-        round: 15,
+        round: props.round,
         about: props.about === "haunches"
           ? ["leftHind", "rightHind"]
           : ["leftFore", "rightFore", "leftHind", "rightHind"],
@@ -298,43 +278,37 @@ export namespace AutoMovieMotionEquine {
     }]);
   }
 
-  /**
-   * Strike at another horse with one foreleg from a rear of 30 degrees
-   * (Przewalski's horse ethogram, BMC Zoology 2022, Table 3).
-   */
+  /** Reach a world target with one foreleg from a rear. */
   export function strike(
-    props: IAutoMovieMotionEquine.IStrike,
-  ): IAutoMovieMotionMovementLeggedPose {
+    props: IPlaced<IAutoMovieMotionEquine.IStrike> & { pitch: number },
+  ): IAutoMovieMotionMovementLeggedAct {
     const key: Omit<IAutoMovieMotionLegged.IPoseKey, "time"> = {
       posture: "rear",
-      pitch: 30,
+      pitch: props.pitch,
       reaches: [
         { effector: `${props.side}Fore`, point: props.point, frame: "world" },
       ],
     };
-    return declareEquineAct(props, [
+    return AutoMovieMotionLegged.keyed(props, [
       { ...key, share: 0 },
       { ...key, share: 1 },
     ]);
   }
 
-  /**
-   * Kick at another horse with both hind hooves, the hindquarters raised 15
-   * degrees over the planted fores (the same ethogram).
-   */
+  /** Send both hind feet to the named world points. */
   export function kick(
-    props: IAutoMovieMotionEquine.IKick,
-  ): IAutoMovieMotionMovementLeggedPose {
+    props: IPlaced<IAutoMovieMotionEquine.IKick> & { pitch: number },
+  ): IAutoMovieMotionMovementLeggedAct {
     const key: Omit<IAutoMovieMotionLegged.IPoseKey, "time"> = {
       posture: "buck",
-      pitch: -15,
+      pitch: -props.pitch,
       reaches: (["left", "right"] as const).map((side: "left" | "right") => ({
         effector: `${side}Hind`,
         point: props.points[side],
         frame: "world",
       })),
     };
-    return declareEquineAct(props, [
+    return AutoMovieMotionLegged.keyed(props, [
       { ...key, share: 0 },
       { ...key, share: 1 },
     ]);
@@ -346,20 +320,20 @@ export namespace AutoMovieMotionEquine {
    * Humane, guidelines for filmed media).
    */
   export function fall(
-    props: IAutoMovieMotionEquine.IFall,
-  ): IAutoMovieMotionMovementLeggedPose {
+    props: IPlaced<IAutoMovieMotionEquine.IFall> & { trajectory: NonNullable<IAutoMovieMotionMovementLeggedPose["trajectory"]> },
+  ): IAutoMovieMotionMovementLeggedSpans {
     const side: IAutoMovieMotionLegged.Posture =
       props.side === "left" ? "lieLeft" : "lieRight";
-    return AutoMovieMotionCompiler.leggedSpans({
-      entity: props.entity,
+    return {
+      type: "leggedSpans",
+      model: props.model,
       table: props.table,
-      body: props.body,
       ground: props.ground,
       trajectory: props.trajectory,
       start: props.start,
       spans: [
         { type: "length", seconds: props.drop },
-        { type: "after", at: props.trajectory.end, wait: props.still },
+        { type: "trajectoryEnd", wait: props.still },
         { type: "length", seconds: props.rise },
       ],
       keys: [
@@ -369,20 +343,20 @@ export namespace AutoMovieMotionEquine {
         { span: 2, share: 0.5, posture: "lie" },
         { span: 2, share: 1, posture: "stand", stop: true },
       ],
-    });
+    };
   }
 
   /** Rise from a side or the chest, as a newborn foal does. */
   export function rise(
-    props: IAutoMovieMotionEquine.IRise,
-  ): IAutoMovieMotionMovementLeggedPose {
-    return AutoMovieMotionCompiler.leggedSpans({
-      entity: props.entity,
+    props: IPlaced<IAutoMovieMotionEquine.IRise>,
+  ): IAutoMovieMotionMovementLeggedSpans {
+    return {
+      type: "leggedSpans",
+      model: props.model,
       table: props.table,
-      body: props.body,
       ground: props.ground,
       start: props.start,
-      spans: [{ type: "after", at: props.end, wait: 0 }],
+      spans: [{ type: "length", seconds: props.end - props.start }],
       keys:
         props.side === undefined
           ? [
@@ -394,14 +368,14 @@ export namespace AutoMovieMotionEquine {
               { span: 0, share: 0.5, posture: "lie", stop: false },
               { span: 0, share: 1, posture: "stand", stop: true },
             ],
-    });
+    };
   }
 
   /** Kneel on both carpi over the planted hind hooves. */
   export function kneel(
-    props: IAutoMovieMotionEquine.IPhases,
-  ): IAutoMovieMotionMovementLeggedPose {
-    return declareEquineAct(props, [
+    props: IPlaced<IAutoMovieMotionEquine.IPhases>,
+  ): IAutoMovieMotionMovementLeggedAct {
+    return AutoMovieMotionLegged.keyed(props, [
       { posture: "kneel", share: 0, stop: true },
       { posture: "kneel", share: 1, stop: true },
     ]);
@@ -409,9 +383,9 @@ export namespace AutoMovieMotionEquine {
 
   /** Lie down on the chest, roll onto a side when one is given, and rise. */
   export function lie(
-    props: IAutoMovieMotionEquine.ILie,
-  ): IAutoMovieMotionMovementLeggedPose {
-    return declareEquineAct(
+    props: IPlaced<IAutoMovieMotionEquine.ILie>,
+  ): IAutoMovieMotionMovementLeggedAct {
+    return AutoMovieMotionLegged.keyed(
       props,
       props.side === undefined
         ? [
@@ -432,177 +406,159 @@ export namespace AutoMovieMotionEquine {
 
   /** Hold one hoof up for a handler. */
   export function lift(
-    props: IAutoMovieMotionEquine.ILimbed,
-  ): IAutoMovieMotionMovementLeggedPose {
-    return declareEquineFold(
-      props,
-      props.limb,
-      props.limb === "leftFore" || props.limb === "rightFore"
-        ? EQUINE_FOLDS.fore
-        : EQUINE_FOLDS.hind,
-    );
+    props: IPlaced<IAutoMovieMotionEquine.ILimbed> & { fold: IFold },
+  ): IAutoMovieMotionMovementLeggedAct {
+    return folded(props, props.limb, props.fold);
   }
 
   /** Swing one hind hoof forward toward the belly at an insect. */
   export function cowKick(
-    props: IAutoMovieMotionEquine.ISided,
-  ): IAutoMovieMotionMovementLeggedPose {
-    return declareEquineFold(props, `${props.side}Hind`, EQUINE_FOLDS.cowKick);
+    props: IPlaced<IAutoMovieMotionEquine.ISided> & { fold: IFold },
+  ): IAutoMovieMotionMovementLeggedAct {
+    return folded(props, `${props.side}Hind`, props.fold);
   }
 
-  /**
-   * Rest one hind limb on its toe while the other bears the hindquarters, as the
-   * stay apparatus lets a standing horse do.
-   */
+  /** Unload one hind foot and place it ahead of its standing position. */
   export function rest(
-    props: IAutoMovieMotionEquine.ISided,
-  ): IAutoMovieMotionMovementLeggedPose {
+    props: IPlaced<IAutoMovieMotionEquine.ISided> & { forward: number },
+  ): IAutoMovieMotionMovementLeggedAct {
     const key: Omit<IAutoMovieMotionLegged.IPoseKey, "time"> = {
       posture: "stand",
       reaches: [
         {
           effector: `${props.side}Hind`,
-          point: { x: 0, y: 0, z: 0.05 },
+          point: { x: 0, y: 0, z: props.forward },
           frame: "rest",
         },
       ],
       bears: { [`${props.side}Hind`]: 0 },
       stop: true,
     };
-    return declareEquineAct(props, [
+    return AutoMovieMotionLegged.keyed(props, [
       { ...key, share: 0 },
       { ...key, share: 1 },
     ]);
   }
 
-  /**
-   * Paw with one fore hoof: each stroke swings it 0.12 m ahead of its place and
-   * scrapes it 0.08 m behind.
-   */
+  /** Scrape the ground with one fore hoof for the requested number of strokes. */
   export function paw(
-    props: IAutoMovieMotionEquine.IPaw,
-  ): IAutoMovieMotionMovementLeggedPose {
+    props: IPlaced<IAutoMovieMotionEquine.IPaw> & { ahead: number; behind: number },
+  ): IAutoMovieMotionMovementLeggedAct {
     const effector: string = `${props.side}Fore`;
-    return AutoMovieMotionCompiler.leggedPose(props, {
+    return AutoMovieMotionLegged.act(props, {
       type: "alternating",
       count: props.strokes,
       finish: "second",
       pair: [
         {
           posture: "stand",
-          reaches: [{ effector, point: { x: 0, y: 0, z: 0.12 }, frame: "rest" }],
+          reaches: [{ effector, point: { x: 0, y: 0, z: props.ahead }, frame: "rest" }],
           bears: { [effector]: 0 },
         },
         {
           posture: "stand",
-          reaches: [{ effector, point: { x: 0, y: 0, z: -0.08 }, frame: "rest" }],
+          reaches: [{ effector, point: { x: 0, y: 0, z: -props.behind }, frame: "rest" }],
           bears: { [effector]: 0 },
         },
       ],
     });
   }
 
-  /** Lift one hoof 0.12 m and strike it down where it stood. */
+  /** Lift one hoof and strike down where it stood. */
   export function stamp(
-    props: IAutoMovieMotionEquine.ILimbed,
-  ): IAutoMovieMotionMovementLeggedPose {
+    props: IPlaced<IAutoMovieMotionEquine.ILimbed> & { height: number },
+  ): IAutoMovieMotionMovementLeggedAct {
     const key: Omit<IAutoMovieMotionLegged.IPoseKey, "time"> = {
       posture: "stand",
       reaches: [
         {
           effector: props.limb,
-          point: { x: 0, y: 0.12, z: 0 },
+          point: { x: 0, y: props.height, z: 0 },
           frame: "rest",
         },
       ],
       bears: { [props.limb]: 0 },
     };
-    return declareEquineAct(props, [
+    return AutoMovieMotionLegged.keyed(props, [
       { ...key, share: 0 },
       { ...key, share: 1 },
     ]);
   }
 
-  /**
-   * Camp out: stand with both hind hooves 0.2 m behind their places and the tail
-   * raised, as for urination.
-   */
+  /** Set both hind hooves behind the standing position and raise the tail. */
   export function campOut(
-    props: IAutoMovieMotionEquine.IPhases,
-  ): IAutoMovieMotionMovementLeggedPose {
+    props: IPlaced<IAutoMovieMotionEquine.IPhases> & { back: number; tail: number },
+  ): IAutoMovieMotionMovementLeggedAct {
     const key: Omit<IAutoMovieMotionLegged.IPoseKey, "time"> = {
       posture: "stand",
       reaches: ["leftHind", "rightHind"].map((effector: string) => ({
         effector,
-        point: { x: 0, y: 0, z: -0.2 },
+        point: { x: 0, y: 0, z: -props.back },
         frame: "rest",
       })),
-      turns: { tail: [40, 0, 0] },
+      turns: { tail: [props.tail, 0, 0] },
       stop: true,
     };
-    return declareEquineAct(props, [
+    return AutoMovieMotionLegged.keyed(props, [
       { ...key, share: 0 },
       { ...key, share: 1 },
     ]);
   }
 
-  /** Carry the neck and head in a doze, the flehmen or a yawn. */
+  /** Hold the neck and head at the stated angles. */
   export function carry(
-    props: IAutoMovieMotionEquine.ICarry,
-  ): IAutoMovieMotionMovementLeggedPose {
-    const [neck, head] = EQUINE_CARRIAGES[props.carriage];
+    props: IPlaced<IAutoMovieMotionEquine.IPhases> & { neck: number; head: number },
+  ): IAutoMovieMotionMovementLeggedAct {
+    const { neck, head } = props;
     const key: Omit<IAutoMovieMotionLegged.IPoseKey, "time"> = {
       posture: "stand",
       turns: { neck: [neck, 0, 0], head: [head, 0, 0] },
       stop: true,
     };
-    return declareEquineAct(props, [
+    return AutoMovieMotionLegged.keyed(props, [
       { ...key, share: 0 },
       { ...key, share: 1 },
     ]);
   }
 
-  /**
-   * Raise the tail 40 degrees, clamp it 15 degrees down, or swish it 30 degrees
-   * to each side once a second.
-   */
+  /** Raise or clamp the tail, or swish it with the stated excursion and rate. */
   export function tail(
-    props: IAutoMovieMotionEquine.ITail,
-  ): IAutoMovieMotionMovementLeggedPose {
+    props: IPlaced<IAutoMovieMotionEquine.IPhases> & { amplitude: number } & (
+      | { carriage: "raised" | "clamped" }
+      | { carriage: "swish"; rate: number }
+    ),
+  ): IAutoMovieMotionMovementLeggedAct {
     if (props.carriage !== "swish") {
       const key: Omit<IAutoMovieMotionLegged.IPoseKey, "time"> = {
         posture: "stand",
-        turns: { tail: [props.carriage === "raised" ? 40 : -15, 0, 0] },
+        turns: { tail: [props.carriage === "raised" ? props.amplitude : -props.amplitude, 0, 0] },
         stop: true,
       };
-      return declareEquineAct(props, [
+      return AutoMovieMotionLegged.keyed(props, [
         { ...key, share: 0 },
         { ...key, share: 1 },
       ]);
     }
-    return AutoMovieMotionCompiler.leggedPose(props, {
+    return AutoMovieMotionLegged.act(props, {
       type: "keyed",
       keys: [
         { posture: "stand", share: 0 },
         { posture: "stand", share: 1 },
       ],
-      shakes: [{ window: "hold", links: ["tail"], axis: "z", rate: 1, amplitude: 30 }],
+      shakes: [{ window: "hold", links: ["tail"], axis: "z", rate: props.rate, amplitude: props.amplitude }],
     });
   }
 
-  /**
-   * Shake the whole body at 3 cycles a second, the neck 25 degrees each way and
-   * the trunk 6, all four hooves planted.
-   */
+  /** Shake the neck and trunk over the entire act. */
   export function shake(
-    props: IAutoMovieMotionEquine.IPhases,
-  ): IAutoMovieMotionMovementLeggedPose {
-    return AutoMovieMotionCompiler.leggedPose(props, {
+    props: IPlaced<IAutoMovieMotionEquine.IPhases> & { neck: number; trunk: number; rate: number },
+  ): IAutoMovieMotionMovementLeggedAct {
+    return AutoMovieMotionLegged.act(props, {
       type: "keyed",
       keys: [],
       shakes: [
-        { window: "act", links: ["neck"], amplitude: 25, rate: 3 },
-        { window: "act", links: ["trunk"], amplitude: 6, rate: 3 },
+        { window: "act", links: ["neck"], amplitude: props.neck, rate: props.rate },
+        { window: "act", links: ["trunk"], amplitude: props.trunk, rate: props.rate },
       ],
     });
   }
@@ -619,7 +575,7 @@ export namespace AutoMovieMotionEquine {
    * 2002, J Exp Biol 205:1-12, table 2).
    */
   export function twitch(
-    props: IAutoMovieMotionEquine.ITwitch,
+    props: IPlaced<IAutoMovieMotionEquine.ITwitch>,
   ): IAutoMovieMotionMovementLeggedPose {
     const { at, offset, start, rise, duration, amplitude, ...subject } = props;
     return {
@@ -645,36 +601,11 @@ export namespace AutoMovieMotionEquine {
     };
   }
 
-  /**
-   * Stand idle, each habit as often as horses were observed at it.
-   *
-   * Standing, stepping and shifting weight follow one another by their observed
-   * shares: standing follows 90 % of steps and 81 % of shifts (Anderson, thesis,
-   * University of Melbourne, table 2:7). No source gives an order for the rest.
-   */
+  /** Schedule the stated forms, frequencies and transitions for this standing horse. */
   export function idle(
-    props: IAutoMovieMotionEquine.IIdle,
+    props: Omit<IAutoMovieMotionMovementRecurring, "type">,
   ): IAutoMovieMotionMovementRecurring {
-    const { acts, feet, ...window } = props;
-    return {
-      type: "recurring",
-      ...window,
-      chain:
-        feet === undefined
-          ? undefined
-          : EQUINE_STANDING_CHAIN.map((state) => ({
-              ...state,
-              forms: state.id === "stand" ? [] : feet[state.id],
-            })),
-      acts: (Object.keys(acts) as IAutoMovieMotionEquine.Habit[]).flatMap(
-        (habit: IAutoMovieMotionEquine.Habit) => {
-          const forms = acts[habit];
-          return forms === undefined
-            ? []
-            : [{ forms, often: EQUINE_HABITS[habit] }];
-        },
-      ),
-    };
+    return { type: "recurring", ...props };
   }
 
   /**
@@ -686,27 +617,25 @@ export namespace AutoMovieMotionEquine {
    * "Halter Hitch", which also gives the ring's height and the length of lead).
    * A handler's hands follow the rope by operations of their own.
    *
-   * No source times a hitch in rope. A pass defaults to half of a surgeon's
-   * square knot in suture, 4.65 s for its two throws in practised hands; an
-   * intern takes 7.17 s (Jiang 2018, UC San Diego, eScholarship qt6t83563g).
+   * The handler supplies seconds per pass.
    */
   export function tie(
-    props: IAutoMovieMotionEquine.ITie,
+    props: IAutoMovieMotionEquine.ITie & { pass: number },
   ): IAutoMovieMotionMovementHitch {
-    const { pass = 4.65 / 2, locked, ...rope } = props;
-    const lock: IAutoMovieMotionMovementHitch.IPaced["passes"] = locked
-      ? [{ carry: "end", past: "bight", way: "through" }]
-      : [];
-    return AutoMovieMotionCompiler.hitch({
+    const { start, pass, locked, ...rope } = props;
+    const passes: IAutoMovieMotionMovementHitch.IPaced["passes"] = [
+      { carry: "end", past: "anchor", way: "through" },
+      { carry: "end", past: "strands", way: "across" },
+      { carry: "end", past: "strands", way: "behind" },
+      { carry: "bight", past: "loop", way: "through" },
+      ...(locked ? [{ carry: "end", past: "bight", way: "through" } as const] : []),
+    ];
+    return {
+      type: "hitch",
       ...rope,
-      pass,
-      passes: [
-        { carry: "end", past: "anchor", way: "through" },
-        { carry: "end", past: "strands", way: "across" },
-        { carry: "end", past: "strands", way: "behind" },
-        { carry: "bight", past: "loop", way: "through" },
-        ...lock,
-      ],
-    });
+      passes: passes.map((crossing, index) => ({
+        ...crossing, start: start + index * pass, end: start + (index + 1) * pass,
+      })),
+    };
   }
 }

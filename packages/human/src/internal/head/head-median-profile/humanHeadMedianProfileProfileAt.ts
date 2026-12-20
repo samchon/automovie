@@ -1,4 +1,4 @@
-import { AutoMovieCoreNaturalSpline } from "@automovie/core";
+import { AutoMovieGeometryNaturalSpline } from "@automovie/geometry";
 import type { IAutoMovieHumanHeadLayout } from "@automovie/interface";
 
 import { humanHeadMathCrownShare } from "../head-math/humanHeadMathCrownShare";
@@ -16,6 +16,6 @@ export function humanHeadMedianProfileProfileAt(
     plan.centre +
     (plan.length / 2) *
       humanHeadMathCrownShare(y, g, plan.vertex - g) +
-    AutoMovieCoreNaturalSpline.evaluate(plan.profile, y)
+    AutoMovieGeometryNaturalSpline.evaluate(plan.profile, y)
   );
 }

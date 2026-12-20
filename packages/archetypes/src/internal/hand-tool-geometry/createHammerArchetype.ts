@@ -1,47 +1,37 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { HandToolDrawDimension } from "./HandToolDrawDimension";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeHammer } from "../../models/props/tool/AutoMovieArchetypeHammer";
-import type { IHandToolDrawParams } from "./IHandToolDrawParams";
 import { declareToolHandle } from "./declareToolHandle";
 import { drawHandTool } from "./drawHandTool";
 
 /** A hammer, its shaft along `+Y` and a steel head across the shaft's top. */
 export function createHammerArchetype(
-  params: Pick<
-    IHandToolDrawParams,
-    "id" | "length" | "gripDiameter" | "mass"
-  > = {},
+  params: AutoMovieArchetypeHammer.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeHammer.Affordance,
-  AutoMovieArchetypeHammer.Dimension
+  HandToolDrawDimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawHandTool("hammer", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const values = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeHammer.Dimension, number>
-  >;
-  const { mass } = values;
-  // The shaft ends where the head, three centimetres tall, sits on it.
+  const length = { dimension: "length" } as const;
+  const mass = { dimension: "mass" } as const;
+  const headMass = { dimension: "headMass" } as const;
   const handle = declareToolHandle(
-    [{ factor: 1, powers: { length: 1 } }, { factor: -0.03 }],
-    values,
+    { operator: "-", left: length, right: 0.03 },
     { atButt: true },
   );
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  return {
+    type: "model",
+    id: params.id ?? "tool",
+    location: params.location,
     name: "hammer",
-    dimensions: dimensions.value,
+    draw: drawHandTool("hammer", params, seed),
     parts: [
       handle.part,
       {
         id: "head",
         shape: { type: "box", width: 0.028, height: 0.03, depth: 0.11 },
         color: "#55595f",
-        density: 11,
+        mass: headMass,
       },
     ],
     connections: [
@@ -64,5 +54,5 @@ export function createHammerArchetype(
       },
     ],
     physics: { mass, material: "composite", acoustic: "metal" },
-  });
+  };
 }

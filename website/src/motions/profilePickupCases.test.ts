@@ -1,14 +1,19 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
+import {
+  AutoMovieGeometryFilmToleranceOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import { PlaygroundPerformance } from "@automovie/gallery/compute";
 import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionEvent,
-  IAutoMovieMotionHumanSegment,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
+  IAutoMovieDeclaration,
+  IAutoMovieHumanInput,
+  IAutoMovieMotionPerformance,
+  IAutoMoviePerformanceReader,
+  IAutoMoviePhysicalShape,
+  IAutoMovieRigidTransform,
+  IAutoMovieSceneCollision,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { type AutoMovieMotionHumanPerformance, AutoMovieMotionHumanVerdicts } from "@automovie/motions";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -31,9 +36,8 @@ const ARM: RegExp = /^(left|right)(UpperArm|LowerArm|Hand|Thumb|Index|Middle|Rin
  * Scenarios:
  *
  * 1. Coat a partner, put on a helmet and sweep: no arm passes into the body
- *    while the props are taken up, by the package's tangle verdict at every
- *    sample (Drake's `MinimumDistanceLowerBoundConstraint` reading of every
- *    pair); a hand moved into the chest must fail the same verdict.
+ *    while the props are taken up, by the compiler's tangle verdict at every
+ *    sample; a hand moved into the chest must fail the same collision check.
  * 2. The jump shot and the layup: the shooter takes the ball up from the
  *    stand and the replanned approach plays; the ball leaves the hand at the
  *    shot's `release` and its flight passes through the authored target, the
@@ -45,7 +49,8 @@ describe("profile pickups before the measured action", () => {
     test(`${name}: no arm passes into the body while the props are taken up`, { timeout: PLAY }, () => {
       const plan = plans.get(name);
       assert.ok(plan?.perform, `${name} is a staged profile case`);
-      clear(plan.perform().film, "a");
+      const performed = plan.perform();
+      clear(performed.source, performed.roots, "a");
     });
 
   const fixtures = profileFixtures();
@@ -55,65 +60,167 @@ describe("profile pickups before the measured action", () => {
       assert.ok(composition, `${name} is a profile fixture`);
       const built = PlaygroundPerformance.prepare(composition);
       assert.ok(built.success, built.success ? undefined : JSON.stringify(built.errors));
-      const { performance } = built.value;
-      clear(performance, "a");
-      const shot = performance.segments("a").find((segment) => segment.name === name);
+      const { performance, source, models } = built.value;
+      clear(
+        source,
+        [...models.values()].map((model) => model.declaration),
+        "a",
+      );
+      const shot = performance.actions.find(
+        ({ performer, action }) => performer === "a" && action === name,
+      );
       assert.ok(shot, `${name} is performed`);
       const target = (composition.performers[0]!.actions.find((action) => action.name === name)!.params as {
         at: IAutoMovieVector3;
       }).at;
       const release: number = cue(shot, "release");
-      const ball = performance.prop("ball");
+      const end: number = performance.interval.end;
       const path: IAutoMovieVector3[] = [];
-      for (let t: number = release; t <= performance.end; t += 1 / RATE) path.push(ball(t).position);
-      path.push(ball(performance.end).position);
+      for (let t: number = release; t <= end; t += 1 / RATE)
+        path.push(propPosition(performance, "ball", t));
+      path.push(propPosition(performance, "ball", end));
       const miss: number = closest(path, target);
-      assert.ok(miss <= AutoMovieCoreFilmTolerance.SITE, `the ball passes ${miss} m from the target`);
-      assert.ok(closest(path, { ...target, x: target.x + 1 }) > AutoMovieCoreFilmTolerance.SITE,
-        "a target a metre aside is read as missed");
+      assert.ok(
+        miss <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+        `the ball passes ${miss} m from the target`,
+      );
+      assert.ok(
+        closest(path, { ...target, x: target.x + 1 }) > AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+        "a target a metre aside is read as missed",
+      );
     });
 });
 
 /** Check that no arm passes into the body during a performer's pickups. */
-function clear(performance: AutoMovieMotionHumanPerformance, subject: string): void {
-  const entries: IAutoMovieMotionHumanSegment[] = performance
-    .segments(subject)
-    .filter(({ name }) => name === "pickUp");
-  assert.ok(entries.length > 0, `${subject} takes something up`);
-  const tangle = AutoMovieMotionHumanVerdicts.prepareTangle(entries[0]!.context.body);
-  const bones = performance.bones(subject);
-  for (const entry of entries) {
-    const steps: number = Math.max(1, Math.ceil((entry.end - entry.offset) * RATE));
-    for (let i: number = steps; i >= 0; --i) {
-      const t: number = i === steps ? entry.end : entry.offset + ((entry.end - entry.offset) * i) / steps;
-      for (const pair of tangle(bones(t)))
-        if (ARM.test(pair.a) || ARM.test(pair.b))
-          assert.ok(pair.depth <= AutoMovieCoreFilmTolerance.SELF, `${pair.a} in ${pair.b} by ${pair.depth} m at ${t} s`);
-    }
-  }
-  const posed: IAutoMovieResolvedBones = bones(cue(entries[0]!, "gripClosed"));
-  for (const side of ["left", "right"] as const)
-    assert.ok(
-      tangle(sunk(posed, side)).some(
-        ({ a, b, depth }) => (a === `${side}Hand` || b === `${side}Hand`) && depth > AutoMovieCoreFilmTolerance.SELF,
-      ),
-      `the tangle verdict sees the ${side} hand in the chest`,
+function clear(
+  source: IAutoMovieMotionPerformance,
+  roots: readonly IAutoMovieDeclaration[],
+  subject: string,
+): void {
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  try {
+    const submitted = compiler.replace(roots);
+    assert.ok(submitted.success, submitted.success ? undefined : JSON.stringify(submitted.errors));
+    const prepared = compiler.motion.prepare(source, {
+      keypoints: [subject],
+      shapes: [subject],
+    });
+    assert.ok(prepared.success, prepared.success ? undefined : JSON.stringify(prepared.errors));
+    const performance: IAutoMoviePerformanceReader = prepared.value;
+    const entries: IAutoMoviePerformanceReader.IAction[] = performance.actions.filter(
+      ({ performer, action }) => performer === subject && action === "pickUp",
     );
+    assert.ok(entries.length > 0, `${subject} takes something up`);
+    const rate = { numerator: RATE, denominator: 1 } as const;
+    for (const entry of entries) {
+      const report = compiler.motion.humanVerdicts(performance, rate, entry.interval);
+      assert.ok(report.success, report.success ? undefined : JSON.stringify(report.errors));
+      const tangleError = report.value.errors?.find((error) => error.axis === "tangle");
+      assert.equal(tangleError, undefined, tangleError?.reason);
+      for (const finding of report.value.findings)
+        if (
+          finding.check === "tangle" &&
+          finding.subject === subject &&
+          finding.where.split("/").some((bone: string): boolean => ARM.test(bone))
+        )
+          assert.ok(
+            finding.value <= AutoMovieGeometryFilmToleranceOperations.FILM_SELF,
+            `${finding.where} by ${finding.value} m at ${finding.time} s`,
+          );
+    }
+
+    // Negative control: moving either hand to the chest's origin must register
+    // penetration beyond the self-contact tolerance through the compiler.
+    const actor = source.performers.find(({ id }) => id === subject);
+    assert.ok(actor && actor.source.type === "spawn" && typeof actor.source.subject !== "string" && actor.source.subject.type === "human");
+    const human: IAutoMovieHumanInput = actor.source.subject;
+    const solids = compiler.model.product(human, { type: "solids" });
+    assert.ok(solids.success, solids.success ? undefined : JSON.stringify(solids.errors));
+    const gripTime: number = cue(entries[0]!, "gripClosed");
+    const sample = performance.read({ filmSecond: gripTime });
+    assert.ok(sample.success, sample.success ? undefined : JSON.stringify(sample.errors));
+    const posed = sample.value.performers.find(({ id }) => id === subject);
+    assert.ok(posed, `${subject} is sampled at gripClosed`);
+    const chest: IAutoMovieRigidTransform = jointFrame(posed, "chest");
+    const chestShapes: readonly IAutoMoviePhysicalShape[] = solids.value.chest ?? [];
+    assert.ok(chestShapes.length > 0, "chest has physical shapes");
+    for (const side of ["left", "right"] as const) {
+      const handBone: "leftHand" | "rightHand" = `${side}Hand`;
+      const handPose: IAutoMovieRigidTransform = jointFrame(posed, handBone);
+      const handShapes: readonly IAutoMoviePhysicalShape[] = solids.value[handBone] ?? [];
+      assert.ok(handShapes.length > 0, `${handBone} has physical shapes`);
+      const parts: IAutoMovieSceneCollision.IPart[] = [
+        ...chestShapes.map((shape: IAutoMoviePhysicalShape, index: number): IAutoMovieSceneCollision.IPart => ({
+          id: `chest/${index}`,
+          geometry: {
+            kind: "shape",
+            basis: "displayed",
+            collider: { body: subject, bone: "chest", shape, pose: chest },
+          },
+        })),
+        ...handShapes.map((shape: IAutoMoviePhysicalShape, index: number): IAutoMovieSceneCollision.IPart => ({
+          id: `${handBone}/${index}`,
+          geometry: {
+            kind: "shape",
+            basis: "displayed",
+            collider: {
+              body: subject,
+              bone: handBone,
+              shape,
+              pose: { position: chest.position, rotation: handPose.rotation },
+            },
+          },
+        })),
+      ];
+      const inspected = compiler.motion.inspection.scene({
+        parts,
+        seconds: gripTime,
+        maxComparisons: 256,
+      });
+      assert.ok(
+        inspected.findings.some(
+          ({ first, second, separation }) =>
+            separation !== null &&
+            -separation > AutoMovieGeometryFilmToleranceOperations.FILM_SELF &&
+            ((first.startsWith("chest/") && second.startsWith(`${handBone}/`)) ||
+              (second.startsWith("chest/") && first.startsWith(`${handBone}/`))),
+        ),
+        `the collision inspection sees the ${side} hand in the chest`,
+      );
+    }
+  } finally {
+    compiler.close();
+  }
 }
 
-/** The bones with one hand moved to the chest's origin. */
-function sunk(bones: IAutoMovieResolvedBones, side: AutoMovieHumanSide): IAutoMovieResolvedBones {
-  const hand: number = AutoMovieCoreBoneIndex[`${side}Hand`];
-  const moved: (IAutoMovieResolvedBone | undefined)[] = [...bones];
-  moved[hand] = { ...bones[hand]!, worldPosition: bones[AutoMovieCoreBoneIndex.chest]!.worldPosition };
-  return moved;
+/** Read a posed performer's world joint frame from a keypoint sample. */
+function jointFrame(
+  performer: IAutoMoviePerformanceReader.ISubject,
+  bone: string,
+): IAutoMovieRigidTransform {
+  const frame = performer.frames.find(
+    (entry) => entry.type === "joint" && entry.performer === performer.id && entry.path.length === 1 && entry.path[0] === bone,
+  );
+  assert.ok(frame, `${performer.id} supplies joint frame ${bone}`);
+  return { position: frame.world.translation, rotation: frame.world.rotation };
 }
 
-/** The film second of a segment's named event. */
-function cue(segment: IAutoMovieMotionHumanSegment, name: string): number {
-  const event: IAutoMovieMotionEvent | undefined = segment.motion.events.find((candidate) => candidate.name === name);
-  assert.ok(event, `${segment.name} supplies ${name}`);
-  return segment.offset + event.time;
+/** Read a prop's world position at one film second. */
+function propPosition(
+  performance: IAutoMoviePerformanceReader,
+  subject: string,
+  filmSecond: number,
+): IAutoMovieVector3 {
+  const reading = performance.prop(subject, { filmSecond });
+  assert.ok(reading.success, reading.success ? undefined : JSON.stringify(reading.errors));
+  return reading.value.position;
+}
+
+/** The film second of an action's named event. */
+function cue(action: IAutoMoviePerformanceReader.IAction, name: string): number {
+  const event = action.events.find((candidate) => candidate.name === name);
+  assert.ok(event, `${action.action} supplies ${name}`);
+  return event.filmSecond;
 }
 
 /** The least distance from a point to a sampled path, between samples too. */
@@ -121,13 +228,13 @@ function closest(path: readonly IAutoMovieVector3[], point: IAutoMovieVector3): 
   let least: number = Infinity;
   for (let i: number = 1; i < path.length; ++i) {
     const a: IAutoMovieVector3 = path[i - 1]!;
-    const chord: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(path[i]!, a);
-    const span: number = AutoMovieCoreVector3.dot(chord, chord);
+    const chord: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(path[i]!, a);
+    const span: number = AutoMovieGeometryVector3.dot(chord, chord);
     const share: number = span === 0
       ? 0
-      : Math.min(1, Math.max(0, AutoMovieCoreVector3.dot(AutoMovieCoreVector3.subtract(point, a), chord) / span));
-    const foot: IAutoMovieVector3 = AutoMovieCoreVector3.add(a, AutoMovieCoreVector3.scale(chord, share));
-    least = Math.min(least, AutoMovieCoreVector3.distance(foot, point));
+      : Math.min(1, Math.max(0, AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.subtract(point, a), chord) / span));
+    const foot: IAutoMovieVector3 = AutoMovieGeometryVector3.add(a, AutoMovieGeometryVector3.scale(chord, share));
+    least = Math.min(least, AutoMovieGeometryVector3.distance(foot, point));
   }
   return least;
 }

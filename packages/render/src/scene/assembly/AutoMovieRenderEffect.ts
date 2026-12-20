@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieCompiledEffect } from "@automovie/interface";
 
 import { buildInstancedEffect as buildInstancedEffectInternal } from "../../internal/formation-instancing/buildInstancedEffect";
@@ -18,6 +19,11 @@ export namespace AutoMovieRenderEffect {
   export function buildInstancedEffect(
     effect: IAutoMovieCompiledEffect,
   ): IAutoMovieRenderEffectViewerObject {
-    return buildInstancedEffectInternal(effect);
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+    try {
+      return buildInstancedEffectInternal(compiler.motion, effect);
+    } finally {
+      compiler.close();
+    }
   }
 }

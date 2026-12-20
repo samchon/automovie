@@ -31,7 +31,7 @@ describe("tickViewerTransport", (): void => {
             placed.push(seconds);
           },
           available: { start: 0, end: 4 },
-          fps: 10,
+          frameRate: { numerator: 10, denominator: 1 },
           now: (): number => wall,
         },
         rate,
@@ -89,6 +89,19 @@ describe("tickViewerTransport", (): void => {
     assert.deepEqual(driven.placed, [2.25]);
     assert.equal(driven.transport.playing, false);
     assert.equal(driven.state.generation, 1);
+  });
+
+  test("holds a fractional-rate frame until the exact off-grid end", (): void => {
+    const driven: IDriven = drive(0, 1);
+    driven.state.options.frameRate = { numerator: 24000, denominator: 1001 };
+    driven.transport.interval = { start: 0, end: 1.02 };
+    driven.elapse(1010);
+    assert(tickViewerTransport(driven.state, driven.transport));
+    assert.equal(driven.transport.seconds, 1.001);
+    driven.elapse(10);
+    assert(tickViewerTransport(driven.state, driven.transport));
+    assert.equal(driven.transport.seconds, 1.02);
+    assert.equal(driven.transport.playing, false);
   });
 
   test("records a producer refusal, pauses and rethrows", (): void => {

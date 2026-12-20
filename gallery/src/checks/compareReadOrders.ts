@@ -1,5 +1,4 @@
-import { AutoMovieCoreRandom } from "@automovie/core";
-
+import { AutoMovieGeometryRandom } from "@automovie/geometry";
 import { sameReading } from "./sameReading";
 
 /**
@@ -103,7 +102,7 @@ function shuffled(forward: readonly number[], seed: string): number[] {
   const first: number | undefined = forward[0];
   const last: number | undefined = forward.at(-1);
   if (first === undefined || last === undefined) return [];
-  const random = AutoMovieCoreRandom.createRandom(AutoMovieCoreRandom.deriveSeed(seed, "read-order"));
+  const random = AutoMovieGeometryRandom.createRandom(AutoMovieGeometryRandom.deriveSeed(seed, "read-order"));
   const order: number[] = [...forward];
   for (let i: number = order.length - 1; i > 0; --i) {
     const j: number = Math.floor(random.float(i) * (i + 1));

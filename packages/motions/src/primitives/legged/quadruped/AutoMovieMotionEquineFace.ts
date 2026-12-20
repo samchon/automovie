@@ -1,150 +1,99 @@
 import type {
   IAutoMovieMotionEquine,
-  IAutoMovieMotionLegged,
-  IAutoMovieMotionMovementLeggedPose,
+  IAutoMovieMotionMovementLeggedAct,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
-import { EQUINE_EARS } from "../../../internal/equine-posture/EQUINE_EARS";
-import { declareEquineAct } from "../../../internal/equine-posture/declareEquineAct";
+import { AutoMovieMotionLegged } from "./AutoMovieMotionLegged";
 
-/**
- * Acts of a halted horse's head: its ears, jaw, lips and muzzle.
- *
- * The ear actions are EquiFACS's (Wathan et al. 2015, PLoS ONE 10:e0131738) and
- * the muzzle's reaches those of the equine social video ethogram (PMC11047489).
- * Amplitudes without a citation are authored.
- */
+/** A halted horse's facial actions, following EquiFACS (Wathan et al. 2015). */
 export namespace AutoMovieMotionEquineFace {
-  /** Carry one or both ears. */
+  /** Local directions for either or both ears. */
+  export type IEars = Partial<Record<"leftEar" | "rightEar", IAutoMovieVector3>>;
+
+  /** Hold the specified ears toward their targets. */
   export function ears(
-    props: IAutoMovieMotionEquine.IEars,
-  ): IAutoMovieMotionMovementLeggedPose {
-    const key: Omit<IAutoMovieMotionLegged.IPoseKey, "time"> = {
-      posture: "stand",
-      directions: aim(props.ears),
-      stop: true,
-    };
-    return declareEquineAct(props, [
-      { ...key, share: 0 },
-      { ...key, share: 1 },
-    ]);
+    props: AutoMovieMotionLegged.IAct & { ears: IEars },
+  ): IAutoMovieMotionMovementLeggedAct {
+    return hold(props, { posture: "stand", directions: props.ears, stop: true });
   }
 
-  /**
-   * Chew 6 degrees at 47.1 chews a minute, a grazing horse's rate (Taylor,
-   * Lancaster and Ellis 2025, Animals 15:2273, Table 1), hold the jaw open 15
-   * degrees, or open it 35 in a yawn.
-   */
+  /** Open through the stated angle. For chewing, oscillate from closed to open. */
   export function jaw(
-    props: IAutoMovieMotionEquine.IJaw,
-  ): IAutoMovieMotionMovementLeggedPose {
-    const open: number =
-      props.action === "chew" ? 3 : props.action === "open" ? 15 : 35;
-    const key: Omit<IAutoMovieMotionLegged.IPoseKey, "time"> = {
-      posture: "stand",
-      turns: { jaw: [open, 0, 0] },
-      stop: true,
+    props: AutoMovieMotionLegged.IAct & { degrees: number } & (
+      | { action: "chew"; perMinute: number }
+      | { action: "open" | "yawn" }
+    ),
+  ): IAutoMovieMotionMovementLeggedAct {
+    const angle: number = props.action === "chew" ? props.degrees / 2 : props.degrees;
+    const key: IAutoMovieMotionMovementLeggedAct.IPose = {
+      posture: "stand", turns: { jaw: [angle, 0, 0] }, stop: true,
     };
-    return AutoMovieMotionCompiler.leggedPose(props, {
+    if (props.action !== "chew") return hold(props, key);
+    return AutoMovieMotionLegged.act(props, {
       type: "keyed",
-      keys: [
-        { ...key, share: 0 },
-        { ...key, share: 1 },
-      ],
-      ...(props.action === "chew"
-        ? {
-            shakes: [
-              {
-                window: "hold",
-                links: ["jaw"],
-                axis: "x",
-                rate: 47.1 / 60,
-                amplitude: 3,
-              },
-            ],
-          }
-        : {}),
+      keys: [{ ...key, share: 0 }, { ...key, share: 1 }],
+      shakes: [{
+        window: "hold", links: ["jaw"], axis: "x",
+        rate: props.perMinute / 60, amplitude: angle,
+      }],
     });
   }
 
-  /**
-   * Curl the upper lip 45 degrees up as in the flehmen (EquiFACS AU10), or let
-   * the lower lip hang with the jaw 4 degrees open as in a doze.
-   */
+  /** Curl the upper lip or slacken the lower jaw. */
   export function lip(
-    props: IAutoMovieMotionEquine.ILip,
-  ): IAutoMovieMotionMovementLeggedPose {
-    const key: Omit<IAutoMovieMotionLegged.IPoseKey, "time"> = {
+    props: AutoMovieMotionLegged.IAct & Pick<IAutoMovieMotionEquine.ILip, "action"> & {
+      degrees: number;
+    },
+  ): IAutoMovieMotionMovementLeggedAct {
+    return hold(props, {
       posture: "stand",
-      turns:
-        props.action === "curl" ? { lip: [-45, 0, 0] } : { jaw: [4, 0, 0] },
+      turns: props.action === "curl"
+        ? { lip: [-props.degrees, 0, 0] }
+        : { jaw: [props.degrees, 0, 0] },
       stop: true,
-    };
-    return declareEquineAct(props, [
-      { ...key, share: 0 },
-      { ...key, share: 1 },
-    ]);
+    });
   }
 
-  /**
-   * Bring the muzzle to a point: to sniff at a distance, or to greet, graze, eat
-   * hay, drink, rub, groom, bite or suckle on the surface itself.
-   *
-   * A foal suckles at the udder, 0.15 m below the mare's barrel three tenths of
-   * her trunk from its rear end: authored.
-   */
+  /** Reach a world point with the muzzle. */
   export function muzzle(
-    props: IAutoMovieMotionEquine.IMuzzle,
-  ): IAutoMovieMotionMovementLeggedPose {
-    const key: Omit<IAutoMovieMotionLegged.IPoseKey, "time"> = {
+    props: AutoMovieMotionLegged.IAct & { point: IAutoMovieVector3 },
+  ): IAutoMovieMotionMovementLeggedAct {
+    return hold(props, {
       posture: "stand",
       reaches: [{ effector: "muzzle", point: props.point, frame: "world" }],
       stop: true,
-    };
-    return declareEquineAct(props, [
-      { ...key, share: 0 },
-      { ...key, share: 1 },
-    ]);
+    });
   }
 
-  /** Threaten: pin both ears back with the head turned on the other horse. */
+  /** Pin the ears and turn the neck and head toward the other horse. */
   export function threaten(
-    props: IAutoMovieMotionEquine.IThreat,
-  ): IAutoMovieMotionMovementLeggedPose {
-    const key: Omit<IAutoMovieMotionLegged.IPoseKey, "time"> = {
-      posture: "stand",
-      directions: aim({ left: "pinned", right: "pinned" }),
-      turns: props.turns,
-      stop: true,
-    };
-    return declareEquineAct(props, [
+    props: IThreat,
+  ): IAutoMovieMotionMovementLeggedAct {
+    return hold(props, {
+      posture: "stand", directions: props.pinned, turns: props.turns, stop: true,
+    });
+  }
+
+  /** A threat timed from the other horse's response cue. */
+  export function respond(
+    props: Omit<IThreat, "start"> & { cue: number; latency: number },
+  ): IAutoMovieMotionMovementLeggedAct {
+    return threaten({ ...props, start: props.cue + props.latency });
+  }
+
+  export interface IThreat extends AutoMovieMotionLegged.IAct {
+    turns: IAutoMovieMotionEquine.IThreat["turns"];
+    pinned: Required<IEars>;
+  }
+
+  function hold(
+    props: AutoMovieMotionLegged.IAct,
+    key: IAutoMovieMotionMovementLeggedAct.IPose,
+  ): IAutoMovieMotionMovementLeggedAct {
+    return AutoMovieMotionLegged.keyed(props, [
       { ...key, share: 0 },
       { ...key, share: 1 },
     ]);
-  }
-
-  /**
-   * Answer a bite, strike or kick once it is over: threaten the attacker for 1.2
-   * seconds, 0.2 of them entering and 0.2 leaving.
-   */
-  export function respond(
-    props: Omit<IAutoMovieMotionEquine.IThreat, "entry" | "hold" | "exit">,
-  ): IAutoMovieMotionMovementLeggedPose {
-    return threaten({ ...props, entry: 0.2, hold: 0.8, exit: 0.2 });
-  }
-
-  /** State each carried ear's direction under its link's name. */
-  function aim(
-    ears: IAutoMovieMotionEquine.IEars["ears"],
-  ): Record<string, IAutoMovieVector3> {
-    const { left, right } = ears;
-    return {
-      ...(left === undefined ? {} : { leftEar: EQUINE_EARS[left] }),
-      ...(right === undefined
-        ? {}
-        : { rightEar: { ...EQUINE_EARS[right], x: -EQUINE_EARS[right].x } }),
-    };
   }
 }

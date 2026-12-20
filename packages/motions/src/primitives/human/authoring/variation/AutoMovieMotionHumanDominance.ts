@@ -1,40 +1,23 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDominance,
 } from "@automovie/interface";
 
-/**
- * The limb an action performs with when its author names none: the
- * performer's dominant hand or foot (`IAutoMovieMotionHumanPerformer.dominance`),
- * which the performance resolves once per performer onto the action's context.
- *
- * A law reads its default side here instead of writing `"right"`, so a
- * left-handed character keeps the same hand from action to action and shot to
- * shot. A side the author names keeps precedence. A law that defaults a
- * partner's limb passes that partner's reader (`context.performer(subject)`),
- * which carries the partner's own dominance, so both partners' laws agree. A
- * side a later stage needs, such as a played demand's, is read here once, at
- * the preparation that has the context, and handed down resolved. Dominance only mirrors which
- * limb performs; it changes no outcome, target or contact.
- *
- * No refusal; skill and seed change nothing here.
- *
- * @example
- *   const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
- *     context,
- *     context.params.side,
- *   );
- */
+/** Choose a side from an explicitly authored preference for the performer. */
 export namespace AutoMovieMotionHumanDominance {
+  /** Authored hand and foot preferences on the selected role. */
+  export interface IRole {
+    readonly dominance: IAutoMovieMotionHumanDominance;
+  }
+
   /**
-   * The performer's dominant hand and foot, as the performance resolved them.
+   * The performer's dominant hand and foot, as authored.
    *
-   * @param context The action's context, or a partner's reader.
+   * @param context The role whose authored preference applies.
    * @returns The dominance.
    */
   export function of(
-    context: Pick<IAutoMovieMotionHumanActionContext, "dominance">,
+    context: IRole,
   ): IAutoMovieMotionHumanDominance {
     return context.dominance;
   }
@@ -42,12 +25,12 @@ export namespace AutoMovieMotionHumanDominance {
   /**
    * The hand an action performs with: the named one, else the dominant hand.
    *
-   * @param context The action's context, or a partner's reader.
+   * @param context The role whose authored preference applies.
    * @param named The side the author named; none when absent.
    * @returns The side.
    */
   export function hand(
-    context: Pick<IAutoMovieMotionHumanActionContext, "dominance">,
+    context: IRole,
     named?: AutoMovieHumanSide,
   ): AutoMovieHumanSide {
     return named ?? of(context).hand;
@@ -57,12 +40,12 @@ export namespace AutoMovieMotionHumanDominance {
    * The foot an action performs or leads with: the named one, else the
    * dominant foot.
    *
-   * @param context The action's context, or a partner's reader.
+   * @param context The role whose authored preference applies.
    * @param named The side the author named; none when absent.
    * @returns The side.
    */
   export function foot(
-    context: Pick<IAutoMovieMotionHumanActionContext, "dominance">,
+    context: IRole,
     named?: AutoMovieHumanSide,
   ): AutoMovieHumanSide {
     return named ?? of(context).foot;

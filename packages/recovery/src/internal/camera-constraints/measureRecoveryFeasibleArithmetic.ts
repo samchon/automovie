@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryFeasibleArithmetic,
   IAutoMovieSimplexAtom,
@@ -14,10 +14,10 @@ export function measureRecoveryFeasibleArithmetic(
   solution: IAutoMovieSimplexMinimum,
 ): IAutoMovieRecoveryFeasibleArithmetic {
   function up(value: number): number {
-    return AutoMovieCoreMath.adjacentFloat64(value, true);
+    return AutoMovieGeometryMath.adjacentFloat64(value, true);
   }
   function down(value: number): number {
-    return AutoMovieCoreMath.adjacentFloat64(value, false);
+    return AutoMovieGeometryMath.adjacentFloat64(value, false);
   }
   function gamma(operations: number): number {
     const product: number = up(operations * (Number.EPSILON / 2));

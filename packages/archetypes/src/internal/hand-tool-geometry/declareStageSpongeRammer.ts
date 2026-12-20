@@ -1,11 +1,10 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStageSpongeRammer } from "../../models/props/equipment/AutoMovieArchetypeStageSpongeRammer";
-import { combine } from "../model-laws/combine";
 import { FIELD_IMPLEMENTS_ASH } from "./FIELD_IMPLEMENTS_ASH";
 import { FIELD_IMPLEMENTS_HEAD_WOODS } from "./FIELD_IMPLEMENTS_HEAD_WOODS";
 import { FIELD_IMPLEMENTS_SPONGE_RAMMER } from "./FIELD_IMPLEMENTS_SPONGE_RAMMER";
@@ -18,49 +17,34 @@ import { declareStageFieldImplement } from "./declareStageFieldImplement";
  * volume and density. The sponge's head lies undrawn inside the wool.
  */
 export function declareStageSpongeRammer(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeStageSpongeRammer.Dimension,
-    object
-  >,
-  id: string | undefined,
+  params: AutoMovieArchetypeStageSpongeRammer.IParams,
+  draw: IAutoMovieModelDraw<LongImplementDrawDimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStageSpongeRammer.Affordance,
-  AutoMovieArchetypeStageSpongeRammer.Dimension
+  LongImplementDrawDimension
 > {
-  const values = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeStageSpongeRammer.Dimension, number>
-  >;
-  const { mass } = values;
+  const length = { dimension: "length" } as const;
+  const mass = { dimension: "mass" } as const;
   const { rammer, rammerDiameter, sponge, spongeDiameter, loops, wool } =
     FIELD_IMPLEMENTS_SPONGE_RAMMER;
   const staff: IStageImplementRod = {
     id: "staff",
     color: "#c8a874",
     density: FIELD_IMPLEMENTS_ASH,
-    radius: AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor: 0.5, powers: { shaftDiameter: 1 } }] },
-      values,
-    ),
-    height: AutoMovieCoreModelCompiler.derive(
-      {
-        terms: [
-          { factor: 1, powers: { length: 1 } },
-          { factor: -rammer - sponge },
-        ],
-      },
-      values,
-    ),
+    radius: { operator: "*", left: 0.5, right: { dimension: "shaftDiameter" } },
+    height: { operator: "-", left: length, right: rammer + sponge },
   };
   const implement = declareStageFieldImplement({
-    id,
+    id: params.id,
+    location: params.location,
     name: "spongeRammer",
-    dimensions,
+    draw,
     rods: [
       {
         id: "rammer",
         color: "#c8a874",
         density: FIELD_IMPLEMENTS_HEAD_WOODS.rammer,
-        radius: combine([0.5, rammerDiameter]),
+        radius: rammerDiameter / 2,
         height: rammer,
       },
       staff,
@@ -68,7 +52,7 @@ export function declareStageSpongeRammer(
         id: "sponge",
         color: "#3b3631",
         mass: wool,
-        radius: combine([0.5, spongeDiameter], [1, loops]),
+        radius: spongeDiameter / 2 + loops,
         height: sponge,
       },
     ],
@@ -88,7 +72,7 @@ export function declareStageSpongeRammer(
         density: FIELD_IMPLEMENTS_HEAD_WOODS.sponge,
         shape: {
           type: "cylinder",
-          radius: combine([0.5, spongeDiameter]),
+          radius: spongeDiameter / 2,
           height: sponge,
         },
       },

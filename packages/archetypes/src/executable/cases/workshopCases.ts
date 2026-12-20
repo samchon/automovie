@@ -1,3 +1,8 @@
+import { WEARABLE_INPUTS } from "./internal/WEARABLE_INPUTS";
+import { CARE_INPUTS } from "./internal/CARE_INPUTS";
+import { FISHING_INPUTS } from "./internal/FISHING_INPUTS";
+import { LONG_TOOL_INPUTS } from "./internal/LONG_TOOL_INPUTS";
+import { TOOL_INPUTS } from "./internal/TOOL_INPUTS";
 import { AutoMovieArchetypeHat } from "../../models/props/equipment/AutoMovieArchetypeHat";
 import { AutoMovieArchetypeInfant } from "../../models/props/equipment/AutoMovieArchetypeInfant";
 import { AutoMovieArchetypePotteryWheel } from "../../models/props/household/AutoMovieArchetypePotteryWheel";
@@ -60,7 +65,17 @@ function tops(part: string, dimension: string): IArchetypePromise {
 /** The facts that make each tool, hat and carried infant right. */
 export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
   "workshop-garden-rake": {
-    create: () => AutoMovieArchetypeRake.create(),
+    create: () =>
+      AutoMovieArchetypeRake.create({
+        location: {
+          file: "src/executable/cases/workshopCases.ts",
+          line: 69,
+          column: 7,
+        },
+        length: 1.52,
+        width: 0.36,
+        mass: 1.25,
+      }),
     promises: [
       RESTING,
       spans("y", "length"),
@@ -80,7 +95,18 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "workshop-hoe": {
-    create: () => AutoMovieArchetypeRake.create({ kind: "hoe" }),
+    create: () =>
+      AutoMovieArchetypeRake.create({
+        location: {
+          file: "src/executable/cases/workshopCases.ts",
+          line: 100,
+          column: 7,
+        },
+        kind: "hoe",
+        length: 1.52,
+        width: 0.36,
+        mass: 1.25,
+      }),
     promises: [
       // The blade hangs below the head it rests on.
       tops("handle", "length"),
@@ -88,7 +114,7 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "workshop-mop": {
-    create: () => AutoMovieArchetypeMop.create(),
+    create: () => AutoMovieArchetypeMop.create(LONG_TOOL_INPUTS.mop, 1),
     promises: [
       RESTING,
       spans("y", "length"),
@@ -106,7 +132,7 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "workshop-screwdriver": {
-    create: () => AutoMovieArchetypeScrewdriver.create(),
+    create: () => AutoMovieArchetypeScrewdriver.create({ location: { file: "src/executable/cases/workshopCases.ts", line: 110, column: 19 },  ...TOOL_INPUTS.screwdriver }, 1),
     promises: [
       RESTING,
       spans("y", "length"),
@@ -141,7 +167,7 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "workshop-hand-saw": {
-    create: () => AutoMovieArchetypeHandSaw.create(),
+    create: () => AutoMovieArchetypeHandSaw.create({ location: { file: "src/executable/cases/workshopCases.ts", line: 145, column: 19 },  ...TOOL_INPUTS.saw }, 1),
     promises: [
       tops("blade", "length"),
       spans("y", "blade", ["blade"]),
@@ -205,7 +231,7 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "workshop-hat": {
-    create: () => AutoMovieArchetypeHat.create(),
+    create: () => AutoMovieArchetypeHat.create({ location: { file: "src/executable/cases/workshopCases.ts", line: 213, column: 19 },  ...WEARABLE_INPUTS.hat }, 1),
     promises: [
       RESTING,
       spans("y", "height"),
@@ -214,14 +240,25 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "workshop-pottery-wheel": {
-    create: () => ({
-      success: true,
-      value: AutoMovieArchetypePotteryWheel.create(),
-    }),
+    create: () =>
+      AutoMovieArchetypePotteryWheel.create({
+        location: {
+          file: "src/executable/cases/workshopCases.ts",
+          line: 239,
+          column: 7,
+        },
+      }),
     promises: [RESTING, tops("head", "height")],
   },
   "workshop-folding-knife": {
-    create: () => AutoMovieArchetypeFoldingKnife.create(),
+    create: () =>
+      AutoMovieArchetypeFoldingKnife.create({
+        location: {
+          file: "src/executable/cases/workshopCases.ts",
+          line: 253,
+          column: 7,
+        },
+      }),
     promises: [
       {
         name: "the blade hinge turns through its full 180 degrees",
@@ -238,7 +275,7 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "workshop-forest-axe": {
-    create: () => AutoMovieArchetypeForestAxe.create({}, 2),
+    create: () => AutoMovieArchetypeForestAxe.create({ location: { file: "src/executable/cases/workshopCases.ts", line: 242, column: 19 },  pollInset: 0.02 }, 2),
     promises: [
       RESTING,
       spans("y", "length"),
@@ -251,11 +288,11 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "workshop-long-tool-broom": {
-    create: () => AutoMovieArchetypeLongTool.create({ kind: "broom" }, 1),
+    create: () => AutoMovieArchetypeLongTool.create(LONG_TOOL_INPUTS.broom, 1),
     promises: [RESTING, spans("y", "length")],
   },
   "workshop-shaving-razor": {
-    create: () => AutoMovieArchetypeShavingRazor.create({ model: "edwinJagger" }),
+    create: () => AutoMovieArchetypeShavingRazor.create({ location: { file: "src/executable/cases/workshopCases.ts", line: 262, column: 19 }, ...CARE_INPUTS.razor, model: "edwinJagger" }),
     promises: [
       spans("z", "length"),
       {
@@ -279,7 +316,7 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "workshop-spinning-rod": {
-    create: () => AutoMovieArchetypeSpinningRod.create({}, 2),
+    create: () => AutoMovieArchetypeSpinningRod.create(FISHING_INPUTS.rod, 2),
     promises: [
       RESTING,
       spans("y", "length"),
@@ -309,7 +346,10 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "workshop-stage-hammer-prop": {
-    create: () => AutoMovieArchetypeStageHammerProp.create({ height: 1.2 }, 1),
+    create: () => AutoMovieArchetypeStageHammerProp.create({
+      location: { file: "src/executable/cases/workshopCases.ts", line: 317, column: 19 },
+      height: 1.2, mass: 0.2,
+    }, 1),
     promises: [
       RESTING,
       spans("y", "height"),
@@ -322,11 +362,11 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "workshop-tool-dispatch-hammer": {
-    create: () => AutoMovieArchetypeTool.create({ kind: "hammer" }, 1),
+    create: () => AutoMovieArchetypeTool.create({ location: { file: "src/executable/cases/workshopCases.ts", line: 326, column: 19 },  ...TOOL_INPUTS.hammer }, 1),
     promises: [RESTING, spans("y", "length")],
   },
   "workshop-swaddled-infant": {
-    create: () => AutoMovieArchetypeInfant.create(),
+    create: () => AutoMovieArchetypeInfant.create({ location: { file: "src/executable/cases/workshopCases.ts", line: 335, column: 19 }, length: 0.46, head: 0.12, width: 0.14, depth: 0.12, mass: 4, headMass: 1 }),
     promises: [
       RESTING,
       spans("y", "length"),

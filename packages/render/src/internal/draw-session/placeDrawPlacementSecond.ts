@@ -9,7 +9,6 @@ import type {
 import { clearDialogueMouthRecord } from "../dialogue-audio/clearDialogueMouthRecord";
 import { markInspectionTrails } from "../inspection-identity/markInspectionTrails";
 import type { IDrawPlacement } from "./IDrawPlacement";
-import type { IPlanDrawPictureResult } from "./IPlanDrawPictureResult";
 import { placeDrawLayer } from "./placeDrawLayer";
 import { planDrawPicture } from "./planDrawPicture";
 import { prepareDrawPlacementMarks } from "./prepareDrawPlacementMarks";
@@ -29,7 +28,7 @@ export async function placeDrawPlacementSecond(
   placement: IDrawPlacement,
   request: IAutoMovieInspectionRequest,
   seconds: number,
-  preparedPlacement: IPlanDrawPictureResult["placed"] | undefined,
+  preparedPlacement: Pick<IAutoMoviePlaybackLayer, "entry" | "shot"> | null | undefined,
   onPlaced?: (
     placed: Pick<IAutoMoviePlaybackLayer, "entry" | "shot"> | null,
     clearMouths: () => void,
@@ -40,7 +39,7 @@ export async function placeDrawPlacementSecond(
   const { name, scene }: IDrawPlacement = placement;
   const readMarks: ReturnType<typeof prepareDrawPlacementMarks> =
     prepareDrawPlacementMarks(placement, request);
-  const placed: IPlanDrawPictureResult["placed"] =
+  const placed: Pick<IAutoMoviePlaybackLayer, "entry" | "shot"> | null =
     preparedPlacement === undefined
       ? planDrawPicture(name, scene, seconds).placed
       : preparedPlacement;

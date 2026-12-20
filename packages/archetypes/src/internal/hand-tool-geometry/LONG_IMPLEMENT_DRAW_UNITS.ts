@@ -11,6 +11,7 @@ export const LONG_IMPLEMENT_DRAW_UNITS: Readonly<
   length: "m",
   shaftDiameter: "m",
   edge: "m",
+  pollInset: "m",
   headLength: "m",
   headMass: "kg",
   pouchLength: "m",
@@ -18,5 +19,9 @@ export const LONG_IMPLEMENT_DRAW_UNITS: Readonly<
   width: "m",
   spurSetback: "m",
   gripSetback: "m",
+  loop: "m",
+  knot: "m",
+  thickness: "m",
+  crossbar: "m",
   mass: "kg",
 };

@@ -1,50 +1,46 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCellFront } from "../../models/architecture/building/AutoMovieArchetypeCellFront";
 import { CELL_FRONT_ESTIMATES } from "./CELL_FRONT_ESTIMATES";
 
+type Dimension = AutoMovieArchetypeCellFront.Dimension;
+type Quantity =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
+
 /**
  * Upright round bars `spacing` apart, as many as fit across the cell, with flat
  * bars behind them every `brace` up to the ceiling.
  */
 export function declareCellFront(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeCellFront.Dimension,
-    object
-  >,
+  location: IAutoMovieCompilerLocation,
   width: number,
   id: string | undefined,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeCellFront.Affordance,
-  AutoMovieArchetypeCellFront.Dimension
-> {
-  const { height, diameter, spacing, brace, flat, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeCellFront.Dimension, number>
-    >;
-  const law = (
-    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
-  ): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms },
-      { width, height, diameter, brace },
-    );
-  const radius: number = law([{ factor: 0.5, powers: { diameter: 1 } }]);
+  draw: IAutoMovieModelDraw<Dimension>,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeCellFront.Affordance, Dimension> {
+  const height: Quantity = { dimension: "height" };
+  const diameter: Quantity = { dimension: "diameter" };
+  const spacing: Quantity = { dimension: "spacing" };
+  const brace: Quantity = { dimension: "brace" };
+  const flat: Quantity = { dimension: "flat" };
+  const mass: Quantity = { dimension: "mass" };
+  const radius: Quantity = { operator: "*", left: diameter, right: 0.5 };
   // The flat bars stand against the back of the round bars.
-  const back: number = law([{ factor: -0.5, powers: { diameter: 1 } }]);
+  const back: Quantity = { operator: "*", left: diameter, right: -0.5 };
   const color: string = "#5d6166";
   // From the plane of the first bar's outer face to that of the last's.
   const face = (
     copy: "first" | "last",
     x: "min" | "max",
     toward: 1 | -1,
-  ): IAutoMovieModelAnchor => ({
+  ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension> => ({
     part: null,
     cast: {
       from: { part: null, offset: { z: back } },
@@ -52,18 +48,22 @@ export function declareCellFront(
       stop: { plane: { part: "bar", copy, align: { x }, turn: { z: 90 } } },
     },
   });
-  const bar: IAutoMovieModelElement = {
-    id: "bar",
-    color,
-    surface: "steel",
-    shape: {
-      type: "strut",
-      radius,
-      from: { part: null },
-      to: { part: null, offset: { y: height } },
-    },
-  };
-  const crossbar: IAutoMovieModelElement = {
+  const bar: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> =
+    {
+      id: "bar",
+      color,
+      surface: "steel",
+      shape: {
+        type: "strut",
+        radius,
+        from: { part: null },
+        to: { part: null, offset: { y: height } },
+      },
+    };
+  const crossbar: IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelElement,
+    Dimension
+  > = {
     id: "flat",
     color,
     surface: "steel",
@@ -78,9 +78,11 @@ export function declareCellFront(
     },
   };
   return {
-    id,
+    type: "model",
+    location,
+    id: id ?? "cellFront",
     name: "cell front",
-    dimensions,
+    draw,
     parts: [bar, crossbar],
     repeats: [
       {
@@ -90,10 +92,7 @@ export function declareCellFront(
           type: "line",
           along: "x",
           align: "center",
-          length: law([
-            { factor: 1, powers: { width: 1 } },
-            { factor: -1, powers: { diameter: 1 } },
-          ]),
+          length: { operator: "-", left: width, right: diameter },
         },
         spacing,
         first: 1,
@@ -126,10 +125,7 @@ export function declareCellFront(
           type: "line",
           along: "y",
           align: "min",
-          length: law([
-            { factor: 1, powers: { height: 1 } },
-            { factor: -1, powers: { brace: 1 } },
-          ]),
+          length: { operator: "-", left: height, right: brace },
           space: "start",
         },
         spacing: brace,

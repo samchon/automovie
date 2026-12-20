@@ -1,0 +1,201 @@
+import {
+  AutoMovieGeometryMotionSampling,
+  AutoMovieGeometryPhysics,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryTransform as Transform,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieEnvironmentCollisionShape as Shape,
+  IAutoMovieCompilerFinding,
+  IAutoMovieMotionMoved as Moved,
+  IAutoMovieMotionTrack,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform as Frame,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
+
+import type { prepareHumanTracks } from "../human-action/prepareHumanTracks";
+import type { ApplyGoals } from "../human-action/ApplyGoals";
+import { type IRig, rigSite } from "./retainedRigs";
+import { prepareProgramTrack } from "../program/prepareProgramTrack";
+import type { IPlacedTrack } from "./IPlacedTrack";
+import { prepareLeggedSurfaces } from "./prepareLeggedSurfaces";
+import { readPhysicalShape } from "./readPhysicalShape";
+
+const zero: Vector = { x: 0, y: 0, z: 0 };
+
+function spin(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): Vector {
+  const q = Q.multiply(b, Q.inverse(a));
+  const length = Math.hypot(q.x, q.y, q.z);
+  if (!length) return zero;
+  const turn = 2 * Math.atan2(length, Math.abs(q.w));
+  return V.scale(q, (q.w < 0 ? -turn : turn) / length);
+}
+
+function channel(item: IPlacedTrack) {
+  const { command, start, end } = item;
+  const track: IAutoMovieMotionTrack = prepareProgramTrack(command, start, end)!;
+  const delta = track.type === "position" ? V.subtract(track.at(end), track.at(start))
+    : track.type === "transform" ? V.subtract(track.at(end).position, track.at(start).position) : zero;
+  const angle = track.type === "rotation" ? spin(track.at(start), track.at(end))
+    : track.type === "transform" ? spin(track.at(start).rotation, track.at(end).rotation) : zero;
+  const jerk = command.type === "curve" && command.shape === "minimumJerk"
+    ? AutoMovieGeometryMotionSampling.prepareMinimumJerk() : null;
+  const duration = end - start;
+  const rate = (time: number): number => duration === 0 || command.type === "hold" ? 0 :
+    (jerk ? jerk.rate((time - start) / duration) : 1) / duration;
+  // The symmetric quintic velocity 30 u² (1-u)² peaks at u = 1/2.
+  const peak = duration === 0 || command.type === "hold" ? 0 : (jerk ? jerk.rate(0.5) : 1) / duration;
+  return { ...item, track, delta, angle, rate, speed: V.length(delta) * peak, spin: V.length(angle) * peak };
+}
+
+export function prepareRootTracks(
+  subject: Reader.ISubject,
+  shapes: readonly Shape[],
+  tracks: readonly IPlacedTrack[],
+  interval: Reader["interval"],
+  movements: readonly { body: Moved.IBody; stop: number; action?: string }[] = [],
+  rig?: IRig,
+  animation?: NonNullable<ReturnType<typeof prepareHumanTracks>["value"]>,
+) {
+  const rows = tracks.filter((row) => row.performer === subject.id).map(channel);
+  const surfaces = subject.surfaces.length && movements.some(({ body }) => body.skin)
+    ? prepareLeggedSurfaces(subject) : undefined;
+  const local = Rigid.prepareRelative(subject.root);
+  const solids = shapes.filter((shape) => shape.entryId === subject.id).map((shape) => {
+    const physical = readPhysicalShape(shape);
+    const anchor = rig?.human && subject.bones && shape.partId ? rigSite(rig, subject.bones, shape.partId) : undefined;
+    const relative = local(shape.frame);
+    return { shape, frame: anchor ? Rigid.prepareRelative(anchor)(relative) : relative,
+      carrier: anchor ? shape.partId : null, bounds: physical ?
+      AutoMovieGeometryPhysics.preparePhysicalShapeBounds(physical) : null };
+  });
+  const frames = subject.frames.map(({ world, ...frame }) => ({
+    frame, scale: world.scale, relative: local({ position: world.translation, rotation: world.rotation }),
+  }));
+  function movement(time: number, left: boolean) {
+    for (let i = movements.length - 1; i >= 0; i--) {
+      const row = movements[i]!;
+      if (row.body.start < time || (row.body.start === time && !left)) return row;
+    }
+    return undefined;
+  }
+  function pose(time: number, left: boolean) {
+    let position: Vector = subject.root.position;
+    let rotation: IAutoMovieQuaternion = subject.root.rotation;
+    let velocity: Vector = zero;
+    let angularVelocity: Vector = zero;
+    const travel: Reader.ITravel[] = subject.travel.map((channel) => ({ ...channel, rate: 0 }));
+    const entity = movement(time, left);
+    if (entity) {
+      const { body, stop } = entity;
+      const t = Math.min(time, stop);
+      const state = body.pose(t);
+      position = state.root.position;
+      rotation = state.root.rotation;
+      const sample = body.rate(t);
+      if (sample && (time < stop || (left && time === stop))) {
+        velocity = sample.velocity;
+        angularVelocity = sample.angularVelocity;
+      }
+      for (const { bone, joint } of body.entity?.rig.bones ?? []) {
+        const value = state.travels[bone];
+        if (value === undefined) continue;
+        travel.push({ joint: bone, channel: bone, value, rate: null,
+          unit: joint.type === "prismatic" ? "m" : "deg", driven: "coupling" in joint && !!joint.coupling });
+      }
+    }
+    for (const row of rows) {
+      if (entity && row.start < entity.body.start) continue;
+      if (row.start > time || (row.start === time && left)) break;
+      const { track } = row;
+      const t = Math.min(time, row.stop);
+      const rate = time < row.stop || (left && time === row.stop) ? row.rate(t) : 0;
+      if (track.type === "transform" || track.type === "position") {
+        position = track.type === "transform" ? track.at(t).position : track.at(t);
+        velocity = V.scale(row.delta, rate);
+      }
+      if (track.type === "transform" || track.type === "rotation") {
+        rotation = track.type === "transform" ? track.at(t).rotation : track.at(t);
+        angularVelocity = V.scale(row.angle, rate);
+      }
+      if (track.type === "scalar" && (track.channel.unit === "metres" || track.channel.unit === "degrees")) {
+        const index = travel.findIndex((item) => item.joint === track.channel.name);
+        travel[index < 0 ? travel.length : index] = {
+          joint: track.channel.name, channel: track.channel.name,
+          unit: track.channel.unit === "metres" ? "m" : "deg",
+          value: track.at(t), rate: (track.at(track.end) - track.at(track.start)) * rate, driven: false,
+        };
+      }
+    }
+    const keys = animation?.animated ? animation.at(time, left) : undefined;
+    if (keys?.route) {
+      position = keys.route.root.position;
+      rotation = keys.route.root.rotation;
+      velocity = keys.route.velocity ?? zero;
+      angularVelocity = keys.route.angularVelocity;
+    } else if (keys?.pose?.frame) {
+      position = keys.pose.frame.position;
+      rotation = keys.pose.frame.rotation;
+      velocity = keys.pose.velocity!;
+      angularVelocity = keys.pose.angularVelocity!;
+    }
+    return { root: { position, rotation }, velocity, angularVelocity, travel,
+      unknownVelocity: keys?.route?.velocity === null, errors: keys?.errors ?? [],
+      limbs: keys?.limbs ?? subject.limbs,
+      motion: keys?.motion ?? subject.motion, bones: keys?.bones ?? subject.bones };
+  }
+  function sample({ filmSecond, side }: Reader.IInstant, offset?: Vector, apply?: ApplyGoals): { subject: Reader.ISubject; shapes: Shape[]; errors?: IAutoMovieCompilerFinding[] } {
+    const { errors, unknownVelocity, ...state } = pose(filmSecond, side === "left");
+    const entity = movement(filmSecond, side === "left");
+    const other = !side && filmSecond > interval.start && filmSecond < interval.end &&
+      (animation?.groupMotion?.times.includes(filmSecond) || rows.some((r) => r.start === filmSecond || r.stop === filmSecond) ||
+        movements.some((r) => r.body.start === filmSecond || r.stop === filmSecond)) ? pose(filmSecond, true) : null;
+    const discontinuous = other && (!V.equals(other.root.position, state.root.position) ||
+      Q.angle(other.root.rotation, state.root.rotation) !== 0);
+    if (offset) state.root = { ...state.root, position: V.add(state.root.position, offset) };
+    let carried: Reader.ISubject | undefined;
+    if (apply) {
+      const fitted = apply({ filmSecond, side }, { ...subject, ...state });
+      if (!fitted.success) errors.push(...fitted.errors);
+      if (fitted.value.root !== state.root) {
+        carried = fitted.value;
+        state.root = carried.root;
+      }
+      state.motion = fitted.value.motion;
+      state.bones = fitted.value.bones;
+      state.limbs = fitted.value.limbs;
+    }
+    const world = Rigid.prepareCompose(state.root);
+    const value: Reader.ISubject = {
+      ...subject, ...state,
+      surfaces: surfaces && entity?.body.skin
+        ? surfaces(entity.body.skin(Math.min(filmSecond, entity.stop))) : subject.surfaces,
+      velocity: carried ? carried.velocity : unknownVelocity || discontinuous || (other && !V.equals(other.velocity, state.velocity)) ? null : state.velocity,
+      angularVelocity: carried ? carried.angularVelocity : discontinuous || (other && !V.equals(other.angularVelocity, state.angularVelocity))
+        ? null : state.angularVelocity,
+      frames: frames.map(({ frame, relative, scale }) => {
+        const link = frame.type === "part" ? null : entity?.body.frame(frame.type === "joint" ? "link" : "site",
+          frame.path[0]!, Math.min(filmSecond, entity.stop));
+        const bone = rig && state.bones && (frame.type === "joint" || frame.type === "site")
+          ? rigSite(rig, state.bones, frame.path[0]) : undefined;
+        const posed: Frame = link ?? world(bone ?? relative);
+        return { ...frame, world: Transform.of(posed.position, posed.rotation, scale) };
+      }),
+    };
+    return { subject: value, errors, shapes: solids.map(({ shape, frame, bounds, carrier }) => {
+      const anchor = carrier && rig && state.bones && rigSite(rig, state.bones, carrier);
+      const posed = world(anchor ? Rigid.prepareCompose(anchor)(frame) : frame);
+      return { ...shape, frame: posed, bounds: bounds ? bounds(posed) : shape.bounds };
+    }) };
+  }
+  const groupMotion = rows.length || movements.length || animation?.groupMotion === null ? null : animation?.groupMotion ??
+    { times: [], speed: 0, spin: 0, joints: new Map<AutoMovieHumanoidBone, number>() };
+  return { id: subject.id, sample, rows, pose, movements, groupMotion, animated: !!animation?.animated,
+    footSpeed: rows.length || movements.length ? undefined : animation?.footSpeed,
+    contacts: animation?.contacts ?? [], footfalls: animation?.footfalls ?? [] };
+}

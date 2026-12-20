@@ -1,15 +1,5 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { HORSE_BANDS } from "../equine-animation-data/HORSE_BANDS";
-import { DIFFERENCE } from "../model-laws/DIFFERENCE";
-import { HALF } from "../model-laws/HALF";
-import { SUM } from "../model-laws/SUM";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { EQUINE_SADDLE_TREE_WIDTHS } from "./EQUINE_SADDLE_TREE_WIDTHS";
-import { EQUINE_SIDE_SADDLE_HEAD } from "./EQUINE_SIDE_SADDLE_HEAD";
-import { EQUINE_SIDE_SADDLE_SHORTER } from "./EQUINE_SIDE_SADDLE_SHORTER";
-import { EQUINE_SIDE_SADDLE_WEIGHT } from "./EQUINE_SIDE_SADDLE_WEIGHT";
-import { EQUINE_SIDE_SADDLE_WIDTH } from "./EQUINE_SIDE_SADDLE_WIDTH";
 import type { IEquineTackForm } from "./IEquineTackForm";
 import type { IEquineTackProps } from "./IEquineTackProps";
 import { declareEquineReins } from "./declareEquineReins";
@@ -27,19 +17,11 @@ import { placeEquineBeside } from "./placeEquineBeside";
  * behind the fixed head and reaches back to the spine.
  */
 export function declareEquineSideSaddle(
-  props: IEquineTackProps,
+  d: IEquineTackProps<"sidesaddle">,
 ): IEquineTackForm[] {
-  const { d } = props;
-  const { near, rise } = EQUINE_SIDE_SADDLE_HEAD;
+  const { near, rise } = d;
   const color = "#3a2a20";
-  const half: number = AutoMovieCoreModelCompiler.derive(HALF, {
-    a: EQUINE_SIDE_SADDLE_WIDTH,
-  });
-  const shorter = (a: number): number =>
-    AutoMovieCoreModelCompiler.derive(DIFFERENCE, {
-      a,
-      b: EQUINE_SIDE_SADDLE_SHORTER,
-    });
+  const half: number = d.seatWidth / 2;
   // The front edge of the seat's top, on the median plane.
   const front = { part: "saddle", align: { y: "max", z: "max" } } as const;
   const leaping = {
@@ -52,10 +34,10 @@ export function declareEquineSideSaddle(
         {
           id: "saddle",
           color,
-          mass: EQUINE_SIDE_SADDLE_WEIGHT,
+          mass: d.saddleMass,
           shape: {
             type: "box",
-            width: EQUINE_SIDE_SADDLE_WIDTH,
+            width: d.seatWidth,
             height: 0.04,
             depth: d.seatSize,
           },
@@ -74,7 +56,7 @@ export function declareEquineSideSaddle(
       ],
       connections: [
         {
-          parent: placeEquineBack(),
+          parent: placeEquineBack(d.saddleBehind),
           child: { part: "saddle", align: { y: "min" } },
         },
       ],
@@ -88,8 +70,8 @@ export function declareEquineSideSaddle(
             offset: { z: -0.06 },
             facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: -1 } },
           },
-          depth: AutoMovieCoreModelCompiler.derive(SUM, { a: half, b: 0.02 }),
-          width: AutoMovieCoreModelCompiler.derive(HALF, { a: d.seatSize }),
+          depth: half + 0.02,
+          width: d.seatSize / 2,
           footrests: { left: "leftStirrup" },
         },
         {
@@ -123,21 +105,16 @@ export function declareEquineSideSaddle(
       // The bar is on the tree, over the barrel as the riding saddle's is, so
       // the leather lies on the flank of a narrow horse too.
       bar: (ahead) =>
-        placeEquineBack({
-          x: AutoMovieCoreModelCompiler.derive(HALF, {
-            a: EQUINE_SADDLE_TREE_WIDTHS.twist,
-          }),
+        placeEquineBack(d.saddleBehind, {
+          x: EQUINE_SADDLE_TREE_WIDTHS.twist / 2,
           y: 0.02,
           z: ahead,
         }),
       tread: (ahead) =>
         placeEquineBeside(
-          placeEquineBack({
-            // The seat's 0.04 m top, down by the shortened drop.
-            y: AutoMovieCoreModelCompiler.derive(DIFFERENCE, {
-              a: 0.04,
-              b: shorter(d.stirrupDrop),
-            }),
+          placeEquineBack(d.saddleBehind, {
+            // The seat's 0.04 m top, down by the measured drop.
+            y: 0.04 - d.stirrupDrop,
             z: ahead,
           }),
           1,
@@ -145,13 +122,10 @@ export function declareEquineSideSaddle(
         ),
       ahead: -0.12,
       width: d.stirrupWidth,
-      drop: shorter(d.stirrupDrop),
-      leathers: [
-        shorter(HORSE_BANDS.stirrupDrop.minimum),
-        shorter(HORSE_BANDS.stirrupDrop.maximum),
-      ],
+      drop: d.stirrupDrop,
+      letOut: d.letOut, takeUp: d.takeUp, swing: d.swing, segments: d.segments,
       color,
     }),
-    declareEquineReins(props),
+    declareEquineReins(d),
   ];
 }

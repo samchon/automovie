@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createStageWeaponPropArchetype } from "../../../internal/stage-prop-geometry/createStageWeaponPropArchetype";
 import { type AutoMovieArchetypeStageWeaponProp } from "./AutoMovieArchetypeStageWeaponProp";
 
@@ -10,15 +10,13 @@ export namespace AutoMovieArchetypeStageMaceProp {
    * A display form with a round ornament above a one-hand shaft grip. Its
    * origin is at the shaft base.
    *
-   * @param params The scene identity and optional total display height in
-   *   metres.
-   * @param seed Resolves omitted settings.
-   * @returns The admitted screen prop or findings about the authored inputs.
+   * @param params Scene identity, size in metres and complete mass in kilograms.
+   * @returns The padded prop declaration.
    */
   export function create(
-    params: AutoMovieArchetypeStageMaceProp.IParams | undefined = undefined,
+    params: AutoMovieArchetypeStageMaceProp.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeStageMaceProp.Affordance,
     AutoMovieArchetypeStageMaceProp.Dimension
   > {
@@ -29,7 +27,7 @@ export namespace AutoMovieArchetypeStageMaceProp {
    * The dimensions this producer draws or derives, in metres unless the draw
    * records kilograms.
    */
-  export type Dimension = "height";
+  export type Dimension = "height" | "mass";
 
   /**
    * The stage weapon props' shared affordance ids, documented on
@@ -38,9 +36,9 @@ export namespace AutoMovieArchetypeStageMaceProp {
    */
   export type Affordance = AutoMovieArchetypeStageWeaponProp.Affordance;
 
-  /** The model's scene id and an override of the prop's height, metres. */
+  /** The model's scene id and the authored height, metres. */
   export type IParams = Pick<
     AutoMovieArchetypeStageWeaponProp.IParams,
-    "id" | "height"
+    "id" | "location" | "mass" | "height"
   >;
 }

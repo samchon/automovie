@@ -25,8 +25,9 @@ export interface IAutoMovieMeshSkin {
   influences?: 4 | 8;
 
   /**
-   * The skeleton's humanoid bones and declared helpers, plus any roll
-   * helpers this skin declares in `rollHelpers`.
+   * The joint palette addressed by this mesh's bone indices. Entries can
+   * name anatomical pivots, humanoid bones, skeleton helpers or roll
+   * helpers declared in `rollHelpers`.
    */
   joints: AutoMovieSkinJoint[];
 
@@ -75,9 +76,8 @@ export interface IAutoMovieMeshSkin {
    * per vertex, which keeps volume but bulges slightly on a bent joint's
    * outside and flips once two influences differ by more than 180 degrees.
    *
-   * `AutoMovieCoreSkinning.prepareSkinMesh` in `@automovie/core` evaluates
-   * the same formula the viewer's shader draws. A dual-quaternion skin needs a
-   * uniform part scale; admission refuses a non-uniform one.
+   * CPU evaluation and the display shader must use the same blend.
+   * Dual-quaternion skinning requires a uniform part scale.
    */
   method?: "linear" | "dual-quaternion";
 }

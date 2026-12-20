@@ -1,14 +1,8 @@
-import type {
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanStep,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanStep } from "@automovie/interface";
 
-import { CARRIER_BOARDING } from "../../internal/carrier/CARRIER_BOARDING";
-import { CARRIER_STAND } from "../../internal/carrier/CARRIER_STAND";
-import { TRANSFER_CUTS } from "../../internal/moving-support/TRANSFER_CUTS";
+import { AutoMovieMotionHumanStep as Step } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
+import { AutoMovieMotionHumanBase as Base } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /** Actions for a performer borne by a moving prop. */
 export namespace AutoMovieMotionHumanMovingSupport {
@@ -20,7 +14,7 @@ export namespace AutoMovieMotionHumanMovingSupport {
     /** Ride duration in seconds, fixed and greater than zero. */
     duration: number;
 
-    /** Stance sway in metres RMS. Omit for the standing command's skill-scaled sway. */
+    /** Stance sway in metres RMS. Zero requests a rigid stance. */
     sway?: number;
   }
 
@@ -43,81 +37,56 @@ export namespace AutoMovieMotionHumanMovingSupport {
     settle: number;
   }
 
-  /**
-   * Step onto or off a moving deck while remaining upright.
-   *
-   * Stage the landing of each foot in its own support frame. Both feet
-   * enter planted. The leading foot lands at `lead`, then the other lands
-   * at the decisive `boarded`. The feet keep their destination plants
-   * over `settle`. On one shared carrier, a cut to a standing ride opens
-   * after the transfer.
-   *
-   * @param context The entered stance, destinations and phase lengths.
-   * @returns The moving-support steps, live plants and optional rail grips.
-   * @mechanics delegated
-   */
-  export function supportTransfer(
-    context: IAutoMovieMotionHumanActionContext<ITransfer>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const { approach, transfer, settle, ...support }: ITransfer =
-      context.params;
-    return CARRIER_BOARDING(context, {
-      timing: {
-        phases: [
-          { name: "lift", length: approach, fixed: true, event: false },
-          { name: "lead", length: transfer, fixed: true, event: false },
-          { name: "boarded", length: settle, fixed: true, event: false },
-        ],
+  type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
+
+  /** Keep each foot in its destination frame from its own landing onward. */
+  export function supportTransfer({ approach, transfer, settle, ...support }: ITransfer): Play {
+    return {
+      name: "supportTransfer",
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", name: "cross", operation: "board" }, parts: [],
+        policy: { decisive: "boarded" },
       },
-      operands: [
-        {
-          type: "board",
-          props: { ...support, start: "lift", time: "lead", end: "boarded" },
+      binding: {
+        timing: {
+          phases: [
+            { name: "lift", length: approach, fixed: true, event: false },
+            { name: "lead", length: transfer, fixed: true, event: false },
+            { name: "boarded", length: settle, fixed: true, event: false },
+          ],
         },
-      ],
-      decisive: "boarded",
-      interrupts: TRANSFER_CUTS,
-    });
+        operands: { cross: Step.board({ ...support, start: "lift", time: "lead", end: "boarded" }) },
+        interrupts: {
+          rideMovingSupport: [{
+            window: { start: "boarded", end: 1 }, kind: "redirect", entry: 0, keep: ["stanceFoot"],
+          }],
+        },
+      },
+    };
   }
 
-  /**
-   * Ride a moving deck while standing on both feet.
-   *
-   * Enter with both soles already flat on the same deck and neither hand
-   * bearing on a support; carried props in hand stay held and upper-body
-   * channels (`leftArm`, `rightArm`, `leftHand`, `rightHand`, `head`,
-   * `trunkTurn`) are yielded to overlays. The stand keeps the feet in the
-   * deck's frame and settles the pelvis over them. Stage a single rigid deck
-   * with its surface level at entry.
-   *
-   * `riding` marks entry on the carrier. `rideEnd` marks the authored end,
-   * where a continuation under `rideMovingSupport` keeps the stance plant.
-   * Skill and seed affect the shared standing sway and leave the cues fixed.
-   *
-   * @param context The standing occurrence and the carrier's scene subject.
-   * @returns The timed stance, both carrier plants, upper-body yields and the
-   *   continuation cut.
-   * @see AutoMovieMotionHumanBase.stand
-   * @mechanics delegated
-   */
-  export function ride(
-    context: IAutoMovieMotionHumanActionContext<IRide>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const { carrier, duration, sway }: IRide = context.params;
-    return CARRIER_STAND(context, {
-      timing: {
-        phases: [{ name: "riding", length: duration, fixed: true }],
-        names: { end: "rideEnd" },
+  /** Keep both soles on the carrier while leaving the head, hands and trunk turn free. */
+  export function ride({ carrier, duration, sway }: IRide): Play {
+    return {
+      name: "rideMovingSupport",
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", name: "deck", operation: "stand" }, parts: [],
+        policy: { yields: ["leftArm", "rightArm", "leftHand", "rightHand", "head", "trunkTurn"] },
       },
-      operands: [{ type: "stand", props: { on: carrier, sway } }],
-    });
+      binding: {
+        timing: {
+          phases: [{ name: "riding", length: duration, fixed: true }],
+          names: { end: "rideEnd" },
+        },
+        operands: { deck: Base.stand({ on: carrier, ...(sway === undefined ? {} : { sway }) }) },
+        interrupts: {
+          rideMovingSupport: [{
+            window: { start: "rideEnd", end: 1 }, kind: "redirect", entry: 0, keep: ["stanceFoot"],
+          }],
+        },
+      },
+    };
   }
 }

@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Composes keeping a stopped blade on the parry that took it until the freeing action ends; the compiler solves the arm and carried blade contact.
+Keep the stopped blade on the parrying blade until the freeing action ends.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Delegates to playBladeTaken, which declares the hold for each answer to whether the anchored parry wields a blade, with a literal share of that blade as a target, effector shares and the until clock; the compiler reads the parry and resolves its blade's point, without the template reading the parry or computing blade position.
+The held entry names the parry in `takenBy`. The compiler must match it to the preceding strike, verify permission and contact, and retain the grip while Reach.arm follows the opposing blade.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanStrike.taken: Composes keeping a stopped blade on the parry that took it until the freeing action ends; the compiler solves the arm and carried blade contact. The feature case `weapon-strike-taken` in `packages/motions/src/executable/cases/feature/weaponFeatures.ts` thrusts a sword declared `parried` and `taken` at the sternum of a partner 1.6 m ahead, who parries it with its own sword against the anchor `thrust`, then keeps the blade on that parry; it requires the thrust's `stroke`, the parry's `stroke` and the taken blade's `end` in that order and the right hand still gripping the sword at the taken `stroke`. The case `weapon-strike-taken-unplaced` requires a taken blade against a parry anchor `parry` that no action placed to be refused on `against` with that anchor.
+The feature case `weapon-strike-taken` in `packages/motions/src/executable/cases/feature/weaponFeatures.ts` stages a meeting short of the partner's sternum at a separation of 1.6 m. The thrust permits the take with zero follow and no recovery. Check the thrust's `stroke`, the parry's `stroke` and the taken blade's `end` in order, retaining the right grip at the taken `stroke`. Both `weapon-strike-taken-unplaced` and the adjacent fencing replay require refusal for an absent parry.

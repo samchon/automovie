@@ -1,6 +1,10 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { UNEVEN_BARS_BANDS } from "../../internal/suspended-apparatus/UNEVEN_BARS_BANDS";
 import { UNEVEN_BARS_UNITS } from "../../internal/suspended-apparatus/UNEVEN_BARS_UNITS";
 import { createUnevenBarsArchetype } from "../../internal/suspended-apparatus/createUnevenBarsArchetype";
@@ -13,15 +17,14 @@ export namespace AutoMovieArchetypeUnevenBars {
    * them. `lowBar` and `highBar` mark the centres of their respective grip
    * axes.
    *
-   * @param params Fixed dimensions inside the admitted bands and its model id.
-   * @param seed Draws unspecified dimensions inside their bands; absent selects
-   *   midpoints.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Installed mass, regulation dimensions and source.
+   * @param seed Selects unspecified dimensions within their tolerances.
+   * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeUnevenBars.IParams | undefined = undefined,
+    params: AutoMovieArchetypeUnevenBars.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeUnevenBars.Affordance,
     AutoMovieArchetypeUnevenBars.Dimension
   > {
@@ -56,6 +59,8 @@ export namespace AutoMovieArchetypeUnevenBars {
 
   /** Fixed dimension overrides and the scene model id. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
+    mass: number;
     /** Model id, defaulting to the producer id. */
     id?: string;
   }
@@ -65,7 +70,7 @@ export namespace AutoMovieArchetypeUnevenBars {
     Record<Dimension, AutoMovieModelUnit>
   > = UNEVEN_BARS_UNITS;
 
-  /** The standard-height competition setup and a provisional model mass. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
+  /** The standard-height competition setup. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
     UNEVEN_BARS_BANDS;
 }

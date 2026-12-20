@@ -1,6 +1,7 @@
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+
 import type { IAutoMovieHumanCanonicalBody, IAutoMoviePhysicalJoint, IAutoMoviePhysicalSegment, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { M_AVERAGE } from "../../test/people/M_AVERAGE";
@@ -31,19 +32,19 @@ describe("swingHumanPhysicalShank", () => {
 
     const target: IAutoMovieVector3 = lift({ position: ankle, rotation: planted.rotation }, 0.05).position;
     const bent: IAutoMovieVector3 = humanPhysicalSoleAnchor(BODY.profile, poses, "leftLowerLeg");
-    near([AutoMovieCoreVector3.distance(humanPhysicalSoleAnchor(BODY.profile, poses, "leftUpperLeg"), hip)], [0], "hip");
-    near([AutoMovieCoreVector3.distance(bent, hip)], [AutoMovieCoreVector3.distance(knee, hip)], "thigh");
-    near([AutoMovieCoreVector3.distance(bent, target)], [AutoMovieCoreVector3.distance(ankle, knee)], "shank");
+    near([AutoMovieGeometryVector3.distance(humanPhysicalSoleAnchor(BODY.profile, poses, "leftUpperLeg"), hip)], [0], "hip");
+    near([AutoMovieGeometryVector3.distance(bent, hip)], [AutoMovieGeometryVector3.distance(knee, hip)], "thigh");
+    near([AutoMovieGeometryVector3.distance(bent, target)], [AutoMovieGeometryVector3.distance(ankle, knee)], "shank");
     // The shank's own ankle point reaches the planted ankle; the knee stays in the plane of its bend.
     near(vector(parentPoint(poses, "leftFoot")), vector(target), "ankle");
-    const normal: IAutoMovieVector3 = AutoMovieCoreVector3.cross(
-      AutoMovieCoreVector3.subtract(knee, hip),
-      AutoMovieCoreVector3.subtract(target, hip),
+    const normal: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(
+      AutoMovieGeometryVector3.subtract(knee, hip),
+      AutoMovieGeometryVector3.subtract(target, hip),
     );
-    near([AutoMovieCoreVector3.dot(normal, AutoMovieCoreVector3.subtract(bent, hip))], [0], "plane");
+    near([AutoMovieGeometryVector3.dot(normal, AutoMovieGeometryVector3.subtract(bent, hip))], [0], "plane");
     // The neutral leg is straight, so it has no bend plane of its own: the knee goes forward, toward the toes.
-    const toward: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(humanPhysicalSoleAnchor(BODY.profile, before, "leftToes"), ankle);
-    assert.ok(AutoMovieCoreVector3.dot(AutoMovieCoreVector3.subtract(bent, knee), toward) > 0, "forward");
+    const toward: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(humanPhysicalSoleAnchor(BODY.profile, before, "leftToes"), ankle);
+    assert.ok(AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.subtract(bent, knee), toward) > 0, "forward");
     same(pose(poses, "leftFoot"), planted, "foot");
   });
 
@@ -53,9 +54,9 @@ describe("swingHumanPhysicalShank", () => {
     const planted: IAutoMovieRigidTransform = lift(pose(before, "leftFoot"), 0.05);
     swingHumanPhysicalShank(BODY.profile, poses, "left", planted);
     const local = (frames: Record<string, IAutoMovieRigidTransform>): IAutoMovieVector3 =>
-      AutoMovieCoreQuaternion.rotateVector(
-        AutoMovieCoreQuaternion.inverse(pose(frames, "leftFoot").rotation),
-        AutoMovieCoreVector3.subtract(pose(frames, "leftToes").position, pose(frames, "leftFoot").position),
+      AutoMovieGeometryQuaternion.rotateVector(
+        AutoMovieGeometryQuaternion.inverse(pose(frames, "leftFoot").rotation),
+        AutoMovieGeometryVector3.subtract(pose(frames, "leftToes").position, pose(frames, "leftFoot").position),
       );
     near(vector(local(poses)), vector(local(before)), "toes");
   });
@@ -90,7 +91,7 @@ function parentPoint(poses: Record<string, IAutoMovieRigidTransform>, child: str
   const joint: IAutoMoviePhysicalJoint | undefined = BODY.profile.joints.find((j: IAutoMoviePhysicalJoint): boolean => j.child === child);
   assert.ok(joint !== undefined, child);
   const parent: IAutoMovieRigidTransform = pose(poses, joint.parent);
-  return AutoMovieCoreVector3.add(parent.position, AutoMovieCoreQuaternion.rotateVector(parent.rotation, joint.parentFrame.position));
+  return AutoMovieGeometryVector3.add(parent.position, AutoMovieGeometryQuaternion.rotateVector(parent.rotation, joint.parentFrame.position));
 }
 
 function vector(v: IAutoMovieVector3): number[] {

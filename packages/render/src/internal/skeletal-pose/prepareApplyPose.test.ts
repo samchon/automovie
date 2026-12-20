@@ -1,11 +1,10 @@
+import { prepareRenderRig } from "./prepareRenderRig";
+import { readRenderRig } from "./readRenderRig";
+import { AutoMovieGeometrySkinning } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { Bone, Group, Vector3, type Object3D } from "three";
 
-import {
-  AutoMovieCoreKinematics,
-  AutoMovieCoreSkinning,
-} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMesh,
@@ -123,10 +122,10 @@ test("matches engine CPU skinning with roll helpers and multi-factor corrective 
   };
   const built = buildSceneModel(model);
   const apply = prepareApplyPose(built, skeleton);
-  const resolve = AutoMovieCoreKinematics.prepareResolvePose(skeleton);
-  const restBones = resolve({ skeleton: skeleton.id, root: null, joints: [] });
-  const skinInto = AutoMovieCoreSkinning.prepareSkinMeshInto(mesh, restBones);
-  const readMorphs = AutoMovieCoreSkinning.prepareMorphTargetWeights(
+  const rig = prepareRenderRig({ skeleton: skeleton });
+  const restBones = readRenderRig(rig, { pose: { skeleton: skeleton.id, root: null, joints: [] } }).bones;
+  const skinInto = AutoMovieGeometrySkinning.prepareSkinMeshInto(mesh, restBones);
+  const readMorphs = AutoMovieGeometrySkinning.prepareMorphTargetWeights(
     mesh.targets!,
   );
 
@@ -140,7 +139,7 @@ test("matches engine CPU skinning with roll helpers and multi-factor corrective 
 
   const skinnedMesh = built.parts.get("arm") as PosedSkinnedMesh;
   const cpuOut = new Float64Array(mesh.positions.length);
-  skinInto(resolve(posedPose), cpuOut, readMorphs(posedPose));
+  skinInto(readRenderRig(rig, { pose: posedPose }).bones, cpuOut, readMorphs(posedPose));
 
   const rendered = new Vector3();
   for (let v = 0; v < 3; ++v) {
@@ -245,11 +244,10 @@ test("poses skeleton helpers, their follow and their correctives as engine CPU s
   assert.deepEqual([...(built.helpers?.keys() ?? [])], ["leftUpperLid", "tongueRoot", "tongueTip"]);
   assert.equal(built.helpers!.get("tongueTip")!.parent, built.helpers!.get("tongueRoot"));
   const apply = prepareApplyPose(built, skeleton);
-  const resolve = AutoMovieCoreKinematics.prepareResolvePose(skeleton);
-  const follow = AutoMovieCoreKinematics.prepareResolveHelperFollow(skeleton);
-  const restBones = resolve({ skeleton: skeleton.id, root: null, joints: [] });
-  const skinInto = AutoMovieCoreSkinning.prepareSkinMeshInto(mesh, restBones, skeleton.helpers);
-  const readMorphs = AutoMovieCoreSkinning.prepareMorphTargetWeights(mesh.targets!);
+  const rig = prepareRenderRig({ skeleton: skeleton });
+  const restBones = readRenderRig(rig, { pose: { skeleton: skeleton.id, root: null, joints: [] } }).bones;
+  const skinInto = AutoMovieGeometrySkinning.prepareSkinMeshInto(mesh, restBones, skeleton.helpers);
+  const readMorphs = AutoMovieGeometrySkinning.prepareMorphTargetWeights(mesh.targets!);
 
   // The eye's 40 degrees give the lid 20 by follow, half its fold's weight.
   const pose: IAutoMoviePose = {
@@ -263,12 +261,13 @@ test("poses skeleton helpers, their follow and their correctives as engine CPU s
   };
   apply(pose);
   built.object.updateMatrixWorld(true);
-  const placed: IAutoMoviePose = follow(pose);
+  const sample = readRenderRig(rig, { pose });
+  const placed: IAutoMoviePose = sample.pose;
   assert.equal(readMorphs(placed)[0], 0.5);
 
   const skinnedMesh = built.parts.get("face") as PosedSkinnedMesh;
   const cpuOut = new Float64Array(mesh.positions.length);
-  skinInto(resolve(placed), cpuOut, readMorphs(placed), placed.helpers);
+  skinInto(sample.bones, cpuOut, readMorphs(placed), placed.helpers);
   const rendered = new Vector3();
   for (let v = 0; v < 3; ++v) {
     skinnedMesh.getVertexPosition(v, rendered);

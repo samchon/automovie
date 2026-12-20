@@ -1,13 +1,12 @@
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSnowboard } from "../../models/sport/equipment/AutoMovieArchetypeSnowboard";
-import { SNOWBOARD_FORM } from "./SNOWBOARD_FORM";
 import { SNOWBOARD_SIZE } from "./SNOWBOARD_SIZE";
 
 /**
@@ -15,12 +14,12 @@ import { SNOWBOARD_SIZE } from "./SNOWBOARD_SIZE";
  * ends, with a binding pad at each foot. The nose is toward -Z.
  */
 export function declareSnowboard(
-  dimensions: IAutoMovieModelDimensions<"mass">,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<"mass">,
+  params: AutoMovieArchetypeSnowboard.IParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeSnowboard.Affordance, "mass"> {
-  const { mass } = dimensions.values as Readonly<Record<"mass", number>>;
+  const mass = { dimension: "mass" } as const;
   const { length, waist, stance } = SNOWBOARD_SIZE;
-  const { hip, tip, thickness, rise } = SNOWBOARD_FORM;
+  const { hip, tip, thickness, rise } = params;
   const pad = { height: 0.015, depth: 0.12 } as const;
   const sections = [
     { z: -length / 2, half: tip / 2, y: rise },
@@ -34,9 +33,11 @@ export function declareSnowboard(
     { name: "rearBinding", z: stance / 2 },
   ] as const;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "snowboard",
     name: "snowboard",
-    dimensions,
+    draw,
     parts: [
       {
         id: "deck",
@@ -52,7 +53,7 @@ export function declareSnowboard(
         },
       },
       ...bindings.map(
-        ({ name }): IAutoMovieModelElement => ({
+        ({ name }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, "mass"> => ({
           id: name,
           color: "#25384a",
           shape: {
@@ -65,7 +66,7 @@ export function declareSnowboard(
       ),
     ],
     connections: bindings.map(
-      ({ name, z }): IAutoMovieModelConnection => ({
+      ({ name, z }): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, "mass"> => ({
         parent: { part: "deck", offset: { y: thickness, z } },
         child: { part: name, align: { y: "min" } },
       }),
@@ -81,7 +82,7 @@ export function declareSnowboard(
       ...bindings.map(
         ({
           name,
-        }): IAutoMovieModelSite<AutoMovieArchetypeSnowboard.Affordance> => ({
+        }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeSnowboard.Affordance>, "mass"> => ({
           id: name,
           kind: "surface",
           at: { part: name, align: { y: "max" } },

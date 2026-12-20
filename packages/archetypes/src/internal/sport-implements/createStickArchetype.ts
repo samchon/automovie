@@ -1,18 +1,19 @@
-import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeStick } from "../../models/sport/equipment/AutoMovieArchetypeStick";
-import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { STICK_PRODUCERS } from "./STICK_PRODUCERS";
 
 /** Reads a saved stick recipe using its canonical producer. */
 export function createStickArchetype(
   params: AutoMovieArchetypeStick.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStick.Affordance,
   AutoMovieArchetypeStick.Dimension
 > {
-  const kind: AutoMovieArchetypeStick.Kind = params.kind;
-  if (!Object.hasOwn(STICK_PRODUCERS, kind))
-    return refuseArchetypeVariant("stick", "kind", kind, STICK_PRODUCERS);
-  return STICK_PRODUCERS[kind](params, seed);
+  switch (params.kind) {
+    case "iceHockey": return STICK_PRODUCERS.iceHockey(params, seed);
+    case "fieldHockey": return STICK_PRODUCERS.fieldHockey(params, seed);
+    case "lacrosse": return STICK_PRODUCERS.lacrosse(params, seed);
+    case "cricketBat": return STICK_PRODUCERS.cricketBat(params, seed);
+  }
 }

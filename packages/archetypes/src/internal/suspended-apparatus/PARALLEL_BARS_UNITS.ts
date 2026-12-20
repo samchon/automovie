@@ -6,7 +6,7 @@ import type { AutoMovieArchetypeParallelBars } from "../../models/gym/AutoMovieA
 export const PARALLEL_BARS_UNITS: Readonly<
   Record<AutoMovieArchetypeParallelBars.Dimension, AutoMovieModelUnit>
 > = {
-  height: "m",
+  height: "m", top: "m", rise: "m", posts: "m", upright: "m",
   length: "m",
   spacing: "m",
   diameter: "m",

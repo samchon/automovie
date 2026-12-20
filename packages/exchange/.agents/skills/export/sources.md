@@ -2,7 +2,7 @@
 
 ## Pin and release
 
-Admit synchronously: acquire the generation and check its declared structure and budgets. Read resources only during preparation.
+Acquire the generation and request synchronous admission of its structure and budgets through the compiler. Read resources only during preparation.
 
 Acquire the generation once and release it exactly once. A successful admission or preparation passes the held generation to its result. Release it on refusal, disposal or a completed write, before returning that outcome.
 
@@ -10,7 +10,7 @@ A failed release never replaces the outcome. Append it to a refusal's findings o
 
 ## Borrowed buffers
 
-A pinned source can reuse its sample buffers between reads. Charge retained streams to the capture budget before copying them. Copy each borrowed sample before the next read.
+A pinned source can reuse its sample buffers between reads. Reserve retained streams against the compiler's capture budget before copying them. Copy each borrowed sample before the next read.
 
 Verify with a source that overwrites one buffer across distinct samples. Every encoded key must keep its own value.
 

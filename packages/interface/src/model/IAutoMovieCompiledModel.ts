@@ -46,9 +46,11 @@ export interface IAutoMovieCompiledModel<
   affordances: (IAutoMovieAffordance & { id: Id })[];
 
   /**
-   * The model as motion laws read it, with its ball joints, the links' masses
-   * and the effectors. `null` for a model that declares neither an entity nor a
-   * ball joint, whose affordances then tell all of it.
+   * The links, masses and effectors available to motion laws.
+   *
+   * A declaration supplies a rig through an explicit entity, running gear or
+   * ball joints. Without any of these, return `null`. Hinges and sliders
+   * alone still expose their affordances and sites.
    */
   entity: IAutoMovieEntity | null;
 

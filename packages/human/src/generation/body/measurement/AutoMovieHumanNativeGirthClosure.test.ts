@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieCoreViewChain } from "@automovie/core";
+import { AutoMovieGeometryViewChain } from "@automovie/geometry";
 import type { IAutoMovieHumanConicSection } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -113,7 +113,7 @@ describe("Taut tape of a cardinal section", (): void => {
     // At 45° the two contours pass through (56,56) and (44,44). The
     // contact chord still passes through (60,60) in both cases.
     function valley(fields: number[]): number {
-      return AutoMovieCoreViewChain.radius(
+      return AutoMovieGeometryViewChain.radius(
         AutoMovieHumanConicSection.chain(fields, grooved),
         Math.PI / 4,
       );

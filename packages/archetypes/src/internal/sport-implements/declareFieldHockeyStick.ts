@@ -1,53 +1,40 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFieldHockeyStick } from "../../models/sport/equipment/AutoMovieArchetypeFieldHockeyStick";
 import type { AutoMovieArchetypeStick } from "../../models/sport/equipment/AutoMovieArchetypeStick";
-import { FIELD_HOCKEY_STICK_TOE } from "./FIELD_HOCKEY_STICK_TOE";
 
 /** A round shaft on a round heel, with a flat head and its upturned toe. */
 export function declareFieldHockeyStick(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeStick.Dimension>,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeStick.Dimension>,
+  params: AutoMovieArchetypeFieldHockeyStick.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeFieldHockeyStick.Affordance,
   AutoMovieArchetypeStick.Dimension
 > {
-  const { length, head, width, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeFieldHockeyStick.Dimension, number>
-  >;
+  const length = { dimension: "length" } as const;
+  const head = { dimension: "head" } as const;
+  const width = { dimension: "width" } as const;
+  const mass = { dimension: "mass" } as const;
   const color: string = "#2b5797";
-  const half: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { width: 1 } }] },
-    { width },
-  );
-  const rise: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { head: 1 } }] },
-    { head },
-  );
-  const handle: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1, powers: { length: 1 } },
-        { factor: -1, powers: { head: 1 } },
-      ],
-    },
-    { length, head },
-  );
+  const half = ({ operator: "*", left: width, right: 0.5 } as const);
+  const rise = ({ operator: "*", left: head, right: 0.5 } as const);
+  const handle = ({ operator: "+", left: length, right: { operator: "*", left: head, right: -1 } } as const);
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "fieldHockeyStick",
     name: "field hockey stick",
-    dimensions,
+    draw,
     parts: [
       {
         id: "head",
         color,
         shape: {
           type: "box",
-          width: FIELD_HOCKEY_STICK_TOE,
+          width: params.toeLength,
           height: half,
           depth: width,
         },
@@ -87,7 +74,7 @@ export function declareFieldHockeyStick(
     connections: [
       {
         // A quarter of the head lies behind the shaft's line.
-        parent: { part: null, offset: { x: -FIELD_HOCKEY_STICK_TOE / 4 } },
+        parent: { part: null, offset: { x: -params.toeLength / 4 } },
         child: { part: "head", align: { x: "min", y: "min" } },
       },
       {
@@ -121,7 +108,7 @@ export function declareFieldHockeyStick(
           align: { z: "max" },
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
-        width: FIELD_HOCKEY_STICK_TOE,
+        width: params.toeLength,
         depth: head,
       },
     ],

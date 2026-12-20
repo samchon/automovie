@@ -1,0 +1,152 @@
+import type { IAutoMovieModelShape } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import type { IModelForm } from "./IModelForm";
+import { modelForms } from "./modelForms";
+
+function build(shape: IAutoMovieModelShape): readonly IModelForm[] {
+  const result: ReturnType<typeof modelForms> = modelForms({ shape, physical: true });
+  assert.ok(result.success, JSON.stringify(result));
+  return result.value;
+}
+
+test("a reversed face through the origin cannot hide behind a positive signed volume", (): void => {
+  const mesh = {
+    positions: [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+    indices: [0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3], normals: null, uvs: null, skin: null,
+  };
+  assert.equal(build({ type: "mesh", mesh }).length, 1);
+  mesh.indices.splice(0, 3, 0, 1, 2);
+  const result = modelForms({ shape: { type: "mesh", mesh }, physical: true });
+  assert.ok(!result.success);
+  assert.match(result.errors[0]!.reason, /winding/);
+});
+
+test("the central opening of a square tube removes half-width squared from the section", (): void => {
+  const forms: readonly IModelForm[] = build({ type: "tube", segments: 4,
+    stations: [{ y: -1, outer: 2, inner: 1 }, { y: 1, outer: 2, inner: 1 }] });
+  assert.equal(forms.length, 4);
+  for (const form of forms) {
+    assert.ok(form.cell);
+    assert.ok(Math.abs(form.volume - 3) < 1e-12);
+    assert.equal(form.geometry, form.cell.geometry);
+    assert.ok(form.solid?.kind === "hull");
+    assert.equal(form.solid.hull, form.cell.hull);
+  }
+});
+
+test("a board with a through opening uses only occupied prisms", (): void => {
+  const forms: readonly IModelForm[] = build({ type: "extrusion", depth: 2,
+    outer: [{ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 4, y: 3 }, { x: 0, y: 3 }],
+    holes: [[{ x: 1, y: 1 }, { x: 3, y: 1 }, { x: 3, y: 2 }, { x: 1, y: 2 }]],
+  });
+  assert.ok(Math.abs(forms.reduce((sum: number, item: IModelForm): number => sum + item.volume, 0) - 20) < 1e-12);
+  for (const form of forms) assert.ok(form.cell!.hull.faces.some(({ normal, offset }) =>
+    normal.x * 2 + normal.y * 1.5 > offset));
+});
+
+test("masonry admits centres on the cut boundary and rejects empty or clipped selections", (): void => {
+  const wall = { type: "masonry", width: 2, height: 2, depth: 1, block: { width: 1, height: 1 } } as const;
+  const valid = build({ ...wall, loose: { width: 1, height: 0.5, bottom: 0, x: 0 } });
+  assert.equal(valid.filter((form) => form.loose).length, 2);
+  assert.equal(valid.reduce((sum, form) => sum + form.volume, 0), 4);
+  for (const loose of [
+    { width: 0.5, height: 1, bottom: 0, x: 0 },
+    { width: 1, height: 1, bottom: 1.1, x: 0 },
+    { width: 1, height: 1, bottom: 0, x: 0.6 },
+  ]) {
+    const result = modelForms({ physical: true, shape: { ...wall, loose } });
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors[0]!.segments, ["loose"]);
+  }
+});
+
+test("primitive mass integrals follow the declared Y axis and positive cone base", (): void => {
+  const cone: IModelForm = build({ type: "cone", height: 4, radius: 1 })[0]!;
+  assert.equal(cone.centroid.y, 1);
+  assert.equal(cone.volume, 4 * Math.PI / 3);
+  assert.equal(cone.unit.y, 0.3);
+  const capsule: IModelForm = build({ type: "capsule", height: 2, radius: 1 })[0]!;
+  assert.ok(Math.abs(capsule.volume - 10 * Math.PI / 3) < 1e-14);
+  assert.deepEqual(build({ type: "box", width: 2, height: 4, depth: 6 })[0]!.unit,
+    { x: 52 / 12, y: 40 / 12, z: 20 / 12 });
+});
+
+test("a refined hoop uses the first quarter-turn split meeting the chord error", (): void => {
+  const count = build({ type: "torus", radius: 1, tube: 0.02 }).length;
+  assert.equal(count % 4, 0);
+  assert.ok(1 - Math.cos(Math.PI / count) <= 0.001);
+  assert.ok(1 - Math.cos(Math.PI / (count - 4)) > 0.001);
+});
+
+test("coil preflight accounts for the flat triangles of every polygonal turn", (): void => {
+  const shape = { type: "torus", radius: 1, tube: 0.02, segments: 4096, sides: 1024,
+    winds: { turns: 32, length: 400 } } as const;
+  const failed = modelForms({ shape, physical: true });
+  assert.ok(!failed.success);
+  assert.match(failed.errors[0]!.reason, /capacity/);
+});
+
+test("a string bed reaches the analytic ellipse and descends into both seats", (): void => {
+  const [form] = build({ type: "net", columns: 2, rows: 1, width: 0.02, depth: 0.01, lap: -0.02,
+    outline: [{ center: { x: 0, y: 0 }, radii: { x: 2, y: 1 }, from: 0, to: 360, segments: 4 }],
+    seat: { length: 0.1, depth: 0.03 } });
+  assert.ok(form?.geometry.type === "mesh");
+  const { positions } = form.geometry.mesh;
+  const points = Array.from({ length: positions.length / 3 }, (_, i) =>
+    ({ x: positions[3 * i]!, y: positions[3 * i + 1]!, z: positions[3 * i + 2]! }));
+  assert.equal(form.volume, 0);
+  assert.equal(form.solid, undefined);
+  assert.ok(Math.abs(Math.max(...points.map((p) => p.y)) - Math.sqrt(8 / 9)) < 1e-12);
+  for (const x of [-2, 2]) assert.ok(points.some((p) => p.x === x && Math.abs(p.z + 0.025) < 1e-12));
+  assert.equal(positions.length, (6 * 3 + 8) * 18);
+});
+
+test("collinear boundary samples do not select winding or conceal a crossed string bed", (): void => {
+  const bed = { type: "net", columns: 1, rows: 1, width: 0.02, depth: 0.01 } as const;
+  const outline = [{ x: -1, y: -1 }, { x: 0, y: -1 }, { x: 1, y: -1 }, { x: 1, y: 1 }, { x: -1, y: 1 }];
+  const expected = build({ ...bed, outline });
+  for (let i = 0; i < outline.length; ++i) {
+    const loop = [...outline.slice(i), ...outline.slice(0, i)];
+    assert.deepEqual(build({ ...bed, outline: loop }), expected);
+    assert.deepEqual(build({ ...bed, outline: loop.reverse() }), expected);
+  }
+  const star = [{ x: 0, y: 3 }, { x: 2, y: -3 }, { x: -3, y: 1 }, { x: 3, y: 1 }, { x: -2, y: -3 }];
+  assert.ok(!modelForms({ shape: { ...bed, outline: star }, physical: false }).success);
+});
+
+test("net pitch must allow a positive representable number of intervals before interpolation", (): void => {
+  for (const pitch of [Infinity, Number.MAX_VALUE, Number.MIN_VALUE]) {
+    const shape = { type: "net", pitch, width: 0.01, depth: 0.02,
+      corners: [{ x: 0, y: 0 }, { x: 1e-20, y: 0 }, { x: 1e-20, y: 1 }, { x: 0, y: 1 }] } as const;
+    assert.ok(!modelForms({ shape, physical: false }).success);
+  }
+});
+
+test("net pitch bounds both opposite edges and includes the four edge strings", (): void => {
+  const [form] = build({ type: "net", pitch: 0.5, width: 0.01, depth: 0.02, lap: 0.03,
+    corners: [{ x: 0, y: 0 }, { x: -1, y: 0 }, { x: -1, y: 2 }, { x: 0, y: 1 }] });
+  assert.ok(form?.geometry.type === "mesh");
+  assert.equal(form.geometry.mesh.positions.length, (4 + 5) * 6 * 18);
+});
+
+test("a reversed station pair and a degenerate input triangle refuse construction", (): void => {
+  for (const shape of [
+    { type: "tube", segments: 6, stations: [{ y: 1, outer: 1 }, { y: 0, outer: 2 }] },
+    { type: "mesh", mesh: { positions: [0, 0, 0, 1, 0, 0, 2, 0, 0],
+      indices: [0, 1, 1], normals: null, uvs: null, skin: null } },
+  ] satisfies IAutoMovieModelShape[]) assert.ok(!modelForms({ shape, physical: false }).success);
+});
+
+test("an oval retains both terminal poles in one convex cell and the frame between the equators", (): void => {
+  const [form] = build({ type: "oval", sides: 8, latitudes: 2,
+    from: { part: null }, to: { part: null, offset: { z: 2 } }, start: 0.5, end: { share: 0.5 },
+    perimeter: 2 * Math.PI, ratio: 1 });
+  assert.ok(form?.cell);
+  assert.equal(form.frame.translation.z, 1);
+  const heights = form.cell.points.map((point) => point.y);
+  assert.equal(Math.min(...heights), -1.5);
+  assert.equal(Math.max(...heights), 2);
+  assert.ok(Math.abs(Math.max(...form.cell.points.map((p) => p.x)) - 1) < 1e-12);
+});

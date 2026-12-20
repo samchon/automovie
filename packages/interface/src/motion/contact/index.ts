@@ -15,7 +15,6 @@ export type * from "./IAutoMovieMotionContactFreedomPath";
 export type * from "./IAutoMovieMotionContactFreedomRing";
 export type * from "./IAutoMovieMotionContactFreedomSlab";
 export type * from "./IAutoMovieMotionContactFreedomSphere";
-export type * from "./IAutoMovieMotionSupport";
 export type * from "./IAutoMovieMotionWeaponContact";
 export type * from "./IAutoMoviePinStanceTargets";
 export type * from "./IAutoMoviePlantStanceFeet";

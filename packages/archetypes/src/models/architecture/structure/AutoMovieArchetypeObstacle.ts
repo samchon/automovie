@@ -1,6 +1,10 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { createObstacleArchetype } from "../../../internal/mounted-fixtures/createObstacleArchetype";
 import { fixtureDrawObstacle } from "../../../internal/mounted-fixtures/fixtureDrawObstacle";
 import { OBSTACLE_BANDS } from "../../../internal/outdoor-structures/OBSTACLE_BANDS";
@@ -22,13 +26,13 @@ export namespace AutoMovieArchetypeObstacle {
    *   identifier.
    * @param seed The seed used by the selected producer under the original draw
    *   key.
-   * @returns The admitted model or independent authored input findings.
+   * @returns The declaration of the selected obstacle.
 
    */
   export function create(
     params: AutoMovieArchetypeObstacle.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeObstacle.Affordance,
     AutoMovieArchetypeObstacle.Dimension
   > {
@@ -102,6 +106,10 @@ export namespace AutoMovieArchetypeObstacle {
     | "top"
     | "curb"
     | "lowerFace"
+    | "foot"
+    | "bottomRail"
+    | "picket"
+    | "plate"
     | "tube"
     | "spacing"
     | "post"
@@ -152,18 +160,6 @@ export namespace AutoMovieArchetypeObstacle {
    * FHWA-RD-89-036 Figure 1 gives it.
    */
   export const LOWER_FACE: number = AutoMovieArchetypeJerseyBarrier.LOWER_FACE;
-  /**
-   * The construction sizes no source read gives, metres, each an estimate no
-   * act reads and no band declares:
-   *
-   * - `foot`: a crowd barrier's foot, front to back; `bottomRail`: its bottom
-   *   rail's height; `picket`: a picket's diameter.
-   * - `plate`: a stanchion base's thickness.
-   */
-  export const ESTIMATES: Readonly<IEstimates> = {
-    ...AutoMovieArchetypeCrowdBarrier.ESTIMATES,
-    plate: AutoMovieArchetypeRopeStanchions.BASE_THICKNESS,
-  };
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
@@ -175,29 +171,14 @@ export namespace AutoMovieArchetypeObstacle {
     jerseyBarrier: AutoMovieArchetypeJerseyBarrier.create,
     crowdBarrier: AutoMovieArchetypeCrowdBarrier.create,
     ropeAndPosts: AutoMovieArchetypeRopeStanchions.create,
-  } as const satisfies Readonly<
-    Record<Kind, (
-      ...args: never[]
-    ) => AutoMovieArchetype.IAdmission<AutoMovieArchetype>>
-  >;
-
-  /** The obstacles' estimated construction sizes, the shape of `ESTIMATES`. */
-  export interface IEstimates {
-    /** A crowd barrier's foot, front to back, metres. */
-    foot: number;
-    /** A crowd barrier's bottom rail's height, metres. */
-    bottomRail: number;
-    /** A crowd barrier picket's diameter, metres. */
-    picket: number;
-    /** A stanchion base's thickness, metres. */
-    plate: number;
-  }
+  } as const;
   /**
    * The parameters every obstacle shares: its id and an override for any of its
    * dimensions, in that dimension's unit. An override out of its band is
    * refused, and each dimension left out is drawn from the seed.
    */
   interface ISharedParams extends Partial<Record<Dimension, number>> {
+    readonly location: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `obstacle` when absent. */
     id?: string;
   }

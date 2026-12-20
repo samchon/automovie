@@ -1,4 +1,4 @@
-import { AutoMovieCoreViewSection } from "@automovie/core";
+import { AutoMovieGeometryViewSection } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieViewPart,
@@ -34,7 +34,7 @@ export function humanHeadMassPartSideAt(
     const mid: number = (lo + hi) / 2;
     const phi: number = sign * mid;
     if (
-      AutoMovieCoreViewSection.radius(section, phi)[0] * Math.cos(phi) >
+      AutoMovieGeometryViewSection.radius(section, phi)[0] * Math.cos(phi) >
       target
     )
       lo = mid;
@@ -45,6 +45,6 @@ export function humanHeadMassPartSideAt(
     x,
     y,
     frame.origin[2] +
-      AutoMovieCoreViewSection.radius(section, phi)[0] * Math.sin(phi),
+      AutoMovieGeometryViewSection.radius(section, phi)[0] * Math.sin(phi),
   ];
 }

@@ -1,87 +1,64 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, test } from "vitest";
 
-import { AutoMovieArchetypeEquinePackLoad } from "../../models/animals/equine/AutoMovieArchetypeEquinePackLoad";
-import { AutoMovieArchetypeHorse } from "../../models/animals/equine/AutoMovieArchetypeHorse";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
-import { readArchetypeMeasure } from "./internal/readArchetypeMeasure";
+import { AutoMovieArchetypeHorse } from "../../models/animals/equine/AutoMovieArchetypeHorse";
+import { EQUID_INPUTS } from "./internal/EQUID_INPUTS";
+import { AutoMovieArchetypeEquinePackLoad } from "../../models/animals/equine/AutoMovieArchetypeEquinePackLoad";
 
-/** Loads hung in a balanced pair on a pack saddle's two load contacts. */
-describe("a pack saddle's side loads", (): void => {
-  const horse = requireArchetypeFixture(
-    AutoMovieArchetypeHorse.create({ tack: "pack" }, 77),
-  );
-  const pads = [horse.affordance("leftLoad"), horse.affordance("rightLoad")];
-  // The box that just fits the narrower of the two pads.
-  const length: number = Math.min(...pads.map((pad) => pad.width!));
-  const height: number = Math.min(...pads.map((pad) => pad.depth!));
-  const load: AutoMovieArchetypeEquinePackLoad.ILoad = {
-    length,
-    height,
-    thickness: 0.2,
-    mass: 30,
-  };
+const compiler = new AutoMovieCompiler();
+afterAll(() => compiler.close());
 
-  test("are boxes of the stated size and mass, each inner face on its contact", (): void => {
-    const prepared = requireArchetypeFixture(
-      AutoMovieArchetypeEquinePackLoad.prepare(horse, load),
-    );
-    for (const side of ["leftLoad", "rightLoad"] as const) {
-      const box = prepared.models[side];
-      const extent = (along: "x" | "y" | "z"): number =>
-        readArchetypeMeasure(box, { type: "extent", along });
-      // `+Y` leaves the pad, and the box's inner face is its origin.
-      assert.ok(Math.abs(extent("y") - load.thickness) <= 1e-9, side);
-      assert.ok(
-        Math.abs(
-          readArchetypeMeasure(box, {
-            type: "distance",
-            from: { at: {} },
-            to: {
-              parts: box.parts.map((part) => part.id),
-              align: { y: "min" },
-            },
-            along: "y",
-          }),
-        ) <= 1e-9,
-        `${side} inner face`,
-      );
-      assert.ok(
-        Math.abs(extent("x") * extent("z") - load.length * load.height) <= 1e-9,
-        `${side} face`,
-      );
-      assert.ok(
-        Math.abs(readArchetypeMeasure(box, { type: "mass" }) - 30) <= 1e-9,
-        `${side} mass`,
-      );
+const pad = EQUID_INPUTS.equipment.pack;
+const load = {
+  location: { file: "src/executable/cases/packLoad.test.ts", line: 14, column: 14 },
+  id: "load", length: pad.along, height: pad.across / 2, thickness: 0.2, mass: 30,
+};
+const sides = ["leftLoad", "rightLoad"] as const;
+
+test("each loaded box fits the compiled pad and rests on its inner face", () => {
+  const horse = requireArchetypeFixture(compiler.model.compile(
+    AutoMovieArchetypeHorse.create({ ...EQUID_INPUTS.horse, ...pad }, 77),
+  ));
+  const { models } = AutoMovieArchetypeEquinePackLoad.prepare(pad, load);
+  for (const side of sides) {
+    const site = horse.model.affordances.find(({ id }) => id === side);
+    assert.ok(site);
+    const box = requireArchetypeFixture(compiler.model.compile(models[side]));
+    const reader = requireArchetypeFixture(compiler.model.prepare(box, {
+      tables: ["extent"], sites: [],
+    }));
+    for (const [axis, expected] of [["x", load.length], ["y", load.thickness], ["z", load.height]] as const) {
+      const { min, max } = requireArchetypeFixture(reader.read({
+        type: "extent", state: {}, parts: null, along: { x: 0, y: 0, z: 0, [axis]: 1 },
+      }));
+      assert.ok(Math.abs(max - min - expected) <= 1e-9, axis);
+      if (axis === "y") assert.ok(Math.abs(min) <= 1e-9, side);
+      else assert.ok(Math.abs(max - min - (axis === "x" ? site.width! : site.depth!)) <= 1e-9, side);
     }
+    assert.ok(Math.abs(box.model.properties!.mass - 30) <= 1e-9, side);
+  }
+});
+
+for (const [axis, value] of [
+  ["length", 0], ["height", -1], ["thickness", 0], ["mass", 0],
+  ["length", load.length + 0.001], ["height", load.height + 0.001],
+] as const)
+  test(`refuses pack load ${axis} of ${value}`, () => {
+    const { models } = AutoMovieArchetypeEquinePackLoad.prepare(pad, { ...load, [axis]: value });
+    const result = compiler.model.compile(models.leftLoad);
+    assert.ok(!result.success);
+    assert.ok(result.errors.some(({ segments }) => segments.includes(axis)), axis);
   });
 
-  for (const [axis, value, fault] of [
-    ["length", 0, "of no length"],
-    ["height", -1, "of negative height"],
-    ["thickness", 0, "of no thickness"],
-    ["mass", 0, "that weighs nothing"],
-    ["length", length + 0.001, "longer than a pad"],
-    ["height", height + 0.001, "taller than a pad"],
-  ] as const)
-    test(`refuses a box ${fault}, naming its ${axis}`, (): void => {
-      const refused = AutoMovieArchetypeEquinePackLoad.prepare(horse, {
-        ...load,
-        [axis]: value,
-      });
-      assert.ok(!refused.success, `${axis} ${value} admitted`);
-      assert.match(
-        refused.errors.map((issue) => issue.axis).join(", "),
-        new RegExp(`\\b${axis}\\b`),
-      );
-    });
-
-  test("are refused on a horse that carries no pack saddle", (): void => {
-    const ridden = requireArchetypeFixture(
-      AutoMovieArchetypeHorse.create({ tack: "saddle" }, 77),
-    );
-    const refused = AutoMovieArchetypeEquinePackLoad.prepare(ridden, load);
-    assert.ok(!refused.success);
-  });
+test("the compiler refuses to bind either load site to a riding saddle", () => {
+  const horse = requireArchetypeFixture(compiler.model.compile(
+    AutoMovieArchetypeHorse.create({ ...EQUID_INPUTS.horse, ...EQUID_INPUTS.equipment.saddle }, 77),
+  ));
+  for (const site of sides) {
+    const result = compiler.model.prepare(horse, { tables: ["site"], sites: [site] });
+    assert.ok(!result.success);
+    assert.ok(result.errors.some(({ reason }) => reason.includes(site)));
+  }
 });

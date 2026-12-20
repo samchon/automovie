@@ -1,4 +1,4 @@
-import { AutoMovieCoreFilmPass } from "@automovie/core";
+import { AutoMovieFilmPass } from "@automovie/film";
 import * as THREE from "three";
 
 import { createFilmPassTarget } from "../film-compositing/createFilmPassTarget";
@@ -21,7 +21,7 @@ export function prepareFilmMediumTarget(
     return pass.target;
   pass.target?.dispose();
   pass.target = createFilmPassTarget(
-    AutoMovieCoreFilmPass.mediumTarget(width, height),
+    AutoMovieFilmPass.mediumTarget(width, height),
     THREE.NearestFilter,
   );
   return pass.target;

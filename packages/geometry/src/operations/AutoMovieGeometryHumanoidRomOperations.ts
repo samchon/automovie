@@ -1,0 +1,10 @@
+import { ANKLE_DORSIFLEXION as internalANKLE_DORSIFLEXION } from "../internal/humanoid-rom/ANKLE_DORSIFLEXION";
+import { DEFAULT_HUMANOID_ROM as internalDEFAULT_HUMANOID_ROM } from "../internal/humanoid-rom/DEFAULT_HUMANOID_ROM";
+import { HUMANOID_REST_FRAMES as internalHUMANOID_REST_FRAMES } from "../internal/humanoid-rom/HUMANOID_REST_FRAMES";
+
+/** Shared humanoid rom operations. */
+export namespace AutoMovieGeometryHumanoidRomOperations {
+  export const ANKLE_DORSIFLEXION = internalANKLE_DORSIFLEXION;
+  export const DEFAULT_HUMANOID_ROM = internalDEFAULT_HUMANOID_ROM;
+  export const HUMANOID_REST_FRAMES = internalHUMANOID_REST_FRAMES;
+}

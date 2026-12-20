@@ -1,35 +1,23 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeGolfTee } from "../../models/sport/equipment/AutoMovieArchetypeGolfTee";
 import { declareGolfTee } from "./declareGolfTee";
 
-/** Draw and compile a planted golf tee. */
+/** Declare a planted golf tee. */
 export function createGolfTeeArchetype(
   params: AutoMovieArchetypeGolfTee.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   "seat",
   AutoMovieArchetypeGolfTee.Dimension
 > {
-  const dimensions =
-    AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeGolfTee.Dimension>({
+  return declareGolfTee({
       family: "golfTee",
       units: { height: "m", mass: "kg" },
       seed,
       fixed: params,
-      bands: {
-        height: AutoMovieArchetypeBand.metres(
-          0.015,
-          0.04,
-          "Provisional exposed seat height for the planted practice tee",
-          true,
-        ),
+      limits: {
+        height: { unit: "m", required: true, minimum: 0.003, open: "minimum", maximum: null, source: "The tee neck must stand above the ground." },
       },
-    });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareGolfTee(dimensions.value, params.id),
-  );
+    }, params);
 }

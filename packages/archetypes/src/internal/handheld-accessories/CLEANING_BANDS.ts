@@ -10,7 +10,9 @@ import { CLEANING_SPONGE_SOURCE } from "./CLEANING_SPONGE_SOURCE";
 export const CLEANING_BANDS: Readonly<
   Record<
     AutoMovieArchetypeCleaning.Kind,
-    Readonly<Record<AutoMovieArchetypeCleaning.Dimension, IAutoMovieModelBand>>
+    Readonly<
+      Partial<Record<AutoMovieArchetypeCleaning.Dimension, IAutoMovieModelBand>>
+    >
   >
 > = {
   cloth: {
@@ -46,13 +48,6 @@ export const CLEANING_BANDS: Readonly<
       0.6 * AutoMovieArchetypeUnits.INCH,
       0.7 * AutoMovieArchetypeUnits.INCH,
       CLEANING_SPONGE_SOURCE,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      0.005,
-      0.02,
-      "the sponge's weight: the listings read do not give it",
-      true,
     ),
   },
 };

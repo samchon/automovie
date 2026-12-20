@@ -1,4 +1,4 @@
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeCarriage } from "../../models/vehicles/land/AutoMovieArchetypeCarriage";
 import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
@@ -10,60 +10,56 @@ import { declareCartGear } from "./declareCartGear";
 import { drawCart } from "./drawCart";
 import { placeCart } from "./placeCart";
 
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, AutoMovieArchetypeCart.Dimension>;
+
 /** Enclosed passenger carriage. */
 export function createCarriageArchetype(
-  params: Omit<AutoMovieArchetypeCart.IParams, "kind"> = {},
+  params: Omit<AutoMovieArchetypeCart.IParams, "kind">,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeCarriage.Affordance,
-  AutoMovieArchetypeCarriage.Dimension
+  AutoMovieArchetypeCart.Dimension
 > {
-  const dimensions = drawCart("carriage", params, seed);
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareCart(
-      dimensions.value,
-      params.id,
-      declareCarriage(
-        dimensions.value.values as Readonly<
-          Record<AutoMovieArchetypeCart.Dimension, number>
-        >,
-      ),
-    ),
-  );
+  return declareCart("carriage", params, drawCart("carriage", params, seed), declareCarriage());
 }
 
 /** A closed body behind the driver's box, on a running gear with a pole. */
-function declareCarriage(
-  d: Readonly<Record<AutoMovieArchetypeCart.Dimension, number>>,
-): ICartForm[] {
+function declareCarriage(): ICartForm[] {
+  const d = {
+    frontWheelDiameter: { dimension: "frontWheelDiameter" },
+    height: { dimension: "height" },
+    length: { dimension: "length" },
+    wheelbase: { dimension: "wheelbase" },
+    wheelDiameter: { dimension: "wheelDiameter" },
+    width: { dimension: "width" },
+  } as const;
   const { hubs, floor, seat, box, door, pole, lock } =
     AutoMovieArchetypeCart.CARRIAGE;
   const { apart, ahead: reach } = AutoMovieArchetypeCart.BOX_HANDS;
-  const track: number = (d.width - hubs);
-  const front: number = 0.5 * d.frontWheelDiameter;
+  const track = { operator: "-", left: d.width, right: hubs } as const;
+  const front = { operator: "*", left: 0.5, right: d.frontWheelDiameter } as const;
   // The body runs from the rear to behind the front wheels' reach, between the
   // rear wheels, with a door midway along each side.
-  const rear: number = (0.5 * d.wheelbase - 0.5 * d.length);
-  const long: number = (d.wheelbase - front - 0.05 - rear);
-  const inside: number = (track - 0.3);
-  const bench: number = (inside - 0.1);
+  const rear = { operator: "-", left: { operator: "*", left: 0.5, right: d.wheelbase }, right: { operator: "*", left: 0.5, right: d.length } } as const;
+  const long = { operator: "-", left: { operator: "-", left: { operator: "-", left: d.wheelbase, right: front }, right: 0.05 }, right: rear } as const;
+  const inside = { operator: "-", left: track, right: 0.3 } as const;
+  const bench = { operator: "-", left: inside, right: 0.1 } as const;
   // Each side's wall runs from an end of the body to the door.
-  const flank: number = (0.5 * long - 0.5 * door.width);
-  const wall: number = (d.height - floor);
+  const flank = { operator: "-", left: { operator: "*", left: 0.5, right: long }, right: { operator: "*", left: 0.5, right: door.width } } as const;
+  const wall = { operator: "-", left: d.height, right: floor } as const;
   const paint = { color: AutoMovieArchetypeCart.COLORS.coachPaint };
   return [
     ...declareCartGear({
       wheelbase: d.wheelbase,
       track,
-      radii: [front, 0.5 * d.wheelDiameter],
+      radii: [front, { operator: "*", left: 0.5, right: d.wheelDiameter }],
       spokes: [12, 12],
       pole,
       tip: front,
       lock,
     }),
     {
-      ...declareBoxes([
+      ...declareBoxes<AutoMovieArchetypeCart.Dimension>([
         {
           id: "body-floor",
           size: [inside, 0.05, long],
@@ -93,7 +89,7 @@ function declareCarriage(
           by: { y: "min" },
           ...paint,
         },
-        ...CART_SIDES.flatMap(({ side, sign }): IBoxRow[] => {
+        ...CART_SIDES.flatMap(({ side, sign }): Bind<IBoxRow>[] => {
           const edge = sign > 0 ? "max" : "min";
           return [
             {
@@ -168,7 +164,7 @@ function declareCarriage(
           at: { part: "seat", align: { y: "max", z: "max" } },
           depth: 0.5,
           width: bench,
-          back: (wall - seat - 0.2),
+          back: { operator: "-", left: { operator: "-", left: wall, right: seat }, right: 0.2 },
         },
         {
           id: "box",
@@ -201,7 +197,7 @@ function declareCarriage(
             ...placeCart(
               (sign * apart) / 2,
               box + AutoMovieArchetypeCart.REST.elbow,
-              (d.wheelbase + 0.225 + reach),
+              { operator: "+", left: { operator: "+", left: d.wheelbase, right: 0.225 }, right: reach },
             ),
             facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
           },

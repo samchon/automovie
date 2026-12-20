@@ -1,6 +1,5 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { GROOMING_BRUSH_BANDS } from "../../../internal/animal-care-props/GROOMING_BRUSH_BANDS";
 import { GROOMING_BRUSH_UNITS } from "../../../internal/animal-care-props/GROOMING_BRUSH_UNITS";
 import { createGroomingBrushArchetype } from "../../../internal/animal-care-props/createGroomingBrushArchetype";
@@ -17,22 +16,17 @@ export namespace AutoMovieArchetypeGroomingBrush {
    * The brush lies with its back up and its bristles down, its length along
    * `+Z`. The hand holds it over its back, the palm facing down onto it, so the
    * bristles face the way the palm does: `grip` is the back's top, facing up,
-   * and `face` is the bristles' working face, facing down. Its length, width
-   * and bristle depth are drawn from the two body brushes read; its back
-   * thickness and mass are authored.
+   * and `face` is the bristles' working face, facing down. Length, width and bristle depth stay
+   * together in one product row. Supply the back thickness and mass.
    *
    * @param params Any dimension the author fixes, and the model's id.
-   * @param seed The seed that draws each free dimension inside its band;
-   *   absent, each takes its band's middle.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed The seed for selecting a brush row.
+   * @returns The brush declaration.
    */
   export function create(
-    params: AutoMovieArchetypeGroomingBrush.IParams | undefined = undefined,
+    params: AutoMovieArchetypeGroomingBrush.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
-    AutoMovieArchetypeGroomingBrush.Affordance,
-    AutoMovieArchetypeGroomingBrush.Dimension
-  > {
+  ): IAutoMovieModelDeclaration<Affordance> {
     return createGroomingBrushArchetype(params, seed);
   }
   /**
@@ -49,6 +43,11 @@ export namespace AutoMovieArchetypeGroomingBrush {
 
   /** The parameters: any dimension fixed inside its band, and the model's id. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** Thickness of the wooden back in metres. */
+    backThickness: number;
+    location: IAutoMovieCompilerLocation;
+    /** Complete brush mass in kilograms. */
+    mass: number;
     /** The model's id, unique in a scene; `groomingBrush` when absent. */
     id?: string;
   }

@@ -1,4 +1,4 @@
-import { AutoMovieCoreImplicitSkinning } from "@automovie/core";
+import { AutoMovieGeometryImplicitSkinning } from "@automovie/geometry";
 import type {
   IAutoMovieBone,
   IAutoMovieImplicitRegion,
@@ -73,7 +73,7 @@ export function appendHumanContactFold(
       indices.push(a, a + SIDES, b, b, a + SIDES, b + SIDES);
     }
   const regions: IAutoMovieImplicitRegion[] = [0, 1].map((region: number): IAutoMovieImplicitRegion => {
-    const field: IAutoMovieImplicitRegion | null = AutoMovieCoreImplicitSkinning.fitRegion(
+    const field: IAutoMovieImplicitRegion | null = AutoMovieGeometryImplicitSkinning.fitRegion(
       mesh.positions,
       normals,
       vertexRegions.flatMap((owner: number, vertex: number): number[] => owner === region ? [vertex] : []),

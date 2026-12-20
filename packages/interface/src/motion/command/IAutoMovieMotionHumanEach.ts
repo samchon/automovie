@@ -2,13 +2,8 @@ import type { IAutoMovieMotionHumanOperand } from "./IAutoMovieMotionHumanOperan
 
 /** A repeated row of operations, published after the fixed parts in row order. */
 export interface IAutoMovieMotionHumanEach {
-  /**
-   * Index of the flat operand array in this occurrence's groups.
-   *
-   * @minimum 0
-   * @multipleOf 1
-   */
-  readonly index: number;
+  /** Name of the ordered rows in this occurrence's groups. */
+  readonly name: string;
 
   /**
    * Operation kinds in one row. The operand count must be a multiple of the
@@ -26,7 +21,7 @@ export interface IAutoMovieMotionHumanEach {
    * A missing or refused prerequisite skips even the live group lookup.
    * Only available after the fixed parts.
    */
-  readonly over?: readonly number[];
+  readonly over?: readonly string[];
 
   /**
    * Normally evaluate after the fixed parts on the final context. Before

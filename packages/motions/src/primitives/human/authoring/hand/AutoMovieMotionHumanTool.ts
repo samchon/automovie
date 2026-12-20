@@ -1,64 +1,244 @@
 import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanEffectorHeld,
   IAutoMovieMotionHumanPartReachArm,
   IAutoMovieMotionHumanPartReachBoth,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieMotionHumanRepeat,
   IAutoMovieMotionHumanTimedOperation,
   IAutoMovieMotionHumanTool,
 } from "@automovie/interface";
 
-import type { HumanLongToolPhase } from "../../../../internal/tool-use/HumanLongToolPhase";
-import type { HumanToolPhase } from "../../../../internal/tool-use/HumanToolPhase";
-import { declareHumanLongTool } from "../../../../internal/tool-use/declareHumanLongTool";
-import { declareHumanToolArm } from "../../../../internal/tool-use/declareHumanToolArm";
-import { declareHumanToolClock } from "../../../../internal/tool-use/declareHumanToolClock";
+type Phase = "approach" | "ready" | "recover";
+type LongPhase = Phase | `${AutoMovieMotionHumanTool.IKey["name"]}${number}`;
 
-/** Declares repeated work with a tool the performer already holds. */
+/** Repeated work with a tool the performer holds by its grip. */
 export namespace AutoMovieMotionHumanTool {
-  /**
-   * Bring a one-handed tool to its work, repeat its cycles and return.
-   *
-   * The tool needs a `grip` and a `face` site. A hammer swings about the wrist
-   * and lands its face on the work. A saw runs its teeth through the cut, a
-   * screwdriver turns about its own line, and a spoon circles inside the
-   * vessel. `count` defaults to four cycles.
-   *
-   * The clock opens the work at `ready` and the return at `recover`. Every
-   * cycle publishes `contact<n>`.
-   *
-   * @param props The tool, the holding hand, the work and the cycles.
-   * @returns The arm's operation and the clock it runs on.
-   */
+  /** State a cycle period in seconds and the complete work geometry. */
+  export type ICycles = Omit<IAutoMovieMotionHumanTool.ICycles, "count" | "tool" | "on"> & {
+    count: number;
+    cycleSeconds: number;
+    on: IAutoMovieMotionFrameTarget;
+  } & (
+    | { tool: "hammer"; windup: number }
+    | { tool: "saw"; from: IAutoMovieMotionFrameTarget; to: IAutoMovieMotionFrameTarget }
+    | { tool: "screwdriver"; turn: number }
+    | { tool: "stir"; path: Extract<IAutoMovieMotionHumanRepeat.IStroke, { type: "trace" }>["path"] }
+  );
+
+  /** A shared stroke drives the work phase and its numbered contacts. */
   export function cycles(
-    props: IAutoMovieMotionHumanTool.ICycles,
-  ): IAutoMovieMotionHumanTimedOperation<
-    HumanToolPhase,
-    IAutoMovieMotionHumanPartReachArm<HumanToolPhase | "end">
-  > {
+    props: ICycles,
+  ): IAutoMovieMotionHumanTimedOperation<Phase, IAutoMovieMotionHumanPartReachArm<Phase | "end">> {
+    const { goal, ...cycles } = describeStroke(props);
+    const { stroke, count } = cycles;
+    const face: IAutoMovieMotionFrameTarget = { type: "site", entity: props.prop, site: "face" };
     return {
-      clock: declareHumanToolClock(props),
-      operation: declareHumanToolArm(props),
+      clock: {
+        phases: [
+          {
+            name: "approach",
+            length: {
+              type: "aimed",
+              reach: { type: "frames", from: face, to: goal.target },
+              target: 0,
+            },
+            event: false,
+          },
+          {
+            name: "ready",
+            length: {
+              type: "operation",
+              operation: {
+                type: "of",
+                props: {
+                  ...cycles,
+                  effector: goal.effector,
+                  start: "start",
+                  end: "end",
+                },
+              },
+            },
+          },
+          {
+            name: "recover",
+            length: {
+              type: "transport",
+              reach: { type: "frames", from: face, to: goal.target },
+            },
+          },
+        ],
+        ...(props.manner === undefined ? {} : { manner: props.manner }),
+      },
+      operation: {
+        type: "reachArm",
+        props: {
+          side: props.side,
+          stages: [
+            { type: "goal", goal, start: "ready" },
+            {
+              type: "stroke",
+              stroke,
+              effector: goal.effector,
+              count,
+              start: "ready",
+              end: "recover",
+              events: "contact",
+            },
+          ],
+          back: "end",
+        },
+      },
     };
   }
 
-  /**
-   * Chop, swing, dig or rake with a long tool held in both hands.
-   *
-   * The trailing hand keeps its grip near the shaft's end. The leading hand
-   * slides along the shaft toward the trailing one as the tool comes down. The
-   * body lowers and leans when the work lies beyond the arms. `count` defaults
-   * to three strokes.
-   *
-   * The clock names `ready`, `recover` and `contact<n>` for every stroke. A dig
-   * adds `drive<n>`, `lever<n>` and `throw<n>`, and a rake adds `pull<n>`.
-   *
-   * @param props The stroke, the tool, the trailing hand and the work point.
-   * @returns Both arms' operation and the clock it runs on.
-   */
+  /** A pose a long tool passes in each stroke. */
+  export interface IKey {
+    /** What happens there. */
+    name:
+      | "raised"
+      | "contact"
+      | "drive"
+      | "lever"
+      | "lift"
+      | "throw"
+      | "pull"
+      | "carry";
+
+    /** Seconds from this key to the next. */
+    seconds: number;
+
+    /** The end of the tool that is placed: its working face or its grip. */
+    site: "face" | "grip";
+
+    /** Where it is placed, the line from the grip to the face along +Z. */
+    target: IAutoMovieMotionFrameTarget;
+
+    /** Whether the tool's line is left to the arms. */
+    free?: true;
+
+    /** The leading hand's share of the way from the grip to the face. */
+    slide: number;
+  }
+
+  /** Each stroke can have a different reach, work point and sliding grip. */
+  export interface ITwoHanded {
+    side: AutoMovieHumanSide;
+    prop: string;
+    approach: number;
+    relax: number;
+    strokes: readonly [readonly [IKey, ...IKey[]], ...(readonly [IKey, ...IKey[]])[]];
+  }
+
+  /** Coordinate the tool face and the guiding hand on one stroke clock. */
   export function twoHanded(
-    props: IAutoMovieMotionHumanTool.ITwoHanded,
-  ): IAutoMovieMotionHumanTimedOperation<
-    HumanLongToolPhase,
-    IAutoMovieMotionHumanPartReachBoth<HumanLongToolPhase | "end">
-  > {
-    return declareHumanLongTool(props);
+    props: ITwoHanded,
+  ): IAutoMovieMotionHumanTimedOperation<LongPhase, IAutoMovieMotionHumanPartReachBoth<LongPhase | "end">> {
+    const { side, prop, relax } = props;
+    const lead: AutoMovieHumanSide = side === "left" ? "right" : "left";
+    const phases: IAutoMovieMotionHumanPhases.IPhase<LongPhase>[] = [
+      { name: "approach", length: props.approach, event: false },
+    ];
+    const trailing: IAutoMovieMotionHumanReach.IStage<LongPhase>[] = [];
+    const leading: IAutoMovieMotionHumanReach.IStage<LongPhase>[] = [];
+    for (const [round, keys] of props.strokes.entries())
+      for (const [index, key] of keys.entries()) {
+        const start: LongPhase =
+          round === 0 && index === 0 ? "ready" : `${key.name}${round + 1}`;
+        phases.push({ name: start, length: key.seconds });
+        trailing.push({
+          type: "goal",
+          start,
+          goal: {
+            effector: {
+              type: "held",
+              prop,
+              site: key.site,
+              ...(key.free ? {} : { axis: { from: "grip", to: "face" } }),
+            },
+            target: key.target,
+          },
+        });
+        leading.push({
+          type: "goal",
+          start,
+          goal: {
+            effector: { type: "hand", side: lead, surface: "grip" },
+            target: {
+              type: "between",
+              a: { type: "site", entity: prop, site: "grip" },
+              b: { type: "site", entity: prop, site: "face" },
+              share: key.slide,
+            },
+            align: "contact",
+          },
+        });
+      }
+    phases.push({ name: "recover", length: relax });
+    function arm(
+      which: AutoMovieHumanSide,
+    ): IAutoMovieMotionHumanPartReachArm<LongPhase | "end">["props"] {
+      return {
+        side: which,
+        stages: which === side ? trailing : leading,
+        shape: "fist",
+        recourse: ["lower", "lean"],
+        ...(relax === 0 ? {} : { back: "end" }),
+      };
+    }
+    return {
+      clock: { phases },
+      operation: {
+        type: "reachBoth",
+        props: { left: arm("left"), right: arm("right") },
+      },
+    };
+  }
+}
+
+interface IHumanToolStroke {
+  /** The contact the cycles start from. */
+  goal: IAutoMovieMotionHumanEffectorGoal;
+
+  /** One cycle. */
+  stroke: IAutoMovieMotionHumanRepeat.IStroke;
+
+  /** How many cycles. */
+  count: number;
+
+  /** Seconds from one contact to the next. */
+  cycleSeconds: number;
+}
+
+/** Bind the same physical face to the work mark and the repeated stroke. */
+function describeStroke(props: AutoMovieMotionHumanTool.ICycles): IHumanToolStroke {
+  const { prop, on, count, cycleSeconds } = props;
+  const effector: IAutoMovieMotionHumanEffectorHeld = {
+    type: "held", prop, site: "face",
+    ...(props.tool === "stir" ? { axis: { from: "grip", to: "face" } } : {}),
+  };
+  const goal: IAutoMovieMotionHumanEffectorGoal = {
+    effector, target: on, align: props.tool === "stir" ? "frame" : "contact",
+  };
+  const work = { goal, count, cycleSeconds };
+  switch (props.tool) {
+    case "hammer":
+      return { ...work, stroke: { type: "pivot", goal: on, about: "wrist", angle: props.windup } };
+    case "saw":
+      return {
+        ...work,
+        stroke: {
+          type: "between",
+          from: { ...goal, target: props.from },
+          to: { ...goal, target: props.to },
+        },
+      };
+    case "screwdriver":
+      return { ...work, stroke: { type: "twist", effector, angle: props.turn } };
+    case "stir":
+      return { ...work, stroke: { type: "trace", effector, path: props.path, frame: on } };
   }
 }

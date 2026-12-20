@@ -1,207 +1,186 @@
 import type {
   IAutoMovieMotionError,
-  IAutoMovieMotionFrameTargetWorld,
-  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanHoldHandles,
-  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanSupportTransfer,
+  IAutoMovieMotionHumanWalkParams,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { CARRIED_HANDS } from "../../internal/carrier/CARRIED_HANDS";
-import { CARRIED_HOLD } from "../../internal/carrier/CARRIED_HOLD";
-import { approachCarrier } from "../../internal/carrier/approachCarrier";
-import { crossDock } from "../../internal/carrier/crossDock";
-import { handleGrip } from "../../internal/carrier/handleGrip";
-import { pushCarrier } from "../../internal/carrier/pushCarrier";
+import { AutoMovieMotionHumanCustody as Custody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanBase as Base } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
-/** Actions for a performer working with or crossing between carriers. */
+/** Approach, grip and move a carrier with the walking body. */
 export namespace AutoMovieMotionHumanCarrier {
-  /** A cart at rest with two distinct handle affordances. */
+  type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
+
   export interface IApproachCart {
-    /** The cart's subject id. */
     cart: string;
-    /** The left hand's handle, `leftHandle` when absent. */
     left?: string;
-    /** The right hand's handle, `rightHandle` when absent. */
     right?: string;
+    /** Authored floor station from which both handles must be reachable. */
+    station: IAutoMovieMotionFrameTarget;
+    steps: IAutoMovieMotionHumanWalkParams.ISteps;
+    /** Seconds from the closing footfall to the closed grips. */
+    reach: number;
   }
 
-  /**
-   * Walk to a stationary cart and close both hands on its handles.
-   *
-   * The walk stops where the performer reaches both handles. The hands leave at
-   * `reachHandles` and close at the decisive `handlesOn`.
-   *
-   * @param context The standing performer, cart and its handle sites.
-   * @returns The walk, paired grasp and settled `handlesOn` event.
-   * @mechanics delegated
-   */
-  export function approachCart(
-    context: IAutoMovieMotionHumanActionContext<IApproachCart>,
-  ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
-    return approachCarrier(context);
-  }
-
-  /**
-   * Take a carrier's handles over a walk and keep them through the hold.
-   *
-   * The walk underneath owns the steps and the trunk. The hands close at
-   * `handlesOn`, open at `handlesOff` and are back on the walk's arm swing at the
-   * end.
-   *
-   * @param context The carrier, named handles and hold.
-   * @returns The prepared bilateral reach and grip windows.
-   * @mechanics delegated
-   */
-  export function holdHandles(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHoldHandles>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const {
-      on,
-      left = "leftHandle",
-      right = "rightHandle",
-      transition,
-    }: IAutoMovieMotionHumanHoldHandles = context.params;
-    const times = { time: "held", release: "letGo", back: "end" };
-    return CARRIED_HANDS(context, {
-      timing: {
-        phases: [
-          { name: "reach", length: transition, fixed: true },
-          { name: "held", length: CARRIED_HOLD, still: true },
-          { name: "letGo", length: transition, fixed: true },
-        ],
-        names: { held: "handlesOn", letGo: "handlesOff" },
-      },
-      groups: [
-        [
-          handleGrip(on, left, "left", times),
-          handleGrip(on, right, "right", times),
-        ],
-      ],
-    });
-  }
-
-  /**
-   * Take two short steps between named, level carrier surfaces.
-   *
-   * Both feet enter planted on `from`. The lead sole lands on `to` while
-   * the trailing sole still bears on `from`. The trailing landing is decisive.
-   * Both soles and the root then hold their marks in the destination frame.
-   * Cuts to standing or walking open at the decisive `trailContact`.
-   *
-   * @param context The entered stance, named rectangular surfaces and film offset.
-   * @returns The prepared transfer and contact cues.
-   * @mechanics delegated
-   */
-  export function supportTransfer(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupportTransfer>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return crossDock(context);
-  }
-
-  /** One level leg with the carrier already in its travelling attitude. */
-  export interface IParams extends IAutoMovieMotionHumanCustody.IMeasurePush {
-    /** The walker's destination on the floor, in world metres. */
-    to: IAutoMovieVector3;
-
-    /** The carrier's world pose at the stop, with its wheels on the floor. */
-    arrival: IAutoMovieRigidTransform;
-
-    /** Seconds at rest on the handles after stopping. Zero when absent. */
-    settle?: number;
-
-    /** Keep the first hand's grip past the act. Release at the end when absent. */
-    retain?: boolean;
-  }
-
-  /** The carrier, handles and paired destinations of a forward push. */
-  export type IPushCart = Omit<IParams, "direction" | "to"> & IPushCartDestination;
-
-  /**
-   * Push a cart or trolley ahead and stop on its handles.
-   *
-   * @param context The loaded cart, handles and forward travel marks.
-   * @returns The pushing row of {@link push}, with its authored exit.
-   * @mechanics delegated
-   */
-  export function pushCart(
-    context: IAutoMovieMotionHumanActionContext<IPushCart>,
-  ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
-    const { to, ...params }: IPushCart = context.params;
-    return pushCarrier(
-      { ...context, params: { ...params, direction: "push" } },
-      to === undefined
-        ? {
-            type: "kept",
-            of: { type: "root" },
-            from: { type: "root", entity: params.carrier },
-            to: { type: "world", transform: params.arrival },
-          }
-        : floorMark(to),
-    );
-  }
-
-  /**
-   * Walk a loaded carrier along one level leg and stop.
-   *
-   * Enter on both feet with the hands at the handles and the carrier in its
-   * rolling attitude. Use one hand for a suitcase's extended pull bar
-   * or a stroller's single handle. Give distinct sites for a cart, wheelchair,
-   * bed or raised wheelbarrow steered with both hands. Include cargo or the
-   * passenger's mass in weight-based resistance. Bind a visible passenger to
-   * the carrier separately.
-   *
-   * For a push, place the floor mark ahead on the entry heading. For a pull,
-   * place it behind the walker, who keeps facing the carrier. Give the
-   * walker's floor mark and the
-   * carrier's arrival pose together, keeping the handles in reach. The
-   * carrier starts in its scene pose and follows the world-space keys
-   * supplied to `Custody.push`. Wheel articulation, a wheelbarrow's initial
-   * lift and forward towing of a trailing suitcase require separate motion.
-   *
-   * `roll` starts the walk and the handle windows. The closing footfall
-   * sets the decisive `stop`. The grip continues through the authored
-   * `settle` time. `release` at the end permits a cut to stand or walk.
-   * With `retain` the release is omitted and a cut to stand keeps the grip.
-   * The measured resistance sets the walking pace and the trunk effort.
-   *
-   * @param context The standing occurrence, loaded carrier and paired marks.
-   * @returns The prepared walk, carrier path, grip windows and cuts.
-   * @see https://doi.org/10.1007/BF00242278
-   * @see https://doi.org/10.1080/00140130600665869
-   * @mechanics delegated
-   */
-  export function push(
-    context: IAutoMovieMotionHumanActionContext<IParams>,
-  ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
-    return pushCarrier(context, floorMark(context.params.to));
-  }
-
-  /** State a floor point as the place the walk ends. */
-  function floorMark(
-    position: IAutoMovieVector3,
-  ): IAutoMovieMotionFrameTargetWorld {
+  /** Close both hands at the cart after the last approach footfall. */
+  export function approachCart(p: IApproachCart): Play {
     return {
-      type: "world",
-      transform: { position, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      name: "approachCart",
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", name: "walk", operation: "travel" },
+        parts: [{ type: "inputs", name: "hands", over: ["base"] }],
+        policy: { decisive: "handlesOn" },
+      },
+      binding: {
+        timing: {
+          phases: [
+            { name: "approach", length: { type: "operation", operation: { type: "input", name: "walk" } }, fixed: true },
+            { name: "reachHandles", length: p.reach, fixed: true },
+          ],
+          names: { end: "handlesOn" },
+        },
+        operands: { walk: Base.travel({ target: p.station, steps: p.steps, start: "start", end: "reachHandles" }) },
+        groups: { hands: handles(p.cart, p, { start: "reachHandles", time: "end" }) },
+      },
     };
   }
 
-  /** The optional floor destination of a cart push. */
-  interface IPushCartDestination {
-    /** Optional floor mark. Without it, preserve the entered offset from the cart. */
-    to?: IAutoMovieVector3;
+  /** Keep the two hands on their respective moving handles between transitions. */
+  export function holdHandles(p: IAutoMovieMotionHumanHoldHandles): Play {
+    return {
+      name: "holdHandles",
+      law: {
+        type: "human", timing: { type: "input" }, base: { type: "entered", props: {} },
+        parts: [{ type: "inputs", name: "hands", over: ["base"] }],
+        policy: { decisive: "handlesOn" },
+      },
+      binding: {
+        timing: {
+          phases: [
+            { name: "reach", length: p.transition, fixed: true },
+            { name: "held", length: p.duration - 2 * p.transition, fixed: true },
+            { name: "letGo", length: p.transition, fixed: true },
+          ],
+          names: { held: "handlesOn", letGo: "handlesOff" },
+        },
+        groups: { hands: handles(p.on, p, { start: "start", time: "held", release: "letGo", back: "end" }) },
+      },
+    };
+  }
+
+  function handles(
+    entity: string,
+    sites: { left?: string; right?: string },
+    window: { start: string; time: string; release?: string; back?: string },
+  ): IAutoMovieMotionHumanOperand<string>[] {
+    return (["left", "right"] as const).map((side) => ({
+      type: "gripOn",
+      props: {
+        ...window, side, take: false,
+        target: { type: "site", entity, site: sites[side] ?? `${side}Handle` },
+      },
+    }));
+  }
+
+  /** Preserve both docking surfaces until the compiler can admit their corner trajectories. */
+  export function supportTransfer(
+    value: IAutoMovieMotionHumanSupportTransfer,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+    return {
+      success: false, value: null,
+      errors: [{
+        domain: "motion", severity: "error", kind: "service", performer: "", instance: 0,
+        act: "supportTransfer", axis: "docking", path: "supportTransfer.docking",
+        value, feasible: null, expected: "Two level surfaces maintaining the requested docking relation",
+        reason: "Foot destinations alone cannot establish deck level or corner drift through trailing touchdown.",
+        fix: "Supply compiler support for the measured docking interval before scheduling this transfer.",
+      }],
+    };
+  }
+
+  /** The destination of the walker and carrier, with independent stepping and resistance inputs. */
+  export interface IParams extends IAutoMovieMotionHumanCustody.IMeasurePush {
+    to: IAutoMovieVector3;
+    arrival: IAutoMovieRigidTransform;
+    steps: IAutoMovieMotionHumanWalkParams.ISteps;
+    /** Seconds remaining at the handles after the closing footfall. */
+    settle?: number;
+    /** Keep the grip after the stop. */
+    retain?: boolean;
+    /** Seconds for the transition after the last handle window. */
+    blend?: number;
+  }
+
+  export type IPushCart = Omit<IParams, "direction" | "to"> & { to?: IAutoMovieVector3 };
+
+  /** Preserve the entry offset relative to the cart unless a separate floor mark is authored. */
+  export function pushCart(p: IPushCart): Play {
+    return transport("pushCart", { ...p, direction: "push" }, p.to === undefined
+      ? {
+          type: "kept", of: { type: "root" }, from: { type: "root", entity: p.carrier },
+          to: { type: "world", transform: p.arrival },
+        }
+      : floorMark(p.to));
+  }
+
+  /** Move both bodies to their paired marks on the same travel clock. */
+  export function push(p: IParams): Play {
+    return transport("push", p, floorMark(p.to));
+  }
+
+  function floorMark(position: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
+    return { type: "world", transform: { position, rotation: { x: 0, y: 0, z: 0, w: 1 } } };
+  }
+
+  function transport(name: string, p: Omit<IParams, "to">, target: IAutoMovieMotionFrameTarget): Play {
+    const { carrier, handles, direction, resistance, arrival, steps, settle = 0, retain } = p;
+    const facing = direction === "pull" ? "entry" : "path";
+    const stop = settle === 0 ? "end" : "stop";
+    return {
+      name,
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", name: "walk", operation: "travel" },
+        parts: [{ type: "input", name: "load", operation: "custodyPush", over: ["base"] }],
+        policy: { decisive: "stop" },
+      },
+      binding: {
+        timing: {
+          phases: [
+            { name: "roll", length: { type: "operation", operation: { type: "input", name: "walk" } }, fixed: true },
+            ...(settle === 0 ? [] : [{ name: "stop", length: settle, fixed: true }]),
+          ],
+          names: { end: [...(settle === 0 ? ["stop"] : []), ...(retain ? [] : ["release"])] },
+        },
+        ...(p.blend === undefined ? {} : {
+          interrupts: retain
+            ? { stand: [{ window: { start: "end", end: 1 }, kind: "inertialize", entry: 0, blend: p.blend, keep: ["grip"] }] }
+            : {
+                stand: [{ window: { start: "release", end: 1 }, kind: "inertialize", entry: 0, blend: p.blend }],
+                walk: [{ window: { start: "release", end: 1 }, kind: "inertialize", entry: 0, blend: p.blend }],
+              },
+        }),
+        operands: {
+          walk: Base.travel({ steps, target, facing, arrivalFacing: facing, start: "roll", end: stop }),
+          load: Custody.push({
+            carrier, handles, direction, resistance, start: "roll", end: stop,
+            path: [
+              { time: "roll", pose: { type: "root", entity: carrier } },
+              { time: stop, pose: arrival },
+            ],
+            ...(retain ? {} : { release: "end" }),
+          }),
+        },
+      },
+    };
   }
 }

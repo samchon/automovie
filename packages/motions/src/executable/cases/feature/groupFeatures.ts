@@ -1,19 +1,27 @@
-import { AutoMovieCoreQuaternion } from "@automovie/core";
-import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import type { IAutoMovieMotionPerformance } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanGroup } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanGroup";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
+import { need } from "./need";
+
+type Reaction = (typeof REACTIONS)[number];
+
+interface IGroupStage {
+  reactions?: Partial<Record<Reaction, Omit<AutoMovieMotionHumanGroup.IReaction, "reaction" | "target">>>;
+}
 
 /**
  * Four people watch one focus and each shows a different reaction to the same
  * cue. Every one of them reacts, strokes and settles in that order.
  */
-export function groupFeatures(): readonly IMotionFeatureCase[] {
+export function groupFeatures(stage: IGroupStage = {}): readonly IMotionFeatureCase[] {
   return [
     {
       name: "group-react-to-cue",
+      location: { file: "packages/motions/src/executable/cases/feature/groupFeatures.ts", line: 17, column: 7 },
       performers: REACTIONS.map(
         (reaction: string, index: number): IMotionFeatureCase.IPerformer => ({
           subject: reaction,
@@ -24,23 +32,20 @@ export function groupFeatures(): readonly IMotionFeatureCase[] {
       ),
       props: [focus()],
       cues: { ball: [{ name: "score", time: 0.25 }] },
-      composition: {
-        type: "parallel",
-        parts: REACTIONS.map(
-          (reaction) =>
-            AutoMovieMotionHumanChain.subject(reaction)
-              .play({
-                name: "react",
-                anchor: reaction,
-                params: {
-                  reaction,
-                  target: { kind: "prop", subject: "focus", point: "centre" },
-                },
-                template: AutoMovieMotionHumanGroup.reactToCue,
-              })
-              .sync({ of: "ball", event: "score" }).node,
-        ),
-      },
+      composition: REACTIONS.map(
+        (reaction) =>
+          AutoMovieMotionHumanChain.subject(reaction)
+            .play({
+              id: "react",
+              location: { file: "packages/motions/src/executable/cases/feature/groupFeatures.ts", line: 33, column: 15 },
+              ...AutoMovieMotionHumanGroup.reactToCue({
+                ...need(stage.reactions?.[reaction], `group-react-to-cue needs authored ${reaction} clock, operations and latency.`),
+                reaction,
+                target: { kind: "prop", subject: "focus", point: "centre" },
+              }),
+            })
+            .sync({ type: "cue", track: "ball", event: "score", index: 0 }),
+      ),
       promises: REACTIONS.map(
         (reaction: string): IMotionFeaturePromise => ({
           type: "order",
@@ -62,12 +67,13 @@ export function groupFeatures(): readonly IMotionFeatureCase[] {
 const REACTIONS = ["cheer", "deject", "startle", "brace"] as const;
 
 /** The focus the four watch, ahead and above them, with a point to look at. */
-function focus(): IAutoMovieMotionHumanProp {
+function focus(): IAutoMovieMotionPerformance.IProp {
   return {
-    subject: "focus",
+    id: "focus",
+    location: { file: "packages/motions/src/executable/cases/feature/groupFeatures.ts", line: 65, column: 5 },
     frame: {
       position: { x: 0, y: 1.4, z: 3.75 },
-      rotation: AutoMovieCoreQuaternion.identity(),
+      rotation: AutoMovieGeometryQuaternion.identity(),
     },
     points: {
       centre: {

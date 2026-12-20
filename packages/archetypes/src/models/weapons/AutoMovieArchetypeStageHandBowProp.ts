@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { STAGE_HAND_BOW_PROP_KINDS } from "../../internal/stage-prop-geometry/STAGE_HAND_BOW_PROP_KINDS";
 import { createBowArchetype } from "../../internal/archery-geometry/createBowArchetype";
 import { AutoMovieArchetypeBow } from "./AutoMovieArchetypeBow";
@@ -14,12 +14,12 @@ export namespace AutoMovieArchetypeStageHandBowProp {
    * @param params An inert display model, its silhouette dimensions, and the
    *   scene id.
    * @param seed Resolves omitted settings.
-   * @returns The admitted screen prop or findings about the authored inputs.
+   * @returns The display model declaration and its joint and contact references.
    */
   export function create(
     params: AutoMovieArchetypeStageHandBowProp.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeStageHandBowProp.Affordance,
     AutoMovieArchetypeStageHandBowProp.Dimension
   > {
@@ -45,13 +45,7 @@ export namespace AutoMovieArchetypeStageHandBowProp {
    * The dimensions this producer draws or derives, in metres unless the draw
    * records kilograms.
    */
-  export type Dimension =
-    | "brace"
-    | "depth"
-    | "draw"
-    | "length"
-    | "mass"
-    | "nockHeight";
+  export type Dimension = AutoMovieArchetypeBow.Dimension;
 
   /**
    * The bows' shared affordance ids, documented on
@@ -69,7 +63,7 @@ export namespace AutoMovieArchetypeStageHandBowProp {
   /** The model identity, dimensions and this form's catalogue choices. */
   export interface IParams extends Pick<
     AutoMovieArchetypeBow.IParams,
-    "id" | "length" | "depth" | "brace" | "nockHeight" | "mass" | "draw"
+    "location" | "riserLength" | "id" | "length" | "depth" | "brace" | "nockHeight" | "mass" | "draw"
   > {
     /** The profile with the required outline. */
     kind: Kind;

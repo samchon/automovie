@@ -1,0 +1,237 @@
+import { nclose, vclose } from "@automovie/config";
+import {
+  AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryTransform as Transform,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieMotionFrameTargetSite as Site,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform as Frame,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import type { IHumanAction } from "../human-action/IHumanAction";
+import type { IDrives } from "../human-drive/IDrives";
+import type { IGoalContext } from "../human-goals/IGoalContext";
+import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
+import type { IRig } from "../performance/retainedRigs";
+import { prepareRide, rideSites } from "./prepareRide";
+
+const zero: Vector = { x: 0, y: 0, z: 0 };
+const origin: Frame = { position: zero, rotation: Q.identity() };
+const down: Frame = { position: zero, rotation: { x: 0, y: 0, z: 1, w: 0 } };
+const body: IRig = {
+  parents: new Map(),
+  sites: new Map<string, { bone: IAutoMovieResolvedBone["bone"]; frame: Frame }>([
+    ["seat", { bone: "hips", frame: down }],
+    ["soleLeft", { bone: "leftFoot", frame: down }],
+    ["soleRight", { bone: "rightFoot", frame: down }],
+    ["ballLeft", { bone: "leftFoot", frame: { ...down, position: { ...zero, z: 0.25 } } }],
+    ["thighInnerLeft", { bone: "leftUpperLeg", frame: down }],
+    ["thighInnerRight", { bone: "rightUpperLeg", frame: down }],
+  ]),
+};
+// Allow roundoff in composing and inverting metre-scale rotations.
+const tolerance: number = 32 * Number.EPSILON;
+const seat: Site = { type: "site", entity: "bike", site: "seat" };
+const seated = { type: "ride", props: { site: seat, posture: "seat", share: 0 } } as const;
+const rests = { left: { ...seat, site: "leftPeg" }, right: { ...seat, site: "rightPeg" } };
+const astride = { type: "ride", props: { site: seat, posture: "astride", feet: rests } } as const;
+
+function rider(): Reader.ISubject {
+  const bones: IAutoMovieResolvedBone[] = [];
+  function add(bone: IAutoMovieResolvedBone["bone"], x: number, y: number): void {
+    bones[Index[bone]] = { bone, worldPosition: { x, y, z: 0 },
+      worldRotation: origin.rotation, localRotation: origin.rotation };
+  }
+  add("hips", 0, 1);
+  add("leftFoot", 0.25, 0);
+  add("rightFoot", -0.25, 0);
+  add("leftUpperLeg", 0.25, 0.75);
+  add("rightUpperLeg", -0.25, 0.75);
+  add("leftLowerLeg", 0.25, 0.5);
+  add("rightLowerLeg", -0.25, 0.5);
+  return { id: "a", root: origin, bones, placement: null, clinical: null, motion: null, polygon: null,
+    velocity: zero, angularVelocity: zero, frames: [], travel: [], limbs: [], layers: [], coverage: null,
+    surfaces: [], bindings: [] };
+}
+
+function action(part: IHumanAction.Part, start: number = 1, end: number = 3): IHumanAction {
+  const base = part.type === "stand" || (part.type === "ride" && part.props.posture === "stand")
+    ? "standing" : "seated";
+  return { parts: [part], row: {
+    performer: "a", action: "ride", program: "trip", occurrence: { root: "ride", path: [], iterations: [] },
+    role: null, overlay: null, entry: start, interval: { start, end }, entryBase: base, exitBase: base,
+    defaults: [], variations: [], requested: undefined, decisive: null, events: [],
+    instants: [{ name: "start", filmSecond: start }, { name: "end", filmSecond: end }],
+  } };
+}
+
+function snapshot(...humans: IHumanAction[]): IPerformanceSnapshot {
+  return { selection: { target: "performance", id: "trip" }, environment: undefined, groupContacts: [],
+    performers: [], simulations: [], props: [], forces: [],
+    timing: { interval: { start: 0, end: 3 }, humans, performers: ["a", "bike"], actions: humans.map(({ row }) => row),
+      tracks: [], calls: [], cues: [], events: [], interactions: [] } };
+}
+
+function context(move?: (name: string, t: number, local: Frame) => Frame): IGoalContext {
+  const sites: Map<string, Vector> = new Map([
+    ["seat", { ...zero, y: 1 }], ["leftPeg", { ...zero, x: 0.25 }], ["rightPeg", { ...zero, x: -0.25 }],
+    ["leftFlank", { x: 0.25, y: 0.75, z: 0 }], ["rightFlank", { x: -0.25, y: 0.75, z: 0 }],
+    ["pedal", { x: 0.25, y: 0, z: 0.25 }],
+  ]);
+  return { rigs: new Map([["a", body]]), actors: new Set(["a", "bike"]), driven: new Map(),
+    props: { declarations: [], sites: new Map() }, declarations: new Map(), terminal: 3,
+    base(id, { filmSecond }) {
+      if (id === "a") return rider();
+      if (id !== "bike") return undefined;
+      const t = filmSecond - 1;
+      const root: Frame = { position: { ...zero, z: t }, rotation: origin.rotation };
+      const frames: Reader.IFrame[] = Array.from(sites, ([name, position]): Reader.IFrame => {
+        const local: Frame = { position, rotation: origin.rotation };
+        const placed = Rigid.prepareCompose(root)(move ? move(name, t, local) : local);
+        return { performer: id, type: "site", path: [name], world: Transform.of(placed.position, placed.rotation) };
+      });
+      return { ...rider(), id, root, frames, bones: null, velocity: { ...zero, z: 1 } };
+    },
+  };
+}
+
+function prior(part: Reader.IContact["part"], point: string): Reader.IContact {
+  return { performer: "a", action: "mount", part, kind: part.endsWith("Foot") ? "plant" : "bear",
+    start: 0, end: 1, counterpart: null, support: { kind: "prop", subject: "bike", point } };
+}
+
+test("an offset rider follows a turning deck through a cut without re-binding at each seek", () => {
+  let preparations: number = 0;
+  const rotate = Q.prepareAxisAngle({ ...zero, y: 1 });
+  const drives: IDrives = {
+    crankRadius: () => undefined,
+    has: (id) => id === "lift",
+    station(id, name) {
+      if (id !== "lift" || name !== "deck") return undefined;
+      ++preparations;
+      return ({ filmSecond }) => ({
+        root: { position: { x: -1, y: filmSecond - 1, z: 0 }, rotation: rotate(90 * (filmSecond - 1)) },
+        velocity: { ...zero, y: 1 }, angularVelocity: { ...zero, y: Math.PI / 2 },
+      });
+    },
+    at: () => undefined, pose: () => undefined, bound: () => null,
+  };
+  const lift = { id: "lift", frame: origin, points: {}, fixed: true } as const;
+  const input: IGoalContext = { ...context(), props: { drives, declarations: [lift], sites: new Map() },
+    declarations: new Map([["lift", lift]]) };
+  const deck = { type: "ride", props: { site: { type: "site", entity: "lift", site: "deck" },
+    posture: "stand", share: 0 } } as const;
+  const result = prepareRide(snapshot(action(deck, 2, 3), action(deck, 1, 2)), input);
+  assert.ok(result.success);
+  const at = result.value.roots.get("a")!;
+  assert.equal(at({ filmSecond: 1, side: "left" }).value, null);
+  const terminal = at({ filmSecond: 3 });
+  assert.ok(terminal.success && terminal.value);
+  assert.ok(vclose(terminal.value.root.position, { x: -2, y: 2, z: 0 }, tolerance));
+  for (const side of ["right", "left", "right"] as const) {
+    const mid = at({ filmSecond: 2, side });
+    assert.ok(mid.success && mid.value?.velocity);
+    assert.ok(vclose(mid.value.root.position, { x: -1, y: 1, z: -1 }, tolerance));
+    assert.ok(vclose(mid.value.velocity, { x: -Math.PI / 2, y: 1, z: 0 }, tolerance));
+  }
+  assert.equal(preparations, 2);
+  assert.equal(result.value.contacts.length, 4);
+  assert.equal(at({ filmSecond: 3, side: "right" }).value, null);
+});
+
+test("standing on a carrier requires two distinct entered plants on the same deck", () => {
+  const stand = action({ type: "stand", props: { on: "bike", sway: 0 } });
+  const left = prior("leftFoot", "leftPeg");
+  const right = prior("rightFoot", "leftPeg");
+  for (const contacts of [[], [left], [left, left], [left, prior("rightFoot", "rightPeg")]])
+    assert.ok(!prepareRide(snapshot(stand), context(), contacts).success);
+  const result = prepareRide(snapshot(stand), context(), [left, right]);
+  assert.ok(result.success);
+  const end = result.value.roots.get("a")!({ filmSecond: 3 });
+  assert.ok(end.success && end.value && nclose(end.value.root.position.z, 2, 0));
+});
+
+test("a saddle and two pegs cannot replace separate measured flank contacts", () => {
+  const trip = snapshot(action(astride));
+  const pegs = [prior("leftFoot", "leftPeg"), prior("rightFoot", "rightPeg")];
+  const flanks = [prior("leftUpperLeg", "leftFlank"), prior("rightUpperLeg", "rightFlank")];
+  const entered = [...pegs, ...flanks];
+  assert.ok(!prepareRide(trip, context(), flanks).success);
+  assert.ok(!prepareRide(trip, context(), [...flanks, pegs[0]!, prior("rightFoot", "leftPeg")]).success);
+  for (const contacts of [[], flanks.slice(0, 1), [flanks[0]!, prior("rightUpperLeg", "leftFlank")]])
+    assert.ok(!prepareRide(trip, context(), [...pegs, ...contacts]).success);
+  for (const missing of ["seat", "soleLeft", "thighInnerRight"]) {
+    const sites = new Map(body.sites);
+    sites.delete(missing);
+    const input = { ...context(), rigs: new Map([["a", { ...body, sites }]]) };
+    assert.ok(!prepareRide(trip, input, entered).success);
+  }
+  const inverted = context((name, _t, local) => name === "rightPeg" ? { ...local, rotation: down.rotation } : local);
+  assert.ok(!prepareRide(trip, inverted, entered).success);
+  for (const lost of ["leftFlank", "rightPeg"]) {
+    const result = prepareRide(trip, context((name, t, local) => name === lost
+      ? { ...local, position: { ...local.position, z: t } } : local), entered);
+    assert.ok(result.success);
+    const sample = result.value.roots.get("a")!({ filmSecond: 2 });
+    assert.ok(!sample.success && sample.errors[0]?.kind === "contact");
+  }
+  const result = prepareRide(trip, context(), entered);
+  assert.ok(result.success && result.value.arms.length === 0);
+  const end = result.value.roots.get("a")!({ filmSecond: 3 });
+  assert.ok(end.success && end.value?.velocity && nclose(end.value.velocity.z, 1, 0));
+  assert.ok(nclose(end.value.root.position.z, 2, 0));
+});
+
+test("a ball plant reads the moving pedal, independent of the carried saddle", () => {
+  const plant: IHumanAction.Part = { type: "footPlant", props: {
+    side: "left", point: "ball", target: { ...seat, site: "pedal" },
+    track: "live", start: "start", end: "end", fall: 0,
+  } };
+  const ride: IHumanAction = { ...action(seated), parts: [seated, plant] };
+  const result = prepareRide(snapshot(ride), context((name, t, local) => name === "pedal"
+    ? { ...local, position: { ...local.position, y: t / 4 } } : local));
+  assert.ok(result.success);
+  assert.deepEqual(rideSites([ride], "bike"), ["seat", "pedal"]);
+  const goal = result.value.arms[0]!;
+  for (const filmSecond of [3, 1, 2, 3]) {
+    const sample = result.value.roots.get("a")!({ filmSecond });
+    assert.ok(sample.success && sample.value);
+    const foot = goal.at({ filmSecond }, { ...rider(), ...sample.value });
+    assert.ok(foot.success && foot.value?.rotation && foot.value.contact);
+    const actual = Rigid.preparePoint({ position: foot.value.point, rotation: foot.value.rotation })(foot.value.contact);
+    assert.ok(vclose(actual, { x: 0.25, y: (filmSecond - 1) / 4, z: filmSecond - 0.75 }, tolerance));
+    assert.equal(sample.value.root.position.y, 0);
+  }
+});
+
+test("a root ride retains its entered seat and holds a prior ground plant in world space", () => {
+  const trip = snapshot(action({ type: "ride", props: { ...seated.props, site: { type: "root", entity: "bike" } } }));
+  const ground: Reader.IContact = { ...prior("leftFoot", "deck"), support: { kind: "ground", height: 0 } };
+  const entered: Reader.IContact = { ...prior("seat", "seat"), kind: "seat" };
+  assert.ok(!prepareRide(trip, context(), [ground]).success);
+  const result = prepareRide(trip, context(), [entered, ground]);
+  assert.ok(result.success);
+  const end = result.value.roots.get("a")!({ filmSecond: 3 });
+  assert.ok(end.success && end.value);
+  const goal = result.value.arms[0]!.at({ filmSecond: 3 }, { ...rider(), ...end.value });
+  assert.ok(goal.success && goal.value && nclose(goal.value.point.z, 0, tolerance));
+  assert.ok(nclose(end.value.root.position.z, 2, tolerance));
+  const released = prepareRide(trip, context((name, t, local) => name === "seat"
+    ? { ...local, position: { ...local.position, y: 1 + t } } : local), [entered]);
+  assert.ok(released.success && !released.value.roots.get("a")!({ filmSecond: 3 }).success);
+});
+
+test("a missing seat, rider cycle or unsupported balance law cannot publish a rigid ride", () => {
+  for (const props of [{ site: { ...seat, site: "missing" } }, { site: { ...seat, entity: "a" } },
+    { average: true }, { share: 1 }, { attitude: 1 }]) {
+    const result = prepareRide(snapshot(action({ type: "ride", props: { ...seated.props, ...props } })), context());
+    assert.ok(!result.success && result.errors[0]!.segments.length > 0);
+  }
+});

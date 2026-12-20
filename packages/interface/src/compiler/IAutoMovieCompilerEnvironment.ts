@@ -1,0 +1,261 @@
+import type {
+  AutoMovieEnvironmentFindingKind,
+  IAutoMovieBuiltEnvironment,
+  IAutoMovieCompiledEnvironment,
+  IAutoMovieCompilerFinding,
+  IAutoMovieCompilerSelection,
+  IAutoMovieEnvironmentAnchor,
+  IAutoMovieEnvironmentCollisionShape,
+  IAutoMovieEnvironmentCollisionWorld,
+  IAutoMovieEnvironmentDeclaration,
+  IAutoMovieEnvironmentFixture,
+  IAutoMovieEnvironmentGround,
+  IAutoMovieEnvironmentLightSet,
+  IAutoMovieEnvironmentReader,
+  IAutoMovieEnvironmentRouteGraph,
+  IAutoMovieEnvironmentSupport,
+  IAutoMovieEnvironmentTrack,
+  IAutoMovieEnvironmentWalkable,
+  IAutoMovieExplicitInstanceTransform,
+  IAutoMovieModel,
+  IAutoMovieModelPublication,
+  IAutoMovieMotionHumanObstacle,
+  IAutoMovieOpeningClearance,
+  IAutoMoviePropSpec,
+  IAutoMovieResult,
+  IAutoMovieRigidTransform,
+  IAutoMovieSetPieceSupport,
+  IAutoMovieSpaceObservationStation,
+  IAutoMovieVector3,
+  IAutoMovieWallMount,
+  IAutoMovieWorldBounds,
+} from "..";
+
+/** Request independent spatial products from one stage. */
+export interface IAutoMovieCompilerEnvironment {
+  /** First impassable footprint along a floor segment. Null means the entire segment is clear. */
+  firstBlock(
+    request: IAutoMovieCompilerEnvironment.IPassage,
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanObstacle.IBlock | null,
+    IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">,
+    null
+  >;
+
+  /** Check placements without requiring a performance or edit. */
+  compile(
+    request: string | IAutoMovieEnvironmentDeclaration | IAutoMovieCompilerSelection<"environment">,
+  ): IAutoMovieResult<IAutoMovieCompiledEnvironment, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+
+  /** Named rest frame. SDFormat FrameSemantics.cc:1745–1783. */
+  anchor(
+    request: IAutoMovieCompilerEnvironment.INamed,
+  ): IAutoMovieResult<IAutoMovieEnvironmentAnchor, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+
+  /** O3DE TerrainSystemTest.cpp:362–414. A valid uncovered point returns null. */
+  ground(
+    request: IAutoMovieCompilerEnvironment.IGround,
+  ): IAutoMovieResult<IAutoMovieEnvironmentGround | null, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+
+  /** Supporting faces in declaration order. OSM2World AttachmentConnector.java:86–105. */
+  supports(
+    request: IAutoMovieCompilerEnvironment.ISupports,
+  ): IAutoMovieResult<readonly IAutoMovieEnvironmentSupport[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+
+  /** One eroded layer and its clear portals. RecastFilter.cpp:176–201. */
+  walkable(
+    request: IAutoMovieCompilerEnvironment.IWalkable,
+  ): IAutoMovieResult<IAutoMovieEnvironmentWalkable, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+
+  /** Directed topology, independent of agent size. libOpenDRIVE OpenDriveMap.cpp:1233–1259. */
+  routeGraph(
+    environment: IAutoMovieCompilerEnvironment.IKey,
+  ): IAutoMovieResult<IAutoMovieEnvironmentRouteGraph, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+
+  /** One shared rest index. Drake geometry_state.cc:435–468. */
+  collisionWorld(
+    environment: IAutoMovieCompilerEnvironment.IKey,
+  ): IAutoMovieResult<IAutoMovieEnvironmentCollisionWorld, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+
+  /**
+   * Stable candidate order including touching bounds.
+   *
+   * Compare complete shapes and frames when backdating. Physics performs the actual test.
+   * Jolt QuadTree.cpp:1137–1188 and AABox.h:164–168.
+   */
+  collisionWithin(
+    request: IAutoMovieCompilerEnvironment.IWithin,
+  ): IAutoMovieResult<readonly IAutoMovieEnvironmentCollisionShape[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+
+  /** Named rest mechanism. SDFormat FrameSemantics.cc:1745–1783. */
+  fixture(
+    request: IAutoMovieCompilerEnvironment.INamed,
+  ): IAutoMovieResult<IAutoMovieEnvironmentFixture, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+
+  /** Track and stop distances. Godot curve.cpp:1927–1962. */
+  track(
+    request: IAutoMovieCompilerEnvironment.INamed,
+  ): IAutoMovieResult<IAutoMovieEnvironmentTrack, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+
+  /** All emitters and image lighting before filtering. Null when neither exists. */
+  lights(
+    environment: IAutoMovieCompilerEnvironment.IKey,
+  ): IAutoMovieResult<
+    Omit<IAutoMovieEnvironmentLightSet, "id"> | null,
+    IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">,
+    null
+  >;
+
+  /** Named sets in declaration order. Blender sequencer render.cc:1429–1437. */
+  lightSets(
+    environment: IAutoMovieCompilerEnvironment.IKey,
+  ): IAutoMovieResult<readonly IAutoMovieEnvironmentLightSet[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+
+  /** Enumerate every resolved world frame in expansion order. */
+  anchors(
+    environment: IAutoMovieCompilerEnvironment.IKey,
+  ): IAutoMovieResult<readonly IAutoMovieEnvironmentAnchor[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+
+  /** Inspect detached building records, including stationary openings and connectors. */
+  architecture(
+    environment: IAutoMovieCompilerEnvironment.IKey,
+  ): IAutoMovieResult<readonly IAutoMovieBuiltEnvironment[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+
+  /** Resolve repeated placements and their appearance in declared set order. */
+  instances(
+    environment: IAutoMovieCompilerEnvironment.IKey,
+  ): IAutoMovieResult<readonly IAutoMovieCompilerEnvironment.IInstances[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+
+  /** Include generated terrain and construction in addition to placed models. */
+  display(
+    environment: IAutoMovieCompilerEnvironment.IKey,
+  ): IAutoMovieResult<readonly IAutoMovieCompilerEnvironment.IDraw[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+
+  /** Resolve inspection views against rest obstacles in the selected space. */
+  stations(
+    request: IAutoMovieCompilerEnvironment.ISpace,
+  ): IAutoMovieResult<readonly IAutoMovieSpaceObservationStation[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+
+  /** Checked prop occurrences in placement order. */
+  props(
+    environment: IAutoMovieCompilerEnvironment.IKey,
+  ): IAutoMovieResult<readonly IAutoMoviePropSpec[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+
+  /** Wall attachments. OSM2World AttachmentConnector.java:86–105. */
+  mounts(
+    environment: IAutoMovieCompilerEnvironment.IKey,
+  ): IAutoMovieResult<readonly IAutoMovieWallMount[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+
+  /** One bearing assessment per placement, including an intentional suspension. */
+  supportReport(
+    environment: IAutoMovieCompilerEnvironment.IKey,
+  ): IAutoMovieResult<readonly IAutoMovieSetPieceSupport[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+
+  /** Full opening sweeps against set pieces, ordered by opening then occurrence. */
+  clearances(
+    environment: IAutoMovieCompilerEnvironment.IKey,
+  ): IAutoMovieResult<readonly IAutoMovieOpeningClearance[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+
+  /** Bind only the requested layers and anchors to the current snapshot. */
+  prepare(
+    request: IAutoMovieCompilerEnvironment.IPrepare,
+  ): IAutoMovieResult<IAutoMovieEnvironmentReader, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+}
+
+/** Structural keys retain occurrence identity independently of content. */
+export declare namespace IAutoMovieCompilerEnvironment {
+  /** Evaluate static world footprints and apertures in metres, independently of a scene. */
+  export interface IPassage {
+    readonly from: IAutoMovieVector3;
+    readonly to: IAutoMovieVector3;
+    readonly need: IAutoMovieMotionHumanObstacle.INeed;
+    readonly obstacles: readonly IAutoMovieCompilerEnvironment.IObstacle[];
+  }
+
+  /** A moving obstacle requires a resolved placement at the requested instant. */
+  export interface IObstacle extends Omit<IAutoMovieMotionHumanObstacle, "motion"> {
+    readonly motion?: never;
+  }
+
+  /** A detached set of explicit transforms, with no further draws required. */
+  export interface IInstances {
+    readonly path: readonly [entry: string, ...owners: string[]];
+    /** Set frame to world in metres. */
+    readonly frame: IAutoMovieRigidTransform;
+    /** Set-local model bindings in declaration order, shared by all occurrences. */
+    readonly prototypes: readonly IPrototype[];
+    /** Each translation and rotation is relative to the set frame. */
+    readonly transforms: readonly IInstance[];
+  }
+
+  /** A resolved occurrence with no remaining random prototype choice. */
+  export interface IInstance extends IAutoMovieExplicitInstanceTransform {
+    /** Id in this set's prototype table. */
+    readonly prototype: string;
+  }
+
+  /** The retained model publication used to place each instance of this prototype. */
+  export interface IPrototype {
+    readonly id: string;
+    readonly model: IAutoMovieModelPublication;
+  }
+
+  /** Rest model with meshes, materials and images in this placement's frame. */
+  export interface IDraw {
+    readonly placement: string;
+    readonly model: IAutoMovieModel;
+  }
+
+  /** A retained compilation is never looked up again by its authored id. */
+  export type IKey = string | IAutoMovieCompiledEnvironment | IAutoMovieCompilerSelection<"environment">;
+
+  /** A requested anchor, mechanism or ride in the environment. */
+  export interface INamed {
+    readonly environment: IAutoMovieCompilerEnvironment.IKey;
+    /** Scoped occurrence path. */
+    readonly path: IAutoMovieEnvironmentAnchor["path"];
+  }
+
+  /** World point in an identified layer. */
+  export interface IGround extends IAutoMovieEnvironmentGround.IPoint {
+    readonly environment: IAutoMovieCompilerEnvironment.IKey;
+  }
+
+  /** Only the requested kind and layer participate in this projection. */
+  export interface ISupports {
+    readonly environment: IAutoMovieCompilerEnvironment.IKey;
+    /** Compiled space id. */
+    readonly spaceId: string;
+
+    /** Omission requests every support kind. */
+    readonly kind?: IAutoMovieEnvironmentSupport["kind"];
+  }
+
+  /** Recast.h:243–254 reads the agent dimensions separately from the mesh. */
+  export interface IWalkable {
+    readonly environment: IAutoMovieCompilerEnvironment.IKey;
+    /** Layer to erode. */
+    readonly spaceId: string;
+
+    /** Motion-supplied dimensions in metres. */
+    readonly agent: IAutoMovieEnvironmentWalkable.IAgent;
+  }
+
+  /** Jolt AABox.h:164–168 includes touching faces. */
+  export interface IWithin {
+    readonly environment: IAutoMovieCompilerEnvironment.IKey;
+    /** Finite ordered world bounds of the whole query volume, in metres. */
+    readonly bound: IAutoMovieWorldBounds;
+  }
+
+  /** Prepared demand for one environment. */
+  export interface IPrepare extends IAutoMovieEnvironmentReader.IRequest {
+    readonly environment: IAutoMovieCompilerEnvironment.IKey;
+  }
+
+  /** A single space in a retained or currently registered environment. */
+  export interface ISpace {
+    readonly environment: IAutoMovieCompilerEnvironment.IKey;
+    readonly spaceId: string;
+  }
+}

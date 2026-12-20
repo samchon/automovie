@@ -2,6 +2,7 @@ import type {
   IAutoMovieModel,
   IAutoMovieRealizeBicubicAtlas64,
   IAutoMovieRecoveryAtlasRealization,
+  IAutoMovieSuppliedModel,
 } from "../..";
 
 /**
@@ -14,7 +15,7 @@ export interface IAutoMovieRecoveryAtlasCompilation {
   recipeModel: IAutoMovieModel;
 
   /** Model using newly generated triangles and normals. */
-  compiledModel: IAutoMovieModel;
+  compiledModel: IAutoMovieSuppliedModel.IGeometry;
 
   /**
    * Processing and approximation qualifications, independent of source

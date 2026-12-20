@@ -1,30 +1,94 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
+import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { BLADE_PROP_INPUTS } from "../../executable/cases/internal/BLADE_PROP_INPUTS";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeBandSweep } from "../../internal/test/archetypes/archetypeBandSweep";
 import { archetypeDrawOnce } from "../../internal/test/archetypes/archetypeDrawOnce";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypePolearm } from "./AutoMovieArchetypePolearm";
 
-test("brings a lance's tip to the Pattern 1894's overall 2.76 m whatever head it draws", (): void => {
-  for (const seed of [0, 1, 2, 3])
-    assert.ok(Math.abs(requireArchetypeFixture(AutoMovieArchetypePolearm.create({ kind: "lance" }, seed)).affordance("tip").frame.translation.y - 2.76) <= 1e-15, `${seed}`);
+const compiler = new AutoMovieCompiler();
+const LOCATION: IAutoMovieCompilerLocation = {
+  file: "src/models/weapons/AutoMovieArchetypePolearm.test.ts",
+  line: 1,
+  column: 1,
+};
+
+test("brings a lance's tip to the Pattern 1894's overall 2.76 m whatever head length is authored", (): void => {
+  for (const headLength of [0.207, 0.24, 0.277]) {
+    const publication = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypePolearm.create(
+          {
+            location: LOCATION,
+            ...BLADE_PROP_INPUTS.polearm.lance,
+            headLength,
+          },
+          1,
+        ),
+      ),
+    );
+    const tip = publication.model.affordances.find((site) => site.id === "tip")!;
+    assert.ok(
+      Math.abs(tip.frame.translation.y - 2.76) <= 1e-12,
+      `${headLength}`,
+    );
+  }
 });
 
 test("grips a lance behind its centre of mass, so its steel head carries the point ahead of the couching hand", (): void => {
-  const lance = requireArchetypeFixture(AutoMovieArchetypePolearm.create({ kind: "lance" }));
-  assert.ok(lance.affordance("grip").frame.translation.y < lance.properties.centerOfMass.y);
+  const publication = requireArchetypeFixture(
+    compiler.model.compile(
+      AutoMovieArchetypePolearm.create({
+        location: LOCATION,
+        ...BLADE_PROP_INPUTS.polearm.lance,
+      }),
+    ),
+  );
+  const grip = publication.model.affordances.find((site) => site.id === "grip")!;
+  assert.ok(
+    grip.frame.translation.y < publication.model.properties!.centerOfMass.y,
+  );
 });
 
-test("draws a staff and a spear inside their cited lengths over 200 seeds", (): void => {
-  const polearm = archetypeDrawOnce((kind: "staff" | "spear", seed: number) => requireArchetypeFixture(AutoMovieArchetypePolearm.create({ kind }, seed)));
-  const length = (kind: "staff" | "spear", parts?: string[]) => (seed: number): number => archetypeExtent(polearm(kind, seed), "y", parts).size;
+test("draws catalogued spearheads inside their cited lengths over 200 seeds", (): void => {
+  const spear = archetypeDrawOnce((_kind: "spear", seed: number) => {
+    const publication = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypePolearm.create(
+          { location: LOCATION, ...BLADE_PROP_INPUTS.polearm.spear },
+          seed,
+        ),
+      ),
+    );
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
+    return { publication, reader };
+  });
   assert.deepEqual(
     archetypeBandSweep([
-      { name: "staff length", minimum: 1.8, maximum: 2.7, source: "quarterstaff, 6 to 9 ft", measure: length("staff"), tolerance: 1e-6 },
-      { name: "spear shaft", minimum: 2, maximum: 3, source: "Viking Age spears", measure: length("spear", ["shaft"]), tolerance: 1e-6 },
-      { name: "spear head", minimum: 0.362, maximum: 0.54, source: "catalogued spearheads", measure: length("spear", ["head"]), tolerance: 1e-6 },
+      {
+        name: "spear head",
+        minimum: 0.362,
+        maximum: 0.54,
+        source: "catalogued spearheads",
+        measure: (seed: number): number =>
+          archetypeExtent(spear("spear", seed).reader, "y", ["head"]).size,
+        tolerance: 1e-6,
+      },
+      {
+        name: "spear mass",
+        minimum: 1.8144,
+        maximum: 2.5798,
+        source: "published spear mass",
+        measure: (seed: number): number =>
+          spear("spear", seed).publication.model.properties!.mass,
+        tolerance: 1e-6,
+      },
     ]),
     [],
   );

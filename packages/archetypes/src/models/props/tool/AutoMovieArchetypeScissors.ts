@@ -1,4 +1,8 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { createScissorsArchetype } from "../../../internal/handheld-accessories/createScissorsArchetype";
 
 /** Public operations for Auto Movie Archetype Scissors. */
@@ -14,12 +18,12 @@ export namespace AutoMovieArchetypeScissors {
    * hold, `thumbRing` the ring the thumb works; `cut` is the fixed blade's edge
    * midway along it, where a cut advances, and `tip` its point.
    *
-   * @param params The optional scene id.
-   * @returns The admitted scissors, or findings about them.
+   * @param params Source location and optional scene id.
+   * @returns The scissors declaration.
    */
   export function create(
-    params: AutoMovieArchetypeScissors.IParams | undefined = undefined,
-  ): AutoMovieArchetype.IConstruction<
+    params: AutoMovieArchetypeScissors.IParams,
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeScissors.Affordance,
     AutoMovieArchetypeScissors.Dimension
   > {
@@ -46,8 +50,11 @@ export namespace AutoMovieArchetypeScissors {
   /** The overall length, the blade's and the mass. */
   export type Dimension = "length" | "blade" | "mass";
 
-  /** The scene id. */
+  /** Source location and scene id. */
   export interface IParams {
+    /** Authoring source location. */
+    location: IAutoMovieCompilerLocation;
+
     /** The model's id, unique in a scene; `scissors` when absent. */
     id?: string;
   }

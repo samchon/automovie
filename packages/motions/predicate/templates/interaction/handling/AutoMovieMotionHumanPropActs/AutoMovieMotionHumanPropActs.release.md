@@ -2,11 +2,11 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. It composes an overlay hand-opening action that releases a held prop with inherited velocity or looses a launched prop along its line at the given speed, emitting the decisive `open` event.
+An inherited release uses the named hand at open. A launcher adds speed through the projectile line without assigning another prop to the opening hand.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It calls `src/internal/prop-custody/prepareHumanLetGo.ts#prepareHumanLetGo`, which builds `custodyLaunch` and/or `custodyLoose` operands with the authored lines and speed on the precompiled `LET_GO` template. The Motion compiler computes the prop flight and hand opening.
+AutoMovieMotionHumanPropActs.release binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

@@ -51,19 +51,19 @@ Keep no legacy, deprecated or compatibility form, since AutoMovie has never been
 
 ## Inputs
 
-Trust SDK callers' declared types and shapes. Narrow unions and select integer-specific calculations when the algorithm distinguishes integers. Decode external bytes and text by their grammar.
+Trust SDK callers' declared types and shapes. Never repeat shape checks in declarations, consumers or internal calls. Narrow unions and select integer-specific calculations when the algorithm distinguishes integers. Decode external bytes and text by their grammar.
 
 Enforce domain conditions that types leave open on inputs, decoded values and computed results as soon as the required data exists. Preserve documented sentinels such as infinite search bounds.
 
-- Require proof that each value satisfies its bounds. For finite coordinates, intervals or error limits, use `Number.isFinite` or a range that excludes infinities and `NaN`. Rejecting only `error > limit` admits `NaN`.
+- Establish required numerical bounds once at the owning operation. For finite coordinates, intervals and error limits, prove the computed result excludes infinities and `NaN`, including after rounding and overflow. Use a range that excludes them or `Number.isFinite` when the derivation alone cannot prove this. Rejecting only `error > limit` admits `NaN`. Check external numbers against their format when decoding.
 - Check converted components for overflow before publishing, including glTF `FLOAT` values. Include rounding in the error budget.
 - Reject non-finite JSON numbers or use the documented encoding. Use `Number.isNaN` when the encoding distinguishes `NaN` from infinities.
 
 ## Algorithms
 
-Each algorithm has one owner, so search for it before writing a helper. Choose its method under the root `optimization` skill.
+Follow [compiler ownership](../project/SKILL.md#compiler-ownership). Search for an existing operation before writing a helper. Choose its method under the root `optimization` skill.
 
-Take film tolerances and iteration budgets from `AutoMovieCoreFilmTolerance`.
+Use the owning compiler service's documented tolerance and iteration budget. Preserve units and error bounds when moving a numerical operation. Keep a case-specific measurement local to the case.
 
 Copy source only under a license that permits it. Keep its citation and required notice beside the port.
 

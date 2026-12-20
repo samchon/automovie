@@ -1,81 +1,115 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLadder } from "../../models/architecture/structure/AutoMovieArchetypeLadder";
-import type { ILadderChoices } from "./ILadderChoices";
 
 /**
  * Two round rails with rungs between them, one spacing apart from one spacing
  * above the feet to one below the rails' tops.
+ *
+ * A leaning ladder turns toward `-Z` until unit working length meets the plane
+ * `z = -0.25` (29 CFR 1926.1053(b)(5)(i): foot one quarter of working length
+ * from the wall).
  */
 export function declareLadder(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeLadder.Dimension,
-    ILadderChoices
-  >,
-  id: string | undefined,
+  params: AutoMovieArchetypeLadder.IParams,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeLadder.Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeLadder.Affordance,
   AutoMovieArchetypeLadder.Dimension
 > {
-  const { rungs, spacing, width, rungDiameter, pitch, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeLadder.Dimension, number>
-    >;
-  // A measure of the ladder as a law of its drawn figures.
-  const law = (
-    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
-  ): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms },
-      { rungs, spacing, width, rungDiameter, pitch },
-    );
+  type Node<T> = IAutoMovieModelDeclaration.INode<
+    T,
+    AutoMovieArchetypeLadder.Dimension
+  >;
+  type Anchor = IAutoMovieModelDeclaration.IBind<
+    IAutoMovieModelAnchor,
+    AutoMovieArchetypeLadder.Dimension
+  >;
+  type Length = IAutoMovieModelDeclaration.IBind<
+    number,
+    AutoMovieArchetypeLadder.Dimension
+  >;
+  const { kind, id = "ladder", location } = params;
+  const leaning: boolean = kind === "leaning";
+  const rungs = { dimension: "rungs" } as const;
+  const spacing = { dimension: "spacing" } as const;
+  const width = { dimension: "width" } as const;
+  const rungDiameter = { dimension: "rungDiameter" } as const;
+  const mass = { dimension: "mass" } as const;
+
   // The rails run one spacing past the last rung.
-  const run = (factor: number): number =>
-    law([
-      { factor, powers: { rungs: 1, spacing: 1 } },
-      { factor, powers: { spacing: 1 } },
-    ]);
-  const length: number = run(1);
-  const radius: number = law([{ factor: 0.5, powers: { rungDiameter: 1 } }]);
+  const length: Length = {
+    operator: "*",
+    left: { operator: "+", left: rungs, right: 1 },
+    right: spacing,
+  };
+  const top: Length = { operator: "*", left: -1, right: length };
+  const radius: Length = { operator: "*", left: 0.5, right: rungDiameter };
   const color: string = "#b9bcc0";
-  /** A point of the ladder's plane, whose `+Y` faces the climber and `-Z` runs up. */
-  const on = (across: number, z: number): IAutoMovieModelAnchor => ({
+
+  // 29 CFR 1926.1053(b)(5)(i): foot at one quarter of working length from the wall.
+  const wallPlane: IAutoMovieModelAnchor = {
     part: null,
-    turn: { x: pitch },
+    offset: { z: -0.25 },
+    facing: { out: { x: 0, y: 0, z: 1 } },
+  };
+  const railTurn = leaning
+    ? ({
+        until: {
+          about: { x: 1, y: 0, z: 0 },
+          point: { x: 0, y: 0, z: -1 },
+          plane: wallPlane,
+        },
+      } as const)
+    : ({ turn: { x: 90 } } as const);
+  const repeatTurn = leaning
+    ? ({
+        until: {
+          about: { x: 1, y: 0, z: 0 },
+          point: { x: 0, y: 0, z: 1 },
+          plane: wallPlane,
+          within: { min: 180, max: 270 },
+        },
+      } as const)
+    : ({ turn: { x: 270 } } as const);
+
+  /** A point of the ladder's plane, whose `+Y` faces the climber and `-Z` runs up. */
+  const on = (across: Length, z: Length): Anchor => ({
+    part: null,
+    ...railTurn,
     reach: { x: across, z },
   });
   // A rail's axis lies one radius outside the clear width.
-  const beside = (side: number): number =>
-    law([
-      { factor: 0.5 * side, powers: { width: 1 } },
-      { factor: 0.5 * side, powers: { rungDiameter: 1 } },
-    ]);
+  const beside = (side: 1 | -1): Length => ({
+    operator: "*",
+    left: 0.5 * side,
+    right: { operator: "+", left: width, right: rungDiameter },
+  });
   const sides = [
     { name: "left", across: beside(1) },
     { name: "right", across: beside(-1) },
   ] as const;
-  const end = (side: number): number =>
-    law([{ factor: 0.5 * side, powers: { width: 1 } }]);
-  const top: number = run(-1);
-  const middle: number = run(0.5);
-  const over: number = law([
-    { factor: 1, powers: { pitch: 1 } },
-    { factor: 180 },
-  ]);
+  const end = (side: 1 | -1): Length => ({
+    operator: "*",
+    left: 0.5 * side,
+    right: width,
+  });
+
   return {
+    type: "model",
     id,
-    name: `${dimensions.choices.kind} ladder`,
-    dimensions,
+    location,
+    name: `${kind} ladder`,
+    draw,
     parts: [
       ...sides.map(
-        ({ name, across }): IAutoMovieModelElement => ({
+        ({ name, across }): Node<IAutoMovieModelElement> => ({
           id: `rail-${name}`,
           color,
           shape: {
@@ -102,7 +136,7 @@ export function declareLadder(
     repeats: [
       {
         parts: ["rung"],
-        at: { part: null, turn: { x: over }, reach: { z: spacing } },
+        at: { part: null, ...repeatTurn, reach: { z: spacing } },
         course: { type: "line", along: "z", align: "min" },
         count: rungs,
         spacing,
@@ -126,15 +160,14 @@ export function declareLadder(
       ...sides.map(
         ({
           name,
-          across,
-        }): IAutoMovieModelSite<AutoMovieArchetypeLadder.Affordance> => ({
+        }): Node<IAutoMovieModelSite<AutoMovieArchetypeLadder.Affordance>> => ({
           id: `${name}Rail`,
           kind: "bar",
           symmetry: "round",
           at: {
-            part: null,
-            turn: { x: pitch, y: 90 },
-            reach: { x: middle, z: across },
+            part: `rail-${name}`,
+            axes: "model",
+            facing: { out: { x: 0, y: 0, z: 1 }, along: "y" },
           },
           grip: "power",
           aperture: rungDiameter,

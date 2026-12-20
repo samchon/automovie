@@ -1,15 +1,9 @@
-import { AutoMovieCoreBoneIndex } from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
-  IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanVerdicts,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
+  IAutoMoviePerformanceReader,
+  IAutoMovieTransform,
 } from "@automovie/interface";
-import {
-  type AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanVerdicts,
-} from "@automovie/motions";
 import { strict as assert } from "node:assert";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -74,9 +68,30 @@ function job(id: string): IBakeJob {
   };
 }
 
-interface IReader {
-  subject: string;
-  bones: (t: number) => IAutoMovieResolvedBones;
+/** Read one performer's world hips frame from a retained performance reader. */
+function readHips(
+  built: IAutoMoviePerformanceReader,
+  subjects: readonly string[],
+  at: number,
+): IAutoMovieTransform[] {
+  const sample = built.read({ filmSecond: at });
+  assert(
+    sample.success,
+    sample.success ? undefined : sample.errors.map(({ reason }) => reason).join("\n"),
+  );
+  return subjects.map((subject: string): IAutoMovieTransform => {
+    const actor = sample.value.performers.find(({ id }) => id === subject);
+    assert(actor, `${subject} is missing from the sample at ${at} s`);
+    const hips = actor.frames.find(
+      (frame) =>
+        frame.type === "joint" &&
+        frame.performer === subject &&
+        frame.path.length === 1 &&
+        frame.path[0] === "hips",
+    );
+    assert(hips, `${subject} has no displayed hips at ${at} s`);
+    return hips.world;
+  });
 }
 
 /**
@@ -86,39 +101,30 @@ interface IReader {
  * physical limits of specific supports, strikes and joins.
  */
 function seek(
-  built: IAutoMovieMotionHumanPerformance.IView,
-  readers: readonly IReader[],
+  built: IAutoMoviePerformanceReader,
+  subjects: readonly string[],
 ): number {
-  const boundary: number | undefined = built.performers
-    .flatMap(({ subject }): readonly IAutoMovieMotionHumanSegment[] =>
-      built.segments(subject),
-    )
+  const end: number = built.interval.end;
+  const boundary: number | undefined = built.actions
     .slice(1)
-    .find(
-      ({ entryTime }): boolean => entryTime > 0 && entryTime < built.end,
-    )?.entryTime;
-  const between: number = built.end * 0.617;
+    .find(({ entry }): boolean => entry > 0 && entry < end)?.entry;
+  const between: number = end * 0.617;
   const times: number[] =
     boundary === undefined
-      ? [between, built.end]
+      ? [between, end]
       : [
           Math.max(0, boundary - 0.0001),
           boundary,
-          Math.min(built.end, boundary + 0.0001),
+          Math.min(end, boundary + 0.0001),
           between,
         ].sort((a: number, b: number): number => a - b);
-  function read(at: number): IAutoMovieResolvedBone[] {
-    return readers.map(({ subject, bones }): IAutoMovieResolvedBone => {
-      const hips: IAutoMovieResolvedBone | undefined = bones(at)[AutoMovieCoreBoneIndex.hips];
-      assert(hips, `${subject} has no displayed hips at ${at} s`);
-      return hips;
-    });
-  }
   const start: number = performance.now();
-  const ordered: ReturnType<typeof read>[] = times.map(read);
+  const ordered: IAutoMovieTransform[][] = times.map((at: number) =>
+    readHips(built, subjects, at),
+  );
   for (let index: number = times.length - 1; index >= 0; --index)
     assert.deepEqual(
-      read(times[index]!),
+      readHips(built, subjects, times[index]!),
       ordered[index],
       `seek at ${times[index]} s`,
     );
@@ -141,29 +147,26 @@ const JOIN_HALF: number = 0.0001;
  * read.
  */
 function joins(
-  built: IAutoMovieMotionHumanPerformance.IView,
-  readers: readonly IReader[],
+  built: IAutoMoviePerformanceReader,
+  subjects: readonly string[],
 ): number {
+  const end: number = built.interval.end;
   let read: number = 0;
-  for (const { subject, bones } of readers) {
-    function hips(at: number): IAutoMovieResolvedBone {
-      const bone: IAutoMovieResolvedBone | undefined = bones(at)[AutoMovieCoreBoneIndex.hips];
-      assert(bone, `${subject} has no displayed hips at ${at} s`);
-      return bone;
-    }
-    for (const { entryTime, name } of built.segments(subject).slice(1)) {
-      if (!(entryTime > JOIN_HALF && entryTime < built.end - JOIN_HALF))
-        continue;
-      const a: IAutoMovieResolvedBone = hips(entryTime - JOIN_HALF);
-      const b: IAutoMovieResolvedBone = hips(entryTime + JOIN_HALF);
+  for (const subject of subjects) {
+    for (const { entry, action } of built.actions
+      .filter(({ performer }) => performer === subject)
+      .slice(1)) {
+      if (!(entry > JOIN_HALF && entry < end - JOIN_HALF)) continue;
+      const a: IAutoMovieTransform = readHips(built, [subject], entry - JOIN_HALF)[0]!;
+      const b: IAutoMovieTransform = readHips(built, [subject], entry + JOIN_HALF)[0]!;
       const moved: number = Math.hypot(
-        b.worldPosition.x - a.worldPosition.x,
-        b.worldPosition.y - a.worldPosition.y,
-        b.worldPosition.z - a.worldPosition.z,
+        b.translation.x - a.translation.x,
+        b.translation.y - a.translation.y,
+        b.translation.z - a.translation.z,
       );
       assert(
         moved <= JOIN_SPEED * 2 * JOIN_HALF + 1e-6,
-        `${subject}'s hips jump ${(moved * 1000).toFixed(2)} mm into ${name} at ${entryTime} s`,
+        `${subject}'s hips jump ${(moved * 1000).toFixed(2)} mm into ${action} at ${entry} s`,
       );
       ++read;
     }
@@ -177,22 +180,20 @@ function joins(
  * milliseconds.
  */
 function latency(
-  built: IAutoMovieMotionHumanPerformance.IView,
-  readers: readonly IReader[],
+  built: IAutoMoviePerformanceReader,
   fps: number,
 ): { p95: number; max: number } {
+  const end: number = built.interval.end;
   const count: number = 24;
   const times: number[] = Array.from(
     { length: count },
     (_: unknown, k: number): number =>
-      Math.min(
-        built.end,
-        ((((k * 7) % count) + 0.5) / count) * built.end + 0.37 / fps,
-      ),
+      Math.min(end, ((((k * 7) % count) + 0.5) / count) * end + 0.37 / fps),
   );
   const spent: number[] = times.map((at: number): number => {
     const start: number = performance.now();
-    for (const { bones } of readers) bones(at);
+    const sample = built.read({ filmSecond: at });
+    assert(sample.success, sample.success ? undefined : sample.errors.map(({ reason }) => reason).join("\n"));
     return performance.now() - start;
   });
   spent.sort((a: number, b: number): number => a - b);
@@ -214,12 +215,10 @@ function qualify(id: string): void {
   let preparationMs: number = 0;
   let samplingMs: number = 0;
   let packingMs: number = 0;
-  let built: AutoMovieMotionHumanPerformance | undefined;
-  // Each body is prepared once per process: the first take that names it
-  // pays its cold setup, and later takes find it prepared.
+  let built: IAutoMoviePerformanceReader | undefined;
   const setupStart: number = performance.now();
   for (const performer of item.composition.performers)
-    PlaygroundBodies.get(performer.body);
+    PlaygroundBodies.source(performer.body, performer.subject);
   const setupMs: number = performance.now() - setupStart;
   const made: ReturnType<typeof TakeCompute.take> = TakeCompute.take(
     item.composition,
@@ -270,18 +269,28 @@ function qualify(id: string): void {
     }));
     return;
   }
-  const film: AutoMovieMotionHumanPerformance = built;
-  const readers: IReader[] = film.performers.map(({ subject }) => ({
-    subject,
-    bones: film.bones(subject),
-  }));
-  const seekMs: number = seek(film, readers);
-  const joined: number = joins(film, readers);
-  const frame: { p95: number; max: number } = latency(film, readers, SCENE_FPS);
-  // The physical witnesses of support, contact and continuity the motion
-  // package reads of any performance.
-  const verdicts: IAutoMovieMotionHumanVerdicts.IReport =
-    AutoMovieMotionHumanVerdicts.read(built, SCENE_FPS);
+  const film: IAutoMoviePerformanceReader = built;
+  const subjects: string[] = item.composition.performers.map(({ subject }) => subject);
+  const seekMs: number = seek(film, subjects);
+  const joined: number = joins(film, subjects);
+  const frame: { p95: number; max: number } = latency(film, SCENE_FPS);
+  // The physical witnesses of support, contact and continuity the compiler
+  // reads of any performance.
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  let verdicts: IAutoMovieMotionHumanVerdicts.IReport;
+  try {
+    const assessed = compiler.motion.humanVerdicts(film, {
+      numerator: SCENE_FPS,
+      denominator: 1,
+    });
+    assert(
+      assessed.success,
+      assessed.success ? undefined : assessed.errors.map(({ reason }) => reason).join("\n"),
+    );
+    verdicts = assessed.value;
+  } finally {
+    compiler.close();
+  }
   console.log(
     JSON.stringify({
       ...timing,

@@ -1,13 +1,8 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeKeyboard } from "../../models/props/instrument/AutoMovieArchetypeKeyboard";
-import { combine } from "../model-laws/combine";
-import { KEYBOARD_HARDWARE_LID } from "./KEYBOARD_HARDWARE_LID";
-import { KEYBOARD_HARDWARE_LID_THICKNESS } from "./KEYBOARD_HARDWARE_LID_THICKNESS";
 import { declareKeyboard } from "./declareKeyboard";
 
 const COLOR: string = "#8a8d91";
@@ -17,19 +12,17 @@ const COLOR: string = "#8a8d91";
  * deck's rear top edge at the open angle. The lid's face is all screen.
  */
 export function declareLaptop(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeKeyboard.Dimension,
-    object
-  >,
-  id: string | undefined,
+  header: Pick<IAutoMovieModelDeclaration<string, AutoMovieArchetypeKeyboard.Dimension>, "type" | "id" | "location" | "draw">,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeKeyboard.Affordance,
   AutoMovieArchetypeKeyboard.Dimension
 > {
-  const { width, depth } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeKeyboard.Dimension, number>
-  >;
-  const deck = declareKeyboard(dimensions, id, "laptop", COLOR);
+  const width = { dimension: "width" } as const;
+  const depth = { dimension: "depth" } as const;
+  const lidThickness = { dimension: "lidThickness" } as const;
+  const lidMass = { dimension: "lidMass" } as const;
+  const opening = { dimension: "opening" } as const;
+  const deck = declareKeyboard(header, "laptop", COLOR);
   return {
     ...deck,
     parts: [
@@ -40,8 +33,9 @@ export function declareLaptop(
           type: "box",
           width,
           height: depth,
-          depth: KEYBOARD_HARDWARE_LID_THICKNESS,
+          depth: lidThickness,
         },
+        mass: lidMass,
         color: COLOR,
       },
     ],
@@ -51,7 +45,7 @@ export function declareLaptop(
         parent: {
           part: "base",
           align: { y: "max", z: "min" },
-          turn: { x: combine([1, 90], [-1, KEYBOARD_HARDWARE_LID]) },
+          turn: { x: { operator: "-", left: 90, right: opening } },
         },
         child: { part: "lid", align: { y: "min", z: "max" } },
       },
@@ -79,13 +73,8 @@ export function declareLaptop(
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
         grip: "precision",
-        aperture: KEYBOARD_HARDWARE_LID_THICKNESS,
-        length: AutoMovieCoreModelCompiler.derive(
-          { terms: [{ factor: 1 / 3, powers: { width: 1 } }] },
-          dimensions.values as Readonly<
-            Record<AutoMovieArchetypeKeyboard.Dimension, number>
-          >,
-        ),
+        aperture: lidThickness,
+        length: { operator: "/", left: width, right: 3 },
       },
     ],
   };

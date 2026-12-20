@@ -1,6 +1,10 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { FLOWER_BANDS } from "../../internal/plant-geometry/FLOWER_BANDS";
 import { FLOWER_UNITS } from "../../internal/plant-geometry/FLOWER_UNITS";
 import { createFlower } from "../../internal/plant-geometry/createFlower";
@@ -20,19 +24,19 @@ export namespace AutoMovieArchetypeFlower {
    * ride the root. Yaw the plant so that the shot's mean wind runs along its
    * `Z`.
    *
-   * @param params The model id and any fixed dimensions.
-   * @param seed A number that draws the dimensions. With no seed, they take
-   *   the middle of their bands.
-   * @returns The articulated daisy or independent dimensional findings.
+   * @param params Source location, required live shoot mass, model id and any
+   *   fixed dimensions.
+   * @param seed A number that draws the unfixed dimensions inside their bands.
+   * @returns The flower model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeFlower.IParams | undefined = undefined,
+    params: AutoMovieArchetypeFlower.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeFlower.Affordance,
     AutoMovieArchetypeFlower.Dimension
   > {
-    return createFlower(params ?? {}, seed);
+    return createFlower(params, seed);
   }
 
   /** The stem's hinge at the ground, carrying the stem and the bloom. */
@@ -44,8 +48,14 @@ export namespace AutoMovieArchetypeFlower {
    */
   export type Dimension = "height" | "bloom" | "leaf" | "mass";
 
-  /** The model id and any fixed dimensions. */
+  /** Source location, required live shoot mass, model id and any fixed dimensions. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** Where the production declares this model. */
+    readonly location: IAutoMovieCompilerLocation;
+
+    /** Live shoot mass, kilograms. */
+    mass: number;
+
     /** The scene model id, which defaults to flower. */
     id?: string;
   }
@@ -55,7 +65,7 @@ export namespace AutoMovieArchetypeFlower {
     Record<Dimension, AutoMovieModelUnit>
   > = FLOWER_UNITS;
 
-  /** The oxeye daisy's bands, with their sources. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
+  /** The oxeye daisy's published bands, with their sources. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
     FLOWER_BANDS;
 }

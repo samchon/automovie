@@ -1,11 +1,11 @@
 import {
-  AutoMovieCoreLoftCapSource,
-  AutoMovieCoreLoftCoefficientSource,
-  AutoMovieCoreLoftFrameSource,
-  AutoMovieCoreLoftPoint,
-  AutoMovieCoreLoftSection,
-  AutoMovieCoreStationHermite,
-} from "@automovie/core";
+  AutoMovieGeometryLoftCapSource,
+  AutoMovieGeometryLoftCoefficientSource,
+  AutoMovieGeometryLoftFrameSource,
+  AutoMovieGeometryLoftPoint,
+  AutoMovieGeometryLoftSection,
+  AutoMovieGeometryStationHermite,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -25,19 +25,19 @@ import { prepareHumanNailRing } from "./prepareHumanNailRing";
  *
  * Accelerates both canonical pre-nail loft forms with zero per-sample heap
  * allocations while preserving machine-precision parity with
- * `AutoMovieCoreLoftPoint.sampler`:
+ * `AutoMovieGeometryLoftPoint.sampler`:
  * 1. Native-source view chains (`chain.nativeSource?.kind === "view"` without
  *    section spans, endpoint overrides, lifts, or reliefs): precomputes
  *    `(cosPhi, sinPhi)` once across the shared `phaseSamples` ring and sweeps
  *    every station's conic chain with a monotone O(K + P) arc cursor and
  *    shared core ring reader.
  * 2. Bare uniform periodic cubic B-spline chains (`chain.basis === "spline"`
- *    with `!AutoMovieCoreLoftSection.present(chain)`): precomputes the 4
+ *    with `!AutoMovieGeometryLoftSection.present(chain)`): precomputes the 4
  *    periodic cubic B-spline basis weights and control indices once across all
  *    rows and combines each row's Hermite controls once into a reusable buffer.
  *
  * Any non-matching chain, cap-pole station, or un-admitted row falls back
- * cleanly to `AutoMovieCoreLoftPoint.sampler`.
+ * cleanly to `AutoMovieGeometryLoftPoint.sampler`.
  */
 export function sampleSplineLoftGrid(
   chain: IAutoMovieLoftChain,
@@ -66,7 +66,7 @@ export function sampleSplineLoftGrid(
 
   function sampleRowFallback(rowIndex: number, station: number): void {
     const at: (phase: number) => AutoMovieVector3Tuple = humanCalibratedSection(
-      AutoMovieCoreLoftPoint.sampler(chain, station),
+      AutoMovieGeometryLoftPoint.sampler(chain, station),
     );
     const rowBase: number = rowIndex * phaseSamples;
     for (let j: number = 0; j < phaseSamples; ++j) {
@@ -103,7 +103,7 @@ export function sampleSplineLoftGrid(
       if (
         station < minY ||
         station > maxY ||
-        AutoMovieCoreLoftCapSource.at(chain, station) !== null
+        AutoMovieGeometryLoftCapSource.at(chain, station) !== null
       ) {
         sampleRowFallback(i, station);
         continue;
@@ -115,7 +115,7 @@ export function sampleSplineLoftGrid(
         IAutoMovieLoftSectionFrame,
         IAutoMovieGeometryError,
         null
-      > = AutoMovieCoreLoftFrameSource.frame(chain, station, lo, hi);
+      > = AutoMovieGeometryLoftFrameSource.frame(chain, station, lo, hi);
       if (!frameRes.success) {
         sampleRowFallback(i, station);
         continue;
@@ -129,7 +129,7 @@ export function sampleSplineLoftGrid(
   const canBatchSpline: boolean =
     bareStructure &&
     chain.basis === "spline" &&
-    !AutoMovieCoreLoftSection.present(chain);
+    !AutoMovieGeometryLoftSection.present(chain);
 
   if (!canBatchSpline) {
     for (let i: number = 0; i < rows; ++i) {
@@ -174,7 +174,7 @@ export function sampleSplineLoftGrid(
     if (
       station < minY ||
       station > maxY ||
-      AutoMovieCoreLoftCapSource.at(chain, station) !== null
+      AutoMovieGeometryLoftCapSource.at(chain, station) !== null
     ) {
       sampleRowFallback(i, station);
       continue;
@@ -189,7 +189,7 @@ export function sampleSplineLoftGrid(
       IAutoMovieLoftSectionFrame,
       IAutoMovieGeometryError,
       null
-    > = AutoMovieCoreLoftFrameSource.frame(chain, station, lo, hi);
+    > = AutoMovieGeometryLoftFrameSource.frame(chain, station, lo, hi);
     if (!frameRes.success) {
       sampleRowFallback(i, station);
       continue;
@@ -206,13 +206,13 @@ export function sampleSplineLoftGrid(
     const vz: number = frame.v[2];
 
     const source: IAutoMovieLoftCoefficientSource.IControls | null =
-      AutoMovieCoreLoftCoefficientSource.controls(chain, station);
+      AutoMovieGeometryLoftCoefficientSource.controls(chain, station);
     const totalControls: number = 2 * order;
     if (source !== null) {
       const weights: readonly number[] =
-        AutoMovieCoreLoftCoefficientSource.weights(source, 0);
+        AutoMovieGeometryLoftCoefficientSource.weights(source, 0);
       for (let k: number = 0; k < totalControls; ++k) {
-        rowC[k] = AutoMovieCoreStationHermite.component(
+        rowC[k] = AutoMovieGeometryStationHermite.component(
           source.a,
           source.b,
           weights,
@@ -229,7 +229,7 @@ export function sampleSplineLoftGrid(
       const aCurv: readonly number[] | undefined = a.curvatures;
       const bCurv: readonly number[] | undefined = b.curvatures;
       if (aCurv !== undefined && bCurv !== undefined) {
-        const w: number[] = AutoMovieCoreStationHermite.weights(
+        const w: number[] = AutoMovieGeometryStationHermite.weights(
           u,
           spanH,
           0,

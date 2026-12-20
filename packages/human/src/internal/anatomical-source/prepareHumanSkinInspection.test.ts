@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { nclose } from "@automovie/config";
-import { AutoMovieCoreConstruction } from "@automovie/core";
+import { AutoMovieGeometryConstruction } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionRealization as Realization,
   IAutoMovieConstructionSource,
@@ -47,7 +47,7 @@ test("the directed skin corners recover the actual source declaration only in th
     entry: "unused",
     inspect: (source: IHumanContactSource): void => { sources.push(source); },
     fallback: (captured: Skin.IPrepareSpec, onMesh?: Realization.IProps["onMesh"]): IHumanCaptureSkinFallback => {
-      const real: Realization.IRealization = AutoMovieCoreConstruction.realize({ name: "shell", root }, {
+      const real: Realization.IRealization = AutoMovieGeometryConstruction.realize({ name: "shell", root }, {
         sources: new Map([["shell", part]]), chord: captured.chord,
         onMesh: (mesh: Realization.IMesh, read: Realization.ITriangleReader): void =>
           onMesh?.(mesh, (ordinal: number): ReturnType<Realization.ITriangleReader> => {

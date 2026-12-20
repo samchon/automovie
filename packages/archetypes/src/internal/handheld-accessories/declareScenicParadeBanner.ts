@@ -1,33 +1,37 @@
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import { combine } from "../model-laws/combine";
+import type { AutoMovieArchetypeScenicParadeBanner } from "../../models/props/equipment/AutoMovieArchetypeScenicParadeBanner";
 import type { ScenicParadeBannerAffordance } from "./ScenicParadeBannerAffordance";
 import type { ScenicParadeBannerDimension } from "./ScenicParadeBannerDimension";
 
 /** A panel between two upright poles, one centred on each of its sides. */
 export function declareScenicParadeBanner(
-  dimensions: IAutoMovieModelDimensions<ScenicParadeBannerDimension, object>,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<ScenicParadeBannerDimension>,
+  params: Pick<AutoMovieArchetypeScenicParadeBanner.IParams, "id" | "location">,
 ): IAutoMovieModelDeclaration<
   ScenicParadeBannerAffordance,
   ScenicParadeBannerDimension
 > {
-  const { width, panelHeight, depth, poleHeight, poleDiameter, mass } =
-    dimensions.values as Readonly<Record<ScenicParadeBannerDimension, number>>;
-  const bare: number = combine([1, poleHeight], [-1, panelHeight]);
-  const radius: number = combine([0.5, poleDiameter]);
-  const center: number = combine([0.5, bare]);
+  const width = { dimension: "width" } as const;
+  const panelHeight = { dimension: "panelHeight" } as const;
+  const depth = { dimension: "depth" } as const;
+  const poleHeight = { dimension: "poleHeight" } as const;
+  const poleDiameter = { dimension: "poleDiameter" } as const;
+  const mass = { dimension: "mass" } as const;
+  const bare = { operator: "-", left: poleHeight, right: panelHeight } as const;
+  const radius = { operator: "*", left: 0.5, right: poleDiameter } as const;
+  const center = { operator: "*", left: 0.5, right: bare } as const;
   const poles = [
     { id: "leftPole", grip: "leftGrip", side: "min" },
     { id: "rightPole", grip: "rightGrip", side: "max" },
   ] as const;
   return {
-    id,
+    type: "model", id: params.id ?? "scenicParadeBanner", location: params.location,
     name: "scenic parade banner",
-    dimensions,
+    draw,
     parts: [
       {
         id: "panel",
@@ -48,18 +52,15 @@ export function declareScenicParadeBanner(
     ],
     connections: [
       {
-        // Raised until the poles that hang from it stand on the floor.
-        parent: {
-          part: null,
-          stands: { part: "leftPole", align: { y: "min" } },
-        },
-        child: { part: "panel", align: { y: "max" } },
+        // The back of the panel rests against both poles at their front tangent.
+        parent: { part: null, offset: { y: poleHeight, z: radius } },
+        child: { part: "panel", align: { y: "max", z: "min" } },
       },
       ...poles.map(
         ({ id: pole, side }) =>
           ({
-            parent: { part: "panel", align: { x: side, y: "max" } },
-            child: { part: pole, align: { y: "max" } },
+            parent: { part: "panel", align: { x: side, y: "max", z: "min" } },
+            child: { part: pole, align: { y: "max", z: "max" } },
           }) as const,
       ),
     ],

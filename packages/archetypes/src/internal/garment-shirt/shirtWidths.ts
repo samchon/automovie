@@ -2,6 +2,8 @@ import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
 
+import { sectionArc } from "../garment-pattern/sectionArc";
+
 type Formula = IAutoMovieGarmentDeclaration.Formula;
 type Figure = IAutoMovieGarmentDeclaration.IFigure;
 
@@ -15,7 +17,7 @@ const FACES = ["front", "back"] as const;
  * - `<side>.chest.<face>` and `<side>.hem.<face>`: the finished widths.
  * - With levels, `<side>.waist.<face>`, `<side>.waist.height` and
  *   `<side>.waist.out`: the narrowest level between the chest and the hem, its
- *   height and how far it runs out from the chest, the earlier of equal ones.
+ *   height and how far it runs out from the chest, refusing conflicting heights on a tie.
  * - `<side>.level<i>.height`, `.apart` and `.width`: each level's height, how
  *   far that is from the narrowest one's, and its two eased arcs together.
  *
@@ -32,18 +34,18 @@ export function shirtWidths(
     back: side === "left" ? "backLeft" : "backRight",
   } as const;
   const eased = (
-    arcs: Shirt.IQuarters,
+    arcs: Shirt.IParams["chest"],
     ease: Shirt.IQuarters,
     face: "front" | "back",
-  ): Formula => ({ sum: [arcs[quarter[face]], ease[quarter[face]]] });
+  ): Formula => ({ type: "sum", values: [sectionArc(arcs, quarter[face]), ease[quarter[face]]] });
   // What both faces have over the chest together, halved.
-  const run = (arcs: Shirt.IQuarters, ease: Shirt.IQuarters): Formula => ({
-    product: [
+  const run = (arcs: Shirt.IParams["chest"], ease: Shirt.IQuarters): Formula => ({
+    type: "product", values: [
       0.5,
       {
-        sum: FACES.flatMap((face): Formula[] => [
+        type: "sum", values: FACES.flatMap((face): Formula[] => [
           eased(arcs, ease, face),
-          { product: [-1, `${side}.chest.${face}`] },
+          { type: "product", values: [-1, `${side}.chest.${face}`] },
         ]),
       },
     ],
@@ -55,13 +57,13 @@ export function shirtWidths(
     ease,
   }));
   const narrowest = (value: "out" | "height"): Formula => ({
-    leastBy: levels.map(({ id }) => ({
+    type: "leastBy", values: levels.map(({ id }) => ({
       by: `${id}.out`,
       value: `${id}.${value}`,
     })),
   });
   const widened = (out: string, face: "front" | "back"): Formula => ({
-    sum: [`${side}.chest.${face}`, out],
+    type: "sum", values: [`${side}.chest.${face}`, out],
   });
   return [
     ...FACES.map((face) => ({
@@ -70,11 +72,11 @@ export function shirtWidths(
     })),
     { id: `${side}.hip.out`, value: run(params.hip, params.hipEase) },
     ...levels.flatMap(({ id, drop, arcs, ease }): Figure[] => [
-      { id: `${id}.height`, value: { sum: ["underarm", { product: [-1, drop] }] } },
+      { id: `${id}.height`, value: { type: "sum", values: ["underarm", { type: "product", values: [-1, drop] }] } },
       { id: `${id}.out`, value: run(arcs, ease) },
       {
         id: `${id}.width`,
-        value: { sum: FACES.map((face) => eased(arcs, ease, face)) },
+        value: { type: "sum", values: FACES.map((face) => eased(arcs, ease, face)) },
       },
     ]),
     ...(levels.length
@@ -88,12 +90,12 @@ export function shirtWidths(
           ...levels.map(({ id }): Figure => ({
             id: `${id}.apart`,
             value: {
-              most: [
+              type: "most", values: [
                 {
-                  sum: [`${id}.height`, { product: [-1, `${side}.waist.height`] }],
+                  type: "sum", values: [`${id}.height`, { type: "product", values: [-1, `${side}.waist.height`] }],
                 },
                 {
-                  sum: [`${side}.waist.height`, { product: [-1, `${id}.height`] }],
+                  type: "sum", values: [`${side}.waist.height`, { type: "product", values: [-1, `${id}.height`] }],
                 },
               ],
             },
@@ -103,7 +105,7 @@ export function shirtWidths(
     {
       id: `${side}.hem.out`,
       value: levels.length
-        ? { most: [`${side}.hip.out`, `${side}.waist.out`] }
+        ? { type: "most", values: [`${side}.hip.out`, `${side}.waist.out`] }
         : `${side}.hip.out`,
     },
     ...FACES.map((face) => ({

@@ -1,7 +1,9 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { SWIM_FIN_BANDS } from "../../../internal/wearable-geometry/SWIM_FIN_BANDS";
 import { SWIM_FIN_UNITS } from "../../../internal/wearable-geometry/SWIM_FIN_UNITS";
 import { createSwimFinArchetype } from "../../../internal/wearable-geometry/createSwimFinArchetype";
 
@@ -22,9 +24,9 @@ export namespace AutoMovieArchetypeSwimFin {
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
-    params: AutoMovieArchetypeSwimFin.IParams | undefined = undefined,
+    params: AutoMovieArchetypeSwimFin.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeSwimFin.Affordance,
     AutoMovieArchetypeSwimFin.Dimension
   > {
@@ -38,18 +40,16 @@ export namespace AutoMovieArchetypeSwimFin {
   /** Blade length and width in metres and the mass of one fin in kilograms. */
   export type Dimension = "length" | "width" | "mass";
 
-  /** Optional scene ID and fixed values within the fin's dimension bands. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  /** Source location, optional scene ID and required positive fin dimensions. */
+  export interface IParams extends Record<Dimension, number> {
+    /** Where the production declares this model. */
+    readonly location: IAutoMovieCompilerLocation;
+
     /** Scene subject ID. Defaults to `swimFin`. */
     id?: string;
   }
 
   /** Units used for the blade's two lengths and the mass of one fin. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieModelUnit>
-  > = SWIM_FIN_UNITS;
-
-  /** Staging bands for one fin's blade lengths and mass. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
-    SWIM_FIN_BANDS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    SWIM_FIN_UNITS;
 }

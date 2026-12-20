@@ -9,15 +9,18 @@ export function drawScenicContainer(
   kind: AutoMovieArchetypeScenicContainer.Kind,
   params: Omit<AutoMovieArchetypeScenicContainer.IParams, "kind">,
   seed: number | undefined,
-): IAutoMovieModelDraw<
-  AutoMovieArchetypeScenicContainer.Dimension,
-  { kind: AutoMovieArchetypeScenicContainer.Kind }
-> {
+): IAutoMovieModelDraw<AutoMovieArchetypeScenicContainer.Dimension> {
   return {
     family: "scenicContainer",
     units: SCENIC_CONTAINER_UNITS,
     seed,
     fixed: params,
+    limits: kind === "moldedCrate" ? undefined : {
+      width: length,
+      height: length,
+      depth: length,
+      mass: { minimum: 0, maximum: null, open: "minimum", unit: "kg", source: "Positive empty mass supplied by the author" },
+    },
     choices: {
       kind: {
         value: kind,
@@ -32,3 +35,12 @@ export function drawScenicContainer(
     },
   };
 }
+
+/** The silhouette references supply no measured size ranges. */
+const length = {
+  minimum: 0,
+  maximum: null,
+  open: "minimum",
+  unit: "m",
+  source: "Positive outside length supplied by the author",
+} as const;

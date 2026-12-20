@@ -1,4 +1,4 @@
-import { AutoMovieCorePicture } from "@automovie/core";
+import { AutoMovieGeometryPicture } from "@automovie/geometry";
 import type { IAutoMovieControlRecordFlow } from "@automovie/interface";
 
 import { frameName } from "../capture-guides/frameName";
@@ -48,7 +48,7 @@ export async function writeFlowChannelFrame(
       files[key],
     );
     sha256[key] = readSha256Hex(
-      AutoMovieCorePicture.digestAutoMovieBytes(files[key]),
+      AutoMovieGeometryPicture.digestAutoMovieBytes(files[key]),
     );
   }
   writer.frames.push({ index, seconds, next, known, sha256 });

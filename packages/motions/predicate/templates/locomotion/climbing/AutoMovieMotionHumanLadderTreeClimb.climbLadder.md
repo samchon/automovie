@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Calls climbCourse with the authored ladder, rung count and entered grips as a ladder route, returning the prepared ladder climb.
+Declares a single `AutoMovieMotionHumanBase.climb` operand over the authored ladder route, rung count, optional entered grips and duration.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-climbLadder builds only the ladder route declaration and relies on climbCourse to bind the climb operand to its module-constant AutoMovieMotionCompiler.human composition over the authored seconds parameter; grip and rung placement stay with the compiler.
+The template assembles only the authored ladder route and phase duration into declaration data. Rung placement, grip selection, contact fitting and playback remain with the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanLadderTreeClimb.climbLadder declares: Calls climbCourse with the authored ladder, rung count and entered grips as a ladder route, returning the prepared ladder climb. The public SDK feature cases in packages/motions/src/executable/cases/feature/climbFeatures.ts ("climb-ledge-hang", "hang", "climb-scramble-ledge") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.
+AutoMovieMotionHumanLadderTreeClimb.test.ts verifies the bound ladder route, phase duration and public compiler program admission.

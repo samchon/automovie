@@ -1,5 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
-
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 /**
  * The smoothed places at the knots.
  *
@@ -54,8 +53,8 @@ export function humanFootGuideSmoothingOf(
     return sum;
   }
   const span: number = t[n - 1]! - t[0]!;
-  let lo: number = Math.log(WEIGHT_LEAST * AutoMovieCoreMath.pow(span, 3));
-  let hi: number = Math.log(WEIGHT_MOST * AutoMovieCoreMath.pow(span, 3));
+  let lo: number = Math.log(WEIGHT_LEAST * AutoMovieGeometryMath.pow(span, 3));
+  let hi: number = Math.log(WEIGHT_MOST * AutoMovieGeometryMath.pow(span, 3));
   if (residual(Math.exp(hi)) <= target) return solve(h, y, Math.exp(hi));
   for (let k: number = 0; k < BISECTIONS; k++) {
     const mid: number = 0.5 * (lo + hi);

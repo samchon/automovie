@@ -1,4 +1,13 @@
+import type { IAutoMovieGarmentLeast } from "./IAutoMovieGarmentLeast";
+import type { IAutoMovieGarmentLeastBy } from "./IAutoMovieGarmentLeastBy";
+import type { IAutoMovieGarmentMost } from "./IAutoMovieGarmentMost";
+import type { IAutoMovieGarmentProduct } from "./IAutoMovieGarmentProduct";
+import type { IAutoMovieGarmentSum } from "./IAutoMovieGarmentSum";
+import type { IAutoMovieGarmentTangent } from "./IAutoMovieGarmentTangent";
+import type { IAutoMovieCompilerNode } from "../compiler";
 import type { IAutoMovieVector2 } from "../geometry/primitive/IAutoMovieVector2";
+import type { IAutoMovieGarmentSectionHeight } from "./IAutoMovieGarmentSectionHeight";
+import type { IAutoMovieGarmentSectionMeasure } from "./IAutoMovieGarmentSectionMeasure";
 import type { IAutoMovieGarmentClosure } from "./IAutoMovieGarmentClosure";
 import type { IAutoMovieGarmentLimit } from "./IAutoMovieGarmentLimit";
 import type { IAutoMovieGarmentNotch } from "./IAutoMovieGarmentNotch";
@@ -13,7 +22,8 @@ import type { IAutoMovieGarmentSeam } from "./IAutoMovieGarmentSeam";
  * Draw each piece in its own chart, with local `+Y` up and the cloth to the
  * left of its stitch loop.
  */
-export interface IAutoMovieGarmentDeclaration {
+export interface IAutoMovieGarmentDeclaration extends IAutoMovieCompilerNode {
+  readonly type: "garment";
   /** Readable name, such as `trousers`. */
   readonly name: string;
 
@@ -81,24 +91,21 @@ export namespace IAutoMovieGarmentDeclaration {
     /** @minLength 1 */
     readonly id: string;
 
-    readonly value: Formula;
+    readonly value: IAutoMovieGarmentDeclaration.Formula;
   }
 
-  /**
-   * A number, a figure named in `figures` before this one, or one operation on
-   * formulas: their sum, their product, the least or the most of them, the
-   * tangent of an angle in degrees, or the `value` of the choice whose `by` is
-   * least, the earlier one of equal ones.
-   */
+  /** Resolve references to earlier figures. Refuse a missing value or nonfinite result. */
   export type Formula =
     | number
     | string
-    | { readonly sum: readonly Formula[] }
-    | { readonly product: readonly Formula[] }
-    | { readonly least: readonly Formula[] }
-    | { readonly most: readonly Formula[] }
-    | { readonly tan: Formula }
-    | { readonly leastBy: readonly { readonly by: Formula; readonly value: Formula }[] };
+    | IAutoMovieGarmentSectionHeight
+    | IAutoMovieGarmentSectionMeasure
+    | IAutoMovieGarmentSum
+    | IAutoMovieGarmentProduct
+    | IAutoMovieGarmentLeast
+    | IAutoMovieGarmentMost
+    | IAutoMovieGarmentLeastBy
+    | IAutoMovieGarmentTangent;
 
   /** A number, or the name of a figure. */
   export type Amount = number | string;

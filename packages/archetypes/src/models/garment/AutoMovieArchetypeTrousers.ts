@@ -1,9 +1,4 @@
-import { AutoMovieCoreGarmentCompiler } from "@automovie/core";
-import type {
-  IAutoMovieArchetypeError,
-  IAutoMovieGarmentCut,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import { declareTrousers } from "../../internal/garment-trousers/declareTrousers";
 
@@ -16,8 +11,7 @@ import { declareTrousers } from "../../internal/garment-trousers/declareTrousers
 export namespace AutoMovieArchetypeTrousers {
   /**
    * Arcs from centre front or centre back to the side, one per body
-   * quadrant. `AutoMovieHumanGarmentWearer.section` measures skin arcs in
-   * this form.
+   * quadrant. Give a section name instead to size the cut on a wearer.
    */
   export interface IQuarters {
     readonly frontLeft: number;
@@ -37,7 +31,7 @@ export namespace AutoMovieArchetypeTrousers {
     /** Distance below the waist. */
     readonly drop: number;
     /** Skin arcs at this level. */
-    readonly arcs: IQuarters;
+    readonly arcs: string | IQuarters;
     /** Signed addition to each arc. */
     readonly ease: IQuarters;
   }
@@ -90,11 +84,11 @@ export namespace AutoMovieArchetypeTrousers {
      */
     readonly density?: number;
     /** Skin arcs at the supported waist. */
-    readonly waist: IQuarters;
+    readonly waist: string | IQuarters;
     /** Signed addition to each sewn waist arc. */
     readonly waistEase: IQuarters;
     /** Skin arcs at the full seat. */
-    readonly seat: IQuarters;
+    readonly seat: string | IQuarters;
     /** Signed addition to each seat arc. */
     readonly seatEase: IQuarters;
     /**
@@ -139,7 +133,7 @@ export namespace AutoMovieArchetypeTrousers {
   }
 
   /**
-   * Cut the trousers, each quarter from its own arcs.
+   * Declare the trousers, each quarter from its own arcs.
    *
    * The fork reaches as far as the crotch arcs ask, while the waist tilts with
    * it. The back takes more of the leg's girth than the front, and both of its
@@ -147,12 +141,12 @@ export namespace AutoMovieArchetypeTrousers {
    * the sewn waist keeps the arcs.
    *
    * @param params The wearer's measures with the trousers' signed ease.
-   * @returns The cut, ready for a support that holds its waist, or every
-   *   finding on the measures.
+   * @returns The four quarters, darts and seam constraints for the cut.
    */
   export function draft(
+    location: IAutoMovieCompilerLocation,
     params: IParams,
-  ): IAutoMovieResult<IAutoMovieGarmentCut, IAutoMovieArchetypeError, null> {
-    return AutoMovieCoreGarmentCompiler.cut(declareTrousers(params));
+  ): IAutoMovieGarmentDeclaration {
+    return declareTrousers(location, params);
   }
 }

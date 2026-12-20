@@ -1,32 +1,52 @@
-import { AutoMovieMotionHumanPerformance } from "../../../primitives/human/perform/AutoMovieMotionHumanPerformance";
-import { FamilyCaseKit } from "../FamilyCaseKit";
-import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import type { AutoMovieCompiler } from "@automovie/compiler";
 
-/**
- * Play a case's staging through the compiler, without judging it: to compare
- * what two stagings compile to, such as the same case under two seeds.
- *
- * @param feature The case.
- * @param people Its performers' bodies, as `FamilyCaseKit.body` builds them;
- *   built here when absent.
- * @returns The compiler's result.
- */
+import { AutoMovieGeometryTransform } from "@automovie/geometry";
+
+import { capturePerformance } from "../capturePerformance";
+import { requireValue } from "../requireValue";
+import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import { prepareMotionFeaturePoint } from "./prepareMotionFeaturePoint";
+
+/** The caller keeps the compiler open through the last displayed sample. */
 export function playMotionFeatureCase(
+  compiler: AutoMovieCompiler,
   feature: IMotionFeatureCase,
-  people: readonly FamilyCaseKit.IBody[] = feature.performers.map(
-    ({ body }): FamilyCaseKit.IBody => FamilyCaseKit.body(body),
-  ),
-): ReturnType<typeof AutoMovieMotionHumanPerformance.prepare> {
-  const { name, seed, performers, promises: _promises, ...staging } = feature;
-  return AutoMovieMotionHumanPerformance.prepare({
-    ...staging,
-    seed: seed ?? name,
-    performers: performers.map((person, i) => ({
-      at: { x: 0, y: 0, z: 0 },
-      yaw: 0,
-      proficiency: { type: "level", level: "trained" },
-      ...person,
-      body: people[i]!.body,
-    })),
+  stage = playMotionFeatureCase.stage(compiler, feature),
+): ReturnType<AutoMovieCompiler["motion"]["prepare"]> {
+  const { source } = stage;
+  const ids = [...stage.bodies.keys()];
+  return stage.entry.motion.prepare(source, {
+    shapes: ids, keypoints: ids, polygon: ids,
+    ...(feature.promises.some((promise) => promise.type === "refuse") ? {} : { mass: ids }),
+    frames: prepareMotionFeaturePoint.sites(feature.promises, ids[0]!),
   });
+}
+
+/** The same actor declarations supply playback and capture products. */
+export namespace playMotionFeatureCase {
+  export function stage(compiler: AutoMovieCompiler, feature: IMotionFeatureCase) {
+    const { promises: _promises, solids, placement, ...blocking } = feature;
+    const rig = placement?.rig;
+    const entry = rig ? compiler.open(blocking.name) : compiler;
+    if (placement && rig) requireValue(entry.replace([placement.model]));
+    if (placement) {
+      const { model, site } = placement;
+      const reader = requireValue(entry.model.prepare(model, { tables: ["site"], sites: [site] }));
+      const { frame } = requireValue(reader.read({
+        type: "site", id: site, state: {}, placement: placement.frame ?? AutoMovieGeometryTransform.identity(),
+      }));
+      Object.assign(blocking, placement.place(frame.translation));
+      if (placement.continueWith) {
+        if (!("subject" in blocking.composition)) throw new Error("A pickup requires one track.");
+        blocking.composition = placement.continueWith(blocking.composition, frame.translation);
+      }
+    }
+    const { source, bodies } = capturePerformance(blocking);
+    return {
+      source: rig ? { ...source, performers: [...source.performers, rig] } : source,
+      bodies,
+      solids,
+      entry,
+    };
+  }
 }

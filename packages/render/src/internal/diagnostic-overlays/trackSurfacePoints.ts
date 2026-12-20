@@ -1,4 +1,4 @@
-import { AutoMovieCoreGeometry } from "@automovie/core";
+import { AutoMovieGeometryMeshRayQueryOperations } from "@automovie/geometry";
 import type {
   IAutoMovieDrawnSurfacePoint,
   IAutoMovieTrackedPoint,
@@ -112,12 +112,12 @@ export function trackSurfacePoints(
         distance - SINGLE_PRECISION * Math.max(1, distance);
       if (travel > 0) {
         const entry: ReturnType<
-          typeof AutoMovieCoreGeometry.prepareRayBoxQuery
-        > = AutoMovieCoreGeometry.prepareRayBoxQuery(
+          typeof AutoMovieGeometryMeshRayQueryOperations.prepareBoxRay
+        >["entry"] = AutoMovieGeometryMeshRayQueryOperations.prepareBoxRay(
           ray.origin,
           ray.direction,
           travel,
-        );
+        ).entry;
         rays.push({
           index,
           ray,

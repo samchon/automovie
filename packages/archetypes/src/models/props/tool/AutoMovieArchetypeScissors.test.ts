@@ -1,38 +1,89 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeScissors } from "./AutoMovieArchetypeScissors";
 
+const LOCATION = {
+  file: "src/models/props/tool/AutoMovieArchetypeScissors.test.ts",
+  line: 9,
+  column: 1,
+} as const;
+
 describe("AutoMovieArchetypeScissors", (): void => {
   test("spans its stated length from the rings to the blades' tips, pivoting at the origin and cutting at mid-blade", (): void => {
-    const scissors = requireArchetypeFixture(AutoMovieArchetypeScissors.create());
-    const { length, blade } = scissors.dimensions;
+    const publication = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypeScissors.create({ location: LOCATION }),
+      ),
+    );
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
+    const { length, blade } = publication.model.dimensions;
     assert.ok(length !== undefined && blade !== undefined);
-    const z = archetypeExtent(scissors, "z");
+    const z = archetypeExtent(reader, "z");
     assert.ok(Math.abs(z.size - length) <= 1e-12, "the stated length overall");
-    assert.ok(Math.abs(archetypeExtent(scissors, "z", ["blade-lower"]).high - blade) <= 1e-12, "the blade's tip the stated blade beyond the pivot");
-    assert.equal(scissors.affordance("pivot").frame.translation.z, 0);
-    assert.ok(Math.abs(scissors.affordance("tip").frame.translation.z - z.high) <= 1e-12, "the tip");
-    assert.ok(Math.abs(scissors.affordance("cut").frame.translation.z - z.high / 2) <= 1e-12, "the cut at mid-blade");
+    assert.ok(
+      Math.abs(archetypeExtent(reader, "z", ["blade-lower"]).high - blade) <=
+        1e-12,
+      "the blade's tip the stated blade beyond the pivot",
+    );
+    const pivot = publication.model.affordances.find(({ id }) => id === "pivot");
+    const tip = publication.model.affordances.find(({ id }) => id === "tip");
+    const cut = publication.model.affordances.find(({ id }) => id === "cut");
+    assert.ok(pivot !== undefined && tip !== undefined && cut !== undefined);
+    assert.equal(pivot.frame.translation.z, 0);
+    assert.ok(Math.abs(tip.frame.translation.z - z.high) <= 1e-12, "the tip");
+    assert.ok(
+      Math.abs(cut.frame.translation.z - z.high / 2) <= 1e-12,
+      "the cut at mid-blade",
+    );
   });
 
   test("puts a finger and a thumb through the rings, the thumb's riding the pivot", (): void => {
-    const scissors = requireArchetypeFixture(AutoMovieArchetypeScissors.create({ id: "shears" }));
-    assert.equal(scissors.id, "shears");
+    const publication = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypeScissors.create({ location: LOCATION, id: "shears" }),
+      ),
+    );
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
+    assert.equal(publication.model.id, "shears");
     for (const [id, ring] of [
       ["fingerRing", "ring-finger"],
       ["thumbRing", "ring-thumb"],
     ] satisfies ["fingerRing" | "thumbRing", string][]) {
-      const hold = scissors.affordance(id);
-      const x = archetypeExtent(scissors, "x", [ring]);
-      const z = archetypeExtent(scissors, "z", [ring]);
-      assert.ok(Math.abs(hold.frame.translation.x - (x.low + x.high) / 2) <= 1e-12, `${id} x`);
-      assert.ok(Math.abs(hold.frame.translation.z - (z.low + z.high) / 2) <= 1e-12, `${id} z`);
-      assert.ok(hold.aperture !== undefined && Math.abs(hold.aperture - x.size) <= 1e-12, `${id} across the ring`);
+      const hold = publication.model.affordances.find(
+        (entry) => entry.id === id,
+      );
+      assert.ok(hold !== undefined);
+      const x = archetypeExtent(reader, "x", [ring]);
+      const z = archetypeExtent(reader, "z", [ring]);
+      assert.ok(
+        Math.abs(hold.frame.translation.x - (x.low + x.high) / 2) <= 1e-12,
+        `${id} x`,
+      );
+      assert.ok(
+        Math.abs(hold.frame.translation.z - (z.low + z.high) / 2) <= 1e-12,
+        `${id} z`,
+      );
+      assert.ok(
+        hold.aperture !== undefined && Math.abs(hold.aperture - x.size) <= 1e-12,
+        `${id} across the ring`,
+      );
     }
-    assert.equal(scissors.affordance("thumbRing").rides, "pivot");
-    assert.equal(scissors.affordance("fingerRing").rides, undefined);
+    const thumbRing = publication.model.affordances.find(
+      ({ id }) => id === "thumbRing",
+    );
+    const fingerRing = publication.model.affordances.find(
+      ({ id }) => id === "fingerRing",
+    );
+    assert.ok(thumbRing !== undefined && fingerRing !== undefined);
+    assert.equal(thumbRing.rides, "pivot");
+    assert.equal(fingerRing.rides, undefined);
   });
 });

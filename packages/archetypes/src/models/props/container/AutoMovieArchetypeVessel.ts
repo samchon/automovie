@@ -1,9 +1,10 @@
 import type {
   AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { VESSEL_BANDS } from "../../../internal/container-geometry/VESSEL_BANDS";
 import { VESSEL_COLORS } from "../../../internal/container-geometry/VESSEL_COLORS";
 import { VESSEL_GRIP } from "../../../internal/container-geometry/VESSEL_GRIP";
@@ -32,7 +33,7 @@ export namespace AutoMovieArchetypeVessel {
   export function create(
     params: AutoMovieArchetypeVessel.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeVessel.Affordance,
     AutoMovieArchetypeVessel.Dimension
   > {
@@ -43,18 +44,18 @@ export namespace AutoMovieArchetypeVessel {
   export interface IProducers {
     /** The ceramic bowl catalogue constructor. */
     bowl: (
-      params?: AutoMovieArchetypeBowl.IParams,
+      params: AutoMovieArchetypeBowl.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeBowl.Affordance,
       AutoMovieArchetypeBowl.Dimension
     >;
 
     /** The glass ashtray catalogue constructor. */
     ashtray: (
-      params?: AutoMovieArchetypeAshtray.IParams,
+      params: AutoMovieArchetypeAshtray.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeAshtray.Affordance,
       AutoMovieArchetypeAshtray.Dimension
     >;
@@ -63,7 +64,7 @@ export namespace AutoMovieArchetypeVessel {
     saucepan: (
       params: AutoMovieArchetypeCookingPot.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeCookingPot.Affordance,
       AutoMovieArchetypeCookingPot.Dimension
     >;
@@ -72,16 +73,16 @@ export namespace AutoMovieArchetypeVessel {
     stockpot: (
       params: AutoMovieArchetypeCookingPot.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeCookingPot.Affordance,
       AutoMovieArchetypeCookingPot.Dimension
     >;
 
     /** The upright glass vase constructor. */
     vase: (
-      params?: AutoMovieArchetypeVase.IParams,
+      params: AutoMovieArchetypeVase.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeVase.Affordance,
       AutoMovieArchetypeVase.Dimension
     >;
@@ -163,6 +164,9 @@ export namespace AutoMovieArchetypeVessel {
   export interface IKindParams<K extends Kind> extends Partial<
     Record<Dimension, number>
   > {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
     /** Selects the body, material, admissible measurements and grip arrangement. */
     kind: K;
 

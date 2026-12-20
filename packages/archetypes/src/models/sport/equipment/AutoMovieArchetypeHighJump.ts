@@ -1,6 +1,10 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { HIGH_JUMP_BAR_SOURCE } from "../../../internal/track-apparatus/HIGH_JUMP_BAR_SOURCE";
 import { HIGH_JUMP_BOX_SOURCE } from "../../../internal/track-apparatus/HIGH_JUMP_BOX_SOURCE";
@@ -59,6 +63,15 @@ export namespace AutoMovieArchetypeHighJump {
    * its band.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
+    /** Density relative to the unweighted parts of this model. */
+    uprightDensity: number;
+    /** Density relative to the unweighted parts of this model. */
+    barDensity: number;
+    height: number;
+    mass: number;
+    uprightDiameter: number;
+    plateThickness: number;
     /** Which apparatus; `highJump` when absent. */
     kind?: Kind;
 
@@ -86,13 +99,13 @@ export namespace AutoMovieArchetypeHighJump {
    *
    * @param params The kind, `highJump` when absent, and any dimension the
    *   author fixes; `height` is the bar's.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Supply a seed for any unfixed choices or measurements.
+   * @returns The model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeHighJump.IParams | undefined = undefined,
+    params: AutoMovieArchetypeHighJump.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeHighJump.Affordance,
     AutoMovieArchetypeHighJump.Dimension
   > {
@@ -102,17 +115,11 @@ export namespace AutoMovieArchetypeHighJump {
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = ["highJump", "poleVault"];
 
-  /** An upright's diameter, metres. An estimate, not read at a source. */
-  export const UPRIGHT: number = 0.05;
-
   /**
    * How far the uprights stand above the bar, metres: World Athletics asks at
    * least 0.10 m above the greatest height, as secondary summaries give it.
    */
   export const ABOVE: number = 0.1;
-
-  /** The thickness of the box's floor and stop board, metres: an estimate. */
-  export const PLATE: number = 0.02;
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -136,12 +143,6 @@ export namespace AutoMovieArchetypeHighJump {
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = {
     highJump: {
-      height: AutoMovieArchetypeBand.metres(
-        1,
-        2.45,
-        "the height the competition sets, from a beginner's 1 m to the 2.45 m men's world record (World Athletics records); a setting, not a measurement",
-        true,
-      ),
       length: AutoMovieArchetypeBand.metres(3.98, 4.02, HIGH_JUMP_RULES_SOURCE),
       diameter: AutoMovieArchetypeBand.metres(
         0.029,
@@ -149,21 +150,8 @@ export namespace AutoMovieArchetypeHighJump {
         HIGH_JUMP_BAR_SOURCE,
       ),
       span: AutoMovieArchetypeBand.metres(4, 4.04, HIGH_JUMP_RULES_SOURCE),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        20,
-        40,
-        "an estimate of two weighted uprights with their bar; no maker's figure was read",
-        true,
-      ),
     },
     poleVault: {
-      height: AutoMovieArchetypeBand.metres(
-        2,
-        6.3,
-        "the height the competition sets, from a beginner's 2 m to the men's world record near 6.3 m; a setting, not a measurement",
-        true,
-      ),
       length: AutoMovieArchetypeBand.metres(
         4.48,
         4.52,
@@ -189,13 +177,6 @@ export namespace AutoMovieArchetypeHighJump {
       boxDepth: AutoMovieArchetypeBand.metres(0.2, 0.2, HIGH_JUMP_BOX_SOURCE),
       boxWidth: AutoMovieArchetypeBand.metres(0.6, 0.6, HIGH_JUMP_BOX_SOURCE),
       boxEnd: AutoMovieArchetypeBand.metres(0.15, 0.15, HIGH_JUMP_BOX_SOURCE),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        60,
-        120,
-        "an estimate of two pole vault standards with their bar and box; no maker's figure was read",
-        true,
-      ),
     },
   };
 }

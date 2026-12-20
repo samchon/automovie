@@ -1,3 +1,5 @@
+import { TABLETOP_INPUTS } from "./internal/TABLETOP_INPUTS";
+import { LONG_TOOL_INPUTS } from "./internal/LONG_TOOL_INPUTS";
 import { AutoMovieArchetypeChessBoard } from "../../models/props/equipment/AutoMovieArchetypeChessBoard";
 import { AutoMovieArchetypeDie } from "../../models/props/equipment/AutoMovieArchetypeDie";
 import { AutoMovieArchetypePlayingCard } from "../../models/props/equipment/AutoMovieArchetypePlayingCard";
@@ -52,7 +54,7 @@ function stands(
 /** The facts that make each handheld or tabletop object right. */
 export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
   "handheld-die": {
-    create: () => ({ success: true, value: AutoMovieArchetypeDie.create() }),
+    create: () => AutoMovieArchetypeDie.create({ location: { file: "src/executable/cases/handheldCases.ts", line: 55, column: 19 }, mass: 0.005 }),
     promises: [
       RESTING,
       spans("the die is 16 mm wide", "x", 0.016),
@@ -62,10 +64,7 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "handheld-playing-card": {
-    create: () => ({
-      success: true,
-      value: AutoMovieArchetypePlayingCard.create(),
-    }),
+    create: () => AutoMovieArchetypePlayingCard.create({ location: { file: "src/executable/cases/handheldCases.ts", line: 67, column: 19 }, ...TABLETOP_INPUTS.card }),
     promises: [
       RESTING,
       spans("the card is 63.5 mm wide", "x", 0.0635),
@@ -76,10 +75,7 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "handheld-chess-board": {
-    create: () => ({
-      success: true,
-      value: AutoMovieArchetypeChessBoard.create(),
-    }),
+    create: () => AutoMovieArchetypeChessBoard.create({ location: { file: "src/executable/cases/handheldCases.ts", line: 78, column: 19 }, ...TABLETOP_INPUTS.board }),
     promises: [
       RESTING,
       // The facade states a 0.48 m square board, its playing surface 0.015 m up.
@@ -92,18 +88,18 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "handheld-radio": {
-    create: () => AutoMovieArchetypeRadio.create(),
+    create: () => AutoMovieArchetypeRadio.create({ location: { file: "src/executable/cases/handheldCases.ts", line: 91, column: 19 },  model: "nimh1400" }),
     promises: [
       RESTING,
       spans("the default NiMH radio is 42 mm deep", "z", 0.042),
     ],
   },
   "handheld-radio-light-battery": {
-    create: () => AutoMovieArchetypeRadio.create({ model: "liIon1600" }),
+    create: () => AutoMovieArchetypeRadio.create({ location: { file: "src/executable/cases/handheldCases.ts", line: 98, column: 19 },  model: "liIon1600" }),
     promises: [spans("the 1600 mAh radio is 39 mm deep", "z", 0.039)],
   },
   "handheld-remote": {
-    create: () => AutoMovieArchetypeRemote.create(),
+    create: () => AutoMovieArchetypeRemote.create({ location: { file: "src/executable/cases/handheldCases.ts", line: 102, column: 19 },  model: "siri" }),
     promises: [
       RESTING,
       spans("the default remote is 13.9 cm high", "y", 0.139),
@@ -121,7 +117,7 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "handheld-shovel": {
-    create: () => AutoMovieArchetypeShovel.create(),
+    create: () => AutoMovieArchetypeShovel.create(LONG_TOOL_INPUTS.shovel, 1),
     promises: [
       RESTING,
       stands("the blade's cutting edge is at the origin", "face", "y", 0),
@@ -179,7 +175,7 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "handheld-shovel-negative-shaft-refused": {
-    create: () => AutoMovieArchetypeShovel.create({ shaftDiameter: -0.03 }),
+    create: () => AutoMovieArchetypeShovel.create({ ...LONG_TOOL_INPUTS.shovel, shaftDiameter: -0.03 }),
     refused: true,
   },
 };

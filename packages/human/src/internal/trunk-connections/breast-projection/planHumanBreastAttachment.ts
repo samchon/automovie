@@ -1,7 +1,7 @@
 import {
-  AutoMovieCoreNaturalSpline,
-  AutoMovieCoreSolidVector,
-} from "@automovie/core";
+  AutoMovieGeometryNaturalSpline,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionPortLoop,
@@ -99,15 +99,15 @@ export function planHumanBreastAttachment(
     current.breast.stations[0]!,
   );
   const axis: AutoMovieVector3Tuple = humanSegmentFrameUnit(
-    AutoMovieCoreSolidVector.cross(frame.v, frame.u),
+    AutoMovieGeometrySolidVector.cross(frame.v, frame.u),
   );
   const reach: number[] = next.map((chord: AutoMovieVector3Tuple): number =>
-    AutoMovieCoreSolidVector.dot(chord, axis),
+    AutoMovieGeometrySolidVector.dot(chord, axis),
   );
   const delta: number[] = next.map(
     (chord: AutoMovieVector3Tuple, k: number): number =>
-      AutoMovieCoreSolidVector.dot(
-        AutoMovieCoreSolidVector.sub(chord, prior[k]!),
+      AutoMovieGeometrySolidVector.dot(
+        AutoMovieGeometrySolidVector.sub(chord, prior[k]!),
         axis,
       ),
   );
@@ -137,7 +137,7 @@ export function planHumanBreastAttachment(
 
   const loop: IAutoMovieConstructionPortLoop = current.loop;
   const height: (phase: number) => number =
-    AutoMovieCoreNaturalSpline.periodic(residual);
+    AutoMovieGeometryNaturalSpline.periodic(residual);
   const margin: number =
     params.margin + params.attachment.sharedMarginGrowth * share;
   const fade: (s: number, t: number) => number =

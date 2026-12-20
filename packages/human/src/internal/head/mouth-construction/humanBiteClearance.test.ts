@@ -1,6 +1,7 @@
+import { AutoMovieGeometryMath, AutoMovieGeometryPhysics } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreMath, AutoMovieCorePhysics } from "@automovie/core";
+
 import type {
   IAutoMovieHumanToothPlacement,
   IAutoMovieVector3,
@@ -43,8 +44,8 @@ function incisor(
 
 describe("humanBiteClearance", (): void => {
   test("GJK distance between two separated boxes equals the analytic gap within 1e-9", (): void => {
-    const gjk = AutoMovieCorePhysics.preparePhysicalShapeGjk();
-    const clear = AutoMovieCorePhysics.preparePhysicalShapeGjk(0);
+    const gjk = AutoMovieGeometryPhysics.preparePhysicalShapeGjk();
+    const clear = AutoMovieGeometryPhysics.preparePhysicalShapeGjk(0);
     // Face-to-face separation along Y: gap = 0.0035 m.
     const a = { points: box([0, 0, 0], [0.01, 0.01, 0.01]), radius: 0 };
     const b = { points: box([0, 0.0135, 0], [0.01, 0.0235, 0.01]), radius: 0 };
@@ -242,7 +243,7 @@ describe("humanBiteClearance", (): void => {
         }
       }
       const refHull: IAutoMovieVector3[] =
-        AutoMovieCoreMath.prepareConvexHull2D()(rawPoints);
+        AutoMovieGeometryMath.prepareConvexHull2D()(rawPoints);
       function reference(x: number): number {
         let reach: number = 0;
         for (let i: number = 0; i < refHull.length; ++i) {

@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath, AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanEyelid,
@@ -44,8 +44,8 @@ function readProfile(
   skin: IAutoMovieHumanEyelidProfile.IGenerateSkin,
   drift: AutoMovieVector3Tuple,
 ): AutoMovieVector3Tuple[] {
-  const contact: number = AutoMovieCoreSolidVector.dot(
-    AutoMovieCoreSolidVector.sub(s.contact, g.centre),
+  const contact: number = AutoMovieGeometrySolidVector.dot(
+    AutoMovieGeometrySolidVector.sub(s.contact, g.centre),
     g.forward,
   );
 
@@ -55,12 +55,12 @@ function readProfile(
    * Lift the regular profile coordinates into the globe's physical frame.
    */
   function place(u: number, x: number): AutoMovieVector3Tuple {
-    return AutoMovieCoreSolidVector.add(
-      AutoMovieCoreSolidVector.add(
+    return AutoMovieGeometrySolidVector.add(
+      AutoMovieGeometrySolidVector.add(
         s.contact,
-        AutoMovieCoreSolidVector.scale(s.outward, u),
+        AutoMovieGeometrySolidVector.scale(s.outward, u),
       ),
-      AutoMovieCoreSolidVector.scale(g.forward, x - contact),
+      AutoMovieGeometrySolidVector.scale(g.forward, x - contact),
     );
   }
   /**
@@ -70,9 +70,9 @@ function readProfile(
   function globe(u: number): number | null {
     return humanEyelidSurface(
       g,
-      AutoMovieCoreSolidVector.add(
+      AutoMovieGeometrySolidVector.add(
         s.contact,
-        AutoMovieCoreSolidVector.scale(s.outward, u),
+        AutoMovieGeometrySolidVector.scale(s.outward, u),
       ),
     );
   }
@@ -107,8 +107,8 @@ function readProfile(
   ];
   const along: number = tail.type === "tuck"
     ? 0
-    : AutoMovieCoreSolidVector.dot(
-        AutoMovieCoreSolidVector.sub(s.contact, g.centre),
+    : AutoMovieGeometrySolidVector.dot(
+        AutoMovieGeometrySolidVector.sub(s.contact, g.centre),
         s.outward,
       );
   const support: number = tail.type === "contact" ? tail.support : 0;
@@ -121,10 +121,10 @@ function readProfile(
     (f: number): [number, number] => {
       const t: number = f;
       const weights: number[] = [
-        AutoMovieCoreMath.pow(1 - t, 3),
+        AutoMovieGeometryMath.pow(1 - t, 3),
         3 * (1 - t) ** 2 * t,
         3 * (1 - t) * t * t,
-        AutoMovieCoreMath.pow(t, 3),
+        AutoMovieGeometryMath.pow(t, 3),
       ];
       let u: number = controls.reduce(
         (sum: number, p: [number, number], i: number): number =>
@@ -181,12 +181,12 @@ function readProfile(
   ];
   function lost(u: number): AutoMovieVector3Tuple {
     const q: number = Math.min(1, Math.max(0, (u - edgeU) / span));
-    return AutoMovieCoreSolidVector.scale(drift, q * q);
+    return AutoMovieGeometrySolidVector.scale(drift, q * q);
   }
   const points: AutoMovieVector3Tuple[] = [
     ...surface.map(
       ([u, x]: [number, number]): AutoMovieVector3Tuple =>
-        AutoMovieCoreSolidVector.add(place(u, x), lost(u)),
+        AutoMovieGeometrySolidVector.add(place(u, x), lost(u)),
     ),
     ...[...rounded, ...face].map(
       ([u, x]: [number, number]): AutoMovieVector3Tuple => place(u, x),
@@ -210,25 +210,25 @@ function readProfile(
         TUCK) +
     into * -TUCK;
   // The tuck end lies on the contact point's radial line from the axis.
-  const offset: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+  const offset: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
     s.contact,
     g.centre,
   );
-  const across: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+  const across: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
     offset,
-    AutoMovieCoreSolidVector.scale(
+    AutoMovieGeometrySolidVector.scale(
       g.forward,
-      AutoMovieCoreSolidVector.dot(offset, g.forward),
+      AutoMovieGeometrySolidVector.dot(offset, g.forward),
     ),
   );
   const unit: AutoMovieVector3Tuple = humanEyelidNormalize(across);
   points.push(
-    AutoMovieCoreSolidVector.add(
-      AutoMovieCoreSolidVector.add(
+    AutoMovieGeometrySolidVector.add(
+      AutoMovieGeometrySolidVector.add(
         g.centre,
-        AutoMovieCoreSolidVector.scale(unit, tuckRho),
+        AutoMovieGeometrySolidVector.scale(unit, tuckRho),
       ),
-      AutoMovieCoreSolidVector.scale(g.forward, tuckX),
+      AutoMovieGeometrySolidVector.scale(g.forward, tuckX),
     ),
   );
   return points;

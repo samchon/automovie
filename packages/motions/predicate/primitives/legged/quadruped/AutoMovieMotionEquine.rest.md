@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Returns a keyed stand declaration resting one hind limb on its toe while the other bears the hindquarters; the compiler fits the support.
+Move an unloaded hind hoof forward.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Builds literal stand keys with a rest-frame reach to z 0.05 and a zero bear share for the named side, without computing weight distribution.
+The primitive supplies authored values and symbolic targets. The compiler resolves the movement at film time.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionEquine.rest: Returns a keyed stand declaration resting one hind limb on its toe while the other bears the hindquarters; the compiler fits the support. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquine.test.ts` ("equine act %s compiles over its authored phases", row `rest`) exercises `AutoMovieMotionEquine.rest` directly and asserts that equine act rest compiles over its authored phases.
+`AutoMovieMotionEquine.test.ts` requires a positive played interval for the horse act. Execution is pending.

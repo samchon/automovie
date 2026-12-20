@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanJointCentres,
@@ -34,7 +34,7 @@ export function humanNeutralFrames(
       j: IAutoMovieHumanJointCentres.IJoint,
     ): IAutoMovieHumanNeutral.IFrame => {
       const d: AutoMovieVector3Tuple = humanSegmentFrameUnit(
-        AutoMovieCoreSolidVector.sub(j.toward, j.position),
+        AutoMovieGeometrySolidVector.sub(j.toward, j.position),
       );
       return {
         bone: j.bone,

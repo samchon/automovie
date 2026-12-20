@@ -1,10 +1,5 @@
 export interface IOxLimbSegments {
   /**
-   * That cohort's withers height, used only to normalize its control lengths.
-   */
-  withers: number;
-
-  /**
    * Upper arm, forearm and metacarpal surface-control distances.
    */
   fore: readonly [number, number, number];

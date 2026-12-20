@@ -1,7 +1,7 @@
 import {
-  AutoMovieCoreMatrix4,
-  AutoMovieCoreRigidTransform,
-} from "@automovie/core";
+  AutoMovieGeometryMatrix4,
+  AutoMovieGeometryRigidTransform,
+} from "@automovie/geometry";
 import type {
   IAutoMovieExportError,
   IAutoMovieExportObservation,
@@ -19,7 +19,6 @@ import type { IGltfInfluencePlan } from "./IGltfInfluencePlan";
 import type { IGltfJoint } from "./IGltfJoint";
 import type { IGltfReduction } from "./IGltfReduction";
 import type { IGltfRig } from "./IGltfRig";
-import { prepareGltfWeightDifferences } from "./prepareGltfWeightDifferences";
 
 /**
  * Write B^-1 M for each joint. B maps joint bind coordinates into the model
@@ -66,11 +65,11 @@ export function bindGltfSkin(
       const bind: IAutoMovieTransform | undefined = skin.binds[i];
       if (node === undefined || !bind) return missing(name);
       joints.push(node);
-      const frame: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.inverse(
+      const frame: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.inverse(
         { position: bind.translation, rotation: bind.rotation },
       );
       inverse =
-        AutoMovieCoreMatrix4.compose(frame.position, frame.rotation, { x: 1, y: 1, z: 1 });
+        AutoMovieGeometryMatrix4.compose(frame.position, frame.rotation, { x: 1, y: 1, z: 1 });
       // Inverse of T R S is S^-1 R^-1 T^-1. Scale rows, including translation.
       for (let col: number = 0; col < 16; col += 4) {
         inverse[col] = inverse[col]! / bind.scale.x;
@@ -82,11 +81,11 @@ export function bindGltfSkin(
         rig.bones.get(name);
       if (!joint) return missing(name);
       if (!joint.inverse) {
-        const frame: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.inverse(
+        const frame: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.inverse(
           joint.bind,
         );
         joint.inverse =
-          AutoMovieCoreMatrix4.compose(frame.position, frame.rotation, { x: 1, y: 1, z: 1 });
+          AutoMovieGeometryMatrix4.compose(frame.position, frame.rotation, { x: 1, y: 1, z: 1 });
       }
       // Stretch applies only to this palette entry. Rigid descendants follow
       // the original joint node and cannot inherit the deforming scale.
@@ -112,7 +111,7 @@ export function bindGltfSkin(
       inverse = joint.inverse;
     }
     const transform: number[] = matrix
-      ? AutoMovieCoreMatrix4.multiply(inverse, matrix)
+      ? AutoMovieGeometryMatrix4.multiply(inverse, matrix)
       : inverse;
     values.set(transform, 16 * i);
     for (let j: number = 0; j < 16; ++j) {
@@ -160,8 +159,6 @@ export function bindGltfSkin(
     (requireSpatial &&
     weights.coefficient.maximum > 0))
   ) {
-    const differences: Float64Array = weights.differences ??=
-      prepareGltfWeightDifferences(skin, weights);
     studies.push({
       geometry,
       joints,
@@ -169,7 +166,6 @@ export function bindGltfSkin(
       source: skin,
       node: asset.nodes.length,
       evidence,
-      differences,
     });
   } else if (requireSpatial && weights.coefficient.maximum === 0)
     evidence.push({ type: "measured", metric: "position-m", maximum: 0, bound: 0, witness: ["unchanged-weights"] });

@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Runs a two-foot vertical or spot jump through aerialJump, combining AutoMovieMotionHumanFlight.takeoff and an arc built from aerialCourse on push and flight phases and returning the prepared jump.
+A two-foot push and arc share the support-relative course. The flight determines touchdown. A separate landing absorbs the incoming velocity.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-aerialJump calls aerialCourse, which only packages the authored apex and optional spot into a course record, passes authored push, depth and arms to Flight.takeoff and binds them to its module-constant AutoMovieMotionCompiler.human composition; the compiler plans the launch, flight and touchdown timing.
+AutoMovieMotionHumanAerial.jump binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-AutoMovieMotionHumanAerial.jump declares: Runs a two-foot vertical or spot jump through aerialJump, combining AutoMovieMotionHumanFlight.takeoff and an arc built from aerialCourse on push and flight phases and returning the prepared jump. The public SDK feature cases in packages/motions/src/executable/cases/feature/aerialFeatures.ts ("land", "aerial-jump-up", "jump") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.
+A two-foot push and arc share the support-relative course. The flight determines touchdown. A separate landing absorbs the incoming velocity. The public SDK feature cases in packages/motions/src/executable/cases/feature/aerialFeatures.ts ("land", "aerial-jump-up", "jump") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

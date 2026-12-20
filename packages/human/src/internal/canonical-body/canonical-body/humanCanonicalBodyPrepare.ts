@@ -1,16 +1,13 @@
 import {
-  AutoMovieCoreMath,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieHumanCanonicalBody,
   IAutoMovieHumanCanonicalSolids,
   IAutoMovieHumanParameters,
-  IAutoMovieQuaternion,
-  IAutoMovieResolveHumanoidRingModules,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -21,8 +18,8 @@ import { humanBodyLawSourcesFromDefinition } from "../../body-anatomy/body-law/h
 import type { IHumanJointStrengthPerson } from "../../joint/read-human-joint-strength/IHumanJointStrengthPerson";
 import { humanCanonicalBindFromSources } from "../canonical-bind/humanCanonicalBindFromSources";
 import { humanCanonicalProfileBuild } from "../canonical-profile/humanCanonicalProfileBuild";
-import { humanCanonicalBodyDigitRadii } from "./humanCanonicalBodyDigitRadii";
-import { humanCanonicalBodyVector } from "./humanCanonicalBodyVector";
+import { humanCanonicalBodyDimensions } from "./humanCanonicalBodyDimensions";
+import { humanCanonicalBodyStations } from "./humanCanonicalBodyStations";
 
 /**
  * Prepare the stock skeleton, joint map and contact profile once for a
@@ -60,108 +57,10 @@ export function humanCanonicalBodyPrepare(
     humanCanonicalBindFromSources(sources);
   const { measures } = definition;
   const scale: number = measures.stature / anatomy.stature / 1000;
-  function girth(millimetres: number): number {
-    return millimetres / 1000 / (2 * Math.PI);
-  }
-  const headRadius: number = girth(params.head.circumference);
-  const wristRadius = girth(measures.wristCircumference);
   const hands = sources.limbs.arms;
-  const left = humanCanonicalBodyDigitRadii(
-    measures.sex,
-    hands.left.length / hands.scale,
-  );
-  const right = hands.left.length === hands.right.length
-    ? left
-    : humanCanonicalBodyDigitRadii(
-        measures.sex,
-        hands.right.length / hands.scale,
-      );
-  // A single observed caliper also constrains the inferred companion
-  // dimension. Only a site without observations uses the stock ring.
-  const sections: Record<string, IAutoMovieResolveHumanoidRingModules.ISection> = {};
-  if (definition.sections.chest)
-    sections.chest = {
-      breadth: measures.chestBreadth / 1000,
-      depth: measures.chestDepth / 1000,
-    };
-  if (definition.sections.waist)
-    sections.spine = {
-      breadth: measures.waistBreadth / 1000,
-      depth: measures.waistDepth / 1000,
-      height: measures.waistHeight / 1000,
-    };
-  if (definition.sections.hip)
-    sections.hips = {
-      breadth: measures.hipBreadth / 1000,
-      depth: measures.buttockDepth / 1000,
-    };
-  function radius(bone: string): number {
-    const part: string = bone.replace(/^(left|right)/u, "");
-    if (bone === "hips") return girth(measures.hipCircumference);
-    if (bone === "spine") return girth(measures.waistCircumference);
-    if (bone === "chest") return girth(measures.chestCircumference);
-    if (bone === "neck" || bone === "atlas")
-      return girth(measures.neckCircumference);
-    if (bone === "head") return headRadius;
-    if (bone === "jaw") return 0.12 * headRadius;
-    if (part === "Eye") return 0.012;
-    if (part === "Shoulder" || part === "Scapula" || part === "UpperArm")
-      return girth(measures.axillaryArmCircumference);
-    if (part === "LowerArm") return girth(measures.forearmCircumference);
-    if (part === "Hand") return girth(measures.handCircumference);
-    if (part === "UpperLeg") return girth(measures.thighCircumference);
-    if (part === "LowerLeg") return girth(measures.calfCircumference);
-    if (part === "Foot" || part === "Subtalar")
-      return girth(measures.ankleCircumference);
-    if (part === "Midfoot")
-      return 0.8 * girth(measures.ballOfFootCircumference);
-    const toe: RegExpExecArray | null = /^(left|right)(?:Hallux|Toe(\d))/u.exec(bone);
-    if (toe !== null)
-      return anatomy.toeRadii[toe[1] as "left" | "right"][toe[2] === undefined ? 0 : Number(toe[2]) - 1]! * scale;
-    const digit = (bone.startsWith("left") ? left : right)[part];
-    if (digit !== undefined) return digit;
-    return girth(0.03 * measures.stature);
-  }
   const rig: Omit<IAutoMovieHumanCanonicalBody.IBody, "anthropometry"> =
     canonical(
-      anatomy.bones.map(
-        (b): IBind => ({
-          bone: b.bone,
-          parent: b.parent,
-          position: AutoMovieCoreVector3.scale(humanCanonicalBodyVector(b.position), scale),
-          tip:
-            b.tip === null
-              ? null
-              : AutoMovieCoreVector3.scale(humanCanonicalBodyVector(b.tip), scale),
-          radius: radius(b.bone),
-          ...(b.bone.endsWith("Hand") ? { wristRadius } : {}),
-          ...(Object.hasOwn(sections, b.bone) ? { section: sections[b.bone]! } : {}),
-          ...(b.bone === "leftFoot" || b.bone === "rightFoot"
-            ? {
-                heel: AutoMovieCoreVector3.scale(
-                  humanCanonicalBodyVector(
-                    anatomy.heels[b.bone === "leftFoot" ? "left" : "right"],
-                  ),
-                  scale,
-                ),
-                heelMiddle: AutoMovieCoreVector3.scale(
-                  humanCanonicalBodyVector(
-                    anatomy.heelMiddles[b.bone === "leftFoot" ? "left" : "right"],
-                  ),
-                  scale,
-                ),
-                heelBreadth: measures.heelBreadth / 1000,
-                ballMiddle: AutoMovieCoreVector3.scale(
-                  humanCanonicalBodyVector(
-                    anatomy.ballMiddles[b.bone === "leftFoot" ? "left" : "right"],
-                  ),
-                  scale,
-                ),
-                ballBreadth: anatomy.ballBreadths[b.bone === "leftFoot" ? "left" : "right"] * scale,
-              }
-            : {}),
-        }),
-      ),
+      humanCanonicalBodyDimensions(definition, sources, anatomy, scale),
       {
         ...options,
         person: {
@@ -189,20 +88,7 @@ export function humanCanonicalBodyPrepare(
 /**
  * One bind joint in Human's frame, metres.
  */
-interface IBind {
-  wristRadius?: number;
-  section?: IAutoMovieResolveHumanoidRingModules.ISection;
-  bone: string;
-  parent: string | null;
-  position: IAutoMovieVector3;
-  tip: IAutoMovieVector3 | null;
-  radius: number;
-  heel?: IAutoMovieVector3;
-  heelMiddle?: IAutoMovieVector3;
-  heelBreadth?: number;
-  ballMiddle?: IAutoMovieVector3;
-  ballBreadth?: number;
-}
+type IBind = ReturnType<typeof humanCanonicalBodyDimensions>[number];
 
 /**
  * Reflect bind joints into the canonical frame, straighten them into the T-pose, floor them and build the rig and profile.
@@ -211,191 +97,7 @@ function canonical(
   bind: readonly IBind[],
   options: ICanonicalOptions,
 ): Omit<IAutoMovieHumanCanonicalBody.IBody, "anthropometry"> {
-  const children: Map<string, string[]> = new Map();
-  for (const bone of bind)
-    if (bone.parent !== null)
-      children.set(bone.parent, [
-        ...(children.get(bone.parent) ?? []),
-        bone.bone,
-      ]);
-  const position: Map<string, IAutoMovieVector3> = new Map();
-  const tip: Map<string, IAutoMovieVector3 | null> = new Map();
-  const turnOf: Map<string, IAutoMovieQuaternion> = new Map();
-  for (const bone of bind) {
-    position.set(bone.bone, reflect(bone.position));
-    tip.set(bone.bone, bone.tip === null ? null : reflect(bone.tip));
-    turnOf.set(bone.bone, AutoMovieCoreQuaternion.identity());
-  }
-  function descendants(root: string): string[] {
-    return [root, ...(children.get(root) ?? []).flatMap(descendants)];
-  }
-  function turn(
-    bones: readonly string[],
-    rotation: IAutoMovieQuaternion,
-    pivot: IAutoMovieVector3,
-  ): void {
-    function move(p: IAutoMovieVector3): IAutoMovieVector3 {
-      return AutoMovieCoreVector3.add(
-        pivot,
-        AutoMovieCoreQuaternion.rotateVector(
-          rotation,
-          AutoMovieCoreVector3.subtract(p, pivot),
-        ),
-      );
-    }
-    for (const bone of bones) {
-      position.set(bone, move(position.get(bone)!));
-      const end: IAutoMovieVector3 | null = tip.get(bone)!;
-      tip.set(bone, end === null ? null : move(end));
-      turnOf.set(
-        bone,
-        AutoMovieCoreQuaternion.multiply(rotation, turnOf.get(bone)!),
-      );
-    }
-  }
-  function align(
-    side: string,
-    from: string,
-    to: string,
-    direction: IAutoMovieVector3,
-  ): void {
-    const pivot: IAutoMovieVector3 = position.get(`${side}${from}`)!;
-    turn(
-      descendants(`${side}${from}`),
-      AutoMovieCoreMath.rotationBetween(
-        AutoMovieCoreVector3.subtract(position.get(`${side}${to}`)!, pivot),
-        direction,
-      ),
-      pivot,
-    );
-  }
-  function straighten(
-    chain: readonly string[],
-    direction: IAutoMovieVector3,
-  ): void {
-    chain.forEach((bone: string, i: number): void => {
-      const pivot: IAutoMovieVector3 = position.get(bone)!;
-      const end: IAutoMovieVector3 | null =
-        i + 1 < chain.length ? position.get(chain[i + 1]!)! : tip.get(bone)!;
-      if (end === null) return;
-      turn(
-        descendants(bone),
-        AutoMovieCoreMath.rotationBetween(
-          AutoMovieCoreVector3.subtract(end, pivot),
-          direction,
-        ),
-        pivot,
-      );
-    });
-  }
-  const down: IAutoMovieVector3 = AutoMovieCoreVector3.create(0, -1, 0);
-  for (const [side, sign] of [
-    ["left", 1],
-    ["right", -1],
-  ] as const) {
-    const lateral: IAutoMovieVector3 = AutoMovieCoreVector3.create(sign, 0, 0);
-    align(side, "UpperArm", "LowerArm", lateral);
-    align(side, "LowerArm", "Hand", lateral);
-    align(side, "Hand", "MiddleProximal", lateral);
-
-    // Pronate about the now-lateral forearm until the volar normal,
-    // sign * (along x (index - little)), faces -Y.
-    const hand: IAutoMovieVector3 = position.get(`${side}Hand`)!;
-    const along: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
-      AutoMovieCoreVector3.subtract(
-        position.get(`${side}MiddleProximal`)!,
-        hand,
-      ),
-    );
-    const across: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-      position.get(`${side}IndexProximal`)!,
-      position.get(`${side}LittleProximal`)!,
-    );
-    const volar: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
-      AutoMovieCoreVector3.scale(
-        AutoMovieCoreVector3.cross(along, across),
-        sign,
-      ),
-    );
-    const angle: number =
-      (Math.atan2(
-        AutoMovieCoreVector3.dot(
-          AutoMovieCoreVector3.cross(volar, down),
-          lateral,
-        ),
-        AutoMovieCoreVector3.dot(volar, down),
-      ) *
-        180) /
-      Math.PI;
-    turn(
-      descendants(`${side}LowerArm`),
-      AutoMovieCoreQuaternion.prepareAxisAngle(lateral)(angle),
-      position.get(`${side}LowerArm`)!,
-    );
-
-    // Straight digits: the bind holds a relaxed hand, and a clinical zero is
-    // the extended one (Neutral-0), so each finger lies in the palm's plane
-    // along its own knuckle line and the thumb's two hinges continue its
-    // metacarpal.
-    for (const finger of ["Index", "Middle", "Ring", "Little"] as const) {
-      const line: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-        position.get(`${side}${finger}Intermediate`)!,
-        position.get(`${side}${finger}Proximal`)!,
-      );
-      straighten(
-        [
-          `${side}${finger}Proximal`,
-          `${side}${finger}Intermediate`,
-          `${side}${finger}Distal`,
-        ],
-        AutoMovieCoreVector3.normalize(
-          AutoMovieCoreVector3.create(line.x, 0, line.z),
-        ),
-      );
-    }
-    straighten(
-      [`${side}ThumbProximal`, `${side}ThumbDistal`],
-      AutoMovieCoreVector3.normalize(
-        AutoMovieCoreVector3.subtract(
-          position.get(`${side}ThumbProximal`)!,
-          position.get(`${side}ThumbMetacarpal`)!,
-        ),
-      ),
-    );
-
-    // Straight legs; each foot turns back to its bind orientation.
-    align(side, "UpperLeg", "LowerLeg", down);
-    align(side, "LowerLeg", "Foot", down);
-    turn(
-      descendants(`${side}Foot`),
-      AutoMovieCoreQuaternion.inverse(turnOf.get(`${side}Foot`)!),
-      position.get(`${side}Foot`)!,
-    );
-  }
-
-  // Floor: the bind's own floor, on which each heel point lies, moves to
-  // Y = 0 with the lower foot.
-  let floor: number = Infinity;
-  for (const bone of bind)
-    if (bone.heel !== undefined)
-      floor = Math.min(
-        floor,
-        position.get(bone.bone)!.y + bone.heel.y - bone.position.y,
-      );
-  if (!Number.isFinite(floor))
-    throw new Error("A canonical body needs both feet's heel points");
-  function lift(p: IAutoMovieVector3): IAutoMovieVector3 {
-    return {
-      x: p.x,
-      y: p.y - floor,
-      z: p.z,
-    };
-  }
-  for (const bone of bind) {
-    position.set(bone.bone, lift(position.get(bone.bone)!));
-    const end: IAutoMovieVector3 | null = tip.get(bone.bone)!;
-    tip.set(bone.bone, end === null ? null : lift(end));
-  }
+  const { position, tip } = humanCanonicalBodyStations(bind);
 
   // Canonical preparation restores each foot's original orientation. Its
   // longitudinal plane therefore follows just the ankle's final translation.
@@ -411,9 +113,9 @@ function canonical(
       if (found !== undefined)
         into.set(
           bone.bone,
-          AutoMovieCoreVector3.add(
+          AutoMovieGeometryVector3.add(
             position.get(bone.bone)!,
-            reflect(AutoMovieCoreVector3.subtract(found, bone.position)),
+            reflect(AutoMovieGeometryVector3.subtract(found, bone.position)),
           ),
         );
 
@@ -441,14 +143,14 @@ function canonical(
       bone,
       parent,
       rest: {
-        translation: AutoMovieCoreVector3.subtract(
+        translation: AutoMovieGeometryVector3.subtract(
           at,
           parent === null
-            ? AutoMovieCoreVector3.create(0, 0, 0)
+            ? AutoMovieGeometryVector3.create(0, 0, 0)
             : placed.get(parent)!,
         ),
-        rotation: AutoMovieCoreQuaternion.identity(),
-        scale: AutoMovieCoreVector3.create(1, 1, 1),
+        rotation: AutoMovieGeometryQuaternion.identity(),
+        scale: AutoMovieGeometryVector3.create(1, 1, 1),
       },
       constraint: null,
     });

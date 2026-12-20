@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Combines the authored walk context with the HUMAN_GAIT_HURRY stride and arm data and delegates to the walk template for the prepared result.
+Use fast walking with the supplied stride and arm swing. Bind one travel operation as the base and as the source of phase duration.
 
-## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-hurry spreads the cited HUMAN_GAIT_HURRY data over the context params and calls walk, leaving floor mapping, clock declaration and compilation to declareWalk and performTravel with no local calculation.
+Kinematics resolves the route, footfalls, heading and elapsed time. The declaration only names the operation and the interruption windows.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-AutoMovieMotionHumanGait.hurry declares: Combines the authored walk context with the HUMAN_GAIT_HURRY stride and arm data and delegates to the walk template for the prepared result. The public SDK feature cases in packages/motions/src/executable/cases/feature/gaitFeatures.ts ("tiptoe", "stroll", "hurry") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.
+Use fast walking with the supplied stride and arm swing. The public SDK feature cases in packages/motions/src/executable/cases/feature/gaitFeatures.ts ("tiptoe", "stroll", "hurry") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

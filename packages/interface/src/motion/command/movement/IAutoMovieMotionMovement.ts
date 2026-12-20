@@ -7,19 +7,25 @@ import type { IAutoMovieMotionMovementFluid } from "./IAutoMovieMotionMovementFl
 import type { IAutoMovieMotionMovementGroup } from "./IAutoMovieMotionMovementGroup";
 import type { IAutoMovieMotionMovementHitch } from "./IAutoMovieMotionMovementHitch";
 import type { IAutoMovieMotionMovementLegged } from "./IAutoMovieMotionMovementLegged";
+import type { IAutoMovieMotionMovementLeggedAct } from "./IAutoMovieMotionMovementLeggedAct";
 import type { IAutoMovieMotionMovementLeggedPose } from "./IAutoMovieMotionMovementLeggedPose";
+import type { IAutoMovieMotionMovementLeggedSpans } from "./IAutoMovieMotionMovementLeggedSpans";
 import type { IAutoMovieMotionMovementLine } from "./IAutoMovieMotionMovementLine";
 import type { IAutoMovieMotionMovementMate } from "./IAutoMovieMotionMovementMate";
+import type { IAutoMovieMotionMovementOccurrence } from "./IAutoMovieMotionMovementOccurrence";
 import type { IAutoMovieMotionMovementRecurring } from "./IAutoMovieMotionMovementRecurring";
 import type { IAutoMovieMotionMovementRigid } from "./IAutoMovieMotionMovementRigid";
 import type { IAutoMovieMotionMovementSurface } from "./IAutoMovieMotionMovementSurface";
 import type { IAutoMovieMotionMovementVehicle } from "./IAutoMovieMotionMovementVehicle";
 
 /**
- * The movement of something other than a person, as plain data. A movement
- * that starts from another names it, and one object named twice is one movement.
+ * Inline movements have independent occurrences.
+ *
+ * Reusing one object still places it twice. Address a placed result by
+ * performer and action to reuse it.
  */
 export type IAutoMovieMotionMovement =
+  | IAutoMovieMotionMovementOccurrence
   | IAutoMovieMotionMovementClothClosure
   | IAutoMovieMotionMovementClothDressing
   | IAutoMovieMotionMovementClothFollow
@@ -29,7 +35,9 @@ export type IAutoMovieMotionMovement =
   | IAutoMovieMotionMovementGroup
   | IAutoMovieMotionMovementHitch
   | IAutoMovieMotionMovementLegged
+  | IAutoMovieMotionMovementLeggedAct
   | IAutoMovieMotionMovementLeggedPose
+  | IAutoMovieMotionMovementLeggedSpans
   | IAutoMovieMotionMovementLine
   | IAutoMovieMotionMovementMate
   | IAutoMovieMotionMovementRecurring

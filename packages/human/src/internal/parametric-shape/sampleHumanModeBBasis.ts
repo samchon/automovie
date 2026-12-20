@@ -18,7 +18,7 @@ import type { IHumanModeBSampleVariant } from "./IHumanModeBSampleVariant";
  * When a variant shares the master's exact vertex count, owners and material
  * coordinates, deltas are computed in O(N) by direct subtraction. When a
  * variant was re-tessellated with a different vertex count or connectivity (as
- * from `AutoMovieCoreConstruction.realize`), each master vertex's invariant
+ * from `AutoMovieGeometryConstruction.realize`), each master vertex's invariant
  * `(owner, station, phase)` material coordinate is located on the variant
  * surface via {@link prepareLocateHumanSkinPoint} and barycentrically
  * interpolated so the emitted basis remains locked to the master topology.

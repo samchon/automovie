@@ -1,26 +1,16 @@
-import type { IAutoMovieSequence } from "../../cinematics/IAutoMovieSequence";
-import type { IAutoMovieShot } from "../../cinematics/IAutoMovieShot";
+import type { IAutoMovieProductionReader } from "../../film";
 import type { IAutoMovieScript } from "../../harness/IAutoMovieScript";
 
 /**
- * Screenplay caption source and output clock for one sequence.
- * `AutoMovieRenderCaption.planSidecar` resolves the sequence timeline and groups consecutive
- * output frames by live beat; null captions/scene slugs remain absent content
- * rather than synthesized text.
+ * Screenplay captions for one retained edit.
+ *
+ * Group consecutive scheduled frames by dominant beat. Preserve absent captions
+ * and scene slugs.
  */
 export interface IAutoMoviePlanCaptionSidecarProps {
   /** The script whose screenplay tree carries captions and scene slugs. */
   script: IAutoMovieScript;
 
-  /** The cut being rendered. */
-  sequence: IAutoMovieSequence;
-
-  /** The shots the cut references, each id at most once. */
-  shots: IAutoMovieShot[];
-
-  /**
-   * Output frames per second: the render clock, which may differ from
-   * `sequence.fps`.
-   */
-  fps: number;
+  /** Source of the schedule and dominant occurrence ids used by the render. */
+  readonly production: IAutoMovieProductionReader;
 }

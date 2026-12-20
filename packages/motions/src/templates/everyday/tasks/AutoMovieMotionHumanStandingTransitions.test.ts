@@ -1,287 +1,222 @@
-﻿import assert from "node:assert/strict";
-import { describe, test } from "vitest";
-import { nclose, vclose } from "@automovie/config";
-import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-} from "@automovie/core";
 import { AutoMovieArchetypeKerb } from "@automovie/archetypes";
+import { nclose, vclose } from "@automovie/config";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMoviePose,
+  IAutoMovieCompilerLocation,
+  IAutoMovieMotionPerformance,
+  IAutoMoviePerformanceReader,
 } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 
 import {
-  AutoMovieMotionHumanEvaluator,
-  AutoMovieMotionHumanEveryday,
-  AutoMovieMotionHumanObject,
-  AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanStandingTransitions,
-} from "../../../index";
-import { humanFixtureBody } from "../../../internal/test/motions/humanFixtureBody";
-import { readMotionFinding } from "../../../internal/test/motions/readMotionFinding";
-import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
-import {
-  motionActionContext,
-} from "../../../internal/test/motions/motionActionContext";
-import { requireMotionValue } from "../../../internal/test/motions/requireMotionValue";
+  humanPerformer, type IHumanPlay, motionSession, readPerformance,
+} from "../../../internal/test/motions/humanPerformance";
+import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
+import { AutoMovieMotionHumanGait } from "../../locomotion/walking/AutoMovieMotionHumanGait";
+import { AutoMovieMotionHumanEveryday } from "./AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanStandingTransitions as Standing } from "./AutoMovieMotionHumanStandingTransitions";
 
-/** The action-local second of a named event of a prepared motion. */
-function second(plan: IAutoMovieMotionHumanPrepared, name: string): number {
-  const event = plan.events.find((candidate) => candidate.name === name);
-  assert.ok(event, `missing event ${name}`);
-  return event.time;
+const location: IAutoMovieCompilerLocation = {
+  file: "packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanStandingTransitions.test.ts",
+  line: 43, column: 10,
+};
+
+function second(action: IAutoMoviePerformanceReader.IAction, name: string): number {
+  const event = action.instants.find((candidate) => candidate.name === name);
+  assert.ok(event, name);
+  return event.filmSecond;
 }
 
-describe("everyday kneeling rows plan", () => {
-  /**
-   * Each kneeling row of the standing transitions bears on its knee and keeps
-   * its own hold and ending.
-   *
-   * Scenarios, one per row from an m-average standing entry:
-   * 1. `takeAKnee` and `kneelBriefly` bear the right knee on the ground by
-   *    `kneeContact`, and `kneelSit` by `seatOnHeels`, each no later than
-   *    `settled`.
-   * 2. `takeAKnee` and `kneelSit` hold 3 s after settling and end kneeling,
-   *    never standing again.
-   * 3. `kneelBriefly` lifts the knee at least 1 s after settling, stands after
-   *    that and ends standing.
-   */
-  test("Each kneeling row bears on its knee and keeps its own hold and ending", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const rows: readonly [
-      "takeAKnee" | "kneelBriefly" | "kneelSit",
-      string,
-      "kneeling" | "standing",
-    ][] = [
-      ["takeAKnee", "kneeContact", "kneeling"],
-      ["kneelBriefly", "kneeContact", "standing"],
-      ["kneelSit", "seatOnHeels", "kneeling"],
-    ];
-    for (const [row, cue, ends] of rows) {
-      const plan: IAutoMovieMotionHumanPrepared =
-        requireMotionValue(AutoMovieMotionHumanStandingTransitions[row](motionActionContext(body, {})));
-      const settled: number = second(plan, "settled");
-      assert.ok(second(plan, cue) <= settled, `${row} bears by ${cue}`);
-      assert.ok(
-        plan.contacts.some(
-          ({ part, region, kind, support }) =>
-            part === "rightLowerLeg" && region === "kneeRight" && kind === "bear" && support.kind === "ground",
-        ),
-        `${row} bears the right knee on the ground`,
-      );
-      assert.equal(plan.ends?.kind, ends, row);
-      if (ends === "kneeling") {
-        assert.ok(nclose(plan.end - settled, 3), `${row} holds 3 s`);
-        assert.ok(!plan.events.some(({ name }) => name === "stood"), `${row} never stands`);
-      } else {
-        const kneeOff: number = second(plan, "kneeOff");
-        assert.ok(kneeOff >= settled + 1 - 1e-9, `${row} holds 1 s`);
-        assert.ok(second(plan, "stood") > kneeOff, `${row} stands after the knee lifts`);
-      }
-    }
-  });
+function actor(play: IHumanPlay, next?: IHumanPlay, cut?: IAutoMovieMotionPerformance.IAction["until"]) {
+  const performer = humanPerformer(location, "a", next ? [play, next] : [play]);
+  if (!next || !cut) return performer;
+  const [first, second] = performer.actions;
+  assert.ok(first && second);
+  return {
+    ...performer,
+    actions: [{ ...first, until: cut, interruptedBy: { performer: "a", action: second.id } }, second],
+  };
+}
 
-  /**
-   * `kneelBriefly` ends standing on both feet at every skill.
-   *
-   * Scenario: from an m-average standing entry at proficiency 0, 2/3 and 1,
-   * each foot's last bearing window reaches the act's end, so the act a
-   * scene plays next (a walk) enters on both feet. Website run 48434398903's
-   * rescue scene found the novice's right foot bearing nothing after it.
-   */
-  test("kneelBriefly ends on both feet at every skill", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    for (const p of [0, 2 / 3, 1]) {
-      const context = motionActionContext(body, {});
-      const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanStandingTransitions.kneelBriefly({
-        ...context,
-        skill: motionActionContext.skill(p, "unit"),
-      }));
-      for (const foot of ["leftFoot", "rightFoot"] as const)
-        assert.ok(
-          plan.contacts.some(({ part, end }) => part === foot && end >= 1 - 1e-9),
-          `at proficiency ${p.toFixed(2)} the ${foot} bears at the end; windows: ${JSON.stringify(plan.contacts.filter(({ part }) => part === foot).map(({ start, end }) => [start, end]))}`,
-        );
-    }
+function perform(performer: IAutoMovieMotionPerformance.IPerformer, props: IAutoMovieMotionPerformance.IProp[] = []) {
+  return motionSession().motion.prepare({
+    type: "performance", id: "standing", location, props, performers: [performer],
+  }, {
+    frames: ["leftFoot", "rightFoot", "leftLowerLeg", "leftUpperLeg"].map((bone) => ({
+      type: "joint" as const, performer: "a", path: [bone] as const,
+    })),
   });
+}
+
+function success(result: ReturnType<typeof perform>): IAutoMoviePerformanceReader {
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  return result.value;
+}
+
+const oneKnee = {
+  kind: "one", knee: "right", step: 0.5, lower: 0.5, settle: 0.5,
+  posture: { left: { hip: 90, knee: 90 }, right: { knee: 90 } },
+} as const;
+
+test("the kneeling rows keep their own support, hold and exit", () => {
+  for (const play of [
+    Standing.takeAKnee(oneKnee),
+    Standing.kneelBriefly(oneKnee),
+    Standing.kneelSit({ knee: "right", step: 0.5, lower: 0.5, settle: 0.5, posture: {} }),
+  ]) {
+    const reader = success(perform(actor(play)));
+    const action = reader.actions[0]!;
+    const settled = second(action, "settled");
+    const sitting = play.name === "kneelSit";
+    assert.ok(second(action, sitting ? "seatOnHeels" : "kneeContact") <= settled);
+    for (const region of sitting ? ["kneeRight", "kneeLeft"] : ["kneeRight"])
+      assert.ok(reader.contacts.some((c) =>
+        c.part === (region === "kneeRight" ? "rightLowerLeg" : "leftLowerLeg") &&
+        c.region === region && c.kind === "bear" && c.support.kind === "ground" &&
+        c.start <= settled && c.end >= settled,
+      ));
+    if (play.name === "kneelBriefly") {
+      assert.equal(action.exitBase, "standing");
+      const off = second(action, "kneeOff");
+      assert.ok(off >= settled + 1 - 1e-9);
+      assert.ok(second(action, "stood") > off);
+    } else {
+      assert.equal(action.exitBase, "kneeling");
+      assert.ok(nclose(action.interval.end - settled, 3));
+      assert.ok(!action.instants.some(({ name }) => name === "stood"));
+    }
+  }
 });
 
-describe("everyday historical standing brace plan", () => {
-  /**
-   * Verify that the historical impact brace establishes a grounded stagger.
-   *
-   * Scenarios:
-   * 1. One foot bears while the other steps back. Both bear from the set cue.
-   * 2. The front ankle holds and the rear ankle moves back by the performer's
-   *    drawn stagger, about 30 % of leg length.
-   */
-  test("Verify that the historical impact brace establishes a grounded stagger", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const entry = motionActionContext(body, {});
-    const braced: IAutoMovieMotionHumanPrepared =
-      requireMotionValue(AutoMovieMotionHumanStandingTransitions.braceForImpact(entry));
-    const impact: IAutoMovieMotionHumanPrepared =
-      requireMotionValue(AutoMovieMotionHumanEveryday.brace({
-        ...entry,
-        params: { kind: "impact" },
-      }));
-    const set: number = second(braced, "set");
-    assert.ok(nclose(set, second(impact, "set")));
-    assert.ok(nclose(set, 0.5));
-    assert.ok(nclose(braced.end, 1.5));
-    assert.deepEqual(braced.interrupts.stand?.[0]?.window, { start: 0, end: 1 });
-
-    function bearing(t: number): string[] {
-      const u: number = t / braced.end;
-      return braced.contacts
-        .filter(({ kind, support, start, end }) =>
-          kind === "plant" && support.kind === "ground" && start <= u && u <= end,
-        )
-        .map(({ part }): string => part);
-    }
-    const midSwing: readonly string[] = bearing(set / 2);
-    assert.equal(midSwing.length, 1);
-    const front: AutoMovieHumanSide = midSwing[0] === "leftFoot"
-      ? "left"
-      : "right";
-    const rear: AutoMovieHumanSide = front === "left" ? "right" : "left";
-    assert.deepEqual(midSwing, [`${front}Foot`]);
-    assert.deepEqual(
-      bearing(set).sort((a: string, b: string): number =>
-        a < b ? -1 : a > b ? 1 : 0,
-      ),
-      ["leftFoot", "rightFoot"],
-    );
-
-    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, braced);
-    const display = AutoMovieMotionHumanPosture.prepareDisplay(
-      body,
-      entry.entry.pose,
-    );
-    function pose(t: number): IAutoMoviePose {
-      return display(read(t, [], undefined, entry.entry.posture));
-    }
-    const from = body.poseResolution.resolveMap(pose(0));
-    const to = body.poseResolution.resolveMap(pose(set));
-    const frontIndex: number = AutoMovieCoreBoneIndex[`${front}Foot`];
-    const rearIndex: number = AutoMovieCoreBoneIndex[`${rear}Foot`];
-    const tolerance: number = AutoMovieCoreFilmTolerance.SITE;
-    assert.ok(
-      vclose(
-        to[frontIndex]!.worldPosition,
-        from[frontIndex]!.worldPosition,
-        tolerance,
-      ),
-    );
-    // The stagger is this performer's own draw, in leg lengths.
-    const stagger: number | undefined = braced.variations.find(({ key }) => key === "brace.stagger")?.value;
-    assert.ok(stagger !== undefined, "the brace reports its drawn stagger");
-    const backward: number = from[rearIndex]!.worldPosition.z - to[rearIndex]!.worldPosition.z;
-    assert.ok(
-      nclose(backward, stagger * (body.measure.thigh + body.measure.shank), tolerance),
-      `the rear foot steps back ${backward} m for a stagger of ${stagger} leg lengths`,
-    );
-  });
+test("the brief kneel finishes on both feet at every tested proficiency", () => {
+  for (const p of [0, 2 / 3, 1]) {
+    const reader = success(perform({
+      ...actor(Standing.kneelBriefly(oneKnee)), seed: "unit",
+      profile: { proficiency: { type: "continuous", p } },
+    }));
+    const end = reader.actions[0]!.interval.end;
+    for (const part of ["leftFoot", "rightFoot"])
+      assert.ok(reader.contacts.some((c) => c.part === part && c.kind === "plant" && c.end >= end - 1e-9));
+  }
 });
 
-/**
- * A fixed kerb ahead is crossed one foot at a time and both feet land beyond.
- *
- * Scenarios:
- *
- * 1. The lead foot leaves, lands over the kerb, then the trail foot leaves and
- *    lands; the four events are ordered and the cuts open at trailContact.
- * 2. Naming the lead as left or right swaps which foot is in the air during the
- *    first swing.
- * 3. A kerb beyond the leg's reach is refused instead of planning an impossible
- *    crossing.
- */
-describe("everyday step over plan", () => {
-  function kerb(height: number, z: number = 0.405) {
-    return AutoMovieMotionHumanObject.prop(
-      "kerb",
-      requireArchetypeFixture(
-        AutoMovieArchetypeKerb.create({ kind: "kerb", height }),
-      ),
-      { at: { x: 0, y: 0, z }, yaw: 180, fixed: true },
-    );
+const brace = { prepare: 0.5, hold: 1.5 };
+
+test("impact bracing keeps the front ankle fixed and draws the rear stagger in leg lengths", () => {
+  const reader = success(perform(actor(Standing.braceForImpact(brace))));
+  const impact = success(perform(actor(AutoMovieMotionHumanEveryday.brace({ ...brace, kind: "impact" }))));
+  const action = reader.actions[0]!;
+  const set = second(action, "set");
+  assert.ok(nclose(set, second(impact.actions[0]!, "set")));
+  assert.ok(nclose(set, 0.5));
+  assert.ok(nclose(action.interval.end, 1.5));
+  const bearing = (at: number) => reader.contacts.filter(({ kind, support, start, end }) =>
+    kind === "plant" && support.kind === "ground" && start <= at && at <= end,
+  ).map(({ part }) => part).sort();
+  const swing = bearing(set / 2);
+  assert.equal(swing.length, 1);
+  const front = swing[0] === "leftFoot" ? 0 : 1;
+  const rear = 1 - front;
+  assert.deepEqual(swing, [front === 0 ? "leftFoot" : "rightFoot"]);
+  assert.deepEqual(bearing(set), ["leftFoot", "rightFoot"]);
+  const joints = (at: number) =>
+    readPerformance(reader, at).performers[0]!.frames.map((joint) => joint.world.translation);
+  const from = joints(0);
+  const to = joints(set);
+  const tolerance = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
+  assert.ok(vclose(to[front]!, from[front]!, tolerance));
+  const stagger = action.variations.find(({ key }) => key === "brace.stagger")?.value;
+  assert.ok(stagger !== undefined);
+  const leg = AutoMovieGeometryVector3.distance(from[3]!, from[2]!) +
+    AutoMovieGeometryVector3.distance(from[2]!, from[0]!);
+  assert.ok(nclose(from[rear]!.z - to[rear]!.z, stagger * leg, tolerance));
+});
+
+test("a brace can return to standing during preparation or in the set stance", () => {
+  for (const ratio of [0, 1 / 2, 1]) {
+    const reader = success(perform(actor(Standing.braceForImpact(brace),
+      AutoMovieMotionHumanEveryday.stand({ hold: 1 }), { type: "share", ratio })));
+    assert.ok(nclose(reader.actions[1]!.entry, 1.5 * ratio));
+  }
+});
+
+function kerb(z: number = 0.405): IAutoMovieMotionPerformance.IProp {
+  return AutoMovieMotionHumanObject.prop({
+    id: "kerb", location, fixed: true,
+    subject: AutoMovieArchetypeKerb.create({ location, id: "kerb-model", kind: "kerb", height: 0.1 }),
+    frame: { position: { x: 0, y: 0, z }, rotation: { x: 0, y: 1, z: 0, w: 0 } },
+  });
+}
+
+// Synthetic two-second standing crossing shared with the step compiler fixtures.
+const crossingInput: Standing.IStepOver = {
+  obstacle: "kerb", advance: 0.625,
+  timing: { prepare: 0.25, leadSwing: 0.625, transfer: 0.125, trailSwing: 0.75, settle: 0.25 },
+};
+
+test("each lead crosses the fixed kerb while the other foot bears", () => {
+  for (const lead of [undefined, "left", "right"] as const) {
+    const reader = success(perform(actor(Standing.stepOver({
+      ...crossingInput, ...(lead === undefined ? {} : { lead }),
+    })), [kerb()]));
+    const action = reader.actions[0]!;
+    const off = second(action, "leadToeOff");
+    const land = second(action, "leadContact");
+    const trail = second(action, "trailToeOff");
+    const finish = second(action, "trailContact");
+    assert.ok(off < land && land <= trail && trail < finish);
+    assert.deepEqual([off, land, trail, finish, action.interval.end], [0.25, 0.875, 1, 1.75, 2]);
+    const end = readPerformance(reader, action.interval.end).performers[0]!;
+    assert.ok(nclose(end.root.position.z, crossingInput.advance, AutoMovieGeometryFilmToleranceOperations.FILM_SITE));
+    assert.equal(action.exitBase, "standing");
+    assert.equal(action.decisive, finish);
+    const mid = (off + land) / 2;
+    const planted = reader.contacts.filter(({ kind, support, start, end }) =>
+      kind === "plant" && support.kind === "ground" && start <= mid && mid <= end,
+    ).map(({ part }) => part);
+    assert.ok(planted.includes(lead === "left" ? "rightFoot" : "leftFoot"));
+    assert.ok(!planted.includes(lead === "left" ? "leftFoot" : "rightFoot"));
+  }
+  const distant = perform(actor(Standing.stepOver(crossingInput)), [kerb(1.8)]);
+  assert.equal(distant.success, false);
+  assert.ok(distant.errors.some((error) => error.kind === "reach"));
+});
+
+for (const next of [
+  AutoMovieMotionHumanEveryday.stand({ hold: 1 }),
+  AutoMovieMotionHumanGait.walk({
+    to: { x: 0, y: 0, z: 2 },
+    steps: { lead: "left", length: 0.3, period: 0.5, swing: 0.8, lift: 0.04 },
+  }),
+]) {
+  function interrupt(name: "trailToeOff" | "trailContact") {
+    return perform(actor(Standing.stepOver(crossingInput), next, {
+      type: "instant", performer: "a", anchor: "stepOver", calls: [], iterations: [], name,
+    }), [kerb()]);
   }
 
-  test("crosses a fixed kerb one foot at a time and swaps the lead foot", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const obstacle = kerb(0.1);
-    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(
-      AutoMovieMotionHumanStandingTransitions.stepOver(
-        motionActionContext(body, { obstacle: "kerb" }, { props: [obstacle] }),
-      ),
-    );
-    const eventTime = (name: string): number => {
-      const event = plan.events.find((candidate) => candidate.name === name);
-      assert.ok(event, `missing event ${name}`);
-      return event.time;
-    };
-    const leadToeOff = eventTime("leadToeOff");
-    const leadContact = eventTime("leadContact");
-    const trailToeOff = eventTime("trailToeOff");
-    const trailContact = eventTime("trailContact");
-    assert.ok(
-      leadToeOff < leadContact &&
-        leadContact <= trailToeOff &&
-        trailToeOff < trailContact,
-      "lead foot swings, lands, and only then the trail foot swings and lands",
-    );
-    assert.equal(plan.ends?.kind, "standing");
-    for (const family of ["stand", "walk"] as const)
-      assert.equal(
-        plan.interrupts[family]?.[0]?.window.start,
-        "trailContact",
-        `the ${family} cut opens once the trail foot lands`,
-      );
-
-    for (const lead of ["left", "right"] as const) {
-      const chosen: IAutoMovieMotionHumanPrepared = requireMotionValue(
-        AutoMovieMotionHumanStandingTransitions.stepOver(
-          motionActionContext(
-            body,
-            { obstacle: "kerb", lead },
-            { props: [obstacle] },
-          ),
-        ),
-      );
-      const read = (name: string): number =>
-        chosen.events.find((candidate) => candidate.name === name)!.time;
-      const mid: number = (read("leadToeOff") + read("leadContact")) / 2;
-      const u: number = mid / chosen.end;
-      const planted = chosen.contacts
-        .filter(
-          ({ kind, support, start, end }) =>
-            kind === "plant" &&
-            support.kind === "ground" &&
-            start <= u &&
-            u <= end,
-        )
-        .map(({ part }) => part);
-      assert.ok(
-        planted.includes(`${lead === "left" ? "right" : "left"}Foot`),
-        `the non-leading foot bears while the ${lead} foot leads`,
-      );
-      assert.ok(
-        !planted.includes(`${lead}Foot`),
-        `the chosen ${lead} foot is the one swinging over the kerb`,
-      );
-    }
-
-    const refused = AutoMovieMotionHumanStandingTransitions.stepOver(
-      motionActionContext(
-        body,
-        { obstacle: "kerb" },
-        { props: [kerb(0.1, 1.8)] },
-      ),
-    );
-    const finding = readMotionFinding(refused);
-    assert.equal(finding.kind, "reach");
+  test(`stepOver refuses ${next.name} before the trailing foot lands`, () => {
+    const result = interrupt("trailToeOff");
+    assert.equal(result.success, false);
+    assert.ok(result.errors.some((error) => error.kind !== "service" &&
+      error.segments.includes("interruptedBy")), JSON.stringify(result.errors));
   });
-});
+
+  test(`stepOver admits ${next.name} exactly at trailing foot contact`, () => {
+    const reader = success(interrupt("trailContact"));
+    const [crossing, successor] = reader.actions;
+    assert.ok(crossing && successor);
+    const contact = second(crossing, "trailContact");
+    assert.equal(crossing.interval.end, contact);
+    assert.equal(successor.entry, contact);
+    assert.equal(successor.action, next.name);
+    const complete = success(perform(actor(Standing.stepOver(crossingInput)), [kerb()]));
+    assert.ok(vclose(
+      readPerformance(reader, contact).performers[0]!.root.position,
+      readPerformance(complete, contact).performers[0]!.root.position,
+      AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+    ));
+    readPerformance(reader, successor.interval.end);
+  });
+}

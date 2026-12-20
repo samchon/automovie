@@ -1,22 +1,16 @@
+import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeTrafficCone } from "../../models/architecture/structure/AutoMovieArchetypeTrafficCone";
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { declareTrafficCone } from "./declareTrafficCone";
 import { drawStreetFixture } from "./drawStreetFixture";
 
-/** Draw and compile a traffic cone. */
+/** Declare a traffic cone. */
 export function createTrafficConeArchetype(
-  params: AutoMovieArchetypeTrafficCone.IParams = {},
+  params: AutoMovieArchetypeTrafficCone.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeTrafficCone.Affordance,
-  AutoMovieArchetypeTrafficCone.Dimension
+  AutoMovieArchetypeStreetFixture.Dimension
 > {
-  const dimensions = drawStreetFixture(
-    { ...params, kind: "trafficCone" },
-    seed,
-  );
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareTrafficCone(dimensions.value, params.id),
-  );
+  return declareTrafficCone(drawStreetFixture({ ...params, kind: "trafficCone" }, seed), params);
 }

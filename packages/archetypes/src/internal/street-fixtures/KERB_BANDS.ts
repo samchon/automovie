@@ -11,7 +11,7 @@ export const KERB_BANDS: Readonly<
   Record<
     AutoMovieArchetypeKerb.Kind,
     Readonly<
-      Record<AutoMovieArchetypeKerb.Dimension, IAutoMovieModelBand>
+      Partial<Record<AutoMovieArchetypeKerb.Dimension, IAutoMovieModelBand>>
     >
   >
 > = {
@@ -23,7 +23,7 @@ export const KERB_BANDS: Readonly<
       "kg",
       72,
       72,
-      `${KERB_HB2}: the whole unit, its bedded part below the road not modelled`,
+      `${KERB_HB2}: whole unit including the bedded part`,
     ),
   },
   step: {
@@ -36,19 +36,6 @@ export const KERB_BANDS: Readonly<
       0.254,
       0.254,
       `${KERB_IRC}: the tread's limit, which the model takes`,
-    ),
-    length: AutoMovieArchetypeBand.metres(
-      0.9,
-      1.2,
-      "a step's width; the code read sets the riser and the tread only",
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      40,
-      150,
-      "a concrete or timber step; no source read gives a weight",
-      true,
     ),
   },
 };

@@ -1,3 +1,4 @@
+import { createTestProduction } from "../test/engine/createTestProduction";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type {
@@ -177,9 +178,11 @@ test("reuses the stock inspection across draws of one subject", async (): Promis
     replacement.add(actor);
     subject.scene = replacement;
     await draw(0.5, request, "delivery");
+    subject.production = createTestProduction([{ shot: "first", duration: 2 }]);
     subject.cut = { entries: [entry], runtime: 2 };
     await draw(0.5, request, "delivery");
     entry.offset = 0.25;
+    subject.production = createTestProduction([{ shot: "first", duration: 2, start: 0.25 }]);
     await draw(0.5, selected, "delivery");
     await draw(0.5, request, "delivery");
     assert.equal(audits.length, 12);

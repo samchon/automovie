@@ -1,4 +1,4 @@
-import { AutoMovieCoreDependency } from "@automovie/core";
+import { AutoMovieGeometryDependency } from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanParameters,
@@ -22,7 +22,7 @@ export function prepareHumanMeasurementReader<T>(
     params: IAutoMovieHumanParameters,
   ): IAutoMovieResult<T, IAutoMovieGeometryError, null> => {
     const current: number = ++revision;
-    const input: IAutoMovieHumanParameters = AutoMovieCoreDependency.capture<IAutoMovieHumanParameters>(
+    const input: IAutoMovieHumanParameters = AutoMovieGeometryDependency.capture<IAutoMovieHumanParameters>(
       {
         body: params.body,
         head: params.head,

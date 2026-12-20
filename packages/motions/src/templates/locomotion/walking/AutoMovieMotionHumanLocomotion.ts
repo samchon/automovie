@@ -1,22 +1,20 @@
 import type {
-  IAutoMovieMotionError,
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanPartStepLocomote,
+  IAutoMovieMotionHumanPartTravel,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetWorld,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAidWalk,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanGait,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanStep,
   IAutoMovieMotionHumanWalkFacingYaw,
-  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { performAidWalk } from "../../../internal/mobility-aids/performAidWalk";
-import { performRouteWithStop } from "../../../internal/travel-actions/performRouteWithStop";
-import { performSideShuffle } from "../../../internal/travel-actions/performSideShuffle";
-import { performWindowedTravel } from "../../../internal/travel-actions/performWindowedTravel";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
+import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanStep } from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import type { AutoMovieMotionHumanNavigation } from "../../../primitives/human/authoring/navigation/AutoMovieMotionHumanNavigation";
@@ -31,34 +29,203 @@ import type { AutoMovieMotionHumanNavigation } from "../../../primitives/human/a
  *   straight into the next action instead of a neutral
  *   `AutoMovieMotionHumanEveryday.stand`.
  * - Keep a lowered body moving with {@link crouchWalk}, and lay a gaze, a gesture
- *   or a ball over the travel with `AutoMovieMotionHumanChain.over`.
+ *   or a ball over the travel with `AutoMovieMotionHumanChainCore.over`.
  */
 export namespace AutoMovieMotionHumanLocomotion {
-  /**
-   * Walk from station to station with a cane, crutch or walker.
-   *
-   * The hand closes on the standing aid at `aidReady`. The aid lands at
-   * `aidPlantN`, and the foot opposite the aid steps first. The held prop follows
-   * the hand. Give a station a `brace` to load the planted aid at `aidLoadN`
-   * before the first step and to unload it at `aidUnloadN`.
-   *
-   * @param context The aid, its hand and the stations.
-   * @returns The prepared walk.
-   * @see https://pmc.ncbi.nlm.nih.gov/articles/PMC7057469/
-   * @see https://pmc.ncbi.nlm.nih.gov/articles/PMC7506684/
-   * @mechanics delegated
-   */
-  export function aidWalk(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanAidWalk>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return performAidWalk(context);
+  type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
+
+  /** Declare the first grip and the exact gap between tip and floor during advance. */
+  export type IAidWalk = Pick<IAutoMovieMotionHumanAidWalk.ICommon, "prop" | "origin"> & {
+    reach: number;
+    clearance: number;
+    stations: readonly [IStation, ...IStation[]];
+  } & (
+    | { kind: "walker"; trail: AutoMovieHumanSide }
+    | { kind: "cane" | "crutch"; hand: AutoMovieHumanSide }
+  );
+
+  /** Supply a load transfer or name the unbraced step times explicitly. */
+  export type IStation = IAutoMovieMotionHumanAidWalk.IStation & (
+    | { brace: IAutoMovieMotionHumanAidWalk.IBrace }
+    /** Seconds from lift to tip plant, leading toe-off and trailing toe-off.
+     * The walker plants before toe-off. A single aid moves with the leading foot.
+     */
+    | { brace?: never; plantAt: number; stepAt: number; trailAt: number }
+  );
+
+  /** Keep the tip planted during weight transfer and each station pause. */
+  export function aidWalk(params: IAidWalk): Play {
+    const { prop, origin, stations } = params;
+    const holding: AutoMovieHumanSide =
+      params.kind === "walker" ? params.trail : params.hand;
+    const trail: AutoMovieHumanSide = holding;
+    const lead: AutoMovieHumanSide = holding === "left" ? "right" : "left";
+    const route: readonly IAidStation[] = stations.map((station, index) =>
+      declareAidStation(params.kind, station, index + 1),
+    );
+    const about: IAutoMovieMotionFrameTarget =
+      origin === undefined ? { type: "root" } : { type: "world", transform: { position: origin, rotation: { x: 0, y: 0, z: 0, w: 1 } } };
+
+    return {
+      name: "aidWalk",
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", operation: "support", name: "plants" },
+        parts: [{ type: "inputs", name: "hands", over: ["base"] }],
+        policy: { decisive: "aidPlant1", yields: ["head"] },
+      },
+      binding: {
+      timing: {
+        phases: [
+          {
+            name: "reach",
+            length: params.reach,
+            fixed: true,
+            event: false,
+          },
+          ...route.flatMap(({ phases }) => phases),
+        ],
+        names: {
+          [route[0]!.lift]: "aidReady",
+          ...Object.fromEntries(
+            route.flatMap(({ rest }, index) => [
+              ...(stations[index]!.brace === undefined
+                ? []
+                : [[rest ?? next(index), `aidUnload${index + 1}`]]),
+              ...(rest === undefined
+                ? []
+                : [[next(index), `aidResume${index + 1}`]]),
+            ]),
+          ),
+        },
+      },
+      operands: {
+        plants: AutoMovieMotionHumanBase.support<string>({
+          contacts: [
+            ...foot(lead, ({ lead: leave }) => leave, ({ trail: land }) => land),
+            ...foot(
+              trail,
+              ({ trail: leave }) => leave,
+              ({ rest }, index) => rest ?? next(index),
+            ),
+            ...windows(
+              {
+                effector: { type: "held", prop, site: "tip" },
+                lift: params.clearance,
+              },
+              { type: "site", entity: prop, site: "tip" },
+              ({ lift }) => lift,
+              ({ plant }) => plant,
+            ),
+          ],
+          ends: "standing",
+        }),
+      },
+      groups: {
+        hands: params.kind === "walker"
+          ? [grip("left", "leftGrip"), grip("right", "rightGrip")]
+          : [grip(holding, "grip")],
+      },
+      },
+    };
+
+    /** The instant after a station and its pause. */
+    function next(index: number): string {
+      return route[index + 1]?.lift ?? "end";
+    }
+
+    /** A hand that closes on the standing aid before it moves. */
+    function grip(
+      side: AutoMovieHumanSide,
+      site: string,
+    ): ReturnType<typeof AutoMovieMotionHumanGrip.on<string>> {
+      return AutoMovieMotionHumanGrip.on<string>({
+        target: { type: "site", entity: prop, site },
+        side,
+        time: route[0]!.lift,
+      });
+    }
+
+    /** A foot's plants, one at the entry and one at each station. */
+    function foot(
+      side: AutoMovieHumanSide,
+      leave: (station: IAidStation, index: number) => string,
+      land: (station: IAidStation, index: number) => string,
+    ): IAutoMovieMotionHumanBase.ISupportContact<string>[] {
+      return windows(
+        { effector: { type: "foot", side } },
+        { type: "site", site: side === "left" ? "soleLeft" : "soleRight" },
+        leave,
+        land,
+      );
+    }
+
+    /** Plants that carry one entered place from station to station. */
+    function windows(
+      contact: Pick<
+        IAutoMovieMotionHumanBase.ISupportContact<string>,
+        "effector" | "lift"
+      >,
+      entered: IAutoMovieMotionFrameTarget,
+      leave: (station: IAidStation, index: number) => string,
+      land: (station: IAidStation, index: number) => string,
+    ): IAutoMovieMotionHumanBase.ISupportContact<string>[] {
+      return [
+        { ...contact, end: leave(route[0]!, 0) },
+        ...route.map((station, index) => ({
+          ...contact,
+          target: placed(entered, stations[index]!),
+          start: land(station, index),
+          ...(route[index + 1] === undefined
+            ? {}
+            : { end: leave(route[index + 1]!, index + 1) }),
+          ...(contact.effector.type === "held" ? loaded(station, index) : {}),
+        })),
+      ];
+    }
+
+    /** The aid's stated share of the weight over both steps of a braced station. */
+    function loaded(
+      { lead: start, rest }: IAidStation,
+      index: number,
+    ): Pick<IAutoMovieMotionHumanBase.ISupportContact<string>, "load"> {
+      const { brace }: IAutoMovieMotionHumanAidWalk.IStation = stations[index]!;
+      return brace === undefined
+        ? {}
+        : { load: { share: brace.load, start, end: rest ?? next(index) } };
+    }
+
+    /** An entered place turned about the walk's origin and moved to a station. */
+    function placed(
+      of: IAutoMovieMotionFrameTarget,
+      { x, z, turn }: IAutoMovieMotionHumanAidWalk.IStation,
+    ): IAutoMovieMotionFrameTarget {
+      return {
+        type: "offset",
+        of: {
+          type: "turn",
+          of,
+          from: about,
+          to: {
+            type: "offset",
+            of: about,
+            axes: "world",
+            transform: {
+              position: { x: 0, y: 1, z: 0 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+            },
+          },
+          degrees: turn ?? 0,
+        },
+        axes: "world",
+        transform: {
+          position: { x, y: 0, z },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+      };
+    }
   }
 
-  /** A fixed travel window on the action clock. */
   export interface IWindow {
     /**
      * Seconds allowed for the motion to settle, positive.
@@ -180,159 +347,166 @@ export namespace AutoMovieMotionHumanLocomotion {
     secondSeconds: number;
   }
 
-  /**
-   * Start from rest, travel the authored route and settle at the destination.
-   *
-   * The first foot leaves at `move`, and the body stands by `hold`. The gait
-   * publishes its foot events and `arrive`. Choose a `profile` for the walk of a
-   * child, an older adult, a pregnant or a prosthetic walker, and stage the body
-   * with matching proportions.
-   *
-   * @param context The mode, the route, the pace, the facing and the window.
-   * @returns The prepared travel, decisive at `arrive`.
-   * @mechanics delegated
-   */
-  export function travel(
-    context: IAutoMovieMotionHumanActionContext<ITravel>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const { seconds, wait, hold, ...route }: ITravel = context.params;
-    return performWindowedTravel(
-      context,
-      { seconds, wait, hold },
-      AutoMovieMotionHumanStep.locomote({
-        ...route,
-        start: "move",
-        end: "hold",
-      }),
+
+  /** Keep the exact movement window on a declared path. */
+  export function travel(props: ITravel): Play {
+    const { seconds, wait, hold, ...route } = props;
+    return windowed("travel", { seconds, wait, hold }, AutoMovieMotionHumanStep.locomote({
+      ...route, start: "move", end: "hold",
+    }));
+  }
+
+  /** Find a route on the named floor, including its holes and obstacles. */
+  export function navigate(props: INavigate): Play {
+    const { seconds, wait, hold, floor, to, ...gait } = props;
+    return windowed("navigate", { seconds, wait, hold }, AutoMovieMotionHumanStep.locomote({
+      ...gait, mode: "walk", path: [to], within: floor, start: "move", end: "hold",
+    }));
+  }
+
+  /** Step to the requested heading with no destination translation. */
+  export function turnInPlace(props: ITurnInPlace): Play {
+    return windowed("turnInPlace", props, AutoMovieMotionHumanStep.locomote({
+      mode: "walk", facing: props.facing, turn: "step", start: "move", end: "hold",
+    }));
+  }
+
+  /** Lead sideways and bring the other foot across only after the lead lands. */
+  export function sideShuffle(props: ISideShuffle): Play {
+    return {
+      name: "sideShuffle",
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "entered", props: { require: { base: "standing", planted: ["left", "right"] } } },
+        parts: [{ type: "input", name: "feet", operation: "stepShuffle" }],
+        policy: { decisive: "step1", interrupts: settled },
+      },
+      binding: {
+        timing: { phases: [
+          { name: "lead", length: props.leadSeconds, fixed: true, event: false },
+          { name: "follow", length: props.followSeconds, fixed: true },
+          { name: "hold", length: props.hold ?? 0, fixed: true, event: false },
+        ] },
+        operands: { feet: AutoMovieMotionHumanStep.shuffle({
+          travel: props.travel, start: "start", end: "follow",
+          follow: { type: "step", start: "follow", end: "hold" },
+        }) },
+      },
+    };
+  }
+
+  /** Hold the requested pelvis height throughout a lowered walk. */
+  export function crouchWalk(props: ICrouchWalk): Play {
+    const { seconds, wait, hold, pelvis, pace, ...route } = props;
+    return windowed("crouchWalk", { seconds, wait, hold }, AutoMovieMotionHumanBase.travel({
+      ...route, pace: pace ?? "slow", gait: { bob: { mean: pelvis, amplitude: 0 } },
+      start: "move", end: "hold",
+    }));
+  }
+
+  /** Reach a named stop and resume the same route on the second leg's clock. */
+  export function routeWithStop(props: IRouteWithStop): Play {
+    const { stop, firstSeconds, secondSeconds, ...route } = props;
+    return move("routeWithStop", {
+      phases: [
+        { name: "first", length: firstSeconds, fixed: true, event: false },
+        { name: "resume", length: secondSeconds, fixed: true },
+      ],
+      names: { end: "arrive" },
+    }, AutoMovieMotionHumanBase.travel({
+      ...route, start: "start", end: "end", pass: { target: stop, time: "resume" },
+    }));
+  }
+
+  const settled = {
+    stand: [{ window: { start: 1, end: 1 }, kind: "inertialize", entry: 0 }],
+  } as const;
+
+  type Travel = IAutoMovieMotionHumanPartStepLocomote<string> | IAutoMovieMotionHumanPartTravel<string>;
+
+  function windowed(name: string, window: IWindow, operation: Travel): Play {
+    return move(name, {
+      phases: [
+        { name: "wait", length: window.wait ?? 0, fixed: true, event: false },
+        { name: "move", length: window.seconds, fixed: true },
+        { name: "hold", length: window.hold ?? 0, fixed: true },
+      ],
+      names: { hold: "arrive" },
+    }, operation);
+  }
+
+  function move(
+    name: string,
+    timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
+    operation: Travel,
+  ): Play {
+    return {
+      name,
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", operation: operation.type, name: "route" },
+        parts: [], policy: { decisive: "arrive", interrupts: settled },
+      },
+      binding: { timing, operands: { route: operation } },
+    };
+  }
+}
+
+interface IAidStation {
+  /** The station's phases, in order. */
+  phases: readonly IAutoMovieMotionHumanPhases.IPhase[];
+
+  /** The aid leaves the floor, which opens the station. */
+  lift: string;
+
+  /** The aid lands. */
+  plant: string;
+
+  /** The leading foot leaves. */
+  lead: string;
+
+  /** The leading foot lands and the trailing one leaves. */
+  trail: string;
+
+  /** The trailing foot lands and the walker rests; none without a pause. */
+  rest: string | undefined;
+}
+
+/** Give each foot and the aid one explicit window on a shared station clock. */
+function declareAidStation(
+  kind: IAutoMovieMotionHumanAidWalk["kind"],
+  station: AutoMovieMotionHumanLocomotion.IStation,
+  n: number,
+): IAidStation {
+  const lift = `lift${n}`;
+  const step = `step${n}`;
+  const plant = `aidPlant${n}`;
+  const load = `aidLoad${n}`;
+  const trail = `trail${n}`;
+  const rest = station.pause ? `aidPause${n}` : undefined;
+  const lead = station.brace === undefined ? step : load;
+  const phases: IAutoMovieMotionHumanPhases.IPhase<string>[] = [];
+  const { brace, duration } = station;
+  if (brace !== undefined) {
+    phases.push(
+      { name: lift, length: brace.advance, fixed: true, event: false },
+      { name: plant, length: brace.settle, fixed: true },
+      { name: load, length: brace.lead, fixed: true },
+      { name: trail, length: duration - brace.advance - brace.settle - brace.lead, fixed: true, event: false },
+    );
+  } else {
+    const { plantAt, stepAt, trailAt } = station;
+    const walker = kind === "walker";
+    const first = walker ? plantAt : stepAt;
+    const second = walker ? stepAt : plantAt;
+    phases.push(
+      { name: lift, length: first, fixed: true, event: false },
+      { name: walker ? plant : step, length: second - first, fixed: true, event: walker },
+      { name: walker ? step : plant, length: trailAt - second, fixed: true, event: !walker },
+      { name: trail, length: duration - trailAt, fixed: true, event: false },
     );
   }
-
-  /**
-   * Walk to a floor point round the gaps and solids of its floor.
-   *
-   * @param context The floor, the destination and the options of {@link travel}.
-   * @returns The prepared walk, decisive at `arrive`.
-   * @mechanics delegated
-   */
-  export function navigate(
-    context: IAutoMovieMotionHumanActionContext<INavigate>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const { seconds, wait, hold, floor, to, ...gait }: INavigate =
-      context.params;
-    return performWindowedTravel(
-      context,
-      { seconds, wait, hold },
-      AutoMovieMotionHumanStep.locomote({
-        ...gait,
-        mode: "walk",
-        path: [to],
-        within: floor,
-        start: "move",
-        end: "hold",
-      }),
-    );
-  }
-
-  /**
-   * Change heading with steps in place and hold the final stance.
-   *
-   * @param context The heading or the point faced, and the window.
-   * @returns The prepared turn, decisive at `arrive`.
-   * @mechanics delegated
-   */
-  export function turnInPlace(
-    context: IAutoMovieMotionHumanActionContext<ITurnInPlace>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return performWindowedTravel(
-      context,
-      context.params,
-      AutoMovieMotionHumanStep.locomote({
-        mode: "walk",
-        facing: context.params.facing,
-        turn: "step",
-        start: "move",
-        end: "hold",
-      }),
-    );
-  }
-
-  /**
-   * Move sideways and recover the original stance without crossing the feet.
-   *
-   * The foot nearer the direction of travel moves first. The other lifts at
-   * `follow` and closes the step at `step1`.
-   *
-   * @param context The displacement and the seconds of both steps.
-   * @returns The prepared shuffle, decisive at `step1`.
-   * @mechanics delegated
-   */
-  export function sideShuffle(
-    context: IAutoMovieMotionHumanActionContext<ISideShuffle>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return performSideShuffle(context);
-  }
-
-  /**
-   * Walk low during travel and settle back into a standing stance.
-   *
-   * @param context The route, the pelvis lowering, the pace and the window.
-   * @returns The prepared walk, decisive at `arrive`.
-   * @mechanics delegated
-   */
-  export function crouchWalk(
-    context: IAutoMovieMotionHumanActionContext<ICrouchWalk>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const { seconds, wait, hold, pelvis, pace, ...route }: ICrouchWalk =
-      context.params;
-    return performWindowedTravel(
-      context,
-      { seconds, wait, hold },
-      AutoMovieMotionHumanBase.travel({
-        ...route,
-        pace: pace ?? "slow",
-        gait: { bob: { mean: pelvis, amplitude: 0 } },
-        start: "move",
-        end: "hold",
-      }),
-    );
-  }
-
-  /**
-   * Travel to an intermediate floor frame, stop, and depart at `resume`.
-   *
-   * The first leg passes `via`. The gait numbers its footfalls across both legs.
-   *
-   * @param context The stop, the destination and the seconds of both legs.
-   * @returns The prepared route, decisive at `arrive` on the destination.
-   * @mechanics delegated
-   */
-  export function routeWithStop(
-    context: IAutoMovieMotionHumanActionContext<IRouteWithStop>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return performRouteWithStop(context);
-  }
+  if (rest !== undefined && station.pause !== undefined)
+    phases.push({ name: rest, length: station.pause, fixed: true });
+  return { lift, lead, plant, trail, rest, phases };
 }

@@ -1,4 +1,4 @@
-import { AutoMovieCoreViewLoft } from "@automovie/core";
+import { AutoMovieGeometryViewLoft } from "@automovie/geometry";
 import type {
   IAutoMovieHumanNeckConstruction,
   IAutoMovieHumanNeckSource,
@@ -23,5 +23,5 @@ export function humanNeckConstructionGenerate(
   placement: IAutoMovieHumanNeckSource.IOutput,
 ): IAutoMovieHumanNeckConstruction.IOutput {
   const part: IAutoMovieViewPart = humanNeckConstructionDefine(mass, placement);
-  return { part, loft: AutoMovieCoreViewLoft.create(part) };
+  return { part, loft: AutoMovieGeometryViewLoft.create(part) };
 }

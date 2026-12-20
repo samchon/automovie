@@ -1,13 +1,15 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import {
-  AutoMovieArchetypeCar,
-  type AutoMovieArchetypeDoubleScull,
   AutoMovieArchetypeDoor,
+  type AutoMovieArchetypeDoubleScull,
 } from "@automovie/archetypes";
-import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+
 import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanBearing,
+  IAutoMovieMotionHumanPartSupport,
   IAutoMovieMotionHumanStepMediumWater,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -36,7 +38,6 @@ import { prepareParkedCar } from "./prepareParkedCar";
 const {
   act,
   at,
-  counter,
   fitted,
   mutual,
   object,
@@ -53,22 +54,158 @@ const OX_WALK: number = 0.71;
 /** The film second the shot rings out in the square. */
 const SHOT: number = 4;
 
-/** Where the shot rings out: a window across the square, world metres. */
-const REPORT: SceneBuild.PointTarget = {
-  kind: "point",
-  at: { x: -7, y: 3.5, z: 6 },
-  frame: "world",
+const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
+
+function world(x: number, y: number, z: number): IAutoMovieMotionFrameTarget {
+  return { type: "world", transform: { position: { x, y, z }, rotation: IDENTITY } };
+}
+
+const WATCH_TARGET: IAutoMovieMotionFrameTarget = {
+  type: "proportional",
+  of: { type: "site", site: "chest" },
+  axes: "heading",
+  y: { metres: 0.08 },
+  z: { shares: { forearm: 0.85 } },
 };
+
+const SIT_TIMING = { descent: 0.55, forward: 0.35, settle: 0.4 } as const;
+const CART_STEPS = { lead: "right", length: 0.55, period: 0.55, swing: 0.4, lift: 0.06 } as const;
+
+function gunGoal(entity: string): IAutoMovieMotionFrameTarget {
+  return {
+    type: "aimed",
+    at: { type: "site", site: "shoulderRight" },
+    toward: { type: "site", entity, site: "sternum" },
+    roll: { type: "root" },
+  };
+}
+
+function gunRecoil(entity: string): IAutoMovieMotionFrameTarget {
+  return {
+    type: "offset",
+    of: gunGoal(entity),
+    transform: { position: { x: 0, y: 0.03, z: -0.04 }, rotation: IDENTITY },
+  };
+}
+
+const BLADE_AXIS = { from: "grip", to: "point", edge: "edge" } as const;
+
+const GUARD_GOAL: IAutoMovieMotionFrameTarget = {
+  type: "proportional",
+  of: { type: "site", site: "chest" },
+  axes: "heading",
+  x: { metres: -0.18 },
+  y: { metres: -0.05 },
+  z: { shares: { forearm: 1.0 } },
+};
+
+const CUT_WINDUP: IAutoMovieMotionFrameTarget = {
+  type: "proportional",
+  of: { type: "site", site: "crown" },
+  axes: "heading",
+  x: { metres: -0.15 },
+  y: { metres: 0.22 },
+  z: { metres: 0.15 },
+};
+
+const PARRY_HIGH_OUTSIDE: IAutoMovieMotionFrameTarget = {
+  type: "proportional",
+  of: { type: "site", site: "chest" },
+  axes: "heading",
+  x: { metres: -0.24 },
+  y: { metres: 0.16 },
+  z: { shares: { forearm: 0.9 } },
+};
+
+function knightFootwork(deltaZ: number) {
+  const goal = (side: AutoMovieHumanSide): IAutoMovieMotionFrameTarget => ({
+    type: "proportional",
+    of: { type: "root" },
+    axes: "heading",
+    x: { metres: side === "left" ? 0.14 : -0.14 },
+    z: { metres: deltaZ },
+  });
+  return {
+    first: (deltaZ >= 0 ? "right" : "left") as AutoMovieHumanSide,
+    firstGoal: goal(deltaZ >= 0 ? "right" : "left"),
+    followGoal: goal(deltaZ >= 0 ? "left" : "right"),
+    lift: 0.08,
+    firstSeconds: 0.35,
+    between: 0.1,
+    followSeconds: 0.35,
+    hold: 0.25,
+    propCue: "firstSettle" as const,
+    trunk: {
+      type: "trunkLean" as const,
+      props: {
+        start: "start",
+        end: "end",
+        toward: { type: "heading" as const, azimuth: 0 },
+        angle: 6,
+      },
+    },
+  };
+}
+
+const FLINCH_LEFT = {
+  effector: { type: "hand" as const, side: "left" as const, surface: "palm" as const },
+  target: { type: "site" as const, site: "cheekLeft" },
+  align: "frame" as const,
+};
+
+const FLINCH_RIGHT = {
+  effector: { type: "hand" as const, side: "right" as const, surface: "palm" as const },
+  target: { type: "site" as const, site: "cheekRight" },
+  align: "frame" as const,
+};
+
+const WAIST_LIFT_KEY: IAutoMovieMotionHumanBearing.ICoupleKey = {
+  rests: "abdomen",
+  on: "sternum",
+  turn: 180,
+  pitch: 0,
+  legs: [20, 35, 10],
+  clings: ["shoulderLeft", "shoulderRight"],
+  holds: [
+    { grips: { type: "borne", region: "hipLeft" } },
+    { grips: { type: "borne", region: "hipRight" } },
+  ],
+};
+
+const OVER_SHOULDER_KEY: IAutoMovieMotionHumanBearing.ICoupleKey = {
+  rests: "abdomen",
+  on: "shoulderRight",
+  turn: 90,
+  pitch: 80,
+  legs: [35, 50, 10],
+  clings: [null, null],
+  holds: [
+    null,
+    { grips: { type: "borne", region: "thighFrontRight" } },
+  ],
+};
+
+const HELP_UP_SUPPORT: IAutoMovieMotionHumanPartSupport<string>["props"] = {
+  contacts: [
+    { effector: { type: "foot", side: "left" } },
+    { effector: { type: "foot", side: "right" } },
+  ],
+  keys: [
+    { time: "start", posture: "entered", stop: true },
+    { time: "standing", posture: "entered", stop: true },
+    { time: "end", posture: "entered", stop: true },
+  ],
+  ends: "standing",
+};
+
+/** Where the shot rings out: a window across the square, world metres. */
+const REPORT: IAutoMovieMotionFrameTarget = world(-7, 3.5, 6);
 
 /** The film second the rabble sees the threat at the street's end. */
 const THREAT: number = 1.5;
 
 /** The threat the rabble flees: at the street's end behind them. */
-const THREAT_POINT: SceneBuild.PointTarget = {
-  kind: "point",
-  at: { x: 0, y: 1.6, z: -6 },
-  frame: "world",
-};
+const THREAT_POINT: IAutoMovieMotionFrameTarget = world(0, 1.6, -6);
 
 /**
  * One of the rabble: facing the threat, they turn and run from it at their
@@ -100,7 +237,7 @@ function fleeing(
       {
         sync: { of: "street", event: "threat", latency: "reaction" },
         over: [
-          act("look", { target: THREAT_POINT, cue: "seen", duration: 0.55 }),
+          act("look", { target: THREAT_POINT, rise: 0.2, hold: 0.15, fall: 0.2 }),
         ],
       },
     ),
@@ -121,10 +258,10 @@ const CARRIAGE_ROUTE: NonNullable<IPlaygroundComposition.IObject["trajectory"]> 
   };
 
 /** The carriage's seat, which the pedestrians watch as it nears. */
-const CARRIAGE: SceneBuild.PropTarget = {
-  kind: "prop",
-  subject: "carriage",
-  point: "seat",
+const CARRIAGE: IAutoMovieMotionFrameTarget = {
+  type: "site",
+  entity: "carriage",
+  site: "seat",
 };
 
 interface IKerbPath {
@@ -156,7 +293,7 @@ function parting(
 ): SceneBuild.Performer {
   return person(subject, body, x, z, yaw, [
     act("walk", { to: aside.entry }),
-    act("look", { target: CARRIAGE, cue: "seen", duration: 2 }),
+    act("look", { target: CARRIAGE, rise: 0.4, hold: 1.2, fall: 0.4 }),
     act("walk", { to: end, via: [aside.exit] }),
   ]);
 }
@@ -183,7 +320,9 @@ const DIVE_POOL: Readonly<IRowingBasin> = { x: 4, z: 0, lane: 2.5, length: 10, w
  * The starting platform the diver dives from: its top level and 0.7 m over
  * the water, inside FR 2.7's 0.5 to 0.75 m, so the dive's support is level.
  */
+const DIVE_EDGE = { deck: 1, ledge: 0.1, recess: 0.1, grip: 0.03, mass: 3050 };
 const DIVE_BLOCK: Readonly<Record<string, number>> = {
+  ...DIVE_EDGE,
   width: DIVE_POOL.lane,
   freeboard: DIVE_POOL.freeboard,
   platformHeight: 0.7,
@@ -222,21 +361,6 @@ const KNIGHT_GAP: number = 1.65;
 const KNIGHT_STEP: number = 0.35;
 
 /**
- * The van and the pickup the loading scene parks, each as a placed car with no
- * seed builds it: its class's first read model and tyre, every free dimension
- * at its band's middle. Their own affordance frames place the scene's stances
- * and marks.
- */
-const VAN = ArchetypeRegistry.requireValue(
-  AutoMovieArchetypeCar.create({ kind: "van" }),
-);
-
-/** The pickup of the loading scene, built as `VAN` is. */
-const PICKUP = ArchetypeRegistry.requireValue(
-  AutoMovieArchetypeCar.create({ kind: "pickup" }),
-);
-
-/**
  * Where the loading scene parks the van and the pickup along X, world metres,
  * each with the middle of its wheelbase on Z = 0 and its front toward +Z.
  */
@@ -245,22 +369,10 @@ const PARKED: Readonly<ITrafficEntry> = {
   pickup: 1.5,
 };
 
-const vanAt: ReturnType<typeof prepareParkedCar> = prepareParkedCar(VAN, PARKED.van);
-const pickupAt: ReturnType<typeof prepareParkedCar> = prepareParkedCar(PICKUP, PARKED.pickup);
-
-/**
- * A car's handle or grip a hand takes.
- *
- * @param subject The car's scene subject.
- * @param point The handle's affordance.
- * @returns The target.
- */
-function carGrip(
-  subject: string,
-  point: AutoMovieArchetypeCar.Affordance,
-): SceneBuild.PropTarget {
-  return { kind: "prop", subject, point };
-}
+const VAN = prepareParkedCar("van", PARKED.van);
+const PICKUP = prepareParkedCar("pickup", PARKED.pickup);
+const vanAt = VAN.at();
+const pickupAt = PICKUP.at();
 
 /** The van's rear-door handles, each on its own door near the middle. */
 const VAN_HANDLE: Readonly<IFootPair> =
@@ -287,9 +399,9 @@ const REAR_DOOR_SWING: number = 45;
 const VAN_STANCE: Record<keyof IFootPair, ITurnPlacement> = vanDoorStances();
 
 function vanDoorStances(): Record<keyof IFootPair, ITurnPlacement> {
-  const open: ReturnType<typeof prepareParkedCar> = prepareParkedCar(VAN, PARKED.van, {
-    cargoLeftDoor: REAR_DOOR_SWING,
-    cargoRightDoor: REAR_DOOR_SWING,
+  const open = VAN.at({
+    cargoLeftDoor: [REAR_DOOR_SWING],
+    cargoRightDoor: [REAR_DOOR_SWING],
   });
   return {
     left: vanDoorStance("left", open("cargoLeftDoorHandle")),
@@ -302,18 +414,18 @@ function vanDoorStance(
   open: IAutoMovieVector3,
 ): ITurnPlacement {
   const closed = VAN_HANDLE[side];
-  const along = AutoMovieCoreVector3.normalize(AutoMovieCoreVector3.subtract(open, closed));
+  const along = AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.subtract(open, closed));
   const sign = side === "left" ? 1 : -1;
   const inward: IAutoMovieVector3 = { x: sign * along.z, y: 0, z: -sign * along.x };
-  const middle = AutoMovieCoreVector3.addScaled(closed, AutoMovieCoreVector3.subtract(open, closed), 0.5);
+  const middle = AutoMovieGeometryVector3.addScaled(closed, AutoMovieGeometryVector3.subtract(open, closed), 0.5);
   // Author 0.40 m of clearance on the clear side of the outward-bulging hinge arc
   // and put the working shoulder on the chord's middle.
-  const mark = AutoMovieCoreVector3.addScaled(
-    AutoMovieCoreVector3.addScaled(middle, inward, 0.4),
+  const mark = AutoMovieGeometryVector3.addScaled(
+    AutoMovieGeometryVector3.addScaled(middle, inward, 0.4),
     along,
     -0.18,
   );
-  return { x: mark.x, z: mark.z, yaw: Math.atan2(-inward.x, -inward.z) / AutoMovieCoreQuaternion.DEG2RAD };
+  return { x: mark.x, z: mark.z, yaw: Math.atan2(-inward.x, -inward.z) / AutoMovieGeometryQuaternion.DEG2RAD };
 }
 
 /**
@@ -342,11 +454,11 @@ const TAILGATE: IAutoMovieVector3 = pickupAt("tailgate");
 const TAILGATE_GRIP: IAutoMovieVector3 = pickupAt("tailgateGrip");
 
 const TAILGATE_SWING: number =
-  PICKUP.affordance("tailgate").travel!;
+  PICKUP.travel("tailgate");
 
 /** The lowered grip marks the free edge of the horizontal loading surface. */
-const TAILGATE_END: IAutoMovieVector3 = prepareParkedCar(PICKUP, PARKED.pickup, {
-  tailgate: TAILGATE_SWING,
+const TAILGATE_END: IAutoMovieVector3 = PICKUP.at({
+  tailgate: [TAILGATE_SWING],
 })("tailgateGrip");
 
 /**
@@ -393,7 +505,7 @@ const BONNET_STANCE: number = 0.4;
 function heard(): SceneBuild.Action {
   return act(
     "look",
-    { target: REPORT, cue: "signal", duration: 2 },
+    { target: REPORT, rise: 0.35, hold: 1.3, fall: 0.35 },
     { sync: { of: "square", event: "shot", latency: "reaction" } },
   );
 }
@@ -471,7 +583,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
       parting("gil", "m2", 0.8, -4.6, 0, { entry: to(2.4, -0.4), exit: to(2.4, 5.4) }, to(0.8, 8.6)),
     ],
     [
-      { ...object("carriage", "createCarriage", undefined, 0, -16), trajectory: CARRIAGE_ROUTE },
+      { ...object("carriage", "createCarriage", undefined, 0, -16, 0, 0, { mass: 500 }), trajectory: CARRIAGE_ROUTE },
       { ...object("near-horse", "createHorse", undefined, 0.6, -12.6), trajectory: CARRIAGE_ROUTE },
       { ...object("off-horse", "createHorse", undefined, -0.6, -12.6), trajectory: CARRIAGE_ROUTE },
     ],
@@ -506,7 +618,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
       person("ben", "m1", 0.4, -0.6, 300, [act("stand", { hold: 1 }), heard()]),
       person("cal", "m2", -0.5, 0.4, 120, [act("stand", { hold: 1 }), heard()]),
       person("dee", "f2", 1.6, 1.4, 200, [
-        act("checkWatch"),
+        act("checkWatch", { approach: 0.4, hold: 0.8, recover: 0.4, target: WATCH_TARGET }),
         act("stand", { hold: 0.5 }),
         heard(),
       ]),
@@ -544,16 +656,32 @@ export const SCENES_PLANNED: readonly IScene[] = [
       // The revolver fires double-action: cocking its hammer first waits on
       // #4953, and a stray shot breaking a bottle on #4956.
       person("cly", "m1", 0, 0, 0, [
-        act("draw", { prop: "revolver" }),
+        act("draw", { prop: "revolver", hand: "right" }),
         act("present", {
           gun: "revolver",
-          carriage: "highReady",
-          target: at("dex", "sternum"),
+          hand: "right",
+          goal: gunGoal("dex"),
+          raise: 0.4,
+          hold: 0.35,
         }),
-        act("present", { gun: "revolver", target: at("dex", "sternum") }),
+        act("present", {
+          gun: "revolver",
+          hand: "right",
+          goal: gunGoal("dex"),
+          raise: 0.3,
+          hold: 0.35,
+        }),
         act(
           "fire",
-          { gun: "revolver", target: at("dex", "sternum") },
+          {
+            gun: "revolver",
+            hand: "right",
+            goal: gunGoal("dex"),
+            recoil: gunRecoil("dex"),
+            press: 0.12,
+            rise: 0.08,
+            recover: 0.3,
+          },
           { anchor: "sg-shot" },
         ),
       ]),
@@ -562,15 +690,19 @@ export const SCENES_PLANNED: readonly IScene[] = [
         act("stand", { hold: 1 }),
         act(
           "knockdown",
-          { target: at("cly", "sternum"), hold: 1.5 },
+          { seated: 0.55, roll: 0.45, hold: 1.5 },
           { sync: { of: "sg-shot", event: "break" } },
         ),
       ]),
     ],
     [
-      ...counter("table", "revolver", "createHandgun", "revolver", 0, 0),
+      object("table", "createTable", "counter", 0, 0.53, 180, 0, { length: 1.8, mass: 65 }),
+      object("revolver", "createHandgun", "revolver", -0.18, 0.3, 0, SceneBuild.COUNTER_TOP, {
+        triggerTravel: 0.0125,
+        gripDepth: 0.05,
+      }),
       // The bar runs along his left, clear of the floor he falls back onto.
-      object("bar", "createTable", "counter", -1.1, 5, 90),
+      object("bar", "createTable", "counter", -1.1, 5, 90, 0, { length: 1.8, mass: 65 }),
     ],
   ),
   SCENE_SIEGE,
@@ -596,71 +728,119 @@ export const SCENES_PLANNED: readonly IScene[] = [
         act("pickUp", {
           prop: "swordS",
           handle: "grip",
+          hand: "right",
+          lift: 0.08,
           use: SceneBuild.BLADE_USE,
         }),
-        act("enGarde", { blade: "swordS", duration: 1 }),
+        act("enGarde", { blade: "swordS", side: "right", goal: GUARD_GOAL, raise: 0.4, hold: 1 }),
         // The knights stand out of distance; ser closes in armour before the
         // cut, as the sabre bout's fencer steps in before his.
-        act("stageBladeFootwork", {
-          style: "armoured",
-          direction: "forward",
-          distance: KNIGHT_STEP,
-        }),
+        act("stageBladeFootwork", knightFootwork(KNIGHT_STEP)),
         act(
           "strikeCut",
           {
             blade: "swordS",
-            target: at("tor", "crown"),
-            outcome: "parried",
-            advance: "step",
+            side: "right",
+            target: { type: "site", entity: "tor", site: "crown" },
+            outcome: { type: "stop" },
+            speed: 9,
+            delivery: 0.35,
+            follow: 0.12,
+            followSeconds: 0.12,
+            recovery: 0.4,
+            swing: 0.25,
+            windupSeconds: 0.25,
+            windup: { target: CUT_WINDUP },
           },
           { anchor: "kn-head" },
         ),
-        act("stageBladeFootwork", {
-          style: "armoured",
-          direction: "back",
-          distance: KNIGHT_STEP,
-        }),
-        act("enGarde", { blade: "swordS", duration: 0.6 }),
+        act("stageBladeFootwork", knightFootwork(-KNIGHT_STEP)),
+        act("enGarde", { blade: "swordS", side: "right", goal: GUARD_GOAL, raise: 0.35, hold: 0.6 }),
         act(
           "parry",
-          { blade: "swordS", line: "highOutside" },
+          {
+            blade: "swordS",
+            side: "right",
+            axis: BLADE_AXIS,
+            along: 0.65,
+            line: PARRY_HIGH_OUTSIDE,
+            approach: 0.25,
+            hold: 0.45,
+          },
           { anchor: "kn-close" },
         ),
         act(
           "riposte",
-          { blade: "swordS", target: at("tor", "chestRight") },
+          {
+            blade: "swordS",
+            side: "right",
+            target: { type: "site", entity: "tor", site: "chestRight" },
+            outcome: { type: "land" },
+            speed: 7,
+            through: { x: 0, y: 0, z: 1 },
+            delivery: 0.3,
+            follow: 0.1,
+            followSeconds: 0.1,
+            recovery: 0.4,
+          },
           { anchor: "kn-touch" },
         ),
-        act("enGarde", { blade: "swordS", duration: 1.5 }),
+        act("enGarde", { blade: "swordS", side: "right", goal: GUARD_GOAL, raise: 0.35, hold: 1.5 }),
       ]),
       person("tor", "m1", 0, KNIGHT_GAP, 180, [
         act("pickUp", {
           prop: "swordT",
           handle: "grip",
+          hand: "right",
+          lift: 0.08,
           use: SceneBuild.BLADE_USE,
         }),
-        act("enGarde", { blade: "swordT", duration: 1 }),
+        act("enGarde", { blade: "swordT", side: "right", goal: GUARD_GOAL, raise: 0.4, hold: 1 }),
         act(
           "parry",
-          { blade: "swordT", against: "kn-head" },
+          {
+            blade: "swordT",
+            side: "right",
+            axis: BLADE_AXIS,
+            along: 0.65,
+            line: { against: { performer: "ser", action: "kn-head" }, share: 0.65 },
+            approach: 0.25,
+            hold: 0.45,
+          },
           { sync: { of: "kn-head", align: "stroke" } },
         ),
         act(
           "lunge",
           {
             blade: "swordT",
-            target: at("ser", "chestRight"),
-            outcome: "parried",
+            side: "right",
+            lead: "right",
+            travel: 0.45,
+            target: { type: "site", entity: "ser", site: "chestRight" },
+            outcome: { type: "stop" },
+            speed: 7.5,
+            through: { x: 0, y: 0, z: 1 },
+            delivery: 0.35,
+            follow: 0.1,
+            followSeconds: 0.1,
+            recovery: 0.45,
           },
           { sync: { of: "kn-close", event: "stroke", align: "stroke" } },
         ),
         act(
           "flinch",
-          { target: at("ser", "palmRight"), intensity: 0.6 },
+          {
+            target: at("ser", "palmRight"),
+            intensity: 0.6,
+            lean: 12,
+            duck: 15,
+            shift: 0.06,
+            left: FLINCH_LEFT,
+            right: FLINCH_RIGHT,
+          },
           { sync: { of: "kn-touch" } },
         ),
-        act("enGarde", { blade: "swordT", duration: 1.5 }),
+        act("enGarde", { blade: "swordT", side: "right", goal: GUARD_GOAL, raise: 0.35, hold: 1.5 }),
       ]),
     ],
     [
@@ -691,7 +871,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
       ]),
       person("driver", "m1", 2.9, -0.3, 0, [
         act("walk", { to: to(2.9, 1.15), pace: "slow" }),
-        act("look", { target: { kind: "prop", subject: "ox", point: "head" }, duration: 1 }),
+        act("look", { target: { type: "site", entity: "ox", site: "head" }, rise: 0.3, hold: 0.4, fall: 0.3 }),
       ]),
     ],
     [
@@ -718,7 +898,15 @@ export const SCENES_PLANNED: readonly IScene[] = [
           legs: [{ kind: "straight", length: 2.7 }],
         },
       },
-      { ...object("ox-cart", "createCart", "cart", 2.4, -2.5), tow: { leader: "ox", site: "hitch" } },
+      {
+        ...object("ox-cart", "createCart", "cart", 2.4, -2.5, 0, 0, {
+          mass: 98, seatHeight: 1.2954, girth: 1.9, withersHeight: 1.6,
+          saddleBehind: 0.45, terretX: 0.08, terretHeight: 1.54, tugHeight: 1.12,
+          draftHeight: 1.016, buttockLength: 1.72, halfWidthPerGirth: 0.125735,
+          lineGripHeight: 1.55, lineGripAhead: 0.35,
+        }),
+        tow: { leader: "ox", site: "hitch" },
+      },
     ],
   ),
   scene(
@@ -743,36 +931,36 @@ export const SCENES_PLANNED: readonly IScene[] = [
         VAN_STANCE.right.yaw,
         [
           act("operate", {
-            hand: "right",
-            kind: {
-              kind: "hinge",
-              at: carGrip("van", "cargoRightDoorHandle"),
-              swing: REAR_DOOR_SWING,
-            },
+            type: "drive",
+            target: { type: "site", entity: "van", site: "cargoRightDoorHandle" },
+            effector: { type: "hand", side: "right", surface: "grip" },
+            mechanism: { type: "swing", angle: REAR_DOOR_SWING },
+            grip: true,
           }),
           act("walk", {
             to: to(VAN_STANCE.left.x, VAN_STANCE.left.z),
             face: VAN_STANCE.left.yaw,
           }),
           act("operate", {
-            hand: "left",
-            kind: {
-              kind: "hinge",
-              at: carGrip("van", "cargoLeftDoorHandle"),
-              swing: REAR_DOOR_SWING,
-            },
+            type: "drive",
+            target: { type: "site", entity: "van", site: "cargoLeftDoorHandle" },
+            effector: { type: "hand", side: "left", surface: "grip" },
+            mechanism: { type: "swing", angle: REAR_DOOR_SWING },
+            grip: true,
           }),
           act("walk", {
             to: to(VAN_HANDLE.right.x, VAN_REAR - CASE_STANCE),
             face: 0,
           }),
-          act("pickUp", { prop: "case", handle: "handle", hand: "right" }),
+          act("pickUp", { prop: "case", handle: "handle", hand: "right", lift: 0.08 }),
           act("walk", {
             to: to(PARKED.van, VAN_REAR - VAN_LOAD.stance),
             face: 0,
           }),
           act("putDown", {
+            type: "world",
             prop: "case",
+            hand: "right",
             to: {
               x: PARKED.van,
               y: vanAt("cargo").y,
@@ -790,18 +978,17 @@ export const SCENES_PLANNED: readonly IScene[] = [
         TAILGATE_OPENING - TOOLBOX_CARRY,
         0,
         [
-          act("pickUp", { prop: "toolbox", handle: "handle", hand: "right" }),
+          act("pickUp", { prop: "toolbox", handle: "handle", hand: "right", lift: 0.08 }),
           act("walk", {
             to: to(TAILGATE_GRIP.x, TAILGATE_OPENING),
             face: TAILGATE_HEADING,
           }),
           act("operate", {
-            hand: "left",
-            kind: {
-              kind: "hinge",
-              at: carGrip("pickup", "tailgateGrip"),
-              swing: TAILGATE_SWING,
-            },
+            type: "drive",
+            target: { type: "site", entity: "pickup", site: "tailgateGrip" },
+            effector: { type: "hand", side: "left", surface: "grip" },
+            mechanism: { type: "swing", angle: TAILGATE_SWING },
+            grip: true,
           }),
           // Shift the carrying shoulder over the loading line once the left
           // hand releases the gate. Stay behind the same swept clearance.
@@ -812,7 +999,9 @@ export const SCENES_PLANNED: readonly IScene[] = [
             pace: "slow",
           }),
           act("putDown", {
+            type: "world",
             prop: "toolbox",
+            hand: "right",
             // Let the carrying grip turn to a reachable resting heading.
             to: {
               x: TAILGATE_GRIP.x,
@@ -826,11 +1015,11 @@ export const SCENES_PLANNED: readonly IScene[] = [
       // its hinge springs hold it.
       person("cal", "m1", BONNET_GRIP.x, BONNET_GRIP.z + BONNET_STANCE, 180, [
         act("operate", {
-          kind: {
-            kind: "hinge",
-            at: carGrip("van", "bonnetGrip"),
-            swing: VAN.affordance("bonnet").travel!,
-          },
+          type: "drive",
+          target: { type: "site", entity: "van", site: "bonnetGrip" },
+          effector: { type: "hand", side: "right", surface: "grip" },
+          mechanism: { type: "swing", angle: VAN.travel("bonnet") },
+          grip: true,
         }),
         act("stand", { hold: 1 }),
       ]),
@@ -847,6 +1036,8 @@ export const SCENES_PLANNED: readonly IScene[] = [
         VAN_HANDLE.right.x - AT_HAND.side,
         VAN_REAR - CASE_STANCE + AT_HAND.ahead,
         90,
+        0,
+        { width: 0.43, height: 0.37, depth: 0.11, handleDiameter: 0.028, mass: 2.6 },
       ),
       object(
         "toolbox",
@@ -855,6 +1046,8 @@ export const SCENES_PLANNED: readonly IScene[] = [
         TAILGATE_GRIP.x - AT_HAND.side,
         TAILGATE_OPENING - TOOLBOX_CARRY + AT_HAND.ahead,
         90,
+        0,
+        { handleDiameter: 0.028, mass: 1.5 },
       ),
     ],
   ),
@@ -1000,7 +1193,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
                 DIVE_POOL.water + DIVE_POOL.freeboard,
                 block
                   ? DIVE_BLOCK
-                  : { width: DIVE_POOL.lane, freeboard: DIVE_POOL.freeboard },
+                  : { ...DIVE_EDGE, width: DIVE_POOL.lane, freeboard: DIVE_POOL.freeboard },
               );
             },
           ),
@@ -1024,15 +1217,30 @@ export const SCENES_PLANNED: readonly IScene[] = [
           kind: "vault",
           over: { prop: "vault", point: "top" },
           hand: "right",
+          palmDepth: 0.18,
+          footDepth: 0.2,
+          spread: 0.35,
+          clearance: 0.12,
+          landing: "entered",
         }),
         act("walk", { to: to(-1.5, 2.34), face: 0 }),
         act("scramble", {
           on: { kind: "prop", subject: "ledge", point: "front" },
+          durations: [0.6, 0.3, 0.5, 0.6, 0.3, 0.5, 0.4, 0.4],
+          lift: 0.12,
+          insets: { palms: 0.7, knee: 0.25, feet: 0.15 },
         }),
       ]),
       person("sol", "m2", 1.5, -1.5, 0, [
-        act("lieDown", { kind: "prone", hold: 0.4 }),
-        act("getUp", { from: "prone" }),
+        act("lieDown", { kind: "prone", stage: 0.6, hold: 0.4, from: "standing" }),
+        act("getUp", {
+          lead: "right",
+          route: [
+            { stage: "quadruped", seconds: 0.7, posture: { trunk: { pitch: 85 }, both: { hip: 85, knee: 95 } } },
+            { stage: "squat", seconds: 0.8, posture: { trunk: { pitch: 25 }, both: { hip: 105, knee: 110 } } },
+            { stage: "stood", seconds: 0.8, posture: { trunk: { pitch: 0 } } },
+          ],
+        }),
         act("walk", { to: to(1.5, 2.25), face: 0 }),
         act("climbLadder", {
           ladder: "rails",
@@ -1043,18 +1251,19 @@ export const SCENES_PLANNED: readonly IScene[] = [
       ]),
     ],
     [
-      { ...object("vault", "createTable", "coffee", -1.5, 0.72), fixed: true },
-      { ...object("ledge", "createTable", "coffee", -1.5, 2.95, 180), fixed: true },
+      { ...object("vault", "createTable", "coffee", -1.5, 0.72, 0, 0, { height: 0.425, mass: 14 }), fixed: true },
+      { ...object("ledge", "createTable", "coffee", -1.5, 2.95, 180, 0, { height: 0.425, mass: 14 }), fixed: true },
       {
         ...object("rails", "createLadder", "fixed", 1.5, 2.6, 180, 0, {
           rungs: 5,
           spacing: 0.3,
           width: 0.41,
           rungDiameter: 0.03,
+          mass: 1.5,
         }),
         fixed: true,
       },
-      { ...object("backstop", "createWall", "full", 1.5, 3), fixed: true },
+      { ...object("backstop", "createWall", "full", 1.5, 3, 0, 0, { height: 2.5, length: 2.4384, thickness: 0.2, mass: 1250 }), fixed: true },
     ],
   ),
   scene(
@@ -1084,7 +1293,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
       person("cid", "m2", -1.5, 0, 0, [act("stand", { hold: 0.5 })]),
       person("dot", "f2", -1.5, 0.55, 180, [act("stand", { hold: 0.5 })]),
       person("eve", "f1", 1.5, -0.2, 0, [act("stand", { hold: 0.5 })]),
-      person("fox", "m1", 1.5, 0.6, 0, [act("lieDown")]),
+      person("fox", "m1", 1.5, 0.6, 0, [act("lieDown", { kind: "supine", stage: 0.6, hold: 0.5, from: "standing" })]),
       // The helper's right ribs meet the walker's left, the second helper's
       // left ribs his right: facing +Z, the helper stands on his +X side.
       person("gia", "f2", 5, 0, 0, [act("stand", { hold: 0.5 })]),
@@ -1096,18 +1305,37 @@ export const SCENES_PLANNED: readonly IScene[] = [
       mutual({
         name: "carry",
         cast: { bearer: "ben", borne: "ama" },
-        params: { carry: "waistLift", hold: 4, lift: 1, setDown: 1 },
+        params: { key: WAIST_LIFT_KEY, hold: 4, lift: 1, setDown: 1 },
       }),
       mutual({
         name: "carry",
         cast: { bearer: "cid", borne: "dot" },
-        params: { carry: "overShoulder", hold: 5, lift: 1.5 },
+        params: { key: OVER_SHOULDER_KEY, hold: 5, lift: 1.5, setDown: 1 },
       }),
-      mutual({ name: "helpUp", cast: { helper: "eve", helped: "fox" } }),
+      mutual({
+        name: "helpUp",
+        cast: { helper: "eve", helped: "fox" },
+        params: {
+          approach: 0.45,
+          hold: 1.2,
+          withdraw: 0.45,
+          side: "right",
+          support: { helper: HELP_UP_SUPPORT, helped: HELP_UP_SUPPORT },
+        },
+      }),
       mutual({
         name: "supportWalk",
         cast: { helper: "gia", second: "hux", helped: "ivo" },
-        params: { duration: 4 },
+        params: {
+          approach: 0.45,
+          hold: 4,
+          withdraw: 0.45,
+          route: { target: world(4.5, 0, 3) },
+          sites: {
+            helper: { shoulder: "shoulderRight", wrist: "wristLeft", back: "backLeft" },
+            second: { shoulder: "shoulderLeft", wrist: "wristRight", back: "backRight" },
+          },
+        },
       }),
     ],
   ),
@@ -1128,12 +1356,32 @@ export const SCENES_PLANNED: readonly IScene[] = [
     ],
     [],
     [
-      mutual({ name: "grappling", cast: { initiator: "ari", receiver: "bez" }, params: {
-        kind: "singleLeg", outcome: "denied", blocking: { initiator: "hold", receiver: "turn" },
-      }}),
-      mutual({ name: "grappling", cast: { initiator: "ari", receiver: "bez" }, params: {
-        kind: "seoiNage", outcome: "complete", blocking: { initiator: "crouch", receiver: "side" },
-      }}),
+      mutual({
+        name: "grappling",
+        cast: { initiator: "ari", receiver: "bez" },
+        params: {
+          approach: 0.4,
+          hold: 0.8,
+          withdraw: 0.4,
+          blocking: {
+            initiator: { blocking: { type: "denied" } },
+            responder: { blocking: { type: "turn", degrees: 25 } },
+          },
+        },
+      }),
+      mutual({
+        name: "grappling",
+        cast: { initiator: "ari", receiver: "bez" },
+        params: {
+          approach: 0.4,
+          hold: 0.8,
+          withdraw: 0.4,
+          blocking: {
+            initiator: { blocking: { type: "dip", depth: 0.15, pitch: 20 } },
+            responder: { blocking: { type: "turn", degrees: 30 } },
+          },
+        },
+      }),
     ],
   ),
   SCENE_TUG_OF_WAR,
@@ -1144,16 +1392,36 @@ export const SCENES_PLANNED: readonly IScene[] = [
 /** Two workers hand off a loaded cart and use the crate skid and door. */
 function heavyHaul(): IScene {
   const load = 12;
-  const cargo = ArchetypeRegistry.build("createBox", { load });
-  const trolleyParams = { handleHeight: 1 };
+  const crate = { width: 0.4375, height: 0.375, depth: 0.375, mass: 0.4 };
+  const cargo = ArchetypeRegistry.build("createBox", { ...crate, load });
+  const trolleyParams = { handleHeight: 1, length: 1.15, width: 0.61, handleSpacing: 0.61, gripDiameter: 0.03, mass: 23 };
   const trolley = ArchetypeRegistry.build("createCart", { kind: "trolley", ...trolleyParams });
   // Use the upper end of the door model's mass and opening force bands.
   const doorParams = { mass: 45, force: 22.2 };
-  const door = ArchetypeRegistry.requireValue(
-    AutoMovieArchetypeDoor.create({ kind: "hinged", ...doorParams }),
-  );
-  const resistance = ArchetypeRegistry.requireValue(AutoMovieArchetypeDoor.hingeResistance(door));
-  const handle = door.affordance("pull").frame.translation;
+  const compiler = new AutoMovieCompiler();
+  const { resistance, handle } = (() => {
+    try {
+      const declaration = AutoMovieArchetypeDoor.create({
+        kind: "hinged", ...doorParams, id: "door",
+        location: { file: "gallery/src/scenes/data/SCENES_PLANNED.ts", line: 1141, column: 27 },
+      });
+      const publication = ArchetypeRegistry.requireValue(compiler.model.compile({
+        ...declaration, draw: { ...declaration.draw, unseeded: "midpoint" },
+      }));
+      const joints = ArchetypeRegistry.requireValue(compiler.model.product(publication, { type: "joints" }));
+      const hinge = joints.find(({ id }) => id === "hinge");
+      if (!hinge?.axes[0]) throw new Error("The heavy-push door needs a hinge.");
+      return {
+        resistance: ArchetypeRegistry.requireValue(compiler.model.product(publication, {
+          type: "jointResistance", joint: hinge.id, channel: hinge.axes[0].channel,
+          force: doorParams.force, site: "pull",
+        })),
+        handle: publication.model.affordances.find(({ id }) => id === "pull")!.frame.translation,
+      };
+    } finally {
+      compiler.close();
+    }
+  })();
   const doorX = -2.65;
   const doorZ = 2.9;
   const rotation = { x: 0, y: 0, z: 0, w: 1 };
@@ -1165,6 +1433,7 @@ function heavyHaul(): IScene {
     return {
       carrier: "cart",
       handles,
+      steps: CART_STEPS,
       resistance: { type: "weight", coefficient: 0.02, load: trolley.dimensions.mass! + cargo.dimensions.mass! + load } as const,
       arrival: { position: to(0, z), rotation },
     };
@@ -1184,34 +1453,49 @@ function heavyHaul(): IScene {
     "cart-and-cargo",
     [
       person("ivy", "f1", 0, -0.92, 0, [
-        act("approachCart", { cart: "cart" }),
+        act("approachCart", { cart: "cart", station: world(0, 0, -0.92), steps: CART_STEPS, reach: 0.45 }),
         act("pushCart", push(0.82), { anchor: "cart-first" }),
         act("walk", { to: to(2.05, 0), face: 0 }),
         act("stand", { hold: 0.2, sway: 0 }, { anchor: "cart-clear" }),
-        act("pushPull", { prop: "skid", way: "drag", left: "right", right: "left", load: "light", to: to(2.05, 1.3) }, { anchor: "crate-drag" }),
+        act("pushPull", {
+          prop: "skid",
+          way: "drag",
+          left: "right",
+          right: "left",
+          load: "light",
+          set: 0.45,
+          recover: 0.45,
+          steps: CART_STEPS,
+          to: to(2.05, 1.3),
+        }, { anchor: "crate-drag" }),
       ]),
       person("mel", "m1", -1.25, 0.05, 90, [
         act("stand", { hold: 0.4, sway: 0 }),
         act("walk", { to: to(0, 0), face: 0 }, { sync: { of: "cart-clear", event: "start" } }),
-        act("approachCart", { cart: "cart" }),
+        act("approachCart", { cart: "cart", station: world(0, 0, 0), steps: CART_STEPS, reach: 0.45 }),
         act("pushCart", push(1.62), { anchor: "cart-second" }),
         act("walk", { to: to(doorX + handle.x - 0.17, doorZ + handle.z + 0.37), face: 180 }),
         act("operate", {
-          kind: {
-            kind: "hinge",
-            at: { kind: "prop", subject: "door", point: "pull" },
-            swing: 20,
+          type: "drive",
+          target: { type: "site", entity: "door", site: "pull" },
+          effector: { type: "hand", side: "right", surface: "grip" },
+          mechanism: {
+            type: "swing",
+            angle: 20,
             // Mel's authored pull budget in newtons.
             load: { ...resistance, maxForce: 35 },
           },
+          grip: true,
         }, { anchor: "door-hinge" }),
       ]),
     ],
     [
       object("cart", "createCart", "trolley", 0, 0, 0, 0, trolleyParams),
-      { ...object("cart-crate", "createBox", undefined, 0, 0, 0, 0, { load }), mounted: mount("cart", "load") },
-      object("skid", "createSled", undefined, 2.05, -0.25, 180, 0, { model: "Slice", spacing: 0.45 }),
-      { ...object("skid-crate", "createBox", undefined, 2.05, -0.25), mounted: mount("skid", "deck") },
+      { ...object("cart-crate", "createBox", undefined, 0, 0, 0, 0, { ...crate, load }), mounted: mount("cart", "load") },
+      object("skid", "createSled", undefined, 2.05, -0.25, 180, 0, {
+        model: "Slice", spacing: 0.45, base: 0.1, hand: 0.12, pole: 0.04, poleMass: 2.3,
+      }),
+      { ...object("skid-crate", "createBox", undefined, 2.05, -0.25, 0, 0, crate), mounted: mount("skid", "deck") },
       { ...object("door", "createDoor", "hinged", doorX, doorZ, 0, 0, doorParams), fixed: true },
     ],
   );
@@ -1232,6 +1516,9 @@ function rowing(): IScene {
         driveEnd: 0.7,
         recoveryStart: 0.25,
         bladeClearance: 0.04,
+        catch: 62, finish: 43.5,
+        slip: { catch: 7.7, finish: 14.1 },
+        rhythm: { slope: 0.0084, intercept: 0.251, minimum: 26, maximum: 36.5 },
       },
     },
   };
@@ -1281,7 +1568,7 @@ function rowing(): IScene {
   ): SceneBuild.Performer {
     const seatName = `${station}Seat`;
     return person(station, body, 0, z, 180, [
-      act("sitCarried", { seat: seat("scull", seatName), hold: 0.1 }),
+      act("sitCarried", { seat: seat("scull", seatName), ...SIT_TIMING, hold: 0.1 }),
       act(
         "rideSeated",
         {
@@ -1300,32 +1587,33 @@ function rowing(): IScene {
 
 /** Serve the dish on one cue and bring the spoon's mounted portion to the mouth. */
 function dinner(): IScene {
+  const spoon = { length: 0.15, bowl: 0.04, gripDiameter: 0.0095, mass: 0.04 };
   const table: number = 0.736;
   // Cam faces -Z. Leave the handle out on his right (+X), with the bowl
   // pointing back toward his midline. Draw the scoop along the shaft.
   const ready: IAutoMovieRigidTransform = {
     position: { x: -0.08, y: table + 0.021, z: 0.35 },
-    rotation: AutoMovieCoreQuaternion.multiply(
-      AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(45),
+    rotation: AutoMovieGeometryQuaternion.multiply(
+      AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(45),
       { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
     ),
   };
   const loaded: IAutoMovieRigidTransform = {
     ...ready,
-    position: AutoMovieCoreVector3.add(
+    position: AutoMovieGeometryVector3.add(
       ready.position,
-      AutoMovieCoreQuaternion.rotateVector(ready.rotation, { x: 0, y: 0.03, z: 0 }),
+      AutoMovieGeometryQuaternion.rotateVector(ready.rotation, { x: 0, y: 0.03, z: 0 }),
     ),
   };
   const lifted: IAutoMovieRigidTransform = {
     ...loaded,
     position: { ...loaded.position, y: table + 0.09 },
   };
-  const morsel: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+  const morsel: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
     loaded.position,
-    AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieGeometryQuaternion.rotateVector(
       loaded.rotation,
-      ArchetypeRegistry.build("createSpoon", {}).affordance("face").frame.translation,
+      ArchetypeRegistry.build("createSpoon", spoon).affordance("face").frame.translation,
     ),
   );
   return scene(
@@ -1347,27 +1635,27 @@ function dinner(): IScene {
     "dinner",
     [
       person("ade", "m1", -0.36, -0.58, 0, [
-        act("everydaySit", { seat: seat("seatA"), hold: 0.4 }, { anchor: "dinner-seated" }),
+        act("everydaySit", { seat: seat("seatA"), ...SIT_TIMING, hold: 0.4 }, { anchor: "dinner-seated" }),
         // Turn the near rim toward each seated hand. Square the platter
         // between them for the change of grip.
-        act("pickUp", { prop: "platter", handle: "rightRim", hand: "left" }),
+        act("pickUp", { prop: "platter", handle: "rightRim", hand: "left", lift: 0.08 }),
         act(
           "putDown",
-          { prop: "platter", to: { x: 0, y: table, z: -0.3 }, yaw: 0, hand: "left" },
+          { type: "world", prop: "platter", to: { x: 0, y: table, z: -0.3 }, yaw: 0, hand: "left" },
           { anchor: "dinner-pass" },
         ),
       ]),
       person("ben", "f1", 0.36, -0.58, 0, [
-        act("everydaySit", { seat: seat("seatB"), hold: 0.4 }),
+        act("everydaySit", { seat: seat("seatB"), ...SIT_TIMING, hold: 0.4 }),
         act(
           "pickUp",
-          { prop: "platter", handle: "leftRim", hand: "right" },
+          { prop: "platter", handle: "leftRim", hand: "right", lift: 0.08 },
           { sync: { of: "dinner-pass", event: "release" } },
         ),
-        act("putDown", { prop: "platter", to: { x: 0.1, y: table, z: -0.235 }, yaw: 35, hand: "right" }),
+        act("putDown", { type: "world", prop: "platter", to: { x: 0.1, y: table, z: -0.235 }, yaw: 35, hand: "right" }),
       ]),
       person("cam", "m2", -0.36, 0.63, 180, [
-        act("everydaySit", { seat: seat("seatC"), hold: 0.4 }),
+        act("everydaySit", { seat: seat("seatC"), ...SIT_TIMING, hold: 0.4 }),
         act("pickUp", { prop: "spoon", handle: "grip", hand: "right", lift: 0 }),
         act("scoop", {
           spoon: "spoon",
@@ -1383,17 +1671,37 @@ function dinner(): IScene {
           liftSeconds: 0.55,
           food: { prop: "morsel", point: "face" },
         }),
-        act("handToFace", { kind: "eat", prop: "spoon", point: "face", hand: "right" }),
+        act("handToFace", {
+          approach: 0.4,
+          hold: 0.3,
+          recover: 0.4,
+          hand: "right",
+          region: "mouth",
+          contact: "drink",
+          arrival: "atMouth",
+          prop: "spoon",
+          strokeSeconds: 0.4,
+        }),
       ]),
       person("dee", "f2", 0.36, 0.63, 180, [
-        act("everydaySit", { seat: seat("seatD"), hold: 0.6 }),
-        act("pickUp", { prop: "mug", handle: "handle", use: SceneBuild.DRINK_USE }),
-        act("handToFace", { kind: "drink", prop: "mug", strokeSeconds: 1.71, hold: 0 }),
-        act("putDown", { prop: "mug", to: { x: 0.27, y: table, z: 0.27 } }),
+        act("everydaySit", { seat: seat("seatD"), ...SIT_TIMING, hold: 0.6 }),
+        act("pickUp", { prop: "mug", handle: "handle", hand: "right", lift: 0.08, use: SceneBuild.DRINK_USE }),
+        act("handToFace", {
+          approach: 0.4,
+          hold: 0,
+          recover: 0.4,
+          hand: "right",
+          region: "mouth",
+          contact: "drink",
+          arrival: "atMouth",
+          prop: "mug",
+          strokeSeconds: 1.71,
+        }),
+        act("putDown", { type: "world", prop: "mug", hand: "right", to: { x: 0.27, y: table, z: 0.27 } }),
       ]),
     ],
     [
-      object("table", "createTable", "dining", 0, 0, 0, 0, { height: table, length: 1.2 }),
+      object("table", "createTable", "dining", 0, 0, 0, 0, { height: table, length: 1.2, mass: 34 }),
       object("seatA", "createSeat", "dining", -0.36, -0.61),
       object("seatB", "createSeat", "dining", 0.36, -0.61),
       object("seatC", "createSeat", "dining", -0.36, 0.66, 180),
@@ -1401,12 +1709,14 @@ function dinner(): IScene {
       object("platter", "createTableware", "platter", -0.1, -0.235, -35, table),
       object("plate", "createTableware", "plate", morsel.x, morsel.z, 0, table),
       {
-        ...object("spoon", "createSpoon", undefined, ready.position.x, ready.position.z, 0, ready.position.y),
+        ...object("spoon", "createSpoon", undefined, ready.position.x, ready.position.z, 0, ready.position.y, spoon),
         rotation: ready.rotation,
       },
       object("morsel", "createFoodPortion", "morsel", morsel.x, morsel.z, 0, morsel.y),
-      object("mug", "createDrinkware", "mug", 0.27, 0.27, 0, table),
-      object("lamp", "createLight", "tableLamp", 0.46, 0.02, 0, table),
+      object("mug", "createDrinkware", "mug", 0.27, 0.27, 0, table, {
+        wall: 0.004, handleLoop: 0.052, handleOpening: 0.03, handleDiameter: 0.012, mass: 0.31,
+      }),
+      object("lamp", "createLight", "tableLamp", 0.46, 0.02, 0, table, { mass: 0.81 }),
     ],
   );
 }

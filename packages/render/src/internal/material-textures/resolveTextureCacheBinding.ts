@@ -1,4 +1,4 @@
-import { AutoMovieCoreRenderTexture } from "@automovie/core";
+import { AutoMovieGeometryRenderTexture } from "@automovie/geometry";
 import type { AutoMovieTextureBinding } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -17,7 +17,7 @@ export function resolveTextureCacheBinding(
   binding: AutoMovieTextureBinding,
 ): THREE.Texture {
   assertTextureCacheLive(cache);
-  const asset: string = AutoMovieCoreRenderTexture.bindingAsset(binding);
+  const asset: string = AutoMovieGeometryRenderTexture.bindingAsset(binding);
   const source: THREE.Texture | undefined = cache.sources.get(asset);
   if (source === undefined)
     throw new Error(

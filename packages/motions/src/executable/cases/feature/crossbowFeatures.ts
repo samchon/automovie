@@ -1,17 +1,29 @@
-import {
-  AutoMovieArchetypeArrow,
-  AutoMovieArchetypeStageStockBowProp,
-} from "@automovie/archetypes";
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
-import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
+import { AutoMovieArchetypeStageStockBowProp } from "@automovie/archetypes";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieMotionPerformance,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../../internal/object-affordances/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import { AutoMovieMotionHumanCrossbow } from "../../../templates/siege/AutoMovieMotionHumanCrossbow";
+import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+
+interface ICrossbowStage {
+  bolt?: IAutoMovieModelDeclaration;
+  pickUp?: Pick<AutoMovieMotionHumanHandling.IPickUp, "reach" | "gripClosed">;
+  loadBolt?: Pick<AutoMovieMotionHumanCrossbow.ILoadBolt, "carry" | "placed" | "release" | "setback" | "retreat">;
+  aim?: Omit<AutoMovieMotionHumanCrossbow.IAim, "crossbow">;
+  shoot?: Omit<Extract<AutoMovieMotionHumanCrossbow.IShoot, { bolt?: never }>, "crossbow">;
+  spanStirrup?: Omit<AutoMovieMotionHumanCrossbow.ISpanStirrup, "crossbow">;
+  spanCranequin?: Omit<AutoMovieMotionHumanCrossbow.ISpanCranequin, "crossbow">;
+}
 
 /**
  * A crossbowman takes the crossbow by its grip, brings it to the line of aim
@@ -21,34 +33,49 @@ import type { IMotionFeatureCase } from "./IMotionFeatureCase";
  * from where it rested. A loaded bolt's nock sits on the crossbow's and the
  * hand has let the bolt go.
  */
-export function crossbowFeatures(): readonly IMotionFeatureCase[] {
+export function crossbowFeatures(stage: ICrossbowStage = {}): readonly IMotionFeatureCase[] {
   return [
     {
       name: "crossbow-aim",
+      location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 38, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [crossbow()],
-      composition: held().play({
-        name: "aim",
-        template: AutoMovieMotionHumanCrossbow.aim,
-        params: { crossbow: "crossbow" },
-      }).node,
+      get composition() {
+        return held(stage).play({
+          id: "aim",
+          location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 44, column: 11 },
+          ...AutoMovieMotionHumanCrossbow.aim({
+            ...need(stage.aim, "Crossbow aim needs a goal frame and raise and hold durations."),
+            crossbow: "crossbow",
+          }),
+        });
+      },
       promises: [gripped("aim", "aimed")],
     },
     {
       name: "crossbow-shoot",
+      location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 55, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [crossbow()],
-      composition: held()
-        .play({
-          name: "aim",
-          template: AutoMovieMotionHumanCrossbow.aim,
-          params: { crossbow: "crossbow" },
-        })
-        .play({
-          name: "shoot",
-          template: AutoMovieMotionHumanCrossbow.shoot,
-          params: { crossbow: "crossbow" },
-        }).node,
+      get composition() {
+        return held(stage)
+          .play({
+            id: "aim",
+            location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 62, column: 13 },
+            ...AutoMovieMotionHumanCrossbow.aim({
+              ...need(stage.aim, "Crossbow shoot needs aim goal, raise and hold durations."),
+              crossbow: "crossbow",
+            }),
+          })
+          .play({
+            id: "shoot",
+            location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 70, column: 13 },
+            ...AutoMovieMotionHumanCrossbow.shoot({
+              ...need(stage.shoot, "Crossbow shoot needs goal, recoil frame and press, rise and recover durations."),
+              crossbow: "crossbow",
+            }),
+          });
+      },
       promises: [
         {
           type: "order",
@@ -59,13 +86,19 @@ export function crossbowFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "crossbow-span-stirrup",
+      location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 87, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [standing()],
-      composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "span",
-        template: AutoMovieMotionHumanCrossbow.spanStirrup,
-        params: { crossbow: "crossbow" },
-      }).node,
+      get composition() {
+        return AutoMovieMotionHumanChain.subject("a").play({
+          id: "span",
+          location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 93, column: 11 },
+          ...AutoMovieMotionHumanCrossbow.spanStirrup({
+            ...need(stage.spanStirrup, "Stirrup spanning needs travel, lean and approach, draw and release durations."),
+            crossbow: "crossbow",
+          }),
+        });
+      },
       promises: [
         { type: "order", instants: [at("span", "draw"), at("span", "spanned")] },
         {
@@ -87,13 +120,19 @@ export function crossbowFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "crossbow-span-cranequin",
+      location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 121, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [crossbow()],
-      composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "span",
-        template: AutoMovieMotionHumanCrossbow.spanCranequin,
-        params: { crossbow: "crossbow" },
-      }).node,
+      get composition() {
+        return AutoMovieMotionHumanChain.subject("a").play({
+          id: "span",
+          location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 127, column: 11 },
+          ...AutoMovieMotionHumanCrossbow.spanCranequin({
+            ...need(stage.spanCranequin, "Cranequin spanning needs crank angle and approach, wind and release durations."),
+            crossbow: "crossbow",
+          }),
+        });
+      },
       promises: [
         { type: "order", instants: [at("span", "wind"), at("span", "spanned")] },
         {
@@ -108,13 +147,24 @@ export function crossbowFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "crossbow-load-bolt",
+      location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 148, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
-      props: [crossbow(), bolt()],
+      get props() {
+        return [
+          crossbow(),
+          bolt(need(stage.bolt, "Loading a bolt needs a bolt model declaration with nock and nockGrip sites.")),
+        ];
+      },
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "load",
-        template: AutoMovieMotionHumanCrossbow.loadBolt,
-        params: { crossbow: "crossbow", bolt: "bolt", hand: "right" },
-      }).node,
+        id: "load",
+        location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 158, column: 9 },
+        ...AutoMovieMotionHumanCrossbow.loadBolt({
+          crossbow: "crossbow",
+          bolt: "bolt",
+          hand: "right",
+          ...(stage.loadBolt ?? LOAD_BOLT_TIMING),
+        }),
+      }),
       promises: [
         {
           type: "meet",
@@ -142,7 +192,7 @@ function drawn(action: string): IMotionFeatureCase["promises"][number] {
     point: { type: "site", prop: "crossbow", site: "nock" },
     from: { type: "film", bound: "start" },
     to: at(action, "spanned"),
-    minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+    minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
   };
 }
 
@@ -150,44 +200,54 @@ function drawn(action: string): IMotionFeatureCase["promises"][number] {
  * The crossbow stood on its stirrup before the left foot, the stock upright
  * and the butt at the top, as a crossbowman sets it to span it by the foot.
  */
-function standing(): IAutoMovieMotionHumanProp {
-  return AutoMovieMotionHumanObject.prop(
-    "crossbow",
-    requireArchetypeFixture(
-      AutoMovieArchetypeStageStockBowProp.create({ id: "crossbow" }),
-    ),
-    {
+function standing(): IAutoMovieMotionPerformance.IProp {
+  return AutoMovieMotionHumanObject.prop({
+    id: "crossbow",
+    location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 199, column: 5 },
+    subject: AutoMovieArchetypeStageStockBowProp.create({
+      location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 201, column: 7 },
+      id: "crossbow",
+    }),
+    frame: {
       position: { x: 0.1, y: STOCK, z: 0.35 },
       rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
-      fixed: false,
     },
-  );
+    fixed: false,
+  });
 }
 
 /** A bolt held in the right hand by the grip ahead of its nock. */
-function bolt(): IAutoMovieMotionHumanProp {
+function bolt(subject: IAutoMovieModelDeclaration): IAutoMovieMotionPerformance.IProp {
   return {
-    ...AutoMovieMotionHumanObject.prop(
-      "bolt",
-      requireArchetypeFixture(AutoMovieArchetypeArrow.create({ id: "bolt" })),
-      { at: { x: -0.2, y: 0.9, z: 0.3 }, yaw: 0, fixed: false },
-    ),
+    ...AutoMovieMotionHumanObject.prop({
+      id: "bolt",
+      location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 217, column: 7 },
+      subject,
+      frame: { position: { x: -0.2, y: 0.9, z: 0.3 }, rotation: IDENTITY },
+      fixed: false,
+    }),
     held: { subject: "a", side: "right", site: "nockGrip" },
   };
 }
 
 /** The crossbowman stands and takes the crossbow by its grip in the right hand. */
-function held(): AutoMovieMotionHumanChain {
+function held(stage: ICrossbowStage): AutoMovieMotionHumanChainCore {
   return AutoMovieMotionHumanChain.subject("a")
     .play({
-      name: "stand",
-      template: AutoMovieMotionHumanEveryday.stand,
-      params: { hold: 0.3 },
+      id: "stand",
+      location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 231, column: 7 },
+      ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
     })
     .play({
-      name: "pickUp",
-      template: AutoMovieMotionHumanHandling.pickUp,
-      params: { prop: "crossbow", handle: "grip", hand: "right", lift: 0 },
+      id: "pickUp",
+      location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 236, column: 7 },
+      ...AutoMovieMotionHumanHandling.pickUp({
+        prop: "crossbow",
+        handle: "grip",
+        hand: "right",
+        lift: 0,
+        ...(stage.pickUp ?? PICK_UP_TIMING),
+      }),
     });
 }
 
@@ -214,13 +274,22 @@ function at(action: string, event: string): IMotionFeatureCase.IEvent {
 /** The butt's height, metres, at which the upright stock stands on the floor. */
 const STOCK: number = 0.92;
 
+const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+
+const PICK_UP_TIMING = { reach: 0.35, gripClosed: 0 } as const;
+
+const LOAD_BOLT_TIMING = { carry: 0.45, placed: 0.16, release: 0.35, setback: 0.04, retreat: 0.04 } as const;
+
 /** A stock bow lying at the right hand's reach. */
-function crossbow(): IAutoMovieMotionHumanProp {
-  return AutoMovieMotionHumanObject.prop(
-    "crossbow",
-    requireArchetypeFixture(
-      AutoMovieArchetypeStageStockBowProp.create({ id: "crossbow" }),
-    ),
-    { at: { x: -0.2, y: 0.9, z: 0.1 }, yaw: 0, fixed: false },
-  );
+function crossbow(): IAutoMovieMotionPerformance.IProp {
+  return AutoMovieMotionHumanObject.prop({
+    id: "crossbow",
+    location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 271, column: 5 },
+    subject: AutoMovieArchetypeStageStockBowProp.create({
+      location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 273, column: 7 },
+      id: "crossbow",
+    }),
+    frame: { position: { x: -0.2, y: 0.9, z: 0.1 }, rotation: IDENTITY },
+    fixed: false,
+  });
 }

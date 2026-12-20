@@ -1,5 +1,4 @@
-import { AutoMovieCoreCollision } from "@automovie/core";
-import type {
+import type { IAutoMovieCompilerInspection,
   IAutoMoviePlacedContinuity,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -13,9 +12,10 @@ import { checked } from "./checked";
  */
 export function measureContinuity(
   input: IAutoMoviePlacedContinuity.IProps,
+  inspection: IAutoMovieCompilerInspection,
 ): IPlacedObligation {
   const result: IAutoMoviePlacedContinuity.IResult =
-    AutoMovieCoreCollision.measurePlacedContinuity(input);
+    inspection.continuity(input);
   const measured = result.value;
   if (measured.type === "unsupported")
     return {

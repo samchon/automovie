@@ -1,4 +1,4 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -51,8 +51,8 @@ export function prepareContactTrack(baked: Pick<ITake, "track" | "figures" | "pr
       const parent = parents.get(bone);
       return {
         bone,
-        index: AutoMovieCoreBoneIndex[bone],
-        parent: parent === undefined || parent === null ? null : AutoMovieCoreBoneIndex[parent],
+        index: AutoMovieGeometryBoneIndex[bone],
+        parent: parent === undefined || parent === null ? null : AutoMovieGeometryBoneIndex[parent],
         offset: track.offsets[group]! + i * SceneTrack.STRIDE,
       };
     });
@@ -69,8 +69,8 @@ export function prepareContactTrack(baked: Pick<ITake, "track" | "figures" | "pr
       }
       for (const { index, parent } of demanded)
         if (parent !== null)
-          pose[index]!.localRotation = AutoMovieCoreQuaternion.multiply(
-            AutoMovieCoreQuaternion.inverse(pose[parent]!.worldRotation),
+          pose[index]!.localRotation = AutoMovieGeometryQuaternion.multiply(
+            AutoMovieGeometryQuaternion.inverse(pose[parent]!.worldRotation),
             pose[index]!.worldRotation,
           );
       for (const { index } of extra) delete pose[index];

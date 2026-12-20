@@ -1,4 +1,4 @@
-import { AutoMovieCoreViewJointedPath } from "@automovie/core";
+import { AutoMovieGeometryViewJointedPath } from "@automovie/geometry";
 import type { IAutoMovieViewJointedPath } from "@automovie/interface";
 
 import type { AutoMovieHumanPathRuns } from "../../../generation/body/surface/AutoMovieHumanPathRuns";
@@ -11,7 +11,7 @@ export function humanPathRunsJoints(
   centres: readonly AutoMovieHumanPathRuns.V3[],
   halves: readonly number[],
 ): number[] {
-  const pathResult = AutoMovieCoreViewJointedPath.prepare(
+  const pathResult = AutoMovieGeometryViewJointedPath.prepare(
     centres.map((c: AutoMovieHumanPathRuns.V3): [number, number, number] => [
       c[0]!,
       c[1]!,

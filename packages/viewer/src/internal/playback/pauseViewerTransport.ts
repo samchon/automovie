@@ -8,5 +8,7 @@ export function pauseViewerTransport(
 ): void {
   state.generation++;
   transport.playing = false;
+  state.compiler?.close();
+  delete state.compiler;
   state.options.audio?.pause();
 }

@@ -33,7 +33,7 @@ export function declareSculler(
   at: number,
   oarLength: number,
 ): Pick<
-  IAutoMovieModelDeclaration<Affordance>,
+  IAutoMovieModelDeclaration<Affordance, AutoMovieArchetypeDoubleScull.Dimension>,
   "parts" | "connections" | "joints" | "sites"
 > {
   const { y: top, depth, width, travel } = DOUBLE_SCULL_SEAT;

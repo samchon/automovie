@@ -1,7 +1,3 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { HORSE_BANDS } from "../equine-animation-data/HORSE_BANDS";
-import { DIFFERENCE } from "../model-laws/DIFFERENCE";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
 import { EQUINE_SADDLE_TREE_STOCK } from "./EQUINE_SADDLE_TREE_STOCK";
 import { EQUINE_SADDLE_TREE_WIDTHS } from "./EQUINE_SADDLE_TREE_WIDTHS";
@@ -15,42 +11,29 @@ import { placeEquineBeside } from "./placeEquineBeside";
 
 /**
  * The riding saddle with its two stirrups and the reins.
- *
- * @param trick Whether the pommel carries a trick saddle's outer grips.
  */
 export function declareEquineSaddle(
-  props: IEquineTackProps,
-  trick: boolean,
+  d: IEquineTackProps<"saddle" | "both" | "double" | "trick">,
 ): IEquineTackForm[] {
-  const { d } = props;
   const { deck } = EQUINE_SADDLE_TREE_STOCK;
   // The stirrup bars, ahead of the saddle's middle.
   const bar: number = 0.05;
-  const cheek: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.75, powers: { deck: 1 } }] },
-    { deck },
-  );
-  const tread: number = AutoMovieCoreModelCompiler.derive(DIFFERENCE, {
-    a: deck,
-    b: d.stirrupDrop,
-  });
+  const cheek: number = 0.75 * deck;
+  const tread: number = deck - d.stirrupDrop;
   return [
-    declareEquineSaddleTree(props, bar, trick),
+    declareEquineSaddleTree(d, bar),
     ...EQUINE_HARNESS_SIDES.map(([side, sign]) =>
       declareEquineStirrup({
         side,
         bar: (ahead) =>
-          placeEquineBack({
-            x: AutoMovieCoreModelCompiler.derive(
-              { terms: [{ factor: 0.5, powers: { sign: 1, twist: 1 } }] },
-              { sign, twist: EQUINE_SADDLE_TREE_WIDTHS.twist },
-            ),
+          placeEquineBack(d.saddleBehind, {
+            x: sign * EQUINE_SADDLE_TREE_WIDTHS.twist / 2,
             y: cheek,
             z: ahead,
           }),
         tread: (ahead) =>
           placeEquineBeside(
-            placeEquineBack({
+            placeEquineBack(d.saddleBehind, {
               y: tread,
               z: ahead,
             }),
@@ -60,13 +43,10 @@ export function declareEquineSaddle(
         ahead: bar,
         width: d.stirrupWidth,
         drop: d.stirrupDrop,
-        leathers: [
-          HORSE_BANDS.stirrupDrop.minimum,
-          HORSE_BANDS.stirrupDrop.maximum,
-        ],
+        letOut: d.letOut, takeUp: d.takeUp, swing: d.swing, segments: d.segments,
         color: "#4a3324",
       }),
     ),
-    declareEquineReins(props),
+    declareEquineReins(d),
   ];
 }

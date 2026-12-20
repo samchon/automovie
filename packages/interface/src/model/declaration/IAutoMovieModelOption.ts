@@ -1,6 +1,9 @@
 import type { IAutoMovieModelBand } from "./IAutoMovieModelBand";
 import type { IAutoMovieModelChoice } from "./IAutoMovieModelChoice";
+import type { IAutoMovieModelDeclaration } from "./IAutoMovieModelDeclaration";
+import type { IAutoMovieModelFigures } from "./IAutoMovieModelFigures";
 import type { IAutoMovieModelLaw } from "./IAutoMovieModelLaw";
+import type { IAutoMovieModelLimit } from "./IAutoMovieModelLimit";
 
 /**
  * What one option of a choice fixes, opens and offers next.
@@ -8,6 +11,17 @@ import type { IAutoMovieModelLaw } from "./IAutoMovieModelLaw";
  * @template Dimension The family's dimensions.
  */
 export interface IAutoMovieModelOption<Dimension extends string = string> {
+  /**
+   * Measurements the author supplies only for this option.
+   *
+   * Leave them out of other candidates. Refuse conflicting authored values
+   * for the same dimension along the selected path.
+   */
+  fixed?: Readonly<Partial<Record<Dimension, number | undefined>>>;
+
+  /** Additional bounds and required measurements of this option alone. */
+  limits?: Readonly<Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>>;
+
   /**
    * Dimensions this catalogue entry fixes, in their declared units. They win
    * over every band, and an author value for one of them is refused.
@@ -18,7 +32,7 @@ export interface IAutoMovieModelOption<Dimension extends string = string> {
    * Dimensions only this option has, or ranges that replace the shared ones. An
    * author value for a dimension that only another option has is refused.
    */
-  bands?: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>;
+  bands?: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelFigures<Dimension>>>>;
 
   /**
    * Ranges this option allows within those that stand once every option is
@@ -29,7 +43,12 @@ export interface IAutoMovieModelOption<Dimension extends string = string> {
   narrows?: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>;
 
   /** Laws of this option's own, as a species' mass; they replace shared ones. */
-  laws?: Readonly<Partial<Record<Dimension, IAutoMovieModelLaw<Dimension>>>>;
+  laws?: Readonly<Partial<Record<
+    Dimension,
+    | IAutoMovieModelLaw<Dimension>
+    | IAutoMovieModelDeclaration.IArithmetic<Dimension>
+    | IAutoMovieModelDeclaration.IMeasure<Dimension>
+  >>>;
 
   /** Choices that exist only under this option, by axis. */
   choices?: Readonly<Record<string, IAutoMovieModelChoice<Dimension>>>;

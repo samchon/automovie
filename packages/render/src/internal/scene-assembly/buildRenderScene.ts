@@ -3,7 +3,7 @@ import type { IAutoMovieRenderSceneObject } from "../../scene/assembly/IAutoMovi
 import { buildScene as buildSceneImplementation } from "./buildScene";
 
 /**
- * Build a `three.js` scene from an {@link IAutoMovieScene}.
+ * Build a `three.js` scene from a {@link IAutoMovieSceneDisplay}.
  *
  * `getModelObject` resolves a node's `model` id to a built
  * {@link IAutoMovieRenderModelObject}. If the same model id appears in

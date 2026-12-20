@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanWeb,
@@ -66,17 +66,17 @@ export function humanWebSurfaceOf(
     share: number,
   ): AutoMovieVector3Tuple {
     const theta: number = Math.asin(Math.min(1, Math.max(-1, share)));
-    return AutoMovieCoreSolidVector.add(
-      AutoMovieCoreSolidVector.scale(
-        AutoMovieCoreSolidVector.add(web.A, web.B),
+    return AutoMovieGeometrySolidVector.add(
+      AutoMovieGeometrySolidVector.scale(
+        AutoMovieGeometrySolidVector.add(web.A, web.B),
         0.5,
       ),
-      AutoMovieCoreSolidVector.add(
-        AutoMovieCoreSolidVector.scale(
+      AutoMovieGeometrySolidVector.add(
+        AutoMovieGeometrySolidVector.scale(
           web.xi,
           side * web.rho * Math.cos(theta),
         ),
-        AutoMovieCoreSolidVector.scale(web.ea, web.rho * Math.sin(theta)),
+        AutoMovieGeometrySolidVector.scale(web.ea, web.rho * Math.sin(theta)),
       ),
     );
   }
@@ -98,29 +98,29 @@ export function humanWebSurfaceOf(
       const u: number = Math.sqrt(Math.max(0, (h + x) / 2));
       const v: number =
         Math.sign(col.side) * Math.sqrt(Math.max(0, (h - x) / 2));
-      return AutoMovieCoreSolidVector.add(
-        AutoMovieCoreSolidVector.sub(own.own(col.web.rho * u * u), col.web.S),
+      return AutoMovieGeometrySolidVector.add(
+        AutoMovieGeometrySolidVector.sub(own.own(col.web.rho * u * u), col.web.S),
         lip(col.web, Math.sign(v) || col.side, 1 - v * v),
       );
     }
     const top: number = levelOf(0, own, col.web);
     const bottom: number = levelOf(rows, own, col.web);
-    const topOffset: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+    const topOffset: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
       col.p,
       at(top),
     );
-    const bottomOffset: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+    const bottomOffset: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
       col.q,
       at(bottom),
     );
     return (r: number): AutoMovieVector3Tuple => {
       const x: number = levelOf(r, own, col.web);
       const f: number = (x - top) / (bottom - top);
-      return AutoMovieCoreSolidVector.add(
+      return AutoMovieGeometrySolidVector.add(
         at(x),
-        AutoMovieCoreSolidVector.add(
-          AutoMovieCoreSolidVector.scale(topOffset, 1 - f),
-          AutoMovieCoreSolidVector.scale(bottomOffset, f),
+        AutoMovieGeometrySolidVector.add(
+          AutoMovieGeometrySolidVector.scale(topOffset, 1 - f),
+          AutoMovieGeometrySolidVector.scale(bottomOffset, f),
         ),
       );
     };
@@ -133,8 +133,8 @@ export function humanWebSurfaceOf(
   ): (
     r: number,
   ) => AutoMovieVector3Tuple {
-    const L: number = AutoMovieCoreSolidVector.norm(
-      AutoMovieCoreSolidVector.sub(col.q, col.p),
+    const L: number = AutoMovieGeometrySolidVector.norm(
+      AutoMovieGeometrySolidVector.sub(col.q, col.p),
     );
     // The quintic Hermite between the two pieces' copied jets at the
     // column's own speed L: it meets the parent's ring and the child's
@@ -152,8 +152,8 @@ export function humanWebSurfaceOf(
         ) as AutoMovieVector3Tuple,
       col.o,
     );
-    const total: number = AutoMovieCoreSolidVector.dot(
-      AutoMovieCoreSolidVector.sub(col.q, col.p),
+    const total: number = AutoMovieGeometrySolidVector.dot(
+      AutoMovieGeometrySolidVector.sub(col.q, col.p),
       col.o,
     );
     const crest: number = Math.min(col.rho, (total * crestRow) / rows);

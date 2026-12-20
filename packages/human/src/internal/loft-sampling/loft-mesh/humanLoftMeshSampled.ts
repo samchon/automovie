@@ -1,4 +1,4 @@
-import { AutoMovieCoreLoftChain } from "@automovie/core";
+import { AutoMovieGeometryLoftChain } from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanLoftMesh,
@@ -26,8 +26,8 @@ export function humanLoftMeshSampled(
     (_: unknown, k: number): number => (2 * Math.PI * k) / phases,
   );
   for (let row: number = 0; row < stations.length; row++) {
-    const ring: ReturnType<typeof AutoMovieCoreLoftChain.ring> =
-      AutoMovieCoreLoftChain.ring(chain, stations[row]!, around);
+    const ring: ReturnType<typeof AutoMovieGeometryLoftChain.ring> =
+      AutoMovieGeometryLoftChain.ring(chain, stations[row]!, around);
     if (ring.warnings !== undefined) warnings.push(...ring.warnings);
     if (!ring.success)
       return { success: false, value: mesh, errors: ring.errors, warnings };

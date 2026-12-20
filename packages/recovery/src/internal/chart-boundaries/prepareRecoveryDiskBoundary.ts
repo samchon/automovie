@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath, AutoMovieCoreText } from "@automovie/core";
+import { AutoMovieGeometryMath, AutoMovieGeometryText } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieBinary64Dyadic,
@@ -70,7 +70,7 @@ export function prepareRecoveryDiskBoundary(
   );
   const alphabet: Map<string, number> = new Map(
     [...new Set(words)]
-      .sort(AutoMovieCoreText.compareCodeUnits)
+      .sort(AutoMovieGeometryText.compareCodeUnits)
       .map((key: string, i: number): [string, number] => [key, i]),
   );
   let ranks: number[] = words.map((key: string): number => alphabet.get(key)!);
@@ -132,7 +132,7 @@ export function prepareRecoveryDiskBoundary(
   // are the unsigned ones.
   const parts: IAutoMovieBinary64Dyadic[] = lengths.map(
     (length: number): IAutoMovieBinary64Dyadic =>
-      AutoMovieCoreMath.decomposeFiniteBinary64(length),
+      AutoMovieGeometryMath.decomposeFiniteBinary64(length),
   ),
     exponent: number = parts.reduce(
       (minimum: number, part: IAutoMovieBinary64Dyadic): number =>

@@ -19,7 +19,8 @@ export function createLintConfig(
     { type: "test", pattern: "packages/*/src/**/*.test.tsx" },
     { type: "test", pattern: "packages/*/src/internal/test/**" },
     { type: "test", pattern: "packages/*/test/integration/**" },
-    { type: "package", pattern: "packages/*/src/**", entry: "*/src/index.ts" },
+    // Build tools and source share one package. Other packages enter through its root.
+    { type: "package", pattern: "packages/*/**", entry: "*/src/index.ts" },
     { type: "test", pattern: "test/**" },
     { type: "website", pattern: "website/**" },
   ];
@@ -103,24 +104,24 @@ export function createLintConfig(
                 selector:
                   'CallExpression[callee.object.name="Math"][callee.property.name="pow"]',
                 message:
-                  "Use AutoMovieCoreMath.pow (or powBinary64 inside @automovie/core) instead of host Math.pow.",
+                  "Use AutoMovieGeometryMath.pow (or powBinary64 inside @automovie/geometry) instead of host Math.pow.",
               },
               {
                 selector:
                   'CallExpression[callee.object.name="Math"][callee.property.value="pow"]',
                 message:
-                  "Use AutoMovieCoreMath.pow (or powBinary64 inside @automovie/core) instead of host Math.pow.",
+                  "Use AutoMovieGeometryMath.pow (or powBinary64 inside @automovie/geometry) instead of host Math.pow.",
               },
               {
                 selector:
                   'BinaryExpression[operator="**"]:not([right.type="NumericLiteral"][right.value=2]):not([right.type="BigIntLiteral"]):not([left.type="BigIntLiteral"])',
                 message:
-                  "Use AutoMovieCoreMath.pow (or powBinary64 inside @automovie/core) for non-square exponentiation.",
+                  "Use AutoMovieGeometryMath.pow (or powBinary64 inside @automovie/geometry) for non-square exponentiation.",
               },
               {
                 selector: 'BinaryExpression[operator="**="]',
                 message:
-                  "Use AutoMovieCoreMath.pow (or powBinary64 inside @automovie/core) instead of **=.",
+                  "Use AutoMovieGeometryMath.pow (or powBinary64 inside @automovie/geometry) instead of **=.",
               },
             ],
           }

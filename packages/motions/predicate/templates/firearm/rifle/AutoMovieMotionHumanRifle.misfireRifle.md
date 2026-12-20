@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Composes the failed trigger press with a barrel dip and no recoil through the layered action; the compiler solves the rifle and arms.
+Composes `press`, `misfire` and `held` phases through `rangedPlay` and `wield`, dipping the rifle bore to `misfire.goal` at `misfire` and returning to `goal` while keeping both hands on the rifle and emitting no projectile launch.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Delegates to fail, which writes literal press 0.12 and misfire 0.36 plus hold durations with misfire and aim lay stages, without computing rifle motion.
+Binds authored `press`, `misfire.goal`, `misfire.recover`, `hold`, `goal`, `yaw` and optional `foreEnd` site into declaration nodes without computing cap failure rates or dip geometry.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanRifle.misfireRifle: Composes the failed trigger press with a barrel dip and no recoil through the layered action; the compiler solves the rifle and arms. It promises a failed press on the shouldered rifle with the rifle kept in both hands. The feature case `rifle-misfire` in `packages/motions/src/executable/cases/feature/rifleFeatures.ts` picks a percussion rifle up by its `grip` in the right hand, presents it and misfires, and requires the presentation's `presented` before `misfire` and the left hand gripping the rifle at `misfire`; it does not measure the barrel's dip or the absence of recoil.
+The runtime case `fireRifle and misfireRifle keep both hands on the shouldered rifle` in `packages/motions/src/templates/firearm/rifle/AutoMovieMotionHumanRifle.test.ts` compiles `AutoMovieMotionHumanRifle.misfireRifle` after `presentRifle` through `AutoMovieCompiler` and verifies `presented < misfire` with retained left-hand support grip.

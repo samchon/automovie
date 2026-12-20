@@ -1,7 +1,7 @@
 import {
-  AutoMovieCoreBernsteinAlgebra64,
-  AutoMovieCoreMath,
-} from "@automovie/core";
+  AutoMovieGeometryBernsteinAlgebra64,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieCompactCurveApproximation,
@@ -228,7 +228,7 @@ export function approximateRecoveryCompactCurve(
       const basis: number[] = Array.from(
         { length: degree + 1 },
         (_x: unknown, k: number): number =>
-          AutoMovieCoreBernsteinAlgebra64.choose(degree, k) *
+          AutoMovieGeometryBernsteinAlgebra64.choose(degree, k) *
           local ** k *
           (1 - local) ** (degree - k),
       );
@@ -253,7 +253,7 @@ export function approximateRecoveryCompactCurve(
     }
     let decomposition: IAutoMovieSingularDecomposition;
     try {
-      decomposition = AutoMovieCoreMath.decomposeSingularMatrix(rows, {
+      decomposition = AutoMovieGeometryMath.decomposeSingularMatrix(rows, {
         maxEntries: Math.max(rows.length * width, width * width),
         maxSweeps: 40,
         orthogonalityTolerance: 128 * Number.EPSILON,

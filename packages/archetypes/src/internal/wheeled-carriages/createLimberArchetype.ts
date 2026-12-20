@@ -1,4 +1,4 @@
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import type { AutoMovieArchetypeLimber } from "../../models/vehicles/land/AutoMovieArchetypeLimber";
 import { declareBars } from "../vehicle-structures/declareBars";
@@ -11,41 +11,33 @@ import { placeCart } from "./placeCart";
 
 /** Two-wheeled towing limber. */
 export function createLimberArchetype(
-  params: Omit<AutoMovieArchetypeCart.IParams, "kind"> = {},
+  params: Omit<AutoMovieArchetypeCart.IParams, "kind">,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeLimber.Affordance,
-  AutoMovieArchetypeLimber.Dimension
+  AutoMovieArchetypeCart.Dimension
 > {
-  const dimensions = drawCart("limber", params, seed);
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareCart(
-      dimensions.value,
-      params.id,
-      declareLimber(
-        dimensions.value.values as Readonly<
-          Record<AutoMovieArchetypeCart.Dimension, number>
-        >,
-      ),
-    ),
-  );
+  return declareCart("limber", params, drawCart("limber", params, seed), declareLimber());
 }
 
 /**
  * A frame on one axle carrying the ammunition chest, with a pole ahead and the
  * pintle hook behind.
  */
-function declareLimber(
-  d: Readonly<Record<AutoMovieArchetypeCart.Dimension, number>>,
-): ICartForm[] {
+function declareLimber(): ICartForm[] {
+  const d = {
+    length: { dimension: "length" },
+    poleLength: { dimension: "poleLength" },
+    track: { dimension: "track" },
+    wheelDiameter: { dimension: "wheelDiameter" },
+  } as const;
   const { rear, chest, board, pintle } = AutoMovieArchetypeCart.LIMBER;
-  const radius: number = 0.5 * d.wheelDiameter;
+  const radius = { operator: "*", left: 0.5, right: d.wheelDiameter } as const;
   // The chest's outside, its boards included, sits on the frame.
   const width: number = chest.length + 2 * board;
   const depth: number = chest.width + 2 * board;
   const paint = { color: AutoMovieArchetypeCart.COLORS.paint };
-  const { parts, connections } = declareBoxes([
+  const { parts, connections } = declareBoxes<AutoMovieArchetypeCart.Dimension>([
     {
       id: "frame",
       size: [0.5, 0.08, d.length],
@@ -79,7 +71,7 @@ function declareLimber(
     {
       parts: [
         ...parts,
-        ...declareBars([
+        ...declareBars<AutoMovieArchetypeCart.Dimension>([
           {
             id: "pole",
             radius: 0.04,

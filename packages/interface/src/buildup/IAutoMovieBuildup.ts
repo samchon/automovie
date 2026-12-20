@@ -9,8 +9,8 @@ import type { IAutoMovieBuildupState } from "./IAutoMovieBuildupState";
  * Stages form a line in time order, not a graph; a plan with independent
  * branches is linearized by its producer, as `designLineageBuildup` does. A
  * part is present once stage `i` completes when it enters at or before `i` and
- * does not leave at or before `i`. `AutoMovieCoreBuildup.resolve` produces
- * the answer.
+ * does not leave at or before `i`. Prepare the stage reader with
+ * `compiler.film.buildup`.
  */
 export interface IAutoMovieBuildup {
   /** Every stage, in the order the stages complete; ids are unique. */

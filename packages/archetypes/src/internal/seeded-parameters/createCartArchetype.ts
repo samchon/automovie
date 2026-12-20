@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import { createCarriageArchetype } from "../wheeled-carriages/createCarriageArchetype";
 import { createChariotArchetype } from "../wheeled-carriages/createChariotArchetype";
@@ -8,8 +8,6 @@ import { createRickshawArchetype } from "../wheeled-carriages/createRickshawArch
 import { createShoppingTrolleyArchetype } from "../wheeled-carriages/createShoppingTrolleyArchetype";
 import { createWagonArchetype } from "../wheeled-carriages/createWagonArchetype";
 import { createWheelbarrowArchetype } from "../wheeled-carriages/createWheelbarrowArchetype";
-import { createArchetypeError } from "./createArchetypeError";
-import { refusedArchetypeConstruction } from "./refusedArchetypeConstruction";
 
 /**
  * A wheeled load carrier, pushed by hand or drawn: a shopping trolley, a
@@ -19,14 +17,11 @@ import { refusedArchetypeConstruction } from "./refusedArchetypeConstruction";
 export function createCartArchetype(
   params: AutoMovieArchetypeCart.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeCart.Affordance,
   AutoMovieArchetypeCart.Dimension
 > {
   const kind: AutoMovieArchetypeCart.Kind = params.kind;
-  // The selected producer validates its options from the saved parameter union.
-  // The saved input spans every variant, so each variant narrows its own kind
-  // and model against the lists it makes before it draws.
   switch (kind) {
     case "trolley":
       return createShoppingTrolleyArchetype(params, seed);
@@ -45,15 +40,4 @@ export function createCartArchetype(
     case "carriage":
       return createCarriageArchetype(params, seed);
   }
-  return refusedArchetypeConstruction([
-    createArchetypeError({
-      kind: "parameter",
-      archetype: "cart",
-      axis: "kind",
-      value: kind,
-      feasible: { kind: "alternatives", values: AutoMovieArchetypeCart.KINDS },
-      reason: "the cart family has no such kind",
-      fix: "select a documented wheeled carrier kind",
-    }),
-  ]);
 }

@@ -1,5 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
-
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieHumanNativeRadialContact } from "../../../generation/body/surface/AutoMovieHumanNativeRadialContact";
 import type { IHumanNativeRadialContactChart } from "./IHumanNativeRadialContactChart";
 
@@ -60,8 +59,8 @@ export function humanNativeRadialContactSeed(
   // Both ends lie in the host domain; an interior point outside it has no
   // sign, which stops the engine root and refuses the seed.
   function refine(low: number, high: number): number {
-    const found: ReturnType<typeof AutoMovieCoreMath.bracketedRootSearch> =
-      AutoMovieCoreMath.bracketedRootSearch(
+    const found: ReturnType<typeof AutoMovieGeometryMath.bracketedRootSearch> =
+      AutoMovieGeometryMath.bracketedRootSearch(
         inside,
         low,
         high,

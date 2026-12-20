@@ -1,5 +1,3 @@
-/**
- * Oaks' crown base, read in a study of European oaks, applied to white oak.
- */
+/** The two central live crown classes cover 95.7% of recorded white oak basal area. */
 export const TREE_CROWN: string =
-  "Spiecker 2021, Annals of Forest Research 64(1), Table 1: the crown base (lowest living primary branch) at 60 % and 50 % of the tree's height at harvest for 1.5 and 2.0 mm of annual radial increment, over 1,300 measured pedunculate and sessile oaks (https://www.afrjournal.org/index.php/afr/article/viewFile/2207/1148), applied to white oak";
+  "USDA Forest Service, Allegheny National Forest 1998–2001 FHM, Table 4, p. 23, white oak: live crown ratios 25–49.9% and 50–74.9% account for 40.9% and 54.8% of basal area. Crown base is the complement. https://research.fs.usda.gov/download/treesearch/21810.pdf";

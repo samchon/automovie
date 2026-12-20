@@ -1,37 +1,27 @@
 import { SWORD_MODELS } from "../blade-geometry/SWORD_MODELS";
 import type { IHolsterBlades } from "./IHolsterBlades";
-import { fitHolsterToBladeKind } from "./fitHolsterToBladeKind";
 import { fitHolsterToSword } from "./fitHolsterToSword";
 
 /**
- * The blades of `createHolster` by kind, the default first, each made with
- * Wulflund's fit: a read sword's figures whole, or a kind's blade bands moved
- * out, provisional where the blade's are.
+ * Cited blade-carrier bands by kind, built with Wulflund's fit on primary
+ * maker sword measurements. Blade profiles without non-provisional sword bands
+ * leave length and width empty and require explicit measurements.
  */
 export const HOLSTER_BLADES: Readonly<IHolsterBlades> = {
   scabbard: {
-    crecy: fitHolsterToSword(
-      "Crecy",
-      SWORD_MODELS.longsword!.crecy!,
-    ),
-    regent: fitHolsterToSword(
-      "Regent",
-      SWORD_MODELS.longsword!.regent!,
-    ),
-    knight: fitHolsterToSword(
-      "Knight",
-      SWORD_MODELS.armingSword!.knight!,
-    ),
+    crecy: fitHolsterToSword("Crecy", SWORD_MODELS.longsword!.crecy!),
+    regent: fitHolsterToSword("Regent", SWORD_MODELS.longsword!.regent!),
+    knight: fitHolsterToSword("Knight", SWORD_MODELS.armingSword!.knight!),
     poitiers: fitHolsterToSword(
       "Poitiers",
       SWORD_MODELS.armingSword!.poitiers!,
     ),
-    sabre: fitHolsterToBladeKind("sabre"),
-    katana: fitHolsterToBladeKind("katana"),
-    rapier: fitHolsterToBladeKind("rapier"),
+    sabre: {},
+    katana: {},
+    rapier: {},
   },
   sheath: {
-    dagger: fitHolsterToBladeKind("dagger"),
-    knife: fitHolsterToBladeKind("knife"),
+    dagger: {},
+    knife: {},
   },
 };

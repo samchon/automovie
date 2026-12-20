@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Composes returning the firearm in hand to its authored holster target through the handling template's put-down; the compiler solves the placement and release.
+Delegates directly to `AutoMovieMotionHumanHandling.putDown` to seat the held handgun onto its authored bone, socket or world holster destination and release the shooting grip under the play name `"holster"`.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Forwards the authored context unchanged to AutoMovieMotionHumanHandling.putDown, constructing no holster target or motion.
+Spreads the authored `IPutDown` declaration unchanged into `AutoMovieMotionHumanHandling.putDown` without inspecting bone frames, computing holster offsets or timing finger opening.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanFirearm.holster: Composes returning the firearm in hand to its authored holster target through the handling template's put-down; the compiler solves the placement and release. It promises the firearm in hand put in its holster and let go. The feature case `firearm-holster` in `packages/motions/src/executable/cases/feature/firearmFeatures.ts` holsters a pistol held by its grip onto the `hips` bone beside the right hip, and requires the right hand gripping it at the film start and not at the film end.
+The runtime case `holster seats the pistol on the hip and releases the grip` in `packages/motions/src/templates/firearm/AutoMovieMotionHumanFirearm.test.ts` compiles `AutoMovieMotionHumanFirearm.holster` through `AutoMovieCompiler` and checks released right-hand grip and hip custody on `gun`.

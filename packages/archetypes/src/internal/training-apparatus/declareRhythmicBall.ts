@@ -1,31 +1,25 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRhythmicBall } from "../../models/gym/AutoMovieArchetypeRhythmicBall";
 
 /** A rubber sphere resting on the floor, carried on a palm under it. */
 export function declareRhythmicBall(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeRhythmicBall.Dimension>,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeRhythmicBall.Dimension>,
+  params: AutoMovieArchetypeRhythmicBall.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeRhythmicBall.Affordance,
   AutoMovieArchetypeRhythmicBall.Dimension
 > {
-  const values = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeRhythmicBall.Dimension, number>
-  >;
-  const { diameter, mass } = values;
-  const radius: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1 / 2, powers: { diameter: 1 } }] },
-    values,
-  );
+  const diameter = { dimension: "diameter" } as const;
+  const mass = { dimension: "mass" } as const;
+  const radius = { operator: "*", left: 0.5, right: diameter } as const;
   return {
-    id,
+    type: "model", location: params.location, id: params.id ?? "rhythmicBall",
     name: "rhythmic gymnastics ball",
-    dimensions,
+    draw,
     parts: [
       {
         id: "ball",

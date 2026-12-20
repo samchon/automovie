@@ -1,4 +1,8 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { createStageBayonetArchetype } from "../../internal/stage-prop-geometry/createStageBayonetArchetype";
 
 /** Public operations for Auto Movie Archetype Stage Bayonet. */
@@ -18,8 +22,8 @@ export namespace AutoMovieArchetypeStageBayonet {
    * @returns The inert model and its contact frames, metres.
    */
   export function create(
-    params: AutoMovieArchetypeStageBayonet.IParams | undefined = undefined,
-  ): AutoMovieArchetype.IConstruction<
+    params: AutoMovieArchetypeStageBayonet.IParams,
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeStageBayonet.Affordance,
     AutoMovieArchetypeStageBayonet.Dimension
   > {
@@ -46,6 +50,9 @@ export namespace AutoMovieArchetypeStageBayonet {
 
   /** The scene id. */
   export interface IParams {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
     /** The model's id, unique in a scene; `stageBayonet` when absent. */
     id?: string;
   }

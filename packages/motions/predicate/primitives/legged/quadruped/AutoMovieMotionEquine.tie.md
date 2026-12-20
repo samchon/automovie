@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Returns a hitch movement declaring the authored halter-hitch rope passes with start and end times; the compiler schedules and solves the rope passes.
+Declare the four halter crossings and optional bight lock with a duration per pass.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Writes the fixed pass descriptors in order with the authored start and the authored or cited pass duration; AutoMovieMotionCompiler.hitch lays each pass window, so the primitive computes no time and solves no rope geometry or contact.
+The primitive supplies authored values and symbolic targets. The compiler resolves the movement at film time.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionEquine.tie: Returns a hitch movement declaring the authored halter-hitch rope passes with start and end times; the compiler schedules and solves the rope passes. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquine.test.ts` ("equine act tie declares a locked halter hitch with the authored passes") exercises `AutoMovieMotionEquine.tie` directly and asserts that equine act tie declares a locked halter hitch with the authored passes.
+`AutoMovieMotionEquine.test.ts` checks the five crossing times and requests the motion. Execution is pending.

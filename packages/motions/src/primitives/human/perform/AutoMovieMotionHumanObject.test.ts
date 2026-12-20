@@ -1,104 +1,183 @@
-import { AutoMovieArchetypeHammer, AutoMovieArchetypeHandcuffs, AutoMovieArchetypeScissors } from "@automovie/archetypes";
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieArchetypeCloth,
+  AutoMovieArchetypeHammer,
+  AutoMovieArchetypeHandcuffs,
+  AutoMovieArchetypeScissors,
+} from "@automovie/archetypes";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanObject,
-  IAutoMovieMotionHumanObstacle,
-  IAutoMovieMotionHumanProp,
-  IAutoMovieRigidTransform,
+  IAutoMovieCompilerEnvironment,
+  IAutoMovieCompilerLocation,
+  IAutoMovieMotionPerformance,
+  IAutoMoviePerformanceReader,
   IAutoMovieSoftSolver,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { onTestFinished, test } from "vitest";
 
-import {
-  AutoMovieMotionHumanChain,
-  AutoMovieMotionHumanEveryday,
-  AutoMovieMotionHumanObject,
-  AutoMovieMotionHumanPerformance,
-} from "../../../index";
-import { requireArchetypeFixture } from "../../../internal/object-affordances/requireArchetypeFixture";
-import { humanFixtureBody } from "../../../internal/test/motions/humanFixtureBody";
+import { analyticHuman } from "../../../internal/test/motions/analyticHuman";
+import { movementModel } from "../../../internal/test/motions/entity/playMovement";
+import { placedRig } from "../../../internal/test/motions/placedRig";
+import { movementRig } from "../../../internal/test/motions/movementRig";
+import { AutoMovieMotionHumanChain } from "../chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanObject } from "./AutoMovieMotionHumanObject";
 
-/** A length on the film's refinement grid, so places within it read alike. */
+const location: IAutoMovieCompilerLocation = {
+  file: "packages/motions/src/primitives/human/perform/AutoMovieMotionHumanObject.test.ts",
+  line: 39,
+  column: 41,
+};
+
+// Preserve the film gates for rigid contacts, sites and position refinement in metres.
+const RIGID: number = 0.002;
+const SITE: number = 0.005;
+const REFINEMENT: number = 0.001;
+
 function grid(value: number): number {
-  return Math.round(value / AutoMovieCoreFilmTolerance.REFINEMENT) * AutoMovieCoreFilmTolerance.REFINEMENT + 0;
+  return Math.round(value / REFINEMENT) * REFINEMENT + 0;
 }
 
-/**
- * cord hangs a soft cord on a span of another prop: on the handcuffs' chain it
- * starts and stays on the chain's two ends, and no particle lies farther from
- * an end than the chain's rest length, at any length of film.
- */
-test("object cord hangs a soft cord on the handcuffs' chain, its ends on the chain's ends and none of it farther from an end than the chain is long", async (): Promise<void> => {
-  const body = await humanFixtureBody("m-average");
-  const model = requireArchetypeFixture(AutoMovieArchetypeHandcuffs.create());
-  const length: number = model.spans.find(({ id }) => id === "chain")!.length!;
-  const span = model.span("chain");
-  assert.ok(span.success);
-  // The handcuffs hang at chest height ahead of the performer, a fixture.
-  const at = { x: 0, y: 1.2, z: 0.5 };
-  const owner: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop("cuffs", model, {
-    position: at,
-    rotation: AutoMovieCoreQuaternion.identity(),
-    fixed: true,
+function distance(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
+  return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+
+function session(): AutoMovieCompiler {
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  onTestFinished(() => compiler.close());
+  return compiler;
+}
+
+function standing(
+  compiler: AutoMovieCompiler,
+  props: readonly IAutoMovieMotionPerformance.IProp[],
+  frames: readonly IAutoMoviePerformanceReader.IFrameRequest[],
+): IAutoMoviePerformanceReader {
+  const stand = movementModel(movementRig.on("support", {}));
+  if (frames.length === 0) {
+    const submitted = compiler.replace([stand.declaration]);
+    if (!submitted.success) assert.fail(JSON.stringify(submitted.errors));
+  }
+  const result = compiler.motion.prepare({
+    type: "performance",
+    id: "stage",
+    location,
+    props,
+    performers: frames.length === 0 ? [placedRig(location, "a", stand, 1)] : [{
+      id: "a",
+      location,
+      source: {
+        type: "spawn",
+        subject: analyticHuman({ id: "person", location }),
+        frame: movementRig.ORIGIN,
+      },
+      actions: AutoMovieMotionHumanChain.subject("a").play({
+        id: "stand",
+        location,
+        name: "stand",
+        law: {
+          type: "human",
+          timing: { type: "sequence", props: { phases: [{ name: "hold", length: 1, fixed: true }] } },
+          base: { type: "entered", props: {} },
+          parts: [],
+          policy: {},
+        },
+      }).actions,
+    }],
+  }, { frames });
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  return result.value;
+}
+
+test("the chain stays on the cuffs and within its rest length at both resolutions", () => {
+  const compiler: AutoMovieCompiler = session();
+  const model = AutoMovieArchetypeHandcuffs.create({
+    location: { file: "packages/motions/src/primitives/human/perform/AutoMovieMotionHumanObject.test.ts", line: 88, column: 17 },
+    id: "handcuffs",
+    model: "700C",
+    perimeter: 0.18,
+    strand: 0.0035,
+    boxHeight: 0.012,
+    boxWidth: 0.028,
+    boxLength: 0.0145,
+    link: 0.003,
+    chain: 0.048,
   });
-  const ends = [span.value.from, span.value.to].map((end) => AutoMovieCoreVector3.add(at, end));
-  const read = (links: number) => {
-    const film = AutoMovieMotionHumanPerformance.prepare({
-      seed: "cord",
-      performers: [{ subject: "a", body, at: { x: 0, y: 0, z: 0 }, yaw: 0, proficiency: { type: "level", level: "trained" } }],
-      props: [owner, AutoMovieMotionHumanObject.cord("chain", { subject: "chain", owner, links, mass: CHAIN_MASS, solver: SOLVER, friction: 0 })],
-      composition: AutoMovieMotionHumanChain.subject("a").play({ name: "stand", template: AutoMovieMotionHumanEveryday.stand, params: { hold: 1 } }).node,
-    });
-    if (!film.success) return JSON.stringify(film.errors);
-    const soft = film.value.soft("chain");
-    if (!soft.success) return JSON.stringify(soft.errors);
-    return [0, 0.5, 1].map((t) => {
-      const packed: number[] = soft.value(t);
-      const points = Array.from({ length: packed.length / 3 }, (_, i) => ({ x: packed[3 * i]!, y: packed[3 * i + 1]!, z: packed[3 * i + 2]! }));
-      return {
-        ends: [points[0]!, points[points.length - 1]!].map((point, i) => AutoMovieCoreVector3.distance(point, ends[i]!) <= AutoMovieCoreFilmTolerance.RIGID),
-        within: points.every((point) => ends.every((end) => AutoMovieCoreVector3.distance(point, end) <= length + AutoMovieCoreFilmTolerance.RIGID)),
-      };
-    });
-  };
-  const kept = [0, 0.5, 1].map(() => ({ ends: [true, true], within: true }));
-  assert.deepEqual({ coarse: read(8), fine: read(24) }, { coarse: kept, fine: kept });
+  const lines = compiler.model.product(model, { type: "lines" });
+  if (!lines.success) assert.fail(JSON.stringify(lines.errors));
+  const length = lines.value.find(({ id }) => id === "chain")?.length;
+  assert.ok(length !== undefined && length !== null);
+  const reader = compiler.model.prepare(model, { tables: ["span"], sites: [] });
+  if (!reader.success) assert.fail(JSON.stringify(reader.errors));
+  const span = reader.value.read({ type: "span", state: {}, line: "chain" });
+  if (!span.success) assert.fail(JSON.stringify(span.errors));
+  const owner = AutoMovieMotionHumanObject.prop({
+    id: "cuffs", location, subject: model, fixed: true,
+    frame: { position: { x: 0, y: 1.2, z: 0.5 }, rotation: movementRig.ORIGIN.rotation },
+  });
+  const ends = [span.value.span.from, span.value.span.to].map(({ x, y, z }) =>
+    ({ x, y: y + 1.2, z: z + 0.5 }),
+  );
+  for (const links of [8, 24]) {
+    const film = standing(compiler, [owner, AutoMovieMotionHumanObject.cord("chain", {
+      id: "chain", location, owner, links, mass: CHAIN_MASS, solver: SOLVER, friction: 0,
+    })], []);
+    for (const filmSecond of [0, 0.5, 1]) {
+      const sample = film.soft("chain", { filmSecond });
+      if (!sample.success) assert.fail(JSON.stringify(sample.errors));
+      const packed = sample.value;
+      assert.equal(packed.length, 3 * (links + 1));
+      const points = Array.from({ length: links + 1 }, (_, i) => ({
+        x: packed[3 * i]!, y: packed[3 * i + 1]!, z: packed[3 * i + 2]!,
+      }));
+      assert.ok(distance(points[0]!, ends[0]!) <= RIGID);
+      assert.ok(distance(points[links]!, ends[1]!) <= RIGID);
+      for (const point of points)
+        for (const end of ends) assert.ok(distance(point, end) <= length + RIGID);
+    }
+  }
 });
 
-/**
- * articulateSite reads one site of a staged articulated prop at stated
- * travels: the scissors' thumb ring turns about the pivot's +Y as the pivot
- * opens, keeping its distance from the pivot and its height, while the finger
- * ring, which rides nothing, stays; an unknown site reads as none, and a rigid
- * prop gives no reader.
- */
-test("object articulateSite turns the scissors' thumb ring about the pivot as it opens and leaves the finger ring, and gives a rigid prop no reader", (): void => {
-  const scissors = AutoMovieMotionHumanObject.prop("scissors", requireArchetypeFixture(AutoMovieArchetypeScissors.create()), { at: { x: 0, y: 0, z: 0 }, yaw: 0 });
-  const reader = AutoMovieMotionHumanObject.articulateSite(scissors);
-  assert.ok(reader !== undefined);
-  const site = (id: string, pivot: number) => reader(id, { pivot })?.frame.translation;
-  const pivot = site("pivot", 0)!;
-  const closed = site("thumbRing", 0)!;
-  const opened = site("thumbRing", 20)!;
-  const { RIGID, SITE } = AutoMovieCoreFilmTolerance;
-  assert.deepEqual(
-    {
-      moved: AutoMovieCoreVector3.distance(closed, opened) > SITE,
-      radius: Math.abs(AutoMovieCoreVector3.distance(opened, pivot) - AutoMovieCoreVector3.distance(closed, pivot)) <= RIGID,
-      level: Math.abs(opened.y - closed.y) <= RIGID,
-      finger: AutoMovieCoreVector3.distance(site("fingerRing", 0)!, site("fingerRing", 20)!) <= RIGID,
-      unknown: reader("none", { pivot: 20 }),
-      rigid: AutoMovieMotionHumanObject.articulateSite(AutoMovieMotionHumanObject.prop("hammer", requireArchetypeFixture(AutoMovieArchetypeHammer.create()), { at: { x: 0, y: 0, z: 0 }, yaw: 0 })),
-    },
-    { moved: true, radius: true, level: true, finger: true, unknown: undefined, rigid: undefined },
-  );
+test("the thumb ring moves around the pivot while the finger ring remains fixed", () => {
+  const compiler: AutoMovieCompiler = session();
+  const scissors = AutoMovieArchetypeScissors.create({
+    id: "scissors",
+    location: { file: "packages/motions/src/primitives/human/perform/AutoMovieMotionHumanObject.test.ts", line: 135, column: 15 },
+  });
+  const reader = compiler.model.prepare(scissors, {
+    tables: ["site"], sites: ["pivot", "thumbRing", "fingerRing"],
+  });
+  if (!reader.success) assert.fail(JSON.stringify(reader.errors));
+  const placement: IAutoMovieTransform = {
+    translation: movementRig.ORIGIN.position,
+    rotation: movementRig.ORIGIN.rotation,
+    scale: { x: 1, y: 1, z: 1 },
+  };
+  const site = (id: string, pivot: number): IAutoMovieVector3 => {
+    const result = reader.value.read({ type: "site", id, state: { pivot: [pivot] }, placement });
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    return result.value.frame.translation;
+  };
+  const pivot = site("pivot", 0);
+  const closed = site("thumbRing", 0);
+  const opened = site("thumbRing", 20);
+  assert.ok(distance(closed, opened) > SITE);
+  assert.ok(Math.abs(distance(opened, pivot) - distance(closed, pivot)) <= RIGID);
+  assert.ok(Math.abs(opened.y - closed.y) <= RIGID);
+  assert.ok(distance(site("fingerRing", 0), site("fingerRing", 20)) <= RIGID);
+  assert.equal(reader.value.read({ type: "site", id: "none", state: { pivot: [20] }, placement }).success, false);
+  const hammer = AutoMovieArchetypeHammer.create({
+    location: { file: "packages/motions/src/primitives/human/perform/AutoMovieMotionHumanObject.test.ts", line: 163, column: 18 },
+    id: "hammer",
+    length: 0.3302,
+    gripDiameter: 0.035,
+    mass: 0.675,
+    headMass: 0.448,
+  }, 1);
+  const rigid = compiler.model.prepare(hammer, { tables: [], sites: [] });
+  if (!rigid.success) assert.fail(JSON.stringify(rigid.errors));
+  assert.equal(rigid.value.joints.length, 0);
 });
 
 /** The chain's mass, kilograms, a staged test input. */
@@ -116,11 +195,12 @@ const SOLVER: IAutoMovieSoftSolver = {
 };
 
 /**
- * prepareBlocking names the nearest obstacle a body of the stated breadth and
+ * firstBlock names the nearest obstacle a body of the stated breadth and
  * height cannot pass along a straight stretch, and none it passes.
  */
-test("object prepareBlocking names the nearest obstacle a body of its size cannot pass, and none it passes beside or beneath", (): void => {
-  const box = (subject: string, x: readonly [number, number], z: readonly [number, number], bottom: number, top: number): IAutoMovieMotionHumanObstacle => ({
+test("object firstBlock names the nearest obstacle a body of its size cannot pass, and none it passes beside or beneath", (): void => {
+  const compiler: AutoMovieCompiler = session();
+  const box = (subject: string, x: readonly [number, number], z: readonly [number, number], bottom: number, top: number): IAutoMovieCompilerEnvironment.IObstacle => ({
     subject,
     footprint: [
       { x: x[0], y: 0, z: z[0] },
@@ -131,8 +211,13 @@ test("object prepareBlocking names the nearest obstacle a body of its size canno
     bottom,
     top,
   });
-  const stretch = (obstacles: readonly IAutoMovieMotionHumanObstacle[], breadth: number, height: number, to: number) => {
-    const block = AutoMovieMotionHumanObject.prepareBlocking(obstacles, { breadth, height })({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: to });
+  const stretch = (obstacles: readonly IAutoMovieCompilerEnvironment.IObstacle[], breadth: number, height: number, to: number) => {
+    const result = compiler.environment.firstBlock({
+      obstacles, need: { breadth, height },
+      from: { x: 0, y: 0, z: 0 }, to: { x: 0, y: 0, z: to },
+    });
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    const block = result.value;
     return block === null ? null : { subject: block.subject, at: grid(block.at.z), distance: grid(block.distance) };
   };
   const wall = box("wall", [-1, 1], [2, 3], 0, 2.4);
@@ -159,83 +244,43 @@ test("object prepareBlocking names the nearest obstacle a body of its size canno
   );
 });
 
-/**
- * prepareHeld places a prop held in two hands on the midpoint of the two
- * grips, keeping the grips where the offsets put them on the prop.
- */
-test("object prepareHeld centres the prop between the two hands and carries it as they move", (): void => {
-  // The prop's grips lie 0.2 m to either side of its origin, so a hand at
-  // -0.2 holds it 0.2 m along +X from the hand and the other the reverse.
-  const offset = (x: number): IAutoMovieRigidTransform => ({
-    position: { x, y: 0, z: 0 },
-    rotation: AutoMovieCoreQuaternion.identity(),
-  });
-  const hand = (x: number, z: number): IAutoMovieRigidTransform => ({
-    position: { x, y: 1, z },
-    rotation: AutoMovieCoreQuaternion.identity(),
-  });
-  const fit = AutoMovieMotionHumanObject.prepareHeld(offset(0.2), offset(-0.2));
-  const at = (frame: IAutoMovieRigidTransform) => ({
-    position: [frame.position.x, frame.position.y, frame.position.z].map(grid),
-    level: Math.abs(AutoMovieCoreQuaternion.dot(frame.rotation, AutoMovieCoreQuaternion.identity())) >= Math.cos(AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI / 360),
-  });
-  assert.deepEqual(
-    {
-      held: at(fit(hand(-0.2, 1), hand(0.2, 1))),
-      carried: at(fit(hand(-0.2, 2), hand(0.2, 2))),
-      spread: at(fit(hand(-0.5, 1), hand(0.5, 1))),
-    },
-    {
-      held: at({ position: { x: 0, y: 1, z: 1 }, rotation: AutoMovieCoreQuaternion.identity() }),
-      carried: at({ position: { x: 0, y: 1, z: 2 }, rotation: AutoMovieCoreQuaternion.identity() }),
-      spread: at({ position: { x: 0, y: 1, z: 1 }, rotation: AutoMovieCoreQuaternion.identity() }),
-    },
-  );
+test("grip sockets turn with their own hands and worn objects follow their named bones", () => {
+  const grip = AutoMovieMotionHumanObject.prepareGrip({ side: "left" }, "a");
+  const worn = AutoMovieMotionHumanObject.prepareGrip({ side: "right", bone: "head" });
+  assert.ok(grip.type === "site" && worn.type === "link");
+  assert.deepEqual(grip, { type: "site", entity: "a", site: "gripLeft" });
+  assert.deepEqual(worn, { type: "link", link: "head" });
+  const film = standing(session(), [], [
+    { type: "site", performer: "a", path: ["gripRight"] },
+    { type: "site", performer: "a", path: [grip.site] },
+    { type: "joint", performer: "a", path: ["rightHand"] },
+    { type: "joint", performer: "a", path: ["leftHand"] },
+    { type: "joint", performer: "a", path: [worn.link] },
+    { type: "joint", performer: "a", path: ["head"] },
+  ]);
+  const sample = film.read({ filmSecond: 0.5 });
+  if (!sample.success) assert.fail(JSON.stringify(sample.errors));
+  const [right, left, rightHand, leftHand, head] = sample.value.performers[0]!.frames;
+  assert.ok(right && left && rightHand && leftHand && head);
+  assert.deepEqual(right.world.rotation, rightHand.world.rotation);
+  assert.deepEqual(left.world.rotation, leftHand.world.rotation);
+  for (const [socket, near, far] of [[right, rightHand, leftHand], [left, leftHand, rightHand]] as const) {
+    const offset = distance(socket.world.translation, near.world.translation);
+    assert.ok(offset > REFINEMENT);
+    assert.ok(offset < distance(socket.world.translation, far.world.translation));
+  }
+  assert.deepEqual(head.world, sample.value.performers[0]!.frames[5]!.world);
 });
 
-/**
- * prepareGrip names a performer's grip socket or worn bone as a target, and
- * on a body reads the socket on the hand with the hand's turn, or the worn
- * bone's own frame.
- */
-test("object prepareGrip names the grip socket or the worn bone, and reads the socket on the hand bone with its turn", async (): Promise<void> => {
-  const body = await humanFixtureBody("m-average");
-  const film = AutoMovieMotionHumanPerformance.prepare({
-    seed: "grip",
-    performers: [{ subject: "a", body, at: { x: 0, y: 0, z: 0 }, yaw: 0, proficiency: { type: "level", level: "trained" } }],
-    composition: AutoMovieMotionHumanChain.subject("a").play({
-      name: "stand",
-      template: AutoMovieMotionHumanEveryday.stand,
-      params: { hold: 1 },
-    }).node,
-  });
-  assert.ok(film.success);
-  const bones = film.value.bones("a")(0.5);
-  const bone = (name: AutoMovieHumanoidBone): IAutoMovieRigidTransform => ({
-    position: bones[AutoMovieCoreBoneIndex[name]]!.worldPosition,
-    rotation: bones[AutoMovieCoreBoneIndex[name]]!.worldRotation,
-  });
-  const read = (grip: IAutoMovieMotionHumanObject.IGrip): IAutoMovieRigidTransform =>
-    AutoMovieMotionHumanObject.prepareGrip(body, grip)(bones);
-  const right = read({ side: "right" });
-  const left = read({ side: "left" });
-  const away = (a: IAutoMovieRigidTransform, b: IAutoMovieRigidTransform): number => AutoMovieCoreVector3.distance(a.position, b.position);
-  assert.deepEqual(
-    {
-      site: AutoMovieMotionHumanObject.prepareGrip({ side: "left" }, "b"),
-      link: AutoMovieMotionHumanObject.prepareGrip({ side: "right", bone: "head" }),
-      turned: [right.rotation, left.rotation],
-      off: [away(right, bone("rightHand")), away(left, bone("leftHand"))].map((d) => d > AutoMovieCoreFilmTolerance.REFINEMENT),
-      nearer: [away(right, bone("rightHand")) < away(right, bone("leftHand")), away(left, bone("leftHand")) < away(left, bone("rightHand"))],
-      worn: read({ side: "right", bone: "head" }),
-    },
-    {
-      site: { type: "site", entity: "b", site: "gripLeft" },
-      link: { type: "link", entity: undefined, link: "head" },
-      turned: [bone("rightHand").rotation, bone("leftHand").rotation],
-      off: [true, true],
-      nearer: [true, true],
-      worn: bone("head"),
-    },
-  );
+test("a staged towel supplies the material for the authored particle grid", () => {
+  const subject = AutoMovieArchetypeCloth.create({ location: { file: "packages/motions/src/primitives/human/perform/AutoMovieMotionHumanObject.test.ts", line: 255, column: 19 }, id: "cloth", model: "towel", width: 0.7, length: 1.35, thickness: 0.0045, arealMass: 0.55 });
+  const towel = AutoMovieMotionHumanObject.textile({
+    id: "towel", location, subject,
+    frame: { position: { x: 0, y: 1.17, z: 0.3 }, rotation: movementRig.ORIGIN.rotation },
+  }, { columns: 3, rows: 5, friction: 0.4, solver: SOLVER });
+  const film = standing(session(), [towel], []);
+  const grid = film.soft("towel", { filmSecond: 0 });
+  if (!grid.success) assert.fail(JSON.stringify(grid.errors));
+  assert.equal(grid.value.length, 3 * 5 * 3);
+  assert.ok(grid.value.every(Number.isFinite));
 });

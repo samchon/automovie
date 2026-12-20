@@ -9,12 +9,43 @@ import type { IPlaygroundComposition } from "@automovie/gallery";
 
 const { act }: typeof SceneBuild = SceneBuild;
 
+const identityRotation = { x: 0, y: 0, z: 0, w: 1 } as const;
+const soloOrigin: IAutoMovieMotionFrameTargetWorld = {
+  type: "world",
+  transform: { position: { x: 0, y: 0, z: 0 }, rotation: identityRotation },
+};
+const soloTransfer = { stage: 1.2, hold: 0.5 } as const;
+const guardGlove = { fist: { type: "site" as const, site: "chin" } };
+const guardGloves = {
+  left: { lead: guardGlove, rear: guardGlove },
+  right: { lead: guardGlove, rear: guardGlove },
+};
+
 /** Actions that can open on the empty stage with their published defaults. */
 const defaults: readonly IPlaygroundComposition.IAction[] = [
   act("airQuotes"),
-  act("athletics"),
-  act("backstroke"),
-  act("breaststroke"),
+  act("athletics", {
+    front: "left",
+    line: soloOrigin,
+    legLength: 0.9,
+    frontStep: 0.5,
+    rearStep: 0.5,
+    raise: 0.6,
+    hold: 0.8,
+    marks: { trunk: { pitch: 45 }, both: { hip: 95, knee: 105 } },
+    set: { trunk: { pitch: 60 }, left: { hip: 90, knee: 90 }, right: { hip: 115, knee: 120 } },
+    landmarks: {
+      frontHip: [{ bone: "leftUpperLeg" }],
+      frontKnee: [{ bone: "leftLowerLeg" }],
+      frontAnkle: [{ bone: "leftFoot" }],
+      frontShoulder: [{ bone: "leftUpperArm" }],
+      rearHip: [{ bone: "rightUpperLeg" }],
+      rearKnee: [{ bone: "rightLowerLeg" }],
+      rearAnkle: [{ bone: "rightFoot" }],
+    },
+  }),
+  act("backstroke", { count: 2, water: 1.1 }),
+  act("breaststroke", { count: 2, water: 1.1 }),
   act("countFive"),
   act("countFour"),
   act("countOne"),
@@ -30,7 +61,7 @@ const defaults: readonly IPlaygroundComposition.IAction[] = [
     params: {} satisfies Omit<IAutoMovieMotionHumanSwim.IParams, "kind">,
   },
   act("fingerSnap"),
-  act("frontCrawl"),
+  act("frontCrawl", { count: 2, water: 1.1 }),
   act("gestureBeckon"),
   act("gestureBow"),
   act("gestureCheer"),
@@ -41,8 +72,30 @@ const defaults: readonly IPlaygroundComposition.IAction[] = [
   act("gestureRubHands"),
   act("gestureStopPalm"),
   act("gestureWave"),
-  act("give"),
-  act("karatePunches"),
+  act("give", {
+    part: "head",
+    way: "away",
+    rise: 0.25,
+    hold: 0.35,
+    recover: 0.35,
+    yaw: 35,
+    roll: 12,
+  }),
+  act("karatePunches", {
+    lead: "left",
+    target: { type: "world", transform: { position: { x: 0.12, y: 0, z: 0.45 }, rotation: identityRotation } },
+    lift: 0.06,
+    shift: 0.35,
+    enter: 0.45,
+    ready: { posture: { trunk: { pitch: 4 } } },
+    exit: 0.5,
+    settle: 0.3,
+    count: 3,
+    extend: 0.15,
+    pause: 0.25,
+    left: { posture: { trunk: { yaw: -10 } } },
+    right: { posture: { trunk: { yaw: 10 } } },
+  }),
   act("okSign"),
   act("palmsTogether"),
   { name: "roll", params: {} satisfies IAutoMovieMotionHumanRoll.IParams },
@@ -73,7 +126,12 @@ function floor(z: number): IAutoMovieMotionFrameTargetWorld {
 
 const immersion: SceneBuild.Action = act("swim", { kind: "treadWater", count: 2, water: 1.1 });
 const landing: SceneBuild.Action = act("land", { recover: 0.6 });
-const tuck = { apex: 0.7, push: 0.5, depth: 90, shape: "tuck" } as const;
+const tuck = {
+  apex: 0.7,
+  push: 0.5,
+  depth: 90,
+  shape: { trunk: { pitch: 35 }, both: { hip: 120, knee: 130, shoulder: 65, elbow: 110 } },
+} as const;
 
 /** Standalone demonstrations with explicitly staged targets or entry poses. */
 export const MOTION_SOLO_TRIALS: ReadonlyMap<
@@ -84,22 +142,22 @@ export const MOTION_SOLO_TRIALS: ReadonlyMap<
   ["floating", [immersion, act("floating", { cycles: 3, water: 1.1 })]],
   ["treadWater", [immersion, act("treadWater", { cycles: 1, water: 1.1 })]],
   ["pnfHamstring", [
-    act("lieDown", { kind: "supine", hold: 0 }),
+    act("lieDown", { stage: 1.2, kind: "supine", from: "standing", hold: 0 }),
     act("pnfHamstring", {
       side: "right", initial: 70, relaxed: 81,
       raise: 1.2, acquire: 2.5, contract: 6, deepen: 0.8, hold: 1.8, release: 1.4,
     }),
   ]],
   ["seatedHold", [
-    act("sitOnFloor", {}),
+    act("sitOnFloor", soloTransfer),
     act("seatedHold", { rise: 0.45, hold: 0.8, fall: 0.45, yaw: 12, tilt: 6 }),
   ]],
   ["seatedFold", [
-    act("sitOnFloor", {}),
+    act("sitOnFloor", soloTransfer),
     act("seatedFold", { enter: 1.1, hold: 1.5, release: 1.1, bend: [28, 15, 12] }),
   ]],
   ["hurdlerStretch", [
-    act("sitOnFloor", {}),
+    act("sitOnFloor", soloTransfer),
     act("hurdlerStretch", {
       enter: 1.1, hold: 1.5, release: 1.1, side: "right", bend: [22, 12, 10], bent: [38, 18, 116],
     }),
@@ -125,6 +183,30 @@ export const MOTION_SOLO_TRIALS: ReadonlyMap<
     }),
   ]],
   ["crabWalk", [act("crabWalk", { to: { x: 0, y: 0, z: 0.5 } })]],
-  ["getUp", [act("lieDown", { kind: "prone", hold: 0.25 }), act("getUp")]],
-  ["rearUppercut", [act("rearUppercut", { at: { kind: "none" } })]],
+  ["getUp", [
+    act("lieDown", { stage: 1.2, kind: "prone", from: "standing", hold: 0.25 }),
+    act("getUp", {
+      lead: "right",
+      route: [
+        { stage: "sit", seconds: 1.2, posture: { both: { hip: 90, knee: 90 } } },
+        { stage: "squat", seconds: 1.2, posture: { trunk: { pitch: 30 }, both: { hip: 110, knee: 115 } } },
+        { stage: "stood", seconds: 1.2, posture: { trunk: { pitch: 0 } } },
+      ],
+    }),
+  ]],
+  ["rearUppercut", [act("rearUppercut", {
+    target: { type: "world", transform: { position: { x: 0, y: 1.5, z: 0.55 }, rotation: identityRotation } },
+    outcome: { type: "extend" },
+    speed: 6,
+    through: { x: 0, y: 1, z: 0.2 },
+    windup: { target: { type: "world", transform: { position: { x: -0.15, y: 1.0, z: 0.25 }, rotation: identityRotation } } },
+    preparation: 0.2,
+    delivery: 0.15,
+    followSeconds: 0.12,
+    recovery: 0.3,
+    follow: 0.1,
+    body: { type: "entered", props: {} },
+    gloves: guardGloves,
+    bend: { type: "preset", preset: "akimbo" },
+  })]],
 ]);

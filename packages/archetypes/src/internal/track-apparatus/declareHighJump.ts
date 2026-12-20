@@ -1,9 +1,7 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
-  IAutoMovieModelLaw,
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeHighJump } from "../../models/sport/equipment/AutoMovieArchetypeHighJump";
@@ -15,69 +13,50 @@ import { declarePoleVaultBox } from "./declarePoleVaultBox";
  * pegs, over the box sunk in the runway.
  */
 export function declareHighJump(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeHighJump.Dimension,
-    { kind: AutoMovieArchetypeHighJump.Kind }
-  >,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeHighJump.Dimension>,
+  params: AutoMovieArchetypeHighJump.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeHighJump.Affordance,
   AutoMovieArchetypeHighJump.Dimension
 > {
-  const values = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeHighJump.Dimension, number>
-  >;
-  const { length, diameter, setback, mass } = values;
-  const vault: boolean = dimensions.choices.kind === "poleVault";
-  const upright: number = AutoMovieArchetypeHighJump.UPRIGHT;
+  const length = { dimension: "length" } as const;
+  const diameter = { dimension: "diameter" } as const;
+  const setback = { dimension: "setback" } as const;
+  const mass = { dimension: "mass" } as const;
+  const vault: boolean = (params.kind) === "poleVault";
+  const upright: number = params.uprightDiameter;
   const steel: string = "#d8d2c4";
-  const z: number = vault ? setback : 0;
-  /** A sum of drawn figures and constants, in metres. */
-  const sum = (
-    ...terms: IAutoMovieModelLaw.ITerm<AutoMovieArchetypeHighJump.Dimension>[]
-  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
+  const z = vault ? setback : 0;
   // A vault's uprights stand a full upright outside the bar's ends.
-  const standing = (side: number): number =>
+  const standing = (side: number) =>
     vault
-      ? sum(
-          { factor: side * 0.5, powers: { length: 1 } },
-          { factor: side * upright },
-        )
-      : sum({ factor: side * 0.5, powers: { span: 1 } });
-  const end = (side: number): number =>
-    sum({ factor: side * 0.5, powers: { length: 1 } });
-  const radius: number = sum({ factor: 0.5, powers: { diameter: 1 } });
-  const bar: number = sum(
-    { factor: 1, powers: { height: 1 } },
-    { factor: -0.5, powers: { diameter: 1 } },
-  );
-  const peg: number = sum(
-    { factor: 1, powers: { height: 1 } },
-    { factor: -1, powers: { diameter: 1 } },
-    { factor: -upright / 4 },
-  );
-  const top: number = sum(
-    { factor: 1, powers: { height: 1 } },
-    { factor: AutoMovieArchetypeHighJump.ABOVE },
-  );
+      ? ({ operator: "+", left: { operator: "*", left: { dimension: "length" }, right: side * 0.5 }, right: side * upright } as const)
+      : ({ operator: "*", left: { dimension: "span" }, right: side * 0.5 } as const);
+  const end = (side: number) => ({ operator: "*", left: { dimension: "length" }, right: side * 0.5 } as const);
+  const radius = ({ operator: "*", left: { dimension: "diameter" }, right: 0.5 } as const);
+  const bar = ({ operator: "+", left: { dimension: "height" }, right: { operator: "*", left: { dimension: "diameter" }, right: -0.5 } } as const);
+  const peg = ({ operator: "+", left: { operator: "+", left: { dimension: "height" }, right: { operator: "*", left: { dimension: "diameter" }, right: -1 } }, right: -upright / 4 } as const);
+  const top = ({ operator: "+", left: { dimension: "height" }, right: AutoMovieArchetypeHighJump.ABOVE } as const);
   // Only a vault has arms, and only a vault draws the span they reach in to.
-  const inner = (side: number): number =>
-    vault ? sum({ factor: side * 0.5, powers: { span: 1 } }) : 0;
+  const inner = (side: number) =>
+    vault ? ({ operator: "*", left: { dimension: "span" }, right: side * 0.5 } as const) : 0;
   const sides = [
     { name: "left", x: standing(1), reach: inner(1) },
     { name: "right", x: standing(-1), reach: inner(-1) },
   ] as const;
-  const box = vault ? declarePoleVaultBox(values) : undefined;
+  const box = vault ? declarePoleVaultBox(params.plateThickness) : undefined;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "highJump",
     name: vault ? "pole vault" : "high jump",
-    dimensions,
+    draw,
     parts: [
       ...sides.map(
-        ({ name, x }): IAutoMovieModelElement => ({
+        ({ name, x }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeHighJump.Dimension> => ({
           id: `upright-${name}`,
           color: steel,
-          density: 2,
+          density: params.uprightDensity,
           shape: {
             type: "strut",
             radius: upright / 2,
@@ -87,7 +66,7 @@ export function declareHighJump(
         }),
       ),
       ...(vault ? sides : []).map(
-        ({ name, x, reach }): IAutoMovieModelElement => ({
+        ({ name, x, reach }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeHighJump.Dimension> => ({
           id: `arm-${name}`,
           color: steel,
           shape: {
@@ -101,7 +80,7 @@ export function declareHighJump(
       {
         id: "crossbar",
         color: "#e8c547",
-        density: 0.3,
+        density: params.barDensity,
         shape: {
           type: "strut",
           radius,

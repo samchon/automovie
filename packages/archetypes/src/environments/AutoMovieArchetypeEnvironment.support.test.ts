@@ -1,8 +1,12 @@
+import { MIRROR_INPUTS } from "../executable/cases/internal/MIRROR_INPUTS";
+import { environmentCompiler } from "../internal/test/archetypes/environmentCompiler";
+import { environmentAnchor } from "../internal/test/archetypes/environmentAnchor";
+import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
+import { compileEnvironment } from "../internal/test/archetypes/compileEnvironment";
 import assert from "node:assert/strict";
 import type {
-  IAutoMovieEnvironment,
+  IAutoMovieCompiledEnvironment,
   IAutoMovieEnvironmentContent,
-  IAutoMovieModel,
   IAutoMovieSetPieceSupport,
 } from "@automovie/interface";
 import { describe, test } from "vitest";
@@ -10,45 +14,38 @@ import { describe, test } from "vitest";
 import { AutoMovieArchetypeMirror } from "../models/architecture/interior/AutoMovieArchetypeMirror";
 import { AutoMovieArchetypeSeat } from "../models/furniture/AutoMovieArchetypeSeat";
 import { AutoMovieArchetypeTable } from "../models/furniture/AutoMovieArchetypeTable";
-import { deriveArchetypeSeed } from "../internal/seeded-parameters/deriveArchetypeSeed";
-import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeRock } from "../models/nature/AutoMovieArchetypeRock";
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
 import { AutoMovieArchetypeEnvironmentFurnishing } from "./AutoMovieArchetypeEnvironmentFurnishing";
 
 describe("AutoMovieArchetypeEnvironment support report", (): void => {
-  const create = AutoMovieArchetypeEnvironment.create;
-  const entrySeed = (id: string, key: string, seed: number = 5): number =>
-    deriveArchetypeSeed(seed, `${id}/${key}`);
-  const level = (id: string, key: string = "land"): IAutoMovieEnvironmentContent =>
-    requireArchetypeFixture(
-      AutoMovieArchetypeEnvironment.terrain(
+  const create = compileEnvironment;
+  const level = (): IAutoMovieEnvironmentContent =>
+
+      AutoMovieArchetypeEnvironment.terrain({ file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 28, column: 7 },
         { size: { width: 20, depth: 20 } },
-        entrySeed(id, key),
-      ),
-    );
+
+      );
   const status = (
-    environment: IAutoMovieEnvironment,
+    environment: IAutoMovieCompiledEnvironment,
     node: string,
   ): IAutoMovieSetPieceSupport | undefined =>
-    environment.support.find(
+    requireArchetypeFixture(environmentCompiler.environment.supportReport(environment)).find(
       (entry: IAutoMovieSetPieceSupport): boolean => entry.node === node,
     );
-  const mirror: IAutoMovieModel = requireArchetypeFixture(
-    AutoMovieArchetypeMirror.create({ kind: "wall" }, 1019),
-  );
+  const mirror = AutoMovieArchetypeMirror.create(MIRROR_INPUTS.wall, 1019);
 
   test("rests every stock cafe piece on a terrain pad's ground", (): void => {
-    const set: IAutoMovieEnvironment = requireArchetypeFixture(
-      create({
+    const set: IAutoMovieCompiledEnvironment = requireArchetypeFixture(
+      create({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 46, column: 7 },
         id: "set",
         seed: 5,
         entries: [
           {
             id: "land",
             place: { offset: { x: -10, y: 0, z: -10 } },
-            content: requireArchetypeFixture(
-              AutoMovieArchetypeEnvironment.terrain(
+            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 53, column: 13 }, content:
+              AutoMovieArchetypeEnvironment.terrain({ file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 53, column: 15 },
                 {
                   size: { width: 40, depth: 20 },
                   pads: {
@@ -64,27 +61,24 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
                   },
                   amenities: { cafe: { x: 10, z: 10 } },
                 },
-                entrySeed("set", "land"),
+
               ),
-            ),
           },
           {
             id: "cafe",
-            place: { on: "land/amenities/cafe" },
-            content: requireArchetypeFixture(
-              AutoMovieArchetypeEnvironmentFurnishing.cafeKit(
-                {
+            place: { on: ["land", "amenities", "cafe"] },
+            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 77, column: 13 }, content: AutoMovieArchetypeEnvironmentFurnishing.cafeKit({ file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 75, column: 145 },
+                { counterMass: 62, tableMass: 34, 
                   room: { width: 10, depth: 8 },
                   tables: 2,
                 },
-                entrySeed("set", "cafe"),
+                5,
               ),
-            ),
           },
         ],
       }),
     );
-    const cafe: IAutoMovieSetPieceSupport[] = set.support.filter(({ node }) =>
+    const cafe: IAutoMovieSetPieceSupport[] = requireArchetypeFixture(environmentCompiler.environment.supportReport(set)).filter(({ node }) =>
       node.startsWith("set/cafe/"),
     );
     // One counter and two tables with two chairs each.
@@ -96,26 +90,25 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
         entry.node,
       );
     assert.deepEqual(
-      set.support.map(({ node }) => node),
-      set.stage.set.map(({ node }) => node),
+      requireArchetypeFixture(environmentCompiler.environment.supportReport(set)).map(({ node }) => node),
+      set.placements.map(({ id }) => id),
     );
   });
 
   test("hangs a mirror placed by a wall relation on that wall, and floats it 0.1 m off by coordinates", (): void => {
-    const hung: IAutoMovieEnvironment = requireArchetypeFixture(
-      create({
+    const hung: IAutoMovieCompiledEnvironment = requireArchetypeFixture(
+      create({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 109, column: 7 },
         id: "home",
         seed: 5,
         entries: [
           {
             id: "land",
             place: { offset: { x: -10, y: 0, z: -10 } },
-            content: level("home"),
+            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 116, column: 13 }, content: level(),
           },
           {
             id: "room",
-            content: requireArchetypeFixture(
-              AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom({
+            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 120, column: 13 }, content: AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom({
                 room: { width: 4, depth: 3.2 },
                 pieces: {
                   mirror: {
@@ -124,7 +117,6 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
                   },
                 },
               }),
-            ),
           },
         ],
       }),
@@ -136,28 +128,28 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
         Math.abs(entry.gap!) <= 1e-9,
       JSON.stringify(entry),
     );
-    const frame = hung.anchors["room/mirror"]!;
-    const loose: IAutoMovieEnvironment = requireArchetypeFixture(
-      create({
+    const frame = environmentAnchor(hung, "room", "mirror");
+    const loose: IAutoMovieCompiledEnvironment = requireArchetypeFixture(
+      create({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 144, column: 7 },
         id: "home",
         seed: 5,
         entries: [
           {
             id: "land",
             place: { offset: { x: -10, y: 0, z: -10 } },
-            content: level("home"),
+            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 151, column: 13 }, content: level(),
           },
           {
             id: "mirror",
             place: {
               offset: {
-                x: frame.translation.x - 0.1,
-                y: frame.translation.y,
-                z: frame.translation.z,
+                x: frame.position.x - 0.1,
+                y: frame.position.y,
+                z: frame.position.z,
               },
               turn: frame.rotation,
             },
-            content: AutoMovieArchetypeEnvironmentFurnishing.prop({
+            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 163, column: 13 }, content: AutoMovieArchetypeEnvironmentFurnishing.prop({
               model: mirror,
             }),
           },
@@ -168,32 +160,27 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
   });
 
   test("leaves no stock interior or outdoor piece floating or sunk", (): void => {
-    const interior: IAutoMovieEnvironment = requireArchetypeFixture(
-      create({
+    const interior: IAutoMovieCompiledEnvironment = requireArchetypeFixture(
+      create({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 175, column: 7 },
         id: "interior",
         seed: 5,
         entries: [
           {
             id: "floor",
             place: { offset: { x: -10, y: 0, z: -10 } },
-            content: level("interior", "floor"),
+            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 182, column: 13 }, content: level(),
           },
           {
             id: "room",
-            content: requireArchetypeFixture(
-              AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom({
+            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 186, column: 13 }, content: AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom({
                 room: { width: 4, depth: 3.2 },
                 pieces: {
                   sofa: {
-                    model: requireArchetypeFixture(
-                      AutoMovieArchetypeSeat.create({ kind: "sofa" }, 1022),
-                    ),
+                    model: AutoMovieArchetypeSeat.create({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 184, column: 28 },  kind: "sofa" }, 1022),
                     place: { kind: "wall", wall: "-z", offset: 0.4 },
                   },
                   coffee: {
-                    model: requireArchetypeFixture(
-                      AutoMovieArchetypeTable.create({ kind: "coffee" }, 1016),
-                    ),
+                    model: AutoMovieArchetypeTable.create({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 188, column: 28 },  kind: "coffee", mass: 12, height: 0.43 }, 1016),
                     place: { kind: "facing", target: "sofa", distance: 0.45 },
                   },
                   mirror: {
@@ -202,21 +189,20 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
                   },
                 },
               }),
-            ),
           },
         ],
       }),
     );
-    const outdoor: IAutoMovieEnvironment = requireArchetypeFixture(
-      create({
+    const outdoor: IAutoMovieCompiledEnvironment = requireArchetypeFixture(
+      create({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 214, column: 7 },
         id: "outdoor",
         seed: 5,
         entries: [
           {
             id: "land",
             place: { offset: { x: -15, y: 0, z: -10 } },
-            content: requireArchetypeFixture(
-              AutoMovieArchetypeEnvironment.terrain(
+            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 221, column: 13 }, content:
+              AutoMovieArchetypeEnvironment.terrain({ file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 220, column: 15 },
                 {
                   size: { width: 30, depth: 20 },
                   paths: {
@@ -241,33 +227,31 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
                   },
                   amenities: { rock: { x: 3, z: 12 }, bench: { x: 27, z: 8 } },
                 },
-                entrySeed("outdoor", "land"),
+
               ),
-            ),
           },
           {
             id: "rock",
-            place: { on: "land/amenities/rock" },
-            content: AutoMovieArchetypeEnvironmentFurnishing.prop({
-              model: requireArchetypeFixture(
-                AutoMovieArchetypeRock.create({ kind: "boulder" }, 1023),
-              ),
+            place: { on: ["land", "amenities", "rock"] },
+            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 254, column: 13 }, content: AutoMovieArchetypeEnvironmentFurnishing.prop({
+              model: AutoMovieArchetypeRock.create({
+                location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 237, column: 22 },
+                kind: "boulder", form: "irregular", outline: "00000000000003ff",
+              }, 1023),
             }),
           },
           {
             id: "bench",
-            place: { on: "land/amenities/bench" },
-            content: AutoMovieArchetypeEnvironmentFurnishing.prop({
-              model: requireArchetypeFixture(
-                AutoMovieArchetypeSeat.create({ kind: "bench" }, 1024),
-              ),
+            place: { on: ["land", "amenities", "bench"] },
+            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 263, column: 13 }, content: AutoMovieArchetypeEnvironmentFurnishing.prop({
+              model: AutoMovieArchetypeSeat.create({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 251, column: 22 },  kind: "bench" }, 1024),
             }),
           },
         ],
       }),
     );
     for (const environment of [interior, outdoor])
-      for (const entry of environment.support)
+      for (const entry of requireArchetypeFixture(environmentCompiler.environment.supportReport(environment)))
         assert.ok(
           entry.status !== "floating" && entry.status !== "sunk",
           `${entry.node}: ${entry.status}`,

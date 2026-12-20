@@ -1,5 +1,6 @@
+import { AutoMovieGeometryImplicitSkinning } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { AutoMovieCoreImplicitSkinning } from "@automovie/core";
+
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanPreparedSkin,
@@ -87,7 +88,7 @@ test("reading a mouth part does not project the whole body", (): void => {
   let workspaces: number = 0;
   const instance: IAutoMovieHumanSkinInstance = createHumanSkinInstance(
     prepared,
-    (): AutoMovieCoreImplicitSkinning.IMeshPlacement => {
+    (): AutoMovieGeometryImplicitSkinning.IMeshPlacement => {
       ++workspaces;
       return {
         project(): void { ++calls; },
@@ -171,8 +172,8 @@ test("contact follows the expressed surface through speech and restore", (): voi
     ],
   };
   const skin: IAutoMovieHumanPreparedSkin = restoreHumanSkin({ ...base, bodyMesh });
-  const project: AutoMovieCoreImplicitSkinning.IProjectContact =
-    AutoMovieCoreImplicitSkinning.prepareContact({
+  const project: AutoMovieGeometryImplicitSkinning.IProjectContact =
+    AutoMovieGeometryImplicitSkinning.prepareContact({
       ...contact,
       carriers: contact.carriers.map((name: AutoMovieHumanoidBone): number =>
         skin.restBones.findIndex((bone: IAutoMovieResolvedBone): boolean => bone.bone === name)),
@@ -207,7 +208,7 @@ test("contact follows the expressed surface through speech and restore", (): voi
   function check(): void {
     assert.ok(raw.restore(drawn.snapshot()).success);
     const expected: Float64Array = raw.positions().slice();
-    const { vertices, shifts }: AutoMovieCoreImplicitSkinning.IProjection =
+    const { vertices, shifts }: AutoMovieGeometryImplicitSkinning.IProjection =
       project(raw.resolvedBones(), expected);
     assert.ok(vertices.length > 0, "the thighs must touch");
     vertices.forEach((v: number, i: number): void => {
@@ -343,8 +344,8 @@ test("reuses a prebuilt tongue strain operator with live reassigned targets and 
       return originalStrain;
     },
   };
-  const prebuilt: AutoMovieCoreImplicitSkinning.IMeshContact =
-    AutoMovieCoreImplicitSkinning.prepareMeshContact(
+  const prebuilt: AutoMovieGeometryImplicitSkinning.IMeshContact =
+    AutoMovieGeometryImplicitSkinning.prepareMeshContact(
       viewPreparedMesh(tongue),
       base.restBones,
       base.skeleton.helpers,

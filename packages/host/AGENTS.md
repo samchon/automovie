@@ -8,7 +8,9 @@ Expose Node operations through the package root. Keep the [executable](src/execu
 
 Load only the selected operation in [dispatch](src/internal/command/runHostCommand.ts). Keep `@automovie/exchange`, `@automovie/render`, `esbuild`, `playwright-core`, `ffmpeg-static` and `vite` as optional peers. Require each tool only for commands that use it.
 
-Change drawing and plans in `render` before adapting a host. Keep process startup, resource cleanup and file publication here.
+Submit declarations in one batch to the [compiler SDK](../../.agents/skills/project/SKILL.md#compiler-ownership). The compiler compares inputs, plans work, admits and verifies takes, and decides whether a result can be reused. Forward findings unchanged. A failed skin preparation stays a failure unless the compiler issues another plan. Never retry by independently computing the skin in the page.
+
+Change drawing in `render` before adapting a host. Keep process startup, resource cleanup and file publication here.
 
 ## Skills
 

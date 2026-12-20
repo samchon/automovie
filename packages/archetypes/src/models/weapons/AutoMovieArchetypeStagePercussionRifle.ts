@@ -1,4 +1,8 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import type { StagePeriodGunConstructionContact } from "../../internal/stage-prop-geometry/StagePeriodGunConstructionContact";
 import type { StagePeriodGunConstructionDimension } from "../../internal/stage-prop-geometry/StagePeriodGunConstructionDimension";
 import { createStagePercussionRifleArchetype } from "../../internal/stage-prop-geometry/createStagePercussionRifleArchetype";
@@ -17,8 +21,8 @@ export namespace AutoMovieArchetypeStagePercussionRifle {
    * @returns The inert model and its contact frames, metres.
    */
   export function create(
-    params: AutoMovieArchetypeStagePercussionRifle.IParams | undefined = undefined,
-  ): AutoMovieArchetype<
+    params: AutoMovieArchetypeStagePercussionRifle.IParams,
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeStagePercussionRifle.Affordance,
     AutoMovieArchetypeStagePercussionRifle.Dimension
   > {
@@ -56,6 +60,9 @@ export namespace AutoMovieArchetypeStagePercussionRifle {
 
   /** The scene id. */
   export interface IParams {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
     /** The model's id, unique in a scene; `stagePercussionRifle` when absent. */
     id?: string;
   }

@@ -1,41 +1,56 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionHumanCarrying } from "./AutoMovieMotionHumanCarrying";
-import { humanTemplateFixture } from "../../../internal/test/motions/humanTemplateFixture";
-import { readMotionFinding } from "../../../internal/test/motions/readMotionFinding";
+import { humanPerformer, motionSession } from "../../../internal/test/motions/humanPerformance";
+import { AutoMovieMotionHumanCarrying as Carry } from "./AutoMovieMotionHumanCarrying";
 
-/** slideOnSurface refuses a held prop that is not in the scene. */
-test("carrying slideOnSurface refuses an unstaged held prop", async (): Promise<void> => {
-  const fixture = await humanTemplateFixture();
-  const result = AutoMovieMotionHumanCarrying.slideOnSurface(
-    fixture.context({
-      prop: "missing",
-      leftSite: "left",
-      rightSite: "right",
-      to: { x: 0.2, z: 0.7 },
-      seconds: 1,
-    } as never),
-  );
-  assert.ok(!result.success);
-  const finding = readMotionFinding(result);
-  assert.ok(finding.path.length > 0);
-});
+const entry = {
+  performer: "porter", prop: "missing", leftSite: "left", rightSite: "right", seconds: 1, hold: 0.2,
+};
+const location = { file: "AutoMovieMotionHumanCarrying.remaining.test.ts", line: 16, column: 19 };
 
-/** turn refuses a two-hand-held prop that is not in the scene. */
-test("carrying turn refuses an unstaged held prop", async (): Promise<void> => {
-  const fixture = await humanTemplateFixture();
-  const result = AutoMovieMotionHumanCarrying.turn(
-    fixture.context({
-      prop: "missing",
-      leftSite: "left",
-      rightSite: "right",
-      facing: 90,
-      seconds: 0.8,
-      hold: 0.2,
-    } as never),
-  );
-  assert.ok(!result.success);
-  const finding = readMotionFinding(result);
-  assert.ok(finding.path.length > 0);
+for (const play of [
+  Carry.slideOnSurface({ ...entry, to: { x: 0.2, z: 0.7 } }),
+  Carry.turn({ ...entry, facing: 90, seconds: 0.8 }),
+]) {
+  test(play.name + " refuses an unstaged held prop", () => {
+    const performer = humanPerformer(location, entry.performer, [play]);
+    const result = motionSession().motion.prepare({
+      type: "performance", id: play.name, location, performers: [performer],
+    });
+    assert.ok(!result.success);
+    assert.ok(result.errors.some((error) => error.path.length > 0 &&
+      JSON.stringify(error).includes(entry.prop)), JSON.stringify(result.errors));
+  });
+}
+
+test("the load follows the walk until both hands release it on the table", () => {
+  const compiler = motionSession();
+  const arrival = { position: { x: 1, y: 1, z: 2 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const route = { target: { type: "root" as const, entity: "table" } };
+  const row = { ...entry, prop: "load", arrival, route };
+  const on = { type: "site" as const, entity: "table", site: "top" };
+  const hanging: Carry.IHang = {
+    loads: [{ prop: "bag", side: "left", pose: arrival }], seconds: 1, hold: 0.2,
+  };
+  const plays = [
+    Carry.liftTwoHand({ ...row, height: 1 }), Carry.carryTray(row), Carry.carryBox(row),
+    Carry.setDownTwoHand({ ...row, on }), Carry.carryHang(hanging),
+    Carry.walkWithLoad({ ...hanging, route }),
+  ];
+  for (const action of humanPerformer(location, "porter", plays).actions) {
+    assert.ok(action.program.type === "program");
+    const result = compiler.motion.program(action.program);
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+  }
+  const tray = plays[1]?.binding?.groups?.load?.[0];
+  const box = plays[2]?.binding?.groups?.load?.[0];
+  assert.ok(tray?.type === "moveHeld" && box?.type === "moveHeld");
+  assert.equal(tray.props.orientation, "upright");
+  assert.equal(box.props.orientation, "hand");
+  assert.equal(tray.props.path[1]?.time, "arrive");
+  const place = plays[3]?.binding?.groups?.load?.[0];
+  assert.ok(place?.type === "custodyPlace");
+  assert.deepEqual(place.props.target, { type: "rest", on });
+  assert.equal(place.props.support?.end, place.props.time);
 });

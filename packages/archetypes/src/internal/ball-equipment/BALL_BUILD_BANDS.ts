@@ -129,10 +129,9 @@ export const BALL_BUILD_BANDS: Readonly<
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
-      0.045,
       0.04593,
-      `${BALL_BUILD_RANDA_SOURCE}: not greater than 1.620 oz (45.93 g); the rule sets no least weight and no maker's ball weight was read, so the lower end is provisional`,
-      true,
+      0.04593,
+      `${BALL_BUILD_RANDA_SOURCE}: regulation maximum of 45.93 g for this specimen`,
     ),
   },
   cricket: {

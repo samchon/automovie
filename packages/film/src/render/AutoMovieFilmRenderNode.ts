@@ -1,0 +1,47 @@
+/** Public operations for Auto Movie Engine Render Node. */
+export namespace AutoMovieFilmRenderNode {
+  /**
+   * Name of the viewer mesh drawing one flame cue, which also serves as its
+   * semantic mask ID: `flame:<node>/<cue id>`.
+   */
+  export function autoMovieFlameNodeName(node: string, cue: string): string {
+    return `flame:${node}/${cue}`;
+  }
+
+  /** Name of the viewer object drawing one fluid domain's free surface. */
+  export function autoMovieFluidSurfaceNodeName(domain: string): string {
+    return `water:${domain}`;
+  }
+
+  /** Name of the viewer group drawing one planting cluster's batches. */
+  export function autoMoviePlantingNodeName(cluster: string): string {
+    return `planting:${cluster}`;
+  }
+
+  /**
+   * Name of the viewer object drawing one soft-body panel.
+   *
+   * Mirrors `buildSoftBodyObject`. The engine cannot import the viewer and the
+   * mask has to be derivable without a renderer, so the names both sides agree
+   * on live here and are asserted by the test suite, exactly as the standable
+   * ground's group name is.
+   */
+  export function autoMovieSoftBodyNodeName(domain: string): string {
+    return `soft:${domain}`;
+  }
+
+  /**
+   * Name of the viewer object drawing one surface graphic track, which is also
+   * its semantic mask id: `surface-graphic:<node>/<surface>`.
+   *
+   * Mirrors the surface graphics builder in `render`. The engine cannot import
+   * the viewer and the mask has to be derivable without a renderer, so the name
+   * both sides agree on lives here.
+   */
+  export function autoMovieSurfaceGraphicNodeName(
+    node: string,
+    surface: string,
+  ): string {
+    return `surface-graphic:${node}/${surface}`;
+  }
+}

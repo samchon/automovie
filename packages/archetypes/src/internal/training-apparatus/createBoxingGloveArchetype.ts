@@ -1,28 +1,26 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeBoxingGlove } from "../../models/gym/AutoMovieArchetypeBoxingGlove";
 import { BOXING_GLOVE_BANDS } from "./BOXING_GLOVE_BANDS";
 import { BOXING_GLOVE_UNITS } from "./BOXING_GLOVE_UNITS";
 import { BOXING_GLOVE_WEIGHTS } from "./BOXING_GLOVE_WEIGHTS";
 import { declareBoxingGlove } from "./declareBoxingGlove";
 
-/** Draw and compile a boxing glove. */
+/** Declare a boxing glove. */
 export function createBoxingGloveArchetype(
-  params: AutoMovieArchetypeBoxingGlove.IParams = {},
+  params: AutoMovieArchetypeBoxingGlove.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBoxingGlove.Affordance,
   AutoMovieArchetypeBoxingGlove.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeBoxingGlove.Dimension,
-    { weight: AutoMovieArchetypeBoxingGlove.Weight }
-  >({
+  return declareBoxingGlove({
     family: "boxingGlove",
     units: BOXING_GLOVE_UNITS,
     seed,
-    fixed: params,
+    fixed: { width: params.width, height: params.height, length: params.length, cuff: params.cuff },
+    limits: {
+      width: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured fist width across the knuckles." },
+    },
     bands: BOXING_GLOVE_BANDS,
     choices: {
       weight: {
@@ -34,9 +32,5 @@ export function createBoxingGloveArchetype(
         },
       },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareBoxingGlove(dimensions.value, params.id),
-  );
+  }, params);
 }

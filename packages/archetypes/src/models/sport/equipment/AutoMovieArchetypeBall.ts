@@ -1,10 +1,13 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { BALL_BUILD_BANDS } from "../../../internal/ball-equipment/BALL_BUILD_BANDS";
 import { BALL_BUILD_COLORS } from "../../../internal/ball-equipment/BALL_BUILD_COLORS";
 import { BALL_BUILD_KINDS } from "../../../internal/ball-equipment/BALL_BUILD_KINDS";
-import { BALL_BUILD_TWO_HANDS } from "../../../internal/ball-equipment/BALL_BUILD_TWO_HANDS";
 import { BALL_BUILD_UNITS } from "../../../internal/ball-equipment/BALL_BUILD_UNITS";
 import { createBallArchetype } from "../../../internal/seeded-parameters/createBallArchetype";
 
@@ -15,14 +18,13 @@ export namespace AutoMovieArchetypeBall {
    *
    * @param params The kind, optional identifier and any dimensions the author
    *   fixes.
-   * @param seed The seed for free dimensions. The band midpoints apply without
-   *   a seed.
-   * @returns The ball and its contacts, or the independent input findings.
+   * @param seed Supply a seed for any unfixed choices or measurements.
+   * @returns The model declaration.
    */
   export function create(
     params: AutoMovieArchetypeBall.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeBall.Affordance,
     AutoMovieArchetypeBall.Dimension
   > {
@@ -63,12 +65,6 @@ export namespace AutoMovieArchetypeBall {
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = BALL_BUILD_KINDS;
 
-  /**
-   * The diameter above which a ball is taken in two hands, metres: a handball's
-   * 0.19 m is still palmed, a football's 0.22 m is not. An estimate, not read
-   * at a source.
-   */
-  export const TWO_HANDS: number = BALL_BUILD_TWO_HANDS;
 
   /** Each kind's flat colour, sRGB. */
   export const COLORS: Readonly<Record<Kind, string>> = BALL_BUILD_COLORS;
@@ -102,6 +98,9 @@ export namespace AutoMovieArchetypeBall {
    * its band.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
+    /** How the performer holds the ball at its centre. */
+    grip: "power" | "two-hand";
     /** Which ball. */
     kind: Kind;
 

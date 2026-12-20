@@ -3,6 +3,7 @@ import type { IAutoMovieVehicleAckermann } from "../../entity/IAutoMovieVehicleA
 import type { IAutoMovieVehicleDifferential } from "../../entity/IAutoMovieVehicleDifferential";
 import type { IAutoMovieVehicleHull } from "../../entity/IAutoMovieVehicleHull";
 import type { IAutoMovieVehicleOar } from "../../entity/IAutoMovieVehicleOar";
+import type { IAutoMovieVehicleTracked } from "../../entity/IAutoMovieVehicleTracked";
 import type { IAutoMovieVehicleTwoWheel } from "../../entity/IAutoMovieVehicleTwoWheel";
 import type { IAutoMovieModelLaw } from "./IAutoMovieModelLaw";
 
@@ -21,6 +22,7 @@ export type IAutoMovieModelVehicle<
   | IAutoMovieModelVehicle.IAckermann<Id, Dimension>
   | IAutoMovieModelVehicle.IDifferential<Id, Dimension>
   | IAutoMovieModelVehicle.ITwoWheel<Id, Dimension>
+  | IAutoMovieVehicleTracked<Id>
   | IAutoMovieModelVehicle.IHull<Id, Dimension>
   | IAutoMovieModelVehicle.ITowed<Id>;
 
@@ -110,7 +112,7 @@ export namespace IAutoMovieModelVehicle {
     /** The root's distance ahead of the rear axle, metres. */
     rear: IMeasure<Id, Dimension>;
 
-    /** The steering axis's rake from vertical, degrees. */
+    /** Rake from vertical in degrees, required for a turning fork and optional at rest on a rigid fork. */
     caster?: IMeasure<Id, Dimension>;
 
     /** The wheels. */

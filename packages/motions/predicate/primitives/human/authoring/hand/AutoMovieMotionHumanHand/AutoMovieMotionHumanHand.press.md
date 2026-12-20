@@ -6,7 +6,7 @@ Motion primitive. It declares one fingertip pressing a target with a travel and 
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-It calls `src/internal/hand/declareHumanPress.ts#declareHumanPress` with one key entry; that helper only wraps the given digit, target, travel and drive into a `pressSites` contact list with the supplied instants.
+It calls its private `declareHumanPress` builder with one key entry; that builder only wraps the given digit, target, travel and drive into a `pressSites` contact list with the supplied instants.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
@@ -15,7 +15,7 @@ AutoMovieMotionHumanHand.press drives one fingertip down a key the arm has broug
 The test requires:
 
 - the index tip meets middle C from `touch` to `press`;
-- the tip drops by at least the dip less `AutoMovieCoreFilmTolerance.SITE` from `press` to `down`;
+- the tip drops by at least the dip less `AutoMovieGeometryFilmToleranceOperations.FILM_SITE` from `press` to `down`;
 - the tip is back within `SITE` of where it was at `press` by `rest`.
 
 At HEAD both bodies are refused at `groups[0][1].props.contacts[0].target`: the kept-arm digit misses its contact by 0.214 m (`m-average`) and 0.318 m (`f-small`) at 1.000 s. The kept arm reads only the lower layer, not the sibling reach. This is the open #5453.

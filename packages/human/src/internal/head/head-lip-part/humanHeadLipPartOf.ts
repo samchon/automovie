@@ -1,10 +1,10 @@
 import {
-  AutoMovieCoreNaturalSpline,
-  AutoMovieCoreViewOutline,
-  AutoMovieCoreViewOutlineRead,
-  AutoMovieCoreViewParameter,
-  AutoMovieCoreViewSection,
-} from "@automovie/core";
+  AutoMovieGeometryNaturalSpline,
+  AutoMovieGeometryViewOutline,
+  AutoMovieGeometryViewOutlineRead,
+  AutoMovieGeometryViewParameter,
+  AutoMovieGeometryViewSection,
+} from "@automovie/geometry";
 import type {
   IAutoMovieConstructionOutlineParameter,
   IAutoMovieHumanHeadLayout,
@@ -53,18 +53,18 @@ export function humanHeadLipPartOf(
     return Math.acos(Math.max(-1, Math.min(1, -s / extent)));
   }
   const xs: number[] = [0, theta(-peak), Math.PI / 2, theta(peak), Math.PI];
-  const base: IAutoMovieNaturalCubicSpline = AutoMovieCoreNaturalSpline.create(
+  const base: IAutoMovieNaturalCubicSpline = AutoMovieGeometryNaturalSpline.create(
     xs,
     [0, 0, height, 0, 0],
   );
-  const unit: IAutoMovieNaturalCubicSpline = AutoMovieCoreNaturalSpline.create(
+  const unit: IAutoMovieNaturalCubicSpline = AutoMovieGeometryNaturalSpline.create(
     xs,
     [0, 1, 0, 1, 0],
   );
   const bowHeight: number =
-    -AutoMovieCoreNaturalSpline.derivative(base, xs[3]!)[0] /
-    AutoMovieCoreNaturalSpline.derivative(unit, xs[3]!)[0];
-  const bow: IAutoMovieNaturalCubicSpline = AutoMovieCoreNaturalSpline.create(
+    -AutoMovieGeometryNaturalSpline.derivative(base, xs[3]!)[0] /
+    AutoMovieGeometryNaturalSpline.derivative(unit, xs[3]!)[0];
+  const bow: IAutoMovieNaturalCubicSpline = AutoMovieGeometryNaturalSpline.create(
     xs,
     [0, bowHeight, height, bowHeight, 0],
   );
@@ -72,7 +72,7 @@ export function humanHeadLipPartOf(
     { length: INTERVALS + 1 },
     (_: unknown, i: number): number => (Math.PI * i) / INTERVALS,
   );
-  const lower: IAutoMovieNaturalCubicSpline = AutoMovieCoreNaturalSpline.create(
+  const lower: IAutoMovieNaturalCubicSpline = AutoMovieGeometryNaturalSpline.create(
     angles,
     angles.map((angle: number, i: number): number =>
       i === 0 || i === INTERVALS ? 0 : height * Math.sin(angle),
@@ -84,7 +84,7 @@ export function humanHeadLipPartOf(
   function border(s: number): number {
     return Math.abs(s) >= extent
       ? 0
-      : AutoMovieCoreNaturalSpline.evaluate(upper ? bow : lower, theta(s));
+      : AutoMovieGeometryNaturalSpline.evaluate(upper ? bow : lower, theta(s));
   }
   if (attachment.parent !== mass)
     throw new Error("Lip contact belongs to a different material parent");
@@ -130,7 +130,7 @@ export function humanHeadLipPartOf(
     (s: number): number => border(s) / 2,
   );
   const preparedResult: IAutoMovieViewOutline.IResult =
-    AutoMovieCoreViewOutline.create(support, {
+    AutoMovieGeometryViewOutline.create(support, {
       bottom: -extent,
       top: extent,
     });
@@ -149,7 +149,7 @@ export function humanHeadLipPartOf(
   ): IAutoMovieHumanHeadLipContact.ISection {
     if (s === cachedStation && cachedSection !== undefined)
       return cachedSection;
-    const ownResult = AutoMovieCoreViewOutlineRead.at(prepared, s);
+    const ownResult = AutoMovieGeometryViewOutlineRead.at(prepared, s);
     if (!ownResult.success)
       throw new Error(`Lip border: ${humanResultReason(ownResult)}`);
     const own = ownResult.value;
@@ -205,7 +205,7 @@ export function humanHeadLipPartOf(
       const inverse: [number, number] | null =
         parameter === undefined
           ? [1, 0]
-          : AutoMovieCoreViewParameter.inverseJet(parameter, s);
+          : AutoMovieGeometryViewParameter.inverseJet(parameter, s);
       if (inverse === null) return null;
       const first: IAutoMovieLoftSectionFrame = {
         origin: [0, 0, 0],
@@ -248,7 +248,7 @@ export function humanHeadLipPartOf(
           (station: number): IAutoMovieViewPart.IKnot => ({
             site: "lip.section",
             station,
-            value: AutoMovieCoreViewSection.ELLIPSE,
+            value: AutoMovieGeometryViewSection.ELLIPSE,
           }),
         ),
       },

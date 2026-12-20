@@ -1,7 +1,6 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
@@ -10,58 +9,32 @@ import type { AutoMovieArchetypeStick } from "../../models/sport/equipment/AutoM
 
 /** A round shaft on an oval rim, whose mesh runs back to the pocket's middle. */
 export function declareLacrosseCrosse(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeStick.Dimension>,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeStick.Dimension>,
+  params: AutoMovieArchetypeLacrosseCrosse.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeLacrosseCrosse.Affordance,
   AutoMovieArchetypeStick.Dimension
 > {
-  const { length, head, width, depth, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeLacrosseCrosse.Dimension, number>
-  >;
+  const length = { dimension: "length" } as const;
+  const head = { dimension: "head" } as const;
+  const width = { dimension: "width" } as const;
+  const depth = { dimension: "depth" } as const;
+  const mass = { dimension: "mass" } as const;
   const section: number = 0.007;
   const pocketDepth: number = 0.045;
-  const handle: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1, powers: { length: 1 } },
-        { factor: -1, powers: { head: 1 } },
-      ],
-    },
-    { length, head },
-  );
-  const middle: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { head: 1 } }] },
-    { head },
-  );
-  const center: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [{ factor: 0.5, powers: { head: 1 } }, { factor: section / 2 }],
-    },
-    { head },
-  );
-  const rimHeight: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [{ factor: 0.5, powers: { head: 1 } }, { factor: -section / 2 }],
-    },
-    { head },
-  );
-  const rimWidth: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { width: 1 } }, { factor: section }] },
-    { width },
-  );
-  const pocket: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { head: 1 } }, { factor: -0.032 }] },
-    { head },
-  );
-  const radius: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1 / 2, powers: { depth: 1 } }] },
-    { depth },
-  );
+  const handle = ({ operator: "+", left: length, right: { operator: "*", left: head, right: -1 } } as const);
+  const middle = ({ operator: "*", left: head, right: 0.5 } as const);
+  const center = ({ operator: "+", left: { operator: "*", left: head, right: 0.5 }, right: section / 2 } as const);
+  const rimHeight = ({ operator: "+", left: { operator: "*", left: head, right: 0.5 }, right: -section / 2 } as const);
+  const rimWidth = ({ operator: "+", left: { operator: "*", left: width, right: 0.5 }, right: section } as const);
+  const pocket = ({ operator: "+", left: { operator: "*", left: head, right: 0.5 }, right: -0.032 } as const);
+  const radius = ({ operator: "*", left: depth, right: 1 / 2 } as const);
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "lacrosseCrosse",
     name: "lacrosse crosse",
-    dimensions,
+    draw,
     parts: [
       {
         id: "shaft",
@@ -95,7 +68,7 @@ export function declareLacrosseCrosse(
         },
       },
       ...[0, 2, 4, 6, 8, 10].map(
-        (step): IAutoMovieModelElement => ({
+        (step): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeStick.Dimension> => ({
           id: `mesh-${step}`,
           color: "#aeb2b0",
           shape: {

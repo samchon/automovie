@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
@@ -34,14 +34,14 @@ export function humanF1CentresOffsets(
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): [number, number] {
-    const ab: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(b, a);
-    const share: number = AutoMovieCoreSolidVector.dot(AutoMovieCoreSolidVector.sub(p, a), ab) /
-      AutoMovieCoreSolidVector.dot(ab, ab);
-    const q: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+    const ab: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(b, a);
+    const share: number = AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(p, a), ab) /
+      AutoMovieGeometrySolidVector.dot(ab, ab);
+    const q: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
       p,
-      AutoMovieCoreSolidVector.add(
+      AutoMovieGeometrySolidVector.add(
         a,
-        AutoMovieCoreSolidVector.scale(ab, Math.min(1, Math.max(0, share))),
+        AutoMovieGeometrySolidVector.scale(ab, Math.min(1, Math.max(0, share))),
       ),
     );
     return [Math.hypot(q[0], q[1], q[2]), share];

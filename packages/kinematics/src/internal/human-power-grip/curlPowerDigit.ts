@@ -1,0 +1,114 @@
+import {
+  AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryHumanoidJointAxes,
+  AutoMovieGeometryJointRomOperations as Rom,
+  AutoMovieGeometryMath as Math3,
+  AutoMovieGeometryPhysics as Physics,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryTransform as Transform,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import { AutoMovieHumanoidRestFrame } from "@automovie/human";
+import type {
+  IAutoMovieCompilerMotion as Motion,
+  IAutoMovieJointPose,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform as Frame,
+  IAutoMovieSkeleton,
+} from "@automovie/interface";
+
+import { prepareDigitRig } from "../human-digit/prepareDigitRig";
+import type { IPowerLink } from "./IPowerLink";
+
+// Sequential closure from IAutoMovieCurlChainUntilContact. Only the suffix
+// starting at the current pivot can move. The last reading includes every
+// capsule, even when an earlier joint stopped at its range limit.
+export function curlPowerDigit(
+  id: string,
+  links: readonly IPowerLink[],
+  wrist: Frame,
+  distance: Physics.SegmentDistance,
+  step: number,
+): Pick<Motion.IPowerDigit, "joints" | "gap"> | null {
+  const chain: IAutoMovieSkeleton = {
+    id,
+    bones: links.map(({ record }, i) => i === 0 ? { ...record, parent: null } : record),
+  };
+  const resolve = prepareDigitRig(chain, links.map(({ record }) => record.bone),
+    AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame).preparePose({
+    skeleton: id, root: Transform.of(wrist.position, wrist.rotation), joints: [],
+  });
+  const cores = links.map(({ capsule }) => Physics.modelSolidCore(capsule));
+  const joints: IAutoMovieJointPose[] = links.map(({ record }) => ({
+    bone: record.bone, flexion: 0, abduction: 0, twist: 0,
+  }));
+
+  // FCL ae86ecde sphere_capsule-inl.h:70-105 and
+  // test/test_fcl_signed_distance.cpp:122-164. Measure the posed core
+  // against the sphere, then subtract the phalanx radius once.
+  let reach: number = 0;
+  function read(first: number, bindReach: boolean): number {
+    const pose: IAutoMovieResolvedBones = resolve(joints);
+    const pivot = pose[Index[joints[first]!.bone]]!.worldPosition;
+    let least: number = Infinity;
+    for (let i = first; i < joints.length; ++i) {
+      const place = Rigid.preparePoint(Rigid.bone(pose[Index[joints[i]!.bone]]!));
+      const core = cores[i]!;
+      const a = place(core.points[0]!);
+      const b = place(core.points[1]!);
+      if (bindReach) reach = Math.max(reach, V.distance(pivot, a), V.distance(pivot, b));
+      least = Math.min(least, distance(a, b) - core.radius);
+    }
+    return least;
+  }
+
+  for (const [i, link] of links.entries()) {
+    const joint = joints[i]!;
+    const limit: number = link.maximum;
+    reach = 0;
+    let open: number = read(i, true);
+    if (!(Math.abs(open) < Infinity && reach < Infinity)) return null;
+    // FCL ae86ecde triangle_motion_bound_visitor-inl.h:128-147,
+    // mesh_conservative_advancement_traversal_node-inl.h:150-164 and
+    // test/test_fcl_collision.cpp:124-143. Pivot distance bounds the
+    // rotational lever. Skip whole steps no longer than the open arc.
+    const rate: number = reach * Q.DEG2RAD;
+    function gap(angle: number): number {
+      joint.flexion = angle;
+      return read(i, false);
+    }
+    let low: number = 0;
+    while (open > 0 && low < limit) {
+      const clear: number = rate === 0 ? limit : open / rate;
+      // A subnormal step can overflow the count even for a short clear
+      // arc. Use the arc itself when whole steps cannot be represented.
+      const count: number = Math.floor(clear / step);
+      const advance: number = count > Number.MAX_SAFE_INTEGER ? clear : Math.max(1, count) * step;
+      const trial: number = low + advance;
+      const high: number = trial > low ? Math.min(limit, trial) : Math3.adjacentFloat64(low, true);
+      const next: number = gap(high);
+      if (!(Math.abs(next) < Infinity)) return null;
+      if (next <= 0) {
+        joint.flexion = Math3.bracketedCrossing({
+          f: gap, past: (value: number) => value <= 0, low, high,
+          known: { low: open, high: next }, tolerance: Rom.ROM_TOLERANCE,
+        }).low;
+        break;
+      }
+      open = next;
+      low = high;
+    }
+    const admitted = link.clamp(joint);
+    if (admitted.flexion !== joint.flexion || admitted.abduction !== 0 || admitted.twist !== 0)
+      return null;
+  }
+  const gap: number = read(0, false);
+  if (!(Math.abs(gap) < Infinity)) return null;
+  return {
+    gap,
+    joints: joints.map(({ bone, flexion }, i) => ({
+      bone, flexion: flexion!, abduction: 0, twist: 0, maximum: links[i]!.maximum,
+    })),
+  };
+}

@@ -1,44 +1,28 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { AutoMovieArchetypeCareItem } from "../../models/props/equipment/AutoMovieArchetypeCareItem";
 import type { AutoMovieArchetypeComb } from "../../models/props/household/AutoMovieArchetypeComb";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
-import type { IGroomingPropDrawParams } from "./IGroomingPropDrawParams";
 import { drawCareItem } from "./drawCareItem";
 
 /** A pocket comb with its length along `+Z`, a spine over one block of teeth. */
 export function createCombArchetype(
-  params: Pick<
-    IGroomingPropDrawParams,
-    "id" | "length" | "width" | "mass" | "thickness"
-  > = {},
+  params: AutoMovieArchetypeComb.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeComb.Affordance,
-  AutoMovieArchetypeComb.Dimension
+  AutoMovieArchetypeCareItem.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawCareItem("comb", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const { length, width, thickness, mass } = dimensions.value
-    .values as Readonly<Record<AutoMovieArchetypeComb.Dimension, number>>;
-  const spine: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.4, powers: { width: 1 } }] },
-    { width },
-  );
-  const teeth: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.6, powers: { width: 1 } }] },
-    { width },
-  );
-  const tine: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.6, powers: { thickness: 1 } }] },
-    { thickness },
-  );
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  const length = { dimension: "length" } as const;
+  const width = { dimension: "width" } as const;
+  const thickness = { dimension: "thickness" } as const;
+  const mass = { dimension: "mass" } as const;
+  const spine = { operator: "*", left: 0.4, right: width } as const;
+  const teeth = { operator: "*", left: 0.6, right: width } as const;
+  const tine = { operator: "*", left: 0.6, right: thickness } as const;
+  return {
+    type: "model", location: params.location, id: params.id ?? "careItem",
     name: GROOMING_PROP_DRAW_NAMES.comb,
-    dimensions: dimensions.value,
+    draw: drawCareItem("comb", params, seed),
     parts: [
       {
         id: "spine",
@@ -97,5 +81,5 @@ export function createCombArchetype(
       },
     ],
     physics: { mass, material: "composite", acoustic: "plastic" },
-  });
+  };
 }

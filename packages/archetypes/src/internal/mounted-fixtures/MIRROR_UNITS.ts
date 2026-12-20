@@ -12,5 +12,7 @@ export const MIRROR_UNITS: Readonly<
   frame: "m",
   offset: "m",
   depth: "m",
+  panel: "m",
+  foot: "m",
   mass: "kg",
 };

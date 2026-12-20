@@ -1,0 +1,157 @@
+import type {
+  IAutoMovieAffordance, IAutoMovieAngleRange,
+  IAutoMovieModelJoint, IAutoMovieModelProducts, IAutoMovieTransform, IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { axis, compose } from "../rigid-transforms/transform";
+import { inverse, rotateVector } from "../rotation/quaternion";
+import { cross, length, normalize, subtract } from "../vectors/vector3";
+import type { IModelInput } from "./IModelInput";
+import type { IModelPiece } from "./IModelPiece";
+import { bendIndex } from "./bendIndex";
+import { invertFrame } from "./invertFrame";
+import { jointBeam } from "./jointBeam";
+import { modelCouplings } from "./modelCouplings";
+import { turnToPlane } from "./turnToPlane";
+import { measuredFlexion } from "./measuredFlexion";
+import { modelPartName } from "./modelPartName";
+import type { placeModel } from "./placeModel";
+
+export function modelJoints(
+  input: IModelInput, layout: ReturnType<typeof placeModel>, pieces: readonly IModelPiece[],
+): {
+  joints: IAutoMovieModelProducts.IJoint[];
+  affordances: IAutoMovieAffordance[];
+  frames: Map<string, IAutoMovieTransform>;
+  owners: Map<string, string>;
+} {
+  const owners: Map<string, string> = new Map();
+  const inputs: Map<string, IAutoMovieModelJoint> = new Map();
+  const frames: Map<string, IAutoMovieTransform> = new Map();
+  const active: Set<string> = new Set();
+  const joints: IAutoMovieModelProducts.IJoint[] = [];
+  const affordances: IAutoMovieAffordance[] = [];
+  const spins: Set<string> = new Set();
+  const gear = input.runningGear;
+  if (gear && gear.type !== "hull") {
+    if (gear.type === "towed") {
+      for (const id of [...gear.wheels, ...gear.steered.front, ...gear.steered.rear]) spins.add(id);
+    } else {
+      for (const wheel of gear.wheels) spins.add(wheel.spin);
+      if (gear.type === "tracked") for (const belt of gear.belts)
+        for (const shoe of belt.shoes) spins.add(shoe);
+    }
+  }
+  for (const joint of input.joints) {
+    const base = modelPartName(joint.at.part);
+    if (base !== null && layout.placed.get(base)?.element.shape.type === "skin")
+      throw new RangeError(`Skin ${base} cannot anchor joint ${joint.id}`);
+    inputs.set(joint.id, joint);
+    for (const name of joint.carries) {
+      if (owners.has(name) || !layout.placed.has(name) || layout.placed.get(name)?.element.shape.type === "skin") throw new RangeError(`Invalid joint ownership of ${name}`);
+      owners.set(name, joint.id);
+    }
+  }
+  if (input.bends?.length) {
+    const reserved = new Set([...inputs.keys(), ...input.sites.map((site) => site.id)]);
+    const piecesByBar = new Map<string, string[]>();
+    for (const piece of pieces) {
+      if (!layout.placed.get(piece.element.id)?.bend) continue;
+      let ids = piecesByBar.get(piece.element.id);
+      if (!ids) piecesByBar.set(piece.element.id, ids = []);
+      ids.push(piece.part.id);
+    }
+    for (const { part } of input.bends) {
+      if (owners.has(part)) throw new RangeError(`The fixed end of ${part} cannot ride another joint`);
+      const placed = layout.placed.get(part)!;
+      const { forms, spec, pivot, height, step, travel } = placed.bend!;
+      const bar = compose(placed.frame, placed.forms[0]!.frame);
+      const ids = piecesByBar.get(part)!;
+      let parent: string | null = null;
+      for (let i: number = forms.length - 1; i > 0; --i) {
+        const id: string = spec.id + i;
+        if (reserved.has(id)) throw new RangeError(`Duplicate bend hinge ${id}`);
+        reserved.add(id);
+        const frame = compose(bar, { ...pivot, translation: { x: 0, y: i * step - height / 2, z: 0 } });
+        const rest = parent === null ? frame : compose(invertFrame(frames.get(parent)!), frame);
+        const parts = [ids[i - 1]!];
+        owners.set(parts[0]!, id);
+        frames.set(id, frame);
+        joints.push({ id, kind: "hinge", parent, rest, parts, axes: [
+          { channel: "travel", direction: { x: 0, y: 1, z: 0 }, unit: "deg", range: [-travel, travel] },
+        ] });
+        affordances.push({ id, kind: "hinge", frame, parts, extent: null, travel, reverse: travel,
+          ...(parent !== null && { rides: parent }) });
+        parent = id;
+      }
+    }
+  }
+  for (const joint of input.joints) visit(joint.id);
+  if (input.joints.some((j) => j.kind !== "ball" && j.follows)) modelCouplings(layout, owners, joints, affordances);
+  return { joints, affordances, owners, frames };
+
+  function visit(id: string): IAutoMovieTransform {
+    const done = frames.get(id);
+    if (done) return done;
+    const joint = inputs.get(id);
+    if (!joint || active.has(id)) throw new RangeError(`Missing or cyclic joint ${id}`);
+    active.add(id);
+    const part: string | null = modelPartName(joint.at.part);
+    const frame: IAutoMovieTransform = layout.anchor(joint.at);
+    const bar = part === null ? undefined : layout.placed.get(part);
+    let parent: string | null = joint.rides !== undefined ? joint.rides : (part && owners.get(part)) ?? null;
+    if (joint.rides === undefined && bar?.bend) {
+      const index = bendIndex(bar, joint.at.part, frame.translation);
+      parent = index < bar.bend.forms.length - 1 ? bar.bend.spec.id + (index + 1) : null;
+    }
+    const mount: IAutoMovieTransform | undefined = parent === null ? undefined : visit(parent);
+    const rest: IAutoMovieTransform = mount ? compose(invertFrame(mount), frame) : frame;
+    const parts: string[] = pieces.filter((piece: IModelPiece): boolean => owners.get(piece.element.id) === id)
+      .map((piece: IModelPiece): string => piece.part.id);
+    const axes: IAutoMovieModelProducts.IAxis[] = [];
+    const y: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+    if (joint.kind === "ball") {
+      const lateral: IAutoMovieVector3 = rotateVector(inverse(frame.rotation), joint.lateral);
+      const side: IAutoMovieVector3 = normalize(cross(lateral, y));
+      if (!length(side)) throw new RangeError(`Joint ${id} requires an independent lateral axis`);
+      if (joint.flexion && "type" in joint.flexion) {
+        const measured = joint.flexion;
+        if ((measured.type === "included" || measured.parent !== undefined) &&
+          (!parent || inputs.get(parent)?.kind !== "ball"))
+          throw new RangeError(`Measured bend ${id} needs a parent ball joint`);
+        ball("flexion", cross(y, side), measuredFlexion(measured, joint.lateral, frame, mount));
+      } else ball("flexion", cross(y, side), joint.flexion);
+      ball("abduction", side, joint.abduction);
+      ball("twist", y, joint.twist);
+    } else {
+      const { at, carries, rides, travel: stop, follows, beam, ...spec } = joint;
+      const linear: boolean = ["button", "trigger", "slider", "pedal"].includes(joint.kind);
+      let travel: number | undefined;
+      if (typeof stop === "object") {
+        if (linear || owners.get(modelPartName(stop.point.part)!) !== id)
+          throw new RangeError(`Joint ${id} must turn the point that meets its stop`);
+        travel = turnToPlane(frame.translation, axis(frame, "y"),
+          subtract(layout.anchor(stop.point).translation, frame.translation), layout.anchor(stop.plane));
+      } else travel = stop;
+      const direction: IAutoMovieVector3 = joint.kind === "slider" ? { x: 1, y: 0, z: 0 }
+        : linear ? { x: 0, y: -1, z: 0 } : y;
+      const reverse: number = joint.kind === "wheel" ? travel ?? 0 : joint.reverse ?? 0;
+      if ((travel ?? 0) < 0 || reverse < 0) throw new RangeError(`Negative travel at ${id}`);
+      const rolling: boolean = spins.has(id) && !linear && travel === 360;
+      const range: [number, number] | null = rolling || (travel === undefined && (joint.kind === "crank" || !!follows))
+        ? null : [reverse ? -reverse : 0, travel ?? 0];
+      axes.push({ channel: "travel", direction, unit: linear ? "m" : "deg", range });
+      affordances.push({ ...spec, frame, extent: null, parts, ...(parent ? { rides: parent } : {}),
+        ...(travel === undefined ? {} : { travel }), ...(beam ? { beam: jointBeam(input, joint, beam) } : {}) });
+    }
+    joints.push({ id, parent, kind: joint.kind, rest, axes, parts });
+    active.delete(id);
+    frames.set(id, frame);
+    return frame;
+
+    function ball(channel: string, direction: IAutoMovieVector3, angle?: IAutoMovieAngleRange): void {
+      if (angle && !(angle.min <= 0 && angle.max >= 0)) throw new RangeError(`Rest outside range of ${id}`);
+      axes.push({ channel, direction, unit: "deg", range: angle ? [angle.min, angle.max] : null });
+    }
+  }
+}

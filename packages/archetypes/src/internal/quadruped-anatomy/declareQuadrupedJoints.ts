@@ -20,8 +20,8 @@ export function declareQuadrupedJoints({
   const ranges: ReturnType<typeof rangesQuadrupedJoints> =
     rangesQuadrupedJoints(angles ?? CANINE_JOINT_ANGLES);
   const eared: boolean = ears === true || body.head.ears !== undefined;
-  const face: Readonly<
-    Record<AutoMovieArchetypeQuadrupedBody.FaceBone, boolean>
+  const face: Readonly<Partial<
+    Record<AutoMovieArchetypeQuadrupedBody.Bone, boolean>>
   > = {
     jaw: body.head.jaw !== undefined,
     lip: body.head.lip !== undefined,
@@ -36,7 +36,7 @@ export function declareQuadrupedJoints({
         QUADRUPED_SKELETON_PARENTS[bone];
       if (
         parent === null ||
-        face[bone as AutoMovieArchetypeQuadrupedBody.FaceBone] === false
+        face[bone] === false
       )
         return [];
       return [

@@ -1,0 +1,214 @@
+import {
+  AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryHumanoidJointAxes,
+  AutoMovieGeometryJointRomOperations as Rom,
+  AutoMovieGeometryKinematicsOperations as K,
+  AutoMovieGeometryMotionSampling as Sampling,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import { AutoMovieHumanoidRestFrame } from "@automovie/human";
+import type {
+  AutoMovieHumanoidBone as Bone,
+  IAutoMovieCompilerFinding,
+  IAutoMovieJointPose as Joint,
+  IAutoMovieMotionPhasesSpan,
+  IAutoMovieResult,
+  IAutoMovieRigidTransform as Frame,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
+
+import { motionFailure } from "../motion/motionFailure";
+import type { IRig } from "../performance/retainedRigs";
+import type { IHumanAction } from "./IHumanAction";
+import type { poseKeys } from "./poseKeys";
+import { resolveFrame } from "./resolveFrame";
+
+type Keys = Omit<NonNullable<ReturnType<typeof poseKeys>>, "jointRates">;
+type Result = IAutoMovieResult<Keys, IAutoMovieCompilerFinding, null>;
+type Axis = "flexion" | "abduction" | "twist";
+
+/**
+ * Bind the gaze clocks and the cervical chain.
+ *
+ * Ported from 2765abcd37, motions/src/internal/gaze/prepareHumanLookAt,
+ * prepareHumanLookTilt, prepareHumanGazeAim and prepareSplitHumanGaze.
+ * The eye rays originate on the turned head, so they converge independently.
+ */
+export function prepareLook(
+  part: Extract<IHumanAction.Part, { type: "lookAt" | "lookTilt" }>,
+  times: ReadonlyMap<string, number>, performer: string, root: Frame,
+  entered: readonly Joint[], rig: IRig, tracks: readonly { keys: Keys; stop: number }[],
+  station?: (id: string, site?: string) => Frame | undefined,
+): Result {
+  const { rise, fall, peak = 1 } = part.props;
+  const start = times.get(part.props.start) ?? NaN, end = times.get(part.props.end) ?? NaN;
+  const span = end - start;
+  const fail = (kind: string, reason: string): Result => motionFailure("motion.look", kind, part.type,
+    "a measured gaze chain and an ordered influence window", reason);
+  function length(value: number | IAutoMovieMotionPhasesSpan | undefined): number | undefined {
+    return typeof value === "object" ? (times.get(value.end) ?? NaN) - (times.get(value.start) ?? NaN) : value;
+  }
+  const up = length(rise), down = length(fall);
+  if (!(span > 0 && Number.isFinite(span) && (up ?? 0) >= 0 && (down ?? 0) >= 0 &&
+      Number.isFinite((up ?? 0) + (down ?? 0)))) return fail("timing", "Invalid gaze interval or ramp.");
+  if (typeof peak !== "number" || !(peak >= 0 && peak <= 1))
+    return fail("parameter", "The gaze needs a resolved peak between zero and one.");
+  const maximum: number = peak;
+  const skeleton = rig.skeleton;
+  if (!skeleton) return fail("reference", "Missing skeleton.");
+  const limits = new Map(skeleton.bones.map(({ bone, constraint }) =>
+    [bone, Rom.readJointRomConstraint(bone, constraint)]));
+  function clamp(bone: Bone, axis: Axis, value: number): number {
+    const range = limits.get(bone)?.[axis];
+    return range ? Math.min(range.max, Math.max(range.min, value)) : 0;
+  }
+  const initial = new Map(entered.map((joint) => [joint.bone, joint]));
+  const previous = tracks.filter(({ keys, stop }) => keys.start < end && stop >= start);
+  function beneath(t: number, left: boolean) {
+    let placed = root;
+    const joints = new Map(initial);
+    for (const { keys, stop } of previous) {
+      if (t < keys.start) continue;
+      const sample = keys.read(Math.min(stop, t), left);
+      if (sample.frame) placed = sample.frame;
+      for (const joint of sample.joints) joints.set(joint.bone, joint);
+    }
+    return { placed, joints };
+  }
+  const knots = new Set([start, end]);
+  const { share } = Sampling.prepareMinimumJerk();
+  function envelope(own: number, lag: number, eyes: boolean) {
+    const from = Math.min(end, start + lag);
+    const a = eyes ? Math.min(up ?? own, own) : up ?? own;
+    const b = eyes ? Math.min(down ?? own, own) : down ?? own;
+    const scale = a + b > end - from ? (end - from) / (a + b) : 1;
+    const full = from + scale * a, leave = end - scale * b;
+    knots.add(from).add(full).add(leave);
+    return (t: number): number => t < from || from === end ? 0 :
+      maximum * (t < full ? share((t - from) / (full - from)) :
+        t > leave ? share((end - t) / (end - leave)) : 1);
+  }
+  const finish = (read: Keys["read"]): Result => ({ success: true, value: {
+    start, end, times: [...knots].sort((a, b) => a - b), relative: true, neutral: true,
+    speed: 0, spin: 0, rates: new Map(), directTurn: () => false, read,
+  } });
+  if (!limits.has("head")) return fail("reference", "Missing head.");
+  if (part.type === "lookTilt") {
+    const { roll, yaw = 0, toward } = part.props;
+    if (typeof roll !== "number" || typeof yaw !== "number" || !Number.isFinite(Math.hypot(roll, yaw)))
+      return fail("service", "Tilt requires resolved roll and yaw angles.");
+    if (!limits.has("neck")) return fail("reference", "Tilt requires a neck and head.");
+    const weight = envelope(span / 10, 0, false);
+    // prepareHumanHeadShare divides the clinical angles equally. Left
+    // lateral flexion is negative about +Z, while left yaw is positive.
+    const half = toward === "right" ? -0.5 : 0.5;
+    return finish((t, left) => {
+      const { joints } = beneath(t, left);
+      const w = half * weight(t);
+      return { frame: null, joints: (["neck", "head"] as const).map((bone) => {
+        const old = joints.get(bone);
+        return { bone, flexion: old?.flexion ?? 0,
+          abduction: clamp(bone, "abduction", (old?.abduction ?? 0) - w * roll),
+          twist: clamp(bone, "twist", (old?.twist ?? 0) + w * yaw) };
+      }) };
+    });
+  }
+  const { target, recruit = "auto", cue, field, delay, quiet, hanging } = part.props;
+  if (quiet || (delay !== undefined && delay !== 0))
+    return fail("service", "A quiet or delayed look requires the performer's anticipation clock.");
+  if (!limits.has("hips") || !limits.has("leftEye") || !limits.has("rightEye"))
+    return fail("reference", "Gaze requires the pelvis and both eyes.");
+  const chain = new Set<Bone>();
+  for (const eye of ["leftEye", "rightEye"] as const)
+    for (let bone: Bone | null = eye; bone && !chain.has(bone); bone = rig.parents.get(bone) ?? null)
+      chain.add(bone);
+  if (!chain.has("head") || !chain.has("hips")) return fail("reference", "Eyes must descend from the head and hips.");
+  const resolve = K.prepareResolvePose({ id: skeleton.id, bones: skeleton.bones.filter((b) => chain.has(b.bone)) },
+    AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
+  function pose(joints: ReadonlyMap<Bone, Joint>) {
+    return K.indexResolvedBones(resolve({ skeleton: skeleton!.id, root: null,
+      joints: [...joints.values()].filter((joint) => chain.has(joint.bone)) }));
+  }
+  const opening = beneath(start, false);
+  const bones = pose(opening.joints);
+  const frame = resolveFrame({ id: performer, root: opening.placed, bones, frames: [] }, target, (id, site) => {
+    const value = station?.(id, site);
+    return value ? { success: true, value } : motionFailure("motion.look", "service", site ?? id,
+      "a bound target frame", "Gaze cannot locate the requested carrier.");
+  }, new Map([[performer, rig]]));
+  if (!frame.success) return frame;
+  const point = frame.value.position;
+  const local = Rigid.prepareLocalPoint(opening.placed)(point);
+  const eyes = V.scale(V.add(bones[Index.leftEye]!.worldPosition, bones[Index.rightEye]!.worldPosition), 0.5);
+  const delta = Q.rotateVector(Q.inverse(bones[Index.hips]!.worldRotation), V.subtract(local, eyes));
+  const distance: number = V.length(delta);
+  if (!(distance > 0 && Number.isFinite(distance))) return fail("range", "Missing gaze direction.");
+  const pitchOf = (v: Vector): number => Math.atan2(-v.y, Math.hypot(v.x, v.z)) / Q.DEG2RAD;
+  const yaw = V.heading(delta), pitch = pitchOf(delta);
+  if (field !== undefined && !(field > 0 && field <= 180 && Math.abs(yaw) <= field))
+    return fail("range", "The opening bearing is outside the gaze field.");
+  // 2765abcd37 HUMAN_GAZE_EYES, HUMAN_GAZE_HEAD and HUMAN_GAZE_TRUNK.
+  const beyond = (angle: number): number => Math.sign(angle) * Math.max(0, Math.abs(angle) - 15);
+  const headYaw = Math.min(60, Math.max(-60, beyond(yaw)));
+  const headPitch = Math.min(40, Math.max(-30, beyond(pitch)));
+  const turn = recruit === "eyes" || recruit === "head" ? 0 : Math.min(40, Math.max(-40, beyond(yaw) - headYaw));
+  if (turn && hanging?.length) return fail("service", "A hanging arm requires a swing and clearance fit.");
+  if (turn && (!chain.has("chest") || !chain.has("spine"))) return fail("reference", "Missing spinal joints.");
+  // Bahill et al. 1975, Zangemeister and Stark 1982. Turn durations and
+  // cue lead retain master HUMAN_GAZE_TIMING and prepareHumanGazeShift.
+  const lag = cue ? 0.0325 : 0;
+  const saccade = envelope(0.021 + 0.0022 * Math.min(30, Math.hypot(yaw, pitch)), 0, true);
+  const head = envelope(0.15 + 0.004 * Math.hypot(headYaw, headPitch), lag, false);
+  const trunk = envelope(0.15 + 0.004 * Math.abs(turn), lag, false);
+  const elevation = headPitch * Q.DEG2RAD;
+  return finish((t, left) => {
+    const { placed, joints } = beneath(t, left);
+    const output: Bone[] = [];
+    function write(bone: Bone, flexion: number, twist: number, weight: number): void {
+      const old = joints.get(bone);
+      const blend = (axis: Axis, target: number): number => {
+        const prior = old?.[axis] ?? 0;
+        return prior + (clamp(bone, axis, target) - prior) * weight;
+      };
+      joints.set(bone, { bone, flexion: blend("flexion", flexion), abduction: blend("abduction", 0),
+        twist: blend("twist", twist) });
+      output.push(bone);
+    }
+    if (recruit !== "eyes") {
+      const rotation = turn * trunk(t);
+      if (turn) for (const bone of ["spine", "chest"] as const) {
+        const old = joints.get(bone);
+        joints.set(bone, { bone, flexion: old?.flexion ?? 0, abduction: old?.abduction ?? 0,
+          twist: clamp(bone, "twist", (old?.twist ?? 0) + rotation * (bone === "spine" ? 0.4 : 0.6)) });
+        output.push(bone);
+      }
+      const neutral = new Map(joints);
+      neutral.delete("neck");
+      neutral.delete("head");
+      const rest = pose(neutral);
+      const azimuth = (headYaw + rotation) * Q.DEG2RAD;
+      const facing = Q.rotateVector(Q.multiply(Q.inverse(rest[Index.head]!.worldRotation), rest[Index.hips]!.worldRotation),
+        { x: Math.cos(elevation) * Math.sin(azimuth), y: -Math.sin(elevation), z: Math.cos(elevation) * Math.cos(azimuth) });
+      // Core prepareGazeChainJoints gives the head its legal share first.
+      const x = pitchOf(facing), y = V.heading(facing), w = head(t);
+      const a = clamp("head", "flexion", x), b = clamp("head", "twist", y);
+      if (chain.has("neck")) write("neck", x - a, y - b, w);
+      write("head", a, b, w);
+    }
+    const aimed = pose(joints);
+    const inverse = Q.inverse(aimed[Index.head]!.worldRotation);
+    const goal = Rigid.prepareLocalPoint(placed)(point);
+    const weight = saccade(t);
+    for (const eye of ["leftEye", "rightEye"] as const) {
+      const ray = Q.rotateVector(inverse, V.subtract(goal, aimed[Index[eye]]!.worldPosition));
+      const seen = V.heading(ray);
+      write(eye, pitchOf(ray), Math.abs(seen) > 90 && seen * yaw < 0 ? seen - 360 * Math.sign(seen) : seen, weight);
+    }
+    return { frame: null, joints: output.map((bone) => {
+      const joint = joints.get(bone)!;
+      return { bone, flexion: joint.flexion ?? 0, abduction: joint.abduction ?? 0, twist: joint.twist ?? 0 };
+    }) };
+  });
+}

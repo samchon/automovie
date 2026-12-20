@@ -1,4 +1,4 @@
-import { AutoMovieCoreMatrix3 } from "@automovie/core";
+import { AutoMovieGeometryMatrix3 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryCameraChartCreation,
@@ -84,19 +84,19 @@ export function seedRecoveryPhotoCamera(
     const problem: string | null = checkPhotoRotation(rotation);
     if (problem) return refuse(problem);
     const [first, second] = anchors;
-    const r: AutoMovieVector3Tuple = AutoMovieCoreMatrix3.apply(chart.inverse, [
+    const r: AutoMovieVector3Tuple = AutoMovieGeometryMatrix3.apply(chart.inverse, [
       ...first.pixel,
       1,
     ]);
-    const s: AutoMovieVector3Tuple = AutoMovieCoreMatrix3.apply(chart.inverse, [
+    const s: AutoMovieVector3Tuple = AutoMovieGeometryMatrix3.apply(chart.inverse, [
       ...second.pixel,
       1,
     ]);
-    const p: AutoMovieVector3Tuple = AutoMovieCoreMatrix3.apply(
+    const p: AutoMovieVector3Tuple = AutoMovieGeometryMatrix3.apply(
       rotation,
       first.site,
     );
-    const q: AutoMovieVector3Tuple = AutoMovieCoreMatrix3.apply(
+    const q: AutoMovieVector3Tuple = AutoMovieGeometryMatrix3.apply(
       rotation,
       second.site,
     );

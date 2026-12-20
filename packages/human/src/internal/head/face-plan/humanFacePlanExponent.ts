@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieHumanSex,
   IAutoMovieHumanHeadIdentity,
@@ -49,8 +49,8 @@ function quarter(a: number, b: number, n: number): number {
   let pz: number = 0;
   for (let i: number = 1; i <= steps; i++) {
     const t: number = (i / steps) * (Math.PI / 2);
-    const x: number = a * AutoMovieCoreMath.pow(Math.cos(t), 2 / n);
-    const z: number = b * AutoMovieCoreMath.pow(Math.sin(t), 2 / n);
+    const x: number = a * AutoMovieGeometryMath.pow(Math.cos(t), 2 / n);
+    const z: number = b * AutoMovieGeometryMath.pow(Math.sin(t), 2 / n);
     length += Math.hypot(x - px, z - pz);
     px = x;
     pz = z;

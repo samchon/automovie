@@ -1,4 +1,4 @@
-import { AutoMovieCoreProductionValidation } from "@automovie/core";
+import { gradeOcclusion } from "./gradeOcclusion";
 import type {
   IAutoMovieCameraInspection,
   IAutoMovieInspectionDiagnostics,
@@ -18,7 +18,7 @@ export function reportPixels(
   grade: IAutoMovieCameraInspection.Framing,
 ): void {
   const result: IAutoMovieCameraInspection.IOcclusion =
-    AutoMovieCoreProductionValidation.classifyAutoMovieCameraInspection({
+    gradeOcclusion({
       framing: grade,
       pixels: attempt.pixels,
       maxOcclusionRatio,

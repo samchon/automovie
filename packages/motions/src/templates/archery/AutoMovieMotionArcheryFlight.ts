@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieEntity,
   IAutoMovieMotionMovementRigid,
   IAutoMovieMotionPropLaunchAimSpeed,
   IAutoMovieMotionRigidTarget,
@@ -48,25 +47,24 @@ export namespace AutoMovieMotionArcheryFlight {
     readonly duration: number;
 
     /**
-     * From the nock to the point that strikes, metres; 0 when absent.
+     * From the nock to the point that strikes, metres.
      *
      * @minimum 0
      */
-    readonly length?: number;
+    readonly length: number;
 
     /**
-     * How deep the point goes in, metres, at most `length`; an arrow's depth in
-     * oak when absent (`AutoMovieMotionProjectile.EMBED`).
+     * How deep the point goes in, metres, at most `length`.
      *
      * @minimum 0
      */
-    readonly embed?: number;
+    readonly embed: number;
 
     /**
      * The arrow's rotation as it leaves, which gives only its turn about its own
-     * line; none when absent.
+     * line.
      */
-    readonly roll?: IAutoMovieQuaternion;
+    readonly roll: IAutoMovieQuaternion;
 
     /** The level ground's height, world metres; no ground when absent. */
     readonly floor?: number;
@@ -76,9 +74,9 @@ export namespace AutoMovieMotionArcheryFlight {
   }
 
   /** An arrow and its flight. */
-  export interface IPrepareProps<Link extends string> {
+  export interface IPrepareProps {
     /** The arrow, its root at the nock and its point along +Y. */
-    readonly entity: IAutoMovieEntity<Link>;
+    readonly model: AutoMovieMotionProjectile.ILaunch["model"];
 
     /** The flight. */
     readonly motion: IFlight;
@@ -93,23 +91,23 @@ export namespace AutoMovieMotionArcheryFlight {
    *   names the target, `ground` for the ground.
    * @mechanics delegated
    */
-  export function prepare<Link extends string>(
-    props: IPrepareProps<Link>,
+  export function prepare(
+    props: IPrepareProps,
   ): IAutoMovieMotionMovementRigid {
     const flight: IFlight = props.motion;
     return AutoMovieMotionProjectile.stick({
-      entity: props.entity,
-      length: flight.length ?? 0,
-      embed: flight.embed ?? AutoMovieMotionProjectile.EMBED.arrow,
+      model: props.model,
+      length: flight.length,
+      embed: flight.embed,
       from: {
         position: flight.origin,
-        rotation: flight.roll ?? { x: 0, y: 0, z: 0, w: 1 },
+        rotation: flight.roll,
       },
       start: flight.start,
       velocity: flight.velocity,
-      carrier: flight.carrierVelocity,
-      targets: flight.targets,
-      floor: flight.floor,
+      ...(flight.carrierVelocity === undefined ? {} : { carrier: flight.carrierVelocity }),
+      ...(flight.targets === undefined ? {} : { targets: flight.targets }),
+      ...(flight.floor === undefined ? {} : { floor: flight.floor }),
       end: flight.start + flight.duration,
     });
   }

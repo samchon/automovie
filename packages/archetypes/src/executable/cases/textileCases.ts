@@ -1,3 +1,5 @@
+import { TEXTILE_INPUTS } from "./internal/TEXTILE_INPUTS";
+import { TOOL_INPUTS } from "./internal/TOOL_INPUTS";
 import { AutoMovieArchetypeCord } from "../../models/props/equipment/AutoMovieArchetypeCord";
 import { AutoMovieArchetypeScenicParadeBanner } from "../../models/props/equipment/AutoMovieArchetypeScenicParadeBanner";
 import { AutoMovieArchetypeScenicStandard } from "../../models/props/equipment/AutoMovieArchetypeScenicStandard";
@@ -50,7 +52,7 @@ function at(
 /** A towel or sheet laid flat, pinched at its four corners. */
 function flat(model: "towel" | "sheet"): IArchetypeCase {
   return {
-    create: () => AutoMovieArchetypeCloth.create({ model }),
+    create: () => AutoMovieArchetypeCloth.create({ location: { file: "src/executable/cases/textileCases.ts", line: 55, column: 19 },  ...TEXTILE_INPUTS.cloth[model] }),
     promises: [
       RESTING,
       measures("x", "width"),
@@ -67,7 +69,7 @@ function flat(model: "towel" | "sheet"): IArchetypeCase {
 /** A line laid straight along X with a hold at each end. */
 function line(model: "rope" | "lace"): IArchetypeCase {
   return {
-    create: () => AutoMovieArchetypeCord.create({ model }),
+    create: () => AutoMovieArchetypeCord.create({ location: { file: "src/executable/cases/textileCases.ts", line: 72, column: 19 },  ...TEXTILE_INPUTS.cord[model] }),
     promises: [
       RESTING,
       measures("x", "length"),
@@ -86,7 +88,7 @@ function standard(
     read: { type: "dimension", id },
   });
   return {
-    create: () => AutoMovieArchetypeScenicStandard.create({ kind }),
+    create: () => AutoMovieArchetypeScenicStandard.create({ location: { file: "src/executable/cases/textileCases.ts", line: 91, column: 19 },  kind, ...TEXTILE_INPUTS.standard }),
     promises: [
       RESTING,
       measures("y", "length"),
@@ -193,16 +195,7 @@ function paradeBanner(): IArchetypeCase {
   });
   return {
     create: () =>
-      AutoMovieArchetypeScenicParadeBanner.create(
-        {
-          width: 1.8,
-          panelHeight: 0.5,
-          depth: 0.012,
-          poleHeight: 1.4,
-          poleDiameter: 0.034,
-        },
-        1,
-      ),
+      AutoMovieArchetypeScenicParadeBanner.create({ location: { file: "src/executable/cases/textileCases.ts", line: 198, column: 7 },  ...TEXTILE_INPUTS.parade }, 1),
     promises: [
       RESTING,
       {
@@ -345,8 +338,30 @@ export const textileCases: Readonly<Record<string, IArchetypeCase>> = {
   "textile-towel": flat("towel"),
   "textile-sheet": flat("sheet"),
   "textile-flag": {
-    create: () => AutoMovieArchetypeCloth.create({ model: "flag" }),
-    promises: [RESTING, measures("y", "staffLength")],
+    create: () => AutoMovieArchetypeCloth.create({ location: { file: "src/executable/cases/textileCases.ts", line: 350, column: 19 },  ...TEXTILE_INPUTS.cloth.flag }),
+    promises: [
+      RESTING,
+      measures("y", "staffLength"),
+      {
+        name: "the staff grip runs up the exposed shaft",
+        read: { type: "angle", from: { site: "grip", axis: "x" }, to: "y" },
+        equals: 0,
+        within: 1e-6,
+      },
+      {
+        name: "the hand closes around the measured diameter",
+        read: { type: "size", site: "grip", of: "aperture" },
+        equals: 0.0275,
+        within: 1e-9,
+      },
+      {
+        name: "the usable grip ends where the hoist begins",
+        read: { type: "size", site: "grip", of: "length" },
+        equals: 1.95 - 0.755,
+        within: 1e-9,
+      },
+      at("grip", "y", "staffLength", (1.95 - 0.755) / (2 * 1.95)),
+    ],
   },
   "textile-rope": line("rope"),
   "textile-lace": line("lace"),
@@ -354,7 +369,7 @@ export const textileCases: Readonly<Record<string, IArchetypeCase>> = {
   "textile-standard-roundel": standard("roundel"),
   "textile-parade-banner": paradeBanner(),
   "textile-table-knife": {
-    create: () => AutoMovieArchetypeTableKnife.create(),
+    create: () => AutoMovieArchetypeTableKnife.create({ location: { file: "src/executable/cases/textileCases.ts", line: 358, column: 19 },  ...TOOL_INPUTS.knife, model: "eichenlaub" }, 1),
     promises: [
       RESTING,
       measures("y", "length"),

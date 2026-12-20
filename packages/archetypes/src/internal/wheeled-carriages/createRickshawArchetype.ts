@@ -1,4 +1,4 @@
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import type { AutoMovieArchetypeRickshaw } from "../../models/vehicles/land/AutoMovieArchetypeRickshaw";
@@ -12,50 +12,44 @@ import { declareCartWheels } from "./declareCartWheels";
 import { drawCart } from "./drawCart";
 import { placeCart } from "./placeCart";
 
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, AutoMovieArchetypeCart.Dimension>;
+
 /** Pedestrian-drawn rickshaw. */
 export function createRickshawArchetype(
-  params: Omit<AutoMovieArchetypeCart.IParams, "kind"> = {},
+  params: Omit<AutoMovieArchetypeCart.IParams, "kind">,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeRickshaw.Affordance,
-  AutoMovieArchetypeRickshaw.Dimension
+  AutoMovieArchetypeCart.Dimension
 > {
-  const dimensions = drawCart("rickshaw", params, seed);
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareCart(
-      dimensions.value,
-      params.id,
-      declareRickshaw(
-        dimensions.value.values as Readonly<
-          Record<AutoMovieArchetypeCart.Dimension, number>
-        >,
-      ),
-    ),
-  );
+  return declareCart("rickshaw", params, drawCart("rickshaw", params, seed), declareRickshaw());
 }
 
 /**
  * A seat over the axle, a footboard ahead of it and two shafts reaching
  * forward to the runner's hands.
  */
-function declareRickshaw(
-  d: Readonly<Record<AutoMovieArchetypeCart.Dimension, number>>,
-): ICartForm[] {
-  const radius: number = 0.5 * d.wheelDiameter;
+function declareRickshaw(): ICartForm[] {
+  const d = {
+    gripHeight: { dimension: "gripHeight" },
+    length: { dimension: "length" },
+    wheelDiameter: { dimension: "wheelDiameter" },
+    width: { dimension: "width" },
+  } as const;
+  const radius = { operator: "*", left: 0.5, right: d.wheelDiameter } as const;
   const half: number = AutoMovieArchetypeCart.RICKSHAW_SEAT_WIDTH / 2;
   const seat: number = AutoMovieArchetypeCart.RICKSHAW_SEAT;
   const front: number = 0.2;
   const board: number = front + AutoMovieArchetypeCart.RICKSHAW_FOOTBOARD;
-  const tip: number = (d.length - radius);
-  const hold: number = (tip - 0.5 * AutoMovieArchetypeCart.RICKSHAW_HOLD);
+  const tip = { operator: "-", left: d.length, right: radius } as const;
+  const hold = { operator: "-", left: tip, right: { operator: "*", left: 0.5, right: AutoMovieArchetypeCart.RICKSHAW_HOLD } } as const;
   // The seat box runs from the floor's line up to under the cushion.
-  const box: number = (seat - 0.05 - radius);
-  const footing: number = (radius + 0.04);
+  const box = { operator: "-", left: { operator: "-", left: seat, right: 0.05 }, right: radius } as const;
+  const footing = { operator: "+", left: radius, right: 0.04 } as const;
   const paint = { color: AutoMovieArchetypeCart.COLORS.paint };
   const wood = { color: AutoMovieArchetypeCart.COLORS.wood };
   const cloth = { color: AutoMovieArchetypeCart.COLORS.cloth, density: 0.2 };
-  const { parts, connections } = declareBoxes([
+  const { parts, connections } = declareBoxes<AutoMovieArchetypeCart.Dimension>([
     {
       id: "floor",
       size: [2 * half, 0.04, board + 0.25],
@@ -90,8 +84,8 @@ function declareRickshaw(
     {
       parts: [
         ...parts,
-        ...declareBars(
-          CART_SIDES.flatMap(({ side, sign }): IBarRow[] => {
+        ...declareBars<AutoMovieArchetypeCart.Dimension>(
+          CART_SIDES.flatMap(({ side, sign }): Bind<IBarRow>[] => {
             const x: number = (sign * AutoMovieArchetypeCart.RICKSHAW_SHAFTS) / 2;
             return [
               {
@@ -154,7 +148,7 @@ function declareRickshaw(
       ],
     },
     declareCartWheels({
-      track: (d.width - AutoMovieArchetypeUnits.INCH),
+      track: { operator: "-", left: d.width, right: AutoMovieArchetypeUnits.INCH },
       radius,
       spokes: 12,
       z: 0,

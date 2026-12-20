@@ -7,12 +7,14 @@ import type { IAutoMovieMotionHumanPartInput } from "./IAutoMovieMotionHumanPart
  */
 export interface IAutoMovieMotionHumanStage extends Pick<
   IAutoMovieMotionHumanPartInput,
-  "operation" | "index" | "over"
+  "operation" | "name" | "over"
 > {
+  /** Stable slot for subsequent consumers. */
+  readonly as?: string;
   /**
    * After success, layer the named slots beneath every following operation.
-   * Slot zero is the base. Include at most the current stage and its predecessors.
+   * Include at most "base", the current stage and its predecessors.
    * Omission preserves the existing context.
    */
-  readonly extend?: readonly number[];
+  readonly extend?: readonly string[];
 }

@@ -1,16 +1,17 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
-  IAutoMovieComposition,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanSegment,
+  IAutoMovieCompilerLocation,
+  IAutoMovieMotionPerformance,
+  IAutoMoviePerformanceReader,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
+  type AutoMovieMotionHumanChainCore,
   AutoMovieMotionHumanCue,
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanExchange,
   AutoMovieMotionHumanGait,
   AutoMovieMotionHumanGrammar,
-  AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanSecondary,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
@@ -51,203 +52,135 @@ export function test_sdk_motion_compose(): void {
     ["sequence", "cut", "overlay", "layer", "parallel", "mutual", "sync"],
   );
 
-  const a: AutoMovieMotionHumanChain = AutoMovieMotionHumanChain.subject("a")
-    .play({
-      name: "stand",
-      template: AutoMovieMotionHumanEveryday.stand,
-      params: { hold: 1 },
-      anchor: "wait",
-    })
-    .until({ type: "share", ratio: 0.5 })
-    .play({
-      name: "walk",
-      template: AutoMovieMotionHumanGait.walk,
-      params: { to: { x: 0, y: 0, z: 0.5 } },
-      anchor: "close",
-    })
-    .play({
-      name: "stand",
-      template: AutoMovieMotionHumanEveryday.stand,
-      params: { hold: 1.5 },
-      anchor: "ready",
-    })
-    .over(
-      (overlay: AutoMovieMotionHumanChain): AutoMovieMotionHumanChain =>
-        overlay.play({
-          name: "gesture",
-          template: AutoMovieMotionHumanEveryday.gesture,
-          params: { kind: "palmsTogether" },
-          anchor: "palms",
-        }),
-    );
-  const b: AutoMovieMotionHumanChain = AutoMovieMotionHumanChain.subject("b")
-    .play({
-      name: "stand",
-      template: AutoMovieMotionHumanEveryday.stand,
-      params: { hold: 2 },
-      anchor: "listen",
-    })
-    .sync({ of: "score", event: "beat", index: 2 });
-  const composition: IAutoMovieComposition = {
-    type: "sequence",
-    parts: [
-      a.with(b).node,
-      AutoMovieMotionHumanChain.together<
-        [
-          AutoMovieMotionHumanExchange.IHandshakeParams,
-          AutoMovieMotionHumanExchange.IHandshakeParams,
-        ]
-      >([
-        {
-          chain: AutoMovieMotionHumanChain.subject("a"),
-          playing: {
-            name: "handshake",
-            template: AutoMovieMotionHumanExchange.handshake,
-            params: { partner: "b", outcome: "offer" },
-            anchor: "offer",
-          },
-        },
-        {
-          chain: AutoMovieMotionHumanChain.subject("b"),
-          playing: {
-            name: "handshake",
-            template: AutoMovieMotionHumanExchange.handshake,
-            params: { partner: "a", outcome: "refuse" },
-            anchor: "refuse",
-          },
-        },
-      ]).node,
-    ],
+  const location: IAutoMovieCompilerLocation = {
+    file: "test_sdk_motion_compose.ts", line: 43, column: 1,
   };
-  const body: IAutoMovieMotionHumanBody = sdkBody("a");
-
-  const started: number = performance.now();
-  const beats: ReturnType<typeof AutoMovieMotionHumanCue.beats> =
-    AutoMovieMotionHumanCue.beats({ bpm: 90, count: 16 });
-  const breathing: ReturnType<typeof AutoMovieMotionHumanSecondary.breath> =
-    AutoMovieMotionHumanSecondary.breath();
-  if (!beats.success) assert.fail(JSON.stringify(beats));
-  if (!breathing.success) assert.fail(JSON.stringify(breathing));
-  const take: AutoMovieMotionHumanPerformance =
-    new AutoMovieMotionHumanPerformance({
-      seed: "sdk-compose",
-      performers: [
-        {
-          subject: "a",
-          body,
-          at: { x: 0, y: 0, z: 0 },
-          yaw: 0,
-          proficiency: { type: "level", level: "trained" },
+  const a: AutoMovieMotionHumanChainCore = AutoMovieMotionHumanChain.subject("a")
+    .play({ id: "wait", location, ...AutoMovieMotionHumanEveryday.stand({ hold: 1 }) })
+    .until({ type: "share", ratio: 0.5 })
+    .play({ id: "close", location, ...AutoMovieMotionHumanGait.walk({ to: { x: 0, y: 0, z: 0.5 } }) })
+    .play({ id: "ready", location, ...AutoMovieMotionHumanEveryday.stand({ hold: 1.5 }) })
+    .over((overlay: AutoMovieMotionHumanChainCore): AutoMovieMotionHumanChainCore =>
+      overlay.play({
+        id: "palms",
+        location,
+        ...AutoMovieMotionHumanEveryday.gesture({
+          kind: "palmsTogether",
+          hold: 0.3,
+          site: {
+            type: "world",
+            transform: {
+              position: { x: 0, y: 1.25, z: 0.8 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+            },
+          },
+        }),
+      }),
+    );
+  const b: AutoMovieMotionHumanChainCore = AutoMovieMotionHumanChain.subject("b")
+    .play({ id: "listen", location, ...AutoMovieMotionHumanEveryday.stand({ hold: 2 }) })
+    .sync({ type: "cue", track: "score", event: "beat", index: 2 });
+  const tracks: readonly AutoMovieMotionHumanChainCore[] =
+    AutoMovieMotionHumanChain.together([
+      {
+        chain: a,
+        playing: {
+          id: "offer", location,
+          ...AutoMovieMotionHumanExchange.handshake({ subject: "a", partner: "b", partnerAction: "refuse", hand: "right", outcome: "offer", hold: 1 }),
         },
-        {
-          subject: "b",
-          body,
-          at: { x: 0, y: 0, z: 1.3 },
-          yaw: 180,
-          proficiency: { type: "level", level: "amateur" },
-        },
-      ],
-      composition,
-      cues: { score: beats.value },
-      layers: {
-        a: [{ type: "wholeFilm", layer: breathing.value }],
       },
-    });
-  const prepared: number = performance.now() - started;
-  // A failed overlay can leave both handshake roles in place. Report the
-  // original placement error before checking the shared timeline.
-  assert.deepEqual(take.errors, []);
-  const left: readonly IAutoMovieMotionHumanSegment[] = take.segments("a");
-  const right: readonly IAutoMovieMotionHumanSegment[] = take.segments("b");
-  const wait: IAutoMovieMotionHumanSegment | undefined = left[0];
-  const ready: IAutoMovieMotionHumanSegment | undefined = left.at(-2);
-  const listen: IAutoMovieMotionHumanSegment | undefined = right[0];
-  const overlays: readonly IAutoMovieMotionHumanSegment.IOverlay[] =
-    take.overlays("a");
-  const gesture: IAutoMovieMotionHumanSegment.IOverlay | undefined = overlays[0];
-  const offer: IAutoMovieMotionHumanSegment | undefined = left.at(-1);
-  const refusal: IAutoMovieMotionHumanSegment | undefined = right.at(-1);
-  const tolerance: number = 1e-6;
-  assert.equal(ready?.id, "ready", "a's last stand");
-  assert.equal(listen?.id, "listen", "b's synced stand");
-  assert.equal(gesture?.id, "palms", "a's gesture overlay");
-  assert.equal(offer?.id, "offer", "a ends on the offer");
-  assert.equal(refusal?.id, "refuse", "b ends on the refusal");
+      {
+        chain: b,
+        playing: {
+          id: "refuse", location,
+          ...AutoMovieMotionHumanExchange.handshake({ subject: "b", partner: "a", partnerAction: "offer", hand: "right", outcome: "refuse", hold: 1 }),
+        },
+      },
+    ]);
+  const started: number = performance.now();
+  const input: IAutoMovieMotionPerformance = {
+    type: "performance",
+    id: "sdk-compose",
+    location,
+    performers: [
+      {
+        id: "a", location, seed: "sdk-compose",
+        source: {
+          type: "spawn", subject: sdkBody("a-body"),
+          frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        },
+        profile: { proficiency: { type: "level", level: "trained" } },
+        actions: tracks[0]!.actions,
+        layers: [{ type: "wholeFilm", layer: AutoMovieMotionHumanSecondary.breath() }],
+      },
+      {
+        id: "b", location, seed: "sdk-compose",
+        source: {
+          type: "spawn", subject: sdkBody("b-body"),
+          frame: { position: { x: 0, y: 0, z: 1.3 }, rotation: { x: 0, y: 1, z: 0, w: 0 } },
+        },
+        profile: { proficiency: { type: "level", level: "amateur" } },
+        actions: tracks[1]!.actions,
+      },
+    ],
+    cues: { score: AutoMovieMotionHumanCue.beats({ bpm: 90, count: 16 }) },
+  };
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  try {
+    const result: ReturnType<typeof compiler.motion.prepare> = compiler.motion.prepare(input);
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    const prepared: number = performance.now() - started;
+    const take: IAutoMoviePerformanceReader = result.value;
+    const left: readonly IAutoMoviePerformanceReader.IAction[] = take.actions.filter((row) => row.performer === "a" && row.overlay === null);
+    const right: readonly IAutoMoviePerformanceReader.IAction[] = take.actions.filter((row) => row.performer === "b" && row.overlay === null);
+    const overlays: readonly IAutoMoviePerformanceReader.IAction[] = take.actions.filter((row) => row.performer === "a" && row.overlay !== null);
+    const wait: IAutoMoviePerformanceReader.IAction | undefined = left[0];
+    const ready: IAutoMoviePerformanceReader.IAction | undefined = left.at(-2);
+    const listen: IAutoMoviePerformanceReader.IAction | undefined = right[0];
+    const gesture: IAutoMoviePerformanceReader.IAction | undefined = overlays[0];
+    const offer: IAutoMoviePerformanceReader.IAction | undefined = left.at(-1);
+    const refusal: IAutoMoviePerformanceReader.IAction | undefined = right.at(-1);
+    const tolerance: number = 1e-6;
+    assert.equal(wait?.action, "wait");
+    assert.equal(ready?.action, "ready");
+    assert.equal(listen?.action, "listen");
+    assert.equal(gesture?.action, "palms");
+    assert.equal(gesture.overlay, "ready");
+    assert.equal(offer?.action, "offer");
+    assert.equal(refusal?.action, "refuse");
 
-  // OpenTimelineIO 363d71e8, Stack::available_range and TimeRange::contains.
-  // The parallel tracks share film origin zero, including b's initial delay.
-  const join: number = Math.max(ready.end, listen.end, gesture.end);
-  for (const role of [offer, refusal]) {
-    assert.equal(role.name, "handshake", role.id);
-    assert.ok(
-      Math.abs(role.entryTime - join) < tolerance,
-      `${role.id} starts at ${role.entryTime} s, expected ${join} s`,
+    // OpenTimelineIO 363d71e8, Stack::available_range and TimeRange::contains.
+    const join: number = Math.max(ready.interval.end, listen.interval.end, gesture.interval.end);
+    for (const role of [offer, refusal]) {
+      assert.equal(role.program, "handshake");
+      assert.ok(Math.abs(role.entry - join) < tolerance, JSON.stringify(role));
+      assert.ok(!take.contacts.some((contact) =>
+        contact.performer === role.performer && contact.action === role.action && contact.kind === "grip",
+      ));
+    }
+    assert.ok(Math.abs(offer.entry - refusal.entry) < tolerance);
+    let previous: number = Math.max(offer.entry, refusal.entry);
+    const end: number = Math.min(offer.interval.end, refusal.interval.end);
+    for (const event of ["ready", "relax"]) {
+      const offered: IAutoMoviePerformanceReader.IEvent | undefined = offer.events.find(({ name }) => name === event);
+      const declined: IAutoMoviePerformanceReader.IEvent | undefined = refusal.events.find(({ name }) => name === event);
+      assert.ok(offered && declined, event);
+      assert.ok(Math.abs(offered.filmSecond - declined.filmSecond) < tolerance);
+      for (const time of [offered.filmSecond, declined.filmSecond])
+        assert.ok(previous < time && time < end, event);
+      previous = Math.max(offered.filmSecond, declined.filmSecond);
+    }
+    assert.ok(Math.abs(wait.interval.end - wait.entry - 0.5) < tolerance);
+    const beat: IAutoMoviePerformanceReader.ICue | undefined = take.cues.find((cue) =>
+      cue.track === "score" && cue.event === "beat" && cue.index === 2,
     );
-    assert.ok(
-      role.motion.contacts.every(({ kind }) => kind !== "grip"),
-      `${role.id} cannot grip in a declined handshake`,
-    );
+    assert.ok(beat);
+    assert.ok(Math.abs(beat.filmSecond - (2 * 60) / 90) < tolerance);
+    assert.ok(Math.abs(listen.entry - beat.filmSecond) < tolerance);
+    assert.deepEqual(overlays.map(({ program }) => program), ["gesture"]);
+    assert.ok(Math.abs(gesture.entry - ready.entry) < tolerance);
+    sdkAssertTake("cut, overlay, sync, join and layer", compiler, take, ["a", "b"], prepared);
+  } finally {
+    compiler.close();
   }
-  assert.ok(
-    Math.abs(offer.entryTime - refusal.entryTime) < tolerance,
-    `offer starts at ${offer.entryTime} s, refusal at ${refusal.entryTime} s`,
-  );
-  let previous: number = Math.max(offer.entryTime, refusal.entryTime);
-  const end: number = Math.min(offer.end, refusal.end);
-  for (const event of ["ready", "relax"]) {
-    const offered: ReturnType<typeof take.time> = take.time({
-      of: "offer",
-      event,
-    });
-    const declined: ReturnType<typeof take.time> = take.time({
-      of: "refuse",
-      event,
-    });
-    if (!offered.success) assert.fail(JSON.stringify(offered));
-    if (!declined.success) assert.fail(JSON.stringify(declined));
-    assert.ok(
-      Math.abs(offered.value - declined.value) < tolerance,
-      `${event} at ${offered.value} s for offer, ${declined.value} s for refusal`,
-    );
-    for (const time of [offered.value, declined.value])
-      assert.ok(
-        previous < time && time < end,
-        `${event} at ${time} s must follow ${previous} s and precede ${end} s`,
-      );
-    previous = Math.max(offered.value, declined.value);
-  }
-  TestValidator.predicate(
-    "the cut ends the first stand after half a second",
-    wait?.id === "wait" &&
-      Math.abs(wait.end - wait.entryTime - 0.5) < tolerance,
-  );
-  const beatCue: ReturnType<typeof take.time> = take.time({
-    of: "score",
-    event: "beat",
-    index: 2,
-  });
-  if (!beatCue.success) assert.fail(JSON.stringify(beatCue));
-  const beat: number = beatCue.value;
-  TestValidator.predicate(
-    `b's synced stand starts on the third beat at ${beat} s: ${listen?.entryTime} s`,
-    listen?.id === "listen" &&
-      Math.abs(beat - (2 * 60) / 90) < tolerance &&
-      Math.abs(listen.entryTime - beat) < tolerance,
-  );
-  TestValidator.equals(
-    "a plays a single gesture overlay",
-    overlays.map(({ name }) => name),
-    ["gesture"],
-  );
-  TestValidator.predicate(
-    "the gesture starts with a's final stand",
-    ready?.id === "ready" &&
-      gesture !== undefined &&
-      Math.abs(gesture.entryTime - ready.entryTime) < tolerance,
-  );
-  sdkAssertTake(
-    "until, over, sync, with, together and a layer",
-    take,
-    prepared,
-  );
 }

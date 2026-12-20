@@ -105,14 +105,22 @@ test("the scene verdict fails a performance whose pose depends on its last read"
   };
   assert.equal(sceneChecks.judge(job, result), null);
 
-  const read = performance.pose("actor");
+  const originalRead = performance.read.bind(performance);
   let last: number = 0;
-  performance.pose = () => (seconds) => {
-    const shown = read(last);
-    last = seconds;
-    return shown;
+  const drifted = Object.create(performance, {
+    read: {
+      value: (instant: { filmSecond: number }) => {
+        const shown = originalRead({ filmSecond: last });
+        last = instant.filmSecond;
+        return shown;
+      },
+    },
+  });
+  const driftedResult: checkSceneTakes.IResult = {
+    success: true,
+    value: { scene, take: scene.takes[0]!, composition, performance: drifted, baked },
   };
-  assert.match(sceneChecks.judge(job, result) ?? "", /^Read order: \S+: pose:actor differs .* in backward order/);
+  assert.match(sceneChecks.judge(job, driftedResult) ?? "", /^Read order: \S+: pose:actor differs .* in backward order/);
 });
 
 /** Every played entity study, read from one preparation with its cue edges. */

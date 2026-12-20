@@ -1,11 +1,13 @@
-import assert from "node:assert/strict";
 import {
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreImplicitSkinning,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreSkinning,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryFilmToleranceOperations as Tolerance,
+  AutoMovieGeometryRigOperations as Rig,
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryImplicitSkinning,
+  AutoMovieGeometrySkinning,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import assert from "node:assert/strict";
+
 import type {
   IAutoMovieImplicitRegion,
   IAutoMovieHumanPreparedSkin,
@@ -89,8 +91,8 @@ test("baked elbow flexion matches the crease and preserves the neutral arm", ():
     },
   };
   const resolve: ReturnType<
-    typeof AutoMovieCoreKinematics.prepareResolvePose
-  > = AutoMovieCoreKinematics.prepareResolvePose(skeleton);
+    typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose
+  > = AutoMovieGeometryKinematicsOperations.prepareResolvePose(skeleton);
   const restBones: IAutoMovieResolvedBone[] = resolve({
     skeleton: skeleton.id,
     root: null,
@@ -112,7 +114,7 @@ test("baked elbow flexion matches the crease and preserves the neutral arm", ():
   const regions: IAutoMovieImplicitRegion[] = [0, 1].map(
     (r: number): IAutoMovieImplicitRegion => {
       const field: IAutoMovieImplicitRegion | null =
-        AutoMovieCoreImplicitSkinning.fitRegion(
+        AutoMovieGeometryImplicitSkinning.fitRegion(
           positions,
           normals,
           Array.from(
@@ -127,8 +129,8 @@ test("baked elbow flexion matches the crease and preserves the neutral arm", ():
       return field;
     },
   );
-  const project: AutoMovieCoreImplicitSkinning.IProjectContact =
-    AutoMovieCoreImplicitSkinning.prepareContact({
+  const project: AutoMovieGeometryImplicitSkinning.IProjectContact =
+    AutoMovieGeometryImplicitSkinning.prepareContact({
       regions,
       carriers: [0, 1],
       restBones,
@@ -137,15 +139,15 @@ test("baked elbow flexion matches the crease and preserves the neutral arm", ():
       restNormals: mesh.normals,
       vertexRegions,
       pairs: [[1, 0]],
-      clearance: AutoMovieCoreFilmTolerance.REFINEMENT / 2,
+      clearance: Tolerance.FILM_REFINEMENT / 2,
     });
   const read: ReturnType<
-    typeof AutoMovieCoreSkinning.prepareMorphTargetWeights
-  > = AutoMovieCoreSkinning.prepareMorphTargetWeights(targets);
-  const raw: ReturnType<typeof AutoMovieCoreSkinning.prepareSkinMeshInto> =
-    AutoMovieCoreSkinning.prepareSkinMeshInto(mesh, restBones);
-  const baked: ReturnType<typeof AutoMovieCoreSkinning.prepareSkinMeshInto> =
-    AutoMovieCoreSkinning.prepareSkinMeshInto(
+    typeof AutoMovieGeometrySkinning.prepareMorphTargetWeights
+  > = AutoMovieGeometrySkinning.prepareMorphTargetWeights(targets);
+  const raw: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> =
+    AutoMovieGeometrySkinning.prepareSkinMeshInto(mesh, restBones);
+  const baked: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> =
+    AutoMovieGeometrySkinning.prepareSkinMeshInto(
       { ...mesh, targets },
       restBones,
     );
@@ -184,7 +186,7 @@ test("baked elbow flexion matches the crease and preserves the neutral arm", ():
         actual[v + 2]! - expected[v + 2]!,
       );
       assert.ok(
-        error <= AutoMovieCoreFilmTolerance.REFINEMENT / 4,
+        error <= Tolerance.FILM_REFINEMENT / 4,
         `vertex ${v / 3} at ${flexion} degrees: ${error} m`,
       );
     }
@@ -196,10 +198,10 @@ test("baked elbow targets preserve triangle orientation after skinning", (): voi
   const { bodyMesh, skeleton, jointAxes, restFrames, restBones } = prepared;
   const { contact, indices } = bodyMesh;
   assert.ok(contact && indices);
-  const follow: ReturnType<typeof AutoMovieCoreKinematics.prepareResolveHelperFollow> =
-    AutoMovieCoreKinematics.prepareResolveHelperFollow(skeleton, jointAxes, restFrames);
-  const resolve: ReturnType<typeof AutoMovieCoreKinematics.prepareResolvePose> =
-    AutoMovieCoreKinematics.prepareResolvePose(skeleton, jointAxes, restFrames);
+  const follow: ReturnType<typeof Rig.prepareResolveHelperFollow> =
+    Rig.prepareResolveHelperFollow(skeleton, jointAxes, restFrames);
+  const resolve: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose> =
+    AutoMovieGeometryKinematicsOperations.prepareResolvePose(skeleton, jointAxes, restFrames);
   const before: Float64Array = new Float64Array(bodyMesh.positions.length);
   const after: Float64Array = new Float64Array(before.length);
   for (const bone of ["leftLowerArm", "rightLowerArm"] as const) {
@@ -207,12 +209,12 @@ test("baked elbow targets preserve triangle orientation after skinning", (): voi
       (target: IAutoMovieMeshMorphTarget): boolean => target.name.startsWith(`contact.${bone}.`),
     );
     assert.ok(targets.length > 0);
-    const skin: ReturnType<typeof AutoMovieCoreSkinning.prepareSkinMeshInto> =
-      AutoMovieCoreSkinning.prepareSkinMeshInto(
+    const skin: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> =
+      AutoMovieGeometrySkinning.prepareSkinMeshInto(
         { ...bodyMesh, targets }, restBones, skeleton.helpers,
       );
-    const weights: ReturnType<typeof AutoMovieCoreSkinning.prepareMorphTargetWeights> =
-      AutoMovieCoreSkinning.prepareMorphTargetWeights(targets);
+    const weights: ReturnType<typeof AutoMovieGeometrySkinning.prepareMorphTargetWeights> =
+      AutoMovieGeometrySkinning.prepareMorphTargetWeights(targets);
     for (const target of targets) {
       const peak = target.driver?.curve.points.find((point): boolean => point.output === 1);
       assert.ok(peak);
@@ -240,11 +242,11 @@ test("baked elbow targets preserve triangle orientation after skinning", (): voi
             y: p[3 * v + 1]! - p[3 * a + 1]!,
             z: p[3 * v + 2]! - p[3 * a + 2]!,
           });
-          return AutoMovieCoreVector3.cross(edge(b), edge(c));
+          return AutoMovieGeometryVector3.cross(edge(b), edge(c));
         };
         const n: IAutoMovieVector3 = normal(before);
-        if (AutoMovieCoreVector3.dot(n, n) === 0) continue;
-        assert.ok(AutoMovieCoreVector3.dot(n, normal(after)) > 0,
+        if (AutoMovieGeometryVector3.dot(n, n) === 0) continue;
+        assert.ok(AutoMovieGeometryVector3.dot(n, normal(after)) > 0,
           `${target.name} at ${peak.source} degrees reversed face ${t / 3}`);
         ++checked;
       }
@@ -372,7 +374,7 @@ test("head contact field does not let a recurved jaw child cull the face and for
       method: "linear",
     },
   };
-  const resolve = AutoMovieCoreKinematics.prepareResolvePose(skeleton);
+  const resolve = AutoMovieGeometryKinematicsOperations.prepareResolvePose(skeleton);
   const restBones: IAutoMovieResolvedBone[] = resolve({
     skeleton: skeleton.id,
     root: null,

@@ -1,4 +1,4 @@
-import type { IAutoMovieModel } from "../../model/IAutoMovieModel";
+import type { IAutoMovieSuppliedModel } from "../../model/IAutoMovieSuppliedModel";
 import type { IAutoMovieConstructionPolyline } from "../../render/scene/IAutoMovieConstructionPolyline";
 import type { IAutoMovieRecoverySupportRealizationMetrics } from "./IAutoMovieRecoverySupportRealizationMetrics";
 
@@ -9,7 +9,7 @@ import type { IAutoMovieRecoverySupportRealizationMetrics } from "./IAutoMovieRe
  */
 export interface IAutoMovieRecoverySupportRealization {
   /** Generated model with one open convex-support mesh part in metres. */
-  model: IAutoMovieModel;
+  model: IAutoMovieSuppliedModel.IGeometry;
 
   /**
    * Sampled section loops and boundary curves from the realized support

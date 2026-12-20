@@ -1,6 +1,7 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { createCarryBasketArchetype } from "../../../internal/tableware-geometry/createCarryBasketArchetype";
-import { type AutoMovieArchetypeTray } from "../household/AutoMovieArchetypeTray";
+import type { AutoMovieArchetypeTray } from "../household/AutoMovieArchetypeTray";
 
 /**
  * Constructs a RISATORP basket proxy with an inner floor and a raised carrying
@@ -11,18 +12,17 @@ export namespace AutoMovieArchetypeCarryBasket {
    * Build the selected carry basket with its base at model Y zero.
    *
    * The `inside` rectangle lies on the floor below the walls. The `handle` bar
-   * runs along Z, 0.12 metres above the rim.
+   * runs along Z above the rim at the authored `clearance`.
    *
-   * @param params Optional scene ID, catalogue size and mass admitted by the
-   *   basket band. The default ID is `tray`.
-   * @param seed Numeric seed for omitted values. Omit it to select
-   *   `risatorp25`, a 0.25 by 0.26 by 0.18 metre basket body.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Source location, scene ID, catalogue size and authored mass,
+   *   wall thickness, grip diameter and handle clearance.
+   * @param seed Numeric seed for an omitted model choice.
+   * @returns The carry basket model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeCarryBasket.IParams | undefined = undefined,
+    params: AutoMovieArchetypeCarryBasket.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeCarryBasket.Affordance,
     AutoMovieArchetypeCarryBasket.Dimension
   > {
@@ -35,24 +35,25 @@ export namespace AutoMovieArchetypeCarryBasket {
    */
   export type Model = "risatorp25" | "risatorp42";
 
-  /** Outer body width, depth and rim height in metres, and mass in kilograms. */
-  export type Dimension = "depth" | "height" | "mass" | "width";
+  /**
+   * Outer body width, depth, rim height, wall thickness, handle diameter and
+   * handle clearance in metres, and mass in kilograms.
+   */
+  export type Dimension =
+    | "depth"
+    | "height"
+    | "wall"
+    | "grip"
+    | "clearance"
+    | "mass"
+    | "width";
 
   /** Supported inner `inside` floor and raised `handle` along model Z. */
   export type Affordance = "handle" | "inside";
 
-  /**
-   * Optional scene ID, catalogue body choice and finite mass in the basket
-   * band.
-   */
-  export interface IParams extends Pick<
-    AutoMovieArchetypeTray.IParams,
-    "id" | "mass"
-  > {
-    /**
-     * Selects the correlated basket body sizes. Omit the model and seed for
-     * `risatorp25`.
-     */
-    model?: Model;
-  }
+  /** Source location, scene ID, model and authored construction dimensions. */
+  export type IParams = Pick<
+    AutoMovieArchetypeTray.IKindParams<"basket">,
+    "location" | "id" | "model" | "mass" | "wall" | "grip" | "clearance"
+  >;
 }

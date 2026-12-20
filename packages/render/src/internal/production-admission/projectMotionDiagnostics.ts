@@ -1,7 +1,8 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
-import { countEncodedFrames } from "../encoded-timing/countEncodedFrames";
+import { appendProjectedIntervals } from "./appendProjectedIntervals";
+import { prepareDiagnosticFrame } from "./prepareDiagnosticFrame";
 import type { IProjectedMotionInterval } from "./IProjectedMotionInterval";
 
 /** Prepare film-time findings once and expose the ones active at a sample. */
@@ -9,16 +10,13 @@ export function projectMotionDiagnostics(
   diagnostics: IAutoMovieRenderFilmProduction.IVerdicts["motionDiagnostics"],
   fps: number,
   duration: number,
+  projectFrame?: (second: number) => number,
 ): (
   filmTime: number,
   window?: IAutoMovieInspectionDiagnostics.IInterval,
   exact?: boolean,
 ) => Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> {
-  const lastFrame: number = countEncodedFrames(fps, duration) - 1;
-  // The last encoded frame covers the end of the film, which has no sample of its own.
-  function frameAt(second: number): number {
-    return Math.min(lastFrame, Math.round(second * fps));
-  }
+  const frameAt = projectFrame ?? prepareDiagnosticFrame(fps, duration);
   const instants: Map<number, IAutoMovieInspectionDiagnostics.IFinding[]> = new Map();
   const untimed: IAutoMovieInspectionDiagnostics.IFinding[] = [];
   const intervals: IProjectedMotionInterval[] = [];
@@ -101,28 +99,7 @@ export function projectMotionDiagnostics(
         findings.push(finding);
       }
     }
-    for (
-      const { finding, summary, firstFrame, endFrame, witnessFrame } of
-      intervals
-    ) {
-      const span: IAutoMovieInspectionDiagnostics.IInterval = finding.witness.interval!;
-      if (
-        window !== undefined
-          ? span.end < window.start || span.start >= window.end
-          : exact
-            ? filmTime < span.start || filmTime > span.end
-            : frame < firstFrame || frame > endFrame
-      ) continue;
-      const second: number | undefined = finding.witness.time?.filmTime;
-      const witnessHere: boolean =
-        second === undefined ||
-        (window !== undefined
-          ? second >= window.start && second < window.end
-          : exact
-            ? second === filmTime
-            : witnessFrame === frame);
-      findings.push(witnessHere ? finding : summary);
-    }
+    appendProjectedIntervals(findings, intervals, filmTime, frame, window, exact);
     return {
       findings,
       coverage: findings.map((

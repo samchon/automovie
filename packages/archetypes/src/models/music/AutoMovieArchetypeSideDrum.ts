@@ -1,6 +1,6 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createSideDrumArchetype } from "../../internal/instrument-construction/createSideDrumArchetype";
-import { type AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
+import type { AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
 
 /** Public operations for Auto Movie Archetype Side Drum. */
 export namespace AutoMovieArchetypeSideDrum {
@@ -10,25 +10,22 @@ export namespace AutoMovieArchetypeSideDrum {
    * The drum stands on its bottom head. The head surface accepts a stick
    * contact and sling marks the carrier hook.
    *
-   * @param params The optional identifier and dimensions fixed within their
-   *   recorded bands.
-   * @param seed The seed for free dimensions. The band midpoints apply without
-   *   a seed.
-   * @returns The admitted model or independent authored input findings.
-
+   * @param params The source location, construction sizes and measured overrides.
+   * @param seed The compiler seed for unresolved measured dimensions.
+   * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeSideDrum.IParams | undefined = undefined,
+    params: AutoMovieArchetypeSideDrum.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeSideDrum.Affordance,
-    AutoMovieArchetypeSideDrum.Dimension
+    AutoMovieArchetypeInstrument.Dimension
   > {
     return createSideDrumArchetype(params, seed);
   }
 
   /**
-   * The dimensions this producer draws or derives, in metres unless the draw
+   * The dimensions the compiler resolves, in metres unless the draw
    * records kilograms.
    */
   export type Dimension = "depth" | "diameter" | "mass";
@@ -43,9 +40,9 @@ export namespace AutoMovieArchetypeSideDrum {
    */
   export type Affordance = "head" | "sling";
 
-  /** The identifier and dimension overrides for this instrument. */
-  export type IParams = Pick<
-    AutoMovieArchetypeInstrument.IParams,
-    "id" | "diameter" | "depth" | "mass"
-  >;
+  /** Authored sizes in metres and mass in kilograms. */
+  export type IParams = Partial<Record<Dimension, number>> & {
+    location: IAutoMovieCompilerLocation;
+    id?: string;
+  };
 }

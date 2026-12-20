@@ -1,9 +1,9 @@
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCorePhysics,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryPhysics,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanColliders,
@@ -201,7 +201,7 @@ export namespace certifyTrackClearance {
       const bone: AutoMovieHumanoidBone | undefined = canonicalBoneOf(placement.bone);
       if (bone === undefined) continue;
       const { position, rotation }: IAutoMovieRigidTransform = storedFigureToWorld(placement);
-      bones[AutoMovieCoreBoneIndex[bone]] = {
+      bones[AutoMovieGeometryBoneIndex[bone]] = {
         bone,
         localRotation: { x: 0, y: 0, z: 0, w: 1 },
         worldPosition: position,
@@ -281,14 +281,14 @@ function segmentReach(
   for (const segment of segments) {
     let extent: number = 0;
     for (const shape of segment.shapes) {
-      const { min, max } = AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(identity);
+      const { min, max } = AutoMovieGeometryPhysics.preparePhysicalShapeBounds(shape)(identity);
       for (const x of [min.x, max.x])
         for (const y of [min.y, max.y])
           for (const z of [min.z, max.z])
             extent = Math.max(extent, Math.hypot(x, y, z));
     }
     const bone: AutoMovieHumanoidBone = segment.bone as AutoMovieHumanoidBone;
-    const total: number = AutoMovieCoreVector3.length(segment.offset) + extent;
+    const total: number = AutoMovieGeometryVector3.length(segment.offset) + extent;
     reach.set(bone, Math.max(reach.get(bone) ?? 0, total));
   }
   return reach;
@@ -298,7 +298,7 @@ function prepareObstacle(obstacle: certifyTrackClearance.IObstacle): IPreparedOb
   const min: IAutoMovieVector3 = { x: Infinity, y: Infinity, z: Infinity };
   const max: IAutoMovieVector3 = { x: -Infinity, y: -Infinity, z: -Infinity };
   for (const shape of obstacle.shapes) {
-    const bounds = AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(obstacle.pose);
+    const bounds = AutoMovieGeometryPhysics.preparePhysicalShapeBounds(shape)(obstacle.pose);
     min.x = Math.min(min.x, bounds.min.x);
     min.y = Math.min(min.y, bounds.min.y);
     min.z = Math.min(min.z, bounds.min.z);
@@ -336,24 +336,24 @@ function chordPadding(joints: readonly IJoint[], a: readonly IKey[], b: readonly
     const turn: number = arc(a[parent.row]!.rotation, b[parent.row]!.rotation);
     const before: IAutoMovieVector3 = local(a, parent.row, joint.row);
     const after: IAutoMovieVector3 = local(b, parent.row, joint.row);
-    const radius: number = Math.max(AutoMovieCoreVector3.length(before), AutoMovieCoreVector3.length(after));
+    const radius: number = Math.max(AutoMovieGeometryVector3.length(before), AutoMovieGeometryVector3.length(after));
     padding[joint.row] = padding[parent.row]! +
-      turn * (turn * radius + 2 * AutoMovieCoreVector3.distance(before, after)) / 8;
+      turn * (turn * radius + 2 * AutoMovieGeometryVector3.distance(before, after)) / 8;
   }
   return padding;
 }
 
 /** A child's offset in its parent's frame. */
 function local(keys: readonly IKey[], parent: number, child: number): IAutoMovieVector3 {
-  return AutoMovieCoreQuaternion.rotateVector(
-    AutoMovieCoreQuaternion.inverse(keys[parent]!.rotation),
-    AutoMovieCoreVector3.subtract(keys[child]!.position, keys[parent]!.position),
+  return AutoMovieGeometryQuaternion.rotateVector(
+    AutoMovieGeometryQuaternion.inverse(keys[parent]!.rotation),
+    AutoMovieGeometryVector3.subtract(keys[child]!.position, keys[parent]!.position),
   );
 }
 
 /** Rotation angle between two unit quaternions, radians. */
 function arc(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): number {
-  return 2 * Math.acos(Math.min(1, Math.abs(AutoMovieCoreQuaternion.dot(a, b))));
+  return 2 * Math.acos(Math.min(1, Math.abs(AutoMovieGeometryQuaternion.dot(a, b))));
 }
 
 function prepareDistances(
@@ -361,12 +361,12 @@ function prepareDistances(
   obstacles: readonly IPreparedObstacle[],
   reach: ReadonlyMap<AutoMovieHumanoidBone, number>,
 ): DistanceReader {
-  const pairs: Map<IAutoMoviePhysicalShape, ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapePairDistance>[][]> =
+  const pairs: Map<IAutoMoviePhysicalShape, ReturnType<typeof AutoMovieGeometryPhysics.preparePhysicalShapePairDistance>[][]> =
     new Map();
   for (const segment of input.segments)
     for (const shape of segment.shapes)
       pairs.set(shape, obstacles.map((obstacle) =>
-        obstacle.shapes.map((part) => AutoMovieCorePhysics.preparePhysicalShapePairDistance(shape, part))));
+        obstacle.shapes.map((part) => AutoMovieGeometryPhysics.preparePhysicalShapePairDistance(shape, part))));
   return (placed, time, least) => {
     // Keyed by bone and obstacle; a far bone keeps its box gap less its reach.
     const out: Map<string, number> = new Map();
@@ -450,7 +450,7 @@ function splitInterval(context: ISplitContext, interval: IIntervalBounds, pieces
       const bone: AutoMovieHumanoidBone = key.slice(0, key.indexOf("|")) as AutoMovieHumanoidBone;
       const row: number = rows.get(bone)!;
       const travel: number =
-        AutoMovieCoreVector3.distance(first.positions[row]!, second.positions[row]!) / 2 +
+        AutoMovieGeometryVector3.distance(first.positions[row]!, second.positions[row]!) / 2 +
         padding[row]! / (pieces * pieces) +
         (reach.get(bone) ?? 0) * turns[row]! / (2 * pieces);
       bound = Math.min(bound, Math.min(near, far) - travel);

@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieQuaternionTuple,
   AutoMovieVector3Tuple,
@@ -57,7 +57,7 @@ export function humanPreparedKinematicsPrepare(
         joint: IAutoMovieHumanJointCentres.IJoint,
       ): [string, AutoMovieVector3Tuple] => [
         joint.bone,
-        humanSegmentFrameUnit(AutoMovieCoreSolidVector.sub(joint.toward, joint.position)),
+        humanSegmentFrameUnit(AutoMovieGeometrySolidVector.sub(joint.toward, joint.position)),
       ],
     ),
   );
@@ -68,7 +68,7 @@ export function humanPreparedKinematicsPrepare(
       offset:
         joint.parent === null
           ? [0, 0, 0]
-          : AutoMovieCoreSolidVector.sub(joint.position, byBone.get(joint.parent)!.position),
+          : AutoMovieGeometrySolidVector.sub(joint.position, byBone.get(joint.parent)!.position),
       axes: humanSkeletonMathBoneAxes(joint.bone, directions.get(joint.bone)!, byBone),
       lowerArm: joint.bone.endsWith("LowerArm"),
       hand: joint.bone.endsWith("Hand"),
@@ -151,7 +151,7 @@ export function humanPreparedKinematicsPrepare(
             : path === "head.jaw.opening"
               ? (applied /
                   Math.hypot(
-                    ...AutoMovieCoreSolidVector.sub(
+                    ...AutoMovieGeometrySolidVector.sub(
                       byBone.get(bone)!.tip!,
                       byBone.get(bone)!.position,
                     ),
@@ -324,13 +324,13 @@ export function humanPreparedKinematicsPrepare(
           const placement: IWorldPlacement =
             parent === undefined
               ? {
-                  position: AutoMovieCoreSolidVector.scale(j.position, scale),
+                  position: AutoMovieGeometrySolidVector.scale(j.position, scale),
                   rotation: local,
                 }
               : {
-                  position: AutoMovieCoreSolidVector.add(
+                  position: AutoMovieGeometrySolidVector.add(
                     parent.position,
-                    AutoMovieCoreSolidVector.scale(humanSkeletonMathRotate(parent.rotation, shifted), scale),
+                    AutoMovieGeometrySolidVector.scale(humanSkeletonMathRotate(parent.rotation, shifted), scale),
                   ),
                   rotation: humanSkeletonMathMultiply(parent.rotation, local),
                 };

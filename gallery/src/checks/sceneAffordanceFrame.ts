@@ -1,12 +1,13 @@
-import { AutoMovieCoreTransform } from "@automovie/core";
+import { AutoMovieGeometryTransform } from "@automovie/geometry";
 import type {
   IAutoMovieAffordance,
-  IAutoMovieMotionHumanPerformance,
+  IAutoMoviePerformanceReader,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import type { SceneArchetype } from "../scenes/package/SceneArchetype";
+import { prepareGalleryModel } from "../archetypes/prepareGalleryModel";
+import { readPerformance } from "../takes/package/readPerformance";
 import { requireSceneResult } from "./requireSceneResult";
 
 /**
@@ -14,7 +15,7 @@ import { requireSceneResult } from "./requireSceneResult";
  * articulated to the performance's state for that prop at that second, and the
  * affordance's model frame is composed with the prop's displayed frame.
  *
- * @param performance The planned performance.
+ * @param performance The planned performance reader.
  * @param model The prop's archetype model, at rest.
  * @param subject The prop's scene id.
  * @param id The affordance id.
@@ -22,8 +23,8 @@ import { requireSceneResult } from "./requireSceneResult";
  * @returns The articulated affordance and its world frame in metres.
  */
 export function sceneAffordanceFrame(
-  performance: IAutoMovieMotionHumanPerformance.IView,
-  model: SceneArchetype.Model,
+  performance: Pick<IAutoMoviePerformanceReader, "prop" | "propPose">,
+  model: prepareGalleryModel.IPoseable,
   subject: string,
   id: string,
   seconds: number,
@@ -46,23 +47,23 @@ export namespace sceneAffordanceFrame {
   /**
    * Bind a prop's trajectory and articulation readers once, then resolve
    * affordances at each film second. Empty articulation states read directly
-   * from the rest model without calling `articulate`, and multiple affordances
-   * read at the same second share one articulation.
+   * from the rest model without posing, and multiple affordances read at the
+   * same second share one pose.
    *
-   * @param performance The planned performance.
+   * @param performance The planned performance reader.
    * @param model The prop's archetype model, at rest.
    * @param subject The prop's scene id.
    * @returns A reader that binds one film second and resolves affordances by id.
    */
   export function prepare(
-    performance: IAutoMovieMotionHumanPerformance.IView,
-    model: SceneArchetype.Model,
+    performance: Pick<IAutoMoviePerformanceReader, "prop" | "propPose">,
+    model: prepareGalleryModel.IPoseable,
     subject: string,
   ): (seconds: number) => AtTime {
     const propAt: (seconds: number) => IAutoMovieRigidTransform =
-      performance.prop(subject);
+      readPerformance.prop(performance, subject);
     const stateAt: (seconds: number) => Record<string, number> =
-      performance.state(subject);
+      readPerformance.state(performance, subject);
     return (seconds: number): AtTime => {
       const root: IAutoMovieRigidTransform = propAt(seconds);
       const state: Record<string, number> = stateAt(seconds);
@@ -71,9 +72,9 @@ export namespace sceneAffordanceFrame {
         empty = false;
         break;
       }
-      const posed: SceneArchetype.Model = empty
+      const posed: prepareGalleryModel.IPoseable = empty
         ? model
-        : requireSceneResult(model.articulate(state));
+        : requireSceneResult(prepareGalleryModel.pose(model, state));
       const base: IAutoMovieTransform = {
         translation: root.position,
         rotation: root.rotation,
@@ -83,7 +84,7 @@ export namespace sceneAffordanceFrame {
         const site: IAutoMovieAffordance = posed.affordance(id);
         return {
           site,
-          pose: AutoMovieCoreTransform.compose(base, site.frame),
+          pose: AutoMovieGeometryTransform.compose(base, site.frame),
         };
       };
     };

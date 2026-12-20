@@ -93,6 +93,9 @@
     }
   },
   "devDependencies": {
+    "@automovie/compiler": "workspace:^",
+    "@automovie/film": "workspace:^",
+    "@automovie/physics": "workspace:^",
     "@automovie/archetypes": "workspace:^",
     "@automovie/host": "workspace:^",
     "@automovie/config": "workspace:^",
@@ -115,7 +118,7 @@
     "vitest": "catalog:vite"
   },
   "dependencies": {
-    "@automovie/core": "workspace:^",
+    "@automovie/geometry": "workspace:^",
     "@automovie/interface": "workspace:^",
     "fflate": "catalog:media",
     "tstl": "catalog:samchon"

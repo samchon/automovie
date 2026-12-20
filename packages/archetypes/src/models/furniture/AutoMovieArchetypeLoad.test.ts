@@ -1,35 +1,38 @@
+import { LOAD_INPUTS } from "../../executable/cases/internal/LOAD_INPUTS";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
-import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { AutoMovieArchetypeLoad } from "./AutoMovieArchetypeLoad";
 
-/** HSE INDG143: 25 kg, the whole load a crate's contents fill up to. */
-const HSE: number = 25;
+const maximum = 25;
 
-describe("AutoMovieArchetypeLoad", (): void => {
-  test("admits a crate's contents from none up to the HSE 25 kg whole, both ends included", (): void => {
-    for (const load of [0, HSE - 2.5]) {
-      const crate = requireArchetypeFixture(AutoMovieArchetypeLoad.create({ kind: "crate", mass: 2.5, load }));
-      assert.ok(Math.abs(crate.body.mass - (2.5 + load)) <= 1e-12, `${load} kg`);
+function payload(input: typeof LOAD_INPUTS.crate | typeof LOAD_INPUTS.sack, load: number) {
+  return compiler.model.compile(AutoMovieArchetypeLoad.create({ location: { file: "src/models/furniture/AutoMovieArchetypeLoad.test.ts", line: 12, column: 33 },  ...input, load }));
+}
+
+describe("AutoMovieArchetypeLoad", () => {
+  test("adds contents to the tare up to the production limit", () => {
+    for (const load of [0, maximum - 2.5]) {
+      const crate = requireArchetypeFixture(payload(LOAD_INPUTS.crate, load));
+      assert.ok(Math.abs(crate.model.properties!.mass - (2.5 + load)) <= 1e-12);
     }
   });
 
-  test("refuses contents below none or past the HSE 25 kg whole, naming the room left", (): void => {
-    for (const load of [-1, HSE - 2.5 + 0.1])
-      assertArchetypeRefused(
-        AutoMovieArchetypeLoad.create({ kind: "crate", mass: 2.5, load }),
-        { kind: "parameter", archetype: "load", axis: "load", value: load, feasible: { kind: "range", minimum: 0, maximum: HSE - 2.5, unit: "kg" } },
-        `crate ${load} kg`,
+  test("reports the available payload for an empty crate and a filled sack", () => {
+    for (const [input, load, ceiling] of [
+      [LOAD_INPUTS.crate, -1, maximum - 2.5],
+      [LOAD_INPUTS.crate, maximum - 2.5 + 0.1, maximum - 2.5],
+      [LOAD_INPUTS.sack, 0.1, 0],
+    ] as const) {
+      const result = payload(input, load);
+      assert.ok(!result.success);
+      const finding = result.errors.find((error) =>
+        error.segments.at(-1) === "load" && error.value === load,
       );
-  });
-
-  test("takes no contents in a filled sack, whose own mass is its whole", (): void => {
-    assertArchetypeRefused(
-      AutoMovieArchetypeLoad.create({ kind: "sack", load: 0.1 }),
-      { kind: "parameter", archetype: "load", axis: "load", value: 0.1, feasible: { kind: "range", minimum: 0, maximum: 0, unit: "kg" } },
-      "sack",
-    );
+      assert.ok(finding, input.kind);
+      assert.deepEqual(finding.feasible, { kind: "range", minimum: 0, maximum: ceiling, unit: "kg" });
+    }
   });
 });

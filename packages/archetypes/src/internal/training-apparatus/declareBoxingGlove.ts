@@ -1,7 +1,6 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBoxingGlove } from "../../models/gym/AutoMovieArchetypeBoxingGlove";
@@ -12,31 +11,22 @@ import { BOXING_GLOVE_CUFF } from "./BOXING_GLOVE_CUFF";
  * `-Z`.
  */
 export function declareBoxingGlove(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeBoxingGlove.Dimension,
-    { weight: AutoMovieArchetypeBoxingGlove.Weight }
-  >,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeBoxingGlove.Dimension>,
+  params: AutoMovieArchetypeBoxingGlove.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBoxingGlove.Affordance,
   AutoMovieArchetypeBoxingGlove.Dimension
 > {
-  const values = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeBoxingGlove.Dimension, number>
-  >;
-  const { length, height, width, cuff, mass } = values;
+  const length = { dimension: "length" } as const;
+  const height = { dimension: "height" } as const;
+  const width = { dimension: "width" } as const;
+  const cuff = { dimension: "cuff" } as const;
+  const mass = { dimension: "mass" } as const;
   const along = { x: 1, y: 0, z: 0 };
-  const cuffed = (dimension: "width" | "height"): number =>
-    AutoMovieCoreModelCompiler.derive(
-      {
-        terms: [{ factor: BOXING_GLOVE_CUFF, powers: { [dimension]: 1 } }],
-      },
-      values,
-    );
   return {
-    id,
-    name: `boxing glove ${dimensions.choices.weight}`,
-    dimensions,
+    type: "model", location: params.location, id: params.id ?? "boxingGlove",
+    name: "boxing glove",
+    draw,
     parts: [
       {
         id: "fist",
@@ -48,8 +38,8 @@ export function declareBoxingGlove(
         color: "#b3262d",
         shape: {
           type: "box",
-          width: cuffed("width"),
-          height: cuffed("height"),
+          width: { operator: "*", left: BOXING_GLOVE_CUFF, right: width },
+          height: { operator: "*", left: BOXING_GLOVE_CUFF, right: height },
           depth: cuff,
         },
       },

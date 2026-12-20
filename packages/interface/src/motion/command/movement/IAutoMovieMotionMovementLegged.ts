@@ -1,3 +1,7 @@
+import type { IAutoMovieMotionMovementFootfalls } from "./IAutoMovieMotionMovementFootfalls";
+import type { IAutoMovieMotionMovementGait } from "./IAutoMovieMotionMovementGait";
+import type { IAutoMovieMotionGroundSource } from "../../IAutoMovieMotionGroundSource";
+import type { IAutoMovieMotionTrajectory } from "../../trajectory/IAutoMovieMotionTrajectory";
 import type { IAutoMovieMotionLegged } from "../../entity/legged/IAutoMovieMotionLegged";
 import type { IAutoMovieMotionLeggedAttention } from "../../entity/legged/IAutoMovieMotionLeggedAttention";
 import type { IAutoMovieMotionLeggedBreath } from "../../entity/legged/IAutoMovieMotionLeggedBreath";
@@ -9,52 +13,57 @@ import type { IAutoMovieMotionLeggedTwitch } from "../../entity/legged/IAutoMovi
 import type { IAutoMovieMotionTrajectoryBeside } from "./IAutoMovieMotionTrajectoryBeside";
 import type { IAutoMovieMotionTrajectoryHitched } from "./IAutoMovieMotionTrajectoryHitched";
 
-/**
- * A gait along a trajectory. With an entity the body stands on its planted
- * feet. Without one the footfalls alone are planned.
- */
-export interface IAutoMovieMotionMovementLegged
-  extends
-    Omit<IAutoMovieMotionLegged.IProps<string, string, string>, "trajectory">,
-    Partial<
-      Pick<
-        IAutoMovieMotionLegged.IMove<string, string, string, string>,
-        "entity" | "neck" | "tail" | "lean" | "ground"
-      >
-    > {
-  /** The walking, trotting or running entity. */
-  readonly type: "legged";
+/** Movement on a rig or independent footfall timing. */
+export type IAutoMovieMotionMovementLegged =
+  | IAutoMovieMotionMovementGait
+  | IAutoMovieMotionMovementFootfalls;
 
-  /**
-   * The trajectory its root follows, or its place beside a leader or in a
-   * hitched team.
-   */
-  readonly trajectory:
-    | IAutoMovieMotionLegged.IProps["trajectory"]
-    | IAutoMovieMotionTrajectoryBeside
-    | IAutoMovieMotionTrajectoryHitched;
+export namespace IAutoMovieMotionMovementLegged {
+  export interface ITravel
+    extends
+      Omit<IAutoMovieMotionLegged.IProps<string, string, string>, "trajectory" | "body">,
+      Partial<
+        Pick<
+          IAutoMovieMotionLegged.IMove<string, string, string, string>,
+          "neck" | "tail" | "lean"
+        >
+      > {
+    /** Required when fitting feet to a placed support. */
+    readonly ground?: IAutoMovieMotionGroundSource;
 
-  /** The limb it spares and how far its body shows it; sound when absent. */
-  readonly lameness?: IAutoMovieMotionLeggedLameness;
+    /**
+     * A gait needs a speed profile, a leader or a hitched team.
+     *
+     * Timed point samples alone do not supply a stride speed profile.
+     */
+    readonly trajectory:
+      | IAutoMovieMotionTrajectory.ITrajectory
+      | IAutoMovieMotionTrajectoryBeside
+      | IAutoMovieMotionTrajectoryHitched;
 
-  /** What it does over stretches of the gait; the plain gait when absent. */
-  readonly figures?: readonly IAutoMovieMotionLeggedFigure[];
+    /** The limb it spares and how far its body shows it; sound when absent. */
+    readonly lameness?: IAutoMovieMotionLeggedLameness;
 
-  /** What it turns to, in windows that do not overlap; nothing when absent. */
-  readonly attention?: readonly IAutoMovieMotionLeggedAttention[];
+    /** What it does over stretches of the gait; the plain gait when absent. */
+    readonly figures?: readonly IAutoMovieMotionLeggedFigure[];
 
-  /** Its breathing; none shown when absent. */
-  readonly breath?: IAutoMovieMotionLeggedBreath;
+    /** What it turns to, in windows that do not overlap; nothing when absent. */
+    readonly attention?: readonly IAutoMovieMotionLeggedAttention[];
 
-  /**
-   * Ground that gives way under its feet, poles its swing clears and extra
-   * swing height; firm and clear when absent.
-   */
-  readonly footing?: IAutoMovieMotionLeggedFooting;
+    /** Its breathing; none shown when absent. */
+    readonly breath?: IAutoMovieMotionLeggedBreath;
 
-  /** The load it draws; none when absent. */
-  readonly pull?: IAutoMovieMotionLeggedPull;
+    /**
+     * Yielding terrain, poles and extra swing height.
+     *
+     * Omission selects firm ground with no obstacles.
+     */
+    readonly footing?: IAutoMovieMotionLeggedFooting;
 
-  /** Twitches of its skin, in any order; none when absent. */
-  readonly twitches?: readonly IAutoMovieMotionLeggedTwitch[];
+    /** The load it draws; none when absent. */
+    readonly pull?: IAutoMovieMotionLeggedPull;
+
+    /** Twitches of its skin, in any order; none when absent. */
+    readonly twitches?: readonly IAutoMovieMotionLeggedTwitch[];
+  }
 }

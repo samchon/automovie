@@ -12,5 +12,5 @@ export interface IAutoMovieEnvironmentPadAreaOutline {
    * Anchor in whose upright frame the outline lies; the terrain's own frame when
    * absent.
    */
-  on?: string;
+  on?: readonly [entry: string, ...anchors: string[]];
 }

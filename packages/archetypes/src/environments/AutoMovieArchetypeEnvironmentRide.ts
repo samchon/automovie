@@ -1,11 +1,20 @@
-import type { IAutoMovieTrackedRide } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieEnvironmentModelSource,
+  IAutoMovieModelDeclaration,
+  IAutoMovieTrackedRide,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../models/core/AutoMovieArchetype";
 import { declareEnvironmentRide } from "../internal/environment-declaration/declareEnvironmentRide";
 import { coasterCarEnvironmentRideArchetype } from "../internal/ride-vehicles/coasterCarEnvironmentRideArchetype";
 
 /** An amusement ride on a banked track: its car, rails and waiting platforms. */
 export namespace AutoMovieArchetypeEnvironmentRide {
+  /** The car is a declaration or a shared reference in the same module. */
+  export interface ITrack extends Omit<IAutoMovieTrackedRide, "car"> {
+    readonly car: IAutoMovieEnvironmentModelSource;
+  }
+
   /** The car's seat, facing +Z, and its level threshold on +X. */
   export type CarAffordance = "seat" | "boarding";
 
@@ -18,12 +27,13 @@ export namespace AutoMovieArchetypeEnvironmentRide {
    * leaving the path unchanged.
    *
    * @param id Model identity, defaulting to coaster-car.
-   * @returns A generated model with seat and boarding affordances.
+   * @returns A model declaration with seat and boarding sites.
    */
   export function coasterCar(
-    id: string | undefined = undefined,
-  ): AutoMovieArchetype<CarAffordance, never, null> {
-    return coasterCarEnvironmentRideArchetype(id);
+    location: IAutoMovieCompilerLocation,
+    id?: string,
+  ): IAutoMovieModelDeclaration<CarAffordance> {
+    return coasterCarEnvironmentRideArchetype(location, id);
   }
 
   /**
@@ -42,7 +52,7 @@ export namespace AutoMovieArchetypeEnvironmentRide {
    *   geometry.
    */
   export function trackedRide(
-    input: IAutoMovieTrackedRide,
+    input: ITrack,
   ): ReturnType<typeof declareEnvironmentRide> {
     return declareEnvironmentRide(input);
   }

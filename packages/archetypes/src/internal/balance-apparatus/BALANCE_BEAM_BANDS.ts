@@ -4,9 +4,9 @@ import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand
 import type { AutoMovieArchetypeBalanceBeam } from "../../models/gym/AutoMovieArchetypeBalanceBeam";
 import { BALANCE_BEAM_NORMS_SOURCE } from "./BALANCE_BEAM_NORMS_SOURCE";
 
-/** The balance beam's competition tolerances and a provisional mass for the coarse model. */
+/** The balance beam's competition tolerances. */
 export const BALANCE_BEAM_BANDS: Readonly<
-  Record<AutoMovieArchetypeBalanceBeam.Dimension, IAutoMovieModelBand>
+  Partial<Record<AutoMovieArchetypeBalanceBeam.Dimension, IAutoMovieModelBand>>
 > = {
   length: AutoMovieArchetypeBand.metres(4.99, 5.01, BALANCE_BEAM_NORMS_SOURCE),
   height: AutoMovieArchetypeBand.metres(1.24, 1.26, BALANCE_BEAM_NORMS_SOURCE),
@@ -20,12 +20,5 @@ export const BALANCE_BEAM_BANDS: Readonly<
     0.155,
     0.165,
     BALANCE_BEAM_NORMS_SOURCE,
-  ),
-  mass: AutoMovieArchetypeBand.of(
-    "kg",
-    75,
-    95,
-    "Provisional model mass. SPIETH Soft Touch lists a 96 kg shipping weight (https://www.spieth-gymnastics.com/balance-beam-soft-touch/1414210).",
-    true,
   ),
 };

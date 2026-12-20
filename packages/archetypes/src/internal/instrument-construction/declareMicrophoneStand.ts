@@ -1,12 +1,9 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
-  IAutoMovieModelLaw,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
-import { MICROPHONE_ESTIMATES } from "./MICROPHONE_ESTIMATES";
 
 /**
  * A boom stand at its lowest: three legs, one straight back from the boom, the
@@ -14,29 +11,31 @@ import { MICROPHONE_ESTIMATES } from "./MICROPHONE_ESTIMATES";
  * `+Z` and the clip on the boom's end.
  */
 export function declareMicrophoneStand(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeMicrophone.Dimension>,
-  id: string | undefined,
+  params: AutoMovieArchetypeMicrophone.IParams & AutoMovieArchetypeMicrophone.IStand,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeMicrophone.Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeMicrophone.Affordance,
   AutoMovieArchetypeMicrophone.Dimension
 > {
-  const values = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeMicrophone.Dimension, number>
-  >;
-  const { minHeight, boom, mass } = values;
-  const { lower, upper, leg, hub, overlap, clip } = MICROPHONE_ESTIMATES;
-  const sum = (
-    ...terms: IAutoMovieModelLaw.ITerm<AutoMovieArchetypeMicrophone.Dimension>[]
-  ): number =>
-    AutoMovieCoreModelCompiler.derive({ terms }, values);
-  const sleeve: number = sum(
-    { factor: 1, powers: { minHeight: 1 } },
-    { factor: -overlap },
-  );
+  const mass = { dimension: "mass" } as const;
+  const minHeight = { dimension: "minHeight" } as const;
+  const boom = { dimension: "boom" } as const;
+  const { lower, upper, leg, hub, overlap, clip, clipWidth } = params;
+  const travel = { operator: "-", left: { dimension: "maxHeight" }, right: minHeight } as const;
+  const sleeve = { operator: "-", left: minHeight, right: overlap } as const;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "microphone",
     name: "microphone stand",
-    dimensions,
+    draw: {
+      ...draw,
+      constraints: [{
+        terms: { minHeight: 2, maxHeight: -1 },
+        minimum: 2 * overlap,
+        reason: "The retracted tube must clear the floor and retain overlap at full extension.",
+      }],
+    },
     parts: [
       {
         id: "leg",
@@ -47,7 +46,7 @@ export function declareMicrophoneStand(
           to: {
             part: null,
             offset: { y: leg / 2 },
-            reach: { z: sum({ factor: 1 / 2, powers: { spread: 1 } }) },
+            reach: { z: { operator: "/", left: { dimension: "spread" }, right: 2 } },
           },
           round: true,
         },
@@ -68,8 +67,12 @@ export function declareMicrophoneStand(
         shape: {
           type: "strut",
           radius: upper / 2,
-          // Its lower end lies an overlap below the lower tube's top.
-          from: { part: "lower-tube", align: { y: "max" }, offset: { y: -overlap } },
+          // Retain the specified overlap at full extension.
+          from: {
+            part: "lower-tube",
+            align: { y: "max" },
+            offset: { y: { operator: "-", left: -overlap, right: travel } },
+          },
           to: { part: null, offset: { y: minHeight } },
         },
         color: "#55595f",
@@ -90,7 +93,7 @@ export function declareMicrophoneStand(
       },
       {
         id: "clip",
-        shape: { type: "box", width: 0.03, height: clip, depth: 0.03 },
+        shape: { type: "box", width: clipWidth, height: clip, depth: clipWidth },
         color: "#2b2b2e",
       },
     ],
@@ -123,10 +126,7 @@ export function declareMicrophoneStand(
           align: { y: "max" },
           facing: { out: { x: 0, y: 0, z: 1 }, along: "y" },
         },
-        travel: sum(
-          { factor: 1, powers: { maxHeight: 1 } },
-          { factor: -1, powers: { minHeight: 1 } },
-        ),
+        travel,
         carries: ["upper-tube", "boom", "clip"],
         rides: null,
       },

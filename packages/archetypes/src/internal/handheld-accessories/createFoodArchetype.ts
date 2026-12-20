@@ -1,4 +1,3 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
@@ -7,9 +6,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeFood } from "../../models/props/household/AutoMovieArchetypeFood";
-import { combine } from "../model-laws/combine";
 import { FOOD_BANDS } from "./FOOD_BANDS";
 import { FOOD_KNUCKLE } from "./FOOD_KNUCKLE";
 import { FOOD_MODELS } from "./FOOD_MODELS";
@@ -18,8 +15,10 @@ import { FOOD_STALK } from "./FOOD_STALK";
 import { FOOD_TEAR } from "./FOOD_TEAR";
 import { FOOD_UNITS } from "./FOOD_UNITS";
 
-type Values = Readonly<Record<AutoMovieArchetypeFood.Dimension, number>>;
-type Site = IAutoMovieModelSite<AutoMovieArchetypeFood.Affordance>;
+type Site = IAutoMovieModelDeclaration.INode<
+  IAutoMovieModelSite<AutoMovieArchetypeFood.Affordance>,
+  AutoMovieArchetypeFood.Dimension
+>;
 type Form = Pick<
   IAutoMovieModelDeclaration<
     AutoMovieArchetypeFood.Affordance,
@@ -32,26 +31,36 @@ type Form = Pick<
 export function createFoodArchetype(
   params: AutoMovieArchetypeFood.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeFood.Affordance,
   AutoMovieArchetypeFood.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(drawFood(params, seed));
-  if (!dimensions.success) return dimensions;
-  const { kind } = dimensions.value.choices;
-  const d = dimensions.value.values as Values;
+  const draw = drawFood(params, seed);
+  const { kind } = params;
   const forms = {
     bread: declareBread,
     apple: declareApple,
     drumstick: declareDrumstick,
   };
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  if (!Object.hasOwn(forms, kind))
+    return {
+      type: "model",
+      location: params.location,
+      id: params.id ?? String(kind),
+      name: String(kind),
+      draw,
+      parts: [],
+      physics: { mass: { dimension: "mass" }, material: "food" },
+    };
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? kind,
     name: FOOD_NAMES[kind],
-    dimensions: dimensions.value,
-    ...forms[kind](d),
-    physics: { mass: d.mass, material: "food" },
-  });
+    draw,
+    ...forms[kind](),
+    physics: { mass: { dimension: "mass" }, material: "food" },
+  };
 }
 
 /** An apple is one of USDA's four portion sizes whole. */
@@ -73,13 +82,50 @@ function drawFood(
         options: {
           bread: {
             bands: FOOD_BANDS.bread,
-            choices: { model: { value: params.model, options: {} } },
+            limits: {
+              length: {
+                required: true,
+                minimum: 0,
+                maximum: null,
+                open: "minimum",
+                unit: "m",
+                source: "Measured loaf length",
+              },
+              width: {
+                required: true,
+                minimum: 0,
+                maximum: null,
+                open: "minimum",
+                unit: "m",
+                source: "Measured loaf width",
+              },
+              height: {
+                required: true,
+                minimum: 0,
+                maximum: null,
+                open: "minimum",
+                unit: "m",
+                source: "Measured loaf height",
+              },
+              mass: {
+                required: true,
+                minimum: 0,
+                maximum: null,
+                open: "minimum",
+                unit: "kg",
+                source: "Measured loaf mass",
+              },
+            },
+            ...(params.model !== undefined
+              ? { choices: { model: { value: params.model, options: {} } } }
+              : {}),
           },
           apple: {
             bands: FOOD_BANDS.apple,
             choices: {
               model: {
-                value: params.model,
+                value:
+                  params.model ?? (seed === undefined ? "extraSmall" : undefined),
                 options: Object.fromEntries(
                   Object.entries(FOOD_MODELS.apple!).map(([model, figures]) => [
                     model,
@@ -91,7 +137,27 @@ function drawFood(
           },
           drumstick: {
             bands: FOOD_BANDS.drumstick,
-            choices: { model: { value: params.model, options: {} } },
+            limits: {
+              length: {
+                required: true,
+                minimum: FOOD_KNUCKLE.length,
+                maximum: null,
+                open: "minimum",
+                unit: "m",
+                source: "Measured drumstick length beyond its bare knuckle",
+              },
+              diameter: {
+                required: true,
+                minimum: 0,
+                maximum: null,
+                open: "minimum",
+                unit: "m",
+                source: "Measured drumstick meat diameter",
+              },
+            },
+            ...(params.model !== undefined
+              ? { choices: { model: { value: params.model, options: {} } } }
+              : {}),
           },
         },
       },
@@ -100,17 +166,32 @@ function drawFood(
 }
 
 /** Two halves meeting at the middle: one held, the other drawn away along X. */
-function declareBread({ length, width, height }: Values): Form {
+function declareBread(): Form {
   const from = {
     out: { x: 0, y: 1, z: 0 },
     along: { x: 0, y: 0, z: 1 },
   } as const;
-  const half: number = combine([0.5, length]);
+  const half = {
+    operator: "*",
+    left: 0.5,
+    right: { dimension: "length" },
+  } as const;
+  const height = { dimension: "height" } as const;
   return {
     parts: ["half", "torn"].map(
-      (id): IAutoMovieModelElement => ({
+      (
         id,
-        shape: { type: "box", width: half, height, depth: width },
+      ): IAutoMovieModelDeclaration.INode<
+        IAutoMovieModelElement,
+        AutoMovieArchetypeFood.Dimension
+      > => ({
+        id,
+        shape: {
+          type: "box",
+          width: half,
+          height,
+          depth: { dimension: "width" },
+        },
         color: "#c98f4e",
       }),
     ),
@@ -162,10 +243,22 @@ function declareBread({ length, width, height }: Values): Form {
 }
 
 /** The meat toward `-X` on the floor, the bare knuckle on its axis beyond. */
-function declareDrumstick({ length, diameter }: Values): Form {
-  const radius: number = combine([0.5, diameter]);
-  const tail: number = combine([-0.5, length]);
-  const shoulder: number = combine([0.5, length], [-1, FOOD_KNUCKLE.length]);
+function declareDrumstick(): Form {
+  const radius = {
+    operator: "*",
+    left: 0.5,
+    right: { dimension: "diameter" },
+  } as const;
+  const tail = {
+    operator: "*",
+    left: -0.5,
+    right: { dimension: "length" },
+  } as const;
+  const shoulder = {
+    operator: "-",
+    left: { operator: "*", left: 0.5, right: { dimension: "length" } },
+    right: FOOD_KNUCKLE.length,
+  } as const;
   const end = { part: "meat", align: { y: "max" } } as const;
   return {
     parts: [
@@ -186,7 +279,7 @@ function declareDrumstick({ length, diameter }: Values): Form {
         id: "knuckle",
         shape: {
           type: "strut",
-          radius: combine([0.5, FOOD_KNUCKLE.diameter]),
+          radius: 0.5 * FOOD_KNUCKLE.diameter,
           from: end,
           to: { ...end, offset: { y: FOOD_KNUCKLE.length } },
         },
@@ -213,13 +306,17 @@ function declareDrumstick({ length, diameter }: Values): Form {
 }
 
 /** One ball standing on its base, its stalk up. */
-function declareApple({ diameter }: Values): Form {
+function declareApple(): Form {
+  const diameter = { dimension: "diameter" } as const;
   const top = { part: "flesh", align: { y: "max" } } as const;
   return {
     parts: [
       {
         id: "flesh",
-        shape: { type: "sphere", radius: combine([0.5, diameter]) },
+        shape: {
+          type: "sphere",
+          radius: { operator: "*", left: 0.5, right: diameter },
+        },
         color: "#b8322a",
       },
       {

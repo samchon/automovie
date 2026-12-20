@@ -1,4 +1,4 @@
-import { AutoMovieCoreCanonicalJson } from "@automovie/core";
+import { AutoMovieGeometryCanonicalJson } from "@automovie/geometry";
 import type {
   IAutoMovieProductionPhonemeChunk,
   IAutoMovieProductionTtsReceipt,
@@ -72,7 +72,7 @@ export function createDialogueReceiptFixture(props: {
     line: props.line,
     ...request,
     cacheKey: sha256(
-      AutoMovieCoreCanonicalJson.canonicalize([
+      AutoMovieGeometryCanonicalJson.canonicalize([
         request.text,
         request.model,
         request.modelRevision,

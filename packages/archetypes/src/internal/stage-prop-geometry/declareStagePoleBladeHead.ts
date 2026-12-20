@@ -1,4 +1,3 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelElement } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStagePoleBladeProp } from "../../models/props/equipment/AutoMovieArchetypeStagePoleBladeProp";
@@ -27,14 +26,30 @@ export function declareStagePoleBladeHead(
     out: { x: 0, y: 0, z: -1 },
     along: { x: 0, y: 1, z: 0 },
   } as const;
-  const blade = (
+  function blade(
     id: string,
     outline: readonly StagePoleBladePropSection[],
-  ): IAutoMovieModelElement => ({
-    id,
-    color: "#968ccc",
-    shape: AutoMovieCoreModelCompiler.rectangularLoft(outline, 0.012, height),
-  });
+  ): IAutoMovieModelElement {
+    return {
+      id,
+      color: "#968ccc",
+      shape: {
+        type: "extrusion",
+        depth: 2 * 0.012 * height,
+        // Ascend the cutting edge, cross the tip and descend the back.
+        outer: [
+          ...outline.map(([y, , right]) => ({
+            x: right * height,
+            y: y * height,
+          })),
+          ...[...outline].reverse().map(([y, left]) => ({
+            x: left * height,
+            y: y * height,
+          })),
+        ],
+      },
+    };
+  }
   const sided: boolean = kind === "sideBlade";
 
   return {
@@ -56,7 +71,7 @@ export function declareStagePoleBladeHead(
         direction: "along",
         at: {
           part: "blade",
-          station: { section: sections.length - 1 },
+          station: { edge: sections.length - 1, at: 0.5 },
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 } },
         },
@@ -65,13 +80,16 @@ export function declareStagePoleBladeHead(
         id: "edge",
         kind: "surface",
         direction: "normal",
-        at: { part: "blade", station: { section: edge + 0.5, angle: 0 } },
+        at: { part: "blade", station: { edge, at: 0.5 } },
       },
       {
         id: "rear",
         kind: "surface",
         direction: "normal",
-        at: { part: "blade", station: { section: edge + 0.5, angle: 180 } },
+        at: {
+          part: "blade",
+          station: { edge: 2 * (sections.length - 1) - edge, at: 0.5 },
+        },
       },
       ...(sided
         ? ([
@@ -79,7 +97,7 @@ export function declareStagePoleBladeHead(
               id: "side-edge",
               kind: "surface",
               direction: "normal",
-              at: { part: "sideBlade", station: { section: 0.5, angle: 0 } },
+              at: { part: "sideBlade", station: { edge: 0, at: 0.5 } },
             },
           ] as const)
         : []),

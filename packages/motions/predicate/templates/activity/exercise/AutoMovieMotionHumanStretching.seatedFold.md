@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Folds from the long sit through floorFold, which declares an AutoMovieMotionHumanBase.support body with seated seat and heel contacts, folded posture keys and enter, reached and release phases before returning the prepared fold.
+Fold the pelvis, spine and chest forward on the seat and both heels.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-floorFold builds the folded body shape from the authored bend angles, writes literal support contacts, keys and phase lengths and binds them through performLayered to one of its module-constant compiled compositions; the compiler solves the seated fold and heel contact.
+The compiler fits the specified bends and straight knees to the entered supports.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanStretching.seatedFold declares: Folds from the long sit through floorFold, which declares an AutoMovieMotionHumanBase.support body with seated seat and heel contacts, folded posture keys and enter, reached and release phases before returning the prepared fold. The public SDK feature cases in packages/motions/src/executable/cases/feature/floorStretchFeatures.ts ("sit", "floor-stretch-seated-fold", "fold") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.
+See `src/executable/cases/feature/floorStretchFeatures.ts`. Check the hold duration and seated exit. AutoMovieMotionHumanStretching.test.ts checks head height and all three contacts. This SDK case is unverified.

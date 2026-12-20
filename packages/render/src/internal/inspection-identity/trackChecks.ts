@@ -1,4 +1,4 @@
-import { AutoMovieCorePlayback } from "@automovie/core";
+import { withFrameGrid } from "../encoded-timing/withFrameGrid";
 import type {
   IAutoMovieClassifyPlaybackBoundary,
   IAutoMovieTransform,
@@ -22,25 +22,38 @@ import { envelope } from "./envelope";
 export function trackChecks(
   props: IAutoMovieRenderSelectPlacedChecksProps,
   continuity: IAutoMovieRenderSelectPlacedChecksContinuity,
-  track: IAutoMovieRenderSelectPlacedChecksTrack,
 ): IAutoMovieRenderObservePlacedSceneCheck[] {
+  if (continuity.tracks.length === 0) return [];
   const after: number = props.time.filmTime;
   const frame: number | undefined = props.time.outputFrame;
-  const before: number =
-    frame === undefined ? after - 1 / props.fps : (frame - 1) / props.fps;
-  function classify(from: number): IAutoMovieClassifyPlaybackBoundary.IResult {
-    return AutoMovieCorePlayback.classifyAutoMoviePlaybackBoundary({
-      sequence: continuity.sequence,
-      timeline: continuity.timeline,
-      before: from,
+  return withFrameGrid(continuity.production.rate, (grid, film) => {
+    const before: number = frame === undefined || frame === 0
+      ? after - grid.seconds(1)
+      : grid.seconds(frame - 1);
+    const selection: IAutoMovieClassifyPlaybackBoundary.IProps = {
+      production: continuity.production,
+      before: before < 0 ? after : before,
       after,
       ...(continuity.discontinuities === undefined
         ? {}
         : { discontinuities: continuity.discontinuities }),
-    });
-  }
+    };
+    // Current placement and continuity are independent observations across gaps.
+    const live = film.boundary({ ...selection, before: after }).value;
+    const edge = before < 0 ? null : film.boundary(selection).value;
+    return continuity.tracks.flatMap((track) =>
+      checksForTrack(track, before, after, live, edge));
+  });
+}
+
+function checksForTrack(
+  track: IAutoMovieRenderSelectPlacedChecksTrack,
+  before: number,
+  after: number,
+  live: IAutoMovieClassifyPlaybackBoundary.IAvailable | null,
+  edge: IAutoMovieClassifyPlaybackBoundary.IAvailable | null,
+): IAutoMovieRenderObservePlacedSceneCheck[] {
   const base: IEnvelope = envelope(track, after);
-  const live = classify(after).value;
   const current: IObservation | null | undefined = live === null
     ? undefined
     : track.observe(live.after.shot, live.after.seconds);
@@ -61,7 +74,6 @@ export function trackChecks(
   );
   if (before < 0 || incoming === undefined) return checks;
 
-  const edge = classify(before).value;
   const step: ITrackChecksStep = {
     kind: "step",
     path: track.path,

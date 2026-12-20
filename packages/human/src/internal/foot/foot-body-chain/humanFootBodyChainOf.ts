@@ -1,4 +1,4 @@
-import { AutoMovieCoreSeamStation } from "@automovie/core";
+import { AutoMovieGeometrySeamStation } from "@automovie/geometry";
 import type {
   IAutoMovieHumanFootBody,
   IAutoMovieHumanLimbFrame,
@@ -58,7 +58,7 @@ export function humanFootBodyChainOf(
   // coefficient, lift and plane component the natural spline through its
   // layers, so the hand-over from the yaw fan to the turn fan at the square
   // plane is a C2 change of plane, not a switch.
-  return AutoMovieCoreSeamStation.continuous({
+  return AutoMovieGeometrySeamStation.continuous({
     name,
     basis: "spline",
     order: HUMAN_FOOT_BODY_ORDER,

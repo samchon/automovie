@@ -1,38 +1,49 @@
 import { AutoMovieArchetypeBox } from "@automovie/archetypes";
-import type { IAutoMovieMotionHumanProp, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import type { IAutoMovieMotionPerformance, IAutoMovieVector3 } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../../internal/object-affordances/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import { need } from "./need";
+
+interface IHandlingStage {
+  lift?: number;
+  box?: Omit<AutoMovieArchetypeBox.IParams, "location" | "sideHandles"> & { seed?: number };
+}
 
 /**
  * A held prop is set down at a mark and let go: the grip is closed until the
  * prop is placed, the fingers have opened by the release, and the hand holds
  * nothing after it.
  */
-export function handlingFeatures(): readonly IMotionFeatureCase[] {
+export function handlingFeatures(stage: IHandlingStage = {}): readonly IMotionFeatureCase[] {
+  const lift = need(stage.lift, "handlingFeatures needs authored pickup lift in metres.");
   return (["right", "left"] as const).map(
     (hand): IMotionFeatureCase => ({
       name: `handling-put-down-${hand}`,
+      location: { file: "packages/motions/src/executable/cases/feature/handlingFeatures.ts", line: 20, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
-      props: [carton()],
+      props: [carton(stage.box)],
       composition: AutoMovieMotionHumanChain.subject("a")
         .play({
-          name: "stand",
-          template: AutoMovieMotionHumanEveryday.stand,
-          params: { hold: 0.3 },
+          id: "stand",
+          location: { file: "packages/motions/src/executable/cases/feature/handlingFeatures.ts", line: 26, column: 11 },
+          ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
         })
         .play({
-          name: "pickUp",
-          template: AutoMovieMotionHumanHandling.pickUp,
-          params: { prop: "load", handle: hand, hand },
+          id: "pickUp",
+          location: { file: "packages/motions/src/executable/cases/feature/handlingFeatures.ts", line: 31, column: 11 },
+          ...AutoMovieMotionHumanHandling.pickUp({ prop: "load", handle: hand, hand, lift }),
         })
         // The chain's put-down step, which names the action `putDown`.
-        .play(AutoMovieMotionHumanHandling.putDownPlaying({ prop: "load", hand, to: MARK }))
-        .node,
+        .play({
+          id: "putDown",
+          location: { file: "packages/motions/src/executable/cases/feature/handlingFeatures.ts", line: 37, column: 11 },
+          ...AutoMovieMotionHumanHandling.putDownPlaying({ prop: "load", hand, to: MARK }),
+        }),
       promises: [
         {
           type: "order",
@@ -68,20 +79,18 @@ export function handlingFeatures(): readonly IMotionFeatureCase[] {
 }
 
 /** An empty carton with two side handles, on a table before the person. */
-function carton(): IAutoMovieMotionHumanProp {
-  const bands = AutoMovieArchetypeBox.BANDS;
-  return AutoMovieMotionHumanObject.prop(
-    "load",
-    requireArchetypeFixture(
-      AutoMovieArchetypeBox.create({
+function carton(spec?: IHandlingStage["box"]): IAutoMovieMotionPerformance.IProp {
+  const { seed, ...box } = need(spec, "handlingFeatures needs carton dimensions and mass.");
+  return AutoMovieMotionHumanObject.prop({
+    id: "load",
+    location: { file: "packages/motions/src/executable/cases/feature/handlingFeatures.ts", line: 79, column: 5 },
+    subject: AutoMovieArchetypeBox.create({
+        ...box,
+        location: { file: "packages/motions/src/executable/cases/feature/handlingFeatures.ts", line: 81, column: 9 },
         sideHandles: true,
-        width: bands.width.minimum,
-        height: bands.height.minimum,
-        depth: bands.depth.minimum,
-      }),
-    ),
-    { at: { x: 0, y: 0.8, z: 0.45 }, yaw: 0 },
-  );
+      }, seed),
+    frame: { position: { x: 0, y: 0.8, z: 0.45 }, rotation: AutoMovieGeometryQuaternion.identity() },
+  });
 }
 
 /** A table-top point at hip height, within a step's reach beside the carton. */

@@ -1,4 +1,8 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { STAGE_FOOTWEAR_KINDS } from "../../../internal/wearable-geometry/STAGE_FOOTWEAR_KINDS";
 import { createStageFootwearArchetype } from "../../../internal/wearable-geometry/createStageFootwearArchetype";
 
@@ -19,7 +23,7 @@ export namespace AutoMovieArchetypeStageFootwear {
   export function create(
     params: AutoMovieArchetypeStageFootwear.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeStageFootwear.Affordance,
     AutoMovieArchetypeStageFootwear.Dimension
   > {
@@ -59,10 +63,14 @@ export namespace AutoMovieArchetypeStageFootwear {
   /** Metres of cavity length, width and height. */
   export type Dimension = "length" | "width" | "height";
 
-  /** Input constraints and optional model identity. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  /** Source location, footwear form, required cavity dimensions and optional model identity. */
+  export interface IParams extends Record<Dimension, number> {
+    /** Where the production declares this model. */
+    readonly location: IAutoMovieCompilerLocation;
+
     /** The shape rendered by the scene. */
     kind: Kind;
+
     /** A stable scene identity. */
     id?: string;
   }

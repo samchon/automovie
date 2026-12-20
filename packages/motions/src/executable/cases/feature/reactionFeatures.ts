@@ -1,63 +1,79 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
-  IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanReaction } from "../../../templates/expression/reaction/AutoMovieMotionHumanReaction";
+import { MissingMotionFeatureInput } from "./MissingMotionFeatureInput";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+
+interface IStaging {
+  flinch?: Omit<AutoMovieMotionHumanReaction.IFlinch, "target">;
+  startle?: Omit<AutoMovieMotionHumanReaction.IStartle, "target">;
+  grabbed?: Omit<AutoMovieMotionHumanReaction.ITrunk, "target">;
+  shoveSpeed?: number;
+  duck?: Parameters<typeof AutoMovieMotionHumanReaction.duck>[0];
+  dive?: Parameters<typeof AutoMovieMotionHumanReaction.diveForCover>[0];
+  knockdown?: AutoMovieMotionHumanReaction.IKnockdown;
+}
+
+function authored<T>(value: T | undefined, required: string): T {
+  if (value === undefined) throw new MissingMotionFeatureInput(`Missing authored ${required}.`);
+  return value;
+}
 
 /**
  * A flinch peaks and a stagger is caught within the film. A knockdown lands on
  * its seat with its feet, and lies on the floor once it ends.
  */
-export function reactionFeatures(): readonly IMotionFeatureCase[] {
+export function reactionFeatures(stage: IStaging = {}): readonly IMotionFeatureCase[] {
   return [
-    ...THREATS.map(([label, at]) => flinch(label, at)),
+    ...THREATS.map(([label, at]) => flinch(label, at, stage.flinch)),
     ...THREATS.map(([label, at]) => stagger(label, at)),
-    knockdown(),
+    knockdown(stage.knockdown),
     ...THREATS.map(([label, at]) =>
       single(
         `reaction-startle-${label}`,
-        {
-          name: "startle",
-          template: AutoMovieMotionHumanReaction.startle,
-          params: { target: from(at) },
-        },
+        () => ({
+          id: "startle",
+          location: { file: "packages/motions/src/executable/cases/feature/reactionFeatures.ts", line: 41, column: 11 },
+          ...AutoMovieMotionHumanReaction.startle({ ...authored(stage.startle, "startle lean, shift, duck and cover goals"), target: from(at) }),
+        }),
         [{ type: "order", instants: [START, "stroke", "relax"] }],
       ),
     ),
     ...THREATS.map(([label, at]) =>
       single(
         `reaction-grabbed-${label}`,
-        {
-          name: "grabbed",
-          template: AutoMovieMotionHumanReaction.grabbed,
-          params: { target: from(at) },
-        },
+        () => ({
+          id: "grabbed",
+          location: { file: "packages/motions/src/executable/cases/feature/reactionFeatures.ts", line: 52, column: 11 },
+          ...AutoMovieMotionHumanReaction.grabbed({ ...authored(stage.grabbed, "grabbed lean, shift and timing"), target: from(at) }),
+        }),
         [{ type: "order", instants: ["strokeStart", "stroke", "relax"] }],
       ),
     ),
     ...THREATS.map(([label, at]) =>
       single(
         `reaction-shoved-${label}`,
-        {
-          name: "shoved",
-          template: AutoMovieMotionHumanReaction.shoved,
-          params: { target: from(at) },
-        },
+        () => ({
+          id: "shoved",
+          location: { file: "packages/motions/src/executable/cases/feature/reactionFeatures.ts", line: 63, column: 11 },
+          ...AutoMovieMotionHumanReaction.shoved({ speed: authored(stage.shoveSpeed, "shove speed"), target: from(at) }),
+        }),
         [{ type: "order", instants: ["tipped", "caught"] }],
       ),
     ),
     single(
       "reaction-duck",
-      {
-        name: "duck",
-        template: AutoMovieMotionHumanReaction.duck,
-        params: {},
-      },
+      () => ({
+        id: "duck",
+        location: { file: "packages/motions/src/executable/cases/feature/reactionFeatures.ts", line: 73, column: 9 },
+        ...AutoMovieMotionHumanReaction.duck(authored(stage.duck, "duck depth, pitch and timing")),
+      }),
       [
         { type: "order", instants: ["descend", "lowest", "ascend"] },
         {
@@ -67,28 +83,28 @@ export function reactionFeatures(): readonly IMotionFeatureCase[] {
           from: START,
           to: "lowest",
           measure: "height",
-          maximum: -AutoMovieCoreFilmTolerance.REFINEMENT,
+          maximum: -AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         },
         { type: "end", base: "standing" },
       ],
     ),
     single(
       "reaction-dive-for-cover",
-      {
-        name: "dive",
-        template: AutoMovieMotionHumanReaction.diveForCover,
-        params: {},
-      },
+      () => ({
+        id: "dive",
+        location: { file: "packages/motions/src/executable/cases/feature/reactionFeatures.ts", line: 94, column: 9 },
+        ...AutoMovieMotionHumanReaction.diveForCover(authored(stage.dive, "dive entry and timing")),
+      }),
       [{ type: "end", base: "lying" }],
     ),
     ...(["left", "right"] as const).map((side) =>
       single(
         `reaction-slip-on-ice-${side}`,
-        {
-          name: "slip",
-          template: AutoMovieMotionHumanReaction.slipOnIce,
-          params: { side, travel: SLIP, slip: 0.3, recover: 1, lean: 15 },
-        },
+        () => ({
+          id: "slip",
+          location: { file: "packages/motions/src/executable/cases/feature/reactionFeatures.ts", line: 104, column: 11 },
+          ...AutoMovieMotionHumanReaction.slipOnIce({ side, travel: SLIP, slip: 0.3, recover: 1, lean: 15 }),
+        }),
         [
           { type: "order", instants: ["slipped", "caught", "recovered"] },
           {
@@ -98,8 +114,8 @@ export function reactionFeatures(): readonly IMotionFeatureCase[] {
             from: START,
             to: "caught",
             measure: "floor",
-            minimum: SLIP - AutoMovieCoreFilmTolerance.SITE,
-            maximum: SLIP + AutoMovieCoreFilmTolerance.SITE,
+            minimum: SLIP - AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+            maximum: SLIP + AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
           },
           { type: "end", base: "standing" },
         ],
@@ -107,11 +123,11 @@ export function reactionFeatures(): readonly IMotionFeatureCase[] {
     ),
     single(
       "reaction-balance-recovery",
-      {
-        name: "recovery",
-        template: AutoMovieMotionHumanReaction.balanceRecovery,
-        params: { impulse: { x: 0, y: 0, z: -30 }, wait: 0.3, recover: 1.5 },
-      },
+      () => ({
+        id: "recovery",
+        location: { file: "packages/motions/src/executable/cases/feature/reactionFeatures.ts", line: 127, column: 9 },
+        ...AutoMovieMotionHumanReaction.balanceRecovery({ impulse: { x: 0, y: 0, z: -30 }, wait: 0.3, recover: 1.5 }),
+      }),
       [
         { type: "order", instants: [START, "disturbed", END] },
         { type: "end", base: "standing" },
@@ -121,15 +137,16 @@ export function reactionFeatures(): readonly IMotionFeatureCase[] {
 }
 
 /** One reaction played by one standing performer. */
-function single<P extends object>(
+function single(
   name: string,
-  play: IAutoMovieMotionHumanPlaying<P>,
+  play: () => AutoMovieMotionHumanChainCore.IProps,
   promises: IMotionFeatureCase["promises"],
 ): IMotionFeatureCase {
   return {
     name,
+    location: { file: "packages/motions/src/executable/cases/feature/reactionFeatures.ts", line: 146, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
-    composition: AutoMovieMotionHumanChain.subject("a").play(play).node,
+    get composition() { return AutoMovieMotionHumanChain.subject("a").play(play()); },
     promises,
   };
 }
@@ -138,15 +155,18 @@ function single<P extends object>(
 const SLIP: number = 0.3;
 
 /** A flinch from a threat. */
-function flinch(label: string, at: IAutoMovieVector3): IMotionFeatureCase {
+function flinch(label: string, at: IAutoMovieVector3, pose: IStaging["flinch"]): IMotionFeatureCase {
   return {
     name: `reaction-flinch-${label}`,
+    location: { file: "packages/motions/src/executable/cases/feature/reactionFeatures.ts", line: 160, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
-    composition: AutoMovieMotionHumanChain.subject("a").play({
-      name: "flinch",
-      template: AutoMovieMotionHumanReaction.flinch,
-      params: { target: from(at) },
-    }).node,
+    get composition() {
+      return AutoMovieMotionHumanChain.subject("a").play({
+        id: "flinch",
+        location: { file: "packages/motions/src/executable/cases/feature/reactionFeatures.ts", line: 165, column: 9 },
+        ...AutoMovieMotionHumanReaction.flinch({ ...authored(pose, "flinch lean, shift, duck and cover goals"), target: from(at) }),
+      });
+    },
     promises: [{ type: "order", instants: [START, "stroke", END] }],
   };
 }
@@ -155,30 +175,34 @@ function flinch(label: string, at: IAutoMovieVector3): IMotionFeatureCase {
 function stagger(label: string, at: IAutoMovieVector3): IMotionFeatureCase {
   return {
     name: `reaction-stagger-${label}`,
+    location: { file: "packages/motions/src/executable/cases/feature/reactionFeatures.ts", line: 177, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     composition: AutoMovieMotionHumanChain.subject("a").play({
-      name: "stagger",
-      template: AutoMovieMotionHumanReaction.stagger,
-      params: { target: from(at), speed: PUSH },
-    }).node,
+      id: "stagger",
+      location: { file: "packages/motions/src/executable/cases/feature/reactionFeatures.ts", line: 181, column: 7 },
+      ...AutoMovieMotionHumanReaction.stagger({ target: from(at), speed: PUSH }),
+    }),
     promises: [{ type: "order", instants: [START, "caught", END] }],
   };
 }
 
 /** A knockdown from a blow ahead. */
-function knockdown(): IMotionFeatureCase {
+function knockdown(timing: IStaging["knockdown"]): IMotionFeatureCase {
   const rests = {
-    minimum: -AutoMovieCoreFilmTolerance.RIGID,
-    maximum: AutoMovieCoreFilmTolerance.SITE,
+    minimum: -AutoMovieGeometryFilmToleranceOperations.FILM_RIGID,
+    maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
   } as const;
   return {
     name: "reaction-knockdown",
+    location: { file: "packages/motions/src/executable/cases/feature/reactionFeatures.ts", line: 196, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
-    composition: AutoMovieMotionHumanChain.subject("a").play({
-      name: "knockdown",
-      template: AutoMovieMotionHumanReaction.knockdown,
-      params: {},
-    }).node,
+    get composition() {
+      return AutoMovieMotionHumanChain.subject("a").play({
+        id: "knockdown",
+        location: { file: "packages/motions/src/executable/cases/feature/reactionFeatures.ts", line: 201, column: 9 },
+        ...AutoMovieMotionHumanReaction.knockdown(authored(timing, "seat, roll and hold durations")),
+      });
+    },
     promises: [
       { type: "order", instants: [START, "seated", END] },
       {

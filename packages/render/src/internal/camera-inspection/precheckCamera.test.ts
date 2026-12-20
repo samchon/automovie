@@ -1,3 +1,4 @@
+import { createTestProduction } from "../test/engine/createTestProduction";
 import { nclose } from "@automovie/config";
 import type { IAutoMovieCameraError, IAutoMovieResult } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -401,20 +402,10 @@ test("places the active film camera on the output clock and transition handles o
     create: async () => ({
       scene, camera,
       playback: {
-        sequence: {
-          id: "cut", name: null, fps: 24,
-          shots: [
-            { shot: "old", trim: null, transition: null },
-            { shot: "next", trim: null, transition: { kind: "crossDissolve", duration: 0.5 } },
-          ],
-        },
-        timeline: {
-          runtime: 2,
-          entries: [
-            { entry: 0, shot: "old", start: 0, played: 1.5, offset: 2, playbackRate: 2 },
-            { entry: 1, shot: "next", start: 1, played: 1, offset: 0.25 },
-          ],
-        },
+        production: createTestProduction([
+          { shot: "old", start: 2, duration: 2, rate: 2, dissolve: 0.5 },
+          { shot: "next", start: 0.25, duration: 1 },
+        ], 24, "cut"),
       },
       seek: (second: number): void => { live.push(second); },
       seekShot: (shot: string, local: number, second: number): void => {

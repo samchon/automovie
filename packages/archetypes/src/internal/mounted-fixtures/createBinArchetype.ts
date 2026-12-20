@@ -1,27 +1,34 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-import type { IAutoMovieModelOption } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelOption,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeBin } from "../../models/architecture/structure/AutoMovieArchetypeBin";
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { BIN_MODELS } from "../street-fixtures/BIN_MODELS";
 import { BIN_UNITS } from "./BIN_UNITS";
-import type { IBinChoices } from "./IBinChoices";
 import { declareBin } from "./declareBin";
 
-/** Select and compile a two-wheeled bin or a front-load dumpster. */
+type Dimension = AutoMovieArchetypeBin.Dimension;
+
+const DEFAULT_MODEL: Readonly<
+  Record<AutoMovieArchetypeBin.Kind, AutoMovieArchetypeBin.Model>
+> = {
+  wheelieBin: "240L",
+  dumpster: "2yd",
+};
+
+/** Declare a two-wheeled bin or a front-load dumpster. */
 export function createBinArchetype(
   params: AutoMovieArchetypeBin.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeBin.Affordance,
-  AutoMovieArchetypeBin.Dimension
-> {
+): IAutoMovieModelDeclaration<AutoMovieArchetypeBin.Affordance, Dimension> {
   const option = (
     kind: AutoMovieArchetypeBin.Kind,
-  ): IAutoMovieModelOption<AutoMovieArchetypeBin.Dimension> => ({
+  ): IAutoMovieModelOption<Dimension> => ({
     choices: {
       model: {
-        value: params.model,
+        value:
+          params.model ?? (seed === undefined ? DEFAULT_MODEL[kind] : undefined),
         options: Object.fromEntries(
           Object.entries(BIN_MODELS[kind]).map(([model, figures]) => [
             model,
@@ -31,10 +38,7 @@ export function createBinArchetype(
       },
     },
   });
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeBin.Dimension,
-    IBinChoices
-  >({
+  return declareBin(params.kind, params.location, params.id, {
     family: "bin",
     units: BIN_UNITS,
     seed,
@@ -48,6 +52,4 @@ export function createBinArchetype(
       },
     },
   });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(declareBin(dimensions.value, params.id));
 }

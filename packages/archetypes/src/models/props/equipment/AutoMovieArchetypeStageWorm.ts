@@ -1,4 +1,6 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
+import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createStageWormArchetype } from "../../../internal/hand-tool-geometry/createStageWormArchetype";
 
 /** An inert worm of a 6-pdr field gun. */
@@ -6,17 +8,16 @@ export namespace AutoMovieArchetypeStageWorm {
   /**
    * An iron worm with its socket on a staff.
    *
-   * @param params The optional scene id and any fixed dimension in metres or
-   *   kilograms.
-   * @param seed Draws the rest; absent, every band gives its midpoint.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Location and measured inputs for the selected implement.
+   * @param seed Select any omitted catalogue values.
+   * @returns The declaration and its named contacts.
    */
   export function create(
-    params?: AutoMovieArchetypeStageWorm.IParams,
+    params: AutoMovieArchetypeStageWorm.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeStageWorm.Affordance,
-    AutoMovieArchetypeStageWorm.Dimension
+    LongImplementDrawDimension
   > {
     return createStageWormArchetype(params, seed);
   }
@@ -37,11 +38,9 @@ export namespace AutoMovieArchetypeStageWorm {
    * The overall `length` and the staff's `shaftDiameter` in metres, and the
    * `mass` in kilograms.
    */
-  export type Dimension = "length" | "mass" | "shaftDiameter";
+  export type Dimension =  "length" | "mass" | "shaftDiameter";
 
   /** The scene id and the dimensions to fix. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
-    /** Scene-unique model id. */
-    id?: string;
-  }
+
+  export type IParams = Omit<Extract<ILongImplementDrawParams, { kind: "worm" }>, "kind">;
 }

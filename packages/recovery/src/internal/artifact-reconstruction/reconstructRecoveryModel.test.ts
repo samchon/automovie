@@ -64,7 +64,7 @@ describe("reconstructRecoveryModel", (): void => {
     assert.ok(finding?.kind === "geometry");
     assert.equal(finding.source.path, "$input.intervals[0]");
     assert.equal(finding.severity, "error");
-    assert.ok(result.value.model.parts.length > 0);
+    assert.ok(result.value.model.source.model.parts.length > 0);
   });
 
   test("keeps successful geometry partial when the supplied sections are a prefix", (): void => {

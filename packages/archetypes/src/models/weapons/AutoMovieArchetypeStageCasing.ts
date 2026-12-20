@@ -1,4 +1,8 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { createStageCasingArchetype } from "../../internal/stage-prop-geometry/createStageCasingArchetype";
 
 /** Public operations for Auto Movie Archetype Stage Casing. */
@@ -15,8 +19,8 @@ export namespace AutoMovieArchetypeStageCasing {
    * @returns The inert casing and its contact frames, metres.
    */
   export function create(
-    params: AutoMovieArchetypeStageCasing.IParams | undefined = undefined,
-  ): AutoMovieArchetype.IConstruction<
+    params: AutoMovieArchetypeStageCasing.IParams,
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeStageCasing.Affordance,
     AutoMovieArchetypeStageCasing.Dimension
   > {
@@ -40,6 +44,9 @@ export namespace AutoMovieArchetypeStageCasing {
 
   /** The scene id. */
   export interface IParams {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
     /** The model's id, unique in a scene; `stageCasing` when absent. */
     id?: string;
   }

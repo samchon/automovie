@@ -1,0 +1,39 @@
+import type { AutoMovieHumanLimb, IAutoMovieMotionInterval, IAutoMoviePerformanceReader as Reader } from "@automovie/interface";
+
+import type { IHumanAction } from "../human-action/IHumanAction";
+import type { IGoalContext } from "./IGoalContext";
+
+/** Intervals whose material frames depend on a later limb solve. */
+export function drivenLimbs(actions: readonly IHumanAction[]): IGoalContext["driven"] {
+  const driven = new Map<string, Map<string, IAutoMovieMotionInterval[]>>();
+  function mark(row: Reader.IAction, limb: AutoMovieHumanLimb, from?: string, to?: string): void {
+    const id = row.performer;
+    const start = from === undefined ? row.entry : row.instants.find((item) => item.name === from)?.filmSecond;
+    const end = to === undefined ? row.interval.end : row.instants.find((item) => item.name === to)?.filmSecond;
+    if (start === undefined || end === undefined || start > row.interval.end) return;
+    const window = { start, end: Math.min(row.interval.end, end) };
+    const bones = driven.get(id) ?? new Map<string, IAutoMovieMotionInterval[]>();
+    const side = limb === "leftArm" || limb === "leftLeg" ? "left" : "right";
+    const arm = limb.endsWith("Arm");
+    for (const suffix of arm ? ["UpperArm", "LowerArm", "Hand"] : ["UpperLeg", "LowerLeg", "Foot"]) {
+      const bone = side + suffix;
+      const windows = bones.get(bone) ?? [];
+      windows.push(window);
+      bones.set(bone, windows);
+    }
+    driven.set(id, bones);
+  }
+  for (const { row, parts } of actions) for (const part of parts) {
+    if (part.type === "limb") {
+      if (part.props.on || part.props.alternatives)
+        mark(row, part.props.limb, part.props.start, part.props.end);
+    }
+    if (part.type === "reachArm") mark(row, `${part.props.side}Arm`, part.props.start, part.props.back);
+    if (part.type === "bearingBear" && part.props.effector.type === "hand")
+      mark(row, `${part.props.effector.side}Arm`);
+    if (part.type === "meetingLink")
+      for (const { effector } of part.props.holds)
+        if (effector.type === "hand") mark(row, `${effector.side}Arm`, part.props.start, part.props.end);
+  }
+  return driven;
+}

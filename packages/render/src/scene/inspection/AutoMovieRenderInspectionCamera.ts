@@ -1,7 +1,7 @@
 import type {
   IAutoMovieCameraError,
   IAutoMovieCameraInspection,
-  IAutoMovieEnvironment,
+  IAutoMovieSpaceObservationStation,
   IAutoMovieFrameEdgeError,
   IAutoMovieInspectionCamera,
   IAutoMovieInspectionCameraRecordError,
@@ -587,14 +587,20 @@ export namespace AutoMovieRenderInspectionCamera {
     return prepareInspectionCameraViewResolver();
   }
 
+  /** Stations resolved against the staged obstacles of one space. */
+  export interface IStationGroup {
+    readonly building: string;
+    readonly space: string;
+    readonly stations: readonly IAutoMovieSpaceObservationStation[];
+  }
+
   /**
    * Build fixed views named `station/<space id>/<station id>` in key order.
    *
    * Omit stations without a pose. Refuse illegal or duplicate names. Merge the
    * result before production views when their names should take precedence.
    *
-   * @param environment The composed environment whose buildings and staged set
-   *   are inspected.
+   * @param groups Station results from the environment reader.
    * @returns The station views by key, for {@link IResolveViewProps.views}.
    * @throws {Error} Naming the space and station, when a key is not a legal
    *   inspection view name because the space id holds `@`, `:`, `;`, `,` or
@@ -602,9 +608,9 @@ export namespace AutoMovieRenderInspectionCamera {
    *   id.
    */
   export function stationViews(
-    environment: IAutoMovieEnvironment,
+    groups: readonly IStationGroup[],
   ): Readonly<Record<string, (seconds: number) => IAutoMovieRenderDrawView>> {
-    return planInspectionStationViews(environment);
+    return planInspectionStationViews(groups);
   }
 
   /**

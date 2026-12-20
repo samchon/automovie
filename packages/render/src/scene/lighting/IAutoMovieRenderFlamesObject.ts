@@ -1,3 +1,5 @@
+import type { IAutoMovieFilmView } from "@automovie/interface";
+
 /**
  * A shot's flames, built and mounted on their props.
  *
@@ -7,12 +9,8 @@
  * in the scene it mounted, as the semantic mask does.
  */
 export interface IAutoMovieRenderFlamesObject {
-  /**
-   * Shape every flame for shot-local `seconds`, show the ones burning and hide
-   * the rest. The shape is evaluated at exactly `seconds`, not at the light's
-   * key grid.
-   */
-  apply(seconds: number): void;
+  /** Present the retained shot at the selected instant or limit. */
+  apply(view: Pick<IAutoMovieFilmView, "shotId" | "flames">): void;
 
   /** Detach the meshes and release their geometries and materials; idempotent. */
   dispose(): void;

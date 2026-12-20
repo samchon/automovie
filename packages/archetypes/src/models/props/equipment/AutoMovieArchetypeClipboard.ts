@@ -1,4 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { StationeryDrawDimension } from "../../../internal/handheld-accessories/StationeryDrawDimension";
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import type { StationeryDrawModel } from "../../../internal/handheld-accessories/StationeryDrawModel";
 import { createClipboardArchetype } from "../../../internal/handheld-accessories/createClipboardArchetype";
 
@@ -13,19 +14,16 @@ export namespace AutoMovieArchetypeClipboard {
    * Both catalogue entries use a 232 by 349 millimetre board, 3 millimetres
    * thick. The upper writing frame uses model `-Z` as its head direction.
    *
-   * @param params Optional scene ID and Esselte model. Defaults to ID
-   *   `stationery`.
-   * @param seed Numeric seed for an omitted model. Omit it for `56055` at 168
-   *   grams.
-   * @returns The admitted model or independent authored input findings.
-
+   * @param params The source, variant and physical measurements.
+   * @param seed Selects unspecified catalogue values.
+   * @returns A stationery declaration for the model compiler.
    */
   export function create(
-    params: AutoMovieArchetypeClipboard.IParams | undefined = undefined,
+    params: AutoMovieArchetypeClipboard.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeClipboard.Affordance,
-    AutoMovieArchetypeClipboard.Dimension
+    StationeryDrawDimension
   > {
     return createClipboardArchetype(params, seed);
   }
@@ -33,9 +31,10 @@ export namespace AutoMovieArchetypeClipboard {
   /* The contacts and dimensions of {@link AutoMovieArchetypeClipboard}. */
   /** Optional scene ID and a recorded Esselte clipboard model. */
   export interface IParams {
+    location: IAutoMovieCompilerLocation;
     /** Scene object ID, defaulting to `stationery`. */
     id?: string;
-    /** Selects `56055` or `604037`. Omit it and the seed for `56055`. */
+    /** Selects `56055` or `604037`. Supply a seed when omitting the model. */
     model?: StationeryDrawModel;
   }
 

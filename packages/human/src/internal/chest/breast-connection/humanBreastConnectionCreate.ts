@@ -1,7 +1,7 @@
 import {
-  AutoMovieCoreLoftSectionNative,
-  AutoMovieCoreMath,
-} from "@automovie/core";
+  AutoMovieGeometryLoftSectionNative,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -66,8 +66,8 @@ export function humanBreastConnectionCreate(
     input.footprint[2],
     input.footprint[input.lateral === 1 ? 1 : 3],
   ];
-  const shape: ReturnType<typeof AutoMovieCoreLoftSectionNative.phase> =
-    AutoMovieCoreLoftSectionNative.phase({
+  const shape: ReturnType<typeof AutoMovieGeometryLoftSectionNative.phase> =
+    AutoMovieGeometryLoftSectionNative.phase({
       extents,
       shoulders: [
         input.shoulder,
@@ -128,7 +128,7 @@ export function humanBreastConnectionCreate(
         const b: number = sign * grid[(k + 1) % count]!.chord[edge].x;
         if (x > a || x > b || (x === a && x === b)) continue;
         let failure: IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> | undefined;
-        AutoMovieCoreMath.bracketedMinimum(
+        AutoMovieGeometryMath.bracketedMinimum(
           (phi: number): number => {
             if (failure !== undefined) return Infinity;
             const contact: IAutoMovieResult<IHumanBreastConnectionContact, IAutoMovieGeometryError, null> =

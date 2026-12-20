@@ -79,7 +79,7 @@ describe("humanConicLoftAxis", (): void => {
     // Zero outer input reads across interleaved forward/reversed `at()` and
     // `jet()` calls. Blind-spot note (work-count-tests.md): because
     // `humanConicLoftAxis` snapshots `roll` and delegates `base` to
-    // `AutoMovieCoreViewAxis.jointed`, these outer Proxy counters prove
+    // `AutoMovieGeometryViewAxis.jointed`, these outer Proxy counters prove
     // snapshot isolation and zero outer re-reads, not internal core axis reads.
     familyPropReads = 0;
     rollPropReads = 0;

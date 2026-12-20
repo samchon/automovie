@@ -1,4 +1,4 @@
-import { AutoMovieCoreGeometry } from "@automovie/core";
+import { AutoMovieGeometryMeshInspectionOperations as Inspection } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   AutoMovieViseme,
@@ -18,6 +18,7 @@ import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../../../internal/head/mouth-prior/HUM
 import { HUMAN_MOUTH_CLOSED } from "../../../internal/head/mouth/HUMAN_MOUTH_CLOSED";
 import { HUMAN_VISEME_TONGUE_CONTACTS } from "../../../internal/skin-rig/HUMAN_VISEME_TONGUE_CONTACTS";
 import type { IHumanVisemeTongueContact } from "../../../internal/skin-rig/IHumanVisemeTongueContact";
+import { viewPreparedMesh } from "../../../internal/skin-rig/archive/viewPreparedMesh";
 import { humanVisemeTongueLandmarks } from "../../../internal/skin-rig/humanVisemeTongueLandmarks";
 import { prepareHumanMouthLiningQuery } from "../../../internal/skin-rig/prepareHumanMouthLiningQuery";
 import { readHumanMouthRimSides } from "../../../internal/skin-rig/readHumanMouthRimSides";
@@ -40,7 +41,7 @@ export function prepareHumanVisemeInspection(
     prepared,
   ),
 ): IHumanVisemeInspection {
-  const body: IAutoMovieMesh = prepared.bodyMesh;
+  const body: IAutoMovieMesh = viewPreparedMesh(prepared.bodyMesh);
   const triangles: number[] = body.indices!;
   const sides: Int8Array = readHumanMouthRimSides(
     triangles,
@@ -72,13 +73,13 @@ export function prepareHumanVisemeInspection(
     )
       to.push(from.at(-1)!);
   }
-  const mesh: IAutoMovieMesh = prepared.mouthMeshes.find(
+  const mesh: IAutoMovieMesh = viewPreparedMesh(prepared.mouthMeshes.find(
     (part: IAutoMovieHumanPreparedSkinMouthPart): boolean =>
       part.name === "mouth.tongue",
-  )!.mesh;
+  )!.mesh);
   const landmarks: ReturnType<typeof humanVisemeTongueLandmarks> =
     humanVisemeTongueLandmarks(mouth.tongue, mouth);
-  const nearest: ReturnType<typeof AutoMovieCoreGeometry.createSignedMeshQuery> = AutoMovieCoreGeometry.createSignedMeshQuery(
+  const nearest: ReturnType<typeof Inspection.createSignedMeshQuery> = Inspection.createSignedMeshQuery(
     mesh,
   );
   function track(
@@ -87,10 +88,10 @@ export function prepareHumanVisemeInspection(
     posed: Float64Array,
   ) => THREE.Vector3 {
     const hit: IAutoMovieSignedMeshQueryHit = nearest(point);
-    const corners: number[] = mesh.indices!.slice(
-      3 * hit.triangle,
-      3 * hit.triangle + 3,
-    );
+    const start: number = 3 * hit.triangle;
+    const corners: number[] = [
+      mesh.indices![start]!, mesh.indices![start + 1]!, mesh.indices![start + 2]!,
+    ];
     const rest: THREE.Vector3[] = corners.map((v: number): THREE.Vector3 =>
       new THREE.Vector3().fromArray(mesh.positions, 3 * v),
     );

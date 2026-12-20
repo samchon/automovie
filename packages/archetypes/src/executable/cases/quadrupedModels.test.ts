@@ -1,5 +1,6 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { AutoMovieArchetypeCamel } from "../../models/animals/wildlife/AutoMovieArchetypeCamel";
 import { AutoMovieArchetypeCat } from "../../models/animals/domestic/AutoMovieArchetypeCat";
@@ -18,20 +19,17 @@ const COLLAR = {
 const ids = (parts: readonly { id: string }[]): Set<string> =>
   new Set(parts.map(({ id }) => id));
 
-const paths = (result: {
-  success: boolean;
-  errors?: readonly { path: string }[];
-}): string[] => {
-  assert.equal(result.success, false);
-  return result.errors!.map(({ path }) => path).sort();
+const paths = (result: ReturnType<AutoMovieCompiler["model"]["compile"]>): string[] => {
+  assert.ok(!result.success);
+  return result.errors.map(({ segments }) => segments.slice(-2).join(".")).sort();
 };
 
 describe("a deer", (): void => {
   test("grows symmetric antlers and tines on an adult male unless disabled", (): void => {
     const buck = ids(
       requireArchetypeFixture(
-        AutoMovieArchetypeDeer.create({ cohort: "boso-adult-male" }),
-      ).parts,
+        compiler.model.compile(AutoMovieArchetypeDeer.create({ location: { file: "src/executable/cases/quadrupedModels.test.ts", line: 31, column: 32 },  tempo: 0, cohort: "boso-adult-male" })),
+      ).model.parts,
     );
     const tines = (side: string): number =>
       [...buck].filter((id) => id.startsWith(`${side}AntlerTine`)).length;
@@ -40,18 +38,18 @@ describe("a deer", (): void => {
     assert.equal(tines("left"), tines("right"));
 
     const shed = requireArchetypeFixture(
-      AutoMovieArchetypeDeer.create({
+      compiler.model.compile(AutoMovieArchetypeDeer.create({ location: { file: "src/executable/cases/quadrupedModels.test.ts", line: 41, column: 30 },  tempo: 0,
         cohort: "boso-adult-male",
         antlers: false,
-      }),
+      })),
     );
-    assert.ok(!shed.parts.some(({ id }) => id.includes("Antler")));
+    assert.ok(!shed.model.parts.some(({ id }) => id.includes("Antler")));
   });
 
   test("refuses antlers on a female and a lead without authored mass together", (): void => {
     assert.deepEqual(
       paths(
-        AutoMovieArchetypeDeer.create({
+        compiler.model.compile(AutoMovieArchetypeDeer.create({ location: { file: "src/executable/cases/quadrupedModels.test.ts", line: 52, column: 32 },  tempo: 0,
           cohort: "boso-adult-female",
           antlers: true,
           lead: {
@@ -60,104 +58,78 @@ describe("a deer", (): void => {
             leadLength: 1.2,
             leadRadius: 0.005,
           },
-        }),
+        })),
       ),
-      ["$input.antlers", "$input.mass"],
+      ["antlers.value", "fixed.mass"],
     );
   });
 });
 
-describe("a dog", (): void => {
-  test("keeps its trunk and hindquarters cells, a collar adding the lead contact and its cells", (): void => {
-    const bare = requireArchetypeFixture(
-      AutoMovieArchetypeDog.create({ mass: 22, cohort: "pet" }, 43),
-    );
-    assert.deepEqual([...bare.convexCells.keys()].sort(), [
-      "hindquarters",
-      "trunk",
-    ]);
-    assert.ok(!bare.affordances.some(({ id }) => id === "lead"));
+const compiler = new AutoMovieCompiler();
+afterAll(() => compiler.close());
 
-    const led = requireArchetypeFixture(
-      AutoMovieArchetypeDog.create(
-        { mass: 22, cohort: "pet", collar: COLLAR },
-        43,
-      ),
-    );
-    assert.ok(led.convexCells.has("trunk"));
-    assert.ok(led.convexCells.has("hindquarters"));
-    assert.equal(led.convexCells.size, 2 + 32);
+function dog(input: Omit<AutoMovieArchetypeDog.IParams, "location">, seed?: number) {
+  return compiler.model.compile(AutoMovieArchetypeDog.create({
+    location: { file: "src/executable/cases/quadrupedModels.test.ts", line: 76, column: 33 },
+    ...input,
+  }, seed));
+}
+
+describe("a dog", (): void => {
+  test("keeps the trunk and hindquarters cells and adds the collar cells and lead contact", () => {
+    const bare = requireArchetypeFixture(dog({ mass: 22, cohort: "pet" }, 43)).model;
+    assert.deepEqual([...bare.cells.keys()].sort(), ["hindquarters", "trunk"]);
+    assert.ok(!bare.affordances.some(({ id }) => id === "lead"));
+    const led = requireArchetypeFixture(dog({ mass: 22, cohort: "pet", collar: COLLAR }, 43)).model;
+    assert.ok(led.cells.has("trunk"));
+    assert.ok(led.cells.has("hindquarters"));
+    assert.equal(led.cells.size, 2 + 32);
     assert.equal(led.affordances[0]?.id, "lead");
     assert.ok(["leftEar", "rightEar"].every((id) => ids(bare.parts).has(id)));
   });
 
-  test("refuses a nonpositive mass, collar dimension and tempo, each on its field", (): void => {
-    assert.deepEqual(
-      paths(
-        AutoMovieArchetypeDog.create({
-          mass: 0,
-          collar: { width: 0, thickness: 0, leadLength: 0, leadRadius: 0 },
-          tempo: 10,
-        }),
-      ),
-      [
-        "$input.collar.leadLength",
-        "$input.collar.leadRadius",
-        "$input.collar.thickness",
-        "$input.collar.width",
-        "$input.mass",
-        "$input.tempo",
-      ],
-    );
+  test("refuses nonpositive dimensions, mass and out-of-range tempo together", () => {
+    const errors = paths(dog({
+      mass: 0, collar: { width: 0, thickness: 0, leadLength: 0, leadRadius: 0 }, tempo: 10,
+    }, 1));
+    assert.deepEqual(errors.map((path) => path.split(".").at(-1)), [
+      "collarThickness", "collarWidth", "leadLength", "leadRadius", "mass", "tempo",
+    ]);
   });
 
-  test("keeps a stated tempo, none without a seed and one drawn with it", (): void => {
-    const tempo = (params: { tempo?: number }, seed?: number): number =>
-      requireArchetypeFixture(
-        AutoMovieArchetypeDog.create({ mass: 22, ...params }, seed),
-      ).dimensions.tempo!;
-    for (const stated of [-1, 0.5, 1])
-      assert.equal(tempo({ tempo: stated }), stated);
-    assert.equal(tempo({}), 0);
-    const drawn = [1, 2, 3, 4, 5].map((seed) => tempo({}, seed));
+  test("keeps stated tempo and draws unspecified tempo only with a seed", () => {
+    const tempo = (value?: number, seed?: number): number =>
+      requireArchetypeFixture(dog({ mass: 22, cohort: "pet", tempo: value }, seed)).model.dimensions.tempo!;
+    for (const stated of [-1, 0, 0.5, 1]) assert.equal(tempo(stated), stated);
+    assert.ok(!dog({ mass: 22, cohort: "pet" }).success);
+    const drawn = [1, 2, 3, 4, 5].map((seed) => tempo(undefined, seed));
     assert.ok(drawn.every((value) => value >= -1 && value <= 1));
     assert.ok(new Set(drawn).size > 1);
-    assert.equal(tempo({}, 1), drawn[0]);
+    assert.equal(tempo(undefined, 1), drawn[0]);
   });
 
-  test("keeps an unrepresentable grip beside the other findings", (): void => {
+  test("keeps an unrepresentable grip beside the other findings", () => {
     for (const mass of [22, 0]) {
-      assert.deepEqual(
-        paths(
-          AutoMovieArchetypeDog.create({
-            mass,
-            collar: { ...COLLAR, leadRadius: Number.MAX_VALUE },
-          }),
-        ),
-        mass === 0
-          ? ["$input.collar.leadRadius", "$input.mass"]
-          : ["$input.collar.leadRadius"],
-      );
+      const errors = paths(dog({ mass, collar: { ...COLLAR, leadRadius: Number.MAX_VALUE } }, 1));
+      assert.deepEqual(errors.map((path) => path.split(".").at(-1)),
+        mass === 0 ? ["leadRadius", "mass"] : ["leadRadius"]);
     }
   });
 });
 
-describe("a fitted lead", (): void => {
-  const led = (collar: Partial<typeof COLLAR | Record<string, number>>) =>
-    AutoMovieArchetypeDog.create({
-      mass: 22,
-      cohort: "pet",
-      collar: { ...COLLAR, ...collar },
-    });
+describe("a fitted lead", () => {
+  const led = (collar: Partial<AutoMovieArchetypeDog.ICollar>) =>
+    dog({ mass: 22, cohort: "pet", tempo: 0, collar: { ...COLLAR, handHeight: 0.95, ...collar } });
 
-  test("is a rein grasp as wide as the lead, held at hand height on the dog's left", (): void => {
-    // A walking leash, long enough for its middle to reach a standing hand.
-    const short = requireArchetypeFixture(
-      led({ leadLength: 1.2 }),
-    ).affordance("lead");
-    const long = requireArchetypeFixture(
-      led({ leadLength: 1.8 }),
-    ).affordance("lead");
+  test("is a rein grasp as wide as the lead, held at the requested height on the dog's left", () => {
+    const grip = (leadLength: number) => {
+      const model = requireArchetypeFixture(led({ leadLength })).model;
+      const site = model.affordances.find(({ id }) => id === "lead");
+      assert.ok(site);
+      return site;
+    };
+    const short = grip(1.2);
+    const long = grip(1.8);
     assert.equal(short.kind, "rein");
     assert.ok(Math.abs(short.aperture! - 2 * COLLAR.leadRadius) < 1e-12);
     for (const grasp of [short, long])
@@ -166,30 +138,28 @@ describe("a fitted lead", (): void => {
     assert.ok(long.frame.translation.x > short.frame.translation.x);
   });
 
-  test("refuses a collar wider than the neck is long, on the width", (): void => {
-    assert.deepEqual(paths(led({ width: 10 })), ["$input.collar.width"]);
+  test("refuses a collar wider than the measured neck", () => {
+    const result = led({ width: 10 });
+    assert.ok(!result.success);
+    assert.equal(result.errors.length, 1);
+    assert.equal(result.errors[0]!.segments.at(-1), "collarWidth");
   });
 });
 
-describe("a dog's cohort", (): void => {
+describe("a dog's cohort", () => {
   const size = (cohort: "pet" | "show" | "sled" | undefined, seed?: number) => {
-    const dog = requireArchetypeFixture(
-      AutoMovieArchetypeDog.create({ mass: 22, cohort }, seed),
-    );
-    return [dog.dimensions.withersHeight, dog.dimensions.girth] as const;
+    const model = requireArchetypeFixture(dog({ mass: 22, cohort, tempo: 0 }, seed)).model;
+    const d = model.dimensions;
+    assert.ok(Math.abs(d.barrelWidthRadius! / d.barrelDepthRadius! - 9 / 11) < 1e-12);
+    return [d.withersHeight, d.girth] as const;
   };
   const row = (cohort: "pet" | "show" | "sled") =>
-    [
-      AutoMovieArchetypeDog.MODELS[cohort].withersHeight,
-      AutoMovieArchetypeDog.MODELS[cohort].girth,
-    ] as const;
+    [AutoMovieArchetypeDog.MODELS[cohort].withersHeight, AutoMovieArchetypeDog.MODELS[cohort].girth] as const;
 
-  test("builds the named cohort's measured pair, pet without a cohort or a seed", (): void => {
-    for (const cohort of ["pet", "show", "sled"] as const)
-      assert.deepEqual(size(cohort), row(cohort));
-    assert.deepEqual(size(undefined), row("pet"));
+  test("keeps each named cohort's measurements and refuses a missing choice without a seed", () => {
+    for (const cohort of ["pet", "show", "sled"] as const) assert.deepEqual(size(cohort), row(cohort));
+    assert.ok(!dog({ mass: 22, tempo: 0 }).success);
   });
-
   test("draws one whole measured pair under a seed, the same each time", (): void => {
     const rows = (["pet", "show", "sled"] as const).map((cohort) =>
       row(cohort).join(),
@@ -204,8 +174,8 @@ describe("a dog's cohort", (): void => {
 
 describe("a cat", (): void => {
   test("refuses a nonpositive mass on its field", (): void => {
-    assert.deepEqual(paths(AutoMovieArchetypeCat.create({ mass: 0 })), [
-      "$input.mass",
+    assert.deepEqual(paths(compiler.model.compile(AutoMovieArchetypeCat.create({ location: { file: "src/executable/cases/quadrupedModels.test.ts", line: 177, column: 51 },  mass: 0, tempo: 0 }))), [
+      "fixed.mass",
     ]);
   });
 });
@@ -213,17 +183,17 @@ describe("a cat", (): void => {
 describe("a camel", (): void => {
   test("draws the same cohort dimensions from the same seed and refuses a nonpositive mass", (): void => {
     const first = requireArchetypeFixture(
-      AutoMovieArchetypeCamel.create({ mass: 420 }, 17),
+      compiler.model.compile(AutoMovieArchetypeCamel.create({ location: { file: "src/executable/cases/quadrupedModels.test.ts", line: 186, column: 30 },  mass: 420 }, 17)),
     );
     const second = requireArchetypeFixture(
-      AutoMovieArchetypeCamel.create({ mass: 420 }, 17),
+      compiler.model.compile(AutoMovieArchetypeCamel.create({ location: { file: "src/executable/cases/quadrupedModels.test.ts", line: 189, column: 30 },  mass: 420 }, 17)),
     );
     assert.equal(
-      first.dimensions.withersHeight,
-      second.dimensions.withersHeight,
+      first.model.dimensions.withersHeight,
+      second.model.dimensions.withersHeight,
     );
-    assert.deepEqual(paths(AutoMovieArchetypeCamel.create({ mass: 0 })), [
-      "$input.mass",
+    assert.deepEqual(paths(compiler.model.compile(AutoMovieArchetypeCamel.create({ location: { file: "src/executable/cases/quadrupedModels.test.ts", line: 195, column: 51 },  mass: 0, tempo: 0 }))), [
+      "fixed.mass",
     ]);
   });
 });
@@ -231,7 +201,7 @@ describe("a camel", (): void => {
 describe("an ox", (): void => {
   test("lays symmetric horns and ears", (): void => {
     const parts = ids(
-      requireArchetypeFixture(AutoMovieArchetypeOx.create({ mass: 450 })).parts,
+      requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeOx.create({ location: { file: "src/executable/cases/quadrupedModels.test.ts", line: 204, column: 54 },  ...AutoMovieArchetypeOx.REFERENCE, tempo: 0, mass: 450 }))).model.parts,
     );
     for (const id of ["leftHorn", "rightHorn", "leftEar", "rightEar"])
       assert.ok(parts.has(id), id);
@@ -241,7 +211,7 @@ describe("an ox", (): void => {
     const hook = { radius: 0.01, opening: 0.06, depth: 0.05 };
     const found = new Set(
       paths(
-        AutoMovieArchetypeOx.create({
+        compiler.model.compile(AutoMovieArchetypeOx.create({ location: { file: "src/executable/cases/quadrupedModels.test.ts", line: 214, column: 32 },  ...AutoMovieArchetypeOx.REFERENCE, tempo: 0,
           mass: 0,
           lead: {
             width: 0.03,
@@ -266,15 +236,15 @@ describe("an ox", (): void => {
               hook,
             },
           },
-        }),
+        })),
       ),
     );
     for (const path of [
-      "$input.mass",
-      "$input.lead.thickness",
-      "$input.equipment.yoke.width",
-      "$input.equipment.pack.length",
-      "$input.equipment.pack.thickness",
+      "fixed.mass",
+      "fixed.lead.thickness",
+      "fixed.yoke.width",
+      "fixed.pack.length",
+      "fixed.pack.thickness",
     ])
       assert.ok(found.has(path), path);
   });

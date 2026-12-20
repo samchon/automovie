@@ -1,0 +1,118 @@
+import type {
+  IAutoMovieModelLengthShare, IAutoMovieModelShapeSkin, IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { radialDirections } from "../model-form/radialDirections";
+import { perpendicularFrame } from "../planting-growth/perpendicularFrame";
+import { rotateVector } from "../rotation/quaternion";
+import { shortestArcBetween } from "../rotation/shortestArcBetween";
+import { add, addScaled, cross, distance, dot, length, normalize, scale, subtract } from "../vectors/vector3";
+import type { ISkinSection } from "./ISkinSection";
+import type { ISkinSurface } from "./ISkinSurface";
+
+// Blender 93044e114a5b source/blender/modifiers/intern/MOD_skin.cc:585-614
+// and tests/python/modeling/modifiers/skin_modifier.py:32-37
+// place a joint frame halfway through the turn. The normalized sum of
+// the two unit tangents gives that plane even for unequal bar lengths.
+export function skinTube(
+  target: ISkinSurface,
+  tube: IAutoMovieModelShapeSkin.ITube,
+  rows: readonly ISkinSection[],
+): void {
+  const { sides, latitudes = 4 } = tube;
+  if (rows.length < 2 || !(latitudes >= 1 && Number.isSafeInteger(latitudes)))
+    throw new RangeError("A skin tube needs two sections and a positive latitude count");
+  const last: number = rows.length - 1;
+  const tangents: IAutoMovieVector3[] = [];
+  let span: number = 0;
+  for (let i: number = 0; i < last; ++i) {
+    const a = rows[i]!.center;
+    const b = rows[i + 1]!.center;
+    const step: number = distance(a, b);
+    if (!(step > 0)) throw new RangeError("Consecutive skin sections need distinct centers");
+    span += step;
+    tangents.push(normalize(subtract(b, a)));
+  }
+  const start: number = depth(tube.start);
+  const end: number = depth(tube.end);
+  const rings: number = rows.length + (Number(start > 0) + Number(end > 0)) * (latitudes - 1);
+  target.reserve(rings * sides + 2, 6 * sides * rings);
+  const circle = radialDirections(sides);
+  const indices: number[] = target.indices;
+  let previous: number = -1;
+  let priorNormal: IAutoMovieVector3 | undefined;
+  let priorAxis: IAutoMovieVector3 | undefined;
+  for (const [i, row] of rows.entries()) {
+    const incoming = tangents[i - 1];
+    const outgoing = tangents[i];
+    const normal = normalize(row.normal ?? (incoming && outgoing
+      ? add(incoming, outgoing) : (incoming ?? outgoing)!));
+    if (!(length(normal) > 0)) throw new RangeError("A reversing skin tube needs a section normal");
+    const transported: IAutoMovieVector3 | undefined = priorNormal && priorAxis
+      ? rotateVector(shortestArcBetween(priorNormal, normal), priorAxis) : undefined;
+    // Project model X onto the section. Where X is the normal, carry
+    // the previous axis by the shortest turn, or start a circular frame.
+    let along = normalize(cross(normal, { x: 1, y: 0, z: 0 }));
+    let across = cross(along, normal);
+    if (!length(along)) {
+      if (transported) across = transported;
+      else {
+        if (row.across !== row.along)
+          throw new RangeError("A lateral oval needs a section normal independent of model X");
+        across = perpendicularFrame(normal).u;
+      }
+      along = cross(normal, across);
+    }
+    // A half turn of an oval leaves its dimensions unchanged. Pair
+    // corresponding samples on the two rings without twisting the strip.
+    if (transported && dot(transported, across) < 0) {
+      across = scale(across, -1);
+      along = scale(along, -1);
+    }
+    priorNormal = normal;
+    priorAxis = across;
+    const emit = target.bind(row.influences);
+    if (i === 0) {
+      previous = emit(addScaled(row.center, normal, -start));
+      if (start) for (let k: number = latitudes - 1; k > 0; --k) dome(-start, k);
+    }
+    ring(row.center, 1);
+    if (i === last) {
+      if (end) for (let k: number = 1; k < latitudes; ++k) dome(end, k);
+      const pole: number = emit(addScaled(row.center, normal, end));
+      for (let j: number = 0; j < sides; ++j)
+        indices.push(previous + j, previous + (j + 1) % sides, pole);
+    }
+
+    // Three.js 7817146e973c src/geometries/CapsuleGeometry.js:29,77-114,
+    // 134-177 and CylinderGeometry.js:194-269. Scale the quarter circle
+    // axially by depth and radially by the section's two semi-axes.
+    function dome(depth: number, k: number): void {
+      const angle: number = (Math.PI / 2) * (k / latitudes);
+      ring(addScaled(row.center, normal, depth * Math.sin(angle)), Math.cos(angle));
+    }
+
+    function ring(center: IAutoMovieVector3, factor: number): void {
+      const u = scale(across, row.across * factor);
+      const v = scale(along, row.along * factor);
+      let first: number = -1;
+      for (const d of circle) {
+        const index: number = emit(addScaled(addScaled(center, u, d.x), v, d.y));
+        if (first < 0) first = index;
+      }
+      for (let j: number = 0; j < sides; ++j) {
+        const next: number = (j + 1) % sides;
+        if (first === previous + 1) indices.push(previous, first + next, first + j);
+        else indices.push(previous + j, previous + next, first + j,
+          first + j, previous + next, first + next);
+      }
+      previous = first;
+    }
+  }
+
+  function depth(spec: number | IAutoMovieModelLengthShare | undefined): number {
+    const value: number = typeof spec === "object" ? spec.share * span : spec ?? 0;
+    if (!(value >= 0 && value <= Number.MAX_VALUE)) throw new RangeError("Invalid skin dome depth");
+    return value;
+  }
+}

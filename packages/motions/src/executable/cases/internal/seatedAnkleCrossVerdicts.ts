@@ -1,135 +1,94 @@
-import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreKinematics,
-  AutoMovieCorePhysics,
-} from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanProp,
+  IAutoMovieCompilerMotion,
+  IAutoMoviePerformanceReader,
+  IAutoMoviePhysicalShape,
 } from "@automovie/interface";
 
-import { prepareSeatedAnkleCrossDistances } from "../../../internal/seated-ankle-cross/prepareSeatedAnkleCrossDistances";
-import { prepareSeatedAnkleCrossShapes } from "../../../internal/seated-ankle-cross/prepareSeatedAnkleCrossShapes";
 import type { IMotionCaptureCase } from "../../internal/IMotionCaptureCase";
+import { FamilyCaseKit } from "../FamilyCaseKit";
+import { requireValue } from "../requireValue";
 
 /** Measure the displayed bearing, chart limits, and solid clearance through the chair cross. */
 export function seatedAnkleCrossVerdicts(
-  performance: IAutoMovieMotionHumanPerformance.IView,
+  motion: IAutoMovieCompilerMotion,
+  reader: IAutoMoviePerformanceReader,
   subject: string,
-  chair: IAutoMovieMotionHumanProp,
+  chairId: string,
   side: AutoMovieHumanSide,
+  chairShapes: readonly IAutoMoviePhysicalShape[] = [],
 ): IMotionCaptureCase.IVerdict[] {
-  const segment = performance.segments(subject).find(
-    ({ name }) => name === "crossAnkleOverKnee",
-  )!;
-  const body = segment.context.body;
+  const action = reader.actions.find(
+    (row) => row.performer === subject && row.action === "crossAnkleOverKnee",
+  );
+  if (action === undefined)
+    throw new Error(`Missing crossAnkleOverKnee action for ${subject}.`);
   const other = side === "left" ? "right" : "left";
   const hip = `${side}UpperLeg` as const;
-  const ankle = `${side}Foot` as const;
   const shin = `${side}LowerLeg` as const;
-  const thigh = `${other}UpperLeg` as const;
+  const ankle = `${side}Foot` as const;
+  const toes = `${side}Toes` as const;
   const knee = `${other}LowerLeg` as const;
-  const movable = prepareSeatedAnkleCrossShapes(body, [
-    hip,
-    shin,
-    ankle,
-    `${side}Toes`,
-  ]);
-  const bearing = prepareSeatedAnkleCrossShapes(body, [
-    thigh,
-    knee,
-    `${other}Foot`,
-    `${other}Toes`,
-  ]);
-  const legs = prepareSeatedAnkleCrossDistances(bearing.shapes, movable.shapes);
-  const furniture = (chair.shapes ?? []).map((fixed) =>
-    movable.shapes.map((moving) =>
-      AutoMovieCorePhysics.preparePhysicalShapePairDistance(fixed, moving),
-    ),
-  );
-  const pose = performance.pose(subject);
-  const bones = performance.bones(subject);
-  const chairAt = performance.prop(chair.subject);
-  const clamp = AutoMovieCoreKinematics.prepareClampPose(body.skeleton).joints;
-  const contact = segment.offset +
-    segment.motion.events.find(({ name }) => name === "ankleContact")!.time;
-  const release = segment.offset +
-    segment.motion.events.find(({ name }) => name === "ankleRelease")!.time;
-  const times = new Set([
-    segment.offset,
-    segment.end,
-    contact,
-    (contact + release) / 2,
-    release,
-  ]);
-  // Sample the whole sweep, plus the exact contact and return cues.
-  for (
-    let tick = Math.ceil(segment.offset * 120);
-    tick / 120 < segment.end;
-    ++tick
-  )
-    times.add(tick / 120);
-  let legGap: number = Infinity;
-  let chairGap: number = Infinity;
-  let holdGap: number = 0;
-  let bearingMiss: number = 0;
-  let rom: number = 0;
-  for (const time of times) {
-    const frames = bones(time);
-    const shape = movable.read(frames);
-    const fixed = bearing.read(frames);
-    const chairFrame = chairAt(time);
-    let contactGap: number = Infinity;
-    for (const moving of shape) {
-      for (const support of fixed) {
-        if (moving.bone === hip && support.bone === thigh) continue;
-        const gap = legs[support.slot]![moving.slot]!(
-          support.pose,
-          moving.pose,
-        );
-        legGap = Math.min(legGap, gap);
-        if (
-          support.bone === thigh &&
-          (moving.bone === ankle ||
-          moving.bone === shin)
-        )
-          contactGap = Math.min(contactGap, gap);
-      }
-      for (const pair of furniture)
-        chairGap =
-          Math.min(chairGap, pair[moving.slot]!(chairFrame, moving.pose));
-    }
-    if (contact <= time && time <= release) {
-      holdGap = Math.max(holdGap, Math.abs(contactGap));
-      const point = frames[AutoMovieCoreBoneIndex[ankle]]!.worldPosition;
-      const station = frames[AutoMovieCoreBoneIndex[knee]]!.worldPosition;
-      bearingMiss =
-        Math.max(bearingMiss, Math.hypot(point.x - station.x, point.z - station.z));
-    }
-    const activeHip = pose(time).joints.find(({ bone }) => bone === hip)!;
-    const bounded = clamp(activeHip);
-    for (const angle of ["flexion", "abduction", "twist"] as const)
-      rom =
-        Math.max(rom, Math.abs((activeHip[angle] ?? 0) - (bounded[angle] ?? 0)));
+  const contact = FamilyCaseKit.event(reader, "ankleContact", subject, "crossAnkleOverKnee");
+  const release = FamilyCaseKit.event(reader, "ankleRelease", subject, "crossAnkleOverKnee");
+  const rate = { numerator: 120, denominator: 1 };
+  const bearingMiss = requireValue(motion.compareFrames(reader, {
+    first: { type: "joint", performer: subject, path: [ankle] },
+    second: { type: "joint", performer: subject, path: [knee] },
+    measure: "horizontal",
+    extremum: "maximum",
+    at: { interval: { start: contact, end: release }, rate },
+  })).value;
+  const rom = requireValue(motion.rangePeak(reader, subject, {
+    interval: action.interval,
+    rate,
+  })).value;
+  let chairPenetration = 0;
+  let legPenetration = 0;
+  for (const shape of chairShapes) {
+    const depths = requireValue(motion.penetration(reader, {
+      subject,
+      bones: [hip, shin, ankle, toes],
+      prop: chairId,
+      shape,
+      interval: action.interval,
+      rate,
+      instants: [contact, (contact + release) / 2, release],
+    }));
+    chairPenetration = Math.max(chairPenetration, depths.rigid);
+    legPenetration = Math.max(legPenetration, depths.self);
   }
+  const audit = motion.humanVerdicts(reader, rate, action.interval);
   const mm = (distance: number): string => `${(distance * 1000).toFixed(2)} mm`;
   return [
     {
-      name: "the ankle bears on the thigh by the knee throughout the hold",
-      passed: holdGap <= AutoMovieCoreFilmTolerance.SITE && bearingMiss <= AutoMovieCoreFilmTolerance.SITE,
-      detail: `largest contact gap ${mm(holdGap)}, farthest from the knee in plan ${mm(bearingMiss)}`,
+      name: "the ankle stays over the supporting knee in plan throughout the hold",
+      passed: bearingMiss <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+      detail: `farthest from the knee in plan ${mm(bearingMiss)}`,
+    },
+    {
+      name: "the ankle bears on the thigh skin throughout the hold",
+      passed: false,
+      detail: "Unsupported compiler observation: IAutoMovieCompilerMotion exposes no same-body bone-pair signed surface gap query.",
     },
     {
       name: "the crossed leg clears the chair and the other leg",
-      passed: furniture.length > 0 && chairGap >= -AutoMovieCoreFilmTolerance.RIGID && legGap >= -AutoMovieCoreFilmTolerance.SELF,
-      detail: `minimum chair gap ${mm(chairGap)}, other-leg gap ${mm(legGap)}`,
+      passed:
+        chairShapes.length > 0 &&
+        chairPenetration <= AutoMovieGeometryFilmToleranceOperations.FILM_RIGID &&
+        legPenetration <= AutoMovieGeometryFilmToleranceOperations.FILM_SELF &&
+        audit.success &&
+        audit.value.clean,
+      detail:
+        chairShapes.length === 0
+          ? "No chair physical shapes supplied for compiler penetration check."
+          : `chair penetration ${mm(chairPenetration)}, self penetration ${mm(legPenetration)}`,
     },
     {
       name: "the displayed raised hip stays in its clinical range",
       passed: rom <= 1e-8,
-      detail: `largest clamp difference ${rom.toFixed(8)}°`,
+      detail: `largest ROM overshoot ${rom.toFixed(8)}°`,
     },
   ];
 }

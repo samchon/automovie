@@ -1,4 +1,4 @@
-import { AutoMovieCoreIllinois } from "@automovie/core";
+import { AutoMovieGeometryIllinois } from "@automovie/geometry";
 import type { IAutoMovieHumanHeadSectionConstraints } from "@automovie/interface";
 
 import { humanHeadSectionConstraintsAccepted } from "./humanHeadSectionConstraintsAccepted";
@@ -49,7 +49,7 @@ export function humanHeadSectionConstraintsLateral(
   for (let i: number = 0; residual(hi) < 0 && i < 64; i++) hi *= 2;
   if (residual(lo) > 0 || residual(hi) < 0 || Math.abs(hi) === Infinity)
     throw new Error("Head breadth has no original-section bracket");
-  const solved: number | null = AutoMovieCoreIllinois.root(
+  const solved: number | null = AutoMovieGeometryIllinois.root(
     residual,
     lo,
     hi,

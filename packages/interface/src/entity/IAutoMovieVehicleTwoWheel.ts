@@ -22,8 +22,9 @@ export interface IAutoMovieVehicleTwoWheel<Link extends string = string> {
   rear: number;
 
   /**
-   * The steering head's caster angle from vertical, degrees, in `[0, 90)`. Only
-   * the turn of `fork` reads it, so it is required with one and absent without.
+   * The steering head's caster angle from vertical, degrees, in `[0, 90)`.
+   * Required for a turning `fork`. A rigid fork may carry its measured rest
+   * angle without introducing a steering joint.
    *
    * @minimum 0
    * @exclusiveMaximum 90

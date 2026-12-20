@@ -1,10 +1,11 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { VAULTING_TABLE_BANDS } from "../../../internal/sport-implements/VAULTING_TABLE_BANDS";
-import { VAULTING_TABLE_BASE } from "../../../internal/sport-implements/VAULTING_TABLE_BASE";
-import { VAULTING_TABLE_COLUMN } from "../../../internal/sport-implements/VAULTING_TABLE_COLUMN";
-import { VAULTING_TABLE_TOP } from "../../../internal/sport-implements/VAULTING_TABLE_TOP";
 import { VAULTING_TABLE_UNITS } from "../../../internal/sport-implements/VAULTING_TABLE_UNITS";
 import { createVaultingTableArchetype } from "../../../internal/sport-implements/createVaultingTableArchetype";
 
@@ -36,6 +37,13 @@ export namespace AutoMovieArchetypeVaultingTable {
    * its band.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
+    /** Density relative to the unweighted parts of this model. */
+    frameDensity: number;
+    mass: number;
+    baseThickness: number;
+    columnDiameter: number;
+    topThickness: number;
     /** Which table. */
     kind: Kind;
 
@@ -52,28 +60,18 @@ export namespace AutoMovieArchetypeVaultingTable {
    * runs along `Z`; `surface` is its top, where the hands come down.
    *
    * @param params The kind and any dimension the author fixes.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or independent authored input findings.
-
+   * @param seed Supply a seed for any unfixed choices or measurements.
+   * @returns The model declaration.
    */
   export function create(
     params: AutoMovieArchetypeVaultingTable.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeVaultingTable.Affordance,
     AutoMovieArchetypeVaultingTable.Dimension
   > {
     return createVaultingTableArchetype(params, seed);
   }
-
-  /** The top block's thickness, metres. An estimate, not read at a source. */
-  export const TOP: number = VAULTING_TABLE_TOP;
-
-  /** The base plate's thickness, metres. An estimate, not read at a source. */
-  export const BASE: number = VAULTING_TABLE_BASE;
-
-  /** The column's diameter, metres. An estimate, not read at a source. */
-  export const COLUMN: number = VAULTING_TABLE_COLUMN;
 
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = ["men", "women"];
@@ -85,6 +83,6 @@ export namespace AutoMovieArchetypeVaultingTable {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = VAULTING_TABLE_BANDS;
 }

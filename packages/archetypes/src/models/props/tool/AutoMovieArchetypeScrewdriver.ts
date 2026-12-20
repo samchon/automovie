@@ -1,5 +1,6 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { HandToolDrawDimension } from "../../../internal/hand-tool-geometry/HandToolDrawDimension";
 import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/IHandToolDrawParams";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createScrewdriverArchetype } from "../../../internal/hand-tool-geometry/createScrewdriverArchetype";
 
 /** Constructs an axial screwdriver with a round handle and shank tip. */
@@ -10,22 +11,16 @@ export namespace AutoMovieArchetypeScrewdriver {
    * The power `grip` faces `-Z` and wraps the round handle. The axial `face`
    * sits at the far end of the shank.
    *
-   * @param params Optional ID, finite overall length, `blade` shank length,
-   *   grip diameter and mass in their bands. The ID defaults to `tool`.
-   * @param seed Numeric seed for omitted values. Omit it for 0.20955 metres
-   *   overall, a 0.1016 metre shank and a 0.035 metre grip.
-   * @returns The admitted model or independent authored input findings.
-
+   * @param params Source location and measured inputs for this specimen.
+   * @param seed Select omitted catalogue values where available.
+   * @returns A model declaration with the working face and grip.
    */
   export function create(
-    params: Pick<
-      IHandToolDrawParams,
-      "id" | "length" | "gripDiameter" | "mass" | "blade"
-    > | undefined = undefined,
+    params: IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeScrewdriver.Affordance,
-    AutoMovieArchetypeScrewdriver.Dimension
+    HandToolDrawDimension
   > {
     return createScrewdriverArchetype(params, seed);
   }
@@ -38,4 +33,6 @@ export namespace AutoMovieArchetypeScrewdriver {
    * is in kilograms.
    */
   export type Dimension = "blade" | "gripDiameter" | "length" | "mass";
+
+  export type IParams = Omit<Extract<IHandToolDrawParams, { kind: "screwdriver" }>, "kind">;
 }

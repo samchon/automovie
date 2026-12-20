@@ -10,4 +10,7 @@ export const GROOMING_PROP_DRAW_UNITS: Readonly<
   width: "m",
   thickness: "m",
   mass: "kg",
+  capLength: "m", capDiameter: "m", capTravel: "degrees",
+  headLength: "m", headHeight: "m", headWidth: "m",
+  caseLength: "m", exposure: "m", tipDiameter: "m",
 };

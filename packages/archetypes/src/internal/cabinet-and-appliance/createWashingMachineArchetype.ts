@@ -1,15 +1,10 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
   IAutoMovieModelOutlinePoint,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeAppliance } from "../../models/architecture/interior/AutoMovieArchetypeAppliance";
 import type { AutoMovieArchetypeWashingMachine } from "../../models/architecture/interior/AutoMovieArchetypeWashingMachine";
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
-import { HALF } from "../model-laws/HALF";
-import { TWICE } from "../model-laws/TWICE";
 import { APPLIANCE_LOOK } from "./APPLIANCE_LOOK";
 import { drawAppliance } from "./drawAppliance";
 
@@ -46,98 +41,48 @@ const HANDLE = { length: 0.1, radius: 0.01, inset: 0.04 } as const;
  * drum and a worktop.
  */
 export function createWashingMachineArchetype(
-  params: AutoMovieArchetypeWashingMachine.IParams = {},
+  params: AutoMovieArchetypeWashingMachine.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeWashingMachine.Affordance,
-  AutoMovieArchetypeWashingMachine.Dimension
-> {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawAppliance("washingMachine", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareWashingMachine(dimensions.value, params.id),
-  );
-}
-
-/**
- * A body with the drum and its lip open to the front, a round door across them
- * hinged on its `-X` edge, a handle at the door's free edge and the programme
- * dial on the panel's `+X` side.
- */
-function declareWashingMachine(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeAppliance.Dimension,
-    object
-  >,
-  id: string | undefined,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeWashingMachine.Affordance,
   AutoMovieArchetypeAppliance.Dimension
 > {
-  const {
-    height,
-    width,
-    depth,
-    door: diameter,
-    mass,
-  } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeAppliance.Dimension, number>
-  >;
+  const height = { dimension: "height" } as const;
+  const width = { dimension: "width" } as const;
+  const depth = { dimension: "depth" } as const;
+  const mass = { dimension: "mass" } as const;
   const { white, dark, metal, door } = APPLIANCE_LOOK;
-  const law = (
-    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
-  ): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms },
-      { height, width, depth, diameter },
-    );
-  const half = (of: "height" | "width" | "depth", side: number) =>
-    law([{ factor: 0.5 * side, powers: { [of]: 1 } }]);
-  const radius: number = law([{ factor: 0.5, powers: { diameter: 1 } }]);
-  const free: number = law([
-    { factor: 0.5, powers: { diameter: 1 } },
-    { factor: -HANDLE.inset },
-  ]);
-  const back: number = law([
-    { factor: 1, powers: { depth: 1 } },
-    { factor: -door - LIP.depth - DRUM.depth },
-  ]);
-  // The door's centre from the middle of the front.
-  const hole: number = law([
-    { factor: 0.5, powers: { height: 1 } },
-    { factor: -0.5, powers: { diameter: 1 } },
-    { factor: -PANEL },
-  ]);
-  const seat: number = law([
-    { factor: 0.5, powers: { height: 1 } },
-    { factor: -0.5, powers: { diameter: 1 } },
-    { factor: -PANEL - DRUM.floor },
-  ]);
-  const grip: number = AutoMovieCoreModelCompiler.derive(HALF, {
-    a: HANDLE.length,
-  });
-  const dial: number = AutoMovieCoreModelCompiler.derive(HALF, { a: PANEL });
+  const diameter = { dimension: "door" } as const;
+  const half = (dimension: "height" | "width" | "depth", side: number) =>
+    ({ operator: "*", left: 0.5 * side, right: { dimension } } as const);
+  const radius = { operator: "/", left: diameter, right: 2 } as const;
+  const free = { operator: "-", left: radius, right: HANDLE.inset } as const;
+  const back = { operator: "-", left: depth, right: door + LIP.depth + DRUM.depth } as const;
+  const hole = { operator: "-", left: { operator: "-", left: half("height", 1), right: radius }, right: PANEL } as const;
+  const seat = { operator: "-", left: hole, right: DRUM.floor } as const;
+  const grip = HANDLE.length / 2;
+  const dial = PANEL / 2;
   // The lip's opening, round the hole's centre, at its front and back faces.
   const mouth = { part: "lip", align: { z: "max" }, offset: { y: hole } } as const;
   const entry = { part: "lip", align: { z: "min" }, offset: { y: hole } } as const;
   // The door's front face, its centre on the opening's axis.
   const face = { part: "door-ring", align: { y: "max" }, axes: "model" } as const;
-  const left: number = half("width", -1);
-  const right: number = half("width", 1);
-  const front: readonly IAutoMovieModelOutlinePoint[] = [
+  const left = half("width", -1);
+  const right = half("width", 1);
+  const front: readonly IAutoMovieModelDeclaration.IBind<IAutoMovieModelOutlinePoint, AutoMovieArchetypeAppliance.Dimension>[] = [
     { x: left, y: half("height", -1) },
     { x: right, y: half("height", -1) },
     { x: right, y: half("height", 1) },
     { x: left, y: half("height", 1) },
   ];
-  const rear: number = half("depth", -1);
-  const forward: number = half("depth", 1);
+  const rear = half("depth", -1);
+  const forward = half("depth", 1);
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "appliance",
     name: "washing machine",
-    dimensions,
+    draw: drawAppliance("washingMachine", params, seed),
     parts: [
       {
         id: "body-back",
@@ -252,7 +197,7 @@ function declareWashingMachine(
         // ahead of the opening.
         at: {
           ...mouth,
-          offset: { x: -radius, y: hole, z: door },
+          offset: { x: { operator: "*", left: -1, right: radius }, y: hole, z: door },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
         carries: ["door-ring", "door-handle"],
@@ -271,7 +216,7 @@ function declareWashingMachine(
         },
         grip: "power",
         length: HANDLE.length,
-        aperture: AutoMovieCoreModelCompiler.derive(TWICE, { a: HANDLE.radius }),
+        aperture: 2 * HANDLE.radius,
       },
       {
         id: "drumAperture",

@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreMotionValidation } from "@automovie/core";
 import type {
   IAutoMovieConstraintViolation,
   IAutoMovieContactReceipt,
@@ -86,25 +85,10 @@ describe("film inspection", (): void => {
     foot.name = "foot";
     scene.add(deck, foot);
 
-    const track: IAutoMovieConstraintViolation[] = [];
-    AutoMovieCoreMotionValidation.validateClipArtifact(
-      {
-        id: "lantern-motion",
-        name: null,
-        duration: 1,
-        loop: "none",
-        tracks: [
-          {
-            channel: { kind: "node", node: "lantern", path: "translation" },
-            times: [0, 1],
-            values: [0],
-            interpolation: "linear",
-          },
-        ],
-      },
-      "film.clips[0]",
-      track,
-    );
+    const track: IAutoMovieConstraintViolation[] = [{
+      kind: "type", severity: "error", path: "film.clips[0].tracks[0].values",
+      expected: "Two translation keys with three components each.", value: [0],
+    }];
 
     const violation: IAutoMovieMotionHumanVerdicts.IFinding = {
       check: "partner",

@@ -1,4 +1,4 @@
-import { AutoMovieCoreGeometry } from "@automovie/core";
+import { AutoMovieGeometryMeshRayQueryOperations } from "@automovie/geometry";
 import * as THREE from "three";
 
 import type { IInspectionSurface } from "./IInspectionSurface";
@@ -46,7 +46,7 @@ export function readInspectionSurface(
     vertices,
     materials,
     mirrored: world.determinant() < 0,
-    caster: AutoMovieCoreGeometry.createMeshRayCaster(
+    caster: AutoMovieGeometryMeshRayQueryOperations.createMeshRayCaster(
       {
         positions,
         normals: null,

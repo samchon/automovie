@@ -1,4 +1,4 @@
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createCricketWicketArchetype } from "../../../internal/sport-implements/createCricketWicketArchetype";
 
 /** Constructs the adult cricket wicket from its recipe. */
@@ -8,13 +8,13 @@ export namespace AutoMovieArchetypeCricketWicket {
    * and two separately named bails across X.
    *
    * @param params Optional scene id.
-   * @param seed Seed for stump diameter.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Supply a seed for any unfixed choices or measurements.
+   * @returns The model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeCricketWicket.IParams | undefined = undefined,
+    params: AutoMovieArchetypeCricketWicket.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeCricketWicket.Affordance,
     "diameter"
   > {
@@ -45,6 +45,8 @@ export namespace AutoMovieArchetypeCricketWicket {
 
   /** Parameters accepted by this producer. */
   export interface IParams {
+    location: IAutoMovieCompilerLocation;
+    mass: number;
     /** Optional scene id; `cricketWicket` when absent. */
     id?: string;
   }

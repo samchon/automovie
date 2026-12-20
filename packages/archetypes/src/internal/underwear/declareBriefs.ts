@@ -1,4 +1,4 @@
-import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
@@ -24,10 +24,16 @@ const SIDES: readonly Side[] = ["left", "right"];
  * folds its draft along the centre line, so the centre seams stand where that fold
  * lies.
  */
-export function declareBriefs(params: Underwear.IParams): IAutoMovieGarmentDeclaration {
+export function declareBriefs(
+  location: IAutoMovieCompilerLocation,
+  params: Underwear.IParams,
+): IAutoMovieGarmentDeclaration {
   const { measures } = params;
   const { waistToHips, waistToSeat, crossSeam, crossSeamFront } = measures;
   return {
+    type: "garment",
+    location,
+    id: "briefs",
     name: "briefs",
     density: params.support.fabric.density,
     spacing: params.spacing,
@@ -37,8 +43,8 @@ export function declareBriefs(params: Underwear.IParams): IAutoMovieGarmentDecla
       {
         id: "sideCloth",
         value: {
-          product: [
-            { sum: [waistToSeat, { product: [-1, waistToHips] }] },
+          type: "product", values: [
+            { type: "sum", values: [waistToSeat, { type: "product", values: [-1, waistToHips] }] },
             UMBRA_BLOCK.rise,
             UMBRA_BLOCK.scale.y,
           ],
@@ -46,12 +52,12 @@ export function declareBriefs(params: Underwear.IParams): IAutoMovieGarmentDecla
       },
       {
         id: "leastCloth",
-        value: { product: [measures.seat, UMBRA_BLOCK.least] },
+        value: { type: "product", values: ["measures.seat", UMBRA_BLOCK.least] },
       },
       // What the cross seam has behind the seat's level.
       {
         id: "behind",
-        value: { sum: [crossSeam, { product: [-1, waistToSeat] }] },
+        value: { type: "sum", values: [crossSeam, { type: "product", values: [-1, waistToSeat] }] },
       },
     ],
     pieces: SIDES.flatMap((side) => FACES.map((face) => piece(params, side, face))),

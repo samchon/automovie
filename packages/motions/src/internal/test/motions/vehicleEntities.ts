@@ -1,9 +1,7 @@
-import { AutoMovieCoreMotionTrajectoryPlanner } from "@automovie/core";
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieEntity,
   IAutoMovieJoint,
-  IAutoMovieMotionTrajectory,
   IAutoMovieTransform,
   IAutoMovieVector3,
   IAutoMovieVehicle,
@@ -339,24 +337,6 @@ export namespace vehicleEntities {
         },
       },
     };
-  }
-
-  /**
-   * Plan a trajectory, failing the case on a refusal.
-   *
-   * @param trajectory The trajectory.
-   * @returns Its plan.
-   */
-  export function plan(
-    trajectory: IAutoMovieMotionTrajectory.ITrajectory,
-  ): IAutoMovieMotionTrajectory.IPlan {
-    const result: IAutoMovieMotionTrajectory.IResult =
-      AutoMovieCoreMotionTrajectoryPlanner.plan(trajectory);
-    if (!result.success)
-      throw new Error(
-        `the trajectory is refused: ${result.errors[0]!.path}: ${result.errors[0]!.reason}`,
-      );
-    return result.value;
   }
 }
 

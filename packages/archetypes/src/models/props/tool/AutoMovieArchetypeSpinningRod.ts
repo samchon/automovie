@@ -1,7 +1,9 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { SPINNING_ROD_BANDS } from "../../../internal/handheld-accessories/SPINNING_ROD_BANDS";
 import { SPINNING_ROD_UNITS } from "../../../internal/handheld-accessories/SPINNING_ROD_UNITS";
 import { createSpinningRodArchetype } from "../../../internal/handheld-accessories/createSpinningRodArchetype";
 
@@ -19,16 +21,14 @@ export namespace AutoMovieArchetypeSpinningRod {
    *   it.
    * - `handle`: the knob the other hand turns, riding `crank`.
    *
-   * @param params Any dimension the author fixes inside its band, and an
-   *   optional scene id.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, the middle of each band.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Measured dimensions in metres and mass in kilograms.
+   * @param seed Optional draw identity.
+   * @returns The model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeSpinningRod.IParams | undefined = undefined,
+    params: AutoMovieArchetypeSpinningRod.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeSpinningRod.Affordance,
     AutoMovieArchetypeSpinningRod.Dimension
   > {
@@ -40,13 +40,13 @@ export namespace AutoMovieArchetypeSpinningRod {
    * under it toward `-Z`:
    *
    * - `grip`: the rod's lowest 0.12 m from the butt, a handle the rod hand holds
-   *   in a power grip round its 25 mm. Its frame sits on the axis at the grip's
+   *   in a power grip round its measured diameter. Its frame sits on the axis at the grip's
    *   middle, with `+X` up the rod and `+Y` toward `-Z`; any turn about it is
    *   the same grasp.
    * - `tip`: the rod's end at its `length`, an unrotated working surface whose
    *   `+Y` runs out along the rod, where the line leaves.
    * - `crank`: the reel's handle articulation at its hub on the reel's `-X` side,
-   *   turning without limit about its `+Y` axis along `+Z`, in degrees; the arm
+   *   turning without limit about its `+Y` axis along `-X`, in degrees; the arm
    *   and the knob turn with it.
    * - `handle`: the knob at the arm's end, `crank` below the hub at rest, a 25 mm
    *   handle the other hand turns in a precision grip round its 16 mm, with
@@ -55,11 +55,11 @@ export namespace AutoMovieArchetypeSpinningRod {
   export type Affordance = "grip" | "tip" | "crank" | "handle";
 
   /**
-   * The dimensions the author may fix inside their bands. `retrieve` is the line
+   * The dimensions supplied by the author. `retrieve` is the line
    * the reel takes up per turn of the handle: it shapes no part, and the model
    * records it in `dimensions` for whoever pays the line in.
    */
-  export type Dimension = "length" | "mass" | "retrieve" | "crank";
+  export type Dimension = "length" | "mass" | "retrieve" | "crank" | "gripDiameter" | "maximumLength";
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
@@ -67,12 +67,12 @@ export namespace AutoMovieArchetypeSpinningRod {
   > = SPINNING_ROD_UNITS;
 
   /** The dimensions fixed by the author, and an optional scene id. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends Record<Dimension, number> {
+    location: IAutoMovieCompilerLocation;
+    /** Maximum installed rod length permitted by this setup. */
+    maximumLength: number;
     /** A unique scene identifier, defaulting to the family name. */
     id?: string;
   }
 
-  /** The sourced bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
-    SPINNING_ROD_BANDS;
 }

@@ -1,8 +1,8 @@
 import {
-  AutoMovieCoreGeometry,
-  AutoMovieCoreLoftViewRead,
-  AutoMovieCoreLoftViewSource,
-} from "@automovie/core";
+  AutoMovieGeometryConicOperations as Conic,
+  AutoMovieGeometryLoftViewRead,
+  AutoMovieGeometryLoftViewSource,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieHumanConicLoft,
@@ -379,17 +379,17 @@ export function humanNativeFamilyCreate(
               },
         fullness,
       };
-      const native = AutoMovieCoreLoftViewSource.create(resolved);
+      const native = AutoMovieGeometryLoftViewSource.create(resolved);
       if (native === null || !native.success)
         throw new Error("native sampling source unavailable: " + family.name);
       const girth: number = Math.max(
         ...resolved.stations.map((s: number): number => {
-          const rowResult = AutoMovieCoreLoftViewRead.values(native.value, s);
+          const rowResult = AutoMovieGeometryLoftViewRead.values(native.value, s);
           if (!rowResult.success) throw new Error(humanResultReason(rowResult));
           const row = rowResult.value;
           const a: number = (row.extents[0]! + row.extents[2]!) / 2,
             b: number = (row.extents[1]! + row.extents[3]!) / 2;
-          return AutoMovieCoreGeometry.ellipsePerimeterRamanujan1(a, b);
+          return Conic.ellipsePerimeterRamanujan1(a, b);
         }),
       );
       prepared = {

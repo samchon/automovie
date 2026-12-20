@@ -1,21 +1,17 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
   IAutoMovieModelElement,
   IAutoMovieModelRepeat,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import type { AutoMovieArchetypeCrib } from "../../models/furniture/AutoMovieArchetypeCrib";
-import { HALF } from "../model-laws/HALF";
-import { PRODUCT } from "../model-laws/PRODUCT";
-import { SUM } from "../model-laws/SUM";
 import { BED_CORNERS } from "./BED_CORNERS";
 import { drawBed } from "./drawBed";
+
+type Value = IAutoMovieModelDeclaration.IBind<number, AutoMovieArchetypeBed.Dimension>;
 
 const FRAME: string = "#c9cdd2";
 
@@ -45,70 +41,33 @@ const SIDES = [
  * between the corner posts. The support lies at its lowest setting.
  */
 export function createCribArchetype(
-  params: AutoMovieArchetypeCrib.IParams = {},
+  params: AutoMovieArchetypeCrib.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeCrib.Affordance,
-  AutoMovieArchetypeBed.Dimension
-> {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawBed("crib", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(declareCrib(dimensions.value, params.id));
-}
-
-function declareCrib(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeBed.Dimension,
-    object
-  >,
-  id: string | undefined,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeCrib.Affordance,
   AutoMovieArchetypeBed.Dimension
 > {
-  const { width, length, height, rail, thickness, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeBed.Dimension, number>
-    >;
-  const law = (
-    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
-  ): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms },
-      { width, length, height, rail },
-    );
-  const support: number = law([
-    { factor: 1, powers: { height: 1 } },
-    { factor: -1, powers: { rail: 1 } },
-  ]);
-  const x: number = law([
-    { factor: 0.5, powers: { width: 1 } },
-    { factor: BAR / 2 },
-  ]);
-  const z: number = law([
-    { factor: 0.5, powers: { length: 1 } },
-    { factor: BAR / 2 },
-  ]);
-  const top: number = law([
-    { factor: 1, powers: { height: 1 } },
-    { factor: -BAR / 2 },
-  ]);
-  // A slat runs from the support's top, `rail` under the frame's, to the
-  // underside of the top rail.
-  const slat: number = law([
-    { factor: 1, powers: { rail: 1 } },
-    { factor: -BAR },
-  ]);
-  const east: number = law([{ factor: 0.5, powers: { width: 1 } }]);
-  const west: number = law([{ factor: -0.5, powers: { width: 1 } }]);
-  const near: number = law([{ factor: -0.5, powers: { length: 1 } }]);
-  const far: number = law([{ factor: 0.5, powers: { length: 1 } }]);
+  const width = { dimension: "width" } as const;
+  const length = { dimension: "length" } as const;
+  const height = { dimension: "height" } as const;
+  const rail = { dimension: "rail" } as const;
+  const thickness = { dimension: "thickness" } as const;
+  const mass = { dimension: "mass" } as const;
+  const support = { operator: "-", left: height, right: rail } as const;
+  const east = { operator: "/", left: width, right: 2 } as const;
+  const west = { operator: "*", left: width, right: -0.5 } as const;
+  const near = { operator: "*", left: length, right: -0.5 } as const;
+  const far = { operator: "/", left: length, right: 2 } as const;
+  const x = { operator: "+", left: east, right: BAR / 2 } as const;
+  const z = { operator: "+", left: far, right: BAR / 2 } as const;
+  const top = { operator: "-", left: height, right: BAR / 2 } as const;
+  const slat = { operator: "-", left: rail, right: BAR } as const;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "bed",
     name: "crib bed",
-    dimensions,
+    draw: drawBed("crib", params, seed),
     parts: [
       {
         id: "support",
@@ -122,22 +81,22 @@ function declareCrib(
         density: 0.3,
       },
       ...BED_CORNERS.map(
-        ([k]): IAutoMovieModelElement => ({
+        ([k]): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBed.Dimension> => ({
           id: `post-${k}`,
           shape: { type: "box", width: POST, height, depth: POST },
           color: FRAME,
         }),
       ),
-      ...SIDES.flatMap(([tag, side, sign]): IAutoMovieModelElement[] => [
+      ...SIDES.flatMap(([tag, side, sign]): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBed.Dimension>[] => [
         declareBar(
           `rail-${side}`,
           {
-            x: AutoMovieCoreModelCompiler.derive(PRODUCT, { a: sign, b: x }),
+            x: { operator: "*", left: sign, right: x },
             y: top,
             z: near,
           },
           {
-            x: AutoMovieCoreModelCompiler.derive(PRODUCT, { a: sign, b: x }),
+            x: { operator: "*", left: sign, right: x },
             y: top,
             z: far,
           },
@@ -157,12 +116,12 @@ function declareCrib(
           {
             x: west,
             y: top,
-            z: AutoMovieCoreModelCompiler.derive(PRODUCT, { a: sign, b: z }),
+            z: { operator: "*", left: sign, right: z },
           },
           {
             x: east,
             y: top,
-            z: AutoMovieCoreModelCompiler.derive(PRODUCT, { a: sign, b: z }),
+            z: { operator: "*", left: sign, right: z },
           },
         ),
         declareSlat(`slat-side-${tag}`, slat),
@@ -170,7 +129,7 @@ function declareCrib(
       ]),
     ],
     repeats: SIDES.flatMap(
-      ([tag]): IAutoMovieModelRepeat[] => [
+      ([tag]): IAutoMovieModelDeclaration.INode<IAutoMovieModelRepeat, AutoMovieArchetypeBed.Dimension>[] => [
         declareSlatRow(`slat-side-${tag}`, `base-side-${tag}`, "z", length),
         declareSlatRow(`slat-end-${tag}`, `base-end-${tag}`, "x", width),
       ],
@@ -185,12 +144,12 @@ function declareCrib(
         child: { part: "mattress", align: { y: "min" } },
       },
       ...BED_CORNERS.map(
-        ([k, sx, , sz]): IAutoMovieModelConnection => ({
+        ([k, sx, , sz]): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeBed.Dimension> => ({
           parent: {
             part: null,
             offset: {
-              x: law([{ factor: 0.5 * sx, powers: { width: 1 } }]),
-              z: law([{ factor: 0.5 * sz, powers: { length: 1 } }]),
+              x: { operator: "*", left: 0.5 * sx, right: width },
+              z: { operator: "*", left: 0.5 * sz, right: length },
             },
           },
           child: {
@@ -205,7 +164,7 @@ function declareCrib(
       ),
       // The flat lower rails share the support's faces and meet its four edges.
       ...SIDES.flatMap(
-        ([tag, , , edge, inner]): IAutoMovieModelConnection[] => [
+        ([tag, , , edge, inner]): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeBed.Dimension>[] => [
           {
             parent: { part: "support", align: { x: edge } },
             child: { part: `base-side-${tag}`, align: { x: inner } },
@@ -223,7 +182,7 @@ function declareCrib(
           ,
           side,
           sign,
-        ]): IAutoMovieModelSite<AutoMovieArchetypeCrib.Affordance> => ({
+        ]): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeCrib.Affordance>, AutoMovieArchetypeBed.Dimension> => ({
           id: `${side}Rail`,
           kind: "bar",
           symmetry: "round",
@@ -254,14 +213,14 @@ function declareCrib(
 /** A top rail between two points of the model's frame. */
 function declareBar(
   id: string,
-  from: { x: number; y: number; z: number },
-  to: { x: number; y: number; z: number },
-): IAutoMovieModelElement {
+  from: { x: Value; y: Value; z: Value },
+  to: { x: Value; y: Value; z: Value },
+): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBed.Dimension> {
   return {
     id,
     shape: {
       type: "strut",
-      radius: AutoMovieCoreModelCompiler.derive(HALF, { a: BAR }),
+      radius: BAR / 2,
       from: { part: null, offset: from },
       to: { part: null, offset: to },
     },
@@ -270,12 +229,12 @@ function declareBar(
 }
 
 /** An upright slat on its copy's frame, as high as the top rail's underside. */
-function declareSlat(id: string, rise: number): IAutoMovieModelElement {
+function declareSlat(id: string, rise: Value): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBed.Dimension> {
   return {
     id,
     shape: {
       type: "strut",
-      radius: AutoMovieCoreModelCompiler.derive(HALF, { a: SLAT }),
+      radius: SLAT / 2,
       from: { part: null },
       to: { part: null, offset: { y: rise } },
     },
@@ -291,8 +250,8 @@ function declareSlatRow(
   id: string,
   base: string,
   along: "x" | "z",
-  span: number,
-): IAutoMovieModelRepeat {
+  span: Value,
+): IAutoMovieModelDeclaration.INode<IAutoMovieModelRepeat, AutoMovieArchetypeBed.Dimension> {
   return {
     parts: [id],
     at: { part: base, align: { y: "max" } },
@@ -304,7 +263,7 @@ function declareSlatRow(
       space: "around",
     },
     spacing: {
-      most: AutoMovieCoreModelCompiler.derive(SUM, { a: GAP, b: SLAT }),
+      most: GAP + SLAT,
     },
     first: 1,
   };

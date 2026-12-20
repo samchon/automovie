@@ -2,8 +2,7 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
 import type { AutoMovieArchetypeBarrel } from "../../models/furniture/AutoMovieArchetypeBarrel";
 
 /**
- * Paired heights and masses from DWG20459 and DWG20443. The first entry is
- * the seedless default.
+ * Paired heights and masses from DWG20459 and DWG20443.
  */
 export const BARREL_DRUMS: Readonly<
   Partial<

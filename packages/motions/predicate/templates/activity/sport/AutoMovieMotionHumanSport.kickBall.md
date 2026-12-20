@@ -2,11 +2,11 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Composes the authored backswing and follow-through with a short forward stroke, instep leg strike through the ball and ball deflection; the compiler solves the kick and ball contact.
+The selected instep targets the rear of the sphere along the heading or the directed line. The swing lasts 0.1 seconds before manner scaling. A launch uses the same line and the authored velocity.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Delegates to playKickBall, which writes literal foot facing and through vectors, the cited 0.1 s stroke and foot-peak range, and a sendBall request from authored params, without computing foot motion.
+AutoMovieMotionHumanSport.kickBall binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

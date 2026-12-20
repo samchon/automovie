@@ -7,7 +7,7 @@ export const BENCH_UNITS: Readonly<
   Record<AutoMovieArchetypeBench.Dimension, AutoMovieModelUnit>
 > = {
   length: "m",
-  width: "m",
+  width: "m", leg: "m", pad: "m", inset: "m", seat: "m",
   height: "m",
   mass: "kg",
 };

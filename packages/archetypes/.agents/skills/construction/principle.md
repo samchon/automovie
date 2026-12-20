@@ -1,51 +1,27 @@
-# The compiler builds every model
+# Model and environment declarations
 
-Every model goes through the model compiler and the shared bases. The compiler can share, skip and reuse only the work declared to it.
-
-A family is one kind of object, animal or garment whose variants share one set of declarations. A shared base is the compiler, one of its services or a service of this package that several families use.
+Identify the use that needs the declaration. Check what the user must control and what a consumer must observe. Test whether an existing composition already expresses it. Keep a distinct family or variant only for a distinct requirement. Reconsider redundant options, missing constraints and assumptions that work for one specimen. Changing SDK calls alone leaves these questions open.
 
 ## Owners
 
 | Owner | Role |
 | --- | --- |
-| Family | Only declares its dimensions, parts, connections, joints with their axes and limits, materials, mass properties and contact sites |
-| `@automovie/core` | Holds the model compiler, which `@automovie/human` uses too, and every service that knows no family. They compute the geometry, meshes, mass, placement, fit and checks |
-| Shared services of this package | Compute only what depends on a kind of family, such as the pieces of a garment |
-| `@automovie/motions` | Alone moves the finished model |
-
-A family's own measurements and design choices stay with the family. Pass them to the compiler as values.
-
-## What a family never holds
-
-- A loft, sweep or boolean
-- Mesh joining or normals
-- A mass calculation
-- A solver, search or fit
-- A cache
-- A check of its geometry, fit or clearance
-- Motion
-
-A helper belongs to the family that calls it. Moving a calculation into a helper under `internal` leaves it forbidden.
+| Model declaration | Dimensions, parts, connections, joints, materials, mass inputs and contact sites |
+| Environment declaration | Model references, spaces, authored frames, placement relations, passages, lights and required clearances |
+| Compiler | Draws, constraint resolution, geometry, placement, physical properties, fit, routing, checks, work selection and reuse |
 
 ## Recognize a bypass
 
-Take each calculation that the family holds, and ask two questions:
+Judge an expression by what it decides. Write ordinary arithmetic directly when composing authored parameters. For example, `width / 2` can state the intended width of each of two equal panels. A formula for centre of mass, support or clearance belongs to the compiler even when it uses one operator.
 
-- Is its result a vertex, a face, a normal, a mass, an inertia, a pose or a verdict?
-- Does another family need the same calculation with other values?
-
-If either answer is yes, it bypasses a base. Declare the values it works from and let the base compute the result.
-
-If both answers are no, it belongs to the family. A formula that derives one of the family's dimensions from its others is such a calculation.
+Use SDK builders to return declarations. Leave dependent measurements, solved placements and verdicts to compiler queries. Keep domain algorithms, heuristics, fallbacks and caches out of the entire declaration path, including shared helpers, callbacks and data tables. Do not wrap arithmetic in a helper to hide its purpose.
 
 ## No motion
 
-Archetypes holds each joint, its axis, limits and couplings, and the rest pose. Whatever moves them over time belongs to Motions: gaits, strides, poses and expressions over time, rides, swings, conveyors, towing, waves, firing, reloading, clocks, tracks and playback.
+Declare rest frames, axes, limits, coupling relations and fixed paths such as ride tracks. Declare actions, timing and traversal through the motion SDK. The compiler evaluates couplings and movement. Keep playback functions and sampled poses out of archetypes.
 
-Anything that takes a time, a phase, a speed or a clock, or is stated over one, is motion. This holds for a table of values as well as for a function. A joint coupling that takes only joint values is not motion.
+## Missing capabilities
 
-## When a base lacks a capability
-
-Extend the base for every family with the same need, in the package that [owns it](#owners). Give it the family's data as values. Never add a version, branch or option for one family.
+Extend the owning SDK contract and compiler service for the general requirement. Pass family data explicitly. Never branch on a family name or disguise its algorithm as a compiler wrapper.
 
 In a production, leave the installed package unchanged. Send the package owner the smallest declaration that fails, with its findings.

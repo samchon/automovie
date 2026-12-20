@@ -10,7 +10,7 @@ export const AutoMovieMotionHumanGrammar: IAutoMovieMotionHumanGrammar = {
   axes: [
     {
       name: "base",
-      carriedBy: "IAutoMovieMotionHumanEntryState.supports, AutoMovieMotionHumanObject.seat",
+      carriedBy: "IAutoMovieMotionHumanComposition.base, AutoMovieMotionHumanObject.prepareSeat",
       says: "what carries the body",
     },
     {
@@ -21,8 +21,8 @@ export const AutoMovieMotionHumanGrammar: IAutoMovieMotionHumanGrammar = {
     {
       name: "action",
       carriedBy:
-        "IAutoMovieMotionHumanPlaying.template",
-      says: "which template function plays",
+        "IAutoMovieMotionHumanComposition, IAutoMovieMotionHumanBinding",
+      says: "which composition and operands the action uses",
     },
     {
       name: "effector",
@@ -36,7 +36,7 @@ export const AutoMovieMotionHumanGrammar: IAutoMovieMotionHumanGrammar = {
     },
     {
       name: "object",
-      carriedBy: "AutoMovieMotionHumanObject, IAutoMovieMotionHumanProp",
+      carriedBy: "AutoMovieMotionHumanObject, IAutoMovieMotionPerformance.IProp",
       says: "the object involved and the contact on it",
     },
     {
@@ -51,44 +51,44 @@ export const AutoMovieMotionHumanGrammar: IAutoMovieMotionHumanGrammar = {
     },
     {
       name: "layer",
-      carriedBy: "IAutoMovieMotionHumanLayer, IAutoMovieMotionHumanLayerScheduled",
+      carriedBy: "IAutoMovieMotionHumanLayer.IInput",
       says: "what runs under everything the person does",
     },
     {
       name: "timing",
-      carriedBy: "AutoMovieMotionHumanChain.sync, until, AutoMovieMotionHumanCue",
+      carriedBy: "AutoMovieMotionHumanChainCore.sync, until, AutoMovieMotionHumanCue",
       says: "when, against other actions, speech and music",
     },
     {
       name: "seed",
-      carriedBy: "IAutoMovieMotionHumanPerformance.IInput.seed, IAutoMovieMotionManner.variation",
+      carriedBy: "IAutoMovieMotionPerformance.IPerformer.seed, IAutoMovieMotionManner.variation",
       says: "which take of the same composition",
     },
   ],
   operators: [
     {
       name: "sequence",
-      carriedBy: "AutoMovieMotionHumanChain methods in order",
+      carriedBy: "AutoMovieMotionHumanChainCore.play",
       says: "one action, then the next",
     },
     {
       name: "cut",
-      carriedBy: "AutoMovieMotionHumanChain.until",
+      carriedBy: "AutoMovieMotionHumanChainCore.until",
       says: "an action ended early inside a window it declares",
     },
     {
       name: "overlay",
-      carriedBy: "AutoMovieMotionHumanChain.over",
+      carriedBy: "AutoMovieMotionHumanChainCore.over",
       says: "two things at once with one body",
     },
     {
       name: "layer",
-      carriedBy: "IAutoMovieMotionHumanPerformance.IInput.layers",
+      carriedBy: "IAutoMovieMotionPerformance.IPerformer.layers",
       says: "something added under every action",
     },
     {
       name: "parallel",
-      carriedBy: "AutoMovieMotionHumanChain.with",
+      carriedBy: "IAutoMovieMotionPerformance.performers",
       says: "several people at once",
     },
     {
@@ -98,12 +98,12 @@ export const AutoMovieMotionHumanGrammar: IAutoMovieMotionHumanGrammar = {
     },
     {
       name: "attach",
-      carriedBy: "AutoMovieMotionHumanObject.seat, AutoMovieMotionHumanObject.prop",
+      carriedBy: "AutoMovieMotionHumanObject.prepareSeat, AutoMovieMotionHumanObject.prop",
       says: "an action on an object's affordance",
     },
     {
       name: "sync",
-      carriedBy: "AutoMovieMotionHumanChain.sync",
+      carriedBy: "AutoMovieMotionHumanChainCore.sync",
       says: "an action timed to another instant",
     },
   ],

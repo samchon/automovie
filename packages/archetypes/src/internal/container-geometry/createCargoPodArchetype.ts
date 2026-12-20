@@ -1,6 +1,4 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeCargoPod } from "../../models/props/container/AutoMovieArchetypeCargoPod";
 import { SCENIC_CONTAINER_NAMES } from "./SCENIC_CONTAINER_NAMES";
 import { declareScenicStack } from "./declareScenicStack";
@@ -12,24 +10,32 @@ import { drawScenicContainer } from "./drawScenicContainer";
  * under its base. A `saved` pod has no such socket.
  */
 export function createCargoPodArchetype(
-  params: AutoMovieArchetypeCargoPod.IParams = {},
+  params: AutoMovieArchetypeCargoPod.IParams,
+  seed: number | undefined,
+  saved: true,
+): IAutoMovieModelDeclaration<"top", AutoMovieArchetypeCargoPod.Dimension>;
+export function createCargoPodArchetype(
+  params: AutoMovieArchetypeCargoPod.IParams,
+  seed?: number,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeCargoPod.Affordance, AutoMovieArchetypeCargoPod.Dimension>;
+export function createCargoPodArchetype(
+  params: AutoMovieArchetypeCargoPod.IParams,
   seed?: number,
   saved: boolean = false,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeCargoPod.Affordance,
   AutoMovieArchetypeCargoPod.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawScenicContainer("cargoPod", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const { width, depth, height, mass } = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeCargoPod.Dimension, number>
-  >;
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  const width = { dimension: "width" } as const;
+  const depth = { dimension: "depth" } as const;
+  const height = { dimension: "height" } as const;
+  const mass = { dimension: "mass" } as const;
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "scenicContainer",
     name: SCENIC_CONTAINER_NAMES.cargoPod,
-    dimensions: dimensions.value,
+    draw: drawScenicContainer("cargoPod", params, seed),
     ...declareScenicStack(width, depth, height, [
       { id: "base", color: "#313c49", height: 0.24, lower: 0.76, upper: 1 },
       { id: "shell", color: "#518287", height: 0.48, lower: 1, upper: 1 },
@@ -49,5 +55,5 @@ export function createCargoPodArchetype(
           ] as const)),
     ],
     physics: { mass, material: "composite", acoustic: "plastic" },
-  });
+  };
 }

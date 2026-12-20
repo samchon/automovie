@@ -1,7 +1,8 @@
-import { AutoMovieMotionHumanVerdicts } from "@automovie/motions";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { PlaygroundPerformance } from "../playground/package/PlaygroundPerformance";
+import { readPerformance } from "../takes/package/readPerformance";
 import { checkSceneTakes } from "./checkSceneTakes";
 
 /** Exercise the actual placed phone action, including settlement and playback. */
@@ -13,17 +14,24 @@ test("the meeting phone gesture clears the head without reversing the hand", () 
   const phone = cal.actions[0]!;
   assert.equal(phone.name, "checkPhone");
   // This first action has no partner. Retain its seed, entry, body and cues.
-  const played = checkSceneTakes.play(job, {
+  const sub = {
     ...composition,
     performers: [{ ...cal, actions: [phone] }],
-  });
-  assert.ok(played.success, played.success ? undefined : JSON.stringify(played.errors));
-  const performance = played.value.performance;
-  assert.ok(performance);
+  };
+  const built = PlaygroundPerformance.prepare(
+    sub,
+    undefined,
+    undefined,
+    false,
+    { keypoints: ["cal"], shapes: ["cal"], mass: ["cal"] },
+  );
+  assert.ok(built.success, built.success ? undefined : JSON.stringify(built.errors));
   // The film rate sees the reach reversal. The finer readings also see the
   // head crossing between the last approach key and the first contact.
-  const findings = [12, 24, 48, 96].flatMap((hz) =>
-    AutoMovieMotionHumanVerdicts.read(performance, hz).findings,
-  );
+  const findings = [12, 24, 48, 96].flatMap((hz) => {
+    const report = readPerformance.humanVerdicts(built.value.performance, hz);
+    assert.ok(report.success, report.success ? undefined : JSON.stringify(report.errors));
+    return report.value.findings;
+  });
   assert.deepEqual(findings, []);
 });

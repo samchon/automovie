@@ -1,17 +1,20 @@
-import {
-  AutoMovieCoreGeometry,
-  AutoMovieCoreModelCompiler,
-} from "@automovie/core";
-import type { IAutoMovieModelAnchor } from "@automovie/interface";
+import type {
+  IAutoMovieModelAnchor,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDraw,
+} from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeNecklace } from "../../models/props/equipment/AutoMovieArchetypeNecklace";
-import { combine } from "../model-laws/combine";
 import { NECKLACE_BANDS } from "./NECKLACE_BANDS";
 import { NECKLACE_CLASP } from "./NECKLACE_CLASP";
 import { NECKLACE_PIECES } from "./NECKLACE_PIECES";
 import { NECKLACE_SIDE } from "./NECKLACE_SIDE";
 import { NECKLACE_UNITS } from "./NECKLACE_UNITS";
+
+type NecklaceDimension =
+  | AutoMovieArchetypeNecklace.Dimension
+  | "semiBreadth"
+  | "semiDepth";
 
 /** The look of each kind, the thread's radius in metres and its hold's angle. */
 const LOOKS = {
@@ -20,14 +23,14 @@ const LOOKS = {
     thread: 0.0015,
     color: "#d4af37",
     material: "steel",
-    hold: combine([180 / Math.PI, NECKLACE_CLASP]),
+    hold: (180 / Math.PI) * NECKLACE_CLASP,
   },
   ribbon: {
     name: "neck medal",
     thread: 0.004,
     color: "#1f4fa3",
     material: "composite",
-    hold: combine([180 / Math.PI, NECKLACE_SIDE]),
+    hold: (180 / Math.PI) * NECKLACE_SIDE,
   },
 } as const;
 
@@ -39,71 +42,87 @@ const LOOKS = {
  * across the neck.
  */
 export function createNecklaceArchetype(
-  params: AutoMovieArchetypeNecklace.IParams = {},
+  params: AutoMovieArchetypeNecklace.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeNecklace.Affordance,
-  AutoMovieArchetypeNecklace.Dimension
-> {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeNecklace.Dimension,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeNecklace.Affordance> {
+  const kind: AutoMovieArchetypeNecklace.Kind = params.kind ?? "chain";
+  const draw: IAutoMovieModelDraw<
+    NecklaceDimension,
     { kind: AutoMovieArchetypeNecklace.Kind }
-  >({
-    family: params.kind === "ribbon" ? "neckMedal" : "necklace",
-    units: NECKLACE_UNITS,
+  > = {
+    family: kind === "ribbon" ? "neckMedal" : "necklace",
+    units: {
+      ...NECKLACE_UNITS,
+      semiBreadth: "m",
+      semiDepth: "m",
+    },
     seed,
     fixed: params,
     choices: {
       kind: {
-        value: params.kind ?? "chain",
+        value: kind,
         options: {
           chain: { bands: NECKLACE_BANDS.chain },
           ribbon: { bands: NECKLACE_BANDS.ribbon },
         },
       },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  const { kind } = dimensions.value.choices;
-  const { length, breadth, disc, mass } = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeNecklace.Dimension, number>
-  >;
+    laws: {
+      semiBreadth: {
+        operator: "*",
+        left: 0.5,
+        right: { dimension: "breadth" },
+      },
+      semiDepth: {
+        type: "ellipse-complement",
+        perimeter: "length",
+        x: "semiBreadth",
+      },
+    },
+  };
+  if (kind !== "chain" && kind !== "ribbon")
+    return {
+      type: "model",
+      location: params.location,
+      id: params.id ?? String(kind),
+      name: String(kind),
+      draw,
+      parts: [],
+      physics: { mass: { dimension: "mass" }, material: "steel" },
+    };
   const { name, thread, color, material, hold } = LOOKS[kind];
-  const semiBreadth: number = combine([0.5, breadth]);
-  const semiDepth: number = AutoMovieCoreGeometry.ellipseSemiAxisRamanujan1(
-    length,
-    semiBreadth,
-  );
-  const radius: number = combine([0.5, disc]);
-  const aperture: number = combine([2, thread]);
-  const depth: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 2, powers: { semiDepth: 1 } }] },
-    { semiDepth },
-  );
+  const semiBreadth = { dimension: "semiBreadth" } as const;
+  const semiDepth = { dimension: "semiDepth" } as const;
+  const radius = {
+    operator: "*",
+    left: 0.5,
+    right: { dimension: "disc" },
+  } as const;
+  const aperture: number = 2 * thread;
   // The clear opening stays inside the thread on both sides.
-  const openingWidth: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [{ factor: 1, powers: { breadth: 1 } }, { factor: -2 * thread }],
-    },
-    { breadth },
-  );
-  const openingHeight: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [{ factor: 1, powers: { depth: 1 } }, { factor: -2 * thread }],
-    },
-    { depth },
-  );
+  const openingWidth = {
+    operator: "-",
+    left: { dimension: "breadth" },
+    right: 2 * thread,
+  } as const;
+  const openingHeight = {
+    operator: "-",
+    left: { operator: "*", left: 2, right: semiDepth },
+    right: 2 * thread,
+  } as const;
   /** A point of the loop, degrees round it from the back centre toward `+X`. */
   const round = (
     degrees: number,
   ): IAutoMovieModelAnchor & { part: string } => ({
     part: "loop",
-    station: { arc: 0, angle: combine([1, degrees], [-1, 90]) },
+    station: { arc: 0, angle: degrees - 90 },
   });
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? kind,
     name,
-    dimensions: dimensions.value,
+    draw,
     parts: [
       {
         id: "loop",
@@ -188,6 +207,10 @@ export function createNecklaceArchetype(
         aperture,
       },
     ],
-    physics: { mass, material, acoustic: "metal" },
-  });
+    physics: {
+      mass: { dimension: "mass" },
+      material,
+      acoustic: "metal",
+    },
+  };
 }

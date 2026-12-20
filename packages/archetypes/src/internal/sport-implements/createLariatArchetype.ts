@@ -1,27 +1,28 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeLariat } from "../../models/sport/equipment/AutoMovieArchetypeLariat";
-import { LARIAT_BANDS } from "./LARIAT_BANDS";
 import { LARIAT_UNITS } from "./LARIAT_UNITS";
 import { declareLariat } from "./declareLariat";
 
-/** Draw and compile a lariat laid open on the floor. */
+/** Declare a lariat laid open on the floor. */
 export function createLariatArchetype(
-  params: AutoMovieArchetypeLariat.IParams = {},
+  params: AutoMovieArchetypeLariat.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeLariat.Affordance,
   AutoMovieArchetypeLariat.Dimension
 > {
-  const dimensions =
-    AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeLariat.Dimension>({
+  return declareLariat({
       family: "lariat",
       units: LARIAT_UNITS,
       seed,
+      limits: {
+        length: { unit: "m", minimum: 0, open: "minimum", maximum: null, required: true, source: "Measure length in metres." },
+        diameter: { unit: "m", minimum: 0, open: "minimum", maximum: null, required: true, source: "Measure diameter in metres." },
+        loop: { unit: "m", minimum: 0, open: "minimum", maximum: null, required: true, source: "Measure loop in metres." },
+        spoke: { unit: "m", minimum: 0, open: "minimum", maximum: null, required: true, source: "Measure spoke in metres." },
+        mass: { unit: "kg", minimum: 0, open: "minimum", maximum: null, required: true, source: "Weigh the complete assembly in kilograms." },
+      },
       fixed: params,
-      bands: LARIAT_BANDS,
-    });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(declareLariat(dimensions.value, params.id));
+    }, params);
 }

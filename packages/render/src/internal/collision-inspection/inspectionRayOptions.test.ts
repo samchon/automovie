@@ -1,7 +1,7 @@
+import { AutoMovieGeometryMeshRayQueryOperations } from "@automovie/geometry";
 import type { IAutoMovieDetailedMeshRayHit } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreGeometry } from "@automovie/core";
 import * as THREE from "three";
 
 import type { IInspectionSurface } from "./IInspectionSurface";
@@ -23,7 +23,7 @@ function surface(side: THREE.Side, mirrored: boolean = false): IInspectionSurfac
     vertices: [0, 1, 2],
     materials: [material],
     mirrored,
-    caster: AutoMovieCoreGeometry.createMeshRayCaster({
+    caster: AutoMovieGeometryMeshRayQueryOperations.createMeshRayCaster({
       positions: POSITIONS,
       indices: [0, 1, 2],
       normals: null,
@@ -69,7 +69,7 @@ describe("inspectionRayOptions", (): void => {
       ...surface(THREE.FrontSide),
       // The second triangle repeats the first with reversed winding and a back-side material.
       positions,
-      caster: AutoMovieCoreGeometry.createMeshRayCaster({ positions, indices: null, normals: null, uvs: null, skin: null }),
+      caster: AutoMovieGeometryMeshRayQueryOperations.createMeshRayCaster({ positions, indices: null, normals: null, uvs: null, skin: null }),
       materials: [new THREE.MeshBasicMaterial(), new THREE.MeshBasicMaterial({ side: THREE.BackSide })],
     };
     // Reversed winding faces -z, so a ray toward -z meets its back, which the back-side material draws.

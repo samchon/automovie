@@ -1,6 +1,6 @@
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";
@@ -10,23 +10,33 @@ import { SHIELD_BOARD } from "./SHIELD_BOARD";
 import { SHIELD_BOSS } from "./SHIELD_BOSS";
 import { SHIELD_GRIP } from "./SHIELD_GRIP";
 
+type Dimension = AutoMovieArchetypeShield.Dimension;
+type Quantity =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
+
+const scaled = (
+  value: Quantity,
+  factor: number,
+): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
+  operator: "*",
+  left: value,
+  right: factor,
+});
+
 /**
  * A round board facing `+Z` with a boss on its front and a grip bar against its
  * back. A strapped shield holds the bar near its edge and adds a forearm loop
  * on the other side.
  */
 export function declareShield(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeShield.Dimension>,
   params: AutoMovieArchetypeShield.IParams,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeShield.Affordance,
-  AutoMovieArchetypeShield.Dimension
-> {
-  const { diameter, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeShield.Dimension, number>
-  >;
+  draw: IAutoMovieModelDraw<Dimension>,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeShield.Affordance, Dimension> {
   const strapped: boolean = params.kind === "strapped";
-  const radius: number = 0.5 * diameter;
+  const diameter: Quantity = { dimension: "diameter" };
+  const radius: Quantity = scaled(diameter, 0.5);
   const bar: number = SHIELD_GRIP / 2;
   const front = { part: "board", align: { y: "max" } } as const;
   const back = {
@@ -34,24 +44,27 @@ export function declareShield(
     align: { y: "min" },
     axes: "model",
   } as const;
-  const strap = { x: -0.19 * diameter, half: 0.095 * diameter } as const;
+  const strapX: Quantity = scaled(diameter, -0.19);
+  const strapHalf: Quantity = scaled(diameter, 0.095);
   const loops = [
-    { id: "strap-low", end: "min", y: -strap.half },
-    { id: "strap-high", end: "max", y: strap.half },
+    { id: "strap-low", end: "min", y: scaled(strapHalf, -1) },
+    { id: "strap-high", end: "max", y: strapHalf },
   ] as const;
   const facing = { out: { x: 0, y: 0, z: 1 } } as const;
   const grip = strapped
-    ? { x: 0.225 * diameter, along: { x: 0, y: 1, z: 0 } }
-    : { x: 0, along: { x: 1, y: 0, z: 0 } };
+    ? { x: scaled(diameter, 0.225), along: { x: 0, y: 1, z: 0 } }
+    : { x: 0 as Quantity, along: { x: 1, y: 0, z: 0 } };
   const behind = { x: 0, y: 0, z: -1 } as const;
   return {
-    id: params.id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? params.kind,
     name: {
       buckler: "buckler",
       round: "round shield",
       strapped: "strapped stage shield",
     }[params.kind],
-    dimensions,
+    draw,
     parts: [
       {
         id: "board",
@@ -78,19 +91,24 @@ export function declareShield(
               id: "forearm-strap",
               color: "#645579",
               shape: {
-                type: "cylinder",
+                type: "cylinder" as const,
                 radius: bar,
-                height: 2 * strap.half,
+                height: scaled(strapHalf, 2),
               },
-            } as const,
+            },
             ...loops.map(
-              (loop): IAutoMovieModelElement => ({
+              (
+                loop,
+              ): IAutoMovieModelDeclaration.INode<
+                IAutoMovieModelElement,
+                Dimension
+              > => ({
                 id: loop.id,
                 color: "#645579",
                 shape: {
                   type: "strut",
                   radius: bar,
-                  from: { ...back, offset: { x: strap.x, y: loop.y } },
+                  from: { ...back, offset: { x: strapX, y: loop.y } },
                   to: { part: "forearm-strap", align: { y: loop.end } },
                 },
               }),
@@ -117,7 +135,7 @@ export function declareShield(
             {
               parent: {
                 ...back,
-                offset: { x: strap.x, z: -3 * bar },
+                offset: { x: strapX, z: -3 * bar },
                 facing: { out: { x: 0, y: 1, z: 0 } },
               },
               child: { part: "forearm-strap" },
@@ -172,15 +190,15 @@ export function declareShield(
       ...(strapped
         ? [
             {
-              id: "forearm",
-              kind: "socket",
+              id: "forearm" as const,
+              kind: "socket" as const,
               at: {
                 part: "forearm-strap",
-                axes: "model",
+                axes: "model" as const,
                 offset: { z: bar },
                 facing: { out: behind },
               },
-            } as const,
+            },
             ...(
               [
                 { id: "rim-negative-x", side: -1 },
@@ -189,13 +207,16 @@ export function declareShield(
             ).map(
               (
                 mark,
-              ): IAutoMovieModelSite<AutoMovieArchetypeShield.Affordance> => ({
+              ): IAutoMovieModelDeclaration.INode<
+                IAutoMovieModelSite<AutoMovieArchetypeShield.Affordance>,
+                Dimension
+              > => ({
                 id: mark.id,
                 kind: "ledge",
                 at: {
                   part: "board",
                   axes: "model",
-                  offset: { x: mark.side * radius },
+                  offset: { x: scaled(radius, mark.side) },
                   facing: {
                     out: { x: mark.side, y: 0, z: 0 },
                     along: { x: 0, y: 1, z: 0 },
@@ -213,7 +234,7 @@ export function declareShield(
       },
     ],
     physics: {
-      mass,
+      mass: { dimension: "mass" },
       material: strapped ? "foam" : "composite",
       acoustic: strapped ? "soft" : "wood",
     },

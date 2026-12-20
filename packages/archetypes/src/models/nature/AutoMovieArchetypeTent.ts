@@ -1,6 +1,10 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { TENT_BANDS } from "../../internal/outdoor-structures/TENT_BANDS";
 import { TENT_SLAB } from "../../internal/outdoor-structures/TENT_SLAB";
 import { TENT_UNITS } from "../../internal/outdoor-structures/TENT_UNITS";
@@ -10,29 +14,16 @@ import { createTentArchetype } from "../../internal/outdoor-structures/createTen
 export namespace AutoMovieArchetypeTent {
   /**
    * A relief family tent: UNHCR's eco-design family tent, a ridge tent with a
-   * vestibule at each end. Not a backpacking or camping tent, whose doors no
-   * maker read gives.
+   * vestibule at each end.
    *
-   * It stands on the ground at the origin, its ridge along `Z`, `+Y` up: its
-   * side walls a box as wide and as long as the frame, as high as a side wall;
-   * its roof two slabs from the walls' tops up to the ridge at the centre
-   * height; a vestibule at each end of the frame's end width, as high as the
-   * outer door, reaching out to the centre base length. The slabs' thickness is
-   * a construction detail no act reads. `frontDoor` and `backDoor` are the
-   * outer doors at the vestibules' ends, `+Z` and `-Z`; `frontInnerDoor` and
-   * `backInnerDoor` the inner doors at the frame's ends, each an aperture at
-   * its read width and height. Its mass is the specification's packed weight.
-   * It stands pegged on soil, which no measured pair covers, so it carries no
-   * friction.
-   *
-   * @param params The kind and any dimension the author fixes.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Source location, kind and any dimension the author fixes.
+   * @param seed Draws within each free dimension's band.
+   * @returns The tent model declaration.
    */
   export function create(
     params: AutoMovieArchetypeTent.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeTent.Affordance,
     AutoMovieArchetypeTent.Dimension
   > {
@@ -52,11 +43,8 @@ export namespace AutoMovieArchetypeTent {
   export const SLAB: number = TENT_SLAB;
 
   /**
-   * The affordance ids:
-   *
-   * - `frontDoor`, `backDoor`: the outer doors at the vestibules' ends, `+Z` and
-   *   `-Z`.
-   * - `frontInnerDoor`, `backInnerDoor`: the inner doors at the frame's ends.
+   * The affordance ids: outer vestibule doors (`frontDoor`, `backDoor`) and
+   * inner frame doors (`frontInnerDoor`, `backInnerDoor`).
    */
   export type Affordance =
     | "frontDoor"
@@ -64,19 +52,7 @@ export namespace AutoMovieArchetypeTent {
     | "frontInnerDoor"
     | "backInnerDoor";
 
-  /**
-   * The free dimensions, metres unless stated:
-   *
-   * - `width`: the frame across, along `X`.
-   * - `ridge`: the frame's ridge length, along `Z`.
-   * - `centre`: the ridge's height.
-   * - `wall`: a side wall's height.
-   * - `base`: the centre base length, vestibules included.
-   * - `endWidth`: a vestibule's width.
-   * - `door`, `doorWidth`: an outer door's height and width.
-   * - `innerWidth`, `innerHeight`: an inner door's width and height.
-   * - `mass`: kilograms.
-   */
+  /** The free dimensions, metres unless stated (`mass` in kg). */
   export type Dimension =
     | "width"
     | "ridge"
@@ -91,15 +67,14 @@ export namespace AutoMovieArchetypeTent {
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieModelUnit>
-  > = TENT_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    TENT_UNITS;
 
-  /**
-   * The parameters: the kind, and any free dimension fixed to a value inside
-   * its band.
-   */
+  /** Source location, kind and any free dimension fixed inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** Where the production declares this model. */
+    location: IAutoMovieCompilerLocation;
+
     /** Which tent. */
     kind: Kind;
 

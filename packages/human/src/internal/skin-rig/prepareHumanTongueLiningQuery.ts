@@ -10,7 +10,7 @@ import type { IHumanTongueLiningQuery } from "./IHumanTongueLiningQuery";
  *
  * Executes the exact Bærentzen & Aanæs (2005) angle-weighted pseudonormal
  * signed distance, open-rim boundary classification and lowest-triangle
- * tie-breaking of `AutoMovieCoreGeometry.createSignedMeshQuery(..., { boundary: "open" })`
+ * tie-breaking of `AutoMovieGeometryMeshInspectionOperations.createSignedMeshQuery(..., { boundary: "open" })`
  * with zero `Array.from` copies or per-viseme BVH/topology rebuilds.
  *
  * References: J. A. Bærentzen and H. Aanæs, "Signed distance computation

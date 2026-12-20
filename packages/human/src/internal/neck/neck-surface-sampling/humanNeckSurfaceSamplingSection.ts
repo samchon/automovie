@@ -1,9 +1,9 @@
 import {
-  AutoMovieCoreLoftChain,
-  AutoMovieCoreLoftFrame,
-  AutoMovieCoreLoftParameter,
-  AutoMovieCoreSolidVector,
-} from "@automovie/core";
+  AutoMovieGeometryLoftChain,
+  AutoMovieGeometryLoftFrame,
+  AutoMovieGeometryLoftParameter,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -23,8 +23,8 @@ export function humanNeckSurfaceSamplingSection(
   requestedHeight: number,
   phases: readonly number[],
   scale: number,
-  placement: ReturnType<typeof AutoMovieCoreLoftChain.placement> =
-    AutoMovieCoreLoftChain.placement(chain, station),
+  placement: ReturnType<typeof AutoMovieGeometryLoftChain.placement> =
+    AutoMovieGeometryLoftChain.placement(chain, station),
 ): IAutoMovieResult<IAutoMovieHumanNeckSurface.ISection, IAutoMovieGeometryError, null> {
   if (!placement.success) return placement;
   const { frame, axis }: typeof placement.value = placement.value;
@@ -32,8 +32,8 @@ export function humanNeckSurfaceSamplingSection(
   const unique: number[] = [
     ...new Set([...phases, ...HUMAN_NECK_SURFACE_SAMPLING_PHASES]),
   ];
-  const sampled: ReturnType<typeof AutoMovieCoreLoftChain.ring> =
-    AutoMovieCoreLoftChain.ring(chain, station, unique);
+  const sampled: ReturnType<typeof AutoMovieGeometryLoftChain.ring> =
+    AutoMovieGeometryLoftChain.ring(chain, station, unique);
   const warnings: IAutoMovieGeometryError[] = [
     ...(placement.warnings ?? []),
     ...(sampled.warnings ?? []),
@@ -69,20 +69,20 @@ export function humanNeckSurfaceSamplingSection(
     chain: chain.name,
     stationMm: station,
     requestedHeight: requestedHeight * scale,
-    centre: AutoMovieCoreSolidVector.scale(axis, scale),
+    centre: AutoMovieGeometrySolidVector.scale(axis, scale),
     frame: {
-      origin: AutoMovieCoreSolidVector.scale(frame.origin, scale),
+      origin: AutoMovieGeometrySolidVector.scale(frame.origin, scale),
       u: [...frame.u],
       v: [...frame.v],
     },
     points: points.map((point: AutoMovieVector3Tuple): AutoMovieVector3Tuple =>
-      AutoMovieCoreSolidVector.scale(point, scale),
+      AutoMovieGeometrySolidVector.scale(point, scale),
     ),
     sourcePhases: [...phases],
-    displayCoordinates: AutoMovieCoreLoftParameter.phases(
+    displayCoordinates: AutoMovieGeometryLoftParameter.phases(
       "arclength",
       points.map((point: AutoMovieVector3Tuple): [number, number] =>
-        AutoMovieCoreLoftFrame.local(frame, point),
+        AutoMovieGeometryLoftFrame.local(frame, point),
       ),
     ),
     circumference: circumference * scale,

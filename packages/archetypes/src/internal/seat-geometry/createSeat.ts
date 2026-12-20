@@ -1,28 +1,22 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDraw,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
   IAutoMovieModelElement,
   IAutoMovieModelFragment,
   IAutoMovieModelOption,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
 import { CREATE_SEAT_UNITS } from "./CREATE_SEAT_UNITS";
 import { SEAT_BANDS } from "./SEAT_BANDS";
 
 type Kind = AutoMovieArchetypeSeat.Kind;
 type Dimension = AutoMovieArchetypeSeat.Dimension;
-type Site = IAutoMovieModelSite<AutoMovieArchetypeSeat.Affordance>;
-
-interface IChoices {
-  kind: Kind;
-  places: "1" | "2" | "3" | "4";
-}
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
+type Site = Node<IAutoMovieModelSite<AutoMovieArchetypeSeat.Affordance>>;
 
 /** The readable name of each kind. */
 const NAMES: Readonly<Record<Kind, string>> = {
@@ -76,19 +70,17 @@ const ARMS = [
 export function createSeat(
   params: AutoMovieArchetypeSeat.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeSeat.Affordance,
   Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(drawSeat(params, seed));
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(declareSeat(dimensions.value, params));
+  return declareSeat(drawSeat(params, seed), params);
 }
 
 function drawSeat(
   params: AutoMovieArchetypeSeat.IParams,
   seed: number | undefined,
-): IAutoMovieModelDraw<Dimension, IChoices> {
+): IAutoMovieModelDraw<Dimension> {
   const single = (kind: Kind): IAutoMovieModelOption<Dimension> => ({
     bands: SEAT_BANDS[kind],
     choices: {
@@ -104,11 +96,12 @@ function drawSeat(
       },
     },
   });
-  const draw: IAutoMovieModelDraw<Dimension, Pick<IChoices, "kind">> = {
+  const { seatHeight, seatWidth, seatDepth, armHeight, backHeight, footrestDrop, mass } = params;
+  return {
     family: "seat",
     units: CREATE_SEAT_UNITS,
-    seed,
-    fixed: params,
+    ...(seed === undefined ? {} : { seed }),
+    fixed: { seatHeight, seatWidth, seatDepth, armHeight, backHeight, footrestDrop, mass },
     choices: {
       kind: {
         value: params.kind,
@@ -125,55 +118,43 @@ function drawSeat(
       },
     },
   };
-  return draw as IAutoMovieModelDraw<Dimension, IChoices>;
 }
 
 function declareSeat(
-  dimensions: IAutoMovieModelDimensions<Dimension, IChoices>,
+  draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeSeat.IParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeSeat.Affordance, Dimension> {
-  const kind: Kind = dimensions.choices.kind;
-  const places: number = Number(dimensions.choices.places);
-  const { values } = dimensions;
-  const height: number = values.seatHeight!;
-  const round: boolean = kind === "stool" || kind === "barStool";
-  const soft: boolean = kind === "sofa" || kind === "armchair";
-  const office: boolean = kind === "office";
-  const law = (
-    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
-    read: Parameters<typeof AutoMovieCoreModelCompiler.derive>[1],
-  ): number => AutoMovieCoreModelCompiler.derive({ terms }, read);
-  const scaled = (factor: number, name: string, value: number): number =>
-    law([{ factor, powers: { [name]: 1 } }], { [name]: value });
-  const width: number = scaled(places, "seatWidth", values.seatWidth!);
-  const depth: number = round ? width : values.seatDepth!;
-  const back: number | undefined = values.backHeight;
-  const arm: number | undefined = values.armHeight;
-  const arms = arm === undefined ? [] : ARMS;
+  const { kind } = params;
+  const shared = kind === "bench" || kind === "backlessBench" || kind === "sofa";
+  const places = params.places ?? (shared ? 2 : 1);
+  const height = { dimension: "seatHeight" } as const;
+  const round = kind === "stool" || kind === "barStool";
+  const soft = kind === "sofa" || kind === "armchair";
+  const office = kind === "office";
+  const scaled = (left: number, right: Value): Value => ({ operator: "*", left, right });
+  const width = scaled(places, { dimension: "seatWidth" });
+  const depth: Value = round ? width : { dimension: "seatDepth" };
+  const back: Value | undefined = round || kind === "backlessBench" ? undefined : { dimension: "backHeight" };
+  const arm = { dimension: "armHeight" } as const;
+  const arms = office || soft ? ARMS : [];
   const legs = office || kind === "sofa" ? [] : LEGS;
-  const inset = (name: string, value: number): number =>
-    law(
-      [
-        { factor: 0.5, powers: { [name]: 1 } },
-        { factor: -LEG * (round ? 3 : 1) },
-      ],
-      { [name]: value },
-    );
-  const x: number = inset("width", width);
-  const z: number = inset("depth", depth);
-  const right = legs.length ? scaled(-1, "x", x) : x;
-  const rear = legs.length ? scaled(-1, "z", z) : z;
-  const half: number = scaled(0.5, "width", width);
-  const armDepth: number = scaled(0.7, "depth", depth);
-  const armBack: number = scaled(-0.15, "depth", depth);
-  const drop: number | undefined =
-    values.footrestDrop === undefined
-      ? undefined
-      : scaled(-1, "footrestDrop", values.footrestDrop);
+  const inset = (value: Value): Value => ({
+    operator: "-", left: scaled(0.5, value), right: LEG * (round ? 3 : 1),
+  });
+  const x = inset(width);
+  const z = inset(depth);
+  const right = scaled(-1, x);
+  const rear = scaled(-1, z);
+  const half = scaled(0.5, width);
+  const armDepth = scaled(0.7, depth);
+  const armBack = scaled(-0.15, depth);
+  const drop = scaled(-1, { dimension: "footrestDrop" });
   return {
-    id: params.id,
+    type: "model",
+    id: params.id ?? "seat",
+    location: params.location,
     name: NAMES[kind],
-    dimensions,
+    draw,
     parts: [
       {
         id: "seat",
@@ -190,10 +171,7 @@ function declareSeat(
               shape: {
                 type: "box",
                 width,
-                height: law(
-                  [{ factor: 1, powers: { height: 1 } }, { factor: -SLAB }],
-                  { height },
-                ),
+                height: { operator: "-", left: height, right: SLAB },
                 depth,
               },
               color: CLOTH,
@@ -202,7 +180,7 @@ function declareSeat(
           ]
         : []),
       ...legs.map(
-        ([id, sx, sz]): IAutoMovieModelElement => ({
+        ([id, sx, sz]): Node<IAutoMovieModelElement> => ({
           id,
           shape: {
             type: "strut",
@@ -227,12 +205,12 @@ function declareSeat(
                 from: {
                   part: "seat",
                   align: { y: "max" },
-                  offset: { x: right, y: drop!, z },
+                  offset: { x: right, y: drop, z },
                 },
                 to: {
                   part: "seat",
                   align: { y: "max" },
-                  offset: { x, y: drop!, z },
+                  offset: { x, y: drop, z },
                 },
               },
               color: METAL,
@@ -248,7 +226,7 @@ function declareSeat(
               color: soft ? CLOTH : WOOD,
             } as const,
           ]),
-      ...arms.flatMap(([side, sign, edge]): IAutoMovieModelElement[] => [
+      ...arms.flatMap(([side, sign, edge]): Node<IAutoMovieModelElement>[] => [
         {
           id: `arm-${side}`,
           shape: {
@@ -256,13 +234,7 @@ function declareSeat(
             width: ARM,
             height: office
               ? PANEL
-              : law(
-                  [
-                    { factor: 1, powers: { height: 1 } },
-                    { factor: 1, powers: { arm: 1 } },
-                  ],
-                  { height, arm: arm! },
-                ),
+              : { operator: "+", left: height, right: arm },
             depth: armDepth,
           },
           color: office ? METAL : CLOTH,
@@ -310,11 +282,11 @@ function declareSeat(
             } as const,
           ]),
       ...arms.map(
-        ([side, , edge, inner]): IAutoMovieModelConnection => ({
+        ([side, , edge, inner]): Node<IAutoMovieModelConnection> => ({
           parent: {
             part: "seat",
             align: { x: edge, y: "max" },
-            offset: { y: arm!, z: armBack },
+            offset: { y: arm, z: armBack },
           },
           child: { part: `arm-${side}`, align: { x: inner, y: "max" } },
         }),
@@ -333,7 +305,7 @@ function declareSeat(
           ? { footrests: { left: "leftFootrest", right: "rightFootrest" } }
           : {}),
       },
-      ...(kind === "barStool" ? declareFootrests(x, drop!, z) : []),
+      ...(kind === "barStool" ? declareFootrests(x, drop, z) : []),
       ...(back === undefined ? [] : declareBack(width, back)),
       ...arms.map(
         ([side]): Site => ({
@@ -385,7 +357,7 @@ function declareSeat(
           ],
         }),
     physics: {
-      mass: scaled(places, "mass", values.mass!),
+      mass: scaled(places, { dimension: "mass" }),
       material: "composite",
       acoustic: soft ? "soft" : office ? "plastic" : "wood",
       ...(params.fractureEnergy === undefined
@@ -432,12 +404,8 @@ function declareOfficeBase(): readonly IAutoMovieModelElement[] {
  * The bar a bar stool's feet rest on, `drop` from the seat's top, and each
  * foot's half of it.
  */
-function declareFootrests(x: number, drop: number, z: number): readonly Site[] {
-  const scaled = (factor: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor, powers: { x: 1 } }] },
-      { x },
-    );
+function declareFootrests(x: Value, drop: Value, z: Value): readonly Site[] {
+  const scaled = (factor: number): Value => ({ operator: "*", left: factor, right: x });
   return (
     [
       ["footrest", 0, scaled(2)],
@@ -459,7 +427,7 @@ function declareFootrests(x: number, drop: number, z: number): readonly Site[] {
 }
 
 /** The back is leaned on from the front and gripped along its top. */
-function declareBack(width: number, back: number): readonly Site[] {
+function declareBack(width: Value, back: Value): readonly Site[] {
   return [
     {
       id: "back",

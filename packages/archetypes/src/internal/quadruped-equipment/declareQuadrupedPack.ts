@@ -1,4 +1,3 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelElement } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
@@ -49,15 +48,7 @@ export function declareQuadrupedPack(
       }) as const;
     const hung = declareQuadrupedHook(`pack-${side}-hook`, id, hook, rail, {
       // Against the pad's outer face.
-      x: AutoMovieCoreModelCompiler.derive(
-        {
-          terms: [
-            { factor: 0.5 * sign, powers: { thickness: 1 } },
-            { factor: sign, powers: { bar: 1 } },
-          ],
-        },
-        { thickness, bar: hook.radius },
-      ),
+      x: sign * (thickness / 2 + hook.radius),
     });
     return {
       parts: [

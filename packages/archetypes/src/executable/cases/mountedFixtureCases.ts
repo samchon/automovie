@@ -1,3 +1,7 @@
+import { MIRROR_INPUTS } from "./internal/MIRROR_INPUTS";
+import { MOUNTED_FIXTURE_INPUTS } from "./internal/MOUNTED_FIXTURE_INPUTS";
+import { PLAYGROUND_INPUTS } from "./internal/PLAYGROUND_INPUTS";
+import { SWING_INPUTS } from "./internal/SWING_INPUTS";
 import { AutoMovieArchetypeBar } from "../../models/architecture/structure/AutoMovieArchetypeBar";
 import { AutoMovieArchetypeBellFrame } from "../../models/architecture/structure/AutoMovieArchetypeBellFrame";
 import { AutoMovieArchetypeBin } from "../../models/architecture/structure/AutoMovieArchetypeBin";
@@ -8,7 +12,6 @@ import { AutoMovieArchetypeMirror } from "../../models/architecture/interior/Aut
 import { AutoMovieArchetypeRoundabout } from "../../models/architecture/structure/AutoMovieArchetypeRoundabout";
 import { AutoMovieArchetypeSeesaw } from "../../models/architecture/structure/AutoMovieArchetypeSeesaw";
 import { AutoMovieArchetypeSwing } from "../../models/architecture/structure/AutoMovieArchetypeSwing";
-import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { placedAt } from "./internal/placedAt";
@@ -20,42 +23,21 @@ const INCH: number = 0.0254;
 const MM: number = 1e-3;
 
 /** The seesaw's beam, taken from a 3 m seesaw. */
-function beam(): AutoMovieArchetype.IAdmission<AutoMovieArchetype> {
-  const seesaw = AutoMovieArchetypeSeesaw.create({ length: 3 });
-  return seesaw.success
-    ? { success: true, value: AutoMovieArchetypeSeesaw.beam(seesaw.value) }
-    : seesaw;
+function beam() {
+  return AutoMovieArchetypeSeesaw.beam({ location: { file: "src/executable/cases/mountedFixtureCases.ts", line: 25, column: 10 },  ...PLAYGROUND_INPUTS.seesaw });
 }
 
 /** The swing's seat, taken from a swing of these dimensions. */
-function seat(): AutoMovieArchetype.IAdmission<AutoMovieArchetype> {
-  const swing = AutoMovieArchetypeSwing.create({
-    pivot: 2.4,
-    clearance: 0.4,
-    seatWidth: 0.45,
-    seatDepth: 0.17,
-    grip: 0.6,
-  });
-  return swing.success
-    ? { success: true, value: AutoMovieArchetypeSwing.seat(swing.value) }
-    : swing;
+function seat() {
+  return AutoMovieArchetypeSwing.seat({ location: { file: "src/executable/cases/mountedFixtureCases.ts", line: 33, column: 10 },  ...SWING_INPUTS });
 }
 
 /**
  * The roundabout's disc, taken from a 1.5 m radius roundabout whose platform
  * stands 0.2 m high, the top of the band the disc is declared for.
  */
-function disc(): AutoMovieArchetype.IAdmission<AutoMovieArchetype> {
-  const roundabout = AutoMovieArchetypeRoundabout.create({
-    radius: 1.5,
-    height: 0.2,
-  });
-  return roundabout.success
-    ? {
-        success: true,
-        value: AutoMovieArchetypeRoundabout.disc(roundabout.value),
-      }
-    : roundabout;
+function disc() {
+  return AutoMovieArchetypeRoundabout.disc({ location: { file: "src/executable/cases/mountedFixtureCases.ts", line: 38, column: 10 },  ...PLAYGROUND_INPUTS.roundabout });
 }
 
 /** The directions a site's axis makes with the model's, in degrees. */
@@ -369,7 +351,16 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
   "bar-high": {
     // FIG Apparatus Norms: upper edge 280 cm, a 2.8 cm bar 240 cm between the
     // attachments.
-    create: () => AutoMovieArchetypeBar.create({ kind: "high", height: 2.8 }),
+    create: () =>
+      AutoMovieArchetypeBar.create({
+        location: {
+          file: "src/executable/cases/mountedFixtureCases.ts",
+          line: 334,
+          column: 7,
+        },
+        ...MOUNTED_FIXTURE_INPUTS.bar.high,
+        height: 2.8,
+      }),
     promises: [
       ...placedAt("bar", { y: 2.8 - 0.014 }),
       {
@@ -396,7 +387,12 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         create: () =>
           AutoMovieArchetypeBar.create({
-            kind: "grab",
+            location: {
+              file: "src/executable/cases/mountedFixtureCases.ts",
+              line: 361,
+              column: 11,
+            },
+            ...MOUNTED_FIXTURE_INPUTS.bar.grab,
             wall,
             diameter: 0.04,
             height: 0.9,
@@ -438,7 +434,15 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
     // SULO 240 litre: bin depth 660 mm, total depth 730 mm, bin height 990 mm,
     // handle 400 mm, 12.5 kg; the lid hinges at the back edge of its 1060 mm top.
     create: () =>
-      AutoMovieArchetypeBin.create({ kind: "wheelieBin", model: "240L" }),
+      AutoMovieArchetypeBin.create({
+        location: {
+          file: "src/executable/cases/mountedFixtureCases.ts",
+          line: 405,
+          column: 7,
+        },
+        kind: "wheelieBin",
+        model: "240L",
+      }),
     promises: [
       ...placedAt("handle", { x: 0, y: 0.99, z: 0.33 - 0.73 }),
       {
@@ -456,7 +460,16 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "bin-dumpster-2yd": {
     // Wastequip 2 yd: the lid hinges at the mean of the front and back heights.
-    create: () => AutoMovieArchetypeBin.create({ kind: "dumpster", model: "2yd" }),
+    create: () =>
+      AutoMovieArchetypeBin.create({
+        location: {
+          file: "src/executable/cases/mountedFixtureCases.ts",
+          line: 423,
+          column: 7,
+        },
+        kind: "dumpster",
+        model: "2yd",
+      }),
     promises: [
       ...placedAt("lid", {
         x: 0,
@@ -476,7 +489,18 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "board-whiteboard": {
-    create: () => AutoMovieArchetypeBoard.create({ kind: "whiteboard" }, 3),
+    create: () =>
+      AutoMovieArchetypeBoard.create(
+        {
+          location: {
+            file: "src/executable/cases/mountedFixtureCases.ts",
+            line: 444,
+            column: 7,
+          },
+          ...MOUNTED_FIXTURE_INPUTS.board.whiteboard,
+        },
+        3,
+      ),
     promises: [
       {
         name: "a whiteboard's base hangs at 915 mm",
@@ -503,7 +527,18 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "board-blackboard": {
-    create: () => AutoMovieArchetypeBoard.create({ kind: "blackboard" }, 3),
+    create: () =>
+      AutoMovieArchetypeBoard.create(
+        {
+          location: {
+            file: "src/executable/cases/mountedFixtureCases.ts",
+            line: 472,
+            column: 7,
+          },
+          ...MOUNTED_FIXTURE_INPUTS.board.blackboard,
+        },
+        3,
+      ),
     promises: [
       {
         name: "a blackboard's base stands on the floor line",
@@ -522,7 +557,16 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
     // DIN 6337 80 mm lever: hub b 14.5 mm along the bore, ball d5 20 mm, 53 g,
     // its ball its length l1 from the hub, risen 20 degrees off the panel.
     create: () =>
-      AutoMovieArchetypeControl.create({ kind: "lever", lever: "80", height: 1 }),
+      AutoMovieArchetypeControl.create({
+        location: {
+          file: "src/executable/cases/mountedFixtureCases.ts",
+          line: 491,
+          column: 7,
+        },
+        kind: "lever",
+        lever: "80",
+        height: 1,
+      }),
     promises: [
       ...placedAt("knob", {
         x: 0,
@@ -540,7 +584,16 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "control-selector-dial": {
     // Harmony XB4 selector head: 27 mm proud, 45 degrees each way, 40 g.
-    create: () => AutoMovieArchetypeControl.create({ kind: "dial", height: 1 }),
+    create: () =>
+      AutoMovieArchetypeControl.create({
+        location: {
+          file: "src/executable/cases/mountedFixtureCases.ts",
+          line: 509,
+          column: 7,
+        },
+        kind: "dial",
+        height: 1,
+      }),
     promises: [
       ...placedAt("dial", { x: 0, y: 1, z: 0.027 }),
       {
@@ -557,7 +610,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "mirror-wall": {
-    create: () => AutoMovieArchetypeMirror.create({ kind: "wall" }, 3),
+    create: () => AutoMovieArchetypeMirror.create(MIRROR_INPUTS.wall, 3),
     promises: [
       {
         name: "the glass's bottom edge hangs at the ADA's 40 in",
@@ -572,8 +625,32 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: {
           read: { type: "dimension", id: "height" },
           times: 0.5,
-          plus: 40 * INCH,
+          plus: (40 - 0.75) * INCH,
         },
+        within: MM,
+      },
+      {
+        name: "the frame spans the catalogue width",
+        read: { type: "extent", along: "x" },
+        equals: { read: { type: "dimension", id: "width" } },
+        within: MM,
+      },
+      {
+        name: "the frame spans the catalogue height",
+        read: { type: "extent", along: "y" },
+        equals: { read: { type: "dimension", id: "height" } },
+        within: MM,
+      },
+      {
+        name: "the reflecting surface excludes both side rails",
+        read: { type: "size", site: "face", of: "width" },
+        equals: { read: { type: "dimension", id: "width" }, plus: -1.5 * INCH },
+        within: MM,
+      },
+      {
+        name: "the reflecting surface excludes both end rails",
+        read: { type: "size", site: "face", of: "depth" },
+        equals: { read: { type: "dimension", id: "height" }, plus: -1.5 * INCH },
         within: MM,
       },
       {
@@ -591,7 +668,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "mirror-cheval": {
     // IKEA IKORNNES: 52 by 167 by 52 cm.
-    create: () => AutoMovieArchetypeMirror.create({ kind: "cheval" }, 3),
+    create: () => AutoMovieArchetypeMirror.create(MIRROR_INPUTS.cheval, 3),
     promises: (["x", "y", "z"] as const).map(
       (axis, k): IArchetypePromise => ({
         name: `the cheval mirror is ${[0.52, 1.67, 0.52][k]} m along ${axis}`,
@@ -602,7 +679,18 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
     ),
   },
   "bell-frame": {
-    create: () => AutoMovieArchetypeBellFrame.create({}, 71),
+    create: () =>
+      AutoMovieArchetypeBellFrame.create(
+        {
+          location: {
+            file: "src/executable/cases/mountedFixtureCases.ts",
+            line: 599,
+            column: 7,
+          },
+          ...MOUNTED_FIXTURE_INPUTS.bellFrame,
+        },
+        71,
+      ),
     promises: [
       {
         name: "the front step lies on the plinth's top",
@@ -715,7 +803,18 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "loading-tower": {
-    create: () => AutoMovieArchetypeLoadingTower.create({}, 3),
+    create: () =>
+      AutoMovieArchetypeLoadingTower.create(
+        {
+          location: {
+            file: "src/executable/cases/mountedFixtureCases.ts",
+            line: 721,
+            column: 7,
+          },
+          ...MOUNTED_FIXTURE_INPUTS.loadingTower,
+        },
+        3,
+      ),
     promises: [
       ...onSlab("boarding", "boarding"),
       ...onSlab("platform", "platform"),

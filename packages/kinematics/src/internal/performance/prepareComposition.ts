@@ -1,0 +1,322 @@
+import type {
+  IAutoMovieBodyMeasure,
+  IAutoMovieCompilerQueryContext as Context,
+  IAutoMovieCompilerRegistry as Registry,
+  IAutoMovieMotionCompose,
+  IAutoMovieMotionHumanInput,
+  IAutoMovieMotionHumanOutput,
+  IAutoMovieMotionHumanPhases as Phases,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionOccurrence,
+  IAutoMovieResult,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
+import type { prepareAgreement } from "../agreed-timing/prepareAgreement";
+import type { IHumanAction } from "../human-action/IHumanAction";
+import { prepareForceClock } from "../human-force/prepareForceClock";
+import { interceptRequest } from "../human-intercept/interceptRequest";
+import { interceptClock } from "../human-intercept/interceptClock";
+import { expandCycle } from "../human-cycles/expandCycle";
+import { prepareTravelClock } from "../human-travel/prepareTravelClock";
+import { prepareClimbClock } from "../human-step-climb/prepareClimbClock";
+import type { IClimbClock } from "../human-step-climb/IClimbClock";
+import type { IStanceClock } from "../human-stance/IStanceClock";
+import { prepareStanceClock } from "../human-stance/prepareStanceClock";
+import { stanceEntry } from "../human-stance/stanceEntry";
+import { mergeOperationClock } from "./mergeOperationClock";
+import { mergeShuffleClock } from "./mergeShuffleClock";
+import { prepareStepClock } from "../human-step-over/prepareStepClock";
+import { prepareAerialClock } from "../human-aerial/prepareAerialClock";
+import type { IAerialClock } from "../human-aerial/IAerialClock";
+import type { IStepClock } from "../human-step-over/IStepClock";
+import type { ITravelClock } from "../human-travel/ITravelClock";
+import type { IHumanSelection } from "../human-selection/IHumanSelection";
+import { selectHumanBinding } from "../human-selection/selectHumanBinding";
+import { selectHumanPart } from "../human-selection/selectHumanPart";
+import { humanParts } from "../human-action/humanParts";
+import { motionFailure } from "../motion/motionFailure";
+import type { IPhasePlan } from "../phase-clock/IPhasePlan";
+import type { IPerformanceCall } from "./IPerformanceCall";
+import type { IPhaseRequest } from "./IPhaseRequest";
+import { phaseSizes } from "./phaseSizes";
+import type { registerPhaseClock } from "./registerPhaseClock";
+
+/** Resolve the timing inputs before preparing the entered pose and its layers. */
+export function prepareComposition(
+  context: Context,
+  clock: ReturnType<typeof registerPhaseClock>,
+  command: Context.IData<IAutoMovieMotionCompose>,
+  input: Context.IData<IAutoMovieMotionHumanInput>,
+  occurrence: IAutoMovieMotionOccurrence,
+  request: Omit<IPhaseRequest, "sequence">,
+  placed: boolean = false,
+  entry?: () => IAutoMovieRigidTransform | undefined,
+  shared?: { previousAerial?: IAerialClock; call: IPerformanceCall; agree: ReturnType<typeof prepareAgreement> },
+  selection?: IHumanSelection,
+): IAutoMovieResult<{ readonly step?: IStepClock;
+  readonly aerial?: IAerialClock;
+  readonly force?: IHumanAction["force"];
+  readonly intercept?: IHumanAction["intercept"];
+  readonly climb?: IClimbClock;
+  readonly stanceDefaults?: IStanceClock["defaults"];
+  readonly travel?: ITravelClock; readonly travelOffset?: number; readonly parts: readonly IHumanAction.Part[]; readonly clock: IPhasePlan; readonly output: IAutoMovieMotionHumanOutput },
+  Registry.IRelative<string>, null> {
+  const { timing, base, policy } = command.law;
+  if (selection && input.binding) {
+    const chosen = selectHumanBinding(input.binding, selection);
+    if (!chosen.success) return chosen;
+    if (chosen.value !== input.binding) input = { ...input, binding: chosen.value };
+  }
+  const { binding } = input;
+  const sequence: Context.IData<Phases.ISequence<string, string>> | undefined = timing.type === "sequence"
+    ? timing.props : timing.type === "input" ? binding?.timing
+    : timing.type === "agreed" ? timing.roles[timing.role]?.props : undefined;
+  if (!sequence) return motionFailure("motion.phase", "service", timing.type,
+    "the prepared timing source", "The requested clock has no bound sequence.");
+  const lengths: Readonly<Partial<Record<string, number>>> | undefined =
+    binding?.lengths;
+  const bound = humanParts(command.law, binding);
+  if (!bound.success) return bound;
+  const parts: IHumanAction.Part[] = [];
+  const branches = new Map<IHumanAction.Part, IHumanAction.Part | undefined>();
+  for (const [index, part] of bound.value.entries()) {
+    if (selection && (part.type === "sided" || part.type === "freeHand" || part.type === "holdsProp")) {
+      const chosen = selectHumanPart(part, selection);
+      if (!chosen.success) return { ...chosen, errors: chosen.errors.map((error) => ({
+        ...error, segments: ["parts", index, ...error.segments],
+      })) };
+      branches.set(part, chosen.value);
+      if (chosen.value) parts.push(chosen.value);
+    } else parts.push(part);
+  }
+  const route = parts.find((item) => item.type === "travel");
+  let travel: ITravelClock | undefined;
+  if (route) {
+    const frame = entry?.();
+    if (!frame) return motionFailure("motion.travel", "reference", input.performer,
+      "a resolved entry placement", "The route has no placed origin.");
+    const planned = prepareTravelClock({ entry: frame, part: route });
+    if (!planned.success) return planned;
+    travel = planned.value;
+  }
+  const facts = shared?.call.facts;
+  const receiving = parts.find((item) => item.type === "intercept");
+  let intercept: IHumanAction["intercept"];
+  if (receiving) {
+    const selected = shared && interceptRequest(shared.call, request.start);
+    if (selected && !selected.success) return selected;
+    if (!selected?.value)
+      return motionFailure("motion.intercept", "service", input.performer, "a placed catch and timed give",
+        "The receiving hands need a named release and an approach clock.");
+    const { against, prop } = receiving.props;
+    const matches = facts?.releases?.filter(({ event, action }) =>
+      action === against.action && event.actor === against.performer && event.object === prop);
+    if (matches?.length !== 1)
+      return motionFailure("motion.intercept", "reference", prop, "a unique preceding release",
+        "The receiver has no independent launch for this prop.", ["against"]);
+    const { event, launch } = matches[0]!;
+    const duration = interceptClock(event, launch, selected.value);
+    if (!duration.success) return duration;
+    intercept = { ...selected.value, occurrence, release: matches[0]!, clock: duration.value };
+  }
+  const measure = (name: keyof IAutoMovieBodyMeasure) =>
+    facts?.measures.find((item) => item.actor === input.performer && item.name === name)?.value;
+  const station = (id: string, site?: string) =>
+    facts?.stations.find((item) => item.id === id && item.site === site)?.frame;
+  const stairs = parts.find((item) => item.type === "stepClimb");
+  const shuffle = parts.find((item) => item.type === "stepShuffle");
+  const answer = parts.find((item) => item.type === "answerForce");
+  const transition = parts.find((item) => item.type === "stanceSupport");
+  const stepOver = parts.find((item) => item.type === "stepOver");
+  const push = parts.find((item) => item.type === "flightTakeoff");
+  const flight = parts.find((item) => item.type === "flight" || item.type === "flightFall");
+  const airborne = push || flight || parts.some((item) => item.type === "flightLand");
+  if (answer && intercept)
+    return motionFailure("motion.phase", "conflict", input.performer, "one response clock",
+      "The catch and force response both set the recovery instants.");
+  if (Number(!!airborne) + parts.filter((item) => item.type === "travel" || item.type === "stepOver" ||
+      item.type === "stepClimb" || item.type === "stepShuffle" || item.type === "answerForce" ||
+      item.type === "stanceSupport").length > 1)
+    return motionFailure("motion.action", "conflict", input.performer, "one root trajectory",
+      "The composition requests more than one independent root motion.");
+  let climb: IClimbClock | undefined;
+  let stance: IStanceClock | undefined;
+  if (stairs) {
+    const frame = entry?.();
+    if (!frame) return motionFailure("motion.stepClimb", "reference", input.performer,
+      "a standing entry placement", "The stairs have no measured origin.");
+    const planned = prepareClimbClock({ part: stairs, entry: frame, measure });
+    if (!planned.success) return planned;
+    climb = planned.value;
+  }
+  if (transition) {
+    if (!selection) return motionFailure("motion.stanceSupport", "reference", input.performer,
+      "the entered supports", "The stance has no placed predecessor.");
+    const incoming = stanceEntry(selection.previous, input.performer, request.start);
+    const planned = prepareStanceClock(transition, incoming, request.start, context);
+    if (!planned.success) return planned;
+    stance = planned.value;
+    parts[parts.indexOf(transition)] = stance.support;
+  }
+  // A free response determines the sequence. A fixed recovery instead has to
+  // fit the measured disturbance and recovery boundaries of that sequence.
+  let force: IHumanAction["force"];
+  const needsTiming: boolean = !!(answer || stepOver) && sequence.phases.some(({ length, name }) =>
+    typeof length !== "number" && length.type === "operation" &&
+    (!lengths || !Object.hasOwn(lengths, name) || lengths[name] === undefined));
+  if (answer && needsTiming) {
+    const response = prepareForceClock(answer, facts, input.performer, entry?.(), request.start);
+    if (!response.success) return response;
+    force = response.value;
+  }
+  let operation: Parameters<typeof mergeOperationClock>[1] | undefined = climb ?? stance ?? force ?? (intercept && {
+    seconds: intercept.clock.approach + intercept.give,
+    anchors: { caught: intercept.clock.approach, secured: intercept.clock.approach + intercept.give },
+    events: [
+      { name: "caught", filmSecond: intercept.clock.approach },
+      { name: "secured", filmSecond: intercept.clock.approach + intercept.give },
+    ],
+  });
+  let step: IStepClock | undefined;
+  let aerial: IAerialClock | undefined;
+  if (stepOver) {
+    const frame = entry?.();
+    const { obstacle } = stepOver.props;
+    const edge = station(obstacle, "edge"), top = station(obstacle, "top");
+    const hipHeight = measure("hipHeight"), heel = measure("heel"), footLength = measure("footLength");
+    const thigh = measure("thigh"), shank = measure("shank");
+    if (!frame || !edge || !top || hipHeight === undefined || heel === undefined || footLength === undefined ||
+        thigh === undefined || shank === undefined)
+      return motionFailure("motion.stepOver", "reference", obstacle, "a standing actor and a fixed ledge",
+        "The crossing needs measured legs, feet and both obstacle frames.");
+    const planned = prepareStepClock({ part: stepOver, entry: frame, edge, top,
+      measure: { hipHeight, heel, footLength, thigh, shank }, needsTiming });
+    if (!planned.success) return planned;
+    step = planned.value;
+  }
+  if (airborne) {
+    const frame = entry?.();
+    if (!frame) return motionFailure("motion.aerial", "reference", input.performer, "a resolved takeoff",
+      "The preceding motion has no known endpoint.");
+    if (push && (!flight || flight.type !== "flight" || !flight.props.launch ||
+      context.digest(push.props.launch) !== context.digest(flight.props.launch)))
+      return motionFailure("motion.aerial", "conflict", input.performer, "the same launch at takeoff and in flight",
+        "The two stages specify different launch conditions.");
+    let pushSeconds: number | undefined;
+    if (push) {
+      let span = 0;
+      for (const phase of sequence.phases) {
+        const names = sequence.names?.[phase.name];
+        if (phase.name === push.props.time || (typeof names === "string" ? names === push.props.time : names?.includes(push.props.time))) {
+          pushSeconds = span;
+          break;
+        }
+        const length = lengths && Object.hasOwn(lengths, phase.name) ? lengths[phase.name] : phase.length;
+        if (typeof length !== "number") break;
+        span += length;
+      }
+    }
+    const planned = prepareAerialClock({ parts, entry: frame, performer: input.performer,
+      station, measure, pushSeconds, velocity: shared?.previousAerial?.velocity });
+    if (!planned.success) return planned;
+    aerial = planned.value;
+  }
+  let resolved: readonly IHumanAction.Part[] = parts;
+  let declared: IPhaseRequest["sequence"] = !lengths && !travel && !step && !aerial && !operation ? sequence : { ...sequence,
+    phases: sequence.phases.map((phase) => {
+      if (lengths && Object.hasOwn(lengths, phase.name) && lengths[phase.name] !== undefined)
+        return { ...phase, length: lengths[phase.name]! };
+      const { length } = phase;
+      if (typeof length === "number" || length.type !== "operation") return phase;
+      const op = length.operation;
+      const operand = op.type === "input" ? binding?.operands?.[op.name] : op;
+      const active = operand && branches.has(operand) ? branches.get(operand) : operand;
+      if (intercept && active?.type === "intercept" && length.end === "caught")
+        return { ...phase, length: intercept.clock.approach };
+      const owner = route ?? stepOver ?? flight ?? stairs ?? transition ?? answer;
+      if (!owner || !active || owner.type !== active.type || context.digest(owner) !== context.digest(active)) return phase;
+      const seconds = travel?.seconds ?? step?.seconds ?? aerial?.seconds ?? operation?.seconds;
+      const anchors = step?.anchors ?? aerial?.anchors ?? operation?.anchors;
+      const from = length.start === undefined ? 0 : anchors?.[length.start];
+      const until = length.end === undefined ? seconds : anchors?.[length.end];
+      return typeof from === "number" && typeof until === "number" ? { ...phase, length: until - from } : phase;
+    }) };
+  if (binding?.cycle) {
+    if (timing.type !== "input") return motionFailure("motion.phase", "parameter", timing.type,
+      "a bound input sequence", "Only an input sequence declares a repeatable phase range.", ["cycle"]);
+    const expanded = expandCycle(declared, resolved, binding.cycle);
+    if (!expanded.success) return expanded;
+    declared = expanded.value.sequence;
+    resolved = expanded.value.parts;
+  } else for (const [i, part] of resolved.entries()) {
+    if (part.type === "drive" && (part.props.advance !== undefined || part.props.keys.some((key) => key.firstStop)))
+      return motionFailure("motion.action", "parameter", i, "a bound cycle",
+        "Only a repeated drive has a first pass or an advance.", ["parts", i, "props"]);
+  }
+  let phases: ReturnType<typeof clock> = placed && timing.type === "agreed"
+    ? shared ? shared.agree(shared.call, command, input, request)
+      : motionFailure("motion.phase", "reference", input.performer,
+        "a placed role group", "The agreement has no partner context.")
+    : clock(context, { type: "content", input: { ...request, ...phaseSizes(shared?.call, declared), sequence: declared } });
+  if (!phases.success) return { ...phases, errors: phases.errors.map((error) => ({
+    ...error, segments: ["timing", ...(timing.type === "sequence" ? ["props"] : []), ...error.segments],
+  })) };
+  if (answer && !force) {
+    const response = prepareForceClock(answer, facts, input.performer, entry?.(), request.start, phases.value);
+    if (!response.success) return response;
+    force = response.value;
+    if (force.refusal && (!command.law.onBaseFailure || answer !== parts[0]))
+      return { success: false, value: null, errors: [force.refusal] };
+    operation = force;
+  }
+  if (operation) {
+    phases = mergeOperationClock(phases.value, operation, !!binding?.omitPhaseEvents);
+    if (!phases.success) return phases;
+  }
+  if (shuffle) {
+    phases = mergeShuffleClock(phases.value, shuffle, !operation && !!binding?.omitPhaseEvents);
+    if (!phases.success) return phases;
+  }
+  if (!operation && timing.type === "sequence" && phases.value.seconds === 0)
+    return motionFailure("motion.phase", "timing", 0, "a positive sequence duration",
+      "Every phase in the sequence has zero length.", ["timing", "props", "phases"]);
+  const travelOffset = route && phases.value.instants.find((a) => a.name === route.props.start)?.filmSecond;
+  const arrival = route && phases.value.instants.find((a) => a.name === route.props.end)?.filmSecond;
+  if (travel && (travelOffset === undefined || arrival === undefined || travelOffset + travel.seconds !== arrival))
+    return motionFailure("motion.travel", "timing", phases.value.seconds, "one complete step sequence",
+      "The placed phase clock does not cover exactly the requested steps.");
+  const failure = force?.refusal ? command.law.onBaseFailure : undefined;
+  const omit = failure?.policy === "omit";
+  const decisive: string | undefined = omit ? undefined : binding?.decisive ?? policy.decisive;
+  if (decisive && !phases.value.instants.some((row) => row.name === decisive))
+    return motionFailure("motion.phase", "reference", decisive, "a decisive instant on this clock",
+      "The decisive instant is missing.");
+  if (!placed && (base.type !== "entered" || base.props.require || base.props.releaseArm ||
+      resolved.slice(1).some((part) => part.type !== "cue") || command.law.stages?.length || command.law.each || command.law.tail?.length))
+    return motionFailure("motion.action", "service", base.type, "a resolved pose and part law",
+      "The composition requires a pose or contact solution unavailable in the entered state.");
+  const cues: IAutoMovieMotionHumanPrepared["cues"][number][] = [];
+  for (const [i, part] of resolved.entries()) if (part.type === "cue") {
+    const { time, entity, name } = part.props;
+    const instant = phases.value.instants.find((row) => row.name === time);
+    if (!instant) return motionFailure("motion.cues", "reference", time,
+      "a cue instant on this action", "The cue references an unavailable phase.", ["parts", i, "props", "time"]);
+    cues.push({ entity, name, time: instant.filmSecond });
+  }
+  const value: IAutoMovieMotionHumanPrepared = {
+    end: force?.refusal ? force.push : phases.value.seconds, decisive,
+    interrupts: omit ? {} : binding?.interrupts ?? policy.interrupts ?? {},
+    ...(!omit && { family: binding?.family ?? policy.family,
+      accepts: binding?.accepts ?? policy.accepts, overlay: policy.overlay, physical: policy.physical,
+      physicalWindow: policy.physicalWindow, yields: binding?.yields ?? policy.yields }),
+    events: failure?.events === "none" || (!operation && !shuffle && binding?.omitPhaseEvents) ? [] :
+      phases.value.events.filter((row) => failure?.events !== "throughEnd" || row.filmSecond <= force!.push)
+        .map((row) => ({ name: row.name, time: row.filmSecond })),
+    tracks: [], inputs: [], contacts: [], claims: [], defaults: [], variations: [], holds: [], wears: [],
+    mounts: [], drives: [], launches: [], cues, weapons: [], limits: [], forces: [], flights: 0,
+  };
+  return { success: true, value: { parts: resolved, step, aerial, climb, force, intercept, stanceDefaults: stance?.defaults, travel, travelOffset, clock: phases.value, output: {
+    type: "human", occurrence, value: { success: true, value },
+  } } };
+}

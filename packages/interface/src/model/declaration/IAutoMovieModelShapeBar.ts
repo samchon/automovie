@@ -7,10 +7,8 @@
  * `+Y` and ends `bend` behind it. Each box is as wide as the bar is midway along
  * it. Boxes run from the origin on.
  *
- * Follows `MakeCable` and `AddCableBody` of MuJoCo 3.3.0 (commit `8de9b4e4e3`,
- * `src/user/user_composite.cc` lines 247-313 and 318-447), which lay one box
- * along every edge of a curve. Its boxes are all equally wide; the steps of
- * `taper` are not from it.
+ * Divide the curve parameter into equal steps. Each box spans one chord,
+ * centred at its midpoint. The bar defines its own bend and taper.
  */
 export interface IAutoMovieModelShapeBar {
   /** Discriminator. */

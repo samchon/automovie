@@ -1,3 +1,5 @@
+import { ACCESSORY_INPUTS } from "./internal/ACCESSORY_INPUTS";
+import { WEARABLE_INPUTS } from "./internal/WEARABLE_INPUTS";
 import { AutoMovieArchetypeCyclingHelmet } from "../../models/props/equipment/AutoMovieArchetypeCyclingHelmet";
 import { AutoMovieArchetypeDiveMask } from "../../models/props/equipment/AutoMovieArchetypeDiveMask";
 import { AutoMovieArchetypeScubaSet } from "../../models/props/equipment/AutoMovieArchetypeScubaSet";
@@ -52,7 +54,15 @@ const ESTIMATE: string = "is a construction estimate no source states";
 /** The facts that make each piece of diving and riding gear right. */
 export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
   "gear-dive-mask": {
-    create: () => AutoMovieArchetypeDiveMask.create(),
+    create: () =>
+      AutoMovieArchetypeDiveMask.create({
+        location: {
+          file: "src/executable/cases/divingCases.ts",
+          line: 57,
+          column: 7,
+        },
+        ...WEARABLE_INPUTS.diveMask,
+      }),
     promises: [
       spans("x", "width", ["lens"]),
       spans("y", "height"),
@@ -70,7 +80,15 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gear-snorkel": {
-    create: () => AutoMovieArchetypeSnorkel.create(),
+    create: () =>
+      AutoMovieArchetypeSnorkel.create({
+        location: {
+          file: "src/executable/cases/divingCases.ts",
+          line: 82,
+          column: 7,
+        },
+        ...ACCESSORY_INPUTS.snorkel,
+      }),
     promises: [
       {
         name: "the top stands the snorkel's length up",
@@ -92,7 +110,15 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gear-swim-fin": {
-    create: () => AutoMovieArchetypeSwimFin.create(),
+    create: () =>
+      AutoMovieArchetypeSwimFin.create({
+        location: {
+          file: "src/executable/cases/divingCases.ts",
+          line: 105,
+          column: 7,
+        },
+        ...WEARABLE_INPUTS.swimFin,
+      }),
     promises: [
       spans("x", "width", ["blade"]),
       spans("z", "length", ["blade"]),
@@ -110,7 +136,15 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gear-scuba-set": {
-    create: () => AutoMovieArchetypeScubaSet.create(),
+    create: () =>
+      AutoMovieArchetypeScubaSet.create({
+        location: {
+          file: "src/executable/cases/divingCases.ts",
+          line: 131,
+          column: 7,
+        },
+        ...WEARABLE_INPUTS.scubaSet,
+      }),
     promises: [
       spans("y", "length", ["cylinder"]),
       spans("x", "diameter", ["cylinder"]),
@@ -131,7 +165,7 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gear-cycling-helmet": {
-    create: () => AutoMovieArchetypeCyclingHelmet.create(),
+    create: () => AutoMovieArchetypeCyclingHelmet.create({ location: { file: "src/executable/cases/divingCases.ts", line: 135, column: 19 },  ...WEARABLE_INPUTS.helmet }, 1),
     promises: [
       spans("x", "width"),
       spans("y", "height"),

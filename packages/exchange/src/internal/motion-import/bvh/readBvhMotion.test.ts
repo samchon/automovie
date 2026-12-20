@@ -1,5 +1,6 @@
+import { AutoMovieGeometryQuaternion as Quaternion } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
-import { AutoMovieCoreQuaternion as Quaternion } from "@automovie/core";
+
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionImport,

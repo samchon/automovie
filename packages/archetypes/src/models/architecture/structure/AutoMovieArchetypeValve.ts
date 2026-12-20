@@ -1,7 +1,9 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { VALVE_BANDS } from "../../../internal/plumbing-fixtures/VALVE_BANDS";
 import { VALVE_MODELS } from "../../../internal/plumbing-fixtures/VALVE_MODELS";
 import { VALVE_UNITS } from "../../../internal/plumbing-fixtures/VALVE_UNITS";
 import { createValve } from "../../../internal/plumbing-fixtures/createValve";
@@ -11,7 +13,7 @@ export namespace AutoMovieArchetypeValve {
   /**
    * A gate valve on a pipe, opened and closed by its handwheel.
    *
-   * The pipe runs along `X` lying on the floor, its axis a bore's radius up
+   * The pipe runs along `X` lying on the floor, its axis one outside radius up
    * over the origin; the valve's bonnet and stem rise along `+Y` to the
    * handwheel, which lies level at the valve's height open above the pipe's
    * axis. It is one of the maker's two valves read, whole: the model given, or
@@ -26,12 +28,12 @@ export namespace AutoMovieArchetypeValve {
    * @param seed The seed that draws the model when it is not given and every
    *   dimension left free inside its band; absent, the first model and the
    *   middle of each band.
-   * @returns The admitted model or independent authored input findings.
+   * @returns The fixture declaration.
    */
   export function create(
-    params: AutoMovieArchetypeValve.IParams | undefined = undefined,
+    params: AutoMovieArchetypeValve.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeValve.Affordance,
     AutoMovieArchetypeValve.Dimension
   > {
@@ -84,9 +86,17 @@ export namespace AutoMovieArchetypeValve {
 
     /** The model's id, unique in a scene; `valve` when absent. */
     id?: string;
+    location: IAutoMovieCompilerLocation;
+    mass: number;
+    /** Load rating of the installation in kilograms. */
+    maximumMass: number;
+    pipeLength: number;
+    pipeWall: number;
+    bonnetDiameter: number;
+    bonnetHeight: number;
+    stemDiameter: number;
+    rimDiameter: number;
+    spokeDiameter: number;
   }
 
-  /** The band of the free dimension. */
-  export const BANDS: Readonly<Record<"mass", IAutoMovieModelBand>> =
-    VALVE_BANDS;
 }

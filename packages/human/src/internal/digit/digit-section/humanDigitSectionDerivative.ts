@@ -1,5 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
-
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 /**
  * `s'(theta)`.
  */
@@ -11,8 +10,8 @@ export function humanDigitSectionDerivative(
   const s: number = Math.sin(theta);
   const k: number = Math.cos(theta);
   return k +
-    a * (AutoMovieCoreMath.pow(k, 3) -
+    a * (AutoMovieGeometryMath.pow(k, 3) -
     2 * s * s * k) +
-    c * (AutoMovieCoreMath.pow(k, 5) -
-    4 * s * s * AutoMovieCoreMath.pow(k, 3));
+    c * (AutoMovieGeometryMath.pow(k, 5) -
+    4 * s * s * AutoMovieGeometryMath.pow(k, 3));
 }

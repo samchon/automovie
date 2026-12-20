@@ -1,3 +1,4 @@
+import { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import type {
   AutoMovieHumanoidBone,
@@ -9,7 +10,6 @@ import type {
 } from "@automovie/interface";
 import { test } from "vitest";
 
-import { AutoMovieCoreKinematics } from "@automovie/core";
 import { prepareHumanImplicitContact } from "./prepareHumanImplicitContact";
 import { prepareHumanContactMirror } from "./prepareHumanContactMirror";
 import { readHumanSelfContactRegions } from "./readHumanSelfContactRegions";
@@ -141,8 +141,8 @@ function bilateralArm(options?: {
       method: "dual-quaternion",
     },
   };
-  const resolve: ReturnType<typeof AutoMovieCoreKinematics.prepareResolvePose> =
-    AutoMovieCoreKinematics.prepareResolvePose(skeleton);
+  const resolve: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose> =
+    AutoMovieGeometryKinematicsOperations.prepareResolvePose(skeleton);
   const restBones: IAutoMovieResolvedBone[] = resolve({
     skeleton: skeleton.id,
     root: null,

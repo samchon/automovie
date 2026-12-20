@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createWheelbarrowArchetype } from "../../../internal/wheeled-carriages/createWheelbarrowArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
@@ -11,17 +11,15 @@ export namespace AutoMovieArchetypeWheelbarrow {
    * `-Z`. It rests on its wheel and legs.
    *
    * @param params The model's id and any free dimension the author fixes.
-   * @param seed Draws every dimension left free; absent, the middle of each
-   *   band.
-   * @returns The model with its contact sites, or a finding for each refused
-   *   value.
+   * @param seed Required when a catalogue choice or range remains open.
+   * @returns A declaration with contact sites and, for drawn kinds, running gear.
    */
   export function create(
-    params: AutoMovieArchetypeWheelbarrow.IParams | undefined = undefined,
+    params: AutoMovieArchetypeWheelbarrow.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeWheelbarrow.Affordance,
-    AutoMovieArchetypeWheelbarrow.Dimension
+    AutoMovieArchetypeCart.Dimension
   > {
     return createWheelbarrowArchetype(params, seed);
   }
@@ -52,6 +50,7 @@ export namespace AutoMovieArchetypeWheelbarrow {
    */
   export type IParams = Pick<
     AutoMovieArchetypeCart.IParams,
+    | "location"
     | "id"
     | "length"
     | "width"

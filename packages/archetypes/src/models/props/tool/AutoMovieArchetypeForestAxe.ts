@@ -1,5 +1,6 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
+import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
 import { createForestAxeArchetype } from "../../../internal/hand-tool-geometry/createForestAxeArchetype";
 
 /** Public operations for Auto Movie Archetype Forest Axe. */
@@ -7,22 +8,16 @@ export namespace AutoMovieArchetypeForestAxe {
   /**
    * Forest axe with a shaft hold and a head-face marker.
    *
-   * @param params The optional scene ID and any fixed free dimension in metres
-   *   or kilograms.
-   * @param seed The seed for the recorded recipe. Without a seed, the draw uses
-   *   the original defaults.
-   * @returns The admitted model or independent authored input findings.
-
+   * @param params Measured poll inset and optional catalogue dimensions.
+   * @param seed Draw omitted values inside the cited range.
+   * @returns The declaration with its mass-sized handle and edge contacts.
    */
   export function create(
-    params: Pick<
-      ILongImplementDrawParams,
-      "id" | "length" | "edge" | "headLength" | "headMass" | "mass"
-    > | undefined = undefined,
+    params: IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeForestAxe.Affordance,
-    AutoMovieArchetypeForestAxe.Dimension
+    LongImplementDrawDimension
   > {
     return createForestAxeArchetype(params, seed);
   }
@@ -47,7 +42,13 @@ export namespace AutoMovieArchetypeForestAxe {
    * The dimensions this producer draws or derives, in metres unless the draw
    * records kilograms.
    */
+  /** Distance the poll projects behind the back of the shaft, in metres. */
+  export type IParams = Pick<ILongImplementDrawParams,
+    "location" | "id" | "length" | "edge" | "headLength" | "headMass" | "mass"
+  > & { pollInset: number };
+
   export type Dimension =
+    | "pollInset"
     | "edge"
     | "headLength"
     | "headMass"

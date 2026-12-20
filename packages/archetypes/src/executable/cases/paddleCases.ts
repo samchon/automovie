@@ -32,7 +32,7 @@ function stands(
 /** The paddle and sculls whose sites the deleted tests placed by measure. */
 export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
   "kayak-paddle-2.4-m": {
-    create: () => AutoMovieArchetypeKayakPaddle.create({ length: 2.4 }, 1),
+    create: () => AutoMovieArchetypeKayakPaddle.create({ location: { file: "src/executable/cases/paddleCases.ts", line: 35, column: 19 },  length: 2.4 }, 1),
     promises: [
       {
         name: "a blade tip ends the 2.4 m paddle at each end",
@@ -63,7 +63,7 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "canoe-paddle-56-in": {
-    create: () => AutoMovieArchetypeCanoePaddle.create(),
+    create: () => AutoMovieArchetypeCanoePaddle.create({ location: { file: "src/executable/cases/paddleCases.ts", line: 66, column: 19 }, }),
     promises: [
       stands("the blade tip ends the 56 in paddle", "bladeTip", "x", -28 * IN),
       {
@@ -122,7 +122,7 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "double-scull-fixed-shell": {
-    create: () => AutoMovieArchetypeDoubleScull.create({}),
+    create: () => AutoMovieArchetypeDoubleScull.create({ location: { file: "src/executable/cases/paddleCases.ts", line: 125, column: 19 }, }),
     promises: [
       {
         name: `the bow seat is ahead of amidships, inside the hull; its station ${ESTIMATE}`,

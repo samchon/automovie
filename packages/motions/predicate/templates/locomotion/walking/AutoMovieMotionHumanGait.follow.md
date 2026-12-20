@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Calls approach with the authored pursuit context merged with HUMAN_GAIT_FOLLOW, returning the prepared following walk.
+Match pace behind the target at social distance. Bind one travel operation as the base and as the source of phase duration.
 
-## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-follow only overlays the fixed HUMAN_GAIT_FOLLOW pursuit data on the context and delegates to approach, leaving target, gap and path declarations to Step.approach and compilation to performTravel.
+Kinematics resolves the route, footfalls, heading and elapsed time. The declaration only names the operation and the interruption windows.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-AutoMovieMotionHumanGait.follow declares: Calls approach with the authored pursuit context merged with HUMAN_GAIT_FOLLOW, returning the prepared following walk. The public SDK feature cases in packages/motions/src/executable/cases/feature/gaitFeatures.ts ("tiptoe", "stroll", "hurry") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.
+Match pace behind the target at social distance. The public SDK feature cases in packages/motions/src/executable/cases/feature/gaitFeatures.ts ("tiptoe", "stroll", "hurry") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

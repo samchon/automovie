@@ -1,3 +1,4 @@
+import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeStartingGate } from "../../models/sport/field/AutoMovieArchetypeStartingGate";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
@@ -6,7 +7,7 @@ const PITCH: number = AutoMovieArchetypeStartingGate.PITCH;
 /** The horse-racing starting gate: stalls, front leaves and rear doors. */
 export const startingGateCases: Readonly<Record<string, IArchetypeCase>> = {
   "starting-gate-3-stalls": {
-    create: () => AutoMovieArchetypeStartingGate.create({ stalls: 3 }, 8),
+    create: () => AutoMovieArchetypeStartingGate.create({ location: { file: "src/executable/cases/startingGateCases.ts", line: 10, column: 19 },  ...SPORT_INPUTS.startingGate, stalls: 3 }, 8),
     promises: [
       {
         name: "the first and last stalls are two pitches apart",
@@ -56,7 +57,7 @@ export const startingGateCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "starting-gate-doors-open-together": {
-    create: () => AutoMovieArchetypeStartingGate.create({ stalls: 2 }, 8),
+    create: () => AutoMovieArchetypeStartingGate.create({ location: { file: "src/executable/cases/startingGateCases.ts", line: 60, column: 19 },  ...SPORT_INPUTS.startingGate, stalls: 2 }, 8),
     state: { door0: 60 },
     promises: [
       {
@@ -74,14 +75,12 @@ export const startingGateCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "starting-gate-stalls-not-a-count": {
-    create: () => AutoMovieArchetypeStartingGate.create({ stalls: 2.5 }),
+    create: () => AutoMovieArchetypeStartingGate.create({ location: { file: "src/executable/cases/startingGateCases.ts", line: 78, column: 19 },  ...SPORT_INPUTS.startingGate, stalls: 2.5 }, 1),
     refused: true,
   },
   "starting-gate-too-many-stalls": {
     create: () =>
-      AutoMovieArchetypeStartingGate.create({
-        stalls: AutoMovieArchetypeStartingGate.MOST_STALLS + 1,
-      }),
+      AutoMovieArchetypeStartingGate.create({ location: { file: "src/executable/cases/startingGateCases.ts", line: 83, column: 7 },  ...SPORT_INPUTS.startingGate, stalls: AutoMovieArchetypeStartingGate.MOST_STALLS + 1, }, 1),
     refused: true,
   },
 };

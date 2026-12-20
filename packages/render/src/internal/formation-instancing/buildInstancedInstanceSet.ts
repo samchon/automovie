@@ -1,8 +1,8 @@
 import {
-  AutoMovieCoreMath,
-  AutoMovieCorePopulationFormation,
-  AutoMovieCorePopulationRuntime,
-} from "@automovie/core";
+  AutoMovieGeometryMath,
+  AutoMovieGeometryPopulationFormation,
+  AutoMovieGeometryPopulationRuntime,
+} from "@automovie/geometry";
 import type {
   IAutoMovieColor,
   IAutoMovieCompiledFormationLod,
@@ -30,7 +30,6 @@ import { INSTANCE_PICK_SOURCES } from "./INSTANCE_PICK_SOURCES";
 import { INSTANCE_SET_PREFIX } from "./INSTANCE_SET_PREFIX";
 import { boundsRadius } from "./boundsRadius";
 import { instanceMatrix } from "./instanceMatrix";
-import { maximumInstanceScale } from "./maximumInstanceScale";
 import { prepareInstanceSetPrototypeRepresentation } from "./prepareInstanceSetPrototypeRepresentation";
 import { preparePopulationView } from "./preparePopulationView";
 import { shareInstancedGeometry } from "./shareInstancedGeometry";
@@ -103,7 +102,7 @@ export function buildInstancedInstanceSet(
       // read for every chunk of every frame, and an explicit block may hold a
       // hundred thousand transforms, so measuring it per frame would both cost the
       // set's own size each frame and blow the argument limit of a spread.
-      const maximumScale: number = maximumInstanceScale(input.instanceSet);
+      const maximumScale: number = AutoMovieGeometryPopulationRuntime.maximumInstanceScale(input.instanceSet);
       // Bounds cover slot origins. The estimate must cover the prototype's
       // offsets and depth in every orientation to avoid premature culling.
       const padding: number = input.instanceSet.projectionRadius * maximumScale;
@@ -112,7 +111,7 @@ export function buildInstancedInstanceSet(
           trait.name,
       );
       const slotOf: (slot: number) => IAutoMovieInstanceSlot =
-        AutoMovieCorePopulationRuntime.prepareInstanceSlot(input.instanceSet);
+        AutoMovieGeometryPopulationRuntime.prepareInstanceSlot(input.instanceSet);
       const chunks: IInstanceChunkObject[] = input.instanceSet.chunks.map(
         (chunk: IAutoMovieInstanceChunk): IInstanceChunkObject => {
           // One pass admits each visible slot and assigns it to its prototype,
@@ -121,7 +120,7 @@ export function buildInstancedInstanceSet(
           for (let offset: number = 0; offset < chunk.count; ++offset) {
             const slot: IAutoMovieInstanceSlot = slotOf(chunk.start + offset);
             if (!slot.visible) continue;
-            // Core authoring requires positive scales. Direct compact inputs
+            // Instance authoring requires positive scales. Direct compact inputs
             // can bypass that admission. The batch has one front-face state,
             // so an odd number of reversed axes cannot share its winding.
             // Compare signs without overflowing a determinant product.
@@ -287,7 +286,7 @@ export function buildInstancedInstanceSet(
                       );
                       if (paint === undefined) {
                         const linear: IAutoMovieColor =
-                          AutoMovieCoreMath.srgbHexToLinearColor(
+                          AutoMovieGeometryMath.srgbHexToLinearColor(
                             slot.palette,
                           );
                         paint = new THREE.Color(linear.r, linear.g, linear.b);
@@ -427,7 +426,7 @@ export function buildInstancedInstanceSet(
             }
             for (const prototype of chunk.prototypes) {
               const selected: IAutoMovieCompiledFormationLod =
-                AutoMovieCorePopulationFormation.selectFormationLod({
+                AutoMovieGeometryPopulationFormation.selectFormationLod({
                   lod: prototype.lod,
                   ...view(center, prototype.projectionRadius),
                   previous: prototype.selected,

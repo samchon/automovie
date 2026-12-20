@@ -1,7 +1,6 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGolfTee } from "../../models/sport/equipment/AutoMovieArchetypeGolfTee";
@@ -11,30 +10,23 @@ import type { AutoMovieArchetypeGolfTee } from "../../models/sport/equipment/Aut
  * turf and at the cup's centre, clear of the lip and the incoming club.
  */
 export function declareGolfTee(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeGolfTee.Dimension>,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeGolfTee.Dimension>,
+  params: AutoMovieArchetypeGolfTee.IParams,
 ): IAutoMovieModelDeclaration<"seat", AutoMovieArchetypeGolfTee.Dimension> {
-  const { height } = dimensions.values as Readonly<Record<"height", number>>;
+  const height = { dimension: "height" } as const;
   const stem: number = 0.0018;
   const head: number = 0.0055;
   const seat: number = 0.003;
   const lip: number = 0.00045;
-  const neck: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1, powers: { height: 1 } }, { factor: -0.003 }] },
-    { height },
-  );
-  const shoulder: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1, powers: { height: 1 } }, { factor: -0.0018 }] },
-    { height },
-  );
-  const rim: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1, powers: { height: 1 } }, { factor: lip }] },
-    { height },
-  );
+  const neck = ({ operator: "+", left: height, right: -0.003 } as const);
+  const shoulder = ({ operator: "+", left: height, right: -0.0018 } as const);
+  const rim = ({ operator: "+", left: height, right: lip } as const);
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "golfTee",
     name: "golf tee",
-    dimensions,
+    draw,
     parts: [
       {
         id: "tee",
@@ -83,6 +75,6 @@ export function declareGolfTee(
         depth: 2 * seat,
       },
     ],
-    physics: { density: 600, material: "wood" },
+    physics: { density: params.density, material: "wood" },
   };
 }

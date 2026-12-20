@@ -1,3 +1,4 @@
+import type { IAutoMovieModelDeclaration } from "../../model";
 import type { IAutoMovieEnvironmentModelSource } from "./IAutoMovieEnvironmentModelSource";
 
 /**
@@ -28,7 +29,7 @@ export interface IAutoMovieEnvironmentSpecies {
    *
    * @minimum 0
    */
-  trunk: number;
+  trunk: number | Pick<IAutoMovieModelDeclaration.IQuantity, "dimension">;
 
   /**
    * Size over the model's; 1 when absent. It multiplies `height` and `width`.
@@ -64,7 +65,7 @@ export interface IAutoMovieEnvironmentSpecies {
    *
    * @exclusiveMinimum 0
    */
-  stature?: number;
+  stature?: number | Pick<IAutoMovieModelDeclaration.IQuantity, "dimension">;
 
   /**
    * Each plant's height in metres, drawn evenly between the two after the

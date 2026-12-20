@@ -1,10 +1,12 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeTray } from "../../models/props/household/AutoMovieArchetypeTray";
-import { TRAY_UNREAD_SOURCE } from "./TRAY_UNREAD_SOURCE";
 
-/** The band of each free dimension, by kind. */
+/**
+ * Cited non-provisional bands by kind. Catalogue models fix outer width, depth
+ * and height; mass, wall thickness, basket grip diameter and handle clearance
+ * are supplied explicitly by the author.
+ */
 export const TRAY_BANDS: Readonly<
   Record<
     AutoMovieArchetypeTray.Kind,
@@ -13,10 +15,6 @@ export const TRAY_BANDS: Readonly<
     >
   >
 > = {
-  tray: {
-    mass: AutoMovieArchetypeBand.of("kg", 0.4, 1, TRAY_UNREAD_SOURCE, true),
-  },
-  basket: {
-    mass: AutoMovieArchetypeBand.of("kg", 0.3, 0.8, TRAY_UNREAD_SOURCE, true),
-  },
+  tray: {},
+  basket: {},
 };

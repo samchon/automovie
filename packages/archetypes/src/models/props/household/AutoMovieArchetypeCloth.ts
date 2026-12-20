@@ -1,10 +1,9 @@
 import type {
   AutoMovieModelUnit,
-  IAutoMovieModelBand,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { CLOTH_BANDS } from "../../../internal/textile-geometry/CLOTH_BANDS";
 import { CLOTH_UNITS } from "../../../internal/textile-geometry/CLOTH_UNITS";
 import { createCloth } from "../../../internal/textile-geometry/createCloth";
 
@@ -26,14 +25,14 @@ export namespace AutoMovieArchetypeCloth {
    * law draping the cloth reads that frame and the sides, thickness and areal
    * mass in `dimensions`.
    *
-   * @param params The model, and any dimension the author fixes.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The cloth or independent findings on its model and fixed dimensions.
+   * @param params The measured specimen and its source.
+   * @param seed Optional seed recorded with the draw.
+   * @returns A declaration for the model compiler.
    */
   export function create(
     params: AutoMovieArchetypeCloth.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeCloth.Affordance,
     AutoMovieArchetypeCloth.Dimension
   > {
@@ -79,6 +78,7 @@ export namespace AutoMovieArchetypeCloth {
    * - `thickness`: the cloth's.
    * - `arealMass`: its mass per square metre, `kg/m2`.
    * - `staffLength`, `staffDiameter`: a flag's staff, floor to top.
+   * - `staffMass`: the bare staff in kilograms.
    */
   export type Dimension =
     | "width"
@@ -86,23 +86,26 @@ export namespace AutoMovieArchetypeCloth {
     | "thickness"
     | "arealMass"
     | "staffLength"
-    | "staffDiameter";
+    | "staffDiameter"
+    | "staffMass";
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     CLOTH_UNITS;
 
-  /** The parameters: the model and any free dimension fixed inside its band. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
-    /** The cloth. */
-    model: Model;
+  /** Only a mounted flag needs a measured staff. */
+  export type IParams = {
+    location: IAutoMovieCompilerLocation;
+    id: string;
+    width: number;
+    length: number;
+    thickness: number;
+    arealMass: number;
+  } & (
+    | { model: "towel" | "sheet" }
+    | { model: "flag"; staffLength: number; staffDiameter: number; staffMass: number }
+  );
 
-    /** The model's id, unique in a scene; the model's name when absent. */
-    id?: string;
-  }
-
-  /** The band of each free dimension, by model. */
-  export const BANDS: Readonly<
-    Record<Model, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
-  > = CLOTH_BANDS;
+  /** No cloth has a sourced sampling range. */
+  export const BANDS = { towel: {}, sheet: {}, flag: {} } as const;
 }

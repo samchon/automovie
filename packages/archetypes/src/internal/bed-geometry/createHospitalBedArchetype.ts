@@ -1,22 +1,18 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
   IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import type { AutoMovieArchetypeHospitalBed } from "../../models/furniture/AutoMovieArchetypeHospitalBed";
-import { HALF } from "../model-laws/HALF";
 import { BED_CORNERS } from "./BED_CORNERS";
 import { declareBedSites } from "./declareBedSites";
 import { drawBed } from "./drawBed";
 
 /** Caster radius, metres: half the GoBed II sheet's 6 in (15.2 cm) casters. */
-const CASTER: number = AutoMovieCoreModelCompiler.derive(HALF, { a: 0.152 });
+const CASTER: number = 0.152 / 2;
 
 /**
  * Where the casters stand across the bed from the centre, as a share of the
@@ -33,69 +29,32 @@ const RAILS = [
 
 /** A hospital bed with four casters, a litter, a mattress and fixed rails. */
 export function createHospitalBedArchetype(
-  params: AutoMovieArchetypeHospitalBed.IParams = {},
+  params: AutoMovieArchetypeHospitalBed.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeHospitalBed.Affordance,
-  AutoMovieArchetypeBed.Dimension
-> {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawBed("hospital", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareHospitalBed(dimensions.value, params.id),
-  );
-}
-
-function declareHospitalBed(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeBed.Dimension,
-    object
-  >,
-  id: string | undefined,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeHospitalBed.Affordance,
   AutoMovieArchetypeBed.Dimension
 > {
-  const {
-    width,
-    length,
-    litter,
-    thickness,
-    overallWidth,
-    overallLength,
-    rail,
-    mass,
-  } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeBed.Dimension, number>
-  >;
-  const law = (
-    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
-  ): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms },
-      { width, litter, thickness, overallWidth, rail },
-    );
-  const deck: number = law([
-    { factor: 1, powers: { litter: 1 } },
-    { factor: -2 * CASTER },
-  ]);
-  const railWidth: number = law([
-    { factor: 0.5, powers: { overallWidth: 1 } },
-    { factor: -0.5, powers: { width: 1 } },
-  ]);
-  const railHeight: number = law([
-    { factor: 1, powers: { thickness: 1 } },
-    { factor: 1, powers: { rail: 1 } },
-  ]);
+  const width = { dimension: "width" } as const;
+  const length = { dimension: "length" } as const;
+  const litter = { dimension: "litter" } as const;
+  const thickness = { dimension: "thickness" } as const;
+  const overallWidth = { dimension: "overallWidth" } as const;
+  const overallLength = { dimension: "overallLength" } as const;
+  const rail = { dimension: "rail" } as const;
+  const mass = { dimension: "mass" } as const;
+  const deck = { operator: "-", left: litter, right: 2 * CASTER } as const;
+  const railWidth = { operator: "/", left: { operator: "-", left: overallWidth, right: width }, right: 2 } as const;
+  const railHeight = { operator: "+", left: thickness, right: rail } as const;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "bed",
     name: "hospital bed",
-    dimensions,
+    draw: drawBed("hospital", params, seed),
     parts: [
       ...BED_CORNERS.map(
-        ([k]): IAutoMovieModelElement => ({
+        ([k]): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBed.Dimension> => ({
           id: `caster-${k}`,
           shape: { type: "sphere", radius: CASTER },
           color: "#3a3d42",
@@ -118,7 +77,7 @@ function declareHospitalBed(
         density: 0.3,
       },
       ...RAILS.map(
-        ([side]): IAutoMovieModelElement => ({
+        ([side]): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBed.Dimension> => ({
           id: `rail-${side}`,
           shape: {
             type: "box",
@@ -140,19 +99,19 @@ function declareHospitalBed(
         child: { part: "mattress", align: { y: "min" } },
       },
       ...BED_CORNERS.map(
-        ([k, sx, , , z]): IAutoMovieModelConnection => ({
+        ([k, sx, , , z]): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeBed.Dimension> => ({
           parent: {
             part: "base",
             align: { y: "min", z },
             offset: {
-              x: law([{ factor: sx * SPREAD, powers: { width: 1 } }]),
+              x: { operator: "*", left: sx * SPREAD, right: width },
             },
           },
           child: { part: `caster-${k}`, align: { y: "max", z } },
         }),
       ),
       ...RAILS.map(
-        ([side, , edge, inner]): IAutoMovieModelConnection => ({
+        ([side, , edge, inner]): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeBed.Dimension> => ({
           parent: { part: "base", align: { x: edge, y: "max" } },
           child: { part: `rail-${side}`, align: { x: inner, y: "min" } },
         }),
@@ -164,7 +123,7 @@ function declareHospitalBed(
         ([
           side,
           sign,
-        ]): IAutoMovieModelSite<AutoMovieArchetypeHospitalBed.Affordance> => ({
+        ]): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeHospitalBed.Affordance>, AutoMovieArchetypeBed.Dimension> => ({
           id: `${side}Rail`,
           kind: "bar",
           symmetry: "half",

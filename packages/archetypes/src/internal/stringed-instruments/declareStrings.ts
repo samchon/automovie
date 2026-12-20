@@ -1,5 +1,6 @@
 import type {
   IAutoMovieModelAnchor,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
@@ -12,15 +13,15 @@ import type {
  * @param nut The nut's middle and the span of the outer strings there, metres.
  * @param bridge The same at the bridge or saddle, with `+Y` out of the strings.
  */
-export function declareStrings(
+export function declareStrings<D extends string>(
   count: number,
-  nut: { at: IAutoMovieModelAnchor; span: number },
-  bridge: { at: IAutoMovieModelAnchor; span: number },
-): readonly IAutoMovieModelSite<`string${number}`>[] {
+  nut: IStringEnd<D>,
+  bridge: IStringEnd<D>,
+): readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<`string${number}`>, D>[] {
   const place = (
-    end: { at: IAutoMovieModelAnchor; span: number },
+    end: IStringEnd<D>,
     index: number,
-  ): IAutoMovieModelAnchor => ({
+  ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, D> => ({
     ...end.at,
     spread: {
       index,
@@ -35,4 +36,9 @@ export function declareStrings(
     at: place(bridge, k),
     to: place(nut, k),
   }));
+}
+
+interface IStringEnd<D extends string> {
+  at: IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, D>;
+  span: IAutoMovieModelDeclaration.IBind<number, D>;
 }

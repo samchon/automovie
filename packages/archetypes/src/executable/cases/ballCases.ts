@@ -15,7 +15,7 @@ const OUNCE: number = 0.028349523125;
 /** The balls, the pin and the puck the games strike. */
 export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
   "ball-bowling-pin": {
-    create: () => AutoMovieArchetypeBowlingPin.create({}, 3),
+    create: () => AutoMovieArchetypeBowlingPin.create({ location: { file: "src/executable/cases/ballCases.ts", line: 18, column: 57 } }, 3),
     promises: [
       {
         name: "the pin stands 15 in tall on its base",
@@ -52,8 +52,17 @@ export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "ball-basketball-without-mass": {
+    create: () => AutoMovieArchetypeSphericalBall.create({
+      location: { file: "src/executable/cases/ballCases.ts", line: 57, column: 7 },
+      kind: "basketball",
+      grip: "two-hand",
+      mass: 0,
+    }, 1),
+    refused: true,
+  },
   "ball-dispatch-basketball": {
-    create: () => AutoMovieArchetypeBall.create({ kind: "basketball" }, 1),
+    create: () => AutoMovieArchetypeBall.create({ location: { file: "src/executable/cases/ballCases.ts", line: 65, column: 51 }, grip: "two-hand", kind: "basketball" }, 1),
     promises: [
       {
         name: "the ball rests on the floor and tops at its diameter",
@@ -88,7 +97,7 @@ export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
   "ball-oval": {
     create: () =>
       AutoMovieArchetypeOvalBall.create(
-        { kind: "rugby", length: 0.29, diameter: 0.19 },
+        { location: { file: "src/executable/cases/ballCases.ts", line: 100, column: 11 }, grip: "two-hand", kind: "rugby", length: 0.29, diameter: 0.19 },
         1,
       ),
     promises: [
@@ -160,7 +169,7 @@ export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
       [1, 2, 3].map((seed): [string, IArchetypeCase] => [
         `ball-oval-${kind}-rule-${seed}`,
         {
-          create: () => AutoMovieArchetypeOvalBall.create({ kind }, seed),
+          create: () => AutoMovieArchetypeOvalBall.create({ location: { file: "src/executable/cases/ballCases.ts", line: 172, column: 61 }, grip: "two-hand", kind }, seed),
           promises: [
             {
               name: `the ${kind} ball's length is within its rule`,
@@ -180,7 +189,7 @@ export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
     ),
   ),
   "ball-puck": {
-    create: () => AutoMovieArchetypePuck.create({}, 3),
+    create: () => AutoMovieArchetypePuck.create({ location: { file: "src/executable/cases/ballCases.ts", line: 192, column: 51 } }, 3),
     promises: [
       {
         name: "the puck is 76 mm across",
@@ -236,7 +245,7 @@ export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "ball-spherical": {
-    create: () => AutoMovieArchetypeSphericalBall.create({}, 2),
+    create: () => AutoMovieArchetypeSphericalBall.create({ location: { file: "src/executable/cases/ballCases.ts", line: 248, column: 60 }, grip: "two-hand" }, 2),
     promises: [
       {
         name: "the ball rests on the ground",
@@ -252,7 +261,7 @@ export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "ball-water-polo": {
-    create: () => AutoMovieArchetypeWaterPoloBall.create({}, 2),
+    create: () => AutoMovieArchetypeWaterPoloBall.create({ location: { file: "src/executable/cases/ballCases.ts", line: 264, column: 60 } }, 2),
     promises: [
       {
         name: "the ball floats centred on the origin",
@@ -294,7 +303,7 @@ export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
     [1, 2, 3].map((seed): [string, IArchetypeCase] => [
       `ball-water-polo-rule-${seed}`,
       {
-        create: () => AutoMovieArchetypeWaterPoloBall.create({}, seed),
+        create: () => AutoMovieArchetypeWaterPoloBall.create({ location: { file: "src/executable/cases/ballCases.ts", line: 306, column: 64 } }, seed),
         promises: [
           {
             // The water polo rules: 68 to 71 cm round, 400 to 450 g.

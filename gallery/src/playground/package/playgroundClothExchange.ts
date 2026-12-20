@@ -1,10 +1,10 @@
+import { AutoMovieGeometryKinematicsOperations as Kinematics,
+  AutoMovieGeometryGravity,
+  AutoMovieGeometryRigidTransform,
+} from "@automovie/geometry";
+import { AutoMoviePhysicsSoftBody } from "@automovie/physics";
 import type { AutoMovieArchetypeCloth } from "@automovie/archetypes";
-import {
-  AutoMovieCoreEntity,
-  AutoMovieCoreGravity,
-  AutoMovieCoreRigidTransform,
-  AutoMovieCoreSoftBody,
-} from "@automovie/core";
+
 import type {
   IAutoMovieEntity,
   IAutoMovieError,
@@ -56,7 +56,7 @@ export function playgroundClothExchange(
       "The cloth exchange needs a stock rounded capsule tip.",
       "Name a placed stock prop whose ornament is a rounded capsule.",
     );
-  const modelEntity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(model);
+  const modelEntity: IAutoMovieEntity = Kinematics.entityFromModel(model);
   const body = modelEntity.bodies[0];
   if (modelEntity.bodies.length !== 1 || body === undefined)
     return PlaygroundConstraintRefusal.unavailable(
@@ -65,8 +65,9 @@ export function playgroundClothExchange(
       "Use a stock rigid capsule fixture.",
     );
   const { height, radius } = tip.geometry.shape;
-  const prop: IAutoMovieEntity = {
-    ...modelEntity,
+  const { id: _id, ...rig } = modelEntity;
+  const prop: Omit<IAutoMovieEntity, "id"> = {
+    ...rig,
     bodies: [{
       ...body,
       shapes: [{
@@ -76,10 +77,10 @@ export function playgroundClothExchange(
       }],
     }],
   };
-  const fabric: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose(
+  const fabric: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.prepareCompose(
     playgroundEntityLaw.placement(cloth),
   )({ position: panel.translation, rotation: panel.rotation });
-  const place = AutoMovieCoreRigidTransform.preparePoint(fabric);
+  const place = AutoMovieGeometryRigidTransform.preparePoint(fabric);
   const columns: number = 9;
   const rows: number = 11;
   const rest: number[] = [];
@@ -107,7 +108,7 @@ export function playgroundClothExchange(
     anchors: [], states: [], colliders: [], wind: null, selfCollision: false,
     solver: {
       fixedStepDuration, maxSteps, iterations: 6, referenceSpeed: 1.2,
-      gravity: { x: 0, y: -AutoMovieCoreGravity.STANDARD, z: 0 },
+      gravity: { x: 0, y: -AutoMovieGeometryGravity.STANDARD, z: 0 },
       drag: 0.4, stretchCompliance: 0.00001, dihedralCompliance: 0.001,
     },
   };
@@ -118,18 +119,25 @@ export function playgroundClothExchange(
     }));
   const attempt = PlaygroundConstraintRefusal.located(
     playMovement(AutoMovieMotionCloth.capsuleExchange({
-      domain, start: 0, prop, velocity, from: playgroundEntityLaw.placement(capsule),
-      pins: new Array<typeof pinned>(maxSteps + 1).fill(pinned),
-    })),
+      domain, start: 0, prop: { type: "reference", target: "supplied-model", id: capsule.subject, location: playMovement.location }, velocity, from: playgroundEntityLaw.placement(capsule),
+      pins: pinned,
+    }), {
+      roots: [{
+        type: "supplied-model", id: capsule.subject, location: playMovement.location,
+        source: { type: "rig", entity: prop },
+      }],
+    }),
     cloth.subject,
   );
   if (!attempt.success) return { ...attempt, value: null };
   const { bodies: [struck], cloth: fabricAt } = attempt.value;
-  const surface = AutoMovieCoreSoftBody.prepareSoftBodySurfaceGeometry(domain);
+  if (struck?.entity === undefined || fabricAt === undefined)
+    throw new Error("The capsule exchange lost its rigid or cloth response.");
+  const surface = AutoMoviePhysicsSoftBody.prepareSoftBodySurfaceGeometry(domain);
   const value: IClothExchange = {
-    prop: playgroundEntityLaw.bind(model, { ...struck!, entity: prop }),
+    prop: playgroundEntityLaw.bind(model, { ...struck, entity: struck.entity }),
     at: (seconds: number): IAutoMovieRenderSoftPropFrame => {
-      const { positions, step } = fabricAt!(seconds);
+      const { positions, step } = fabricAt(seconds);
       return { subject: cloth.subject, status: "solved", surface: surface({ positions: [...positions], step }) };
     },
   };

@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { normalizeHumanDirection } from "../../kinematics/direction/normalizeHumanDirection";
@@ -18,10 +18,10 @@ export function humanFaceCentresRing(
   cervical: AutoMovieVector3Tuple,
 ): IHumanFacePlane {
   const normal: AutoMovieVector3Tuple = normalizeHumanDirection(
-    AutoMovieCoreSolidVector.sub(headOrigin, neckBase),
+    AutoMovieGeometrySolidVector.sub(headOrigin, neckBase),
   );
-  const station: number = AutoMovieCoreSolidVector.dot(
-    AutoMovieCoreSolidVector.sub(cervical, headOrigin),
+  const station: number = AutoMovieGeometrySolidVector.dot(
+    AutoMovieGeometrySolidVector.sub(cervical, headOrigin),
     normal,
   );
   return {

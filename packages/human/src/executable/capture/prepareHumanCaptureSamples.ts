@@ -1,9 +1,9 @@
-import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieMotionSample,
 } from "@automovie/interface";
 
+import { prepareHumanExpression } from "../../internal/skin-rig/prepareHumanExpression";
 import type { IHumanCaptureAction } from "./IHumanCaptureAction";
 
 /** Resolve expression joints and gaze in player order, once per action across cameras. */
@@ -11,16 +11,10 @@ export function prepareHumanCaptureSamples(
   prepared: IAutoMovieHumanPreparedSkin,
   actions: readonly IHumanCaptureAction[],
 ): Map<IHumanCaptureAction, IAutoMovieMotionSample> {
-  const express: ReturnType<typeof AutoMovieCoreKinematics.prepareResolveExpressionJoints> =
-    AutoMovieCoreKinematics.prepareResolveExpressionJoints(
-      prepared.skeleton,
-      prepared.model.expressionJoints ?? [],
-      prepared.model.visemeJoints ?? [],
-    );
-  const look: ReturnType<typeof AutoMovieCoreKinematics.prepareResolveLookAt> =
-    AutoMovieCoreKinematics.prepareResolveLookAt(prepared.model.lookAt);
+  const express: ReturnType<typeof prepareHumanExpression> =
+    prepareHumanExpression(prepared.skeleton, prepared.model);
   const samples: Map<IHumanCaptureAction, IAutoMovieMotionSample> = new Map();
   for (const action of actions)
-    samples.set(action, look(express(action.sample, action.visemes)));
+    samples.set(action, express(action.sample, action.visemes).sample);
   return samples;
 }

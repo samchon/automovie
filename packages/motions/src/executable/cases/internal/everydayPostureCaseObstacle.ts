@@ -1,9 +1,11 @@
-import { AutoMovieCoreTransform } from "@automovie/core";
+import { AutoMovieGeometryTransform } from "@automovie/geometry";
 import type {
-  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionPerformance,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { rigidCaptureProp } from "./rigidCaptureProp";
 
 /*
  * A box to step over as a prop: a kerb's `edge` along its near top and its
@@ -15,20 +17,32 @@ import type {
  */
 export function everydayPostureCaseObstacle(
   box: IObstacleBox,
-): IAutoMovieMotionHumanProp {
+): IAutoMovieMotionPerformance.IProp {
   const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
-  return {
-    subject: "box",
-    frame: {
-      position: { x: box.at.x, y: box.at.y, z: box.at.z + box.depth },
-      rotation: { x: 0, y: 1, z: 0, w: 0 },
+  const location = {
+    file: "packages/motions/src/executable/cases/internal/everydayPostureCaseObstacle.ts",
+    line: 21,
+    column: 3,
+  };
+  return rigidCaptureProp(
+    {
+      id: "box",
+      location,
+      frame: {
+        position: { x: box.at.x, y: box.at.y, z: box.at.z + box.depth },
+        rotation: { x: 0, y: 1, z: 0, w: 0 },
+      },
+      points: {},
+      fixed: true,
     },
-    points: {},
-    affordances: [
+    "step-over-box",
+    { mass: 0, centerOfMass: null, restitution: 0 },
+    [],
+    [
       {
         id: "edge",
         kind: "ledge",
-        frame: AutoMovieCoreTransform.of(
+        frame: AutoMovieGeometryTransform.of(
           { x: 0, y: box.height, z: box.depth },
           identity,
         ),
@@ -37,7 +51,7 @@ export function everydayPostureCaseObstacle(
       {
         id: "top",
         kind: "surface",
-        frame: AutoMovieCoreTransform.of(
+        frame: AutoMovieGeometryTransform.of(
           { x: 0, y: box.height, z: box.depth / 2 },
           identity,
         ),
@@ -45,7 +59,7 @@ export function everydayPostureCaseObstacle(
         depth: box.depth,
       },
     ],
-  };
+  );
 }
 
 /*

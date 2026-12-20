@@ -1,7 +1,7 @@
 import {
-  AutoMovieCoreViewOutline,
-  AutoMovieCoreViewOutlineRead,
-} from "@automovie/core";
+  AutoMovieGeometryViewOutline,
+  AutoMovieGeometryViewOutlineRead,
+} from "@automovie/geometry";
 import type {
   IAutoMovieHumanHeadFrontSource,
   IAutoMovieHumanHeadLayout,
@@ -169,7 +169,7 @@ function prepare(
   outline: IAutoMovieViewPart.IOutline,
 ): IAutoMovieViewOutline.IOutline {
   const sourceResult: IAutoMovieViewOutline.IResult =
-    AutoMovieCoreViewOutline.create(outline);
+    AutoMovieGeometryViewOutline.create(outline);
   if (!sourceResult.success)
     throw new Error(`Head front source: ${humanResultReason(sourceResult)}`);
   return sourceResult.value;
@@ -182,7 +182,7 @@ function read(
   source: IAutoMovieViewOutline.IOutline,
   station: number,
 ): IAutoMovieViewOutline.IReading {
-  const valueResult = AutoMovieCoreViewOutlineRead.at(source, station);
+  const valueResult = AutoMovieGeometryViewOutlineRead.at(source, station);
   if (!valueResult.success)
     throw new Error(`Head front source: ${humanResultReason(valueResult)}`);
   return valueResult.value;

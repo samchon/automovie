@@ -1,11 +1,11 @@
 import path from "node:path";
-import * as ts from "typescript/unstable/ast";
+import * as ts from "typescript/ast";
 import {
   SymbolFlags,
   type Checker,
   type Symbol as ExportedSymbol,
   type Project,
-} from "typescript/unstable/sync";
+} from "typescript/sync";
 
 import type { ISdkInventory } from "./ISdkInventory.ts";
 import { prepareSdkShipped } from "./prepareSdkShipped.ts";
@@ -183,7 +183,7 @@ function collectNames(statement: ts.Statement, names: ts.Node[]): void {
     const body: ts.ModuleBody | undefined = statement.body;
     if (body && ts.isModuleBlock(body))
       for (const child of body.statements) collectNames(child, names);
-    else if (body) collectNames(body, names);
+    else if (body && ts.isModuleDeclaration(body)) collectNames(body, names);
   } else if (
     ts.isClassDeclaration(statement) || ts.isFunctionDeclaration(statement) ||
     ts.isInterfaceDeclaration(statement) || ts.isTypeAliasDeclaration(statement) ||

@@ -2,6 +2,7 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { DOOR_ADA } from "./DOOR_ADA";
 
 /**
@@ -12,16 +13,14 @@ export const DOOR_LEAF: Readonly<
 > = {
   force: AutoMovieArchetypeBand.of(
     "N",
-    11,
     22.2,
-    `${DOOR_ADA} 404.2.9, interior hinged and sliding doors open with at most 5 lbf (22.2 N); the lower end is half of it, an estimate`,
-    true,
+    22.2,
+    `${DOOR_ADA} 404.2.9, design the interior door at the 5 lbf (22.2 N) opening-force limit`,
   ),
   mass: AutoMovieArchetypeBand.of(
     "kg",
-    25,
-    45,
-    AutoMovieArchetypeBand.TYPICAL_MASS,
-    true,
+    74 * AutoMovieArchetypeUnits.POUND,
+    74 * AutoMovieArchetypeUnits.POUND,
+    "Masonite 36 by 80 inch six-panel solid-core prehung composite unit, specification weight 74 lb (https://www.lowes.com/pd/Masonite-Traditional-Primed-6-Panel-Solid-Core-Molded-Composite-Pre-Hung-Door-Common-36-in-x-80-in-Actual-37-5-in-x-81-5-in/1000053923)",
   ),
 };

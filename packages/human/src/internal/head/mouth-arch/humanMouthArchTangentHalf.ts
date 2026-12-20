@@ -4,7 +4,7 @@
  *
  * Each quarter of a held section, from its mesiodistal extreme to its labial
  * or lingual reach, is a rational quadratic arc of weight `w = s / (1 - s)`
- * for the shoulder `s` (`AutoMovieCoreViewSection`). Write `A` and `B` for
+ * for the shoulder `s` (`AutoMovieGeometryViewSection`). Write `A` and `B` for
  * the projections of the half width and of the reach on the plane's normal,
  * and `d` for the plane's distance from the section's centre. Divided by
  * `(1 - t)^2` at `u = t / (1 - t)`, the arc stays behind the plane while

@@ -1,5 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
-
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IRecoveryPhotoRow } from "./IRecoveryPhotoRow";
 import { encloseRecoveryPhotoRows } from "./encloseRecoveryPhotoRows";
 
@@ -17,7 +16,7 @@ export function releaseRecoveryPhotoBound(
 ): number {
   if (!active.includes(true)) return -1;
   const ranges: [number, number][] = encloseRecoveryPhotoRows(rows, current);
-  const step: typeof AutoMovieCoreMath.adjacentFloat64 = AutoMovieCoreMath.adjacentFloat64;
+  const step: typeof AutoMovieGeometryMath.adjacentFloat64 = AutoMovieGeometryMath.adjacentFloat64;
   let release: number = -1;
   let violation: number = 0;
   for (const [k, fixed] of active.entries()) {

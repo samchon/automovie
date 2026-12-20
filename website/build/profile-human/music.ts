@@ -1,13 +1,26 @@
 import { SceneBuild } from "@automovie/gallery";
-import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
-import { AutoMovieMotionHumanObject } from "@automovie/motions";
+import type { IAutoMovieMotionPerformance } from "@automovie/interface";
 
-import { inHand, pose, rod, site, stage, stock, type HumanCases } from "./stage";
+import { inHand, pose, rigProp, rod, site, stage, stock, type HumanCases } from "./stage";
 
 /** A scored passage, percussion, and the small objects of the close-up acts. */
 export function music(cases: HumanCases): void {
   const { act }: typeof SceneBuild = SceneBuild;
-  stage(cases, act("conduct", { baton: "baton", meter: "2/4", bars: 1, bpm: 120 }),
+  stage(cases, act("conduct", {
+    baton: "baton",
+    meter: "2/4",
+    bars: 1,
+    bpm: 120,
+    frame: {
+      left: { type: "world", transform: pose(0.18, 1.25, 0.45) },
+      right: { type: "world", transform: pose(-0.18, 1.25, 0.45) },
+    },
+    size: 0.24,
+    rise: 0.08,
+    lead: 0.25,
+    down: { inward: 0, up: -0.6 },
+    up: { inward: 0, up: 0.6 },
+  }),
     () => [rod("baton", "right", 0.1, 0.012)]);
   stage(cases, act("harp", {
     prop: "harp", duration: 3,
@@ -15,37 +28,46 @@ export function music(cases: HumanCases): void {
       { pitch: 69, time: 0.5, duration: 0.25, side: "right", digit: "indexTip" },
       { pitch: 72, time: 1, duration: 0.25, side: "left", digit: "indexTip" },
     ],
-  }), () => [AutoMovieMotionHumanObject.prop("harp", {
-    affordances: [
-      site("string69", "bar", { x: -0.24, y: 0, z: 0 }),
-      site("string72", "bar", { x: 0.24, y: 0, z: 0 }),
-    ],
-  }, { ...pose(0, 1.02, 0.34), fixed: true })]);
+  }), () => [rigProp("harp", pose(0, 1.02, 0.34), [
+    site("string69", "bar", { x: -0.24, y: 0, z: 0 }),
+    site("string72", "bar", { x: 0.24, y: 0, z: 0 }),
+  ], [], { fixed: true })]);
 
   stage(cases, act("bowViolin", {
-    bow: "bow", violin: "violin", string: "string1", duration: 1.25,
+    bow: "bow",
+    violin: "violin",
+    string: "string1",
+    direction: "down",
+    tilt: 15,
+    sounding: 0,
+    travel: [0.15, 0.85],
+    clearance: 0.04,
+    approach: 0.4,
+    lower: 0.25,
+    duration: 1.25,
+    recover: 0.35,
   }), () => [
     inHand("bow", "createViolinBow", "grip"),
     { ...stock("violin", "createViolin", pose(-0.04, 1.24, 0.36)), fixed: true },
   ]);
-  function percussion(producer: string): IAutoMovieMotionHumanProp[] {
+  function percussion(producer: string): IAutoMovieMotionPerformance.IProp[] {
     return [
       inHand("stick", "createDrumstick", "grip"),
       { ...stock("instrument", producer, pose(-0.22, 0.91, 0.5)), fixed: true },
     ];
   }
   stage(cases, act("cymbalStrike", {
-    hand: "right", stick: "stick", cymbal: "instrument",
+    hand: "right", stick: "stick", cymbal: "instrument", height: 0.18,
   }), () => percussion("createCymbal"));
   stage(cases, act("sideDrumStrike", {
-    hand: "right", stick: "stick", drum: "instrument",
+    hand: "right", stick: "stick", drum: "instrument", height: 0.18,
   }), () => percussion("createSideDrum"));
 
   stage(cases, act("turnPage", {
     book: "book", side: "right", angle: 180, approach: 0.5, turn: 0.625, recover: 0.375,
   }), () => [{
     ...stock("book", "createBook", pose(-0.28, 1.02, 0.3)),
-    tracks: [{ articulation: "hinge", start: 0, duration: 1.5, travel: (): number => 180 }],
+    travels: { hinge: 180 },
   }]);
   stage(cases, act("coinVanishReveal", {
     coin: "chip", side: "right", opening: 0.25, display: 0.5, recover: 0.25,

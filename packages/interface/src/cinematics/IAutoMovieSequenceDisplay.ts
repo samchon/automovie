@@ -1,0 +1,54 @@
+import type { IAutoMovieProductionFrameRate } from "../production";
+import type { IAutoMovieSequenceDisplayGap } from "./IAutoMovieSequenceDisplayGap";
+import type { IAutoMovieSequenceDisplayPlay } from "./IAutoMovieSequenceDisplayPlay";
+import type { IAutoMovieTransition } from "./IAutoMovieTransition";
+
+/** Resolved edit shared by playback and exchange, independent of rendered frames. */
+export interface IAutoMovieSequenceDisplay {
+  readonly id: string;
+  readonly name: string | null;
+  readonly rate: IAutoMovieProductionFrameRate;
+  /** Half-open output span in production seconds, starting at zero. */
+  readonly duration: number;
+  readonly entries: readonly IAutoMovieSequenceDisplay.IEntry[];
+}
+
+export namespace IAutoMovieSequenceDisplay {
+  /** Entry identity survives repeated shots, gaps and overlapping handles. */
+  export type IEntry = IAutoMovieSequenceDisplayPlay | IAutoMovieSequenceDisplayGap;
+
+  export interface ISpan {
+    readonly entryId: string;
+    /** Central production span in seconds, excluding handles. */
+    readonly start: number;
+    readonly end: number;
+    /** Active interval including the transition handles. */
+    readonly activeStart: number;
+    readonly activeEnd: number;
+  }
+
+  export interface IPlay {
+    readonly shotId: string;
+    /**
+     * Source seconds per production second.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly playbackRate: number;
+    /** Central shot-local seconds before extending either handle. */
+    readonly central: IAutoMovieSequenceDisplay.IRange;
+    /** Whole visible source including both handles. */
+    readonly trim: IAutoMovieSequenceDisplay.IRange;
+    /** Active length in production seconds including both handles. */
+    readonly played: number;
+    /** The outgoing transition, in production seconds. */
+    readonly transition: Omit<IAutoMovieTransition, "location"> | null;
+  }
+
+  /** Keep the resolved end even when start + duration would round differently. */
+  export interface IRange {
+    readonly start: number;
+    readonly end: number;
+    readonly duration: number;
+  }
+}

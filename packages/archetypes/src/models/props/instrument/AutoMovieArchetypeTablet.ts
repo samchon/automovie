@@ -1,5 +1,6 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import { createTabletArchetype } from "../../../internal/handheld-electronics/createTabletArchetype";
+import type { AutoMovieArchetypeDevice } from "./AutoMovieArchetypeDevice";
 
 /**
  * Constructs an upright iPad-sized case with a front screen and full-height
@@ -13,16 +14,16 @@ export namespace AutoMovieArchetypeTablet {
    * Both catalogue configurations use a 179.5 by 248.6 by 7 millimetre body.
    * The rear grip is centred through the thickness and spans the full height.
    *
-   * @param params Optional scene ID and model. The ID defaults to `device`.
-   * @param seed Numeric seed for an omitted model. Omit it for `wifi`.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Source, optional scene id and catalogue selection.
+   * @param seed Draw a complete row when the selection is open.
+   * @returns An upright device declaration.
    */
   export function create(
-    params: AutoMovieArchetypeTablet.IParams | undefined = undefined,
+    params: AutoMovieArchetypeTablet.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeTablet.Affordance,
-    AutoMovieArchetypeTablet.Dimension
+    AutoMovieArchetypeDevice.Dimension
   > {
     return createTabletArchetype(params, seed);
   }
@@ -50,10 +51,11 @@ export namespace AutoMovieArchetypeTablet {
 
   /** Optional scene ID and Wi-Fi or cellular configuration. */
   export interface IParams {
+    location: IAutoMovieCompilerLocation;
     /** Scene object ID, defaulting to `device`. */
     id?: string;
 
-    /** Selects the dimension and mass record. Defaults to `wifi` without a seed. */
+    /** Selects the dimension and mass record. */
     model?: Model;
   }
 }

@@ -1,24 +1,25 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { createStagePouchArchetype } from "../../internal/stage-mechanisms/createStagePouchArchetype";
-import { type AutoMovieArchetypeHolster } from "./AutoMovieArchetypeHolster";
+import type { AutoMovieArchetypeHolster } from "./AutoMovieArchetypeHolster";
 
 /** Public operations for Auto Movie Archetype Stage Pouch. */
 export namespace AutoMovieArchetypeStagePouch {
   /**
    * Worn stage pouch.
    *
-   * A costume box with a separately articulated lid, belt or strap hooks and
-   * individually addressed display-token sites.
+   * An 1841 Ordnance Manual infantry cartridge box with a separately articulated
+   * lid, belt or strap hooks and individually addressed cartridge sites.
    *
-   * @param params The scene id, optional display dimensions and this carrier's
-   *   own fit options.
-   * @param seed Resolves omitted settings.
-   * @returns The admitted screen prop or findings about the authored inputs.
+   * @param params Source location, scene id, optional slot count (1 to 20; 20
+   *   when absent) and authored flap thickness, flap opening angle and mass.
+   * @param seed Reserved for compiler draw consistency.
+   * @returns The cartridge box model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeStagePouch.IParams | undefined = undefined,
+    params: AutoMovieArchetypeStagePouch.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeStagePouch.Affordance,
     AutoMovieArchetypeStagePouch.Dimension
   > {
@@ -26,16 +27,9 @@ export namespace AutoMovieArchetypeStagePouch {
   }
 
   /**
-   * The box's length, depth and thickness and its flap's width in metres, its
-   * count of cartridges and its mass in kilograms.
+   * The shared carrier draw dimensions, in metres unless kilograms or degrees.
    */
-  export type Dimension =
-    | "depth"
-    | "length"
-    | "mass"
-    | "slots"
-    | "thickness"
-    | "width";
+  export type Dimension = AutoMovieArchetypeHolster.Dimension;
 
   /**
    * The carriers' shared affordance ids, documented on
@@ -45,12 +39,20 @@ export namespace AutoMovieArchetypeStagePouch {
   export type Affordance = AutoMovieArchetypeHolster.Affordance;
 
   /**
-   * The model's scene id, its cartridge count from 1 to the box's `SLOTS`
-   * capacity, and overrides of the pouch's length, thickness, depth, width and
-   * mass.
+   * Source location, model id, optional cartridge count (1 to 20), flap
+   * dimensions and authored mass.
    */
   export type IParams = Pick<
     AutoMovieArchetypeHolster.IPouchParams,
-    "id" | "slots" | "length" | "thickness" | "depth" | "width" | "mass"
+    | "location"
+    | "id"
+    | "slots"
+    | "length"
+    | "thickness"
+    | "depth"
+    | "width"
+    | "flapThickness"
+    | "flapOpen"
+    | "mass"
   >;
 }

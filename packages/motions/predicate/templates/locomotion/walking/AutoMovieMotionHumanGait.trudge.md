@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Delegates to walk after merging the authored route with the HUMAN_GAIT_TRUDGE row, returning the prepared walk composition.
+Use slow walking with the authored shortened stride and reduced swing. Bind one travel operation as the base and as the source of phase duration.
 
-## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-trudge only selects the literal HUMAN_GAIT_TRUDGE data for stride and arm swing and forwards the context to walk; all route targets, timing and pose resolution happen in declareWalk, performTravel and the Motion compiler.
+Kinematics resolves the route, footfalls, heading and elapsed time. The declaration only names the operation and the interruption windows.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-AutoMovieMotionHumanGait.trudge declares: Delegates to walk after merging the authored route with the HUMAN_GAIT_TRUDGE row, returning the prepared walk composition. The public SDK feature cases in packages/motions/src/executable/cases/feature/gaitFeatures.ts ("tiptoe", "stroll", "hurry") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.
+Use slow walking with the authored shortened stride and reduced swing. The public SDK feature cases in packages/motions/src/executable/cases/feature/gaitFeatures.ts ("tiptoe", "stroll", "hurry") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

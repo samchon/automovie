@@ -40,6 +40,7 @@
     "url": "https://github.com/samchon/automovie"
   },
   "dependencies": {
+    "@automovie/compiler": "workspace:^",
     "@automovie/interface": "workspace:^",
     "@automovie/render": "workspace:^",
     "three": "catalog:three"
@@ -50,7 +51,6 @@
   },
   "devDependencies": {
     "@automovie/config": "workspace:^",
-    "@automovie/core": "workspace:^",
     "@types/react": "catalog:react",
     "@types/react-dom": "catalog:react",
     "@types/three": "catalog:three",

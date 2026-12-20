@@ -1,4 +1,4 @@
-import { AutoMovieCoreModelValidation } from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieExport,
   AutoMovieIngestExternalModel,
@@ -9,7 +9,9 @@ import type {
   IAutoMovieExportPrepared,
   IAutoMovieExportSource,
   IAutoMovieExternalModelInspection,
+  IAutoMovieCompilerFinding,
   IAutoMovieModel,
+  IAutoMovieResult,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
@@ -21,8 +23,7 @@ export async function test_sdk_export_static(): Promise<void> {
   const width: number = 0.1;
   const height: number = 0.25;
   const depth: number = 0.5;
-  const model: IAutoMovieModel = {
-    id: "box",
+  const asset: Omit<IAutoMovieModel, "id"> = {
     name: null,
     origin: "generated",
     skeleton: null,
@@ -43,7 +44,16 @@ export async function test_sdk_export_static(): Promise<void> {
       },
     ],
   };
-  assert.ok(AutoMovieCoreModelValidation.validateModel({ model }).success);
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  const scene: IAutoMovieResult<IAutoMovieModel, IAutoMovieCompilerFinding, null> = compiler.model.product({
+    type: "supplied-model",
+    id: "box",
+    location: { file: "test_sdk_export_static.ts", line: 26, column: 3 },
+    source: { type: "asset", model: asset },
+  }, { type: "scene" });
+  compiler.close();
+  assert.ok(scene.success);
+  const model: IAutoMovieModel = scene.value;
   let releases: number = 0;
   const admission: ReturnType<typeof AutoMovieExport.admit> =
     AutoMovieExport.admit({

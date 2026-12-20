@@ -1,4 +1,4 @@
-import { AutoMovieCoreQuaternion } from "@automovie/core";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieExternalMotionNodeInspection,
@@ -42,7 +42,7 @@ export function inspectedBoneBasis(
         const own: IAutoMovieQuaternion = helper.transform.rotation;
         if (own.x === 0 && own.y === 0 && own.z === 0) continue;
         turn =
-          turn === null ? own : AutoMovieCoreQuaternion.multiply(own, turn);
+          turn === null ? own : AutoMovieGeometryQuaternion.multiply(own, turn);
       }
       return { parent: mappedParent, rest, helper: turn };
     }

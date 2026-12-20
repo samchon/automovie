@@ -1,7 +1,7 @@
 import {
-  AutoMovieCorePicture,
-  AutoMovieCoreRigidTransform,
-} from "@automovie/core";
+  AutoMovieGeometryPicture,
+  AutoMovieGeometryRigidTransform,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanHairColor,
   IAutoMovieEncodePng,
@@ -207,7 +207,7 @@ export function prepareHumanAppearanceModel(
       if (head === undefined)
         throw new Error("Scalp hair needs the head's rest frame.");
       // The cards are in figure metres. The bone returns this frame at rest.
-      const { position, rotation }: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.inverse(
+      const { position, rotation }: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.inverse(
         {
           position: head.worldPosition,
           rotation: head.worldRotation,
@@ -249,7 +249,7 @@ function encode(id: string, image: IAutoMovieEncodePng.IProps): IAutoMovieImage 
   return {
     id,
     mimeType: "image/png",
-    data: AutoMovieCorePicture.encodeAutoMoviePng(image),
+    data: AutoMovieGeometryPicture.encodeAutoMoviePng(image),
   };
 }
 
@@ -286,8 +286,8 @@ function digest(appearance: IHumanAppearanceSource): string {
     )
       ? skin?.seed ?? 0
       : undefined;
-  return AutoMovieCorePicture.digestAutoMovieBytes(Uint8Array.from(
-    AutoMovieCorePicture.utf8Bytes(JSON.stringify({ browPair, hair, lashPair, seed }, sortFields)),
+  return AutoMovieGeometryPicture.digestAutoMovieBytes(Uint8Array.from(
+    AutoMovieGeometryPicture.utf8Bytes(JSON.stringify({ browPair, hair, lashPair, seed }, sortFields)),
   )).slice("sha256:".length);
 }
 

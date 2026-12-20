@@ -1,20 +1,21 @@
+import { LOAD_INPUTS } from "../../executable/cases/internal/LOAD_INPUTS";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { prepareStationery } from "../../internal/test/archetypes/prepareStationery";
 import { archetypeBandSweep } from "../../internal/test/archetypes/archetypeBandSweep";
 import { archetypeDrawOnce } from "../../internal/test/archetypes/archetypeDrawOnce";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeBarrel } from "./AutoMovieArchetypeBarrel";
 
-type Barrel = Extract<ReturnType<typeof AutoMovieArchetypeBarrel.create>, { success: true }>["value"];
+type Barrel = ReturnType<typeof prepareStationery>;
 
 const INCH: number = AutoMovieArchetypeUnits.INCH;
 const POUND: number = AutoMovieArchetypeUnits.POUND;
 
 const barrel: (kind: "steelDrum" | "keg", seed: number) => Barrel = archetypeDrawOnce(
-  (kind: "steelDrum" | "keg", seed: number): Barrel => requireArchetypeFixture(AutoMovieArchetypeBarrel.create({ kind }, seed)),
+  (kind: "steelDrum" | "keg", seed: number): Barrel => prepareStationery(AutoMovieArchetypeBarrel.create({ location: { file: "src/models/furniture/AutoMovieArchetypeBarrel.test.ts", line: 18, column: 74 },  ...LOAD_INPUTS[kind] }, seed)),
 );
 
 describe("AutoMovieArchetypeBarrel", (): void => {
@@ -26,14 +27,14 @@ describe("AutoMovieArchetypeBarrel", (): void => {
           minimum: 0.379,
           maximum: 0.383,
           source: "KegLand 50 L DIN, 381 +/- 2 mm",
-          measure: (seed: number): number => archetypeExtent(barrel("keg", seed), "x").size,
+          measure: (seed: number): number => archetypeExtent(barrel("keg", seed).reader, "x").size,
         },
         {
           name: "keg height",
           minimum: 0.597,
           maximum: 0.603,
           source: "KegLand 50 L DIN, 600 +/- 3 mm",
-          measure: (seed: number): number => archetypeExtent(barrel("keg", seed), "y").size,
+          measure: (seed: number): number => archetypeExtent(barrel("keg", seed).reader, "y").size,
         },
       ]),
       [],
@@ -49,12 +50,12 @@ describe("AutoMovieArchetypeBarrel", (): void => {
     const seen: Set<number> = new Set();
     for (let seed: number = 0; seed < archetypeBandSweep.SEEDS; ++seed) {
       const drum: Barrel = barrel("steelDrum", seed);
-      assert.ok(Math.abs(archetypeExtent(drum, "x").size - 22.5 * INCH) <= 1e-9, `${seed} diameter`);
-      const height: number = archetypeExtent(drum, "y").size;
+      assert.ok(Math.abs(archetypeExtent(drum.reader, "x").size - 22.5 * INCH) <= 1e-9, `${seed} diameter`);
+      const height: number = archetypeExtent(drum.reader, "y").size;
       const index: number = drawings.findIndex(
-        ([tall, mass]): boolean => Math.abs(height - tall) <= 1e-9 && Math.abs(drum.body.mass - mass) <= 1e-9,
+        ([tall, mass]): boolean => Math.abs(height - tall) <= 1e-9 && Math.abs(drum.model.properties!.mass - mass) <= 1e-9,
       );
-      assert.ok(index >= 0, `${seed}: ${height} m, ${drum.body.mass} kg match no drawing`);
+      assert.ok(index >= 0, `${seed}: ${height} m, ${drum.model.properties!.mass} kg match no drawing`);
       seen.add(index);
     }
     assert.equal(seen.size, drawings.length, "both drawings are drawn");

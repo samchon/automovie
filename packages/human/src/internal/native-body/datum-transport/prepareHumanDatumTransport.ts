@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanSegmentJoint,
@@ -53,7 +53,7 @@ export function prepareHumanDatumTransport(
           Object.is(x, stored.offset[k]),
         )
           ? null
-          : AutoMovieCoreSolidVector.sub(own.offset, stored.offset);
+          : AutoMovieGeometrySolidVector.sub(own.offset, stored.offset);
       shift = [frame, delta];
       (shifts ??= new Map()).set(anchor, shift);
     }
@@ -61,6 +61,6 @@ export function prepareHumanDatumTransport(
       throw new Error("the anchor " + anchor + " does not stand in the frame of " + name);
     return shift[1] === null
       ? base
-      : AutoMovieCoreSolidVector.add(base, shift[1]);
+      : AutoMovieGeometrySolidVector.add(base, shift[1]);
   };
 }

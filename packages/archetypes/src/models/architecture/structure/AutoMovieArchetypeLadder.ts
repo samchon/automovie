@@ -1,6 +1,10 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { LADDER_BANDS } from "../../../internal/building-access/LADDER_BANDS";
 import { LADDER_RUNGS } from "../../../internal/building-access/LADDER_RUNGS";
 import { LADDER_UNITS } from "../../../internal/building-access/LADDER_UNITS";
@@ -12,20 +16,21 @@ export namespace AutoMovieArchetypeLadder {
    * Creates an aluminium ladder with the feet at floor height and rung grips
    * facing the climber's approach from `+Z`.
    *
-   * A `fixed` ladder rises vertically. A `leaning` ladder rises toward `-Z` at
-   * 75.522? from the floor. Numbered rungs start one spacing above the feet, and
+   * A `fixed` ladder rises vertically. A `leaning` ladder sets its foot a
+   * quarter of its working length from the wall toward `-Z` per 29 CFR
+   * 1926.1053(b)(5)(i). Numbered rungs start one spacing above the feet, and
    * the two rails extend one spacing beyond the final rung.
    *
-   * @param params Required kind, optional count, ID and fixed dimensions.
-   *   Omitting the count gives ten rungs.
-   * @param seed Draws omitted dimensions within the chosen kind. Without a seed
-   *   each takes its band midpoint.
-   * @returns The admitted model or findings about the authored inputs.
+   * @param params Required kind, clear width, rung diameter, mass per rung,
+   *   and optional count, ID and spacing. Omitting the count gives ten rungs.
+   * @param seed Compiler seed for free measurements and options. Supply all
+   *   free inputs when no enclosing seed is available.
+   * @returns A model declaration for the compiler.
    */
   export function create(
     params: AutoMovieArchetypeLadder.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeLadder.Affordance,
     AutoMovieArchetypeLadder.Dimension
   > {
@@ -51,23 +56,21 @@ export namespace AutoMovieArchetypeLadder {
   export type Affordance = `rung${number}` | "leftRail" | "rightRail";
 
   /**
-   * Measurements of rung spacing, grips, pitch and weight.
+   * Measurements of rung spacing, grips and weight.
    *
    * `spacing` is rung separation along the ladder, `width` the clear distance
    * between the rails, and `rungDiameter` the diameter shared by rungs and
-   * rails, all in metres. `pitch` is in degrees above horizontal and `mass` is
-   * kilograms per rung. `rungs` counts them.
+   * rails, all in metres. `mass` is kilograms per rung and `rungs` counts them.
    */
   export type Dimension =
     | "rungs"
     | "spacing"
     | "width"
     | "rungDiameter"
-    | "pitch"
     | "mass";
 
   /**
-   * Metres for rung lengths, degrees for `pitch`, and kilograms per rung for
+   * A count for `rungs`, metres for rung lengths, and kilograms per rung for
    * `mass`.
    */
   export const UNITS: Readonly<
@@ -75,12 +78,15 @@ export namespace AutoMovieArchetypeLadder {
   > = LADDER_UNITS;
 
   /**
-   * Selects the ladder kind and optionally fixes rung count, ID and dimensions.
-   *
-   * Use the chosen kind's `BANDS` for fixed settings. The kind sets the pitch
-   * through a band with equal endpoints.
+   * Selects the ladder kind, required clear width, rung diameter and mass per
+   * rung, and optionally fixes rung count, ID and spacing.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    readonly location: IAutoMovieCompilerLocation;
+    width: number;
+    mass: number;
+    rungDiameter: number;
+
     /** Required choice of upright `fixed` or tilted `leaning` geometry. */
     kind: Kind;
 
@@ -100,11 +106,9 @@ export namespace AutoMovieArchetypeLadder {
   /**
    * Inclusive bands for each ladder kind.
    *
-   * Both use 0.25-0.36 m spacing and 0.025-0.035 m diameter. `fixed` takes
-   * 0.41-0.50 m width, 90 degrees pitch and 1.5-3 kg per rung. `leaning` takes
-   * 0.29-0.41 m width, arccos(0.25) in degrees and 0.8-1.5 kg per rung.
+   * Supply the clear width, rung diameter and mass per rung.
    */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
+    Record<Kind, Readonly<Record<"spacing" | "rungs", IAutoMovieModelBand>>>
   > = LADDER_BANDS;
 }

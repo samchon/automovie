@@ -1,6 +1,6 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createGuitarArchetype } from "../../internal/instrument-construction/createGuitarArchetype";
-import { type AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
+import type { AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
 
 /** Public operations for Auto Movie Archetype Guitar. */
 export namespace AutoMovieArchetypeGuitar {
@@ -11,25 +11,22 @@ export namespace AutoMovieArchetypeGuitar {
    * string1 on its -Z edge. The neck and body contacts support fretting and
    * strumming.
    *
-   * @param params The optional identifier and dimensions fixed within their
-   *   recorded bands.
-   * @param seed The seed for free dimensions. The band midpoints apply without
-   *   a seed.
-   * @returns The admitted model or independent authored input findings.
-
+   * @param params The source location, construction sizes and measured overrides.
+   * @param seed The compiler seed for unresolved measured dimensions.
+   * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeGuitar.IParams | undefined = undefined,
+    params: AutoMovieArchetypeGuitar.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeGuitar.Affordance,
-    AutoMovieArchetypeGuitar.Dimension
+    AutoMovieArchetypeInstrument.Dimension
   > {
     return createGuitarArchetype(params, seed);
   }
 
   /**
-   * The dimensions this producer draws or derives, in metres unless the draw
+   * The dimensions the compiler resolves, in metres unless the draw
    * records kilograms. The compiler derives the neck reach, fingerboard length
    * and midpoint width, and the start and span of midpoint fret contacts.
    */
@@ -38,12 +35,14 @@ export namespace AutoMovieArchetypeGuitar {
     | "bodyLength"
     | "bodyWidth"
     | "mass"
+    | "neckThickness"
     | "nut"
     | "saddle"
     | "scale"
     | "guitarNeckReach"
     | "guitarFingerboardLength"
     | "guitarFingerboardMidWidth"
+    | "guitarFirstFret"
     | "guitarFretStart"
     | "guitarFretSpan";
 
@@ -79,16 +78,12 @@ export namespace AutoMovieArchetypeGuitar {
     | `fret${number}`
     | `string${number}`;
 
-  /** The identifier and dimension overrides for this instrument. */
-  export type IParams = Pick<
-    AutoMovieArchetypeInstrument.IParams,
-    | "id"
-    | "scale"
-    | "nut"
-    | "saddle"
-    | "bodyLength"
-    | "bodyWidth"
-    | "bodyDepth"
-    | "mass"
-  >;
+  /** Authored sizes in metres, mass in kilograms and ratios without units. */
+  export type IParams = Partial<Record<"scale" | "nut" | "saddle", number>> &
+    Record<"bodyLength" | "bodyWidth" | "bodyDepth" | "mass" | "neckThickness", number> & {
+    location: IAutoMovieCompilerLocation;
+    id?: string;
+    head: number;
+    headWidthRatio: number;
+  };
 }

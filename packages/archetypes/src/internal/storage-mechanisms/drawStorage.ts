@@ -13,24 +13,28 @@ export function drawStorage(
   kind: AutoMovieArchetypeStorage.Kind,
   params: Omit<AutoMovieArchetypeStorage.IParams, "kind">,
   seed: number | undefined,
-): IAutoMovieModelDraw<
-  AutoMovieArchetypeStorage.Dimension,
-  {
-    kind: AutoMovieArchetypeStorage.Kind;
-    model?: AutoMovieArchetypeStorage.Model;
-  }
-> {
+): IAutoMovieModelDraw<AutoMovieArchetypeStorage.Dimension> {
   const option = (
     of: AutoMovieArchetypeStorage.Kind,
   ): IAutoMovieModelOption<AutoMovieArchetypeStorage.Dimension> => ({
     bands: STORAGE_BANDS[of],
-    choices: { model: { value: params.model, options: STORAGE_MODELS[of] } },
+    ...(of === "filingCabinet" || of === "bookcase" ? {} : {
+      choices: { model: { value: params.model, options: STORAGE_MODELS[of] } },
+    }),
   });
   return {
     family: "storage",
     units: STORAGE_UNITS,
-    seed,
-    fixed: params,
+    ...(seed === undefined ? {} : { seed }),
+    fixed: {
+      width: params.width,
+      depth: params.depth,
+      height: params.height,
+      mass: params.mass,
+      pullHeight: params.pullHeight,
+      travel: params.travel,
+      legs: params.legs,
+    },
     choices: {
       kind: {
         value: kind,

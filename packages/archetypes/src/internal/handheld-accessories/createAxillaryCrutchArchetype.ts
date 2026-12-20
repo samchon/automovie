@@ -1,14 +1,6 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeAxillaryCrutch } from "../../models/props/equipment/AutoMovieArchetypeAxillaryCrutch";
-import { combine } from "../model-laws/combine";
 import { AXILLARY_CRUTCH_BANDS } from "./AXILLARY_CRUTCH_BANDS";
-import { AXILLARY_CRUTCH_GRIP } from "./AXILLARY_CRUTCH_GRIP";
-import { AXILLARY_CRUTCH_GRIP_LENGTH } from "./AXILLARY_CRUTCH_GRIP_LENGTH";
-import { AXILLARY_CRUTCH_PAD_DEPTH } from "./AXILLARY_CRUTCH_PAD_DEPTH";
-import { AXILLARY_CRUTCH_PAD_HEIGHT } from "./AXILLARY_CRUTCH_PAD_HEIGHT";
-import { AXILLARY_CRUTCH_PAD_WIDTH } from "./AXILLARY_CRUTCH_PAD_WIDTH";
 import { AXILLARY_CRUTCH_UNITS } from "./AXILLARY_CRUTCH_UNITS";
 
 /**
@@ -16,45 +8,51 @@ import { AXILLARY_CRUTCH_UNITS } from "./AXILLARY_CRUTCH_UNITS";
  * pad, with a handgrip across it where the hand bears the body's weight.
  */
 export function createAxillaryCrutchArchetype(
-  params: AutoMovieArchetypeAxillaryCrutch.IParams = {},
+  params: AutoMovieArchetypeAxillaryCrutch.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeAxillaryCrutch.Affordance,
   AutoMovieArchetypeAxillaryCrutch.Dimension
 > {
-  const dimensions =
-    AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeAxillaryCrutch.Dimension>(
-      {
-        family: "axillaryCrutch",
-        units: AXILLARY_CRUTCH_UNITS,
-        seed,
-        fixed: params,
-        bands: AXILLARY_CRUTCH_BANDS,
+  const span = {
+    required: true, minimum: 0, maximum: null, open: "minimum",
+    unit: "m", source: "Measured support component.",
+  } as const;
+  const length = { dimension: "length" } as const;
+  const diameter = { dimension: "diameter" } as const;
+  const mass = { dimension: "mass" } as const;
+  const gripLength = { dimension: "gripLength" } as const;
+  const gripHeight = { dimension: "gripHeight" } as const;
+  const splitHeight = { dimension: "splitHeight" } as const;
+  const railHeight = { dimension: "railHeight" } as const;
+  const padWidth = { dimension: "padWidth" } as const;
+  const padHeight = { dimension: "padHeight" } as const;
+  const padDepth = { dimension: "padDepth" } as const;
+  const radius = { operator: "*", left: 0.5, right: diameter } as const;
+  const shaft = { operator: "-", left: length, right: padHeight } as const;
+  const centre = { operator: "+", left: gripLength, right: diameter } as const;
+  const rails = [
+    { side: "front", z: { operator: "*", left: 0.5, right: centre } },
+    { side: "back", z: { operator: "*", left: -0.5, right: centre } },
+  ] as const;
+  return {
+    type: "model", id: params.id ?? "axillaryCrutch", location: params.location,
+    name: "axillary crutch",
+    draw: {
+      family: "axillaryCrutch", units: AXILLARY_CRUTCH_UNITS, seed, fixed: params,
+      bands: AXILLARY_CRUTCH_BANDS,
+      limits: {
+        mass: { ...span, unit: "kg", source: "Weighed crutch." },
+        diameter: span, gripLength: span, gripHeight: span, padHeight: span, padWidth: span,
+        padDepth: { ...span, minimum: "diameter", open: undefined },
+        splitHeight: span, railHeight: { ...span, minimum: "splitHeight" },
       },
-    );
-  if (!dimensions.success) return dimensions;
-  const { length, diameter, mass } = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeAxillaryCrutch.Dimension, number>
-  >;
-  const grip: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: AXILLARY_CRUTCH_GRIP, powers: { length: 1 } }] },
-    { length },
-  );
-  // The shaft ends where the pad, which tops the drawn length, begins.
-  const shaft: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1, powers: { length: 1 } },
-        { factor: -AXILLARY_CRUTCH_PAD_HEIGHT },
+      constraints: [
+        { terms: { padWidth: 1, gripLength: -1, diameter: -2 }, minimum: 0, reason: "Both rails land under the pad." },
+        { terms: { gripHeight: 1, railHeight: -1, diameter: -0.5 }, minimum: 0, reason: "The handgrip clears the fork." },
+        { terms: { length: 1, padHeight: -1, gripHeight: -1, diameter: -0.5 }, minimum: 0, reason: "The handgrip clears the pad." },
       ],
     },
-    { length },
-  );
-  const radius: number = combine([0.5, diameter]);
-  return AutoMovieArchetype.compile({
-    id: params.id,
-    name: "axillary crutch",
-    dimensions: dimensions.value,
     parts: [
       {
         id: "shaft",
@@ -62,10 +60,30 @@ export function createAxillaryCrutchArchetype(
           type: "strut",
           radius,
           from: { part: null },
-          to: { part: null, offset: { y: shaft } },
+          to: { part: null, offset: { y: splitHeight } },
         },
         color: "#b8bcc2",
       },
+      ...rails.flatMap(({ side, z }) => [
+        {
+          id: side + "Fork",
+          shape: {
+            type: "strut", radius,
+            from: { part: "shaft", align: { y: "max" } },
+            to: { part: null, offset: { y: railHeight, z } },
+          },
+          color: "#b8bcc2",
+        },
+        {
+          id: side + "Rail",
+          shape: {
+            type: "strut", radius,
+            from: { part: null, offset: { y: railHeight, z } },
+            to: { part: null, offset: { y: shaft, z } },
+          },
+          color: "#b8bcc2",
+        },
+      ] as const),
       {
         id: "handgrip",
         shape: {
@@ -74,13 +92,13 @@ export function createAxillaryCrutchArchetype(
           from: {
             part: null,
             offset: {
-              y: grip,
-              z: combine([-0.5, AXILLARY_CRUTCH_GRIP_LENGTH]),
+              y: gripHeight,
+              z: { operator: "*", left: -0.5, right: gripLength },
             },
           },
           to: {
             part: null,
-            offset: { y: grip, z: combine([0.5, AXILLARY_CRUTCH_GRIP_LENGTH]) },
+            offset: { y: gripHeight, z: { operator: "*", left: 0.5, right: gripLength } },
           },
         },
         color: "#2c2f33",
@@ -89,16 +107,16 @@ export function createAxillaryCrutchArchetype(
         id: "pad",
         shape: {
           type: "box",
-          width: AXILLARY_CRUTCH_PAD_DEPTH,
-          height: AXILLARY_CRUTCH_PAD_HEIGHT,
-          depth: AXILLARY_CRUTCH_PAD_WIDTH,
+          width: padDepth,
+          height: padHeight,
+          depth: padWidth,
         },
         color: "#3a3d42",
       },
     ],
     connections: [
       {
-        parent: { part: "shaft", align: { y: "max" } },
+        parent: { part: null, offset: { y: shaft } },
         child: { part: "pad", align: { y: "min" } },
       },
     ],
@@ -114,7 +132,7 @@ export function createAxillaryCrutchArchetype(
         },
         grip: "power",
         aperture: diameter,
-        length: AXILLARY_CRUTCH_GRIP_LENGTH,
+        length: gripLength,
       },
       {
         id: "tip",
@@ -125,10 +143,10 @@ export function createAxillaryCrutchArchetype(
         id: "pad",
         kind: "surface",
         at: { part: "pad", align: { y: "max" } },
-        width: AXILLARY_CRUTCH_PAD_DEPTH,
-        depth: AXILLARY_CRUTCH_PAD_WIDTH,
+        width: padDepth,
+        depth: padWidth,
       },
     ],
     physics: { mass, material: "composite", acoustic: "metal" },
-  });
+  };
 }

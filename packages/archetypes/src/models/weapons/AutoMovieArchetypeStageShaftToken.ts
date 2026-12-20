@@ -1,4 +1,5 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { createProjectileArchetype } from "../../internal/projectile-geometry/createProjectileArchetype";
 import { STAGE_SHAFT_TOKEN_KINDS } from "../../internal/stage-prop-geometry/STAGE_SHAFT_TOKEN_KINDS";
 import type { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
@@ -11,22 +12,24 @@ export namespace AutoMovieArchetypeStageShaftToken {
    * The arrow and bolt silhouettes share a model-space handle, seat and tip
    * mark along the shaft.
    *
-   * @param params The scene id and this digital form's catalogue or sizing
-   *   options.
+   * @param params Source location, scene id, kind, catalogue choice and dimensions.
    * @param seed Resolves omitted settings.
-   * @returns The admitted screen prop or findings about the authored inputs.
+   * @returns The shaft token model declaration.
    */
   export function create(
     params: AutoMovieArchetypeStageShaftToken.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeStageShaftToken.Affordance,
     AutoMovieArchetypeStageShaftToken.Dimension
   > {
     return createProjectileArchetype(
       params as AutoMovieArchetypeProjectile.IParams,
       seed,
-    );
+    ) as IAutoMovieModelDeclaration<
+      AutoMovieArchetypeStageShaftToken.Affordance,
+      AutoMovieArchetypeStageShaftToken.Dimension
+    >;
   }
 
   /**
@@ -37,10 +40,17 @@ export namespace AutoMovieArchetypeStageShaftToken {
   export type Model = "westminster" | "az472" | "nmm11461" | "met33754";
 
   /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
+   * The dimensions this producer draws or requires, in metres unless kilograms
+   * or dimensionless.
    */
-  export type Dimension = "diameter" | "head" | "headWidth" | "length" | "mass";
+  export type Dimension =
+    | "diameter"
+    | "head"
+    | "headWidth"
+    | "length"
+    | "mass"
+    | "pinch"
+    | "dragCoefficient";
 
   /**
    * The projectiles' shared affordance ids, documented on
@@ -56,13 +66,33 @@ export namespace AutoMovieArchetypeStageShaftToken {
   export type Kind = "arrow" | "bolt";
 
   /** The model identity, dimensions and this form's catalogue choices. */
-  export interface IParams extends Pick<
-    AutoMovieArchetypeProjectile.IParams,
-    "id" | "length" | "diameter"
-  > {
-    /** The profile with the required outline. */
-    kind: Kind;
-    /** A model from this form's catalogue. */
-    model?: Model;
-  }
+  export type IParams =
+    | Pick<
+        AutoMovieArchetypeProjectile.IKindParams<"arrow">,
+        | "location"
+        | "id"
+        | "kind"
+        | "model"
+        | "length"
+        | "diameter"
+        | "mass"
+        | "pinch"
+        | "dragCoefficient"
+        | "ground"
+      >
+    | Pick<
+        AutoMovieArchetypeProjectile.IKindParams<"bolt">,
+        | "location"
+        | "id"
+        | "kind"
+        | "model"
+        | "length"
+        | "diameter"
+        | "head"
+        | "headWidth"
+        | "mass"
+        | "pinch"
+        | "dragCoefficient"
+        | "ground"
+      >;
 }

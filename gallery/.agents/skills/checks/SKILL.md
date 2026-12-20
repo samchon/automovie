@@ -7,9 +7,9 @@ description: Judges every published take through its baked track and profiles sc
 
 ## Every take a visitor can request
 
-The bake stores only each scene's first take, and a page computes the others on demand. Play every take of every playing scene in a check, or a visitor is the first to play it.
+The bake stores each scene's first take. The page requests the others from the compiler on demand. Play every take of every playing scene in a check.
 
-Plan a take once and let the bake and every check read that result. Run every check that reads a take even after one fails, and report each failure with its scene, take and label. Probe a variant that no published take plays in a job of its own.
+Request one compiled take for the bake and all its checks. Run every check even after one fails, and report each failure with its scene, take and label. Probe a variant that no published take plays in a job of its own.
 
 ### Takes no check reads
 
@@ -24,7 +24,7 @@ A test that prepares only some of a scene's performers or actions speaks for the
 
 ## What the visitor sees
 
-Read placements from the decoded stored track, not from the performance's own claims. Take only contact windows and cue times from the performance. Stored figures exchange X and Z relative to props, so bring both into one space before measuring a contact, as `prepareContactTrack` does. Reconstruct contact from the displayed placements as the [motion verification](../../../../packages/motions/.agents/skills/verification/SKILL.md) skill describes. Check entity motion and moving surfaces after the round trip.
+Request verification from the [compiler](../../../../.agents/skills/project/SKILL.md#compiler-ownership) against the decoded stored placements. Take only contact windows and cue times from the original performance. Give the verifier both coordinate conventions because stored figures exchange X and Z relative to props. Require contact evidence from displayed placements and check entity motion and moving surfaces after the round trip.
 
 Give each check a negative control. A stored take that breaks its invariant, such as a vehicle that never moves or a missing water or cloth surface, must fail it.
 
@@ -32,7 +32,7 @@ Give each check a negative control. A stored take that breaks its invariant, suc
 
 The player interpolates between stored frames, so a limb can cross an obstacle that both frames clear. Read the track between its frames too.
 
-Use `certifyTrackClearance` to bound clearance between samples against fixed obstacles. Fail an interval that the bound leaves undecided.
+Request the compiler's interval clearance certificate for the decoded track against fixed obstacles. Fail an interval that the certificate leaves undecided.
 
 ## Scenes as profile cases
 
@@ -42,4 +42,4 @@ Profile the takes exactly as the gallery publishes them. Never add a lighter var
 
 ## Verdicts bound to their sources
 
-Key a stored verdict by the take's key, the digest of the check sources and the take's place in its scene. A change to any check source then reruns every stored verdict, and a source change during a run invalidates its results.
+Supply the take identity, check source digest and take position to the compiler. Store its issued verdict identity. Verify that a check source change invalidates every affected stored verdict and that a source change during a run prevents publication.

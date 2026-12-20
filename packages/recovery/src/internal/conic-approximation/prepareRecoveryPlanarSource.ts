@@ -1,4 +1,4 @@
-import { AutoMovieCoreBernsteinAlgebra64 } from "@automovie/core";
+import { AutoMovieGeometryBernsteinAlgebra64 } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMoviePiecewisePlanarCurveSource,
@@ -37,11 +37,11 @@ export function prepareRecoveryPlanarSource(
     const span: IRecoveryPlanarSpan = spans[lo]!;
     const stop: number = spans[lo + 1]?.start ?? end;
     const local: number = t === stop ? 1 : (t - span.start) / span.width;
-    const x: number = AutoMovieCoreBernsteinAlgebra64.scalar(
+    const x: number = AutoMovieGeometryBernsteinAlgebra64.scalar(
       span.u[order]!,
       local,
     );
-    const y: number = AutoMovieCoreBernsteinAlgebra64.scalar(
+    const y: number = AutoMovieGeometryBernsteinAlgebra64.scalar(
       span.v[order]!,
       local,
     );

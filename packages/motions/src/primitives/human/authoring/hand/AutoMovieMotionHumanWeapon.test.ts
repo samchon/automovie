@@ -1,5 +1,6 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionHumanWeapon,
@@ -13,6 +14,14 @@ import { playHumanOperand } from "../../../../internal/test/motions/playHumanOpe
 
 /** The bodies every played case runs on, by their fixture names. */
 const BODIES = ["m-average", "f-small"] as const;
+
+const SITE: number = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
+
+const location: IAutoMovieCompilerLocation = {
+  file: "packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanWeapon.test.ts",
+  line: 20,
+  column: 3,
+};
 
 /** The blow's clock: a guard, the launch, the contact and the return. */
 const BLOW: readonly playHumanOperand.IPhase[] = [
@@ -43,8 +52,8 @@ describe("AutoMovieMotionHumanWeapon", () => {
             a: FIST,
             b: STERNUM,
             during: at("a", "impact"),
-            minimum: clearance - AutoMovieCoreFilmTolerance.SITE,
-            maximum: clearance + AutoMovieCoreFilmTolerance.SITE,
+            minimum: clearance - SITE,
+            maximum: clearance + SITE,
           },
         ])),
     ]));
@@ -53,8 +62,10 @@ describe("AutoMovieMotionHumanWeapon", () => {
   test("feint shows the blow for its share of a full delivery's time, short of the partner, and withdraws it to where it started, for any body and share", (): void => {
     playHumanOperand.keeps(BODIES.flatMap((body) => [0.3, 0.6].map((share): IMotionFeatureCase => ({
       name: `weapon-feint-${body}-${share}`,
+      location,
       performers: pair(body),
       composition: playHumanOperand.compose({
+        location,
         phases: AutoMovieMotionHumanWeapon.feint({ delivery: DELIVERY, share }),
         declare: () => [blow({ type: "feint", share }, "delivery", "shown")],
       }),
@@ -62,9 +73,9 @@ describe("AutoMovieMotionHumanWeapon", () => {
         { type: "order", instants: [own("a", "delivery"), own("a", "shown")] },
         // The shown part lasts the share of a full delivery, between an elite's and a novice's.
         { type: "last", from: own("a", "delivery"), to: own("a", "shown"), minimum: share * DELIVERY.elite, maximum: share * DELIVERY.novice },
-        { type: "travel", point: FIST, from: own("a", "delivery"), to: own("a", "shown"), minimum: AutoMovieCoreFilmTolerance.SITE },
-        { type: "apart", a: FIST, b: STERNUM, during: at("a", "shown"), minimum: AutoMovieCoreFilmTolerance.SITE },
-        { type: "travel", point: FIST, from: own("a", "delivery"), to: { type: "film", bound: "end" }, maximum: AutoMovieCoreFilmTolerance.SITE },
+        { type: "travel", point: FIST, from: own("a", "delivery"), to: own("a", "shown"), minimum: SITE },
+        { type: "apart", a: FIST, b: STERNUM, during: at("a", "shown"), minimum: SITE },
+        { type: "travel", point: FIST, from: own("a", "delivery"), to: { type: "film", bound: "end" }, maximum: SITE },
       ],
     }))));
   });
@@ -72,8 +83,10 @@ describe("AutoMovieMotionHumanWeapon", () => {
   test("defend reads the partner's placed blow, is set before its contact and holds from that contact until it releases, for any body and movement", (): void => {
     playHumanOperand.keeps(BODIES.flatMap((body) => [0.15, 0.25].map((movement): IMotionFeatureCase => ({
       name: `weapon-defend-${body}-${movement}`,
+      location,
       performers: pair(body),
       composition: playHumanOperand.compose({
+        location,
         subject: "b",
         action: "blow",
         playing: { anchor: "blow" },
@@ -89,7 +102,8 @@ describe("AutoMovieMotionHumanWeapon", () => {
           end: "end",
         })],
         alongside: [playHumanOperand.compose({
-          phases: AutoMovieMotionHumanWeapon.defend({ against: "blow", movement, recovery: 0.4 }),
+          location,
+          phases: AutoMovieMotionHumanWeapon.defend({ against: { performer: "b", action: "blow" }, movement, hold: 0.3, recovery: 0.4 }),
           declare: () => [AutoMovieMotionHumanWeapon.offer({ limb: "leftArm", start: "set", end: "release" })],
         })],
       }),
@@ -110,8 +124,10 @@ describe("AutoMovieMotionHumanWeapon", () => {
   test("offer stops a hand driven into the partner where it first meets the chest, the hand no further in, for any body", (): void => {
     playHumanOperand.keeps(BODIES.map((body): IMotionFeatureCase => ({
       name: `weapon-offer-${body}`,
+      location,
       performers: pair(body),
       composition: playHumanOperand.compose({
+        location,
         phases: [
           { name: "reach", length: 0.6 },
           { name: "press", length: 0.6, event: true },
@@ -126,14 +142,11 @@ describe("AutoMovieMotionHumanWeapon", () => {
               end: "release",
               goal: {
                 effector: { type: "hand", side: "left", surface: "palm" },
-                // 10 cm inside the partner's chest, along its inward normal:
-                // only the offered limb's stop keeps the hand on the skin.
                 target: {
                   type: "offset",
                   of: patch("b"),
                   transform: { position: { x: 0, y: -0.1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
                 },
-                // The palm faces into the chest.
                 align: "contact",
               },
             }],
@@ -173,8 +186,10 @@ function struck(
 ): IMotionFeatureCase {
   return {
     name,
+    location,
     performers: pair(body),
     composition: playHumanOperand.compose({
+      location,
       phases: BLOW,
       declare: () => [blow(outcome, "launch", "impact")],
     }),

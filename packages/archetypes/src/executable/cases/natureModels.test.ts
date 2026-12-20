@@ -1,3 +1,4 @@
+import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -8,8 +9,8 @@ import { AutoMovieArchetypeGrass } from "../../models/nature/AutoMovieArchetypeG
 import { AutoMovieArchetypeRock } from "../../models/nature/AutoMovieArchetypeRock";
 import { AutoMovieArchetypeShrub } from "../../models/nature/AutoMovieArchetypeShrub";
 import { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
-import { readArchetypeDirection } from "./internal/readArchetypeDirection";
-import { spanArchetypeParts } from "./internal/spanArchetypeParts";
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { afterAll } from "vitest";
 
 const rounded = (values: object) =>
   Object.fromEntries(
@@ -19,17 +20,38 @@ const rounded = (values: object) =>
     ]),
   );
 
-describe("a plant drawn without a seed", (): void => {
+describe("a plant drawn within its species' bands", (): void => {
+  const compiler = new AutoMovieCompiler();
+  afterAll(() => compiler.close());
+  const location = {
+    file: "src/executable/cases/natureModels.test.ts",
+    line: 25,
+    column: 18,
+  } as const;
+
   // NC State's extension pages, Stutz et al. and Go Botany give the bands.
-  test("takes its species' band middles and hinges each stem a quarter turn either way", (): void => {
-    for (const [plant, dimensions, hinges] of [
+  test("admits its species' band middles and hinges each stem a quarter turn either way", (): void => {
+    for (const [declaration, dimensions, hinges] of [
       [
-        requireArchetypeFixture(AutoMovieArchetypeFlower.create({})),
+        AutoMovieArchetypeFlower.create({
+          location,
+          height: 0.6096,
+          bloom: 0.0381,
+          leaf: 0.1143,
+          mass: 0.00213,
+        }),
         { height: 0.6096, bloom: 0.0381, leaf: 0.1143, mass: 0.00213 },
         ["stem"],
       ],
       [
-        requireArchetypeFixture(AutoMovieArchetypeGrass.create({})),
+        AutoMovieArchetypeGrass.create({
+          location,
+          height: 0.9144,
+          width: 0.6858,
+          blade: 0.27,
+          bladeWidth: 0.00525,
+          mass: 0.2445,
+        }),
         {
           height: 0.9144,
           width: 0.6858,
@@ -40,11 +62,26 @@ describe("a plant drawn without a seed", (): void => {
         ["culm0", "culm1", "culm2", "culm3", "culm4"],
       ],
       [
-        requireArchetypeFixture(AutoMovieArchetypeShrub.create({})),
+        AutoMovieArchetypeShrub.create({
+          location,
+          height: 3.81,
+          width: 3.048,
+          mass: 7.4,
+        }),
         { height: 3.81, width: 3.048, mass: 7.4 },
         ["stem0", "stem1", "stem2"],
       ],
     ] as const) {
+      const publication = requireArchetypeFixture(
+        compiler.model.compile(declaration),
+      );
+      const plant = publication.model;
+      const reader = requireArchetypeFixture(
+        compiler.model.prepare(publication, {
+          tables: ["pose"],
+          sites: plant.affordances.map(({ id }) => id),
+        }),
+      );
       assert.deepEqual(rounded(plant.dimensions), dimensions);
       const found = plant.affordances.filter(({ kind }) => kind === "hinge");
       assert.deepEqual(
@@ -53,35 +90,102 @@ describe("a plant drawn without a seed", (): void => {
       );
       for (const hinge of hinges) {
         for (const travel of [-90, 90])
-          assert.ok(plant.articulate({ [hinge]: travel }).success, hinge);
-        assert.ok(!plant.articulate({ [hinge]: 91 }).success, `${hinge} +91`);
-        assert.ok(!plant.articulate({ [hinge]: -91 }).success, `${hinge} -91`);
+          assert.ok(
+            reader.read({ type: "pose", state: { [hinge]: [travel] } }).success,
+            hinge,
+          );
+        assert.ok(
+          !reader.read({ type: "pose", state: { [hinge]: [91] } }).success,
+          `${hinge} +91`,
+        );
+        assert.ok(
+          !reader.read({ type: "pose", state: { [hinge]: [-91] } }).success,
+          `${hinge} -91`,
+        );
       }
     }
   });
 });
 
 describe("a cobble and a boulder", (): void => {
-  // Stone on concrete: 0.57 static, 0.53 kinetic.
-  test("are stone resting at stone's friction pair on concrete", (): void => {
-    for (const kind of ["cobble", "boulder"] as const) {
-      const rock = requireArchetypeFixture(
-        AutoMovieArchetypeRock.create({ kind }, 1),
-      );
-      assert.equal(rock.surface("stone"), "stone", kind);
-      assert.equal(rock.body!.friction, 0.57, kind);
-      assert.equal(rock.body!.kineticFriction, 0.53, kind);
+  const compiler = new AutoMovieCompiler();
+  afterAll(() => compiler.close());
+  for (const kind of AutoMovieArchetypeRock.KINDS)
+    for (const form of AutoMovieArchetypeRock.FORMS)
+      test(`${kind} ${form} keeps shape and mass when concrete friction is unknown`, (): void => {
+        const diameter = kind === "cobble" ? 0.125 : 0.5;
+        const rock = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeRock.create({
+          location: { file: "src/executable/cases/natureModels.test.ts", line: 72, column: 67 },
+          kind, diameter, gravity: 2.65, ground: "concrete",
+          ...(form === "ball" ? { form } : { form, outline: "0000000000000001" }),
+        }, 1)));
+        assert.equal(rock.model.friction, null);
+        assert.equal(rock.model.kineticFriction, null);
+        for (const part of ["stone", null]) {
+          const pair = compiler.model.product(rock, { type: "friction", part, against: "concrete" });
+          assert.ok(!pair.success);
+          assert.equal(pair.errors[0]!.kind, "unsupported");
+          assert.equal(pair.errors[0]!.value, "concrete");
+          assert.equal(pair.errors[0]!.producer, "model.friction");
+          assert.deepEqual(pair.errors[0]!.segments, ["against"]);
+          assert.ok(pair.errors[0]!.path.endsWith(".against"));
+        }
+        const body = requireArchetypeFixture(compiler.model.product(rock, { type: "body" }));
+        assert.ok(body && body.mass > 0);
+        assert.equal(body.friction, undefined);
+        assert.equal(body.kineticFriction, undefined);
+        assert.equal(rock.model.surfaces.stone, "stone");
+        assert.equal(requireArchetypeFixture(compiler.model.product(rock, {
+          type: "surface", part: "stone",
+        })), "stone");
+        const reader = requireArchetypeFixture(compiler.model.prepare(rock, {
+          tables: ["extent"], sites: [],
+        }));
+        const width = archetypeExtent(reader, "x", ["stone"]);
+        const height = archetypeExtent(reader, "y", ["stone"]);
+        assert.ok(Math.abs(width.size - diameter) < 1e-12);
+        assert.ok(Math.abs(height.low) < 1e-12);
+        if (form === "ball")
+          assert.ok(Math.abs(body.mass - 2650 * Math.PI * diameter ** 3 / 6) < 1e-9);
+        const site = rock.model.affordances.find(({ id }) => id === (kind === "cobble" ? "grip" : "top"));
+        assert.ok(site);
+        if (kind === "cobble") assert.equal(site.aperture, diameter);
+        else assert.ok(Math.abs(site.frame.translation.y - height.high) < 1e-12);
+      });
+
+  test("a concrete slab against stone also lacks a measured pair", (): void => {
+    const slab = requireArchetypeFixture(compiler.model.compile({
+      type: "model", name: "test slab", id: "slab",
+      location: { file: "src/executable/cases/natureModels.test.ts", line: 109, column: 63 },
+      draw: { family: "slab", units: {} },
+      parts: [{
+        id: "slab", surface: "concrete",
+        shape: { type: "box", width: 1, height: 0.1, depth: 1 },
+      }],
+      physics: { material: "concrete", mass: 240, rests: "concrete", ground: "stone" },
+    }));
+    assert.equal(slab.model.friction, null);
+    assert.equal(slab.model.kineticFriction, null);
+    for (const part of ["slab", null]) {
+      const pair = compiler.model.product(slab, { type: "friction", part, against: "stone" });
+      assert.ok(!pair.success);
+      assert.equal(pair.errors[0]!.kind, "unsupported");
+      assert.equal(pair.errors[0]!.value, "stone");
+      assert.equal(pair.errors[0]!.producer, "model.friction");
+      assert.deepEqual(pair.errors[0]!.segments, ["against"]);
+      assert.ok(pair.errors[0]!.path.endsWith(".against"));
     }
+    assert.equal(requireArchetypeFixture(compiler.model.product(slab, { type: "body" }))?.mass, 240);
   });
 });
 
-// USDA silvics, Spiecker 2021, Ishii and Wilson 2001, Hummel 2009; dry mass
+// USDA silvics, Allegheny National Forest FHM Table 4, Ishii and Wilson 2001, Hummel 2009; dry mass
 // ln(m) = b0 + b1 ln(dbh cm), wood and bark shares exp(c0 + c1 / dbh cm).
 const SPECIES = {
   whiteOak: {
     height: [24, 30],
     dbh: [0.91, 1.22],
-    crown: [0.5, 0.6],
+    crown: [0.251, 0.75],
     b: [-2.0127, 2.4342],
     wood: [-0.3065, -5.424],
     bark: [-2.0129, -1.6805],
@@ -99,15 +203,40 @@ const SPECIES = {
 } as const;
 
 describe("a tree", (): void => {
+  const compiler = new AutoMovieCompiler();
+  afterAll((): void => compiler.close());
+
   test("stays in its species' bands and weighs and balances by its allometry", (): void => {
     for (const kind of ["whiteOak", "douglasFir"] as const)
       for (let seed: number = 0; seed < 8; ++seed) {
         const read = SPECIES[kind];
-        const tree = requireArchetypeFixture(
-          AutoMovieArchetypeTree.create({ kind }, seed),
-        );
-        const span = (along: "x" | "y", parts: readonly string[] | null) =>
-          spanArchetypeParts(tree, parts, readArchetypeDirection(tree, along));
+        const publication = requireArchetypeFixture(compiler.model.compile(
+          AutoMovieArchetypeTree.create({ kind, location: { file: "src/executable/cases/natureModels.test.ts", line: 110, column: 11 } }, seed),
+        ));
+        const tree = publication.model;
+        if (kind === "whiteOak") {
+          assert.ok(tree.parts.some(({ id }) => id === "wood"));
+          assert.ok(tree.parts.some(({ id }) => id === "leaves"));
+          assert.equal(tree.masses.wood, undefined);
+          assert.equal(tree.masses.leaves, undefined);
+          assert.ok(tree.masses.crown! > 0);
+        }
+        const body = requireArchetypeFixture(compiler.model.product(publication, { type: "body" }));
+        assert.ok(body);
+        const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
+          tables: ["extent"],
+          sites: [],
+        }));
+        const span = (axis: "x" | "y", parts: readonly string[] | null) => {
+          const { min, max } = requireArchetypeFixture(reader.read({
+            type: "extent",
+            geometry: "solids",
+            state: {},
+            parts,
+            along: axis === "x" ? { x: 1, y: 0, z: 0 } : { x: 0, y: 1, z: 0 },
+          }));
+          return [min, max] as const;
+        };
         const inside = (
           value: number,
           [low, high]: readonly [number, number],
@@ -130,7 +259,7 @@ describe("a tree", (): void => {
         const mass: number =
           Math.exp(read.b[0] + read.b[1] * Math.log(dbh)) * (1 + moisture);
         assert.ok(
-          Math.abs(tree.body!.mass - mass) <= 1e-6 * mass,
+          Math.abs(body.mass - mass) <= 1e-6 * mass,
           `${kind}@${seed} mass`,
         );
         // The stem's share sits at half the bole, the crown's at its middle.
@@ -140,30 +269,44 @@ describe("a tree", (): void => {
         const balance: number =
           stem * (base / 2) + (1 - stem) * ((base + top) / 2);
         assert.ok(
-          Math.abs(tree.body!.centerOfMass!.y - balance) <= 1e-6 * top,
-          `${kind}@${seed} balance: ${tree.body!.centerOfMass!.y} is not ${balance}`,
+          Math.abs(body.centerOfMass!.y - balance) <= 1e-6 * top,
+          `${kind}@${seed} balance: ${body.centerOfMass!.y} is not ${balance}`,
         );
       }
   });
 
   test("rates each branch by the load its root ruptures under, and grows none unasked", (): void => {
     for (const kind of ["whiteOak", "douglasFir"] as const) {
-      const bare = requireArchetypeFixture(
-        AutoMovieArchetypeTree.create({ kind }, 2),
-      );
-      assert.ok(!bare.affordances.some(({ id }) => id.startsWith("branch")));
-      const tree = requireArchetypeFixture(
-        AutoMovieArchetypeTree.create({ kind, branches: 2 }, 2),
-      );
+      const bare = requireArchetypeFixture(compiler.model.product(
+        AutoMovieArchetypeTree.create({ kind, location: { file: "src/executable/cases/natureModels.test.ts", line: 166, column: 9 } }, 2),
+        { type: "affordances" },
+      ));
+      assert.ok(!bare.some(({ id }) => id.startsWith("branch")));
+      const seatOut = 0.45;
+      const rupture = kind === "whiteOak" ? 57e6 : 53e6;
+      const tree = requireArchetypeFixture(compiler.model.compile(
+        AutoMovieArchetypeTree.create({
+          location: { file: "src/executable/cases/natureModels.test.ts", line: 173, column: 9 },
+          kind,
+          branches: 2,
+          branchHeight: 2,
+          branchGap: 0.75,
+          branchLength: 2,
+          branchDiameter: 0.14,
+          divergence: 137.5,
+          seatOut,
+          rupture,
+        }, 2),
+      )).model;
       const diameter: number = tree.dimensions.branchDiameter!;
       for (const [id, distance] of [
         ["branch0", tree.dimensions.branchLength! / 2],
-        ["seat0", AutoMovieArchetypeTree.SEAT_OUT],
+        ["seat0", seatOut],
       ] as const) {
         const load: number =
-          (AutoMovieArchetypeTree.RUPTURE[kind] * Math.PI * diameter ** 3) /
+          (rupture * Math.PI * diameter ** 3) /
           (32 * distance);
-        const stated: number = tree.affordance(id).load!;
+        const stated: number = tree.affordances.find((site) => site.id === id)!.load!;
         assert.ok(Math.abs(stated - load) <= 1e-6 * load, `${id}: ${stated}`);
       }
     }

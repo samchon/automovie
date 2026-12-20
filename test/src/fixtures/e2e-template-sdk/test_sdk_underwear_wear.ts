@@ -1,43 +1,29 @@
 import { AutoMovieArchetypeUnderwear } from "@automovie/archetypes";
-import {
-  AutoMovieHumanBodyLaw,
-  AutoMovieHumanGarmentWearer,
-  AutoMovieHumanPreparedSkin,
-} from "@automovie/human";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
+  IAutoMovieDressing,
   IAutoMovieGarmentStretchFit,
-  IAutoMovieHumanPreparedSkin,
+  IAutoMovieGarmentStretchSet,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
-import { M_AVERAGE } from "../../internal/people/M_AVERAGE";
+import { sdkBody } from "./internal/sdkBody";
 
-/**
- * Dress a defined person in boxer briefs and a bra cut to their own measures,
- * and find the chest and the pelvis covered on the neutral skin.
- */
-export async function test_sdk_underwear_wear(): Promise<void> {
-  const body: ReturnType<typeof AutoMovieHumanBodyLaw.define> =
-    AutoMovieHumanBodyLaw.define(M_AVERAGE.params);
-  if (!body.success) assert.fail(JSON.stringify(body.errors));
-  const { mesh, frames, options } = AutoMovieHumanPreparedSkin.bodyInputs(
-    body.value,
-    "master",
-  );
-  const skin: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.prepare(
-    mesh,
-    frames,
-    options,
-  );
-
-  const binding: ReturnType<typeof AutoMovieHumanGarmentWearer.prepare> =
-    AutoMovieHumanGarmentWearer.prepare(skin);
-  if (!binding.success) assert.fail(JSON.stringify(binding.errors));
-  const taken = binding.value.measure();
-  if (!taken.success) assert.fail(JSON.stringify(taken.errors));
-  const fit: ReturnType<typeof AutoMovieArchetypeUnderwear.preparePose> =
-    AutoMovieArchetypeUnderwear.preparePose(
-      binding.value.neutral,
+/** Cut both garments to the same wearer's measured neutral surface. */
+export function test_sdk_underwear_wear(): void {
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  try {
+    const dressing: IAutoMovieDressing = {
+      type: "dressing",
+      id: "underwear",
+      location: { file: "test_sdk_underwear_wear.ts", line: 16, column: 5 },
+      wearer: sdkBody("wearer"),
+      layers: [],
+    };
+    const taken = compiler.model.product(dressing, { type: "garmentMeasurements" });
+    if (!taken.success) assert.fail(JSON.stringify(taken.errors));
+    const set: IAutoMovieGarmentStretchSet = AutoMovieArchetypeUnderwear.draft(
+      dressing.location,
       {
         measures: taken.value.measures,
         support: {
@@ -63,28 +49,34 @@ export async function test_sdk_underwear_wear(): Promise<void> {
       },
       { bottom: "boxerBriefs", top: "bra", color: "#3D454B" },
     );
-  if (!fit.success) assert.fail(JSON.stringify(fit.errors));
-  assert.deepEqual(
-    fit.value.layers.map(({ name }) => name),
-    ["boxerBriefs", "bra"],
-  );
-
-  const layers: Float32Array[] = fit.value.layers.map(
-    ({ positions }: IAutoMovieGarmentStretchFit.ILayer): Float32Array =>
-      new Float32Array(positions.length),
-  );
-  const report: IAutoMovieGarmentStretchFit.IReport = fit.value.update(
-    binding.value.neutral.positions,
-    layers,
-  );
-  assert.ok(report.success, JSON.stringify(report));
-  for (const name of ["chest", "pelvis"]) {
-    const region: IAutoMovieGarmentStretchFit.IRegion | undefined =
-      report.regions.find((one) => one.name === name);
-    assert.ok(region, name);
-    assert.ok(region.required > 0, name);
-    assert.equal(region.uncovered, 0, name);
-    assert.equal(region.unresolved, 0, name);
-    assert.equal(region.reason, null, name);
+    const fit = compiler.model.product({
+      ...dressing,
+      layers: set.layers.map(({ name, garment, color, support }): IAutoMovieDressing.ILayer => ({
+        id: name,
+        location: dressing.location,
+        garment,
+        color,
+        ...support,
+      })),
+      coverage: set.coverage,
+    }, { type: "dressed", pose: {} });
+    if (!fit.success) assert.fail(JSON.stringify(fit.errors));
+    assert.deepEqual(
+      fit.value.layers.map(({ id }) => id),
+      ["boxerBriefs", "bra"],
+    );
+    const report: IAutoMovieGarmentStretchFit.IReport | null = fit.value.report;
+    assert.ok(report?.success, JSON.stringify(report));
+    for (const name of ["chest", "pelvis"]) {
+      const region: IAutoMovieGarmentStretchFit.IRegion | undefined =
+        report.regions.find((one) => one.name === name);
+      assert.ok(region, name);
+      assert.ok(region.required > 0, name);
+      assert.equal(region.uncovered, 0, name);
+      assert.equal(region.unresolved, 0, name);
+      assert.equal(region.reason, null, name);
+    }
+  } finally {
+    compiler.close();
   }
 }

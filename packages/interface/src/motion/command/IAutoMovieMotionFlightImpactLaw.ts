@@ -6,11 +6,8 @@ export interface IAutoMovieMotionFlightImpactLaw {
   /**
    * Earlier `flightLaunch` slot in the same definition. A
    * `flightContinuation` ends the bounce sequence.
-   *
-   * @minimum 0
-   * @multipleOf 1
    */
-  readonly flight: number;
+  readonly flight: string;
 
   /** Name of the plane binding. */
   readonly plane: string;

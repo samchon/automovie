@@ -1,94 +1,52 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
   IAutoMovieModelDraw,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBarrel } from "../../models/furniture/AutoMovieArchetypeBarrel";
 import { BARREL_BANDS } from "./BARREL_BANDS";
 import { BARREL_DRUMS } from "./BARREL_DRUMS";
 import { BARREL_UNITS } from "./BARREL_UNITS";
 
-interface IChoices {
-  kind: AutoMovieArchetypeBarrel.Kind;
-  model?: AutoMovieArchetypeBarrel.Drum;
-}
-
 /** An upright empty barrel with its axis along model `+Y`. */
 export function createBarrelArchetype(
   params: AutoMovieArchetypeBarrel.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeBarrel.Affordance,
-  AutoMovieArchetypeBarrel.Dimension
-> {
-  const dimensions = AutoMovieCoreModelCompiler.draw(drawBarrel(params, seed));
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareBarrel(dimensions.value, params.id),
-  );
-}
-
-function drawBarrel(
-  params: AutoMovieArchetypeBarrel.IParams,
-  seed: number | undefined,
-): IAutoMovieModelDraw<AutoMovieArchetypeBarrel.Dimension, IChoices> {
-  return {
-    family: "barrel",
-    units: BARREL_UNITS,
-    seed,
-    fixed: params,
-    choices: {
-      kind: {
-        value: params.kind,
-        options: {
-          steelDrum: {
-            bands: BARREL_BANDS.steelDrum,
-            choices: {
-              model: {
-                value: params.model,
-                options: {
-                  DWG20459: { figures: BARREL_DRUMS.steelDrum!.DWG20459 },
-                  DWG20443: { figures: BARREL_DRUMS.steelDrum!.DWG20443 },
-                },
-              },
-            },
-          },
-          keg: {
-            bands: BARREL_BANDS.keg,
-            choices: { model: { value: params.model, options: {} } },
-          },
-        },
-      },
-    },
-  };
-}
-
-function declareBarrel(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeBarrel.Dimension,
-    IChoices
-  >,
-  id: string | undefined,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBarrel.Affordance,
   AutoMovieArchetypeBarrel.Dimension
 > {
-  const { diameter, height, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeBarrel.Dimension, number>
-  >;
-  const kind: AutoMovieArchetypeBarrel.Kind = dimensions.choices.kind;
-  const radius: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { diameter: 1 } }] },
-    { diameter },
-  );
+  const { kind, model, location, id, ...fixed } = params;
+  const mass = { dimension: "mass" } as const;
+  const height = { dimension: "height" } as const;
+  const radius = { operator: "*", left: 0.5, right: { dimension: "diameter" } } as const;
+  const draw: IAutoMovieModelDraw<AutoMovieArchetypeBarrel.Dimension> = {
+    family: "barrel",
+    units: BARREL_UNITS,
+    seed,
+    fixed,
+    choices: { kind: { value: kind, options: {
+      steelDrum: {
+        bands: BARREL_BANDS.steelDrum,
+        choices: { model: { value: model, options: {
+          DWG20459: { figures: BARREL_DRUMS.steelDrum!.DWG20459 },
+          DWG20443: { figures: BARREL_DRUMS.steelDrum!.DWG20443 },
+        } } },
+      },
+      keg: {
+        bands: BARREL_BANDS.keg,
+        limits: { mass: {
+          required: true, minimum: 0, maximum: null, open: "minimum",
+          unit: "kg", source: "Measured empty keg.",
+        } },
+      },
+    } } },
+  };
   return {
-    id,
+    type: "model", location, id: id ?? "barrel",
     name: kind === "keg" ? "keg" : "steel drum",
-    dimensions,
+    draw,
     parts: [
       {
         id: kind,

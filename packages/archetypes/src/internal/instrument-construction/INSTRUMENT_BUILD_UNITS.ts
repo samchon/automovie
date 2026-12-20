@@ -19,6 +19,7 @@ export const INSTRUMENT_BUILD_UNITS: Readonly<
   guitarNeckReach: "m",
   guitarFingerboardLength: "m",
   guitarFingerboardMidWidth: "m",
+  guitarFirstFret: "m",
   guitarFretStart: "m",
   guitarFretSpan: "m",
   nut: "m",

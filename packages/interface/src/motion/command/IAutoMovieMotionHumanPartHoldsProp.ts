@@ -14,7 +14,7 @@ import type { IAutoMovieMotionHumanOperand } from "./IAutoMovieMotionHumanOperan
  *     type: "holdsProp",
  *     side: "left",
  *     prop: "rifle",
- *     then: { type: "custodyCarry", props: carry },
+ *     operation: { type: "custodyCarry", props: carry },
  *     otherwise: { type: "gripOn", props: grip },
  *   };
  */
@@ -31,7 +31,7 @@ export interface IAutoMovieMotionHumanPartHoldsProp<
   readonly prop: string;
 
   /** What is done when the hand holds the prop. */
-  readonly then: IAutoMovieMotionHumanOperand<Instant>;
+  readonly operation: IAutoMovieMotionHumanOperand<Instant>;
 
   /** What is done when it does not; nothing when absent. */
   readonly otherwise?: IAutoMovieMotionHumanOperand<Instant>;

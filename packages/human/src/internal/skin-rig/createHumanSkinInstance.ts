@@ -1,10 +1,11 @@
 import {
-  AutoMovieCoreArkitChannels,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreSkinning,
-  AutoMovieCoreValidation,
-  type AutoMovieCoreImplicitSkinning,
-} from "@automovie/core";
+  type AutoMovieGeometryImplicitSkinning,
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryArkitChannels,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryRigOperations as Rig,
+  AutoMovieGeometrySkinning,
+} from "@automovie/geometry";
 import type {
   AutoMovieArkitChannel,
   AutoMovieHumanoidBone,
@@ -15,7 +16,6 @@ import type {
   IAutoMovieConstraintError,
   IAutoMovieConstraintValidation,
   IAutoMovieExpression,
-  IAutoMovieExpressionJoint,
   IAutoMovieHelperBone,
   IAutoMovieHelperPose,
   IAutoMovieHumanPreparedSkin,
@@ -31,17 +31,16 @@ import type {
   IAutoMovieJointPose,
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
-  IAutoMovieMotionSample,
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
-  IAutoMovieVisemeJoint,
 } from "@automovie/interface";
 
 import { humanResultFailure } from "../result/humanResultFailure";
 import { readPreparedMeshBuffers } from "./archive/readPreparedMeshBuffers";
 import { viewPreparedMesh } from "./archive/viewPreparedMesh";
+import { prepareHumanExpression } from "./prepareHumanExpression";
 import { supportsHumanJawChannel } from "./supportsHumanJawChannel";
 
 /**
@@ -62,8 +61,8 @@ import { supportsHumanJawChannel } from "./supportsHumanJawChannel";
  */
 export function createHumanSkinInstance(
   prepared: IAutoMovieHumanPreparedSkin,
-  body: (() => AutoMovieCoreImplicitSkinning.IMeshPlacement) | undefined,
-  tongue?: () => AutoMovieCoreImplicitSkinning.IMeshPlacement,
+  body: (() => AutoMovieGeometryImplicitSkinning.IMeshPlacement) | undefined,
+  tongue?: () => AutoMovieGeometryImplicitSkinning.IMeshPlacement,
 ): IAutoMovieHumanSkinInstance {
   const bonesByName: Map<AutoMovieHumanoidBone, IAutoMovieBone> = new Map(
     prepared.skeleton.bones.map(
@@ -73,44 +72,33 @@ export function createHumanSkinInstance(
       ],
     ),
   );
-  const resolvePose: ReturnType<typeof AutoMovieCoreKinematics.prepareResolvePose> = AutoMovieCoreKinematics.prepareResolvePose(
+  const resolvePose: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose> = AutoMovieGeometryKinematicsOperations.prepareResolvePose(
     prepared.skeleton,
     prepared.jointAxes,
     prepared.restFrames,
   );
   const helpers: readonly IAutoMovieHelperBone[] =
     prepared.skeleton.helpers ?? [];
-  let skinInto: ReturnType<typeof AutoMovieCoreSkinning.prepareSkinMeshInto> | undefined;
-  let contact: AutoMovieCoreImplicitSkinning.IMeshPlacement | undefined;
-  const bindings: readonly IAutoMovieExpressionJoint[] =
-    prepared.model.expressionJoints ?? [];
-  const visemeBindings: readonly IAutoMovieVisemeJoint[] =
-    prepared.model.visemeJoints ?? [];
-  const resolveJoints: ReturnType<
-    typeof AutoMovieCoreKinematics.prepareResolveExpressionJoints
-  > = AutoMovieCoreKinematics.prepareResolveExpressionJoints(
-    prepared.skeleton,
-    bindings,
-    visemeBindings,
+  let skinInto: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> | undefined;
+  let contact: AutoMovieGeometryImplicitSkinning.IMeshPlacement | undefined;
+  const express: ReturnType<typeof prepareHumanExpression> = prepareHumanExpression(
+    prepared.skeleton, prepared.model,
   );
   // Body and mouth parts read the same resolved channels per pose revision.
   const resolvedWeights: Map<string, number> = new Map();
-  const lookAt: ReturnType<typeof AutoMovieCoreKinematics.prepareResolveLookAt> = AutoMovieCoreKinematics.prepareResolveLookAt(
-    prepared.model.lookAt,
-  );
   // The drivers read their sources' clinical angles through the same axes
   // and rest frames the pose resolves with.
   const follow: ReturnType<
-    typeof AutoMovieCoreKinematics.prepareResolveHelperFollow
-  > = AutoMovieCoreKinematics.prepareResolveHelperFollow(
+    typeof Rig.prepareResolveHelperFollow
+  > = Rig.prepareResolveHelperFollow(
     prepared.skeleton,
     prepared.jointAxes,
     prepared.restFrames,
   );
   const targets: readonly IAutoMovieMeshMorphTarget[] =
     prepared.bodyMesh.targets ?? [];
-  const readDrivenMorphs: ReturnType<typeof AutoMovieCoreSkinning.prepareMorphTargetWeights> =
-    AutoMovieCoreSkinning.prepareMorphTargetWeights(targets);
+  const readDrivenMorphs: ReturnType<typeof AutoMovieGeometrySkinning.prepareMorphTargetWeights> =
+    AutoMovieGeometrySkinning.prepareMorphTargetWeights(targets);
   const targetIndexByName: Map<string, number> = new Map(
     targets.map(
       (t: IAutoMovieMeshMorphTarget, index: number): [string, number] => [
@@ -202,20 +190,20 @@ export function createHumanSkinInstance(
         `IAutoMovieHumanSkinInstance.partPositions: no eye or mouth part "${name}"`,
       );
     const mesh: IAutoMovieMesh = part.mesh;
-    const placement: AutoMovieCoreImplicitSkinning.IMeshPlacement | undefined =
+    const placement: AutoMovieGeometryImplicitSkinning.IMeshPlacement | undefined =
       part.name === "mouth.tongue" ? tongue?.() : undefined;
-    const skin: ReturnType<typeof AutoMovieCoreSkinning.prepareSkinMeshInto> | undefined =
+    const skin: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> | undefined =
       placement
         ? undefined
-        : AutoMovieCoreSkinning.prepareSkinMeshInto(
+        : AutoMovieGeometrySkinning.prepareSkinMeshInto(
             viewPreparedMesh(mesh),
             prepared.restBones,
             helpers,
           );
     const partTargets: readonly IAutoMovieMeshMorphTarget[] =
       mesh.targets ?? [];
-    const readPartMorphs: ReturnType<typeof AutoMovieCoreSkinning.prepareMorphTargetWeights> =
-      AutoMovieCoreSkinning.prepareMorphTargetWeights(partTargets);
+    const readPartMorphs: ReturnType<typeof AutoMovieGeometrySkinning.prepareMorphTargetWeights> =
+      AutoMovieGeometrySkinning.prepareMorphTargetWeights(partTargets);
     return {
       revision: -1,
       buffer: new Float64Array(
@@ -253,36 +241,24 @@ export function createHumanSkinInstance(
     const visemes: IAutoMovieHumanVisemeWeights = {};
     resolvedWeights.clear();
     for (const [name, weight] of Object.entries(expressionWeights))
-      if (AutoMovieCoreArkitChannels.has(name as AutoMovieArkitChannel))
+      if (AutoMovieGeometryArkitChannels.has(name as AutoMovieArkitChannel))
         blendshapes.push({ channel: name as AutoMovieArkitChannel, weight });
       else if (name.startsWith("viseme_"))
         visemes[name.slice("viseme_".length) as AutoMovieViseme] = weight;
       else
         resolvedWeights.set(
           name,
-          AutoMovieCoreKinematics.clampExpressionWeight(weight),
+          AutoMovieGeometryMath.clampUnitInterval(weight),
         );
     const expression: IAutoMovieExpression = {
       preset: "neutral",
       intensity: 0,
       blendshapes,
     };
-    const sample: IAutoMovieMotionSample = lookAt(
-      resolveJoints({ pose: currentPose, expression }, visemes),
-    );
+    const { sample, weights } = express({ pose: currentPose, expression }, visemes);
     cachedPlaced = follow(sample.pose);
     cachedBones = resolvePose(cachedPlaced);
-    for (const [name, weight] of AutoMovieCoreKinematics.expressionChannelWeights(
-      sample.expression,
-    ))
-      resolvedWeights.set(name, weight);
-    for (const [name, weight] of AutoMovieCoreKinematics.visemeExpressionWeights(
-      resolvedWeights,
-      visemes,
-      bindings,
-      visemeBindings,
-    ))
-      resolvedWeights.set(name, weight);
+    for (const [name, weight] of weights) resolvedWeights.set(name, weight);
     cachedRevision = poseRevision;
   }
 
@@ -322,7 +298,7 @@ export function createHumanSkinInstance(
         cachedMorphs,
       );
     } else {
-      skinInto ??= AutoMovieCoreSkinning.prepareSkinMeshInto(
+      skinInto ??= AutoMovieGeometrySkinning.prepareSkinMeshInto(
         viewPreparedMesh(prepared.bodyMesh),
         prepared.restBones,
         helpers,
@@ -352,7 +328,7 @@ export function createHumanSkinInstance(
         active = true;
       }
       if (
-        !AutoMovieCoreArkitChannels.has(name as AutoMovieArkitChannel) &&
+        !AutoMovieGeometryArkitChannels.has(name as AutoMovieArkitChannel) &&
         !targetIndexByName.has(name)
       )
         return `expression weight "${name}" names neither an ARKit channel nor a morph target`;
@@ -417,7 +393,7 @@ export function createHumanSkinInstance(
   function validateHelperAdmission(pose: IAutoMoviePose): string | null {
     if ((pose.helpers?.length ?? 0) === 0) return null;
     const result: IAutoMovieConstraintValidation =
-      AutoMovieCoreValidation.validatePoseResult(
+      Rig.validatePose(
         {
           skeleton: pose.skeleton,
           root: null,

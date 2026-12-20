@@ -8,7 +8,7 @@ import { centralProfileWidth } from "../photo-runtime/photo-fit/centralProfileWi
  * to crown, excluding both.
  * All front widths precede all side depths. A missing run invalidates the sample.
  *
- * Use the half-open crossings of AutoMovieCoreMeshExtract.outline. The bank
+ * Use the half-open crossings of AutoMovieGeometryMeshExtract.outline. The bank
  * needs only projections, so bin each vertex once for all parallel planes
  * and emit intervals directly without building the contour graph.
  */

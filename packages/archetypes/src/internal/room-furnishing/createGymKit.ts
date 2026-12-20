@@ -1,12 +1,12 @@
-import type { IAutoMovieModel } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieEnvironmentFurnishing,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
-import { declareModelSource } from "../environment-declaration/declareModelSource";
 import { createBenchArchetype } from "../load-models/createBenchArchetype";
 import { createDumbbellArchetype } from "../load-models/createDumbbellArchetype";
-import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
-import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
-import type { FurnishingResult } from "./FurnishingResult";
 import { declareFurnishing } from "./declareFurnishing";
 import { furnishingAisle } from "./furnishingAisle";
 
@@ -24,20 +24,13 @@ import { furnishingAisle } from "./furnishingAisle";
  * @returns What stands in the room.
  */
 export function createGymKit(
+  location: IAutoMovieCompilerLocation,
   params: AutoMovieArchetypeEnvironmentFurnishing.IGymKitParams,
   seed?: number,
-): FurnishingResult {
-  const draw = (role: string): number | undefined =>
-    seed === undefined ? undefined : deriveArchetypeSeed(seed, role);
-  const bench: IAutoMovieModel = requireStockArchetype(
-    createBenchArchetype({ kind: "flat" }, draw("bench")),
-  );
-  const dumbbell: IAutoMovieModel = requireStockArchetype(
-    createDumbbellArchetype({}, draw("dumbbell")),
-  );
-  return declareFurnishing(
-    "gymKit",
-    params,
+): IAutoMovieEnvironmentFurnishing {
+  const bench: IAutoMovieModelDeclaration = createBenchArchetype({ ...params.bench, location }, seed);
+  const dumbbell: IAutoMovieModelDeclaration = createDumbbellArchetype({ ...params.dumbbell, location }, seed);
+  return declareFurnishing(params,
     [],
     [
       {
@@ -48,17 +41,17 @@ export function createGymKit(
         pieces: [
           {
             id: "bench",
-            model: declareModelSource(bench),
+            model: bench,
             relation: { type: "at", at: { x: 0, z: 0 } },
           },
           {
             id: "dumbbell-left",
-            model: declareModelSource(dumbbell),
+            model: dumbbell,
             relation: { type: "beside", piece: "bench", side: "left" },
           },
           {
             id: "dumbbell-right",
-            model: declareModelSource(dumbbell),
+            model: dumbbell,
             relation: { type: "beside", piece: "bench", side: "right" },
           },
         ],

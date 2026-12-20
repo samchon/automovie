@@ -1,0 +1,207 @@
+import {
+  AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryFilmToleranceOperations as Tolerance,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRotationOperations as Rotation,
+  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  AutoMovieHumanoidBone as Bone,
+  IAutoMovieCompilerFinding,
+  IAutoMovieMotionFrameTarget as Target,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieResult,
+  IAutoMovieRigidTransform as Frame,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
+
+import { motionFailure } from "../motion/motionFailure";
+import type { IRetainedProps } from "../performance/retainedProps";
+import type { Rigs } from "../performance/retainedRigs";
+
+type Result = IAutoMovieResult<Frame, IAutoMovieCompilerFinding, null>;
+
+const up = { x: 0, y: 1, z: 0 };
+const forward = { x: 0, y: 0, z: 1 };
+const yaw = Q.prepareAxisAngle(up);
+const pitch = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+
+function joint(actor: Pick<Reader.ISubject, "id" | "root" | "bones" | "frames">, name: Bone): Vector | undefined {
+  const local = actor.bones?.[Index[name]];
+  if (local) return Rigid.preparePoint(actor.root)(local.worldPosition);
+  return actor.frames.find((row) => row.type === "joint" &&
+    row.path.length === 1 && row.path[0] === name)?.world.translation;
+}
+
+function extended(actor: Pick<Reader.ISubject, "id" | "root" | "bones" | "frames">, line: Frame, target: Extract<Target, { type: "extended" }>): Result {
+  const { share, side, limb } = target;
+  if (!(share > 0 && share <= 1)) return motionFailure("motion.frame", "range", share,
+    "a positive limb share at most one", "The requested reach share is invalid.");
+  const a = joint(actor, limb === "arm" ? `${side}UpperArm` : `${side}UpperLeg`);
+  const b = joint(actor, limb === "arm" ? `${side}LowerArm` : `${side}LowerLeg`);
+  const c = joint(actor, limb === "arm" ? `${side}Hand` : `${side}Foot`);
+  if (!a || !b || !c) return motionFailure("motion.frame", "reference", actor.id,
+    "all three retained limb joints", "A measured reach requires the proximal, middle and distal joint.");
+  const radius = share * (V.distance(a, b) + V.distance(b, c));
+  // three.js 7817146 src/math/Ray.js:312-335. Project before squaring to
+  // avoid subtracting two large squared distances on a nearly axial ray.
+  const direction = Q.rotateVector(line.rotation, { x: 0, y: 0, z: 1 });
+  const delta = V.subtract(a, line.position);
+  const along = V.dot(delta, direction);
+  const normal = V.subtract(delta, V.scale(direction, along));
+  const half = Math.sqrt(radius * radius - V.dot(normal, normal));
+  const distance = along < half ? along + half : along - half;
+  if (!(radius > 0 && distance >= 0 && Number.isFinite(distance))) return motionFailure("motion.frame",
+    "reach", actor.id, "a forward intersection with the measured limb reach",
+    "No point on the forward ray lies at the requested distance.");
+  return { success: true, value: {
+    position: V.add(line.position, V.scale(direction, distance)), rotation: { ...line.rotation },
+  } };
+}
+
+export function resolveFrame(
+  actor: Pick<Reader.ISubject, "id" | "root" | "bones" | "frames">,
+  target: Target,
+  locate: (id: string, name?: string) => Result,
+  rigs?: Rigs,
+  props?: IRetainedProps,
+  against?: (target: Extract<Target, { type: "against" }>) => Result,
+): Result {
+  switch (target.type) {
+    case "aimed": {
+      const at = resolveFrame(actor, target.at, locate, rigs, props, against);
+      if (!at.success) return at;
+      const toward = resolveFrame(actor, target.toward, locate, rigs, props, against);
+      if (!toward.success) return toward;
+      const roll = target.roll === target.at ? at : resolveFrame(actor, target.roll, locate, rigs, props, against);
+      if (!roll.success) return roll;
+      const line = V.subtract(toward.value.position, at.value.position);
+      const length = Math.hypot(line.x, line.y, line.z);
+      if (!(length > 0 && Number.isFinite(length))) return motionFailure("motion.frame", "range", actor.id,
+        "two distinct finite points", "The aim direction is unresolved.", ["toward"]);
+      const direction = { x: line.x / length, y: line.y / length, z: line.z / length };
+      const guide = Q.rotateVector(roll.value.rotation, forward);
+      if (!(V.length(V.cross(direction, guide)) > Math.sin(Tolerance.FILM_REFINEMENT_ANGLE * Q.DEG2RAD)))
+        return motionFailure("motion.frame", "range", actor.id, "a transverse roll guide",
+          "The guide is indistinguishable from the aim line.", ["roll"]);
+      return { success: true, value: {
+        position: at.value.position, rotation: Rotation.aimPlane(up, forward, direction, guide, 0),
+      } };
+    }
+    case "between":
+    case "held":
+    case "kept":
+    case "meeting":
+    case "mirror":
+    case "place":
+    case "ring":
+    case "scattered":
+    case "segment":
+    case "station":
+    case "string":
+    case "surface":
+    case "surfacePatch":
+    case "turn":
+    case "within":
+    case "worn": break;
+    case "against":
+      if (against) return against(target);
+      break;
+    case "world":
+      return { success: true, value: structuredClone(target.transform) };
+    case "centre": {
+      const sphere = props?.spheres?.get(target.entity);
+      if (!sphere) return motionFailure("motion.frame", "reference", target.entity,
+        "one measured sphere", "This prop has no retained round collider.");
+      const root = locate(target.entity);
+      return root.success ? { success: true, value: {
+        position: Rigid.preparePoint(root.value)(sphere.centre), rotation: { ...root.value.rotation },
+      } } : root;
+    }
+    case "root":
+      return target.entity && target.entity !== actor.id ? locate(target.entity)
+        : { success: true, value: structuredClone(actor.root) };
+    case "site":
+      if (!target.along) return locate(target.entity ?? actor.id, target.site);
+      break;
+    case "link": return locate(target.entity ?? actor.id, target.link);
+    case "proportional": {
+      const base = resolveFrame(actor, target.of, locate, rigs, props, against);
+      if (!base.success) return base;
+      const { axes = "of", facing, yaw: turn = 0, pitch: tilt = 0 } = target;
+      if (axes === "stance" || typeof turn !== "number" || typeof tilt !== "number") break;
+      let basis = axes === "world" ? Q.identity() : base.value.rotation;
+      if (target.toward || axes === "heading") {
+        const aim = target.toward && resolveFrame(actor, target.toward, locate, rigs, props, against);
+        if (aim && !aim.success) return aim;
+        const line = aim ? V.subtract(aim.value.position, base.value.position) : Q.rotateVector(basis, forward);
+        if (!(Math.hypot(line.x, line.z) > 0))
+          return motionFailure("motion.frame", "range", actor.id, "a horizontal direction",
+            "The heading cannot be read on the floor.");
+        basis = yaw(V.heading(line));
+      }
+      const local = { x: 0, y: 0, z: 0 };
+      for (const key of ["x", "y", "z"] as const) {
+        const length = target[key];
+        if (!length) continue;
+        if (length.factor !== undefined)
+          return motionFailure("motion.frame", "service", key, "a bound length",
+            "This distance needs a prop radius or a resolved quantity.");
+        let distance = length.metres ?? 0;
+        for (const [id, amount] of Object.entries(length.radii ?? {})) {
+          if (!amount) continue;
+          const sphere = props?.spheres?.get(id);
+          if (!sphere) return motionFailure("motion.frame", "reference", id,
+            "one measured sphere", "The distance needs a round prop radius.");
+          distance += amount * sphere.radius;
+        }
+        if (length.from) {
+          const source = resolveFrame(actor, length.from, locate, rigs, props, against);
+          if (!source.success) return source;
+          distance += Q.rotateVector(Q.inverse(basis), V.subtract(source.value.position, base.value.position))[key];
+        }
+        if (length.shares) {
+          const rig = rigs?.get(length.person ?? actor.id);
+          for (const name of Object.keys(length.shares) as (keyof typeof length.shares)[]) {
+            const share = length.shares[name];
+            if (!share) continue;
+            const measurement = rig?.measures?.get(name);
+            if (measurement === undefined) return motionFailure("motion.frame", "reference", name,
+              "a retained body measurement", "The proportional target lacks its selected dimension.");
+            distance += share * measurement;
+          }
+        }
+        local[key] = distance;
+      }
+      const position = V.add(base.value.position, Q.rotateVector(basis, local));
+      if (facing) {
+        if (!(V.length(V.cross(facing.z, facing.y)) > 0))
+          return motionFailure("motion.frame", "range", actor.id, "two independent directions",
+            "The two facing axes do not span a plane.");
+        basis = Q.multiply(basis, facing.exact === "y"
+          ? Rotation.aimPlane(up, forward, facing.y, facing.z, 0)
+          : Rotation.aimPlane(forward, up, facing.z, facing.y, 0));
+      }
+      const rotation = Q.multiply(Q.multiply(basis, yaw(turn)), pitch(tilt));
+      if (![...Object.values(position), ...Object.values(rotation)].every(Number.isFinite))
+        return motionFailure("motion.frame", "range", actor.id, "a finite transform",
+          "The requested frame exceeds the available numeric range.");
+      return { success: true, value: { position, rotation } };
+    }
+    case "offset": {
+      const base = resolveFrame(actor, target.of, locate, rigs, props, against);
+      if (!base.success) return base;
+      return { success: true, value: target.axes === "world" ? {
+        position: V.add(base.value.position, target.transform.position),
+        rotation: Q.multiply(target.transform.rotation, base.value.rotation),
+      } : Rigid.prepareCompose(base.value)(target.transform) };
+    }
+    case "extended": {
+      const line = resolveFrame(actor, target.of, locate, rigs, props, against);
+      return line.success ? extended(actor, line.value, target) : line;
+    }
+  }
+  return motionFailure("motion.frame", "service", target.type, "a supported material frame",
+    "The requested frame requires a law that has not been bound.");
+}

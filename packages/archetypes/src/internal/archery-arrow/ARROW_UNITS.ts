@@ -9,4 +9,6 @@ export const ARROW_UNITS: Readonly<
   length: "m",
   diameter: "m",
   mass: "kg",
+  pinch: "m",
+  dragCoefficient: "",
 };

@@ -16,15 +16,15 @@ At each audit, check these invariants on the actual diff, tests and captures:
   - `test/` and `packages/*/src/**/*.test.ts` contain no F1-specific constants, fixtures, presets, logic or references; unit tests verify only universal geometric, mathematical or anatomical invariants. [Automated tests](../verification/SKILL.md#automated-tests)
 - Formula soundness and maturity
   - Every added or changed formula expresses a coherent scientific, mathematical, anatomical or algorithmic model rather than ad-hoc specimen offsets.
-  - Code comments record the basis (`Source`, `Derived`, `Own`, `ESTIMATE`) and flag immature single-specimen approximations. [Formula maturity](../research/SKILL.md#formula-maturity)
+  - Check the [basis and maturity](../research/SKILL.md#formula-maturity) of each coefficient. Reject any provisional value that enters a general law.
 - Geometry ownership and structure
-  - Defects at joins, seams and folds are fixed at the owning source curve, frame map or shared core operator rather than masked in blend bands or downstream offsets.
+  - Trace every joint and frame used in fitting, motion and skin binding to the shared skeleton. Fix joins, seams and folds at the owning source curve, frame map or shared geometry operator.
   - Connection edits remain isolated from wider regional parameterization under [changing a connection](../construction/SKILL.md#changing-a-connection), and no superseded trial path or dead fallback stays in scope.
 - Visual verification and neighbours
   - Open matched captures (`pnpm capture`) on the checked revision yourself and verify clay, curve-overlay and close views of every changed region and its unaffected neighbours. [Visual debugging and capture](../verification/SKILL.md#visual-debugging-and-capture)
   - Check topology diagnostics, clearances and whole-figure consistency for unintended side effects.
 - Cost and packaging
-  - Verify retained preparation lifetimes and [pose by time](../../../../motions/.agents/skills/optimization/SKILL.md#prepare-by-input) compliance; stop and [profile](../verification/SKILL.md#profile-skin-preparation) any generation or capture stage whose runtime grows unexpectedly or approaches its timeout budget.
+  - Verify compiler preparation lifetimes and [work per sample](../../../../../.agents/skills/optimization/work.md#stage). Stop and [profile](../verification/SKILL.md#profile-skin-preparation) any generation or capture stage whose runtime grows unexpectedly or approaches its timeout budget.
   - Verify `src/index.ts` exports and `package.json` `files` exclude `src/executable`, `src/internal/test` and `.agents`, and confirm no local reference assets or capture images enter commits.
 
 ## Correcting by cause

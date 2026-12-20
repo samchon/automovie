@@ -1,7 +1,7 @@
 import {
-  AutoMovieCoreLoftViewRead,
-  AutoMovieCoreViewChain,
-} from "@automovie/core";
+  AutoMovieGeometryLoftViewRead,
+  AutoMovieGeometryViewChain,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieGeometryError,
@@ -38,16 +38,16 @@ export function prepareHumanNailRing(
       IAutoMovieLoftViewRead.IValues,
       IAutoMovieGeometryError,
       null
-    > = AutoMovieCoreLoftViewRead.values(source, station);
+    > = AutoMovieGeometryLoftViewRead.values(source, station);
     if (!values.success) return false;
     const input: IAutoMovieViewChain.IInput | null = buildNativeChainInput(
       values.value,
     );
     if (input === null) return false;
-    const section: IAutoMovieViewChain.ISection = AutoMovieCoreViewChain.of(
+    const section: IAutoMovieViewChain.ISection = AutoMovieGeometryViewChain.of(
       input,
     );
-    if (!AutoMovieCoreViewChain.ringPoints(section, phases, cosines, sines, uv))
+    if (!AutoMovieGeometryViewChain.ringPoints(section, phases, cosines, sines, uv))
       return false;
     const [ox, oy, oz] = frame.origin;
     const [ux, uy, uz] = frame.u;

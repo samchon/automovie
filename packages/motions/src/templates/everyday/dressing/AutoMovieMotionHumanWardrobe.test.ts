@@ -1,598 +1,309 @@
-import assert from "node:assert/strict";
 import {
   AutoMovieArchetypeFingerRing,
   AutoMovieArchetypeHandcuffs,
   AutoMovieArchetypeStageJacket,
 } from "@automovie/archetypes";
 import { nclose } from "@automovie/config";
-import { AutoMovieCoreRigidTransform } from "@automovie/core";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform as Rigid, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
   IAutoMovieAffordance,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanDress,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanProp,
-  IAutoMovieMotionHumanPropReader,
-  IAutoMoviePhysicalShape,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
+  IAutoMovieMotionPerformance,
+  IAutoMoviePerformanceReader,
 } from "@automovie/interface";
-import { describe, test } from "vitest";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 
-import {
-  AutoMovieMotionHumanFrame,
-  AutoMovieMotionHumanObject,
-  AutoMovieMotionHumanWardrobe,
-} from "../../../index";
-import { ZERO } from "../../../internal/reference-frames/ZERO";
-import { humanFixtureBody } from "../../../internal/test/motions/humanFixtureBody";
-import { motionActionContext } from "../../../internal/test/motions/motionActionContext";
-import { readMotionFinding } from "../../../internal/test/motions/readMotionFinding";
-import { requireMotionValue } from "../../../internal/test/motions/requireMotionValue";
-import { syntheticHumanPlan } from "../../../internal/test/motions/synthetic/syntheticHumanPlan";
-import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
+import { movementModel } from "../../../internal/test/motions/entity/playMovement";
+import { heldPose, humanPerformer, type IHumanPlay, motionSession, readPerformance } from "../../../internal/test/motions/humanPerformance";
+import { movementRig } from "../../../internal/test/motions/movementRig";
+import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
+import { AutoMovieMotionHumanFloor } from "../../locomotion/floor/AutoMovieMotionHumanFloor";
+import { AutoMovieMotionHumanWardrobe as Wardrobe } from "./AutoMovieMotionHumanWardrobe";
 
+const location = {
+  file: "packages/motions/src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.test.ts",
+  line: 49, column: 10,
+};
 const ONE = { x: 1, y: 1, z: 1 };
-const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
+const { position: ZERO, rotation: IDENTITY } = movementRig.ORIGIN;
+type Prop = IAutoMovieMotionPerformance.IProp;
 
-function eventTime(motion: IAutoMovieMotionHumanPrepared, name: string): number {
-  const event = motion.events.find((candidate) => candidate.name === name);
-  assert.ok(event, `missing event ${name}`);
-  return event.time;
+// The dressing fixture's direct placement and one-second stages.
+const placement = { setback: 0, retreat: 0.5 };
+const visit = { approach: 1, recover: 1 };
+const jacket = {
+  location, id: "jacket-model", width: 0.39, depth: 0.3, length: 0.48, mass: 0.46,
+  sleeveWidth: 0.19, sleeveLength: 0.04, zipTravel: 0.15,
+};
+
+function prepare(plays: IHumanPlay[], props: Prop[], partner?: number) {
+  const actors = [{ ...humanPerformer(location, "a", plays), seed: "headwear" }];
+  const other = partner === undefined ? [] : [humanPerformer(location, "b", [heldPose("wait", 3)], {
+    position: { x: 0, y: 0, z: partner }, rotation: IDENTITY,
+  })];
+  const frames: IAutoMoviePerformanceReader.IFrameRequest[] = [];
+  if (partner !== undefined && props.some((item) => item.id === "cuffs"))
+    frames.push({ type: "site", performer: "b", path: ["wristLeft"] });
+  return motionSession().motion.prepare({
+    type: "performance", location, id: "dressing", props, performers: [...actors, ...other],
+  }, { frames });
 }
 
-describe("AutoMovieMotionHumanWardrobe", () => {
-  test("prepareJacketSeat declares a collar placement on the chosen hand and instants", () => {
-    const seat = AutoMovieMotionHumanWardrobe.prepareJacketSeat({
-      prop: "jacket",
-      hand: "left",
-      start: "ready",
-      worn: "on",
-      end: "recovered",
-    });
-    assert.ok(seat.type === "custodyPlace");
-    assert.equal(seat.props.prop, "jacket");
-    assert.equal(seat.props.side, "left");
-    assert.equal(seat.props.start, "ready");
-    assert.equal(seat.props.time, "on");
-    assert.equal(seat.props.end, "recovered");
-    assert.equal(seat.props.via, "wear");
-    assert.equal(seat.props.target.type, "wear");
-    assert.deepEqual(seat.props.target.on, { type: "link", link: "chest" });
-    assert.equal(seat.props.target.seat?.type, "offset");
-    const defaultHand = AutoMovieMotionHumanWardrobe.prepareJacketSeat({
-      prop: "coat",
-      start: "a",
-      worn: "b",
-      end: "c",
-    });
-    assert.ok(defaultHand.type === "sided");
-    assert.deepEqual(defaultHand.by, { type: "holder", prop: "coat" });
-    assert.ok(defaultHand.right.type === "custodyPlace");
-    assert.equal(defaultHand.right.props.time, "b");
-    assert.notDeepEqual(defaultHand, seat, "prop, hand and instants change the placement");
+function success(result: ReturnType<typeof prepare>): IAutoMoviePerformanceReader {
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  return result.value;
+}
+
+function cue(reader: IAutoMoviePerformanceReader, name: string): number {
+  const event = reader.actions.find((item) => item.performer === "a")!.events.find((item) => item.name === name);
+  assert.ok(event, name);
+  return event.filmSecond;
+}
+
+function loose({ held, ...prop }: Prop): Prop {
+  assert.ok(held);
+  return prop;
+}
+
+function collar(entity: string) {
+  return { type: "offset" as const, of: { type: "link" as const, entity, link: "neck" as const },
+    transform: movementRig.ORIGIN };
+}
+
+test("the jacket seats its wear socket at the neck on the selected hand's clock", () => {
+  const seat = Wardrobe.prepareJacketSeat({
+    prop: "jacket", hand: "left", seat: collar("a"), ...placement,
+    start: "ready", worn: "on", end: "recovered",
   });
-
-  test("dressHat and dressGlasses transfer a held prop to the head at stroke", async () => {
-    const body = await humanFixtureBody("m-average");
-
-    function headwear(
-      item: IAutoMovieMotionHumanDress.Item,
-      side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanProp {
-      const context = motionActionContext(body, {});
-      const link: AutoMovieHumanoidBone = `${side}Hand`;
-      const hand: IAutoMovieRigidTransform = requireMotionValue(
-        AutoMovieMotionHumanFrame.prepareAt(context, {
-          target: { type: "link", link },
-        })(0),
-      );
-      const hat: boolean = item === "hat";
-      const wear: IAutoMovieAffordance = {
-        id: "wear",
-        kind: "socket",
-        frame: {
-          translation: hat ? { x: 0, y: 0.1, z: 0 } : ZERO,
-          rotation: hat
-            ? { x: 1, y: 0, z: 0, w: 0 }
-            : { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
-          scale: ONE,
-        },
-        extent: null,
-      };
-      return {
-        subject: item,
-        frame: {
-          position: {
-            x: hand.position.x + (side === "right" ? 0.12 : -0.02),
-            y: hand.position.y + 0.14,
-            z: hand.position.z + 0.1,
-          },
-          rotation: IDENTITY,
-        },
-        points: {},
-        affordances: [wear],
-        shapes: hat
-          ? [
-              {
-                id: "brim",
-                material: "felt",
-                kind: "box",
-                transform: { position: ZERO, rotation: IDENTITY },
-                halfExtents: { x: 0.14, y: 0.002, z: 0.14 },
-              },
-            ]
-          : [],
-      };
-    }
-
-    for (const [item, hand, region] of [
-      ["hat", "right", "crown"],
-      ["glasses", "left", "noseBridge"],
-    ] as const) {
-      const prop = headwear(item, hand);
-      const options = {
-        props: [prop],
-        holds: { [hand]: prop.subject },
-        seed: "headwear",
-      };
-      const params = { prop: prop.subject };
-      const prepare =
-        item === "hat"
-          ? AutoMovieMotionHumanWardrobe.dressHat
-          : AutoMovieMotionHumanWardrobe.dressGlasses;
-      const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(
-        prepare(motionActionContext(body, params, options)),
-      );
-      assert.equal(motion.family, "dress");
-      assert.equal(motion.decisive, "stroke");
-      const ready = eventTime(motion, "ready");
-      const stroke = eventTime(motion, "stroke");
-      const relax = eventTime(motion, "relax");
-      assert.ok(0 < ready && ready <= stroke && stroke < relax && relax < motion.end);
-      assert.equal(
-        eventTime(motion, "strokeStart"),
-        ready,
-        "strokeStart and ready share the held-up cue",
-      );
-      const grip = motion.contacts.find(
-        (contact) =>
-          contact.kind === "grip" &&
-          contact.part === `${hand}Hand` &&
-          contact.support.kind === "prop" &&
-          contact.support.subject === prop.subject,
-      );
-      assert.ok(grip, "the carrying hand holds the prop before transfer");
-      assert.ok(nclose(grip.end * motion.end, stroke, 1e-6));
-      assert.ok(nclose(grip.start, 0, 1e-6));
-      assert.equal(motion.wears.length, 1);
-      const wear = motion.wears[0]!;
-      assert.equal(wear.prop, prop.subject);
-      assert.equal(wear.bone, body.surfaces.regions[region]?.bone);
-      assert.ok(nclose(wear.start * motion.end, stroke, 1e-6));
-      for (const family of ["stand", "walk"] as const)
-        assert.equal(motion.interrupts[family]?.[0]?.window.start, "relax");
-      const unheld = readMotionFinding(
-        prepare(
-          motionActionContext(body, params, { ...options, holds: {} }),
-        ),
-      );
-      assert.equal(unheld.kind, "participant");
-    }
+  assert.ok(seat.type === "custodyPlace");
+  assert.equal(seat.props.prop, "jacket");
+  assert.equal(seat.props.side, "left");
+  assert.equal(seat.props.start, "ready");
+  assert.equal(seat.props.time, "on");
+  assert.equal(seat.props.end, "recovered");
+  assert.equal(seat.props.via, "wear");
+  assert.equal(seat.props.target.type, "wear");
+  assert.deepEqual(seat.props.target.on, { type: "link", link: "chest" });
+  assert.deepEqual(seat.props.target.seat, collar("a"));
+  const other = Wardrobe.prepareJacketSeat({
+    prop: "coat", seat: collar("a"), ...placement, start: "a", worn: "b", end: "c",
   });
-
-  test("wardrobe drives the zip both ways and refuses an occupied or undeclared hand", async () => {
-    const body = await humanFixtureBody("m-average");
-
-    function zipContext(
-      kind: AutoMovieMotionHumanWardrobe.IZip["kind"],
-      side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanWardrobe.IZip> {
-      const position: IAutoMovieVector3 = {
-        x: side === "left" ? 0.3 : -0.3,
-        y: 1.1,
-        z: 0.35,
-      };
-      const slider: IAutoMovieAffordance = {
-        id: "zip",
-        kind: "slider",
-        extent: null,
-        parts: ["pull"],
-        travel: 0.12,
-        frame: { translation: position, rotation: IDENTITY, scale: ONE },
-      };
-      const pull: IAutoMoviePhysicalShape = {
-        id: "pull",
-        kind: "box",
-        material: "steel",
-        transform: { position, rotation: IDENTITY },
-        halfExtents: { x: 0.008, y: 0.012, z: 0.002 },
-      };
-      const prop: IAutoMovieMotionHumanProp = {
-        subject: "jacket",
-        frame: { position: ZERO, rotation: IDENTITY },
-        points: {
-          zip: {
-            point: { ...position, y: position.y + 0.05 },
-            normal: { x: 0, y: 1, z: 0 },
-          },
-        },
-        affordances: [slider],
-        shapes: [pull],
-        articulate: ({ zip = 0 } = {}) => {
-          const translation = { ...position, y: position.y + zip };
-          return {
-            affordances: [{ ...slider, frame: { ...slider.frame, translation } }],
-            shapes: [
-              { ...pull, transform: { ...pull.transform, position: translation } },
-            ],
-          };
-        },
-      };
-      const neutral = motionActionContext<
-        AutoMovieMotionHumanWardrobe.IZip
-      >(
-        body,
-        { kind, prop: prop.subject, side },
-        { props: [prop] },
-      );
-      const reader: IAutoMovieMotionHumanPropReader = {
-        ...neutral.prop(prop.subject),
-        state: () => ({ zip: 0.05 }),
-      };
-      return {
-        ...neutral,
-        prop: (subject: string) =>
-          subject === prop.subject ? reader : neutral.prop(subject),
-      };
-    }
-
-    function curveValue(
-      curve: { coefficients: readonly number[] },
-      elapsed: number,
-    ): number {
-      return curve.coefficients.reduce(
-        (sum, coefficient, power) => sum + coefficient * elapsed ** power,
-        0,
-      );
-    }
-
-    for (const [kind, side, endpoint] of [
-      ["openZip", "left", 0],
-      ["closeZip", "right", 0.12],
-    ] as const) {
-      const context = zipContext(kind, side);
-      const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(
-        AutoMovieMotionHumanWardrobe.wardrobe(context),
-      );
-      assert.equal(motion.family, "wardrobe");
-      assert.equal(motion.decisive, "strokeEnd");
-      const grip = eventTime(motion, "zipHeld");
-      const release = eventTime(motion, "strokeEnd");
-      assert.ok(0 < grip && grip < release && release < motion.end);
-      assert.ok(nclose(eventTime(motion, "drive"), grip, 1e-6));
-      assert.ok(nclose(eventTime(motion, "driven"), release, 1e-6));
-      assert.ok(nclose(eventTime(motion, "relax"), motion.end, 1e-6));
-      assert.equal(motion.drives.length, 1);
-      const drive = motion.drives[0]!;
-      assert.equal(drive.prop, "jacket");
-      assert.equal(drive.articulation, "zip");
-      assert.ok(nclose(curveValue(drive.travel, 0), 0.05, 1e-6));
-      assert.ok(
-        nclose(
-          curveValue(drive.travel, release - grip),
-          endpoint,
-          1e-6,
-        ),
-        `${kind} reaches ${endpoint} at strokeEnd`,
-      );
-      const claim = motion.claims.find((candidate) => candidate.site === "zip");
-      assert.ok(claim);
-      assert.equal(claim.holder.effector, `${side}Hand`);
-      assert.equal(claim.role, "grip");
-    }
-  });
-
-  test("wardrobe refuses an occupied hand, a supporting hand and an undeclared zip", async () => {
-    const body = await humanFixtureBody("m-average");
-
-    function zipContext(
-      kind: AutoMovieMotionHumanWardrobe.IZip["kind"],
-      side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanWardrobe.IZip> {
-      const position: IAutoMovieVector3 = {
-        x: side === "left" ? 0.3 : -0.3,
-        y: 1.1,
-        z: 0.35,
-      };
-      const slider: IAutoMovieAffordance = {
-        id: "zip",
-        kind: "slider",
-        extent: null,
-        parts: ["pull"],
-        travel: 0.12,
-        frame: { translation: position, rotation: IDENTITY, scale: ONE },
-      };
-      const pull: IAutoMoviePhysicalShape = {
-        id: "pull",
-        kind: "box",
-        material: "steel",
-        transform: { position, rotation: IDENTITY },
-        halfExtents: { x: 0.008, y: 0.012, z: 0.002 },
-      };
-      const prop: IAutoMovieMotionHumanProp = {
-        subject: "jacket",
-        frame: { position: ZERO, rotation: IDENTITY },
-        points: {
-          zip: {
-            point: { ...position, y: position.y + 0.05 },
-            normal: { x: 0, y: 1, z: 0 },
-          },
-        },
-        affordances: [slider],
-        shapes: [pull],
-        articulate: ({ zip = 0 } = {}) => {
-          const translation = { ...position, y: position.y + zip };
-          return {
-            affordances: [
-              { ...slider, frame: { ...slider.frame, translation } },
-            ],
-            shapes: [
-              {
-                ...pull,
-                transform: { ...pull.transform, position: translation },
-              },
-            ],
-          };
-        },
-      };
-      return motionActionContext<AutoMovieMotionHumanWardrobe.IZip>(
-        body,
-        { kind, prop: prop.subject, side },
-        { props: [prop] },
-      );
-    }
-
-    const context = zipContext("closeZip", "right");
-    const missing = readMotionFinding(
-      AutoMovieMotionHumanWardrobe.wardrobe({
-        ...context,
-        prop: (subject: string) => {
-          const reader = context.prop(subject);
-          return { ...reader, prop: { ...reader.prop, affordances: [] } };
-        },
-      }),
-    );
-    assert.equal(missing.kind, "affordance");
-    assert.equal(missing.path, "operands[0].props.mechanism.travel");
-    const supporting = readMotionFinding(
-      AutoMovieMotionHumanWardrobe.wardrobe({
-        ...context,
-        entry: {
-          ...context.entry,
-          supports: [
-            ...context.entry.supports,
-            {
-              part: "rightHand",
-              kind: "bear",
-              support: { kind: "ground" },
-            },
-          ],
-        },
-      }),
-    );
-    assert.equal(supporting.kind, "affordance");
-    assert.equal(supporting.path, "require.free[0]");
-    const occupied = readMotionFinding(
-      AutoMovieMotionHumanWardrobe.wardrobe({
-        ...context,
-        entry: { ...context.entry, holds: { right: "other" } },
-      }),
-    );
-    assert.equal(occupied.kind, "affordance");
-    assert.equal(occupied.path, "require.free[0]");
-  });
-
-  test("dressPartner, bindPartner and coatPartner reach the partner region and transfer on their cue", async () => {
-    const body = await humanFixtureBody("m-average");
-    const recipient = await humanFixtureBody("m-average");
-    function partnerAt(z: number, yaw: number = 0) {
-      const partnerEntry = motionActionContext(recipient, {}, {
-        subject: "b",
-        at: { x: 0, y: 0, z },
-        yaw,
-      });
-      return {
-        subject: "b",
-        body: recipient,
-        plan: syntheticHumanPlan({
-          duration: 3,
-          posture: partnerEntry.entry.posture,
-        }),
-      };
-    }
-    const partner = partnerAt(0.4);
-    function partnerOptions(
-      prop: IAutoMovieMotionHumanProp,
-      other: typeof partner = partner,
-      carried: IAutoMovieRigidTransform = {
-        position: ZERO,
-        rotation: IDENTITY,
-      },
-    ) {
-      return {
-        props: [prop],
-        holds: { right: prop.subject },
-        carried: { right: carried },
-        partners: [other],
-      };
-    }
-
-    const ring = AutoMovieMotionHumanObject.prop(
-      "ring",
-      requireArchetypeFixture(AutoMovieArchetypeFingerRing.create()),
-      { at: { x: 0, y: 1, z: 0 }, yaw: 910 },
-    );
-    const dressed = requireMotionValue(
-      AutoMovieMotionHumanWardrobe.dressPartner(
-        motionActionContext<
-          MapMotionDressPartner
-        >(
-          body,
-          {
-            prop: ring.subject,
-            partner: "b",
-            region: "handBackRight",
-            point: "wear",
-            hold: "beat",
-            side: "right",
-          },
-          partnerOptions(ring),
-        ),
-      ),
-    );
-    assert.equal(dressed.decisive, "stroke");
-    assert.ok(eventTime(dressed, "stroke") < eventTime(dressed, "relax"));
-    assert.ok(dressed.wears.some(({ prop }) => prop === ring.subject));
-    assert.ok(
-      dressed.contacts.some(
-        ({ part, kind, support, start, end }) =>
-          part === "rightHand" &&
-          kind === "grip" &&
-          support.kind === "prop" &&
-          support.subject === ring.subject &&
-          start < end,
-      ),
-      "the dressing hand carries the ring before its wear",
-    );
-    const unheldRing = readMotionFinding(
-      AutoMovieMotionHumanWardrobe.dressPartner(
-        motionActionContext<MapMotionDressPartner>(
-          body,
-          {
-            prop: ring.subject,
-            partner: "b",
-            region: "handBackRight",
-            point: "wear",
-          },
-          { props: [ring], partners: [partner] },
-        ),
-      ),
-    );
-    assert.equal(unheldRing.kind, "affordance");
-
-    const cuffs = AutoMovieMotionHumanObject.prop(
-      "cuffs",
-      requireArchetypeFixture(AutoMovieArchetypeHandcuffs.create()),
-      { at: { x: 0, y: 1, z: 0 }, yaw: 0 },
-    );
-    const bound = requireMotionValue(
-      AutoMovieMotionHumanWardrobe.bindPartner(
-        motionActionContext<MapMotionBindPartner>(
-          body,
-          {
-            prop: cuffs.subject,
-            partner: "b",
-            region: "wristRight",
-            point: "wear",
-            side: "right",
-            link: { type: "region", region: "wristLeft", slack: 0.12 },
-          },
-          partnerOptions(cuffs),
-        ),
-      ),
-    );
-    assert.equal(bound.decisive, "stroke");
-    assert.ok(bound.wears.some(({ prop }) => prop === cuffs.subject));
-    assert.ok(
-      bound.contacts.length > 0,
-      "the binding plan carries contacts for the restraint and the bound regions",
-    );
-    const missingPartner = motionActionContext<MapMotionBindPartner>(
-      body,
-      {
-        prop: cuffs.subject,
-        partner: "missing",
-        region: "wristRight",
-        point: "wear",
-        link: { type: "region", region: "wristLeft", slack: 0.12 },
-      },
-      partnerOptions(cuffs),
-    );
-    assert.ok(
-      !AutoMovieMotionHumanWardrobe.bindPartner(missingPartner).success,
-      "a binding to an absent partner is refused",
-    );
-
-    const stock = AutoMovieMotionHumanObject.prop(
-      "jacket",
-      requireArchetypeFixture(
-        AutoMovieArchetypeStageJacket.create({
-          id: "jacket",
-          width: 0.39,
-          depth: 0.3,
-          length: 0.48,
-          sleeveWidth: 0.19,
-          sleeveLength: 0.04,
-          zipTravel: 0.15,
-        }),
-      ),
-      { at: { x: 0, y: 1, z: 0 }, yaw: 0 },
-    );
-    const jacket = stock;
-    const coatPartner = partnerAt(0.5);
-    const backCollar = jacket.affordances!.find(
-      ({ id }) => id === "backCollar",
-    )!;
-    const jacketCarried = AutoMovieCoreRigidTransform.prepareParent({
-      position: backCollar.frame.translation,
-      rotation: backCollar.frame.rotation,
-    })({ position: ZERO, rotation: IDENTITY });
-    const coated = requireMotionValue(
-      AutoMovieMotionHumanWardrobe.coatPartner(
-        motionActionContext<MapMotionCoatPartner>(
-          body,
-          {
-            prop: jacket.subject,
-            partner: "b",
-            hand: "right",
-            hold: 0.5,
-          },
-          partnerOptions(jacket, coatPartner, jacketCarried),
-        ),
-      ),
-    );
-    assert.equal(coated.decisive, "jacketWorn");
-    const collarReady = eventTime(coated, "collarReady");
-    const worn = eventTime(coated, "jacketWorn");
-    const relax = eventTime(coated, "relax");
-    assert.ok(collarReady < worn && worn < relax);
-    const jacketWear = coated.wears.find(
-      ({ prop }) => prop === jacket.subject,
-    );
-    assert.ok(jacketWear);
-    assert.ok(nclose(jacketWear.start * coated.end, worn, 1e-6));
-    const unheldJacket = readMotionFinding(
-      AutoMovieMotionHumanWardrobe.coatPartner(
-        motionActionContext<MapMotionCoatPartner>(
-          body,
-          { prop: jacket.subject, partner: "b", hand: "right", hold: 0.5 },
-          { props: [jacket], partners: [coatPartner] },
-        ),
-      ),
-    );
-    assert.equal(unheldJacket.kind, "affordance");
-  });
+  assert.ok(other.type === "sided");
+  assert.deepEqual(other.by, { type: "holder", prop: "coat" });
+  assert.ok(other.right.type === "custodyPlace");
+  assert.equal(other.right.props.time, "b");
+  assert.notDeepEqual(other, seat);
 });
 
-type MapMotionDressPartner = Parameters<
-  typeof AutoMovieMotionHumanWardrobe.dressPartner
->[0]["params"];
-type MapMotionBindPartner = Parameters<
-  typeof AutoMovieMotionHumanWardrobe.bindPartner
->[0]["params"];
-type MapMotionCoatPartner = Parameters<
-  typeof AutoMovieMotionHumanWardrobe.coatPartner
->[0]["params"];
+function headwear(item: "hat" | "glasses", side: AutoMovieHumanSide) {
+  const origin = motionSession().motion.prepare({
+    type: "performance", location, id: "origin",
+    performers: [humanPerformer(location, "a", [heldPose("rest", 1)])],
+  }, { frames: [
+    { type: "joint", performer: "a", path: [`${side}Hand`] },
+    { type: "site", performer: "a", path: [side === "right" ? "gripRight" : "gripLeft"] },
+  ] });
+  if (!origin.success) assert.fail(JSON.stringify(origin.errors));
+  const frames = readPerformance(origin.value, 0).performers[0]!.frames;
+  const hand = frames[0]!.world.translation;
+  const socket = frames[1]!.world;
+  const frame = {
+    position: { x: hand.x + (side === "right" ? 0.12 : -0.02), y: hand.y + 0.14, z: hand.z + 0.1 },
+    rotation: IDENTITY,
+  };
+  const local = Rigid.prepareRelative(frame)({ position: socket.translation, rotation: socket.rotation });
+  const hat = item === "hat";
+  const sites: IAutoMovieAffordance[] = [
+    { id: "hold", kind: "handle", extent: null,
+      frame: { translation: local.position, rotation: local.rotation, scale: ONE } },
+    { id: "wear", kind: "socket", extent: null, frame: {
+      translation: hat ? { x: 0, y: 0.1, z: 0 } : ZERO,
+      rotation: hat ? { x: 1, y: 0, z: 0, w: 0 }
+        : { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
+      scale: ONE,
+    } },
+  ];
+  const model = movementModel(movementRig.entity(item + "-model", [
+    movementRig.bone("frame", null, ZERO, { type: "fixed" }),
+  ], {
+    sites: sites.map((affordance) => ({ id: affordance.id, link: "frame", affordance })),
+    bodies: hat ? [{ link: "frame", body: null, parts: [], shapes: [{
+      id: "brim", material: "felt", kind: "box", transform: movementRig.ORIGIN,
+      halfExtents: { x: 0.14, y: 0.002, z: 0.14 },
+    }] }] : [],
+  }));
+  return AutoMovieMotionHumanObject.prop({
+    location, id: item, frame, subject: model.declaration, held: { subject: "a", side, site: "hold" },
+  });
+}
+
+for (const [item, hand, region] of [
+  ["hat", "right", "crown"], ["glasses", "left", "noseBridge"],
+] as const) {
+  test(`${item} transfers from the carrying hand to the head at stroke`, () => {
+    const prop = headwear(item, hand);
+    const dress = item === "hat" ? Wardrobe.dressHat : Wardrobe.dressGlasses;
+    const play = dress({
+      ...visit, ...placement, prop: item, stroke: 1, hold: 1,
+      ready: { type: "offset", of: { type: "site", site: region }, axes: "world",
+        transform: { position: { x: 0, y: 0, z: 0.1 }, rotation: IDENTITY } },
+    });
+    const reader = success(prepare([play], [prop]));
+    const action = reader.actions[0]!;
+    const ready = cue(reader, "ready");
+    const stroke = cue(reader, "stroke");
+    const relax = cue(reader, "relax");
+    assert.equal(play.law.policy.family, "dress");
+    assert.equal(action.decisive, stroke);
+    assert.ok(0 < ready && ready <= stroke && stroke < relax && relax < action.interval.end);
+    assert.equal(cue(reader, "strokeStart"), ready);
+    const grip = reader.contacts.find((c) => c.kind === "grip" && c.part === `${hand}Hand` &&
+      c.support.kind === "prop" && c.support.subject === item);
+    assert.ok(grip && nclose(grip.start, 0, 1e-6) && nclose(grip.end, stroke, 1e-6));
+    const worn = reader.custody.filter((entry) => entry.prop === item && entry.bone === "head");
+    assert.equal(worn.length, 1);
+    assert.ok(nclose(worn[0]!.interval.start, stroke, 1e-6));
+    for (const family of ["stand", "walk"] as const)
+      assert.equal(play.law.policy.interrupts?.[family]?.[0]?.window.start, "relax");
+    const unheld = prepare([play], [loose(prop)]);
+    assert.equal(unheld.success, false);
+    assert.ok(unheld.errors.some((error) => error.kind === "participant" && error.value === item));
+  });
+}
+
+function slider(side: AutoMovieHumanSide): Prop {
+  const subject = AutoMovieArchetypeStageJacket.create({ ...jacket, zipTravel: 0.12 });
+  const sites = motionSession().model.product(subject, { type: "affordances" });
+  if (!sites.success) assert.fail(JSON.stringify(sites.errors));
+  const zip = sites.value.find((item) => item.id === "zip");
+  assert.ok(zip);
+  const local = zip.frame.translation;
+  const position = { x: side === "left" ? 0.3 : -0.3, y: 1.1, z: 0.35 };
+  return AutoMovieMotionHumanObject.prop({
+    location, id: "jacket", subject, travels: { zip: 0.05 },
+    frame: {
+      position: { x: position.x - local.x, y: position.y - local.y, z: position.z - local.z },
+      rotation: IDENTITY,
+    },
+  });
+}
+
+for (const [kind, side, endpoint] of [["openZip", "left", 0], ["closeZip", "right", 0.12]] as const) {
+  test(`${kind} starts at the displayed zip travel and finishes at its own stop`, () => {
+    const play = Wardrobe.wardrobe({ ...visit, prop: "jacket", side, kind, stroke: 1 });
+    const reader = success(prepare([play], [slider(side)]));
+    const action = reader.actions[0]!;
+    const grip = cue(reader, "zipHeld");
+    const release = cue(reader, "strokeEnd");
+    assert.equal(play.law.policy.family, "wardrobe");
+    assert.equal(action.decisive, release);
+    assert.ok(0 < grip && grip < release && release < action.interval.end);
+    assert.ok(nclose(cue(reader, "drive"), grip, 1e-6));
+    assert.ok(nclose(cue(reader, "driven"), release, 1e-6));
+    assert.ok(nclose(cue(reader, "relax"), action.interval.end, 1e-6));
+    for (const filmSecond of [0, grip, release, action.interval.end]) {
+      const pose = reader.propPose("jacket", { filmSecond });
+      if (!pose.success) assert.fail(JSON.stringify(pose.errors));
+      assert.deepEqual(Object.keys(pose.value.travels), ["zip"]);
+      assert.ok(nclose(pose.value.travels.zip!, filmSecond <= grip ? 0.05 : endpoint, 1e-6));
+    }
+    const claims = reader.contacts.filter((contact) => contact.support.kind === "prop" &&
+      contact.support.subject === "jacket" && contact.support.point === "zip");
+    assert.equal(claims.length, 1);
+    const claim = claims[0]!;
+    assert.equal(claim.part, `${side}Hand`);
+    assert.equal(claim.kind, "grip");
+    assert.equal(claim.start, grip);
+    assert.equal(claim.end, release);
+  });
+}
+
+test("a missing slider, a load and a planted hand each block the zip", () => {
+  const play = Wardrobe.wardrobe({ ...visit, prop: "jacket", kind: "closeZip", side: "right", stroke: 1 });
+  const ring = AutoMovieArchetypeFingerRing.create({
+    location, id: "ring-model", circumference: 0.058, wire: 0.002, mass: 0.005,
+  });
+  const missing = prepare([play], [AutoMovieMotionHumanObject.prop({
+    id: "jacket", location, subject: ring, frame: movementRig.ORIGIN,
+  })]);
+  assert.equal(missing.success, false);
+  assert.ok(missing.errors.some((error) => error.kind === "affordance" &&
+    error.segments.slice(-2).join(".") === "target.site" && error.value === "zip"));
+  const other = AutoMovieMotionHumanObject.prop({
+    id: "other", location, subject: ring, frame: movementRig.ORIGIN,
+    held: { subject: "a", side: "right", site: "hold" },
+  });
+  const supporting = AutoMovieMotionHumanFloor.crawlDown({ toPalms: 2, settle: 1, hold: 0.5 });
+  for (const result of [prepare([supporting, play], [slider("right")]), prepare([play], [slider("right"), other])]) {
+    assert.equal(result.success, false);
+    assert.ok(result.errors.some((error) => error.kind === "conflict" &&
+      error.segments.slice(-3).join(".") === "require.free.0"), JSON.stringify(result.errors));
+  }
+});
+
+function partnerTransfer(play: Wardrobe.IPlay, prop: Prop, partner: number, at: string) {
+  const reader = success(prepare([play], [prop], partner));
+  const transfer = cue(reader, at);
+  assert.equal(reader.actions.find((item) => item.performer === "a")!.decisive, transfer);
+  assert.ok(transfer < cue(reader, "relax"));
+  assert.ok(reader.contacts.some(({ part, kind, support, start, end }) =>
+    part === "rightHand" && kind === "grip" && support.kind === "prop" &&
+    support.subject === prop.id && start < end && nclose(end, transfer, 1e-6)));
+  const worn = reader.custody.find((item) => item.prop === prop.id && item.carrier === "b");
+  assert.ok(worn && nclose(worn.interval.start, transfer, 1e-6));
+  const unheld = prepare([play], [loose(prop)], partner);
+  assert.equal(unheld.success, false);
+  assert.ok(unheld.errors.some((error) => error.kind === "participant" && error.value === prop.id));
+  return reader;
+}
+
+const held = { subject: "a", side: "right", site: "hold" } as const;
+const frame = { position: { x: 0, y: 1, z: 0 }, rotation: IDENTITY };
+const common = { ...visit, ...placement, point: "wear", partner: "b", side: "right", hold: 0.5 } as const;
+
+test("the partner takes the ring on the stroke cue", () => {
+  const ring = AutoMovieMotionHumanObject.prop({
+    id: "ring", location, held,
+    frame: { ...frame, rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(910) },
+    subject: AutoMovieArchetypeFingerRing.create({
+      location, id: "ring-model", circumference: 0.058, wire: 0.002, mass: 0.005,
+    }),
+  });
+  partnerTransfer(Wardrobe.dressPartner({ ...common, prop: ring.id, region: "handBackRight" }), ring, 0.4, "stroke");
+});
+
+test("the wrist bond remains attached after the carrying hand releases the cuffs", () => {
+  const cuffs = AutoMovieMotionHumanObject.prop({
+    id: "cuffs", location, frame, held,
+    subject: AutoMovieArchetypeHandcuffs.create({
+      location, id: "cuffs-model", model: "700C", perimeter: 0.18, chain: 0.048,
+      strand: 0.0035, boxHeight: 0.012, boxWidth: 0.028, boxLength: 0.015, link: 0.003,
+    }),
+  });
+  const bind = (partner: string) => Wardrobe.bindPartner({
+    ...common, prop: cuffs.id, partner, region: "wristRight",
+    bond: { to: { type: "site", entity: partner, site: "wristLeft" }, length: 0.12 },
+  });
+  assert.equal(prepare([bind("missing")], [cuffs], 0.4).success, false);
+  const bound = partnerTransfer(bind("b"), cuffs, 0.4, "stroke");
+  assert.ok(bound.contacts.some((item) => item.performer === "b" && item.support.kind === "prop" &&
+    item.support.subject === "cuffs"));
+  for (const filmSecond of [cue(bound, "stroke"), cue(bound, "relax"), bound.interval.end]) {
+    const wearer = readPerformance(bound, filmSecond).performers.find((item) => item.id === "b")!;
+    const worn = bound.prop("cuffs", { filmSecond }, "wear");
+    if (!worn.success) assert.fail(JSON.stringify(worn.errors));
+    assert.ok(AutoMovieGeometryVector3.distance(worn.value.position, wearer.frames[0]!.world.translation) <= 0.12);
+  }
+});
+
+test("the partner takes the jacket after the collar is ready", () => {
+  const coat = AutoMovieMotionHumanObject.prop({
+    id: "jacket", location, frame, held: { ...held, site: "backCollar" },
+    subject: AutoMovieArchetypeStageJacket.create(jacket),
+  });
+  const coated = partnerTransfer(Wardrobe.coatPartner({
+    ...visit, ...placement, prop: coat.id, partner: "b", hand: "right", hold: 0.5, seat: collar("b"),
+  }), coat, 0.5, "jacketWorn");
+  assert.ok(cue(coated, "collarReady") < cue(coated, "jacketWorn"));
+});

@@ -1,8 +1,8 @@
+import { AutoMovieGeometryCaptureRecord } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieCoreCaptureRecord } from "@automovie/core";
-import type { IAutoMovieInspectionDiagnostics as Diagnostics } from "@automovie/interface";
 
+import type { IAutoMovieInspectionDiagnostics as Diagnostics } from "@automovie/interface";
 
 import { reduceInspectionEpisodes } from "./reduceInspectionEpisodes";
 import { selectInspectionDiagnostics } from "./selectInspectionDiagnostics";
@@ -88,8 +88,8 @@ void test("selects the same evidence after journal reload and keeps unlocated fa
     }],
     diagnostics,
   };
-  const current = AutoMovieCoreCaptureRecord.observe(journal);
-  const reloaded = AutoMovieCoreCaptureRecord.observe(JSON.parse(JSON.stringify(journal)));
+  const current = AutoMovieGeometryCaptureRecord.observe(journal);
+  const reloaded = AutoMovieGeometryCaptureRecord.observe(JSON.parse(JSON.stringify(journal)));
   assert.ok(current.success && current.value !== null);
   assert.ok(reloaded.success && reloaded.value !== null);
   assert.equal(current.value.coverage, diagnostics.coverage);
@@ -101,7 +101,7 @@ void test("selects the same evidence after journal reload and keeps unlocated fa
     const { paths: _paths, basis: _basis, ...row } = range.coverage;
     return { ...range, coverage: row };
   });
-  const older = AutoMovieCoreCaptureRecord.observe({
+  const older = AutoMovieGeometryCaptureRecord.observe({
     ...journal, diagnostics: { ...diagnostics, coverage: priorCoverage },
   });
   assert.ok(older.success && older.value !== null);
@@ -111,7 +111,7 @@ void test("selects the same evidence after journal reload and keeps unlocated fa
   const [first] = priorCoverage;
   assert.ok(first !== undefined);
   for (const invalid of [{ paths: [null] }, { basis: "estimated" }]) {
-    const refused = AutoMovieCoreCaptureRecord.observe({
+    const refused = AutoMovieGeometryCaptureRecord.observe({
       ...journal,
       diagnostics: {
         ...diagnostics,
@@ -172,7 +172,7 @@ void test("retains the witness's film time and checks coverage at the enclosing 
     }],
     diagnostics: observations,
   };
-  const recorded = AutoMovieCoreCaptureRecord.observe(JSON.parse(JSON.stringify(journal)));
+  const recorded = AutoMovieGeometryCaptureRecord.observe(JSON.parse(JSON.stringify(journal)));
   assert.ok(recorded.success && recorded.value !== null);
   assert.deepEqual(
     selectInspectionDiagnostics({ observations: recorded.value, paths: ["dancer"] })
@@ -180,7 +180,7 @@ void test("retains the witness's film time and checks coverage at the enclosing 
     ["checked-with-findings"],
   );
   for (const firstSample of [{ filmTime: "invalid" }, { filmTime: 2.01 }]) {
-    const refused = AutoMovieCoreCaptureRecord.observe({
+    const refused = AutoMovieGeometryCaptureRecord.observe({
       ...journal,
       diagnostics: { ...observations, episodes: [{ ...episode, firstSample }] },
     });

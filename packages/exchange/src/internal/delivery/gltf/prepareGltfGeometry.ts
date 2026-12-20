@@ -1,4 +1,4 @@
-import { AutoMovieCoreGeometry } from "@automovie/core";
+import { AutoMovieGeometryPrimitiveMeshingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieExportError,
   IAutoMovieExportObservation,
@@ -26,8 +26,8 @@ export function prepareGltfGeometry(
   slots: 4 | 8,
   address: string,
 ): IGltfGeometry | IAutoMovieExportError {
-  const result: ReturnType<typeof AutoMovieCoreGeometry.realizeGeometry> =
-    AutoMovieCoreGeometry.realizeGeometry(geometry);
+  const result: ReturnType<typeof AutoMovieGeometryPrimitiveMeshingOperations.realizeGeometryResult> =
+    AutoMovieGeometryPrimitiveMeshingOperations.realizeGeometryResult(geometry);
   if (!result.success || !result.value.complete)
     return refuse("The surface could not be tessellated completely.");
   // A prepared template's public getters would box its views and retire them
@@ -69,6 +69,7 @@ export function prepareGltfGeometry(
   if (!(positions instanceof
     Float32Array))
     return refuse("A position stream is required.");
+  let uvs: Float32Array | null = null;
   for (const [key, values] of [
     ["indices", mesh.indices],
     ["TEXCOORD_0", mesh.uvs],
@@ -84,6 +85,11 @@ export function prepareGltfGeometry(
       evidence,
     );
     if (typeof index !== "number") return index;
+    if (key === "TEXCOORD_0") {
+      const packed: ArrayLike<number> = buffer.streams.at(-1)!.values;
+      if (!(packed instanceof Float32Array)) return refuse("A FLOAT texture coordinate stream is required.");
+      uvs = packed;
+    }
     if (key === "indices") indices = index;
     else attributes[key] = index;
   }
@@ -116,6 +122,7 @@ export function prepareGltfGeometry(
   if (morphs && "domain" in morphs) return morphs;
   return {
     source: mesh,
+    uvs,
     normals,
     evidence,
     attributes,

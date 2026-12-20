@@ -1,10 +1,14 @@
 import type {
   IAutoMovieError,
-  IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionPerformance,
+  IAutoMoviePerformanceReader,
+  IAutoMovieHumanBindBone,
+  IAutoMovieBodyMeasure,
   IAutoMovieResult,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanPerformance } from "@automovie/motions";
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { playMovement } from "./playMovement";
+import { playgroundEntityLaw } from "./playgroundEntityLaw";
 
 import type { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
@@ -28,14 +32,16 @@ export namespace PlaygroundPerformance {
     /** The id of the performer's body among the site's bodies. */
     body: string;
 
-    /** Request the display only when a take will record this performer. */
-    display: PlaygroundBodies.IPrepared["display"];
+    /** The admitted bind when a recording requests polygon placements. */
+    bones?: readonly IAutoMovieHumanBindBone[];
+    measure?: IAutoMovieBodyMeasure;
   }
 
   /** A built performance and what drawing it needs. */
   export interface IBuilt {
     /** The performance. */
-    performance: AutoMovieMotionHumanPerformance;
+    performance: IAutoMoviePerformanceReader;
+    source: IAutoMovieMotionPerformance;
 
     /** Each performer's body, in the composition's order. */
     figures: IFigure[];
@@ -47,7 +53,7 @@ export namespace PlaygroundPerformance {
     trajectories: PlaygroundObjects.IPrepared["trajectories"];
 
     /** The native soft domains admitted with the placed props. */
-    textiles?: NonNullable<IAutoMovieMotionHumanPerformance.IInput["props"]>;
+    textiles?: NonNullable<IAutoMovieMotionPerformance["props"]>;
   }
 
   /** Prepare a composition and expose the SDK's located result before sampling. */
@@ -55,10 +61,12 @@ export namespace PlaygroundPerformance {
     composition: IPlaygroundComposition,
     oceans?: ReadonlyMap<string, playgroundWaterLaw.IPlacedOcean>,
     observe?: PlaygroundConstraintRefusal.ObserveSample,
-  ): IAutoMovieResult<IBuilt, IAutoMovieError> {
-    if (oceans !== undefined) return prepareWithWater(composition, oceans, observe);
+    polygon = false,
+    demand?: IAutoMoviePerformanceReader.IRequest,
+  ): IAutoMovieResult<IBuilt, IAutoMovieError, IBuilt | null> {
+    if (oceans !== undefined) return prepareWithWater(composition, oceans, observe, polygon, demand);
     const prepared = playgroundWaterLaw.oceans(composition);
-    const performance = prepareWithWater(composition, prepared.value, observe);
+    const performance = prepareWithWater(composition, prepared.value, observe, polygon, demand);
     const warnings = [...(prepared.warnings ?? []), ...(performance.warnings ?? [])];
     if (prepared.success) return { ...performance, warnings };
     return {
@@ -74,7 +82,9 @@ export namespace PlaygroundPerformance {
     composition: IPlaygroundComposition,
     oceans: ReadonlyMap<string, playgroundWaterLaw.IPlacedOcean>,
     observe: PlaygroundConstraintRefusal.ObserveSample | undefined,
-  ): IAutoMovieResult<IBuilt, IAutoMovieError> {
+    polygon: boolean,
+    demand: IAutoMoviePerformanceReader.IRequest | undefined,
+  ): IAutoMovieResult<IBuilt, IAutoMovieError, IBuilt | null> {
     const unavailable = new Set<string>();
     const errors: IAutoMovieError[] = [];
     for (const { subject, body } of composition.performers)
@@ -90,7 +100,7 @@ export namespace PlaygroundPerformance {
       ...composition,
       performers: composition.performers.filter(({ subject }) => !unavailable.has(subject)),
       mutuals: composition.mutuals.filter(({ cast }) => Object.values(cast).every((subject) => !unavailable.has(subject))),
-    }, oceans, observe);
+    }, oceans, observe, polygon, demand);
     if (errors.length === 0) return result;
     return {
       success: false,
@@ -105,8 +115,10 @@ export namespace PlaygroundPerformance {
     composition: IPlaygroundComposition,
     oceans: ReadonlyMap<string, playgroundWaterLaw.IPlacedOcean>,
     observe: PlaygroundConstraintRefusal.ObserveSample | undefined,
-  ): IAutoMovieResult<IBuilt, IAutoMovieError> {
-    if (!playgroundObjectInstants.waiting(composition)) return once(composition, oceans, observe);
+    polygon: boolean,
+    demand: IAutoMoviePerformanceReader.IRequest | undefined,
+  ): IAutoMovieResult<IBuilt, IAutoMovieError, IBuilt | null> {
+    if (!playgroundObjectInstants.waiting(composition)) return once(composition, oceans, observe, undefined, polygon, demand);
     const checked = playgroundObjectInstants.check(composition);
     let scene: IPlaygroundComposition = composition;
     const errors: IAutoMovieError[] = [...checked.errors];
@@ -115,7 +127,8 @@ export namespace PlaygroundPerformance {
       const probe = playgroundObjectInstants.held(scene, checked);
       if (probe === null) break;
       const held = once(probe, oceans, undefined, true);
-      const placed = playgroundObjectInstants.placed(scene, held.value.performance, checked.blocked);
+      if (!held.success && !held.value) return held;
+      const placed = playgroundObjectInstants.placed(scene, held.value!.performance, checked.blocked);
       scene = placed.value.composition;
       warnings.push(...(placed.warnings ?? []));
       if (placed.success) break;
@@ -124,7 +137,7 @@ export namespace PlaygroundPerformance {
         break;
       }
     }
-    const performed = once(playgroundObjectInstants.prefix(scene), oceans, observe, errors.length === 0 ? undefined : true);
+    const performed = once(playgroundObjectInstants.prefix(scene), oceans, observe, errors.length === 0 ? undefined : true, polygon, demand);
     warnings.push(...(performed.warnings ?? []));
     return performed.success && errors.length === 0 ? { ...performed, warnings } : {
       success: false,
@@ -143,7 +156,9 @@ export namespace PlaygroundPerformance {
     oceans: ReadonlyMap<string, playgroundWaterLaw.IPlacedOcean>,
     observe?: PlaygroundConstraintRefusal.ObserveSample,
     hold?: true,
-  ): IAutoMovieResult<IBuilt, IAutoMovieError> {
+    polygon = false,
+    demand?: IAutoMoviePerformanceReader.IRequest,
+  ): IAutoMovieResult<IBuilt, IAutoMovieError, IBuilt | null> {
     const gaits: Record<string, IPlaygroundComposition.ICue[]> = {};
     const staged = PlaygroundObjects.props(
       composition.objects ?? [],
@@ -156,38 +171,18 @@ export namespace PlaygroundPerformance {
     const worn = garments(composition);
     const props = [...(staged.value.props ?? []), ...worn.value];
     const node = PlaygroundChain.build(composition, models, hold);
-    const figures: IFigure[] = [];
-    const input: IAutoMovieMotionHumanPerformance.IInput = {
-      seed: composition.seed,
-      performers: composition.performers.map(
-        (
-          performer: IPlaygroundComposition.IPerformer,
-        ): IAutoMovieMotionHumanPerformance.IInput["performers"][number] => {
-          const prepared: PlaygroundBodies.IPrepared = PlaygroundBodies.get(
-            performer.body,
-          );
-          figures.push({
-            subject: performer.subject,
-            body: performer.body,
-            display: prepared.display,
-          });
-          return {
-            subject: performer.subject,
-            body: prepared.body,
-            at: { x: performer.x, y: performer.y ?? 0, z: performer.z },
-            yaw: performer.yaw,
-            proficiency: { type: "level", level: performer.proficiency },
-          };
-        },
-      ),
-      composition: node.value,
-      ...(composition.forces === undefined
-        ? {}
-        : { forces: composition.forces }),
-    };
-
+    const figures: IFigure[] = composition.performers.map(({ subject, body }) => ({ subject, body }));
+    const performers: IAutoMovieMotionPerformance.IPerformer[] = composition.performers.map((person) => ({
+      id: person.subject, location: playMovement.location, seed: composition.seed,
+      source: {
+        type: "spawn", subject: PlaygroundBodies.source(person.body, person.subject),
+        frame: playgroundEntityLaw.placement(person),
+      },
+      profile: { proficiency: { type: "level", level: person.proficiency } },
+      actions: node.value.get(person.subject)?.actions ?? [],
+    }));
     // The authored cue tracks and each ridden animal's own gait track reach the performance as one set of tracks.
-    const cues: NonNullable<IAutoMovieMotionHumanPerformance.IInput["cues"]> =
+    const cues: NonNullable<IAutoMovieMotionPerformance["cues"]> =
       Object.fromEntries(
         Object.entries({ ...composition.cues, ...gaits }).map(
           ([id, track]) => [
@@ -198,43 +193,63 @@ export namespace PlaygroundPerformance {
           ],
         ),
       );
-    const full: IAutoMovieMotionHumanPerformance.IInput = {
-      ...input,
-      ...(props.length === 0 ? {} : { props }),
-      ...(Object.keys(cues).length === 0 ? {} : { cues }),
+    const source: IAutoMovieMotionPerformance = {
+      type: "performance", id: "gallery", location: playMovement.location,
+      performers: [...performers, ...staged.value.moving], cues, props, forces: composition.forces,
     };
-    const result: ReturnType<typeof AutoMovieMotionHumanPerformance.prepare> =
-      AutoMovieMotionHumanPerformance.prepare(full);
     const textiles = props.filter((prop) => prop.soft !== undefined);
-    const value: IBuilt = {
-      performance: result.value,
-      figures,
-      models,
-      trajectories: staged.value.trajectories,
-      ...(textiles.length === 0 ? {} : { textiles }),
-    };
-    const warnings = [
-      ...(staged.warnings ?? []), ...(worn.warnings ?? []), ...(node.warnings ?? []), ...(result.warnings ?? []),
+    const warnings = [...(staged.warnings ?? []), ...(worn.warnings ?? []), ...(node.warnings ?? [])];
+    const errors = [
+      ...(staged.success ? [] : staged.errors),
+      ...(worn.success ? [] : worn.errors),
+      ...(node.success ? [] : node.errors),
     ];
-    if (staged.success && worn.success && node.success && result.success) return { success: true, value, warnings };
-    return {
-      success: false,
-      value,
-      errors: [
-        ...(staged.success ? [] : staged.errors),
-        ...(worn.success ? [] : worn.errors),
-        ...(node.success ? [] : node.errors),
-        ...(result.success ? [] : result.errors),
-      ],
-      warnings,
-    };
+    const compiler = new AutoMovieCompiler();
+    try {
+      const roots = compiler.replace([...models.values()].map((model) => model.declaration));
+      warnings.push(...(roots.warnings ?? []));
+      if (!roots.success) return { success: false, value: null, errors: [...errors, ...roots.errors], warnings };
+      const people = figures.map(({ subject }) => subject);
+      const result = compiler.motion.prepare(source, {
+        ...(demand ?? {}),
+        keypoints: demand?.keypoints ?? (hold ? [] : people),
+        polygon: demand?.polygon ?? (polygon ? people : []),
+      });
+      warnings.push(...(result.warnings ?? []));
+      if (!result.success) errors.push(...result.errors);
+      if (result.value === null) return { success: false, value: null, errors, warnings };
+      if (polygon) {
+        const fitted = new Set((composition.objects ?? []).flatMap((object) =>
+          object.worn && !("bone" in object.worn) ? [object.worn.subject] : []));
+        for (const figure of figures) {
+          const human = PlaygroundBodies.source(figure.body, figure.subject);
+          const bind = compiler.model.product(human, { type: "polygonBind" });
+          warnings.push(...(bind.warnings ?? []));
+          if (!bind.success) errors.push(...bind.errors);
+          else figure.bones = bind.value;
+          if (fitted.has(figure.subject)) {
+            const measure = compiler.model.product(human, { type: "measure" });
+            warnings.push(...(measure.warnings ?? []));
+            if (!measure.success) errors.push(...measure.errors);
+            else figure.measure = measure.value;
+          }
+        }
+      }
+      const value: IBuilt = {
+        source, performance: result.value, figures, models, trajectories: staged.value.trajectories,
+        ...(textiles.length ? { textiles } : {}),
+      };
+      return errors.length ? { success: false, value, errors, warnings } : { success: true, value, warnings };
+    } finally {
+      compiler.close();
+    }
   }
 
   /** Cut and fit each garment on the performer who wears it. */
   function garments(
     composition: IPlaygroundComposition,
-  ): IAutoMovieResult<IAutoMovieMotionHumanProp[], IAutoMovieError> {
-    const value: IAutoMovieMotionHumanProp[] = [];
+  ): IAutoMovieResult<IAutoMovieMotionPerformance.IProp[], IAutoMovieError> {
+    const value: IAutoMovieMotionPerformance.IProp[] = [];
     const errors: IAutoMovieError[] = [];
     const warnings: IAutoMovieError[] = [];
     for (const garment of composition.garments ?? []) {

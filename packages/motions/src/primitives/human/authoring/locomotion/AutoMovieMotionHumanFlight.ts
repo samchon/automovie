@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanPartFlight,
   IAutoMovieMotionHumanPartFlightBounce,
@@ -9,8 +10,6 @@ import type {
   IAutoMovieMotionHumanPartFlightTakeoff,
   IAutoMovieMotionHumanPartFlightTether,
 } from "@automovie/interface";
-
-import { FLIGHT_SHAPES } from "../../../../internal/aerial/FLIGHT_SHAPES";
 
 /**
  * Declares how a body leaves the ground, flies and arrives.
@@ -110,12 +109,14 @@ export namespace AutoMovieMotionHumanFlight {
    * @returns The flight declaration, which emits `closed`, `apex` and `opened`.
    */
   export function rotate<Instant extends string>(
-    props: IAutoMovieMotionHumanFlight.IRotate<Instant>,
+    props: Omit<IAutoMovieMotionHumanFlight.IRotate<Instant>, "shape"> & {
+      shape: "straight" | IAutoMovieMotionHumanExerciseKey.IShape;
+    },
   ): IAutoMovieMotionHumanPartFlight<Instant> {
-    const { shape, ...flight }: IAutoMovieMotionHumanFlight.IRotate<Instant> = props;
+    const { shape, ...flight } = props;
     return {
       type: "flight",
-      props: shape === "straight" ? flight : { ...flight, shape: FLIGHT_SHAPES[shape] },
+      props: shape === "straight" ? flight : { ...flight, shape },
     };
   }
 

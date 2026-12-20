@@ -1,12 +1,11 @@
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieEnvironmentPlanting,
   IAutoMovieEnvironmentSpecies,
   IAutoMovieTerrainRecipe,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
-import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
-import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { TREE_BANDS } from "../vegetation-geometry/TREE_BANDS";
 import { TREE_KINDS } from "../vegetation-geometry/TREE_KINDS";
 import { createTreeArchetype } from "../vegetation-geometry/createTreeArchetype";
@@ -21,8 +20,9 @@ import { createTreeArchetype } from "../vegetation-geometry/createTreeArchetype"
  * @param seed Draws each species.
  */
 export function declareTerrainPlantings(
+  location: IAutoMovieCompilerLocation,
   { trees, woods }: IAutoMovieTerrainRecipe,
-  seed: number,
+  seed?: number,
 ): IAutoMovieEnvironmentPlanting[] {
   return [
     ...Object.entries(trees ?? {}).map(
@@ -33,7 +33,7 @@ export function declareTerrainPlantings(
           1,
           scale ?? 1,
           false,
-          deriveArchetypeSeed(seed, "trees", id),
+          location, seed,
         );
         return {
           id: `trees/${id}`,
@@ -65,7 +65,7 @@ export function declareTerrainPlantings(
                     weight,
                     wood.scale ?? 1,
                     wood.variation !== 0,
-                    deriveArchetypeSeed(seed, "woods", id, kind),
+                    location, seed,
                   ),
                 ];
           }),
@@ -89,22 +89,21 @@ function declareSpecies(
   weight: number,
   scale: number,
   varied: boolean,
-  seed: number,
+  location: IAutoMovieCompilerLocation,
+  seed?: number,
 ): IAutoMovieEnvironmentSpecies {
-  const model = requireStockArchetype(createTreeArchetype({ kind }, seed));
-  const { height, dbh } = model.dimensions;
   const species: IAutoMovieEnvironmentSpecies = {
     id: kind,
-    model: { type: "compiled", model },
+    model: createTreeArchetype({ kind, location, id: kind }, seed),
     weight,
-    trunk: dbh!,
+    trunk: { dimension: "dbh" },
     scale,
   };
   if (!varied) return { ...species, turn: false };
   const bands = TREE_BANDS[kind];
   return {
     ...species,
-    stature: height!,
+    stature: { dimension: "height" },
     heights: { least: bands.height.minimum, most: bands.height.maximum },
     trunks: { least: bands.dbh.minimum, most: bands.dbh.maximum },
   };

@@ -1,9 +1,9 @@
-import { AutoMovieCorePlayback } from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionRequest,
   IAutoMovieInspectionTrail,
-  IAutoMoviePlaybackEntry,
+  IAutoMovieProductionFrameRate,
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
@@ -52,49 +52,48 @@ export async function samplePlayedTrails(
   });
   const producer = scene.inspectMotionTrail;
   const {
-    cut,
-    sequence,
+    production,
     trailDiscontinuities,
   }: IAutoMovieRenderDrawScene<never> = scene;
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   const interrupted =
-    cut === undefined ||
-    sequence === undefined ||
+    production === undefined ||
     trailDiscontinuities === undefined ||
     trailDiscontinuities.length === 0
       ? undefined
       : (before: number, after: number): boolean => {
           const relation =
-            AutoMovieCorePlayback.classifyAutoMoviePlaybackBoundary({
-              sequence,
-              timeline: cut,
+            compiler.film.boundary({
+              production,
               before,
               after,
               discontinuities: trailDiscontinuities,
             });
           const boundary = relation.value?.boundary;
-          return boundary === "discontinuity" || boundary === "cut";
+          return boundary !== "continuous";
         };
+  let rate: IAutoMovieProductionFrameRate | null = null;
   let time: IAutoMovieInspectionDiagnostics.ITime;
   let entryIndex: number | null = null;
   async function seek(at: number): Promise<number | null> {
     const plan = planDrawPicture(name, scene, at);
     await placeDrawLayer(name, scene, plan.placed, at);
     entryIndex = plan.placed?.entry ?? null;
-    if (producer !== undefined) {
-      const entry: IAutoMoviePlaybackEntry | undefined =
-        entryIndex === null ? undefined : scene.cut?.entries[entryIndex];
-      const index: number = Math.round(at * scene.fps);
+    if (producer !== undefined && rate !== null) {
+      const entry = plan.placed;
+      const index: number | null = at === 0 ? 0 :
+        compiler.film.clock.frameCount(at, rate, "exact").value;
       time = {
         filmTime: at,
-        ...(index >= 0 && index / scene.fps === at && at < scene.durationSeconds
+        ...(index !== null && at < scene.durationSeconds
           ? { outputFrame: index }
           : {}),
-        ...(entry === undefined
+        ...(entry === null
           ? {}
           : {
               shot: {
                 path: entry.shot,
-                time: AutoMovieCorePlayback.playbackEntryTime(entry, at),
+                time: entry.time,
               },
             }),
       };
@@ -107,27 +106,35 @@ export async function samplePlayedTrails(
     }
     return entryIndex;
   }
-  await seek(seconds);
-  if (current?.() === false) return [];
-  return sampleInspectionTrails({
-    scene: scene.scene,
-    patterns: request.trail,
-    times,
-    seek,
-    ...(interrupted === undefined ? {} : { interrupted }),
-    ...(producer === undefined
-      ? {}
-      : {
-          inspect: (path, object, origin) => {
-            const query = { time, entry: entryIndex, path, object };
-            return readMotionTrailSample(
-              scene,
-              query,
-              origin,
-              producer.read(query),
-            );
-          },
-        }),
-    ...(current === undefined ? {} : { current }),
-  });
+  try {
+    if (producer !== undefined) {
+      rate = production?.rate ?? compiler.film.clock.rate(scene.fps).value;
+      if (!rate) throw new RangeError("Invalid presentation rate");
+    }
+    await seek(seconds);
+    if (current?.() === false) return [];
+    return await sampleInspectionTrails({
+      scene: scene.scene,
+      patterns: request.trail,
+      times,
+      seek,
+      ...(interrupted === undefined ? {} : { interrupted }),
+      ...(producer === undefined
+        ? {}
+        : {
+            inspect: (path, object, origin) => {
+              const query = { time, entry: entryIndex, path, object };
+              return readMotionTrailSample(
+                scene,
+                query,
+                origin,
+                producer.read(query),
+              );
+            },
+          }),
+      ...(current === undefined ? {} : { current }),
+    });
+  } finally {
+    compiler.close();
+  }
 }

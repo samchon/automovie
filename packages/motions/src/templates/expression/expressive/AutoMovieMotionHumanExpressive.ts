@@ -1,105 +1,102 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionError,
   IAutoMovieMotionFrameTargetWorld,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHandSequencePose,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieResult,
+  IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
-import { expressiveCoinVanishReveal } from "../../../internal/expressive/expressiveCoinVanishReveal";
-import { expressiveFingerspell } from "../../../internal/expressive/expressiveFingerspell";
-import { expressiveMimeWall } from "../../../internal/expressive/expressiveMimeWall";
+import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
-/** Action templates for fingerspelling, mime and stage magic. */
+/** Fingerspelling, mime and stage magic on the entered posture. */
 export namespace AutoMovieMotionHumanExpressive {
-  /**
-   * Fingerspell an authored phrase with one already raised hand.
-   *
-   * Each `letter.N` cue marks the Nth authored handshape, numbered from one.
-   * The intermediate keys pass through their shapes in order. The last shape
-   * stays through `spellingEnded`, then the digits return to their entry pose.
-   * `spellingEnded` opens cuts to stand or walk. The wrist keeps its entered
-   * orientation and location. Use this for letters that can be formed there,
-   * with the contextual digits and timing supplied by the signer.
-   *
-   * Jerde, Soechting and Flanders (2003) measured how a handshape changes
-   * with neighboring letters. The plan preserves authored keys and seconds
-   * across skill and seed, using the public keyed digit sequence.
-   *
-   * @param context The signing hand, its entry pose and the timed handshapes.
-   * @returns The entered base and digit sequence or `affordance` on `side` for a hand
-   *   already holding or bearing. A nonpositive approach, coincident keys,
-   *   invalid digit poses or cross-digit clearance failures also refuse.
-   * @see https://www.jneurosci.org/content/23/6/2383
-   * @see https://www.dgp.toronto.edu/papers/gelkoura_SCA2003.pdf
-   * @mechanics delegated
-   */
-  export function fingerspell(
-    context: IAutoMovieMotionHumanActionContext<IFingerspell>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return expressiveFingerspell(context);
+  export type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
+
+  /** Keep the signing wrist still and return the digits after the last display. */
+  export function fingerspell(props: IFingerspell): IPlay {
+    const { side, letters, approach, recover } = props;
+    const keys = letters.map(({ digits }, index) => ({
+      time: `letter.${index + 1}`,
+      digits,
+      stop: index === letters.length - 1,
+    }));
+    return display("fingerspell", side, {
+      phases: [
+        { name: "approach", length: approach, fixed: true, event: false },
+        ...letters.map(({ duration }, index) => ({
+          name: keys[index]!.time,
+          length: duration,
+          fixed: true,
+          still: keys[index]!.stop,
+        })),
+        { name: "spellingEnded", length: recover, fixed: true },
+      ],
+    }, AutoMovieMotionHumanHand.sequence({ side, keys, back: "end" }),
+    `letter.${letters.length}`, "spellingEnded");
   }
 
-  /**
-   * Place one flat palm against an imaginary wall, pause and withdraw.
-   *
-   * The fixed world frame names the point and the wall's outward normal.
-   * `wallTouched` marks arrival and starts the hold. `wallReleased` ends the
-   * hold and opens cuts to stand or walk. The arm returns to its entry goal
-   * with its fingers flat. The wall has no entity, load or real contact.
-   * Phase seconds and the touch point stay fixed across seeds.
-   *
-   * @param context The miming hand, wall frame and phase times.
-   * @returns The entered base with one palm reach and `wallTouched` decisive,
-   *   or the findings for an occupied or bearing hand, invalid timing, or an
-   *   unreachable wall point.
-   * @see https://americanarchive.org/catalog/cpb-aacip-15-49g4fgv7
-   * @mechanics delegated
-   */
-  export function mimeWall(
-    context: IAutoMovieMotionHumanActionContext<IMimeWall>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return expressiveMimeWall(context);
+  /** Hold the open palm on an imaginary plane without taking support there. */
+  export function mimeWall(props: IMimeWall): IPlay {
+    const { side, wall, approach, hold, recover } = props;
+    return display("mimeWall", side, {
+      phases: [
+        { name: "approach", length: approach, fixed: true, event: false },
+        { name: "wallTouched", length: hold, still: true, fixed: true },
+        { name: "wallReleased", length: recover, fixed: true },
+      ],
+    }, AutoMovieMotionHumanReach.openPalmReturn({
+      side, target: wall, time: "wallTouched", holdEnd: "wallReleased",
+    }), "wallTouched", "wallReleased");
   }
 
-  /**
-   * Open the apparently loaded hand for the reveal of a coin vanish.
-   *
-   * Enter after the feint with the coin palmed in one hand and the empty hand
-   * closed and already turned for the audience. At `emptyHandShown` the empty
-   * hand reaches its authored open shape. It holds through `displayEnded`,
-   * then restores its entry finger angles. The other hand keeps the coin in
-   * its entered grip through the act and past its end. Cut to stand or walk
-   * from `displayEnded`. Timing and grip stay fixed across skill and seed.
-   *
-   * The reveal follows the last beat of Mac King's filmed vanish in Cui et
-   * al., Figure 2A. Set the audience view and palmed grip in the entry scene.
-   *
-   * @param context The palmed coin, the empty displaying hand and its reveal times.
-   * @returns The retained coin hold and digit sequence or findings for an occupied displaying hand or a
-   *   coin absent from the entry holds, a nonpositive opening, unordered
-   *   keys, or a digit pose that exceeds the hand's range or clearance.
-   * @see https://pmc.ncbi.nlm.nih.gov/articles/PMC3202226/#F2
-   * @mechanics delegated
-   */
-  export function coinVanishReveal(
-    context: IAutoMovieMotionHumanActionContext<ICoinVanishReveal>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return expressiveCoinVanishReveal(context);
+  /** Show the empty hand while retaining the other hand's entered coin grip. */
+  export function coinVanishReveal(props: ICoinVanishReveal): IPlay {
+    const { side, opening, display: hold, recover, open, coin } = props;
+    return display("coinVanishReveal", side, {
+      phases: [
+        { name: "opening", length: opening, fixed: true, event: false },
+        { name: "emptyHandShown", length: hold, still: true, fixed: true },
+        { name: "displayEnded", length: recover, fixed: true },
+      ],
+    }, AutoMovieMotionHumanHand.sequence({
+      side, back: "end",
+      keys: [{ time: "emptyHandShown", digits: open, stop: true }],
+    }), "emptyHandShown", "displayEnded", coin);
+  }
+
+  function display(
+    name: string,
+    side: AutoMovieHumanSide,
+    timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
+    gesture: IAutoMovieMotionHumanOperand,
+    decisive: string,
+    release: string,
+    coin?: string,
+  ): IPlay {
+    const cut = {
+      kind: "inertialize", entry: 0, window: { start: release, end: 1 },
+    } as const;
+    return {
+      name,
+      law: {
+        type: "human",
+        timing: { type: "input" },
+        base: AutoMovieMotionHumanBase.entered({
+          require: {
+            free: [side],
+            ...(coin === undefined ? {} : {
+              held: [{ prop: coin, side: side === "left" ? "right" : "left" }],
+            }),
+          },
+        }),
+        parts: [{ type: "input", name: "gesture", operation: gesture.type, over: ["base"] }],
+        policy: { decisive, interrupts: { stand: [cut], walk: [cut] } },
+      },
+      binding: { timing, operands: { gesture } },
+    };
   }
 
   /** One or more authored digit poses at an instant, each digit named once. */

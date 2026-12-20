@@ -38,7 +38,9 @@ export async function reserveRenderOutput(
           pid < 1 ||
           processAlive(pid))
       )
-        throw new Error("Another render has reserved " + out, { cause });
+        throw Object.assign(new Error("Another render has reserved " + out, { cause }), {
+          code: "AUTOMOVIE_RESERVED",
+        });
       await releaseRenderOutput(reservation, owner);
     }
   }

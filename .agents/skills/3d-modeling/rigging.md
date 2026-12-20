@@ -1,6 +1,6 @@
 # Rigging
 
-Define the rig's rest state, joints, weights, attachments and limits, and verify them in the poses the asset uses. Motion owns time-dependent behavior.
+Declare the rig's rest state, joints, weights, attachments and limits, and verify them in the poses the asset uses. Use the compiler's binding, deformation and motion operations for runtime calculations.
 
 Read the required use, retained source and package contracts for import, model, skinning and viewing. Accept a generated rig only after its consumer deforms it correctly.
 
@@ -9,7 +9,7 @@ Read the required use, retained source and package contracts for import, model, 
 | The asset | Rig |
 | --- | --- |
 | Rigid parts on pivots | One node per part on its real pivot |
-| A humanoid | Skin bound to the installed motions' humanoid joints |
+| A humanoid | Skin bound to the shared Human skeleton that motion drives |
 | Other deforming body | Skin bound to the joints its motion drives |
 
 Add no joint that nothing drives.

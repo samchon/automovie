@@ -11,8 +11,8 @@ export interface IAutoMovieMotionAgendaCommand {
   /** The operation to lower. */
   readonly type: "agenda";
 
-  /** Authored location for this command and its diagnostics. */
-  readonly source: string;
+  /** Optional diagnostic label. Omission uses the command path. */
+  readonly source?: string;
 
   /** The stations, actors and objects. */
   readonly agenda: IAutoMovieMotionAgenda;

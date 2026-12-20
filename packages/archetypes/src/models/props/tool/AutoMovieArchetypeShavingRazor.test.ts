@@ -1,8 +1,9 @@
+import { CARE_INPUTS } from "../../../executable/cases/internal/CARE_INPUTS";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeShavingRazor } from "./AutoMovieArchetypeShavingRazor";
 
@@ -15,11 +16,11 @@ const RAZORS = [
 describe("AutoMovieArchetypeShavingRazor", (): void => {
   test("builds each read razor whole, ending in a head wider than it is long", (): void => {
     for (const [model, length, mass] of RAZORS) {
-      const razor = requireArchetypeFixture(AutoMovieArchetypeShavingRazor.create({ model }, 1));
-      assert.ok(Math.abs(archetypeExtent(razor, "z").size - length) <= 1e-12, `${model} length`);
-      assert.equal(razor.body?.mass, mass);
-      assert.ok(archetypeExtent(razor, "x", ["head"]).size > archetypeExtent(razor, "z", ["head"]).size, `${model} the head lies across the handle`);
-      assert.ok(Math.abs(archetypeExtent(razor, "z", ["head"]).high - archetypeExtent(razor, "z").high) <= 1e-12, `${model} the head at the end`);
+      const razor = prepareStationery(AutoMovieArchetypeShavingRazor.create({ location: { file: "src/models/props/tool/AutoMovieArchetypeShavingRazor.test.ts", line: 19, column: 39 }, ...CARE_INPUTS.razor, model }, 1));
+      assert.ok(Math.abs(archetypeExtent(razor.reader, "z").size - length) <= 1e-12, `${model} length`);
+      assert.equal(razor.model.properties?.mass, mass);
+      assert.ok(archetypeExtent(razor.reader, "x", ["head"]).size > archetypeExtent(razor.reader, "z", ["head"]).size, `${model} the head lies across the handle`);
+      assert.ok(Math.abs(archetypeExtent(razor.reader, "z", ["head"]).high - archetypeExtent(razor.reader, "z").high) <= 1e-12, `${model} the head at the end`);
     }
   });
 });

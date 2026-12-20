@@ -3,7 +3,9 @@ import { test } from "vitest";
 
 import { inspectArchetypeKindRefusals } from "../../../executable/cases/internal/inspectArchetypeKindRefusals";
 import { inspectArchetypeKindSelection } from "../../../executable/cases/internal/inspectArchetypeKindSelection";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import { STATIONERY_INPUTS } from "../../../executable/cases/internal/STATIONERY_INPUTS";
+import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { AutoMovieArchetypeBook } from "../household/AutoMovieArchetypeBook";
 import { AutoMovieArchetypeClipboard } from "./AutoMovieArchetypeClipboard";
 import { AutoMovieArchetypePaper } from "./AutoMovieArchetypePaper";
@@ -14,21 +16,21 @@ import { AutoMovieArchetypeStationery } from "./AutoMovieArchetypeStationery";
 const OWN: Readonly<
   Record<
     AutoMovieArchetypeStationery.Kind,
-    (seed: number) => AutoMovieArchetype.IAdmission<AutoMovieArchetype>
+    (seed: number) => IAutoMovieModelDeclaration
   >
 > = {
-  book: (seed) => AutoMovieArchetypeBook.create({}, seed),
-  paper: (seed) => AutoMovieArchetypePaper.create({ format: "sheet" }, seed),
-  pen: (seed) => AutoMovieArchetypePen.create({}, seed),
-  clipboard: (seed) => AutoMovieArchetypeClipboard.create({}, seed),
-  map: (seed) => AutoMovieArchetypePaper.create({ format: "foldedMap" }, seed),
+  book: (seed) => AutoMovieArchetypeBook.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeStationery.test.ts", line: 22, column: 19 },  ...STATIONERY_INPUTS.book }, seed),
+  paper: (seed) => AutoMovieArchetypePaper.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeStationery.test.ts", line: 23, column: 20 },  ...STATIONERY_INPUTS.paper, format: "sheet" }, seed),
+  pen: (seed) => AutoMovieArchetypePen.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeStationery.test.ts", line: 24, column: 18 },  ...STATIONERY_INPUTS.pen }, seed),
+  clipboard: (seed) => AutoMovieArchetypeClipboard.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeStationery.test.ts", line: 25, column: 24 }, }, seed),
+  map: (seed) => AutoMovieArchetypePaper.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeStationery.test.ts", line: 26, column: 18 },  ...STATIONERY_INPUTS.map, format: "foldedMap" }, seed),
 };
 
 test("builds each kind as that kind's own family builds it from the same seed", (): void => {
   assert.deepEqual(
     inspectArchetypeKindSelection(
       AutoMovieArchetypeStationery.KINDS,
-      (kind, seed) => AutoMovieArchetypeStationery.create({ kind }, seed),
+      (kind, seed) => AutoMovieArchetypeStationery.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeStationery.test.ts", line: 33, column: 23 },  ...STATIONERY_INPUTS[kind] }, seed),
       OWN,
     ),
     [],
@@ -38,11 +40,20 @@ test("builds each kind as that kind's own family builds it from the same seed", 
 test("refuses every kind's banded dimension at twice its maximum, naming it", (): void => {
   assert.deepEqual(
     inspectArchetypeKindRefusals(AutoMovieArchetypeStationery.BANDS, (kind, dimensions) =>
-      AutoMovieArchetypeStationery.create(
-        { kind, ...dimensions } as AutoMovieArchetypeStationery.IParams,
-        1,
-      ),
+      AutoMovieArchetypeStationery.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeStationery.test.ts", line: 43, column: 7 },  ...STATIONERY_INPUTS[kind], ...dimensions }, 1),
     ),
     [],
   );
+});
+
+test("each measured stationery field refuses a zero specimen at the field", () => {
+  for (const row of Object.values(STATIONERY_INPUTS)) {
+    for (const [field, value] of Object.entries(row)) {
+      if (typeof value !== "number") continue;
+      const declaration = AutoMovieArchetypeStationery.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeStationery.test.ts", line: 53, column: 27 },  ...row, [field]: 0 }, 1);
+      const result = compiler.model.compile(declaration);
+      assert.ok(!result.success, field);
+      assert.ok(result.errors.some(({ segments }) => segments.includes(field)), field);
+    }
+  }
 });

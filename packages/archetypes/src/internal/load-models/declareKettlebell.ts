@@ -1,46 +1,43 @@
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeKettlebell } from "../../models/gym/AutoMovieArchetypeKettlebell";
-import { KETTLEBELL_WINDOW } from "./KETTLEBELL_WINDOW";
 
 /** A round body with a level handle on two horns over its top. */
 export function declareKettlebell(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeKettlebell.Dimension,
-    { kind: AutoMovieArchetypeKettlebell.Kind }
-  >,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeKettlebell.Dimension>,
+  params: AutoMovieArchetypeKettlebell.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeKettlebell.Affordance,
   AutoMovieArchetypeKettlebell.Dimension
 > {
-  const { height, diameter, handleDiameter, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeKettlebell.Dimension, number>
-    >;
-  const slim: number = 0.5 * handleDiameter;
-  const under: number = -slim;
+  const height = { dimension: "height" } as const;
+  const diameter = { dimension: "diameter" } as const;
+  const handleDiameter = { dimension: "handleDiameter" } as const;
+  const mass = { dimension: "mass" } as const;
+  const window = { dimension: "window" } as const;
+  const slim = { operator: "*", left: 0.5, right: handleDiameter } as const;
+  const under = { operator: "*", left: -0.5, right: handleDiameter } as const;
   // The handle tops out at the height, and its ends lie its radius beyond the
   // window.
   const end = (side: 1 | -1) =>
     ({
       part: null,
-      offset: { x: (side * KETTLEBELL_WINDOW) / 2, y: height },
-      reach: { x: side * slim, y: under },
+      offset: { x: { operator: "*", left: side * 0.5, right: window }, y: height },
+      reach: { x: { operator: "*", left: side, right: slim }, y: under },
     }) as const;
   return {
-    id,
+    type: "model", location: params.location, id: params.id ?? "kettlebell",
     name: "kettlebell",
-    dimensions,
+    draw,
     parts: [
       {
         id: "body",
-        color: "#2c2f33",
-        shape: { type: "sphere", radius: 0.5 * diameter },
+        color: "#ecbe23",
+        shape: { type: "sphere", radius: { operator: "*", left: 0.5, right: diameter } },
       },
       {
         id: "handle",
@@ -56,7 +53,7 @@ export function declareKettlebell(
         { name: "left", edge: "max", side: 1 },
         { name: "right", edge: "min", side: -1 },
       ] as const).map(
-        ({ name, edge, side }): IAutoMovieModelElement => ({
+        ({ name, edge, side }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeKettlebell.Dimension> => ({
           id: `horn-${name}`,
           color: "#b8bcc2",
           shape: {
@@ -65,8 +62,8 @@ export function declareKettlebell(
             from: { part: "handle", align: { y: edge } },
             to: {
               part: "body",
-              offset: { x: (side * KETTLEBELL_WINDOW) / 2 },
-              reach: { x: side * slim },
+              offset: { x: { operator: "*", left: side * 0.5, right: window } },
+              reach: { x: { operator: "*", left: side, right: slim } },
             },
           },
         }),
@@ -86,7 +83,7 @@ export function declareKettlebell(
         at: { part: null, offset: { y: height }, reach: { y: under } },
         grip: "power",
         aperture: handleDiameter,
-        length: KETTLEBELL_WINDOW,
+        length: window,
       },
     ],
     physics: { mass, material: "steel" },

@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHeadEarFrame,
@@ -27,7 +27,7 @@ export function buildHumanMeasuredAuricle(
   const pitch = Math.min(f.helixWidth, f.scaphaWidth, f.antihelixWidth) / 4;
   const roll = Math.PI * Math.max(f.helixWidth, f.plateThickness) / 2;
   const count = 4 * Math.ceil(Math.PI * f.length / (2 * pitch));
-  const limit = AutoMovieCoreMath.pow(2, 32);
+  const limit = AutoMovieGeometryMath.pow(2, 32);
   if (!(count >= 8 && (count + 3) * (Math.ceil(2 * roll / pitch) + 11) < limit))
     throw new Error("The measured auricle cannot be sampled at its fold pitch");
   const { cuts, seat } = fitHumanAuricleOutline(f, plan, mass, count);

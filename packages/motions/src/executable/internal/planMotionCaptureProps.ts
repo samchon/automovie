@@ -1,11 +1,10 @@
 import type {
-  IAutoMoviePose,
+  IAutoMovieMark,
+  IAutoMovieMotionHumanMotionCaptureOverlays,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { markMotionCaptureCase } from "../../internal/capture/markMotionCaptureCase";
-import { planMotionCaptureInstants } from "../../internal/capture/planMotionCaptureInstants";
 import type { IMotionCaptureCase } from "./IMotionCaptureCase";
 import type { IMotionCaptureProps } from "./IMotionCaptureProps";
 
@@ -47,7 +46,7 @@ export function planMotionCaptureProps(
       id: performer.id,
       body: performer.body,
       color: performer.color ?? null,
-      poses: times.map((t: number): IAutoMoviePose => performer.pose(t)),
+      poses: times.map((t: number): IMotionCaptureProps.IPose => performer.pose(t)),
     };
   }
   return {
@@ -109,3 +108,68 @@ const FPS: number = 32;
  * The record of `IPlanMotionCapturePropsRaster`'s site.
  */
 type IPlanMotionCapturePropsRaster = { width: number; height: number };
+
+/** Combine labels at the capture file's millisecond precision only. */
+function planMotionCaptureInstants(
+  times: readonly IMotionCaptureCase.ITime[],
+): IMotionCaptureProps["instants"] {
+  const rows = new Map<string, { time: number; labels: Set<string> }>();
+  for (const { time, label } of times) {
+    const key = time.toFixed(3);
+    const known = rows.get(key);
+    if (known === undefined) rows.set(key, { time, labels: new Set([label]) });
+    else known.labels.add(label);
+  }
+  return Array.from(rows.values(), ({ time, labels }) => ({
+    time, label: [...labels].join(" / "),
+  }));
+}
+
+function markMotionCaptureCase(
+  overlays: IAutoMovieMotionHumanMotionCaptureOverlays,
+): IAutoMovieMark[] {
+  const marks: IAutoMovieMark[] = [];
+  // A colour has a single legend entry even when a target and its trail share it.
+  const labels = new Map<number, Set<string>>();
+  function add(
+    role: string,
+    index: string,
+    color: number,
+    shape: IAutoMovieMark.IShape,
+    flagged: boolean,
+  ): void {
+    const names = labels.get(color) ?? new Set<string>();
+    names.add(role);
+    labels.set(color, names);
+    marks.push({
+      path: `case/${role}/${index}`,
+      kind: `case/${color.toString(16).padStart(6, "0")}`,
+      label: role, color, shape, flagged, anchor: null,
+    });
+  }
+  for (const [index, trail] of overlays.trails.entries()) {
+    if (!trail.points.length) continue;
+    const points = trail.points.flatMap(({ x, y, z }) => [x, y, z]);
+    add("trail", String(index), trail.color, trail.points.length === 1
+      ? { type: "points", points }
+      : { type: "polyline", points, closed: false }, false);
+  }
+  for (const [index, target] of overlays.targets.entries()) {
+    const { at: { x, y, z }, radius: r, color } = target;
+    // The three diameters show the authored tolerance in each orthographic view.
+    add("target", String(index), color, r === 0
+      ? { type: "points", points: [x, y, z] }
+      : { type: "segments", points: [
+          x - r, y, z, x + r, y, z,
+          x, y - r, z, x, y + r, z,
+          x, y, z - r, x, y, z + r,
+        ] }, false);
+  }
+  // Use the drift swatch from the capture renderer's stampDrawLegend test.
+  for (const [group, { samples, limit }] of overlays.drift.entries())
+    for (const [index, { at: { x, y, z }, drift }] of samples.entries())
+      add("drift", `${group}/${index}`, 0x7b4fa8,
+        { type: "points", points: [x, y, z] }, drift > limit);
+  for (const mark of marks) mark.label = [...labels.get(mark.color)!].join(" / ");
+  return marks;
+}

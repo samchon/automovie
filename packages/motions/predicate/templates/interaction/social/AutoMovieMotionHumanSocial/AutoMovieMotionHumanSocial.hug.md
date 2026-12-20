@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. It returns a mutual record for a criss-cross hug casting roles `one` and `other`, each performing the `touch` action to the other's upper and lower back with a palm hold. The record states the action names and parameter mapping for a chain's `together` cast.
+Each partner places both palms across the other's upper and lower back.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It calls `src/internal/coupled-choreography/hug.ts#hug`, which builds the record and its role `act` callback with literal region, hand, effector and kind data; no pose or contact is computed, and the Motion compiler later executes the registered touch action.
+The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanSocial.hug: Motion template. It returns a mutual record for a criss-cross hug casting roles `one` and `other`, each performing the `touch` action to the other's upper and lower back with a palm hold. The record states the action names and parameter mapping for a chain's `together` cast. The feature case `social-hug` in `packages/motions/src/executable/cases/feature/socialFeatures.ts` casts `a` and `b`, 0.45 m apart face to face, through the record with `AutoMovieMotionHumanChain.together` and `AutoMovieMotionHumanTouch.touch` for both roles. It requires `a`'s `ready` to come no later than `a`'s `relax`, and `a`'s right palm to meet `b`'s upper back and `a`'s left palm `b`'s lower back within the shared site tolerance from `ready` to `relax`. It does not read `b`'s hands or the hold's length.
+AutoMovieMotionHumanSocial.hug requests this outcome. AutoMovieMotionHumanSocial.test.ts covers group program admission, paired rims, wrist assignment and arm counts. Each displayed outcome still requires playback verification.

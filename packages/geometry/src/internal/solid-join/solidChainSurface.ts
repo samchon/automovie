@@ -1,0 +1,246 @@
+import { AutoMovieGeometryLoftCapSource } from "../../geometry/loft/AutoMovieGeometryLoftCapSource";
+import { AutoMovieGeometryLoftChainSamplingOperations } from "../../operations/AutoMovieGeometryLoftChainSamplingOperations";
+import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
+import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
+import { AutoMovieGeometrySurfaceFrameOperations } from "../../operations/AutoMovieGeometrySurfaceFrameOperations";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieLoftChain,
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieLoftSectionNative,
+  IAutoMovieResult,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
+
+import { AutoMovieGeometryLoftJet } from "../../geometry/loft/AutoMovieGeometryLoftJet";
+import { AutoMovieGeometryLoftPoint } from "../../geometry/loft/AutoMovieGeometryLoftPoint";
+
+import { center } from "../loft/engineLoftChain/center";
+
+import { withSectionReading } from "../loft/withSectionReading";
+
+import type { ISurfaceJet1 } from "../surface-frame/engineLoftJet/ISurfaceJet1";
+import { prepareSampler1 } from "../surface-frame/engineLoftJet/prepareSampler1";
+import { sampler as loftJetSampler } from "../surface-frame/engineLoftJet/sampler";
+import { sampler1 as loftJetSampler1 } from "../surface-frame/engineLoftJet/sampler1";
+import type { ISolidSurfaceJet1 } from "./ISolidSurfaceJet1";
+import { solidChainPointSources } from "./solidChainPointSources";
+import { solidSurfaceJet1 } from "./solidSurfaceJet1";
+
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const readLoftChainCoefficients = AutoMovieGeometryLoftChainSamplingOperations.readLoftChainCoefficients;
+const readLoftChainLift = AutoMovieGeometryLoftChainSamplingOperations.readLoftChainLift;
+const frameNormal = AutoMovieGeometrySurfaceFrameOperations.normal;
+const framePlace = AutoMovieGeometrySurfaceFrameOperations.place;
+
+export function solidChainSurface(
+  chain: IAutoMovieLoftChain,
+): IAutoMovieResult<IAutoMovieSolidSurface, IAutoMovieGeometryError, null> {
+  if (chain.solid !== undefined) {
+    const surface: IAutoMovieSolidSurface = chain.solid.surface;
+    return surface.name === chain.name &&
+      surface.orientation === chain.orientation
+      ? { success: true, value: surface }
+      : refuseGeometry("surface", "The solid surface's name or outward direction differs from its chain.");
+  }
+  if (!AutoMovieGeometryLoftJet.carries(chain))
+    return refuseGeometry("surface", "The chain does not carry an analytic surface jet.");
+
+  // The outward sign at one regular point; a smooth closed tube keeps it
+  // everywhere, since its normal never passes through zero.
+  const first: number = chain.layers[0]!.y;
+  const last: number = chain.layers[chain.layers.length - 1]!.y;
+  const domain = AutoMovieGeometryLoftCapSource.bounds(chain);
+  const middle: number = (first + last) / 2;
+  const middlePrepared: ReturnType<typeof prepareSampler1> = prepareSampler1(
+    chain,
+    middle,
+  );
+  if (!middlePrepared.success) return middlePrepared;
+  const middleJet: IAutoMovieResult<ISurfaceJet1, IAutoMovieGeometryError, null> =
+    middlePrepared.value.read(0);
+  if (!middleJet.success) return middleJet;
+  const j: ISurfaceJet1 = middleJet.value;
+  const normal: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(
+    j.s,
+    j.t,
+  );
+  const size: number = Math.hypot(...normal);
+  if (size <= 0)
+    return refuseGeometry("surface", "The chain has no regular tangent plane at its middle station.");
+  let sign: 1 | -1;
+  if (chain.orientation !== undefined) {
+    if (chain.orientation !== 1 && chain.orientation !== -1)
+      return refuseGeometry("surface", "The chain has no supported outward orientation.");
+    sign = chain.orientation;
+  } else {
+    const f: IAutoMovieLoftSectionFrame = middlePrepared.value.frame!;
+    const [cx, cz]: [number, number] = center(
+      chain,
+      readLoftChainCoefficients(chain, middle),
+    );
+    let centre: AutoMovieVector3Tuple = framePlace(f, cx, cz);
+    const lift: number[] | null = readLoftChainLift(chain, middle);
+    if (lift !== null) {
+      const h: number =
+        lift.reduce((sum: number, v: number): number => sum + v, 0) /
+        lift.length;
+      const n: AutoMovieVector3Tuple = frameNormal(f);
+      centre = [
+        centre[0] + h * n[0],
+        centre[1] + h * n[1],
+        centre[2] + h * n[2],
+      ];
+    }
+    const out: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
+      j.p,
+      centre,
+    );
+    const facing: number = AutoMovieGeometrySolidVector.dot(normal, out);
+    if (Math.abs(facing) <= 0)
+      return refuseGeometry("surface", "The middle station's radial direction cannot identify the outward normal.");
+    sign = facing > 0 !== (chain.mirrored === true) ? 1 : -1;
+  }
+
+  const STATION_CACHE_LIMIT: number = 8;
+  const pointStations: number[] = [];
+  const pointSamplers: IAutoMovieResult<
+    IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>,
+    IAutoMovieGeometryError,
+    null
+  >[] = [];
+  const jetStations: number[] = [];
+  const jetSamplers: ReturnType<typeof loftJetSampler>[] = [];
+  const jet1Stations: number[] = [middle];
+  const jet1Samplers: ReturnType<typeof loftJetSampler1>[] = [
+    { ...middlePrepared, value: middlePrepared.value.read },
+  ];
+
+  function lookupStation<T extends { readonly success: boolean }>(
+    stations: number[],
+    entries: T[],
+    u: number,
+    create: (station: number) => T,
+  ): T {
+    const count: number = stations.length;
+    if (count > 0 && Object.is(u, stations[count - 1]))
+      return entries[count - 1]!;
+    for (let i: number = count - 2; i >= 0; --i) {
+      if (Object.is(u, stations[i])) {
+        const hitStation: number = stations[i]!;
+        const hitEntry: T = entries[i]!;
+        for (let j: number = i; j < count - 1; ++j) {
+          stations[j] = stations[j + 1]!;
+          entries[j] = entries[j + 1]!;
+        }
+        stations[count - 1] = hitStation;
+        entries[count - 1] = hitEntry;
+        return hitEntry;
+      }
+    }
+    const created: T = create(u);
+    if (!created.success) return created;
+    if (count < STATION_CACHE_LIMIT) {
+      stations.push(u);
+      entries.push(created);
+    } else {
+      for (let j: number = 0; j < STATION_CACHE_LIMIT - 1; ++j) {
+        stations[j] = stations[j + 1]!;
+        entries[j] = entries[j + 1]!;
+      }
+      stations[STATION_CACHE_LIMIT - 1] = u;
+      entries[STATION_CACHE_LIMIT - 1] = created;
+    }
+    return created;
+  }
+
+  const value: IAutoMovieSolidSurface = {
+    name: chain.name,
+    period: 2 * Math.PI,
+    domain,
+    orientation: sign,
+    point: (u, v) => {
+      if (u < domain[0] || u > domain[1])
+        return refuseGeometry(
+          "surface",
+          "The requested point is outside the loft's owned original domain.",
+          { path: "$input.u", value: u },
+        );
+      const cachedPointSampler: IAutoMovieResult<
+        IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>,
+        IAutoMovieGeometryError,
+        null
+      > = lookupStation(
+        pointStations,
+        pointSamplers,
+        u,
+        (station: number): IAutoMovieResult<
+          IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>,
+          IAutoMovieGeometryError,
+          null
+        > => AutoMovieGeometryLoftPoint.sampler(chain, station),
+      );
+      return withSectionReading(
+        cachedPointSampler,
+        (read: IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>) =>
+          read(v),
+      );
+    },
+    jet: (u, v) => {
+      if (u < domain[0] || u > domain[1])
+        return refuseGeometry(
+          "surface",
+          "The requested jet is outside the loft's owned original domain.",
+          { path: "$input.u", value: u },
+        );
+      const cachedJetSampler: ReturnType<typeof loftJetSampler> = lookupStation(
+        jetStations,
+        jetSamplers,
+        u,
+        (station: number): ReturnType<typeof loftJetSampler> =>
+          loftJetSampler(chain, station),
+      );
+      if (!cachedJetSampler.success) return cachedJetSampler;
+      const result = cachedJetSampler.value(v);
+      if (!result.success) return result;
+      const q = result.value;
+      return {
+        success: true,
+        value: { p: q.p, u: q.s, v: q.t, uu: q.ss, uv: q.st, vv: q.tt },
+      };
+    },
+  };
+  solidChainPointSources.set(value, { chain, point: value.point! });
+  solidSurfaceJet1.set(
+    value,
+    (
+      u: number,
+      v: number,
+    ): IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null> => {
+      if (u < domain[0] || u > domain[1])
+        return refuseGeometry(
+          "surface",
+          "The requested jet is outside the loft's owned original domain.",
+          { path: "$input.u", value: u },
+        );
+      const cachedJet1Sampler: ReturnType<typeof loftJetSampler1> =
+        lookupStation(
+          jet1Stations,
+          jet1Samplers,
+          u,
+          (station: number): ReturnType<typeof loftJetSampler1> =>
+            loftJetSampler1(chain, station),
+        );
+      if (!cachedJet1Sampler.success) return cachedJet1Sampler;
+      const result = cachedJet1Sampler.value(v);
+      if (!result.success) return result;
+      const q = result.value;
+      return {
+        success: true,
+        value: { p: q.p, u: q.s, v: q.t },
+      };
+    },
+  );
+  return { success: true, value };
+}

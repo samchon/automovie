@@ -148,6 +148,9 @@ export namespace HumanPopulation {
     return HumanPopulationBuild.params(end);
   }
 
+  /** Project the same population end into dimensions and kilograms. */
+  export const subject = HumanPopulationBuild.subject;
+
   /*
    * Every check of one person's inputs.
    * Parameter person: Name in findings.

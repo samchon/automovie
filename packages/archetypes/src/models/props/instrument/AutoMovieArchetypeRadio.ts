@@ -1,5 +1,6 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import { createRadioArchetype } from "../../../internal/handheld-electronics/createRadioArchetype";
+import type { AutoMovieArchetypeDevice } from "./AutoMovieArchetypeDevice";
 
 /**
  * Constructs an upright two-way radio with a front speaker surface and
@@ -12,17 +13,16 @@ export namespace AutoMovieArchetypeRadio {
    * The CP200d battery configuration pairs body depth and whole mass. A rear
    * grip spans the height, with aperture equal to case thickness.
    *
-   * @param params Optional scene ID and battery model. The ID defaults to
-   *   `device`.
-   * @param seed Numeric seed for an omitted model. Omit it for `nimh1400`.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Source, optional scene id and catalogue selection.
+   * @param seed Draw a complete row when the selection is open.
+   * @returns An upright device declaration.
    */
   export function create(
-    params: AutoMovieArchetypeRadio.IParams | undefined = undefined,
+    params: AutoMovieArchetypeRadio.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeRadio.Affordance,
-    AutoMovieArchetypeRadio.Dimension
+    AutoMovieArchetypeDevice.Dimension
   > {
     return createRadioArchetype(params, seed);
   }
@@ -50,10 +50,11 @@ export namespace AutoMovieArchetypeRadio {
 
   /** Optional scene ID and one CP200d battery configuration. */
   export interface IParams {
+    location: IAutoMovieCompilerLocation;
     /** Scene object ID, defaulting to `device`. */
     id?: string;
 
-    /** Selects a complete body and mass. Defaults to `nimh1400` without a seed. */
+    /** Selects a complete body and mass. */
     model?: Model;
   }
 }

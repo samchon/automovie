@@ -1,112 +1,118 @@
 import type {
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanDisarm,
-  IAutoMovieMotionHumanHostageHold,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieResult,
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanMeeting,
 } from "@automovie/interface";
 
-import { playDisarm } from "../../../internal/hostage/playDisarm";
-import { playHostageHeld } from "../../../internal/hostage/playHostageHeld";
-import { playHostageHold } from "../../../internal/hostage/playHostageHold";
-import { playYieldWeapon } from "../../../internal/hostage/playYieldWeapon";
+import { contactPlay } from "../../../internal/play/contactPlay";
 
-/**
- * Hostage action templates: a weapon taken from a partner and given up, and a
- * hostage held from behind and walked backward.
- */
+type Operand = contactPlay.Operand;
+type Play = contactPlay.Play;
+type Role = contactPlay.Role;
+type Timing = contactPlay.Timing;
+
+/** Paired stage actions with explicit contact and custody boundaries. */
 export namespace AutoMovieMotionHumanHostage {
-  /**
-   * Take a knife or a handgun from a resisting partner.
-   *
-   * The taking hand closes on the armed wrist, and the other on the armed forearm
-   * (a knife) or the pistol's `slide` site (a handgun). The taking hand keeps the
-   * weapon. Place this before the partner's `yieldWeapon`, which reads it by its
-   * anchor.
-   *
-   * The staging follows the Society of American Fight Directors
-   * (https://www.safd.org/): a rehearsed prop transfer.
-   *
-   * Events: `gripped`, `taken` (decisive).
-   *
-   * @param context The occurrence, with the partner, the weapon and its kind.
-   * @returns The prepared disarm.
-   */
-  export function disarm(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDisarm.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return playDisarm(context);
+  export interface IDisarm extends Timing {
+    defender: Omit<Role, "role">;
+    armed: Omit<Role, "role">;
+    weapon: string;
+    handle: string;
+    hand: AutoMovieHumanSide;
+    armedHand: AutoMovieHumanSide;
+    wrist: string;
+    forearm: string;
+    outcome: "taken" | "denied";
   }
 
-  /**
-   * Be disarmed: the armed forearm turns with the defender's lever, and the hand
-   * opens as the defender takes the weapon.
-   *
-   * It follows the defender's own instants, which `of` names. The forearm's 70
-   * degrees of twist are authored, from no study.
-   *
-   * Events: `gripped`, `released` (decisive).
-   *
-   * @param context The occurrence, with the defender, its disarm and the weapon.
-   * @returns The prepared yield.
-   */
-  export function yieldWeapon(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDisarm.IYield>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return playYieldWeapon(context);
+  /** Only the defender publishes the custody change. */
+  export function disarm(props: IDisarm): Play {
+    return exchange(props, "defender");
   }
 
-  /**
-   * Hold a hostage from behind, with or without a weapon presented, and walk
-   * backward with them.
-   *
-   * The free forearm lies across the hostage's chest or neck, and the weapon's
-   * point stays at a region from `held` to `loosed`. Place this before the
-   * hostage's `held`, which reads it by its anchor.
-   *
-   * Events: `held` (decisive), `loosed`, and the walk's steps.
-   *
-   * @param context The occurrence, with the hostage, the arm, the weapon and the
-   *   walk.
-   * @returns The prepared hold.
-   */
-  export function hold(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHostageHold.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return playHostageHold(context);
+  /** Keep the weapon through a denial, otherwise open at the shared transfer. */
+  export function yieldWeapon(props: IDisarm): Play {
+    return exchange(props, "armed");
   }
 
-  /**
-   * Be the hostage of a hold: keep the posture and step with the holder until let
-   * go.
-   *
-   * It follows the holder's own instants and steps, which `of` names.
-   *
-   * Events: `held` (decisive), `loosed`.
-   *
-   * @param context The occurrence, with the holder and its hold.
-   * @returns The prepared hostage.
-   */
-  export function held(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHostageHold.IHeld>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return playHostageHeld(context);
+  function exchange(props: IDisarm, role: "defender" | "armed"): Play {
+    const { defender, armed, weapon: prop, hand: side, outcome } = props;
+    const participants = [{ ...defender, role: "defender" }, { ...armed, role: "armed" }];
+    const parts: Operand[] = [];
+    if (role === "armed")
+      parts.push({ type: "custodyCarry", props: {
+        prop, sides: [props.armedHand], start: "start", end: outcome === "taken" ? "taken" : "end",
+      } });
+    else {
+      parts.push({ type: "meetingLink", props: {
+        role: "lead", partner: armed.performer, start: "gripped", end: outcome,
+        holds: [
+          { kind: "grip", effector: { type: "hand", side, surface: "grip" },
+            on: { type: "site", entity: armed.performer, site: props.wrist } },
+          { kind: "grip", effector: { type: "hand", side: side === "left" ? "right" : "left", surface: "grip" },
+            on: { type: "site", entity: armed.performer, site: props.forearm } },
+        ],
+      } });
+      if (outcome === "taken")
+        parts.push(
+          { type: "handClose", props: {
+            side, target: { type: "site", entity: prop, site: props.handle }, start: "taken",
+          } },
+          { type: "custodyTransfer", props: {
+            prop, to: { type: "hand", subject: defender.performer, side }, time: "taken",
+          } },
+        );
+    }
+    const play = contactPlay("disarm", props, parts, "gripped", outcome, {
+      role, participants,
+      ...(outcome === "taken" ? { names: { armed: { taken: "released" } } } : {}),
+    });
+    return { ...play, law: { ...play.law, policy: { decisive: outcome } } };
+  }
+
+  export interface IHold extends Timing {
+    holder: Omit<Role, "role">;
+    hostage: Omit<Role, "role">;
+    route: IAutoMovieMotionHumanBase.IRoute;
+    holds: readonly [IAutoMovieMotionHumanMeeting.ILinkHold, ...IAutoMovieMotionHumanMeeting.ILinkHold[]];
+    follows: readonly [IAutoMovieMotionHumanMeeting.ILinkHold, ...IAutoMovieMotionHumanMeeting.ILinkHold[]];
+    weapon?: { prop: string; point: string; target: IAutoMovieMotionFrameTarget; side: AutoMovieHumanSide };
+  }
+
+  /** Lead on the authored route with the optional held point tracking its mark. */
+  export function hold(props: IHold): Play {
+    return escort(props, "holder");
+  }
+
+  /** Follow the holder's named occurrence until both release. */
+  export function held(props: IHold): Play {
+    return escort(props, "hostage");
+  }
+
+  function escort(props: IHold, role: "holder" | "hostage"): Play {
+    const { holder, hostage, weapon } = props;
+    const participants = [{ ...holder, role: "holder" }, { ...hostage, role: "hostage" }];
+    const parts: Operand[] = [];
+    if (role === "holder") {
+      parts.push({ type: "travel", props: { ...props.route, start: "held", end: "loosed" } });
+      if (weapon)
+        parts.push({ type: "reachArm", props: {
+          side: weapon.side, back: "end", stages: [{
+            type: "goal", start: "held", end: "loosed",
+            goal: {
+              effector: { type: "held", prop: weapon.prop, site: weapon.point },
+              target: weapon.target, track: "live",
+            },
+          }],
+        } });
+    }
+    parts.push({ type: "meetingLink", props: {
+      start: "held", end: "loosed",
+      ...(role === "holder"
+        ? { role: "lead", partner: hostage.performer, holds: props.holds }
+        : { role: "follow", partner: holder.performer, anchor: holder.action, holds: props.follows }),
+    } });
+    return contactPlay("hold", props, parts, "held", "loosed", { role, participants });
   }
 }

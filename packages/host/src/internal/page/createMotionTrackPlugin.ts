@@ -1,3 +1,9 @@
+import { AutoMovieCompiler, type IAutoMovieCompilerBundle, type IAutoMovieCompilerStorage } from "@automovie/compiler";
+import { createRequire } from "node:module";
+import { hashText } from "../file/hashText";
+import { readProductionSdkIdentity } from "../production/imports/readProductionSdkIdentity";
+import { createCompilerStorage } from "./createCompilerStorage";
+import { loadCompilerBundle } from "./loadCompilerBundle";
 import type * as Esbuild from "esbuild";
 import type { BuildResult } from "esbuild";
 import { realpath } from "node:fs/promises";
@@ -19,6 +25,12 @@ export function createMotionTrackPlugin(root: string, port: number): Plugin {
   const folder: string = path.resolve(root, "src");
   const archives: Map<string, IMotionArchive> = new Map();
   const addresses: Map<string, readonly [number, string]> = new Map();
+  const storage: IAutoMovieCompilerStorage = createCompilerStorage(root);
+  const sources: Map<string, string> = new Map();
+  let compiler: AutoMovieCompiler | undefined;
+  let active: IAutoMovieCompilerBundle | undefined;
+  let inputs: string[] = [];
+  let closed: boolean = false;
   let revision: number = 0;
   let pending: Promise<undefined> = Promise.resolve(undefined);
   return {
@@ -49,6 +61,16 @@ export function createMotionTrackPlugin(root: string, port: number): Plugin {
         },
       );
     },
+    async closeBundle(): Promise<void> {
+      closed = true;
+      await pending;
+      compiler?.close();
+      compiler = undefined;
+      active = undefined;
+      sources.clear();
+      archives.clear();
+      addresses.clear();
+    },
     async load(id: string): Promise<string | null> {
       if (
         !id.endsWith(".ts") ||
@@ -60,6 +82,7 @@ export function createMotionTrackPlugin(root: string, port: number): Plugin {
       const entry: string = await realpath(id);
       if (!isProductionCheckPathWithin(await realpath(folder), entry))
         return null;
+      if (closed) throw new Error("The motion server has closed");
       const previous: Promise<undefined> = pending;
       let release!: (value: undefined) => void;
       pending = new Promise<undefined>((resolve): void => {
@@ -67,10 +90,49 @@ export function createMotionTrackPlugin(root: string, port: number): Plugin {
       });
       await previous;
       try {
+        if (closed) throw new Error("The motion server has closed");
+        const newer: readonly [number, string] | undefined = addresses.get(entry);
+        if (newer !== undefined && newer[0] > requested) return moduleSource(newer[1]);
         const esbuild: typeof Esbuild = loadProductionDependency(
           root,
           "esbuild",
         );
+        const filename: string = createRequire(path.join(root, "package.json")).resolve("@automovie/compiler");
+        let watched: string[] = inputs;
+        const refreshed: Awaited<ReturnType<typeof AutoMovieCompiler.refresh>> =
+          await AutoMovieCompiler.refresh(
+            await readProductionSdkIdentity(root, "process"),
+            async (): Promise<Uint8Array> => {
+              const output: BuildResult<{ write: false; metafile: true }> = await esbuild.build({
+                absWorkingDir: root, entryPoints: [filename], bundle: true, write: false,
+                platform: "node", format: "cjs", metafile: true, logLevel: "silent",
+              });
+              watched = Object.keys(output.metafile.inputs).map((file: string): string => path.resolve(root, file));
+              return output.outputFiles[0]!.contents;
+            },
+            active,
+          );
+        if (!refreshed.success)
+          throw new Error(JSON.stringify(refreshed.errors), { cause: refreshed.errors });
+        const { bytes, compilerDigest }: IAutoMovieCompilerBundle = refreshed.value;
+        if (bytes !== null) {
+          const SDK: typeof AutoMovieCompiler = loadCompilerBundle(filename, bytes);
+          const next: AutoMovieCompiler = new SDK({
+            identity: (name: string): IAutoMovieCompilerStorage.IIdentity => ({
+              productionDigest: sources.get(name)!,
+              compilerDigest,
+              runtime: process.version,
+              platform: process.platform,
+              architecture: process.arch,
+            }),
+          });
+          compiler?.close();
+          compiler = next;
+        }
+        if (compiler === undefined) throw new Error("The initial compiler bundle was not supplied");
+        active = { ...refreshed.value, bytes: null };
+        inputs = watched;
+        for (const input of inputs) this.addWatchFile(input);
         const built: BuildResult<{ write: false; metafile: true }> =
           await esbuild.build({
             absWorkingDir: root,
@@ -88,11 +150,9 @@ export function createMotionTrackPlugin(root: string, port: number): Plugin {
           });
         for (const input of Object.keys(built.metafile.inputs))
           this.addWatchFile(path.resolve(root, input));
-        const archive: IMotionArchive = await loadMotionArchive(
-          root,
-          entry,
-          built.outputFiles[0]!.text,
-        );
+        const bundle: string = built.outputFiles[0]!.text;
+        sources.set(entry, hashText(JSON.stringify([entry, bundle])));
+        const archive: IMotionArchive = await loadMotionArchive(compiler, storage, entry, bundle);
         const key: string = publishMotionArchive(
           archives,
           addresses,
@@ -100,12 +160,16 @@ export function createMotionTrackPlugin(root: string, port: number): Plugin {
           requested,
           archive,
         );
-        return `const response = await fetch("/__automovie/motion/${key}");
-if (!response.ok) throw new Error("Motion archive failed: " + response.status);
-export default await response.json();`;
+        return moduleSource(key);
       } finally {
         release(undefined);
       }
     },
   };
+
+  function moduleSource(key: string): string {
+    return `const response = await fetch("/__automovie/motion/${key}");
+if (!response.ok) throw new Error("Motion archive failed: " + response.status);
+export default await response.json();`;
+  }
 }

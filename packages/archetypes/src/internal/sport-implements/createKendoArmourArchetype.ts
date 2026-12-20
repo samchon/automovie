@@ -1,41 +1,38 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeKendoArmour } from "../../models/sport/equipment/AutoMovieArchetypeKendoArmour";
-import { KENDO_ARMOUR_BANDS } from "./KENDO_ARMOUR_BANDS";
 import { KENDO_ARMOUR_UNITS } from "./KENDO_ARMOUR_UNITS";
 import { declareKendoArmour } from "./declareKendoArmour";
 
-/** Draw and compile one piece of kendo armour. */
+/** Declare one piece of kendo armour. */
 export function createKendoArmourArchetype(
   params: AutoMovieArchetypeKendoArmour.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeKendoArmour.Affordance,
   AutoMovieArchetypeKendoArmour.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeKendoArmour.Dimension,
-    { kind: AutoMovieArchetypeKendoArmour.Kind }
-  >({
+  return declareKendoArmour({
     family: "kendoArmour",
     units: KENDO_ARMOUR_UNITS,
     seed,
     fixed: params,
+    limits: {
+      width: { unit: "m", minimum: 0, open: "minimum", maximum: null, required: true, source: "Measured width of the selected equipment" },
+      height: { unit: "m", minimum: 0, open: "minimum", maximum: null, required: true, source: "Measured height of the selected equipment" },
+      depth: { unit: "m", minimum: 0, open: "minimum", maximum: null, required: true, source: "Measured depth of the selected equipment" },
+      mass: { unit: "kg", minimum: 0, open: "minimum", maximum: null, required: true, source: "Measured mass of the selected equipment" },
+    },
     choices: {
       kind: {
         value: params.kind,
         options: {
-          men: { bands: KENDO_ARMOUR_BANDS.men },
-          do: { bands: KENDO_ARMOUR_BANDS.do },
-          kote: { bands: KENDO_ARMOUR_BANDS.kote },
-          tare: { bands: KENDO_ARMOUR_BANDS.tare },
+          men: {},
+          do: {},
+          kote: {},
+          tare: {},
         },
       },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareKendoArmour(dimensions.value, params.id),
-  );
+  }, params);
 }

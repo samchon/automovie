@@ -1,9 +1,7 @@
-import { AutoMovieCoreGarmentCompiler } from "@automovie/core";
 import type {
-  IAutoMovieArchetypeError,
-  IAutoMovieGarmentCut,
+  IAutoMovieCompilerLocation,
+  IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentSection,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { declareSkirt } from "../../internal/garment-skirt/declareSkirt";
@@ -61,7 +59,7 @@ export namespace AutoMovieArchetypeSkirt {
 
   /** Minimum signed ease in metres relative to each observed skin arc. */
   export interface IStation {
-    readonly section: IAutoMovieGarmentSection;
+    readonly section: string | IAutoMovieGarmentSection;
     readonly ease: Omit<IAutoMovieGarmentSection, "center">;
   }
 
@@ -107,34 +105,34 @@ export namespace AutoMovieArchetypeSkirt {
   }
 
   /**
-   * Cut a skirt from its finished arcs. Its waist is the opening a support
+   * Declare a skirt from its finished arcs. Its waist is the opening a support
    * holds, whether a hanger or a wearer.
    *
    * @param input The finished arcs of each quarter and the style's measures.
-   * @returns The cut, ready for a support, or every finding on the measures.
+   * @returns The panel and dart declarations for the cut.
    */
   export function draft(
+    location: IAutoMovieCompilerLocation,
     input: IDraft,
-  ): IAutoMovieResult<IAutoMovieGarmentCut, IAutoMovieArchetypeError, null> {
-    return AutoMovieCoreGarmentCompiler.cut(declareSkirt(input));
+  ): IAutoMovieGarmentDeclaration {
+    return declareSkirt(location, input);
   }
 
   /**
-   * Cut a skirt for two level sections of one wearer in the same frame. The
+   * Declare a skirt for two level sections of one wearer in the same frame. The
    * measured split is kept even when the left and right totals differ.
    *
-   * @param waist The wearer's skin arcs at the waist.
-   * @param hip The skin arcs at the hip.
+   * @param waist Waist section name or independent drafting measurements.
+   * @param hip Hip section name or independent drafting measurements.
    * @param style The signed ease, darts and length of the skirt.
-   * @returns The cut, or every finding on the sections and the style.
+   * @returns The panel declarations with the measured quarters and style.
    */
   export function fromSections(
-    waist: IAutoMovieGarmentSection,
-    hip: IAutoMovieGarmentSection,
+    location: IAutoMovieCompilerLocation,
+    waist: string | IAutoMovieGarmentSection,
+    hip: string | IAutoMovieGarmentSection,
     style: IStyle,
-  ): IAutoMovieResult<IAutoMovieGarmentCut, IAutoMovieArchetypeError, null> {
-    return AutoMovieCoreGarmentCompiler.cut(
-      declareSkirtFromSections(waist, hip, style),
-    );
+  ): IAutoMovieGarmentDeclaration {
+    return declareSkirtFromSections(location, waist, hip, style);
   }
 }

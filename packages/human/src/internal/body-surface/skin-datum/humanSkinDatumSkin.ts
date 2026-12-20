@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { AutoMovieHumanSkinDatum } from "../../../generation/body/surface/AutoMovieHumanSkinDatum";
@@ -16,23 +16,23 @@ export function humanSkinDatumSkin(
   if (a <= 0 || b <= 0) throw new Error("skin datum ratios must be positive");
   if (a === 1 && b === 1) return point;
   const frame: AutoMovieHumanSkinDatum.IFrame = wall.at(station);
-  const q: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(point, [
+  const q: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(point, [
     frame.origin[0]!,
     frame.origin[1]!,
     frame.origin[2]!,
   ]);
   const u: AutoMovieVector3Tuple = [frame.u[0]!, frame.u[1]!, frame.u[2]!];
   const v: AutoMovieVector3Tuple = [frame.v[0]!, frame.v[1]!, frame.v[2]!];
-  return AutoMovieCoreSolidVector.add(
+  return AutoMovieGeometrySolidVector.add(
     point,
-    AutoMovieCoreSolidVector.add(
-      AutoMovieCoreSolidVector.scale(
+    AutoMovieGeometrySolidVector.add(
+      AutoMovieGeometrySolidVector.scale(
         u,
-        (a - 1) * AutoMovieCoreSolidVector.dot(q, u),
+        (a - 1) * AutoMovieGeometrySolidVector.dot(q, u),
       ),
-      AutoMovieCoreSolidVector.scale(
+      AutoMovieGeometrySolidVector.scale(
         v,
-        (b - 1) * AutoMovieCoreSolidVector.dot(q, v),
+        (b - 1) * AutoMovieGeometrySolidVector.dot(q, v),
       ),
     ),
   );

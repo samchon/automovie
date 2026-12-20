@@ -9,6 +9,7 @@ import type {
   IAutoMovieCaptureClockError,
   IAutoMovieCaptureObservationError,
   IAutoMovieCollisionError,
+  IAutoMovieCompilerFinding,
   IAutoMovieConicApproximation,
   IAutoMovieConstraintError,
   IAutoMovieConstraintValidation,
@@ -66,6 +67,7 @@ type DomainError =
   | IAutoMovieAuthoringDiagnostic
   | IAutoMovieCameraError
   | IAutoMovieCollisionError
+  | IAutoMovieCompilerFinding
   | IAutoMovieConstraintError
   | IAutoMovieExportError
   | IAutoMovieGeometryError

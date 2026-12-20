@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. Composes the towel grasp, lift and fold strokes through src/internal/textile-actions/handleTextile.ts#handleTextile with the authored course, landmark events lifted and folded, and decisive folded for the Motion compiler.
+Both hands lift and fold the held corners before release.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-AutoMovieMotionHumanTextile.foldTowel calls handleTextile with the authored stroke declarations, which builds the two-hand grasp, contact, stroke and release operations; the Motion compiler solves the arms and handle contacts.
+Each material grip retains its particle through the two contact goals.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanTextile.foldTowel` lifts a towel's free edge by its two authored material particles and folds it onto its opposite corners through lift and fold strokes before releasing after `folded`; its test `folds a towel with two native material grips through lift and lay` in `packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanTextile.test.ts` specifies decisive `folded`, grasped/lifted/folded/released cue times 0.25, 0.5, 0.75 and 1 s, both hand prop material grips from 0.25 s to 1 s, and changed tracks when the fold destination moves.
+The towel case checks both grip windows and compares the closing pose for two fold destinations.

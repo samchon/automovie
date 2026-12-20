@@ -4,8 +4,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { floorPoint } from "../../../../internal/locomotion/floorPoint";
-
 /** Declares routes that keep to a floor with edges, holes and solids. */
 export namespace AutoMovieMotionHumanNavigation {
   /** A walk to a point of a walkable floor. */
@@ -29,6 +27,12 @@ export namespace AutoMovieMotionHumanNavigation {
   export function walkPath(
     props: IWalkPath,
   ): Pick<IAutoMovieMotionHumanBase.IRoute, "target" | "within"> {
-    return { target: floorPoint(props.to), within: props.floor };
+    return {
+      target: {
+        type: "world",
+        transform: { position: props.to, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      },
+      within: props.floor,
+    };
   }
 }

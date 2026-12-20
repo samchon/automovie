@@ -27,9 +27,8 @@ export interface IAutoMovieDialogueLine {
   text: string;
 
   /**
-   * Seconds into the beat this line lands, finite and `>= 0`, in the spirit of
-   * {@link IAutoMovieTimingAnchor}, or `null` when the line floats freely inside
-   * the beat.
+   * Finite, nonnegative seconds into the beat, or `null` when the line floats
+   * freely inside the beat.
    */
   anchor: number | null;
 }

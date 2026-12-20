@@ -1,4 +1,4 @@
-import { AutoMovieCoreLoftPoint } from "@automovie/core";
+import { AutoMovieGeometryLoftPoint } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
@@ -127,7 +127,7 @@ export function measureHumanDigitRootSection(
     (_: unknown, k: number): [number, number] => {
       const phase: number = (2 * Math.PI * k) / phases;
       function line(s: number): number {
-        return off(humanCalibratedValue(AutoMovieCoreLoftPoint.point(chain, s, phase)));
+        return off(humanCalibratedValue(AutoMovieGeometryLoftPoint.point(chain, s, phase)));
       }
       if (line(from) * line(to) >= 0)
         throw new Error(
@@ -139,7 +139,7 @@ export function measureHumanDigitRootSection(
             parent.name,
         );
       return charted(
-        humanCalibratedValue(AutoMovieCoreLoftPoint.point(chain, root(line, from, to), phase)),
+        humanCalibratedValue(AutoMovieGeometryLoftPoint.point(chain, root(line, from, to), phase)),
       );
     },
   );

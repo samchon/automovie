@@ -1,7 +1,6 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSki } from "../../models/sport/equipment/AutoMovieArchetypeSki";
@@ -13,32 +12,28 @@ import { SKI_WIDTH } from "./SKI_WIDTH";
  * tip toward -Z.
  */
 export function declareSki(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeSki.Dimension,
-    { size: AutoMovieArchetypeSki.Length }
-  >,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeSki.Dimension>,
+  params: AutoMovieArchetypeSki.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeSki.Affordance,
   AutoMovieArchetypeSki.Dimension
 > {
-  const { length, thickness, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeSki.Dimension, number>
-  >;
+  const length = { dimension: "length" } as const;
+  const thickness = { dimension: "thickness" } as const;
+  const mass = { dimension: "mass" } as const;
   const red: string = "#d6202b";
   const fore: number = (SKI_WIDTH.tip + SKI_WIDTH.waist) / 2;
   const aft: number = (SKI_WIDTH.waist + SKI_WIDTH.tail) / 2;
   // The snow contact runs as far behind the stance as the waist lies before it.
   const contact: number = 2 * SKI_STANCE;
-  const half: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { length: 1 } }] },
-    { length },
-  );
+  const half = ({ operator: "*", left: length, right: 0.5 } as const);
   const up = { x: 0, y: 1, z: 0 } as const;
   return {
-    id,
-    name: `ski ${dimensions.choices.size}`,
-    dimensions,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "ski",
+    name: "ski",
+    draw,
     parts: [
       {
         id: "forebody",

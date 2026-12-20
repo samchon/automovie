@@ -163,7 +163,7 @@ function checkActionParameters(): void {
     assert(!result.success);
     const finding = result.errors.find(({ path }) => path === `params.${field}`);
     assert.equal(finding?.location?.subject, "actor");
-    assert.deepEqual(result.value, { type: "sequence", parts: [] });
+    assert.deepEqual(result.value.get("actor")?.actions, []);
   }
 
   assert(bindSaved({ name: "crabWalk", params: { to: origin } }).success);
@@ -175,7 +175,7 @@ function checkActionParameters(): void {
   assert(bindSaved({ name: "jab", params: { at: { kind: "none" } } }).success);
   const missing = bindSaved({ name: "unknownAction", params: {} });
   assert(!missing.success);
-  assert.deepEqual(missing.value, { type: "sequence", parts: [] });
+  assert.deepEqual(missing.value.get("actor")?.actions, []);
   const [finding] = missing.errors;
   assert(finding?.domain === "constraint");
   assert.equal(finding.path, "action.name");

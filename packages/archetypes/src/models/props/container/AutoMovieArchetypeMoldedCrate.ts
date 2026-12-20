@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createMoldedCrateArchetype } from "../../../internal/container-geometry/createMoldedCrateArchetype";
 import type { AutoMovieArchetypeScenicContainer } from "./AutoMovieArchetypeScenicContainer";
 
@@ -15,14 +15,13 @@ export namespace AutoMovieArchetypeMoldedCrate {
    *
    * @param params Optional scene ID and finite width, depth, height and mass in
    *   their bands. The default ID is `scenicContainer`.
-   * @param seed Numeric seed for omitted values. Seedless outer sizes are 0.35
-   *   by 0.35 by 0.28 metres in X/Z/Y order.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Explicit seed for any sourced ranges.
+   * @returns The model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeMoldedCrate.IParams | undefined = undefined,
+    params: AutoMovieArchetypeMoldedCrate.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeMoldedCrate.Affordance,
     AutoMovieArchetypeMoldedCrate.Dimension
   > {
@@ -44,6 +43,6 @@ export namespace AutoMovieArchetypeMoldedCrate {
    */
   export type IParams = Pick<
     AutoMovieArchetypeScenicContainer.IParams,
-    "id" | "width" | "depth" | "height" | "mass"
+    "location" | "id" | "width" | "depth" | "height" | "mass"
   >;
 }

@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Composes meeting an incoming blade with the forte or closing a line, with optional carried blade follow and support grip; the compiler solves the parry and blade contacts.
+Place the specified part of the blade on a drill line or track the opposing blade through the hold.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Delegates to playBladeParry, which declares the parry for each blade hand and each answer to whether the anchored attack wields a blade and lets it be taken, with literal forte and foible shares, a drill target or the attack's wielded blade as a target, and facing vectors from the opening; the compiler reads the attack, picks the answers and resolves the blade's point, without the template reading the attack or solving blade motion.
+Reach.arm names the held axis, point share and live target. The compiler resolves the grip and target frames.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanStrike.parry: Composes meeting an incoming blade with the forte or closing a line, with optional carried blade follow and support grip; the compiler solves the parry and blade contacts. The feature case `weapon-strike-parry` in `packages/motions/src/executable/cases/feature/weaponFeatures.ts` closes the high outside line as a drill with a sword taken in the right hand and requires `strokeStart` before `stroke` and the hand still gripping the sword at `stroke`.
+The feature case `weapon-strike-parry` in `packages/motions/src/executable/cases/feature/weaponFeatures.ts` closes the high outside line as a drill with a sword taken in the right hand and requires `strokeStart` before `stroke` and the hand still gripping the sword at `stroke`. The adjacent guard-to-parry replay checks the grip, point and edge as wrist control changes.

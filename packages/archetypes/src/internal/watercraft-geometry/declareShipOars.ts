@@ -1,31 +1,64 @@
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelConnection,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeScenicShip } from "../../models/vehicles/water/AutoMovieArchetypeScenicShip";
+import type { IBarRow } from "../vehicle-structures/IBarRow";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { SCENIC_SHIP_BENCH } from "./SCENIC_SHIP_BENCH";
 import { SCENIC_SHIP_PASSAGE } from "./SCENIC_SHIP_PASSAGE";
 
+type Affordance = AutoMovieArchetypeScenicShip.Affordance;
+type Dimension = AutoMovieArchetypeScenicShip.Dimension;
+type Expr =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
+type ShipAnchor = IAutoMovieModelDeclaration.IBind<
+  IAutoMovieModelAnchor,
+  Dimension
+>;
+type ShipBoxRow = IAutoMovieModelDeclaration.IBind<IBoxRow, Dimension>;
+type ShipBarRow = IAutoMovieModelDeclaration.IBind<IBarRow, Dimension>;
+
+const scale = (factor: number, right: Expr): Expr => ({
+  operator: "*",
+  left: factor,
+  right,
+});
+
+const add = (left: Expr, right: Expr): Expr => ({
+  operator: "+",
+  left,
+  right,
+});
+
 /**
  * An oared ship's benches, inside the walkways, and its fixed oars, which start
  * outside them and hang clear of the water.
  */
-export function declareShipOars(
-  d: Readonly<Record<AutoMovieArchetypeScenicShip.Dimension, number>>,
-): {
-  parts: IAutoMovieModelElement[];
-  connections: IAutoMovieModelConnection[];
-  sites: IAutoMovieModelSite<AutoMovieArchetypeScenicShip.Affordance>[];
+export function declareShipOars(): {
+  parts: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>[];
+  connections: IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelConnection,
+    Dimension
+  >[];
+  sites: IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelSite<Affordance>,
+    Dimension
+  >[];
 } {
   const bench = SCENIC_SHIP_BENCH;
   const { width, rail, radius } = SCENIC_SHIP_PASSAGE;
-  const half: number = 0.5 * d.beam;
+  const half: Expr = scale(0.5, { dimension: "beam" });
+  const freeboard: Expr = { dimension: "freeboard" };
+  const length: Expr = { dimension: "length" };
   const wood = { color: "#ad7d4e" };
   const rows = ([0, 1, 2, 3] as const).flatMap((index) =>
     (
@@ -34,35 +67,35 @@ export function declareShipOars(
         ["starboard", -1],
       ] as const
     ).map(([label, side]) => {
-      const z: number = [-0.19, -0.09, 0.09, 0.19][index]! * d.length;
+      const z: Expr = scale([-0.19, -0.09, 0.09, 0.19][index]!, length);
       const place = (
-        x: number,
-        y: number,
+        x: Expr,
+        y: Expr,
         aft: number = 0,
-      ): IAutoMovieModelAnchor => ({
+      ): ShipAnchor => ({
         part: null,
         offset: {
-          x: side * x,
+          x: scale(side, x),
           y,
-          z: (z - aft),
+          z: aft === 0 ? z : { operator: "-", left: z, right: aft },
         },
       });
       return {
         id: `rower-${label}-${index}` as const,
         seat: place(
-          (half - width - bench.width / 2),
-          (d.freeboard + bench.height),
+          { operator: "-", left: half, right: width + bench.width / 2 },
+          add(freeboard, bench.height),
         ),
         // The oar rests on its stanchion's middle.
-        lock: { part: `oar-stanchion-rower-${label}-${index}` },
-        blade: place((half + 1.2), 0.16, 0.25),
-        foot: place(half, d.freeboard),
-        head: place(half, (d.freeboard + rail)),
+        lock: { part: `oar-stanchion-rower-${label}-${index}` } as ShipAnchor,
+        blade: place(add(half, 1.2), 0.16, 0.25),
+        foot: place(half, freeboard),
+        head: place(half, add(freeboard, rail)),
       };
     }),
   );
-  const boxes = declareBoxes(
-    rows.flatMap(({ id, seat, blade }): IBoxRow[] => [
+  const boxes = declareBoxes<Dimension>(
+    rows.flatMap(({ id, seat, blade }): ShipBoxRow[] => [
       {
         id: `bench-${id}`,
         size: [bench.width, bench.thickness, bench.depth],
@@ -93,8 +126,8 @@ export function declareShipOars(
   return {
     parts: [
       ...boxes.parts,
-      ...declareBars(
-        rows.flatMap(({ id, lock, blade, foot, head }) => [
+      ...declareBars<Dimension>(
+        rows.flatMap(({ id, lock, blade, foot, head }): ShipBarRow[] => [
           { id: `oar-${id}`, radius: 0.025, from: lock, to: blade, ...wood },
           {
             id: `oar-stanchion-${id}`,

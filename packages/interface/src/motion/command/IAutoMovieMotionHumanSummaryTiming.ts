@@ -6,11 +6,6 @@ export interface IAutoMovieMotionHumanSummaryTiming {
   /** Use the realized end, event reader and optional variation uses. */
   readonly type: "summary";
 
-  /**
-   * Index in the binding's summaries.
-   *
-   * @minimum 0
-   * @multipleOf 1
-   */
-  readonly index: number;
+  /** Earlier human command whose summary the compiler derives. */
+  readonly command: string;
 }

@@ -1,6 +1,10 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { RHYTHMIC_BALL_BANDS } from "../../internal/training-apparatus/RHYTHMIC_BALL_BANDS";
 import { RHYTHMIC_BALL_UNITS } from "../../internal/training-apparatus/RHYTHMIC_BALL_UNITS";
 import { createRhythmicBallArchetype } from "../../internal/training-apparatus/createRhythmicBallArchetype";
@@ -12,16 +16,14 @@ export namespace AutoMovieArchetypeRhythmicBall {
    * `grip` gives throws and catches its centre and diameter. `palm` marks the
    * lower pole where the upward-facing hand can bear the ball in a held pose.
    *
-   * @param params Fixed dimensions inside their admitted bands and its model
-   *   id.
-   * @param seed Draws unspecified dimensions within their bands; absent selects
-   *   their midpoints.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Measurements and source for this specimen.
+   * @param seed Selects remaining catalogue or regulation dimensions.
+   * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeRhythmicBall.IParams | undefined = undefined,
+    params: AutoMovieArchetypeRhythmicBall.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeRhythmicBall.Affordance,
     AutoMovieArchetypeRhythmicBall.Dimension
   > {
@@ -45,6 +47,8 @@ export namespace AutoMovieArchetypeRhythmicBall {
 
   /** Fixed dimensions and the scene model id. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
+    mass: number;
     /** Model id, defaulting to the producer id. */
     id?: string;
   }
@@ -54,7 +58,7 @@ export namespace AutoMovieArchetypeRhythmicBall {
     Record<Dimension, AutoMovieModelUnit>
   > = RHYTHMIC_BALL_UNITS;
 
-  /** Official diameter band and a provisional range just above the minimum mass. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
+  /** Official diameter band. The rules specify only a lower mass limit. */
+  export const BANDS: Readonly<Record<"diameter", IAutoMovieModelBand>> =
     RHYTHMIC_BALL_BANDS;
 }

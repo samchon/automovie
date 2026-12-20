@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanEventJoinRing,
@@ -62,7 +62,7 @@ export function humanEventJoinRingNearest(
   let point: AutoMovieVector3Tuple = ring.points[best]!;
   for (const other of [(best + n - 1) % n, (best + 1) % n]) {
     const a: AutoMovieVector3Tuple = ring.points[best]!;
-    const d: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+    const d: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
       ring.points[other]!,
       a,
     );
@@ -70,18 +70,18 @@ export function humanEventJoinRingNearest(
       0,
       Math.min(
         1,
-        AutoMovieCoreSolidVector.dot(
-          AutoMovieCoreSolidVector.sub(p, a),
+        AutoMovieGeometrySolidVector.dot(
+          AutoMovieGeometrySolidVector.sub(p, a),
           d,
-        ) / Math.max(1e-12, AutoMovieCoreSolidVector.dot(d, d)),
+        ) / Math.max(1e-12, AutoMovieGeometrySolidVector.dot(d, d)),
       ),
     );
-    const q: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
+    const q: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
       a,
-      AutoMovieCoreSolidVector.scale(d, u),
+      AutoMovieGeometrySolidVector.scale(d, u),
     );
-    const e: number = AutoMovieCoreSolidVector.norm(
-      AutoMovieCoreSolidVector.sub(q, p),
+    const e: number = AutoMovieGeometrySolidVector.norm(
+      AutoMovieGeometrySolidVector.sub(q, p),
     );
     if (e < distance) {
       distance = e;

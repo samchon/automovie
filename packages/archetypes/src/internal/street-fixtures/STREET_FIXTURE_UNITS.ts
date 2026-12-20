@@ -12,6 +12,8 @@ export const STREET_FIXTURE_UNITS: Readonly<
   pumperReach: "m",
   hoseReach: "m",
   base: "m",
+  foot: "m",
+  tip: "m",
   baseHeight: "m",
   head: "m",
   headHeight: "m",

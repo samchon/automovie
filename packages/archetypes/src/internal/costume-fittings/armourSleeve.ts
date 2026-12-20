@@ -1,7 +1,4 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-import type { IAutoMovieModelShape } from "@automovie/interface";
-
-import { DIFFERENCE } from "../model-laws/DIFFERENCE";
+import type { IArmourShell } from "./IArmourShell";
 
 /**
  * A limb guard's wall: an oval tube of sixteen facets from the part's origin up.
@@ -12,15 +9,15 @@ import { DIFFERENCE } from "../model-laws/DIFFERENCE";
  *   sizes, so that the round limb inside touches every facet.
  */
 export function armourSleeve(
-  height: number,
-  across: number,
-  along: number,
-  wall: number,
+  height: IArmourShell.Length,
+  across: IArmourShell.Length,
+  along: IArmourShell.Length,
+  wall: IArmourShell.Length,
   fitted: boolean,
-): IAutoMovieModelShape {
-  const inner = (outer: number): number =>
-    AutoMovieCoreModelCompiler.derive(DIFFERENCE, { a: outer, b: wall });
-  const breadth: number = inner(across);
+): IArmourShell.Part["shape"] {
+  const inner = (outer: IArmourShell.Length): IArmourShell.Length =>
+    ({ operator: "-", left: outer, right: wall });
+  const breadth: IArmourShell.Length = inner(across);
   if (fitted)
     return {
       type: "tube",

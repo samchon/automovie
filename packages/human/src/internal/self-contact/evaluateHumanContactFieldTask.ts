@@ -1,4 +1,4 @@
-import { AutoMovieCoreImplicitSkinning } from "@automovie/core";
+import { AutoMovieGeometryImplicitSkinning } from "@automovie/geometry";
 import type { IAutoMovieImplicitRegion } from "@automovie/interface";
 
 import type { IHumanContactFieldTask } from "./IHumanContactFieldTask";
@@ -11,7 +11,7 @@ export function evaluateHumanContactFieldTask(
   normals: ArrayLike<number>,
   task: IHumanContactFieldTask,
 ): IAutoMovieImplicitRegion | null {
-  return AutoMovieCoreImplicitSkinning.fitRegion(
+  return AutoMovieGeometryImplicitSkinning.fitRegion(
     positions,
     normals,
     task.vertices,

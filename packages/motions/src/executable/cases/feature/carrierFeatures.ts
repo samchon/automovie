@@ -1,37 +1,41 @@
 import { AutoMovieArchetypeCar } from "@automovie/archetypes";
-import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import type { IAutoMovieMotionPerformance } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../../internal/object-affordances/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanCar } from "../../../templates/carrier/AutoMovieMotionHumanCar";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import { need } from "./need";
+
+interface ICarrierStage {
+  entry?: Omit<Parameters<typeof AutoMovieMotionHumanCar.getIn>[0], "seat" | "through">;
+}
 
 /**
  * A person gets into a car through its open door: the leg nearer the car goes
  * in first, the pelvis lands on the seat and the other leg follows, and they end
  * seated.
  */
-export function carrierFeatures(): readonly IMotionFeatureCase[] {
+export function carrierFeatures(stage: ICarrierStage = {}): readonly IMotionFeatureCase[] {
+  const entry = need(stage.entry, "carrier-car-get-in needs authored gap, approach, settling, transfer, swing and hold.");
   return [
     {
       name: "carrier-car-get-in",
+      location: { file: "packages/motions/src/executable/cases/feature/carrierFeatures.ts", line: 19, column: 7 },
       performers: [
         { subject: "a", body: "m-average", at: BESIDE_DOOR, yaw: 90 },
       ],
       props: [car()],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "getIn",
-        template: AutoMovieMotionHumanCar.getIn,
-        params: {
-          seat: AutoMovieMotionHumanObject.prepareSeat(
-            sedan(),
-            "driverSeat",
-            "car",
-          ),
+        id: "getIn",
+        location: { file: "packages/motions/src/executable/cases/feature/carrierFeatures.ts", line: 26, column: 9 },
+        ...AutoMovieMotionHumanCar.getIn({
+          ...entry,
+          seat: AutoMovieMotionHumanObject.prepareSeat("car", "driverSeat"),
           through: AutoMovieMotionHumanObject.aperture("car", "driverAperture"),
-        },
-      }).node,
+        }),
+      }),
       promises: [
         { type: "order", instants: ["leadIn", "seated", "swung"] },
         { type: "end", base: "seated" },
@@ -41,10 +45,12 @@ export function carrierFeatures(): readonly IMotionFeatureCase[] {
 }
 
 /** The stock sedan, standing at the origin facing +Z. */
-function car(): IAutoMovieMotionHumanProp {
-  return AutoMovieMotionHumanObject.prop("car", sedan(), {
-    at: { x: 0, y: 0, z: 0 },
-    yaw: 0,
+function car(): IAutoMovieMotionPerformance.IProp {
+  return AutoMovieMotionHumanObject.prop({
+    id: "car",
+    location: { file: "packages/motions/src/executable/cases/feature/carrierFeatures.ts", line: 44, column: 5 },
+    subject: sedan(),
+    frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
   });
 }
 
@@ -53,7 +59,7 @@ function car(): IAutoMovieMotionHumanProp {
  * broken archetype fails its own case and not every feature case.
  */
 function sedan() {
-  return requireArchetypeFixture(AutoMovieArchetypeCar.create({ kind: "sedan" }));
+  return AutoMovieArchetypeCar.create({ location: { file: "packages/motions/src/executable/cases/feature/carrierFeatures.ts", line: 55, column: 41 }, kind: "sedan" });
 }
 
 /** The floor point beside the driver's door, facing the car. */

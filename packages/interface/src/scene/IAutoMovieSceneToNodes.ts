@@ -1,6 +1,6 @@
 import type { IAutoMoviePropSpec } from "../harness/IAutoMoviePropSpec";
 import type { IAutoMovieModel } from "../model/IAutoMovieModel";
-import type { IAutoMovieScene } from "./IAutoMovieScene";
+import type { IAutoMovieSceneDisplay } from "./IAutoMovieSceneDisplay";
 
 /** Data and callback contracts shared by the SceneToNodes operations. */
 export namespace IAutoMovieSceneToNodes {
@@ -14,7 +14,7 @@ export namespace IAutoMovieSceneToNodes {
    */
   export interface IProps {
     /** The staged scene to lower. */
-    scene: IAutoMovieScene;
+    scene: IAutoMovieSceneDisplay;
     /** Placed models by model id; omit for a placements-only lowering. */
     models?: Record<string, IAutoMovieModel>;
     /**

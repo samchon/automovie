@@ -1,18 +1,19 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
-  IAutoMovieMotionHumanPerformance,
+  IAutoMovieHumanInput,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanThrowing } from "../../templates/activity/sport/AutoMovieMotionHumanThrowing";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
-import { FamilyCaseKit } from "./FamilyCaseKit";
-import { THROW_CASE_BALL } from "./THROW_CASE_BALL";
-import { VariationSeries } from "./VariationSeries";
+import { THROW_CASE_BALL as BALL } from "./THROW_CASE_BALL";
+import { VARIATION_RATIO } from "./VARIATION_RATIO";
+import { captureBody } from "./captureBody";
+import { captureFigures } from "./captureFigures";
+import { capturePerformance } from "./capturePerformance";
+import { requireValue } from "./requireValue";
+import { captureTimes } from "./captureTimes";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-
-const BALL = THROW_CASE_BALL;
+import { throwDelivery } from "./throwDelivery";
 
 /*
  * The skill levels a variation series compares, and the takes per level.
@@ -26,37 +27,37 @@ const LEVELS = ["novice", "elite"] as const;
  * at elite skill. The first novice take is drawn, with every take's right wrist
  * path as a trail (novice red, elite blue). Verdicts: each level's release
  * angles and release seconds spread, the novice's spread at least
- * `VariationSeries.RATIO` times the elite's for both (Bril et al. 2010: trial
+ * `VARIATION_RATIO` times the elite's for both (Bril et al. 2010: trial
  * scatter falls with skill); one seed replays the same release; every take's
  * displayed ball passes within 10 mm of the target, so variation keeps the
  * throw's outcome.
  */
 export function* throwVariationCases(
-  bodies: readonly string[] = ["m-average"],
-): Iterable<IMotionCaptureCase> {
-  for (const id of bodies) {
-    const out: IMotionCaptureCase[] = [];
-    const who: FamilyCaseKit.IBody = FamilyCaseKit.body(id);
-    const name: string = "throw-variation" +
-      (bodies.length === 1 ? "" : "-" + id);
-    const capture: IMotionCaptureCase | null = FamilyCaseKit.attempt(
-      out,
-      name,
-      (): IMotionCaptureCase => buildVariation(name, who),
-    );
-    if (capture !== null) out.push(capture);
-    yield* out;
+  bodies: readonly (string | IAutoMovieHumanInput)[] = ["m-average"],
+  swing?: throwDelivery.ISwing,
+): Generator<IMotionCaptureCase> {
+  for (const input of bodies) {
+    const id = typeof input === "string" ? input : input.id;
+    const name = "throw-variation" + (bodies.length === 1 ? "" : "-" + id);
+    const compiler = new AutoMovieCompiler();
+    try {
+      if (!swing) throw new Error("Missing overarm swing, elevation, approach and recovery.");
+      yield buildVariation(compiler, name, input, swing);
+    } catch (error) {
+      yield {
+        name, times: [], performers: [],
+        verdicts: [{ name: "planned", passed: false, detail: String(error) }],
+        ...(error instanceof AggregateError ? { diagnostics: error.errors } : {}),
+      };
+    } finally {
+      compiler.close();
+    }
   }
 }
 
-const TAKES: number = 8;
+const TAKES = 8;
 
-/*
- * One take: its performance, release second, release angle, wrist path and
- * nearest pass of the displayed ball to the target.
- */
 interface ITake {
-  performance: IAutoMovieMotionHumanPerformance.IView;
   release: number;
   elevation: number;
   wrist: IAutoMovieVector3[];
@@ -64,76 +65,74 @@ interface ITake {
 }
 
 function buildVariation(
+  compiler: AutoMovieCompiler,
   name: string,
-  who: FamilyCaseKit.IBody,
+  input: string | IAutoMovieHumanInput,
+  swing: throwDelivery.ISwing,
 ): IMotionCaptureCase {
-  const arm: number = who.body.measure.upperArm + who.body.measure.forearm;
-  const target: IAutoMovieVector3 = {
-    x: 0,
-    y: who.body.measure.chestHeight,
-    z: 6 - 0.67 * arm,
-  };
-  function take(
-    level: (typeof LEVELS)[number],
-    seed: string,
-  ): ITake {
-    const performance: IAutoMovieMotionHumanPerformance.IView =
-      FamilyCaseKit.perform(
-        seed,
-        [{ subject: "a", body: who.body, level }],
-        AutoMovieMotionHumanChain.subject("a").play({
-          name: "throwObject",
-          template: AutoMovieMotionHumanThrowing.throwBall,
-          params: { style: "overarm", ball: BALL.subject, target },
-        }).node,
-        [BALL],
-      );
-    const release: number = FamilyCaseKit.event(performance, "release", "a");
-    const { x, y, z }: IAutoMovieVector3 =
-      performance.flights(BALL.subject)[0]!.published.velocity;
-    const bones: ReturnType<typeof performance.bones> = performance.bones("a");
+  const location = { file: "packages/motions/src/executable/cases/throwVariationCases.ts", line: 76, column: 5 };
+  const body = captureBody(input, location);
+  const { target, delivery } = throwDelivery(compiler, body, 6, swing);
+  const { motion } = compiler;
+  const diagnostics: NonNullable<IMotionCaptureCase["diagnostics"]>[number][] = [];
+  function take(level: (typeof LEVELS)[number], seed: string, motion: AutoMovieCompiler["motion"]) {
+    const stage = capturePerformance({
+      name: `${seed}-${level}`, seed, location, props: [BALL], composition: delivery,
+      performers: [{ subject: "a", body, proficiency: { type: "level", level } }],
+    });
+    const played = motion.prepare(stage.source, { keypoints: ["a"], polygon: ["a"] });
+    const reader = requireValue(played);
+    const event = throwDelivery.release(reader);
+    const release = event.filmSecond;
+    const observed = motion.release(reader, { interaction: event.id });
+    const { elevation } = requireValue(observed);
+    const nearest = motion.compareFrames(reader, {
+      first: { type: "root", entity: BALL.id }, second: { type: "point", point: target },
+      measure: "distance", extremum: "minimum",
+      at: { interval: { start: release, end: reader.interval.end }, rate: { numerator: 480, denominator: 1 } },
+    });
+    const miss = requireValue(nearest).value;
+    diagnostics.push(...(played.warnings ?? []), ...(observed.warnings ?? []), ...(nearest.warnings ?? []));
     const wrist: IAutoMovieVector3[] = [];
-    for (let t: number = 0; t <= release + 0.3; t += 1 / 48)
-      wrist.push(bones(t)[AutoMovieCoreBoneIndex.rightHand]!.worldPosition);
-    const shown: ReturnType<typeof performance.prop> = performance.prop(
-      BALL.subject,
-    );
-    let miss: number = Infinity;
-    for (let t: number = release; t <= performance.end; t += 1 / 480)
-      miss = Math.min(
-        miss,
-        AutoMovieCoreVector3.distance(shown(t).position, target),
-      );
-    return {
-      performance,
-      release,
-      elevation: (Math.atan2(y, Math.hypot(x, z)) * 180) / Math.PI,
-      wrist,
-      miss,
-    };
+    for (let i = 0; reader.interval.start + i / 48 <= release + 0.3; ++i) {
+      const sample = requireValue(reader.read({ filmSecond: reader.interval.start + i / 48 }));
+      const hand = sample.performers.find((row) => row.id === "a")?.frames.find((row) =>
+        row.type === "joint" && row.path.length === 1 && row.path[0] === "rightHand");
+      if (!hand) throw new Error("Missing right wrist on the throw trail.");
+      wrist.push(hand.world.translation);
+    }
+    return { reader, bodies: stage.bodies, result: { release, elevation, wrist, miss } };
   }
+  const initial = take("novice", `${name}-0`, motion);
   const takes: Record<(typeof LEVELS)[number], ITake[]> = {
-    novice: [],
-    elite: [],
+    novice: [initial.result], elite: [],
   };
   for (const level of LEVELS)
-    for (let k: number = 0; k < TAKES; ++k)
-      takes[level].push(take(level, `${name}-${k}`));
-  const replay: ITake = take("novice", `${name}-0`);
+    for (let k = takes[level].length; k < TAKES; ++k)
+      takes[level].push(take(level, `${name}-${k}`, motion).result);
+  // Rebuild the matching seed without sharing the first take's cache.
+  const independent = new AutoMovieCompiler();
+  let replay: ITake;
+  try {
+    replay = take("novice", `${name}-0`, independent.motion).result;
+  } finally {
+    independent.close();
+  }
   const spread = (
     level: (typeof LEVELS)[number],
     read: (t: ITake) => number,
-  ): number => VariationSeries.deviation(takes[level].map(read));
+    unit: "deg" | "s",
+  ): number => requireValue(motion.dispersion({ unit, values: takes[level].map(read) }));
   const verdicts: IMotionCaptureCase.IVerdict[] = [];
   for (const [quantity, read, unit] of [
     ["release angle", (t: ITake): number => t.elevation, "deg"],
     ["release second", (t: ITake): number => t.release, "s"],
   ] as const) {
-    const novice: number = spread("novice", read);
-    const elite: number = spread("elite", read);
+    const novice: number = spread("novice", read, unit);
+    const elite: number = spread("elite", read, unit);
     verdicts.push({
-      name: `${quantity} spreads, the novice's at least ${VariationSeries.RATIO} times the elite's`,
-      passed: elite > 0 && novice >= VariationSeries.RATIO * elite,
+      name: `${quantity} spreads, the novice's at least ${VARIATION_RATIO} times the elite's`,
+      passed: elite > 0 && novice >= VARIATION_RATIO * elite,
       detail: `novice ${novice.toFixed(4)} ${unit}, elite ${elite.toFixed(4)} ${unit}`,
     });
   }
@@ -155,18 +154,17 @@ function buildVariation(
       "mm",
     ),
   );
-  return {
-    name,
-    times: FamilyCaseKit.times(first.performance, 0.1, [
-      [0, "entry"],
+  return captureFigures(compiler, initial.reader, initial.bodies, {
+    name, diagnostics,
+    times: captureTimes(initial.reader.interval, 0.1, [
+      [initial.reader.interval.start, "entry"],
       [first.release, "release"],
     ]),
-    performers: [FamilyCaseKit.figure(first.performance, who.man, "a")],
     trails: [
       ...takes.novice.map((t: ITake) => ({ color: 0xd04040, points: t.wrist })),
       ...takes.elite.map((t: ITake) => ({ color: 0x3a6ea5, points: t.wrist })),
     ],
     targets: [{ at: target, radius: 0.03, color: 0x40a040 }],
     verdicts,
-  };
+  });
 }

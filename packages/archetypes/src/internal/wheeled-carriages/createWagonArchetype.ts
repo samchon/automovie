@@ -1,4 +1,4 @@
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import type { AutoMovieArchetypeWagon } from "../../models/vehicles/land/AutoMovieArchetypeWagon";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
@@ -10,43 +10,39 @@ import { placeCart } from "./placeCart";
 
 /** Four-wheeled wagon. */
 export function createWagonArchetype(
-  params: Omit<AutoMovieArchetypeCart.IParams, "kind"> = {},
+  params: Omit<AutoMovieArchetypeCart.IParams, "kind">,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeWagon.Affordance,
-  AutoMovieArchetypeWagon.Dimension
+  AutoMovieArchetypeCart.Dimension
 > {
-  const dimensions = drawCart("wagon", params, seed);
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareCart(
-      dimensions.value,
-      params.id,
-      declareWagon(
-        dimensions.value.values as Readonly<
-          Record<AutoMovieArchetypeCart.Dimension, number>
-        >,
-      ),
-    ),
-  );
+  return declareCart("wagon", params, drawCart("wagon", params, seed), declareWagon());
 }
 
 /** An open body of boards on the running gear, with a tongue. */
-function declareWagon(
-  d: Readonly<Record<AutoMovieArchetypeCart.Dimension, number>>,
-): ICartForm[] {
+function declareWagon(): ICartForm[] {
+  const d = {
+    bedDepth: { dimension: "bedDepth" },
+    frontWheelDiameter: { dimension: "frontWheelDiameter" },
+    length: { dimension: "length" },
+    poleLength: { dimension: "poleLength" },
+    track: { dimension: "track" },
+    wheelbase: { dimension: "wheelbase" },
+    wheelDiameter: { dimension: "wheelDiameter" },
+    width: { dimension: "width" },
+  } as const;
   const { drop, bed, lock } = AutoMovieArchetypeCart.WAGON;
   const board: number = AutoMovieArchetypeCart.BOARD;
-  const radius: number = 0.5 * d.wheelDiameter;
-  const floor: number = (radius + bed);
+  const radius = { operator: "*", left: 0.5, right: d.wheelDiameter } as const;
+  const floor = { operator: "+", left: radius, right: bed } as const;
   // The end boards close over both side boards.
-  const across: number = (d.width + 2 * board);
+  const across = { operator: "+", left: d.width, right: { operator: "*", left: 2, right: board } } as const;
   const paint = { color: AutoMovieArchetypeCart.COLORS.coachPaint };
   return [
     ...declareCartGear({
       wheelbase: d.wheelbase,
       track: d.track,
-      radii: [0.5 * d.frontWheelDiameter, radius],
+      radii: [{ operator: "*", left: 0.5, right: d.frontWheelDiameter }, radius],
       spokes: [12, 14],
       pole: d.poleLength,
       tip: drop,
@@ -54,15 +50,15 @@ function declareWagon(
       surface: "steel",
     }),
     {
-      ...declareBoxes([
+      ...declareBoxes<AutoMovieArchetypeCart.Dimension>([
         {
           // Centred over the middle of the wheelbase.
           id: "bed-floor",
           size: [d.width, 0.04, d.length],
           on: placeCart(
             0,
-            (floor - 0.04),
-            0.5 * d.wheelbase,
+            { operator: "-", left: floor, right: 0.04 },
+            { operator: "*", left: 0.5, right: d.wheelbase },
           ),
           by: { y: "min" },
           color: AutoMovieArchetypeCart.COLORS.wood,

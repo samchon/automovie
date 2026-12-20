@@ -1,38 +1,32 @@
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanSegment,
+  IAutoMovieCompilerMotion,
   IAutoMovieMotionHumanTouchEffector,
-  IAutoMoviePhysicalShape,
-  IAutoMovieResolvedBone,
+  IAutoMovieMotionInterval,
+  IAutoMoviePerformanceReader,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanCollidersDistance } from "../../internal/collider-distance/prepareHumanCollidersDistance";
-import { prepareHumanCollidersDistanceToSegment } from "../../internal/collider-distance/prepareHumanCollidersDistanceToSegment";
-import { prepareHumanColliderPlacement } from "../../internal/collider-placement/prepareHumanColliderPlacement";
-import { prepareHumanTouchEffectorPoint } from "../../internal/touch-placement/prepareHumanTouchEffectorPoint";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
-import type { humanPolygonMan } from "../internal/humanPolygonMan";
+import { FamilyCaseKit } from "./FamilyCaseKit";
+import { captureTimes } from "./captureTimes";
+import { requireValue } from "./requireValue";
+
+const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 /*
  * Measures of a touch on displayed poses, shared by the touch families' capture
- * cases: where an effector is against the region it touches, how far the acting
- * forearm enters the rest of the body, and how many times the effector comes
- * down on the region.
+ * cases: where an effector is against the region it touches, compiler collision
+ * clearance, and how many times the effector comes down on the region.
  */
 export namespace TouchVerdicts {
   /*
-   * A region read on a displayed pose: whose bones and which region.
+   * A region read on a displayed pose: whose performer and which region.
    */
   export interface IRegion {
     /*
@@ -41,82 +35,74 @@ export namespace TouchVerdicts {
     subject: string;
 
     /*
-     * That performer's body.
-     */
-    body: IAutoMovieMotionHumanBody;
-
-    /*
      * The region.
      */
     region: AutoMovieHumanoidRegion;
   }
 
+  /** Frame request for a region site on a performer. */
+  export function regionFrame(region: IRegion): IAutoMoviePerformanceReader.IFrameRequest {
+    return { type: "site", performer: region.subject, path: [region.region] };
+  }
+
+  /** Frame request for a hand effector without substituting unmeasured sites. */
+  export function effectorFrame(
+    subject: string,
+    side: AutoMovieHumanSide,
+    effector: IAutoMovieMotionHumanTouchEffector.IEffector,
+  ): IAutoMoviePerformanceReader.IFrameRequest {
+    if (effector.tool !== undefined)
+      throw new Error(
+        "Unsupported compiler observation: virtual hand-axis tool offsets have no retained frame request.",
+      );
+    const cap = side === "left" ? "Left" : "Right";
+    if (effector.surface === "wrist")
+      return { type: "joint", performer: subject, path: [`${side}Hand`] };
+    return { type: "site", performer: subject, path: [`${effector.surface}${cap}`] };
+  }
+
   /*
-   * A region's world point and normal at a film second.
-   * Parameter performance: The performance.
-   * Parameter region: The region.
-   * Returns: The reader of the point and normal at a film second.
+   * A region's world point and outward normal at a film second from retained frames.
    */
   export function preparePlace(
-    performance: IAutoMovieMotionHumanPerformance.IView,
+    reader: IAutoMoviePerformanceReader,
     region: IRegion,
   ): (t: number) => IPlaceResult {
-    const frame = region.body.surfaces.regions[region.region];
-    const place: ReturnType<
-      typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
-    > = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
-      frame,
-    );
-    const bone: number = AutoMovieCoreBoneIndex[frame.bone];
-    const bonesOf: ReturnType<typeof performance.bones> = performance.bones(
-      region.subject,
-    );
+    const request = regionFrame(region);
     return (t: number): IPlaceResult => {
-      const placed = place(bonesOf(t)[bone]!);
-      return { point: placed.point, normal: placed.normal };
+      const frame = readFrame(reader, request, t);
+      return {
+        point: frame.world.translation,
+        normal: AutoMovieGeometryQuaternion.rotateVector(frame.world.rotation, UP),
+      };
     };
   }
 
   /*
    * The distance from an effector to where it should be on a region (the
    * region's point stood off along its normal), metres, at a film second.
-   * Parameter performance: The performance.
-   * Parameter subject: The acting performer.
-   * Parameter body: Their body.
-   * Parameter side: The acting hand.
-   * Parameter effector: The effector.
-   * Parameter region: The region.
-   * Parameter standoff: The stand-off along the normal, metres.
-   * Returns: The reader of the miss at a film second, metres.
    */
   export function prepareMiss(
-    performance: IAutoMovieMotionHumanPerformance.IView,
+    reader: IAutoMoviePerformanceReader,
     subject: string,
-    body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
     effector: IAutoMovieMotionHumanTouchEffector.IEffector,
     region: IRegion,
     standoff: number,
   ): (t: number) => number {
-    const placeAt: ReturnType<typeof preparePlace> = preparePlace(
-      performance,
-      region,
-    );
-    const pointAt: ReturnType<typeof prepareHumanTouchEffectorPoint> =
-      prepareHumanTouchEffectorPoint(body, side, effector);
-    const bonesOf: ReturnType<typeof performance.bones> =
-      performance.bones(subject);
+    const placeAt = preparePlace(reader, region);
+    const request = effectorFrame(subject, side, effector);
     return (t: number): number => {
       const at = placeAt(t);
-      const want: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+      const want: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
         at.point,
-        AutoMovieCoreVector3.scale(
-          AutoMovieCoreVector3.normalize(at.normal),
+        AutoMovieGeometryVector3.scale(
+          AutoMovieGeometryVector3.normalize(at.normal),
           standoff,
         ),
       );
-      return AutoMovieCoreVector3.length(
-        AutoMovieCoreVector3.subtract(pointAt(bonesOf(t)), want),
+      return AutoMovieGeometryVector3.length(
+        AutoMovieGeometryVector3.subtract(readFrame(reader, request, t).world.translation, want),
       );
     };
   }
@@ -124,39 +110,24 @@ export namespace TouchVerdicts {
   /*
    * How far an effector is off a region's surface along the region's normal,
    * past its stand-off, metres (positive above, negative inside), at a film
-   * second: the measure of an effector that travels along the surface.
-   * Parameter performance: The performance.
-   * Parameter subject: The acting performer.
-   * Parameter body: Their body.
-   * Parameter side: The acting hand.
-   * Parameter effector: The effector.
-   * Parameter region: The region.
-   * Parameter standoff: The stand-off along the normal, metres.
-   * Returns: The reader of the offset at a film second, metres.
+   * second.
    */
   export function prepareOff(
-    performance: IAutoMovieMotionHumanPerformance.IView,
+    reader: IAutoMoviePerformanceReader,
     subject: string,
-    body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
     effector: IAutoMovieMotionHumanTouchEffector.IEffector,
     region: IRegion,
     standoff: number,
   ): (t: number) => number {
-    const placeAt: ReturnType<typeof preparePlace> = preparePlace(
-      performance,
-      region,
-    );
-    const pointAt: ReturnType<typeof prepareHumanTouchEffectorPoint> =
-      prepareHumanTouchEffectorPoint(body, side, effector);
-    const bonesOf: ReturnType<typeof performance.bones> =
-      performance.bones(subject);
+    const placeAt = preparePlace(reader, region);
+    const request = effectorFrame(subject, side, effector);
     return (t: number): number => {
       const at = placeAt(t);
       return (
-        AutoMovieCoreVector3.dot(
-          AutoMovieCoreVector3.subtract(pointAt(bonesOf(t)), at.point),
-          AutoMovieCoreVector3.normalize(at.normal),
+        AutoMovieGeometryVector3.dot(
+          AutoMovieGeometryVector3.subtract(readFrame(reader, request, t).world.translation, at.point),
+          AutoMovieGeometryVector3.normalize(at.normal),
         ) - standoff
       );
     };
@@ -165,11 +136,6 @@ export namespace TouchVerdicts {
   /*
    * The verdict that an effector stays within a limit of its place on a region
    * at every given instant.
-   * Parameter name: The check's name.
-   * Parameter measure: The miss at a film second, metres.
-   * Parameter instants: Film seconds.
-   * Parameter limit: Metres.
-   * Returns: The verdict, with the worst miss and its second.
    */
   export function within(
     name: string,
@@ -194,89 +160,20 @@ export namespace TouchVerdicts {
   }
 
   /*
-   * The deepest the acting forearm enters the colliders of a body, metres
-   * (negative inside), over the 24 Hz grid of a window: the displayed forearm
-   * collider's surface points and its axis against every segment but the acting
-   * arm's own. The collider is read as drawn, so a wrist that lies on the
-   * surface its palm is laid on reads the wrist's own thickness and not a
-   * uniform radius.
-   * Parameter performance: The performance.
-   * Parameter subject: The acting performer.
-   * Parameter body: Their body.
-   * Parameter side: The acting arm.
-   * Parameter other: The body entered and its subject (the performer's own, or a
-   * partner's).
-   * Parameter start: Film seconds.
-   * Parameter end: Film seconds.
-   * Returns: The least gap, metres, and its second.
+   * Compiler collision verdict across the touch window.
    */
-  export function entry(
-    performance: IAutoMovieMotionHumanPerformance.IView,
-    subject: string,
-    body: IAutoMovieMotionHumanBody,
-    side: AutoMovieHumanSide,
-    other: IEntryOther,
-    start: number,
-    end: number,
-  ): IEntryBest {
-    function own(bone: AutoMovieHumanoidBone): boolean {
-      return (
-        other.subject === subject &&
-        bone.startsWith(side) &&
-        !bone.endsWith("UpperLeg") &&
-        !bone.endsWith("LowerLeg") &&
-        !bone.endsWith("Foot") &&
-        !bone.endsWith("Toes") &&
-        bone !== `${side}Shoulder`
-      );
-    }
-    const armOf: ReturnType<typeof performance.bones> =
-      performance.bones(subject);
-    const othersOf: ReturnType<typeof performance.bones> = performance.bones(
-      other.subject,
-    );
-    const lowerArm: number = AutoMovieCoreBoneIndex[`${side}LowerArm`];
-    const hand: number = AutoMovieCoreBoneIndex[`${side}Hand`];
-    const toSegment: ReturnType<typeof prepareHumanCollidersDistanceToSegment> =
-      prepareHumanCollidersDistanceToSegment(other.body);
-    const toPoint: ReturnType<typeof prepareHumanCollidersDistance> =
-      prepareHumanCollidersDistance(other.body);
-    const placement: ReturnType<typeof prepareHumanColliderPlacement> =
-      prepareHumanColliderPlacement(body);
-    let best: IEntryBest = { gap: Infinity, time: start };
-    for (let t: number = start; t <= end + 1e-9; t += 1 / 24) {
-      const arm = armOf(t);
-      const a: IAutoMovieVector3 = arm[lowerArm]!.worldPosition;
-      const b: IAutoMovieVector3 = arm[hand]!.worldPosition;
-      // The other body's bones, the acting arm's own left out.
-      const bones: (IAutoMovieResolvedBone | undefined)[] = othersOf(t).map(
-        (posed: IAutoMovieResolvedBone | undefined) =>
-          posed !== undefined && own(posed.bone) ? undefined : posed,
-      );
-      let d: number = toSegment(bones)(a, b).distance;
-      const distance: ReturnType<typeof toPoint> = toPoint(bones);
-      for (const segment of placement(arm))
-        if (segment.bone === `${side}LowerArm`)
-          for (const shape of segment.shapes)
-            for (const local of skin(shape)) {
-              const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
-                segment.pose.position,
-                AutoMovieCoreQuaternion.rotateVector(
-                  segment.pose.rotation,
-                  AutoMovieCoreVector3.add(
-                    shape.transform.position,
-                    AutoMovieCoreQuaternion.rotateVector(
-                      shape.transform.rotation,
-                      local,
-                    ),
-                  ),
-                ),
-              );
-              d = Math.min(d, distance(point).distance);
-            }
-      if (d < best.gap) best = { gap: d, time: t };
-    }
-    return best;
+  export function clearance(
+    motion: IAutoMovieCompilerMotion,
+    reader: IAutoMoviePerformanceReader,
+    name: string,
+    interval: IAutoMovieMotionInterval,
+  ): IMotionCaptureCase.IVerdict {
+    const audit = motion.humanVerdicts(reader, { numerator: 24, denominator: 1 }, interval);
+    return {
+      name,
+      passed: audit.success && audit.value.clean,
+      detail: JSON.stringify(audit.success ? audit.value : audit.errors),
+    };
   }
 
   /*
@@ -284,11 +181,6 @@ export namespace TouchVerdicts {
    * minima of its miss on a 96 Hz grid that lie within a limit. The window's
    * first sample is where the effector already lies, not a coming down, and is
    * not counted.
-   * Parameter measure: The miss at a film second, metres.
-   * Parameter start: Film seconds.
-   * Parameter end: Film seconds.
-   * Parameter limit: Metres.
-   * Returns: The count.
    */
   export function touches(
     measure: (t: number) => number,
@@ -311,150 +203,47 @@ export namespace TouchVerdicts {
   }
 
   /*
-   * The drawn performer.
-   * Parameter performance: The performance.
-   * Parameter subject: The performer.
-   * Parameter man: The polygon man.
-   * Parameter color: The colour; clay when absent.
-   * Returns: The figure.
-   */
-  export function figure(
-    performance: Pick<IAutoMovieMotionHumanPerformance.IView, "pose">,
-    subject: string,
-    man: Pick<humanPolygonMan.IPolygonMan, "body">,
-    color?: number,
-  ): IMotionCaptureCase.IPerformer {
-    return {
-      id: subject,
-      body: man.body,
-      pose: performance.pose(subject),
-      ...(color === undefined ? {} : { color }),
-    };
-  }
-
-  /*
-   * The film second of an event of a performer's first action.
-   * Parameter performance: The performance.
-   * Parameter subject: The performer.
-   * Parameter name: The event.
-   * Parameter index: Which action of the performer; the first when absent.
-   * Returns: Film seconds.
+   * The film second of a named event on a performer's track.
    */
   export function event(
-    performance: IEventPerformance,
+    reader: IAutoMoviePerformanceReader,
     subject: string,
     name: string,
-    index: number = 0,
+    action?: string,
   ): number {
-    const segment = performance.segments(subject)[index]!;
-    const found = segment.motion.events.find((e) => e.name === name);
-    if (found === undefined)
-      throw new Error(`The action ${segment.name} has no event ${name}`);
-    return segment.offset + found.time;
+    return FamilyCaseKit.event(reader, name, subject, action);
   }
 
   /*
    * The whole performance at a fixed step, with named instants in their order.
-   * Parameter end: Seconds.
-   * Parameter step: Seconds.
-   * Parameter named: Instants with their captions.
-   * Returns: The drawn instants.
    */
   export function times(
-    end: number,
+    interval: IAutoMovieMotionInterval,
     step: number,
     named: [number, string][],
   ): IMotionCaptureCase.ITime[] {
-    const out: IMotionCaptureCase.ITime[] = named.map(([time, label]) => ({
-      time,
-      label,
-    }));
-    const count: number = Math.ceil(end / step - 1e-9);
-    for (let i: number = 0; i <= count; i++) {
-      const time: number = Math.min(end, i * step);
-      if (out.every((item) => Math.abs(item.time - time) > step / 4))
-        out.push({ time, label: `${time.toFixed(2)} s` });
-    }
-    return out.sort((a, b) => a.time - b.time);
+    return captureTimes(interval, step, named);
   }
 }
 
-/*
- * The part of a segment its events are read from.
- */
-interface IEventSegment {
-  /*
-   * Its name, for a refusal.
-   */
-  name: IAutoMovieMotionHumanSegment["name"];
-
-  /*
-   * Film seconds it starts.
-   */
-  offset: IAutoMovieMotionHumanSegment["offset"];
-
-  /*
-   * Its prepared motion's events and end.
-   */
-  motion: Pick<IAutoMovieMotionHumanSegment["motion"], "events" | "end">;
-}
-/*
- * A performance's segments, all an event reader reads.
- */
-interface IEventPerformance {
-  /*
-   * A subject's segments in order.
-   */
-  segments(subject: string): readonly IEventSegment[];
-}
-
-/*
- * The record of `IEntryBest`'s site.
- */
-type IEntryBest = { gap: number; time: number };
-
-/*
- * The record of `IEntryOther`'s site.
- */
-type IEntryOther = { subject: string; body: IAutoMovieMotionHumanBody };
-
-/*
- * The record of `IPlaceResult`'s site.
- */
-type IPlaceResult = { point: IAutoMovieVector3; normal: IAutoMovieVector3 };
-
-/*
- * Surface points of a collider shape in its own frame: a hull's vertices, a
- * box's corners, and the six axis ends of a sphere or of each end and the
- * middle of a capsule.
- */
-function skin(shape: IAutoMoviePhysicalShape): IAutoMovieVector3[] {
-  if (shape.kind === "hull") return shape.points;
-  if (shape.kind === "box") {
-    const h: IAutoMovieVector3 = shape.halfExtents;
-    return [-1, 1].flatMap((x: number): IAutoMovieVector3[] =>
-      [-1, 1].flatMap((y: number): IAutoMovieVector3[] =>
-        [-1, 1].map(
-          (z: number): IAutoMovieVector3 => ({
-            x: x * h.x,
-            y: y * h.y,
-            z: z * h.z,
-          }),
-        ),
-      ),
+function readFrame(
+  reader: IAutoMoviePerformanceReader,
+  request: IAutoMoviePerformanceReader.IFrameRequest,
+  filmSecond: number,
+): IAutoMoviePerformanceReader.IFrame {
+  const sample = requireValue(reader.read({ filmSecond }));
+  const actor = sample.performers.find((row) => row.id === request.performer);
+  const frame = actor?.frames.find(
+    (row) =>
+      row.type === request.type &&
+      row.path.length === request.path.length &&
+      row.path.every((segment, index) => segment === request.path[index]),
+  );
+  if (frame === undefined)
+    throw new Error(
+      `Missing retained ${request.type} frame ${request.path.join(".")} for ${request.performer} at ${filmSecond} s.`,
     );
-  }
-  const r: number = shape.radius;
-  const half: number = shape.kind === "capsule" ? shape.halfLength : 0;
-  const rings: number[] = half === 0 ? [0] : [-half, 0, half];
-  return [
-    { x: 0, y: half + r, z: 0 },
-    { x: 0, y: -half - r, z: 0 },
-    ...rings.flatMap((y: number): IAutoMovieVector3[] => [
-      { x: r, y, z: 0 },
-      { x: -r, y, z: 0 },
-      { x: 0, y, z: r },
-      { x: 0, y, z: -r },
-    ]),
-  ];
+  return frame;
 }
+
+type IPlaceResult = { point: IAutoMovieVector3; normal: IAutoMovieVector3 };

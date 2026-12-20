@@ -8,7 +8,7 @@
  *   thumb skin (strictly past the MCP joint, excluding the thenar mass rooted
  *   inside the hand) stays outside the hand skin by at least `clearanceMm`.
  * - Each candidate point is tested via stationary-foot surface projection
- *   (`AutoMovieCoreSolidFoot.of`) converged to tangential tolerance
+ *   (`AutoMovieGeometrySolidFoot.of`) converged to tangential tolerance
  *   `footToleranceMm`, with outward surface normal oriented away from the
  *   nearest sampled hand ring centroid.
  *

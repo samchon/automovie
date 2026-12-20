@@ -114,7 +114,7 @@ export namespace IAutoMovieSecondaryChain {
 
     /**
      * The spacing of the knots the anchor's acceleration is read at, seconds;
-     * positive. `AutoMovieCoreMotionSecondary.STEP` when absent.
+     * positive. `AutoMovieKinematicsSecondary.STEP` when absent.
      *
      * @exclusiveMinimum 0
      */

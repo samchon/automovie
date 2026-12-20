@@ -1,3 +1,5 @@
+import { productionSchedule } from "../production-scheduling/productionSchedule";
+import { createTestProduction } from "../test/engine/createTestProduction";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { describe, test } from "vitest";
@@ -136,9 +138,12 @@ describe("renderDrawnVideo", (): void => {
   test("draws the same whole-frame opening that its delivered cut records", async (): Promise<void> => {
     const fps: number = 24000 / 1001;
     for (const played of [9 / fps, 9009 / 24000]) {
-      const runtime: number = played + 7 / fps;
+      const schedule = productionSchedule(createTestProduction([
+        { shot: "a", duration: played }, { shot: "b", duration: 7 / fps },
+      ], { numerator: 24000, denominator: 1001 }));
+      const runtime: number = schedule.terminal;
       const { props, events }: IHost = host({
-        ...SUBJECT, fps, durationSeconds: runtime,
+        ...SUBJECT, fps, durationSeconds: runtime, schedule,
         cut: {
           runtime,
           entries: [
@@ -151,9 +156,9 @@ describe("renderDrawnVideo", (): void => {
       assert.equal(result.frames.length, 16);
       assert.deepEqual(result.cut?.[0]?.liveFrames, [0, 9]);
       assert.deepEqual(result.cut?.[1]?.liveFrames, [9, 16]);
-      assert.equal(result.frames[8]!.seconds, 8 / fps);
+      assert.equal(result.frames[8]!.seconds, 8008 / 24000);
       assert.equal(result.frames[9]!.seconds, played);
-      assert.equal(result.frames[10]!.seconds, 10 / fps);
+      assert.equal(result.frames[10]!.seconds, 10010 / 24000);
       assert.ok(events.includes("frame " + played + " beauty delivery undefined beauty"));
     }
   });
@@ -661,6 +666,9 @@ describe("renderDrawnVideo", (): void => {
     const cut: IAutoMovieCaptureSubject = {
       ...SUBJECT,
       durationSeconds: 1,
+      schedule: productionSchedule(createTestProduction([
+        { shot: "a", duration: 0.5 }, { shot: "b", duration: 0.5 },
+      ], 4)),
       cut: {
         runtime: 1,
         entries: [

@@ -1,49 +1,41 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStageTrailHandspike } from "../../models/props/equipment/AutoMovieArchetypeStageTrailHandspike";
-import { combine } from "../model-laws/combine";
 import { FIELD_IMPLEMENTS_HANDSPIKE } from "./FIELD_IMPLEMENTS_HANDSPIKE";
 import type { IStageImplementRod } from "./IStageImplementRod";
 import { declareStageFieldImplement } from "./declareStageFieldImplement";
 
 /** A hickory lever, its two tapers drawn as rods of their mean diameters. */
 export function declareStageTrailHandspike(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeStageTrailHandspike.Dimension,
-    object
-  >,
-  id: string | undefined,
+  params: AutoMovieArchetypeStageTrailHandspike.IParams,
+  draw: IAutoMovieModelDraw<LongImplementDrawDimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStageTrailHandspike.Affordance,
-  AutoMovieArchetypeStageTrailHandspike.Dimension
+  LongImplementDrawDimension
 > {
-  const values = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeStageTrailHandspike.Dimension, number>
-  >;
-  const { mass } = values;
+  const length = { dimension: "length" } as const;
+  const mass = { dimension: "mass" } as const;
   const { conical, lower, largest, upper } = FIELD_IMPLEMENTS_HANDSPIKE;
   const lever: IStageImplementRod = {
     id: "lever",
     color: "#b98d5b",
-    radius: combine([0.25, largest], [0.25, upper]),
-    height: AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor: 1, powers: { length: 1 } }, { factor: -conical }] },
-      values,
-    ),
+    radius: (largest + upper) / 4,
+    height: { operator: "-", left: length, right: conical },
   };
   return declareStageFieldImplement({
-    id,
+    id: params.id,
+    location: params.location,
     name: "trailHandspike",
-    dimensions,
+    draw,
     rods: [
       {
         id: "foot",
         color: "#b98d5b",
-        radius: combine([0.25, lower], [0.25, largest]),
+        radius: (lower + largest) / 4,
         height: conical,
       },
       lever,

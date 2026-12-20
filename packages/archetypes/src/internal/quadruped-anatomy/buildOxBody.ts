@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { OX_BODY_CONSTRUCTION } from "./OX_BODY_CONSTRUCTION";
 import { OX_BODY_MEASURES } from "./OX_BODY_MEASURES";
-import { OX_LIMB_SEGMENTS } from "./OX_LIMB_SEGMENTS";
+import type { IOxLimbSegments } from "./IOxLimbSegments";
 import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
 
 /**
@@ -12,18 +12,9 @@ import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
  * face, ear, horn and tail means stay together in MEASURES. The survey supplies
  * no limb lengths, neck dimensions, joint directions or live mass.
  *
- * The separate FH adult-female digital column in Hakim et al. 2019, Table 2
- * (https://doi.org/10.29244/jipthp.7.2.47-56), supplies provisional limb and
- * cervical control proportions. These are live surface landmarks: even its
- * femur row runs from tuber ilium to tuber femoris, not an osteometric femur.
- * Their normalization by the FH withers mean is a construction transfer to an
- * ox, not measured Kathani anatomy or a paired individual scaling law. All
- * other directions and radii are the construction estimates of
- * `OX_BODY_CONSTRUCTION`.
+ * The caller supplies the control distances directly in metres.
  */
-export function buildOxBody(): AutoMovieArchetypeQuadrupedBody.IBody {
-  const transfer: number = OX_BODY_MEASURES.withers / OX_LIMB_SEGMENTS.withers;
-  const carried = (length: number): number => length * transfer;
+export function buildOxBody(rig: IOxLimbSegments): AutoMovieArchetypeQuadrupedBody.IBody {
   const distal: number =
     OX_BODY_CONSTRUCTION.distalLength * OX_BODY_MEASURES.withers;
   return buildQuadrupedBodyProfile({
@@ -31,22 +22,22 @@ export function buildOxBody(): AutoMovieArchetypeQuadrupedBody.IBody {
       withers: OX_BODY_MEASURES.withers,
       girth: OX_BODY_MEASURES.girth,
       body: OX_BODY_MEASURES.body,
-      neck: carried(OX_LIMB_SEGMENTS.neck),
+      neck: rig.neck,
       neckRadius: OX_BODY_MEASURES.headWidth * OX_BODY_CONSTRUCTION.neckRadius,
       head: OX_BODY_MEASURES.head,
       headDiameter: OX_BODY_MEASURES.headWidth,
       tail: OX_BODY_MEASURES.tail,
     },
     fore: [
-      carried(OX_LIMB_SEGMENTS.fore[0]),
-      carried(OX_LIMB_SEGMENTS.fore[1]),
-      carried(OX_LIMB_SEGMENTS.fore[2]),
+      rig.fore[0],
+      rig.fore[1],
+      rig.fore[2],
       distal,
     ],
     hind: [
-      carried(OX_LIMB_SEGMENTS.hind[0]),
-      carried(OX_LIMB_SEGMENTS.hind[1]),
-      carried(OX_LIMB_SEGMENTS.hind[2]),
+      rig.hind[0],
+      rig.hind[1],
+      rig.hind[2],
       distal,
     ],
     construction: OX_BODY_CONSTRUCTION,

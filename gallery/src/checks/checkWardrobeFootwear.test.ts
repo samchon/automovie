@@ -1,6 +1,5 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
-import type { IAutoMovieRigidTransform } from "@automovie/interface";
-import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
+import type { IAutoMoviePerformanceReader } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -41,21 +40,23 @@ describe("checkWardrobeFootwear", () => {
     const { performance } = played;
     const worn: checkWardrobeFootwear.IWorn = checkWardrobeFootwear.measure(played);
     // The same take with the shoe drawn 3 cm lower once it is on the foot.
-    const dropped: AutoMovieMotionHumanPerformance = Object.create(performance, {
-      prop: {
-        value: (subject: string) => {
-          const frame = performance.prop(subject);
-          if (subject !== "shoe") return frame;
-          return (time: number): IAutoMovieRigidTransform => {
-            const read = frame(time);
-            const drop: number = time > worn.from ? 0.03 : 0;
-            return { ...read, position: { ...read.position, y: read.position.y - drop } };
-          };
-        },
+    const dropped: IAutoMoviePerformanceReader = {
+      ...performance,
+      prop(subject, instant, site) {
+        const result = performance.prop(subject, instant, site);
+        if (subject !== "shoe" || !result.success) return result;
+        const drop: number = instant.filmSecond > worn.from ? 0.03 : 0;
+        return {
+          ...result,
+          value: {
+            ...result.value,
+            position: { ...result.value.position, y: result.value.position.y - drop },
+          },
+        };
       },
-    });
+    };
     const moved = checkWardrobeFootwear.measure({ ...played, performance: dropped });
-    assert.ok(moved.shift > AutoMovieCoreFilmTolerance.SITE);
+    assert.ok(moved.shift > AutoMovieGeometryFilmToleranceOperations.FILM_SITE);
     assert.ok(moved.lowest < worn.lowest - 0.02);
     assert.throws(() => checkWardrobeFootwear.READERS[0]!.read({ ...played, performance: dropped }), /shifts|sinks/);
   }, 600_000);

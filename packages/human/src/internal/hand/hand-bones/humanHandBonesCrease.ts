@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreSolidVector,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieGeometrySolidVector, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { HUMAN_ARM_BONES_STYLION_WRIST } from "../../arm/arm-bones/HUMAN_ARM_BONES_STYLION_WRIST";
@@ -21,14 +18,14 @@ export function humanHandBonesCrease(
   const after: number =
     palm -
     HUMAN_ARM_BONES_STYLION_WRIST * scale -
-    AutoMovieCoreSolidVector.norm(
-      AutoMovieCoreSolidVector.sub(mcp, wrist),
+    AutoMovieGeometrySolidVector.norm(
+      AutoMovieGeometrySolidVector.sub(mcp, wrist),
     );
-  return AutoMovieCoreSolidVector.add(
+  return AutoMovieGeometrySolidVector.add(
     mcp,
-    AutoMovieCoreSolidVector.scale(
-      AutoMovieCoreVector3.normalizeTuple(
-        AutoMovieCoreSolidVector.sub(pip, mcp),
+    AutoMovieGeometrySolidVector.scale(
+      AutoMovieGeometryVector3.normalizeTuple(
+        AutoMovieGeometrySolidVector.sub(pip, mcp),
       ),
       after,
     ),

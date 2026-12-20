@@ -1,19 +1,16 @@
+import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeBollard } from "../../models/architecture/structure/AutoMovieArchetypeBollard";
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { declareBollard } from "./declareBollard";
 import { drawStreetFixture } from "./drawStreetFixture";
 
-/** Draw and compile a steel pipe bollard. */
+/** Declare a steel pipe bollard. */
 export function createBollardArchetype(
-  params: AutoMovieArchetypeBollard.IParams = {},
+  params: AutoMovieArchetypeBollard.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBollard.Affordance,
-  AutoMovieArchetypeBollard.Dimension
+  AutoMovieArchetypeStreetFixture.Dimension
 > {
-  const dimensions = drawStreetFixture({ ...params, kind: "bollard" }, seed);
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareBollard(dimensions.value, params.id),
-  );
+  return declareBollard(drawStreetFixture({ ...params, kind: "bollard" }, seed), params);
 }

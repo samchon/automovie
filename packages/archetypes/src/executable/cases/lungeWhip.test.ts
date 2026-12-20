@@ -1,19 +1,36 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { AutoMovieArchetypeLungeWhip } from "../../models/animals/equine/AutoMovieArchetypeLungeWhip";
-import { AutoMovieArchetypeFrame } from "../../models/core/AutoMovieArchetypeFrame";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
-import { readArchetypeDirection } from "./internal/readArchetypeDirection";
-import { spanArchetypeParts } from "./internal/spanArchetypeParts";
+
+const compiler = new AutoMovieCompiler();
+afterAll(() => compiler.close());
+
+function build() {
+  return requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeLungeWhip.create({
+    location: { file: "src/executable/cases/lungeWhip.test.ts", line: 12, column: 56 },
+  })));
+}
 
 describe("a lunge whip", (): void => {
-  const whip = requireArchetypeFixture(AutoMovieArchetypeLungeWhip.create());
-  const span = (part: string, along: "x" | "y" | "z") =>
-    spanArchetypeParts(whip, [part], readArchetypeDirection(whip, along));
+  const whip = build();
+  const reader = requireArchetypeFixture(
+    compiler.model.prepare(whip, { tables: ["extent", "direction"], sites: ["grip"] }),
+  );
+  function span(part: string, axis: "x" | "y" | "z") {
+    const { min, max } = requireArchetypeFixture(reader.read({
+      type: "extent", state: {}, parts: [part], along: { x: 0, y: 0, z: 0, [axis]: 1 },
+    }));
+    return [min, max] as const;
+  }
+  const axis = (axis: "x" | "y") => requireArchetypeFixture(
+    reader.read({ type: "direction", state: {}, from: { site: "grip", axis } }),
+  ).unit;
 
   test("grips the handle's surface at its middle, the line up the shaft and the hand in front", (): void => {
-    const grip = whip.affordance("grip");
+    const grip = whip.model.affordances.find(({ id }) => id === "grip")!;
     const [low, high] = span("handle", "y");
     const front: number = span("handle", "z")[1];
     assert.equal(grip.kind, "handle");
@@ -22,10 +39,10 @@ describe("a lunge whip", (): void => {
     assert.ok(Math.abs(grip.frame.translation.y - high / 2) <= 1e-12);
     assert.ok(Math.abs(grip.frame.translation.z - front) <= 1e-12);
     assert.ok(
-      Math.abs(AutoMovieArchetypeFrame.axis(grip.frame, "x").y - 1) <= 1e-12,
+      Math.abs(axis("x").y - 1) <= 1e-12,
     );
     assert.ok(
-      Math.abs(AutoMovieArchetypeFrame.axis(grip.frame, "y").z + 1) <= 1e-12,
+      Math.abs(axis("y").z + 1) <= 1e-12,
     );
   });
 
@@ -34,8 +51,8 @@ describe("a lunge whip", (): void => {
   });
 
   test("builds the same whip every time", (): void => {
-    const again = requireArchetypeFixture(AutoMovieArchetypeLungeWhip.create());
-    assert.deepEqual(again.parts, whip.parts);
-    assert.deepEqual(again.affordances, whip.affordances);
+    const again = build();
+    assert.deepEqual(again.model.parts, whip.model.parts);
+    assert.deepEqual(again.model.affordances, whip.model.affordances);
   });
 });

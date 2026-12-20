@@ -1,7 +1,7 @@
 import {
-  AutoMovieCoreViewCurves,
-  AutoMovieCoreViewLoft,
-} from "@automovie/core";
+  AutoMovieGeometryViewCurves,
+  AutoMovieGeometryViewLoft,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanEar,
@@ -82,7 +82,7 @@ export function humanHeadCanonicalPrepare(
     );
   const base: IAutoMovieViewPart = mass(plan.cranialTapePower);
   const curves: IAutoMovieViewCurves.IResult =
-    AutoMovieCoreViewCurves.create(base);
+    AutoMovieGeometryViewCurves.create(base);
   const baseMilliseconds: number = performance.now() - attachmentStart;
   let completed: IAutoMovieHumanHeadCanonical.IOutput | undefined;
   let attempt: IAutoMovieHumanHeadCanonical.IClosureAttempt = Object.freeze({
@@ -223,7 +223,7 @@ export function humanHeadCanonicalPrepare(
       const part: IAutoMovieViewPart = lowerSource(placement);
       const value: IAutoMovieHumanNeckConstruction.IOutput = {
         part,
-        loft: AutoMovieCoreViewLoft.create(part),
+        loft: AutoMovieGeometryViewLoft.create(part),
       };
       lower = { placement, value };
       return value;

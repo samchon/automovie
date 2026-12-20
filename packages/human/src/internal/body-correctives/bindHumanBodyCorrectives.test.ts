@@ -1,4 +1,4 @@
-import { AutoMovieCoreSkinning } from "@automovie/core";
+import { AutoMovieGeometrySkinning } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieSkinJoint,
@@ -255,8 +255,8 @@ function rig(
     indices: TEMPLATE.indices,
     skin: { joints: palette, influences: 8, boneIndices, weights, correctives },
   };
-  const place: ReturnType<typeof AutoMovieCoreSkinning.prepareSkinMeshInto> =
-    AutoMovieCoreSkinning.prepareSkinMeshInto(mesh, rest, helpers);
+  const place: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> =
+    AutoMovieGeometrySkinning.prepareSkinMeshInto(mesh, rest, helpers);
   return (posed: readonly IAutoMovieResolvedBone[]): Float64Array =>
     place(posed, new Float64Array(surface.length));
 }

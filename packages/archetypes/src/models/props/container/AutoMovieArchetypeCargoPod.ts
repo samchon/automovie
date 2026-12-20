@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createCargoPodArchetype } from "../../../internal/container-geometry/createCargoPodArchetype";
 import type { AutoMovieArchetypeScenicContainer } from "./AutoMovieArchetypeScenicContainer";
 
@@ -15,14 +15,13 @@ export namespace AutoMovieArchetypeCargoPod {
    *
    * @param params Optional scene ID and finite width, depth, height and mass in
    *   their bands. The default ID is `scenicContainer`.
-   * @param seed Numeric seed for omitted values. Seedless outer sizes are 0.91
-   *   by 0.60 by 0.56 metres in X/Z/Y order.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Explicit seed for any sourced ranges.
+   * @returns The model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeCargoPod.IParams | undefined = undefined,
+    params: AutoMovieArchetypeCargoPod.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeCargoPod.Affordance,
     AutoMovieArchetypeCargoPod.Dimension
   > {
@@ -41,6 +40,6 @@ export namespace AutoMovieArchetypeCargoPod {
   /** Optional scene ID and measurements admitted by the cargo-pod bands. */
   export type IParams = Pick<
     AutoMovieArchetypeScenicContainer.IParams,
-    "id" | "width" | "depth" | "height" | "mass"
+    "location" | "id" | "width" | "depth" | "height" | "mass"
   >;
 }

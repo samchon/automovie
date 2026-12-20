@@ -2,6 +2,7 @@ import type { IAutoMovieColor } from "../color/IAutoMovieColor";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieHeightRule } from "../geometry/surface/IAutoMovieHeightRule";
 import type { AutoMovieAcousticMaterial } from "../material/AutoMovieAcousticMaterial";
+import type { AutoMovieModelMaterial } from "../model/declaration/AutoMovieModelMaterial";
 import type { AutoMovieSurfaceKind } from "./AutoMovieSurfaceKind";
 
 /**
@@ -106,6 +107,9 @@ export interface IAutoMovieSurface {
    * plays it as `"soft"`, a damped thud.
    */
   acoustic?: AutoMovieAcousticMaterial;
+
+  /** Physical finish, independent of the sound class. Unknown when omitted. */
+  material?: AutoMovieModelMaterial;
 
   /**
    * Inclusive shot-local second at which this patch becomes eligible for a

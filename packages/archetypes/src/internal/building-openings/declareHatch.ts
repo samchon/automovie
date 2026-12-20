@@ -1,12 +1,10 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHatch } from "../../models/architecture/building/AutoMovieArchetypeHatch";
-import { HALF } from "../model-laws/HALF";
 import { HATCH_DATA_HATCH } from "./HATCH_DATA_HATCH";
 
 /**
@@ -14,34 +12,17 @@ import { HATCH_DATA_HATCH } from "./HATCH_DATA_HATCH";
  * tops, hinged along the outer edge of the `-Z` wall.
  */
 export function declareHatch(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeHatch.Dimension,
-    object
-  >,
-  id: string | undefined,
+  params: AutoMovieArchetypeHatch.IParams,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeHatch.Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeHatch.Affordance,
   AutoMovieArchetypeHatch.Dimension
 > {
+  const { id = "hatch", location } = params;
   const { width, length, curb, wall, cover, swing } = HATCH_DATA_HATCH;
-  /** A side of the opening with a wall at each end. */
-  const walled = (side: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      {
-        terms: [
-          { factor: 1, powers: { side: 1 } },
-          { factor: 2, powers: { wall: 1 } },
-        ],
-      },
-      { side, wall },
-    );
-  const outer: number = walled(length);
-  const halfWidth: number = AutoMovieCoreModelCompiler.derive(HALF, {
-    a: width,
-  });
-  const halfLength: number = AutoMovieCoreModelCompiler.derive(HALF, {
-    a: length,
-  });
+  const outer: number = length + 2 * wall;
+  const halfWidth: number = width / 2;
+  const halfLength: number = length / 2;
   const plate = (
     name: string,
     x: number,
@@ -53,15 +34,17 @@ export function declareHatch(
     shape: { type: "box", width: x, height: y, depth: z },
   });
   return {
+    type: "model",
     id,
+    location,
     name: "roof hatch",
-    dimensions,
+    draw,
     parts: [
       plate("curb-ladder", outer, curb, wall),
       plate("curb-hinge", outer, curb, wall),
       plate("curb-left", wall, curb, width),
       plate("curb-right", wall, curb, width),
-      plate("cover", outer, cover, walled(width)),
+      plate("cover", outer, cover, width + 2 * wall),
     ],
     connections: [
       {
@@ -123,6 +106,6 @@ export function declareHatch(
         height: width,
       },
     ],
-    physics: { mass: dimensions.values.mass!, material: "steel" },
+    physics: { mass: { dimension: "mass" }, material: "steel" },
   };
 }

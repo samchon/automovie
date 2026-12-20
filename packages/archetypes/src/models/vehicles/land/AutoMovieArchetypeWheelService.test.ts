@@ -4,34 +4,45 @@ import { describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { stationerySite } from "../../../internal/test/archetypes/prepareStationery";
 import { AutoMovieArchetypeWheelService } from "./AutoMovieArchetypeWheelService";
 
-function axis(
-  frame: Parameters<typeof AutoMovieArchetypeFrame.axis>[0],
-  name: "x" | "y" | "z",
-): { x: number; y: number; z: number } {
-  return AutoMovieArchetypeFrame.axis(frame, name);
+function build(input: IAutoMovieModelDeclaration) {
+  const publication = requireArchetypeFixture(compiler.model.compile(input));
+  const { model } = publication;
+  const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
+    tables: ["direction", "extent", "pose", "state"],
+    sites: model.affordances.map(({ id }) => id),
+  }));
+  return { model, reader };
+}
+
+function axis(part: ReturnType<typeof build>, site: string, axis: "x" | "y" | "z") {
+  return requireArchetypeFixture(part.reader.read({
+    type: "direction", state: {}, from: { site, axis },
+  })).unit;
 }
 
 describe("AutoMovieArchetypeWheelService", (): void => {
   test("builds a hub with a seat, a pilot face and an underside lift point", (): void => {
-    const hub = AutoMovieArchetypeWheelService.createHub();
-    assert.equal(hub.id, "wheelHub");
-    const mount = hub.affordance("mount");
-    const pilot = hub.affordance("fastenerMount");
-    const lift = hub.affordance("liftPoint");
+    const hub = build(AutoMovieArchetypeWheelService.createHub({ location: { file: "src/models/vehicles/land/AutoMovieArchetypeWheelService.test.ts", line: 30, column: 23 },  mass: 5 }));
+    assert.equal(hub.model.id, "wheelHub");
+    const mount = stationerySite(hub.model, "mount");
+    const pilot = stationerySite(hub.model, "fastenerMount");
+    const lift = stationerySite(hub.model, "liftPoint");
     assert.ok(Math.abs(mount.frame.translation.x) <= 1e-9);
     assert.ok(Math.abs(mount.frame.translation.y - 0.32) <= 1e-9);
     assert.ok(pilot.frame.translation.x > mount.frame.translation.x);
     assert.ok(lift.frame.translation.y < mount.frame.translation.y);
-    assert.ok(vclose(axis(mount.frame, "y"), { x: 1, y: 0, z: 0 }, 1e-9));
-    assert.ok(vclose(axis(pilot.frame, "y"), { x: 1, y: 0, z: 0 }, 1e-9));
-    assert.ok(vclose(axis(lift.frame, "y"), { x: 0, y: -1, z: 0 }, 1e-9));
+    assert.ok(vclose(axis(hub, "mount", "y"), { x: 1, y: 0, z: 0 }, 1e-9));
+    assert.ok(vclose(axis(hub, "fastenerMount", "y"), { x: 1, y: 0, z: 0 }, 1e-9));
+    assert.ok(vclose(axis(hub, "liftPoint", "y"), { x: 0, y: -1, z: 0 }, 1e-9));
     // The pilot runs out of the flange's face on the axle to the fastener mount.
-    const flange = archetypeExtent(hub, "x", ["flange"]);
-    const along = archetypeExtent(hub, "x", ["pilot"]);
-    const height = archetypeExtent(hub, "y", ["pilot"]);
+    const flange = archetypeExtent(hub.reader, "x", ["flange"]);
+    const along = archetypeExtent(hub.reader, "x", ["pilot"]);
+    const height = archetypeExtent(hub.reader, "y", ["pilot"]);
     assert.ok(Math.abs(along.low - flange.high) <= 1e-9, `${along.low} against ${flange.high}`);
     assert.ok(Math.abs((height.low + height.high) / 2 - mount.frame.translation.y) <= 1e-9);
     assert.ok(Math.abs(pilot.frame.translation.x - along.high) <= 1e-9);
@@ -39,37 +50,37 @@ describe("AutoMovieArchetypeWheelService", (): void => {
   });
 
   test("builds a wheel resting on the floor with mirrored outward grips and a hub seat", (): void => {
-    const wheel = AutoMovieArchetypeWheelService.createWheel();
-    const hub = AutoMovieArchetypeWheelService.createHub();
-    assert.equal(wheel.id, "serviceWheel");
-    const extent = archetypeExtent(wheel, "y");
+    const wheel = build(AutoMovieArchetypeWheelService.createWheel({ location: { file: "src/models/vehicles/land/AutoMovieArchetypeWheelService.test.ts", line: 53, column: 25 },  mass: 18 }));
+    const hub = build(AutoMovieArchetypeWheelService.createHub({ location: { file: "src/models/vehicles/land/AutoMovieArchetypeWheelService.test.ts", line: 54, column: 23 },  mass: 5 }));
+    assert.equal(wheel.model.id, "serviceWheel");
+    const extent = archetypeExtent(wheel.reader, "y");
     assert.ok(Math.abs(extent.low) <= 1e-9, `floor ${extent.low}`);
-    const mount = wheel.affordance("mount");
+    const mount = stationerySite(wheel.model, "mount");
     assert.ok(
       vclose(
         mount.frame.translation,
-        hub.affordance("mount").frame.translation,
+        stationerySite(hub.model, "mount").frame.translation,
         1e-9,
       ),
     );
-    assert.ok(vclose(axis(mount.frame, "y"), { x: 1, y: 0, z: 0 }, 1e-9));
-    const left = wheel.affordance("gripLeft");
-    const right = wheel.affordance("gripRight");
+    assert.ok(vclose(axis(wheel, "mount", "y"), { x: 1, y: 0, z: 0 }, 1e-9));
+    const left = stationerySite(wheel.model, "gripLeft");
+    const right = stationerySite(wheel.model, "gripRight");
     assert.ok(Math.abs(left.frame.translation.z + right.frame.translation.z) <= 1e-9);
     assert.ok(left.frame.translation.z > 0);
-    assert.ok(vclose(axis(left.frame, "y"), { x: 0, y: 0, z: 1 }, 1e-9));
-    assert.ok(vclose(axis(right.frame, "y"), { x: 0, y: 0, z: -1 }, 1e-9));
+    assert.ok(vclose(axis(wheel, "gripLeft", "y"), { x: 0, y: 0, z: 1 }, 1e-9));
+    assert.ok(vclose(axis(wheel, "gripRight", "y"), { x: 0, y: 0, z: -1 }, 1e-9));
   });
 
   test("turns a fastener's head and carried drive together about the axle", (): void => {
-    const fastener = AutoMovieArchetypeWheelService.createFastener();
-    const mount = fastener.affordance("mount");
-    const drive = fastener.affordance("drive");
+    const fastener = build(AutoMovieArchetypeWheelService.createFastener({ location: { file: "src/models/vehicles/land/AutoMovieArchetypeWheelService.test.ts", line: 76, column: 28 },  mass: 0.24 }));
+    const mount = stationerySite(fastener.model, "mount");
+    const drive = stationerySite(fastener.model, "drive");
     assert.ok(vclose(mount.frame.translation, { x: 0, y: 0, z: 0 }, 1e-9));
     assert.ok(drive.frame.translation.x > mount.frame.translation.x);
-    assert.equal(fastener.travel("turn").success, true);
-    const turned = requireArchetypeFixture(fastener.articulate({ turn: 90 }));
-    const after = turned.affordance("drive");
+    assert.equal(fastener.reader.read({ type: "state", state: {} }).success, true);
+    const turned = requireArchetypeFixture(fastener.reader.read({ type: "pose", state: { turn: [90] } }));
+    const after = stationerySite(turned, "drive");
     assert.ok(after.frame.translation.x > 0);
     assert.ok(
       Math.abs(after.frame.rotation.x - drive.frame.rotation.x) +
@@ -78,45 +89,45 @@ describe("AutoMovieArchetypeWheelService", (): void => {
         Math.abs(after.frame.rotation.w - drive.frame.rotation.w) >
         1e-6,
     );
-    assert.deepEqual(turned.affordance("mount").frame, mount.frame);
+    assert.deepEqual(stationerySite(turned, "mount").frame, mount.frame);
   });
 
   test("builds a socket wrench whose drive matches the fastener's face and grip the bar", (): void => {
-    const wrench = AutoMovieArchetypeWheelService.createWrench();
-    assert.equal(wrench.id, "lugWrench");
-    const drive = wrench.affordance("drive");
-    const grip = wrench.affordance("grip");
+    const wrench = build(AutoMovieArchetypeWheelService.createWrench({ location: { file: "src/models/vehicles/land/AutoMovieArchetypeWheelService.test.ts", line: 96, column: 26 },  mass: 1.1 }));
+    assert.equal(wrench.model.id, "lugWrench");
+    const drive = stationerySite(wrench.model, "drive");
+    const grip = stationerySite(wrench.model, "grip");
     assert.ok(vclose(drive.frame.translation, { x: 0, y: 0, z: 0 }, 1e-9));
-    assert.ok(vclose(axis(drive.frame, "y"), { x: 1, y: 0, z: 0 }, 1e-9));
-    assert.ok(vclose(axis(grip.frame, "y"), { x: 1, y: 0, z: 0 }, 1e-9));
-    assert.ok(vclose(axis(grip.frame, "x"), { x: 0, y: 1, z: 0 }, 1e-9));
-    assert.ok(Math.abs(grip.aperture! - archetypeExtent(wrench, "z", ["bar"]).size) <= 1e-9);
+    assert.ok(vclose(axis(wrench, "drive", "y"), { x: 1, y: 0, z: 0 }, 1e-9));
+    assert.ok(vclose(axis(wrench, "grip", "y"), { x: 1, y: 0, z: 0 }, 1e-9));
+    assert.ok(vclose(axis(wrench, "grip", "x"), { x: 0, y: 1, z: 0 }, 1e-9));
+    assert.ok(Math.abs(grip.aperture! - archetypeExtent(wrench.reader, "z", ["bar"]).size) <= 1e-9);
     // The bar rises from the extension's end, and the grip lies on the bar.
-    const bar = archetypeExtent(wrench, "x", ["bar"]);
+    const bar = archetypeExtent(wrench.reader, "x", ["bar"]);
     const across: number = (bar.low + bar.high) / 2;
-    assert.ok(Math.abs(across - archetypeExtent(wrench, "x", ["extension"]).high) <= 1e-9);
+    assert.ok(Math.abs(across - archetypeExtent(wrench.reader, "x", ["extension"]).high) <= 1e-9);
     assert.ok(Math.abs(grip.frame.translation.x - across) <= 1e-9);
-    const rise = archetypeExtent(wrench, "y", ["bar"]);
+    const rise = archetypeExtent(wrench.reader, "y", ["bar"]);
     assert.ok(grip.frame.translation.y > rise.low && grip.frame.translation.y < rise.high);
   });
 
   test("lifts a jack saddle from the hub underside through one crank turn", (): void => {
-    const jack = AutoMovieArchetypeWheelService.createJack();
-    const hub = AutoMovieArchetypeWheelService.createHub();
-    const saddle = jack.affordance("saddle");
-    const lift = hub.affordance("liftPoint");
+    const jack = build(AutoMovieArchetypeWheelService.createJack({ location: { file: "src/models/vehicles/land/AutoMovieArchetypeWheelService.test.ts", line: 115, column: 24 },  mass: 4.8 }));
+    const hub = build(AutoMovieArchetypeWheelService.createHub({ location: { file: "src/models/vehicles/land/AutoMovieArchetypeWheelService.test.ts", line: 116, column: 23 },  mass: 5 }));
+    const saddle = stationerySite(jack.model, "saddle");
+    const lift = stationerySite(hub.model, "liftPoint");
     assert.ok(
       Math.abs(saddle.frame.translation.y - lift.frame.translation.y) <= 1e-9,
       `${saddle.frame.translation.y} against ${lift.frame.translation.y}`,
     );
-    const raised = requireArchetypeFixture(jack.articulate({ turn: 360 }));
+    const raised = requireArchetypeFixture(jack.reader.read({ type: "pose", state: { turn: [360] } }));
     assert.ok(
       Math.abs(
-        raised.affordance("saddle").frame.translation.y -
+        stationerySite(raised, "saddle").frame.translation.y -
           saddle.frame.translation.y -
           0.08,
       ) <= 1e-9,
     );
-    assert.ok(!jack.articulate({ turn: 361 }).success);
+    assert.ok(!jack.reader.read({ type: "pose", state: { turn: [361] } }).success);
   });
 });

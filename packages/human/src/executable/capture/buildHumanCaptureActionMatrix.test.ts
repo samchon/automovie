@@ -1,5 +1,6 @@
+import { AutoMovieGeometryArkitChannels } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { AutoMovieCoreArkitChannels } from "@automovie/core";
+
 import type {
   IAutoMovieCaptureInstant,
   IAutoMovieHumanPreparedSkin,
@@ -296,7 +297,7 @@ test("the report returns to the same portrait after a whole-body pose", async ()
 test("expression sweeps retain the original cameras and place partial channels", async (): Promise<void> => {
   const { matrix, instance, prepared, seek }: IActionView = createView("expression-matrix");
   try {
-    const targetsAtFullWeight: Set<string> = new Set(AutoMovieCoreArkitChannels);
+    const targetsAtFullWeight: Set<string> = new Set(AutoMovieGeometryArkitChannels);
     const targets: Set<string> = new Set(targetsAtFullWeight);
     for (const part of prepared.model.parts)
       if (part.geometry.type === "mesh")

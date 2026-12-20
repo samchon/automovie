@@ -1,0 +1,23 @@
+import type { AutoMovieCompilerSide, IAutoMovieCompilerFilm, IAutoMovieEnvironmentCollisionShape,
+  IAutoMovieFilmView, IAutoMoviePerformanceReader, IAutoMovieProductionSoundEvent, IAutoMovieVector3 } from "@automovie/interface";
+
+import type { IBinding } from "../binding/IBinding";
+import type { IFilmResult } from "../binding/IFilmResult";
+import type { frameInputs } from "../camera/frameInputs";
+
+export interface IShotReader {
+  readonly binding: IBinding;
+  readonly inputs: ReturnType<typeof frameInputs>;
+  readonly original: IAutoMoviePerformanceReader;
+  readonly stage: IAutoMovieFilmView["environment"];
+  readonly reader: IAutoMoviePerformanceReader;
+  readonly obstacles: readonly IAutoMovieEnvironmentCollisionShape[];
+  readonly contacts: ReadonlyMap<string, IAutoMovieProductionSoundEvent.IContactParticipant>;
+  readonly footfalls: ReadonlyMap<string, IAutoMovieProductionSoundEvent.IContact>;
+  readonly pushes: readonly {
+    readonly second: number;
+    readonly position: IAutoMovieVector3;
+    readonly sweep: IAutoMovieCompilerFilm.ISweep;
+  }[];
+  read(second: number, side?: AutoMovieCompilerSide): IFilmResult<IAutoMovieFilmView>;
+}

@@ -11,6 +11,8 @@ Read the declared scope as a whole in the current checkout each round. Review ev
 
 Judge a change by the laws it must satisfy and its measured cost, never by identity with the output it replaces.
 
+For primitives, templates, models and environments, check both the declared intent and the compiled result under [compiler ownership](../project/SKILL.md#compiler-ownership). Trace a derived value through helpers to the operation that decides it.
+
 Fix defects introduced, worsened or already present within the scope. Report defects outside it.
 
 For a finding based on the [writing rules](../prompting/documentation.md), name the misreading it causes. Discard unsupported preferences.

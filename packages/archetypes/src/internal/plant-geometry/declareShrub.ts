@@ -1,73 +1,53 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeShrub } from "../../models/nature/AutoMovieArchetypeShrub";
 import { SHRUB_PROPORTIONS } from "./SHRUB_PROPORTIONS";
+
+type Dimension = AutoMovieArchetypeShrub.Dimension;
+type Expr =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
+
+const scale = (factor: number, right: Expr): Expr => ({
+  operator: "*",
+  left: factor,
+  right,
+});
 
 /**
  * Three stems, each with a third of the crown's ellipsoid, under one unbroken
  * skin over the thirds.
  */
 export function declareShrub(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeShrub.Dimension,
-    object
-  >,
+  draw: IAutoMovieModelDraw<Dimension>,
+  location: IAutoMovieCompilerLocation,
   id: string | undefined,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeShrub.Affordance,
-  AutoMovieArchetypeShrub.Dimension
-> {
-  const { height, width, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeShrub.Dimension, number>
-  >;
+): IAutoMovieModelDeclaration<AutoMovieArchetypeShrub.Affordance, Dimension> {
   const { crownBase, stemFoot, stemHeart, stemRadius } = SHRUB_PROPORTIONS;
   const color: string = "#2f5a2a";
-  const law = (
-    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
-    values: Parameters<typeof AutoMovieCoreModelCompiler.derive>[1],
-  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
-  const base: number = law([{ factor: crownBase, powers: { height: 1 } }], {
-    height,
-  });
-  const middle: number = law(
-    [
-      { factor: 0.5, powers: { base: 1 } },
-      { factor: 0.5, powers: { height: 1 } },
-    ],
-    { base, height },
-  );
-  const across: number = law([{ factor: 0.5, powers: { width: 1 } }], {
-    width,
-  });
-  const half: number = law(
-    [
-      { factor: 0.5, powers: { height: 1 } },
-      { factor: -0.5, powers: { base: 1 } },
-    ],
-    { base, height },
-  );
-  const thickness: number = law(
-    [{ factor: stemRadius, powers: { width: 1 } }],
-    { width },
-  );
-  const root: number = law([{ factor: stemFoot, powers: { across: 1 } }], {
-    across,
-  });
-  const heart: number = law([{ factor: stemHeart, powers: { across: 1 } }], {
-    across,
-  });
+  const height: Expr = { dimension: "height" };
+  const width: Expr = { dimension: "width" };
+  const middle: Expr = scale(0.5 * (crownBase + 1), height);
+  const across: Expr = scale(0.5, width);
+  const half: Expr = scale(0.5 * (1 - crownBase), height);
+  const thickness: Expr = scale(stemRadius, width);
+  const root: Expr = scale(0.5 * stemFoot, width);
+  const heart: Expr = scale(0.5 * stemHeart, width);
   const thirds = [0, 1, 2].map((k) => ({
     stem: `stem-${k}`,
     third: `third-${k}`,
   }));
   return {
-    id,
+    type: "model",
+    location,
+    id: id ?? "shrub",
     name: "shrub",
-    dimensions,
+    draw,
     parts: [
       {
         id: "third",
@@ -137,6 +117,6 @@ export function declareShrub(
         child: { part: "third" },
       },
     ],
-    physics: { mass, material: "wood" },
+    physics: { mass: { dimension: "mass" }, material: "wood" },
   };
 }

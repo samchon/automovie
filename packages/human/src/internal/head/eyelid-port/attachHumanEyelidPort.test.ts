@@ -1,10 +1,11 @@
-import { nclose, throwsError } from "@automovie/config";
 import {
-  AutoMovieCoreConstructionSplitBand,
-  AutoMovieCoreViewAxis,
-  AutoMovieCoreViewLoft,
-  AutoMovieCoreViewSection,
-} from "@automovie/core";
+  AutoMovieGeometryConstructionSplitBand,
+  AutoMovieGeometryViewAxis,
+  AutoMovieGeometryViewLoft,
+  AutoMovieGeometryViewSection,
+} from "@automovie/geometry";
+import { nclose, throwsError } from "@automovie/config";
+
 import type {
   AutoMovieMatrix3Tuple,
   AutoMovieVector2Tuple,
@@ -57,7 +58,7 @@ function syntheticHeadWall(
     { length: 11 },
     (_: unknown, i: number): number => i * 20,
   );
-  const ellipse: number = AutoMovieCoreViewSection.ELLIPSE;
+  const ellipse: number = AutoMovieGeometryViewSection.ELLIPSE;
   return {
     name: "trunk",
     axis,
@@ -160,7 +161,7 @@ describe("attachHumanEyelidPort and cutHumanEyeOrbit", () => {
     const placed: IHumanEyePlacement = syntheticPlacement();
     const params: IHumanEyeConstructionParams = syntheticParams();
     const trunk: IAutoMovieViewPart = syntheticHeadWall(
-      AutoMovieCoreViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 0, 1]),
+      AutoMovieGeometryViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 0, 1]),
       80,
     );
     const sources: Map<string, IAutoMovieViewPart> = new Map([["trunk", trunk]]);
@@ -247,7 +248,7 @@ describe("attachHumanEyelidPort and cutHumanEyeOrbit", () => {
     const placed: IHumanEyePlacement = syntheticPlacement();
     const params: IHumanEyeConstructionParams = syntheticParams();
     // Axis bends significantly in X between station 0 (-18 mm), station 100 (0 mm), and station 200 (-12 mm).
-    const curvedAxis: IAutoMovieViewAxis.IAxis = AutoMovieCoreViewAxis.level(
+    const curvedAxis: IAutoMovieViewAxis.IAxis = AutoMovieGeometryViewAxis.level(
       [
         { station: 0, value: -18 },
         { station: 100, value: 0 },
@@ -303,7 +304,7 @@ describe("attachHumanEyelidPort and cutHumanEyeOrbit", () => {
       },
     };
     const trunk: IAutoMovieViewPart = syntheticHeadWall(
-      AutoMovieCoreViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 0, 1]),
+      AutoMovieGeometryViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 0, 1]),
       80,
     );
     const sources: Map<string, IAutoMovieViewPart> = new Map([["trunk", trunk]]);
@@ -331,7 +332,7 @@ describe("attachHumanEyelidPort and cutHumanEyeOrbit", () => {
     function lift(clock: number): number {
       let value: number = 0;
       for (const profile of positivePort.profiles!)
-        value += profile.knots[0]![1] * AutoMovieCoreConstructionSplitBand.weight(clock, profile);
+        value += profile.knots[0]![1] * AutoMovieGeometryConstructionSplitBand.weight(clock, profile);
       return value;
     }
     // The arch's recess narrows towards either commissure. A fixed-height
@@ -370,7 +371,7 @@ describe("attachHumanEyelidPort and cutHumanEyeOrbit", () => {
   test("canthal breadth scales the opening independently of measured recess and shelf thickness", (): void => {
     const base: IHumanEyeConstructionParams = syntheticParams();
     const trunk: IAutoMovieViewPart = syntheticHeadWall(
-      AutoMovieCoreViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 0, 1]),
+      AutoMovieGeometryViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 0, 1]),
       80,
     );
     function cut(halfSpan: number, reference: number, outlineScale: number): IAutoMovieConstructionPort {
@@ -423,7 +424,7 @@ describe("attachHumanEyelidPort and cutHumanEyeOrbit", () => {
     function lift(port: IAutoMovieConstructionPort, clock: number): number {
       let depth: number = 0;
       for (const profile of port.profiles!)
-        depth += profile.knots[0]![1] * AutoMovieCoreConstructionSplitBand.weight(clock, profile);
+        depth += profile.knots[0]![1] * AutoMovieGeometryConstructionSplitBand.weight(clock, profile);
       return depth;
     }
     // Each physical opening has two equivalent descriptions. The directly
@@ -447,7 +448,7 @@ describe("attachHumanEyelidPort and cutHumanEyeOrbit", () => {
   test("refuses non-positive pocket gap, rail scan step, or reference canthal span", () => {
     const placed: IHumanEyePlacement = syntheticPlacement();
     const trunk: IAutoMovieViewPart = syntheticHeadWall(
-      AutoMovieCoreViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 0, 1]),
+      AutoMovieGeometryViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 0, 1]),
       80,
     );
     const host: IAutoMovieConstructionNode = {
@@ -522,11 +523,11 @@ describe("attachHumanEyelidPort and cutHumanEyeOrbit", () => {
     const placed: IHumanEyePlacement = syntheticPlacement();
     const params: IHumanEyeConstructionParams = syntheticParams();
     const trunk: IAutoMovieViewPart = syntheticHeadWall(
-      AutoMovieCoreViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 0, 1]),
+      AutoMovieGeometryViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 0, 1]),
       80,
     );
     const preLoft: IAutoMovieViewLoft.IResult =
-      AutoMovieCoreViewLoft.create(trunk);
+      AutoMovieGeometryViewLoft.create(trunk);
     assert.ok(preLoft.surface !== null);
 
     let frontReads: number = 0;
@@ -625,7 +626,7 @@ describe("attachHumanEyelidPort and cutHumanEyeOrbit", () => {
       });
       return {
         name,
-        axis: AutoMovieCoreViewAxis.straight(
+        axis: AutoMovieGeometryViewAxis.straight(
           [eyeOrigin[0], eyeOrigin[1], side * eyeOrigin[2]],
           [0, -side, 0],
           [0, 0, side],
@@ -644,7 +645,7 @@ describe("attachHumanEyelidPort and cutHumanEyeOrbit", () => {
           shoulder: constantOutline(
             `${name}.shoulder`,
             stations,
-            AutoMovieCoreViewSection.ELLIPSE,
+            AutoMovieGeometryViewSection.ELLIPSE,
           ),
         },
         order: 16,
@@ -655,7 +656,7 @@ describe("attachHumanEyelidPort and cutHumanEyeOrbit", () => {
     const placed: IHumanEyePlacement = syntheticPlacement();
     const eyeOrigin: AutoMovieVector3Tuple = placed.frames.get("eye")!.origin;
     const trunk: IAutoMovieViewPart = syntheticHeadWall(
-      AutoMovieCoreViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 0, 1]),
+      AutoMovieGeometryViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 0, 1]),
       80,
     );
     const host: IAutoMovieConstructionNode = {
@@ -757,7 +758,7 @@ describe("attachHumanEyelidPort and cutHumanEyeOrbit", () => {
     const placed: IHumanEyePlacement = syntheticPlacement();
     const params: IHumanEyeConstructionParams = syntheticParams();
     const trunk: IAutoMovieViewPart = syntheticHeadWall(
-      AutoMovieCoreViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 0, 1]),
+      AutoMovieGeometryViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 0, 1]),
       80,
     );
     const host: IAutoMovieConstructionNode = {
@@ -771,11 +772,11 @@ describe("attachHumanEyelidPort and cutHumanEyeOrbit", () => {
     const pocketMirror: IAutoMovieViewPart = sources.get("eye.pocket.mirror")!;
 
     const trunkLoft: IAutoMovieViewLoft.IResult =
-      AutoMovieCoreViewLoft.create(trunk);
+      AutoMovieGeometryViewLoft.create(trunk);
     const primaryLoft: IAutoMovieViewLoft.IResult =
-      AutoMovieCoreViewLoft.create(pocket);
+      AutoMovieGeometryViewLoft.create(pocket);
     const mirrorLoft: IAutoMovieViewLoft.IResult =
-      AutoMovieCoreViewLoft.create(pocketMirror);
+      AutoMovieGeometryViewLoft.create(pocketMirror);
     assert.ok(
       trunkLoft.surface !== null &&
         primaryLoft.surface !== null &&
@@ -915,7 +916,7 @@ describe("attachHumanEyelidPort and cutHumanEyeOrbit", () => {
     const placed: IHumanEyePlacement = syntheticPlacement();
     const params: IHumanEyeConstructionParams = syntheticParams();
     const trunk: IAutoMovieViewPart = syntheticHeadWall(
-      AutoMovieCoreViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 0, 1]),
+      AutoMovieGeometryViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 0, 1]),
       80,
     );
     const host: IAutoMovieConstructionNode = {
@@ -928,11 +929,11 @@ describe("attachHumanEyelidPort and cutHumanEyeOrbit", () => {
     const pocket: IAutoMovieViewPart = sources.get("eye.pocket")!;
     const pocketMirror: IAutoMovieViewPart = sources.get("eye.pocket.mirror")!;
     const trunkLoft: IAutoMovieViewLoft.IResult =
-      AutoMovieCoreViewLoft.create(trunk);
+      AutoMovieGeometryViewLoft.create(trunk);
     const primaryLoft: IAutoMovieViewLoft.IResult =
-      AutoMovieCoreViewLoft.create(pocket);
+      AutoMovieGeometryViewLoft.create(pocket);
     const mirrorLoft: IAutoMovieViewLoft.IResult =
-      AutoMovieCoreViewLoft.create(pocketMirror);
+      AutoMovieGeometryViewLoft.create(pocketMirror);
     assert.ok(
       trunkLoft.surface !== null &&
         primaryLoft.surface !== null &&
@@ -1029,7 +1030,7 @@ describe("attachHumanEyelidPort and cutHumanEyeOrbit", () => {
   test("work-count guard: station-major bracket scan and Brent-Dekker bound pocket surface evaluations linearly with columns", () => {
     const placed: IHumanEyePlacement = syntheticPlacement();
     const trunk: IAutoMovieViewPart = syntheticHeadWall(
-      AutoMovieCoreViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 0, 1]),
+      AutoMovieGeometryViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 0, 1]),
       80,
     );
     const host: IAutoMovieConstructionNode = {
@@ -1053,11 +1054,11 @@ describe("attachHumanEyelidPort and cutHumanEyeOrbit", () => {
       const pocket: IAutoMovieViewPart = sources.get("eye.pocket")!;
       const pocketMirror: IAutoMovieViewPart = sources.get("eye.pocket.mirror")!;
       const trunkLoft: IAutoMovieViewLoft.IResult =
-        AutoMovieCoreViewLoft.create(trunk);
+        AutoMovieGeometryViewLoft.create(trunk);
       const primaryLoft: IAutoMovieViewLoft.IResult =
-        AutoMovieCoreViewLoft.create(pocket);
+        AutoMovieGeometryViewLoft.create(pocket);
       const mirrorLoft: IAutoMovieViewLoft.IResult =
-        AutoMovieCoreViewLoft.create(pocketMirror);
+        AutoMovieGeometryViewLoft.create(pocketMirror);
       assert.ok(
         trunkLoft.surface !== null &&
           primaryLoft.surface !== null &&

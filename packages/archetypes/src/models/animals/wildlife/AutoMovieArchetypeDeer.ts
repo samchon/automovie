@@ -1,11 +1,10 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { DEER_ANTLERS } from "../../../internal/quadruped-anatomy/DEER_ANTLERS";
 import { DEER_CONSTRUCTION } from "../../../internal/quadruped-anatomy/DEER_CONSTRUCTION";
 import type { DeerCohortsName } from "../../../internal/quadruped-anatomy/DeerCohortsName";
 import { createDeerArchetype } from "../../../internal/quadruped-anatomy/createDeerArchetype";
 import type { CreateCohortQuadrupedAffordance } from "../../../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
 import type { ICreateCohortQuadrupedParams as IcreateCohortQuadrupedParams } from "../../../internal/quadruped-placement/ICreateCohortQuadrupedParams";
-import { type AutoMovieArchetypeQuadrupedBody } from "../domestic/AutoMovieArchetypeQuadrupedBody";
 
 /** An adult Boso sika deer, the stag with antlers. */
 export namespace AutoMovieArchetypeDeer {
@@ -22,18 +21,13 @@ export namespace AutoMovieArchetypeDeer {
    *
    * @param params Optional fixed adult cohort, authored mass, antler presence
    *   and lead.
-   * @param seed Without a fixed cohort, draws whole adult references uniformly;
-   *   seedless construction retains the male reference. An explicit antler
-   *   request admits only the sourced male reference.
-   * @returns The deer or independent findings for its cohort, antlers, mass and lead.
+   * @param seed Resolves omitted choices and tempo.
+   * @returns The authored model and its measurement choices.
    */
   export function create(
-    params: AutoMovieArchetypeDeer.IParams | undefined = undefined,
+    params: AutoMovieArchetypeDeer.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
-    CreateCohortQuadrupedAffordance,
-    AutoMovieArchetypeQuadrupedBody.Dimension
-  > {
+  ): IAutoMovieModelDeclaration<CreateCohortQuadrupedAffordance> {
     return createDeerArchetype(params, seed);
   }
 
@@ -50,6 +44,7 @@ export namespace AutoMovieArchetypeDeer {
    * complete mass.
    */
   export interface IParams extends IcreateCohortQuadrupedParams {
+    readonly location: IAutoMovieCompilerLocation;
     /** Fix male4+ or female2+; seeded omission draws between them. */
     cohort?: DeerCohortsName;
 

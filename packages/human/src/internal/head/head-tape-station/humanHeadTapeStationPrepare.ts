@@ -1,7 +1,7 @@
 import {
-  AutoMovieCoreLoftSectionNative,
-  AutoMovieCoreLoftViewRead,
-} from "@automovie/core";
+  AutoMovieGeometryLoftSectionNative,
+  AutoMovieGeometryLoftViewRead,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHeadTapeSource,
@@ -23,7 +23,7 @@ export function humanHeadTapeStationPrepare(
   reader: IAutoMovieHumanHeadTapeSource.IReader,
   station: number,
 ): IAutoMovieHumanHeadTapeStation.IPrepared {
-  const inputsResult = AutoMovieCoreLoftViewRead.values(reader.source, station);
+  const inputsResult = AutoMovieGeometryLoftViewRead.values(reader.source, station);
   if (!inputsResult.success)
     throw new Error(`Head tape original value: ${humanResultReason(inputsResult)}`);
   const inputs = inputsResult.value;
@@ -36,7 +36,7 @@ export function humanHeadTapeStationPrepare(
    */
   function native(): IAutoMovieLoftSectionNative.ICurve {
     curve ??=
-      humanCalibratedValue(AutoMovieCoreLoftSectionNative.curve(inputs));
+      humanCalibratedValue(AutoMovieGeometryLoftSectionNative.curve(inputs));
     return curve;
   }
   return {

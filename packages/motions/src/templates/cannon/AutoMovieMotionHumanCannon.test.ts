@@ -1,590 +1,612 @@
-import { AutoMovieArchetypeCannon, AutoMovieArchetypeStageCartridgeProp, AutoMovieArchetypeStagePrimingWire, AutoMovieArchetypeStageSpongeRammer } from "@automovie/archetypes";
-import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
+import {
+  AutoMovieGeometryFilmToleranceOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieCompilerLocation,
+  IAutoMovieMotionPerformance,
+  IAutoMoviePerformanceReader,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { requireArchetypeFixture } from "../../internal/object-affordances/requireArchetypeFixture";
-import { checkMotionFeatureCase } from "../../executable/cases/feature/checkMotionFeatureCase";
-import type { IMotionFeatureCase } from "../../executable/cases/feature/IMotionFeatureCase";
+import { analyticHuman } from "../../internal/test/motions/analyticHuman";
+import { movementModel } from "../../internal/test/motions/entity/playMovement";
+import {
+  heldPose,
+  humanPerformer,
+  motionSession,
+  readPerformance,
+} from "../../internal/test/motions/humanPerformance";
+import { movementRig } from "../../internal/test/motions/movementRig";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
+import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
-import { AutoMovieMotionHumanEveryday } from "../everyday/tasks/AutoMovieMotionHumanEveryday";
-import { AutoMovieMotionHumanHandling } from "../interaction/handling/AutoMovieMotionHumanHandling";
-import { AutoMovieMotionHumanCannon } from "./AutoMovieMotionHumanCannon";
+import { AutoMovieMotionHumanCannon as Cannon } from "./AutoMovieMotionHumanCannon";
 
-const GUN = requireArchetypeFixture(
-  AutoMovieArchetypeCannon.create({ kind: "fieldGun", id: "gun" }),
-);
-const GUN_AT_ORIGIN: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
-  "gun",
-  GUN,
-  { at: { x: 0, y: 0, z: 0 }, yaw: 0 },
-);
+const location: IAutoMovieCompilerLocation = {
+  file: "packages/motions/src/templates/cannon/AutoMovieMotionHumanCannon.test.ts",
+  line: 30,
+  column: 7,
+};
+const ONE: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
+const { position: ZERO, rotation: IDENTITY } = movementRig.ORIGIN;
+const SITE_TOL: number = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
+type Prop = IAutoMovieMotionPerformance.IProp;
 
-/** World metres of one of the gun's affordances at the origin. */
-function site(id: AutoMovieArchetypeCannon.Affordance): {
-  x: number;
-  y: number;
-  z: number;
-} {
-  return { ...GUN.affordance(id).frame.translation };
-}
+/** Site positions on the field-gun fixture at the world origin, metres. */
+const GUN_SITES = {
+  muzzle: { x: 0, y: 1.02, z: 0.75 },
+  vent: { x: 0, y: 1.06, z: -0.45 },
+  screw: { x: 0, y: 0.88, z: -0.62 },
+  handspike: { x: 0, y: 0.9, z: -1.45 },
+  lanyard: { x: 0, y: 0.95, z: -1.9 },
+} as const;
 
-/** A performer standing `distance` from a point on the given side, facing it. */
-function facing(
-  point: { x: number; y: number; z: number },
-  dx: number,
-  dz: number,
-): { at: { x: number; y: number; z: number }; yaw: number } {
-  return {
-    at: { x: point.x + dx, y: 0, z: point.z + dz },
-    yaw: (Math.atan2(-dx, -dz) * 180) / Math.PI,
+/** A field-gun fixture with the five crew affordances and driven screw and lanyard joints. */
+function gunProp(): Prop {
+  const forward = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90);
+  const back = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90);
+  const screw: IAutoMovieAffordance = {
+    id: "screw",
+    kind: "knob",
+    extent: null,
+    travel: 360,
+    reverse: 360,
+    frame: { translation: GUN_SITES.screw, rotation: IDENTITY, scale: ONE },
   };
-}
-
-/** A prop held at a performer's working height in front of them. */
-function inReach(
-  subject: string,
-  model: Parameters<typeof AutoMovieMotionHumanObject.prop>[1],
-  stand: { at: { x: number; y: number; z: number }; yaw: number },
-  side: number = 0.25,
-): IAutoMovieMotionHumanProp {
-  const yaw: number = (stand.yaw * Math.PI) / 180;
-  return AutoMovieMotionHumanObject.prop(subject, model, {
-    at: {
-      x: stand.at.x + Math.sin(yaw) * 0.35 - Math.cos(yaw) * side,
-      y: 0.9,
-      z: stand.at.z + Math.cos(yaw) * 0.35 + Math.sin(yaw) * side,
+  const lanyard: IAutoMovieAffordance = {
+    id: "lanyard",
+    kind: "slider",
+    extent: null,
+    travel: 0.15,
+    frame: { translation: GUN_SITES.lanyard, rotation: back, scale: ONE },
+  };
+  const sites: readonly { id: string; link: string; affordance: IAutoMovieAffordance }[] = [
+    {
+      id: "muzzle",
+      link: "frame",
+      affordance: {
+        id: "muzzle",
+        kind: "socket",
+        direction: "along",
+        depth: 0.35,
+        extent: null,
+        frame: { translation: GUN_SITES.muzzle, rotation: forward, scale: ONE },
+      },
     },
-    yaw: stand.yaw,
+    {
+      id: "vent",
+      link: "frame",
+      affordance: {
+        id: "vent",
+        kind: "socket",
+        direction: "along",
+        depth: 0.08,
+        extent: null,
+        frame: { translation: GUN_SITES.vent, rotation: IDENTITY, scale: ONE },
+      },
+    },
+    { id: "screw", link: "screw", affordance: screw },
+    {
+      id: "handspike",
+      link: "frame",
+      affordance: {
+        id: "handspike",
+        kind: "handle",
+        symmetry: "round",
+        extent: null,
+        frame: { translation: GUN_SITES.handspike, rotation: IDENTITY, scale: ONE },
+      },
+    },
+    { id: "lanyard", link: "lanyard", affordance: lanyard },
+  ];
+  const model = movementModel(movementRig.entity("gun-model", [
+    movementRig.bone("frame", null, ZERO, { type: "fixed" }),
+    movementRig.bone("screw", "frame", GUN_SITES.screw, movementRig.revolute({ x: 0, y: 1, z: 0 }, -360, 360)),
+    movementRig.bone("lanyard", "frame", GUN_SITES.lanyard, movementRig.prismatic({ x: 0, y: 0, z: -1 }, 0, 0.15)),
+  ], { sites: [...sites] }));
+  return AutoMovieMotionHumanObject.prop({
+    id: "gun",
+    location,
+    frame: movementRig.ORIGIN,
+    subject: model.declaration,
+    fixed: true,
   });
 }
 
-/** Events of a template in order; every one must exist. */
-function at(
-  action: string,
-  ...events: string[]
-): IMotionFeatureCase.IEvent[] {
-  return events.map((event) => ({
-    type: "event",
-    subject: "a",
-    event,
-    action,
+/** A performer standing beside a site and facing it. */
+function facing(point: IAutoMovieVector3, dx: number, dz: number): IAutoMovieRigidTransform {
+  const yaw: number = Math.atan2(-dx, -dz) * (180 / Math.PI);
+  return {
+    position: { x: point.x + dx, y: 0, z: point.z + dz },
+    rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw),
+  };
+}
+
+/** A held sponge-rammer with shaft grip and sponge and rammer working ends. */
+function rammerProp(holder: string, frame: IAutoMovieRigidTransform): Prop {
+  const down = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(180);
+  const model = movementModel(movementRig.entity("rammer-model", [
+    movementRig.bone("staff", null, ZERO, { type: "fixed" }),
+  ], {
+    sites: [
+      {
+        id: "shaft",
+        link: "staff",
+        affordance: {
+          id: "shaft",
+          kind: "bar",
+          symmetry: "round",
+          extent: null,
+          frame: { translation: { x: 0, y: 0.45, z: 0 }, rotation: IDENTITY, scale: ONE },
+        },
+      },
+      {
+        id: "sponge",
+        link: "staff",
+        affordance: {
+          id: "sponge",
+          kind: "surface",
+          direction: "along",
+          extent: null,
+          frame: { translation: { x: 0, y: 0.9, z: 0 }, rotation: IDENTITY, scale: ONE },
+        },
+      },
+      {
+        id: "rammer",
+        link: "staff",
+        affordance: {
+          id: "rammer",
+          kind: "surface",
+          direction: "along",
+          extent: null,
+          frame: { translation: ZERO, rotation: down, scale: ONE },
+        },
+      },
+    ],
   }));
+  return AutoMovieMotionHumanObject.prop({
+    id: "rammer",
+    location,
+    frame,
+    subject: model.declaration,
+    held: { subject: holder, side: "right", site: "shaft" },
+  });
 }
 
-/** The grip of a held implement in the right hand during a window. */
-function held(prop: string, from: string, to: string, action: string): IMotionFeatureCase["promises"][number] {
-  return {
-    type: "contact",
-    part: "rightHand",
-    kind: "grip",
-    with: prop,
-    open: true,
-    during: { type: "between", from: at(action, from)[0]!, to: at(action, to)[0]! },
-  };
-}
-
-const STAND = {
-  name: "stand",
-  template: AutoMovieMotionHumanEveryday.stand,
-  params: { hold: 0.3 },
-} as const;
-
-/** One bore action: the held staff enters the muzzle on the clock and stays held. */
-function bore(kind: "sponge" | "ram"): IMotionFeatureCase {
-  const muzzle = site("muzzle");
-  const stand = facing(muzzle, 0.25, 0.25);
-  const rammer = requireArchetypeFixture(
-    AutoMovieArchetypeStageSpongeRammer.create({ id: "rammer" }),
-  );
-  const action = kind;
-  const tip = kind === "sponge" ? "sponge" : "rammer";
-  return {
-    name: `cannon-${kind}`,
-    performers: [{ subject: "a", body: "m-average", ...stand }],
-    props: [
-      GUN_AT_ORIGIN,
-      inReach("rammer", rammer, stand, 0),
-    ],
-    composition: AutoMovieMotionHumanChain.subject("a")
-      .play(STAND)
-      .play({
-        name: "take",
-        template: AutoMovieMotionHumanHandling.pickUp,
-        params: { prop: "rammer", handle: "shaft", hand: "right", lift: 0 },
-      })
-      .play({
-        name: "steady",
-        template: AutoMovieMotionHumanHandling.pickUp,
-        params: { prop: "rammer", handle: "shaft", hand: "left", lift: 0 },
-      })
-      .play({
-        name: action,
-        template: AutoMovieMotionHumanCannon[kind],
-        params: { gun: "gun", rammer: "rammer", hand: "right" },
-      }).node,
-    promises: [
-      { type: "order", instants: at(action, "ready", "strokeStart", "stroke", "strokeEnd", "relax") },
-      held("rammer", "strokeStart", "relax", action),
+/** A held cartridge or friction primer staged at the holder's right hand. */
+function cartridgeProp(id: string, holder: string, frame: IAutoMovieRigidTransform): Prop {
+  const model = movementModel(movementRig.entity(`${id}-model`, [
+    movementRig.bone("body", null, ZERO, { type: "fixed" }),
+  ], {
+    sites: [
       {
-        type: "meet",
-        a: { type: "site", prop: "rammer", site: tip },
-        b: { type: "site", prop: "gun", site: "muzzle" },
-        during: { type: "at", instants: at(action, "strokeStart") },
-      },
-    ],
-  };
-}
-
-/** The load: the cartridge leaves the hand into the muzzle. */
-function load(): IMotionFeatureCase {
-  const muzzle = site("muzzle");
-  const stand = facing(muzzle, -0.45, 0.45);
-  const charge = requireArchetypeFixture(
-    AutoMovieArchetypeStageCartridgeProp.create({ id: "charge" }),
-  );
-  return {
-    name: "cannon-load",
-    performers: [{ subject: "a", body: "m-average", ...stand }],
-    props: [GUN_AT_ORIGIN, inReach("charge", charge, stand)],
-    composition: AutoMovieMotionHumanChain.subject("a")
-      .play(STAND)
-      .play({
-        name: "take",
-        template: AutoMovieMotionHumanHandling.pickUp,
-        params: { prop: "charge", handle: "grip", hand: "right", lift: 0 },
-      })
-      .play({
-        name: "load",
-        template: AutoMovieMotionHumanCannon.load,
-        params: { gun: "gun", charge: "charge" },
-      }).node,
-    promises: [
-      { type: "order", instants: at("load", "placed", "release") },
-      held("charge", "placed", "placed", "load"),
-      {
-        type: "contact",
-        part: "rightHand",
-        kind: "grip",
-        with: "charge",
-        open: false,
-        during: { type: "at", instants: [{ type: "film", bound: "end" }] },
-      },
-    ],
-  };
-}
-
-/** The three vent duties: prick, seat and cover. */
-function prime(kind: "prick" | "seat" | "cover"): IMotionFeatureCase {
-  const vent = site("vent");
-  const stand = facing(vent, 0.28, -0.28);
-  if (kind === "cover") {
-    return {
-      name: "cannon-prime-cover",
-      performers: [{ subject: "a", body: "m-average", ...stand }],
-      props: [GUN_AT_ORIGIN],
-      composition: AutoMovieMotionHumanChain.subject("a")
-        .play(STAND)
-        .play({
-          name: "prime",
-          template: AutoMovieMotionHumanCannon.prime,
-          params: { kind: "cover", gun: "gun", hold: 0.3 },
-        }).node,
-      promises: [
-        { type: "order", instants: at("prime", "ready", "strokeEnd", "relax") },
-        {
-          type: "meet",
-          a: { type: "region", subject: "a", region: "indexTipRight" },
-          b: { type: "site", prop: "gun", site: "vent" },
-          during: {
-            type: "between",
-            from: at("prime", "ready")[0]!,
-            to: at("prime", "strokeEnd")[0]!,
-          },
+        id: "grip",
+        link: "body",
+        affordance: {
+          id: "grip",
+          kind: "handle",
+          symmetry: "round",
+          extent: null,
+          frame: { translation: ZERO, rotation: IDENTITY, scale: ONE },
         },
-      ],
-    };
-  }
-  if (kind === "seat") {
-    const primer = requireArchetypeFixture(
-      AutoMovieArchetypeStageCartridgeProp.create({ id: "primer" }),
-    );
-    return {
-      name: "cannon-prime-seat",
-      performers: [{ subject: "a", body: "m-average", ...stand }],
-      props: [GUN_AT_ORIGIN, inReach("primer", primer, stand)],
-      composition: AutoMovieMotionHumanChain.subject("a")
-        .play(STAND)
-        .play({
-          name: "take",
-          template: AutoMovieMotionHumanHandling.pickUp,
-          params: { prop: "primer", handle: "grip", hand: "right", lift: 0 },
-        })
-        .play({
-          name: "prime",
-          template: AutoMovieMotionHumanCannon.prime,
-          params: { kind: "seat", gun: "gun", primer: "primer" },
-        }).node,
-      promises: [
-        { type: "order", instants: at("prime", "placed", "release") },
-        {
-          type: "contact",
-          part: "rightHand",
-          kind: "grip",
-          with: "primer",
-          open: false,
-          during: { type: "at", instants: [{ type: "film", bound: "end" }] },
-        },
-      ],
-    };
-  }
-  const wire = requireArchetypeFixture(
-    AutoMovieArchetypeStagePrimingWire.create({ id: "wire" }),
-  );
-  return {
-    name: "cannon-prime-prick",
-    performers: [{ subject: "a", body: "m-average", ...stand }],
-    props: [GUN_AT_ORIGIN, inReach("wire", wire, stand)],
-    composition: AutoMovieMotionHumanChain.subject("a")
-      .play(STAND)
-      .play({
-        name: "take",
-        template: AutoMovieMotionHumanHandling.pickUp,
-        params: { prop: "wire", handle: "grip", hand: "right", lift: 0 },
-      })
-      .play({
-        name: "prime",
-        template: AutoMovieMotionHumanCannon.prime,
-        params: { kind: "prick", gun: "gun", wire: "wire" },
-      }).node,
-    promises: [
-      { type: "order", instants: at("prime", "ready", "strokeStart", "stroke", "strokeEnd", "relax") },
-      {
-        type: "meet",
-        a: { type: "site", prop: "wire", site: "face" },
-        b: { type: "site", prop: "gun", site: "vent" },
-        during: { type: "at", instants: at("prime", "strokeStart") },
-      },
-    ],
-  };
-}
-
-/** Lay the piece by its screw or trail handspike. */
-function point(kind: "elevate" | "traverse"): IMotionFeatureCase {
-  const socket = kind === "elevate" ? site("screw") : site("handspike");
-  const stand =
-    kind === "elevate" ? facing(socket, 0.45, 0) : facing(socket, 0, -0.49);
-  return {
-    name: `cannon-point-${kind}`,
-    performers: [{ subject: "a", body: "m-average", ...stand }],
-    props: [GUN_AT_ORIGIN],
-    composition: AutoMovieMotionHumanChain.subject("a")
-      .play(STAND)
-      .play({
-        name: "point",
-        template: AutoMovieMotionHumanCannon.point,
-        params:
-          kind === "elevate"
-            ? { kind: "elevate", gun: "gun", turn: 30 }
-            : { kind: "traverse", gun: "gun", hold: 0.3 },
-      }).node,
-    promises: [
-      {
-        type: "order",
-        instants: at("point", "ready", "strokeEnd", "relax"),
       },
       {
-        type: "contact",
-        part: "rightHand",
-        with: "gun",
-        open: true,
-        during: {
-          type: "between",
-          from: at("point", "ready")[0]!,
-          to: at("point", "strokeEnd")[0]!,
+        id: "end",
+        link: "body",
+        affordance: {
+          id: "end",
+          kind: "surface",
+          direction: "along",
+          extent: null,
+          frame: { translation: { x: 0, y: 0.08, z: 0 }, rotation: IDENTITY, scale: ONE },
         },
       },
     ],
-  };
+  }));
+  return AutoMovieMotionHumanObject.prop({
+    id,
+    location,
+    frame,
+    subject: model.declaration,
+    held: { subject: holder, side: "right", site: "grip" },
+  });
 }
 
-/** Draw the lanyard from its toggle. */
-function pullLanyard(): IMotionFeatureCase {
-  const lanyard = site("lanyard");
-  const stand = facing(lanyard, 0, -0.55);
-  return {
-    name: "cannon-pull-lanyard",
-    performers: [{ subject: "a", body: "m-average", ...stand }],
-    props: [GUN_AT_ORIGIN],
-    composition: AutoMovieMotionHumanChain.subject("a")
-      .play(STAND)
-      .play({
-        name: "fire",
-        template: AutoMovieMotionHumanCannon.pullLanyard,
-        params: { gun: "gun" },
-      }).node,
-    promises: [
-      { type: "order", instants: at("fire", "ready", "strokeEnd", "relax") },
+/** A held priming wire with ring grip and working face. */
+function wireProp(holder: string, frame: IAutoMovieRigidTransform): Prop {
+  const model = movementModel(movementRig.entity("wire-model", [
+    movementRig.bone("stem", null, ZERO, { type: "fixed" }),
+  ], {
+    sites: [
       {
-        type: "contact",
-        part: "rightHand",
-        with: "gun",
-        open: true,
-        during: {
-          type: "between",
-          from: at("fire", "ready")[0]!,
-          to: at("fire", "strokeEnd")[0]!,
+        id: "grip",
+        link: "stem",
+        affordance: {
+          id: "grip",
+          kind: "handle",
+          symmetry: "half",
+          extent: null,
+          frame: { translation: ZERO, rotation: IDENTITY, scale: ONE },
+        },
+      },
+      {
+        id: "face",
+        link: "stem",
+        affordance: {
+          id: "face",
+          kind: "surface",
+          direction: "along",
+          extent: null,
+          frame: { translation: { x: 0, y: 0.25, z: 0 }, rotation: IDENTITY, scale: ONE },
         },
       },
     ],
+  }));
+  return AutoMovieMotionHumanObject.prop({
+    id: "wire",
+    location,
+    frame,
+    subject: model.declaration,
+    held: { subject: holder, side: "right", site: "grip" },
+  });
+}
+
+/** Wrap a chain track into a spawned performer placement. */
+function performerOf(
+  track: AutoMovieMotionHumanChainCore,
+  frame: IAutoMovieRigidTransform,
+): IAutoMovieMotionPerformance.IPerformer {
+  return {
+    id: track.subject,
+    location,
+    source: {
+      type: "spawn",
+      subject: analyticHuman({ id: `${track.subject}-body`, location }),
+      frame,
+    },
+    actions: track.actions,
   };
 }
 
-/** Five stations around the gun, each a performer's chain from standing. */
-const STATIONS: readonly {
-  subject: string;
-  role: AutoMovieMotionHumanCannon.CrewRole;
-  at: { x: number; y: number; z: number };
-  yaw: number;
-}[] = [
-  { subject: "n1", role: "n1", ...facing(site("muzzle"), 0.3, 0.3) },
-  { subject: "n2", role: "n2", ...facing(site("muzzle"), -0.55, 0.35) },
-  { subject: "n3", role: "n3", ...facing(site("vent"), 0.4, -0.4) },
-  { subject: "gunner", role: "gunner", ...facing(site("handspike"), 0, -0.49) },
-  { subject: "n4", role: "n4", ...facing(site("lanyard"), 0, -0.5) },
-];
+/** Find a named event on a performer's action and return its film second. */
+function cue(
+  reader: IAutoMoviePerformanceReader,
+  performer: string,
+  actionName: string,
+  eventName: string,
+): number {
+  const action = reader.actions.find((row) => row.performer === performer && row.action === actionName);
+  assert.ok(action, `missing action ${performer}.${actionName}`);
+  const found = action.events.find((event) => event.name === eventName);
+  assert.ok(found, `missing event ${performer}.${actionName}.${eventName}`);
+  return found.filmSecond;
+}
 
-/** Props of the five-station drill, each implement at its station's hand. */
-function drillProps(): IAutoMovieMotionHumanProp[] {
-  const n1 = STATIONS.find((station) => station.subject === "n1")!;
-  const n2 = STATIONS.find((station) => station.subject === "n2")!;
-  const n3 = STATIONS.find((station) => station.subject === "n3")!;
+/** Require a non-decreasing list of film seconds. */
+function assertOrdered(times: readonly number[], label: string): void {
+  for (let i = 1; i < times.length; ++i)
+    assert.ok(times[i - 1]! <= times[i]!, `${label}: ${times.join(" <= ")}`);
+}
+
+/** Require a successful prop site read at a film second. */
+function propSite(
+  reader: IAutoMoviePerformanceReader,
+  id: string,
+  site: string,
+  filmSecond: number,
+): IAutoMovieVector3 {
+  const read = reader.prop(id, { filmSecond }, site);
+  if (!read.success) assert.fail(JSON.stringify(read.errors));
+  return read.value.position;
+}
+
+/** Compile a single-performer cannon duty from standing entry. */
+function runSolo(
+  id: string,
+  play: ReturnType<typeof Cannon.sponge>,
+  frame: IAutoMovieRigidTransform,
+  props: readonly Prop[],
+  frames: readonly IAutoMoviePerformanceReader.IFrameRequest[] = [],
+): IAutoMoviePerformanceReader {
+  const result = motionSession().motion.prepare({
+    type: "performance",
+    id,
+    location,
+    props,
+    performers: [humanPerformer(location, "a", [heldPose("stand", 0.3), play], frame)],
+  }, { frames });
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  return result.value;
+}
+
+/** Five crew stations around the field gun. */
+const STATIONS: Readonly<Record<Cannon.CrewRole, IAutoMovieRigidTransform>> = {
+  n1: facing(GUN_SITES.muzzle, 0.3, 0.3),
+  n2: facing(GUN_SITES.muzzle, -0.5, 0.35),
+  n3: facing(GUN_SITES.vent, 0.35, -0.3),
+  gunner: facing(GUN_SITES.handspike, 0, -0.45),
+  n4: facing(GUN_SITES.lanyard, 0, -0.45),
+};
+
+function crewProps(): readonly Prop[] {
   return [
-    GUN_AT_ORIGIN,
-    inReach(
-      "rammer",
-      requireArchetypeFixture(
-        AutoMovieArchetypeStageSpongeRammer.create({ id: "rammer" }),
-      ),
-      n1,
-      0,
-    ),
-    inReach(
-      "charge",
-      requireArchetypeFixture(
-        AutoMovieArchetypeStageCartridgeProp.create({ id: "charge" }),
-      ),
-      n2,
-    ),
-    inReach(
-      "wire",
-      requireArchetypeFixture(
-        AutoMovieArchetypeStagePrimingWire.create({ id: "wire" }),
-      ),
-      n3,
-    ),
+    gunProp(),
+    rammerProp("n1", STATIONS.n1),
+    cartridgeProp("charge", "n2", STATIONS.n2),
+    wireProp("n3", STATIONS.n3),
   ];
 }
 
-/** One station's chain: stand and take up the implements its duty holds. */
-function stationChain(role: AutoMovieMotionHumanCannon.CrewRole): AutoMovieMotionHumanChain {
-  const chain = AutoMovieMotionHumanChain.subject(
-    STATIONS.find((station) => station.role === role)!.subject,
-  ).play(STAND);
-  if (role === "n1")
-    return chain
-      .play({
-        name: "take",
-        template: AutoMovieMotionHumanHandling.pickUp,
-        params: { prop: "rammer", handle: "shaft", hand: "right", lift: 0 },
-      })
-      .play({
-        name: "steady",
-        template: AutoMovieMotionHumanHandling.pickUp,
-        params: { prop: "rammer", handle: "shaft", hand: "left", lift: 0 },
-      });
-  if (role === "n2")
-    return chain.play({
-      name: "take",
-      template: AutoMovieMotionHumanHandling.pickUp,
-      params: { prop: "charge", handle: "grip", hand: "right", lift: 0 },
-    });
-  if (role === "n3")
-    return chain.play({
-      name: "take",
-      template: AutoMovieMotionHumanHandling.pickUp,
-      params: { prop: "wire", handle: "grip", hand: "right", lift: 0 },
-    });
-  return chain;
-}
-
-/** The crew cast by `crew()` and played through the public chain. */
-function crew(): IMotionFeatureCase {
-  const cast = AutoMovieMotionHumanCannon.crew();
-  const subjects: Record<AutoMovieMotionHumanCannon.CrewRole, string> = {
-    n1: "n1",
-    n2: "n2",
-    n3: "n3",
-    gunner: "gunner",
-    n4: "n4",
-  };
-  const templates: Record<string, unknown> = {
-    sponge: AutoMovieMotionHumanCannon.sponge,
-    load: AutoMovieMotionHumanCannon.load,
-    ram: AutoMovieMotionHumanCannon.ram,
-    prime: AutoMovieMotionHumanCannon.prime,
-    point: AutoMovieMotionHumanCannon.point,
-    pullLanyard: AutoMovieMotionHumanCannon.pullLanyard,
-  };
-  const params: AutoMovieMotionHumanCannon.ICrewParams = {
-    gun: "gun",
-    rammer: "rammer",
-    charge: "charge",
-    wire: "wire",
-    hands: { n1: "right", n2: "right", n3: "right", gunner: "right", n4: "right" },
-  };
+function crewChains(): Cannon.IDrillChains {
+  const stand = heldPose("stand", 0.3);
   return {
-    name: "cannon-crew",
-    performers: STATIONS.map(({ subject, at, yaw }) => ({
-      subject,
-      body: "m-average",
-      at,
-      yaw,
-    })),
-    props: drillProps(),
-    composition: AutoMovieMotionHumanChain.together(
-      STATIONS.map(({ role }) => {
-        const act = cast.act(role, params, subjects);
-        return {
-          chain: stationChain(role),
-          playing: {
-            name: act.name,
-            template: templates[act.name]!,
-            params: act.params,
-          } as never,
-        };
-      }),
-    ).node,
-    promises: STATIONS.map(({ subject, role }) => {
-      const action: string =
-        role === "n1"
-          ? "sponge"
-          : role === "n2"
-            ? "load"
-            : role === "n3"
-              ? "prime"
-              : role === "gunner"
-                ? "point"
-                : "pullLanyard";
-      return {
-        type: "order",
-        instants: [
-          { type: "event", subject, event: "ready", action },
-          { type: "event", subject, event: "relax", action },
-        ],
-      };
-    }),
+    n1: AutoMovieMotionHumanChain.subject("n1").play({ id: "stand", location, ...stand }),
+    n2: AutoMovieMotionHumanChain.subject("n2").play({ id: "stand", location, ...stand }),
+    n3: AutoMovieMotionHumanChain.subject("n3").play({ id: "stand", location, ...stand }),
+    gunner: AutoMovieMotionHumanChain.subject("gunner").play({ id: "stand", location, ...stand }),
+    n4: AutoMovieMotionHumanChain.subject("n4").play({ id: "stand", location, ...stand }),
   };
 }
 
-/** The interlocked five-station drill built by `composeDrill`. */
-function composeDrill(): IMotionFeatureCase {
-  const chains = Object.fromEntries(
-    STATIONS.map(({ subject, role }) => [subject, stationChain(role)]),
-  ) as unknown as AutoMovieMotionHumanCannon.IDrillChains;
+function crewParams(chains: Cannon.IDrillChains): Cannon.ICrew {
   return {
-    name: "cannon-compose-drill",
-    performers: STATIONS.map(({ subject, at, yaw }) => ({
-      subject,
-      body: "m-average",
-      at,
-      yaw,
-    })),
-    props: drillProps(),
-    composition: AutoMovieMotionHumanCannon.composeDrill({
-      chains,
-      scene: {
-        gun: "gun",
-        rammer: "rammer",
-        charge: "charge",
-        wire: "wire",
-        hands: { n1: "right", n2: "right", n3: "right", gunner: "right", n4: "right" },
-      },
-    }).node,
-    promises: [
-      {
-        type: "order",
-        instants: [
-          { type: "event", subject: "n1", event: "ready", action: "sponge" },
-          { type: "event", subject: "n1", event: "relax", action: "sponge" },
-          { type: "event", subject: "n2", event: "placed", action: "load" },
-          { type: "event", subject: "n1", event: "ready", action: "ram" },
-          { type: "event", subject: "n3", event: "ready", action: "prime" },
-          { type: "event", subject: "gunner", event: "ready", action: "point" },
-          { type: "event", subject: "n4", event: "ready", action: "pullLanyard" },
-        ],
-      },
-      {
-        type: "contact",
-        subject: "n4",
-        part: "rightHand",
-        kind: "grip",
-        with: "gun",
-        open: true,
-        during: {
-          type: "at",
-          instants: [{ type: "event", subject: "n4", event: "ready", action: "pullLanyard" }],
-        },
-      },
-    ],
+    chains,
+    location,
+    bore: { gun: "gun", rammer: "rammer", hand: "right" },
+    charge: { gun: "gun", charge: "charge", hand: "right" },
+    vent: { kind: "prick", gun: "gun", wire: "wire", hand: "right" },
+    aim: { kind: "traverse", gun: "gun", hand: "right", hold: 0.3 },
+    lanyard: { gun: "gun", hand: "right" },
   };
 }
-
-const CASES: readonly IMotionFeatureCase[] = [
-  bore("sponge"),
-  bore("ram"),
-  load(),
-  prime("prick"),
-  prime("seat"),
-  prime("cover"),
-  point("elevate"),
-  point("traverse"),
-  pullLanyard(),
-  crew(),
-  composeDrill(),
-];
 
 describe("AutoMovieMotionHumanCannon", () => {
-  for (const feature of CASES)
-    test(feature.name, () => {
-      const capture = checkMotionFeatureCase(feature);
-      assert.deepEqual(
-        [
-          ...(capture.diagnostics ?? [])
-            .filter(({ severity }): boolean => severity === "error")
-            .map((error): string => ("axis" in error ? `${error.axis}: ${error.reason}` : error.path)),
-          ...(capture.verdicts ?? [])
-            .filter(({ passed }): boolean => !passed)
-            .map((verdict): string => `${verdict.name}: ${verdict.detail}`),
-        ],
-        [],
+  for (const kind of ["sponge", "ram"] as const) {
+    test(`cannon-${kind}`, () => {
+      const stand = facing(GUN_SITES.muzzle, 0.28, 0.28);
+      const reader = runSolo(
+        `cannon-${kind}`,
+        Cannon[kind]({ gun: "gun", rammer: "rammer", hand: "right" }),
+        stand,
+        [gunProp(), rammerProp("a", stand)],
       );
+      const [ready, strokeStart, stroke, strokeEnd, relax] = [
+        "ready", "strokeStart", "stroke", "strokeEnd", "relax",
+      ].map((name) => cue(reader, "a", kind, name));
+      assertOrdered([ready!, strokeStart!, stroke!, strokeEnd!, relax!], kind);
+      assert.ok(
+        reader.contacts.some((contact) =>
+          contact.performer === "a" && contact.part === "rightHand" && contact.kind === "grip" &&
+          contact.support.kind === "prop" && contact.support.subject === "rammer" &&
+          contact.start <= strokeStart! && contact.end >= relax!,
+        ),
+      );
+      const tip = propSite(reader, "rammer", kind, strokeStart!);
+      const mouth = propSite(reader, "gun", "muzzle", strokeStart!);
+      assert.ok(AutoMovieGeometryVector3.distance(tip, mouth) <= SITE_TOL);
     });
+  }
+
+  test("cannon-load", () => {
+    const stand = facing(GUN_SITES.muzzle, -0.4, 0.4);
+    const reader = runSolo(
+      "cannon-load",
+      Cannon.load({ gun: "gun", charge: "charge", hand: "right" }),
+      stand,
+      [gunProp(), cartridgeProp("charge", "a", stand)],
+    );
+    const placed = cue(reader, "a", "load", "placed");
+    const release = cue(reader, "a", "load", "release");
+    assert.ok(placed < release);
+    assert.equal(cue(reader, "a", "load", "ready"), placed);
+    assert.equal(cue(reader, "a", "load", "relax"), release);
+    assert.ok(
+      reader.contacts.some((contact) =>
+        contact.performer === "a" && contact.part === "rightHand" && contact.kind === "grip" &&
+        contact.support.kind === "prop" && contact.support.subject === "charge" &&
+        contact.start <= placed && contact.end >= placed,
+      ),
+    );
+    assert.ok(
+      !reader.contacts.some((contact) =>
+        contact.performer === "a" && contact.part === "rightHand" && contact.kind === "grip" &&
+        contact.support.kind === "prop" && contact.support.subject === "charge" &&
+        contact.end >= reader.interval.end,
+      ),
+    );
+  });
+
+  test("cannon-prime-prick", () => {
+    const stand = facing(GUN_SITES.vent, 0.3, -0.3);
+    const reader = runSolo(
+      "cannon-prime-prick",
+      Cannon.prime({ kind: "prick", gun: "gun", wire: "wire", hand: "right" }),
+      stand,
+      [gunProp(), wireProp("a", stand)],
+    );
+    const [ready, strokeStart, stroke, strokeEnd, relax] = [
+      "ready", "strokeStart", "stroke", "strokeEnd", "relax",
+    ].map((name) => cue(reader, "a", "prime", name));
+    assertOrdered([ready!, strokeStart!, stroke!, strokeEnd!, relax!], "prime-prick");
+    const tip = propSite(reader, "wire", "face", strokeStart!);
+    const vent = propSite(reader, "gun", "vent", strokeStart!);
+    assert.ok(AutoMovieGeometryVector3.distance(tip, vent) <= SITE_TOL);
+  });
+
+  test("cannon-prime-seat", () => {
+    const stand = facing(GUN_SITES.vent, 0.3, -0.3);
+    const reader = runSolo(
+      "cannon-prime-seat",
+      Cannon.prime({ kind: "seat", gun: "gun", primer: "primer", hand: "right" }),
+      stand,
+      [gunProp(), cartridgeProp("primer", "a", stand)],
+    );
+    const placed = cue(reader, "a", "prime", "placed");
+    const release = cue(reader, "a", "prime", "release");
+    assert.ok(placed < release);
+    assert.ok(
+      !reader.contacts.some((contact) =>
+        contact.performer === "a" && contact.part === "rightHand" && contact.kind === "grip" &&
+        contact.support.kind === "prop" && contact.support.subject === "primer" &&
+        contact.end >= reader.interval.end,
+      ),
+    );
+  });
+
+  test("cannon-prime-cover", () => {
+    const stand = facing(GUN_SITES.vent, 0.3, -0.3);
+    const reader = runSolo(
+      "cannon-prime-cover",
+      Cannon.prime({ kind: "cover", gun: "gun", hand: "right", hold: 0.3 }),
+      stand,
+      [gunProp()],
+      [{ type: "site", performer: "a", path: ["indexTipRight"] }],
+    );
+    const ready = cue(reader, "a", "prime", "ready");
+    const strokeEnd = cue(reader, "a", "prime", "strokeEnd");
+    const relax = cue(reader, "a", "prime", "relax");
+    assertOrdered([ready, strokeEnd, relax], "prime-cover");
+    assert.ok(strokeEnd > ready);
+    for (const filmSecond of [ready, (ready + strokeEnd) / 2, strokeEnd]) {
+      const tip = readPerformance(reader, filmSecond).performers[0]!.frames[0]!.world.translation;
+      const vent = propSite(reader, "gun", "vent", filmSecond);
+      assert.ok(AutoMovieGeometryVector3.distance(tip, vent) <= SITE_TOL);
+    }
+  });
+
+  test("cannon-point-elevate", () => {
+    const stand = facing(GUN_SITES.screw, 0.4, 0);
+    const reader = runSolo(
+      "cannon-point-elevate",
+      Cannon.point({ kind: "elevate", gun: "gun", hand: "right", turn: 30 }),
+      stand,
+      [gunProp()],
+    );
+    const ready = cue(reader, "a", "point", "ready");
+    const strokeEnd = cue(reader, "a", "point", "strokeEnd");
+    const relax = cue(reader, "a", "point", "relax");
+    assertOrdered([ready, strokeEnd, relax], "point-elevate");
+    assert.ok(
+      reader.contacts.some((contact) =>
+        contact.performer === "a" && contact.part === "rightHand" &&
+        contact.support.kind === "prop" && contact.support.subject === "gun" &&
+        contact.start <= ready && contact.end >= strokeEnd,
+      ),
+    );
+  });
+
+  test("cannon-point-traverse", () => {
+    const stand = facing(GUN_SITES.handspike, 0, -0.45);
+    const reader = runSolo(
+      "cannon-point-traverse",
+      Cannon.point({ kind: "traverse", gun: "gun", hand: "right", hold: 0.3 }),
+      stand,
+      [gunProp()],
+    );
+    const ready = cue(reader, "a", "point", "ready");
+    const strokeEnd = cue(reader, "a", "point", "strokeEnd");
+    const relax = cue(reader, "a", "point", "relax");
+    assertOrdered([ready, strokeEnd, relax], "point-traverse");
+    assert.ok(
+      reader.contacts.some((contact) =>
+        contact.performer === "a" && contact.part === "rightHand" &&
+        contact.support.kind === "prop" && contact.support.subject === "gun" &&
+        contact.start <= ready && contact.end >= strokeEnd,
+      ),
+    );
+  });
+
+  test("cannon-pull-lanyard", () => {
+    const stand = facing(GUN_SITES.lanyard, 0, -0.45);
+    const reader = runSolo(
+      "cannon-pull-lanyard",
+      Cannon.pullLanyard({ gun: "gun", hand: "right" }),
+      stand,
+      [gunProp()],
+    );
+    const ready = cue(reader, "a", "pullLanyard", "ready");
+    const strokeEnd = cue(reader, "a", "pullLanyard", "strokeEnd");
+    const relax = cue(reader, "a", "pullLanyard", "relax");
+    assertOrdered([ready, strokeEnd, relax], "pull-lanyard");
+    assert.ok(
+      reader.contacts.some((contact) =>
+        contact.performer === "a" && contact.part === "rightHand" &&
+        contact.support.kind === "prop" && contact.support.subject === "gun" &&
+        contact.start <= ready && contact.end >= strokeEnd,
+      ),
+    );
+  });
+
+  test("cannon-crew", () => {
+    const tracks = Cannon.crew({ ...crewParams(crewChains()), duty: "sponge" });
+    const result = motionSession().motion.prepare({
+      type: "performance",
+      id: "cannon-crew",
+      location,
+      props: crewProps(),
+      performers: tracks.map((track) => performerOf(track, STATIONS[track.subject as Cannon.CrewRole])),
+    });
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    const reader = result.value;
+    for (const [performer, action] of [
+      ["n1", "sponge"],
+      ["n2", "load"],
+      ["n3", "prime"],
+      ["gunner", "point"],
+      ["n4", "pullLanyard"],
+    ] as const) {
+      const ready = cue(reader, performer, action, "ready");
+      const relax = cue(reader, performer, action, "relax");
+      assert.ok(ready < relax, `${performer}.${action}`);
+    }
+  });
+
+  test("cannon-compose-drill", () => {
+    const tracks = Cannon.composeDrill(crewParams(crewChains()));
+    const result = motionSession().motion.prepare({
+      type: "performance",
+      id: "cannon-compose-drill",
+      location,
+      props: crewProps(),
+      performers: tracks.map((track) => performerOf(track, STATIONS[track.subject as Cannon.CrewRole])),
+    });
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    const reader = result.value;
+    const order = [
+      cue(reader, "n1", "sponge", "ready"),
+      cue(reader, "n1", "sponge", "relax"),
+      cue(reader, "n2", "load", "placed"),
+      cue(reader, "n1", "ram", "ready"),
+      cue(reader, "n3", "prime", "ready"),
+      cue(reader, "gunner", "point", "ready"),
+      cue(reader, "n4", "pullLanyard", "ready"),
+    ];
+    assertOrdered(order, "compose-drill");
+    const fireReady = order[6]!;
+    assert.ok(
+      reader.contacts.some((contact) =>
+        contact.performer === "n4" && contact.part === "rightHand" && contact.kind === "grip" &&
+        contact.support.kind === "prop" && contact.support.subject === "gun" &&
+        contact.start <= fireReady && contact.end >= fireReady,
+      ),
+    );
+  });
 
   test("refuses one performer taking two crew stations", () => {
-    const chains = Object.fromEntries(
-      STATIONS.map(({ subject }) => [
-        subject,
-        AutoMovieMotionHumanChain.subject(subject === "n2" ? "n1" : subject).play(STAND),
-      ]),
-    ) as unknown as AutoMovieMotionHumanCannon.IDrillChains;
+    const chains = crewChains();
+    const duplicated: Cannon.IDrillChains = { ...chains, n2: chains.n1 };
     assert.throws(
-      () =>
-        AutoMovieMotionHumanCannon.composeDrill({
-          chains,
-          scene: { gun: "gun", rammer: "rammer", charge: "charge", wire: "wire" },
-        }),
+      () => Cannon.composeDrill(crewParams(duplicated)),
+      /one performer takes two cannon crew stations: n1/,
+    );
+    assert.throws(
+      () => Cannon.crew({ ...crewParams(duplicated), duty: "sponge" }),
       /one performer takes two cannon crew stations: n1/,
     );
   });

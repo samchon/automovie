@@ -14,4 +14,10 @@ export interface IAutoMovieMotionHumanDriveKey<
 
   /** Whether it stops there. It passes the key without slowing when absent. */
   readonly stop?: boolean;
+
+  /**
+   * Stop at this local key on the first pass only, then pass through it.
+   * Requires a repeated key and excludes stop.
+   */
+  readonly firstStop?: true;
 }

@@ -1,38 +1,32 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeIceHockeyStick } from "../../models/sport/equipment/AutoMovieArchetypeIceHockeyStick";
 import type { AutoMovieArchetypeStick } from "../../models/sport/equipment/AutoMovieArchetypeStick";
-import { ICE_HOCKEY_STICK_BLADE } from "./ICE_HOCKEY_STICK_BLADE";
 
 /** A thin blade reaching out from its heel, with a rectangular shaft on it. */
 export function declareIceHockeyStick(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeStick.Dimension>,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeStick.Dimension>,
+  params: AutoMovieArchetypeIceHockeyStick.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeIceHockeyStick.Affordance,
   AutoMovieArchetypeStick.Dimension
 > {
-  const { length, head, reach, width, depth, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeIceHockeyStick.Dimension, number>
-    >;
-  const shaft: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1, powers: { length: 1 } },
-        { factor: -1, powers: { head: 1 } },
-      ],
-    },
-    { length, head },
-  );
+  const length = { dimension: "length" } as const;
+  const head = { dimension: "head" } as const;
+  const reach = { dimension: "reach" } as const;
+  const width = { dimension: "width" } as const;
+  const depth = { dimension: "depth" } as const;
+  const mass = { dimension: "mass" } as const;
+  const shaft = ({ operator: "+", left: length, right: { operator: "*", left: head, right: -1 } } as const);
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "iceHockeyStick",
     name: "ice hockey stick",
-    dimensions,
+    draw,
     parts: [
       {
         id: "blade",
@@ -41,7 +35,7 @@ export function declareIceHockeyStick(
           type: "box",
           width: reach,
           height: head,
-          depth: ICE_HOCKEY_STICK_BLADE,
+          depth: params.bladeThickness,
         },
       },
       {

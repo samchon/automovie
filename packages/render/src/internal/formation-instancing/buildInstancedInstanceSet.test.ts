@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCorePopulationRuntime } from "@automovie/core";
+import { AutoMovieGeometryPopulationRuntime } from "@automovie/geometry";
 import type {
   IAutoMovieCompiledInstanceSet,
   IAutoMovieExplicitInstanceTransform,
@@ -22,7 +22,7 @@ import { flattenInstancedModel } from "./flattenInstancedModel";
 describe("buildInstancedInstanceSet", (): void => {
   /** Three red boxes two metres apart in one row, 10 m in front of the origin. */
   const compiled: IAutoMovieCompiledInstanceSet =
-    AutoMovieCorePopulationRuntime.materializeCompiledInstanceSet({
+    AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet({
       instanceSet: {
         id: "crates",
         model: "box",
@@ -66,7 +66,7 @@ describe("buildInstancedInstanceSet", (): void => {
     const sets: IAutoMovieRenderInstanceSetViewerObject[] = [];
     function add(order: IAutoMovieExplicitInstanceTransform[]): void {
       const instanceSet: IAutoMovieCompiledInstanceSet =
-        AutoMovieCorePopulationRuntime.materializeCompiledInstanceSet({
+        AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet({
           instanceSet: {
             id: "crates", model: "box", count: 2,
             anchor: { x: 0, y: 0, z: -10 }, facingDeg: 0, seed: 7,
@@ -135,7 +135,7 @@ describe("buildInstancedInstanceSet", (): void => {
       );
       const [mesh] = meshes;
       const slotOf: (slot: number) => IAutoMovieInstanceSlot =
-        AutoMovieCorePopulationRuntime.prepareInstanceSlot(compiled);
+        AutoMovieGeometryPopulationRuntime.prepareInstanceSlot(compiled);
       assert.deepEqual(mesh!.userData.automovieSlots, [0, 1, 2]);
       set.object.updateMatrixWorld(true);
       const traits: THREE.BufferAttribute = mesh!.geometry.getAttribute("automovieTrait0") as THREE.BufferAttribute;
@@ -227,7 +227,7 @@ describe("buildInstancedInstanceSet", (): void => {
       { x: 1, y: 1, z: 1 },
     ];
     const instanceSet: IAutoMovieCompiledInstanceSet =
-      AutoMovieCorePopulationRuntime.materializeCompiledInstanceSet({
+      AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet({
         instanceSet: {
           id: "crates", model: "box", count: scales.length,
           anchor: compiled.anchor, facingDeg: 0, seed: 7,
@@ -247,7 +247,7 @@ describe("buildInstancedInstanceSet", (): void => {
         world: { routes: [] },
       });
     const slot: (index: number) => IAutoMovieInstanceSlot =
-      AutoMovieCorePopulationRuntime.prepareInstanceSlot(instanceSet);
+      AutoMovieGeometryPopulationRuntime.prepareInstanceSlot(instanceSet);
     assert.equal(slot(0).scale3.x, -1);
     const result: ReturnType<typeof AutoMovieRenderInstanceSet.prepareInstancedInstanceSet> =
       AutoMovieRenderInstanceSet.prepareInstancedInstanceSet({ instanceSet, models });
@@ -284,7 +284,7 @@ describe("buildInstancedInstanceSet", (): void => {
     for (const axis of [true, false]) {
       const scale: IAutoMovieVector3 = { x: 1, y: 1, z: -1 };
       const instanceSet: IAutoMovieCompiledInstanceSet =
-        AutoMovieCorePopulationRuntime.materializeCompiledInstanceSet({
+        AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet({
           instanceSet: {
             id: "crates", model: "box", count: 1,
             anchor: compiled.anchor, facingDeg: 0, seed: 7,
@@ -323,7 +323,7 @@ describe("buildInstancedInstanceSet", (): void => {
   });
 
   test("uploads one vertex set per source across chunks and prototypes, matching direct flattening", (): void => {
-    const twin: IAutoMovieCompiledInstanceSet = AutoMovieCorePopulationRuntime.materializeCompiledInstanceSet({
+    const twin: IAutoMovieCompiledInstanceSet = AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet({
       instanceSet: {
         id: "crates",
         model: "box",
@@ -402,7 +402,7 @@ describe("buildInstancedInstanceSet", (): void => {
       assert.equal(first!.material, second!.material);
       // Picking resolves each batch's own instance and slot.
       set.object.updateMatrixWorld(true);
-      const slotOf: (slot: number) => IAutoMovieInstanceSlot = AutoMovieCorePopulationRuntime.prepareInstanceSlot(split);
+      const slotOf: (slot: number) => IAutoMovieInstanceSlot = AutoMovieGeometryPopulationRuntime.prepareInstanceSlot(split);
       for (const mesh of meshes)
         for (const [instance, slot] of (mesh.userData.automovieSlots as number[]).entries()) {
           const target: IAutoMovieInstanceSlot = slotOf(slot);
@@ -423,7 +423,7 @@ describe("buildInstancedInstanceSet", (): void => {
   });
 
   test("keeps a changed mesh under the same part ID out of another source's buffers", (): void => {
-    const twin: IAutoMovieCompiledInstanceSet = AutoMovieCorePopulationRuntime.materializeCompiledInstanceSet({
+    const twin: IAutoMovieCompiledInstanceSet = AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet({
       instanceSet: {
         id: "crates",
         model: "box",

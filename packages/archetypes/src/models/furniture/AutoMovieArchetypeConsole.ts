@@ -1,6 +1,10 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { CONSOLE_BANDS } from "../../internal/table-geometry/CONSOLE_BANDS";
 import { CONSOLE_SIZES } from "../../internal/table-geometry/CONSOLE_SIZES";
 import { CONSOLE_UNITS } from "../../internal/table-geometry/CONSOLE_UNITS";
@@ -21,9 +25,9 @@ export namespace AutoMovieArchetypeConsole {
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
-    params: AutoMovieArchetypeConsole.IParams | undefined = undefined,
+    params: AutoMovieArchetypeConsole.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeConsole.Affordance,
     AutoMovieArchetypeConsole.Dimension
   > {
@@ -54,10 +58,16 @@ export namespace AutoMovieArchetypeConsole {
     Record<Size, Readonly<Partial<Record<Dimension, number>>>>
   > = CONSOLE_SIZES;
 
-  /** Optional scene ID, catalogue width option, fixed height and fixed mass. */
+  /** Source location, required mass, optional scene ID, catalogue width option and fixed height. */
   export interface IParams extends Partial<
     Record<Exclude<Dimension, "width">, number>
   > {
+    /** Where the production declares this model. */
+    readonly location: IAutoMovieCompilerLocation;
+
+    /** Empty control console mass, kilograms. */
+    mass: number;
+
     /** Catalogue width choice. Defaults to `48in` without a seed. */
     size?: Size;
 
@@ -65,8 +75,7 @@ export namespace AutoMovieArchetypeConsole {
     id?: string;
   }
 
-  /** Admitted height and mass intervals. Width comes from the selected size. */
-  export const BANDS: Readonly<
-    Record<Exclude<Dimension, "width">, IAutoMovieModelBand>
-  > = CONSOLE_BANDS;
+  /** Admitted published height interval. Width comes from the selected size. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
+    CONSOLE_BANDS;
 }

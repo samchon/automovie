@@ -1,6 +1,10 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { BOXING_GLOVE_BANDS } from "../../internal/training-apparatus/BOXING_GLOVE_BANDS";
 import { BOXING_GLOVE_CUFF } from "../../internal/training-apparatus/BOXING_GLOVE_CUFF";
 import { BOXING_GLOVE_UNITS } from "../../internal/training-apparatus/BOXING_GLOVE_UNITS";
@@ -18,17 +22,14 @@ export namespace AutoMovieArchetypeBoxingGlove {
    * comes in. `face` is the striking face, the knuckle end of the fist, `+Y`
    * out along `+Z`, the way a punch lands.
    *
-   * @param params The glove's weight and any dimension the author fixes.
-   * @param seed The seed that draws the weight when it is not given and every
-   *   dimension left free inside its band; absent, the first weight and the
-   *   middle of each band.
-   * @returns The admitted model or independent authored input findings.
-
+   * @param params Measurements and source for this specimen.
+   * @param seed Selects remaining catalogue or regulation dimensions.
+   * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeBoxingGlove.IParams | undefined = undefined,
+    params: AutoMovieArchetypeBoxingGlove.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeBoxingGlove.Affordance,
     AutoMovieArchetypeBoxingGlove.Dimension
   > {
@@ -70,7 +71,7 @@ export namespace AutoMovieArchetypeBoxingGlove {
   export type Weight = "8oz" | "10oz" | "12oz";
 
   /**
-   * Each weight's mass, kilograms, the default first: IBA rule 45.6, "8, 10 and
+   * Each weight's mass, kilograms: IBA rule 45.6, "8, 10 and
    * 12 oz gloves (227 to 340 g) by weight category".
    */
   export const WEIGHTS: Readonly<
@@ -84,6 +85,8 @@ export namespace AutoMovieArchetypeBoxingGlove {
   export interface IParams extends Partial<
     Record<Exclude<Dimension, "mass">, number>
   > {
+    location: IAutoMovieCompilerLocation;
+    width: number;
     /** The glove's weight; drawn from the seed when absent. */
     weight?: Weight;
 
@@ -93,6 +96,6 @@ export namespace AutoMovieArchetypeBoxingGlove {
 
   /** The band of each free dimension. */
   export const BANDS: Readonly<
-    Record<Exclude<Dimension, "mass">, IAutoMovieModelBand>
+    Record<Exclude<Dimension, "mass" | "width">, IAutoMovieModelBand>
   > = BOXING_GLOVE_BANDS;
 }

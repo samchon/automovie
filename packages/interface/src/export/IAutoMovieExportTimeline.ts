@@ -1,15 +1,15 @@
-import type { IAutoMovieSequence } from "../cinematics/IAutoMovieSequence";
+import type { IAutoMovieSequenceDisplay } from "../cinematics/IAutoMovieSequenceDisplay";
+import type { IAutoMovieCompilerFilm } from "../compiler/IAutoMovieCompilerFilm";
 import type { IAutoMoviePlaybackEditorialMarker } from "../production/timeline/IAutoMoviePlaybackEditorialMarker";
 import type { IAutoMovieProductionFrameRate } from "../production/timeline/IAutoMovieProductionFrameRate";
-import type { IAutoMovieDeliveredCutEntry } from "../render/scene/IAutoMovieDeliveredCutEntry";
 import type { IAutoMovieExportFile } from "./IAutoMovieExportFile";
+import type { IAutoMovieExportTimelineDelivered } from "./IAutoMovieExportTimelineDelivered";
+import type { IAutoMovieExportTimelineShots } from "./IAutoMovieExportTimelineShots";
 
 /**
  * A finished cut to hand to an editing application as an OpenTimelineIO file.
  *
- * Take `frameRate` and `cut` from the same render, `sequence` from the cut
- * that render drew and `markers` from
- * `AutoMovieCoreEditorial.sequenceEditorialMarkerTimeline`.
+ * The sequence, markers and cut must come from the same admitted edit.
  */
 export interface IAutoMovieExportTimeline {
   /** Name the timeline opens under. */
@@ -26,41 +26,20 @@ export interface IAutoMovieExportTimeline {
    *
    * @minItems 1
    */
-  readonly cut: readonly IAutoMovieDeliveredCutEntry[];
+  readonly cut: readonly IAutoMovieCompilerFilm.ICutEntry[];
 
   /** The admitted cut the rows were drawn from. */
-  readonly sequence: IAutoMovieSequence;
+  readonly sequence: IAutoMovieSequenceDisplay;
 
   /** Retained marker plays on the output clock. */
   readonly markers: readonly IAutoMoviePlaybackEditorialMarker[];
 
   /** The picture files the clips reference. */
   readonly media:
-    | IAutoMovieExportTimeline.IDelivered
-    | IAutoMovieExportTimeline.IShots;
+    | IAutoMovieExportTimelineDelivered
+    | IAutoMovieExportTimelineShots;
 }
 export namespace IAutoMovieExportTimeline {
-  /**
-   * Every clip reads its own frames of the one rendered film, whose transitions
-   * and retimes are already in the picture.
-   */
-  export interface IDelivered {
-    /** Media binding discriminant. */
-    readonly type: "delivered";
-
-    /** Film file relative to the timeline file, with forward slashes. */
-    readonly path: string;
-  }
-
-  /** Every clip reads its shot's own take and keeps its trim and handles. */
-  export interface IShots {
-    /** Media binding discriminant. */
-    readonly type: "shots";
-
-    /** Take per shot id. A null or absent shot becomes a missing reference. */
-    readonly shots: Readonly<Record<string, IShot | null>>;
-  }
-
   /** One shot's take. */
   export interface IShot {
     /** Media file relative to the timeline file, with forward slashes. */
@@ -94,7 +73,7 @@ export namespace IAutoMovieExportTimeline {
     readonly file: IAutoMovieExportFile;
 
     /** Losses in clip order, then marker order. */
-    readonly losses: ILoss[];
+    readonly losses: IAutoMovieExportTimeline.ILoss[];
   }
 
   /** One piece of the cut the file states less exactly than the film. */

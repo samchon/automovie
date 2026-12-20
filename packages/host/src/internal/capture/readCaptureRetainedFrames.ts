@@ -1,4 +1,4 @@
-import type { AutoMovieCoreCaptureRecord } from "@automovie/core";
+import type { AutoMovieGeometryCaptureRecord } from "@automovie/geometry";
 import type {
   IAutoMovieCapturePlanRequest,
   IAutoMovieDeliveryContentAudit,
@@ -17,7 +17,7 @@ import { loadProductionDependency } from "../production/imports/loadProductionDe
 export async function readCaptureRetainedFrames(
   props: AutoMovieHostCapture.IReadRetainedFramesProps,
 ): Promise<AutoMovieHostCapture.IRetainedFrames> {
-  const { AutoMovieCoreCaptureRecord } = await import("@automovie/core");
+  const { AutoMovieGeometryCaptureRecord } = await import("@automovie/geometry");
   const {
     fromFrame,
     endFrame,
@@ -47,8 +47,8 @@ export async function readCaptureRetainedFrames(
     recordBytes.toString("utf8"),
     recordFile,
   );
-  const stored: AutoMovieCoreCaptureRecord.IRetainedFrames | null =
-    AutoMovieCoreCaptureRecord.retainedFrames(value);
+  const stored: AutoMovieGeometryCaptureRecord.IRetainedFrames | null =
+    AutoMovieGeometryCaptureRecord.retainedFrames(value);
   if (stored === null || stored.subject !== props.subject)
     throw new Error(
       `Capture record ${recordFile} does not describe the complete subject ${props.subject}.`,
@@ -75,7 +75,7 @@ export async function readCaptureRetainedFrames(
   const inspection: string =
     render === null ? "" : recordedInspection(render, value, recordFile);
   const stop: number = fromFrame + Math.min(limit, endFrame - fromFrame);
-  const byFrame: Map<number, AutoMovieCoreCaptureRecord.IRetainedStill[]> =
+  const byFrame: Map<number, AutoMovieGeometryCaptureRecord.IRetainedStill[]> =
     new Map();
   for (const row of stored.stills) {
     const index: number | null = row.time.frame;
@@ -93,7 +93,7 @@ export async function readCaptureRetainedFrames(
         cameras.recordedProjectionKey(row.camera) !== source.projectionKey)
     )
       continue;
-    const rows: AutoMovieCoreCaptureRecord.IRetainedStill[] =
+    const rows: AutoMovieGeometryCaptureRecord.IRetainedStill[] =
       byFrame.get(index) ?? [];
     rows.push(row);
     byFrame.set(index, rows);
@@ -121,13 +121,13 @@ export async function readCaptureRetainedFrames(
 }
 
 function videoClock(
-  stored: AutoMovieCoreCaptureRecord.IRetainedSource,
+  stored: AutoMovieGeometryCaptureRecord.IRetainedSource,
   source: AutoMovieHostCapture.IVideoSource,
 ): ReadonlyMap<number, IAutoMovieDeliveryContentAudit.ITimestamp> {
-  const clock: AutoMovieCoreCaptureRecord.IRetainedVideoClock | undefined =
+  const clock: AutoMovieGeometryCaptureRecord.IRetainedVideoClock | undefined =
     stored.type === "video" ? stored.clock : undefined;
   const retained:
-    | AutoMovieCoreCaptureRecord.IRetainedVideoClock["value"]
+    | AutoMovieGeometryCaptureRecord.IRetainedVideoClock["value"]
     | undefined = clock?.value;
   if (retained?.type === "unusable" && retained.reason === "invalid-frame")
     throw new Error(
@@ -184,7 +184,7 @@ function recordedInspection(
 async function readPicture(
   directory: string,
   frame: number,
-  rows: readonly AutoMovieCoreCaptureRecord.IRetainedStill[],
+  rows: readonly AutoMovieGeometryCaptureRecord.IRetainedStill[],
   clock: ReadonlyMap<number, IAutoMovieDeliveryContentAudit.ITimestamp> | null,
   inspection: string,
 ): Promise<
@@ -226,7 +226,7 @@ async function readPicture(
     clock?.get(frame);
   if (clock !== null && presentation === undefined)
     return unavailable("The selected frame has no exact decoder timestamp.");
-  const row: AutoMovieCoreCaptureRecord.IRetainedStill = rows[0]!;
+  const row: AutoMovieGeometryCaptureRecord.IRetainedStill = rows[0]!;
   if (
     row.file === null ||
     !/^[^/\\:]+\.png$/u.test(row.file) ||

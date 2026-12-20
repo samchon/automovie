@@ -1,31 +1,47 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelLimit,
+} from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeStageFootwear } from "../../models/props/equipment/AutoMovieArchetypeStageFootwear";
-import { STAGE_FOOTWEAR_BANDS } from "./STAGE_FOOTWEAR_BANDS";
 import { declareStageFootwear } from "./declareStageFootwear";
 
-/** Draw and compile an open stage shoe or sock. */
+type Dimension = AutoMovieArchetypeStageFootwear.Dimension;
+
+function limit(source: string): IAutoMovieModelLimit<Dimension> {
+  return {
+    minimum: 0,
+    maximum: null,
+    open: "minimum",
+    required: true,
+    unit: "m",
+    source,
+  };
+}
+
+/** Declare an open stage shoe or sock. */
 export function createStageFootwearArchetype(
   params: AutoMovieArchetypeStageFootwear.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStageFootwear.Affordance,
-  AutoMovieArchetypeStageFootwear.Dimension
+  Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeStageFootwear.Dimension,
-    { kind: AutoMovieArchetypeStageFootwear.Kind }
-  >({
-    family: "stageFootwear",
-    units: { length: "m", width: "m", height: "m" },
-    seed,
-    fixed: params,
-    bands: STAGE_FOOTWEAR_BANDS,
-    choices: { kind: { value: params.kind, options: { shoe: {}, sock: {} } } },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareStageFootwear(dimensions.value, params.id),
+  return declareStageFootwear(
+    params.kind,
+    {
+      family: "stageFootwear",
+      units: { length: "m", width: "m", height: "m" },
+      seed,
+      fixed: params,
+      limits: {
+        length: limit("Supply clear footwear cavity length in metres."),
+        width: limit("Supply clear footwear cavity width in metres."),
+        height: limit("Supply footwear wall height above the sole in metres."),
+      },
+      choices: { kind: { value: params.kind, options: { shoe: {}, sock: {} } } },
+    },
+    params.location,
+    params.id,
   );
 }

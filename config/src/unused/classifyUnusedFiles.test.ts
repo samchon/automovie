@@ -4,6 +4,21 @@ import { test } from "vitest";
 import type { IUnusedFiles } from "./IUnusedFiles";
 import { classifyUnusedFiles } from "./classifyUnusedFiles";
 
+test("an independent public subpath keeps its implementation without a root re-export", () => {
+  const imports = new Map<string, string[]>([
+    ["src/index.ts", []],
+    ["src/model.ts", ["src/internal/model.ts"]],
+    ["src/film.ts", ["src/internal/film.ts"]],
+    ["src/unused.ts", []],
+  ]);
+  const result = classifyUnusedFiles(
+    [...imports.keys(), "src/internal/model.ts", "src/internal/film.ts"],
+    imports,
+    ["src/index.ts", "src/model.ts", "src/film.ts"],
+  );
+  assert.deepEqual(result, { deleted: ["src/unused.ts"], leaving: [] });
+});
+
 test("keeps what the entry and executables reach and deletes the rest with its tests", () => {
   const imports = new Map<string, string[]>([
     ["src/index.ts", ["src/used.ts"]],

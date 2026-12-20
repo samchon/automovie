@@ -1,4 +1,4 @@
-import { AutoMovieCoreConstruction } from "@automovie/core";
+import { AutoMovieGeometryConstruction } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionRealization,
   IAutoMovieHumanConstruction,
@@ -33,13 +33,13 @@ export function realizeHumanEyeGlobe(
   if (positive === undefined)
     throw new Error("eye construction published no positive globe");
   const eyeRealization:
-    | AutoMovieCoreConstruction.IRealizationProfile
+    | AutoMovieGeometryConstruction.IRealizationProfile
     | undefined =
     profile === undefined
       ? undefined
-      : AutoMovieCoreConstruction.createRealizationProfile();
+      : AutoMovieGeometryConstruction.createRealizationProfile();
   const eye: IAutoMovieConstructionRealization.IRealization =
-    AutoMovieCoreConstruction.realize(
+    AutoMovieGeometryConstruction.realize(
       {
         name: positive.name,
         root: { type: "source", name: positive.name, source: positive.name },

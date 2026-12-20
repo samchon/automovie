@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieHumanHairColor,
   IAutoMovieColor,
@@ -35,7 +35,7 @@ function cover(image: IAutoMovieEncodePng.IProps, from: number, to: number): num
 /** Linear light of one sRGB byte. */
 function linear(byte: number): number {
   const value: number = byte / 255;
-  return value <= 0.04045 ? value / 12.92 : AutoMovieCoreMath.pow((value + 0.055) / 1.055, 2.4);
+  return value <= 0.04045 ? value / 12.92 : AutoMovieGeometryMath.pow((value + 0.055) / 1.055, 2.4);
 }
 
 test("a card's strands thin toward the tip inside a transparent border that carries their colour", (): void => {
@@ -132,7 +132,7 @@ test("one swatch shows a mixture as the linear mean of its strands at the mean s
       const mean: number = share * white[channel] + (1 - share) * base[channel];
       const byte: number = parseInt(HUMAN_HAIR_SWATCHES[color].slice(1 + 2 * k, 3 + 2 * k), 16);
       // The swatch is the nearest display byte.
-      assert.ok(Math.abs(255 * (1.055 * AutoMovieCoreMath.pow(mean, 1 / 2.4) - 0.055) - byte) <= 0.5 + 1e-3);
+      assert.ok(Math.abs(255 * (1.055 * AutoMovieGeometryMath.pow(mean, 1 / 2.4) - 0.055) - byte) <= 0.5 + 1e-3);
     });
   }
 });

@@ -1,11 +1,11 @@
 import {
-  AutoMovieCoreIllinois,
-  AutoMovieCoreLoftRelief,
-  AutoMovieCorePlanarHull,
-  AutoMovieCoreViewCurves,
-  AutoMovieCoreViewOutline,
-  AutoMovieCoreViewSection,
-} from "@automovie/core";
+  AutoMovieGeometryIllinois,
+  AutoMovieGeometryLoftRelief,
+  AutoMovieGeometryPlanarHull,
+  AutoMovieGeometryViewCurves,
+  AutoMovieGeometryViewOutline,
+  AutoMovieGeometryViewSection,
+} from "@automovie/geometry";
 import type {
   IAutoMovieConstructionView,
   IAutoMovieGeometryError,
@@ -31,7 +31,7 @@ export function humanTrunkTapeSolve(
   input: IAutoMovieHumanTrunkTape.IInput,
 ): IAutoMovieHumanTrunkTape.IResult {
   const reach: IAutoMovieViewSection.IRange | null =
-    AutoMovieCoreViewSection.range(input.plane.box);
+    AutoMovieGeometryViewSection.range(input.plane.box);
   if (reach === null)
     return {
       shoulder: null,
@@ -116,7 +116,7 @@ export function humanTrunkTapeSolve(
       { length: HUMAN_TRUNK_TAPE_PHASES },
       (_: unknown, i: number): [number, number] => {
         const phi: number = (2 * Math.PI * i) / HUMAN_TRUNK_TAPE_PHASES;
-        const rho: number = AutoMovieCoreViewSection.radius(section, phi)[0];
+        const rho: number = AutoMovieGeometryViewSection.radius(section, phi)[0];
         const point: [number, number] = [
           input.plane.origin[0] + rho * Math.cos(phi),
           input.plane.origin[1] + rho * Math.sin(phi),
@@ -124,9 +124,9 @@ export function humanTrunkTapeSolve(
         if (input.relief === undefined) return point;
         // The relief moves the point along its level direction.
         const height: number =
-          AutoMovieCoreLoftRelief.height(input.relief, input.plane.y, phi)[0];
-        const along: ReturnType<typeof AutoMovieCoreLoftRelief.along> =
-          AutoMovieCoreLoftRelief.along(input.relief, input.plane.y, phi);
+          AutoMovieGeometryLoftRelief.height(input.relief, input.plane.y, phi)[0];
+        const along: ReturnType<typeof AutoMovieGeometryLoftRelief.along> =
+          AutoMovieGeometryLoftRelief.along(input.relief, input.plane.y, phi);
         if (!along.success) {
           unavailable = `${input.relief.name}: ${humanResultReason(along)}`;
           return point;
@@ -178,8 +178,8 @@ export function humanTrunkTapeSolve(
       ],
     };
   }
-  const hullVertices = AutoMovieCorePlanarHull.prepareVertices(0, 1);
-  const boundaryLength = AutoMovieCorePlanarHull.prepareBoundaryLength(0, 1);
+  const hullVertices = AutoMovieGeometryPlanarHull.prepareVertices(0, 1);
+  const boundaryLength = AutoMovieGeometryPlanarHull.prepareBoundaryLength(0, 1);
   /**
    * The perimeter of a point set's convex hull (Andrew's monotone chain).
    * Parameter points: The points `[x, z]`.
@@ -249,7 +249,7 @@ export function humanTrunkTapeSolve(
     };
   }
   if (input.tape <= low || input.tape >= high) return outside();
-  const r: number | null = AutoMovieCoreIllinois.root(
+  const r: number | null = AutoMovieGeometryIllinois.root(
     (s: number): number => perimeter(s) - input.tape,
     lo,
     hi,
@@ -315,7 +315,7 @@ function cut(
       y,
       "an actual fixed AP chart at the generating level",
     );
-  const prepared: IAutoMovieViewCurves.IResult = AutoMovieCoreViewCurves.create(
+  const prepared: IAutoMovieViewCurves.IResult = AutoMovieGeometryViewCurves.create(
     mass.part,
   );
   if (prepared.diagnostics.length !== 0)
@@ -339,13 +339,13 @@ function cut(
       ...curve.outline.knots.map(
         (knot: IAutoMovieViewPart.IKnot): number => knot.station,
       ),
-      ...AutoMovieCoreViewOutline.criticalStations(curve.outline),
+      ...AutoMovieGeometryViewOutline.criticalStations(curve.outline),
     ]);
     for (let sample: number = 0; sample <= LINE_SAMPLES; sample++)
       stations.add(s0 + ((s1 - s0) * sample) / LINE_SAMPLES);
     for (const station of stations) {
-      const pointResult: ReturnType<typeof AutoMovieCoreViewCurves.at> =
-        AutoMovieCoreViewCurves.at(curve, mass.part.axis, station);
+      const pointResult: ReturnType<typeof AutoMovieGeometryViewCurves.at> =
+        AutoMovieGeometryViewCurves.at(curve, mass.part.axis, station);
       if (!pointResult.success)
         return humanResultContext(pointResult, `${mass.part.name}`);
       const point: typeof pointResult.value = pointResult.value;

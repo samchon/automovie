@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createBowlingPin } from "../../../internal/ball-equipment/createBowlingPin";
 
 /** Public ten-pin bowling-pin producer. */
@@ -12,18 +12,19 @@ export namespace AutoMovieArchetypeBowlingPin {
    * section.
    *
    * @param params Optional pin id, distinct across the rack.
-   * @param seed Seed for mass.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Supply a seed for any unfixed choices or measurements.
+   * @returns The model declaration.
    */
   export function create(
-    params: ICreateParams | undefined = undefined,
+    params: ICreateParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<"base" | "belly", "mass"> {
+  ): IAutoMovieModelDeclaration<"base" | "belly", "mass"> {
     return createBowlingPin(params, seed);
   }
 
   /** The `params` argument of `create`. */
   export interface ICreateParams {
+    location: IAutoMovieCompilerLocation;
     /**
      * Scene object ID, distinct across the rack; the archetype's name when
      * absent.

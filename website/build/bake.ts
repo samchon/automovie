@@ -16,7 +16,7 @@
 // named scene checks while its process still holds the performance. The verdict
 // is kept beside the take under a key of the take's inputs and the checks'
 // sources, so the scene checks read it instead of playing the take again.
-import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
+import type { IAutoMoviePerformanceReader } from "@automovie/interface";
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
@@ -97,13 +97,13 @@ function child(staged: string, takeTimeout: number): void {
   serveBake<IChildJob>(takeTimeout, (job, encoding) => {
     let operation: string = "preparing the gallery take";
     try {
-      let performance: AutoMovieMotionHumanPerformance | undefined;
+      let performance: IAutoMoviePerformanceReader | undefined;
       const made: ReturnType<typeof TakeCompute.take> = TakeCompute.take(
         job.composition,
         job.fps,
         job.checks.length === 0
           ? undefined
-          : (built: AutoMovieMotionHumanPerformance | undefined): void => {
+          : (built: IAutoMoviePerformanceReader | undefined): void => {
               performance = built;
             },
       );

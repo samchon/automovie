@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidMeshTessellate } from "@automovie/core";
+import { AutoMovieGeometrySolidMeshTessellate } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -174,8 +174,8 @@ export function readHumanBodyBoundary(
         points.push({ index, source, chain, position: [...cached] });
         continue;
       }
-      const result: ReturnType<typeof AutoMovieCoreSolidMeshTessellate.point> =
-        AutoMovieCoreSolidMeshTessellate.point(surface, station, phase);
+      const result: ReturnType<typeof AutoMovieGeometrySolidMeshTessellate.point> =
+        AutoMovieGeometrySolidMeshTessellate.point(surface, station, phase);
       collect(result.warnings);
       if (!result.success) {
         errors.push(...result.errors);

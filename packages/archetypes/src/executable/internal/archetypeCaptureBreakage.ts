@@ -1,62 +1,64 @@
-import { AutoMovieArchetypeWall } from "../../models/architecture/building/AutoMovieArchetypeWall";
-import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
-import type { AutoMovieArchetypeFracture } from "../../models/core/AutoMovieArchetypeFracture";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
-import { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
-import type { ArchetypeCaptureSubjectFactory } from "./capture-subjects/ArchetypeCaptureSubjectFactory";
-import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
-import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
+import { AutoMovieCompiler } from "@automovie/compiler";
+import type { IAutoMovieCompiledModel, IAutoMovieModelDeclaration } from "@automovie/interface";
 
-/**
- * Two models beside the pieces a hit leaves of them: an empty beer bottle,
- * whose whole body is one fragment, and a breaching wall, each of whose
- * breached masonry blocks is one.
- *
- * @returns The subjects by name.
- * @throws {RangeError} If a model does not break at its subject's hit.
- */
+import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { AutoMovieArchetypeWall } from "../../models/architecture/building/AutoMovieArchetypeWall";
+import { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
+import { BREACHING } from "../cases/internal/BREACHING";
+import { impactBottle } from "../cases/internal/impactBottle";
+import type { ArchetypeCaptureSubjectFactory } from "./capture-subjects/ArchetypeCaptureSubjectFactory";
+import type { IArchetypeCaptureMember } from "./capture-subjects/IArchetypeCaptureMember";
+import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
+
+/** Capture each intact model beside its remainder and released pieces. */
 export function archetypeCaptureBreakage(): Readonly<
   Record<string, ArchetypeCaptureSubjectFactory>
 > {
   return {
-    "fracture-beer-bottle": (): IArchetypeCaptureSubject =>
-      captureBreakage(
-        requireArchetypeFixture(
-          AutoMovieArchetypeDrinkware.create({ kind: "beerBottle", fill: 0 }),
-        ),
-        { energy: 40, momentum: { x: 0.2, y: 0, z: 0 } },
-      ),
-    "fracture-wall-breach": (): IArchetypeCaptureSubject =>
-      captureBreakage(
-        requireArchetypeFixture(
-          AutoMovieArchetypeWall.create({
-            kind: "full",
-            height: 2.5,
-            length: 2.4384,
-            thickness: 0.2,
-            breach: { centre: 0, bottom: 0.8, width: 0.9, height: 0.85 },
-            fractureEnergy: 2000,
-          }),
-        ),
-        { energy: 2000, momentum: { x: 0, y: 0, z: -400 } },
-      ),
+    "fracture-beer-bottle": () => captureBreakage(
+      AutoMovieArchetypeDrinkware.create({
+        location: { file: "src/executable/internal/archetypeCaptureBreakage.ts", line: 19, column: 7 },
+        ...impactBottle(0),
+      }),
+      { energy: 40, momentum: { x: 0.2, y: 0, z: 0 } },
+    ),
+    "fracture-wall-breach": () => captureBreakage(
+      AutoMovieArchetypeWall.create(BREACHING),
+      { energy: 2000, momentum: { x: 0, y: 0, z: -400 } },
+    ),
   };
 }
 
-/** The intact model, what remains of it and each fragment. */
 function captureBreakage(
-  archetype: AutoMovieArchetype,
-  hit: AutoMovieArchetypeFracture.IHit,
+  declaration: IAutoMovieModelDeclaration,
+  hit: IAutoMovieCompiledModel.IHit,
 ): IArchetypeCaptureSubject {
-  const broken: AutoMovieArchetypeFracture.IPieces<string, string> | null =
-    requireArchetypeFixture(archetype.broken(hit));
-  if (broken === null)
-    throw new RangeError(
-      `${archetype.archetype} does not break at ${hit.energy} J`,
-    );
-  const members: Record<string, AutoMovieArchetype> = { intact: archetype };
-  if (broken.remainder !== null) members.remainder = broken.remainder;
-  for (const piece of broken.fragments)
-    members[`fragment-${piece.id}`] = piece.archetype;
-  return createStillArchetypeCaptureSubject(members);
+  const compiler = new AutoMovieCompiler();
+  try {
+    const publication = requireArchetypeFixture(compiler.model.compile(declaration));
+    const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
+      tables: ["broken"], sites: [],
+    }));
+    const { split, scenes } = requireArchetypeFixture(reader.read({
+      type: "broken", state: {}, hit, scenes: true,
+    }));
+    if (!split || !scenes)
+      throw new RangeError(`${declaration.id} has no split scene at ${hit.energy} J`);
+    const members: IArchetypeCaptureMember[] = [{
+      name: "intact",
+      scene: requireArchetypeFixture(compiler.model.product(publication, { type: "scene" })),
+      publication,
+      affordances: publication.model.affordances,
+    }];
+    if (split.remainder && scenes.remainder)
+      members.push({ name: "remainder", scene: scenes.remainder, affordances: split.remainder.affordances });
+    for (const [index, { id, model }] of split.fragments.entries()) {
+      const fragment = scenes.fragments[index];
+      if (fragment?.id !== id) throw new RangeError(`Missing scene for fragment ${id}`);
+      members.push({ name: `fragment-${id}`, scene: fragment.scene, affordances: model.affordances });
+    }
+    return { members };
+  } finally {
+    compiler.close();
+  }
 }

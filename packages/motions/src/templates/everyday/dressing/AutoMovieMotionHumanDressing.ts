@@ -1,73 +1,76 @@
 import type {
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanActionContext,
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanFasten,
   IAutoMovieMotionHumanHand,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieResult,
+  IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanSideRule,
 } from "@automovie/interface";
 
-import { prepareFastenAction } from "../../../internal/fastening/prepareFastenAction";
-import { prepareSeparatingZipAction } from "../../../internal/fastening/prepareSeparatingZipAction";
+import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /** Action templates for dressing. */
 export namespace AutoMovieMotionHumanDressing {
+  export type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
+
   /**
-   * Close or open one button or zip on a fixed rigid prop.
+   * Pinch the button or zip pull, drive its slider, then release and return.
+   * The named hand or the performer's dominant hand leads both the measured
+   * approach and the stroke. A supplied steady site braces the opposite hand.
    *
-   * For a button, bind a spherical collider and its outward working face to
-   * an independent slider. The same prop supplies a stationary circular
-   * aperture with +Y toward the hand. Closing ends at the upper stop and
-   * opening at the lower. The stroke must carry the sphere clear across the
-   * aperture within the rigid film tolerance.
-   *
-   * A flat button already oriented edge-on uses a slider-owned box and two
-   * named face centres, as in `AutoMovieMotionHumanHand.fasten`. Its opening
-   * is a rectangular aperture on the stationary placket material.
-   * A turning flat button also names the hinge and stop angles in `fastener.turn`.
-   * The hand follows the coupled rotation and translation through the opening.
-   *
-   * For a zip, name the independent slider and two opposed sites riding it,
-   * thumb first. The stroke follows the chain as in YKK's usage guidance.
-   * Closing ends at the lower stop and opening at the upper. `travel` sets an
-   * absolute endpoint in metres within the stops.
-   *
-   * The direction defaults to `close` and the working hand to the right.
-   * `steady` lets the other index finger brace a stationary site during the
-   * stroke. The brace may belong to a second fixed rigid prop.
-   * The approach uses Fitts's law for the entry wrist's distance to the
-   * working face. The return uses free transport over that distance. Skill
-   * sets both times, and tempo scales them and the supplied positive stroke
-   * duration. The seed leaves the pinch and slider path fixed.
-   *
-   * `stroke` and `pinched` mark contact. `relax` and the decisive `fastened`
-   * mark stroke completion and release. The hands return by `end`. An
-   * inertialized cut into another act is available from `relax`.
-   *
-   * Worn or deforming material requires live garment geometry and clearance.
-   * Use {@link separatingZip} for a fixed one-way retainer and pin.
-   *
-   * @param context The occurrence with the fastener, direction, stroke duration
-   *   and optional working hand and brace.
-   * @returns The prepared action, including the persistent slider drive, or `parameter` on `phases[1].length` for
-   *   negative duration, `at` for zero stroke time, `fastener.travel` for
-   *   a slider outside its stops or `fastener.turn` for an invalid hinge stroke.
-   *   `affordance` on `fastener.button`,
-   *   `fastener.opening`, `fastener.pull`, `fastener.articulation` or `steady`
-   *   for incompatible fixtures, sites or clearance. `reach` on `fastener`
-   *   when a hand cannot reach the pinch or either endpoint of the stroke.
-   * @throws {Error} When a timing target names a missing entity, link or site.
    * @see https://lyncs.ykkfastening.com/shop/pages/about_products_09.aspx
    * @mechanics delegated
    */
-  export function fasten(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFasten>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareFastenAction(context);
+  export function fasten(p: IAutoMovieMotionHumanFasten): IPlay {
+    const { hand, duration, ...fixture } = p;
+    const by: IAutoMovieMotionHumanSideRule = { type: "dominant", limb: "hand" };
+    const target = p.fastener.type === "button" ? p.fastener.button : p.fastener.pull[0];
+    function stroke(side: AutoMovieHumanSide): IAutoMovieMotionHumanOperand {
+      return AutoMovieMotionHumanHand.fasten<string>({
+        ...fixture, side, start: "start", time: "stroke", holdEnd: "relax", end: "end",
+      });
+    }
+    function length(type: "aimed" | "transport"): IAutoMovieMotionHumanPhases.Length {
+      function travel(side: AutoMovieHumanSide): IAutoMovieMotionHumanPhases.Length {
+        const reach = AutoMovieMotionHumanReach.travel({
+          side, limb: side === "left" ? "leftArm" : "rightArm", target,
+          effector: { type: "hand", side, surface: "wrist" },
+        });
+        return type === "aimed" ? { type, reach, target: 0 } : { type, reach };
+      }
+      return hand === undefined
+        ? { type: "sided", by, left: travel("left"), right: travel("right") }
+        : travel(hand);
+    }
+    return {
+      name: "fasten",
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "entered", props: {} },
+        parts: [{ type: "inputs", name: "work", over: ["base"] }],
+        policy: {
+          decisive: "fastened",
+          interrupts: { any: [{ window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0 }] },
+        },
+      },
+      binding: {
+        timing: {
+          phases: [
+            { name: "approach", length: length("aimed"), event: false },
+            { name: "stroke", length: duration },
+            { name: "relax", length: length("transport") },
+          ],
+          names: { stroke: "pinched", relax: "fastened" },
+        },
+        groups: {
+          work: [hand === undefined
+            ? { type: "sided", by, left: stroke("left"), right: stroke("right") }
+            : stroke(hand)],
+        },
+      },
+    };
   }
 
   /** The fixed zipper's geometry, direction and authored phase lengths. */
@@ -97,18 +100,37 @@ export namespace AutoMovieMotionHumanDressing {
    * the pull, `pullReturned` starts extraction, and `pinRemoved` marks the
    * withdrawn stop. All phase lengths are authored in seconds.
    *
-   * @param context The occurrence with retainer, pin, pull and timing.
-   * @returns The prepared strokes and held endpoint, with any findings for
-   *   the geometry, timing, entry state or reach.
    * @mechanics delegated
    */
-  export function separatingZip(
-    context: IAutoMovieMotionHumanActionContext<ISeparatingZip>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareSeparatingZipAction(context);
+  export function separatingZip(p: ISeparatingZip): IPlay {
+    const { approach, firstStroke, secondStroke, settle, ...fixture } = p;
+    const closing = p.direction === "close";
+    const first = closing ? "pinHeld" : "pullHeld";
+    const transfer = closing ? "pinSeated" : "pullReturned";
+    const finish = closing ? "zipClosed" : "pinRemoved";
+    return {
+      name: "separatingZip",
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "entered", props: {} },
+        parts: [{ type: "inputs", name: "work", over: ["base"] }],
+        policy: { decisive: finish },
+      },
+      binding: {
+        timing: {
+          phases: [
+            { name: "approach", length: approach, fixed: true, event: false },
+            { name: first, length: firstStroke, fixed: true },
+            { name: transfer, length: secondStroke, fixed: true },
+            { name: finish, length: settle, fixed: true },
+          ],
+        },
+        groups: {
+          work: [AutoMovieMotionHumanHand.separatingZip<string>({
+            ...fixture, start: "start", first, transfer, finish,
+          })],
+        },
+      },
+    };
   }
 }

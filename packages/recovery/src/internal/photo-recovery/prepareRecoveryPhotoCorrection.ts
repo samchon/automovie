@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
 import type { IRecoveryPhotoLens } from "./IRecoveryPhotoLens";
@@ -52,7 +52,7 @@ export function prepareRecoveryPhotoCorrection(
   ) return null;
   const bound: number = boundRecoveryPhotoDistortion(lens, radius);
   if (!(bound < 1)) return null;
-  const step: typeof AutoMovieCoreMath.adjacentFloat64 = AutoMovieCoreMath.adjacentFloat64;
+  const step: typeof AutoMovieGeometryMath.adjacentFloat64 = AutoMovieGeometryMath.adjacentFloat64;
   function up(value: number): number {
     return value < Number.MAX_VALUE ? step(value, true) : Infinity;
   }

@@ -1,3 +1,7 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
+
+import { encodedGrid } from "./encodedGrid";
+
 /**
  * Count whole frames on the encoded grid.
  *
@@ -15,8 +19,10 @@ export function countEncodedFrames(
 ): number {
   if (fps <= 0 || durationSeconds <= 0) return 0;
 
-  const count: number = Math.round(durationSeconds * fps);
-  if (count > Number.MAX_SAFE_INTEGER)
-    throw new RangeError("The encoded frame count must be a safe integer");
-  return count;
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  try {
+    return encodedGrid(compiler.film.clock, fps, durationSeconds).count;
+  } finally {
+    compiler.close();
+  }
 }

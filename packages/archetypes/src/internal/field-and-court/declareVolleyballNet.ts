@@ -1,17 +1,14 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeVolleyballNet } from "../../models/sport/court/AutoMovieArchetypeVolleyballNet";
 import type { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieArchetypeGoal";
-import { HALF } from "../model-laws/HALF";
 import { GOAL_BUILD_NAMES } from "./GOAL_BUILD_NAMES";
 import { VOLLEYBALL_NET_ANTENNA_ABOVE } from "./VOLLEYBALL_NET_ANTENNA_ABOVE";
-import { VOLLEYBALL_NET_ESTIMATES } from "./VOLLEYBALL_NET_ESTIMATES";
 import { VOLLEYBALL_NET_SIDE } from "./VOLLEYBALL_NET_SIDE";
 
 /**
@@ -19,30 +16,19 @@ import { VOLLEYBALL_NET_SIDE } from "./VOLLEYBALL_NET_SIDE";
  * and round posts outside them.
  */
 export function declareVolleyballNet(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeGoal.Dimension,
-    { net: AutoMovieArchetypeGoal.IKindNets["volleyballNet"] }
-  >,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeGoal.Dimension>,
+  params: AutoMovieArchetypeVolleyballNet.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeVolleyballNet.Affordance,
   AutoMovieArchetypeGoal.Dimension
 > {
-  const values = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeVolleyballNet.Dimension, number>
-  >;
-  const { width, height, board, post, mass } = values;
+  const width = { dimension: "width" } as const;
+  const height = { dimension: "height" } as const;
+  const board = { dimension: "board" } as const;
+  const post = { dimension: "post" } as const;
+  const mass = { dimension: "mass" } as const;
   // The posts stand the drawn offset outside the side lines.
-  const stand = (toward: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      {
-        terms: [
-          { factor: toward * VOLLEYBALL_NET_SIDE },
-          { factor: toward, powers: { offset: 1 } },
-        ],
-      },
-      values,
-    );
+  const stand = (toward: number) => ({ operator: "+", left: toward * VOLLEYBALL_NET_SIDE, right: { operator: "*", left: { dimension: "offset" }, right: toward } } as const);
   const sides = [
     {
       name: "left",
@@ -58,19 +44,19 @@ export function declareVolleyballNet(
     },
   ] as const;
   return {
-    id,
-    name: `${dimensions.choices.net}'s ${GOAL_BUILD_NAMES.volleyballNet}`,
-    dimensions,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "volleyballNet",
+    name: GOAL_BUILD_NAMES.volleyballNet,
+    draw,
     parts: [
       ...sides.map(
-        ({ name, post: x }): IAutoMovieModelElement => ({
+        ({ name, post: x }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeGoal.Dimension> => ({
           id: `post-${name}`,
           color: "#d0d4d8",
           shape: {
             type: "strut",
-            radius: AutoMovieCoreModelCompiler.derive(HALF, {
-              a: VOLLEYBALL_NET_ESTIMATES.post,
-            }),
+            radius: params.postDiameter / 2,
             from: { part: null, offset: { x } },
             to: { part: null, offset: { x, y: post } },
           },
@@ -79,21 +65,21 @@ export function declareVolleyballNet(
       {
         id: "net",
         color: "#1d1d1d",
-        density: 0.05,
+        density: params.netDensity,
         shape: {
           type: "box",
           width,
           height: board,
-          depth: VOLLEYBALL_NET_ESTIMATES.mesh,
+          depth: params.meshDepth,
         },
       },
       ...sides.map(
-        ({ name, sideline: x }): IAutoMovieModelElement => ({
+        ({ name, sideline: x }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeGoal.Dimension> => ({
           id: `antenna-${name}`,
           color: "#e53935",
           shape: {
             type: "strut",
-            radius: VOLLEYBALL_NET_ESTIMATES.antenna,
+            radius: params.antennaRadius,
             from: { part: "net", align: { y: "min" }, offset: { x } },
             to: {
               part: "net",
@@ -121,7 +107,7 @@ export function declareVolleyballNet(
         ({
           name,
           site,
-        }): IAutoMovieModelSite<AutoMovieArchetypeVolleyballNet.Affordance> => ({
+        }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeVolleyballNet.Affordance>, AutoMovieArchetypeGoal.Dimension> => ({
           id: site,
           kind: "bar",
           symmetry: "round",

@@ -1,15 +1,51 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBin } from "../../models/architecture/structure/AutoMovieArchetypeBin";
 import { BIN_ESTIMATES } from "./BIN_ESTIMATES";
-import type { IBinChoices } from "./IBinChoices";
+
+type Dimension = AutoMovieArchetypeBin.Dimension;
+type Quantity =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
+
+const dim = (
+  dimension: Dimension,
+): IAutoMovieModelDeclaration.IQuantity<Dimension> => ({ dimension });
+
+const scaled = (
+  value: Quantity,
+  factor: number,
+): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
+  operator: "*",
+  left: value,
+  right: factor,
+});
+
+const added = (
+  left: Quantity,
+  right: Quantity,
+): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
+  operator: "+",
+  left,
+  right,
+});
+
+const subtracted = (
+  left: Quantity,
+  right: Quantity,
+): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
+  operator: "-",
+  left,
+  right,
+});
 
 /**
  * A container under a lid hinged along its back top edge.
@@ -20,45 +56,29 @@ import type { IBinChoices } from "./IBinChoices";
  * front and back heights.
  */
 export function declareBin(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeBin.Dimension,
-    IBinChoices
-  >,
+  kind: AutoMovieArchetypeBin.Kind,
+  location: IAutoMovieCompilerLocation,
   id: string | undefined,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeBin.Affordance,
-  AutoMovieArchetypeBin.Dimension
-> {
-  const { width, depth, height, reach, handle, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeBin.Dimension, number>
-    >;
-  const { kind, model } = dimensions.choices;
+  draw: IAutoMovieModelDraw<Dimension>,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeBin.Affordance, Dimension> {
   const wheeled: boolean = kind === "wheelieBin";
   const { bar, lid } = BIN_ESTIMATES;
   const green: string = "#2f6b3a";
-  const law = (
-    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
-  ): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms },
-      dimensions.values as Readonly<Record<string, number>>,
-    );
-  const times = (
-    factor: number,
-    name: AutoMovieArchetypeBin.Dimension,
-  ): number => law([{ factor, powers: { [name]: 1 } }]);
-  const body: number = wheeled
+  const width: Quantity = dim("width");
+  const depth: Quantity = dim("depth");
+  const height: Quantity = dim("height");
+  const top: Quantity = dim("top");
+  const reach: Quantity = dim("reach");
+  const body: Quantity = wheeled
     ? height
-    : law([
-        { factor: 0.5, powers: { height: 1 } },
-        { factor: 0.5, powers: { top: 1 } },
-        { factor: -lid },
-      ]);
-  const base: number = wheeled ? depth : reach;
-  const front: number = times(0.5, "depth");
+    : subtracted(added(scaled(height, 0.5), scaled(top, 0.5)), lid);
+  const base: Quantity = wheeled ? depth : reach;
+  const front: Quantity = scaled(depth, 0.5);
 
-  const parts: IAutoMovieModelElement[] = [
+  const parts: IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelElement,
+    Dimension
+  >[] = [
     {
       id: "body",
       color: wheeled ? green : "#2c4f7c",
@@ -71,19 +91,17 @@ export function declareBin(
       shape: {
         type: "box",
         width,
-        height: wheeled
-          ? law([
-              { factor: 1, powers: { top: 1 } },
-              { factor: -1, powers: { height: 1 } },
-            ])
-          : lid,
+        height: wheeled ? subtracted(top, height) : lid,
         depth,
       },
     },
   ];
-  const connections: IAutoMovieModelConnection[] = [
+  const connections: IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelConnection,
+    Dimension
+  >[] = [
     {
-      parent: { part: null, offset: { z: times(-0.5, "depth") } },
+      parent: { part: null, offset: { z: scaled(depth, -0.5) } },
       child: { part: "body", align: { y: "min", z: "min" } },
     },
     {
@@ -91,13 +109,16 @@ export function declareBin(
       child: { part: "lid", align: { y: "min", z: "min" } },
     },
   ];
-  const sites: IAutoMovieModelSite<AutoMovieArchetypeBin.Affordance>[] = [
+  const sites: IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelSite<AutoMovieArchetypeBin.Affordance>,
+    Dimension
+  >[] = [
     {
       id: "front",
       kind: "surface",
       at: {
         part: null,
-        offset: { y: times(0.5, "height"), z: front },
+        offset: { y: scaled(height, 0.5), z: front },
         facing: { out: { x: 0, y: 0, z: 1 } },
       },
       width,
@@ -105,7 +126,7 @@ export function declareBin(
     },
   ];
   if (wheeled) {
-    const hub: number = times(0.5, "wheel");
+    const hub: Quantity = scaled(dim("wheel"), 0.5);
     for (const { side, end, inward } of [
       { side: "left", end: "max", inward: -bar },
       { side: "right", end: "min", inward: bar },
@@ -123,15 +144,16 @@ export function declareBin(
       });
     }
     const behind = { part: "body", align: { y: "max", z: "max" } } as const;
-    const back: number = times(-1, "reach");
+    const back: Quantity = scaled(reach, -1);
+    const handle: Quantity = dim("handle");
     parts.push({
       id: "handle",
       color: green,
       shape: {
         type: "strut",
         radius: bar / 2,
-        from: { ...behind, offset: { x: times(-0.5, "handle"), z: back } },
-        to: { ...behind, offset: { x: times(0.5, "handle"), z: back } },
+        from: { ...behind, offset: { x: scaled(handle, -0.5), z: back } },
+        to: { ...behind, offset: { x: scaled(handle, 0.5), z: back } },
       },
     });
     sites.push({
@@ -154,14 +176,8 @@ export function declareBin(
       shape: {
         type: "box",
         width,
-        height: AutoMovieCoreModelCompiler.derive(
-          { terms: [{ factor: 0.5, powers: { body: 1 } }] },
-          { body },
-        ),
-        depth: law([
-          { factor: 1, powers: { depth: 1 } },
-          { factor: -1, powers: { reach: 1 } },
-        ]),
+        height: scaled(body, 0.5),
+        depth: subtracted(depth, reach),
       },
     });
     connections.push({
@@ -171,9 +187,11 @@ export function declareBin(
   }
 
   return {
-    id,
-    name: `${wheeled ? "wheelie bin" : "dumpster"} ${model}`,
-    dimensions,
+    type: "model",
+    location,
+    id: id ?? (wheeled ? "wheelie" : "dumpster"),
+    name: wheeled ? "wheelie bin" : "dumpster",
+    draw,
     parts,
     connections,
     sites,
@@ -194,7 +212,7 @@ export function declareBin(
       },
     ],
     physics: {
-      mass,
+      mass: dim("mass"),
       material: wheeled ? "plastic" : "steel",
       ...(wheeled ? {} : { rests: "steel" as const }),
     },

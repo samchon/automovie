@@ -1,5 +1,4 @@
-import { AutoMovieCoreRandom } from "@automovie/core";
-
+import { AutoMovieGeometryRandom } from "@automovie/geometry";
 import { HUMAN_WRINKLE_ZONE } from "./HUMAN_WRINKLE_ZONE";
 import type { IHumanFaceLandmarks } from "./IHumanFaceLandmarks";
 import type { IHumanWrinkleCurve } from "./IHumanWrinkleCurve";
@@ -651,7 +650,7 @@ const STREAM: number = 0x77726e6b;
 function stream(seed: number): IStream {
   let index: number = 0;
   function next(): number {
-    return AutoMovieCoreRandom.philox4x32(
+    return AutoMovieGeometryRandom.philox4x32(
       [index++, 0, 0, 0],
       [seed >>> 0, STREAM],
     )[0];

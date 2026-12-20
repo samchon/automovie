@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -36,7 +36,7 @@ export function carryHumanToeCalipers(
       axes,
       humanSegmentFrameToLocal(
         foot,
-        AutoMovieCoreSolidVector.add(foot.origin, direction),
+        AutoMovieGeometrySolidVector.add(foot.origin, direction),
       ),
     );
   }

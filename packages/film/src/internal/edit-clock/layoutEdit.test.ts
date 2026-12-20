@@ -1,0 +1,151 @@
+import type { IAutoMovieCompilerQueryContext, IAutoMovieSequence, IAutoMovieSequenceShot } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { refuse } from "../diagnostics/refuse";
+import { ProductionReader } from "../reader/ProductionReader";
+import type { ISourceRange } from "./ISourceRange";
+import { activeSpans } from "./activeSpans";
+import { exactSeconds } from "./exactSeconds";
+import { layoutEdit } from "./layoutEdit";
+import { scheduleEdit } from "./scheduleEdit";
+
+const play: IAutoMovieCompilerQueryContext.IData<IAutoMovieSequenceShot> = {
+  id: "a", type: "play", shot: { type: "reference", target: "shot", id: "s" },
+  trim: { type: "seconds", start: 1, duration: 2 }, playbackRate: 2, transition: null,
+};
+const edit: IAutoMovieCompilerQueryContext.IData<IAutoMovieSequence> = {
+  id: "seq", type: "sequence", name: null, rate: { numerator: 4, denominator: 1 },
+  entries: [play, { ...play, id: "b", playbackRate: 0.5,
+    trim: { type: "seconds", start: 0.5, duration: 1.75 } }],
+};
+const range: ISourceRange = { start: exactSeconds(3), end: exactSeconds(7), events: [] };
+const sources: Map<string, ISourceRange> = new Map([["a", range], ["b", range]]);
+
+test("locates each missing shot once without concatenating diagnostic roots", (): void => {
+  const missing: ReturnType<typeof refuse> = refuse("film.bind", "edit", ["id"], "s",
+    "One declared shot", "The shot is absent.", "Choose an available shot.");
+  const sdk = { ...missing, errors: [{ ...missing.errors[0]!, path: "$.id", iterations: [3],
+    feasible: { kind: "alternatives" as const, values: ["available"] } }] };
+  const invalid: ReturnType<typeof refuse> = refuse("film.bind", "edit", ["events", 1, "id"], "x",
+    "A unique event", "The event is repeated.", "Rename the event.");
+  const result: ReturnType<typeof layoutEdit> = layoutEdit(edit, new Map(),
+    new Map<number, typeof missing>([[0, sdk], [1, invalid]]));
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map((error) => [error.path, error.segments]), [
+    ["$input.entries[0].shot.id", ["entries", 0, "shot", "id"]],
+    ["$input.entries[1].shot.events[1].id", ["entries", 1, "shot", "events", 1, "id"]],
+  ]);
+  assert.deepEqual(result.errors[0]?.feasible, { kind: "alternatives", values: ["available"] });
+  assert.deepEqual(result.errors[0]?.iterations, [3]);
+  assert.equal(sdk.errors[0]!.path, "$.id");
+});
+
+test("keeps both sides of a cut and repeated source coordinates distinct", (): void => {
+  const result: ReturnType<typeof layoutEdit> = layoutEdit(edit, sources);
+  assert.ok(result.success);
+  assert.equal(result.value.display.duration, 4.5);
+  assert.equal(activeSpans(result.value, exactSeconds(1), true)[0]?.entry.entryId, "a");
+  assert.equal(activeSpans(result.value, exactSeconds(1), false)[0]?.entry.entryId, "b");
+  const schedule: ReturnType<typeof scheduleEdit> = scheduleEdit(result.value);
+  assert.ok(schedule.success);
+  assert.equal(schedule.value.frames.length, 18);
+  assert.deepEqual(schedule.value.frames[4]?.sources, [
+    { entryId: "b", shotId: "s", shotSecond: 0.5, filmSecond: 3.5 },
+  ]);
+  assert.equal(schedule.value.frames[5]?.sources[0]?.shotSecond, 0.625);
+});
+
+test("extends both trims for a dissolve without extending the edit", (): void => {
+  const first: typeof play = { ...play, transition: { kind: "crossDissolve", inOffset: 0.25, outOffset: 0.5 } };
+  const result: ReturnType<typeof layoutEdit> = layoutEdit({ ...edit, entries: [first, edit.entries[1]!] }, sources);
+  assert.ok(result.success);
+  assert.equal(result.value.display.duration, 4.5);
+  assert.equal(result.value.display.entries[0]?.play?.trim.end, 4);
+  assert.equal(result.value.display.entries[1]?.play?.trim.start, 0.375);
+  assert.equal(activeSpans(result.value, exactSeconds(0.75), false).length, 2);
+  assert.equal(activeSpans(result.value, exactSeconds(1.5), false).length, 1);
+  assert.deepEqual(scheduleEdit(result.value).value?.deliveredCut.map((row) => row.liveFrames), [[0, 4], [4, 18]]);
+  for (const offset of [0.75, 1.25])
+    assert.equal(layoutEdit({ ...edit, entries: [
+      { ...first, transition: { kind: "fade", inOffset: offset, outOffset: offset } },
+      edit.entries[1]!,
+    ] }, sources).success, false);
+});
+
+test("projects each occurrence through its own handles and preserves the clipped witness clock", (): void => {
+  const sequence: typeof edit = { ...edit, entries: [
+    { ...play, transition: { kind: "crossDissolve", inOffset: 0.25, outOffset: 0.5 } },
+    edit.entries[1]!,
+  ] };
+  const result = layoutEdit(sequence, sources);
+  assert.ok(result.success);
+  const reader: ProductionReader = new ProductionReader({ sequence, edit: result.value, bindings: new Map() }, new Map(), []);
+  assert.deepEqual(reader.project("a", { start: 3, end: 7 }).value, {
+    start: 0, end: 1.5, source: { start: 4, end: 7 }, endInclusive: false,
+  });
+  assert.deepEqual(reader.project("b", { start: 3, end: 7 }).value, {
+    start: 0.75, end: 4.5, source: { start: 3.375, end: 5.25 }, endInclusive: true,
+  });
+  const release = { start: 3.5, end: 4.1 };
+  const visible = reader.project("b", release);
+  assert.ok(visible.success && visible.value);
+  assert.equal(visible.value.start, 1);
+  assert.equal(visible.value.end, 1 + (release.end - 3.5) * 2);
+  assert.equal(visible.value.endInclusive, false);
+  assert.deepEqual(visible.value.source, release);
+  release.end = 4;
+  assert.equal(visible.value.source.end, 4.1);
+  assert.deepEqual(reader.project("b", { start: 5.25, end: 6 }), { success: true, value: null });
+  assert.ok(!reader.project("a", { start: 5, end: 4 }).success);
+  assert.ok(!reader.project("b", { start: NaN, end: 4 }).success);
+  assert.ok(!reader.project("missing", release).success);
+});
+
+test("preserves exact NTSC gaps and refuses unaddressable schedules separately", (): void => {
+  for (const frames of [9, 2 ** 32]) {
+    const result: ReturnType<typeof layoutEdit> = layoutEdit({
+      ...edit, rate: { numerator: 24000, denominator: 1001 },
+      entries: [{ type: "gap", id: "black", frames, filler: { r: 0, g: 0, b: 0, a: 1, hex: null } }],
+    }, sources);
+    assert.ok(result.success);
+    assert.equal(result.value.count, frames);
+    const reader: ProductionReader = new ProductionReader({ sequence: edit, edit: result.value, bindings: new Map() }, new Map(), []);
+    assert.ok(!reader.project("black", { start: 0, end: 1 }).success);
+    const schedule: ReturnType<typeof scheduleEdit> = scheduleEdit(result.value);
+    assert.equal(schedule.success, frames === 9);
+    if (schedule.success) {
+      assert.equal(schedule.value.terminal, 9009 / 24000);
+      assert.deepEqual(schedule.value.frames[8]?.sources, []);
+    }
+  }
+});
+
+test("restores the unique whole-frame opening for either NTSC spelling", (): void => {
+  const fps: number = 24000 / 1001;
+  for (const duration of [9 / fps, 9009 / 24000, 9.5 / fps]) {
+    const result: ReturnType<typeof layoutEdit> = layoutEdit({
+      ...edit, rate: { numerator: 24000, denominator: 1001 },
+      entries: [{ ...play, playbackRate: 1, trim: { type: "seconds", start: 0, duration } },
+        { ...play, id: "b", playbackRate: 1, trim: null }],
+    }, sources);
+    assert.ok(result.success);
+    const frame = scheduleEdit(result.value).value?.frames[9];
+    assert.equal(frame?.live, duration === 9.5 / fps ? "a" : "b");
+    if (duration !== 9.5 / fps) {
+      assert.equal(frame?.productionSecond, duration);
+      assert.equal(frame?.sources[0]?.shotSecond, 0);
+    }
+  }
+});
+
+test("delivered ranges keep gaps and entries with no central encoded frame", (): void => {
+  const result: ReturnType<typeof layoutEdit> = layoutEdit({ ...edit, entries: [
+    { ...play, trim: { type: "seconds", start: 0, duration: 0.125 } },
+    { ...play, id: "b", trim: { type: "seconds", start: 0, duration: 0.125 } },
+    { type: "gap", id: "black", frames: 2, filler: { r: 0, g: 0, b: 0, a: 1, hex: null } },
+  ] }, sources);
+  assert.ok(result.success);
+  assert.deepEqual(scheduleEdit(result.value).value?.deliveredCut.map((row) => [row.type, row.liveFrames]),
+    [["play", [0, 1]], ["play", [1, 1]], ["gap", [1, 3]]]);
+});

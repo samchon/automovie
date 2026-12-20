@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieLoftSectionFrame,
@@ -21,7 +21,7 @@ export function translateHumanViewAxis(
    * untouched.
    */
   function frame(f: IAutoMovieLoftSectionFrame): IAutoMovieLoftSectionFrame {
-    return { ...f, origin: AutoMovieCoreSolidVector.add(f.origin, delta) };
+    return { ...f, origin: AutoMovieGeometrySolidVector.add(f.origin, delta) };
   }
   return {
     at: (s: number): IAutoMovieLoftSectionFrame => frame(axis.at(s)),

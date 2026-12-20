@@ -1,3 +1,4 @@
+import type { IAutoMovieCompilerInspection } from "@automovie/interface";
 import { type Matrix4, type Object3D } from "three";
 
 import type { ICollisionCheckInput } from "./ICollisionCheckInput";
@@ -27,6 +28,7 @@ export function measurePlacedObligation(
   scene: Object3D,
   matrices: Map<Object3D, Matrix4 | undefined>,
   input: ICollisionCheckInput,
+  inspection: IAutoMovieCompilerInspection,
 ): IPlacedObligation {
   if (input.kind === "track")
     return input.violations === undefined
@@ -37,8 +39,8 @@ export function measurePlacedObligation(
         }
       : checked(input.violations);
   if (input.kind === "scene-support" || input.kind === "scene-grip")
-    return measureContact(nativeContact(scene, matrices, input));
+    return measureContact(nativeContact(scene, matrices, input), inspection);
   if (input.kind === "support" || input.kind === "grip")
-    return measureContact(input);
-  return measureContinuity(input);
+    return measureContact(input, inspection);
+  return measureContinuity(input, inspection);
 }

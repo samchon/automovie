@@ -1,4 +1,4 @@
-import type { IAutoMovieModel } from "../../model/IAutoMovieModel";
+import type { IAutoMovieSuppliedModel } from "../../model/IAutoMovieSuppliedModel";
 import type { IAutoMovieConstructionPolyline } from "../../render/scene/IAutoMovieConstructionPolyline";
 
 /**
@@ -8,7 +8,7 @@ import type { IAutoMovieConstructionPolyline } from "../../render/scene/IAutoMov
  */
 export interface IAutoMovieRecoveryImageRealization {
   /** Generated model with one open bicubic lateral part in metres. */
-  model: IAutoMovieModel;
+  model: IAutoMovieSuppliedModel.IGeometry;
 
   /**
    * Sampled section loops and meridians in metres, evaluated from the same

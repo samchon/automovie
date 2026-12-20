@@ -6,7 +6,7 @@ Returns a vehicle movement declaring a fixed-seat rowing guide along the authore
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Merges authored stroke overrides onto the cited ROWING_FIXED_SEAT data record and wraps the guide fields, without evaluating oar motion.
+The guide carries the authored stroke, model reference and course. The compiler binds the hull and resolves blade and seat motion.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

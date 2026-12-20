@@ -1,0 +1,173 @@
+import assert from "node:assert/strict";
+
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type {
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieDressing,
+  IAutoMovieGarmentCut,
+  IAutoMovieModelProducts,
+} from "@automovie/interface";
+import { test } from "vitest";
+
+import { admitDressingLayers } from "./admitDressingLayers";
+import { bindDressingFit } from "./bindDressingFit";
+import { dressingScene } from "./dressingScene";
+import { placeDressingLayers } from "./placeDressingLayers";
+
+const surface: IAutoMovieModelProducts["wearer"] = {
+  positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2], joints: {},
+};
+const layer: IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing.ILayer> = {
+  id: "patch", garment: { type: "reference", target: "garment", id: "cut" },
+  fabric: { id: "synthetic", density: 1, thickness: 0.01, warp: 1, weft: 1, shear: 1, bending: 1, damping: 0 },
+  at: { x: 0, y: 0, z: 1 }, clearance: 0.01, stretch: 0,
+};
+const cut: IAutoMovieGarmentCut = {
+  name: "patch", pattern: { panels: [] }, outlines: [], solution: {}, seams: [], closures: [],
+  density: 1, holds: [],
+  placements: { panel: {
+    pivot: { x: 0, y: 0 }, translation: { x: 0, y: 0, z: 0 }, turn: { y: 0, z: 0 },
+  } },
+  topology: {
+    flat: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 }],
+    panels: ["panel", "panel", "panel"], particles: [0, 1, 2], indices: [0, 1, 2],
+    masses: [1 / 6, 1 / 6, 1 / 6], seams: [], rims: [],
+  },
+};
+
+test("flat charts keep their material points and cannot overlap another layer", (): void => {
+  const result: ReturnType<typeof placeDressingLayers> = placeDressingLayers(surface, [layer], [cut], {});
+  assert.ok(result.success);
+  assert.deepEqual(result.value[0]!.surface.mesh.positions, [0, 0, 1, 1, 0, 1, 0, 1, 1]);
+  assert.equal(result.value[0]!.rest, null);
+  const overlap: ReturnType<typeof placeDressingLayers> = placeDressingLayers(
+    surface, [layer, { ...layer, id: "outer" }], [cut, cut], {},
+  );
+  assert.ok(!overlap.success);
+  assert.equal(overlap.errors[0]!.kind, "uncertain");
+});
+
+test("an indexed fabric publishes the resolved origin and one rest triple per sewn particle", (): void => {
+  const indexed = { stretchCompliance: 0.002, dihedralCompliance: 0.1 };
+  const panel: IAutoMovieGarmentCut = { ...cut, topology: {
+    flat: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 },
+      { x: 0, y: 1 }, { x: 1, y: 0 }, { x: 1, y: 1 }],
+    panels: Array<string>(6).fill("panel"), particles: [2, 0, 3, 3, 0, 1], indices: [0, 1, 2, 3, 4, 5],
+    masses: [1 / 3, 1 / 6, 1 / 6, 1 / 3], seams: [], rims: [],
+  } };
+  const placed = placeDressingLayers(surface, [{
+    ...layer, fabric: { ...layer.fabric, indexed },
+    at: { type: "section", name: "waist", offset: { x: 1, y: 0, z: 0 } },
+  }], [panel], { waist: { x: 0, y: 2, z: 1 } });
+  assert.ok(placed.success);
+  const piece = placed.value[0]!;
+  assert.deepEqual(piece.origin, { x: 1, y: 2, z: 1 });
+  assert.ok(piece.rest);
+  assert.deepEqual(piece.rest.rest, [2, 2, 1, 2, 3, 1, 1, 2, 1, 1, 3, 1]);
+  assert.deepEqual(piece.rest.indices, [2, 0, 3, 3, 0, 1]);
+  assert.deepEqual(piece.rest.uvs, [1, 0, 1, 1, 0, 0, 0, 1]);
+  assert.deepEqual(piece.rest.mass, panel.topology!.masses);
+  assert.deepEqual(piece.rest.solver, indexed);
+  indexed.stretchCompliance = 0;
+  piece.rest.mass[0] = 0;
+  piece.rest.rest[0] = 0;
+  assert.equal(piece.rest.solver.stretchCompliance, 0.002);
+  assert.equal(panel.topology!.masses[0], 1 / 3);
+  assert.equal(piece.surface.mesh.positions[3], 2);
+});
+
+test("an unplaced mass and invalid indexed compliance cannot produce a simulation rest", (): void => {
+  const missing = { ...cut, topology: { ...cut.topology!, masses: [...cut.topology!.masses, 1] } };
+  for (const [panel, stretchCompliance, kind] of [[missing, 0, "closure"], [cut, -1, "range"], [cut, NaN, "range"], [cut, Infinity, "range"]] as const) {
+    const result = placeDressingLayers(surface, [{
+      ...layer, fabric: { ...layer.fabric, indexed: { stretchCompliance } },
+    }], [panel], {});
+    assert.ok(!result.success);
+    assert.equal(result.errors[0]!.kind, kind);
+  }
+});
+
+test("held layers share one wearer triangle selection and retain separate support refusals", (): void => {
+  let reads = 0;
+  const wearer: IAutoMovieModelProducts["wearer"] = {
+    ...surface,
+    get indices() {
+      ++reads;
+      return surface.indices;
+    },
+  };
+  const held: IAutoMovieGarmentCut = { ...cut, holds: [{ opening: "waist" }] };
+  assert.ok(placeDressingLayers(wearer, [layer], [cut], {}).success);
+  assert.equal(reads, 0);
+  const result = placeDressingLayers(wearer, [
+    { ...layer, at: { x: 0, y: 0.25, z: 0 } },
+    { ...layer, id: "outer", at: { x: 0, y: 0.75, z: 0 } },
+  ], [held, held], {});
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map(({ segments, kind }) => [segments, kind]), [
+    [["layers", 0], "closure"], [["layers", 1], "closure"],
+  ]);
+  assert.equal(reads, 1);
+});
+
+test("cloth support admission reports independent errors by layer", (): void => {
+  const errors: ReturnType<typeof admitDressingLayers> = admitDressingLayers([
+    { ...layer, clearance: 0, stretch: -1 }, { ...layer, color: "bad" },
+  ]);
+  assert.deepEqual(errors[0]!.segments, ["layers", 0, "clearance"]);
+  assert.deepEqual(errors[1]!.segments, ["layers", 0, "stretch"]);
+  assert.equal(errors[2]!.kind, "duplicate");
+  assert.deepEqual(errors[3]!.segments, ["layers", 1, "color"]);
+});
+
+test("fit verifies the drawn rigid translation and rejects deformation or rounding", (): void => {
+  const placed: ReturnType<typeof placeDressingLayers> = placeDressingLayers(surface, [layer], [cut], {});
+  assert.ok(placed.success);
+  const fit: ReturnType<typeof bindDressingFit> = bindDressingFit(
+    surface, [{ ...layer, color: "#ff0000" }], placed.value, undefined,
+  );
+  assert.ok(fit.success);
+  const draw: Float32Array = new Float32Array(9);
+  const posed: number[] = Array.from(surface.positions, (value: number): number => value + 2);
+  fit.value.layers[0]!.positions.fill(20);
+  assert.ok(fit.value.update(posed, [draw]).success);
+  assert.deepEqual([...draw], [2, 2, 3, 3, 2, 3, 2, 3, 3]);
+  posed[0] = 1;
+  assert.equal(fit.value.update(posed, [draw]).success, false);
+  const offset: number = AutoMovieGeometryMath.pow(2, 25);
+  assert.equal(fit.value.update(Array.from(surface.positions, (value: number): number => value + offset), [draw]).success, false);
+  assert.equal(fit.value.update(surface.positions, []).success, false);
+});
+
+test("a measured patch follows a turned skin and rejects excessive directional stretch", (): void => {
+  const placed: ReturnType<typeof placeDressingLayers> = placeDressingLayers(surface, [layer], [cut], {});
+  assert.ok(placed.success);
+  const fit: ReturnType<typeof bindDressingFit> = bindDressingFit(
+    surface, [{ ...layer, color: "#ff0000", stretch: 0.25 }], placed.value, undefined,
+  );
+  assert.ok(fit.success);
+  const draw: Float32Array = new Float32Array(9);
+  assert.ok(fit.value.update([0, 0, 0, 0, 0, -1.25, 0, 1, 0], [draw]).success);
+  assert.deepEqual([...draw], [1, 0, 0, 1, 0, -1.25, 1, 1, 0]);
+  assert.equal(fit.value.update([0, 0, 0, 0, 0, -1.5, 0, 1, 0], [draw]).success, false);
+  assert.equal(fit.value.update([0, 0, 0, 1, 0, 0, 0.75, 1, 0], [draw]).success, false);
+  assert.equal(fit.value.update([0, 0, 0, 0, 0, 0, 0, 1, 0], [draw]).success, false);
+});
+
+test("dressing scenes keep static skin and garment meshes separate and detach draw colours", (): void => {
+  const placed: ReturnType<typeof placeDressingLayers> = placeDressingLayers(surface, [layer], [cut], {});
+  assert.ok(placed.success);
+  const scene: ReturnType<typeof dressingScene> = dressingScene("outfit", [{ ...layer, color: "#ff0000" }], {
+    body: [{ positions: Array.from(surface.positions), indices: [0, 1, 2], uvs: null, normals: null, skin: null }],
+    layers: placed.value, coverage: [], report: null,
+  });
+  assert.equal(scene.id, "outfit");
+  assert.equal(scene.parts[0]!.id, "body.0");
+  const chart: typeof scene.parts[number] = scene.parts[1]!;
+  assert.equal(chart.id, "layer.patch");
+  assert.equal(chart.geometry.type, "mesh");
+  assert.deepEqual(chart.geometry.mesh.colors, [1, 0, 0, 1, 0, 0, 1, 0, 0]);
+  chart.geometry.mesh.positions[0] = 42;
+  assert.equal(placed.value[0]!.surface.mesh.positions[0], 0);
+  assert.equal(placed.value[0]!.surface.mesh.colors, undefined);
+});

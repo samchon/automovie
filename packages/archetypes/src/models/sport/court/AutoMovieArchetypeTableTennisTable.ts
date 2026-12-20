@@ -1,4 +1,4 @@
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { TABLE_TENNIS_TABLE_HEIGHT } from "../../../internal/racquet-geometry/TABLE_TENNIS_TABLE_HEIGHT";
 import { TABLE_TENNIS_TABLE_LENGTH } from "../../../internal/racquet-geometry/TABLE_TENNIS_TABLE_LENGTH";
 import { TABLE_TENNIS_TABLE_NET } from "../../../internal/racquet-geometry/TABLE_TENNIS_TABLE_NET";
@@ -19,15 +19,15 @@ export namespace AutoMovieArchetypeTableTennisTable {
    * server stands behind and a receiver faces.
    *
    * @param params The model's id.
-   * @param seed The seed; the table has no drawn dimension.
-   * @returns The table, or the findings about its input.
+   * @param seed Supply a seed for any unfixed choices or measurements.
+   * @returns The model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeTableTennisTable.IParams | undefined = undefined,
+    params: AutoMovieArchetypeTableTennisTable.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeTableTennisTable.Affordance,
-    never
+    "mass"
   > {
     return createTableTennisTableArchetype(params, seed);
   }
@@ -41,6 +41,8 @@ export namespace AutoMovieArchetypeTableTennisTable {
 
   /** Only the model's scene id; no dimension can be overridden. */
   export interface IParams {
+    location: IAutoMovieCompilerLocation;
+    mass: number;
     /** The model's id, unique in a scene; `tableTennisTable` when absent. */
     id?: string;
   }

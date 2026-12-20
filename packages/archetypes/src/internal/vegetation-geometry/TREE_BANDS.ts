@@ -19,7 +19,7 @@ export const TREE_BANDS: Readonly<
   whiteOak: {
     height: AutoMovieArchetypeBand.metres(24, 30, TREE_SILVICS),
     dbh: AutoMovieArchetypeBand.metres(0.91, 1.22, TREE_SILVICS),
-    crownBase: AutoMovieArchetypeBand.of("", 0.5, 0.6, TREE_CROWN, true),
+    crownBase: AutoMovieArchetypeBand.of("", 1 - 0.749, 1 - 0.25, TREE_CROWN),
     moisture: AutoMovieArchetypeBand.of("", 0.64, 0.78, TREE_MOISTURE),
   },
   douglasFir: {

@@ -1,50 +1,37 @@
-import { AutoMovieCorePlayback } from "@automovie/core";
 import type {
-  IAutoMoviePlaybackEntry,
+  IAutoMovieSequenceDisplay,
   IAutoMoviePlaybackLayer,
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
-import { nextDrawBelow } from "./nextDrawBelow";
+
+import { readLayerTime } from "./readLayerTime";
+import { readProductionPicture } from "./readProductionPicture";
 
 /**
  * Place a film layer on its own entry clock.
  *
- * Use `seek` within the live span and `seekShot` for handles. Without
- * `seekShot`, hold the nearest live second when outside the span.
+ * Use `seek` within the live span and require `seekShot` for handles.
  */
 export async function placeDrawLayer(
   name: string,
-  scene: Pick<IAutoMovieRenderDrawScene, "cut" | "seek" | "seekShot">,
+  scene: Pick<IAutoMovieRenderDrawScene, "production" | "cut" | "seek" | "seekShot">,
   layer: Pick<IAutoMoviePlaybackLayer, "entry" | "shot"> | null,
   seconds: number,
 ): Promise<void> {
-  const entries: readonly IAutoMoviePlaybackEntry[] | undefined =
-    scene.cut?.entries;
-  if (layer === null || entries === undefined) return scene.seek(seconds);
-  const entry: IAutoMoviePlaybackEntry | undefined = entries[layer.entry];
-  if (entry === undefined)
+  if (layer === null) return scene.seek(seconds);
+  const { production } = scene;
+  if (!production)
+    throw new Error(`Subject "${name}" cannot place a shot without a production reader`);
+  const entry: IAutoMovieSequenceDisplay.IEntry | undefined = production.layout.entries[layer.entry];
+  if (entry?.type !== "play" || entry.play.shotId !== layer.shot)
     throw new Error(
       `Subject "${name}" has no sequence entry ${layer.entry} to place the shot "${layer.shot}" as`,
     );
-  if (
-    seconds >= entry.start &&
-    AutoMovieCorePlayback.playbackEntryAt(entries, seconds).entry === layer.entry
-  )
+  if (seconds >= 0 && seconds <= production.duration &&
+    readProductionPicture(production, seconds).live === entry.entryId)
     return scene.seek(seconds);
-  if (scene.seekShot !== undefined)
-    return scene.seekShot(
-      layer.shot,
-      AutoMovieCorePlayback.playbackEntryTime(entry, seconds),
-      seconds,
-    );
-
-  // The live span ends where the next entry starts; the last entry's never.
-  const next: number =
-    entries[layer.entry + 1]?.start ?? Number.POSITIVE_INFINITY;
-  return scene.seek(
-    seconds < entry.start
-      ? entry.start
-      : Math.max(entry.start, nextDrawBelow(next)),
-  );
+  if (scene.seekShot)
+    return scene.seekShot(layer.shot, readLayerTime(production, layer.entry, seconds), seconds);
+  throw new Error(`Subject "${name}" requires seekShot to place "${layer.shot}" outside its live span`);
 }

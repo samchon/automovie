@@ -1,13 +1,10 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
-  IAutoMovieModelLaw,
+  IAutoMovieModelDraw,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePoolEdge } from "../../models/sport/field/AutoMovieArchetypePoolEdge";
-import { POOL_EDGE_ESTIMATES } from "./POOL_EDGE_ESTIMATES";
 
 /**
  * A length of end wall with its deck at Y = 0, a rest ledge under the water
@@ -15,43 +12,35 @@ import { POOL_EDGE_ESTIMATES } from "./POOL_EDGE_ESTIMATES";
  * grip.
  */
 export function declarePoolEdge(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypePoolEdge.Dimension,
-    { kind: AutoMovieArchetypePoolEdge.Kind }
-  >,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypePoolEdge.Dimension>,
+  params: AutoMovieArchetypePoolEdge.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypePoolEdge.Affordance,
   AutoMovieArchetypePoolEdge.Dimension
 > {
-  const values = dimensions.values as Readonly<
-    Record<AutoMovieArchetypePoolEdge.Dimension, number>
-  >;
-  const { width, ledgeWidth, platformSize, slope, mass } = values;
-  const { deck, ledge, slab, recess, grip } = POOL_EDGE_ESTIMATES;
-  /** A sum of drawn figures and constants, in metres. */
-  const sum = (
-    ...terms: IAutoMovieModelLaw.ITerm<AutoMovieArchetypePoolEdge.Dimension>[]
-  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
-  const wall: number = sum(
-    { factor: 1, powers: { freeboard: 1 } },
-    { factor: 1, powers: { poolDepth: 1 } },
-  );
+  const width = { dimension: "width" } as const;
+  const ledgeWidth = { dimension: "ledgeWidth" } as const;
+  const platformSize = { dimension: "platformSize" } as const;
+  const slope = { dimension: "slope" } as const;
+  const mass = { dimension: "mass" } as const;
+  const { deck, ledge, recess, grip } = params;
+  // World Aquatics FR 2.7, starting platform top in metres.
+  const slab: number = 0.04;
+  const wall = ({ operator: "+", left: { dimension: "freeboard" }, right: { dimension: "poolDepth" } } as const);
   // The rest ledge hangs its drawn depth under the water.
-  const rest: number = sum(
-    { factor: -1, powers: { freeboard: 1 } },
-    { factor: -1, powers: { ledgeDepth: 1 } },
-  );
+  const rest = ({ operator: "+", left: { operator: "*", left: { dimension: "freeboard" }, right: -1 }, right: { operator: "*", left: { dimension: "ledgeDepth" }, right: -1 } } as const);
   const edge: IAutoMovieModelDeclaration<
     AutoMovieArchetypePoolEdge.Affordance,
     AutoMovieArchetypePoolEdge.Dimension
   > = {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "poolEdge",
     name:
-      dimensions.choices.kind === "deckEdge"
+      (params.kind) === "deckEdge"
         ? "pool edge"
         : "starting platform",
-    dimensions,
+    draw,
     parts: [
       {
         id: "wall",
@@ -102,7 +91,7 @@ export function declarePoolEdge(
         kind: "surface",
         at: {
           part: null,
-          offset: { y: sum({ factor: -1, powers: { freeboard: 1 } }) },
+          offset: { y: ({ operator: "*", left: { dimension: "freeboard" }, right: -1 } as const) },
         },
         width,
       },
@@ -112,30 +101,18 @@ export function declarePoolEdge(
         at: { part: "rest-ledge", align: { y: "max", z: "max" } },
         length: width,
       },
-    ] satisfies IAutoMovieModelSite<AutoMovieArchetypePoolEdge.Affordance>[],
+    ] satisfies IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypePoolEdge.Affordance>, AutoMovieArchetypePoolEdge.Dimension>[],
     physics: { mass, material: "composite", acoustic: "stone" },
   };
-  if (dimensions.choices.kind === "deckEdge") return edge;
+  if ((params.kind) === "deckEdge") return edge;
   // The pedestal reaches back from the recess to the platform's own depth.
-  const sole: number = sum(
-    { factor: 1, powers: { platformSize: 1 } },
-    { factor: -recess },
-  );
-  const behind: number = sum(
-    { factor: -0.5, powers: { platformSize: 1 } },
-    { factor: -recess / 2 },
-  );
-  const centre: number = sum({ factor: -0.5, powers: { platformSize: 1 } });
-  const side: number = sum({ factor: 0.5, powers: { platformSize: 1 } });
-  const hand: number = sum(
-    { factor: 1, powers: { gripHeight: 1 } },
-    { factor: -1, powers: { freeboard: 1 } },
-  );
-  const gripRadius: number = sum({ factor: 0.5 * grip });
-  const rise: number = sum(
-    { factor: 1, powers: { platformHeight: 1 } },
-    { factor: -1, powers: { freeboard: 1 } },
-  );
+  const sole = ({ operator: "+", left: { dimension: "platformSize" }, right: -recess } as const);
+  const behind = ({ operator: "+", left: { operator: "*", left: { dimension: "platformSize" }, right: -0.5 }, right: -recess / 2 } as const);
+  const centre = ({ operator: "*", left: { dimension: "platformSize" }, right: -0.5 } as const);
+  const side = ({ operator: "*", left: { dimension: "platformSize" }, right: 0.5 } as const);
+  const hand = ({ operator: "+", left: { dimension: "gripHeight" }, right: { operator: "*", left: { dimension: "freeboard" }, right: -1 } } as const);
+  const gripRadius: number = 0.5 * grip;
+  const rise = ({ operator: "+", left: { dimension: "platformHeight" }, right: { operator: "*", left: { dimension: "freeboard" }, right: -1 } } as const);
   return {
     ...edge,
     parts: [

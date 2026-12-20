@@ -2,12 +2,12 @@
 
 ## Primitive composition
 
-A template combines primitives only, following [Write a template](../action-design/templates.md) and [Combine movements](../action-design/composition.md).
+A template combines primitives into a distinct observable action. Its roles, order, contacts and changes of control meet the promise under [Write a template](../action-design/templates.md) and [Combine movements](../action-design/composition.md).
 
 ## No hidden calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder, or renamed to hide one. Every compiler-owned path reached from the template is a genuine compiler service.
+The entire call path satisfies the [arithmetic and ownership test](../action-design/principle.md#recognize-a-hidden-calculation). The template returns data without compiling or binding an occurrence.
 
 ## Feature promise test
 
-Each source function's feature promise is checked by a valid test through the public SDK: the test verifies the combination the template declares, including the order of its steps, continuity between steps, the whole promise, and that the author's options produce genuinely different results. The test checks the public behavior without repeating what its primitives' tests already cover, copying declaration values, comparing old output, or testing an internal calculation.
+Test each function through the public SDK. Check the step order, continuity at joins, the whole action and the observable effect of each option. Derive expectations independently from the intended behavior and its evidence. Leave isolated primitive behavior to the primitive's tests.

@@ -1,4 +1,4 @@
-import { AutoMovieCoreGeometry } from "@automovie/core";
+import { AutoMovieGeometryMeshInspectionOperations as Mesh } from "@automovie/geometry";
 import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieSignedMeshQueryHit,
@@ -84,7 +84,7 @@ describe("prepareHumanMouthLiningQuery", (): void => {
     // must match independent createSignedMeshQuery references to <= 1e-12.
     const probe: readonly [number, number, number] = [0.5, 0.5, 0.8];
     const refA: (p: readonly number[]) => IAutoMovieSignedMeshQueryHit =
-      AutoMovieCoreGeometry.createSignedMeshQuery(
+      Mesh.createSignedMeshQuery(
         {
           positions: refPositionsA,
           indices: refRawIndices,
@@ -95,7 +95,7 @@ describe("prepareHumanMouthLiningQuery", (): void => {
         { boundary: "open" },
       );
     const refB: (p: readonly number[]) => IAutoMovieSignedMeshQueryHit =
-      AutoMovieCoreGeometry.createSignedMeshQuery(
+      Mesh.createSignedMeshQuery(
         {
           positions: refPositionsB,
           indices: refRawIndices,
@@ -106,7 +106,7 @@ describe("prepareHumanMouthLiningQuery", (): void => {
         { boundary: "open" },
       );
     const refC: (p: readonly number[]) => IAutoMovieSignedMeshQueryHit =
-      AutoMovieCoreGeometry.createSignedMeshQuery(
+      Mesh.createSignedMeshQuery(
         {
           positions: refPositionsC,
           indices: refRawIndices,

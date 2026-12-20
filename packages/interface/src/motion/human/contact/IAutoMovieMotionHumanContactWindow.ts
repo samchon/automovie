@@ -137,7 +137,7 @@ export namespace IAutoMovieMotionHumanContactWindow {
     point: IAutoMovieVector3;
     /** Boundary of a non-point bearing feature in the same support frame. */
     patch?: readonly IAutoMovieVector3[];
-    /** Outward unit normal in that same frame. */
+    /** Receiving surface's outward unit normal in the support frame, +Y on level ground. */
     normal: IAutoMovieVector3;
     /** Signed exterior clearance at fitting, metres. Negative is inside. */
     clearance: number;

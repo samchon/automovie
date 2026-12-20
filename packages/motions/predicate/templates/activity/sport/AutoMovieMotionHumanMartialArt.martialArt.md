@@ -2,11 +2,11 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Composes the selected martial-art form with its stance, weight shifts, turns and arm places over ordered phases from quiet standing; the compiler solves the pose and movement.
+The moving foot travels to the authored mark and returns to its original sole site. Choku-zuki alternates the full extension and withdrawal poses starting on the right. Tai chi uses separate forward and return intervals over both soles. Linked forms require the actual two transfer keys.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Delegates to playMartialArt, which selects the authored form data and generates literal beat names, phase ranges, weight share arithmetic and arm turn operand declarations from the cited tables, without computing the form.
+AutoMovieMotionHumanMartialArt.martialArt binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

@@ -1,6 +1,6 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createBasketballHoopArchetype } from "../../../internal/field-and-court/createBasketballHoopArchetype";
-import { type AutoMovieArchetypeGoal } from "../field/AutoMovieArchetypeGoal";
+import type { AutoMovieArchetypeGoal } from "../field/AutoMovieArchetypeGoal";
 
 /** Public operations for Auto Movie Archetype Basketball Hoop. */
 export namespace AutoMovieArchetypeBasketballHoop {
@@ -12,17 +12,15 @@ export namespace AutoMovieArchetypeBasketballHoop {
    *
    * @param params The optional identifier and dimensions fixed within their
    *   recorded bands.
-   * @param seed The seed for free dimensions. The band midpoints apply without
-   *   a seed.
-   * @returns The admitted model or independent authored input findings.
-
+   * @param seed Supply a seed for any unfixed choices or measurements.
+   * @returns The model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeBasketballHoop.IParams | undefined = undefined,
+    params: AutoMovieArchetypeBasketballHoop.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeBasketballHoop.Affordance,
-    AutoMovieArchetypeBasketballHoop.Dimension
+    AutoMovieArchetypeGoal.Dimension
   > {
     return createBasketballHoopArchetype(params, seed);
   }
@@ -71,7 +69,7 @@ export namespace AutoMovieArchetypeBasketballHoop {
     | "rimOpening";
 
   /** The identifier and overrides that apply to this profile. */
-  export type IParams = Pick<
+  export type IParams = { location: IAutoMovieCompilerLocation; mass: number; } & Pick<
     AutoMovieArchetypeGoal.IParams,
     | "id"
     | "width"

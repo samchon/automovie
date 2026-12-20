@@ -39,9 +39,9 @@ import type { IAutoMovieMotionHumanPhasesUntil } from "./IAutoMovieMotionHumanPh
  * between `start` and `end`. Either may add names of its own for an instant
  * (`names`), which events, readers and cut rows accept beside the instant's.
  *
- * A length given as an aimed movement is the performer's time for a movement
- * that stops on a target of that size, and a transport the performer's time
- * for a movement in free space, both by Fitts's law at the performer's skill. The manner then
+ * Aimed, transport and scaled lengths require a supported timing law for
+ * the specific task and performer. Missing coefficients refuse the length.
+ * The manner then
  * scales every moving phase, a timed one included, by its tempo and a `still`
  * phase (a hold) by its hold factor; a cycle span, a pinned phase and a
  * `fixed` one keep their seconds. An `action-tempo` length reads the
@@ -123,7 +123,7 @@ export namespace IAutoMovieMotionHumanPhases {
     /** Read the length from the action's parameters. */
     type: "parameter";
 
-    /** The parameter's name; its value is a number of seconds, 0 or more. */
+    /** Name of a seconds parameter on the duration clock in this role's program. */
     name: string;
   }
 

@@ -1,4 +1,4 @@
-import { AutoMovieCoreTransform } from "@automovie/core";
+import { AutoMovieGeometryTransform } from "@automovie/geometry";
 import type { IAutoMovieExplicitInstanceTransform, IAutoMovieModel, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieRenderSceneLayout } from "@automovie/render";
 import * as THREE from "three";
@@ -36,13 +36,13 @@ describe("prepareWoodStudy", (): void => {
     for (const { id, model, transform } of placed.rocks) {
       const { x, y, z }: IAutoMovieVector3 = transform.translation;
       assert.isBelow(y, placed.heightAt(x, z), id);
-      const top: IAutoMovieVector3 = AutoMovieCoreTransform.compose(transform, model.affordance("top").frame).translation;
+      const top: IAutoMovieVector3 = AutoMovieGeometryTransform.compose(transform, model.affordance("top").frame).translation;
       assert.isAbove(top.y, placed.heightAt(top.x, top.z), id);
       // The slope under the rock, read along two chords across its own width.
       const reach: number = 0.2;
       const normal: THREE.Vector3 = new THREE.Vector3(0, placed.heightAt(x, z + reach) - placed.heightAt(x, z - reach), 2 * reach)
         .cross(new THREE.Vector3(2 * reach, placed.heightAt(x + reach, z) - placed.heightAt(x - reach, z), 0));
-      const axis: IAutoMovieVector3 = AutoMovieCoreTransform.axis(transform, "y");
+      const axis: IAutoMovieVector3 = AutoMovieGeometryTransform.axis(transform, "y");
       const angle: number = THREE.MathUtils.radToDeg(normal.angleTo(new THREE.Vector3(axis.x, axis.y, axis.z)));
       assert.isBelow(angle, 2, id);
     }

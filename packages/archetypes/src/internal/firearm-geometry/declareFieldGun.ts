@@ -1,15 +1,14 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
-import { combine } from "../model-laws/combine";
 import { FIELD_GUN_CARRIAGE } from "./FIELD_GUN_CARRIAGE";
 import { FIELD_GUN_ESTIMATES } from "./FIELD_GUN_ESTIMATES";
 import { FIELD_GUN_SCREW } from "./FIELD_GUN_SCREW";
@@ -18,6 +17,8 @@ import { FIELD_GUN_TUBE } from "./FIELD_GUN_TUBE";
 import { FIELD_GUN_VENT } from "./FIELD_GUN_VENT";
 import { declareFieldGunTube } from "./declareFieldGunTube";
 import { declareFieldGunWheel } from "./declareFieldGunWheel";
+
+type Dimension = AutoMovieArchetypeCannon.Dimension;
 
 /**
  * The 6-pdr field gun on its carriage: the tube between two cheeks, the stock
@@ -28,36 +29,20 @@ import { declareFieldGunWheel } from "./declareFieldGunWheel";
  * carriage's wood and irons share the rest by volume.
  */
 export function declareFieldGun(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeCannon.Dimension>,
+  location: IAutoMovieCompilerLocation,
   id: string | undefined,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeCannon.Affordance,
-  AutoMovieArchetypeCannon.Dimension
-> {
-  const { recoil } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeCannon.Dimension, number>
-  >;
+  draw: IAutoMovieModelDraw<Dimension>,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeCannon.Affordance, Dimension> {
   const wood: string = "#6b5a3e";
   const iron: string = "#3f4246";
-  const radius: number = combine([0.5, FIELD_GUN_CARRIAGE.wheel]);
-  const breech: number = combine([0.5, FIELD_GUN_TUBE.breech]);
-  const trunnion: number = combine([0.5, FIELD_GUN_TUBE.trunnion]);
-  const ring: number = combine(
-    [1, FIELD_GUN_TUBE.baseRing],
-    [-1, FIELD_GUN_TUBE.trunnionToFace],
-  );
+  const radius: number = 0.5 * FIELD_GUN_CARRIAGE.wheel;
+  const breech: number = 0.5 * FIELD_GUN_TUBE.breech;
+  const trunnion: number = 0.5 * FIELD_GUN_TUBE.trunnion;
+  const ring: number = FIELD_GUN_TUBE.baseRing - FIELD_GUN_TUBE.trunnionToFace;
   const width: number = FIELD_GUN_CARRIAGE.plates;
-  const depth: number = combine([FIELD_GUN_ESTIMATES.stockDepth, width]);
-  const handspike: number = combine([
-    FIELD_GUN_ESTIMATES.handspike,
-    FIELD_GUN_SERVICE.handspike,
-  ]);
-  /** Half of `measure` out to one side. */
-  const sided = (side: number, measure: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor: 0.5, powers: { side: 1, measure: 1 } }] },
-      { side, measure },
-    );
+  const depth: number = FIELD_GUN_ESTIMATES.stockDepth * width;
+  const handspike: number =
+    FIELD_GUN_ESTIMATES.handspike * FIELD_GUN_SERVICE.handspike;
   const contact = {
     part: null,
     offset: { z: -FIELD_GUN_CARRIAGE.trailContact },
@@ -69,17 +54,16 @@ export function declareFieldGun(
   const bored = {
     part: "tube",
     offset: {
-      y: combine([0.5, FIELD_GUN_TUBE.bore]),
-      z: combine(
-        [1, FIELD_GUN_TUBE.trunnionToFace],
-        [-1, FIELD_GUN_TUBE.boreLength],
-        [0.25, FIELD_GUN_TUBE.bore],
-      ),
+      y: 0.5 * FIELD_GUN_TUBE.bore,
+      z:
+        FIELD_GUN_TUBE.trunnionToFace -
+        FIELD_GUN_TUBE.boreLength +
+        0.25 * FIELD_GUN_TUBE.bore,
     },
   } as const;
-  const lean = { x: combine([1, FIELD_GUN_VENT], [-1, 90]) } as const;
+  const lean = { x: FIELD_GUN_VENT - 90 } as const;
   const orifice = {
-    part: "tube/breech",
+    part: { path: ["tube", "breech"] },
     axes: "model",
     cast: {
       from: bored,
@@ -107,13 +91,15 @@ export function declareFieldGun(
     },
   ] as const;
   return {
-    id,
+    type: "model",
+    location,
+    id: id ?? "fieldGun",
     name: "fieldGun",
-    dimensions,
+    draw,
     parts: [
       {
         id: "tube",
-        shape: { type: "assembly", model: declareFieldGunTube(dimensions) },
+        shape: { type: "assembly", model: declareFieldGunTube(location) },
       },
       {
         id: "stock",
@@ -127,7 +113,7 @@ export function declareFieldGun(
           to: {
             part: "axle",
             axes: "model",
-            offset: { y: combine([0.5, FIELD_GUN_CARRIAGE.arm]) },
+            offset: { y: 0.5 * FIELD_GUN_CARRIAGE.arm },
           },
         },
       },
@@ -138,25 +124,26 @@ export function declareFieldGun(
           type: "box",
           width,
           height: depth,
-          depth: combine(
-            [1, FIELD_GUN_CARRIAGE.trailEnd],
-            [-1, radius],
-            [-1, FIELD_GUN_CARRIAGE.trailContact],
-          ),
+          depth:
+            FIELD_GUN_CARRIAGE.trailEnd -
+            radius -
+            FIELD_GUN_CARRIAGE.trailContact,
         },
       },
       ...sides.map(
-        (side): IAutoMovieModelElement => ({
+        (
+          side,
+        ): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelElement,
+          Dimension
+        > => ({
           id: side.cheek,
           color: wood,
           shape: {
             type: "box",
             width: FIELD_GUN_TUBE.trunnionLength,
-            height: combine(
-              [1, FIELD_GUN_CARRIAGE.trunnionHeight],
-              [-1, radius],
-            ),
-            depth: combine([1, ring], [2, trunnion]),
+            height: FIELD_GUN_CARRIAGE.trunnionHeight - radius,
+            depth: ring + 2 * trunnion,
           },
         }),
       ),
@@ -165,7 +152,7 @@ export function declareFieldGun(
         color: iron,
         shape: {
           type: "strut",
-          radius: combine([0.5, FIELD_GUN_SCREW.bar]),
+          radius: 0.5 * FIELD_GUN_SCREW.bar,
           // It stands on the stock, straight under the base-ring.
           from: {
             part: "stock",
@@ -180,23 +167,28 @@ export function declareFieldGun(
         mass: FIELD_GUN_CARRIAGE.axleMass,
         shape: {
           type: "strut",
-          radius: combine([0.5, FIELD_GUN_CARRIAGE.arm]),
+          radius: 0.5 * FIELD_GUN_CARRIAGE.arm,
           from: {
             part: null,
-            offset: { x: sided(-1, FIELD_GUN_CARRIAGE.axle), y: radius },
+            offset: { x: -0.5 * FIELD_GUN_CARRIAGE.axle, y: radius },
           },
           to: {
             part: null,
-            offset: { x: sided(1, FIELD_GUN_CARRIAGE.axle), y: radius },
+            offset: { x: 0.5 * FIELD_GUN_CARRIAGE.axle, y: radius },
           },
         },
       },
       ...sides.map(
-        (side): IAutoMovieModelElement => ({
+        (
+          side,
+        ): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelElement,
+          Dimension
+        > => ({
           id: side.wheel,
           shape: {
             type: "assembly",
-            model: declareFieldGunWheel(dimensions, side.side),
+            model: declareFieldGunWheel(location, side.side),
           },
         }),
       ),
@@ -218,10 +210,15 @@ export function declareFieldGun(
       },
       // Each cheek rises from the axle's height to the trunnion it bears.
       ...sides.map(
-        (side): IAutoMovieModelConnection => ({
+        (
+          side,
+        ): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelConnection,
+          Dimension
+        > => ({
           parent: {
             part: "tube",
-            offset: { x: sided(side.side, width), z: trunnion },
+            offset: { x: 0.5 * side.side * width, z: trunnion },
           },
           child: {
             part: side.cheek,
@@ -230,11 +227,18 @@ export function declareFieldGun(
         }),
       ),
       ...sides.map(
-        (side): IAutoMovieModelConnection => ({
+        (
+          side,
+        ): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelConnection,
+          Dimension
+        > => ({
           parent: {
             part: "axle",
             axes: "model",
-            offset: { x: sided(side.side, FIELD_GUN_CARRIAGE.track) },
+            offset: { x: 0.5 * side.side * FIELD_GUN_CARRIAGE.track },
+            // The wheel's axle runs along its X axis, the strut's along its Y.
+            facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
           },
           child: { part: side.wheel },
         }),
@@ -249,7 +253,7 @@ export function declareFieldGun(
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: -1 } },
         },
-        travel: recoil,
+        travel: { dimension: "recoil" },
         carries: ["stock", "trail", "cheek-left", "cheek-right", "axle"],
         rides: null,
       },
@@ -286,7 +290,7 @@ export function declareFieldGun(
         follows: {
           type: "ratio",
           id: "screw",
-          ratio: combine([1 / 360, FIELD_GUN_SCREW.pitch]),
+          ratio: FIELD_GUN_SCREW.pitch / 360,
           reversible: true,
         },
       },
@@ -300,7 +304,10 @@ export function declareFieldGun(
       ...sides.map(
         (
           side,
-        ): IAutoMovieModelJoint<AutoMovieArchetypeCannon.Affordance> => ({
+        ): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelJoint<AutoMovieArchetypeCannon.Affordance>,
+          Dimension
+        > => ({
           id: side.spin,
           kind: "knob",
           at: {
@@ -366,7 +373,7 @@ export function declareFieldGun(
         symmetry: "none",
         at: {
           ...trail,
-          offset: { z: combine([-0.5, handspike]) },
+          offset: { z: -0.5 * handspike },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: -1 } },
         },
         grip: "power",
@@ -392,7 +399,12 @@ export function declareFieldGun(
         },
       },
       ...sides.map(
-        (side): IAutoMovieModelSite<AutoMovieArchetypeCannon.Affordance> => ({
+        (
+          side,
+        ): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelSite<AutoMovieArchetypeCannon.Affordance>,
+          Dimension
+        > => ({
           id: side.rim,
           kind: "handle",
           symmetry: "none",

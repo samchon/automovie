@@ -2,11 +2,11 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. Delegates to AutoMovieMotionHumanTouch.touch with kind "pat" and palm effector for the authored target, hand, count, hold and manner, returning the touch template's prepared action.
+A repeated palm stroke travels between an explicit clearance frame and the target.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-AutoMovieMotionHumanEveryday.patSurface composes the touch template by forwarding the authored parameters and fixed kind/effector tags; the Motion compiler solves the palm approach, repeated contacts and release.
+AutoMovieMotionHumanEveryday.patSurface binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

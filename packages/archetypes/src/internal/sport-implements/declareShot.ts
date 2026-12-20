@@ -1,33 +1,27 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeShot } from "../../models/sport/equipment/AutoMovieArchetypeShot";
 
 /** An iron ball resting on the floor. */
 export function declareShot(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeShot.Dimension,
-    { kind: AutoMovieArchetypeShot.Kind }
-  >,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeShot.Dimension>,
+  params: AutoMovieArchetypeShot.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeShot.Affordance,
   AutoMovieArchetypeShot.Dimension
 > {
-  const { diameter, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeShot.Dimension, number>
-  >;
-  const radius: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1 / 2, powers: { diameter: 1 } }] },
-    { diameter },
-  );
+  const diameter = { dimension: "diameter" } as const;
+  const mass = { dimension: "mass" } as const;
+  const radius = ({ operator: "*", left: diameter, right: 1 / 2 } as const);
   return {
-    id,
-    name: `${dimensions.choices.kind}'s shot`,
-    dimensions,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "shot",
+    name: `${(params.kind)}'s shot`,
+    draw,
     parts: [
       {
         id: "shot",

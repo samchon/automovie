@@ -13,7 +13,7 @@ import { SPAN_THICKNESS } from "./SPAN_THICKNESS";
  * (`building-construction/createPassage.ts`).
  *
  * An end named as `{ opening }` is fitted: it takes the opening's clear section
- * and is refused when the anchor has none. A plain string or `{ anchor }` lands
+ * and is refused when the anchor has none. A path tuple or `{ anchor }` lands
  * on the anchor alone.
  *
  * @param props The two ends and the span's dimensions.
@@ -27,7 +27,7 @@ export function declareEnvironmentPassage(
     to: readAnchor(props.to),
     fit: (["from", "to"] as const).filter((end): boolean => {
       const endpoint: AutoMovieArchetypeEnvironment.IPassageEndpoint = props[end];
-      return typeof endpoint !== "string" && endpoint.type !== "anchor";
+      return "opening" in endpoint && endpoint.type !== "anchor";
     }),
     form: declareForm(props),
     width: props.width,
@@ -38,8 +38,8 @@ export function declareEnvironmentPassage(
 
 function readAnchor(
   endpoint: AutoMovieArchetypeEnvironment.IPassageEndpoint,
-): string {
-  if (typeof endpoint === "string") return endpoint;
+): IAutoMovieEnvironmentPassage["from"] {
+  if (!("anchor" in endpoint || "opening" in endpoint)) return endpoint;
   return endpoint.type === "anchor" ? endpoint.anchor : endpoint.opening;
 }
 

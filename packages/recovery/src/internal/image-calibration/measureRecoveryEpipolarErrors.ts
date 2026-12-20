@@ -1,4 +1,4 @@
-import { AutoMovieCoreMatrix3 } from "@automovie/core";
+import { AutoMovieGeometryMatrix3 } from "@automovie/geometry";
 import type { IAutoMovieRecoveryEpipolarErrorsMeasurement } from "@automovie/interface";
 
 /**
@@ -12,7 +12,7 @@ export function measureRecoveryEpipolarErrors(
 ): IAutoMovieRecoveryEpipolarErrorsMeasurement.IResult {
   if (first.length !== second.length)
     throw new Error("camera-error: paired points required");
-  const transpose: number[] = AutoMovieCoreMatrix3.transpose(matrix);
+  const transpose: number[] = AutoMovieGeometryMatrix3.transpose(matrix);
   return first.map(
     (
       point: readonly [number, number],
@@ -22,11 +22,11 @@ export function measureRecoveryEpipolarErrors(
       symmetricPointLinePx: number;
     } | null => {
       const other: readonly [number, number] = second[at]!;
-      const line2: [number, number, number] = AutoMovieCoreMatrix3.apply(
+      const line2: [number, number, number] = AutoMovieGeometryMatrix3.apply(
         matrix,
         [point[0], point[1], 1],
       );
-      const line1: [number, number, number] = AutoMovieCoreMatrix3.apply(
+      const line1: [number, number, number] = AutoMovieGeometryMatrix3.apply(
         transpose,
         [other[0], other[1], 1],
       );

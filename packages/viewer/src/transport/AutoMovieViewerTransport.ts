@@ -1,3 +1,5 @@
+import type { IAutoMovieProductionFrameRate } from "@automovie/interface";
+
 import type { IViewerTransportInitial } from "../internal/playback/IViewerTransportInitial";
 import type { IViewerTransportState } from "../internal/playback/IViewerTransportState";
 import { freezeViewerTransport } from "../internal/playback/freezeViewerTransport";
@@ -177,7 +179,7 @@ export namespace AutoMovieViewerTransport {
     available: Readonly<IRange>;
 
     /** Frame grid of playback, frames per second. */
-    fps: number;
+    frameRate: IAutoMovieProductionFrameRate;
 
     /** Supported review speeds; 0.25, 0.5 and 1 by default. */
     speeds?: readonly number[];

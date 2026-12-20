@@ -17,8 +17,7 @@ export interface IAutoMovieModelShapeStone {
   diameter: number;
 
   /**
-   * Draws its outline: sixteen hexadecimal digits, as
-   * `AutoMovieCoreRandom.deriveSeed` gives them.
+   * Seed for the outline, in sixteen hexadecimal digits.
    *
    * @pattern ^[0-9A-Fa-f]{16}$
    */

@@ -13,18 +13,21 @@ import { GOAL_BUILD_UNITS } from "./GOAL_BUILD_UNITS";
  * dimension only another kind has is refused; a volleyball net also takes its
  * competition's figures.
  */
-export function drawGoal<Choices extends object>(
+export function drawGoal(
   kind: AutoMovieArchetypeGoal.Kind,
   params: Readonly<
     Partial<Record<AutoMovieArchetypeGoal.Dimension, number>>
   >,
   seed: number | undefined,
   net?: AutoMovieArchetypeGoal.IKindNets["volleyballNet"],
-): IAutoMovieModelDraw<AutoMovieArchetypeGoal.Dimension, Choices> {
+): IAutoMovieModelDraw<AutoMovieArchetypeGoal.Dimension> {
   const request: IAutoMovieModelDraw<AutoMovieArchetypeGoal.Dimension> = {
     family: "goal",
     units: GOAL_BUILD_UNITS,
     seed,
+    limits: {
+      mass: { unit: "kg", minimum: 0, open: "minimum", maximum: null, required: true, source: "Weigh the complete assembly in kilograms." },
+    },
     fixed: params,
     choices: {
       kind: {
@@ -51,17 +54,17 @@ export function drawGoal<Choices extends object>(
                       },
                     },
                   }
-                : { bands },
+                : name === "iceHockeyGoal" ? {
+                    bands,
+                    limits: {
+                      bar: { unit: "m", required: true, minimum: 0, open: "minimum", maximum: null, source: "Measure the goal pipe diameter." },
+                    },
+                  } : { bands },
             ],
           ),
         ),
       },
     },
   };
-  // Which choices the result carries depends on the kind, which the caller
-  // names.
-  return request as IAutoMovieModelDraw<
-    AutoMovieArchetypeGoal.Dimension,
-    Choices
-  >;
+  return request;
 }

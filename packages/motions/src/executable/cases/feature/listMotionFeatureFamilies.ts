@@ -1,203 +1,195 @@
-import { aerialFeatures } from "./aerialFeatures";
-import { apparatusFeatures } from "./apparatusFeatures";
-import { affordanceFeatures } from "./affordanceFeatures";
-import { archeryFeatures } from "./archeryFeatures";
-import { barFeatures } from "./barFeatures";
-import { climbFeatures } from "./climbFeatures";
-import { expressiveFeatures } from "./expressiveFeatures";
-import { drillFeatures } from "./drillFeatures";
-import { gazeFeatures } from "./gazeFeatures";
-import { armWrestleFeatures } from "./armWrestleFeatures";
-import { grapplingFeatures } from "./grapplingFeatures";
-import { everydayFeatures } from "./everydayFeatures";
-import { floorStretchFeatures } from "./floorStretchFeatures";
-import { conditioningFeatures } from "./conditioningFeatures";
-import { mannerFeatures } from "./mannerFeatures";
-import { jugglingFeatures } from "./jugglingFeatures";
-import { courtFeatures } from "./courtFeatures";
-import { catchFeatures } from "./catchFeatures";
-import { releaseFeatures } from "./releaseFeatures";
-import { sportFeatures } from "./sportFeatures";
-import { crossbowFeatures } from "./crossbowFeatures";
-import { firearmFeatures } from "./firearmFeatures";
-import { martialArtFeatures } from "./martialArtFeatures";
-import { rifleFeatures } from "./rifleFeatures";
-import { stageFightFeatures } from "./stageFightFeatures";
-import { throwFeatures } from "./throwFeatures";
-import { carrierFeatures } from "./carrierFeatures";
-import { carryingFeatures } from "./carryingFeatures";
-import { crouchFeatures } from "./crouchFeatures";
-import { dressFeatures } from "./dressFeatures";
-import { exchangeFeatures } from "./exchangeFeatures";
-import { exerciseFeatures } from "./exerciseFeatures";
-import { floorFeatures } from "./floorFeatures";
-import { gymnasticsFeatures } from "./gymnasticsFeatures";
-import { matFeatures } from "./matFeatures";
-import { stretchFeatures } from "./stretchFeatures";
-import { swimFeatures } from "./swimFeatures";
-import { groupFeatures } from "./groupFeatures";
-import { gestureFeatures } from "./gestureFeatures";
-import { reactionFeatures } from "./reactionFeatures";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
-import { gaitFeatures } from "./gaitFeatures";
-import { jumpFeatures } from "./jumpFeatures";
-import { locomotionFeatures } from "./locomotionFeatures";
-import { terrainFeatures } from "./terrainFeatures";
-import { custodyFeatures } from "./custodyFeatures";
-import { reachFeatures } from "./reachFeatures";
-import { toolFeatures } from "./toolFeatures";
-import { handlingFeatures } from "./handlingFeatures";
-import { fingerFeatures } from "./fingerFeatures";
-import { leadFeatures } from "./leadFeatures";
-import { reachArmFeatures } from "./reachArmFeatures";
-import { socialFeatures } from "./socialFeatures";
-import { strikeFeatures } from "./strikeFeatures";
-import { touchFeatures } from "./touchFeatures";
-import { weaponFeatures } from "./weaponFeatures";
-import { dartFeatures } from "./dartFeatures";
-import { householdFeatures } from "./householdFeatures";
-import { faceRestFeatures } from "./faceRestFeatures";
-import { playFeatures } from "./playFeatures";
-import { surfaceFeatures } from "./surfaceFeatures";
-import { musicFeatures } from "./musicFeatures";
-import { benchFeatures } from "./benchFeatures";
-import { pourFeatures } from "./pourFeatures";
-import { utensilFeatures } from "./utensilFeatures";
-import { sceneFeatures } from "./sceneFeatures";
-import { helmetFeatures } from "./helmetFeatures";
-import { medalFeatures } from "./medalFeatures";
-import { floorStationFeatures } from "./floorStationFeatures";
-import { lineWalkFeatures } from "./lineWalkFeatures";
-import { fastenFeatures } from "./fastenFeatures";
-import { ringFeatures } from "./ringFeatures";
-import { propCueFeatures } from "./propCueFeatures";
-import { violinFeatures } from "./violinFeatures";
-import { percussionFeatures } from "./percussionFeatures";
-import { conditioningMachineFeatures } from "./conditioningMachineFeatures";
-import { dogPartnerFeatures } from "./dogPartnerFeatures";
-import { sportStrikeFeatures } from "./sportStrikeFeatures";
-import { selectiveSetDownFeatures } from "./selectiveSetDownFeatures";
-import { bringFeatures } from "./bringFeatures";
-import { sportFieldFeatures } from "./sportFieldFeatures";
-import { writingFeatures } from "./writingFeatures";
-import { jacketFeatures } from "./jacketFeatures";
-import { rideFeatures } from "./rideFeatures";
-import { relayFeatures } from "./relayFeatures";
-import { carrierTakeFeatures } from "./carrierTakeFeatures";
-import { golfFeatures } from "./golfFeatures";
-import { workHeldFeatures } from "./workHeldFeatures";
 import type { IMotionFeatureFamily } from "./IMotionFeatureFamily";
 
-/**
- * Every family with its cases. A family that cannot even state its cases, such
- * as one whose stock model is broken, carries its failure and leaves the other
- * families running; every consumer must report it.
- *
- * @returns The families, in report order.
- */
-export function listMotionFeatureFamilies(): readonly IMotionFeatureFamily[] {
-  return [
-    ["aerial", aerialFeatures],
-    ["bar", barFeatures],
-    ["climb", climbFeatures],
-    ["drill", drillFeatures],
-    ["gaze", gazeFeatures],
-    ["juggling", jugglingFeatures],
-    ["everyday", everydayFeatures],
-    ["floorStretch", floorStretchFeatures],
-    ["conditioning", conditioningFeatures],
-    ["manner", mannerFeatures],
-    ["apparatus", apparatusFeatures],
-    ["expressive", expressiveFeatures],
-    ["affordance", affordanceFeatures],
-    ["archery", archeryFeatures],
-    ["crossbow", crossbowFeatures],
-    ["firearm", firearmFeatures],
-    ["rifle", rifleFeatures],
-    ["court", courtFeatures],
-    ["catch", catchFeatures],
-    ["release", releaseFeatures],
-    ["sport", sportFeatures],
-    ["martialArt", martialArtFeatures],
-    ["stageFight", stageFightFeatures],
-    ["throw", throwFeatures],
-    ["carrier", carrierFeatures],
-    ["carrying", carryingFeatures],
-    ["exchange", exchangeFeatures],
-    ["exercise", exerciseFeatures],
-    ["floor", floorFeatures],
-    ["gymnastics", gymnasticsFeatures],
-    ["mat", matFeatures],
-    ["stretch", stretchFeatures],
-    ["swim", swimFeatures],
-    ["crouch", crouchFeatures],
-    ["dress", dressFeatures],
-    ["gesture", gestureFeatures],
-    ["reaction", reactionFeatures],
-    ["group", groupFeatures],
-    ["gait", gaitFeatures],
-    ["jump", jumpFeatures],
-    ["locomotion", locomotionFeatures],
-    ["terrain", terrainFeatures],
-    ["tool", toolFeatures],
-    ["custody", custodyFeatures],
-    ["reach", reachFeatures],
-    ["touch", touchFeatures],
-    ["social", socialFeatures],
-    ["handling", handlingFeatures],
-    ["pour", pourFeatures],
-    ["utensil", utensilFeatures],
-    ["strike", strikeFeatures],
-    ["lead", leadFeatures],
-    ["grappling", grapplingFeatures],
-    ["armWrestle", armWrestleFeatures],
-    ["finger", fingerFeatures],
-    ["reachArm", reachArmFeatures],
-    ["weapon", weaponFeatures],
-    ["dart", dartFeatures],
-    ["household", householdFeatures],
-    ["faceRest", faceRestFeatures],
-    ["play", playFeatures],
-    ["surface", surfaceFeatures],
-    ["music", musicFeatures],
-    ["bench", benchFeatures],
-    ["scene", sceneFeatures],
-    ["helmet", helmetFeatures],
-    ["medal", medalFeatures],
-    ["floor", floorStationFeatures],
-    ["lineWalk", lineWalkFeatures],
-    ["fasten", fastenFeatures],
-    ["ring", ringFeatures],
-    ["propCue", propCueFeatures],
-    ["violin", violinFeatures],
-    ["percussion", percussionFeatures],
-    ["machine", conditioningMachineFeatures],
-    ["dogPartner", dogPartnerFeatures],
-    ["sportStrike", sportStrikeFeatures],
-    ["selectiveSetDown", selectiveSetDownFeatures],
-    ["bring", bringFeatures],
-    ["sportField", sportFieldFeatures],
-    ["writing", writingFeatures],
-    ["jacket", jacketFeatures],
-    ["ride", rideFeatures],
-    ["relay", relayFeatures],
-    ["carrierTake", carrierTakeFeatures],
-    ["golf", golfFeatures],
-    ["workHeld", workHeldFeatures],
-  ].map(([family, list]) => listFamily(family as string, list as Family));
-}
-
-type Family = () => readonly IMotionFeatureCase[];
-
-/** One family's cases, or the failure that stopped it. */
-function listFamily(family: string, list: Family): IMotionFeatureFamily {
-  try {
-    return { family, cases: list() };
-  } catch (error) {
-    return {
-      family,
-      cases: [],
-      failure: error instanceof Error ? error : new Error(String(error)),
-    };
+export namespace listMotionFeatureFamilies {
+  /** Independent staging for cases whose inputs are supplied by the caller. */
+  export interface IStaging {
+    utensil?: Parameters<typeof import("./utensilFeatures").utensilFeatures>[0];
+    archery?: Parameters<typeof import("./archeryFeatures").archeryFeatures>[0];
+    crossbow?: Parameters<typeof import("./crossbowFeatures").crossbowFeatures>[0];
+    firearm?: Parameters<typeof import("./firearmFeatures").firearmFeatures>[0];
+    rifle?: Parameters<typeof import("./rifleFeatures").rifleFeatures>[0];
+    dart?: Parameters<typeof import("./dartFeatures").dartFeatures>[0];
+    music?: Parameters<typeof import("./musicFeatures").musicFeatures>[0];
+    percussion?: Parameters<typeof import("./percussionFeatures").percussionFeatures>[0];
+    violin?: Parameters<typeof import("./violinFeatures").violinFeatures>[0];
+    martialArt?: Parameters<typeof import("./martialArtFeatures").martialArtFeatures>[0];
+    carrying?: Parameters<typeof import("./carryingFeatures").carryingFeatures>[0];
+    climb?: Parameters<typeof import("./climbFeatures").climbFeatures>[0];
+    custody?: Parameters<typeof import("./custodyFeatures").custodyFeatures>[0];
+    exchange?: Parameters<typeof import("./exchangeFeatures").exchangeFeatures>[0];
+    grappling?: Parameters<typeof import("./grapplingFeatures").grapplingFeatures>[0];
+    pour?: Parameters<typeof import("./pourFeatures").pourFeatures>[0];
+    propCue?: Parameters<typeof import("./propCueFeatures").propCueFeatures>[0];
+    ring?: Parameters<typeof import("./ringFeatures").ringFeatures>[0];
+    scene?: Parameters<typeof import("./sceneFeatures").sceneFeatures>[0];
+    selectiveSetDown?: Parameters<typeof import("./selectiveSetDownFeatures").selectiveSetDownFeatures>[0];
+    terrain?: Parameters<typeof import("./terrainFeatures").terrainFeatures>[0];
+    tool?: Parameters<typeof import("./toolFeatures").toolFeatures>[0];
+    medal?: Parameters<typeof import("./medalFeatures").medalFeatures>[0];
+    gesture?: Parameters<typeof import("./gestureFeatures").gestureFeatures>[0];
+    bench?: Parameters<typeof import("./benchFeatures").benchFeatures>[0];
+    apparatus?: Parameters<typeof import("./apparatusFeatures").apparatusFeatures>[0];
+    bar?: Parameters<typeof import("./barFeatures").barFeatures>[0];
+    fasten?: Parameters<typeof import("./fastenFeatures").fastenFeatures>[0];
+    jacket?: Parameters<typeof import("./jacketFeatures").jacketFeatures>[0];
+    helmet?: Parameters<typeof import("./helmetFeatures").helmetFeatures>[0];
+    dress?: Parameters<typeof import("./dressFeatures").dressFeatures>[0];
+    writing?: Parameters<typeof import("./writingFeatures").writingFeatures>[0];
+    ride?: Parameters<typeof import("./rideFeatures").rideFeatures>[0];
+    juggling?: Parameters<typeof import("./jugglingFeatures").jugglingFeatures>[0];
+    floor?: Parameters<typeof import("./floorFeatures").floorFeatures>[0];
+    stageFight?: Parameters<typeof import("./stageFightFeatures").stageFightFeatures>[0];
+    bring?: Parameters<typeof import("./bringFeatures").bringFeatures>[0];
+    carrierTake?: Parameters<typeof import("./carrierTakeFeatures").carrierTakeFeatures>[0];
+    manner?: Parameters<typeof import("./mannerFeatures").mannerFeatures>[0];
+    faceRest?: Parameters<typeof import("./faceRestFeatures").faceRestFeatures>[0];
+    finger?: Parameters<typeof import("./fingerFeatures").fingerFeatures>[0];
+    jump?: Parameters<typeof import("./jumpFeatures").jumpFeatures>[0];
+    gymnastics?: Parameters<typeof import("./gymnasticsFeatures").gymnasticsFeatures>[0];
+    mat?: Parameters<typeof import("./matFeatures").matFeatures>[0];
+    drill?: Parameters<typeof import("./drillFeatures").drillFeatures>[0];
+    sportField?: Parameters<typeof import("./sportFieldFeatures").sportFieldFeatures>[0];
+    sport?: Parameters<typeof import("./sportFeatures").sportFeatures>[0];
+    sportStrike?: Parameters<typeof import("./sportStrikeFeatures").sportStrikeFeatures>[0];
+    strike?: Parameters<typeof import("./strikeFeatures").strikeFeatures>[0];
+    household?: Parameters<typeof import("./householdFeatures").householdFeatures>[0];
+    locomotion?: Parameters<typeof import("./locomotionFeatures").locomotionFeatures>[0];
+    weapon?: Parameters<typeof import("./weaponFeatures").weaponFeatures>[0];
+    machine?: Parameters<typeof import("./conditioningMachineFeatures").conditioningMachineFeatures>[0];
+    catch?: Parameters<typeof import("./catchFeatures").catchFeatures>[0];
+    throw?: Parameters<typeof import("./throwFeatures").throwFeatures>[0];
+    court?: Parameters<typeof import("./courtFeatures").courtFeatures>[0];
+    exercise?: Parameters<typeof import("./exerciseFeatures").exerciseFeatures>[0];
+    reaction?: Parameters<typeof import("./reactionFeatures").reactionFeatures>[0];
+    affordance?: Parameters<typeof import("./affordanceFeatures").affordanceFeatures>[0];
+    armWrestle?: Parameters<typeof import("./armWrestleFeatures").armWrestleFeatures>[0];
+    carrier?: Parameters<typeof import("./carrierFeatures").carrierFeatures>[0];
+    crouch?: Parameters<typeof import("./crouchFeatures").crouchFeatures>[0];
+    dogPartner?: Parameters<typeof import("./dogPartnerFeatures").dogPartnerFeatures>[0];
+    floorStretch?: Parameters<typeof import("./floorStretchFeatures").floorStretchFeatures>[0];
+    gait?: Parameters<typeof import("./gaitFeatures").gaitFeatures>[0];
+    gaze?: Parameters<typeof import("./gazeFeatures").gazeFeatures>[0];
+    golf?: Parameters<typeof import("./golfFeatures").golfFeatures>[0];
+    group?: Parameters<typeof import("./groupFeatures").groupFeatures>[0];
+    handling?: Parameters<typeof import("./handlingFeatures").handlingFeatures>[0];
+    play?: Parameters<typeof import("./playFeatures").playFeatures>[0];
+    reach?: Parameters<typeof import("./reachFeatures").reachFeatures>[0];
+    reachArm?: Parameters<typeof import("./reachArmFeatures").reachArmFeatures>[0];
+    relay?: Parameters<typeof import("./relayFeatures").relayFeatures>[0];
+    release?: Parameters<typeof import("./releaseFeatures").releaseFeatures>[0];
+    social?: Parameters<typeof import("./socialFeatures").socialFeatures>[0];
+    stretch?: Parameters<typeof import("./stretchFeatures").stretchFeatures>[0];
+    surface?: Parameters<typeof import("./surfaceFeatures").surfaceFeatures>[0];
+    touch?: Parameters<typeof import("./touchFeatures").touchFeatures>[0];
   }
 }
+
+/** List families in report order and retain both import and declaration failures. */
+export async function listMotionFeatureFamilies(stage: listMotionFeatureFamilies.IStaging = {}): Promise<readonly IMotionFeatureFamily[]> {
+  const families: IMotionFeatureFamily[] = [];
+  for (const [family, list] of FAMILIES) {
+    try {
+      families.push({ family, cases: await list(stage) });
+    } catch (error) {
+      families.push({
+        family,
+        cases: [],
+        failure: error instanceof Error ? error : new Error(String(error)),
+      });
+    }
+  }
+  return families;
+}
+
+type Family = readonly [string, (stage: listMotionFeatureFamilies.IStaging) => Promise<readonly IMotionFeatureCase[]>];
+
+const FAMILIES: readonly Family[] = [
+  ["aerial", async () => (await import("./aerialFeatures")).aerialFeatures()],
+  ["bar", async (stage) => (await import("./barFeatures")).barFeatures(stage.bar)],
+  ["climb", async (stage) => (await import("./climbFeatures")).climbFeatures(stage.climb)],
+  ["drill", async (stage) => (await import("./drillFeatures")).drillFeatures(stage.drill)],
+  ["gaze", async (stage) => (await import("./gazeFeatures")).gazeFeatures(stage.gaze)],
+  ["juggling", async (stage) => (await import("./jugglingFeatures")).jugglingFeatures(stage.juggling)],
+  ["everyday", async () => (await import("./everydayFeatures")).everydayFeatures()],
+  ["floorStretch", async (stage) => (await import("./floorStretchFeatures")).floorStretchFeatures(stage.floorStretch)],
+  ["conditioning", async () => (await import("./conditioningFeatures")).conditioningFeatures()],
+  ["manner", async (stage) => (await import("./mannerFeatures")).mannerFeatures(stage.manner)],
+  ["apparatus", async (stage) => (await import("./apparatusFeatures")).apparatusFeatures(stage.apparatus)],
+  ["expressive", async () => (await import("./expressiveFeatures")).expressiveFeatures()],
+  ["affordance", async (stage) => (await import("./affordanceFeatures")).affordanceFeatures(stage.affordance)],
+  ["archery", async (stage) => (await import("./archeryFeatures")).archeryFeatures(stage.archery)],
+  ["crossbow", async (stage) => (await import("./crossbowFeatures")).crossbowFeatures(stage.crossbow)],
+  ["firearm", async (stage) => (await import("./firearmFeatures")).firearmFeatures(stage.firearm)],
+  ["rifle", async (stage) => (await import("./rifleFeatures")).rifleFeatures(stage.rifle)],
+  ["court", async (stage) => (await import("./courtFeatures")).courtFeatures(stage.court)],
+  ["catch", async (stage) => (await import("./catchFeatures")).catchFeatures(stage.catch)],
+  ["release", async (stage) => (await import("./releaseFeatures")).releaseFeatures(stage.release)],
+  ["sport", async (stage) => (await import("./sportFeatures")).sportFeatures(stage.sport)],
+  ["martialArt", async (stage) => (await import("./martialArtFeatures")).martialArtFeatures(stage.martialArt)],
+  ["stageFight", async (stage) => (await import("./stageFightFeatures")).stageFightFeatures(stage.stageFight)],
+  ["throw", async (stage) => (await import("./throwFeatures")).throwFeatures(stage.throw)],
+  ["carrier", async (stage) => (await import("./carrierFeatures")).carrierFeatures(stage.carrier)],
+  ["carrying", async (stage) => (await import("./carryingFeatures")).carryingFeatures(stage.carrying)],
+  ["exchange", async (stage) => (await import("./exchangeFeatures")).exchangeFeatures(stage.exchange)],
+  ["exercise", async (stage) => (await import("./exerciseFeatures")).exerciseFeatures(stage.exercise)],
+  ["floor", async (stage) => (await import("./floorFeatures")).floorFeatures(stage.floor)],
+  ["gymnastics", async (stage) => (await import("./gymnasticsFeatures")).gymnasticsFeatures(stage.gymnastics)],
+  ["mat", async (stage) => (await import("./matFeatures")).matFeatures(stage.mat)],
+  ["stretch", async (stage) => (await import("./stretchFeatures")).stretchFeatures(stage.stretch)],
+  ["swim", async () => (await import("./swimFeatures")).swimFeatures()],
+  ["crouch", async (stage) => (await import("./crouchFeatures")).crouchFeatures(stage.crouch)],
+  ["dress", async (stage) => (await import("./dressFeatures")).dressFeatures(stage.dress)],
+  ["gesture", async (stage) => (await import("./gestureFeatures")).gestureFeatures(stage.gesture)],
+  ["reaction", async (stage) => (await import("./reactionFeatures")).reactionFeatures(stage.reaction)],
+  ["group", async (stage) => (await import("./groupFeatures")).groupFeatures(stage.group)],
+  ["gait", async (stage) => (await import("./gaitFeatures")).gaitFeatures(stage.gait)],
+  ["jump", async (stage) => (await import("./jumpFeatures")).jumpFeatures(stage.jump)],
+  ["locomotion", async (stage) => (await import("./locomotionFeatures")).locomotionFeatures(stage.locomotion)],
+  ["terrain", async (stage) => (await import("./terrainFeatures")).terrainFeatures(stage.terrain)],
+  ["tool", async (stage) => (await import("./toolFeatures")).toolFeatures(stage.tool)],
+  ["custody", async (stage) => (await import("./custodyFeatures")).custodyFeatures(stage.custody)],
+  ["reach", async (stage) => (await import("./reachFeatures")).reachFeatures(stage.reach)],
+  ["touch", async (stage) => (await import("./touchFeatures")).touchFeatures(stage.touch)],
+  ["social", async (stage) => (await import("./socialFeatures")).socialFeatures(stage.social)],
+  ["handling", async (stage) => (await import("./handlingFeatures")).handlingFeatures(stage.handling)],
+  ["pour", async (stage) => (await import("./pourFeatures")).pourFeatures(stage.pour)],
+  ["utensil", async (stage) => (await import("./utensilFeatures")).utensilFeatures(stage.utensil)],
+  ["strike", async (stage) => (await import("./strikeFeatures")).strikeFeatures(stage.strike)],
+  ["lead", async () => (await import("./leadFeatures")).leadFeatures()],
+  ["grappling", async (stage) => (await import("./grapplingFeatures")).grapplingFeatures(stage.grappling)],
+  ["armWrestle", async (stage) => (await import("./armWrestleFeatures")).armWrestleFeatures(stage.armWrestle)],
+  ["finger", async (stage) => (await import("./fingerFeatures")).fingerFeatures(stage.finger)],
+  ["reachArm", async (stage) => (await import("./reachArmFeatures")).reachArmFeatures(stage.reachArm)],
+  ["weapon", async (stage) => (await import("./weaponFeatures")).weaponFeatures(stage.weapon)],
+  ["dart", async (stage) => (await import("./dartFeatures")).dartFeatures(stage.dart)],
+  ["household", async (stage) => (await import("./householdFeatures")).householdFeatures(stage.household)],
+  ["faceRest", async (stage) => (await import("./faceRestFeatures")).faceRestFeatures(stage.faceRest)],
+  ["play", async (stage) => (await import("./playFeatures")).playFeatures(stage.play)],
+  ["surface", async (stage) => (await import("./surfaceFeatures")).surfaceFeatures(stage.surface)],
+  ["music", async (stage) => (await import("./musicFeatures")).musicFeatures(stage.music)],
+  ["bench", async (stage) => (await import("./benchFeatures")).benchFeatures(stage.bench)],
+  ["scene", async (stage) => (await import("./sceneFeatures")).sceneFeatures(stage.scene)],
+  ["helmet", async (stage) => (await import("./helmetFeatures")).helmetFeatures(stage.helmet)],
+  ["medal", async (stage) => (await import("./medalFeatures")).medalFeatures(stage.medal)],
+  ["floor", async () => (await import("./floorStationFeatures")).floorStationFeatures()],
+  ["lineWalk", async () => (await import("./lineWalkFeatures")).lineWalkFeatures()],
+  ["fasten", async (stage) => (await import("./fastenFeatures")).fastenFeatures(stage.fasten)],
+  ["ring", async (stage) => (await import("./ringFeatures")).ringFeatures(stage.ring)],
+  ["propCue", async (stage) => (await import("./propCueFeatures")).propCueFeatures(stage.propCue)],
+  ["violin", async (stage) => (await import("./violinFeatures")).violinFeatures(stage.violin)],
+  ["percussion", async (stage) => (await import("./percussionFeatures")).percussionFeatures(stage.percussion)],
+  ["machine", async (stage) => (await import("./conditioningMachineFeatures")).conditioningMachineFeatures(stage.machine)],
+  ["dogPartner", async (stage) => (await import("./dogPartnerFeatures")).dogPartnerFeatures(stage.dogPartner)],
+  ["sportStrike", async (stage) => (await import("./sportStrikeFeatures")).sportStrikeFeatures(stage.sportStrike)],
+  ["selectiveSetDown", async (stage) => (await import("./selectiveSetDownFeatures")).selectiveSetDownFeatures(stage.selectiveSetDown)],
+  ["bring", async (stage) => (await import("./bringFeatures")).bringFeatures(stage.bring)],
+  ["sportField", async (stage) => (await import("./sportFieldFeatures")).sportFieldFeatures(stage.sportField)],
+  ["writing", async (stage) => (await import("./writingFeatures")).writingFeatures(stage.writing)],
+  ["jacket", async (stage) => (await import("./jacketFeatures")).jacketFeatures(stage.jacket)],
+  ["ride", async (stage) => (await import("./rideFeatures")).rideFeatures(stage.ride)],
+  ["relay", async (stage) => (await import("./relayFeatures")).relayFeatures(stage.relay)],
+  ["carrierTake", async (stage) => (await import("./carrierTakeFeatures")).carrierTakeFeatures(stage.carrierTake)],
+  ["golf", async (stage) => (await import("./golfFeatures")).golfFeatures(stage.golf)],
+  ["workHeld", async () => (await import("./workHeldFeatures")).workHeldFeatures()],
+];

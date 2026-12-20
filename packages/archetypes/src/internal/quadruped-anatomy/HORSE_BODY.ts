@@ -1,18 +1,15 @@
 import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
-import { horseEquineEarProfiles } from "../equine-animation-data/horseEquineEarProfiles";
 import { HORSE_BACK } from "./HORSE_BACK";
 import { HORSE_BUTTOCK } from "./HORSE_BUTTOCK";
 import { HORSE_LENGTHS } from "./HORSE_LENGTHS";
-import { HORSE_MASS_SHARES } from "./HORSE_MASS_SHARES";
 import { HORSE_STANCE } from "./HORSE_STANCE";
 
 /** The horse's body: the shared quadruped body's proportions and shapes. */
-export const HORSE_BODY: AutoMovieArchetypeQuadrupedBody.IBody = {
+export const HORSE_BODY: Omit<AutoMovieArchetypeQuadrupedBody.IBody, "mass"> = {
   lengths: HORSE_LENGTHS,
   stance: HORSE_STANCE,
   back: HORSE_BACK,
   buttock: HORSE_BUTTOCK,
-  mass: { ...HORSE_MASS_SHARES, withers: 0 },
   withers: 0.05,
   neck: { root: 0.06, radius: 0.08 },
   head: {
@@ -20,8 +17,14 @@ export const HORSE_BODY: AutoMovieArchetypeQuadrupedBody.IBody = {
     nose: { drop: 0.31, ahead: 0.18 },
     radius: 0.06,
     mouth: 0.03,
-    // Krebs et al. 2021's measured ear length with a transferred breadth (`EquineEarProfiles.horse`), an authored coarse jaw inside the head (half its radius, hinged 0.15 of the head's length below the poll) an authored coarse upper lip (0.4 of its radius from 0.75 of its length to the nose) and authored coarse nostrils (0.3 of its radius, set 0.4 back on the nose cap).
-    ears: horseEquineEarProfiles(),
+    // Salamanca-Carreño et al. 2020 (Animals 10:679, doi 10.3390/ani10040679, PMC7222724, Table S1): 150 adult horses (137 uncastrated males and 13 females), mean ear length 15.1813 cm (sum 2277.2 cm), mean ear width 7.8547 cm (sum 1178.2 cm), mean withers height 133.946 cm (sum 20091.9 cm; Table 3 rounds to 133.9 cm). Plate thickness (1/10 of width) and neutral splay are authored planar proxy geometry.
+    ears: {
+      length: 2277.2 / 20091.9,
+      width: 1178.2 / 20091.9,
+      plateThickness: 1178.2 / 20091.9 / 10,
+      direction: { x: 0.3, y: 1, z: 0.1 },
+    },
+    // An authored coarse jaw inside the head (half its radius, hinged 0.15 of the head's length below the poll) an authored coarse upper lip (0.4 of its radius from 0.75 of its length to the nose) and authored coarse nostrils (0.3 of its radius, set 0.4 back on the nose cap).
     jaw: { radius: 0.5, hinge: 0.15 },
     lip: { radius: 0.4, root: 0.75 },
     nostrils: { radius: 0.3, back: 0.4 },
@@ -33,7 +36,7 @@ export const HORSE_BODY: AutoMovieArchetypeQuadrupedBody.IBody = {
     cannon: 0.022,
     pastern: 0.022,
   },
-  // Chavez Perea 2022 (veterinary thesis, Universidad Católica de Santa María, Arequipa), Table 4: 28 male police horses measured 50.93 cm body width over 76.70 cm body depth by hipometer. The thesis names no landmark for either, so taking their ratio at the heart girth is this body's assumption. An ellipse of that ratio whose perimeter is the girth has these semi-axes, as fractions of the girth. The pony, donkey, mule and foal that share this body take it as a transfer.
+  // Chavez Perea 2022 (veterinary thesis, Universidad Católica de Santa María, Arequipa), Table 4: 28 male police horses measured 50.93 cm body width over 76.70 cm body depth by hipometer. The thesis names no landmark for either, so taking their ratio at the heart girth is this body's assumption. An ellipse of that ratio whose perimeter is the girth has these semi-axes, as fractions of the girth.
   section: { across: 0.125735, along: 0.189355 },
   // Ünal et al. 2025 (Arch Anim Breed 68:253, Fig. 8, 24 Arabian and 24 Thoroughbred horses): 43.52 cm between the outer sides of the two shoulder joints (articulatio humeri) and 21.79 cm between their inner sides, at 154.85 cm at the withers. The joints' centres stand midway, a quarter of the two widths' sum from the median plane. The hind limbs share the plane (`ITrack`); it lies well inside its outer bound, half the width between the tuber coxae, 0.176 of the height at the withers in 172 Polish Koniks (47.7 over 135.5 cm; Animals 2026, doi 10.3390/ani16081190, Table 1).
   track: { shoulders: (43.52 + 21.79) / 4 / 154.85 },

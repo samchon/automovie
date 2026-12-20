@@ -1,7 +1,5 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import { combine } from "../model-laws/combine";
-
 type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
 
 /**
@@ -26,7 +24,7 @@ export function skirtPoints(
 ): readonly IAutoMovieGarmentDeclaration.Construction[] {
   const figure = (name: string): string => `${face}.${side}.${name}`;
   // A right angle turned toward the quarter's side of the chart.
-  const across: number = combine([90, sign]);
+  const across: number = 90 * sign;
   const darted: IAutoMovieGarmentDeclaration.IPresence = {
     figure: figure("intake"),
     positive: true,
@@ -157,7 +155,7 @@ function dartPoints(
 ): readonly IAutoMovieGarmentDeclaration.Construction[] {
   const figure = (name: string): string => `${face}.${side}.${name}`;
   // A right angle turned toward the quarter's side of the chart.
-  const across: number = combine([90, sign]);
+  const across: number = 90 * sign;
   // The curve the waist would take without the dart. Its places are read
   // by arc length, as `constructDart` takes `startDartAlpha` and `endDartAlpha`
   // from the path by `shiftAlong`, here from the centre.
@@ -178,7 +176,7 @@ function dartPoints(
       at: 0,
       plus: {
         [figure("centre")]: 1,
-        [figure("intake")]: combine([0.5, sideways]),
+        [figure("intake")]: sideways / 2,
       },
     },
   });

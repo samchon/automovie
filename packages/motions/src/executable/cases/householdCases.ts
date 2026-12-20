@@ -1,7 +1,7 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
-  IAutoMovieMotionHumanOperate,
-  IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanWipe,
+  IAutoMovieHumanInput,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -10,151 +10,152 @@ import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovi
 import { AutoMovieMotionHumanSurfaceTasks } from "../../templates/everyday/tasks/AutoMovieMotionHumanSurfaceTasks";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
+import { captureBody } from "./captureBody";
+import { need } from "./feature/need";
 import { householdActionCases } from "./householdActionCases";
+import { householdPlacementCases } from "./householdPlacementCases";
 import { householdWorkCases } from "./householdWorkCases";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 import { prepareMotionCaseSocket } from "./internal/prepareMotionCaseSocket";
+import { requireValue } from "./requireValue";
 
-/*
- * Capture cases of the household family, from quiet standing with the right
- * hand, at a counter 225 mm below the elbow (Li, Chang and Zhang 2024's
- * preferred band of 200 to 250 mm):
- *
- * - `household-wipe`: three circles wiping the counter;
- * - `household-drawer-wipe`: a composed task, a drawer under the counter pulled
- *   0.15 m open, which stops its handle short of the thighs, then the counter
- *   wiped;
- * - the household actions' rows (`householdActionCases`);
- * - the work and care rows (`householdWorkCases`).
- *
- * Every case reports foot slip at most 5 mm and no range-of-motion overshoot,
- * and that from `strokeStart` to `strokeEnd` of the wipe the palm socket lies
- * within -10 to +10 mm of the counter's top and within 10 mm of the wipe's
- * circle's rim (provisional bounds at decision 11's accuracy).
- * Parameter bodies: The sweep bodies; `m-average` when absent.
- * Parameter only: Select by full case name before planning the performance.
- * Returns: The cases.
- */
+/** Each placement is independent of the remaining work and care rows. */
 export function* householdCases(
-  bodies: readonly string[] = ["m-average"],
+  bodies: readonly (string | IAutoMovieHumanInput)[] = ["m-average"],
   only?: (name: string) => boolean,
+  stage: householdCases.IStage = {},
 ): Iterable<IMotionCaptureCase> {
-  for (const id of bodies) {
-    const who: FamilyCaseKit.IBody = FamilyCaseKit.body(id);
-    const suffix: string = bodies.length === 1 ? "" : `-${id}`;
-    const m = who.body.measure;
-    const top: number = m.shoulderHeight - m.upperArm - 0.225;
-    const centre: IAutoMovieVector3 = { x: -0.15, y: top, z: 0.4 };
-    const wiping: IAutoMovieMotionHumanWipe.IParams = {
-      on: { kind: "point", at: centre, frame: "world" },
-      count: 3,
+  yield* householdPlacementCases(bodies, only, stage.placement);
+  yield* householdCases.other(bodies, only, stage);
+}
+
+export namespace householdCases {
+  export interface IStage {
+    placement?: householdPlacementCases.Placements;
+    wipe?: {
+      speed: AutoMovieMotionHumanSurfaceTasks.IWipe["speed"];
+      approachSeconds: number;
+      recoverSeconds: number;
     };
-    const drawer: IAutoMovieMotionHumanOperate.IParams = {
-      kind: {
-        kind: "slider",
-        at: {
-          kind: "point",
-          at: { x: -0.15, y: top - 0.12, z: 0.3 },
-          frame: "world",
-          normal: { x: 0, y: 0, z: -1 },
-        },
-        travel: 0.15,
-      },
+    drawer?: AutoMovieMotionHumanAffordance.IDrive;
+    action?: householdActionCases.IStage;
+    work?: householdWorkCases.IStage;
+  }
+
+  /** Capture the non-placement household cases (wipe, drawer-wipe, actions and work). */
+  export function* other(
+    bodies: readonly (string | IAutoMovieHumanInput)[] = ["m-average"],
+    only?: (name: string) => boolean,
+    stage: Omit<IStage, "placement"> = {},
+  ): Iterable<IMotionCaptureCase> {
+    const location = {
+      file: "packages/motions/src/executable/cases/householdCases.ts",
+      line: 43,
+      column: 5,
     };
-    const chains: [string, AutoMovieMotionHumanChain][] = [
-      [
-        "wipe",
-        AutoMovieMotionHumanChain.subject("a").play({
-          name: "wipe",
-          template: AutoMovieMotionHumanSurfaceTasks.wipe,
-          params: wiping,
-        }),
-      ],
-      [
-        "drawer-wipe",
-        AutoMovieMotionHumanChain.subject("a")
-          .play({
-            name: "operate",
-            template: AutoMovieMotionHumanAffordance.operate,
-            params: drawer,
-          })
-          .play({
-            name: "wipe",
-            template: AutoMovieMotionHumanSurfaceTasks.wipe,
-            params: wiping,
-          }),
-      ],
-    ];
-    for (const [label, chain] of chains) {
-      const name: string = `household-${label}${suffix}`;
-      if (only !== undefined && !only(name)) continue;
-      let performance: IAutoMovieMotionHumanPerformance.IView;
+    for (const input of bodies) {
+      const id = typeof input === "string" ? input : input.id;
+      const suffix: string = bodies.length === 1 ? "" : `-${id}`;
+      const compiler = new AutoMovieCompiler();
       try {
-        performance = FamilyCaseKit.perform(
-          "household",
-          [{ subject: "a", body: who.body }],
-          chain.node,
-        );
-      } catch (error: unknown) {
-        yield FamilyCaseKit.refused(name, error);
-        continue;
+        const subject = captureBody(input, location);
+        const m = requireValue(compiler.model.product(subject, { type: "measure" }));
+        const top: number = m.shoulderHeight - m.upperArm - 0.225;
+        const centre: IAutoMovieVector3 = { x: -0.15, y: top, z: 0.4 };
+        const radius: number = m.forearm / 4;
+        for (const label of ["wipe", "drawer-wipe"] as const) {
+          const name: string = `household-${label}${suffix}`;
+          if (only !== undefined && !only(name)) continue;
+          const refusals: IMotionCaptureCase[] = [];
+          const built = FamilyCaseKit.attempt(refusals, name, (): IMotionCaptureCase => {
+            const wipeTiming = need(stage.wipe, "Wipe cases need authored palm speed, approach and recover durations.");
+            const wiping: AutoMovieMotionHumanSurfaceTasks.IWipe = {
+              ...wipeTiming,
+              hand: "right",
+              on: {
+                type: "world",
+                transform: { position: centre, rotation: AutoMovieGeometryQuaternion.identity() },
+              },
+              count: 3,
+              radius,
+            };
+            let chain = AutoMovieMotionHumanChain.subject("a");
+            if (label === "drawer-wipe")
+              chain = chain.play({
+                id: "operate",
+                location,
+                ...AutoMovieMotionHumanAffordance.operate(
+                  need(stage.drawer, "Drawer-wipe case needs authored slider mechanism and effector drive."),
+                ),
+              });
+            chain = chain.play({
+              id: "wipe",
+              location,
+              ...AutoMovieMotionHumanSurfaceTasks.wipe(wiping),
+            });
+            const { motion, reader, bodies: cast, warnings } = FamilyCaseKit.perform(
+              compiler,
+              {
+                name,
+                seed: "household",
+                location,
+                performers: [{ subject: "a", body: subject }],
+                composition: chain,
+              },
+              {
+                shapes: ["a"],
+                keypoints: ["a"],
+                polygon: ["a"],
+                frames: [{ type: "site", performer: "a", path: ["palmRight"] }],
+              },
+            );
+            const from: number = FamilyCaseKit.event(reader, "strokeStart", "a", "wipe");
+            const to: number = FamilyCaseKit.event(reader, "strokeEnd", "a", "wipe");
+            const palm = prepareMotionCaseSocket(reader, "a", "palmRight");
+            const frames: number = Math.ceil((to - from) * 24);
+            let low: number = Infinity;
+            let high: number = -Infinity;
+            let path: number = 0;
+            for (let frame: number = 0; frame <= frames; ++frame) {
+              const p: IAutoMovieVector3 = palm(Math.min(from + frame / 24, to));
+              const height: number = p.y - top;
+              low = Math.min(low, height);
+              high = Math.max(high, height);
+              path = Math.max(
+                path,
+                Math.abs(Math.hypot(p.x - centre.x, p.z - centre.z) - radius),
+              );
+            }
+            return FamilyCaseKit.figures(compiler, reader, cast, {
+              name,
+              times: FamilyCaseKit.times(reader.interval, 0.25, [[from, "strokeStart"]]),
+              boxes: [
+                {
+                  centre: { x: -0.15, y: top / 2, z: 0.6 },
+                  half: { x: 0.4, y: top / 2, z: 0.3 },
+                  color: 0x9aa4b0,
+                },
+              ],
+              verdicts: [
+                ...everydayVerdicts.standard({ motion, reader }, "a"),
+                {
+                  name: "palm on the counter while wiping",
+                  passed: low >= -0.01 && high <= 0.01,
+                  detail: `${(low * 1000).toFixed(1)} to ${(high * 1000).toFixed(1)} mm (band -10.0 to 10.0 mm)`,
+                },
+                everydayVerdicts.within("palm on the planned circle", path, 0.01, "mm"),
+              ],
+              diagnostics: warnings,
+            });
+          });
+          if (built !== null) yield built;
+          else yield* refusals;
+        }
+        yield* householdActionCases(compiler, subject, m, suffix, only, stage.action);
+        yield* householdWorkCases(compiler, subject, m, suffix, only, stage.work);
+      } finally {
+        compiler.close();
       }
-      const segment = performance.segments("a").at(-1)!;
-      function at(name: string): number {
-        return (
-          segment.offset +
-          segment.motion.events.find((e) => e.name === name)!.time
-        );
-      }
-      const from: number = at("strokeStart");
-      const to: number = at("strokeEnd");
-      const palm: ReturnType<typeof prepareMotionCaseSocket> =
-        prepareMotionCaseSocket(who.body, performance, "a", "palmRight");
-      const radius: number = m.forearm / 4;
-      const frames: number = Math.ceil((to - from) * 24);
-      let low: number = Infinity;
-      let high: number = -Infinity;
-      let path: number = 0;
-      for (let frame: number = 0; frame <= frames; ++frame) {
-        const p: IAutoMovieVector3 = palm(Math.min(from + frame / 24, to));
-        const height: number = p.y - top;
-        low = Math.min(low, height);
-        high = Math.max(high, height);
-        // Off the circle by how far the palm lies from its rim, level: the
-        // path is timed along the circle, so only its place is judged.
-        path = Math.max(
-          path,
-          Math.abs(Math.hypot(p.x - centre.x, p.z - centre.z) - radius),
-        );
-      }
-      yield {
-        name,
-        times: FamilyCaseKit.times(performance, 0.25, [[from, "strokeStart"]]),
-        performers: [FamilyCaseKit.figure(performance, who.man)],
-        boxes: [
-          {
-            centre: { x: -0.15, y: top / 2, z: 0.6 },
-            half: { x: 0.4, y: top / 2, z: 0.3 },
-            color: 0x9aa4b0,
-          },
-        ],
-        verdicts: [
-          ...everydayVerdicts.standard(performance, "a", who.body),
-          {
-            name: "palm on the counter while wiping",
-            passed: low >= -0.01 && high <= 0.01,
-            detail: `${(low * 1000).toFixed(1)} to ${(high * 1000).toFixed(1)} mm (band -10.0 to 10.0 mm)`,
-          },
-          everydayVerdicts.within(
-            "palm on the planned circle",
-            path,
-            0.01,
-            "mm",
-          ),
-        ],
-      };
     }
-    yield* householdActionCases(who, suffix, only);
-    yield* householdWorkCases(who, suffix, only);
   }
 }

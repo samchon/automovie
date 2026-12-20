@@ -1,6 +1,6 @@
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeRaceRail } from "../../models/sport/field/AutoMovieArchetypeRaceRail";
@@ -11,21 +11,24 @@ import { AutoMovieArchetypeRaceRail } from "../../models/sport/field/AutoMovieAr
  * side, and the last post stands closer to the first where the lap ends.
  */
 export function declareRaceRail(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeRaceRail.Dimension>,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeRaceRail.Dimension>,
+  params: AutoMovieArchetypeRaceRail.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeRaceRail.Affordance,
   AutoMovieArchetypeRaceRail.Dimension
 > {
-  const { radius, height, post, spacing, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeRaceRail.Dimension, number>
-    >;
+  const radius = { dimension: "radius" } as const;
+  const height = { dimension: "height" } as const;
+  const post = { dimension: "post" } as const;
+  const spacing = { dimension: "spacing" } as const;
+  const mass = { dimension: "mass" } as const;
   const white: string = "#f4f4f4";
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "raceRail",
     name: "racecourse inner rail",
-    dimensions,
+    draw,
     parts: [
       {
         id: "post",

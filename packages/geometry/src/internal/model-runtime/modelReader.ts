@@ -1,0 +1,225 @@
+import type {
+  IAutoMovieCompilerFinding, IAutoMovieMesh, IAutoMovieModelPart, IAutoMovieModelProducts, IAutoMovieModelReader,
+  IAutoMovieResult, IAutoMovieTransform,
+} from "@automovie/interface";
+
+import { admitRigidTransform } from "../articulated-rig/admitRigidTransform";
+import { familyFinding } from "../family/familyFinding";
+import { axis } from "../rigid-transforms/transform/axis";
+import { finiteInputs } from "../family/finiteInputs";
+import { poseLines } from "../model-lines/poseLines";
+import { modelSweep } from "../model-sweep/modelSweep";
+import { preparePhysicalShapeSpan } from "../physical-shape-reads/preparePhysicalShapeSpan";
+import { realizeGeometry } from "../primitive-meshing/realizeGeometry";
+import { compose } from "../rigid-transforms/transform/compose";
+import { identity } from "../rigid-transforms/transform/identity";
+import { dot, length, subtract } from "../vectors/vector3";
+import type { IModelRecord } from "./IModelRecord";
+import { invertFrame } from "./invertFrame";
+import { modelAttempt } from "./modelAttempt";
+import { modelCavity } from "./modelCavity";
+import { modelCrossings } from "./modelCrossings";
+import { modelDirection } from "./modelDirection";
+import { modelGap } from "./modelGap";
+import { modelSpan } from "./modelSpan";
+import { modelState } from "./modelState";
+import { partSpan } from "./partSpan";
+import { poseModel } from "./poseModel";
+import { posedMesh } from "./posedMesh";
+import { posedParts } from "./posedParts";
+import { posedPoint } from "./posedPoint";
+import { posedSolids } from "./posedSolids";
+import { prepareEntityPose } from "./prepareEntityPose";
+import { siteFrame } from "./siteFrame";
+import { splitModel } from "./splitModel";
+
+export function modelReader(
+  record: IModelRecord, preparation: IAutoMovieModelReader.IPreparation,
+): IAutoMovieModelReader {
+  type Request = IAutoMovieModelReader.IRequest;
+  type Sample = IAutoMovieModelReader.ISample;
+  type Result<T> = IAutoMovieResult<T, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>, null>;
+  const tables: Set<Request["type"]> = new Set(preparation.tables);
+  const sites: Set<string> = new Set(preparation.sites);
+  if (tables.size !== preparation.tables.length || sites.size !== preparation.sites.length)
+    throw new RangeError("Duplicate table or site in model preparation");
+  for (const id of sites)
+    if (!record.model.affordances.some((a) => a.id === id))
+      throw new RangeError(`Missing site ${id}. Available sites include ${record.model.affordances.map((a) => a.id).join(", ") || "none"}.`);
+  const state: ReturnType<typeof modelState> = modelState(record);
+  const pose: ReturnType<typeof poseModel> = poseModel(record);
+  const entity = tables.has("entityPose") ? prepareEntityPose(record) : undefined;
+  const meshes: WeakMap<IAutoMovieModelPart["geometry"], IAutoMovieMesh> = new WeakMap();
+  function mesh(part: IAutoMovieModelPart): IAutoMovieMesh {
+    const known = meshes.get(part.geometry);
+    if (known) return known;
+    const result = realizeGeometry(part.geometry, "complete").mesh;
+    meshes.set(part.geometry, result);
+    return result;
+  }
+  const indexed: Map<number, ReturnType<typeof support>> = new Map();
+  function support(part: IAutoMovieModelPart) {
+    return {
+      inverse: invertFrame(part.transform ?? identity()),
+      spans: (Object.hasOwn(record.solids, part.id) ? record.solids[part.id]! : []).map(preparePhysicalShapeSpan),
+    };
+  }
+  const joints: IAutoMovieModelProducts["joints"] = structuredClone(record.joints);
+  freeze(joints);
+  return { read, batch, joints };
+
+  function freeze(value: unknown): void {
+    if (!value || typeof value !== "object" || Object.isFrozen(value)) return;
+    for (const child of Object.values(value)) freeze(child);
+    Object.freeze(value);
+  }
+
+  function read<T extends Request>(request: T): Result<IAutoMovieModelReader.ISampleOf<T>>;
+  function read(request: Request): Result<Sample> {
+    return batch([request])[0];
+  }
+
+  function batch<const T extends readonly Request[]>(requests: T): IAutoMovieModelReader.IBatch<T>;
+  function batch(requests: readonly Request[]): readonly Result<Sample>[] {
+    const poses: Map<string, ReturnType<typeof pose>> = new Map();
+    return requests.map((request: Request): Result<Sample> => {
+      const errors = finiteInputs("model.reader", request);
+      if (errors.length) return { success: false, value: null, errors };
+      if (!tables.has(request.type)) return { success: false, value: null,
+        errors: [familyFinding("model.reader", "reference", ["type"], request.type,
+          "Unprepared table.", "Include this table in the preparation.")] };
+      return modelAttempt("model.reader", (): Sample => {
+        const value = sample(request);
+        return value.type === "mesh" ? value : structuredClone(value);
+      });
+    });
+
+    function sample(request: Request): Sample {
+      if (request.type === "entityPose") return entity!(request.pose);
+      if (request.type === "sweep") return modelSweep(record, request, state, pose);
+      if (request.type === "repose") {
+        const contacts = new Map(Object.entries(request.contacts));
+        const affordances = record.model.affordances.map((a) => {
+          const frame = contacts.get(a.id);
+          contacts.delete(a.id);
+          return frame ? { ...a, frame: admitRigidTransform(frame) } : a;
+        });
+        if (contacts.size) throw new RangeError("Unknown contact frame");
+        const replacements = new Map(Object.entries(request.transforms ?? {}));
+        for (const line of record.model.spans)
+          if (replacements.has(line.id)) throw new RangeError(`Move the endpoints of line ${line.id}`);
+        const parts = record.model.parts.map((part) => {
+          const transform = replacements.get(part.id);
+          replacements.delete(part.id);
+          return transform ? { ...part, transform: admitRigidTransform(transform) } : part;
+        });
+        if (replacements.size) throw new RangeError("Unknown replacement part");
+        const adjusted = poseLines(record.model.spans, parts, affordances);
+        return { type: "repose", model: { ...record.model, parts: adjusted.parts, affordances: adjusted.affordances } };
+      }
+      const resolved = state(request.state);
+      if (request.type === "state") return { type: "state", state: resolved };
+      const key: string = JSON.stringify(resolved);
+      let posed = poses.get(key);
+      if (!posed) {
+        posed = pose(resolved);
+        poses.set(key, posed);
+      }
+      switch (request.type) {
+        case "mesh": {
+          const part = posed.parts.find((candidate) => candidate.id === request.part);
+          if (!part) throw new RangeError(`Missing part ${request.part}`);
+          return { type: "mesh", mesh: posedMesh(part, mesh(part)) };
+        }
+        case "solids": return { type: "solids", solids: posedSolids(record, posed.parts, request.parts) };
+        case "siteExtent": {
+          if (!sites.has(request.site)) throw new RangeError(`Unprepared site ${request.site}`);
+          const site = posed.affordances.find((item) => item.id === request.site)!;
+          const points = site.extent ?? site.outline;
+          if (!points || points.length < 3) throw new RangeError(`Missing support polygon at ${request.site}`);
+          const direction = modelDirection(record, posed, sites,
+            { type: "direction", state: resolved, from: request.along }).unit;
+          const x: number = dot(direction, axis(site.frame, "x"));
+          const z: number = dot(direction, axis(site.frame, "z"));
+          const offset: number = dot(direction, site.frame.translation);
+          let min: number = Infinity;
+          let max: number = -Infinity;
+          for (const point of points) {
+            const d: number = offset + x * point.x + z * point.z;
+            min = Math.min(min, d);
+            max = Math.max(max, d);
+          }
+          if (!Number.isFinite(min) || !Number.isFinite(max)) throw new RangeError("Nonfinite support projection");
+          return { type: "siteExtent", min, max };
+        }
+        case "direction": return modelDirection(record, posed, sites, request);
+        case "gap": return { type: "gap", metres: modelGap(record, posed, request) };
+        case "distance":
+        case "crossings": {
+          const from = posedPoint(record, posed, sites, request.from);
+          const to = posedPoint(record, posed, sites, request.to);
+          if (request.type === "crossings") return { type: "crossings",
+            count: modelCrossings(posedParts(record, posed.parts, request.parts), mesh, from, to) };
+          const delta = subtract(to, from);
+          const metres: number = request.along ? dot(delta, modelDirection(record, posed, sites,
+            { type: "direction", state: resolved, from: request.along }).unit) : length(delta);
+          if (!Number.isFinite(metres)) throw new RangeError("Distance is not representable");
+          return { type: "distance", metres };
+        }
+        case "pose": return { type: "pose", state: resolved, parts: posed.parts, affordances: posed.affordances };
+        case "site": {
+          if (!sites.has(request.id)) throw new RangeError(`Unprepared site ${request.id}`);
+          const site = posed.affordances.find((a) => a.id === request.id)!;
+          const frame = compose(request.placement, siteFrame(site, request));
+          if (!Object.values(frame.translation).every(Number.isFinite))
+            throw new RangeError("Nonfinite placed site");
+          return { type: "site", frame };
+        }
+        case "extent": {
+          if (!(Math.abs(length(request.along) - 1) <= 8 * Number.EPSILON))
+            throw new RangeError("Directional support requires a unit axis");
+          const names = new Set(posedParts(record, posed.parts, request.parts).map((part) => part.id));
+          let min: number = Infinity;
+          let max: number = -Infinity;
+          for (const [i, part] of posed.parts.entries()) {
+            if (!names.delete(part.id)) continue;
+            const frame: IAutoMovieTransform = part.transform ?? identity();
+            let row = indexed.get(i);
+            if (!row) {
+              row = support(record.model.parts[i]!);
+              indexed.set(i, row);
+            }
+            if (!row.spans.length) {
+              if (request.geometry === "solids") {
+                if (request.parts !== null) throw new RangeError(`Missing collider on ${part.id}`);
+                continue;
+              }
+              const [a, b] = partSpan(part.geometry, frame, request.along);
+              min = Math.min(min, a);
+              max = Math.max(max, b);
+            } else {
+              const delta: IAutoMovieTransform = compose(frame, row.inverse);
+              for (const project of row.spans) {
+                const [a, b] = project({ position: delta.translation, rotation: delta.rotation }, request.along);
+                min = Math.min(min, a);
+                max = Math.max(max, b);
+              }
+            }
+          }
+          if (names?.size || !Number.isFinite(min) || !Number.isFinite(max))
+            throw new RangeError("Missing or empty part selection");
+          return { type: "extent", min, max };
+        }
+        case "span": {
+          const line = record.model.spans.find((s) => s.id === request.line);
+          if (!line) throw new RangeError(`Missing line ${request.line}`);
+          return { type: "span", span: modelSpan(line, posed) };
+        }
+        case "broken": return splitModel(record, posed, request.hit, request.scenes);
+        case "cavity":
+          if (!sites.has(request.id)) throw new RangeError(`Unprepared site ${request.id}`);
+          return modelCavity(record, posed, resolved, request);
+      }
+    }
+  }
+}

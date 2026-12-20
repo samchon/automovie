@@ -1,4 +1,4 @@
-import { AutoMovieCoreWind } from "@automovie/core";
+import { AutoMoviePhysicsWind } from "@automovie/physics";
 import type { IAutoMovieWind } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
@@ -19,7 +19,7 @@ describe("AutoMovieRenderLeaves.prepare", () => {
   it("turns each leaf by its stem's tip turn and keeps its stem in place", () => {
     const { mesh, leaves } = prepare(GUSTY);
     const flutter: ILeafFlutter = readBoundLeafFlutter(mesh)!;
-    const field = AutoMovieCoreWind.prepare(GUSTY);
+    const field = AutoMoviePhysicsWind.prepare(GUSTY);
     assert.ok(field.success);
     for (const t of [0, 1, 1.1, 7.25]) {
       leaves.apply(t);
@@ -31,7 +31,7 @@ describe("AutoMovieRenderLeaves.prepare", () => {
           .applyMatrix4(mesh.matrixWorld)
           .sub(world)
           .normalize();
-        const sway = AutoMovieCoreWind.sway({ ...BEAM, base: world, direction }, field.value);
+        const sway = AutoMoviePhysicsWind.sway({ ...BEAM, base: world, direction }, field.value);
         assert.ok(sway.success);
         const turned = turnLeafPoint(flutter, mesh.matrixWorld, base, tip, tip);
         assert.ok(Math.abs(turned.angle - sway.value(t).angle(1)) < 1e-9);
@@ -188,7 +188,7 @@ describe("AutoMovieRenderLeaves.prepare", () => {
 });
 
 /** A leaf: 4 cm of stem bearing 30 cm² of blade. */
-const BEAM: AutoMovieCoreWind.IBeam = {
+const BEAM: AutoMoviePhysicsWind.IBeam = {
   length: 0.04,
   radius: 0.0012,
   tip: 0.0008,

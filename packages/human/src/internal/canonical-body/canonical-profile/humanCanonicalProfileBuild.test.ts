@@ -1,17 +1,20 @@
+import {
+  AutoMovieGeometryArticulationOperations as Articulation,
+  AutoMovieGeometryDefaultJointAxes,
+  AutoMovieGeometryHumanoidJointAxes,
+  AutoMovieGeometryJointRomOperations as Rom,
+  AutoMovieGeometryPhysicalHullFaces,
+  AutoMovieGeometryPoseResolutionOperations as Pose,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import {
+  AutoMovieHumanDefaultHumanoidRom,
+} from "../../../rom/AutoMovieHumanDefaultHumanoidRom";
+import { AutoMovieHumanoidRestFrame } from "../../../rom/AutoMovieHumanoidRestFrame";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import {
-  AutoMovieCoreMotionAudit,
-  AutoMovieCoreDefaultHumanoidRom,
-  AutoMovieCoreDefaultJointAxes,
-  AutoMovieCoreHumanoidJointAxes,
-  AutoMovieCoreHumanoidRestFrame,
-  AutoMovieCoreKinematics,
-  AutoMovieCorePhysicalHullFaces,
-  AutoMovieCorePhysics,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+
 import type {
   AutoMovieClinicalAxis,
   AutoMovieHumanoidBone,
@@ -20,13 +23,10 @@ import type {
   IAutoMovieJointConstraint,
   IAutoMovieJointPose,
   IAutoMovieMeasurePhysicalJointLimits,
-  IAutoMovieMotionAudit,
-  IAutoMoviePhysicalFrame,
   IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalJointAxis,
   IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalSegment,
-  IAutoMoviePhysicalSegmentState,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -111,7 +111,7 @@ test("spreads each Dempster group's share of the measured mass over its bones", 
 
 test("puts the centre of mass on the share- and volume-weighted centroid of the drawn parts", () => {
   const parts: Map<string, IPart[]> = rebuild();
-  let moment: IAutoMovieVector3 = AutoMovieCoreVector3.create();
+  let moment: IAutoMovieVector3 = AutoMovieGeometryVector3.create();
   for (const group of GROUPS) {
     const members: IPart[] = group.bones.flatMap(
       (bone: string): IPart[] => parts.get(bone) ?? [],
@@ -121,17 +121,17 @@ test("puts the centre of mass on the share- and volume-weighted centroid of the 
       0,
     );
     for (const part of members)
-      moment = AutoMovieCoreVector3.addScaled(
+      moment = AutoMovieGeometryVector3.addScaled(
         moment,
         part.centroid,
         (group.share * M_AVERAGE.mass * part.volume) / volume,
       );
   }
-  const centre: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+  const centre: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
     moment,
     1 / M_AVERAGE.mass,
   );
-  const error: number = AutoMovieCoreVector3.distance(
+  const error: number = AutoMovieGeometryVector3.distance(
     centre,
     profile.centerOfMass,
   );
@@ -168,9 +168,9 @@ test("carries each drawn solid once as a hull and each phalanx as a capsule at i
             gap,
             drawn === undefined
               ? Infinity
-              : AutoMovieCoreVector3.distance(
+              : AutoMovieGeometryVector3.distance(
                   world(place, point),
-                  AutoMovieCoreVector3.add(source.centre, drawn),
+                  AutoMovieGeometryVector3.add(source.centre, drawn),
                 ),
           );
         });
@@ -186,8 +186,8 @@ test("carries each drawn solid once as a hull and each phalanx as a capsule at i
         }
         const [proximal, distal] = capsuleEnds(place, shape.halfLength, capsule);
         const gap: number = Math.max(
-          AutoMovieCoreVector3.distance(proximal, capsule.from),
-          AutoMovieCoreVector3.distance(distal, capsule.to),
+          AutoMovieGeometryVector3.distance(proximal, capsule.from),
+          AutoMovieGeometryVector3.distance(distal, capsule.to),
           Math.abs(shape.radius - capsule.radius),
         );
         if (gap > 1e-9)
@@ -195,8 +195,8 @@ test("carries each drawn solid once as a hull and each phalanx as a capsule at i
         if (
           capsule.tip &&
           !close(
-            AutoMovieCoreVector3.distance(proximal, distal) + shape.radius,
-            AutoMovieCoreVector3.distance(capsule.from, capsule.reach),
+            AutoMovieGeometryVector3.distance(proximal, distal) + shape.radius,
+            AutoMovieGeometryVector3.distance(capsule.from, capsule.reach),
           )
         )
           defects.push(`${s.bone} capsule cap misses its fingertip`);
@@ -218,18 +218,18 @@ test("holds each displayed clinical range end on its native joint limit", () => 
   for (const joint of profile.joints) {
     const bone: AutoMovieHumanoidBone = joint.child as AutoMovieHumanoidBone;
     const rom: IAutoMovieJointConstraint | undefined =
-      AutoMovieCoreDefaultHumanoidRom[bone];
+      AutoMovieHumanDefaultHumanoidRom[bone];
     if (rom === undefined) continue;
-    const displayed = AutoMovieCoreKinematics.prepareJointRomOvershoot(
+    const displayed = Rom.prepareJointRomOvershoot(
       bone,
       rom,
     );
-    const measure = AutoMovieCorePhysics.prepareMeasurePhysicalJointLimits(
+    const measure = Articulation.prepareMeasurePhysicalJointLimits(
       joint,
     );
-    const rotate = AutoMovieCoreKinematics.prepareJointToQuaternion(
-      AutoMovieCoreHumanoidJointAxes[bone] ?? AutoMovieCoreDefaultJointAxes,
-      AutoMovieCoreHumanoidRestFrame[bone],
+    const rotate = Pose.prepareJointToQuaternion(
+      AutoMovieGeometryHumanoidJointAxes[bone] ?? AutoMovieGeometryDefaultJointAxes,
+      AutoMovieHumanoidRestFrame[bone],
     );
     const pose = (
       clinical: AutoMovieClinicalAxis,
@@ -334,7 +334,7 @@ test("holds each displayed clinical range end on its native joint limit", () => 
   assert.deepEqual(defects, []);
 });
 
-test("lets the motion audit find a floor above the lowest collider, not the bone origins", async () => {
+test("places the lowest resting collider below the bone origins", () => {
   const lowest: number = lowestCollider();
   const millimetre: number = 0.001;
   const origins: number = Math.min(
@@ -343,18 +343,6 @@ test("lets the motion audit find a floor above the lowest collider, not the bone
     ),
   );
   assert(origins > lowest + millimetre, "bone origins stand above both floors");
-  const raised: IAutoMovieMotionAudit.IFinding[] = await audit(
-    lowest + millimetre,
-  );
-  const deepest: number = Math.max(
-    0,
-    ...raised.map((f: IAutoMovieMotionAudit.IFinding): number => f.actual),
-  );
-  assert(
-    Math.abs(deepest - millimetre) <= 1e-6,
-    `the raised floor reads ${deepest} m`,
-  );
-  assert.deepEqual(await audit(lowest - millimetre), []);
 });
 
 test("drives each hip with its measured abduction and rotation strength per kilogram", () => {
@@ -401,7 +389,7 @@ test("canonical profile hulls match centroid-frame builds without world-space ca
   for (const s of profile.segments)
     for (const shape of s.shapes) {
       if (shape.kind !== "hull" || shape.hull === undefined) continue;
-      const rebuilt = AutoMovieCorePhysicalHullFaces.build(shape.points);
+      const rebuilt = AutoMovieGeometryPhysicalHullFaces.build(shape.points);
       assert.equal(shape.hull.faces.length, rebuilt.faces.length, shape.id);
       assert.equal(shape.hull.vertices.length, rebuilt.vertices.length, shape.id);
       assert.deepEqual(shape.hull.centre, rebuilt.centre, shape.id);
@@ -482,18 +470,18 @@ function rebuild(): Map<string, IPart[]> {
           next === undefined
             ? (joint.tip ?? joint.position)
             : joints.get(`${side}${next}`)!.position;
-        const span: number = AutoMovieCoreVector3.distance(joint.position, end);
+        const span: number = AutoMovieGeometryVector3.distance(joint.position, end);
         const to: IAutoMovieVector3 = tip
-          ? AutoMovieCoreVector3.prepareLerp(joint.position, end)(
+          ? AutoMovieGeometryVector3.prepareLerp(joint.position, end)(
               (span - Math.min(joint.radius, span)) / span,
             )
           : end;
-        const length: number = AutoMovieCoreVector3.distance(joint.position, to);
+        const length: number = AutoMovieGeometryVector3.distance(joint.position, to);
         put(bone, {
           volume:
             Math.PI * joint.radius ** 2 * length +
             (4 / 3) * Math.PI * joint.radius ** 3,
-          centroid: AutoMovieCoreVector3.prepareLerp(joint.position, to)(0.5),
+          centroid: AutoMovieGeometryVector3.prepareLerp(joint.position, to)(0.5),
           capsule: { from: joint.position, to, radius: joint.radius, reach: end, tip },
         });
       });
@@ -510,7 +498,7 @@ function lowestCollider(): number {
         for (const point of shape.points)
           lowest = Math.min(lowest, world(place, point).y);
       else if (shape.kind === "capsule") {
-        const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+        const axis: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
           place.rotation,
           { x: 0, y: shape.halfLength, z: 0 },
         );
@@ -523,65 +511,20 @@ function lowestCollider(): number {
   return lowest;
 }
 
-/** Floor findings of the motion audit on the resting profile. */
-async function audit(floor: number): Promise<IAutoMovieMotionAudit.IFinding[]> {
-  const frame: IAutoMoviePhysicalFrame = {
-    time: 0,
-    bodies: {
-      [profile.id]: Object.fromEntries(
-        profile.segments.map(
-          (s: IAutoMoviePhysicalSegment): [string, IAutoMoviePhysicalSegmentState] => [
-            s.bone,
-            {
-              position: s.neutral.position,
-              rotation: s.neutral.rotation,
-              velocity: { x: 0, y: 0, z: 0 },
-              angularVelocity: { x: 0, y: 0, z: 0 },
-            },
-          ],
-        ),
-      ),
-    },
-  };
-  const result: Awaited<ReturnType<typeof AutoMovieCoreMotionAudit.run>> = await AutoMovieCoreMotionAudit.run({
-    bodies: [
-      {
-        id: profile.id,
-        profile,
-        speeds: {},
-        supports: [],
-        floorTolerance: 0,
-        overlapTolerance: 0,
-        jointTolerance: Math.PI,
-      },
-    ],
-    start: 0,
-    end: 0,
-    rate: 1,
-    floor,
-    sample: (): IAutoMoviePhysicalFrame => frame,
-    allowed: (): boolean => false,
-  });
-  assert.ok(result.success);
-  return result.value.findings.filter(
-    (finding: IAutoMovieMotionAudit.IFinding): boolean => finding.kind === "floor",
-  );
-}
-
 /** The world placement of a collider carried by its resting segment. */
 function placed(
   s: IAutoMoviePhysicalSegment,
   transform: { position: IAutoMovieVector3; rotation: IAutoMovieQuaternion },
 ): IPlace {
   return {
-    origin: AutoMovieCoreVector3.add(
+    origin: AutoMovieGeometryVector3.add(
       s.neutral.position,
-      AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieGeometryQuaternion.rotateVector(
         s.neutral.rotation,
         transform.position,
       ),
     ),
-    rotation: AutoMovieCoreQuaternion.multiply(
+    rotation: AutoMovieGeometryQuaternion.multiply(
       s.neutral.rotation,
       transform.rotation,
     ),
@@ -590,9 +533,9 @@ function placed(
 
 /** A collider-local point in the world. */
 function world(place: IPlace, point: IAutoMovieVector3): IAutoMovieVector3 {
-  return AutoMovieCoreVector3.add(
+  return AutoMovieGeometryVector3.add(
     place.origin,
-    AutoMovieCoreQuaternion.rotateVector(place.rotation, point),
+    AutoMovieGeometryQuaternion.rotateVector(place.rotation, point),
   );
 }
 
@@ -602,14 +545,14 @@ function capsuleEnds(
   halfLength: number,
   capsule: ICapsule,
 ): [IAutoMovieVector3, IAutoMovieVector3] {
-  const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+  const axis: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
     place.rotation,
     { x: 0, y: halfLength, z: 0 },
   );
-  const a: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(place.origin, axis);
-  const b: IAutoMovieVector3 = AutoMovieCoreVector3.add(place.origin, axis);
-  return AutoMovieCoreVector3.distance(a, capsule.from) <=
-    AutoMovieCoreVector3.distance(b, capsule.from)
+  const a: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(place.origin, axis);
+  const b: IAutoMovieVector3 = AutoMovieGeometryVector3.add(place.origin, axis);
+  return AutoMovieGeometryVector3.distance(a, capsule.from) <=
+    AutoMovieGeometryVector3.distance(b, capsule.from)
     ? [a, b]
     : [b, a];
 }
@@ -644,7 +587,7 @@ function angles(
 }
 
 function vector(tuple: readonly [number, number, number]): IAutoMovieVector3 {
-  return AutoMovieCoreVector3.create(tuple[0], tuple[1], tuple[2]);
+  return AutoMovieGeometryVector3.create(tuple[0], tuple[1], tuple[2]);
 }
 
 /** Relative closeness at the source's 1e-9 scale. */

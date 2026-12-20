@@ -1,6 +1,10 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { WATER_POLO_BALL_BANDS } from "../../../internal/ball-equipment/WATER_POLO_BALL_BANDS";
 import { WATER_POLO_BALL_UNITS } from "../../../internal/ball-equipment/WATER_POLO_BALL_UNITS";
 import { createWaterPoloBallArchetype } from "../../../internal/ball-equipment/createWaterPoloBallArchetype";
@@ -14,13 +18,13 @@ export namespace AutoMovieArchetypeWaterPoloBall {
    * ball's shape and mass for staging.
    *
    * @param params Scene identity and optional regulation dimensions.
-   * @param seed Draws free dimensions within their bands.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Supply a seed for any unfixed choices or measurements.
+   * @returns The model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeWaterPoloBall.IParams | undefined = undefined,
+    params: AutoMovieArchetypeWaterPoloBall.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeWaterPoloBall.Affordance,
     AutoMovieArchetypeWaterPoloBall.Dimension
   > {
@@ -43,6 +47,7 @@ export namespace AutoMovieArchetypeWaterPoloBall {
   export type Dimension = "circumference" | "mass";
   /** Scene identity and optional fixes within the size and mass bands. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
     /** Scene subject id. */
     id?: string;
   }
@@ -51,6 +56,6 @@ export namespace AutoMovieArchetypeWaterPoloBall {
     Record<Dimension, AutoMovieModelUnit>
   > = WATER_POLO_BALL_UNITS;
   /** Regulation circumference for the senior men's game and regulation mass. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
     WATER_POLO_BALL_BANDS;
 }

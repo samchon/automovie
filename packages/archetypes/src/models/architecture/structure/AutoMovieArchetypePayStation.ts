@@ -1,4 +1,8 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { createPayStationArchetype } from "../../../internal/cabinet-and-appliance/createPayStationArchetype";
 
 /** Public operations for Auto Movie Archetype Pay Station. */
@@ -17,9 +21,9 @@ export namespace AutoMovieArchetypePayStation {
    * @returns The admitted fixture or independent authored input findings.
    */
   export function create(
-    params: AutoMovieArchetypePayStation.IParams | undefined = undefined,
+    params: AutoMovieArchetypePayStation.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypePayStation.Affordance,
     AutoMovieArchetypePayStation.Dimension
   > {
@@ -41,9 +45,15 @@ export namespace AutoMovieArchetypePayStation {
   /** The dimensions the author may fix inside the producer's bands. */
   export type Dimension = "depth" | "height" | "mass" | "width";
 
-  /** The numeric overrides and optional scene identifier. */
+  /** Source location, required mass, optional numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    /** A unique scene identifier, defaulting to the saved family name. */
+    /** Where the production declares this model. */
+    readonly location: IAutoMovieCompilerLocation;
+
+    /** Empty pay station mass, kilograms. */
+    mass: number;
+
+    /** A unique scene identifier, defaulting to `payStation`. */
     id?: string;
   }
 }

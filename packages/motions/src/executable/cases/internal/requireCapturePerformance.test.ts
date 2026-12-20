@@ -1,48 +1,60 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
+import { AutoMovieCompiler } from "@automovie/compiler";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
-import { humanFixtureBody } from "../../../internal/test/motions/humanFixtureBody";
+import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import { requireCapturePerformance } from "./requireCapturePerformance";
-import { createHumanMotionAbort } from "../../../internal/human-refusal-diagnostics/createHumanMotionAbort";
 
-test("reports every refused action before capture can read a partial display", async () => {
-  const body = await humanFixtureBody("m-average");
-  function refusing(subject: string, axis: string, reason: string): AutoMovieMotionHumanChain {
-    return AutoMovieMotionHumanChain.subject(subject).play({
-      name: "lifted",
-      params: {},
-      template(): never {
-        throw createHumanMotionAbort({
-          kind: "reach",
-          axis,
-          value: 0.9,
-          reason,
-          fix: "stage the target nearer the performer",
-        });
-      },
+test("reports every refused action before capture can read a partial display", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const location = {
+      file: "packages/motions/src/executable/cases/internal/requireCapturePerformance.test.ts",
+      line: 16,
+      column: 5,
+    };
+    const first = AutoMovieMotionHumanChain.subject("actor").play({
+      id: "pickupA",
+      location,
+      ...AutoMovieMotionHumanHandling.pickUp({
+        prop: "missingPropA",
+        handle: "grip",
+        hand: "right",
+        lift: 0.1,
+      }),
     });
+    const second = AutoMovieMotionHumanChain.subject("receiver").play({
+      id: "pickupB",
+      location,
+      ...AutoMovieMotionHumanHandling.pickUp({
+        prop: "missingPropB",
+        handle: "grip",
+        hand: "right",
+        lift: 0.1,
+      }),
+    });
+    assert.throws(() => requireCapturePerformance(compiler, {
+      name: "capture-refusal",
+      seed: "capture refusal",
+      location,
+      performers: ["actor", "receiver"].map((subject) => ({
+        subject,
+        body: "m-average",
+        at: { x: 0, y: 0, z: 0 },
+        yaw: 0,
+        proficiency: { type: "level", level: "trained" } as const,
+      })),
+      composition: [first, second],
+    }), (error: unknown): boolean => {
+      assert.ok(error instanceof AggregateError);
+      assert.ok(error.errors.length >= 2);
+      const serialized = JSON.stringify(error.errors);
+      assert.match(serialized, /missingPropA/);
+      assert.match(serialized, /missingPropB/);
+      return true;
+    });
+  } finally {
+    compiler.close();
   }
-  const first = refusing("actor", "target", "the addressed site is beyond the arm");
-  const second = refusing("receiver", "site", "the prop has no handle at the requested site");
-  assert.throws(() => requireCapturePerformance({
-    seed: "capture refusal",
-    performers: ["actor", "receiver"].map((subject) => ({
-      subject,
-      body,
-      at: { x: 0, y: 0, z: 0 },
-      yaw: 0,
-      proficiency: { type: "level", level: "trained" } as const,
-    })),
-    composition: { type: "parallel", parts: [first.node, second.node] },
-  }), (error: unknown): boolean => {
-    assert.ok(error instanceof AggregateError);
-    assert.deepEqual(error.errors.map(({ axis, location }) => [axis, location.subject]), [
-      ["target", "actor"],
-      ["site", "receiver"],
-    ]);
-    assert.match(error.message, /the addressed site is beyond the arm/);
-    assert.match(error.message, /the prop has no handle at the requested site/);
-    return true;
-  });
 });

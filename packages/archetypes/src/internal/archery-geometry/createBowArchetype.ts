@@ -1,6 +1,4 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration, IAutoMovieModelDraw } from "@automovie/interface";
 import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
 import type { AutoMovieArchetypeStageHandBowProp } from "../../models/weapons/AutoMovieArchetypeStageHandBowProp";
 import { BOW_BRACES } from "../stage-prop-geometry/BOW_BRACES";
@@ -12,7 +10,7 @@ import { declareCrossbow } from "./declareCrossbow";
 import { declareHandBow } from "./declareHandBow";
 
 /**
- * Draw and compile a hand bow or a crossbow. A longbow is one of three read
+ * Declare a hand bow or a crossbow. A longbow is one of three read
  * approximations whole, a recurve one of its maker's two lengths with that
  * length's brace range, and a horse bow one of two read bows at one of its
  * maker's draw weights.
@@ -22,13 +20,17 @@ export function createBowArchetype(
     | AutoMovieArchetypeBow.IParams
     | AutoMovieArchetypeStageHandBowProp.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBow.Affordance,
   AutoMovieArchetypeBow.Dimension
 > {
   const { longbow, recurve, horseBow } = BOW_MODELS;
   const weights = BOW_WEIGHTS.horseBow!;
-  const dimensions = AutoMovieCoreModelCompiler.draw({
+  const measure = {
+    minimum: 0, maximum: null, open: "minimum", unit: "m", required: true,
+    source: "Supply the measured stage prop dimension in metres.",
+  } as const;
+  const draw: IAutoMovieModelDraw<AutoMovieArchetypeBow.Dimension> = {
     family: "bow",
     units: BOW_UNITS,
     seed,
@@ -39,6 +41,7 @@ export function createBowArchetype(
         options: {
           longbow: {
             bands: BOW_BANDS.longbow,
+            limits: { nockHeight: measure },
             choices: {
               model: {
                 value: params.model,
@@ -52,6 +55,11 @@ export function createBowArchetype(
           },
           recurve: {
             bands: BOW_BANDS.recurve,
+            limits: {
+              depth: measure,
+              mass: { ...measure, unit: "kg", source: "Weigh the complete bow, including both limbs." },
+              draw: { ...measure, unit: "N", source: "Force stated for the selected limbs at the rated length." },
+            },
             choices: {
               model: {
                 value: params.model,
@@ -70,6 +78,10 @@ export function createBowArchetype(
           },
           horseBow: {
             bands: BOW_BANDS.horseBow,
+            limits: {
+              depth: measure, nockHeight: measure,
+              riserLength: { ...measure, maximum: "length", open: "both" },
+            },
             choices: {
               model: {
                 value: params.model,
@@ -95,15 +107,12 @@ export function createBowArchetype(
               },
             },
           },
-          crossbow: { bands: BOW_BANDS.crossbow },
+          crossbow: { bands: BOW_BANDS.crossbow, limits: { triggerTravel: measure } },
         },
       },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    params.kind === "crossbow"
-      ? declareCrossbow(dimensions.value, params.id)
-      : declareHandBow(params.kind, dimensions.value, params.id),
-  );
+  };
+  return params.kind === "crossbow"
+    ? declareCrossbow(draw, params.location, params.id)
+    : declareHandBow(params.kind, draw, params.location, params.id);
 }

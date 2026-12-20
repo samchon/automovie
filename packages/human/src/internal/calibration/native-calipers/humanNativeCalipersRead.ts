@@ -1,7 +1,7 @@
 import {
-  AutoMovieCoreLoftViewRead,
-  AutoMovieCoreLoftViewSource,
-} from "@automovie/core";
+  AutoMovieGeometryLoftViewRead,
+  AutoMovieGeometryLoftViewSource,
+} from "@automovie/geometry";
 import type { IAutoMovieViewPart } from "@automovie/interface";
 
 import type { AutoMovieHumanNativeCalipers } from "../../../generation/body/surface/AutoMovieHumanNativeCalipers";
@@ -21,10 +21,10 @@ export function humanNativeCalipersRead(
         station +
         " is outside its actual source domain",
     );
-  const prepared = AutoMovieCoreLoftViewSource.create(part);
+  const prepared = AutoMovieGeometryLoftViewSource.create(part);
   if (prepared === null || !prepared.success)
     throw new Error("native caliper source unavailable: " + part.name);
-  const valuesResult = AutoMovieCoreLoftViewRead.values(
+  const valuesResult = AutoMovieGeometryLoftViewRead.values(
     prepared.value,
     station,
   );

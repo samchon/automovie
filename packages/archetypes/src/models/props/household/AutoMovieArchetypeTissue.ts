@@ -1,6 +1,6 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { IGroomingPropDrawParams } from "../../../internal/handheld-accessories/IGroomingPropDrawParams";
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import { createTissueArchetype } from "../../../internal/handheld-accessories/createTissueArchetype";
+import type { AutoMovieArchetypeCareItem } from "../equipment/AutoMovieArchetypeCareItem";
 
 /** Constructs a flat tissue with a centred pinch and upward wiping surface. */
 export namespace AutoMovieArchetypeTissue {
@@ -10,21 +10,16 @@ export namespace AutoMovieArchetypeTissue {
    * The `grip` lies halfway through the sheet at its centre and the `face`
    * covers the full upper surface.
    *
-   * @param params Optional scene ID and length, width, thickness or mass
-   *   admitted by the bands. The ID defaults to `careItem`.
-   * @param seed Numeric seed for omitted values. Omit it for 0.204 metres along
-   *   Z, 0.208 metres across X, 0.0005 metres thick and 0.0015 kilograms.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Source and specimen measurements in metres, kilograms and degrees.
+   * @param seed Optional stream for catalogue choices and tube length.
+   * @returns The model declaration with grip and working contacts.
    */
   export function create(
-    params: Pick<
-      IGroomingPropDrawParams,
-      "id" | "length" | "width" | "mass" | "thickness"
-    > | undefined = undefined,
+    params: AutoMovieArchetypeTissue.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeTissue.Affordance,
-    AutoMovieArchetypeTissue.Dimension
+    AutoMovieArchetypeCareItem.Dimension
   > {
     return createTissueArchetype(params, seed);
   }
@@ -36,5 +31,14 @@ export namespace AutoMovieArchetypeTissue {
    * Length along Z, width along X and Y thickness in metres. Mass is in
    * kilograms.
    */
-  export type Dimension = "length" | "mass" | "thickness" | "width";
+  export type Dimension = "length" | "width" | "thickness" | "mass";
+  /** Measured inputs for the selected specimen. */
+  export interface IParams {
+    location: IAutoMovieCompilerLocation;
+    id?: string;
+    length: number;
+    width: number;
+    thickness: number;
+    mass: number;
+  }
 }

@@ -13,6 +13,17 @@ export interface IAutoMovieSoftBodyBoundarySample {
   anchors: readonly IAutoMovieSoftBodyResolvedAnchor[];
 
   /**
+   * Disjoint pairs held together for this integration step, beginning at
+   * step one. Omitting a previous pair releases it with its current velocity.
+   * A width limits the separation in metres before the first projection.
+   */
+  joins?: readonly {
+    readonly left: number;
+    readonly right: number;
+    readonly width?: number;
+  }[];
+
+  /**
    * Authored moving anchors left free at this step, by particle: a corner a
    * hand has let go of, which falls with its mass until a later sample holds it
    * again. Each authored moving anchor is in `anchors` or here, never both;

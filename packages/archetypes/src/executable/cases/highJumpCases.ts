@@ -1,3 +1,4 @@
+import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeHighJump } from "../../models/sport/equipment/AutoMovieArchetypeHighJump";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
@@ -5,8 +6,7 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 export const highJumpCases: Readonly<Record<string, IArchetypeCase>> = {
   "high-jump-2-m": {
     create: () =>
-      AutoMovieArchetypeHighJump.create(
-        { height: 2, length: 4, span: 4.02, diameter: 0.03 },
+      AutoMovieArchetypeHighJump.create({ location: { file: "src/executable/cases/highJumpCases.ts", line: 9, column: 7 },  ...SPORT_INPUTS.highJump, height: 2, length: 4, span: 4.02, diameter: 0.03 },
         3,
       ),
     promises: [
@@ -76,15 +76,12 @@ export const highJumpCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "pole-vault-4-m": {
     create: () =>
-      AutoMovieArchetypeHighJump.create(
-        {
-          kind: "poleVault",
+      AutoMovieArchetypeHighJump.create({ location: { file: "src/executable/cases/highJumpCases.ts", line: 79, column: 7 },  ...SPORT_INPUTS.poleVault, kind: "poleVault",
           height: 4,
           length: 4.5,
           span: 4.3,
           diameter: 0.03,
-          setback: 0.5,
-        },
+          setback: 0.5, },
         3,
       ),
     promises: [

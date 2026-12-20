@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Delegates to approach after merging the authored escort context with the HUMAN_GAIT_ESCORT data, returning the prepared side-walk result.
+Match pace on the left of the target at personal distance. Bind one travel operation as the base and as the source of phase duration.
 
-## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-escort supplies only the literal HUMAN_GAIT_ESCORT target-side and gap data to approach, which creates the Step travel declaration and compiles it through performTravel without local computation.
+Kinematics resolves the route, footfalls, heading and elapsed time. The declaration only names the operation and the interruption windows.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-AutoMovieMotionHumanGait.escort declares: Delegates to approach after merging the authored escort context with the HUMAN_GAIT_ESCORT data, returning the prepared side-walk result. The public SDK feature cases in packages/motions/src/executable/cases/feature/gaitFeatures.ts ("tiptoe", "stroll", "hurry") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.
+Match pace on the left of the target at personal distance. The public SDK feature cases in packages/motions/src/executable/cases/feature/gaitFeatures.ts ("tiptoe", "stroll", "hurry") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

@@ -1,4 +1,4 @@
-import type { AutoMovieCorePopulationFormation } from "@automovie/core";
+import type { AutoMovieGeometryPopulationFormation } from "@automovie/geometry";
 import type { IAutoMovieFormationSlot } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -11,5 +11,5 @@ export interface IFormationChunkSlot
   /** Base instance orientation shared by slots with this heading. */
   baseMatrix: THREE.Matrix4;
 
-  positionAt: ReturnType<AutoMovieCorePopulationFormation.IFormationSlots["prepareMember"]>;
+  positionAt: ReturnType<AutoMovieGeometryPopulationFormation.IFormationSlots["prepareMember"]>;
 }

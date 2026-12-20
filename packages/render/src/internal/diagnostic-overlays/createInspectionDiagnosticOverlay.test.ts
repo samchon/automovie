@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
-import { AutoMovieCoreBuiltRoute } from "@automovie/core";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieArchetypeError,
-  IAutoMovieBuiltEnvironment,
+  IAutoMovieBuiltRouteOffFloor,
   IAutoMovieBuiltRoute,
   IAutoMovieConstraintError,
   IAutoMovieInspectionDiagnostics as Diagnostics,
@@ -153,27 +152,20 @@ describe("createInspectionDiagnosticOverlay", (): void => {
   });
 
   test("draws route failures, fallback motion refusals and timed constraint warnings", (): void => {
-    const environment: IAutoMovieBuiltEnvironment = {
-      version: 1, id: "hall", units: "meter",
-      buildings: [{ id: "hall", element: "building", space: "hall" }],
-      models: [], modelReferences: [],
-      elements: [{
-        id: "building", kind: "building", parent: null, model: null, space: "hall",
-        transform: {
-          translation: { x: 0, y: 0, z: 0 },
-          scale: { x: 1, y: 1, z: 1 },
-          rotation: { x: 0, y: 0, z: 0, w: 1 },
-        },
-      }],
-      spaces: [{ id: "hall", kind: "room", parent: null, cells: [] }],
-      boundaries: [], openings: [], connectors: [], surfaces: [], walkable: [],
+    function offFloor(end: "from" | "to", x: number): IAutoMovieBuiltRouteOffFloor {
+      const point = { x, y: 0, z: 0 };
+      return {
+        domain: "route", kind: "offFloor", severity: "error", end, space: "hall",
+        path: `$input.${end}.point`, value: point, location: { point },
+        expected: "A point on the walkable floor",
+        reason: "The endpoint lies outside the floor",
+        fix: "Move the endpoint onto the hall floor",
+      };
+    }
+    const route: IAutoMovieBuiltRoute.IResult = {
+      success: false, value: null, warnings: [],
+      errors: [offFloor("from", 2), offFloor("to", 4)],
     };
-    const route: IAutoMovieBuiltRoute.IResult = AutoMovieCoreBuiltRoute.plan(environment, {
-      from: { space: "hall", point: { x: 2, y: 0, z: 0 } },
-      to: { space: "hall", point: { x: 4, y: 0, z: 0 } },
-      at: 1, radius: 0.25, height: 1.7, tolerance: 0,
-    });
-    assert.equal(route.success, false);
     const overlay = AutoMovieRenderInspectionOverlay.createDiagnosticOverlay();
     const scene: THREE.Scene = new THREE.Scene();
     const bounds: THREE.Box3 = new THREE.Box3();

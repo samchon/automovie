@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createOvalBallArchetype } from "../../../internal/ball-equipment/createOvalBallArchetype";
 import type { AutoMovieArchetypeBall } from "./AutoMovieArchetypeBall";
 
@@ -15,10 +15,7 @@ export namespace AutoMovieArchetypeOvalBall {
    *
    * - `grip`: the ball's centre, one short radius above the ground, where a hand
    *   or two hands close round the ball's short diameter. Its `+Y` points up
-   *   and its `+X` along the long axis. The ball is taken in two hands when its
-   *   short diameter exceeds `AutoMovieArchetypeBall.TWO_HANDS` (0.2 m),
-   *   otherwise in one hand's power grip; any turn about the long axis is the
-   *   same grasp.
+   *   and its `+X` along the long axis. Any turn about the long axis gives the same grasp.
    * - `top`: the ball's highest point, an unrotated frame with `+Y` up, where
    *   something set on the ball rests.
    */
@@ -40,6 +37,9 @@ export namespace AutoMovieArchetypeOvalBall {
     AutoMovieArchetypeBall.IParams,
     "id" | "diameter" | "length" | "mass"
   > {
+    location: IAutoMovieCompilerLocation;
+    /** How the performer holds the ball at its centre. */
+    grip: "power" | "two-hand";
     /** The sport profile. Omission selects rugby. */
     kind?: Kind;
   }
@@ -52,15 +52,13 @@ export namespace AutoMovieArchetypeOvalBall {
    *
    * @param params The sport profile, identifier and dimensions fixed within
    *   their bands. Omission selects rugby.
-   * @param seed The seed for free dimensions. The band midpoints apply without
-   *   a seed.
-   * @returns The ball and its local contacts, or independent findings for its
-   *   recipe dimensions.
+   * @param seed Supply a seed for any unfixed choices or measurements.
+   * @returns The model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeOvalBall.IParams | undefined = undefined,
+    params: AutoMovieArchetypeOvalBall.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeOvalBall.Affordance,
     AutoMovieArchetypeOvalBall.Dimension
   > {

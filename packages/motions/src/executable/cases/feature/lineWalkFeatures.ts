@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreQuaternion,
-} from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -19,29 +16,29 @@ export function lineWalkFeatures(): readonly IMotionFeatureCase[] {
     time,
     target: {
       position: { x: 0, y: 0, z },
-      rotation: AutoMovieCoreQuaternion.identity(),
+      rotation: AutoMovieGeometryQuaternion.identity(),
     },
   });
   return [
     {
       name: "balance-line-walk",
+      location: { file: "packages/motions/src/executable/cases/feature/lineWalkFeatures.ts", line: 25, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [
         {
-          subject: "line",
+          id: "line",
+          location: { file: "packages/motions/src/executable/cases/feature/lineWalkFeatures.ts", line: 30, column: 11 },
           frame: {
             position: { x: 0, y: 0, z: 0 },
-            rotation: AutoMovieCoreQuaternion.identity(),
+            rotation: AutoMovieGeometryQuaternion.identity(),
           },
           points: {},
-          shapes: [],
-          affordances: [],
         },
       ],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "walk",
-        template: AutoMovieMotionHumanBalanceWalk.lineWalk,
-        params: {
+        id: "walk",
+        location: { file: "packages/motions/src/executable/cases/feature/lineWalkFeatures.ts", line: 40, column: 9 },
+        ...AutoMovieMotionHumanBalanceWalk.lineWalk({
           type: "footwork",
           on: "line",
           phases: [
@@ -52,12 +49,12 @@ export function lineWalkFeatures(): readonly IMotionFeatureCase[] {
             { name: "settle", length: 0.8 },
           ],
           steps: [
-            { ...fall("right", "second", 0.3), leave: "first" },
-            fall("left", "third", 0.6),
-            fall("right", "settle", 0.9),
+            { ...fall("right", "second", 0.3), event: "footfall1", leave: "first" },
+            { ...fall("left", "third", 0.6), event: "footfall2" },
+            { ...fall("right", "settle", 0.9), event: "footfall3" },
           ],
-        },
-      }).node,
+        }),
+      }),
       promises: [
         {
           type: "order",
@@ -69,7 +66,7 @@ export function lineWalkFeatures(): readonly IMotionFeatureCase[] {
           from: "footfall1",
           to: "footfall3",
           measure: "floor",
-          minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         },
         ...(["leftFoot", "rightFoot"] as const).map(
           (part): IMotionFeaturePromise => ({

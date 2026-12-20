@@ -1,5 +1,4 @@
-import { AutoMovieCorePlanarHull } from "@automovie/core";
-
+import { AutoMovieGeometryPlanarHull } from "@automovie/geometry";
 /**
  * Perimeter of the convex hull of a radial function about the origin: what
  * a tape measures round a section, bridging its hollows.
@@ -13,5 +12,5 @@ export function humanPolarSectionGirth(radii: readonly number[]): number {
       return [r * Math.cos(t), r * Math.sin(t)];
     },
   );
-  return AutoMovieCorePlanarHull.preparePerimeter(0, 1)(points);
+  return AutoMovieGeometryPlanarHull.preparePerimeter(0, 1)(points);
 }

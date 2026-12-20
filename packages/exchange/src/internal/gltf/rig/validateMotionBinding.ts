@@ -1,4 +1,4 @@
-import { AutoMovieCoreText } from "@automovie/core";
+import { AutoMovieGeometryText } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -139,7 +139,7 @@ export function validateMotionBinding(props: IValidateMotionBindingProps): {
             left: IAutoMovieImportedNodeBoneMapping,
             right: IAutoMovieImportedNodeBoneMapping,
           ): number =>
-            AutoMovieCoreText.compareCodeUnits(left.node, right.node),
+            AutoMovieGeometryText.compareCodeUnits(left.node, right.node),
         ),
     },
     helpers,

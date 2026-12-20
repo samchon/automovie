@@ -1,9 +1,6 @@
-import { AutoMovieCorePlayback } from "@automovie/core";
 import type {
   IAutoMovieDrawnFilmCameras,
   IAutoMovieInspectionCamera,
-  IAutoMoviePlaybackLayer,
-  IAutoMoviePlaybackTimeline,
 } from "@automovie/interface";
 
 import type { AutoMovieRenderDraw } from "../../draw/AutoMovieRenderDraw";
@@ -18,7 +15,6 @@ import type { IDrawFilm } from "./IDrawFilm";
  */
 export function readDrawnFilmCameras(
   film: Pick<IDrawFilm, "layers" | "composition" | "placed">,
-  cut: IAutoMoviePlaybackTimeline | undefined,
   seconds: number,
   shown: IProjection | undefined,
   held: readonly (IProjection | undefined)[],
@@ -31,15 +27,7 @@ export function readDrawnFilmCameras(
       : {
           entry: placed.entry,
           shot: placed.shot,
-          time:
-            film.layers?.find(
-              (layer: IAutoMoviePlaybackLayer): boolean =>
-                layer.entry === placed.entry,
-            )?.time ??
-            AutoMovieCorePlayback.playbackEntryTime(
-              cut!.entries[placed.entry]!,
-              seconds,
-            ),
+          time: placed.time,
           projection: shown,
         };
   return {

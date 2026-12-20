@@ -1,0 +1,103 @@
+import {
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryMeshRayQueryOperations,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieCompilerModel,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieHumanoidSurfaceRegions,
+  IAutoMovieModelProducts,
+  IAutoMovieModelReader,
+  IAutoMovieResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { materialSiteFailure } from "./materialSiteFailure";
+import type { materialSiteMesh } from "./materialSiteMesh";
+
+type Site = IAutoMovieCompilerModel.IHumanoidSite["site"];
+type Point = IAutoMovieVector3;
+type Frame = IAutoMovieModelProducts.IHumanoidSite;
+type Result<T> = IAutoMovieResult<T, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null>;
+
+const down: Point = { x: 0, y: -1, z: 0 };
+const forward: Point = { x: 0, y: 0, z: 1 };
+// Grant, Habes and Steward (1992), 50 mm power-grip handle, radius in metres.
+const gripRadius: number = 0.025;
+
+/** Read the outer exit, even when the ray crosses more than one convex band. */
+export function humanMaterialSite(site: Site, surface: ReturnType<typeof materialSiteMesh>): Result<Frame> {
+  if (!surface.success) return surface;
+  if (surface.value.bone === "hips")
+    return { success: true, value: { ...surface.value, normal: { ...down }, forward: { ...forward } } };
+  const { bone, origin, toward, mesh } = surface.value;
+  try {
+    const caster = AutoMovieGeometryMeshRayQueryOperations.createMeshRayCaster(mesh, "linear");
+    function exit(start: Point, direction: Point) {
+      const hit = caster.allHits([start.x, start.y, start.z], [direction.x, direction.y, direction.z], Infinity).at(-1);
+      if (!hit) throw new Error(`Ray misses ${bone} for ${site}.`);
+      return { point: V.addScaled(start, direction, hit.distance), triangle: hit.triangle };
+    }
+    const axis = unit(V.subtract(toward, origin));
+    if (site === "sternum" || site === "thighInnerLeft" || site === "thighInnerRight" ||
+        site === "kneeLeft" || site === "kneeRight" || site === "palmLeft" || site === "palmRight") {
+      let start: Point;
+      let direction: Point;
+      if (!mesh.indices) throw new Error("Missing indexed material surface.");
+      if (site === "palmLeft" || site === "palmRight") {
+        start = V.prepareLerp(origin, toward)(0.5);
+        direction = down;
+      } else {
+        const region: IAutoMovieHumanoidSurfaceRegions.IDefinition | undefined =
+          AutoMovieGeometryKinematicsOperations.HUMANOID_SURFACE_REGION_TABLE[site];
+        const endpoint: string = site === "sternum" ? "neck" :
+          site === "kneeLeft" ? "leftFoot" : site === "kneeRight" ? "rightFoot" :
+          site === "thighInnerLeft" ? "leftLowerLeg" : "rightLowerLeg";
+        if (!region || region.station.type !== "station" || region.station.bone !== bone ||
+            region.station.toward !== endpoint)
+          throw new Error(`Missing ${bone}-to-${endpoint} station for ${site}.`);
+        start = V.prepareLerp(origin, toward)(region.station.share);
+        direction = unit(region.direction);
+      }
+      const hit = exit(start, direction);
+      // The station defines the ray. The sloped facet defines the contact plane.
+      // Trimesh b185452cfbb1 ray/ray_triangle.py:232-290 retains the triangle
+      // with each forward crossing. See tests/test_ray_upstream.py:35-54.
+      const indices = mesh.indices;
+      const vertex = (corner: number): Point => {
+        const i = 3 * indices[3 * hit.triangle + corner]!;
+        return { x: mesh.positions[i]!, y: mesh.positions[i + 1]!, z: mesh.positions[i + 2]! };
+      };
+      const a = vertex(0);
+      const normal = unit(V.cross(V.subtract(vertex(1), a), V.subtract(vertex(2), a)));
+      if (!(V.dot(normal, direction) > 0)) throw new Error(`No outward exit for ${site}.`);
+      return { success: true, value: {
+        bone, point: V.subtract(hit.point, origin), normal, forward: tangent(axis, normal),
+      } };
+    }
+    const middle = V.prepareLerp(origin, toward)(0.5);
+    const grip = site.startsWith("grip");
+    const tip = site.includes("Tip");
+    const normal = tip ? axis : site.startsWith("handBack") ? V.scale(down, -1) :
+      site.includes("Pad") ? tangent(down, axis) : down;
+    const hit = exit(grip ? toward : tip ? origin : middle, normal).point;
+    const point = grip ? V.addScaled(hit, normal, gripRadius) : hit;
+    return { success: true, value: {
+      bone, point: V.subtract(point, origin), normal,
+      forward: tangent(grip ? forward : tip ? down : axis, normal),
+    } };
+  } catch (error) {
+    return materialSiteFailure(bone, error);
+  }
+}
+
+function tangent(axis: Point, normal: Point): Point {
+  return unit(V.addScaled(axis, normal, -V.dot(axis, normal)));
+}
+
+function unit(v: Point): Point {
+  const length = V.length(v);
+  if (!(length > 0 && Number.isFinite(length))) throw new Error("Degenerate material axis.");
+  return V.scale(v, 1 / length);
+}

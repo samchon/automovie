@@ -68,6 +68,23 @@ describe("finishInspectorTransition", (): void => {
     weight: 0.25,
   };
 
+  test("clears a gap and restores the previous colour without painting a shot", (): void => {
+    const steps: string[] = [];
+    const transition = recorded(steps, null, true);
+    transition.filler = { r: 1, g: 0, b: 0, a: 1, hex: null };
+    transition.compositor = {
+      ...transition.compositor!,
+      getClearColor: (target) => target.setRGB(0, 0, 1),
+      getClearAlpha: () => 0.5,
+      setClearColor: (color, alpha) => {
+        assert(color instanceof THREE.Color);
+        steps.push(color.getHexString() + "@" + alpha);
+      },
+    };
+    assert.equal(finishInspectorTransition(transition, painter(steps)), true);
+    assert.deepEqual(steps, ["canvas", "ff0000@1", "clear", "0000ff@0.5"]);
+  });
+
   test("leaves the picture to the mount without a composition or a compositor", (): void => {
     const steps: string[] = [];
     assert.equal(

@@ -1,19 +1,16 @@
+import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeFireHydrant } from "../../models/architecture/structure/AutoMovieArchetypeFireHydrant";
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { declareFireHydrant } from "./declareFireHydrant";
 import { drawStreetFixture } from "./drawStreetFixture";
 
-/** Draw and compile a fire hydrant. */
+/** Declare a fire hydrant. */
 export function createFireHydrantArchetype(
-  params: AutoMovieArchetypeFireHydrant.IParams = {},
+  params: AutoMovieArchetypeFireHydrant.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeFireHydrant.Affordance,
-  AutoMovieArchetypeFireHydrant.Dimension
+  AutoMovieArchetypeStreetFixture.Dimension
 > {
-  const dimensions = drawStreetFixture({ ...params, kind: "hydrant" }, seed);
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareFireHydrant(dimensions.value, params.id),
-  );
+  return declareFireHydrant(drawStreetFixture({ ...params, kind: "hydrant" }, seed), params);
 }

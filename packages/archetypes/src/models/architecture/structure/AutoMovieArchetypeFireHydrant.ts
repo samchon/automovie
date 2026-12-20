@@ -1,4 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeStreetFixture } from "./AutoMovieArchetypeStreetFixture";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createFireHydrantArchetype } from "../../../internal/street-fixtures/createFireHydrantArchetype";
 
 /** Public operations for Auto Movie Archetype Fire Hydrant. */
@@ -14,15 +15,15 @@ export namespace AutoMovieArchetypeFireHydrant {
    * @param params The scene identifier and any dimensions to fix inside their
    *   bands.
    * @param seed Resolves unspecified values.
-   * @returns The admitted model or independent authored input findings.
+   * @returns The model declaration.
 
    */
   export function create(
-    params: AutoMovieArchetypeFireHydrant.IParams | undefined = undefined,
+    params: AutoMovieArchetypeFireHydrant.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeFireHydrant.Affordance,
-    AutoMovieArchetypeFireHydrant.Dimension
+    AutoMovieArchetypeStreetFixture.Dimension
   > {
     return createFireHydrantArchetype(params, seed);
   }
@@ -52,6 +53,9 @@ export namespace AutoMovieArchetypeFireHydrant {
 
   /** The numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
+    mass: number;
+    diameter: number;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
   }

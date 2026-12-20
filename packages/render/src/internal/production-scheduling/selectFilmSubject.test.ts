@@ -1,19 +1,16 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, onTestFinished, test } from "vitest";
 import { nclose } from "@automovie/config";
-import { AutoMovieCoreEditorial, AutoMovieCoreEffect } from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieClassifyPlaybackBoundary,
   IAutoMovieCompiledEffect,
-  IAutoMovieCompiledShotSource,
-  IAutoMovieCut,
+  IAutoMovieProductionReader,
   IAutoMovieFilmOptics,
   IAutoMovieFluidDomain,
   IAutoMovieInteractionEvent,
   IAutoMovieMixFilmSound,
   IAutoMovieProductionSoundEvent,
-  IAutoMovieShot,
-  IAutoMovieShotEventContract,
   IAutoMovieWaterFeature,
 } from "@automovie/interface";
 import * as THREE from "three";
@@ -25,8 +22,8 @@ import { mixFilmSound } from "../dialogue-audio/mixFilmSound";
 import { requireVideoValue } from "../test/requireVideoValue";
 import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
 import { FILM_COLLISION_CACHES } from "../production-admission/FILM_COLLISION_CACHES";
-import { createCompiledShotSourceFixture } from "../test/render/createCompiledShotSourceFixture";
 import { filmEffectWorld } from "../test/engine/filmEffectWorld";
+import { createTestProduction } from "../test/engine/createTestProduction";
 import { selectFilmSubject } from "./selectFilmSubject";
 
 interface IRecord {
@@ -163,12 +160,12 @@ describe("selectFilmSubject", (): void => {
 
   test("leaves refused cues absent and reports their source while the production remains playable", async (): Promise<void> => {
     const playback: NonNullable<IAutoMovieRenderFilmProduction["playback"]> = {
-      sequence: { id: "q", name: null, shots: [], fps: 24 },
-      timeline: { entries: [], runtime: 0 },
-      shots: [],
+      production: createTestProduction([{ shot: "q", duration: 4 }]),
     };
     const { film: source, record } = film({ playback });
-    const mounted: IAutoMovieRenderDrawScene = await selectFilmSubject("f", source).create();
+    const mounted: IAutoMovieRenderDrawScene = await selectFilmSubject(
+      "f", source, undefined, undefined, (compiler) => compiler.events("missing"),
+    ).create();
     assert.equal(record.disposed, 0);
     assert.equal(mounted.playedCues, undefined);
     await mounted.seek(1);
@@ -178,20 +175,46 @@ describe("selectFilmSubject", (): void => {
       width: mounted.width, height: mounted.height, mode: "viewer",
     });
     const finding = diagnostics?.findings.find((entry): boolean => entry.check === "playback-cue-admission");
-    assert.equal(finding?.source?.path, "$input.sequence.shots");
-    assert.equal(finding?.source?.reason, 'sequence "q" must contain at least one shot');
+    assert.ok(finding?.source?.path);
+    assert.ok(finding.source.reason.length);
     mounted.dispose();
+    assert.equal(record.disposed, 1);
+  });
+
+  test("reports an unavailable inspection play only during capture and delivery", async (): Promise<void> => {
+    const { film: source, record } = film({
+      playback: { production: createTestProduction([{ shot: "studio", duration: 4 }]) },
+      inspectionPerformance: { source: { entryId: "absent" }, paths: {} },
+    });
+    const mounted = await selectFilmSubject("inspection", source).create();
+    try {
+      const sample = {
+        time: { filmTime: 1 }, scene: mounted.scene, camera: mounted.camera,
+        width: mounted.width, height: mounted.height,
+      };
+      const preview = mounted.inspectPlaced?.({ ...sample, mode: "viewer" });
+      assert.ok(preview);
+      assert.ok(!preview.findings.some(({ check }) => check === "performance-admission"));
+      for (const mode of ["capture", "delivery"] as const) {
+        const diagnostics = mounted.inspectPlaced?.({ ...sample, mode });
+        const finding = diagnostics?.findings.find(({ check }) => check === "performance-admission");
+        assert.ok(finding?.source);
+        assert.equal(finding.source.domain, "compiler");
+        assert.equal(finding.category, "error");
+        assert.equal(finding.message, finding.source.reason);
+      }
+    } finally {
+      mounted.dispose();
+    }
     assert.equal(record.disposed, 1);
   });
 
   test("preserves a projection execution error alongside a disposal error", async (): Promise<void> => {
     const failing = film({
       playback: {
-        get sequence(): NonNullable<IAutoMovieRenderFilmProduction["playback"]>["sequence"] {
+        get production(): IAutoMovieProductionReader {
           throw new Error("projection failed");
         },
-        timeline: { entries: [], runtime: 0 },
-        shots: [],
       },
       dispose: (): void => { throw new Error("dispose failed"); },
     });
@@ -203,7 +226,7 @@ describe("selectFilmSubject", (): void => {
     });
   });
 
-  test("projects played cues through a trim and 2x playback only when playback carries its shots", async (): Promise<void> => {
+  test("projects interactions on the retained trim and 2x production clock", async (): Promise<void> => {
     const cue: IAutoMovieInteractionEvent = {
       id: "offer",
       kind: "attach",
@@ -216,100 +239,45 @@ describe("selectFilmSubject", (): void => {
       actionIndex: 0,
       reaction: null,
     };
-    const shot: IAutoMovieShot = {
-      id: "handoff",
-      name: null,
-      scene: "table",
-      camera: "main",
-      cameraMotion: null,
-      performances: [],
-      objectMotions: [],
-      duration: 4,
-      events: [{ ...cue, id: "before-trim", time: 0.5 }, cue],
-    };
-    const cut: IAutoMovieCut = AutoMovieCoreEditorial.cutSequence(
-      {
-        sequence: { id: "cut", name: "Handoff" },
-        fps: 24,
-        entries: [
-          {
-            shot: shot.id,
-            trim: { start: 1, duration: 2 },
-            playbackRate: 2,
-            transition: null,
-          },
-        ],
-        requiredEvents: [{ entry: 0, event: cue.id }],
-        pacing: "Lead with the offer.",
-        continuity: "Keep the same object in view.",
-      },
-      [shot],
-    );
-    if (!cut.success) throw new Error("Expected the cue cut to be admitted");
+    const production = createTestProduction([{
+      shot: "handoff", start: 1, duration: 2, rate: 2,
+      events: [{ id: "before-trim", seconds: 0.5 }, { id: cue.id, seconds: cue.time }],
+    }]);
     const discontinuities: readonly IAutoMovieClassifyPlaybackBoundary.IDiscontinuity[] =
-      [{ shot: shot.id, seconds: 1.625 }];
-    const playback: IAutoMovieRenderFilmProduction["playback"] = {
-      sequence: cut.value.sequence,
-      timeline: AutoMovieCoreEditorial.sequenceTimeline(cut.value.sequence, [shot]),
-      discontinuities,
-    };
-    const withShots: IAutoMovieRenderDrawScene =
-      await selectFilmSubject(
-        "film",
-        film({ playback: { ...playback, shots: [shot] } }).film,
-      ).create();
-    try {
-      assert.deepEqual(withShots.playedCues, [
-        { ...cue, entry: 0, shot: "handoff", shotTime: 2, globalTime: 0.5 },
-      ]);
-    } finally {
-      withShots.dispose();
-    }
-    const prefix: IAutoMovieRenderDrawScene = await selectFilmSubject("film", film({
-      playback: {
-        ...playback,
-        sequence: {
-          ...playback.sequence,
-          shots: [
-            ...playback.sequence.shots,
-            { ...playback.sequence.shots[0]!, shot: "missing" },
-            { ...playback.sequence.shots[0]! },
-          ],
-        },
-        shots: [shot],
+      [{ shot: "handoff", seconds: 1.625 }];
+    const mounted = await selectFilmSubject(
+      "film", film({ playback: { production, discontinuities } }).film,
+      undefined, undefined, (compiler, reader) => {
+        const events = compiler.events(reader);
+        if (!events.success) return events;
+        assert.deepEqual(events.value.map((event) => event.id), ["offer"]);
+        const { time, ...interaction } = cue;
+        return { success: true, value: events.value.map((event) => ({
+          ...event, interaction: {
+            ...interaction, filmSecond: time, occurrence: null, velocity: null,
+            normal: null, impulse: null, exit: null, force: null,
+          },
+        })) };
       },
-    }).film).create();
+    ).create();
     try {
-      assert.deepEqual(prefix.playedCues, [
+      assert.deepEqual(mounted.playedCues, [
         { ...cue, entry: 0, shot: "handoff", shotTime: 2, globalTime: 0.5 },
       ]);
-      const diagnostics = prefix.inspectPlaced?.({
-        time: { filmTime: 0.5 }, scene: prefix.scene, camera: prefix.camera,
-        width: prefix.width, height: prefix.height, mode: "viewer",
-      });
-      assert.equal(diagnostics?.findings.find(({ check }) => check === "playback-cue-admission")?.source?.path,
-        "$input.sequence.shots[1].shot");
+      assert.equal(mounted.production, production);
+      assert.equal(mounted.trailDiscontinuities, discontinuities);
+      assert.deepEqual(mounted.cut?.entries, [
+        { entry: 0, shot: "handoff", start: 0, played: 1, offset: 1, playbackRate: 2 },
+      ]);
     } finally {
-      prefix.dispose();
-    }
-    const withoutShots: IAutoMovieRenderDrawScene =
-      await selectFilmSubject("film", film({ playback }).film).create();
-    try {
-      assert.deepEqual(withoutShots.cut,
-        playback.timeline,
-      );
-      assert.deepEqual(withoutShots.playedCues,
-        undefined,
-      );
-      assert.ok(withoutShots.trailDiscontinuities === discontinuities,
-      );
-    } finally {
-      withoutShots.dispose();
+      mounted.dispose();
     }
   });
 
   test("draws each declared shot's effects and water at its shot second, bit-exactly again at that second", async (): Promise<void> => {
-    const effects: IAutoMovieCompiledEffect[] = AutoMovieCoreEffect.materializeCompiledEffects({
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+    onTestFinished((): void => compiler.close());
+    const result: ReturnType<typeof compiler.motion.effects> = compiler.motion.effects({
       type: "shot",
       contract: {
         id: "pond",
@@ -327,6 +295,8 @@ describe("selectFilmSubject", (): void => {
       fixedStepSeconds: 1 / 24,
       cues: [{ id: "mist", zone: "yard", start: 0, end: 2, intensity: { from: 1, to: 1 } }],
     });
+    assert.ok(result.success);
+    const effects: readonly IAutoMovieCompiledEffect[] = result.value;
     // A walled two-cell dam with one upward jet, flowing from step zero.
     const dam: IAutoMovieFluidDomain = {
       version: 1,
@@ -369,11 +339,7 @@ describe("selectFilmSubject", (): void => {
     };
     // Film second s shows shot second 0.25 + 2 s.
     const playback: IAutoMovieRenderFilmProduction["playback"] = {
-      sequence: { id: "q", name: null, shots: [], fps: 24 },
-      timeline: {
-        entries: [{ entry: 0, shot: "pond", start: 0, played: 0.875, offset: 0.25, playbackRate: 2 }],
-        runtime: 0.875,
-      },
+      production: createTestProduction([{ shot: "pond", start: 0.25, duration: 1.75, rate: 2 }]),
     };
     const mounted: IAutoMovieRenderDrawScene = await selectFilmSubject(
       "f",
@@ -420,122 +386,26 @@ describe("selectFilmSubject", (): void => {
     assert.equal(mounted.scene.getObjectByName("shot-effects"), undefined);
   });
 
+  test("disposes a film requesting event sound without playback", async (): Promise<void> => {
+    const source = film({ eventSound: true });
+    await assert.rejects(selectFilmSubject("film", source.film).create(), /retained playback/);
+    assert.equal(source.record.disposed, 1);
+  });
+
   test("lowers the contact its played shot realizes onto the film's frames, and the mix plays it with no cue", async (): Promise<void> => {
-    // A wooden door 3 m in front of the shot camera is knocked at shot second
-    // 2; an earlier contact at shot second 0.5 falls before the trim.
-    const base: IAutoMovieCompiledShotSource = createCompiledShotSourceFixture();
-    const identity = {
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-      scale: { x: 1, y: 1, z: 1 },
-    };
-    const compiled: IAutoMovieCompiledShotSource = {
-      ...base,
-      eventSamples: [
-        { id: "early", time: 0.5 },
-        { id: "knock", time: 2 },
+    const source = {
+      shot: "shot:fixture", wooden: true,
+      events: [
+        { id: "early", kind: "contact", seconds: 0.5 },
+        { id: "knock", kind: "contact", seconds: 2 },
       ],
-      scene: {
-        ...base.scene,
-        nodes: [
-          {
-            id: "door",
-            model: "door-model",
-            transform: { ...identity, translation: { x: 0, y: 0, z: -3 } },
-            motion: null,
-            pose: null,
-          },
-        ],
-        cameras: [
-          {
-            id: "cam",
-            transform: { ...identity, translation: { x: 0, y: 0, z: 0 } },
-            fovY: 50,
-            near: 0.1,
-            far: 100,
-            depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 100 },
-          },
-        ],
-      },
-      models: [
-        {
-          id: "door-model",
-          name: null,
-          origin: "generated",
-          parts: [
-            {
-              id: "leaf",
-              name: null,
-              geometry: {
-                type: "primitive",
-                shape: { type: "box", width: 0.9, height: 2, depth: 0.04 },
-              },
-              material: "surface",
-              attachedBone: null,
-              transform: null,
-            },
-          ],
-          skeleton: null,
-          body: null,
-          materials: [],
-          asset: null,
-          acoustic: "wood",
-        },
-      ],
-      shot: { ...base.shot, duration: 4 },
-    };
-    const contact = (id: string): IAutoMovieShotEventContract => ({
-      id,
-      kind: "contact",
-      window: { from: 0, to: 4 },
-      subjects: ["door"],
-      predicates: [],
-    });
-    const eventSound: IAutoMovieRenderFilmProduction.IEventSound = {
-      shots: {
-        [compiled.shot.id]: {
-          contract: { events: [contact("early"), contact("knock")] },
-          compiled,
-        },
-      },
-    };
-    const shot: IAutoMovieShot = {
-      id: compiled.shot.id,
-      name: null,
-      scene: "scene",
-      camera: "cam",
-      cameraMotion: null,
-      performances: [],
-      objectMotions: [],
-      duration: 4,
-    };
-    const cut: IAutoMovieCut = AutoMovieCoreEditorial.cutSequence(
-      {
-        sequence: { id: "cut", name: "Knock" },
-        fps: 24,
-        entries: [
-          {
-            shot: shot.id,
-            trim: { start: 1, duration: 2 },
-            playbackRate: 2,
-            transition: null,
-          },
-        ],
-        requiredEvents: [],
-        pacing: "Hold on the door.",
-        continuity: "Keep the door in view.",
-      },
-      [shot],
-    );
-    if (!cut.success) throw new Error("Expected the knock cut to be admitted");
+    } as const;
     const subject: IAutoMovieRenderDrawScene = await selectFilmSubject(
       "film",
       film({
-        eventSound,
+        eventSound: true,
         playback: {
-          sequence: cut.value.sequence,
-          timeline: AutoMovieCoreEditorial.sequenceTimeline(cut.value.sequence, [
-            shot,
-          ]),
+          production: createTestProduction([{ ...source, start: 1, duration: 2, rate: 2 }]),
         },
       }).film,
     ).create();
@@ -562,10 +432,13 @@ describe("selectFilmSubject", (): void => {
       ), [["0:shot:fixture:knock", 12, ["wood"]]]);
     assert.ok(nclose(lowered.events[0]!.distanceMeters, 3, 1e-12));
 
-    // Without playback, the shot plays from film second zero: both contacts.
+    // The untrimmed occurrence includes both contacts.
     const whole: IAutoMovieRenderDrawScene = await selectFilmSubject(
       "film",
-      film({ eventSound }).film,
+      film({
+        eventSound: true,
+        playback: { production: createTestProduction([{ ...source, duration: 4 }]) },
+      }).film,
     ).create();
     try {
       const prepared: IAutoMovieMixFilmSound.IEventPreparation = whole.prepareSoundEvents!();

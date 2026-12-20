@@ -1,4 +1,4 @@
-import { AutoMovieCoreProjection } from "@automovie/core";
+import { resolveSceneCrop } from "./resolveSceneCrop";
 import type { IAutoMovieDeliveryCrop } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -12,17 +12,11 @@ export function readSceneDeliveryCrop(
 ): IAutoMovieDeliveryCrop | undefined {
   const view: THREE.PerspectiveCamera["view"] = camera.view;
   if (view === null || view.enabled === false) return undefined;
-  const crop: IAutoMovieDeliveryCrop =
-    AutoMovieCoreProjection.resolveAutoMovieDeliveryCrop({
+  const { crop, whole }: ReturnType<typeof resolveSceneCrop> = resolveSceneCrop({
       left: view.offsetX / view.fullWidth,
       top: view.offsetY / view.fullHeight,
       right: (view.offsetX + view.width) / view.fullWidth,
       bottom: (view.offsetY + view.height) / view.fullHeight,
     });
-  return crop.left === 0 &&
-    crop.top === 0 &&
-    crop.right === 1 &&
-    crop.bottom === 1
-    ? undefined
-    : crop;
+  return whole ? undefined : crop;
 }

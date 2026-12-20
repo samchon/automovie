@@ -1,4 +1,4 @@
-import { FamilyCaseKit } from "../cases/FamilyCaseKit";
+import { refusedCapture } from "../cases/refusedCapture";
 import { listMotionCaptureCases } from "../cases/listMotionCaptureCases";
 import { prepareMotionCaptureCases } from "../cases/prepareMotionCaptureCases";
 import type { IMotionCaptureCase } from "./IMotionCaptureCase";
@@ -19,12 +19,14 @@ import type { IMotionCaptureCase } from "./IMotionCaptureCase";
  * after the last name when a filter matched nothing.
  * Parameter names: Factory names, such as `walk` or `handling-grasp`.
  * Parameter only: Pattern a case's name must match, or null for every case.
+ * Parameter stage: Independently authored capture and feature inputs, when supplied.
  * Returns: The cases, built on demand; iterate once.
  */
 export function buildMotionCaptureCases(
   names: readonly string[],
   only: RegExp | null,
-): Iterable<IMotionCaptureCase> {
+  stage?: prepareMotionCaptureCases.IStaging,
+): AsyncIterable<IMotionCaptureCase> {
   const known: readonly string[] = listMotionCaptureCases();
   for (const name of names)
     if (!known.includes(name)) throw new Error(`Unknown case ${name}`);
@@ -32,23 +34,23 @@ export function buildMotionCaptureCases(
     only === null
       ? undefined
       : (candidate: string): boolean => only.test(candidate);
-  return (function* (): Generator<IMotionCaptureCase, void, undefined> {
+  return (async function* (): AsyncGenerator<IMotionCaptureCase, void, undefined> {
     let built: number = 0;
     for (const name of names) {
       const before: number = built;
       try {
-        for (const capture of prepareMotionCaptureCases(name, filter) ?? [])
+        for (const capture of (await prepareMotionCaptureCases(name, filter, stage)) ?? [])
           if (filter === undefined || filter(capture.name)) {
             ++built;
             yield capture;
           }
         if (filter === undefined && built === before) {
           ++built;
-          yield FamilyCaseKit.refused(name, new Error(`The ${name} factory produced no capture cases`));
+          yield refusedCapture(name, new Error(`The ${name} factory produced no capture cases`));
         }
       } catch (error: unknown) {
         ++built;
-        yield FamilyCaseKit.refused(name, error);
+        yield refusedCapture(name, error);
       }
     }
     if (built === 0) throw new Error("No case matches --case and --only");

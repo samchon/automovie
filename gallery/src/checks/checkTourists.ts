@@ -1,28 +1,23 @@
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreKinematics,
-  AutoMovieCorePhysics,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryPhysics,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
-  IAutoMovieMotionHumanPreparedContact,
-  IAutoMovieMotionHumanSegment,
+  IAutoMoviePerformanceReader,
   IAutoMoviePhysicalShape,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  type AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanVerdicts,
-} from "@automovie/motions";
 import { strict as assert } from "node:assert";
+
+import { prepareGalleryModel } from "../archetypes/prepareGalleryModel";
+import { PlaygroundPerformance } from "../playground/package/PlaygroundPerformance";
 import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
 import { SceneArchetype } from "../scenes/package/SceneArchetype";
 import type { IScene } from "../scenes/structures/IScene";
+import { readPerformance } from "../takes/package/readPerformance";
 import type { checkSceneTakes } from "./checkSceneTakes";
 import { sceneAffordanceFrame } from "./sceneAffordanceFrame";
 
@@ -58,15 +53,14 @@ export namespace checkTourists {
 function read(played: checkSceneTakes.IPlayed): void {
   const take: IScene.ITake = played.take;
   const input: IPlaygroundComposition = played.composition;
-  const performance: AutoMovieMotionHumanPerformance = played.performance;
-  const photo: IAutoMovieMotionHumanSegment = performance
-    .segments("ivy")
-    .find(
-      ({ name }: IAutoMovieMotionHumanSegment): boolean =>
-        name === "photograph",
-    )!;
-  const support: IAutoMovieMotionHumanPreparedContact = photo.motion.contacts.find(
-    ({ part, support }: IAutoMovieMotionHumanPreparedContact): boolean =>
+  const performance: IAutoMoviePerformanceReader = played.performance;
+  const photo = readPerformance.actions(performance, "ivy", false).find(
+    ({ program }) => program === "photograph",
+  )!;
+  const support = performance.contacts.find(
+    ({ performer, action, part, support }) =>
+      performer === "ivy" &&
+      action === photo.action &&
       part === "leftHand" &&
       support.kind === "prop" &&
       support.subject === "camera",
@@ -78,43 +72,56 @@ function read(played: checkSceneTakes.IPlayed): void {
         subject === "camera",
     )!,
   );
-  const shell: IAutoMoviePhysicalShape[] = camera.shapes();
-  const body: IAutoMovieMotionHumanBody = photo.context.body;
-  const nose = body.surfaces.regions.noseBridge;
-  const nosePoint = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(nose);
-  const place = AutoMovieMotionHumanPosture.prepareColliderPlacement(body);
-  type Distance = ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapePairDistance>;
+  const shell: IAutoMoviePhysicalShape[] = prepareGalleryModel.solids(camera);
+  const body = readPerformance.bodyOf(input, "ivy");
+  const nose = readPerformance.prepareBoneSite(body, "noseBridge", "ivy");
+  const segments = readPerformance.colliderSegments(body, "ivy");
+  const place = readPerformance.prepareColliderPlacement(body, "ivy");
+  type Distance = ReturnType<typeof AutoMovieGeometryPhysics.preparePhysicalShapePairDistance>;
   const probes: Map<IAutoMoviePhysicalShape, Distance[]> = new Map();
-  for (const segment of body.colliders.segments) {
+  for (const segment of segments) {
     if (!LEFT_HAND.test(segment.bone)) continue;
     for (const shape of segment.shapes)
       if (!probes.has(shape))
         probes.set(shape, shell.map((part) =>
-          AutoMovieCorePhysics.preparePhysicalShapePairDistance(shape, part),
+          AutoMovieGeometryPhysics.preparePhysicalShapePairDistance(shape, part),
         ));
   }
-  const tangle = AutoMovieMotionHumanVerdicts.prepareTangle(body);
-  const bonesAt = performance.bones("ivy");
-  const propAt = performance.prop("camera");
-  const cameraAt = sceneAffordanceFrame.prepare(performance, camera, "camera");
-  for (const share of [
+  const sampleInstants = [
     support.start,
     (support.start + support.end) / 2,
     support.end,
-  ]) {
-    const at: number = photo.offset + photo.motion.end * share;
+  ];
+  const shaped = PlaygroundPerformance.prepare(input, undefined, undefined, false, {
+    performers: ["ivy"],
+    keypoints: ["ivy"],
+    shapes: ["ivy"],
+    mass: ["ivy"],
+  });
+  assert.ok(shaped.success, shaped.success ? undefined : JSON.stringify(shaped.errors));
+  const headDepths = readPerformance.penetration(shaped.value.performance, {
+    subject: "ivy",
+    bones: ["head"],
+    prop: "camera",
+    shape: shell[0]!,
+    interval: { start: support.start, end: support.end },
+    rate: { numerator: 24, denominator: 1 },
+    instants: sampleInstants,
+  });
+  assert(headDepths.self <= TOUCH, `${take.label} head self penetration ${headDepths.self} m`);
+
+  const bonesAt = readPerformance.bones(performance, "ivy");
+  const propAt = readPerformance.prop(performance, "camera");
+  const cameraAt = sceneAffordanceFrame.prepare(performance, camera, "camera");
+  for (const at of sampleInstants) {
     const frame: IAutoMovieRigidTransform = propAt(at);
     const screen: IAutoMovieVector3 = cameraAt(at)("screen").pose.translation;
-    const bones: IAutoMovieResolvedBones =
-      bonesAt(at);
+    const bones: IAutoMovieResolvedBones = bonesAt(at);
     assert(
-      AutoMovieCoreVector3.distance(
-        nosePoint(bones[AutoMovieCoreBoneIndex[nose.bone]]!),
-        screen,
-      ) <= TOUCH,
+      AutoMovieGeometryVector3.distance(nose.at(bones).point, screen) <= TOUCH,
       take.label + " screen at the eye",
     );
-    const left: IAutoMovieMotionHumanColliders.IPlaced[] =
+    const left: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
       place(bones).filter(
         ({ bone }: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
           LEFT_HAND.test(bone),
@@ -128,8 +135,5 @@ function read(played: checkSceneTakes.IPlayed): void {
         for (const distance of distances) gap = Math.min(gap, distance(pose, frame));
       }
     assert(gap <= TOUCH, take.label + " left hand on camera");
-    for (const pair of tangle(bones))
-      if (pair.a === "head" || pair.b === "head")
-        assert(pair.depth <= TOUCH, take.label + " " + pair.a + " " + pair.b);
   }
 }

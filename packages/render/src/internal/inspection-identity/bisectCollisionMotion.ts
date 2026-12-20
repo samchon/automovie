@@ -1,3 +1,4 @@
+import type { IAutoMovieCompilerInspection } from "@automovie/interface";
 import type { IAtOutcome } from "./IAtOutcome";
 import type { IBisectPair } from "./IBisectPair";
 import type { IBisectSpan } from "./IBisectSpan";
@@ -15,6 +16,7 @@ export function bisectCollisionMotion(
   pair: IBisectPair,
   from: number,
   to: number,
+  inspection: IAutoMovieCompilerInspection,
 ): IOutcome {
   const spans: IBisectSpan[] = [{ from, to, depth: 0 }];
   while (spans.length !== 0) {
@@ -44,6 +46,7 @@ export function bisectCollisionMotion(
         pair.b,
         pair.budget,
         pair.exact,
+        inspection,
       );
       if (found.kind === "limit") return found;
       if (found.kind === "witness")

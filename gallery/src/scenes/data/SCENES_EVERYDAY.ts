@@ -1,8 +1,28 @@
+import type { IAutoMovieMotionHumanMeeting } from "@automovie/interface";
+import { AutoMovieMotionHumanMeeting } from "@automovie/motions";
+
+import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 import { SceneTakes } from "./SceneTakes";
 
 const { at, to }: typeof SceneBuild = SceneBuild;
+
+const MEETING_SHAKE: IAutoMovieMotionHumanMeeting.IShared =
+  AutoMovieMotionHumanMeeting.share({
+    kind: "handshake",
+    width: 0.08,
+    dwell: 1.2,
+    roles: [
+      { name: "initiator", subject: "ana", side: "right" },
+      { name: "responder", subject: "ben", side: "right" },
+    ],
+  });
+
+const MEETING_HIGH_FIVE = [
+  { performer: "ana", action: "mt-highfive-ana", role: "initiator", side: "right" },
+  { performer: "ben", action: "mt-highfive-ben", role: "responder", side: "right" },
+] as const;
 
 const MEETING: SceneBuild.Composition = {
   version: 1,
@@ -22,19 +42,49 @@ const MEETING: SceneBuild.Composition = {
         { name: "stand", params: { hold: 2 } },
         {
           name: "handshake",
-          params: { partner: "ben" },
+          params: {
+            subject: "ana",
+            partner: "ben",
+            partnerAction: "mt-shake-ben",
+            hand: "right",
+            hold: 1.2,
+            outcome: "shake",
+            role: "initiator",
+            meeting: MEETING_SHAKE,
+            count: 2,
+            cycleSeconds: 0.45,
+            amplitude: 0.04,
+          },
           anchor: "mt-shake",
         },
-        { name: "gesture", params: { kind: "palmsUp" } },
-        { name: "highFive", params: { partner: "ben" } },
+        { name: "gesturePalmsUp", params: {} },
+        {
+          name: "highFive",
+          params: {
+            approach: 0.4,
+            hold: 0.2,
+            withdraw: 0.35,
+            kind: "highFive",
+            participants: MEETING_HIGH_FIVE,
+            role: "initiator",
+            width: 0.08,
+          },
+          anchor: "mt-highfive-ana",
+        },
         {
           name: "look",
-          params: { target: at("cal", "face"), cue: "signal", duration: 1 },
+          params: {
+            target: { type: "site", entity: "cal", site: "face" },
+            cue: "signal",
+            rise: 0.3,
+            hold: 0.4,
+            fall: 0.3,
+          },
           anchor: "mt-look",
         },
-        { name: "gesture", params: { kind: "wave" } },
-        { name: "gesture", params: { kind: "nod" } },
-        { name: "gesture", params: { kind: "palmsUp" } },
+        { name: "gestureWave", params: {} },
+        { name: "gestureNod", params: {} },
+        { name: "gesturePalmsUp", params: {} },
         { name: "stand", params: { hold: 0.6 } },
       ],
     },
@@ -46,24 +96,63 @@ const MEETING: SceneBuild.Composition = {
       yaw: 180,
       proficiency: "trained",
       actions: [
-        { name: "look", params: { target: at("ana", "face"), duration: 0.8 } },
-        { name: "gesture", params: { kind: "nod" } },
+        {
+          name: "look",
+          params: {
+            target: { type: "site", entity: "ana", site: "face" },
+            rise: 0.25,
+            hold: 0.3,
+            fall: 0.25,
+          },
+        },
+        { name: "gestureNod", params: {} },
         { name: "stand", params: { hold: 2 } },
         {
           name: "handshake",
-          params: { partner: "ana" },
+          params: {
+            subject: "ben",
+            partner: "ana",
+            partnerAction: "mt-shake",
+            hand: "right",
+            hold: 1.2,
+            outcome: "shake",
+            role: "responder",
+            meeting: MEETING_SHAKE,
+            count: 2,
+            cycleSeconds: 0.45,
+            amplitude: 0.04,
+          },
+          anchor: "mt-shake-ben",
           sync: { of: "mt-shake", event: "clasp", align: "clasp" },
         },
-        { name: "gesture", params: { kind: "nod" } },
-        { name: "highFive", params: { partner: "ana" } },
-        { name: "gesture", params: { kind: "shrug" } },
+        { name: "gestureNod", params: {} },
+        {
+          name: "highFive",
+          params: {
+            approach: 0.4,
+            hold: 0.2,
+            withdraw: 0.35,
+            kind: "highFive",
+            participants: MEETING_HIGH_FIVE,
+            role: "responder",
+            width: 0.08,
+          },
+          anchor: "mt-highfive-ben",
+        },
+        { name: "gesture", params: galleryGestureStroke({ kind: "shrug" }) },
         {
           name: "look",
-          params: { target: at("cal", "face"), cue: "signal", duration: 1 },
+          params: {
+            target: { type: "site", entity: "cal", site: "face" },
+            cue: "signal",
+            rise: 0.3,
+            hold: 0.4,
+            fall: 0.3,
+          },
         },
-        { name: "gesture", params: { kind: "raiseHand" } },
-        { name: "gesture", params: { kind: "nod" } },
-        { name: "gesture", params: { kind: "shrug" } },
+        { name: "gesture", params: galleryGestureStroke({ kind: "raiseHand" }) },
+        { name: "gestureNod", params: {} },
+        { name: "gesture", params: galleryGestureStroke({ kind: "shrug" }) },
       ],
     },
     {
@@ -74,15 +163,32 @@ const MEETING: SceneBuild.Composition = {
       yaw: 307,
       proficiency: "trained",
       actions: [
-        { name: "checkPhone", params: { hold: 1.5 } },
+        {
+          name: "checkPhone",
+          params: {
+            approach: 0.45,
+            hold: 1.5,
+            recover: 0.45,
+            hand: "right",
+            head: 18,
+            target: {
+              type: "proportional",
+              of: { type: "site", site: "chest" },
+              axes: "heading",
+              x: { shares: { shoulderHalfWidth: -0.5 } },
+              y: { metres: -0.05 },
+              z: { shares: { forearm: 0.9 } },
+            },
+          },
+        },
         {
           name: "approach",
           params: { target: at("ben", "face"), at: "social" },
         },
         { name: "stand", params: { hold: 3 } },
         {
-          name: "gesture",
-          params: { kind: "wave" },
+          name: "gestureWave",
+          params: {},
           sync: {
             of: "mt-look",
             event: "start",
@@ -94,8 +200,8 @@ const MEETING: SceneBuild.Composition = {
           name: "rest",
           params: { left: "side", right: "side", hold: 1.4 },
         },
-        { name: "gesture", params: { kind: "palmsUp" } },
-        { name: "gesture", params: { kind: "nod" } },
+        { name: "gesturePalmsUp", params: {} },
+        { name: "gestureNod", params: {} },
       ],
     },
   ],
@@ -123,8 +229,22 @@ const FALL: SceneBuild.Composition = {
           name: "balanceRecovery",
           params: { impulse: { x: 0, y: 0, z: 70 }, wait: 0.2, recover: 1.2 },
         },
-        { name: "knockdown", params: { hold: 1 } },
-        { name: "getUp", params: {} },
+        { name: "knockdown", params: { seated: 0.45, roll: 0.65, hold: 1 } },
+        {
+          name: "getUp",
+          params: {
+            lead: "right",
+            route: [
+              { stage: "sit", seconds: 1.2, posture: { both: { hip: 90, knee: 90 } } },
+              {
+                stage: "squat",
+                seconds: 1.2,
+                posture: { trunk: { pitch: 30 }, both: { hip: 110, knee: 115 } },
+              },
+              { stage: "stood", seconds: 1.2, posture: { trunk: { pitch: 0 } } },
+            ],
+          },
+        },
       ],
     },
     {
@@ -136,28 +256,64 @@ const FALL: SceneBuild.Composition = {
       proficiency: "trained",
       actions: [
         { name: "stand", params: { hold: 1.2 } },
-        { name: "brace", params: { kind: "impact", hold: 0.6 } },
-        { name: "crouch", params: { hold: 1 } },
-        { name: "kneel", params: { kind: "one", hold: 1.2 } },
+        { name: "brace", params: { kind: "impact", prepare: 0.5, hold: 0.6 } },
+        {
+          name: "crouch",
+          params: {
+            depth: { type: "knee", degrees: 75 },
+            pitch: 20,
+            descend: 0.6,
+            hold: 1,
+            ascend: 0.6,
+          },
+        },
+        {
+          name: "kneel",
+          params: {
+            kind: "one",
+            knee: "right",
+            step: 0.5,
+            lower: 0.5,
+            settle: 0.5,
+            hold: 1.2,
+            rise: true,
+            posture: { left: { hip: 90, knee: 90 }, right: { knee: 90 } },
+          },
+        },
         {
           name: "touch",
           params: {
             // The palm rests on the hip region's own central site, the point
             // the scene's hip-hold check reads.
-            target: { kind: "self", region: "hipRight" },
-            hand: "right",
-            kind: "hold",
+            approach: 0.4,
+            hold: 1,
+            withdraw: 0.4,
+            hands: [
+              {
+                side: "right",
+                surface: "palm",
+                target: { type: "site", site: "hipRight" },
+              },
+            ],
           },
         },
         {
           name: "wipe",
           params: {
             on: {
-              kind: "point",
-              at: { x: -0.15, y: 0.85, z: 0.3 },
-              frame: "performer",
+              type: "proportional",
+              of: { type: "root" },
+              axes: "heading",
+              x: { metres: -0.15 },
+              y: { metres: 0.85 },
+              z: { metres: 0.3 },
             },
+            hand: "right",
             count: 2,
+            radius: 0.12,
+            speed: 0.45,
+            approachSeconds: 0.45,
+            recoverSeconds: 0.45,
           },
         },
       ],

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import { CHESS_PIECE_KINDS } from "../../../internal/handheld-accessories/CHESS_PIECE_KINDS";
 import { CHESS_PIECE_SIDES } from "../../../internal/handheld-accessories/CHESS_PIECE_SIDES";
 import { createChessPieceArchetype } from "../../../internal/handheld-accessories/createChessPieceArchetype";
@@ -12,14 +12,12 @@ export namespace AutoMovieArchetypeChessPiece {
    * pale or dark finish for the same sized piece. Set `base` on a board square
    * and grasp `grip` near the head.
    *
-   * @param params Required piece kind, optional side and scene ID. The defaults
-   *   are `white` and `chessPiece`.
-   * @returns The scaled piece with its upward pinch and base socket, or findings
-   *   for the selected kind and side.
+   * @param params Source, scene identity and specimen inputs.
+   * @returns A model declaration with handling sites.
    */
   export function create(
     params: AutoMovieArchetypeChessPiece.IParams,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeChessPiece.Affordance,
     AutoMovieArchetypeChessPiece.Dimension
   > {
@@ -44,11 +42,13 @@ export namespace AutoMovieArchetypeChessPiece {
   /** Upper precision `grip` and upright `base` at the bottom centre. */
   export type Affordance = "grip" | "base";
 
-  /** Piece height and base diameter in metres, and estimated mass in kilograms. */
+  /** Piece height and base diameter in metres, and measured mass in kilograms. */
   export type Dimension = "height" | "base" | "mass";
 
   /** Required piece kind and optional render side and scene ID. */
   export interface IParams {
+    location: IAutoMovieCompilerLocation;
+    mass: number;
     /** Selects one of six fixed piece heights. */
     kind: Kind;
 

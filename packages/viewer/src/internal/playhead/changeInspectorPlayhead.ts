@@ -19,5 +19,9 @@ export function changeInspectorPlayhead(
   )
     return;
   state.snapshot = next;
+  if (!next.playing) {
+    state.compiler?.close();
+    delete state.compiler;
+  }
   for (const listener of [...state.listeners]) listener();
 }

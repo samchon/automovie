@@ -6,9 +6,9 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
 import { CELL_FRONT_CEILING } from "../building-openings/CELL_FRONT_CEILING";
 import { CELL_FRONT_GRILLE } from "../building-openings/CELL_FRONT_GRILLE";
 
-/** The band of each free dimension. */
+/** The cited band of each free dimension. */
 export const CELL_FRONT_BANDS: Readonly<
-  Record<AutoMovieArchetypeCellFront.Dimension, IAutoMovieModelBand>
+  Partial<Record<AutoMovieArchetypeCellFront.Dimension, IAutoMovieModelBand>>
 > = {
   height: AutoMovieArchetypeBand.metres(
     8 * AutoMovieArchetypeUnits.FOOT,
@@ -34,12 +34,5 @@ export const CELL_FRONT_BANDS: Readonly<
     (3 / 16) * AutoMovieArchetypeUnits.INCH,
     (3 / 16) * AutoMovieArchetypeUnits.INCH,
     'Minnesota Rule 2900.0600 subp. 13: grillage bars with "lateral bar supports 3/16 inch thick" (https://www.revisor.mn.gov/rules/2900.0600/)',
-  ),
-  mass: AutoMovieArchetypeBand.of(
-    "kg",
-    6,
-    9,
-    AutoMovieArchetypeBand.TYPICAL_MASS,
-    true,
   ),
 };

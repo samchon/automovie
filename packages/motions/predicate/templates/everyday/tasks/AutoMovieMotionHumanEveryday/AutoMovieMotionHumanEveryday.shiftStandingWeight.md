@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. Returns the prepared lateral weight shift from src/internal/everyday/everydayShiftStandingWeight.ts#everydayShiftStandingWeight for the authored distance, hold and return timing.
+The planted stance supports an authored lateral shift with an optional return.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-AutoMovieMotionHumanEveryday.shiftStandingWeight delegates to everydayShiftStandingWeight, which emits the shift, hold and return declarations and cited standing data; the Motion compiler fits the feet-planted motion.
+AutoMovieMotionHumanEveryday.shiftStandingWeight binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-AutoMovieMotionHumanEveryday.shiftStandingWeight declares: Returns the prepared lateral weight shift from src/internal/everyday/everydayShiftStandingWeight.ts#everydayShiftStandingWeight for the authored distance, hold and return timing. The public SDK feature cases in packages/motions/src/executable/cases/feature/everydayFeatures.ts ("shift", "tilt") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.
+The planted stance supports an authored lateral shift with an optional return. The public SDK feature cases in packages/motions/src/executable/cases/feature/everydayFeatures.ts ("shift", "tilt") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

@@ -11,7 +11,7 @@ import { humanConicRecentreShift } from "../../../internal/conic/conic-recentre/
  * A conic family re-expressed about another origin line in its own section planes: the same skin, read from a path point moved within
  * each plane.
  *
- * What the origin is to a section (`AutoMovieHumanConicSection.resolve`, `AutoMovieCoreViewChain.of` and `read`):
+ * What the origin is to a section (`AutoMovieHumanConicSection.resolve`, `AutoMovieGeometryViewChain.of` and `read`):
  * - an extreme anchor's two numbers are its chart coordinates about the path point, so they shift with it; a median share, an
  *   inflection's share and turn, a feature's chord numbers and every shoulder are read on the anchors' own triangle or chord and do not
  *   change;

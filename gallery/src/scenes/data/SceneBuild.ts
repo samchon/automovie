@@ -1,5 +1,7 @@
 import type { AutoMovieArchetypeArmour } from "@automovie/archetypes";
 import type {
+  AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanGraspUse,
   IAutoMovieMotionTarget,
   IAutoMovieVector3,
@@ -9,6 +11,7 @@ import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
 import type { SceneBuildTypes } from "./SceneBuildTypes";
+import { GALLERY_CARS } from "./GALLERY_CARS";
 import { SceneTakes } from "./SceneTakes";
 
 /** A region of another performer, as a motion target. */
@@ -142,7 +145,9 @@ export namespace SceneBuild {
       z,
       ...(y === 0 ? {} : { y }),
       yaw,
-      ...(params === undefined ? {} : { params }),
+      ...(producer === "createCar" && (kind === "sedan" || kind === "pickup" || kind === "van")
+        ? { params: { ...GALLERY_CARS[kind], ...params } }
+        : params === undefined ? {} : { params }),
     };
   }
 
@@ -278,15 +283,19 @@ export namespace SceneBuild {
     side: "left" | "right",
     cant: number,
   ): IPlaygroundComposition.IObject {
+    // The scene specifies the carrier outline. Its hip placement reads only the mouth.
+    const params: IPlaygroundComposition.IObjectParameters = kind === "scabbard"
+      ? { blade, thickness: 0.02, throat: 0.05, throatLip: 0.006 }
+      : { blade, length: 0.34, width: 0.045, thickness: 0.016, throat: 0.04, throatLip: 0.006 };
     const mouth: IAutoMovieVector3 =
-      ArchetypeRegistry.build("createHolster", { kind, blade }).affordance("mouth").frame.translation;
+      ArchetypeRegistry.build("createHolster", { kind, ...params }).affordance("mouth").frame.translation;
     const length: number = mouth.y;
     const half: number = (cant * Math.PI) / 360;
     return {
       subject,
       producer: "createHolster",
       kind,
-      params: { blade },
+      params,
       x: 0,
       z: 0,
       yaw: 0,
@@ -364,9 +373,10 @@ export namespace SceneBuild {
     blade: string,
     holder: string,
     handle: string = "grip",
+    hand: AutoMovieHumanSide = "right",
   ): Action[] {
     return [
-      act("takeFromCarrier", { prop: blade, handle, lift: 0 }),
+      act("takeFromCarrier", { prop: blade, handle, hand, lift: 0 }),
       act("drawFromCarrier", {
         prop: blade,
         from: {
@@ -386,11 +396,17 @@ export namespace SceneBuild {
    *
    * @param blade The blade's id.
    * @param holder The carrier's id.
+   * @param hand The hand holding the blade.
    * @returns The action.
    */
-  export function sheathe(blade: string, holder: string): Action {
+  export function sheathe(
+    blade: string,
+    holder: string,
+    hand: AutoMovieHumanSide = "right",
+  ): Action {
     return act("putDownAperture", {
       prop: blade,
+      hand,
       onto: { prop: holder, aperture: "sheathEntry", point: "sheathSeat" },
     });
   }
@@ -412,7 +428,7 @@ export namespace SceneBuild {
     producer: string,
     kind: string | undefined,
     wearer: string,
-    bone: string,
+    bone: AutoMovieHumanoidBone,
     position: IAutoMovieVector3,
   ): IPlaygroundComposition.IObject {
     return {

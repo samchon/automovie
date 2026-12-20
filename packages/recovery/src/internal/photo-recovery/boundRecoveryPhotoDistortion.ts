@@ -1,5 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
-
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IRecoveryPhotoLens } from "./IRecoveryPhotoLens";
 
 /**
@@ -21,7 +20,7 @@ export function boundRecoveryPhotoDistortion(
   const [k1, k2, p1, p2] = lens.distortion;
   function up(value: number): number {
     return value < Number.MAX_VALUE
-      ? AutoMovieCoreMath.adjacentFloat64(value, true)
+      ? AutoMovieGeometryMath.adjacentFloat64(value, true)
       : Infinity;
   }
   const squared: number = up(radius * radius);

@@ -1,4 +1,4 @@
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { BOWLING_LANE_PINS } from "../../../internal/sport-implements/BOWLING_LANE_PINS";
 import { createBowlingLaneArchetype } from "../../../internal/sport-implements/createBowlingLaneArchetype";
 
@@ -9,13 +9,13 @@ export namespace AutoMovieArchetypeBowlingLane {
    * first pin 60 ft along +Z.
    *
    * @param params Optional lane id.
-   * @param seed Seed for permitted lane width.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Supply a seed for any unfixed choices or measurements.
+   * @returns The model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeBowlingLane.IParams | undefined = undefined,
+    params: AutoMovieArchetypeBowlingLane.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<AutoMovieArchetypeBowlingLane.Affordance, "width"> {
+  ): IAutoMovieModelDeclaration<AutoMovieArchetypeBowlingLane.Affordance, "width"> {
     return createBowlingLaneArchetype(params, seed);
   }
 
@@ -74,6 +74,8 @@ export namespace AutoMovieArchetypeBowlingLane {
 
   /** Parameters accepted by this producer. */
   export interface IParams {
+    location: IAutoMovieCompilerLocation;
+    mass: number;
     /** Optional lane id; `bowlingLane` when absent. */
     id?: string;
   }

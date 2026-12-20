@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -129,8 +129,8 @@ test("marks multiply bare white by their ratio in linear light", (): void => {
     return [...pixels.subarray(3 * at, 3 * at + 3)];
   }
   function linear(hex: string): number[] {
-    const color: ReturnType<typeof AutoMovieCoreMath.srgbHexToLinearColor> =
-      AutoMovieCoreMath.srgbHexToLinearColor(hex);
+    const color: ReturnType<typeof AutoMovieGeometryMath.srgbHexToLinearColor> =
+      AutoMovieGeometryMath.srgbHexToLinearColor(hex);
     return [color.r, color.g, color.b];
   }
   function decode(value: readonly number[]): number[] {

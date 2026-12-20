@@ -1,34 +1,53 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelLimit,
+} from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeSwimFin } from "../../models/props/equipment/AutoMovieArchetypeSwimFin";
-import { SWIM_FIN_BANDS } from "./SWIM_FIN_BANDS";
 import { SWIM_FIN_UNITS } from "./SWIM_FIN_UNITS";
+
+type Dimension = AutoMovieArchetypeSwimFin.Dimension;
+
+function limit(
+  unit: "m" | "kg",
+  source: string,
+): IAutoMovieModelLimit<Dimension> {
+  return {
+    minimum: 0,
+    maximum: null,
+    open: "minimum",
+    required: true,
+    unit,
+    source,
+  };
+}
 
 /** One rubber swimming fin: a full foot pocket with the blade ahead of the toes. */
 export function createSwimFinArchetype(
-  params: AutoMovieArchetypeSwimFin.IParams = {},
+  params: AutoMovieArchetypeSwimFin.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeSwimFin.Affordance,
-  AutoMovieArchetypeSwimFin.Dimension
+  Dimension
 > {
-  const dimensions =
-    AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeSwimFin.Dimension>({
+  const width = { dimension: "width" } as const;
+  const length = { dimension: "length" } as const;
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "swimFin",
+    name: "swim fin",
+    draw: {
       family: "swimFin",
       units: SWIM_FIN_UNITS,
       seed,
       fixed: params,
-      bands: SWIM_FIN_BANDS,
-    });
-  if (!dimensions.success) return dimensions;
-  const { width, length, mass } = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeSwimFin.Dimension, number>
-  >;
-  return AutoMovieArchetype.compile({
-    id: params.id,
-    name: "swim fin",
-    dimensions: dimensions.value,
+      limits: {
+        length: limit("m", "Supply swim fin blade length in metres."),
+        width: limit("m", "Supply swim fin blade width in metres."),
+        mass: limit("kg", "Supply single swim fin mass in kilograms."),
+      },
+    },
     parts: [
       {
         id: "pocket",
@@ -69,6 +88,6 @@ export function createSwimFinArchetype(
         },
       },
     ],
-    physics: { mass, material: "rubber" },
-  });
+    physics: { mass: { dimension: "mass" }, material: "rubber" },
+  };
 }

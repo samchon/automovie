@@ -1,10 +1,31 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelLimit,
+} from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRake } from "../../models/props/tool/AutoMovieArchetypeRake";
-import { combine } from "../model-laws/combine";
-import { RAKE_BANDS } from "./RAKE_BANDS";
 import { RAKE_UNITS } from "./RAKE_UNITS";
+
+type Dimension = AutoMovieArchetypeRake.Dimension;
+
+const HEAD: number = 0.03;
+const TINES: number = 0.08;
+const RADIUS: number = 0.014;
+
+function limit(
+  unit: "m" | "kg",
+  minimum: number,
+  source: string,
+): IAutoMovieModelLimit<Dimension> {
+  return {
+    minimum,
+    maximum: null,
+    open: "minimum",
+    required: true,
+    unit,
+    source,
+  };
+}
 
 /**
  * A garden rake or a hoe: a crosswise head on a long handle, the tines or the
@@ -12,50 +33,47 @@ import { RAKE_UNITS } from "./RAKE_UNITS";
  * head, which therefore stands higher.
  */
 export function createRakeArchetype(
-  params: AutoMovieArchetypeRake.IParams = {},
+  params: AutoMovieArchetypeRake.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeRake.Affordance,
-  AutoMovieArchetypeRake.Dimension
-> {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeRake.Dimension,
-    { kind: AutoMovieArchetypeRake.Kind }
-  >({
-    family: "rake",
-    units: RAKE_UNITS,
-    seed,
-    fixed: params,
-    bands: RAKE_BANDS,
-    choices: {
-      kind: { value: params.kind ?? "rake", options: { rake: {}, hoe: {} } },
-    },
-  });
-  if (!dimensions.success) return dimensions;
-  const values = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeRake.Dimension, number>
-  >;
-  const { length, width, mass } = values;
-  const hoe: boolean = dimensions.value.choices.kind === "hoe";
-  const head: number = 0.03;
-  const tines: number = 0.08;
-  const radius: number = 0.014;
+): IAutoMovieModelDeclaration<AutoMovieArchetypeRake.Affordance, Dimension> {
+  const kind: AutoMovieArchetypeRake.Kind = params.kind ?? "rake";
+  const hoe: boolean = kind === "hoe";
   // A hoe's 10 cm blade tops out with the head.
   const blade: number = hoe ? 0.1 : 0.01;
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  const width = { dimension: "width" } as const;
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? kind,
     name: hoe ? "a hoe" : "a garden rake",
-    dimensions: dimensions.value,
+    draw: {
+      family: "rake",
+      units: RAKE_UNITS,
+      seed,
+      fixed: params,
+      limits: {
+        length: limit(
+          "m",
+          hoe ? blade : HEAD,
+          "Supply overall tool length above the head in metres.",
+        ),
+        width: limit("m", 0, "Supply head width in metres."),
+        mass: limit("kg", 0, "Supply complete tool mass in kilograms."),
+      },
+      choices: {
+        kind: { value: kind, options: { rake: {}, hoe: {} } },
+      },
+    },
     parts: [
       {
         id: "head",
-        shape: { type: "box", width, height: head, depth: head },
+        shape: { type: "box", width, height: HEAD, depth: HEAD },
         color: "#5c6066",
         share: 0.35,
       },
       {
         id: "tines",
-        shape: { type: "box", width, height: blade, depth: tines },
+        shape: { type: "box", width, height: blade, depth: TINES },
         color: "#5c6066",
         share: 0.15,
       },
@@ -63,9 +81,9 @@ export function createRakeArchetype(
         id: "handle",
         shape: {
           type: "strut",
-          radius,
+          radius: RADIUS,
           from: { part: "head", align: { y: "max" } },
-          to: { part: null, offset: { y: length } },
+          to: { part: null, offset: { y: { dimension: "length" } } },
         },
         color: "#b98d5b",
         share: 0.5,
@@ -81,7 +99,7 @@ export function createRakeArchetype(
         parent: {
           part: "head",
           align: { y: "min", z: "max" },
-          offset: { y: hoe ? head : blade },
+          offset: { y: hoe ? HEAD : blade },
         },
         child: { part: "tines", align: { y: "max", z: "min" } },
       },
@@ -93,7 +111,7 @@ export function createRakeArchetype(
         direction: "normal",
         at: {
           part: null,
-          offset: { y: 0.005, z: combine([1, tines], [0.5, head]) },
+          offset: { y: 0.005, z: TINES + 0.5 * HEAD },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
         width,
@@ -107,7 +125,7 @@ export function createRakeArchetype(
           facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
         },
         grip: "two-hand",
-        aperture: combine([2, radius]),
+        aperture: 2 * RADIUS,
         // The hands' bar is the handle above the head.
         length: {
           between: [
@@ -117,6 +135,6 @@ export function createRakeArchetype(
         },
       },
     ],
-    physics: { mass, material: "steel" },
-  });
+    physics: { mass: { dimension: "mass" }, material: "steel" },
+  };
 }

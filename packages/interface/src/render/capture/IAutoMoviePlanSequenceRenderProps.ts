@@ -1,21 +1,17 @@
 import type { IAutoMovieRenderSpec } from "../../cinematics/IAutoMovieRenderSpec";
-import type { IAutoMovieSequence } from "../../cinematics/IAutoMovieSequence";
-import type { IAutoMovieShot } from "../../cinematics/IAutoMovieShot";
+import type { IAutoMovieProductionReader } from "../../film";
 
 /**
- * Committed editorial sequence plus output rendering clock and paths.
- * planSequenceRender requires spec.target to match sequence.id and refuses a
- * zero-frame schedule. The engine owns trim/transition admission; omitted paths
- * derive from the sanitized sequence id as frames/<stem> and <stem>.mp4.
+ * Render one retained edit.
+ *
+ * Resolve its schedule through the compiler. Refuse an empty schedule,
+ * a different target or a frame rate inconsistent with the edit.
  */
 export interface IAutoMoviePlanSequenceRenderProps {
-  /** Sequence being rendered. */
-  sequence: IAutoMovieSequence;
+  /** Retained edit shared with the companion sidecars. */
+  readonly production: IAutoMovieProductionReader;
 
-  /** Committed shots referenced by the sequence. */
-  shots: IAutoMovieShot[];
-
-  /** Render parameters whose `target` must equal `sequence.id`. */
+  /** Render parameters whose target must equal production.sequenceId. */
   spec: IAutoMovieRenderSpec;
 
   /**

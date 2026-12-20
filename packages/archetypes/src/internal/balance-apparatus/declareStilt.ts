@@ -1,39 +1,37 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStilt } from "../../models/gym/AutoMovieArchetypeStilt";
-import { TWICE } from "../model-laws/TWICE";
-import { STILT_PLATFORM } from "./STILT_PLATFORM";
-import { STILT_POLE } from "./STILT_POLE";
 
 /** A foot platform on an upright pole that stands on its tip. */
 export function declareStilt(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeStilt.Dimension>,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeStilt.Dimension>,
+  params: Pick<AutoMovieArchetypeStilt.IParams, "location" | "id">,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStilt.Affordance,
   AutoMovieArchetypeStilt.Dimension
 > {
-  const { height, length, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeStilt.Dimension, number>
-  >;
-  const tip: number = AutoMovieCoreModelCompiler.derive(TWICE, {
-    a: STILT_POLE,
-  });
+  const height = { dimension: "height" } as const;
+  const length = { dimension: "length" } as const;
+  const mass = { dimension: "mass" } as const;
+  const width = { dimension: "width" } as const;
+  const platform = { dimension: "platform" } as const;
+  const poleDiameter = { dimension: "poleDiameter" } as const;
+  const radius = { operator: "*", left: 0.5, right: poleDiameter } as const;
+
   return {
-    id,
+    type: "model", location: params.location, id: params.id ?? "stilt",
     name: "stilt",
-    dimensions,
+    draw,
     parts: [
       {
         id: "pole",
         color: "#8a6a44",
         shape: {
           type: "strut",
-          radius: STILT_POLE,
+          radius,
           from: { part: null },
           to: { part: "platform", align: { y: "min" } },
         },
@@ -43,8 +41,8 @@ export function declareStilt(
         color: "#5b4a3a",
         shape: {
           type: "box",
-          width: 0.1,
-          height: STILT_PLATFORM,
+          width,
+          height: platform,
           depth: length,
         },
       },
@@ -60,15 +58,15 @@ export function declareStilt(
         id: "foot",
         kind: "surface",
         at: { part: "platform", align: { y: "max" } },
-        width: 0.1,
+        width,
         depth: length,
       },
       {
         id: "tip",
         kind: "surface",
-        at: { part: null },
-        width: tip,
-        depth: tip,
+        at: { part: null, facing: { out: { x: 0, y: -1, z: 0 } } },
+        width: poleDiameter,
+        depth: poleDiameter,
       },
     ],
     physics: { mass, material: "wood" },

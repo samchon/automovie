@@ -1,5 +1,4 @@
-import { AutoMovieCoreCollision } from "@automovie/core";
-import type {
+import type { IAutoMovieCompilerInspection,
   IAutoMovieSceneCollision,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
@@ -20,6 +19,7 @@ export function witnessAt(
   b: string,
   budget: AutoMovieRenderInspection.IPlacedSceneCollisionMotionLimits,
   exact: (state: ILayerState) => ILayerState | "budget" | undefined,
+  inspection: IAutoMovieCompilerInspection,
 ): IAtOutcome {
   const first: IAutoMovieSceneCollision.IPart | undefined = state.parts.get(a);
   const second: IAutoMovieSceneCollision.IPart | undefined = state.parts.get(b);
@@ -93,9 +93,8 @@ export function witnessAt(
     }
   }
   const result: IAutoMovieSceneCollision.IResult =
-    AutoMovieCoreCollision.measureSceneCollision({
+    inspection.scene({
       parts: [first, second],
-      geometry: state.geometry,
       seconds: state.localSeconds,
       allowances: state.allowances,
       maxComparisons: Math.min(budget.comparisons, 16),
@@ -119,7 +118,7 @@ export function witnessAt(
       if (replay === undefined)
         return { kind: "limit", reason: "motion-layer-unavailable" };
       // Rebind IDs against the replayed graph; a seek may replace a mesh or a layer root.
-      if (replay !== state) return witnessAt(replay, a, b, budget, exact);
+      if (replay !== state) return witnessAt(replay, a, b, budget, exact, inspection);
     }
     const outcome: CollisionHitResolution = resolveCollisionHit({
       hit,

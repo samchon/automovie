@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieScene,
+  IAutoMovieSceneDisplay,
   IAutoMovieSemanticMask,
   IAutoMovieSemanticMaskBinding,
   IAutoMovieSemanticMaskCoverage,
@@ -20,7 +20,7 @@ export namespace AutoMovieRenderSemanticMask {
     /** The built scene. */
     scene: THREE.Scene;
     /** The design the scene was built from, in its own declaration order. */
-    design: IAutoMovieScene;
+    design: IAutoMovieSceneDisplay;
     /** Palette derived from the same production. */
     mask: IAutoMovieSemanticMask;
   }
@@ -30,7 +30,7 @@ export namespace AutoMovieRenderSemanticMask {
     /** The built scene. */
     scene: THREE.Scene;
     /** The design the scene was built from, in its own declaration order. */
-    design: IAutoMovieScene;
+    design: IAutoMovieSceneDisplay;
     /** Palette derived from the same production. */
     mask: IAutoMovieSemanticMask;
   }

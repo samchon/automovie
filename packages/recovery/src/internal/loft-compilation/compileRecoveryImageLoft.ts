@@ -1,4 +1,4 @@
-import { AutoMovieCoreGeometry } from "@automovie/core";
+import { AutoMovieGeometryBicubicAtlasOperations } from "@automovie/geometry";
 import type {
   IAutoMovieBicubicAtlasGeometry,
   IAutoMovieCreateEllipticLoftAtlas,
@@ -10,6 +10,7 @@ import type {
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
 
+import { recoveredModel } from "../artifact-reconstruction/recoveredModel";
 import { completeRecovery } from "../operation-results/completeRecovery";
 import { interruptedRecovery } from "../operation-results/interruptedRecovery";
 import { recoveryGeometryFinding } from "../operation-results/recoveryGeometryFinding";
@@ -66,8 +67,8 @@ export function compileRecoveryImageLoft(
         }),
       ),
     };
-    const realization: ReturnType<typeof AutoMovieCoreGeometry.createEllipticLoftAtlas> =
-      AutoMovieCoreGeometry.createEllipticLoftAtlas({
+    const realization: ReturnType<typeof AutoMovieGeometryBicubicAtlasOperations.createEllipticLoftAtlas> =
+      AutoMovieGeometryBicubicAtlasOperations.createEllipticLoftAtlas({
         loft: scaled,
         topologyDomain: `image-loft:${recipe.objectId}`,
         tolerance: budget.tolerance,
@@ -145,25 +146,16 @@ export function compileRecoveryImageLoft(
       operator,
       "partial",
       {
-        model: {
-          id: recipe.objectId,
-          name: null,
-          origin: "generated",
-          skeleton: null,
-          body: null,
-          asset: null,
-          materials: [],
-          parts: [
-            {
-              id: "lateral-surface",
-              name: null,
-              material: null,
-              attachedBone: null,
-              transform: null,
-              geometry,
-            },
-          ],
-        },
+        model: recoveredModel(recipe.objectId, "compileRecoveryImageLoft.ts", [
+          {
+            id: "lateral-surface",
+            name: null,
+            material: null,
+            attachedBone: null,
+            transform: null,
+            geometry,
+          },
+        ]),
         construction,
         arcDeviationBoundMeters: atlas.arcDeviationBound,
       },

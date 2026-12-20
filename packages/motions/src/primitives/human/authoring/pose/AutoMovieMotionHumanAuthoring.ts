@@ -4,7 +4,7 @@ import type { IAutoMovieMotionHumanPartInput } from "@automovie/interface";
  * Declares how the parts of one action rest on each other.
  *
  * A template states its clock, base, parts and policy as one composition to
- * `AutoMovieMotionCompiler.human`, which the Motion compiler prepares. This
+ * `AutoMovieMotionHumanChainCore.play` before performance preparation. This
  * namespace keeps the declaration-only helper that places one part over the
  * earlier parts that moved the body beneath it.
  */
@@ -19,7 +19,7 @@ export namespace AutoMovieMotionHumanAuthoring {
    */
   export function over(
     part: IAutoMovieMotionHumanPartInput,
-    beneath: readonly number[],
+    beneath: readonly string[],
   ): IAutoMovieMotionHumanPartInput {
     return { ...part, over: beneath };
   }

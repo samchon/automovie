@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. It references an opening of a staged object as an aperture target for body clearance; the Motion compiler resolves the aperture affordance and fits the body through it.
+The prop id and optional opening id select a passage. The compiler checks clearance.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-It calls no helper and returns the literal `{ type: "aperture", entity: subject, id }` declaration.
+The declaration contains identifiers and authored inputs only. It reads no prepared geometry or live transforms.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanObject.aperture: Motion primitive. It references an opening of a staged object as an aperture target for body clearance; the Motion compiler resolves the aperture affordance and fits the body through it. The concrete case `carrier-car-get-in` in `packages/motions/src/executable/cases/feature/carrierFeatures.ts` exercises `AutoMovieMotionHumanObject.aperture` through the public motion composition.
+AutoMovieMotionHumanCar.test.ts requests crown clearance through the driver opening and requires a seated exit. The case has not been run on the new SDK.

@@ -1,7 +1,7 @@
 import {
-  AutoMovieCoreLoftChain,
-  AutoMovieCoreSolidVector,
-} from "@automovie/core";
+  AutoMovieGeometryLoftChain,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanBodyCalibration,
@@ -56,7 +56,7 @@ export function humanLegCrotchRootOf(
     if (found === undefined)
       rows.set(
         run,
-        (found = humanCalibratedValue(AutoMovieCoreLoftChain.ring(
+        (found = humanCalibratedValue(AutoMovieGeometryLoftChain.ring(
           trunk,
           y - run,
           ringPhases,
@@ -98,12 +98,12 @@ export function humanLegCrotchRootOf(
     return forward ? list : [...list].reverse();
   }
   const arc: AutoMovieVector3Tuple[] = order(here);
-  let perimeter: number = AutoMovieCoreSolidVector.norm(
-    AutoMovieCoreSolidVector.sub(arc[0]!, arc[arc.length - 1]!),
+  let perimeter: number = AutoMovieGeometrySolidVector.norm(
+    AutoMovieGeometrySolidVector.sub(arc[0]!, arc[arc.length - 1]!),
   );
   for (let i: number = 1; i < arc.length; i++)
-    perimeter += AutoMovieCoreSolidVector.norm(
-      AutoMovieCoreSolidVector.sub(arc[i]!, arc[i - 1]!),
+    perimeter += AutoMovieGeometrySolidVector.norm(
+      AutoMovieGeometrySolidVector.sub(arc[i]!, arc[i - 1]!),
     );
   const root: IAutoMovieHumanLegCrotchRoot.IRoot = {
     arc,

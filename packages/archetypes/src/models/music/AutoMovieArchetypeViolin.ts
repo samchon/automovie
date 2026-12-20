@@ -1,6 +1,6 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createViolinArchetype } from "../../internal/instrument-construction/createViolinArchetype";
-import { type AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
+import type { AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
 
 /** Public operations for Auto Movie Archetype Violin. */
 export namespace AutoMovieArchetypeViolin {
@@ -11,25 +11,22 @@ export namespace AutoMovieArchetypeViolin {
    * edge. The bow is made separately with
    * `AutoMovieArchetypeInstrument.createViolinBow`.
    *
-   * @param params The optional identifier and dimensions fixed within their
-   *   recorded bands.
-   * @param seed The seed for free dimensions. The band midpoints apply without
-   *   a seed.
-   * @returns The admitted model or independent authored input findings.
-
+   * @param params The source location, construction sizes and measured overrides.
+   * @param seed The compiler seed for unresolved measured dimensions.
+   * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeViolin.IParams | undefined = undefined,
+    params: AutoMovieArchetypeViolin.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeViolin.Affordance,
-    AutoMovieArchetypeViolin.Dimension
+    AutoMovieArchetypeInstrument.Dimension
   > {
     return createViolinArchetype(params, seed);
   }
 
   /**
-   * The dimensions this producer draws or derives, in metres unless the draw
+   * The dimensions the compiler resolves, in metres unless the draw
    * records kilograms.
    */
   export type Dimension =
@@ -62,22 +59,10 @@ export namespace AutoMovieArchetypeViolin {
    */
   export type Affordance = "neck" | `string${number}`;
 
-  /** The identifier and dimension overrides for this instrument. */
-  export type IParams = Pick<
-    AutoMovieArchetypeInstrument.IParams,
-    | "id"
-    | "bodyLength"
-    | "scale"
-    | "neck"
-    | "upperBout"
-    | "waist"
-    | "lowerBout"
-    | "rib"
-    | "neckThickness"
-    | "fingerboard"
-    | "nutSpacing"
-    | "bridgeSpacing"
-    | "bridgeHeight"
-    | "mass"
-  >;
+  /** Authored sizes in metres and mass in kilograms. */
+  export type IParams = Partial<Record<Dimension, number>> & { mass: number } & {
+    location: IAutoMovieCompilerLocation;
+    id?: string;
+    scroll: number;
+  };
 }

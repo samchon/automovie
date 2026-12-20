@@ -1,9 +1,14 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance, AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
+import {
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryFilmToleranceOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type { IAutoMoviePerformanceReader } from "@automovie/interface";
 import { strict as assert } from "node:assert";
 
-import { requireSceneResult } from "./requireSceneResult";
+import { readPerformance } from "../takes/package/readPerformance";
 import type { checkSceneTakes } from "./checkSceneTakes";
+import { requireSceneResult } from "./requireSceneResult";
 
 /** Read the distinct planted press and moving drag in the published takes. */
 export const checkSledEffort: readonly checkSceneTakes.IReader[] = [
@@ -14,126 +19,135 @@ export const checkSledEffort: readonly checkSceneTakes.IReader[] = [
 ];
 
 function press({ performance }: checkSceneTakes.IPlayed): void {
-  const acts = performance.segments("ath").filter(({ name }) => name === "pushPull");
+  const acts = readPerformance.actions(performance, "ath", false).filter(({ program }) => program === "pushPull");
   assert.equal(acts.length, 3);
-  const sled = performance.prop("sled");
-  const standing = performance.bones("ath");
+  const sled = readPerformance.prop(performance, "sled");
+  const standing = readPerformance.bones(performance, "ath");
   const start = sled(0);
   for (const [index, id] of ["push-light", "push-firm", "pull-light"].entries()) {
-    const contact = requireSceneResult(performance.time({ of: id, event: "press" }));
-    const release = requireSceneResult(performance.time({ of: id, event: "release" }));
+    const contact = readPerformance.instant(performance, id, "press");
+    const release = readPerformance.instant(performance, id, "release");
     assert(release > contact, `${id} bears before releasing`);
     const middle = (contact + release) / 2;
     const action = acts[index]!;
-    handPair(action, middle, "bear");
+    handPair(performance, action, middle, "bear");
     for (const time of [contact, middle, release]) {
       assert.deepEqual(sled(time), start, `${id} leaves the sled at rest`);
       for (const part of ["leftFoot", "rightFoot"] as const) {
-        const bone = AutoMovieCoreBoneIndex[part];
-        const drift = AutoMovieCoreVector3.distance(
+        const bone = AutoMovieGeometryBoneIndex[part];
+        const drift = AutoMovieGeometryVector3.distance(
           standing(time)[bone]!.worldPosition,
           standing(contact)[bone]!.worldPosition,
         );
-        assert(drift <= AutoMovieCoreFilmTolerance.SITE, `${part} slips during ${id}`);
+        assert(drift <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE, `${part} slips during ${id}`);
       }
     }
   }
 }
 
 function drag({ performance }: checkSceneTakes.IPlayed): void {
-  const roll = requireSceneResult(performance.time({ of: "drag", event: "roll" }));
-  const release = requireSceneResult(performance.time({ of: "drag", event: "release" }));
+  const roll = readPerformance.instant(performance, "drag", "roll");
+  const release = readPerformance.instant(performance, "drag", "release");
   assert(release > roll, "the loaded sled travels before release");
-  const sled = performance.prop("sled");
-  const left: ReturnType<typeof performance.site> = performance.site("sled", "right");
-  const right: ReturnType<typeof performance.site> = performance.site("sled", "left");
-  const hips = performance.bones("ath");
-  const action = performance.segments("ath").find(({ name }) => name === "pushPull");
+  const sled = readPerformance.prop(performance, "sled");
+  const left = readPerformance.site(performance, "sled", "right");
+  const right = readPerformance.site(performance, "sled", "left");
+  const hips = readPerformance.bones(performance, "ath");
+  const action = readPerformance.actions(performance, "ath", false).find(({ program }) => program === "pushPull");
   assert(action);
   const middle = (roll + release) / 2;
-  handPair(action, middle, "grip");
+  handPair(performance, action, middle, "grip");
   for (const time of [roll, middle, release]) {
-    const hip = hips(time)[AutoMovieCoreBoneIndex.hips]!.worldPosition;
+    const hip = hips(time)[AutoMovieGeometryBoneIndex.hips]!.worldPosition;
     assert(requireSceneResult(left(time)).position.z < hip.z && requireSceneResult(right(time)).position.z < hip.z, "both handles trail the hips");
   }
   assert(sled(release).position.z - sled(roll).position.z > 1, "the sled follows the athlete down the lane");
-  assert.deepEqual(sled(performance.end), sled(release), "the floor load rests at release");
+  assert.deepEqual(sled(performance.interval.end), sled(release), "the floor load rests at release");
 }
 
 function handPair(
-  action: IAutoMovieMotionHumanSegment,
+  performance: IAutoMoviePerformanceReader,
+  action: IAutoMoviePerformanceReader.IAction,
   at: number,
   expected: "bear" | "grip",
   prop: string = "sled",
 ): void {
-  const share = (at - action.offset) / action.motion.end;
-  const hands = action.motion.contacts.filter(({ start, end, kind, support }) =>
-    start <= share && share < end && kind === expected && support.kind === "prop" && support.subject === prop,
+  const hands = performance.contacts.filter(({ performer, action: id, start, end, kind, support }) =>
+    performer === action.performer &&
+    id === action.action &&
+    start <= at && at < end &&
+    kind === expected &&
+    support.kind === "prop" &&
+    support.subject === prop,
   );
   assert.deepEqual(hands.map(({ part }) => part).sort(), ["leftHand", "rightHand"]);
 }
 
 /** The cargo stays mounted and the worker grips the resistant door throughout the swing. */
 function heavyHaul({ performance }: checkSceneTakes.IPlayed): void {
-  const time = (of: string, event: string): number => requireSceneResult(performance.time({ of, event }));
-  const cart = performance.prop("cart");
-  const cargo = performance.prop("cart-crate");
-  const basket: ReturnType<typeof performance.site> = performance.site("cart", "load");
+  const time = (of: string, event: string): number => readPerformance.instant(performance, of, event);
+  const cart = readPerformance.prop(performance, "cart");
+  const cargo = readPerformance.prop(performance, "cart-crate");
+  const basket = readPerformance.site(performance, "cart", "load");
   for (const [actor, anchor] of [["ivy", "cart-first"], ["mel", "cart-second"]] as const) {
     const roll = time(anchor, "roll");
     const stop = time(anchor, "stop");
-    const action = performance.segments(actor).find(({ name }) => name === "pushCart");
+    const action = readPerformance.actions(performance, actor, false).find(({ program }) => program === "pushCart");
     assert(action);
     const middle = (roll + stop) / 2;
-    handPair(action, middle, "grip", "cart");
+    handPair(performance, action, middle, "grip", "cart");
     assert(cart(stop).position.z - cart(roll).position.z >= 0.75);
     for (const second of [roll, middle, stop])
-      assert(AutoMovieCoreVector3.distance(cargo(second).position, requireSceneResult(basket(second)).position) <=
-        AutoMovieCoreFilmTolerance.SITE);
+      assert(AutoMovieGeometryVector3.distance(cargo(second).position, requireSceneResult(basket(second)).position) <=
+        AutoMovieGeometryFilmToleranceOperations.FILM_SITE);
   }
   const start = time("crate-drag", "roll");
   const end = time("crate-drag", "release");
-  const crate = performance.prop("skid-crate");
-  const deck: ReturnType<typeof performance.site> = performance.site("skid", "deck");
+  const crate = readPerformance.prop(performance, "skid-crate");
+  const deck = readPerformance.site(performance, "skid", "deck");
   assert(crate(end).position.z - crate(start).position.z > 1);
   for (const second of [start, end])
-    assert(AutoMovieCoreVector3.distance(crate(second).position, requireSceneResult(deck(second)).position) <=
-      AutoMovieCoreFilmTolerance.SITE);
+    assert(AutoMovieGeometryVector3.distance(crate(second).position, requireSceneResult(deck(second)).position) <=
+      AutoMovieGeometryFilmToleranceOperations.FILM_SITE);
   const swing = time("door-hinge", "strokeStart");
   const opened = time("door-hinge", "strokeEnd");
   // The scene's 45 kg door and 35 N pull budget take over a second for 20°.
   assert(opened - swing > 1, "the loaded hinge extends the opening stroke");
-  const operation = performance.segments("mel").find(({ name }) => name === "operate");
+  const operation = readPerformance.actions(performance, "mel", false).find(({ program }) => program === "operate");
   assert(operation);
-  const middle = ((swing + opened) / 2 - operation.offset) / operation.motion.end;
-  assert(operation.motion.contacts.some(({ start, end, kind, support }) =>
-    start <= middle && middle < end && kind === "grip" &&
-    support.kind === "prop" && support.subject === "door"));
-  const hinge = performance.state("door");
+  const middle = (swing + opened) / 2;
+  assert(performance.contacts.some(({ performer, action, start: cStart, end: cEnd, kind, support }) =>
+    performer === "mel" &&
+    action === operation.action &&
+    cStart <= middle && middle < cEnd &&
+    kind === "grip" &&
+    support.kind === "prop" &&
+    support.subject === "door"));
+  const hinge = readPerformance.state(performance, "door");
   assert.deepEqual(
     hinge(opened),
-    hinge(performance.end),
+    hinge(performance.interval.end),
     "the driven leaf remains open after release",
   );
   assert(
-    Math.abs((hinge(opened)["hinge"] ?? 0) - 20) <= AutoMovieCoreFilmTolerance.SITE_ATTITUDE,
+    Math.abs((hinge(opened)["hinge"] ?? 0) - 20) <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE_ATTITUDE,
     "the native hinge reaches the authored opening",
   );
 }
 
 function workout({ performance }: checkSceneTakes.IPlayed): void {
-  const roll = requireSceneResult(performance.time({ of: "heavy-sled", event: "roll" }));
-  const release = requireSceneResult(performance.time({ of: "heavy-sled", event: "release" }));
+  const roll = readPerformance.instant(performance, "heavy-sled", "roll");
+  const release = readPerformance.instant(performance, "heavy-sled", "release");
   assert(release > roll, "both hands keep hold during the push");
-  const action = performance.segments("yul").find(({ name }) => name === "pushPull");
+  const action = readPerformance.actions(performance, "yul", false).find(({ program }) => program === "pushPull");
   assert(action);
   const middle = (roll + release) / 2;
-  handPair(action, middle, "grip");
-  const sled = performance.prop("sled");
-  const load = performance.prop("sled-load");
-  const deck: ReturnType<typeof performance.site> = performance.site("sled", "deck");
+  handPair(performance, action, middle, "grip");
+  const sled = readPerformance.prop(performance, "sled");
+  const load = readPerformance.prop(performance, "sled-load");
+  const deck = readPerformance.site(performance, "sled", "deck");
   assert(sled(release).position.z - sled(roll).position.z > 1.5, "the loaded sled moves down the lane");
-  for (const time of [roll, middle, release, performance.end])
-    assert(AutoMovieCoreVector3.distance(load(time).position, requireSceneResult(deck(time)).position) <= AutoMovieCoreFilmTolerance.SITE);
-  assert.deepEqual(sled(performance.end), sled(release), "the sled stays where it was released");
+  for (const time of [roll, middle, release, performance.interval.end])
+    assert(AutoMovieGeometryVector3.distance(load(time).position, requireSceneResult(deck(time)).position) <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE);
+  assert.deepEqual(sled(performance.interval.end), sled(release), "the sled stays where it was released");
 }

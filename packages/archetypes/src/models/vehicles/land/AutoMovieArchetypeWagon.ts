@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createWagonArchetype } from "../../../internal/wheeled-carriages/createWagonArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
@@ -11,17 +11,15 @@ export namespace AutoMovieArchetypeWagon {
    * front axle, and an open body of boards stands over both axles.
    *
    * @param params The model's id and any free dimension the author fixes.
-   * @param seed Draws every dimension left free; absent, the middle of each
-   *   band.
-   * @returns The model with its contact sites, or a finding for each refused
-   *   value.
+   * @param seed Required when a catalogue choice or range remains open.
+   * @returns A declaration with contact sites and, for drawn kinds, running gear.
    */
   export function create(
-    params: AutoMovieArchetypeWagon.IParams | undefined = undefined,
+    params: AutoMovieArchetypeWagon.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeWagon.Affordance,
-    AutoMovieArchetypeWagon.Dimension
+    AutoMovieArchetypeCart.Dimension
   > {
     return createWagonArchetype(params, seed);
   }
@@ -55,6 +53,7 @@ export namespace AutoMovieArchetypeWagon {
    */
   export type IParams = Pick<
     AutoMovieArchetypeCart.IParams,
+    | "location"
     | "id"
     | "frontWheelDiameter"
     | "wheelDiameter"

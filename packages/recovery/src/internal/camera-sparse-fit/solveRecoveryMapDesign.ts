@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryMapDesignFactor,
@@ -65,7 +65,7 @@ export function solveRecoveryMapDesign(
   const factors: IAutoMovieSingularDecomposition =
     damping === 0
       ? rank
-      : AutoMovieCoreMath.decomposeSingularMatrix(augmented, options);
+      : AutoMovieGeometryMath.decomposeSingularMatrix(augmented, options);
   const step: number[] = new Array<number>(width).fill(0);
   for (let component: number = 0; component < width; component++) {
     const coefficient: number =

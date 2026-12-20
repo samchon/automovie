@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieEntity,
   IAutoMovieMotionDeparture,
   IAutoMovieMotionMovement,
   IAutoMovieMotionMovementEntity,
@@ -45,9 +44,9 @@ export namespace AutoMovieMotionCannon {
   }
 
   /** A fired cannon. */
-  export interface IRecoilProps<Link extends string> {
+  export interface IRecoilProps {
     /** The cannon. */
-    entity: IAutoMovieEntity<Link>;
+    model: NonNullable<IAutoMovieMotionMovementEntity["model"]>;
 
     /** Where it stands in battery. */
     placement: IAutoMovieRigidTransform;
@@ -63,18 +62,18 @@ export namespace AutoMovieMotionCannon {
   }
 
   /** A round shot leaving a gun. */
-  export interface IShotProps<Link extends string> {
+  export interface IShotProps {
     /** The round shot, its origin at its centre. */
-    entity: IAutoMovieEntity<Link>;
+    model: NonNullable<IAutoMovieMotionMovementEntity["model"]>;
 
     /** The movement of the gun it leaves, such as {@link recoil}. */
     gun: IAutoMovieMotionMovement;
 
-    /** The gun's muzzle; `"muzzle"` when absent. */
-    site?: string;
+    /** The gun's muzzle. */
+    site: string;
 
-    /** The gun's cue or the film second it leaves; `"fire"` when absent. */
-    at?: IAutoMovieMotionDeparture["at"];
+    /** The gun's cue or the film second it leaves. */
+    at: IAutoMovieMotionDeparture["at"];
 
     /**
      * Its speed at the muzzle, metres per second.
@@ -90,6 +89,9 @@ export namespace AutoMovieMotionCannon {
      */
     calibre: number;
 
+    /** Moment of inertia divided by mass times radius squared. */
+    gyration: number;
+
     /** The level ground it bounds over. */
     ground: IGround;
 
@@ -100,10 +102,9 @@ export namespace AutoMovieMotionCannon {
   /** The level ground a shot bounds over. */
   export interface IGround
     extends
-      Required<Pick<IAutoMovieMotionSupportPlane, "restitution">>,
-      Pick<IAutoMovieMotionSupportPlane, "friction"> {
-    /** Its world height, metres; 0 when absent. */
-    height?: number;
+      Required<Pick<IAutoMovieMotionSupportPlane, "restitution" | "friction">> {
+    /** Its world height, metres. */
+    height: number;
   }
 
   /**
@@ -113,14 +114,14 @@ export namespace AutoMovieMotionCannon {
    * Publishes `fire`, `recoilEnd` and, with a run-up, `runUpStart` and
    * `inBattery`.
    */
-  export function recoil<Link extends string>(
-    props: IRecoilProps<Link>,
+  export function recoil(
+    props: IRecoilProps,
   ): IAutoMovieMotionMovementEntity {
-    const { entity, placement, elevation, runUp } = props;
+    const { model, placement, elevation, runUp } = props;
     const { link, travel } = props.recoil;
     return {
       type: "entity",
-      entity,
+      model,
       course: { type: "placement", placement },
       travels: [
         { type: "recoil", ...props.recoil },
@@ -159,24 +160,24 @@ export namespace AutoMovieMotionCannon {
   }
 
   /** Send a round shot from the muzzle, bounding over level ground. */
-  export function shot<Link extends string>(
-    props: IShotProps<Link>,
+  export function shot(
+    props: IShotProps,
   ): IAutoMovieMotionMovementRigid {
-    const { entity, gun, site, at, speed, calibre, ground, end } = props;
+    const { model, gun, site, at, speed, calibre, ground, end } = props;
     return AutoMovieMotionProjectile.bound({
-      entity,
-      radius: calibre / 2,
+      model,
+      shape: { type: "round", radius: calibre / 2, gyration: props.gyration },
       from: {
         source: gun,
-        site: site ?? "muzzle",
-        at: at ?? "fire",
+        site,
+        at,
         speed,
       },
       planes: [
         {
-          point: { x: 0, y: ground.height ?? 0, z: 0 },
+          point: { x: 0, y: ground.height, z: 0 },
           normal: { x: 0, y: 1, z: 0 },
-          friction: ground.friction ?? 0,
+          friction: ground.friction,
           restitution: ground.restitution,
         },
       ],

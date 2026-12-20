@@ -70,6 +70,7 @@ import type { IAutoMovieMotionHumanPartKeepClear } from "./IAutoMovieMotionHuman
 import type { IAutoMovieMotionHumanPartKneel } from "./IAutoMovieMotionHumanPartKneel";
 import type { IAutoMovieMotionHumanPartLieDown } from "./IAutoMovieMotionHumanPartLieDown";
 import type { IAutoMovieMotionHumanPartLieOn } from "./IAutoMovieMotionHumanPartLieOn";
+import type { IAutoMovieMotionHumanPartLimb } from "./IAutoMovieMotionHumanPartLimb";
 import type { IAutoMovieMotionHumanPartLookAt } from "./IAutoMovieMotionHumanPartLookAt";
 import type { IAutoMovieMotionHumanPartLookTilt } from "./IAutoMovieMotionHumanPartLookTilt";
 import type { IAutoMovieMotionHumanPartLower } from "./IAutoMovieMotionHumanPartLower";
@@ -121,11 +122,15 @@ import type { IAutoMovieMotionHumanPartTrunkHead } from "./IAutoMovieMotionHuman
 import type { IAutoMovieMotionHumanPartTrunkLean } from "./IAutoMovieMotionHumanPartTrunkLean";
 import type { IAutoMovieMotionHumanPartTrunkTurn } from "./IAutoMovieMotionHumanPartTrunkTurn";
 import type { IAutoMovieMotionHumanPartTumble } from "./IAutoMovieMotionHumanPartTumble";
+import type { IAutoMovieMotionHumanPartTyping } from "./IAutoMovieMotionHumanPartTyping";
+import type { IAutoMovieMotionHumanPartVoice } from "./IAutoMovieMotionHumanPartVoice";
 import type { IAutoMovieMotionHumanPartWarpEffector } from "./IAutoMovieMotionHumanPartWarpEffector";
 import type { IAutoMovieMotionHumanPartWarpRoot } from "./IAutoMovieMotionHumanPartWarpRoot";
+import type { IAutoMovieMotionHumanPartWithdraw } from "./IAutoMovieMotionHumanPartWithdraw";
 
 /** An operation supplied at activation after its enclosing clock succeeds. */
 export type IAutoMovieMotionHumanOperand<Instant extends string = string> =
+  | IAutoMovieMotionHumanPartLimb<Instant>
   | IAutoMovieMotionHumanPartBalanceLeanInto<Instant>
   | IAutoMovieMotionHumanPartMeetingLink<Instant>
   | IAutoMovieMotionHumanPartReachBoth<Instant>
@@ -249,5 +254,8 @@ export type IAutoMovieMotionHumanOperand<Instant extends string = string> =
   | IAutoMovieMotionHumanPartIntercept<Instant>
   | IAutoMovieMotionHumanPartTogether<Instant>
   | IAutoMovieMotionHumanPartTumble<Instant>
+  | IAutoMovieMotionHumanPartTyping<Instant>
+  | IAutoMovieMotionHumanPartVoice<Instant>
   | IAutoMovieMotionHumanPartWarpEffector<Instant>
-  | IAutoMovieMotionHumanPartWarpRoot<Instant>;
+  | IAutoMovieMotionHumanPartWarpRoot<Instant>
+  | IAutoMovieMotionHumanPartWithdraw<Instant>;

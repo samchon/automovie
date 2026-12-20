@@ -1,7 +1,8 @@
+import { AutoMovieGeometryCaptureRecord } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, throwsError } from "@automovie/config";
-import { AutoMovieCoreCaptureRecord } from "@automovie/core";
+
 import type {
   IAutoMovieCaptureCell,
   IAutoMovieCaptureCellComparison,
@@ -152,18 +153,18 @@ describe("motion trails", (): void => {
       assert.equal("motionTrails" in inactive.row, false);
       assert.deepEqual(selected.row.motionTrails, [trail]);
       assert.deepEqual(
-        AutoMovieCoreCaptureRecord.comparison(selected.record)?.rows,
+        AutoMovieGeometryCaptureRecord.comparison(selected.record)?.rows,
         selected.record.rows,
       );
-      const observed = AutoMovieCoreCaptureRecord.observe(selected.record);
+      const observed = AutoMovieGeometryCaptureRecord.observe(selected.record);
       assert.ok(observed.success && observed.value !== null);
       assert.equal(observed.value.rows[0]?.success, true);
       assert.deepEqual(observed.value.rows[0]?.motionTrails, [trail]);
       assert.equal(
-        AutoMovieCoreCaptureRecord.observe(motionless.record).success,
+        AutoMovieGeometryCaptureRecord.observe(motionless.record).success,
         true,
       );
-      assert(AutoMovieCoreCaptureRecord.comparison(motionless.record));
+      assert(AutoMovieGeometryCaptureRecord.comparison(motionless.record));
 
       const excessiveTimes = Array.from({ length: 1_202 }, (_, at) => at / 60);
       for (const value of [
@@ -202,17 +203,17 @@ describe("motion trails", (): void => {
           ...selected.record,
           rows: [{ ...selected.row, motionTrails: value }],
         };
-        const refused = AutoMovieCoreCaptureRecord.observe(corrupt);
+        const refused = AutoMovieGeometryCaptureRecord.observe(corrupt);
         assert.ok(!refused.success && refused.value === null);
         assert.equal(refused.errors[0]?.cause, "malformed");
-        assert.equal(AutoMovieCoreCaptureRecord.comparison(corrupt), null);
+        assert.equal(AutoMovieGeometryCaptureRecord.comparison(corrupt), null);
       }
       const failed = {
         ...selected.record,
         rows: [{ ...selected.row, success: false, cause: "aborted" }],
       };
-      assert.equal(AutoMovieCoreCaptureRecord.comparison(failed), null);
-      const refused = AutoMovieCoreCaptureRecord.observe(failed);
+      assert.equal(AutoMovieGeometryCaptureRecord.comparison(failed), null);
+      const refused = AutoMovieGeometryCaptureRecord.observe(failed);
       assert.ok(!refused.success && refused.value === null);
       assert.equal(refused.errors[0]?.cause, "malformed");
     } finally {

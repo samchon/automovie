@@ -1,7 +1,7 @@
 import {
-  AutoMovieCoreSolidVector,
-  AutoMovieCoreSplineCurve,
-} from "@automovie/core";
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometrySplineCurve,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -74,16 +74,16 @@ export function humanBodyStripControls(
   );
   out[0] = c.A;
   out[1] =
-    AutoMovieCoreSolidVector.sum(c.A, AutoMovieCoreSolidVector.scale(a1, h / 3));
+    AutoMovieGeometrySolidVector.sum(c.A, AutoMovieGeometrySolidVector.scale(a1, h / 3));
   out[2] =
-    AutoMovieCoreSolidVector.sum(c.A, AutoMovieCoreSolidVector.scale(a1, h), AutoMovieCoreSolidVector.scale(a2, (h * h) / 3));
+    AutoMovieGeometrySolidVector.sum(c.A, AutoMovieGeometrySolidVector.scale(a1, h), AutoMovieGeometrySolidVector.scale(a2, (h * h) / 3));
   out[n - 1] = c.C;
   out[n -
     2] =
-    AutoMovieCoreSolidVector.sum(c.C, AutoMovieCoreSolidVector.scale(c1, -h / 3));
+    AutoMovieGeometrySolidVector.sum(c.C, AutoMovieGeometrySolidVector.scale(c1, -h / 3));
   out[n -
     3] =
-    AutoMovieCoreSolidVector.sum(c.C, AutoMovieCoreSolidVector.scale(c1, -h), AutoMovieCoreSolidVector.scale(c2, (h * h) / 3));
+    AutoMovieGeometrySolidVector.sum(c.C, AutoMovieGeometrySolidVector.scale(c1, -h), AutoMovieGeometrySolidVector.scale(c2, (h * h) / 3));
 
   // Interior rows: the blend at each row's Greville abscissa, offset in
   // the blend's frame there; the tangent along the ring is the difference
@@ -117,23 +117,23 @@ export function humanBodyStripControls(
       }
       const xi: number = (knot(i + 1) + knot(i + 2) + knot(i + 3)) / 3;
       const e1: AutoMovieVector3Tuple = humanLimbFrameUnit(
-        AutoMovieCoreSolidVector.sum(humanBodyStripBlend(high, xi, 0), AutoMovieCoreSolidVector.scale(humanBodyStripBlend(low, xi, 0), -1)),
+        AutoMovieGeometrySolidVector.sum(humanBodyStripBlend(high, xi, 0), AutoMovieGeometrySolidVector.scale(humanBodyStripBlend(low, xi, 0), -1)),
       );
-      const normal: AutoMovieVector3Tuple = humanLimbFrameUnit(AutoMovieCoreSolidVector.cross(e1, humanBodyStripBlend(c, xi, 1)));
-      const e3: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(e1, normal);
+      const normal: AutoMovieVector3Tuple = humanLimbFrameUnit(AutoMovieGeometrySolidVector.cross(e1, humanBodyStripBlend(c, xi, 1)));
+      const e3: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(e1, normal);
       const M: number = row.length / 3;
-      const ab: ReturnType<typeof AutoMovieCoreSplineCurve.evaluate> =
-        AutoMovieCoreSplineCurve.evaluate(row.slice(0, 2 * M), M, u);
-      const cc: number = AutoMovieCoreSplineCurve.evaluate(
+      const ab: ReturnType<typeof AutoMovieGeometrySplineCurve.evaluate> =
+        AutoMovieGeometrySplineCurve.evaluate(row.slice(0, 2 * M), M, u);
+      const cc: number = AutoMovieGeometrySplineCurve.evaluate(
         [...row.slice(2 * M), ...row.slice(2 * M)],
         M,
         u,
       )[0];
-      out[i] = AutoMovieCoreSolidVector.sum(
+      out[i] = AutoMovieGeometrySolidVector.sum(
         humanBodyStripBlend(c, xi, 0),
-        AutoMovieCoreSolidVector.scale(e1, ab[0]),
-        AutoMovieCoreSolidVector.scale(normal, ab[1]),
-        AutoMovieCoreSolidVector.scale(e3, cc),
+        AutoMovieGeometrySolidVector.scale(e1, ab[0]),
+        AutoMovieGeometrySolidVector.scale(normal, ab[1]),
+        AutoMovieGeometrySolidVector.scale(e3, cc),
       );
     });
   }

@@ -1,4 +1,3 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
@@ -6,30 +5,25 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSeesaw } from "../../models/architecture/structure/AutoMovieArchetypeSeesaw";
-import { SEESAW_HANDLE } from "./SEESAW_HANDLE";
-import { SEESAW_RISE } from "./SEESAW_RISE";
-import { SEESAW_SEAT } from "./SEESAW_SEAT";
 
 /**
  * A beam centred on its pivot, with a seat and a handle bar at each end. Each
  * rider faces the pivot.
  */
 export function declareSeesawBeam(
-  length: number,
+  params: AutoMovieArchetypeSeesaw.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeSeesaw.BeamAffordance,
   AutoMovieArchetypeSeesaw.BeamDimension
 > {
   // A figure of the beam as a law of its length.
-  const law = (factor: number, inboard: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      {
-        terms: [{ factor, powers: { length: 1 } }, { factor: inboard }],
-      },
-      { length },
-    );
-  // 12 kg a metre of steel beam: a provisional construction estimate.
-  const mass: number = law(12, 0);
+  const {
+    length, beamMass: mass, beamWidth, beamDepth, seatWidth, seatDepth, seatThickness,
+    handleRise, handleInset, handleDiameter, gripOffset, gripLength,
+  } = params;
+  const seatTop = beamDepth / 2 + seatThickness;
+  const barHeight = seatTop + handleRise;
+  const halfSpan = gripOffset + gripLength / 2;
   const ends = [
     {
       seat: "frontSeat",
@@ -49,22 +43,49 @@ export function declareSeesawBeam(
     },
   ] as const;
   return {
+    type: "model",
+    location: params.location,
+    id: `${params.id ?? "seesaw"}-beam`,
     name: "seesaw beam",
-    dimensions: {
+    draw: {
       family: "seesawBeam",
-      values: {},
-      choices: {},
-      bands: {},
-      figures: {},
       units: { length: "m", mass: "kg" },
+      fixed: { length, mass },
+      limits: {
+        length: { unit: "m", required: true, minimum: 2 * (seatDepth + handleInset + handleDiameter / 2), open: "minimum", maximum: null, source: "Opposing handle posts clear the pivot" },
+      },
     },
-    derived: { length, mass },
+    connections: [
+      { parent: { part: null }, child: { part: "beam" } },
+      ...ends.map(({ seat, tip }) => ({
+        parent: { part: "beam", align: { y: "max" as const, z: tip } },
+        child: { part: seat, align: { y: "min" as const, z: tip } },
+      })),
+    ],
     parts: [
       {
         id: "beam",
         color: "#ffb703",
-        shape: { type: "box", width: 0.12, height: 0.08, depth: length },
+        shape: { type: "box", width: beamWidth, height: beamDepth, depth: length },
       },
+      ...ends.map(({ seat }): IAutoMovieModelElement => ({
+        id: seat,
+        color: "#e04028",
+        shape: { type: "box", width: seatWidth, height: seatThickness, depth: seatDepth },
+      })),
+      ...ends.map(({ end, tip, bar }): IAutoMovieModelElement => {
+        const z = -end * (seatDepth + handleInset);
+        return {
+          id: `${bar}Post`,
+          color: "#333333",
+          shape: {
+            type: "strut",
+            radius: handleDiameter / 2,
+            from: { part: "beam", align: { y: "max", z: tip }, offset: { z } },
+            to: { part: "beam", align: { z: tip }, offset: { y: barHeight - handleDiameter / 2, z } },
+          },
+        };
+      }),
       ...ends.map(({ bar, end, tip }): IAutoMovieModelElement => {
         // Inboard of the seat by the handle's distance, from the beam's end.
         const across = (x: number) =>
@@ -73,8 +94,8 @@ export function declareSeesawBeam(
             align: { z: tip },
             offset: {
               x,
-              y: SEESAW_SEAT + SEESAW_RISE,
-              z: -end * (0.15 + SEESAW_HANDLE),
+              y: barHeight,
+              z: -end * (seatDepth + handleInset),
             },
           }) as const;
         return {
@@ -82,9 +103,9 @@ export function declareSeesawBeam(
           color: "#333333",
           shape: {
             type: "strut",
-            radius: 0.015,
-            from: across(-0.15),
-            to: across(0.15),
+            radius: handleDiameter / 2,
+            from: across(-halfSpan),
+            to: across(halfSpan),
           },
         };
       }),
@@ -105,18 +126,18 @@ export function declareSeesawBeam(
           at: {
             part: "beam",
             align: { z: tip },
-            offset: { y: SEESAW_SEAT, z: -end * 0.3 },
+            offset: { y: seatTop, z: -end * seatDepth },
             facing: {
               out: { x: 0, y: 1, z: 0 },
               along: { x: -end, y: 0, z: 0 },
             },
           },
-          width: 0.3,
-          depth: 0.3,
+          width: seatWidth,
+          depth: seatDepth,
         },
         ...[
-          { id: left, x: -end * 0.12 },
-          { id: right, x: end * 0.12 },
+          { id: left, x: -end * gripOffset },
+          { id: right, x: end * gripOffset },
         ].map(
           ({
             id,
@@ -132,8 +153,8 @@ export function declareSeesawBeam(
               offset: { x },
               facing: { out: { x: 0, y: 0, z: end } },
             },
-            length: 0.1,
-            aperture: 0.03,
+            length: gripLength,
+            aperture: handleDiameter,
           }),
         ),
       ],

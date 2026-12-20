@@ -1,4 +1,4 @@
-import type { AutoMovieCoreConstruction } from "@automovie/core";
+import type { AutoMovieGeometryConstruction } from "@automovie/geometry";
 import type {
   IAutoMovieHumanConstruction,
   IAutoMovieHumanOralAnatomy,
@@ -21,7 +21,7 @@ export function realizeHumanMouthPieces(
 ): IAutoMovieHumanConstruction.IPiece[] {
   const start: number = profile === undefined ? 0 : performance.now();
   const mouthRealizations:
-    | Record<string, AutoMovieCoreConstruction.IRealizationProfile>
+    | Record<string, AutoMovieGeometryConstruction.IRealizationProfile>
     | undefined = profile === undefined ? undefined : {};
   const mouthOptions: IHumanMouthPreparationOptions | undefined =
     mouthRealizations === undefined
@@ -30,7 +30,7 @@ export function realizeHumanMouthPieces(
           ...(lod ?? {}),
           onRealizeProfile: (
             name: string,
-            realizeProfile: AutoMovieCoreConstruction.IRealizationProfile,
+            realizeProfile: AutoMovieGeometryConstruction.IRealizationProfile,
           ): void => {
             mouthRealizations[name] = realizeProfile;
           },

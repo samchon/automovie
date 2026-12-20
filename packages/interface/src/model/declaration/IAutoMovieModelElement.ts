@@ -7,18 +7,25 @@ import type { IAutoMovieModelShape } from "./IAutoMovieModelShape";
  */
 export interface IAutoMovieModelElement {
   /**
-   * Part id, unique in the model. A shape of several convex cells publishes them
-   * as `<id>-0`, `<id>-1` and so on; naming `id` in a joint, fragment or mass
-   * request names them all.
+   * Literal part id, unique in the model.
+   *
+   * A joint, fragment or mass request names all of its convex cells. Keep cell ordinals separate from the id.
    */
   id: string;
+
+  /** Names for authored features such as path bars, indexed from zero. */
+  features?: Readonly<Record<string, number>>;
 
   /** The part's shape. */
   shape: IAutoMovieModelShape;
 
+  /** Named material id. Omit to declare the surface directly on the part. */
+  material?: string;
+
   /**
    * Draws the shape as one whole surface without mass or collider, for a part
-   * another part weighs and collides for. Only an `extrusion` takes it.
+   * another part weighs and collides for. This permits open indexed meshes
+   * with parallel UV rows as well as visual extrusions.
    */
   drawn?: true;
 

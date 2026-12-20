@@ -1,7 +1,9 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { RAKE_BANDS } from "../../../internal/hand-tool-geometry/RAKE_BANDS";
 import { RAKE_UNITS } from "../../../internal/hand-tool-geometry/RAKE_UNITS";
 import { createRakeArchetype } from "../../../internal/hand-tool-geometry/createRakeArchetype";
 
@@ -19,9 +21,9 @@ export namespace AutoMovieArchetypeRake {
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
-    params: AutoMovieArchetypeRake.IParams | undefined = undefined,
+    params: AutoMovieArchetypeRake.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeRake.Affordance,
     AutoMovieArchetypeRake.Dimension
   > {
@@ -54,8 +56,11 @@ export namespace AutoMovieArchetypeRake {
   /** The overall length, the head's width and the mass. */
   export type Dimension = "length" | "width" | "mass";
 
-  /** Scene identity, the kind and fixed dimensions. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  /** Source location, kind, optional scene id and required positive dimensions. */
+  export interface IParams extends Record<Dimension, number> {
+    /** Where the production declares this model. */
+    readonly location: IAutoMovieCompilerLocation;
+
     /** Scene subject id. */
     id?: string;
 
@@ -64,11 +69,6 @@ export namespace AutoMovieArchetypeRake {
   }
 
   /** Units of each dimension. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieModelUnit>
-  > = RAKE_UNITS;
-
-  /** Staged bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
-    RAKE_BANDS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    RAKE_UNITS;
 }

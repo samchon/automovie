@@ -7,7 +7,7 @@ import { CUE_TABLE_WPA_SOURCE } from "./CUE_TABLE_WPA_SOURCE";
 
 /** The band of each cue table dimension. */
 export const CUE_TABLE_BANDS: Readonly<
-  Record<AutoMovieArchetypeCueTable.Dimension, IAutoMovieModelBand>
+  Partial<Record<AutoMovieArchetypeCueTable.Dimension, IAutoMovieModelBand>>
 > = {
   width: AutoMovieArchetypeBand.metres(
     50 * AutoMovieArchetypeUnits.INCH,
@@ -29,12 +29,5 @@ export const CUE_TABLE_BANDS: Readonly<
     4 * AutoMovieArchetypeUnits.INCH,
     7.5 * AutoMovieArchetypeUnits.INCH,
     CUE_TABLE_WPA_SOURCE,
-  ),
-  mass: AutoMovieArchetypeBand.of(
-    "kg",
-    300,
-    450,
-    AutoMovieArchetypeBand.TYPICAL_MASS,
-    true,
   ),
 };

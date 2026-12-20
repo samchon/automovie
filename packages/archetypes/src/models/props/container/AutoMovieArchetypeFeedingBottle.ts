@@ -1,10 +1,9 @@
 import type {
   AutoMovieModelUnit,
-  IAutoMovieModelBand,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { FEEDING_BOTTLE_BANDS } from "../../../internal/container-geometry/FEEDING_BOTTLE_BANDS";
 import { FEEDING_BOTTLE_UNITS } from "../../../internal/container-geometry/FEEDING_BOTTLE_UNITS";
 import { createFeedingBottleArchetype } from "../../../internal/container-geometry/createFeedingBottleArchetype";
 
@@ -15,14 +14,14 @@ export namespace AutoMovieArchetypeFeedingBottle {
    * bottle to the teat. `grip` is the barrel a hand holds; `teat` the teat's
    * tip, facing `+Y`, which goes to an infant's mouth.
    *
-   * @param params Scene identity and dimensions within their bands.
-   * @param seed Draws free dimensions within their bands.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Source, identity, filled mass and barrel and teat measurements.
+   * @param seed Optional draw identity. All measurements are supplied.
+   * @returns A model declaration with grip and feeding sites.
    */
   export function create(
-    params: AutoMovieArchetypeFeedingBottle.IParams | undefined = undefined,
+    params: AutoMovieArchetypeFeedingBottle.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeFeedingBottle.Affordance,
     AutoMovieArchetypeFeedingBottle.Dimension
   > {
@@ -33,8 +32,8 @@ export namespace AutoMovieArchetypeFeedingBottle {
    * The affordance ids. The bottle stands on its base's centre with the teat up
    * `+Y`:
    *
-   * - `grip`: the barrel, the bottle's `height` less 3 cm, a handle one hand
-   *   holds in a power grip round its 6 cm. Its frame sits on the axis halfway
+   * - `grip`: the barrel, the bottle's `height` less the teat length, a handle one hand
+   *   holds in a power grip across its diameter. Its frame sits on the axis halfway
    *   up the barrel, with `+X` up the bottle and `+Y` toward `-Z`; any turn
    *   about it is the same grasp.
    * - `teat`: the teat's tip at the bottle's `height`, an unrotated socket with
@@ -42,11 +41,12 @@ export namespace AutoMovieArchetypeFeedingBottle {
    */
   export type Affordance = "grip" | "teat";
 
-  /** The height to the teat's tip, and the mass. */
-  export type Dimension = "height" | "mass";
+  /** Overall spans and exposed teat spans in metres, loaded and teat masses in kilograms. */
+  export type Dimension = "height" | "diameter" | "teatLength" | "teatDiameter" | "mass" | "teatMass";
 
   /** Scene identity and fixed dimensions. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends Record<Dimension, number> {
+    location: IAutoMovieCompilerLocation;
     /** Scene subject id. */
     id?: string;
   }
@@ -54,8 +54,4 @@ export namespace AutoMovieArchetypeFeedingBottle {
   /** Units of each dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     FEEDING_BOTTLE_UNITS;
-
-  /** Staged bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
-    FEEDING_BOTTLE_BANDS;
 }

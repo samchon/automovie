@@ -1,4 +1,4 @@
-import { AutoMovieCorePopulationRuntime } from "@automovie/core";
+import { AutoMovieGeometryPopulationRuntime } from "@automovie/geometry";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
   IAutoMovieCompiledInstancePrototype,
@@ -21,7 +21,6 @@ import {
 } from "@automovie/render";
 import * as THREE from "three";
 
-import { PlaygroundBodies } from "../playground/package/PlaygroundBodies";
 import { PlaygroundPerformance } from "../playground/package/PlaygroundPerformance";
 import { SceneBuild } from "../scenes/data/SceneBuild";
 import { WOOD_STUDY } from "../scenes/data/WOOD_STUDY";
@@ -117,7 +116,7 @@ function buildTrees(
   models: ReadonlyMap<string, IAutoMovieModel>,
 ): IAutoMovieRenderInstanceSetViewerObject {
   const instanceSet: IAutoMovieCompiledInstanceSet =
-    AutoMovieCorePopulationRuntime.materializeCompiledInstanceSet({
+    AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet({
       instanceSet: design,
       world: { routes: [] },
     });
@@ -195,24 +194,25 @@ function buildFigure(
       },
     ],
     mutuals: [],
-  });
+  }, undefined, undefined, true);
   if (!prepared.success) throw new Error(JSON.stringify(prepared.errors));
-  const { canonical, display }: PlaygroundBodies.IPrepared = PlaygroundBodies.get(body);
-  const shown: ReturnType<PlaygroundBodies.IPrepared["display"]> = display();
-  const drawing: AutoMovieRenderHumanPolygon.IDrawing = AutoMovieRenderHumanPolygon.build(
-    {
-      bones: shown.bones,
-      posed: shown.bones.map(
-        ({ bone, position }: IAutoMovieHumanBindBone): IAutoMovieHumanBonePlacement => ({
-          bone,
-          position: { x: position[0], y: position[1], z: position[2] },
-          rotation: { x: 0, y: 0, z: 0, w: 1 },
-        }),
-      ),
-    },
-    { profile: canonical.profile },
-  );
-  drawing.setPose({ posed: shown.posed(prepared.value.performance.pose("figure")(0)) });
+  const figure = prepared.value.figures[0]!;
+  if (!figure.bones) throw new Error(`Missing polygon bind for ${body}.`);
+  const sample = prepared.value.performance.read({ filmSecond: 0 });
+  if (!sample.success) throw new Error(JSON.stringify(sample.errors));
+  const posed = sample.value.performers.find(({ id }) => id === "figure")?.polygon;
+  if (!posed) throw new Error("Missing polygon placements for figure.");
+  const drawing: AutoMovieRenderHumanPolygon.IDrawing = AutoMovieRenderHumanPolygon.build({
+    bones: figure.bones,
+    posed: figure.bones.map(
+      ({ bone, position }: IAutoMovieHumanBindBone): IAutoMovieHumanBonePlacement => ({
+        bone,
+        position: { x: position[0], y: position[1], z: position[2] },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      }),
+    ),
+  });
+  drawing.setPose({ posed });
   const root: THREE.Group = group("figure");
   root.matrixAutoUpdate = false;
   root.matrix.fromArray([...AutoMovieHumanCanonicalBody.REFLECTION]);

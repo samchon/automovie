@@ -17,6 +17,9 @@ describe("executable human population", () => {
   for (const end of HumanPopulationEnds.ENDS)
     test(`admits ${end.name} without unobserved stomion distances`, (): void => {
       const input: IAutoMovieHumanParameters = HumanPopulationBuild.params(end);
+      const subject = HumanPopulationBuild.subject(end);
+      assert.deepEqual(subject.parameters, input);
+      assert.equal(subject.massKg, HumanPopulationEnds.measures(end).mass);
       assert.equal(input.head.upperFacialHeight, undefined);
       assert.equal(input.head.upperLipHeight, undefined);
       const result: ReturnType<typeof AutoMovieHumanParameters.admit> =

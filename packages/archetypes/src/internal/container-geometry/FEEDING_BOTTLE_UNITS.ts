@@ -7,5 +7,9 @@ export const FEEDING_BOTTLE_UNITS: Readonly<
   Record<AutoMovieArchetypeFeedingBottle.Dimension, AutoMovieModelUnit>
 > = {
   height: "m",
+  diameter: "m",
+  teatLength: "m",
+  teatDiameter: "m",
+  teatMass: "kg",
   mass: "kg",
 };

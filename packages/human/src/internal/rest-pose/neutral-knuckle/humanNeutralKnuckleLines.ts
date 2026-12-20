@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieQuaternionTuple,
   AutoMovieVector3Tuple,
@@ -54,7 +54,7 @@ export function humanNeutralKnuckleLines(
   const axis: AutoMovieVector3Tuple = humanSegmentFrameUnit(
     body.between(`${side}Hand`, `${side}MiddleProximal`),
   );
-  const span: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+  const span: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
     read4[0]!.knuckle,
     read4[3]!.knuckle,
   );
@@ -68,8 +68,8 @@ export function humanNeutralKnuckleLines(
     b: IAutoMovieHumanNeutralKnuckle.IFinger,
   ): number {
     const gap: number = Math.abs(
-      AutoMovieCoreSolidVector.dot(
-        AutoMovieCoreSolidVector.sub(a.knuckle, b.knuckle),
+      AutoMovieGeometrySolidVector.dot(
+        AutoMovieGeometrySolidVector.sub(a.knuckle, b.knuckle),
         across,
       ),
     );
@@ -99,9 +99,9 @@ export function humanNeutralKnuckleLines(
     out.set(
       f,
       humanSegmentFrameUnit(
-        AutoMovieCoreSolidVector.add(
-          AutoMovieCoreSolidVector.scale(down, Math.cos(a)),
-          AutoMovieCoreSolidVector.scale(side3, Math.sin(a)),
+        AutoMovieGeometrySolidVector.add(
+          AutoMovieGeometrySolidVector.scale(down, Math.cos(a)),
+          AutoMovieGeometrySolidVector.scale(side3, Math.sin(a)),
         ),
       ),
     );
@@ -161,12 +161,12 @@ function read(
           ];
         },
       );
-      const centre: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
+      const centre: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
         points.reduce(
           (
             s: AutoMovieVector3Tuple,
             p: AutoMovieVector3Tuple,
-          ): AutoMovieVector3Tuple => AutoMovieCoreSolidVector.add(s, p),
+          ): AutoMovieVector3Tuple => AutoMovieGeometrySolidVector.add(s, p),
           [0, 0, 0],
         ),
         1 / n,
@@ -175,7 +175,7 @@ function read(
         centre,
         radius: Math.max(
           ...points.map((p: AutoMovieVector3Tuple): number =>
-            AutoMovieCoreSolidVector.distance(p, centre),
+            AutoMovieGeometrySolidVector.distance(p, centre),
           ),
         ),
       };
@@ -187,7 +187,7 @@ function read(
   // shaft.
   const depths: number[] = rows.map(
     (r: { centre: AutoMovieVector3Tuple }): number =>
-      AutoMovieCoreSolidVector.distance(r.centre, joint),
+      AutoMovieGeometrySolidVector.distance(r.centre, joint),
   );
   const order: number[] = depths
     .map((_: number, k: number): number => k)

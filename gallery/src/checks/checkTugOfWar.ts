@@ -1,24 +1,29 @@
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
-import type { IAutoMovieMotionHumanSegment, IAutoMovieVector3 } from "@automovie/interface";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryFilmToleranceOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type {
+  IAutoMoviePerformanceReader,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { strict as assert } from "node:assert";
 
 import { playgroundRefusal } from "../playground/package/playgroundRefusal";
+import { readPerformance } from "../takes/package/readPerformance";
 import type { checkSceneTakes } from "./checkSceneTakes";
 
 /** Observe the cord, hand contact and both actors on the baked rehearsal. */
 export const checkTugOfWar: checkSceneTakes.IReader = {
   scene: "tug-of-war",
   takes: [0, 2],
-  read({ baked, performance }): void {
+  read({ composition, baked, performance }): void {
     const rope = baked.textiles?.find(({ subject }) => subject === "tug-rope");
     assert(rope?.part === "line" && rope.status === "solved");
     const routes = ["ari", "bez"].map((subject) => {
-      const action = performance.segments(subject).find(({ name }) => name === "pullRope");
+      const action = readPerformance.actions(performance, subject, false).find(
+        ({ program }) => program === "pullRope",
+      );
       assert(action, `${subject} plays the material draw`);
       return action;
     });
@@ -38,40 +43,40 @@ export const checkTugOfWar: checkSceneTakes.IReader = {
     const drawn = rope.frames[index]?.mesh.positions;
     const opening = rope.frames[0]?.mesh.positions;
     assert(drawn && opening && drawn.length === 31 * 3);
-    assert(opening[45]! - drawn[45]! > AutoMovieCoreFilmTolerance.SITE,
+    assert(opening[45]! - drawn[45]! > AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       "the rope's middle actually travels toward the pulling end");
 
     for (const [i, subject] of ["ari", "bez"].entries()) {
-      const actor = performance.performers.find((actor) => actor.subject === subject);
-      assert(actor);
+      const body = readPerformance.bodyOf(composition, subject);
       const action = routes[i]!;
-      assert(action.motion.contacts.every(({ support }) => support.kind !== "person"));
-      const bones = performance.bones(subject);
+      const actionContacts = performance.contacts.filter(
+        (contact) => contact.performer === subject && contact.action === action.action,
+      );
+      assert(actionContacts.every(({ support }) => support.kind !== "person"));
+      const bones = readPerformance.bones(performance, subject);
       const feetAtGrasp = bones(grasped);
       const held = bones(heldTime);
       for (const [side, particle] of [["Left", i === 0 ? 30 : 0], ["Right", i === 0 ? 28 : 2]] as const) {
         const lower = side === "Left" ? "left" : "right";
-        const grip = action.motion.contacts.find(({ part, kind }) => part === `${lower}Hand` && kind === "grip");
+        const grip = actionContacts.find(({ part, kind }) => part === `${lower}Hand` && kind === "grip");
         assert(grip?.support.kind === "prop" && grip.support.subject === "tug-rope");
         assert.equal(grip.support.materialParticle, particle);
-        assert(heldTime < action.offset + grip.end * action.motion.end);
+        assert(heldTime < grip.end);
 
-        const hand = held[AutoMovieCoreBoneIndex[`${lower}Hand`]]!;
-        const socket = actor.body.surfaces.sockets[`grip${side}`];
-        const gripPosition = AutoMovieCoreVector3.add(hand.worldPosition,
-          AutoMovieCoreQuaternion.rotateVector(hand.worldRotation, socket.point));
+        const socket = readPerformance.prepareBoneSite(body, `grip${side}`, subject);
+        const gripPosition = socket.at(held).point;
         const material: IAutoMovieVector3 = { x: drawn[3 * particle]!, y: drawn[3 * particle + 1]!, z: drawn[3 * particle + 2]! };
-        assert(AutoMovieCoreVector3.distance(material, gripPosition) <= AutoMovieCoreFilmTolerance.SITE,
+        assert(AutoMovieGeometryVector3.distance(material, gripPosition) <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
           `${subject}'s ${lower} hand keeps the baked material contact`);
 
-        const foot = AutoMovieCoreBoneIndex[`${lower}Foot`];
-        assert(AutoMovieCoreVector3.distance(feetAtGrasp[foot]!.worldPosition, held[foot]!.worldPosition)
-          <= AutoMovieCoreFilmTolerance.SITE, `${subject} stays planted through the draw`);
+        const foot = AutoMovieGeometryBoneIndex[`${lower}Foot`];
+        assert(AutoMovieGeometryVector3.distance(feetAtGrasp[foot]!.worldPosition, held[foot]!.worldPosition)
+          <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE, `${subject} stays planted through the draw`);
       }
       assert((["left", "right"] as const).some((side) => {
-        const reader = performance.softLoad("tug-rope", subject, side);
-        if (!reader.success) assert.fail(playgroundRefusal(reader.errors, reader.warnings).message);
-        const load = reader.value(heldTime);
+        const result = performance.softLoad("tug-rope", subject, side, { filmSecond: heldTime });
+        if (!result.success) assert.fail(playgroundRefusal(result.errors, result.warnings).message);
+        const load = result.value;
         return load.x ** 2 + load.y ** 2 + load.z ** 2 > 0;
       }), `${subject} receives material load through the rope`);
     }
@@ -79,8 +84,6 @@ export const checkTugOfWar: checkSceneTakes.IReader = {
 };
 
 /** Read the cue on the action's placed film clock. */
-function cue(action: IAutoMovieMotionHumanSegment, name: string): number {
-  const event = action.motion.events.find((event) => event.name === name);
-  assert(event, `${action.name} publishes ${name}`);
-  return action.offset + event.time;
+function cue(action: IAutoMoviePerformanceReader.IAction, name: string): number {
+  return readPerformance.eventTime(action, name);
 }

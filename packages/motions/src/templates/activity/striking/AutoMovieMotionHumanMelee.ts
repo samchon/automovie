@@ -1,133 +1,65 @@
-import type {
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanLexiconWeaponMeleeParams,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import { AutoMovieMotionHumanFencing as Fencing } from "./AutoMovieMotionHumanFencing";
 
-import { AutoMovieMotionHumanFencing } from "./AutoMovieMotionHumanFencing";
-
-/** A prepared action, or the findings with any admitted motion. */
-type Outcome = IAutoMovieResult<
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanPrepared | null
->;
-
-/**
- * Strokes of a club or a knife, each a row of
- * {@link AutoMovieMotionHumanFencing.cut} or
- * {@link AutoMovieMotionHumanFencing.thrust}.
- *
- * A club, a bat or a baton hits with its `strike` affordance. Without a `blade`
- * the bare hand mimes the stroke. Events are the cut's or the thrust's, `stroke`
- * where the weapon meets the target.
- */
+/** Stage targets with +X to the performer's left, +Y up and +Z forward. */
 export namespace AutoMovieMotionHumanMelee {
-  /**
-   * Swing a club or a bat level from the club hand's side.
-   *
-   * @param context The occurrence holding the club, with the `target`.
-   */
-  export function clubSwing(
-    context: IAutoMovieMotionHumanActionContext<
-      IAutoMovieMotionHumanLexiconWeaponMeleeParams["clubSwing"]
-    >,
-  ): Outcome {
-    return AutoMovieMotionHumanFencing.cut({
-      ...context,
-      params: {
-        edge: "strike",
-        ...context.params,
-        from: "forehand",
-        tip: "strike",
-      },
-    });
+  export type ISwing = Omit<Fencing.ICut, "from" | "through" | "edge" | "tip">;
+
+  /** Swing the club across from the weapon side. */
+  export function clubSwing(props: ISwing): Fencing.IPlay {
+    return {
+      ...Fencing.cut({
+        ...props, from: "forehand", edge: "strike", tip: "strike",
+        through: { x: props.side === "right" ? 1 : -1, y: 0, z: 0 },
+      }),
+      name: "clubSwing",
+    };
   }
 
-  /**
-   * Bring a club or a baton down from overhead.
-   *
-   * @param context The occurrence holding the club, with the `target`.
-   */
-  export function clubStrike(
-    context: IAutoMovieMotionHumanActionContext<
-      IAutoMovieMotionHumanLexiconWeaponMeleeParams["clubStrike"]
-    >,
-  ): Outcome {
-    return AutoMovieMotionHumanFencing.cut({
-      ...context,
-      params: {
-        edge: "strike",
-        ...context.params,
-        from: "above",
-        tip: "strike",
-      },
-    });
+  /** Bring the striking surface down from overhead. */
+  export function clubStrike(props: ISwing): Fencing.IPlay {
+    return {
+      ...Fencing.cut({ ...props, from: "above", edge: "strike", tip: "strike", through: { x: 0, y: -1, z: 0 } }),
+      name: "clubStrike",
+    };
   }
 
-  /**
-   * Slash a knife across from the knife hand's side.
-   *
-   * @param context The occurrence holding the knife, with the `target`.
-   */
-  export function knifeSlash(
-    context: IAutoMovieMotionHumanActionContext<
-      IAutoMovieMotionHumanLexiconWeaponMeleeParams["knifeSlash"]
-    >,
-  ): Outcome {
-    return AutoMovieMotionHumanFencing.cut({
-      ...context,
-      params: { ...context.params, from: "forehand" },
-    });
+  /** Slash across from the weapon side. */
+  export function knifeSlash(props: ISwing): Fencing.IPlay {
+    return {
+      ...Fencing.cut({
+        ...props, from: "forehand",
+        through: { x: props.side === "right" ? 1 : -1, y: 0, z: 0 },
+      }),
+      name: "knifeSlash",
+    };
   }
 
-  /**
-   * Slash a knife back across from the off side.
-   *
-   * @param context The occurrence holding the knife, with the `target`.
-   */
-  export function knifeBackslash(
-    context: IAutoMovieMotionHumanActionContext<
-      IAutoMovieMotionHumanLexiconWeaponMeleeParams["knifeBackslash"]
-    >,
-  ): Outcome {
-    return AutoMovieMotionHumanFencing.cut({
-      ...context,
-      params: { ...context.params, from: "backhand" },
-    });
+  /** Return across from the opposite side. */
+  export function knifeBackslash(props: ISwing): Fencing.IPlay {
+    return {
+      ...Fencing.cut({
+        ...props, from: "backhand",
+        through: { x: props.side === "right" ? -1 : 1, y: 0, z: 0 },
+      }),
+      name: "knifeBackslash",
+    };
   }
 
-  /**
-   * Drive a knife forward, the point first.
-   *
-   * @param context The occurrence holding the knife, with the `target`.
-   */
-  export function knifeStab(
-    context: IAutoMovieMotionHumanActionContext<
-      IAutoMovieMotionHumanLexiconWeaponMeleeParams["knifeStab"]
-    >,
-  ): Outcome {
-    return AutoMovieMotionHumanFencing.thrust(context);
+  /** Drive the point forward. */
+  export function knifeStab(props: Omit<Fencing.IAttack, "through" | "tip">): Fencing.IPlay {
+    return {
+      ...Fencing.thrust({ ...props, through: { x: 0, y: 0, z: 1 } }),
+      name: "knifeStab",
+    };
   }
 
-  /**
-   * Drive a knife held point down onto the target from overhead.
-   *
-   * Take the knife by its `reverseGrip` first, so that the point runs below the
-   * fist.
-   *
-   * @param context The occurrence holding the knife, with the `target`.
-   */
-  export function stabOverhand(
-    context: IAutoMovieMotionHumanActionContext<
-      IAutoMovieMotionHumanLexiconWeaponMeleeParams["stabOverhand"]
-    >,
-  ): Outcome {
-    return AutoMovieMotionHumanFencing.cut({
-      ...context,
-      params: { edge: "point", tip: "point", ...context.params, from: "above" },
-    });
+  /** Enter in reverse grip and bring the point down. */
+  export function stabOverhand(props: Omit<ISwing, "handle">): Fencing.IPlay {
+    return {
+      ...Fencing.cut({
+        ...props, from: "above", handle: "reverseGrip", edge: "point", through: { x: 0, y: -1, z: 0 },
+      }),
+      name: "stabOverhand",
+    };
   }
 }

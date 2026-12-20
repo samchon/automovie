@@ -1,4 +1,5 @@
-import type { AutoMovieArchetype } from "../../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelPublication } from "@automovie/interface";
+import { archetypeFamilyCompiler as compiler } from "./archetypeFamilyCompiler";
 import type { IArchetypeFamily } from "./IArchetypeFamily";
 import { explainArchetypeRefusal } from "./explainArchetypeRefusal";
 import { inspectArchetypeModel } from "./inspectArchetypeModel";
@@ -17,10 +18,9 @@ export function inspectArchetypeFamilyDefault(
   family: IArchetypeFamily,
 ): string[] {
   const findings: string[] = [];
-  let first: AutoMovieArchetype | null = null;
+  let first: IAutoMovieModelPublication | null = null;
   for (const seed of SEEDS) {
-    const built: AutoMovieArchetype.IAdmission<AutoMovieArchetype> =
-      family.create(undefined, seed);
+    const built = compiler.model.compile(family.create(undefined, seed));
     if (!built.success) {
       findings.push(
         `seed ${seed} is refused: ${explainArchetypeRefusal(built)}`,
@@ -29,20 +29,19 @@ export function inspectArchetypeFamilyDefault(
     }
     first ??= built.value;
     findings.push(
-      ...inspectArchetypeModel(built.value).map(
+      ...inspectArchetypeModel(compiler, built.value).map(
         (finding: string): string => `seed ${seed}: ${finding}`,
       ),
     );
   }
   if (first === null) return findings;
-  const again: AutoMovieArchetype.IAdmission<AutoMovieArchetype> =
-    family.create(undefined, SEEDS[0]);
+  const again = compiler.model.compile(family.create(undefined, SEEDS[0]));
   if (!again.success)
     return [
       ...findings,
       `seed ${SEEDS[0]} built again is refused: ${explainArchetypeRefusal(again)}`,
     ];
-  return measureArchetypeBody(first) === measureArchetypeBody(again.value)
+  return measureArchetypeBody(compiler, first) === measureArchetypeBody(compiler, again.value)
     ? findings
     : [...findings, "the same seed builds another body"];
 }

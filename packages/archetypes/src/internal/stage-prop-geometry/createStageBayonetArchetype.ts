@@ -1,13 +1,14 @@
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeStageBayonet } from "../../models/weapons/AutoMovieArchetypeStageBayonet";
 import { declareSocketBayonet } from "../firearm-geometry/declareSocketBayonet";
 
-/** Compile an inert socket bayonet bored for the musket's barrel. */
+/** Declare an inert socket bayonet bored for the musket's barrel. */
 export function createStageBayonetArchetype(
-  params: AutoMovieArchetypeStageBayonet.IParams = {},
-): AutoMovieArchetype.IConstruction<
+  params: AutoMovieArchetypeStageBayonet.IParams,
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStageBayonet.Affordance,
   AutoMovieArchetypeStageBayonet.Dimension
 > {
-  return AutoMovieArchetype.compile(declareSocketBayonet(params.id));
+  return declareSocketBayonet(params.location, params.id);
 }

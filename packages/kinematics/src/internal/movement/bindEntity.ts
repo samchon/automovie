@@ -1,0 +1,194 @@
+import {
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryRotationOperations as Rotation,
+  AutoMovieGeometrySpatialPath,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieEntity,
+  IAutoMovieMotionMoved as Moved,
+  IAutoMovieMotionPose as Pose,
+  IAutoMovieRigidTransform as Frame,
+} from "@automovie/interface";
+
+import type { IEntityClock } from "./IEntityClock";
+import { channelValue } from "./channelValue";
+import { leverLaunch } from "./leverLaunch";
+import { prepareFlight } from "./prepareFlight";
+import { prepareEntityRig } from "./prepareEntityRig";
+import { prepareLeggedSkin } from "./prepareLeggedSkin";
+import { prepareStandingBody } from "./prepareStandingBody";
+import { prepareStridePose } from "./prepareStridePose";
+import { prepareWheels } from "./prepareWheels";
+import { routeIndex } from "./routeIndex";
+import { sampleMove } from "./sampleMove";
+import { sampleRoute } from "./sampleRoute";
+import { strideCycle } from "./strideCycle";
+
+const zero = { x: 0, y: 0, z: 0 };
+const origin = { position: zero, rotation: { ...zero, w: 1 } };
+
+export function bindEntity(
+  clock: IEntityClock,
+  model: IAutoMovieEntity | null,
+  entry: Frame = origin,
+  inputs: IEntityClock.IInputs = {},
+): Moved.IBody | null {
+  const { start, end, channels, source, instants } = clock;
+  const course = source.type === "entity" ? source.course : undefined;
+  const entity = model ? structuredClone(model) : undefined;
+  if (source.type === "leggedPose" || source.type === "leggedAct" || source.type === "leggedSpans") {
+    if (!entity || !clock.posture || source.ground.type !== "plane" || !Number.isFinite(source.ground.height))
+      return null;
+    return prepareStandingBody(entity, { ...clock.posture, table: source.table, attention: source.attention,
+      breath: source.breath, twitches: source.twitches }, source.ground.height, clock.route,
+      inputs.dimensions?.withersHeight, inputs.readPerformance);
+  }
+  const driven = new Set(channels.map((row) => row.link));
+  const rig = entity ? prepareEntityRig(entity, driven) : null;
+  if ((entity || channels.length) && !rig) return null;
+  const signs = new Map<string, number>();
+  if (rig && entity) {
+    const joints = new Map(entity.rig.bones.map(({ bone, joint }) => [bone, joint]));
+    for (const { link, axis, roll } of channels) {
+      const joint = joints.get(link);
+      if (roll && (joints.get(roll.along)?.type !== "prismatic" ||
+          (joint?.type !== "continuous" && joint?.type !== "revolute"))) return null;
+      if (!axis) continue;
+      if (joint?.type !== "continuous" || !(V.length(axis) > 0)) return null;
+      const placed = rig.prepared.links!([link])({ root: origin, links: {}, travels: {} })[link]!;
+      const direction = Q.rotateVector(placed.rotation, V.normalize(joint.axis));
+      const unit = V.normalize(axis);
+      // One full turn of binary64 roundoff, as in Geometry's articulated axes.
+      if (!(V.length(V.cross(direction, unit)) <= 2 * Math.PI * Number.EPSILON)) return null;
+      signs.set(link, Math.sign(V.dot(direction, unit)));
+    }
+  }
+  const surface = source.type === "vehicle" ? source.guide.surface : undefined;
+  const wheels = source.type === "vehicle" && rig && clock.route
+    ? prepareWheels(clock.route, rig.prepared, inputs.gear, surface?.type === "plane" ? surface.height : undefined, driven)
+    : null;
+  const stride = source.type === "legged" && clock.stride && rig && inputs.dimensions?.withersHeight !== undefined
+    ? prepareStridePose(source, clock.stride, rig.prepared, inputs.dimensions.withersHeight, inputs.dimensions,
+      inputs.readPerformance)
+    : null;
+  if ((source.type === "vehicle" && !wheels) || (source.type === "legged" && !stride)) return null;
+  const offset: number = inputs.offset ?? 0;
+  const path = course?.type === "path" ? inputs.track ?? AutoMovieGeometrySpatialPath.prepare(course.path) : null;
+  if (course?.type === "path") {
+    if (!path || !(offset >= 0 && offset < path.length) || (course.span !== undefined && !(course.span > 0 &&
+      (course.path.closed ? course.span < path.length : course.span <= path.length)))) return null;
+    const positions = "from" in course.run ? [course.run.from, course.run.to] : course.run.map((mark) => mark.distance);
+    if (positions.some((x) => x < (course.path.closed ? 0 : offset + (course.span ?? 0)) || x > path.length)) return null;
+  }
+  function limit(time: number): number {
+    return Math.max(start, Math.min(end, time));
+  }
+  function distance(t: number): number {
+    if (clock.path) return sampleMove(clock.path, t).value;
+    if (course?.type !== "path" || "from" in course.run) return 0;
+    const marks = course.run;
+    const i: number = routeIndex(marks, t, (mark) => mark.time);
+    const a = marks[i]!;
+    const b = marks[i + 1];
+    if (!b || t <= a.time) return a.distance;
+    const u = (t - a.time) / (b.time - a.time);
+    return (1 - u) * a.distance + u * b.distance;
+  }
+  function root(time: number): Frame {
+    const t = limit(time);
+    if (clock.flight) return prepareFlight.frame(clock.flight.phases, t).transform;
+    if (stride) return stride.root(t);
+    if (wheels) return wheels.root(t);
+    if (inputs.trajectory) {
+      const { translation, rotation } = inputs.trajectory.at(t).placement;
+      return { position: { ...translation }, rotation: { ...rotation } };
+    }
+    if (clock.route) return sampleRoute(clock.route, t).frame;
+    if (course?.type === "translation") return {
+      position: V.addScaled(course.frame.position, course.velocity, t), rotation: { ...course.frame.rotation },
+    };
+    if (course?.type === "path" && path) {
+      const station: number = distance(t) - offset;
+      const d: number = station < 0 ? station + path.length : station;
+      const frame = path.at(d);
+      if (course.span) {
+        const behind = d - course.span;
+        const tail = path.at(behind < 0 ? behind + path.length : behind);
+        const chord = V.subtract(frame.position, tail.position);
+        const up = { ...zero, y: 1 };
+        const normal = Q.rotateVector(frame.rotation, up);
+        if (!(V.length(V.cross(chord, normal)) > 0)) throw new RangeError("The car span has no heading.");
+        frame.rotation = Rotation.aimPlane({ ...zero, z: 1 }, up, V.normalize(chord), normal, 0);
+      }
+      return course.mount ? Rigid.prepareCompose(frame)(course.mount) : frame;
+    }
+    return structuredClone(course?.type === "placement" ? course.placement : entry);
+  }
+  function values(t: number): Record<string, number> {
+    const travels: Record<string, number> = Object.create(null);
+    for (const row of channels) {
+      const { link, roll } = row;
+      travels[link] = roll ? (t <= roll.start ? 0 : (travels[roll.along]! - roll.initial) * roll.scale)
+        : channelValue(row, t) * (signs.get(link) ?? 1);
+      if (!Number.isFinite(travels[link])) throw new RangeError("Unrepresentable joint travel for " + link);
+    }
+    return travels;
+  }
+  // These channels are monotone between consecutive endpoints. Include
+  // every endpoint before allowing a reader to expose a joint coordinate.
+  if (rig || (course?.type === "path" && course.span !== undefined)) {
+    const limits = new Set([start, ...channels.flatMap((channel) =>
+      channel.moves.flatMap((move) => [move.start, move.end]))]);
+    if (course?.type === "path" && !("from" in course.run))
+      for (const mark of course.run) limits.add(mark.time);
+    if (Number.isFinite(end)) limits.add(end);
+    for (const { roll } of channels) if (roll) limits.add(roll.start);
+    if (wheels) for (const leg of clock.route!.legs) limits.add(leg.start);
+    if (stride) for (const peak of stride.peaks) limits.add(peak);
+    if (stride) for (const foot of clock.stride!.strides[0]!.footfalls) {
+      const period: number = clock.stride!.period;
+      limits.add(start + period * foot.touchdown);
+      limits.add(start + period * (foot.touchdown + foot.duty));
+      limits.add(start + period * (foot.touchdown + (1 + foot.duty) / 2));
+    }
+    try {
+      for (const t of limits) {
+        const sample = pose(t);
+        if (rig && !rig.admits(sample)) return null;
+      }
+    } catch (error) {
+      if (stride) throw error;
+      if (error instanceof RangeError) return null;
+      throw error;
+    }
+  }
+  function pose(time: number): Pose {
+    const t: number = limit(time);
+    if (stride) return stride.pose(t);
+    const travels = values(t);
+    if (wheels) return wheels.pose(t, travels);
+    return { root: root(time), links: {}, travels: { ...travels } };
+  }
+  const lever = channels.find((row) => row.moves.some((move) => move.shape.type === "lever"));
+  const throwMove = lever?.moves.find((move) => move.shape.type === "lever");
+  const launch = lever && throwMove?.shape.type === "lever" ? {
+    [leverLaunch]: { link: lever.link, time: throwMove.end,
+      radians: throwMove.shape.at(throwMove.end - throwMove.start).rate * Q.DEG2RAD },
+  } : {};
+  return {
+    ...launch, start, end, pose, root, entity: entity ? structuredClone(entity) : undefined,
+    skin: source.type === "legged" ? prepareLeggedSkin(source, start, end, root, inputs.readPerformance, clock.stride) : undefined,
+    cycles: wheels?.cycles ?? (clock.stride ? [strideCycle(clock.stride)] : []),
+    instants: instants.map((row) => ({ ...row })),
+    frame: (type, id, time) => rig ? rig.frame(pose(time), type, id) : null,
+    rate(time) {
+      if (course?.type === "path" || clock.route || inputs.trajectory) return null;
+      if (clock.flight && time >= start && time <= end && time >= clock.flight.start && time <= clock.flight.end)
+        return prepareFlight.frame(clock.flight.phases, time);
+      const velocity = course?.type === "translation" && time >= start && time <= end ? course.velocity : zero;
+      return { transform: root(time), velocity: { ...velocity }, angularVelocity: { ...zero }, acceleration: { ...zero } };
+    },
+  };
+}

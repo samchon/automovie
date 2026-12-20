@@ -1,8 +1,8 @@
 import type {
-  IAutoMoviePhysicalCoupledTargetError,
+  IAutoMovieCompilerLocated,
+  IAutoMovieCompilerMotion,
   IAutoMoviePhysicalPlaybackError,
   IAutoMoviePhysicalSimulation,
-  IAutoMoviePhysicalSimulationError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -14,9 +14,7 @@ export async function runPhysicsCommand(
 ): Promise<
   IAutoMovieResult<
     string,
-    | IAutoMoviePhysicalCoupledTargetError
-    | IAutoMoviePhysicalPlaybackError
-    | IAutoMoviePhysicalSimulationError,
+    IAutoMovieCompilerMotion.IFinding | IAutoMovieCompilerLocated<IAutoMoviePhysicalPlaybackError>,
     IAutoMoviePhysicalSimulation.IPrefix | null
   >
 > {

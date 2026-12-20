@@ -1,3 +1,5 @@
+import { CARE_INPUTS } from "./internal/CARE_INPUTS";
+import { TABLETOP_INPUTS } from "./internal/TABLETOP_INPUTS";
 import { AutoMovieArchetypeCargoPod } from "../../models/props/container/AutoMovieArchetypeCargoPod";
 import { AutoMovieArchetypeCarryBasket } from "../../models/props/container/AutoMovieArchetypeCarryBasket";
 import { AutoMovieArchetypePlankCoffer } from "../../models/props/container/AutoMovieArchetypePlankCoffer";
@@ -70,7 +72,15 @@ function tabAt(side: -1 | 1): IArchetypePromise {
 /** The facts that make each carried container right. */
 export const carrierCases: Readonly<Record<string, IArchetypeCase>> = {
   "carrier-serving-tray": {
-    create: () => AutoMovieArchetypeServingTray.create(),
+    create: () =>
+      AutoMovieArchetypeServingTray.create(
+        {
+          location: { file: "src/executable/cases/carrierCases.ts", line: 77, column: 7 },
+          model: "smorling",
+          ...TABLETOP_INPUTS.tray,
+        },
+        1,
+      ),
     promises: [
       RESTING,
       spans("x", "width"),
@@ -79,7 +89,15 @@ export const carrierCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "carrier-basket-under-bar": {
-    create: () => AutoMovieArchetypeCarryBasket.create(),
+    create: () =>
+      AutoMovieArchetypeCarryBasket.create(
+        {
+          location: { file: "src/executable/cases/carrierCases.ts", line: 96, column: 7 },
+          model: "risatorp25",
+          ...TABLETOP_INPUTS.basket,
+        },
+        1,
+      ),
     promises: [
       RESTING,
       spans("x", "width"),
@@ -115,7 +133,18 @@ export const carrierCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "carrier-cargo-pod": {
-    create: () => AutoMovieArchetypeCargoPod.create(),
+    create: () =>
+      AutoMovieArchetypeCargoPod.create({
+        location: {
+          file: "src/executable/cases/carrierCases.ts",
+          line: 136,
+          column: 7,
+        },
+        width: 0.5,
+        height: 0.4,
+        depth: 0.3,
+        mass: 1,
+      }),
     promises: [
       RESTING,
       spans("x", "width"),
@@ -125,7 +154,18 @@ export const carrierCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "carrier-plank-coffer": {
-    create: () => AutoMovieArchetypePlankCoffer.create(),
+    create: () =>
+      AutoMovieArchetypePlankCoffer.create({
+        location: {
+          file: "src/executable/cases/carrierCases.ts",
+          line: 146,
+          column: 7,
+        },
+        width: 0.5,
+        height: 0.4,
+        depth: 0.3,
+        mass: 1,
+      }),
     promises: [
       RESTING,
       spans("x", "width"),
@@ -135,7 +175,19 @@ export const carrierCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "carrier-coil-basket": {
-    create: () => AutoMovieArchetypeScenicBasket.create({ kind: "coilBasket" }),
+    create: () =>
+      AutoMovieArchetypeScenicBasket.create({
+        location: {
+          file: "src/executable/cases/carrierCases.ts",
+          line: 156,
+          column: 7,
+        },
+        kind: "coilBasket",
+        width: 0.5,
+        height: 0.4,
+        depth: 0.3,
+        mass: 1,
+      }),
     promises: [
       RESTING,
       spans("x", "width"),
@@ -145,26 +197,46 @@ export const carrierCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "carrier-fish-basket": {
-    create: () => AutoMovieArchetypeScenicBasket.create({ kind: "woodenFishBasket" }),
+    create: () =>
+      AutoMovieArchetypeScenicBasket.create({
+        location: {
+          file: "src/executable/cases/carrierCases.ts",
+          line: 166,
+          column: 7,
+        },
+        kind: "woodenFishBasket",
+        width: 0.5,
+        height: 0.4,
+        depth: 0.3,
+        mass: 1,
+      }),
     promises: [RESTING, spans("x", "width"), spans("y", "height")],
   },
   "carrier-zipper-pouch-shut": {
-    create: () => ({
-      success: true,
-      value: AutoMovieArchetypeZipperPouch.create(),
-    }),
+    create: () =>
+      AutoMovieArchetypeZipperPouch.create({
+        location: {
+          file: "src/executable/cases/carrierCases.ts",
+          line: 171,
+          column: 7,
+        },
+      }),
     promises: [RESTING, tabAt(-1)],
   },
   "carrier-zipper-pouch-open": {
-    create: () => ({
-      success: true,
-      value: AutoMovieArchetypeZipperPouch.create(),
-    }),
+    create: () =>
+      AutoMovieArchetypeZipperPouch.create({
+        location: {
+          file: "src/executable/cases/carrierCases.ts",
+          line: 183,
+          column: 7,
+        },
+      }),
     state: { zipper: 0.18 },
     promises: [tabAt(1)],
   },
   "carrier-squeeze-tube": {
-    create: () => AutoMovieArchetypeSqueezeTube.create(),
+    create: () => AutoMovieArchetypeSqueezeTube.create({ location: { file: "src/executable/cases/carrierCases.ts", line: 168, column: 19 }, ...CARE_INPUTS.tube }, 1),
     promises: [
       RESTING,
       spans("x", "width"),

@@ -1,4 +1,4 @@
-import type { AutoMovieCoreMeshExtract } from "@automovie/core";
+import type { AutoMovieGeometryMeshExtract } from "@automovie/geometry";
 import type {
   AutoMovieHumanSex,
   AutoMovieVector2Tuple,
@@ -71,7 +71,7 @@ export namespace AutoMovieRecoveryHumanPhoto {
    */
   export function compareSurface(
     views: readonly IPhotoMarks[],
-    mesh: AutoMovieCoreMeshExtract.IUpright | Pick<IAutoMovieConstructionRealization.IMesh, "positions" | "indices"> &
+    mesh: AutoMovieGeometryMeshExtract.IUpright | Pick<IAutoMovieConstructionRealization.IMesh, "positions" | "indices"> &
       Partial<Pick<IAutoMovieConstructionRealization.IMesh, "coordinates" | "owners">>,
     observedStature?: number,
   ): IAutoMovieResult<IPhotoComparison[], IAutoMovieRecoveryError.IAdmission, null> {

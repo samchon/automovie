@@ -10,4 +10,5 @@ export const STATIONERY_DRAW_UNITS: Readonly<
   length: "m",
   thickness: "m",
   mass: "kg",
+  leaf: "m",
 };

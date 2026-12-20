@@ -1,37 +1,31 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCricketBat } from "../../models/sport/equipment/AutoMovieArchetypeCricketBat";
 import type { AutoMovieArchetypeStick } from "../../models/sport/equipment/AutoMovieArchetypeStick";
-import { CRICKET_BAT_HANDLE } from "./CRICKET_BAT_HANDLE";
 
 /** A flat blade standing on its toe with a round handle on its shoulder. */
 export function declareCricketBat(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeStick.Dimension>,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeStick.Dimension>,
+  params: AutoMovieArchetypeCricketBat.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeCricketBat.Affordance,
   AutoMovieArchetypeStick.Dimension
 > {
-  const { length, head, width, depth, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeCricketBat.Dimension, number>
-  >;
-  const handle: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1, powers: { length: 1 } },
-        { factor: -1, powers: { head: 1 } },
-      ],
-    },
-    { length, head },
-  );
+  const length = { dimension: "length" } as const;
+  const head = { dimension: "head" } as const;
+  const width = { dimension: "width" } as const;
+  const depth = { dimension: "depth" } as const;
+  const mass = { dimension: "mass" } as const;
+  const handle = ({ operator: "+", left: length, right: { operator: "*", left: head, right: -1 } } as const);
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "cricketBat",
     name: "cricket bat",
-    dimensions,
+    draw,
     parts: [
       {
         id: "blade",
@@ -43,7 +37,7 @@ export function declareCricketBat(
         color: "#1d1d1d",
         shape: {
           type: "strut",
-          radius: CRICKET_BAT_HANDLE / 2,
+          radius: params.handleDiameter / 2,
           from: { part: "blade", align: { y: "max" } },
           to: { part: null, offset: { y: length } },
         },

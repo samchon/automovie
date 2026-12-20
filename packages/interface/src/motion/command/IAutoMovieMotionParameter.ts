@@ -1,11 +1,19 @@
-import type { IAutoMovieMotionBinding } from "./IAutoMovieMotionBinding";
-import type { IAutoMovieMotionReceive } from "./IAutoMovieMotionReceive";
+import type { IAutoMovieMotionPortParameter } from "./IAutoMovieMotionPortParameter";
+import type { IAutoMovieMotionScalarParameter } from "./IAutoMovieMotionScalarParameter";
+import type { IAutoMovieMotionSecondsParameter } from "./IAutoMovieMotionSecondsParameter";
 
-/** One required local binding. The type restricts its consumers. */
-export interface IAutoMovieMotionParameter {
-  /** Movement outcomes require a caller. Only external bindings may appear at a root. */
-  readonly type: IAutoMovieMotionBinding["type"] | IAutoMovieMotionReceive["kind"];
+/** Only an explicit default permits omission at a call. */
+export type IAutoMovieMotionParameter =
+  | IAutoMovieMotionSecondsParameter
+  | IAutoMovieMotionScalarParameter
+  | IAutoMovieMotionPortParameter;
 
-  /** Unique name within this definition. */
-  readonly name: string;
+export namespace IAutoMovieMotionParameter {
+  /** Inclusive authored range. Reject invalid defaults at definition time. */
+  export interface INumeric {
+    readonly name: string;
+    readonly minimum?: number;
+    readonly maximum?: number;
+    readonly default?: number;
+  }
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreGeometry } from "@automovie/core";
+import { AutoMovieGeometryPrimitiveMeshingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
   IAutoMovieTessellation,
@@ -36,7 +36,7 @@ describe("buildGeometry", (): void => {
 
   test("uploads a primitive's engine tessellation", (): void => {
     const shape = { type: "sphere", radius: 1 } as const;
-    const expected: IAutoMovieTessellation = AutoMovieCoreGeometry.tessellate(shape);
+    const expected: IAutoMovieTessellation = AutoMovieGeometryPrimitiveMeshingOperations.tessellate(shape);
     const geometry: THREE.BufferGeometry = build({ type: "primitive", shape });
     assert.deepEqual(array(geometry.getAttribute("position")), Array.from(Float32Array.from(expected.positions)));
     assert.deepEqual(array(geometry.getAttribute("normal")), Array.from(Float32Array.from(expected.normals)));

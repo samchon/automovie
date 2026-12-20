@@ -1,55 +1,77 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { createLanternArchetype } from "../../../internal/practical-lighting/createLanternArchetype";
-import { type AutoMovieArchetypeLight } from "../household/AutoMovieArchetypeLight";
+import type { AutoMovieArchetypeLight } from "../household/AutoMovieArchetypeLight";
 
 /**
- * Constructs a hurricane lantern with a fixed raised bail and upward burner
+ * Declares a hurricane lantern with a fixed raised bail and upward burner
  * socket.
  */
 export namespace AutoMovieArchetypeLantern {
   /**
-   * Build a hurricane lantern standing at model Y zero with its bail raised.
+   * Declare a hurricane lantern standing at model Y zero with its bail raised.
    *
    * The `grip` and `hook` share the bail wire centre. The upward `light` socket
    * is at the burner below the translucent globe.
    *
-   * @param params Optional scene ID and finite base and globe diameters, globe,
-   *   body and bail heights, or mass. The ID defaults to `light`.
-   * @param seed Numeric seed for omitted values. Omit it for a 0.3048 metre
-   *   body and 0.4064 metre raised-bail height.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Source location, optional scene ID, explicit fount height
+   *   and bail wire diameter, and optional overrides within the Dietz bands.
+   *   The ID defaults to `light`.
+   * @param seed Compiler seed for unresolved measurements.
+   * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeLantern.IParams | undefined = undefined,
+    params: AutoMovieArchetypeLantern.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeLantern.Affordance,
     AutoMovieArchetypeLantern.Dimension
   > {
     return createLanternArchetype(params, seed);
   }
 
-  /**
-   * Base and globe diameters, globe height, body height and raised-bail height
-   * in metres. Mass is in kilograms.
-   */
-  export type Dimension =
-    | "bail"
-    | "base"
-    | "height"
-    | "mass"
-    | "overall"
-    | "shade";
+  /** Dimensions resolved in the shared practical-light draw. */
+  export type Dimension = AutoMovieArchetypeLight.Dimension;
 
   /** An upper bail `grip` and `hook`, plus upward `light` at the globe base. */
   export type Affordance = "grip" | "hook" | "light";
 
   /**
-   * Optional ID, finite base and globe diameters, globe, body and bail heights
-   * in metres, and mass in kilograms.
+   * Source location, optional ID, explicit fount height and bail wire diameter
+   * in metres, and optional Dietz band overrides.
    */
-  export type IParams = Pick<
-    AutoMovieArchetypeLight.IParams,
-    "id" | "height" | "shade" | "overall" | "base" | "bail" | "mass"
-  >;
+  export interface IParams {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Scene object ID, defaulting to `light`. */
+    id?: string;
+
+    /** Globe axial height in metres. */
+    height?: number;
+
+    /** Globe lower diameter in metres. */
+    shade?: number;
+
+    /** Body height to the top of the cap in metres. */
+    overall?: number;
+
+    /** Fount base diameter in metres. */
+    base?: number;
+
+    /** Height to the top of the raised bail wire in metres. */
+    bail?: number;
+
+    /** Total lantern mass in kilograms. */
+    mass?: number;
+
+    /** Burner fount height in metres. */
+    fount: number;
+
+    /** Bail wire diameter in metres. */
+    wire: number;
+  }
 }

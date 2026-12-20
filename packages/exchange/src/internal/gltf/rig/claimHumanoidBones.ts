@@ -1,4 +1,4 @@
-import { AutoMovieCoreHumanoidBoneParents } from "@automovie/core";
+import { AutoMovieHumanoidBoneParents } from "@automovie/human";
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
 import { HUMANOID_NAME_TABLES } from "./HUMANOID_NAME_TABLES";
@@ -99,9 +99,9 @@ function countPlacedBones(
   for (const [node, bone] of reading.entries()) {
     if (bone === undefined || !scored[node]) continue;
     let expected: AutoMovieHumanoidBone | null =
-      AutoMovieCoreHumanoidBoneParents[bone];
+      AutoMovieHumanoidBoneParents[bone];
     while (expected !== null && !present.has(expected))
-      expected = AutoMovieCoreHumanoidBoneParents[expected];
+      expected = AutoMovieHumanoidBoneParents[expected];
     let ancestor: number | undefined = parents[node];
     while (ancestor !== undefined && reading[ancestor] === undefined)
       ancestor = parents[ancestor];

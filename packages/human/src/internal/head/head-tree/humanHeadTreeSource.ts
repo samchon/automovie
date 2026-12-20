@@ -1,4 +1,4 @@
-import { AutoMovieCoreConstructionViews } from "@automovie/core";
+import { AutoMovieGeometryConstructionViews } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionView,
   IAutoMovieHumanHeadTree,
@@ -17,7 +17,7 @@ export function humanHeadTreeSource(
   part: IAutoMovieViewPart,
 ): IAutoMovieHumanHeadTree.ISourceResult {
   const declaration: IAutoMovieConstructionView = humanHeadTreeView(part);
-  const evaluated = AutoMovieCoreConstructionViews.part(declaration);
+  const evaluated = AutoMovieGeometryConstructionViews.part(declaration);
   if (!evaluated.success)
     throw new Error(`Head source ${part.name}: ${humanResultReason(evaluated)}`);
   return { part: evaluated.value, view: declaration };

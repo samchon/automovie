@@ -1,1 +1,0 @@
-export const PHYSICAL_STANCE_PRESSURE_BIPED_YAW_WEIGHT: number = 0.1;

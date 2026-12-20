@@ -1,4 +1,8 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { RAIL_CARRIAGE_REFERENCE } from "../../../internal/road-vehicle-geometry/RAIL_CARRIAGE_REFERENCE";
 import type { RailCarriageDoorId } from "../../../internal/road-vehicle-geometry/RailCarriageDoorId";
 import { createPlatformRailCarriageArchetype } from "../../../internal/road-vehicle-geometry/createPlatformRailCarriageArchetype";
@@ -41,8 +45,11 @@ export namespace AutoMovieArchetypeRailCarriage {
   /** The height of the seat pad's top above the finished cabin floor, in metres. */
   export type Dimension = "seatHeight";
 
-  /** Optional seat height in metres for staging seated contact. */
+  /** Source location, optional scene id and optional seat height in metres. */
   export interface IParams {
+    /** Where the production declares this model. */
+    location: IAutoMovieCompilerLocation;
+
     /** Scene model id, defaulting to railCarriage. */
     id?: string;
 
@@ -55,6 +62,9 @@ export namespace AutoMovieArchetypeRailCarriage {
 
   /** Parameters for the stationary boarding platform. */
   export interface IPlatformParams {
+    /** Where the production declares this model. */
+    location: IAutoMovieCompilerLocation;
+
     /** Unique scene id; defaults to `railPlatform`. */
     id?: string;
   }
@@ -74,17 +84,16 @@ export namespace AutoMovieArchetypeRailCarriage {
    * with `AutoMovieArchetypeRailCarriage.createPlatform` and move only the
    * carriage on a ride.
    *
-   * @param params Model id and floor-relative seat height. An authored
-   *   `seatHeight` wins over the seed.
+   * @param params Source location, model id and floor-relative seat height. An
+   *   authored `seatHeight` wins over the seed.
    * @param seed Numeric seed that draws an omitted seat height inside the band.
    *   Omit it for the 0.45 m default height.
-   * @returns The admitted model or independent authored input findings.
-
+   * @returns The rail carriage model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeRailCarriage.IParams | undefined = undefined,
+    params: AutoMovieArchetypeRailCarriage.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeRailCarriage.Affordance,
     AutoMovieArchetypeRailCarriage.Dimension
   > {
@@ -106,13 +115,13 @@ export namespace AutoMovieArchetypeRailCarriage {
    * The 75 mm gap is inside the three-inch level-boarding bound in §1192.53(d)
    * (https://www.access-board.gov/ada/vehicles/subpart-c/).
    *
-   * @param params The scene id.
-   * @returns The stationary platform, including the support top and its track
-   *   edge.
+   * @param params Source location and optional scene id.
+   * @returns The stationary platform model declaration, including the support
+   *   top and its track edge.
    */
   export function createPlatform(
-    params: IPlatformParams | undefined = undefined,
-  ): AutoMovieArchetype<"platform" | "platformEdge", never> {
+    params: IPlatformParams,
+  ): IAutoMovieModelDeclaration<"platform" | "platformEdge", never> {
     return createPlatformRailCarriageArchetype(params);
   }
 

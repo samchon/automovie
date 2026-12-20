@@ -1,40 +1,76 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBindPartner,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetOffset,
+  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanCoatPartner,
+  IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanDress,
   IAutoMovieMotionHumanDressPartner,
   IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPlaceOverHead,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPresentHand,
   IAutoMovieMotionHumanSlipRing,
   IAutoMovieMotionHumanTipHat,
   IAutoMovieMotionHumanWardrobeJacket,
   IAutoMovieMotionHumanWardrobeSide,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { bindPartner as prepareBindPartner } from "../../../internal/apparel/bindPartner";
-import { coatPartner as prepareCoatPartner } from "../../../internal/apparel/coatPartner";
-import { dressPartner as prepareDressPartner } from "../../../internal/apparel/dressPartner";
-import { presentHand as preparePresentHand } from "../../../internal/apparel/presentHand";
-import { slipRing as prepareSlipRing } from "../../../internal/apparel/slipRing";
-import { tipHat as prepareTipHat } from "../../../internal/apparel/tipHat";
-import { declareJacketSeat } from "../../../internal/wardrobe/declareJacketSeat";
-import { wardrobeDressHelmet } from "../../../internal/wardrobe/wardrobeDressHelmet";
-import { wardrobeHeadwear } from "../../../internal/wardrobe/wardrobeHeadwear";
-import { wardrobeJacketOn } from "../../../internal/wardrobe/wardrobeJacketOn";
-import { wardrobePlaceOverHead } from "../../../internal/wardrobe/wardrobePlaceOverHead";
-import { wardrobeThread } from "../../../internal/wardrobe/wardrobeThread";
-import { wardrobeZip } from "../../../internal/wardrobe/wardrobeZip";
+import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
+
 
 /** Put on headwear, pass a sleeve or shoe, and work a staged zip. */
 export namespace AutoMovieMotionHumanWardrobe {
-  /** An open-front jacket already held by the performer. */
-  export type IJacketOn = Omit<IAutoMovieMotionHumanWardrobeJacket, "kind">;
+  export type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
+
+  function play(
+    name: string,
+    timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
+    decisive: string,
+    work: readonly IAutoMovieMotionHumanOperand[],
+    require: IAutoMovieMotionHumanBase.IEntryRequirement,
+    family?: "dress" | "wardrobe",
+  ): IPlay {
+    const release = [{ window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0 }] as const;
+    return {
+      name,
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "entered", props: { require } },
+        parts: [{ type: "inputs", name: "work", over: ["base"] }],
+        policy: {
+          decisive,
+          ...(family === undefined ? {} : { family }),
+          interrupts: family === "dress" ? { stand: release, walk: release } : { any: release },
+        },
+      },
+      binding: { timing, groups: { work } },
+    };
+  }
+
+  /** The authored placement and the placing hand's withdrawal. */
+  export interface IPlacement {
+    /** Final approach distance in metres. */
+    setback: number;
+    /** Straight withdrawal distance in metres. */
+    retreat: number;
+  }
+
+  /** A held jacket and its measured collar frame on the wearer. */
+  export interface IJacket extends Omit<IAutoMovieMotionHumanWardrobeJacket, "kind">, IPlacement {
+    /** The jacket's wear socket at seating. */
+    seat: IAutoMovieMotionFrameTargetOffset;
+  }
+
+  /** Times in seconds to seat the jacket and return the hand. */
+  export interface IJacketOn extends IJacket {
+    approach: number;
+    recover: number;
+  }
 
   /**
    * A held jacket laid on the performer's collar, on the author's own clock.
@@ -42,7 +78,7 @@ export namespace AutoMovieMotionHumanWardrobe {
    * @template Instant The instants the phases name.
    */
   export interface IJacketSeat<Instant extends string = string>
-    extends IJacketOn {
+    extends IJacket {
     /** The instant the hand starts toward the collar. */
     start: Instant;
 
@@ -66,178 +102,231 @@ export namespace AutoMovieMotionHumanWardrobe {
   export function prepareJacketSeat<Instant extends string>(
     props: IJacketSeat<Instant>,
   ): IAutoMovieMotionHumanOperand<Instant> {
-    return declareJacketSeat(props);
+    const { prop, hand, seat, setback, retreat, start, worn, end } = props;
+    function place(side: AutoMovieHumanSide): IAutoMovieMotionHumanOperand<Instant> {
+      return AutoMovieMotionHumanCustody.place<Instant>({
+        prop, side, via: "wear", target: { type: "wear", on: { type: "link", link: "chest" }, seat },
+        setback, retreat, start, time: worn, end,
+      });
+    }
+    return hand === undefined
+      ? { type: "sided", by: { type: "holder", prop }, left: place("left"), right: place("right") }
+      : place(hand);
   }
 
-  /**
-   * Seat a held open-front jacket on the wearer's shoulders.
-   *
-   * The jacket becomes worn and the carrying hand releases at `jacketWorn`.
-   * At `relax`, either free hand may begin its own {@link thread} passage.
-   *
-   * @param context The staged jacket, entered grip and wearer.
-   * @returns The prepared placement and recovery, or the findings.
-   * @mechanics delegated
-   */
-  export function jacketOn(
-    context: IAutoMovieMotionHumanActionContext<IJacketOn>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return wardrobeJacketOn(context);
+  /** Seat the jacket at the collar before either sleeve passage. */
+  export function jacketOn(p: IJacketOn): IPlay {
+    return play("jacketOn", {
+      phases: [
+        { name: "approach", length: p.approach, fixed: true, event: false },
+        { name: "jacketWorn", length: p.recover, fixed: true },
+      ],
+      names: { end: "relax" },
+    }, "jacketWorn", [
+      prepareJacketSeat<string>({ ...p, start: "start", worn: "jacketWorn", end: "relax" }),
+    ], { held: [{ prop: p.prop, ...(p.hand === undefined ? {} : { side: p.hand }) }] });
   }
 
-  /**
-   * Put a held restraint on another performer's region and tie it.
-   *
-   * The partner wears the restraint from `stroke`. From then on the tied parts
-   * stay within the link's slack until a later grip takes the restraint off.
-   *
-   * @param context The performer, restraint and partner's named regions.
-   * @returns The prepared restraint and its tie, or the findings.
-   */
-  export function bindPartner(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBindPartner>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareBindPartner(context);
+  /** Duration in seconds of the approach and the return. */
+  export interface IVisit {
+    approach: number;
+    recover: number;
   }
 
-  /**
-   * Hold a jacket open at another performer's collar, then let them wear it.
-   *
-   * `collarReady` opens the hold for the sleeves. The partner's chest wears
-   * the jacket from `jacketWorn`, and `relax` opens the cut.
-   *
-   * @param context The jacket, dressing hand, partner and hold.
-   * @returns The prepared placement and transfer of custody, or the findings.
-   */
-  export function coatPartner(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCoatPartner>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareCoatPartner(context);
+  /** A placement on another wearer, with the hold in seconds. */
+  export interface IPartner extends Omit<IAutoMovieMotionHumanDressPartner, "hold">, IVisit, IPlacement {
+    hold: number;
   }
 
-  /**
-   * Place a held accessory onto the recipient's named region.
-   *
-   * The recipient wears it from `stroke`, where the grip ends.
-   *
-   * @param context The dresser, held accessory and recipient's placement.
-   * @returns The prepared placement, or the findings.
-   */
-  export function dressPartner(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDressPartner>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareDressPartner(context);
+  function held(
+    prop: string,
+    side: AutoMovieHumanSide | undefined,
+    declare: (hand: AutoMovieHumanSide) => IAutoMovieMotionHumanOperand,
+  ): IAutoMovieMotionHumanOperand {
+    return side === undefined
+      ? { type: "sided", by: { type: "holder", prop }, left: declare("left"), right: declare("right") }
+      : declare(side);
   }
 
-  /**
-   * Present a hand palm down, hold it available to a partner and return it.
-   *
-   * @param context The performer, hand and hold.
-   * @returns The prepared presentation and return, or the findings.
-   */
+  function partnerPlacement(p: IPartner, bond?: IAutoMovieMotionHumanCustody.IBond): IPlay {
+    const { prop, partner, region, point, setback, retreat } = p;
+    return play(bond === undefined ? "dressPartner" : "bindPartner", {
+      phases: [
+        { name: "approach", length: p.approach, fixed: true, event: false },
+        { name: "placed", length: p.hold, fixed: true },
+        { name: "stroke", length: p.recover, fixed: true },
+      ],
+      names: { end: "relax" },
+    }, "stroke", [
+      held(prop, p.side, (side) => AutoMovieMotionHumanCustody.place<string>({
+        prop, side, setback, retreat, start: "start", time: "placed", holdEnd: "stroke", end: "relax",
+        target: { type: "wear", on: { type: "site", entity: partner, site: region } },
+        ...(point === undefined ? {} : { via: point }),
+        ...(bond === undefined ? {} : { bond }),
+      })),
+    ], { held: [{ prop }], partner: [{ partner }] });
+  }
+
+  /** Bind the worn restraint to the second frame with the authored slack in metres. */
+  export function bindPartner(p: IPartner & { bond: IAutoMovieMotionHumanCustody.IBond }): IPlay {
+    return partnerPlacement(p, p.bond);
+  }
+
+  /** Hold the jacket on the partner's collar until they take its weight. */
+  export function coatPartner(p: IAutoMovieMotionHumanCoatPartner & IJacketOn): IPlay {
+    const { prop, partner, seat, setback, retreat } = p;
+    return play("coatPartner", {
+      phases: [
+        { name: "approach", length: p.approach, fixed: true, event: false },
+        { name: "collarReady", length: p.hold, fixed: true },
+        { name: "jacketWorn", length: p.recover, fixed: true },
+      ],
+      names: { end: "relax" },
+    }, "jacketWorn", [
+      held(prop, p.hand, (side) => AutoMovieMotionHumanCustody.place<string>({
+        prop, side, via: "wear", setback, retreat,
+        target: { type: "wear", on: { type: "link", entity: partner, link: "chest" }, seat },
+        start: "start", time: "collarReady", holdEnd: "jacketWorn", end: "relax",
+      })),
+    ], { held: [{ prop }], partner: [{ partner }] });
+  }
+
+  /** Release a held accessory onto the named region of another performer. */
+  export function dressPartner(p: IPartner): IPlay {
+    return partnerPlacement(p);
+  }
+
+  /** Hold the palm in its authored face-down frame and return to entry. */
   export function presentHand(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPresentHand>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return preparePresentHand(context);
+    p: IAutoMovieMotionHumanPresentHand & IVisit & { target: IAutoMovieMotionFrameTarget },
+  ): IPlay {
+    function present(side: AutoMovieHumanSide): IAutoMovieMotionHumanOperand {
+      return AutoMovieMotionHumanReach.arm<string>({
+        side, back: "end",
+        stages: [{
+          type: "goal", start: "ready", end: "relax",
+          goal: { effector: { type: "hand", side, surface: "palm" }, target: p.target, align: "frame" },
+        }],
+      });
+    }
+    return play("presentHand", {
+      phases: [
+        { name: "approach", length: p.approach, fixed: true, event: false },
+        { name: "ready", length: p.hold, fixed: true },
+        { name: "relax", length: p.recover, fixed: true },
+      ],
+    }, "ready", [p.side === undefined ? {
+      type: "sided", by: { type: "dominant", limb: "hand", other: true },
+      left: present("left"), right: present("right"),
+    } : present(p.side)], p.side === undefined ? {} : { free: [p.side] });
   }
 
-  /**
-   * Slide a held ring onto the finger of a partner's presented hand.
-   *
-   * The other hand steadies the partner's forearm from before the ring hand
-   * arrives until after it leaves. The ring lines up beyond the fingertip at
-   * `ready` and is worn from `strokeEnd`.
-   *
-   * @param context The dresser, held ring and partner's hand.
-   * @returns The prepared approach and wear, or the findings.
-   */
-  export function slipRing(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSlipRing>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareSlipRing(context);
+  /** Align the ring just beyond the fingertip and support the forearm from below. */
+  export interface IRing extends Required<IAutoMovieMotionHumanSlipRing>, IVisit, IPlacement {
+    /** The wear socket's frame before sliding onto the finger. */
+    ready: IAutoMovieMotionFrameTarget;
+    /** Shares along the proximal phalanx and the supported forearm. */
+    share: number;
+    supportShare: number;
+    /** Seconds to align, slide on and withdraw the ring hand. */
+    align: number;
+    stroke: number;
+    withdraw: number;
   }
 
-  /**
-   * Briefly lift a worn hat by the brim and reseat it where it sat.
-   *
-   * @param context The wearer, worn hat and acting hand.
-   * @returns The prepared grip, lift and reseating, or the findings.
-   */
-  export function tipHat(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTipHat>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareTipHat(context);
+  /** The free hand steadies the presented arm beyond the ring transfer. */
+  export function slipRing(p: IRing): IPlay {
+    const { partner: entity, prop, side, hand, share, setback, retreat } = p;
+    const other = side === "left" ? "right" : "left";
+    const digit = { index: "Index", middle: "Middle", ring: "Ring", little: "Little" }[p.finger];
+    const on = { type: "segment", entity, share, link: `${hand}${digit}Proximal` } as const;
+    return play("slipRing", {
+      phases: [
+        { name: "approach", length: p.approach, fixed: true, event: false },
+        { name: "supported", length: p.align, fixed: true },
+        { name: "ready", length: p.stroke, fixed: true },
+        { name: "strokeEnd", length: p.withdraw, fixed: true },
+        { name: "relax", length: p.recover, fixed: true },
+      ],
+    }, "strokeEnd", [
+      AutoMovieMotionHumanReach.arm<string>({
+        side: other, back: "end",
+        stages: [{
+          type: "goal", start: "supported", end: "relax",
+          goal: {
+            effector: { type: "hand", side: other, surface: "palm" }, align: "contact",
+            target: { type: "segment", entity, link: `${hand}LowerArm`, share: p.supportShare, face: "down" },
+          },
+        }],
+      }),
+      AutoMovieMotionHumanCustody.place<string>({
+        prop, side, via: "wear", setback, retreat, start: "supported", time: "strokeEnd", end: "relax",
+        stages: [{
+          type: "goal", start: "ready",
+          goal: { effector: { type: "held", prop, site: "wear" }, target: p.ready, align: "frame" },
+        }],
+        target: { type: "wear", on, seat: {
+          type: "aimed", at: on,
+          toward: { type: "link", entity, link: `${hand}${digit}Distal` },
+          roll: { type: "link", entity, link: `${hand}Hand` },
+        } },
+      }),
+    ], { held: [{ prop, side }], free: [other], partner: [{ partner: entity }] });
   }
 
-  /** The held prop, hand and manner left open by a headwear row. */
-  export type IDressRow = Omit<IAutoMovieMotionHumanDress.IParams, "item">;
-
-  /**
-   * Put a held hat onto the crown.
-   *
-   * @param context The hat, hand and manner.
-   * @returns The hat row of {@link dress}, or the findings.
-   * @mechanics delegated
-   */
-  export function dressHat(
-    context: IAutoMovieMotionHumanActionContext<IDressRow>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return wardrobeHeadwear(context, "hat");
+  /** Lift a worn hat by the brim and return the socket to its original seat. */
+  export function tipHat(p: Required<IAutoMovieMotionHumanTipHat> & IVisit & {
+    brim: string;
+    lifted: IAutoMovieMotionFrameTarget;
+    seat: IAutoMovieMotionFrameTarget;
+    lift: number;
+    lower: number;
+  }): IPlay {
+    const { prop, hand: side } = p;
+    return play("tipHat", {
+      phases: [
+        { name: "approach", length: p.approach, fixed: true, event: false },
+        { name: "strokeStart", length: p.lift, fixed: true },
+        { name: "stroke", length: p.lower, fixed: true },
+        { name: "strokeEnd", length: p.recover, fixed: true },
+      ],
+      names: { end: "relax" },
+    }, "stroke", [
+      AutoMovieMotionHumanGrip.on<string>({
+        target: { type: "site", entity: prop, site: p.brim }, side,
+        time: "strokeStart", release: "strokeEnd", back: "relax",
+        stages: [{
+          type: "goal", start: "stroke",
+          goal: { effector: { type: "held", prop, site: "wear" }, target: p.lifted, align: "frame" },
+        }],
+        place: { via: "wear", target: { type: "wear", on: { type: "site", site: "crown" }, seat: p.seat } },
+      }),
+    ], { free: [side] });
   }
 
-  /**
-   * Put held glasses onto the bridge of the nose.
-   *
-   * @param context The glasses, hand and manner.
-   * @returns The glasses row of {@link dress}, or the findings.
-   * @mechanics delegated
-   */
-  export function dressGlasses(
-    context: IAutoMovieMotionHumanActionContext<IDressRow>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return wardrobeHeadwear(context, "glasses");
+  /** The prop's wear frame before the final approach, with times in seconds. */
+  export interface IDressRow extends Omit<IAutoMovieMotionHumanDress.IParams, "item">, IVisit, IPlacement {
+    ready: IAutoMovieMotionFrameTarget;
+    stroke: number;
+    /** Seconds steadying the seated item before the hands return. */
+    hold: number;
   }
 
-  /** The zip rows and the free hand that works the slider. */
-  export type IZip = Omit<IAutoMovieMotionHumanWardrobeSide, "kind" | "held"> & {
+  /** Seat a held hat at the crown with the opposite palm at the temple. */
+  export function dressHat(p: IDressRow): IPlay {
+    return headwear("dressHat", { ...p, item: "hat" });
+  }
+
+  /** Seat held glasses on the bridge while the other index finger steadies the ear. */
+  export function dressGlasses(p: IDressRow): IPlay {
+    return headwear("dressGlasses", { ...p, item: "glasses" });
+  }
+
+  /** Staged zipper timings in seconds. */
+  export interface IZip extends Omit<IAutoMovieMotionHumanWardrobeSide, "kind" | "held">, IVisit {
     kind: "closeZip" | "openZip";
-  };
+    stroke: number;
+  }
 
   /** A held rigid helmet and its authored phase lengths. */
   export interface IHelmet {
@@ -265,158 +354,146 @@ export namespace AutoMovieMotionHumanWardrobe {
     recover: number;
   }
 
-  /**
-   * Lift a held rigid helmet above the crown and lower it onto the head.
-   *
-   * Enter gripping a side wall. The other hand grasps the opposite wall
-   * by `lifted`, and both steady the shell at `placed`. Custody transfers
-   * to the head at `release`, the decisive cue. The cut opens at `relax`.
-   *
-   * @param context The performer, helmet and authored phase lengths.
-   * @returns The prepared lift, descent and wear, or the findings.
-   * @mechanics delegated
-   */
-  export function dressHelmet(
-    context: IAutoMovieMotionHumanActionContext<IHelmet>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return wardrobeDressHelmet(context);
-  }
-
   /** A held neck loop, its recipient and the authored phase lengths. */
   export type IPlaceOverHead = IAutoMovieMotionHumanPlaceOverHead &
     Pick<IHelmet, "lift" | "lower" | "seat" | "recover">;
 
-  /**
-   * Lift a held neck loop over a stationary recipient's crown.
-   *
-   * Guide it to their nape at `placed`. The recipient wears it from
-   * `release`, the decisive cue. The cut opens at `relax`.
-   *
-   * @param context The dresser, held loop, recipient and authored phases.
-   * @returns The prepared placement and transfer of custody, or the findings.
-   * @mechanics delegated
-   */
-  export function placeOverHead(
-    context: IAutoMovieMotionHumanActionContext<IPlaceOverHead>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return wardrobePlaceOverHead(context);
+  function overHead(p: IHelmet | IPlaceOverHead): IPlay {
+    const times = { lifted: "lifted", placed: "placed", release: "release" };
+    const { prop, lift, lower, seat, recover } = p;
+    const loop = "partner" in p;
+    const grip = loop && p.side !== undefined ? { prop, side: p.side } : { prop };
+    return play(loop ? "placeOverHead" : "dressHelmet", {
+      phases: [
+        { name: "lift", length: lift, fixed: true, event: false },
+        { name: "lifted", length: lower, fixed: true },
+        { name: "placed", length: seat, fixed: true },
+        { name: "release", length: recover, fixed: true },
+      ],
+      names: { end: "relax" },
+    }, "release", [
+      AutoMovieMotionHumanReach.overHead<string>(loop
+        ? { type: "neckLoop", ...grip, partner: p.partner, times }
+        : { prop, wear: "wear", direction: "on", times }),
+    ], { held: [grip] });
   }
 
-  /** One staged opening and its three phase lengths. */
+  /** Raise a held shell above the crown and release both grips after seating. */
+  export function dressHelmet(p: IHelmet): IPlay {
+    return overHead(p);
+  }
+
+  /** Lower a neck loop onto the recipient's nape before releasing it. */
+  export function placeOverHead(p: IPlaceOverHead): IPlay {
+    return overHead(p);
+  }
+
+  /** One staged opening and the three intervals in seconds. */
   export interface IThread {
-    /** The passage and its direction. */
     kind: "sleeveIn" | "sleeveOut" | "footwearOn" | "footwearOff";
-
-    /** The garment's scene subject. */
     prop: string;
-
-    /** The arm in the sleeve or the foot in the shoe. */
     side: AutoMovieHumanSide;
-
-    /** Seconds from entry to the opening; the limb's natural time when absent. */
-    approach?: number;
-
-    /**
-     * Positive seconds from the opening to the clear position; the limb's
-     * natural time when absent.
-     *
-     * @exclusiveMinimum 0
-     */
-    passage?: number;
-
-    /**
-     * Positive seconds after the passage for the hand or foot to return; its
-     * natural time when absent.
-     *
-     * @exclusiveMinimum 0
-     */
-    recover?: number;
+    /** Time to reach the opening. */
+    approach: number;
+    /** Time from opening to clearance. */
+    passage: number;
+    /** Time to return the limb after passage. */
+    recover: number;
   }
 
-  /**
-   * Thread or clear one sleeve, or put on or take off one rigid shoe.
-   *
-   * Stage the sleeve at the collar and name its side. For a shoe, enter
-   * seated with the other foot planted. The opposite hand holds the shoe
-   * for donning and takes it by the heel counter for removal.
-   *
-   * The sleeve emits `sleeveOpening` and `sleeveClear`. Footwear emits
-   * `footwearOpening` and either `footwearWorn` or `footwearClear` at
-   * the transfer of custody. `relax` opens the cut after recovery.
-   *
-   * @param context The staged garment, working side and phase lengths.
-   * @returns The prepared passage, decisive at its completion, or the findings.
-   * @see https://sites.cc.gatech.edu/gvu/people/faculty/greg.turk/paper_pages/2015_animating_human_dressing/index.html
-   * @mechanics delegated
-   */
-  export function thread(
-    context: IAutoMovieMotionHumanActionContext<IThread>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return wardrobeThread(context);
+  /** Pass an arm through a sleeve or a seated foot through a held shoe. */
+  export function thread(p: IThread): IPlay {
+    const { side, prop, kind } = p;
+    const sleeve = kind === "sleeveIn" || kind === "sleeveOut";
+    const on = kind === "sleeveIn" || kind === "footwearOn";
+    const opening = sleeve ? "sleeveOpening" : "footwearOpening";
+    const clear = sleeve ? "sleeveClear" : on ? "footwearWorn" : "footwearClear";
+    const hand = side === "left" ? "right" : "left";
+    return play("thread", {
+      phases: [
+        { name: "approach", length: p.approach, fixed: true, event: false },
+        { name: opening, length: p.passage, fixed: true },
+        { name: clear, length: p.recover, fixed: true },
+      ],
+      names: { end: "relax" },
+    }, clear, [
+      AutoMovieMotionHumanReach.thread<string>({
+        garment: prop, times: { opening, clear }, direction: on ? "on" : "off",
+        limb: sleeve ? `${side}Arm` : `${side}Leg`,
+        opening: sleeve ? `${side}SleeveOpening` : "opening",
+        ...(sleeve ? {} : { held: {
+          hand, site: on ? "hold" : hand === "left" ? "heelLeft" : "heelRight",
+        } }),
+      }),
+    ], sleeve ? { free: [side] } : {
+      base: "seated", planted: [hand],
+      ...(on ? { held: [{ prop, side: hand }] } : { free: [hand] }),
+    });
   }
 
-  /**
-   * Put a held hat on the crown or held glasses on the nose bridge.
-   *
-   * Enter holding the prop by its hold, with its `wear` socket prepared for the
-   * destination. The hand that holds it acts when none is named. The other palm
-   * steadies the hat at the temple, or the other index tip steadies the temple
-   * arm of the glasses at the ear.
-   *
-   * A hat descends along the crown normal with its roll free. Glasses approach
-   * the bridge square to the face. The head wears the prop from the decisive
-   * `stroke`, and the steadying hand stays through `relax`, when standing and
-   * walking cuts open.
-   *
-   * @param context The held prop, item, hand and manner.
-   * @returns The prepared action and its wear, or the findings.
-   * @see https://pmc.ncbi.nlm.nih.gov/articles/PMC6851484/
-   * @mechanics delegated
-   */
-  export function dress(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDress.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return wardrobeHeadwear(context, context.params.item);
+  /** Put on the selected headwear with a supporting contact at the stroke. */
+  export function dress(p: IDressRow & IAutoMovieMotionHumanDress.IParams): IPlay {
+    return headwear("dress", p);
   }
 
-  /**
-   * Move the zip on a staged garment to its open or closed stop.
-   *
-   * Stage the garment with an articulated `zip` slider whose positive
-   * travel moves its visible pull toward the closed stop. Use a free hand.
-   * Closing advances from the displayed entry state to the upper stop and
-   * opening returns to zero. The zip stays there after the action.
-   *
-   * The grip closes at `zipHeld`. The decisive `strokeEnd` ends the pull and
-   * begins the return. `relax` marks the terminal cut.
-   *
-   * @param context The staged garment, side and zip row.
-   * @returns The prepared reach, grip, pull and release, or the findings.
-   * @mechanics delegated
-   */
-  export function wardrobe(
-    context: IAutoMovieMotionHumanActionContext<IZip>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return wardrobeZip(context);
+  function headwear(name: string, p: IDressRow & IAutoMovieMotionHumanDress.IParams): IPlay {
+    const { prop, hand, manner, setback, retreat } = p;
+    const hat = p.item === "hat";
+    const site = hat ? "crown" : "noseBridge";
+    return play(name, {
+      phases: [
+        { name: "approach", length: p.approach, event: false },
+        { name: "ready", length: p.stroke },
+        { name: "stroke", length: p.hold, still: true },
+        { name: "relax", length: p.recover },
+      ],
+      names: { ready: "strokeStart" },
+      ...(manner === undefined ? {} : { manner }),
+    }, "stroke", [
+      held(prop, hand, (side) => AutoMovieMotionHumanCustody.place<string>({
+        prop, side, setback, retreat, via: "wear",
+        target: { type: "wear", on: { type: "site", site } },
+        start: "start", time: "stroke", end: "end",
+        stages: [{
+          type: "goal", start: "ready",
+          goal: { effector: { type: "held", prop, site: "wear" }, target: p.ready, align: "frame" },
+        }],
+      })),
+      held(prop, hand, (lead) => {
+        const side = lead === "left" ? "right" : "left";
+        const region = hat
+          ? side === "left" ? "templeLeft" : "templeRight"
+          : side === "left" ? "earLeft" : "earRight";
+        return AutoMovieMotionHumanReach.arm<string>({
+          side, back: "end",
+          stages: [{
+            type: "goal", start: "stroke", end: "relax", touch: true,
+            goal: {
+              effector: { type: "hand", side, surface: hat ? "palm" : "indexTip" },
+              target: { type: "site", site: region }, align: "contact",
+            },
+          }],
+        });
+      }),
+    ], { held: [{ prop, ...(hand === undefined ? {} : { side: hand }) }] }, "dress");
+  }
+
+  /** Drive the staged garment's zip from its displayed position to the selected stop. */
+  export function wardrobe(p: IZip): IPlay {
+    return play("wardrobe", {
+      phases: [
+        { name: "approach", length: p.approach, fixed: true, event: false },
+        { name: "zipHeld", length: p.stroke, fixed: true },
+        { name: "strokeEnd", length: p.recover, fixed: true },
+      ],
+      names: { zipHeld: "drive", strokeEnd: "driven", end: "relax" },
+    }, "strokeEnd", [
+      AutoMovieMotionHumanGrip.drive<string>({
+        target: { type: "site", entity: p.prop, site: "zip" },
+        effector: { type: "hand", side: p.side, surface: "grip" },
+        mechanism: { type: "slide", along: "x", travel: p.kind === "closeZip" ? "forwardStop" : "rest" },
+        time: "zipHeld", holdEnd: "strokeEnd", release: "strokeEnd", end: "relax",
+      }),
+    ], { free: [p.side] }, "wardrobe");
   }
 }

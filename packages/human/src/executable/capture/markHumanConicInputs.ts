@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreConstruction,
-  AutoMovieCoreViewChain,
-} from "@automovie/core";
+import { AutoMovieGeometryConstruction, AutoMovieGeometryViewChain } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieConstructionCurve,
@@ -44,7 +41,7 @@ export function markHumanConicInputs(
         path = `${part}/section/${index}`;
         const section: IAutoMovieHumanConicSection.IChain =
           resolver.resolve(station);
-        const chain: IAutoMovieViewChain.ISection = AutoMovieCoreViewChain.of(
+        const chain: IAutoMovieViewChain.ISection = AutoMovieGeometryViewChain.of(
           section.input,
         );
         if (chain.fault !== null) throw new Error(chain.fault);
@@ -118,7 +115,7 @@ export function markHumanConicInputs(
           ),
         });
   }
-  const value: IAutoMovieMark[] = AutoMovieCoreConstruction.markConstructionCurves(
+  const value: IAutoMovieMark[] = AutoMovieGeometryConstruction.markConstructionCurves(
     curves,
     input.person,
   );

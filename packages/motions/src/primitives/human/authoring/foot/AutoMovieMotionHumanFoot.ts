@@ -1,14 +1,12 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPartFootBounce,
   IAutoMovieMotionHumanPartFootPlant,
   IAutoMovieMotionHumanPartFootSlide,
 } from "@automovie/interface";
-
-import { HUMAN_FOOT_BEARING } from "../../../../internal/foot-support/HUMAN_FOOT_BEARING";
-import { declareFootPattern } from "../../../../internal/foot/declareFootPattern";
 
 /**
  * Declares what one foot does while the rest of the body acts.
@@ -19,8 +17,11 @@ import { declareFootPattern } from "../../../../internal/foot/declareFootPattern
  * `AutoMovieMotionHumanStep` or `AutoMovieMotionHumanBase.travel`.
  */
 export namespace AutoMovieMotionHumanFoot {
-  /** Maximum clearance above the lowest sole point for bearing, in metres. */
-  export const BEARING: number = HUMAN_FOOT_BEARING;
+  /**
+   * Sole contact tolerance in metres, below half the mean 12.9 mm minimum
+   * toe clearance reported by Winter (1992), Physical Therapy 72(1), 45–53.
+   */
+  export const BEARING: number = 0.006;
 
   /**
    * Plant a foot on a surface over a window.
@@ -183,6 +184,42 @@ export namespace AutoMovieMotionHumanFoot {
   export function pattern<Instant extends string>(
     props: IAutoMovieMotionHumanFoot.IPattern<Instant>,
   ): Pick<IAutoMovieMotionHumanBase.IFootwork<Instant>, "steps" | "lift"> {
-    return declareFootPattern(props);
+    const follow: AutoMovieHumanSide = props.lead === "right" ? "left" : "right";
+    return {
+      steps: props.windows.map(
+        (window, index): IAutoMovieMotionHumanBase.IFootfall<Instant> => {
+          const [leads, lateral, forward, forefoot]: IAutoMovieMotionHumanFoot.IPatternStep =
+            props.pattern[index % props.pattern.length]!;
+          const side: AutoMovieHumanSide = leads ? props.lead : follow;
+          const sole: IAutoMovieMotionFrameTarget = {
+            type: "site",
+            site: side === "left" ? "soleLeft" : "soleRight",
+          };
+          return {
+            ...window,
+            side,
+            point: "sole",
+            kept: true,
+            // Beside the entered sole in the body's heading: a foot site's own
+            // +Z runs across the foot.
+            target: {
+              type: "proportional",
+              of: { type: "root" },
+              axes: "heading",
+              x: {
+                from: sole,
+                shares: {
+                  shoulderHalfWidth: (props.lead === "right" ? 2 : -2) * lateral,
+                },
+              },
+              y: { from: sole },
+              z: { from: sole, shares: { shoulderHalfWidth: 2 * forward } },
+            },
+            forefoot,
+          };
+        },
+      ),
+      lift: { stature: props.clearance },
+    };
   }
 }

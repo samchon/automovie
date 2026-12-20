@@ -1,35 +1,42 @@
 import { AutoMovieArchetypeStageJacket } from "@automovie/archetypes";
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 
-import { requireArchetypeFixture } from "../../../internal/object-affordances/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanWardrobe } from "../../../templates/everyday/dressing/AutoMovieMotionHumanWardrobe";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
+import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+
+interface IStage {
+  mass: number;
+  collar: Omit<AutoMovieMotionHumanWardrobe.IJacketOn, "prop" | "hand">;
+  sleeves: Record<"left" | "right", Pick<AutoMovieMotionHumanWardrobe.IThread, "approach" | "passage" | "recover">>;
+}
 
 /**
  * A jacket laid on the collar is worn, and each arm then passes its sleeve's
  * opening and comes through.
  */
-export function jacketFeatures(): readonly IMotionFeatureCase[] {
-  return [sleevesIn()];
+export function jacketFeatures(stage?: IStage): readonly IMotionFeatureCase[] {
+  return [sleevesIn(stage)];
 }
 
 /** The first half of the gallery's wardrobe change. */
-function sleevesIn(): IMotionFeatureCase {
-  const jacket = requireArchetypeFixture(
-    AutoMovieArchetypeStageJacket.create({
-      id: "jacket",
-      width: 0.39,
-      depth: 0.3,
-      sleeveWidth: 0.19,
-      sleeveLength: 0.04,
-      length: 0.48,
-      zipTravel: 0.15,
-    }),
-  );
+function sleevesIn(stage?: IStage): IMotionFeatureCase {
+  const input = () => need(stage, "Jacket needs measured mass, collar seating frame, withdrawal distances and jacket and sleeve timings.");
+  const jacket = () => AutoMovieArchetypeStageJacket.create({
+    mass: input().mass,
+    location: { file: "packages/motions/src/executable/cases/feature/jacketFeatures.ts", line: 30, column: 5 },
+    id: "jacket",
+    width: 0.39,
+    depth: 0.3,
+    sleeveWidth: 0.19,
+    sleeveLength: 0.04,
+    length: 0.48,
+    zipTravel: 0.15,
+  });
   const at = (action: string, event: string): IMotionFeatureCase.IEvent => ({
     type: "event",
     subject: "a",
@@ -38,39 +45,47 @@ function sleevesIn(): IMotionFeatureCase {
   });
   return {
     name: "handling-jacket-sleeves-in",
+    location: { file: "packages/motions/src/executable/cases/feature/jacketFeatures.ts", line: 47, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
-    props: [
-      AutoMovieMotionHumanObject.prop("jacket", jacket, {
-        at: { x: 0, y: 1.06, z: 0.24 },
-        yaw: 0,
-      }),
-    ],
-    composition: AutoMovieMotionHumanChain.subject("a")
-      .play({
-        name: "stand",
-        template: AutoMovieMotionHumanEveryday.stand,
-        params: { hold: 0.3 },
-      })
-      .play({
-        name: "pickUp",
-        template: AutoMovieMotionHumanHandling.pickUp,
-        params: { prop: "jacket", handle: "hold", hand: "left", lift: 0.02 },
-      })
-      .play({
-        name: "jacketOn",
-        template: AutoMovieMotionHumanWardrobe.jacketOn,
-        params: { prop: "jacket", hand: "left" },
-      })
-      .play({
-        name: "right",
-        template: AutoMovieMotionHumanWardrobe.thread,
-        params: { kind: "sleeveIn", prop: "jacket", side: "right" },
-      })
-      .play({
-        name: "left",
-        template: AutoMovieMotionHumanWardrobe.thread,
-        params: { kind: "sleeveIn", prop: "jacket", side: "left" },
-      }).node,
+    get props() {
+      return [
+        AutoMovieMotionHumanObject.prop({
+          id: "jacket",
+          location: { file: "packages/motions/src/executable/cases/feature/jacketFeatures.ts", line: 53, column: 11 },
+          subject: jacket(),
+          frame: { position: { x: 0, y: 1.06, z: 0.24 }, rotation: AutoMovieGeometryQuaternion.identity() },
+        }),
+      ];
+    },
+    get composition() {
+      const { collar, sleeves } = input();
+      return AutoMovieMotionHumanChain.subject("a")
+        .play({
+          id: "stand",
+          location: { file: "packages/motions/src/executable/cases/feature/jacketFeatures.ts", line: 64, column: 11 },
+          ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
+        })
+        .play({
+          id: "pickUp",
+          location: { file: "packages/motions/src/executable/cases/feature/jacketFeatures.ts", line: 69, column: 11 },
+          ...AutoMovieMotionHumanHandling.pickUp({ prop: "jacket", handle: "hold", hand: "left", lift: 0.02 }),
+        })
+        .play({
+          id: "jacketOn",
+          location: { file: "packages/motions/src/executable/cases/feature/jacketFeatures.ts", line: 74, column: 11 },
+          ...AutoMovieMotionHumanWardrobe.jacketOn({ ...collar, prop: "jacket", hand: "left" }),
+        })
+        .play({
+          id: "right",
+          location: { file: "packages/motions/src/executable/cases/feature/jacketFeatures.ts", line: 79, column: 11 },
+          ...AutoMovieMotionHumanWardrobe.thread({ ...sleeves.right, kind: "sleeveIn", prop: "jacket", side: "right" }),
+        })
+        .play({
+          id: "left",
+          location: { file: "packages/motions/src/executable/cases/feature/jacketFeatures.ts", line: 84, column: 11 },
+          ...AutoMovieMotionHumanWardrobe.thread({ ...sleeves.left, kind: "sleeveIn", prop: "jacket", side: "left" }),
+        });
+    },
     promises: [
       {
         type: "order",
@@ -92,7 +107,7 @@ function sleevesIn(): IMotionFeatureCase {
         from: at(side, "sleeveOpening"),
         to: at(side, "sleeveClear"),
         measure: "distance" as const,
-        minimum: AutoMovieCoreFilmTolerance.SITE,
+        minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       })),
     ],
   };

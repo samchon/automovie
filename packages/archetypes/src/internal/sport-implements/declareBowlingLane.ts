@@ -1,9 +1,8 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";
@@ -17,10 +16,10 @@ import { BOWLING_LANE_PINS } from "./BOWLING_LANE_PINS";
  * first pin 60 ft along +Z.
  */
 export function declareBowlingLane(
-  dimensions: IAutoMovieModelDimensions<"width">,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<"width">,
+  params: AutoMovieArchetypeBowlingLane.IParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeBowlingLane.Affordance, "width"> {
-  const { width } = dimensions.values as Readonly<Record<"width", number>>;
+  const width = { dimension: "width" } as const;
   const inch: number = AutoMovieArchetypeUnits.INCH;
   const spacing: number = 12 * inch;
   const head: number = 60 * spacing;
@@ -30,10 +29,7 @@ export function declareBowlingLane(
   const sunk: number = -0.11;
   const height: number = 0.08;
   /** The lane with its two gutters. */
-  const across: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1, powers: { width: 1 } }, { factor: 2 * gutter }] },
-    { width },
-  );
+  const across = ({ operator: "+", left: width, right: 2 * gutter } as const);
   const gutters = [
     { name: "leftGutter", side: "max" },
     { name: "rightGutter", side: "min" },
@@ -62,7 +58,7 @@ export function declareBowlingLane(
   const footing = (
     foot: { parent: string | null; turn: number },
     offset: { y?: number } = {},
-  ): IAutoMovieModelAnchor =>
+  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelAnchor, "width"> =>
     foot.parent === null
       ? { part: null, offset: { ...offset, z: head } }
       : {
@@ -73,9 +69,11 @@ export function declareBowlingLane(
           reach: { z: spacing },
         };
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "bowlingLane",
     name: "ten-pin bowling lane",
-    dimensions,
+    draw,
     parts: [
       {
         id: "approach",
@@ -98,14 +96,14 @@ export function declareBowlingLane(
         shape: { type: "box", width, height, depth: length },
       },
       ...gutters.map(
-        ({ name }): IAutoMovieModelElement => ({
+        ({ name }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, "width"> => ({
           id: name,
           color: "#51555b",
           shape: { type: "box", width: gutter, height, depth: length },
         }),
       ),
       ...pins.map(
-        ({ name, foot }): IAutoMovieModelElement => ({
+        ({ name, foot }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, "width"> => ({
           id: name,
           color: "#7a5d39",
           shape: {
@@ -131,7 +129,7 @@ export function declareBowlingLane(
         child: { part: "lane", align: { y: "max", z: "min" } },
       },
       ...gutters.map(
-        ({ name, side }): IAutoMovieModelConnection => ({
+        ({ name, side }): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, "width"> => ({
           parent: {
             part: "lane",
             align: { x: side, y: "max", z: "min" },
@@ -148,7 +146,7 @@ export function declareBowlingLane(
       ...gutters.map(
         ({
           name,
-        }): IAutoMovieModelSite<AutoMovieArchetypeBowlingLane.Affordance> => ({
+        }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeBowlingLane.Affordance>, "width"> => ({
           id: name,
           kind: "surface",
           at: { part: name, align: { y: "max" } },
@@ -188,14 +186,13 @@ export function declareBowlingLane(
       ...pins.map(
         ({
           name,
-        }): IAutoMovieModelSite<AutoMovieArchetypeBowlingLane.Affordance> => ({
+        }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeBowlingLane.Affordance>, "width"> => ({
           id: name,
           kind: "socket",
           at: { part: name, align: { y: "max" } },
         }),
       ),
     ],
-    // A fixed lane uses a nominal assembly mass, independent of pin mass.
-    physics: { mass: 1000, material: "wood" },
+    physics: { mass: params.mass, material: "wood" },
   };
 }

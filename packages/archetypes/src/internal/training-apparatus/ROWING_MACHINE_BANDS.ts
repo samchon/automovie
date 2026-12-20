@@ -6,12 +6,7 @@ import type { AutoMovieArchetypeRowingMachine } from "../../models/gym/AutoMovie
 import { ROWING_MACHINE_CONCEPT2_SOURCE } from "./ROWING_MACHINE_CONCEPT2_SOURCE";
 
 /** The band of each rowing machine dimension the legs do not give. */
-export const ROWING_MACHINE_BANDS: Readonly<
-  Record<
-    Exclude<AutoMovieArchetypeRowingMachine.Dimension, "seatHeight" | "mass">,
-    IAutoMovieModelBand
-  >
-> = {
+export const ROWING_MACHINE_BANDS: Readonly<Partial<Record<AutoMovieArchetypeRowingMachine.Dimension, IAutoMovieModelBand>>> = {
   length: AutoMovieArchetypeBand.metres(
     96 * AutoMovieArchetypeUnits.INCH,
     96 * AutoMovieArchetypeUnits.INCH,
@@ -21,11 +16,5 @@ export const ROWING_MACHINE_BANDS: Readonly<
     24 * AutoMovieArchetypeUnits.INCH,
     24 * AutoMovieArchetypeUnits.INCH,
     `${ROWING_MACHINE_CONCEPT2_SOURCE}: 2 ft wide`,
-  ),
-  handleWidth: AutoMovieArchetypeBand.metres(
-    0.45,
-    0.55,
-    "Concept2's page read gives no handle width",
-    true,
   ),
 };

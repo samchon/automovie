@@ -1,6 +1,7 @@
+import { AutoMovieFilmSound } from "@automovie/film";
 import type { AutoMovieHostFfmpeg } from "../../../ffmpeg/AutoMovieHostFfmpeg";
 import type { IRenderDeliveryHost } from "./IRenderDeliveryHost";
-import { AutoMovieCoreSound } from "@automovie/core";
+
 import type {
   IAutoMovieDeliveryDecodeError,
   IAutoMovieVideoEncodingError,
@@ -32,7 +33,7 @@ export function createRenderDeliveryHost(root: string): IRenderDeliveryHost {
   const report: string = path.join(root, "out", "render-report.json");
   const state: IRenderDeliveryHost["state"] = {
     intent: undefined,
-    cut: undefined,
+    schedule: undefined,
     sceneError: false,
     sceneFindings: undefined,
     includeAudio: false,
@@ -46,7 +47,7 @@ export function createRenderDeliveryHost(root: string): IRenderDeliveryHost {
     host: {
       render: {
         AutoMovieRenderVideo,
-        createAutoMovieLoudnessMeter: AutoMovieCoreSound.createLoudnessMeter,
+        createAutoMovieLoudnessMeter: AutoMovieFilmSound.createLoudnessMeter,
         AutoMovieRenderMp4SrgbColour,
         AutoMovieRenderDelivery,
       },
@@ -62,7 +63,7 @@ export function createRenderDeliveryHost(root: string): IRenderDeliveryHost {
           marks: [],
           drawables: [],
           ...(state.intent === undefined ? {} : { delivery: state.intent }),
-          ...(state.cut === undefined ? {} : { cut: state.cut }),
+          ...(state.schedule === undefined ? {} : { schedule: state.schedule }),
         },
         frame: async (seconds: number) => [
           {

@@ -1,39 +1,30 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
+  IAutoMovieCompilerLocation,
   IAutoMovieModelEllipticArc,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSignPost } from "../../models/architecture/structure/AutoMovieArchetypeSignPost";
 import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
-import type { IStreetFixtureChoices } from "./IStreetFixtureChoices";
 
 /**
  * A square post up to the top of a STOP sign on its front. The R1-1 blank is a
  * regular octagon with flats at its top, bottom and sides, `head` across them.
  */
 export function declareSignPost(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeStreetFixture.Dimension,
-    IStreetFixtureChoices
-  >,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeStreetFixture.Dimension>,
+  params: { location: IAutoMovieCompilerLocation; id?: string },
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeSignPost.Affordance,
   AutoMovieArchetypeStreetFixture.Dimension
 > {
-  const { height, diameter, head, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeSignPost.Dimension, number>
-  >;
-  const half: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { head: 1 } }] },
-    { head },
-  );
-  // Flats at the top, bottom and sides, `head` across them: a regular octagon
-  // whose edge middles lie on the circle, its first corner an eighth of a turn
-  // from the side flat.
-  const octagon: IAutoMovieModelEllipticArc = {
+  const height = { dimension: "height" } as const;
+  const diameter = { dimension: "diameter" } as const;
+  const head = { dimension: "head" } as const;
+  const mass = { dimension: "mass" } as const;
+  const half = { operator: "*", left: 0.5, right: head } as const;
+  const octagon: IAutoMovieModelDeclaration.IBind<IAutoMovieModelEllipticArc, AutoMovieArchetypeStreetFixture.Dimension> = {
     center: { x: 0, y: 0 },
     radii: { x: half, y: half },
     from: 22.5,
@@ -42,9 +33,11 @@ export function declareSignPost(
     touch: "face",
   };
   return {
-    id,
-    name: `sign post ${dimensions.choices.model}`,
-    dimensions,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "signPost",
+    name: "sign post",
+    draw,
     parts: [
       {
         id: "post",
@@ -52,15 +45,7 @@ export function declareSignPost(
         shape: {
           type: "box",
           width: diameter,
-          height: AutoMovieCoreModelCompiler.derive(
-            {
-              terms: [
-                { factor: 1, powers: { height: 1 } },
-                { factor: 1, powers: { head: 1 } },
-              ],
-            },
-            { height, head },
-          ),
+          height: { operator: "+", left: height, right: head },
           depth: diameter,
         },
       },
@@ -68,7 +53,7 @@ export function declareSignPost(
         id: "sign",
         color: "#c8102e",
         // The blank's thickness is an estimate.
-        shape: { type: "extrusion", outer: [octagon], depth: 0.003 },
+        shape: { type: "extrusion", outer: [octagon], depth: { dimension: "headHeight" } },
       },
     ],
     connections: [
@@ -97,10 +82,7 @@ export function declareSignPost(
           part: "post",
           align: { y: "min" },
           offset: {
-            y: AutoMovieCoreModelCompiler.derive(
-              { terms: [{ factor: 0.5, powers: { height: 1 } }] },
-              { height },
-            ),
+            y: { operator: "*", left: 0.5, right: height },
           },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },

@@ -5,7 +5,7 @@ import type { IAutoMovieMotionHumanVariation } from "../../authoring/IAutoMovieM
 import type { AutoMovieHumanLimb } from "../../body/AutoMovieHumanLimb";
 import type { IAutoMovieMotionHumanReach } from "../../reach/IAutoMovieMotionHumanReach";
 import type { IAutoMovieMotionHumanPhases } from "../../timing/IAutoMovieMotionHumanPhases";
-import type { IAutoMovieMotionHumanDefenceOutcome } from "../interaction/IAutoMovieMotionHumanDefenceOutcome";
+import type { IAutoMovieMotionHumanPhasesReaction } from "../../timing/IAutoMovieMotionHumanPhasesReaction";
 import type { IAutoMovieMotionHumanEffector } from "../interaction/IAutoMovieMotionHumanEffector";
 import type { IAutoMovieMotionHumanWeaponExtend } from "./IAutoMovieMotionHumanWeaponExtend";
 import type { IAutoMovieMotionHumanWeaponFeintOutcome } from "./IAutoMovieMotionHumanWeaponFeintOutcome";
@@ -54,18 +54,14 @@ export namespace IAutoMovieMotionHumanWeapon {
   }
 
   /** A defence timed against one placed strike. */
-  export interface IDefend {
-    /** The anchor of the strike answered. */
-    against: string;
-
-    /** How long the defence takes to come into place. */
-    movement: IAutoMovieMotionHumanPhases.Length;
-
+  export interface IDefend extends Pick<
+    IAutoMovieMotionHumanPhasesReaction,
+    "against" | "reading" | "movement" | "outcome"
+  > {
+    /** Duration from contact to release, independent of the approach. */
+    hold: IAutoMovieMotionHumanPhases.Length;
     /** How long the return takes. */
     recovery: IAutoMovieMotionHumanPhases.Length;
-
-    /** The outcome the author asks for; the defender's skill decides when absent. */
-    outcome?: IAutoMovieMotionHumanDefenceOutcome.Outcome;
   }
 
   /** The phases of a defence, each named for the instant it opens at. */
@@ -113,6 +109,14 @@ export namespace IAutoMovieMotionHumanWeapon {
     outcome: IOutcome;
 
     /**
+     * Allow the meeting parry to carry the held blade aside while its
+     * wielder keeps the grip. Requires a held effector, a choreographed
+     * `land` at the parry, explicit zero `follow` and no return `end`.
+     * The stopped strike alone gives no such permission.
+     */
+    taken?: true;
+
+    /**
      * The effector's peak speed, metres per second, from a novice to an elite
      * on the `speed` axis. A limb strike needs it or `speed`; a head strike
      * reads neither.
@@ -134,6 +138,13 @@ export namespace IAutoMovieMotionHumanWeapon {
      * @minimum 0
      */
     follow?: number;
+
+    /**
+     * Authored instant at the end of positive follow-through, after `time`
+     * and before a return `end`. With zero travel the turn is at contact.
+     * If the strike times its own `through` event, the two must agree.
+     */
+    throughTime?: Instant;
 
     /** The instant the strike launches. */
     start: Instant;
@@ -177,6 +188,13 @@ export namespace IAutoMovieMotionHumanWeapon {
      * wind); the limb strikes from where it is when absent.
      */
     windup?: IAutoMovieMotionHumanReach.IWindup;
+
+    /**
+     * Authored instant at which the staged windup ends and delivery begins.
+     * It precedes `time` and may equal `start` only when already in that
+     * pose. If the strike times its own `windup` event, the two must agree.
+     */
+    windupTime?: Instant;
 
     /**
      * How far a held weapon turns from its windup to the contact, degrees, its

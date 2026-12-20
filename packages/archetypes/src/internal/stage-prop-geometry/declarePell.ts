@@ -1,26 +1,32 @@
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePell } from "../../models/weapons/AutoMovieArchetypePell";
 
+type Dimension = AutoMovieArchetypePell.Dimension;
+type Quantity =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
+
 /** One upright post on the ground, struck on its `+Z` side. */
 export function declarePell(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypePell.Dimension>,
+  location: IAutoMovieCompilerLocation,
   id: string | undefined,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypePell.Affordance,
-  AutoMovieArchetypePell.Dimension
-> {
-  const { height, diameter, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypePell.Dimension, number>
-  >;
-  const radius: number = 0.5 * diameter;
+  draw: IAutoMovieModelDraw<Dimension>,
+): IAutoMovieModelDeclaration<AutoMovieArchetypePell.Affordance, Dimension> {
+  const height: Quantity = { dimension: "height" };
+  const diameter: Quantity = { dimension: "diameter" };
+  const radius: Quantity = { operator: "*", left: diameter, right: 0.5 };
   return {
-    id,
+    type: "model",
+    location,
+    id: id ?? "pell",
     name: "pell",
-    dimensions,
+    draw,
     parts: [
       {
         id: "post",
@@ -45,6 +51,6 @@ export function declarePell(
       },
       { id: "top", kind: "surface", at: { part: "post", align: { y: "max" } } },
     ],
-    physics: { mass, material: "wood" },
+    physics: { mass: { dimension: "mass" }, material: "wood" },
   };
 }

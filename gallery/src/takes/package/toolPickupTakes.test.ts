@@ -1,15 +1,11 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCorePhysics } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryPhysics } from "@automovie/geometry";
 import type {
-  IAutoMovieMotionHumanColliders,
-  IAutoMovieMotionHumanSegment,
+  AutoMovieHumanoidBone,
+  IAutoMoviePerformanceReader,
+  IAutoMoviePhysicalShape,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
-import {
-  type AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanDefaults,
-  AutoMovieMotionHumanPosture,
-} from "@automovie/motions";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -17,6 +13,7 @@ import { checkEverydayScenes } from "../../checks/checkEverydayScenes";
 import { checkPickupTakes } from "../../checks/checkPickupTakes";
 import type { checkSceneTakes } from "../../checks/checkSceneTakes";
 import { checkWheelService } from "../../checks/checkWheelService";
+import { readPerformance } from "./readPerformance";
 
 /** A take compiles, poses and bakes its whole cast before it is read. */
 const PLAY: number = 600_000;
@@ -28,26 +25,12 @@ const DIGIT: RegExp = /^(left|right)(Thumb|Index|Middle|Ring|Little)/u;
  * Hand tools whose wrist is fitted on a fixed base, and the instruments whose
  * digits are fitted to keys and strings, on every take with the whole cast,
  * every preceding action and every obstacle the scene stages.
- *
- * Scenarios:
- *
- * 1. Fingers, every take: the writer takes the pen and the phone up clear of
- *    her body and keeps each in hand; the pen lands on the paper and turns in
- *    the regrasp, the piano key moves, the guitar rests on the thigh and the
- *    thumb reaches the held screen, as the scene check reads them.
- * 2. Fingers, every take: no digit of a playing hand passes into another digit
- *    of the same hand deeper than the play's own touch default, as its
- *    certificate (FCL conservative advancement over cross-digit pairs) claims;
- *    an index tip moved onto the middle tip must fail the same reading.
- * 3. Wheel service, every take: the mechanic takes the wrench up from the
- *    ground clear of his body twice and keeps it in hand to each set-down, and
- *    the service sequence reads as the scene check reads it.
  */
 describe("fixed-base tool and instrument fits on the published takes", () => {
   for (const take of [0, 1, 2, 3])
     test(`fingers take ${take}: the writer keeps pen and phone and every contact reads`, { timeout: PLAY }, () => {
       const played: checkSceneTakes.IPlayed = checkPickupTakes.play("fingers", take);
-      const { performance } = played;
+      const { performance, composition } = played;
       const [pen, phone] = checkPickupTakes.clear(performance, "wri");
       assert.ok(pen && phone, "the writer takes the pen and the phone up");
       checkPickupTakes.keep(performance, pen, "pen");
@@ -58,9 +41,10 @@ describe("fixed-base tool and instrument fits on the published takes", () => {
       assert.ok(found);
       found.read(played);
       for (const subject of ["pia", "gui"]) {
-        const plays = performance.segments(subject).filter(({ name }) => name === "play");
+        const body = composition.performers.find((person) => person.subject === subject)!.body;
+        const plays = readPerformance.actions(performance, subject, false).filter(({ program }) => program === "play");
         assert.ok(plays.length > 0, `${subject} plays`);
-        for (const segment of plays) apart(performance, subject, segment);
+        for (const action of plays) apart(performance, subject, body, action);
       }
     });
 
@@ -71,10 +55,10 @@ describe("fixed-base tool and instrument fits on the published takes", () => {
       assert.equal(entries.length, 2, "the wrench is taken up for the loosening and the tightening");
       for (const entry of entries) {
         const custody = checkPickupTakes.keep(played.performance, entry, "wrench");
-        const turning = played.performance.segments("mechanic").find(
-          ({ name, offset }) => name === "turnFastener" && offset >= entry.offset,
+        const turning = readPerformance.actions(played.performance, "mechanic", false).find(
+          ({ program, interval }) => program === "turnFastener" && interval.start >= entry.interval.start,
         );
-        assert.ok(turning && custody.released >= turning.end, "the wrench is held through its turn");
+        assert.ok(turning && custody.released >= turning.interval.end, "the wrench is held through its turn");
       }
       checkWheelService.read(played);
     });
@@ -85,14 +69,18 @@ describe("fixed-base tool and instrument fits on the published takes", () => {
  * that the same reading sees an index tip moved onto the middle tip.
  */
 function apart(
-  performance: AutoMovieMotionHumanPerformance,
+  performance: IAutoMoviePerformanceReader,
   subject: string,
-  segment: IAutoMovieMotionHumanSegment,
+  body: string,
+  action: IAutoMoviePerformanceReader.IAction,
 ): void {
-  const { body } = segment.context;
-  const touch: number = Number(AutoMovieMotionHumanDefaults.entries()["contact.touch"].value);
-  const place = AutoMovieMotionHumanPosture.prepareColliderPlacement(body);
-  const digits: IAutoMovieMotionHumanColliders.ISegment[] = body.colliders.segments.filter(({ bone }) => DIGIT.test(bone));
+  const touchUse = action.defaults.find(({ key }) => key === "contact.touch");
+  const touch: number = typeof touchUse?.value === "number" ? touchUse.value : 0.002;
+  const solids: Readonly<Record<string, readonly IAutoMoviePhysicalShape[]>> =
+    readPerformance.solids(body, subject);
+  const digits = Object.entries(solids)
+    .filter(([bone]) => DIGIT.test(bone))
+    .map(([bone, shapes]) => ({ bone: bone as AutoMovieHumanoidBone, shapes }));
   const chain = (bone: string): string => DIGIT.exec(bone)![0]!;
   const side = (bone: string): string => DIGIT.exec(bone)![1]!;
   const pairs = digits.flatMap((a, i) =>
@@ -101,37 +89,38 @@ function apart(
       .map((b) => ({
         a: a.bone,
         b: b.bone,
-        distances: a.shapes.flatMap((x) => b.shapes.map((y) => AutoMovieCorePhysics.preparePhysicalShapePairDistance(x, y))),
+        aIndex: AutoMovieGeometryBoneIndex[a.bone],
+        bIndex: AutoMovieGeometryBoneIndex[b.bone],
+        distances: a.shapes.flatMap((x) => b.shapes.map((y) => AutoMovieGeometryPhysics.preparePhysicalShapePairDistance(x, y))),
       })),
   );
   assert.ok(pairs.length > 0, `${subject}'s digits have cross-digit pairs`);
   const least = (bones: IAutoMovieResolvedBones): { gap: number; a: string; b: string } => {
-    const frames: Map<string, IAutoMovieMotionHumanColliders.IPlaced["pose"]> = new Map(
-      place(bones).map((placed): [string, IAutoMovieMotionHumanColliders.IPlaced["pose"]] => [placed.bone, placed.pose]),
-    );
     let worst = { gap: Infinity, a: "", b: "" };
-    for (const { a, b, distances } of pairs) {
-      const x = frames.get(a);
-      const y = frames.get(b);
+    for (const { a, b, aIndex, bIndex, distances } of pairs) {
+      const x = bones[aIndex];
+      const y = bones[bIndex];
       if (x === undefined || y === undefined) continue;
+      const fx = { position: x.worldPosition, rotation: x.worldRotation };
+      const fy = { position: y.worldPosition, rotation: y.worldRotation };
       for (const distance of distances) {
-        const gap: number = distance(x, y);
+        const gap: number = distance(fx, fy);
         if (gap < worst.gap) worst = { gap, a, b };
       }
     }
     return worst;
   };
-  const bones = performance.bones(subject);
-  for (const t of checkPickupTakes.times(segment.offset, segment.end)) {
+  const bones = readPerformance.bones(performance, subject);
+  for (const t of checkPickupTakes.times(action.interval.start, action.interval.end)) {
     const { gap, a, b } = least(bones(t));
     assert.ok(gap >= -touch, `${subject}'s ${a} passes ${-gap} m into ${b} at ${t} s`);
   }
   // The reading is not blind: the index tip set on the middle tip overlaps.
   for (const hand of ["left", "right"] as const) {
-    const posed: IAutoMovieResolvedBones = bones(segment.offset);
+    const posed: IAutoMovieResolvedBones = bones(action.interval.start);
     const moved: (IAutoMovieResolvedBone | undefined)[] = [...posed];
-    const index: number = AutoMovieCoreBoneIndex[`${hand}IndexDistal`];
-    const middle: IAutoMovieResolvedBone = posed[AutoMovieCoreBoneIndex[`${hand}MiddleDistal`]]!;
+    const index: number = AutoMovieGeometryBoneIndex[`${hand}IndexDistal`];
+    const middle: IAutoMovieResolvedBone = posed[AutoMovieGeometryBoneIndex[`${hand}MiddleDistal`]]!;
     moved[index] = { ...posed[index]!, worldPosition: middle.worldPosition, worldRotation: middle.worldRotation };
     assert.ok(least(moved).gap < -touch, `${subject}'s ${hand} index tip on the middle tip is read as overlapping`);
   }

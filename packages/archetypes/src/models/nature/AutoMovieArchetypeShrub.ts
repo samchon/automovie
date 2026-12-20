@@ -1,6 +1,10 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { SHRUB_BANDS } from "../../internal/plant-geometry/SHRUB_BANDS";
 import { SHRUB_UNITS } from "../../internal/plant-geometry/SHRUB_UNITS";
 import { createShrub } from "../../internal/plant-geometry/createShrub";
@@ -20,19 +24,18 @@ export namespace AutoMovieArchetypeShrub {
    * either way. Yaw the shrub so that the shot's mean wind runs along its
    * `Z`.
    *
-   * @param params The model id and any fixed dimensions.
-   * @param seed A number that draws the dimensions. With no seed, they take
-   *   the middle of their bands.
-   * @returns The articulated shrub or independent dimensional findings.
+   * @param params Source location, model id and any fixed dimensions.
+   * @param seed A number that draws the unfixed dimensions inside their bands.
+   * @returns The shrub model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeShrub.IParams | undefined = undefined,
+    params: AutoMovieArchetypeShrub.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeShrub.Affordance,
     AutoMovieArchetypeShrub.Dimension
   > {
-    return createShrub(params ?? {}, seed);
+    return createShrub(params, seed);
   }
 
   /** Each main stem's hinge at the ground, carrying the stem and its crown sector. */
@@ -41,8 +44,11 @@ export namespace AutoMovieArchetypeShrub {
   /** Metres: the ground to the crown's top and the crown's width; the mass, kilograms. */
   export type Dimension = "height" | "width" | "mass";
 
-  /** The model id and any fixed dimensions. */
+  /** Source location, model id and any fixed dimensions. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** Where the production declares this model. */
+    readonly location: IAutoMovieCompilerLocation;
+
     /** The scene model id, which defaults to shrub. */
     id?: string;
   }

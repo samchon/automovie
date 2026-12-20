@@ -1,27 +1,34 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryTransform } from "@automovie/geometry";
 import type {
   IAutoMovieAffordance,
-  IAutoMovieMotionHumanProp,
+  IAutoMovieBody,
+  IAutoMovieMotionPerformance,
   IAutoMoviePhysicalShape,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanDressing } from "../../../templates/everyday/dressing/AutoMovieMotionHumanDressing";
+import { slidingProp } from "../internal/slidingProp";
 import { toolCaseContact } from "../internal/toolCaseContact";
+import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
 /**
  * A button on a fixed placket is pinched and carried along its slider through
  * the opening, with the pinch held from the start of the stroke to its end.
  */
-export function fastenFeatures(): readonly IMotionFeatureCase[] {
+export function fastenFeatures(stage: {
+  button?: IAutoMovieBody;
+  zip?: IAutoMovieBody;
+  separating?: { pin: IAutoMovieBody; pull: IAutoMovieBody };
+} = {}): readonly IMotionFeatureCase[] {
   return [
-    button("close", 0, STROKE),
-    button("open", STROKE, 0),
-    zip("open", 0, STROKE),
-    zip("close", STROKE, 0),
-    separatingZip(),
+    button("close", 0, STROKE, stage.button),
+    button("open", STROKE, 0, stage.button),
+    zip("open", 0, STROKE, stage.zip),
+    zip("close", STROKE, 0, stage.zip),
+    separatingZip(stage.separating),
   ];
 }
 
@@ -29,17 +36,18 @@ export function fastenFeatures(): readonly IMotionFeatureCase[] {
  * Closing a separating zip seats the pin in its retainer with one hand and then
  * draws the pull along the teeth with the other.
  */
-function separatingZip(): IMotionFeatureCase {
+function separatingZip(parts?: { pin: IAutoMovieBody; pull: IAutoMovieBody }): IMotionFeatureCase {
   const face = (id: string) =>
     ({ type: "site", entity: "jacket", site: id }) as const;
   return {
     name: "dress-separating-zip-close",
+    location: { file: "packages/motions/src/executable/cases/feature/fastenFeatures.ts", line: 43, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
-    props: [jacket()],
+    get props() { return [jacket(need(parts, "Separating zip needs measured pin and pull bodies."))]; },
     composition: AutoMovieMotionHumanChain.subject("a").play({
-      name: "zip",
-      template: AutoMovieMotionHumanDressing.separatingZip,
-      params: {
+      id: "zip",
+      location: { file: "packages/motions/src/executable/cases/feature/fastenFeatures.ts", line: 48, column: 7 },
+      ...AutoMovieMotionHumanDressing.separatingZip({
         side: "right",
         pull: { pull: [face("pullFront"), face("pullBack")], articulation: "pull" },
         pin: { pull: [face("pinFront"), face("pinBack")], articulation: "pin" },
@@ -51,8 +59,8 @@ function separatingZip(): IMotionFeatureCase {
         firstStroke: 0.5,
         secondStroke: 1,
         settle: 0.5,
-      },
-    }).node,
+      }),
+    }),
     promises: [
       { type: "order", instants: ["pinHeld", "pinSeated", "zipClosed"] },
       {
@@ -61,7 +69,7 @@ function separatingZip(): IMotionFeatureCase {
         from: "pinHeld",
         to: "pinSeated",
         measure: "distance",
-        minimum: PIN_TRAVEL - AutoMovieCoreFilmTolerance.RIGID,
+        minimum: PIN_TRAVEL - AutoMovieGeometryFilmToleranceOperations.FILM_RIGID,
       },
       {
         type: "travel",
@@ -69,7 +77,7 @@ function separatingZip(): IMotionFeatureCase {
         from: "pinSeated",
         to: "zipClosed",
         measure: "distance",
-        minimum: PULL_TRAVEL - AutoMovieCoreFilmTolerance.RIGID,
+        minimum: PULL_TRAVEL - AutoMovieGeometryFilmToleranceOperations.FILM_RIGID,
       },
     ],
   };
@@ -83,7 +91,7 @@ const PULL_TRAVEL: number = 0.3;
  * A fixed retainer guide facing `+Z` with its seat 20 mm inside, a pin that
  * slides into it and a pull that leaves it along the teeth.
  */
-function jacket(): IAutoMovieMotionHumanProp {
+function jacket(parts: { pin: IAutoMovieBody; pull: IAutoMovieBody }): IAutoMovieMotionPerformance.IProp {
   const at: IAutoMovieVector3 = { x: -0.05, y: 1.15, z: 0.15 };
   const out: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
   const inward: IAutoMovieVector3 = { x: 0, y: 0, z: -1 };
@@ -143,44 +151,10 @@ function jacket(): IAutoMovieMotionHumanProp {
     pinch("pullFront", "pull", 0.02, 1),
     pinch("pullBack", "pull", 0.02, -1),
   ];
-  return {
-    subject: "jacket",
-    frame: { position: zero, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-    points: {},
-    fixed: true,
-    affordances,
-    shapes: [body, tab],
-    tracks: [
-      { articulation: "pin", start: 0, duration: 0, travel: () => 0 },
-      { articulation: "pull", start: 0, duration: 0, travel: () => 0 },
-    ],
-    articulate: ({ pin = 0, pull = 0 }): IAutoMovieMotionHumanProp.IPosed => {
-      const moved = (rides: string | undefined): number =>
-        rides === "pin" ? -pin : rides === "pull" ? pull : 0;
-      return {
-        affordances: affordances.map((affordance): IAutoMovieAffordance => ({
-          ...affordance,
-          frame: {
-            ...affordance.frame,
-            translation: along(
-              affordance.frame.translation,
-              moved(affordance.rides),
-            ),
-          },
-        })),
-        shapes: [body, tab].map((shape): IAutoMoviePhysicalShape => ({
-          ...shape,
-          transform: {
-            ...shape.transform,
-            position: along(
-              shape.transform.position,
-              moved(shape === body ? "pin" : "pull"),
-            ),
-          },
-        })),
-      };
-    },
-  };
+  return slidingProp(fixture("jacket"), affordances, [
+    { id: "pin", axis: inward, travel: PIN_TRAVEL, start: 0, body: parts.pin, shape: body },
+    { id: "pull", axis: out, travel: PULL_TRAVEL, start: 0, body: parts.pull, shape: tab },
+  ]);
 }
 
 /** A zip pull pinched between thumb and index is drawn to its stop. */
@@ -188,17 +162,19 @@ function zip(
   direction: "close" | "open",
   from: number,
   to: number,
+  body?: IAutoMovieBody,
 ): IMotionFeatureCase {
   const site = (id: string) =>
     ({ type: "site", entity: "placket", site: id }) as const;
   return {
     name: `dress-zip-${direction}`,
+    location: { file: "packages/motions/src/executable/cases/feature/fastenFeatures.ts", line: 170, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
-    props: [pull(from)],
+    get props() { return [pull(from, need(body, "Zip needs its measured slider body."))]; },
     composition: AutoMovieMotionHumanChain.subject("a").play({
-      name: "zip",
-      template: AutoMovieMotionHumanDressing.fasten,
-      params: {
+      id: "zip",
+      location: { file: "packages/motions/src/executable/cases/feature/fastenFeatures.ts", line: 175, column: 7 },
+      ...AutoMovieMotionHumanDressing.fasten({
         fastener: {
           type: "zip",
           pull: [site("face"), site("back")],
@@ -206,8 +182,8 @@ function zip(
         },
         direction,
         duration: 0.45,
-      },
-    }).node,
+      }),
+    }),
     promises: [
       { type: "order", instants: ["stroke", "relax"] },
       {
@@ -216,7 +192,7 @@ function zip(
         from: "stroke",
         to: "relax",
         measure: "distance",
-        minimum: Math.abs(to - from) - AutoMovieCoreFilmTolerance.RIGID,
+        minimum: Math.abs(to - from) - AutoMovieGeometryFilmToleranceOperations.FILM_RIGID,
       },
       {
         type: "contact",
@@ -233,15 +209,17 @@ function button(
   direction: "close" | "open",
   from: number,
   to: number,
+  body?: IAutoMovieBody,
 ): IMotionFeatureCase {
   return {
     name: `dress-button-${direction}`,
+    location: { file: "packages/motions/src/executable/cases/feature/fastenFeatures.ts", line: 215, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
-    props: [placket(from)],
+    get props() { return [placket(from, need(body, "Button needs its measured slider body."))]; },
     composition: AutoMovieMotionHumanChain.subject("a").play({
-      name: "button",
-      template: AutoMovieMotionHumanDressing.fasten,
-      params: {
+      id: "button",
+      location: { file: "packages/motions/src/executable/cases/feature/fastenFeatures.ts", line: 220, column: 7 },
+      ...AutoMovieMotionHumanDressing.fasten({
         fastener: {
           type: "button",
           button: { type: "site", entity: "placket", site: "face" },
@@ -249,8 +227,8 @@ function button(
         },
         direction,
         duration: 0.45,
-      },
-    }).node,
+      }),
+    }),
     promises: [
       { type: "order", instants: ["stroke", "relax"] },
       {
@@ -259,7 +237,7 @@ function button(
         from: "stroke",
         to: "relax",
         measure: "distance",
-        minimum: Math.abs(to - from) - AutoMovieCoreFilmTolerance.RIGID,
+        minimum: Math.abs(to - from) - AutoMovieGeometryFilmToleranceOperations.FILM_RIGID,
       },
       {
         type: "contact",
@@ -280,7 +258,7 @@ const RADIUS: number = 0.004;
 const CENTRE: IAutoMovieVector3 = { x: -0.1, y: 1.15, z: 0.3 };
 
 /** A zip pull riding a slider along `+X`, gripped from below and above. */
-function pull(start: number): IAutoMovieMotionHumanProp {
+function pull(start: number, body: IAutoMovieBody): IAutoMovieMotionPerformance.IProp {
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const across: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
   const hardware: IAutoMoviePhysicalShape = {
@@ -290,7 +268,7 @@ function pull(start: number): IAutoMovieMotionHumanProp {
     halfExtents: { x: 0.003, y: RADIUS, z: 0.003 },
     transform: { position: CENTRE, rotation: { x: 0, y: 0, z: 0, w: 1 } },
   };
-  return rider(start, hardware, [
+  return slidingProp(fixture("placket"), [
     toolCaseContact("slider", "slider", zero, { x: 0, y: 1, z: 0 }, across, {
       travel: STROKE,
       parts: [hardware.id],
@@ -311,11 +289,11 @@ function pull(start: number): IAutoMovieMotionHumanProp {
       across,
       { rides: "slider" },
     ),
-  ]);
+  ], [{ id: "slider", axis: across, travel: STROKE, start, body, shape: hardware }]);
 }
 
 /** A sphere button riding a slider along `+X` past a circular aperture. */
-function placket(start: number): IAutoMovieMotionHumanProp {
+function placket(start: number, body: IAutoMovieBody): IAutoMovieMotionPerformance.IProp {
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const across: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
   const toward: IAutoMovieVector3 = { x: 0, y: 0, z: -1 };
@@ -326,7 +304,7 @@ function placket(start: number): IAutoMovieMotionHumanProp {
     radius: RADIUS,
     transform: { position: CENTRE, rotation: { x: 0, y: 0, z: 0, w: 1 } },
   };
-  return rider(start, hardware, [
+  return slidingProp(fixture("placket"), [
     toolCaseContact("slider", "slider", zero, { x: 0, y: 1, z: 0 }, across, {
       travel: STROKE,
       parts: [hardware.id],
@@ -347,51 +325,14 @@ function placket(start: number): IAutoMovieMotionHumanProp {
       toward,
       { radius: 0.006 },
     ),
-  ]);
+  ], [{ id: "slider", axis: across, travel: STROKE, start, body, shape: hardware }]);
 }
 
-/** Fixed hardware whose sliding sites and shape start at `start` travel. */
-function rider(
-  start: number,
-  hardware: IAutoMoviePhysicalShape,
-  affordances: readonly IAutoMovieAffordance[],
-): IAutoMovieMotionHumanProp {
-  const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  const slid = (point: IAutoMovieVector3, travel: number) => ({
-    ...point,
-    x: point.x + travel,
-  });
+function fixture(id: string) {
+  const rest = AutoMovieGeometryTransform.identity();
   return {
-    subject: "placket",
-    frame: { position: zero, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-    points: {},
-    fixed: true,
-    affordances,
-    shapes: [hardware],
-    tracks: [
-      { articulation: "slider", start: 0, duration: 0, travel: () => start },
-    ],
-    articulate: ({ slider = 0 }): IAutoMovieMotionHumanProp.IPosed => ({
-      affordances: affordances.map((affordance): IAutoMovieAffordance =>
-        affordance.rides !== "slider"
-          ? affordance
-          : {
-              ...affordance,
-              frame: {
-                ...affordance.frame,
-                translation: slid(affordance.frame.translation, slider),
-              },
-            },
-      ),
-      shapes: [
-        {
-          ...hardware,
-          transform: {
-            ...hardware.transform,
-            position: slid(CENTRE, slider),
-          },
-        },
-      ],
-    }),
+    id, fixed: true, points: {},
+    location: { file: "packages/motions/src/executable/cases/feature/fastenFeatures.ts", line: 334, column: 5 },
+    frame: { position: rest.translation, rotation: rest.rotation },
   };
 }

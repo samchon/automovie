@@ -1,4 +1,3 @@
-import { AutoMovieCoreGravity } from "@automovie/core";
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
@@ -6,11 +5,7 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
 import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
 import { BOW_EASTON_SOURCE } from "./BOW_EASTON_SOURCE";
 import { BOW_HORSE_BOW_SOURCE } from "./BOW_HORSE_BOW_SOURCE";
-import { BOW_KSL_SOURCE } from "./BOW_KSL_SOURCE";
-import { BOW_NOCK_BORROWED_SOURCE } from "./BOW_NOCK_BORROWED_SOURCE";
 import { BOW_PAYNE_SOURCE } from "./BOW_PAYNE_SOURCE";
-import { BOW_POWER_SOURCE } from "./BOW_POWER_SOURCE";
-import { BOW_RISERS_SOURCE } from "./BOW_RISERS_SOURCE";
 import { BOW_WARBOW_SOURCE } from "./BOW_WARBOW_SOURCE";
 
 /**
@@ -18,7 +13,7 @@ import { BOW_WARBOW_SOURCE } from "./BOW_WARBOW_SOURCE";
  * weight leave, by kind, with the sources they are read at: kept apart from the
  * producer so each file stays within its size. Read only as `AutoMovieArchetypeBow.BANDS`;
  * a recurve's brace is its model's (`AutoMovieArchetypeBow.BRACES`), and every band names
- * its source, one not read at its primary source provisional.
+ * its source. The author supplies measurements absent from the chosen model.
  */
 export const BOW_BANDS: Readonly<
   Record<
@@ -35,23 +30,8 @@ export const BOW_BANDS: Readonly<
       BOW_WARBOW_SOURCE,
     ),
     depth: AutoMovieArchetypeBand.metres(0.02979, 0.02979, BOW_WARBOW_SOURCE),
-    nockHeight: AutoMovieArchetypeBand.metres(
-      0.5 * AutoMovieArchetypeUnits.INCH,
-      0.5 * AutoMovieArchetypeUnits.INCH,
-      BOW_NOCK_BORROWED_SOURCE,
-      true,
-    ),
   },
   recurve: {
-    depth: AutoMovieArchetypeBand.metres(0.03, 0.04, BOW_POWER_SOURCE, true),
-    draw: AutoMovieArchetypeBand.of(
-      "N",
-      49 * AutoMovieArchetypeUnits.POUND * AutoMovieCoreGravity.STANDARD,
-      54 * AutoMovieArchetypeUnits.POUND * AutoMovieCoreGravity.STANDARD,
-      BOW_KSL_SOURCE,
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of("kg", 1.133, 1.338, BOW_RISERS_SOURCE, true),
     nockHeight: AutoMovieArchetypeBand.metres(
       0.5 * AutoMovieArchetypeUnits.INCH,
       0.5 * AutoMovieArchetypeUnits.INCH,
@@ -59,14 +39,7 @@ export const BOW_BANDS: Readonly<
     ),
   },
   horseBow: {
-    depth: AutoMovieArchetypeBand.metres(0.03, 0.04, BOW_POWER_SOURCE, true),
     brace: AutoMovieArchetypeBand.metres(0.14, 0.15, BOW_HORSE_BOW_SOURCE),
-    nockHeight: AutoMovieArchetypeBand.metres(
-      0.5 * AutoMovieArchetypeUnits.INCH,
-      0.5 * AutoMovieArchetypeUnits.INCH,
-      BOW_NOCK_BORROWED_SOURCE,
-      true,
-    ),
   },
   crossbow: {
     length: AutoMovieArchetypeBand.metres(

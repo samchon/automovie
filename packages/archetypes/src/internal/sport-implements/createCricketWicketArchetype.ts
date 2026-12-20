@@ -1,19 +1,18 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeCricketWicket } from "../../models/sport/field/AutoMovieArchetypeCricketWicket";
 import { declareCricketWicket } from "./declareCricketWicket";
 
-/** Draw and compile an adult cricket wicket. */
+/** Declare an adult cricket wicket. */
 export function createCricketWicketArchetype(
-  params: AutoMovieArchetypeCricketWicket.IParams = {},
+  params: AutoMovieArchetypeCricketWicket.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeCricketWicket.Affordance,
   "diameter"
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<"diameter">({
+  return declareCricketWicket({
     family: "cricketWicket",
     units: { diameter: "m" },
     seed,
@@ -24,9 +23,5 @@ export function createCricketWicketArchetype(
         "MCC Laws of Cricket 2026, Law 8.2",
       ),
     },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareCricketWicket(dimensions.value, params.id),
-  );
+  }, params);
 }

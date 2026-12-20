@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Returns one legged movement per horse in a team, each hitched to the pole at its authored hitch spacing and rank; the compiler places the horses.
+Place each harnessed model by rank and lateral spacing relative to the moving pole.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Maps each authored horse with the chosen EQUINE_HITCHES entry's spacings and ranks into a literal hitched trajectory, without computing relative positions.
+The primitive selects named links and authored gait inputs. The compiler owns the trajectory, stride events and support fit.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionEquineRide.team: Returns one legged movement per horse in a team, each hitched to the pole at its authored hitch spacing and rank; the compiler places the horses. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquineRide.test.ts` ("a four-in-hand stands each horse its spacings beside the pole and its ranks ahead, and all walk on") exercises `AutoMovieMotionEquineRide.team` directly and asserts that a four-in-hand stands each horse its spacings beside the pole and its ranks ahead, and all walk on.
+`AutoMovieMotionEquineRide.test.ts` checks both ranks, both lateral spacings, the off leader and forward travel. The new case is unverified.

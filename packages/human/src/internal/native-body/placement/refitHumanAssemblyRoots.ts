@@ -1,8 +1,8 @@
 import {
-  AutoMovieCoreLoftPoint,
-  AutoMovieCoreMath,
-  AutoMovieCoreNaturalSpline,
-} from "@automovie/core";
+  AutoMovieGeometryLoftPoint,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryNaturalSpline,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionPortLoop,
@@ -64,7 +64,7 @@ export function refitHumanAssemblyRoots(
       return placed.station(placed.body.arm.name, start + mm);
     }
     const along: (psi: number) => number =
-      AutoMovieCoreNaturalSpline.periodic(rails.map(past));
+      AutoMovieGeometryNaturalSpline.periodic(rails.map(past));
     const loft: IAutoMovieViewLoft.IResult = AutoMovieHumanConicLoft.create(
       { ...family, tips: undefined, reliefs: undefined },
       [
@@ -79,7 +79,7 @@ export function refitHumanAssemblyRoots(
       throw new Error("the arm's first stations do not loft");
     const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> = loft.chain;
     const behind: (psi: number) => number =
-      AutoMovieCoreNaturalSpline.periodic(
+      AutoMovieGeometryNaturalSpline.periodic(
         rails.map((mm: number): number => (landing - mm) / (landing - nearest)),
       );
     const columns: number = params.bands.shoulderColumns;
@@ -94,7 +94,7 @@ export function refitHumanAssemblyRoots(
       (_: unknown, j: number): [number, number] => {
         const psi: number = (2 * Math.PI * j) / (4 * columns);
         const p: IHumanTrunkChartPoint = chart(
-          humanCalibratedValue(AutoMovieCoreLoftPoint.point(chain, along(psi), psi)),
+          humanCalibratedValue(AutoMovieGeometryLoftPoint.point(chain, along(psi), psi)),
         );
         const floor: number =
           armpit.station -
@@ -151,11 +151,11 @@ export function refitHumanAssemblyRoots(
       t[0]! * up[1]! - t[1]! * up[0]!,
     ];
     const chest: (clock: number) => number =
-      AutoMovieCoreNaturalSpline.periodic([
+      AutoMovieGeometryNaturalSpline.periodic([
         ...params.legacyPorts.breastChestMm,
       ]);
     const railAt: (t: number) => number[] = humanCalibratedSection(
-      AutoMovieCoreLoftPoint.sampler(chain, rail),
+      AutoMovieGeometryLoftPoint.sampler(chain, rail),
     );
     const columns: number = params.bands.shoulderColumns;
     const ring: number[][] = Array.from(
@@ -211,7 +211,7 @@ export function refitHumanAssemblyRoots(
     const family: IAutoMovieHumanConicLoft.IFamily = placed.body.nose;
     const first: number = family.knots[0]!;
     const along: (psi: number) => number =
-      AutoMovieCoreNaturalSpline.periodic(
+      AutoMovieGeometryNaturalSpline.periodic(
         input.noseRailsMm.map((rail: number): number => first + rail),
       );
     const far: number = first + Math.max(...input.noseRailsMm);
@@ -229,7 +229,7 @@ export function refitHumanAssemblyRoots(
         const psi: number = (2 * Math.PI * j) / (4 * columns);
         return chart(
           humanCalibratedValue(
-            AutoMovieCoreLoftPoint.point(chain, along(psi), psi),
+            AutoMovieGeometryLoftPoint.point(chain, along(psi), psi),
           ),
         );
       },
@@ -251,7 +251,7 @@ export function refitHumanAssemblyRoots(
       ]),
       columns,
       (clock: number): number =>
-        noseMarginMm + noseSubnasalMm * AutoMovieCoreMath.pow(Math.max(0, -Math.cos(clock)), 6),
+        noseMarginMm + noseSubnasalMm * AutoMovieGeometryMath.pow(Math.max(0, -Math.cos(clock)), 6),
       radius,
       1,
     );

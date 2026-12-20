@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Returns a keyed stand declaration pinning both ears back with authored head turns; the compiler fits the threatening posture.
+Pin the ears and turn the neck and head.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Aim supplies the pinned ear vectors and declareEquineAct builds literal stand keys with the authored turns, without solving the head frame.
+The primitive supplies authored values and symbolic targets. The compiler resolves the movement at film time.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionEquineFace.threaten: Returns a keyed stand declaration pinning both ears back with authored head turns; the compiler fits the threatening posture. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquine.test.ts` ("equine face %s compiles its authored expression", row `threaten`) exercises `AutoMovieMotionEquineFace.threaten` directly and asserts that equine face threaten compiles its authored expression.
+`AutoMovieMotionEquine.test.ts` requires a positive played interval for the horse act. Execution is pending.

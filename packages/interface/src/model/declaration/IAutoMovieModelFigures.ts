@@ -33,7 +33,4 @@ export interface IAutoMovieModelFigures<Dimension extends string = string> {
    * fall below.
    */
   most?: number;
-
-  /** True when a figure is estimated or relies on a secondary source. */
-  provisional?: true;
 }

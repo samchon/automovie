@@ -8,11 +8,10 @@ import type {
   IAutoMovieMotionHumanPartHandSequence,
   IAutoMovieMotionHumanPartHandShape,
   IAutoMovieMotionHumanPartPressSites,
+  IAutoMovieMotionHumanPartTyping,
+  IAutoMovieMotionHumanPartVoice,
 } from "@automovie/interface";
 
-import { declareHumanPress } from "../../../../internal/hand/declareHumanPress";
-import { declareHumanTypedContacts } from "../../../../internal/hand/declareHumanTypedContacts";
-import { declareHumanVoicedContacts } from "../../../../internal/hand/declareHumanVoicedContacts";
 
 /**
  * Declares what the fingers do: a shape, a closure, a press or a row of
@@ -204,15 +203,9 @@ export namespace AutoMovieMotionHumanHand {
    * @param props The keyboard, the text, the hands and the start.
    */
   export function type<Instant extends string>(
-    { start, ...props }: Omit<
-      IAutoMovieMotionHumanHand.IType<Instant>,
-      "phases"
-    >,
-  ): IAutoMovieMotionHumanPartPressSites<Instant> {
-    return {
-      type: "pressSites",
-      props: { contacts: declareHumanTypedContacts(props), start },
-    };
+    props: IAutoMovieMotionHumanPartTyping<Instant>["props"],
+  ): IAutoMovieMotionHumanPartTyping<Instant> {
+    return { type: "typing", props };
   }
 
   /**
@@ -225,21 +218,9 @@ export namespace AutoMovieMotionHumanHand {
    * @param props The instrument, the notes, the hands and the instants.
    */
   export function voice<Instant extends string>(
-    { start, time, end, sides, ...props }: Omit<
-      IAutoMovieMotionHumanHand.IVoice<Instant>,
-      "phases"
-    >,
-  ): IAutoMovieMotionHumanPartPressSites<Instant> {
-    return {
-      type: "pressSites",
-      props: {
-        contacts: declareHumanVoicedContacts(props),
-        ...(sides?.length === 1 ? { side: sides[0]! } : {}),
-        start,
-        time,
-        ...(end === undefined ? {} : { end }),
-      },
-    };
+    props: IAutoMovieMotionHumanPartVoice<Instant>["props"],
+  ): IAutoMovieMotionHumanPartVoice<Instant> {
+    return { type: "voice", props };
   }
 
   /**
@@ -268,6 +249,36 @@ export namespace AutoMovieMotionHumanHand {
         },
       },
       roll: { type: "root", ...(subject === undefined ? {} : { entity: subject }) },
+    };
+  }
+
+  /** Press one or several digits of a hand down together, the arm kept. */
+  function declareHumanPress<Instant extends string>(
+    { side, start, time, holdEnd, end }: Omit<
+      IAutoMovieMotionHumanHand.IChord<Instant>,
+      "phases" | "keys"
+    >,
+    keys: readonly Pick<
+      IAutoMovieMotionHumanPartPressSites.IContact<Instant>,
+      "digit" | "target" | "travel" | "drive"
+    >[],
+  ): IAutoMovieMotionHumanPartPressSites<Instant> {
+    return {
+      type: "pressSites",
+      props: {
+        side,
+        arms: "kept",
+        start,
+        contacts: keys.map((
+          key: typeof keys[number],
+        ): IAutoMovieMotionHumanPartPressSites.IContact<Instant> => ({
+          ...key,
+          touch: start,
+          time,
+          ...(holdEnd === undefined ? {} : { hold: holdEnd }),
+          ...(end === undefined ? {} : { rest: end }),
+        })),
+      },
     };
   }
 }

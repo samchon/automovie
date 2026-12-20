@@ -1,11 +1,12 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { GOLF_CLUB_BANDS } from "../../../internal/sport-implements/GOLF_CLUB_BANDS";
-import { GOLF_CLUB_GRIP_LENGTH } from "../../../internal/sport-implements/GOLF_CLUB_GRIP_LENGTH";
-import { GOLF_CLUB_HEAD_HEIGHT } from "../../../internal/sport-implements/GOLF_CLUB_HEAD_HEIGHT";
 import { GOLF_CLUB_KINDS } from "../../../internal/sport-implements/GOLF_CLUB_KINDS";
-import { GOLF_CLUB_SHAFT } from "../../../internal/sport-implements/GOLF_CLUB_SHAFT";
 import { GOLF_CLUB_UNITS } from "../../../internal/sport-implements/GOLF_CLUB_UNITS";
 import { createGolfClubArchetype } from "../../../internal/sport-implements/createGolfClubArchetype";
 
@@ -52,6 +53,16 @@ export namespace AutoMovieArchetypeGolfClub {
    * its band.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
+    /** Density relative to the unweighted parts of this model. */
+    headDensity: number;
+    shaftDiameter: number;
+    headHeight: number;
+    gripLength: number;
+    gripDiameter: number;
+    mass: number;
+    headWidth: number;
+    headDepth: number;
     /** Which club. */
     kind: Kind;
 
@@ -70,13 +81,13 @@ export namespace AutoMovieArchetypeGolfClub {
    * working point (`tip`) with `face` leading as its edge (`edge`).
    *
    * @param params The kind and any dimension the author fixes.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Supply a seed for any unfixed choices or measurements.
+   * @returns The model declaration.
    */
   export function create(
     params: AutoMovieArchetypeGolfClub.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeGolfClub.Affordance,
     AutoMovieArchetypeGolfClub.Dimension
   > {
@@ -86,19 +97,6 @@ export namespace AutoMovieArchetypeGolfClub {
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = GOLF_CLUB_KINDS;
 
-  /**
-   * The head's height from the sole to the crown, metres, by kind: estimates
-   * under the rules' 2.8 in for a wood.
-   */
-  export const HEAD_HEIGHT: Readonly<Record<Kind, number>> =
-    GOLF_CLUB_HEAD_HEIGHT;
-
-  /** The shaft's diameter, metres: an estimate. */
-  export const SHAFT: number = GOLF_CLUB_SHAFT;
-
-  /** The grip's length, metres: a common 10.5 in grip, an estimate. */
-  export const GRIP_LENGTH: number = GOLF_CLUB_GRIP_LENGTH;
-
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
@@ -106,6 +104,6 @@ export namespace AutoMovieArchetypeGolfClub {
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = GOLF_CLUB_BANDS;
 }

@@ -1,8 +1,8 @@
 import {
-  AutoMovieCoreLoftSectionNative,
-  AutoMovieCoreLoftViewRead,
-  AutoMovieCoreMath,
-} from "@automovie/core";
+  AutoMovieGeometryLoftSectionNative,
+  AutoMovieGeometryLoftViewRead,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   IAutoMovieHumanHeadDomeHost,
   IAutoMovieLoftSectionFrame,
@@ -23,7 +23,7 @@ import { humanResultReason } from "../../result/humanResultReason";
 export function humanHeadDomeHostRadius(
   host: IAutoMovieHumanHeadDomeHost.IHost,
 ): number {
-  const inputsResult = AutoMovieCoreLoftViewRead.values(
+  const inputsResult = AutoMovieGeometryLoftViewRead.values(
     host.source,
     host.station,
   );
@@ -39,14 +39,14 @@ export function humanHeadDomeHostRadius(
         0,
       ),
   ) as [number, number];
-  const read: IAutoMovieLoftSectionPhase = humanCalibratedSection(AutoMovieCoreLoftSectionNative.phase(inputs))(
+  const read: IAutoMovieLoftSectionPhase = humanCalibratedSection(AutoMovieGeometryLoftSectionNative.phase(inputs))(
     Math.atan2(local[1], local[0]),
   );
   const speed: number = Math.hypot(...read.t);
   const turn: number = Math.abs(
     read.t[0] * read.tt[1] - read.t[1] * read.tt[0],
   );
-  const radius: number = AutoMovieCoreMath.pow(speed, 3) / turn;
+  const radius: number = AutoMovieGeometryMath.pow(speed, 3) / turn;
   if (radius <= 0 || Math.abs(radius) === Infinity)
     throw new Error(
       `Dome parent ${host.part.name} has no positive transverse curvature`,

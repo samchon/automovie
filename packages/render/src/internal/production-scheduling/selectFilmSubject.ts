@@ -1,8 +1,9 @@
-import {
-  AutoMovieCoreEditorial,
-  AutoMovieCorePhysicalGeometry,
-} from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { productionTimeline } from "./productionTimeline";
+import { AutoMoviePhysicsPhysicalGeometry } from "@automovie/physics";
 import type {
+  IAutoMovieCompilerFilm,
+  IAutoMovieProductionReader,
   IAutoMovieFilmOptics,
   IAutoMovieFilmShading,
   IAutoMovieInspectionDiagnostics,
@@ -20,9 +21,11 @@ import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRender
 import { bindDrawSceneSoftProps } from "../draw-session/bindDrawSceneSoftProps";
 import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
 import { FILM_COLLISION_CACHES } from "../production-admission/FILM_COLLISION_CACHES";
-import { detectHumanAttentionPose } from "../production-admission/detectHumanAttentionPose";
+import { preparePerformanceInspection } from "../production-admission/preparePerformanceInspection";
 import { inspectFilmProduction } from "../production-admission/inspectFilmProduction";
+import { prepareDiagnosticFrame } from "../production-admission/prepareDiagnosticFrame";
 import { prepareMarkFilmProduction } from "../production-admission/prepareMarkFilmProduction";
+import { projectInspectionRefusal } from "../production-admission/projectInspectionRefusal";
 import { projectMotionDiagnostics } from "../production-admission/projectMotionDiagnostics";
 import { bindFilmShotEffects } from "./bindFilmShotEffects";
 import { clampProductionSeconds } from "./clampProductionSeconds";
@@ -48,56 +51,66 @@ export function selectFilmSubject<VerdictSource>(
   readPreparedMotion?: (
     source: VerdictSource,
   ) => IAutoMovieRenderFilmProduction.IVerdicts["motionDiagnostics"],
+  readEvents: (film: IAutoMovieCompilerFilm, reader: IAutoMovieProductionReader) =>
+    ReturnType<IAutoMovieCompilerFilm["events"]> = (film, reader) => film.events(reader),
 ): IAutoMovieRenderDrawSubject {
   return {
     create: async (): Promise<IAutoMovieRenderDrawScene> => {
       const geometry: Awaited<
-        ReturnType<typeof AutoMovieCorePhysicalGeometry.prepare>
-      > = await AutoMovieCorePhysicalGeometry.prepare();
+        ReturnType<typeof AutoMoviePhysicsPhysicalGeometry.prepare>
+      > = await AutoMoviePhysicsPhysicalGeometry.prepare();
       const production: IAutoMovieRenderFilmProduction<VerdictSource> =
         await film.create();
-      const playback: IAutoMovieRenderFilmProduction<VerdictSource>["playback"] =
-        production.playback;
+      let playback: IAutoMovieRenderFilmProduction<VerdictSource>["playback"];
+      let reader: IAutoMovieProductionReader | undefined;
+      try {
+        playback = production.playback;
+        reader = playback?.production;
+      } catch (error) {
+        refuseFilmMount(production, error, "Played cue projection and film disposal both failed");
+      }
+      const eventSound = production.eventSound;
+      if (eventSound !== undefined && (eventSound !== true || reader === undefined))
+        refuseFilmMount(
+          production,
+          new Error("Event sound requires a retained playback production and eventSound: true."),
+          "Invalid event sound and film disposal both failed",
+        );
       let playedCues: IAutoMoviePlaybackEvent[] | undefined;
       let playbackDiagnostics: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> | undefined;
-      if (playback?.shots !== undefined) {
+      let timeline: ReturnType<typeof productionTimeline> | undefined;
+      if (reader !== undefined) {
+        const compiler: AutoMovieCompiler = new AutoMovieCompiler();
         try {
-          const cues: ReturnType<typeof AutoMovieCoreEditorial.prepareSequenceEventTimeline> =
-            AutoMovieCoreEditorial.prepareSequenceEventTimeline(
-            playback.sequence,
-            playback.shots,
-          );
-          playedCues = cues.value ?? undefined;
-          if (!cues.success) {
-            const findings: IAutoMovieInspectionDiagnostics.IFinding[] = cues.errors.map(
-              (source, index): IAutoMovieInspectionDiagnostics.IFinding => ({
-                check: "playback-cue-admission",
-                key: JSON.stringify([source.path, index]),
-                code: source.kind,
-                paths: [source.path],
-                category: source.severity,
-                confidence: "confirmed",
-                message: source.reason,
-                witness: {},
-                source,
-              }),
-            );
-            playbackDiagnostics = {
-              findings,
-              coverage: findings.map(
-                (
-                  { check, key, paths },
-                ): IAutoMovieInspectionDiagnostics.ICoverage =>
-                  ({ check, key, paths, required: true, success: true }),
-              ),
-            };
+          timeline = productionTimeline(reader);
+          const cues: ReturnType<typeof compiler.film.events> = readEvents(compiler.film, reader);
+          if (cues.success) {
+            playedCues = [];
+            for (const event of cues.value) {
+              if (!event.interaction) continue;
+              const entry: number = reader.layout.entries.findIndex((item) => item.entryId === event.entryId);
+              if (entry < 0) throw new Error("Unknown event occurrence " + event.entryId);
+              const { velocity, normal, impulse, exit, filmSecond: _second, occurrence: _occurrence, force: _force, ...source } = event.interaction;
+              playedCues.push({
+                ...source, entry, shot: event.shotId, shotTime: event.shotSecond,
+                time: event.shotSecond, globalTime: event.productionSecond,
+                ...(velocity ? { velocity } : {}),
+                ...(normal ? { normal } : {}),
+                ...(impulse ? { impulse } : {}),
+                ...(exit ? { exit } : {}),
+              });
+            }
           }
+          if (!cues.success)
+            playbackDiagnostics = projectInspectionRefusal("playback-cue-admission", cues.errors);
         } catch (error) {
           refuseFilmMount(
             production,
             error,
             "Played cue projection and film disposal both failed",
           );
+        } finally {
+          compiler.close();
         }
       }
       const readPerformance: (() => VerdictSource) | undefined =
@@ -121,6 +134,11 @@ export function selectFilmSubject<VerdictSource>(
           ? undefined
           : (): IAutoMovieRenderFilmProduction.IVerdicts =>
               (packet ??= readVerdicts(source(readPerformance)));
+      let projectFrame: ((second: number) => number) | undefined;
+      function diagnosticFrame(second: number): number {
+        projectFrame ??= prepareDiagnosticFrame(film.fps, film.durationSeconds);
+        return projectFrame(second);
+      }
       let previewFindings: ReturnType<typeof projectMotionDiagnostics> | undefined;
       const previewMotion: ReturnType<typeof projectMotionDiagnostics> | undefined =
         readPerformance === undefined || readPreparedMotion === undefined
@@ -132,6 +150,7 @@ export function selectFilmSubject<VerdictSource>(
                 readPreparedMotion(source(readPerformance)),
                 film.fps,
                 film.durationSeconds,
+                diagnosticFrame,
               ))(filmTime);
       let motionFindings: ReturnType<typeof projectMotionDiagnostics> | undefined;
       const motionDiagnostics: ReturnType<typeof projectMotionDiagnostics> | undefined =
@@ -146,40 +165,20 @@ export function selectFilmSubject<VerdictSource>(
                 verdicts().motionDiagnostics,
                 film.fps,
                 film.durationSeconds,
+                diagnosticFrame,
               ))(filmTime, window, exact);
-      let attentionFindings:
-        | { readonly reader: ReturnType<typeof detectHumanAttentionPose> }
-        | undefined;
-      const attentionDiagnostics: ReturnType<typeof projectMotionDiagnostics> | undefined =
-        readPerformance === undefined
-          ? undefined
-          : (
-              filmTime: number,
-              window?: IAutoMovieInspectionDiagnostics.IInterval,
-              exact?: boolean,
-            ): ReturnType<ReturnType<typeof projectMotionDiagnostics>> => {
-              attentionFindings ??= {
-                reader: detectHumanAttentionPose(
-                  source(readPerformance),
-                  film.fps,
-                  film.durationSeconds,
-                ),
-              };
-              return attentionFindings.reader === undefined
-                ? { findings: [], coverage: [] }
-                : attentionFindings.reader(filmTime, window, exact);
-            };
-      const readHumanPerformance: (() => unknown) | undefined =
-        readPerformance === undefined
-          ? undefined
-          : (): unknown => source(readPerformance);
+      const inspection = production.inspectionPerformance;
+      let prepared: ReturnType<typeof preparePerformanceInspection> | undefined;
+      function inspectPerformance(): ReturnType<typeof preparePerformanceInspection> | undefined {
+        if (inspection === undefined) return undefined;
+        prepared ??= preparePerformanceInspection(inspection, reader, diagnosticFrame);
+        return prepared;
+      }
       function clamp(seconds: number): number {
         return clampProductionSeconds(seconds, film.durationSeconds);
       }
       // Each optional member is read once, so a closure calls the member its
       // presence test saw.
-      const eventSound: IAutoMovieRenderFilmProduction<VerdictSource>["eventSound"] =
-        production.eventSound;
       const speak: IAutoMovieRenderFilmProduction<VerdictSource>["speak"] =
         production.speak?.bind(production);
       const optics: IAutoMovieRenderFilmProduction<VerdictSource>["optics"] =
@@ -195,8 +194,9 @@ export function selectFilmSubject<VerdictSource>(
       let allMarks: IAutoMovieRenderDrawScene["marks"];
       const inspectPlaced = (
         sample: IAutoMovieRenderDrawScene.IPlacedSample,
-      ): IAutoMovieInspectionDiagnostics =>
-        inspectFilmProduction({
+      ): IAutoMovieInspectionDiagnostics => {
+        const observed = sample.mode === "viewer" ? undefined : inspectPerformance();
+        return inspectFilmProduction({
           name,
           production,
           geometry,
@@ -204,11 +204,14 @@ export function selectFilmSubject<VerdictSource>(
           ...(verdicts === undefined ? {} : { verdicts }),
           ...(previewMotion === undefined ? {} : { previewMotion }),
           ...(motionDiagnostics === undefined ? {} : { motionDiagnostics }),
-          ...(attentionDiagnostics === undefined ? {} : { attentionDiagnostics }),
-          ...(readHumanPerformance === undefined ? {} : { readHumanPerformance }),
+          ...(observed === undefined ? {} : {
+            attentionDiagnostics: observed.diagnostics,
+            custody: observed.custody,
+          }),
           ...(playbackDiagnostics === undefined ? {} : { playbackDiagnostics }),
           sample,
         });
+      };
       const subject: IAutoMovieRenderDrawScene = {
         scene: production.scene,
         camera: production.camera,
@@ -219,23 +222,18 @@ export function selectFilmSubject<VerdictSource>(
           ? {}
           : { delivery: production.delivery }),
         ...(production.sound === undefined ? {} : { sound: production.sound }),
-        ...(eventSound === undefined
+        ...(eventSound === undefined || reader === undefined
           ? {}
           : {
               prepareSoundEvents: (): IAutoMovieMixFilmSound.IEventPreparation =>
-                lowerFilmEventSound(
-                  name,
-                  film,
-                  eventSound,
-                  playback?.timeline.entries,
-                ),
+                lowerFilmEventSound(reader),
             }),
         ...(speak === undefined ? {} : { speak }),
-        ...(playback === undefined
+        ...(playback === undefined || timeline === undefined || reader === undefined
           ? {}
           : {
-              cut: playback.timeline,
-              sequence: playback.sequence,
+              cut: timeline,
+              production: reader,
               ...(playback.discontinuities === undefined
                 ? {}
                 : { trailDiscontinuities: playback.discontinuities }),
@@ -282,12 +280,12 @@ export function selectFilmSubject<VerdictSource>(
                 seconds: number,
               ): void => beforeDraw(renderer, clamp(seconds)),
             }),
-        ...(readPerformance === undefined ? {} : {
+        ...(readPerformance === undefined && inspection === undefined ? {} : {
           prepareInspection(mode: "preflight" | "draw"): void {
-            source(readPerformance);
+            if (readPerformance !== undefined) source(readPerformance);
             if (mode === "draw") {
               verdicts?.();
-              attentionDiagnostics?.(0);
+              inspectPerformance();
             }
           },
         }),
@@ -328,7 +326,6 @@ export function selectFilmSubject<VerdictSource>(
           : bindFilmShotEffects(
               soft,
               production.shotEffects,
-              playback?.timeline.entries,
               clamp,
             );
       // Only the stock observer with its automatic layers and checks may

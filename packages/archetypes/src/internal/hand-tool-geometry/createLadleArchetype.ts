@@ -1,46 +1,31 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { HandToolDrawDimension } from "./HandToolDrawDimension";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeLadle } from "../../models/props/household/AutoMovieArchetypeLadle";
-import type { IHandToolDrawParams } from "./IHandToolDrawParams";
 import { declareToolHandle } from "./declareToolHandle";
 import { drawHandTool } from "./drawHandTool";
 
 /** A steel ladle, its handle from Y zero and its rounded bowl beyond. */
 export function createLadleArchetype(
-  params: Pick<
-    IHandToolDrawParams,
-    "id" | "length" | "gripDiameter" | "mass" | "bowl"
-  > = {},
+  params: AutoMovieArchetypeLadle.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeLadle.Affordance,
-  AutoMovieArchetypeLadle.Dimension
+  HandToolDrawDimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawHandTool("ladle", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const values = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeLadle.Dimension, number>
-  >;
-  const { mass } = values;
-  const round: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { bowl: 1 } }] },
-    values,
-  );
+  const length = { dimension: "length" } as const;
+  const bowl = { dimension: "bowl" } as const;
+  const mass = { dimension: "mass" } as const;
   const handle = declareToolHandle(
-    [
-      { factor: 1, powers: { length: 1 } },
-      { factor: -1, powers: { bowl: 1 } },
-    ],
-    values,
+    { operator: "-", left: length, right: bowl },
     { steel: true, precision: true },
   );
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  const round = { operator: "*", left: 0.5, right: bowl } as const;
+  return {
+    type: "model",
+    id: params.id ?? "tool",
+    location: params.location,
     name: "ladle",
-    dimensions: dimensions.value,
+    draw: drawHandTool("ladle", params, seed),
     parts: [
       handle.part,
       {
@@ -75,5 +60,5 @@ export function createLadleArchetype(
       acoustic: "metal",
       rests: "steel",
     },
-  });
+  };
 }

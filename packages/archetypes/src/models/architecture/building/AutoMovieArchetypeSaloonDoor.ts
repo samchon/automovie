@@ -1,10 +1,9 @@
-import type {
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration,
   AutoMovieModelUnit,
   IAutoMovieModelBand,
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { SALOON_DOOR_BANDS } from "../../../internal/building-openings/SALOON_DOOR_BANDS";
 import { SALOON_DOOR_OPENINGS } from "../../../internal/building-openings/SALOON_DOOR_OPENINGS";
 import { SALOON_DOOR_UNITS } from "../../../internal/building-openings/SALOON_DOOR_UNITS";
@@ -21,15 +20,14 @@ export namespace AutoMovieArchetypeSaloonDoor {
    *
    * @param params Optional catalogue opening, scene ID and finite leaf height,
    *   thickness, floor gap or mass. The ID defaults to `saloonDoor`.
-   * @param seed Numeric seed for omitted settings. Omission selects `30in` and
-   *   the midpoint of each applicable leaf band.
-   * @returns The admitted model or independent authored input findings.
-
+   * @param seed Compiler seed for free measurements and options. Supply all
+   *   free inputs when no enclosing seed is available.
+   * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeSaloonDoor.IParams | undefined = undefined,
+    params: AutoMovieArchetypeSaloonDoor.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeSaloonDoor.Affordance,
     AutoMovieArchetypeSaloonDoor.Dimension
   > {
@@ -78,8 +76,7 @@ export namespace AutoMovieArchetypeSaloonDoor {
   export type Opening = "30in" | "32in" | "36in";
 
   /**
-   * Clear width in metres for each opening label. The first row supplies the
-   * seedless selection.
+   * Clear width in metres for each opening label.
    */
   export const OPENINGS: Readonly<
     Record<Opening, IAutoMovieModelOption<Dimension>>
@@ -89,7 +86,11 @@ export namespace AutoMovieArchetypeSaloonDoor {
   export interface IParams extends Partial<
     Record<Exclude<Dimension, "opening">, number>
   > {
-    /** Selects the catalogue clear width. Omit it and the seed for `30in`. */
+    readonly location: IAutoMovieCompilerLocation;
+    gap: number;
+    mass: number;
+
+    /** Selects the catalogue clear width. */
     size?: Opening;
 
     /** Scene object ID, defaulting to `saloonDoor`. */
@@ -97,10 +98,10 @@ export namespace AutoMovieArchetypeSaloonDoor {
   }
 
   /**
-   * Admitted height, thickness, lower gap and mass ranges for the paired
+   * Catalogue height and thickness for the paired
    * leaves.
    */
   export const BANDS: Readonly<
-    Record<Exclude<Dimension, "opening">, IAutoMovieModelBand>
+    Record<"height" | "thickness", IAutoMovieModelBand>
   > = SALOON_DOOR_BANDS;
 }

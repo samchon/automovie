@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Composes raise and presented phases with the shooting arm's reach to the sight line at the chosen carriage and a custody keep; the compiler solves the aim.
+Composes `raise` and `presented` phases through `rangedPlay`, aligning the held handgun's `sight`-to-`frontSight` axis onto the authored `goal` via `Reach.arm` while keeping the gun carried in the shooting hand.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Builds literal raise 0.7 and default hold one phases, a look-along goal from FIREARM_POSES and the sight line, and a custody carry record without computing arm pose.
+Uses authored `goal`, `raise` and `hold` values directly with symbolic `holder` side selection and free-arm yields, without hardcoding carriage angles or presentation durations.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanFirearm.present: Composes raise and presented phases with the shooting arm's reach to the sight line at the chosen carriage and a custody keep; the compiler solves the aim. It promises the gun in hand brought to the chosen carriage by `presented` and held there. The feature cases `firearm-present-aim`, `firearm-present-highReady` and `firearm-present-lowReady` in `packages/motions/src/executable/cases/feature/firearmFeatures.ts` present a pistol held by its grip toward a mark 5 m ahead and hold it 0.6 s, and require `presented` before the film end and the right hand gripping the gun at `presented`; they do not measure the sight line or the muzzle angle.
+The runtime case `present holds the front sight on authored aim and ready frames` in `packages/motions/src/templates/firearm/AutoMovieMotionHumanFirearm.test.ts` compiles `AutoMovieMotionHumanFirearm.present` across aim, high-ready and low-ready goals and checks decisive `presented` ordering and retained grip.

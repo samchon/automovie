@@ -1,9 +1,7 @@
 import type {
-  IAutoMovieComposition,
-  IAutoMovieEditPlan,
-  IAutoMovieMotionHumanPerformance,
+  IAutoMovieDeclaration,
+  IAutoMovieCompilerMotion,
   IAutoMovieMotionTakeProvenance,
-  IAutoMovieShot,
 } from "@automovie/interface";
 
 /**
@@ -16,11 +14,11 @@ export interface IAutoMovieHostMotionTakeSource {
   /** Stable identity unique among the authored alternatives. */
   take: string;
 
-  /** Editable plan admitted and resolved by the engine. */
-  edit: IAutoMovieEditPlan;
+  /** Ordered forest for this source, including the selected sequence. */
+  declarations: readonly IAutoMovieDeclaration[];
 
-  /** Actual authored shots referred to by the edit. */
-  shots: readonly IAutoMovieShot[];
+  /** The sequence to retain for replay. */
+  sequence: string;
 
   /** Project-relative data dependencies not statically imported as modules. */
   assets: readonly string[];
@@ -40,9 +38,6 @@ export interface IAutoMovieHostMotionTakeSource {
   /** Stable IDs and exact string seeds of other authored owners and entities. */
   seeds: IAutoMovieMotionTakeProvenance["seeds"];
 
-  /** Runtime inputs for the Human source of each supported shot. */
-  human: Readonly<Record<string, IAutoMovieMotionHumanPerformance.IInput>>;
-
   /** Optional separately authored suffix and trusted parent registration. */
   branch?: {
     /** Production-relative path of the original saved artifact. */
@@ -51,10 +46,7 @@ export interface IAutoMovieHostMotionTakeSource {
     /** Production-relative trusted module that registered the original. */
     source: string;
 
-    /** Count of leading original groups whose authored behavior is retained. */
-    retainedParts: number;
-
-    /** Replacement composition for all groups following the retained prefix. */
-    suffix: IAutoMovieComposition;
+    /** Use the saved parent occurrence for the film second and performer scope. */
+    edit?: Omit<IAutoMovieCompilerMotion.IBranchEdit, "savedSecond">;
   };
 }

@@ -1,6 +1,9 @@
-import type { IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { CRUTCH_BANDS } from "../../../internal/handheld-accessories/CRUTCH_BANDS";
 import { createCrutchArchetype } from "../../../internal/handheld-accessories/createCrutchArchetype";
 
@@ -11,16 +14,14 @@ export namespace AutoMovieArchetypeCrutch {
    * and a base that stands at the origin. The grip is on the handle's axis and
    * the tip is on the real bottom face with its local `+Y` pointing down.
    *
-   * @param params The scene identifier and optional floor-to-grip height in
-   *   metres.
-   * @param seed Draws the floor-to-grip height when it is omitted. Without a
-   *   seed, use the midpoint of the recorded range.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Source and measured support geometry in metres and kilograms.
+   * @param seed Stream for an adjustable setting.
+   * @returns A support declaration with its grip and floor contacts.
    */
   export function create(
-    params: AutoMovieArchetypeCrutch.IParams | undefined = undefined,
+    params: AutoMovieArchetypeCrutch.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeCrutch.Affordance,
     AutoMovieArchetypeCrutch.Dimension
   > {
@@ -44,18 +45,20 @@ export namespace AutoMovieArchetypeCrutch {
   export type Affordance = "grip" | "tip" | "cuff";
 
   /** Vertical distance from the floor to the handle axis, in metres. */
-  export type Dimension = "height";
+  export type Dimension = "height" | "shaft" | "baseHeight" | "baseRadius" | "cuffSection" | "topSetback";
 
-  /** Parameters for one forearm crutch. */
+  /** Source and independent measurements. */
   export interface IParams {
-    /** Stable scene identifier. Defaults to `crutch`. */
+    location: IAutoMovieCompilerLocation;
     id?: string;
-
-    /** Floor-to-grip height in metres. Drawn when omitted. */
     height?: number;
+    shaft: number;
+    baseHeight: number;
+    baseRadius: number;
+    cuffSection: number;
+    topSetback: number;
   }
 
-  /** The measured adjustment envelope of the selected object. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
-    CRUTCH_BANDS;
+  /** Manufacturer envelope. */
+  export const BANDS: Readonly<Record<"height", IAutoMovieModelBand>> = CRUTCH_BANDS;
 }

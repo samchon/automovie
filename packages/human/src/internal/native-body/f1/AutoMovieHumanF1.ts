@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreConstruction,
-  AutoMovieCoreLoftPoint,
-} from "@automovie/core";
+import { AutoMovieGeometryConstruction, AutoMovieGeometryLoftPoint } from "@automovie/geometry";
 import type {
   AutoMovieMatrix3Tuple,
   IAutoMovieConstructionPortLoop,
@@ -384,7 +381,7 @@ export namespace AutoMovieHumanF1 {
     if (loft.chain === null) throw new Error("valley: the limb does not loft");
     const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> = loft.chain;
     const stationAt: (t: number) => number[] = humanCalibratedSection(
-      AutoMovieCoreLoftPoint.sampler(chain, station),
+      AutoMovieGeometryLoftPoint.sampler(chain, station),
     );
     return findHumanDigitValley(
       stationAt,
@@ -727,7 +724,7 @@ export namespace AutoMovieHumanF1 {
       false,
     );
     const real: IAutoMovieConstructionRealization.IRealization =
-      AutoMovieCoreConstruction.realize(
+      AutoMovieGeometryConstruction.realize(
         { name: "f1.body", root: declared.root, fills: declared.fills },
         {
           chord,
@@ -786,7 +783,7 @@ export namespace AutoMovieHumanF1 {
       ];
       const rings: number[][][] = layers.map((s: number): number[][] => {
         const at: (phase: number) => number[] =
-          humanCalibratedSection(AutoMovieCoreLoftPoint.sampler(chain, s));
+          humanCalibratedSection(AutoMovieGeometryLoftPoint.sampler(chain, s));
         return Array.from(
           { length: phases },
           (_: unknown, j: number): number[] => at((2 * Math.PI * j) / phases),

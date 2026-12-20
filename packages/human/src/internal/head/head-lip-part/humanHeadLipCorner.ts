@@ -1,7 +1,7 @@
 import {
-  AutoMovieCoreViewOutline,
-  AutoMovieCoreViewOutlineRead,
-} from "@automovie/core";
+  AutoMovieGeometryViewOutline,
+  AutoMovieGeometryViewOutlineRead,
+} from "@automovie/geometry";
 import type {
   IAutoMovieHumanHeadLipContact,
   IAutoMovieViewAxisJet,
@@ -53,7 +53,7 @@ export function humanHeadLipCorner(
         jet: { first: slope * span, second: 0 },
       },
     ];
-    const result = AutoMovieCoreViewOutline.create({
+    const result = AutoMovieGeometryViewOutline.create({
       knots: sign > 0 ? knots : knots.reverse(),
     });
     if (!result.success) throw new Error(humanResultReason(result));
@@ -82,7 +82,7 @@ export function humanHeadLipCorner(
     function read(
       curve: IAutoMovieViewOutline.IOutline,
     ): [number, number, number] {
-      const result = AutoMovieCoreViewOutlineRead.at(curve, s);
+      const result = AutoMovieGeometryViewOutlineRead.at(curve, s);
       if (!result.success) throw new Error(humanResultReason(result));
       return [result.value.value, ...result.value.parameterJet];
     }

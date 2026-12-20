@@ -28,6 +28,6 @@ At each cut, declare the contacts and held props that continue into the next act
 
 ## Change garment supports
 
-Track the same material points from hanger to grip to wearer. Schedule each unsupported interval.
+Name the same material points from hanger to grip to wearer. Declare the events that open and close each unsupported interval.
 
-Schedule each fastener change with its grip and brace contacts. On removal, establish the next support before releasing the last one unless the item should fall.
+Declare each fastener change with its grip and brace contacts. On removal, require the next support before releasing the last one unless the item should fall.

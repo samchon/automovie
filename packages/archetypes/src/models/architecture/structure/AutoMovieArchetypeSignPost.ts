@@ -1,4 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeStreetFixture } from "./AutoMovieArchetypeStreetFixture";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createSignPostArchetype } from "../../../internal/street-fixtures/createSignPostArchetype";
 
 /** Public operations for Auto Movie Archetype Sign Post. */
@@ -18,15 +19,15 @@ export namespace AutoMovieArchetypeSignPost {
    * @param params The scene identifier, model choice and supported dimension
    *   overrides.
    * @param seed Resolves unspecified values.
-   * @returns The admitted model or independent authored input findings.
+   * @returns The model declaration.
 
    */
   export function create(
-    params: AutoMovieArchetypeSignPost.IParams | undefined = undefined,
+    params: AutoMovieArchetypeSignPost.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeSignPost.Affordance,
-    AutoMovieArchetypeSignPost.Dimension
+    AutoMovieArchetypeStreetFixture.Dimension
   > {
     return createSignPostArchetype(params, seed);
   }
@@ -35,7 +36,7 @@ export namespace AutoMovieArchetypeSignPost {
    * The MUTCD's STOP sign sizes by road class (2009 MUTCD Table 2B-1), each
    * fixing the octagon's across-flats size (`head`):
    *
-   * - `STOP 30 in`: the 30 in sign; the default.
+   * - `STOP 30 in`: the 30 in sign.
    * - `STOP 36 in`: the 36 in sign.
    */
   export type Model = "STOP 30 in" | "STOP 36 in";
@@ -69,6 +70,10 @@ export namespace AutoMovieArchetypeSignPost {
    * size of the sign blank.
    */
   export interface IParams extends Partial<Record<Fixed, number>> {
+    location: IAutoMovieCompilerLocation;
+    mass: number;
+    /** Plate thickness in metres. */
+    headHeight: number;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
 

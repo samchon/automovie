@@ -2,7 +2,7 @@ import type { IAutoMovieTransition } from "../../cinematics/IAutoMovieTransition
 
 /** Incoming transition span on the output clock. */
 export interface IAutoMovieSequenceRenderTransitionSpan {
-  /** Index of the incoming entry in `sequence.shots`. */
+  /** Index of the incoming entry in the retained layout, including gaps. */
   entry: number;
 
   /** Outgoing shot id. */

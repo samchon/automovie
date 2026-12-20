@@ -1,4 +1,4 @@
-import type { IAutoMovieScene } from "@automovie/interface";
+import type { IAutoMovieSceneNode } from "@automovie/interface";
 
 import { renderFixtureIdentity } from "./renderFixtureIdentity";
 
@@ -9,7 +9,7 @@ import { renderFixtureIdentity } from "./renderFixtureIdentity";
 export function renderFixtureNode(
   id: string,
   model: string,
-): IAutoMovieScene["nodes"][number] {
+): IAutoMovieSceneNode {
   return {
     id,
     model,

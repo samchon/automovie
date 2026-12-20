@@ -1,6 +1,5 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCue } from "../../models/sport/equipment/AutoMovieArchetypeCue";
 import { CUE_BANDS } from "./CUE_BANDS";
 import { CUE_BUTTS } from "./CUE_BUTTS";
@@ -8,18 +7,15 @@ import { CUE_SHAFTS } from "./CUE_SHAFTS";
 import { CUE_UNITS } from "./CUE_UNITS";
 import { declareCue } from "./declareCue";
 
-/** Draw and compile a two-piece pool cue. */
+/** Declare a two-piece pool cue. */
 export function createCueArchetype(
-  params: AutoMovieArchetypeCue.IParams = {},
+  params: AutoMovieArchetypeCue.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeCue.Affordance,
   AutoMovieArchetypeCue.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeCue.Dimension,
-    { buttSize: AutoMovieArchetypeCue.Butt; shaft: AutoMovieArchetypeCue.Shaft }
-  >({
+  return declareCue({
     family: "cue",
     units: CUE_UNITS,
     seed,
@@ -44,7 +40,5 @@ export function createCueArchetype(
         },
       },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(declareCue(dimensions.value, params.id));
+  }, params);
 }

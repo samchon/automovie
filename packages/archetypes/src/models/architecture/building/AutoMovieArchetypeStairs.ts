@@ -1,10 +1,9 @@
-import type {
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration,
   AutoMovieModelUnit,
   IAutoMovieModelBand,
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { STAIRS_BANDS } from "../../../internal/building-access/STAIRS_BANDS";
 import { STAIRS_CLEARANCE } from "../../../internal/building-access/STAIRS_CLEARANCE";
 import { STAIRS_EXTENSION } from "../../../internal/building-access/STAIRS_EXTENSION";
@@ -30,14 +29,14 @@ export namespace AutoMovieArchetypeStairs {
    *
    * @param params Riser count, rail sides, occupancy, ID and fixed dimensions.
    *   The default has 12 risers and rails on both sides.
-   * @param seed Draws the omitted occupancy and free dimensions. Omit the seed
-   *   for `under50` and the midpoint of each free band.
-   * @returns The admitted model or findings about the authored inputs.
+   * @param seed Compiler seed for free measurements and options. Supply all
+   *   free inputs when no enclosing seed is available.
+   * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeStairs.IParams | undefined = undefined,
+    params: AutoMovieArchetypeStairs.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeStairs.Affordance,
     AutoMovieArchetypeStairs.Dimension
   > {
@@ -79,11 +78,12 @@ export namespace AutoMovieArchetypeStairs {
    * Measurements that determine the model's flight and handrails.
    *
    * In metres, `riser` is the step height, `tread` the nosing-to-nosing run,
-   * `width` the occupancy-selected flight width, `railHeight` the vertical
-   * height above the nosings to the sloped bar's top, and `railDiameter` the
-   * bar diameter. `steps` counts the risers and `mass` is kilograms per riser.
+   * `slant` the compiler-resolved hypotenuse of `riser` and `tread`, `width`
+   * the occupancy-selected flight width, `railHeight` the vertical height above
+   * the nosings to the sloped bar's top, and `railDiameter` the bar diameter.
+   * `steps` counts the risers and `mass` is kilograms per riser.
    */
-  export type Dimension =
+  export type Dimension = "slant"
     | "steps"
     | "riser"
     | "tread"
@@ -106,7 +106,7 @@ export namespace AutoMovieArchetypeStairs {
   /**
    * Flight widths in metres by occupancy class.
    *
-   * `under50` is 0.914 m and is the seedless default. `over50` is 1.118 m.
+   * `under50` is 0.914 m. `over50` is 1.118 m.
    */
   export const OCCUPANCIES: Readonly<
     Record<Occupancy, IAutoMovieModelOption<Dimension>>
@@ -119,11 +119,14 @@ export namespace AutoMovieArchetypeStairs {
    * any of the other dimensions you need to control.
    */
   export interface IParams extends Partial<
-    Record<Exclude<Dimension, "width">, number>
+    Record<Exclude<Dimension, "width" | "slant">, number>
   > {
+    readonly location: IAutoMovieCompilerLocation;
+    tread: number;
+    mass: number;
+
     /**
-     * Width class. The seed chooses an omitted class. The seedless default is
-     * `under50`.
+     * Width class. The seed chooses an omitted class.
      */
     occupancy?: Occupancy;
 
@@ -148,10 +151,9 @@ export namespace AutoMovieArchetypeStairs {
    * Inclusive intervals for dimensions that callers may fix or let the seed
    * draw.
    *
-   * Riser 0.102-0.178 m, tread 0.279-0.3302 m, rail height 0.865-0.965 m, rail
-   * diameter 0.032-0.051 m and mass 30-60 kg per riser.
+   * Supply the tread depth and mass per riser. The compiler measures the slant.
    */
   export const BANDS: Readonly<
-    Record<Exclude<Dimension, "width">, IAutoMovieModelBand>
+    Record<"steps" | "riser" | "railHeight" | "railDiameter", IAutoMovieModelBand>
   > = STAIRS_BANDS;
 }

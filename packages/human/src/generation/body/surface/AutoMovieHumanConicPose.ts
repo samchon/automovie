@@ -15,7 +15,7 @@ import { humanConicPoseTwist } from "../../../internal/conic/conic-pose/humanCon
 /**
  * A conic family carried to a pose: what a change of its path's joint angles asks of the family besides moving its centres.
  *
- * A jointed path (`AutoMovieCoreViewAxis.jointed`) rounds each interior centre by a turn of arclength `2 half`, which leaves both
+ * A jointed path (`AutoMovieGeometryViewAxis.jointed`) rounds each interior centre by a turn of arclength `2 half`, which leaves both
  * neighbouring segments at the set-back `d` from the centre; between two turns the path is the segment's own line, a straight run.
  * The straight runs are bone and the turn is the joint, so a pose must keep each run on its bone:
  *

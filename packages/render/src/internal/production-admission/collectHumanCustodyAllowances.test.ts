@@ -1,16 +1,18 @@
+import { AutoMoviePhysicsPhysicalGeometry } from "@automovie/physics";
 import assert from "node:assert/strict";
-import { AutoMovieCorePhysicalGeometry } from "@automovie/core";
+
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
 import { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import { isBlockingInspectionFinding } from "../delivery-verification/isBlockingInspectionFinding";
 import { POLYGON_CONTACT_PARTS } from "../inspection-identity/POLYGON_CONTACT_PARTS";
+import { createTestProduction } from "../test/engine/createTestProduction";
 import { inspectFilmProduction } from "./inspectFilmProduction";
 
 describe("collectHumanCustodyAllowances and grouped prop contact binding", (): void => {
   test("admits shallow hand-to-ball touch during active humanPerformance custody while keeping deep and post-release penetrations as blocking errors", async (): Promise<void> => {
-    const geometry = await AutoMovieCorePhysicalGeometry.prepare();
+    const geometry = await AutoMoviePhysicsPhysicalGeometry.prepare();
     const scene: THREE.Scene = new THREE.Scene();
     const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(45, 1, 0.1, 20);
     const handGeo: THREE.BoxGeometry = new THREE.BoxGeometry(0.1, 0.1, 0.1);
@@ -52,30 +54,12 @@ describe("collectHumanCustodyAllowances and grouped prop contact binding", (): v
     camera.lookAt(0, 0, 0);
     camera.updateMatrixWorld(true);
 
-    const perfSource = {
-      start: 1.5,
-      end: 16.5,
+    const production = createTestProduction([{ shot: "court", start: 1.5, duration: 4 }]);
+    const hold = production.project("play-0", { start: 1.5, end: 4 });
+    assert.ok(hold.success && hold.value);
+    const custody = {
       paths: { miyagi: "actor.miyagi" },
-      performance: {
-        end: 16.5,
-        performers: [{ subject: "miyagi" }],
-        play: (id: string) =>
-          id === "basketball"
-            ? {
-                ball: "basketball",
-                events: [
-                  {
-                    kind: "hold",
-                    subject: "miyagi",
-                    hands: ["right"],
-                    start: 1.5,
-                    end: 4.0,
-                    caught: false,
-                  },
-                ],
-              }
-            : { ball: id, events: [] },
-      },
+      windows: [{ ...hold.value, carrier: "miyagi", prop: "basketball", site: "gripRight" }],
     };
 
     function runAt(filmTime: number, overlapMetres: number) {
@@ -89,8 +73,8 @@ describe("collectHumanCustodyAllowances and grouped prop contact binding", (): v
           camera,
           seek: (): void => undefined,
           dispose: (): void => undefined,
-          humanPerformance: () => perfSource,
         },
+        custody,
         geometry,
         sample: {
           scene,
@@ -119,6 +103,7 @@ describe("collectHumanCustodyAllowances and grouped prop contact binding", (): v
       assert.equal(isBlockingInspectionFinding(deepErrors[0]!), true);
 
       // 0.67 mm overlap after custody release (t = 3.0 s > hold end 2.5 s) -> blocking error.
+      assert.equal(runAt(2.5, 0.00067).findings.filter((f) => f.code === "scene-penetration").length, 1);
       const released = runAt(3.0, 0.00067);
       const releasedErrors = released.findings.filter((f) => f.code === "scene-penetration");
       assert.equal(releasedErrors.length, 1);

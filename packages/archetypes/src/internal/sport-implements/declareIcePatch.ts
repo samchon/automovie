@@ -1,22 +1,24 @@
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeIcePatch } from "../../models/sport/field/AutoMovieArchetypeIcePatch";
 
 /** A level slab of freshwater ice with its upper face at Y = 0. */
 export function declareIcePatch(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeIcePatch.Dimension>,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeIcePatch.Dimension>,
+  params: AutoMovieArchetypeIcePatch.IParams,
 ): IAutoMovieModelDeclaration<"surface", AutoMovieArchetypeIcePatch.Dimension> {
-  const { width, length, thickness } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeIcePatch.Dimension, number>
-  >;
+  const width = { dimension: "width" } as const;
+  const length = { dimension: "length" } as const;
+  const thickness = { dimension: "thickness" } as const;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "icePatch",
     name: "level ice patch",
-    dimensions,
+    draw,
     parts: [
       {
         id: "ice",

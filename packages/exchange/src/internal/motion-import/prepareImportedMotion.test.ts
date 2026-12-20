@@ -1,16 +1,17 @@
-import { nclose, vclose } from "@automovie/config";
 import {
-  AutoMovieCoreHumanoidJointAxes,
-  AutoMovieCoreHumanoidRestFrame,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreMotionSampling,
-  AutoMovieCoreQuaternion as Quaternion,
-} from "@automovie/core";
+  AutoMovieGeometryHumanoidJointAxes,
+  AutoMovieGeometryQuaternion as Quaternion,
+} from "@automovie/geometry";
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieHumanoidRestFrame } from "@automovie/human";
+import { nclose, vclose } from "@automovie/config";
+
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieImportedNodeBoneMapping,
   IAutoMovieMotion,
   IAutoMovieMotionImport,
+  IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
@@ -47,12 +48,41 @@ function turn(x: number, y: number, z: number, degrees: number): IAutoMovieQuate
 /** Reads poses on the humanoid tables that clinical motion is written on. */
 function resolver(
   skeleton: IAutoMovieMotionImport.IPrepared["source"],
-): ReturnType<typeof AutoMovieCoreKinematics.prepareResolvePose> {
-  return AutoMovieCoreKinematics.prepareResolvePose(
-    skeleton,
-    AutoMovieCoreHumanoidJointAxes,
-    AutoMovieCoreHumanoidRestFrame,
-  );
+): (pose: IAutoMoviePose) => readonly IAutoMovieResolvedBone[] {
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  try {
+    const rig = compiler.motion.prepareRig({
+      skeleton,
+      jointAxes: AutoMovieGeometryHumanoidJointAxes,
+      restFrames: AutoMovieHumanoidRestFrame,
+    });
+    assert.ok(rig.success);
+    const reader = rig.value;
+    return (pose: IAutoMoviePose): readonly IAutoMovieResolvedBone[] => {
+      const sample = reader.read({ pose });
+      assert.ok(sample.success);
+      return sample.value.bones;
+    };
+  } finally {
+    compiler.close();
+  }
+}
+
+/** Read the imported clip on the same playback path as a recorded motion. */
+function sampler(motion: IAutoMovieMotion): (time: number) => IAutoMoviePose {
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  try {
+    const clip = compiler.motion.preparePlayback(motion);
+    assert.ok(clip.success);
+    const reader = clip.value;
+    return (time: number): IAutoMoviePose => {
+      const sample = reader.read(time);
+      assert.ok(sample.success);
+      return sample.value.pose;
+    };
+  } finally {
+    compiler.close();
+  }
 }
 
 function prepare(
@@ -124,14 +154,13 @@ function deviation(
   fraction: number,
 ): IDeviation {
   const resolve: ReturnType<typeof resolver> = resolver(source);
-  const sample: ReturnType<typeof AutoMovieCoreMotionSampling.prepareSamplePose> =
-    AutoMovieCoreMotionSampling.prepareSamplePose(motion);
+  const sample: ReturnType<typeof sampler> = sampler(motion);
   let worst: IDeviation = { distance: 0, bone: "hips", key: 0 };
   for (const [key, time] of MOTION_FIXTURE_TIMES.entries()) {
     const next: number | undefined = MOTION_FIXTURE_TIMES[key + 1];
     if (next === undefined && fraction > 0) break;
     const wanted: Map<AutoMovieHumanoidBone, IAutoMovieVector3> = expected(key, fraction);
-    const bones: IAutoMovieResolvedBone[] = resolve(
+    const bones: readonly IAutoMovieResolvedBone[] = resolve(
       sample(time + ((next ?? time) - time) * fraction),
     );
     assert.equal(bones.length, wanted.size);
@@ -278,8 +307,7 @@ describe("prepareImportedMotion", (): void => {
     for (const track of fixture.tracks) track.interpolation = "STEP";
     const { source, motion }: IAutoMovieMotionImport.IPrepared = prepare(fixture);
     const resolve: ReturnType<typeof resolver> = resolver(source);
-    const sample: ReturnType<typeof AutoMovieCoreMotionSampling.prepareSamplePose> =
-      AutoMovieCoreMotionSampling.prepareSamplePose(motion);
+    const sample: ReturnType<typeof sampler> = sampler(motion);
     for (const [key, time] of MOTION_FIXTURE_TIMES.entries()) {
       const wanted: Map<AutoMovieHumanoidBone, IAutoMovieVector3> = expected(key, 0);
       const next: number | undefined = MOTION_FIXTURE_TIMES[key + 1];
@@ -352,4 +380,13 @@ describe("prepareImportedMotion", (): void => {
       /must (?:not )?lie below/u,
     );
   });
+});
+
+test("rejects a zero quaternion before normalizing imported rotations", (): void => {
+  assert.throws(() => prepare(createMotionFixture(), (source) => {
+    const rotation = source.takes[0]!.tracks.find((track) =>
+      track.channel.kind === "node" && track.channel.path === "rotation");
+    assert.ok(rotation);
+    rotation.values.fill(0, 0, 4);
+  }), /finite nonzero length/);
 });

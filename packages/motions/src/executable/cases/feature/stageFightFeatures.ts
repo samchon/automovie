@@ -1,16 +1,34 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidRegion,
-  IAutoMovieMotionHumanTemplate,
-  IAutoMovieMotionTarget,
+  IAutoMovieMotionFrameTarget,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanStageFight } from "../../../templates/activity/striking/AutoMovieMotionHumanStageFight";
 import { AutoMovieMotionHumanReaction } from "../../../templates/expression/reaction/AutoMovieMotionHumanReaction";
-import { FamilyCaseKit } from "../FamilyCaseKit";
+import { captureBody } from "../captureBody";
+import { requireValue } from "../requireValue";
+import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
+
+type Contact = Omit<AutoMovieMotionHumanStageFight.IContact, "hand" | "target">;
+type Feint = Omit<AutoMovieMotionHumanStageFight.IFeint, "at">;
+type Head = Omit<AutoMovieMotionHumanReaction.IHead, "target">;
+type Trunk = Omit<AutoMovieMotionHumanReaction.ITrunk, "target">;
+
+interface IFightStage {
+  slap?: { timing: Contact; reaction: Head };
+  backhand?: { timing: Contact; reaction: Head };
+  poke?: { timing: Contact; away: IAutoMovieMotionFrameTarget; reaction: Trunk };
+  shove?: { timing: Contact; reaction: Trunk };
+  stageSlap?: Contact;
+  stagePalmStrike?: Feint;
+  stageHeadbutt?: Feint;
+}
 
 /**
  * A staged blow lands where it is aimed: the hand's own skin meets the region
@@ -18,46 +36,54 @@ import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
  * 0.52 m ahead facing the actor, as the bar-fight scene spaces them, and
  * reacts on the same ready.
  */
-export function stageFightFeatures(): readonly IMotionFeatureCase[] {
+export function stageFightFeatures(stage: IFightStage = {}): readonly IMotionFeatureCase[] {
   return [
     blow("slap", {
-      blow: row(AutoMovieMotionHumanStageFight.slap, {
-        target: on("b", "jawLeft"),
-      }),
-      react: row(AutoMovieMotionHumanReaction.slapped, {
-        target: on("a", "palmRight"),
-      }),
+      blow: row(() => AutoMovieMotionHumanStageFight.slap({
+        ...need(stage.slap, "slap needs contact and reaction staging.").timing,
+        hand: "right", target: { type: "site", entity: "b", site: "jawLeft" },
+      })),
+      react: row(() => AutoMovieMotionHumanReaction.slapped({
+        ...need(stage.slap, "slap needs contact and reaction staging.").reaction,
+        target: { kind: "person", subject: "a", region: "palmRight" },
+      })),
       hand: "palmRight",
       region: "jawLeft",
     }),
     blow("backhand", {
-      blow: row(AutoMovieMotionHumanStageFight.backhand, {
-        target: on("b", "jawRight"),
-      }),
-      react: row(AutoMovieMotionHumanReaction.slapped, {
-        target: on("a", "palmRight"),
-      }),
+      blow: row(() => AutoMovieMotionHumanStageFight.backhand({
+        ...need(stage.backhand, "backhand needs contact and reaction staging.").timing,
+        hand: "right", target: { type: "site", entity: "b", site: "jawRight" },
+      })),
+      react: row(() => AutoMovieMotionHumanReaction.slapped({
+        ...need(stage.backhand, "backhand needs contact and reaction staging.").reaction,
+        target: { kind: "person", subject: "a", region: "palmRight" },
+      })),
       hand: "handBackRight",
       region: "jawRight",
     }),
     blow("poke", {
-      blow: row(AutoMovieMotionHumanStageFight.poke, {
-        target: on("b", "sternum"),
-        count: 2,
-      }),
-      react: row(AutoMovieMotionHumanReaction.leanBack, {
-        target: on("a", "palmRight"),
-      }),
+      blow: row(() => AutoMovieMotionHumanStageFight.poke({
+        ...need(stage.poke, "poke needs contact and reaction staging.").timing,
+        count: 2, away: need(stage.poke, "poke needs contact and reaction staging.").away,
+        hand: "right", target: { type: "site", entity: "b", site: "sternum" },
+      })),
+      react: row(() => AutoMovieMotionHumanReaction.leanBack({
+        ...need(stage.poke, "poke needs contact and reaction staging.").reaction,
+        target: { kind: "person", subject: "a", region: "palmRight" },
+      })),
       hand: "indexPadRight",
       region: "sternum",
     }),
     blow("shove", {
-      blow: row(AutoMovieMotionHumanStageFight.shove, {
-        target: on("b", "sternum"),
-      }),
-      react: row(AutoMovieMotionHumanReaction.leanBack, {
-        target: on("a", "palmRight"),
-      }),
+      blow: row(() => AutoMovieMotionHumanStageFight.shove({
+        ...need(stage.shove, "shove needs contact and reaction staging.").timing,
+        hand: "right", target: { type: "site", entity: "b", site: "sternum" },
+      })),
+      react: row(() => AutoMovieMotionHumanReaction.leanBack({
+        ...need(stage.shove, "shove needs contact and reaction staging.").reaction,
+        target: { kind: "person", subject: "a", region: "palmRight" },
+      })),
       hand: "palmRight",
       region: "sternum",
     }),
@@ -66,20 +92,22 @@ export function stageFightFeatures(): readonly IMotionFeatureCase[] {
     // headbutt stop short of the target at a share of their delivery, which
     // states no distance, so they promise only that they never touch.
     clear("stage-slap", {
-      blow: row(AutoMovieMotionHumanStageFight.stageSlap, {
-        target: on("b", "jawLeft"),
-      }),
+      blow: row(() => AutoMovieMotionHumanStageFight.stageSlap({
+        ...need(stage.stageSlap, "stageSlap needs contact timing."),
+        hand: "right", target: { type: "site", entity: "b", site: "jawLeft" },
+      })),
       hand: "palmRight",
       region: "jawLeft",
       distance: SLAP,
       from: "ready",
       to: "strokeEnd",
-      pass: FamilyCaseKit.body("m-average").body.measure.hand / 2,
+      halfHand: true,
     }),
     clear("stage-palm-strike", {
-      blow: row(AutoMovieMotionHumanStageFight.stagePalmStrike, {
-        at: on("b", "sternum"),
-      }),
+      blow: row(() => AutoMovieMotionHumanStageFight.stagePalmStrike({
+        ...need(stage.stagePalmStrike, "stagePalmStrike needs share, speed and timing."),
+        hand: "right", at: { type: "site", entity: "b", site: "sternum" },
+      })),
       hand: "palmRight",
       region: "sternum",
       distance: STRIKE,
@@ -87,9 +115,10 @@ export function stageFightFeatures(): readonly IMotionFeatureCase[] {
       to: "recovered",
     }),
     clear("stage-headbutt", {
-      blow: row(AutoMovieMotionHumanStageFight.stageHeadbutt, {
-        at: on("b", "noseBridge"),
-      }),
+      blow: row(() => AutoMovieMotionHumanStageFight.stageHeadbutt({
+        ...need(stage.stageHeadbutt, "stageHeadbutt needs share, speed and timing."),
+        at: { type: "site", entity: "b", site: "noseBridge" },
+      })),
       hand: "forehead",
       region: "noseBridge",
       distance: SLAP,
@@ -115,7 +144,7 @@ function clear(
     distance: number;
     from: string;
     to: string;
-    pass?: number;
+    halfHand?: true;
   },
 ): IMotionFeatureCase {
   const event = (event: string): IMotionFeatureCase.IEvent => ({
@@ -124,27 +153,43 @@ function clear(
     event,
     action: name,
   });
+  let pass: number | undefined;
+  function halfHand(): number {
+    if (pass !== undefined) return pass;
+    const compiler = new AutoMovieCompiler();
+    try {
+      const body = captureBody("m-average", {
+        file: "packages/motions/src/executable/cases/feature/stageFightFeatures.ts", line: 160, column: 7,
+      });
+      pass = requireValue(compiler.model.product(body, { type: "bodyMeasure", name: "hand" })) / 2;
+      return pass;
+    } finally {
+      compiler.close();
+    }
+  }
   const a: IMotionFeaturePoint = { type: "region", subject: "a", region: staged.hand };
   const b: IMotionFeaturePoint = { type: "region", subject: "b", region: staged.region };
   return {
     name: `stagefight-${name}`,
+    location: { file: "packages/motions/src/executable/cases/feature/stageFightFeatures.ts", line: 172, column: 5 },
     performers: [
       { subject: "a", body: "m-average" },
       { subject: "b", body: "m-average", at: { x: 0, y: 0, z: staged.distance }, yaw: 180 },
     ],
-    composition: staged.blow("a", name).node,
+    get composition() { return [staged.blow("a", name), AutoMovieMotionHumanChain.subject("b")]; },
     promises: [
       {
         type: "apart",
         a,
         b,
         during: { type: "between", from: event(staged.from), to: event(staged.to) },
-        minimum:
-          staged.pass === undefined
-            ? AutoMovieCoreFilmTolerance.SITE
-            : staged.pass - AutoMovieCoreFilmTolerance.SITE,
+        get minimum() {
+          return staged.halfHand
+            ? halfHand() - AutoMovieGeometryFilmToleranceOperations.FILM_SITE
+            : AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
+        },
       },
-      ...(staged.pass === undefined
+      ...(!staged.halfHand
         ? []
         : [
             {
@@ -152,7 +197,7 @@ function clear(
               a,
               b,
               during: { type: "at", instants: [event(staged.from)] },
-              maximum: staged.pass + AutoMovieCoreFilmTolerance.SITE,
+              get maximum() { return halfHand() + AutoMovieGeometryFilmToleranceOperations.FILM_SITE; },
             } as const,
           ]),
     ],
@@ -175,6 +220,7 @@ function blow(
 ): IMotionFeatureCase {
   return {
     name: `stagefight-${name}`,
+    location: { file: "packages/motions/src/executable/cases/feature/stageFightFeatures.ts", line: 221, column: 5 },
     performers: [
       { subject: "a", body: "m-average" },
       {
@@ -184,12 +230,13 @@ function blow(
         yaw: 180,
       },
     ],
-    composition: {
-      type: "parallel",
-      parts: [
-        staged.blow("a", name, "blow").node,
-        staged.react("b", "reaction").sync({ of: "blow", event: "ready" }).node,
-      ],
+    get composition() {
+      return [
+        staged.blow("a", name),
+        staged.react("b", "reaction").sync({
+          type: "instant", performer: "a", anchor: name, calls: [], iterations: [], name: "ready",
+        }),
+      ];
     },
     promises: [
       {
@@ -209,27 +256,16 @@ function blow(
 type Row = (
   subject: string,
   name: string,
-  anchor?: string,
-) => AutoMovieMotionHumanChain;
+) => AutoMovieMotionHumanChainCore;
 
 /** One template with its parameters, each checked against the other. */
-function row<P extends object>(
-  template: IAutoMovieMotionHumanTemplate<P>,
-  params: P,
+function row(
+  template: () => Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">,
 ): Row {
-  return (subject, name, anchor) =>
+  return (subject, name) =>
     AutoMovieMotionHumanChain.subject(subject).play({
-      name,
-      ...(anchor === undefined ? {} : { anchor }),
-      template,
-      params,
+      id: name,
+      location: { file: "packages/motions/src/executable/cases/feature/stageFightFeatures.ts", line: 266, column: 7 },
+      ...template(),
     });
-}
-
-/** A person's region as a target. */
-function on(
-  subject: string,
-  region: AutoMovieHumanoidRegion,
-): IAutoMovieMotionTarget {
-  return { kind: "person", subject, region };
 }

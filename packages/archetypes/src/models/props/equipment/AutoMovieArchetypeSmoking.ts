@@ -1,6 +1,9 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { ISmokingPropDrawKindModels } from "../../../internal/handheld-accessories/ISmokingPropDrawKindModels";
 import type { ISmokingPropDrawParams } from "../../../internal/handheld-accessories/ISmokingPropDrawParams";
 import { SMOKING_PROP_DRAW_BANDS } from "../../../internal/handheld-accessories/SMOKING_PROP_DRAW_BANDS";
@@ -21,17 +24,15 @@ export namespace AutoMovieArchetypeSmoking {
   /**
    * Read a saved smoking prop recipe and call the producer for its kind.
    *
-   * @param params The saved kind, fixed values, optional identifier and model
-   *   when applicable.
-   * @param seed The seed that draws the saved dimensions and model, or
-   *   undefined for the original defaults.
-   * @returns The admitted model or independent authored input findings.
-
+   * @param params Source location, kind, authored dimensions, optional
+   *   identifier and model when applicable.
+   * @param seed The seed that draws the lighter model when omitted.
+   * @returns The smoking prop declaration.
    */
   export function create(
     params: AutoMovieArchetypeSmoking.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeSmoking.Affordance,
     AutoMovieArchetypeSmoking.Dimension
   > {

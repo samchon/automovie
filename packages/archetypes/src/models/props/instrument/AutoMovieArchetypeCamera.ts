@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import { createCameraArchetype } from "../../../internal/handheld-electronics/createCameraArchetype";
 
 /**
@@ -11,17 +11,16 @@ export namespace AutoMovieArchetypeCamera {
    *
    * The grip bar and shutter sit on `-X`, and the `support` grasp faces down
    * from the far `+X` edge. The rear `screen` faces `-Z`. The lens frame is
-   * 0.02 metres ahead of the front body plane.
+   * at the recorded overall depth.
    *
-   * @param params Optional catalogue model and scene ID. Defaults to ID
-   *   `device`.
-   * @param seed Numeric seed for an omitted model. Omit it for `grIII`.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Source, optional scene id and catalogue selection.
+   * @param seed Draw a complete row when the selection is open.
+   * @returns An upright device declaration.
    */
   export function create(
-    params: AutoMovieArchetypeCamera.IParams | undefined = undefined,
+    params: AutoMovieArchetypeCamera.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeCamera.Affordance,
     AutoMovieArchetypeCamera.Dimension
   > {
@@ -33,10 +32,10 @@ export namespace AutoMovieArchetypeCamera {
   export type Model = "grIII" | "x100vi";
 
   /**
-   * Catalogue body width, height and lens-free thickness in metres and mass in
+   * Catalogue body width, height and lens-free thickness and overall depth in metres and mass in
    * kilograms.
    */
-  export type Dimension = "height" | "mass" | "thickness" | "width";
+  export type Dimension = "height" | "mass" | "thickness" | "width" | "depth";
 
   /**
    * The affordance ids. The camera stands upright with the lens toward `+Z` and
@@ -49,7 +48,7 @@ export namespace AutoMovieArchetypeCamera {
    * - `support`: the lower outer edge at the `+X` end, where the left thumb and
    *   index finger brace the body from below in a precision grip across its
    *   `height`. Its frame has `+Y` down and `+X` along `+Z`.
-   * - `lens`: the lens's front, 2 cm ahead of the body's front face, a working
+   * - `lens`: the lens's front, at the recorded overall depth, a working
    *   surface whose `+Y` points out along `+Z`.
    * - `screen`: the rear screen on the `-Z` face, a surface whose `+Y` points out
    *   along `-Z`, 60% of the `width` across and 80% of the `height` tall, read
@@ -61,12 +60,12 @@ export namespace AutoMovieArchetypeCamera {
 
   /** Optional scene ID and a whole compact-camera catalogue entry. */
   export interface IParams {
+    location: IAutoMovieCompilerLocation;
     /** Scene object ID, defaulting to `device`. */
     id?: string;
 
     /**
-     * Selects the paired body dimensions and mass. Defaults to `grIII` without
-     * a seed.
+     * Selects the paired body dimensions and mass.
      */
     model?: Model;
   }

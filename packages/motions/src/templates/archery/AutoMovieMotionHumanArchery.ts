@@ -1,31 +1,27 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetAimed,
   IAutoMovieMotionFrameTargetProportional,
   IAutoMovieMotionFrameTargetSite,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorHeld,
   IAutoMovieMotionHumanPartCustodyCarry,
   IAutoMovieMotionHumanPartLookAt,
   IAutoMovieMotionHumanPartReachArm,
   IAutoMovieMotionHumanPartTrunkTurn,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSideRule,
-  IAutoMovieMotionTarget,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { sightLine } from "../../internal/aimed-line/sightLine";
-import { sightTarget } from "../../internal/aimed-line/sightTarget";
-import { performSided } from "../../internal/layered-action/performSided";
-import { armLengths } from "../../internal/throwing/armLengths";
 import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanLook } from "../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { rangedPlay } from "../../internal/play/rangedPlay";
+
+type Play = rangedPlay.Play;
+const { freeArm, opposite } = rangedPlay;
 
 /**
  * An archer drawing an arrow from the quiver, nocking it, drawing the bow and
@@ -60,12 +56,42 @@ export namespace AutoMovieMotionHumanArchery {
     site?: string;
 
     /**
-     * How far the arrow is lifted clear, metres, at least 0; the default lift
-     * height (0.1) when absent.
+     * How far the arrow is lifted clear, metres, at least 0; the compiler lift
+     * height when absent.
      *
      * @minimum 0
      */
     lift?: number;
+
+    /**
+     * Authored carry target frame reached at `drawn` when no quiver is named.
+     * Omit for compiler carry place.
+     */
+    carry?: IAutoMovieMotionFrameTarget;
+
+    /**
+     * Seconds from entry until the drawing hand meets the arrow site.
+     * Omit for compiler aimed timing.
+     *
+     * @exclusiveMinimum 0
+     */
+    reach?: number;
+
+    /**
+     * Seconds to load the closed grip on the arrow before lifting.
+     * Omit for compiler grip timing.
+     *
+     * @minimum 0
+     */
+    gripClosed?: number;
+
+    /**
+     * Seconds from grip closure until the arrow reaches the cleared target.
+     * Omit for compiler aimed timing.
+     *
+     * @exclusiveMinimum 0
+     */
+    liftOff?: number;
   }
 
   /** A held arrow laid on the string of a held bow. */
@@ -89,12 +115,19 @@ export namespace AutoMovieMotionHumanArchery {
 
     /**
      * Seconds the arrow is held on the string before the hand opens, at least
-     * 0; the time a grip takes to load (0.15, Johansson and Westling 1984) when
-     * absent.
+     * 0; the compiler grip load timing when absent.
      *
      * @minimum 0
      */
     hold?: number;
+
+    /**
+     * Seconds from release until the drawing hand relaxes, at least 0; the
+     * compiler grip opening timing when absent.
+     *
+     * @minimum 0
+     */
+    release?: number;
   }
 
   /** A held bow raised to the line of aim and drawn. */
@@ -105,29 +138,13 @@ export namespace AutoMovieMotionHumanArchery {
     /** The drawing hand; the one not holding the bow when absent. The other one holds the bow. */
     hand?: AutoMovieHumanSide;
 
-    /** What is aimed at; a point 10 m ahead on the heading when absent. */
-    target?: IAutoMovieMotionTarget;
-
-    /**
-     * Seconds of the draw; 1 when absent (Soylu et al. 2006).
-     *
-     * @exclusiveMinimum 0
-     */
-    draw?: number;
-
-    /**
-     * Seconds held at full draw, at least 0; 0.5 when absent.
-     *
-     * @minimum 0
-     */
-    hold?: number;
-
-    /**
-     * How far the string is drawn, metres, at most the bow's own travel; to the
-     * anchor at the face when absent.
-     *
-     * @minimum 0
-     */
+    /** Frame at the drawing eye, +Y toward the mark and +Z up. */
+    line: IAutoMovieMotionFrameTargetAimed;
+    /** Seconds to raise, draw and hold the bow. */
+    raise: number;
+    draw: number;
+    hold: number;
+    /** Metres of string travel. Omit to draw to the anchor beside the eye. */
     drawTravel?: number;
   }
 
@@ -164,57 +181,30 @@ export namespace AutoMovieMotionHumanArchery {
     /** The drawing hand; the one not holding the bow when absent. */
     hand?: AutoMovieHumanSide;
 
-    /** What is aimed at; a point 10 m ahead on the heading when absent. */
-    target?: IAutoMovieMotionTarget;
-
-    /**
-     * Seconds of aim before the string is let go, at least 0; 0.1 when absent.
-     *
-     * @minimum 0
-     */
-    delay?: number;
-
-    /**
-     * Seconds the bow stays up afterwards; 0.35 when absent (Ertan et al.
-     * 2003).
-     *
-     * @exclusiveMinimum 0
-     */
-    followThrough?: number;
+    line: IAutoMovieMotionFrameTargetAimed;
+    /** Seconds to release, to return the string and to follow through. */
+    delay: number;
+    release: number;
+    followThrough: number;
   }
 
-  /**
-   * Take an arrow out of a quiver between the fingertips.
-   *
-   * @param context The archer within reach of the arrow.
-   * @returns The draw, with `gripClosed`, which is decisive, `liftOff` when the
-   *   arrow is lifted, and `drawn` at the end. The head stays free.
-   * @mechanics delegated
-   */
-  export function quiverDraw(
-    context: IAutoMovieMotionHumanActionContext<IQuiverDraw>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const { arrow, bow, quiver, lift }: IQuiverDraw = context.params;
+  export function quiverDraw(p: IQuiverDraw): Play {
+    const { arrow, bow, quiver, lift }: IQuiverDraw = p;
     const site: IAutoMovieMotionFrameTargetSite & {
       entity: string;
       site: string;
     } = {
       type: "site",
       entity: arrow,
-      site: context.params.site ?? "nockGrip",
+      site: p.site ?? "nockGrip",
     };
     const lifted: boolean = lift !== 0;
-    return performSided<"reach" | "gripClosed" | "liftOff" | "start" | "end">(
-      context,
-      context.params.hand ?? (bow === undefined ? DOMINANT : drawing(bow)),
+    return rangedPlay("quiverDraw",
+      p.hand ?? (bow === undefined ? DOMINANT : drawing(bow)),
       (hand: AutoMovieHumanSide) => {
         const clear: IAutoMovieMotionFrameTarget =
           quiver === undefined
-            ? { type: "place", name: "carry", side: hand }
+            ? p.carry ?? { type: "place", name: "carry", side: hand }
             : {
                 type: "proportional",
                 of: { type: "site", entity: quiver, site: "socket" },
@@ -224,14 +214,13 @@ export namespace AutoMovieMotionHumanArchery {
                     : { metres: lift },
               };
         return {
-          overlay: true,
           decisive: "gripClosed",
-          yields: bow !== undefined ? ["head"] : ["head", ...arm(opposite(hand))],
+          yields: bow !== undefined ? ["head"] : freeArm(hand),
           timing: {
             phases: [
               {
                 name: "reach",
-                length: {
+                length: p.reach ?? {
                   type: "aimed",
                   reach: AutoMovieMotionHumanReach.travel({
                     limb: `${hand}Arm`,
@@ -244,15 +233,14 @@ export namespace AutoMovieMotionHumanArchery {
               },
               {
                 name: "gripClosed",
-                length: { type: "default", key: "grip.load" },
+                length: p.gripClosed ?? { type: "default", key: "grip.load" },
                 still: true,
-                event: false,
               },
               ...(lifted
                 ? [
                     {
                       name: "liftOff" as const,
-                      length: {
+                      length: p.liftOff ?? {
                         type: "aimed" as const,
                         reach: { type: "frames" as const, from: site, to: clear },
                         target: 0,
@@ -263,7 +251,7 @@ export namespace AutoMovieMotionHumanArchery {
             ],
             names: { end: "drawn" },
           },
-          limbs: [
+          groups: { action: [
             AutoMovieMotionHumanGrip.on({
               target: site,
               side: hand,
@@ -285,40 +273,24 @@ export namespace AutoMovieMotionHumanArchery {
                 : [],
               carrierRecourse: ["turn"],
             }),
-          ],
-          effects: bow === undefined ? [] : [keep(bow, hand)],
+            ...(bow === undefined ? [] : [keep(bow, hand)]),
+          ] },
         };
       },
+      { overlay: true },
     );
   }
 
-  /**
-   * Lay a held arrow's nock on the string of a held bow before the chest and
-   * let it go there.
-   *
-   * @param context The archer with the bow in one hand and the arrow in the
-   *   other.
-   * @returns The nocking, `nocked` decisive. The string carries the arrow from
-   *   `release`. The head stays free.
-   * @mechanics delegated
-   */
-  export function nock(
-    context: IAutoMovieMotionHumanActionContext<INock>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const { bow, arrow, duration, hold }: INock = context.params;
+  export function nock(p: INock): Play {
+    const { bow, arrow, duration, hold, release }: INock = p;
     const shaft: IAutoMovieMotionHumanEffectorHeld = {
       type: "held",
       prop: arrow,
       site: "nock",
       axis: { from: "nock", to: "tip" },
     };
-    return performSided<"approach" | "nocked" | "release" | "start" | "end">(
-      context,
-      context.params.hand ?? { type: "holder", prop: arrow },
+    return rangedPlay("nock",
+      p.hand ?? { type: "holder", prop: arrow },
       (hand: AutoMovieHumanSide) => {
         const place: IAutoMovieMotionFrameTargetProportional = {
           type: "proportional",
@@ -328,7 +300,6 @@ export namespace AutoMovieMotionHumanArchery {
           z: armLengths(0.34),
         };
         return {
-          overlay: true,
           decisive: "nocked",
           yields: ["head"],
           timing: {
@@ -354,12 +325,12 @@ export namespace AutoMovieMotionHumanArchery {
               },
               {
                 name: "release",
-                length: { type: "default", key: "grip.open" },
+                length: release ?? { type: "default", key: "grip.open" },
                 fixed: true,
               },
             ],
           },
-          limbs: [
+          groups: { action: [
             AutoMovieMotionHumanReach.arm({
               side: opposite(hand),
               stages: [
@@ -395,8 +366,6 @@ export namespace AutoMovieMotionHumanArchery {
               ],
               carrierRecourse: [],
             }),
-          ],
-          effects: [
             keep(bow, hand),
             AutoMovieMotionHumanCustody.prepareCarry({
               prop: arrow,
@@ -415,45 +384,28 @@ export namespace AutoMovieMotionHumanArchery {
               start: "release",
               end: "end",
             }),
-          ],
+          ] },
         };
       },
+      { overlay: true },
     );
   }
 
-  /**
-   * Raise a held bow to the line of aim, side-on to the target, and draw its
-   * string to the face. A nocked arrow rides the string.
-   *
-   * @param context The archer with the bow in hand.
-   * @returns The draw, with `draw` and `drawn`, which is decisive.
-   * @mechanics delegated
-   */
-  export function drawBow(
-    context: IAutoMovieMotionHumanActionContext<IDrawBow>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const { bow, target }: IDrawBow = context.params;
-    const { draw = 1, hold = 0.5, drawTravel }: IDrawBow = context.params;
-    return performSided<"raise" | "draw" | "drawn" | "start" | "end">(
-      context,
-      context.params.hand ?? drawing(bow),
+  export function drawBow(p: IDrawBow): Play {
+    const { bow, line, draw, hold, drawTravel } = p;
+    return rangedPlay("drawBow",
+      p.hand ?? drawing(bow),
       (hand: AutoMovieHumanSide) => ({
-        overlay: true,
         decisive: "drawn",
         timing: {
           phases: [
-            { name: "raise", length: 0.45, event: false },
+            { name: "raise", length: p.raise, event: false },
             { name: "draw", length: draw },
             { name: "drawn", length: hold, fixed: true },
           ],
         },
-        body: [sideOn(hand, target, "draw"), sight(hand, target, "draw")],
-        limbs: [aimBow(bow, hand, target, "draw")],
-        effects: [
+        groups: { action: [
+          sideOn(hand, line, "draw"), sight(line, "draw"), aimBow(bow, hand, line, "draw"),
           keep(bow, hand),
           AutoMovieMotionHumanGrip.drive({
             target: { type: "site", entity: bow, site: "string" },
@@ -463,7 +415,7 @@ export namespace AutoMovieMotionHumanArchery {
               travel: drawTravel ?? {
                 to: {
                   type: "proportional",
-                  of: sightLine(`${hand}Eye`, target),
+                  of: line,
                   x: armLengths(hand === "right" ? 0.14 : -0.14),
                   y: armLengths(0.08),
                   z: armLengths(-0.14),
@@ -482,51 +434,35 @@ export namespace AutoMovieMotionHumanArchery {
             start: "draw",
             end: "end",
           }),
-        ],
+        ] },
       }),
+      { overlay: true },
     );
   }
 
-  /**
-   * Let go of a drawn string. The arrow leaves along its own line, the string
-   * snaps back to rest and the bow stays up.
-   *
-   * @param context The archer at full draw with the arrow on the string.
-   * @returns The shot, with `release`, which is decisive, and `followThrough`.
-   * @mechanics delegated
-   */
-  export function loose(
-    context: IAutoMovieMotionHumanActionContext<ILoose>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const { bow, arrow, speed, target }: ILoose = context.params;
-    return performSided<
-      "aim" | "release" | "followThrough" | "start" | "end"
-    >(context, context.params.hand ?? drawing(bow), (hand: AutoMovieHumanSide) => ({
-      overlay: true,
+  export function loose(p: ILoose): Play {
+    const { bow, arrow, speed, line } = p;
+    return rangedPlay("loose", p.hand ?? drawing(bow), (hand) => ({
       decisive: "release",
       timing: {
         phases: [
           {
             name: "aim",
-            length: context.params.delay ?? 0.1,
+            length: p.delay,
             event: false,
             fixed: true,
           },
-          { name: "release", length: 0.04, fixed: true },
+          { name: "release", length: p.release, fixed: true },
           {
             name: "followThrough",
-            length: context.params.followThrough ?? 0.35,
+            length: p.followThrough,
             fixed: true,
           },
         ],
       },
-      body: [sideOn(hand, target, "release"), sight(hand, target, "release")],
-      limbs: [
-        aimBow(bow, hand, target, "release"),
+      groups: { action: [
+        sideOn(hand, line, "release"), sight(line, "release"),
+        aimBow(bow, hand, line, "release"),
         AutoMovieMotionHumanReach.arm({
           side: hand,
           start: "release",
@@ -537,7 +473,7 @@ export namespace AutoMovieMotionHumanArchery {
                 effector: { type: "hand", side: hand },
                 target: {
                   type: "proportional",
-                  of: sightLine(`${hand}Eye`, target),
+                  of: line,
                   x: armLengths(hand === "right" ? 0.16 : -0.16),
                   y: { ...armLengths(0.08), metres: -0.08 },
                   z: armLengths(-0.14),
@@ -550,8 +486,6 @@ export namespace AutoMovieMotionHumanArchery {
           ],
           carrierRecourse: [],
         }),
-      ],
-      effects: [
         keep(bow, hand),
         AutoMovieMotionHumanCustody.loose({
           prop: arrow,
@@ -577,8 +511,8 @@ export namespace AutoMovieMotionHumanArchery {
           start: "release",
           end: "end",
         }),
-      ],
-    }));
+      ] },
+    }), { overlay: true });
   }
 
   /** The bow hand keeps the bow through the act. */
@@ -597,7 +531,7 @@ export namespace AutoMovieMotionHumanArchery {
   /** Turn the chest side-on, the bow shoulder toward the target. */
   function sideOn<Instant extends string>(
     hand: AutoMovieHumanSide,
-    target: IAutoMovieMotionTarget | undefined,
+    target: IAutoMovieMotionFrameTargetAimed,
     by: Instant,
   ): IAutoMovieMotionHumanPartTrunkTurn<Instant | "start" | "end"> {
     return AutoMovieMotionHumanTrunk.turn<Instant | "start" | "end">({
@@ -609,7 +543,7 @@ export namespace AutoMovieMotionHumanArchery {
         type: "target",
         target: {
           type: "proportional",
-          of: sightLine(`${hand}Eye`, target),
+          of: target,
           x: { metres: hand === "right" ? 10 : -10 },
         },
         most: 35,
@@ -620,8 +554,7 @@ export namespace AutoMovieMotionHumanArchery {
 
   /** Turn the head and the eyes to the target. */
   function sight<Instant extends string>(
-    hand: AutoMovieHumanSide,
-    target: IAutoMovieMotionTarget | undefined,
+    target: IAutoMovieMotionFrameTargetAimed,
     by: Instant,
   ): IAutoMovieMotionHumanPartLookAt<Instant | "start" | "end"> {
     return AutoMovieMotionHumanLook.at<Instant | "start" | "end">({
@@ -629,7 +562,7 @@ export namespace AutoMovieMotionHumanArchery {
       end: "end",
       rise: { start: "start", end: by },
       fall: 0,
-      target: sightTarget(`${hand}Eye`, target),
+      target: target.toward,
       recruit: "head",
     });
   }
@@ -638,7 +571,7 @@ export namespace AutoMovieMotionHumanArchery {
   function aimBow<Instant extends string>(
     bow: string,
     hand: AutoMovieHumanSide,
-    target: IAutoMovieMotionTarget | undefined,
+    target: IAutoMovieMotionFrameTargetAimed,
     by: Instant,
   ): IAutoMovieMotionHumanPartReachArm<Instant | "start" | "end"> {
     return AutoMovieMotionHumanReach.arm<Instant | "start" | "end">({
@@ -650,7 +583,7 @@ export namespace AutoMovieMotionHumanArchery {
             effector: { type: "held", prop: bow, site: "grip" },
             target: {
               type: "proportional",
-              of: sightLine(`${hand}Eye`, target),
+              of: target,
               x: armLengths(hand === "right" ? -0.08 : 0.08),
               y: armLengths(0.72),
               z: armLengths(-0.14),
@@ -667,23 +600,14 @@ export namespace AutoMovieMotionHumanArchery {
     });
   }
 
-  /** The hand that does not hold the bow, or the dominant one when not one alone does. */
+  function armLengths(share: number): IAutoMovieMotionFrameTargetProportional.ILength {
+    return { shares: { upperArm: share, forearm: share } };
+  }
+
   function drawing(bow: string): IAutoMovieMotionHumanSideRule {
-    return { type: "holder", prop: bow, other: true, otherwise: DOMINANT };
+    return { type: "holder", prop: bow, other: true };
   }
 
   /** The dominant hand. */
   const DOMINANT: IAutoMovieMotionHumanSideRule = { type: "dominant", limb: "hand" };
-
-  /** The other side. */
-  function opposite(side: AutoMovieHumanSide): AutoMovieHumanSide {
-    return side === "right" ? "left" : "right";
-  }
-
-  /** An arm with its hand. */
-  function arm(
-    side: AutoMovieHumanSide,
-  ): ["leftArm", "leftHand"] | ["rightArm", "rightHand"] {
-    return side === "left" ? ["leftArm", "leftHand"] : ["rightArm", "rightHand"];
-  }
 }

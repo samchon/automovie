@@ -1,7 +1,7 @@
-import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
 import { AutoMovieRenderFrameGrid } from "@automovie/render";
 
 import { SCENE_FPS } from "../scenes/SCENE_FPS";
+import { readPerformance } from "../takes/package/readPerformance";
 import type { checkSceneTakes } from "./checkSceneTakes";
 import { compareReadOrders } from "./compareReadOrders";
 
@@ -44,41 +44,51 @@ export namespace checkReadOrder {
     const grips: Map<string, number[]> = new Map();
     for (const { subject } of composition.performers) {
       const edges: number[] = [];
-      for (const segment of [...performance.segments(subject), ...performance.overlays(subject)]) {
-        edges.push(segment.entryTime, segment.end);
-        for (const { support, start, end } of segment.motion.contacts) {
-          const window: number[] = [start, end].map((share: number): number => film(segment, share));
-          edges.push(...window);
-          if (support.kind !== "prop") continue;
-          const held: number[] | undefined = grips.get(support.subject);
-          if (held === undefined) grips.set(support.subject, window);
-          else held.push(...window);
-        }
+      for (const action of readPerformance.actions(performance, subject)) {
+        edges.push(action.entry, action.interval.end);
       }
-      channels.set(`pose:${subject}`, { read: performance.pose(subject), edges });
+      for (const contact of performance.contacts) {
+        if (contact.performer !== subject) continue;
+        const window: number[] = [contact.start, contact.end];
+        edges.push(...window);
+        if (contact.support.kind !== "prop") continue;
+        const held: number[] | undefined = grips.get(contact.support.subject);
+        if (held === undefined) grips.set(contact.support.subject, window);
+        else held.push(...window);
+      }
+      channels.set(`pose:${subject}`, {
+        read: readPerformance.pose(performance, subject),
+        edges,
+      });
     }
     for (const { subject } of composition.objects ?? []) {
       const edges: readonly number[] = grips.get(subject) ?? [];
-      channels.set(`prop:${subject}`, { read: performance.prop(subject), edges });
-      channels.set(`state:${subject}`, { read: performance.state(subject), edges });
+      channels.set(`prop:${subject}`, {
+        read: readPerformance.prop(performance, subject),
+        edges,
+      });
+      channels.set(`state:${subject}`, {
+        read: readPerformance.state(performance, subject),
+        edges,
+      });
     }
     for (const { subject } of baked.textiles ?? []) {
-      const soft = performance.soft(subject);
-      if (soft.value === null) return `${scene.id}: ${subject} has no soft reader`;
-      channels.set(`soft:${subject}`, { read: soft.value });
+      const probe = performance.soft(subject, { filmSecond: performance.interval.start });
+      if (!probe.success) return `${scene.id}: ${subject} has no soft reader`;
+      channels.set(`soft:${subject}`, {
+        read: (filmSecond: number) => {
+          const res = performance.soft(subject, { filmSecond });
+          if (!res.success) throw new Error(res.errors.map((error) => error.reason).join("\n"));
+          return res.value;
+        },
+      });
     }
-    return judge(scene.id, channels, performance.end);
+    return judge(scene.id, channels, performance.interval.end);
   }
 
   /**
    * Read named channels in three orders and judge them against the excused
    * ones.
-   *
-   * @param scene The scene's id, which names the verdict and fixes the shuffle.
-   * @param channels The live channels.
-   * @param end The film's last second.
-   * @param excused The channels declared simulated.
-   * @returns Why a channel or an excuse fails, one per line, or null.
    */
   export function judge(
     scene: string,
@@ -106,10 +116,5 @@ export namespace checkReadOrder {
       if (!mismatches.has(channel))
         failures.push(`${scene}: ${channel} reads the same in every order; remove it from checkReadOrder.SIMULATED`);
     return failures.length === 0 ? null : failures.join("\n");
-  }
-
-  /** The film second of a share of a segment. */
-  function film(segment: IAutoMovieMotionHumanSegment, share: number): number {
-    return segment.offset + share * segment.motion.end;
   }
 }

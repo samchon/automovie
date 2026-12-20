@@ -8,7 +8,7 @@ import type { IAutoMovieSignedMeshQueryHit } from "@automovie/interface";
 export interface IHumanTongueLiningQuery {
   /** Update triangle geometry, angle-weighted pseudonormals and BVH bounds for `positions`. */
   refit(positions: ArrayLike<number>): void;
-  /** Nearest oriented surface query matching `AutoMovieCoreGeometry.createSignedMeshQuery(..., { boundary: "open" })`. */
+  /** Nearest oriented surface query matching `AutoMovieGeometryMeshInspectionOperations.createSignedMeshQuery(..., { boundary: "open" })`. */
   query(point: readonly number[]): IAutoMovieSignedMeshQueryHit;
   /**
    * Zero-allocation admissibility check matching `hit.boundary || hit.signedDistance >= clearance`

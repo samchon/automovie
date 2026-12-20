@@ -1,4 +1,5 @@
 import type { IAutoMovieArchetypeError } from "./IAutoMovieArchetypeError";
+import type { IAutoMovieCompilerFinding } from "./IAutoMovieCompilerFinding";
 import type { IAutoMovieConstraintError } from "./IAutoMovieConstraintError";
 import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 import type { IAutoMovieErrorFeasible } from "./IAutoMovieErrorFeasible";
@@ -37,6 +38,7 @@ export interface IAutoMovieMotionError extends IAutoMovieErrorBase<
   /** The upstream finding when a placed action inherits a refusal. */
   readonly source?:
     | IAutoMovieArchetypeError
+    | IAutoMovieCompilerFinding
     | IAutoMovieConstraintError
     | IAutoMovieGeometryError
     | IAutoMovieMotionError
@@ -90,6 +92,7 @@ export namespace IAutoMovieMotionError {
    * The classes of refusal, each repaired at a different place:
    *
    * - `parameter`: a value outside what the action accepts; change the value.
+   * - `service`: a required motion law is unavailable in this compiler.
    * - `reach`: a target, site or support the body cannot reach from where it is;
    *   move the target, come nearer, or let the body lean or step.
    * - `affordance`: a prop, a point or a grip that is missing or already held;
@@ -106,6 +109,7 @@ export namespace IAutoMovieMotionError {
    */
   export type Kind =
     | "parameter"
+    | "service"
     | "reach"
     | "affordance"
     | "channel"

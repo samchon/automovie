@@ -1,39 +1,37 @@
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeDensity } from "../../models/core/AutoMovieArchetypeDensity";
 import type { AutoMovieArchetypeDumbbell } from "../../models/gym/AutoMovieArchetypeDumbbell";
-import { DUMBBELL_SQUAT } from "./DUMBBELL_SQUAT";
 
 /**
  * A short handle with a head at each end.
  *
- * Each head is a cylinder `DUMBBELL_SQUAT` radii thick, never thinner than the
+ * Each head is a cylinder `squat` radii thick, never thinner than the
  * handle, whose radius the compiler solves so that the two heads and the handle
  * weigh the stated mass: the handle is weighed first, in steel, and the heads
  * share the rest.
  */
 export function declareDumbbell(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeDumbbell.Dimension,
-    { kind: AutoMovieArchetypeDumbbell.Kind }
-  >,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeDumbbell.Dimension>,
+  params: AutoMovieArchetypeDumbbell.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeDumbbell.Affordance,
   AutoMovieArchetypeDumbbell.Dimension
 > {
-  const { handle, diameter, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeDumbbell.Dimension, number>
-  >;
-  const slim: number = 0.5 * diameter;
+  const handle = { dimension: "handle" } as const;
+  const diameter = { dimension: "diameter" } as const;
+  const mass = { dimension: "mass" } as const;
+  const slim = { operator: "/", left: diameter, right: 2 } as const;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "dumbbell",
     name: "dumbbell",
-    dimensions,
+    draw,
     parts: [
       {
         id: "handle",
@@ -43,16 +41,16 @@ export function declareDumbbell(
           radius: slim,
           from: {
             part: null,
-            offset: { x: -0.5 * handle },
+            offset: { x: { operator: "*", left: -0.5, right: handle } },
           },
-          to: { part: null, offset: { x: 0.5 * handle } },
+          to: { part: null, offset: { x: { operator: "*", left: 0.5, right: handle } } },
         },
       },
       ...([
         { name: "left", side: 1 },
         { name: "right", side: -1 },
       ] as const).map(
-        ({ name, side }): IAutoMovieModelElement => ({
+        ({ name, side }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeDumbbell.Dimension> => ({
           id: `head-${name}`,
           color: "#2c2f33",
           shape: {
@@ -62,12 +60,12 @@ export function declareDumbbell(
               density: AutoMovieArchetypeDensity.STEEL,
               minimum: slim,
             },
-            length: { radii: DUMBBELL_SQUAT },
+            length: { radii: { dimension: "squat" } },
             // The head stands on the handle's end and runs away from its middle.
             from: { part: "handle", align: { y: side > 0 ? "max" : "min" } },
             to: {
               part: null,
-              offset: { x: side * handle },
+              offset: { x: { operator: "*", left: side, right: handle } },
             },
           },
         }),

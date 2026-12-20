@@ -1,24 +1,28 @@
 import {
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCorePhysics,
-  AutoMovieCoreRigidTransform,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryFilmToleranceOperations,
+  AutoMovieGeometryPhysics,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieGripKind,
   AutoMovieHumanSide,
   IAutoMovieMotionHumanGrip,
-  IAutoMovieMotionHumanSegment,
   IAutoMovieMotionPropHold,
+  IAutoMoviePerformanceReader,
   IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { type AutoMovieMotionHumanPerformance, AutoMovieMotionHumanPosture } from "@automovie/motions";
 import assert from "node:assert/strict";
 
+import { prepareGalleryModel } from "../archetypes/prepareGalleryModel";
+import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
+import { SceneArchetype } from "../scenes/package/SceneArchetype";
+import { readPerformance } from "../takes/package/readPerformance";
 import { checkPickupTakes } from "./checkPickupTakes";
 import { contactTimes } from "./contactTimes";
+import { requireSceneResult } from "./requireSceneResult";
 
 /**
  * Measure each digit of a hand against the rigid object it holds, from the
@@ -125,7 +129,7 @@ export namespace checkDigitContacts {
       if (found === undefined) {
         found = solids.map((solid) => ({
           solid,
-          distance: AutoMovieCorePhysics.preparePhysicalShapePairDistance(shape, solid),
+          distance: AutoMovieGeometryPhysics.preparePhysicalShapePairDistance(shape, solid),
         }));
         pairs.set(shape, found);
       }
@@ -135,7 +139,7 @@ export namespace checkDigitContacts {
     const touches: Map<Part, ITouch> = new Map();
     for (const [step, time] of times.entries()) {
       const { prop, segments } = read(time);
-      const inProp = AutoMovieCoreRigidTransform.prepareLocalPoint(prop);
+      const inProp = AutoMovieGeometryRigidTransform.prepareLocalPoint(prop);
       const nearest: Map<Part, INearest> = new Map();
       for (const [index, { bone, pose, shapes }] of segments.entries()) {
         const part: Part | undefined = partOf(side, bone);
@@ -159,18 +163,19 @@ export namespace checkDigitContacts {
         if (value < reading.least) [reading.least, reading.leastAt] = [value, time];
         if (step === 0 && reading.bears) {
           const { pose } = segments[index]!;
-          const point: IAutoMovieVector3 = touching(shape, pose, solid, prop);
+          const point: IAutoMovieVector3 =
+            AutoMovieGeometryPhysics.prepareShapePairContact(shape, solid)(pose, prop).pointB;
           touches.set(part, {
             index,
-            finger: AutoMovieCoreRigidTransform.prepareLocalPoint(pose)(point),
+            finger: AutoMovieGeometryRigidTransform.prepareLocalPoint(pose)(point),
             prop: inProp(point),
           });
         }
       }
       for (const [part, touch] of touches) {
         const point: IAutoMovieVector3 =
-          AutoMovieCoreRigidTransform.preparePoint(segments[touch.index]!.pose)(touch.finger);
-        const slip: number = AutoMovieCoreVector3.distance(inProp(point), touch.prop);
+          AutoMovieGeometryRigidTransform.preparePoint(segments[touch.index]!.pose)(touch.finger);
+        const slip: number = AutoMovieGeometryVector3.distance(inProp(point), touch.prop);
         const reading: IReading = readings.get(part)!;
         if (slip > reading.slip) [reading.slip, reading.slipAt] = [slip, time];
       }
@@ -189,11 +194,11 @@ export namespace checkDigitContacts {
   export function judge(label: string, readings: readonly IReading[]): string[] {
     const failures: string[] = [];
     for (const { part, bears, gap, gapAt, least, leastAt, slip, slipAt } of readings) {
-      if (bears && !(gap <= AutoMovieCoreFilmTolerance.SITE))
+      if (bears && !(gap <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE))
         failures.push(`${label}: ${part} stands ${gap} m off at ${gapAt} s`);
-      if (!(least >= -AutoMovieCoreFilmTolerance.RIGID))
+      if (!(least >= -AutoMovieGeometryFilmToleranceOperations.FILM_RIGID))
         failures.push(`${label}: ${part} sinks ${-least} m in at ${leastAt} s`);
-      if (bears && !(slip <= AutoMovieCoreFilmTolerance.SLIP))
+      if (bears && !(slip <= AutoMovieGeometryFilmToleranceOperations.FILM_SLIP))
         failures.push(`${label}: ${part} slips ${slip} m at ${slipAt} s`);
     }
     return failures;
@@ -206,38 +211,72 @@ export namespace checkDigitContacts {
    * object whose parts move during the hold is measured at that articulation.
    *
    * @param scene The scene and take, for the verdict.
-   * @param performance The played performance.
+   * @param performance The played performance reader.
+   * @param composition The scene composition supplying body and prop models.
    * @param subject The performer.
    * @returns Every failure; empty when each grip holds.
    */
   export function read(
     scene: string,
-    performance: AutoMovieMotionHumanPerformance,
+    performance: IAutoMoviePerformanceReader,
+    composition: IPlaygroundComposition,
     subject: string,
   ): string[] {
-    const segments: readonly IAutoMovieMotionHumanSegment[] = performance.segments(subject);
-    const cues: number[] = segments.flatMap(({ entryTime, end, offset, motion }) =>
-      [entryTime, end, ...motion.events.map(({ time }) => offset + time)]);
-    const bones = performance.bones(subject);
+    const actions = readPerformance.actions(performance, subject, false);
+    const cues: number[] = actions.flatMap((action) => [
+      action.entry,
+      action.interval.end,
+      ...action.events.map(({ filmSecond }) => filmSecond),
+    ]);
+    const body = readPerformance.bodyOf(composition, subject);
+    const place = readPerformance.prepareColliderPlacement(body, subject);
+    const bones = readPerformance.bones(performance, subject);
     const failures: string[] = [];
-    for (const entry of segments) {
-      if (entry.name !== "pickUp") continue;
-      const place = AutoMovieMotionHumanPosture.prepareColliderPlacement(entry.context.body);
-      for (const hold of entry.motion.holds) {
-        const label: string = `${scene} ${subject} ${hold.side} hand on ${hold.prop}`;
-        const bears: IAutoMovieMotionHumanGrip.Digit[] = bearing(hold);
-        if (bears.length === 0) {
-          failures.push(`${label}: the hold declares no bearing digit`);
-          continue;
+    for (const entry of actions) {
+      if (entry.program !== "pickUp") continue;
+      const propIds = new Set(
+        performance.custody
+          .filter(
+            (row) =>
+              row.carrier === subject &&
+              row.interval.start >= entry.interval.start - 1e-9 &&
+              row.interval.start <= entry.interval.end + 1e-9,
+          )
+          .map((row) => row.prop),
+      );
+      for (const propId of propIds) {
+        const custody = performance.custody.filter(
+          (row) =>
+            row.carrier === subject &&
+            row.prop === propId &&
+            row.interval.start >= entry.interval.start - 1e-9 &&
+            row.interval.start <= entry.interval.end + 1e-9,
+        );
+        const object = composition.objects?.find((candidate) => candidate.subject === propId);
+        if (object === undefined) continue;
+        const { closed, released } = checkPickupTakes.hold(performance, entry, propId);
+        const rest = SceneArchetype.model(object);
+        const state = readPerformance.state(performance, propId)(closed);
+        const hasState = Object.keys(state).length > 0;
+        const posed = hasState ? requireSceneResult(prepareGalleryModel.pose(rest, state)) : rest;
+        const solids = prepareGalleryModel.solids(posed);
+        const prop = readPerformance.prop(performance, propId);
+        for (const span of custody) {
+          const side: AutoMovieHumanSide =
+            span.site.toLowerCase().includes("left") || span.bone?.startsWith("left") ? "left" : "right";
+          const gripKind: AutoMovieGripKind | undefined =
+            rest.affordance("grip").grip;
+          const label: string = `${scene} ${subject} ${side} hand on ${propId}`;
+          const bears: IAutoMovieMotionHumanGrip.Digit[] = bearing({ side, grip: gripKind });
+          if (bears.length === 0) {
+            failures.push(`${label}: the hold declares no bearing digit`);
+            continue;
+          }
+          failures.push(...judge(label, measure(
+            side, bears, solids, contactTimes(closed, released, cues),
+            (time) => ({ prop: prop(time), segments: place(bones(time)) }),
+          )));
         }
-        const { closed, released } = checkPickupTakes.hold(performance, entry, hold.prop);
-        const reader = entry.context.prop(hold.prop);
-        const solids = reader.snapshot?.(closed).posed.shapes ?? [];
-        const prop = performance.prop(hold.prop);
-        failures.push(...judge(label, measure(
-          hold.side, bears, solids, contactTimes(closed, released, cues),
-          (time) => ({ prop: prop(time), segments: place(bones(time)) }),
-        )));
       }
     }
     return failures;
@@ -267,32 +306,10 @@ function partOf(side: AutoMovieHumanSide, bone: string): checkDigitContacts.Part
   return match[2] === "Hand" ? "Palm" : match[2] as IAutoMovieMotionHumanGrip.Digit;
 }
 
-/** The point of a solid nearest a digit's collider, world metres. */
-function touching(
-  shape: IAutoMoviePhysicalShape,
-  pose: IAutoMovieRigidTransform,
-  solid: IAutoMoviePhysicalShape,
-  prop: IAutoMovieRigidTransform,
-): IAutoMovieVector3 {
-  const place = AutoMovieCoreRigidTransform.preparePoint(
-    AutoMovieCoreRigidTransform.prepareCompose(pose)(shape.transform),
-  );
-  const distance = AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(solid)(prop);
-  let least: number = Infinity;
-  let wire: readonly [IAutoMovieVector3, IAutoMovieVector3] | undefined;
-  for (const [from, to] of AutoMovieCorePhysics.physicalShapePairDistanceWires(shape).segments) {
-    const placed = [place(from), place(to)] as const;
-    const value: number = distance(...placed);
-    if (value < least) [least, wire] = [value, placed];
-  }
-  assert(wire !== undefined, "a digit's collider has no extent");
-  return AutoMovieCorePhysics.preparePhysicalShapeNearest(solid)(prop, ...wire).point;
-}
-
 /** A digit collider's distance to one of the object's colliders. */
 interface IPair {
   solid: IAutoMoviePhysicalShape;
-  distance: ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapePairDistance>;
+  distance: ReturnType<typeof AutoMovieGeometryPhysics.preparePhysicalShapePairDistance>;
 }
 
 /** The closest pair of one part at one second. */

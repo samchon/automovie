@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Layers an arrow-site reach, precision grip closure and optional lift-off over the entered posture; the compiler plans the reach, grasp and lifted arrow.
+Composes an entered-posture overlay through `rangedPlay` that selects the drawing hand (explicit, opposite the bow holder or dominant), takes the arrow's `nockGrip` with a precision `Grip.on`, lifts clear of an optional quiver `socket` or to the carry place, and retains the bow in the other hand.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Builds literal aimed reach, default grip-load, optional lift-off frame course and custody carry declarations from authored params and default site names, without solving the arm.
+References the compiler's `grip.load` and `lift.height` defaults and symbolic `aimed` reach lengths while binding only authored prop, site, quiver, hand and lift parameters into declaration data.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanArchery.quiverDraw: Layers an arrow-site reach, precision grip closure and optional lift-off over the entered posture; the compiler plans the reach, grasp and lifted arrow. The feature case `archery-quiver-draw` in `packages/motions/src/executable/cases/feature/archeryFeatures.ts` has an archer stand, take a horse bow by its grip in the left hand and take a 0.78 m arrow lying at the right hand's reach with `quiverDraw`, naming the bow and no quiver. It requires a declared grip contact of the right hand on the arrow and one of the left hand on the bow to be open at `drawn`. It does not read the precision grip's site, the lift height or a quiver's socket.
+The runtime case `quiverDraw takes the arrow in the free hand while keeping the bow` in `packages/motions/src/templates/archery/AutoMovieMotionHumanArchery.test.ts` compiles `AutoMovieMotionHumanArchery.quiverDraw` through `AutoMovieCompiler` and verifies both right-hand arrow custody and left-hand bow retention at `drawn`.

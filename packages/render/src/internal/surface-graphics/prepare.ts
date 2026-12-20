@@ -1,9 +1,8 @@
 import {
-  AutoMovieCoreAffordanceArticulation,
-  AutoMovieCorePractical,
-  AutoMovieCoreRenderNode,
-  AutoMovieCoreRenderTexture,
-} from "@automovie/core";
+  AutoMovieGeometryAffordanceArticulation,
+  AutoMovieGeometryRenderTexture,
+} from "@automovie/geometry";
+import { AutoMovieFilmRenderNode } from "@automovie/film";
 import type {
   IAutoMovieAffordance,
   IAutoMovieConstraintError,
@@ -115,7 +114,7 @@ export async function prepare(
     for (const [trackIndex, track] of tracks.entries()) {
       const path: string = `$input.shot.surfaceGraphics[${trackIndex}]`;
       const label: string =
-        AutoMovieCoreRenderNode.autoMovieSurfaceGraphicNodeName(
+        AutoMovieFilmRenderNode.autoMovieSurfaceGraphicNodeName(
           track.node,
           track.surface,
         );
@@ -164,7 +163,7 @@ export async function prepare(
       }
 
       const carrier: IAutoMovieModelPart | undefined =
-        AutoMovieCoreAffordanceArticulation.surfaceCarrier(
+        AutoMovieGeometryAffordanceArticulation.surfaceCarrier(
           surface,
           model.affordances,
           model.parts,
@@ -229,7 +228,7 @@ export async function prepare(
               // rule the render inventory counts the target with.
               const target: THREE.WebGLRenderTarget =
                 new THREE.WebGLRenderTarget(
-                  AutoMovieCoreRenderTexture.autoMovieSurfaceFeedWidth(
+                  AutoMovieGeometryRenderTexture.autoMovieSurfaceFeedWidth(
                     layer,
                     surface.width!,
                     surface.depth!,
@@ -296,17 +295,17 @@ export async function prepare(
 
   let disposed: boolean = false;
   const mounted: IAutoMovieRenderSurfaceGraphicsObject = {
-    apply: (seconds: number): void => {
-      if (seconds < 0 || seconds >= props.shot.duration)
-        throw new RangeError(
-          `Surface graphics sample ${seconds} s must be inside the shot`,
-        );
-      activeTracks.forEach(
-        (track: IAutoMovieSurfaceGraphicTrack, index: number): void => {
-          const shown: number = AutoMovieCorePractical.sampleSurfaceGraphicKey(
-            track,
-            seconds,
-          );
+    apply: (view): void => {
+      if (view.shotId !== props.shot.id) throw new RangeError("Unexpected surface graphic shot");
+      const selected: number[] = activeTracks.map((track, index: number): number => {
+        const key: number | undefined = view.surfaceGraphics.find((item) =>
+          item.node === track.node && item.surface === track.surface)?.key;
+        if (key === undefined || !keyGroups[index]![key])
+          throw new RangeError("Unknown key for surface " + track.surface);
+        return key;
+      });
+      selected.forEach(
+        (shown: number, index: number): void => {
           keyGroups[index]!.forEach((group: THREE.Group, key: number): void => {
             group.visible = key === shown;
           });

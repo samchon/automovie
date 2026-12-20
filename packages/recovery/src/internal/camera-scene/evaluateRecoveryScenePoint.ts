@@ -1,4 +1,4 @@
-import { AutoMovieCoreMatrix3 } from "@automovie/core";
+import { AutoMovieGeometryMatrix3 } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraMapPolicy,
@@ -65,8 +65,8 @@ export function evaluateRecoveryScenePoint(
     );
     maximumReprojectionPx = Math.max(maximumReprojectionPx, normPx);
     observe?.(normPx);
-    const centre: [number, number, number] = AutoMovieCoreMatrix3.apply(
-      AutoMovieCoreMatrix3.transpose(pose.rotation),
+    const centre: [number, number, number] = AutoMovieGeometryMatrix3.apply(
+      AutoMovieGeometryMatrix3.transpose(pose.rotation),
       pose.translation.map((value: number): number => -value),
     );
     const ray: number[] = point.map(

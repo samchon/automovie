@@ -1,13 +1,11 @@
 import type { AutoMovieArchetypeStandingLamp } from "../../models/props/household/AutoMovieArchetypeStandingLamp";
 
 /**
- * Shade masses in kilograms for the RINGSTA table and floor forms.
- * The respective 0.19 and 0.49 kilogram values set the shade's share
- * of the standing model's total mass.
+ * Sourced shade mass in kilograms for the RINGSTA floor form (IKEA 704.053.61,
+ * 0.49 kg net). The table shade's net mass is not read at a primary source.
  */
 export const LIGHT_SHADE_MASS: Readonly<
-  Record<AutoMovieArchetypeStandingLamp.Kind, number>
+  Partial<Record<AutoMovieArchetypeStandingLamp.Kind, number>>
 > = {
-  tableLamp: 0.19,
   floorLamp: 0.49,
 };

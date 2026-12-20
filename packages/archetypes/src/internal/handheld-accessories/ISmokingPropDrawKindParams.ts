@@ -1,3 +1,5 @@
+import type { IAutoMovieCompilerLocation } from "@automovie/interface";
+
 import type { ISmokingPropDrawKindModels } from "./ISmokingPropDrawKindModels";
 import type { SmokingPropDrawDimension } from "./SmokingPropDrawDimension";
 import type { SmokingPropDrawKind } from "./SmokingPropDrawKind";
@@ -6,6 +8,9 @@ import type { SmokingPropDrawKind } from "./SmokingPropDrawKind";
 export interface ISmokingPropDrawKindParams<K extends SmokingPropDrawKind> extends Partial<
   Record<SmokingPropDrawDimension, number>
 > {
+  /** Authoring source location. */
+  location: IAutoMovieCompilerLocation;
+
   /**
    * Which thing.
    */

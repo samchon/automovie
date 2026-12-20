@@ -1,4 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeStreetFixture } from "./AutoMovieArchetypeStreetFixture";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createLampPostArchetype } from "../../../internal/street-fixtures/createLampPostArchetype";
 
 /** Public operations for Auto Movie Archetype Lamp Post. */
@@ -12,15 +13,15 @@ export namespace AutoMovieArchetypeLampPost {
    * @param params The scene identifier and any dimensions to fix inside their
    *   bands.
    * @param seed Resolves unspecified values.
-   * @returns The admitted model or independent authored input findings.
+   * @returns The model declaration.
 
    */
   export function create(
-    params: AutoMovieArchetypeLampPost.IParams | undefined = undefined,
+    params: AutoMovieArchetypeLampPost.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeLampPost.Affordance,
-    AutoMovieArchetypeLampPost.Dimension
+    AutoMovieArchetypeStreetFixture.Dimension
   > {
     return createLampPostArchetype(params, seed);
   }
@@ -46,6 +47,9 @@ export namespace AutoMovieArchetypeLampPost {
 
   /** The numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
+    mass: number;
+    baseHeight: number;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
   }

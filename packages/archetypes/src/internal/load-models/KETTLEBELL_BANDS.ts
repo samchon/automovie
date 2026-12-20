@@ -16,19 +16,8 @@ export const KETTLEBELL_BANDS: Readonly<
   >
 > = {
   competition: {
-    height: AutoMovieArchetypeBand.metres(0.28, 0.28, KETTLEBELL_BELL, true),
-    diameter: AutoMovieArchetypeBand.metres(0.21, 0.21, KETTLEBELL_BELL, true),
-    handleDiameter: AutoMovieArchetypeBand.metres(
-      0.033,
-      0.035,
-      KETTLEBELL_BELL,
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      8,
-      32,
-      "Eleiko competition kettlebell sheet: range 8, 12, 16, 20, 24, 28 and 32 kg, height 280 mm",
-    ),
+    height: AutoMovieArchetypeBand.metres(0.28, 0.28, KETTLEBELL_BELL),
+    handleDiameter: AutoMovieArchetypeBand.metres(0.032, 0.032, KETTLEBELL_BELL),
+    mass: AutoMovieArchetypeBand.of("kg", 16, 16, KETTLEBELL_BELL),
   },
 };

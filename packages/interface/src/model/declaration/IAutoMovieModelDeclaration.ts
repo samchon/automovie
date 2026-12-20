@@ -1,24 +1,39 @@
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieCompilerNode,
+  IAutoMovieCompilerReference,
+} from "../../compiler";
+import type { IAutoMovieTransform } from "../../geometry/primitive/IAutoMovieTransform";
 import type { IAutoMovieImage } from "../../material/IAutoMovieImage";
+import type { IAutoMovieMaterial } from "../../material/IAutoMovieMaterial";
+import type { IAutoMovieMeshGeometry } from "../IAutoMovieMeshGeometry";
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
 import type { IAutoMovieModelBend } from "./IAutoMovieModelBend";
 import type { IAutoMovieModelConnection } from "./IAutoMovieModelConnection";
-import type { IAutoMovieModelDimensions } from "./IAutoMovieModelDimensions";
+import type { IAutoMovieModelDistance } from "./IAutoMovieModelDistance";
+import type { IAutoMovieModelDraw } from "./IAutoMovieModelDraw";
 import type { IAutoMovieModelElement } from "./IAutoMovieModelElement";
+import type { IAutoMovieModelEllipseComplement } from "./IAutoMovieModelEllipseComplement";
+import type { IAutoMovieModelEllipseRadius } from "./IAutoMovieModelEllipseRadius";
 import type { IAutoMovieModelEntity } from "./IAutoMovieModelEntity";
 import type { IAutoMovieModelFragment } from "./IAutoMovieModelFragment";
+import type { IAutoMovieModelIncline } from "./IAutoMovieModelIncline";
 import type { IAutoMovieModelJoint } from "./IAutoMovieModelJoint";
 import type { IAutoMovieModelLine } from "./IAutoMovieModelLine";
+import type { IAutoMovieModelOctave } from "./IAutoMovieModelOctave";
 import type { IAutoMovieModelPhysics } from "./IAutoMovieModelPhysics";
+import type { IAutoMovieModelProjection } from "./IAutoMovieModelProjection";
 import type { IAutoMovieModelRepeat } from "./IAutoMovieModelRepeat";
 import type { IAutoMovieModelSite } from "./IAutoMovieModelSite";
+import type { IAutoMovieModelVehicle } from "./IAutoMovieModelVehicle";
 
 /**
  * Everything a family states about one model, as plain data. The model compiler
  * computes the geometry, placement, mass, contact frames and posed model from
  * it.
  *
- * Declare parts in their own frames and place them by connections. Compute only
- * the family's own dimensions, then pass them as values.
+ * Author literal values or dimension references. S0a alone resolves choices
+ * and measured relationships, as in GarmentCode garmentcode/params.py:11–54.
  *
  * @template Id The model's joint and site ids.
  * @template Dimension The family's dimensions.
@@ -26,24 +41,29 @@ import type { IAutoMovieModelSite } from "./IAutoMovieModelSite";
 export interface IAutoMovieModelDeclaration<
   Id extends string = string,
   Dimension extends string = string,
-> {
-  /** Model id, unique in a scene; the family's name when absent. */
-  id?: string | undefined;
+> extends IAutoMovieCompilerNode {
+  readonly type: "model";
 
   /** Readable name, such as `dining chair`. */
   name: string;
 
-  /** The decided dimensions and choices the declaration was written from. */
-  dimensions: IAutoMovieModelDimensions<Dimension, object>;
-
-  /**
-   * Dimensions the family derived from the decided ones by its own formulas, in
-   * their declared units. Each replaces the recorded value.
-   */
-  derived?: Readonly<Partial<Record<Dimension, number>>>;
+  /** Authored dimensions. Derived quantities are sourced laws of the draw. */
+  draw: IAutoMovieModelDraw<Dimension>;
 
   /** The parts, in the order the model lists them. */
-  parts: readonly IAutoMovieModelElement[];
+  parts: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>[];
+
+  /** Authored material definitions. Absent or empty means no named materials. */
+  materials?: readonly IAutoMovieMaterial[];
+
+  /** Optional rigid mount on a named joint or site, including imported rigs. */
+  attachment?: IAutoMovieModelDeclaration.IAttachment;
+
+  /** Declared running gear. Measure its geometry from the selected rest pose. */
+  runningGear?: IAutoMovieModelDeclaration.INode<IAutoMovieModelVehicle<Id, Dimension>, Dimension>;
+
+  /** Explicit S4 lower mass bound in kg as in MuJoCo boundmass. Omission forbids correction. */
+  correction?: IAutoMovieModelDeclaration.IMassBound;
 
   /**
    * The images the parts' `texture` cites, carried with the model. Absent and
@@ -55,7 +75,7 @@ export interface IAutoMovieModelDeclaration<
    * Parts that stand many times along a course. The copies take the place of the
    * first part repeated, one whole copy after another.
    */
-  repeats?: readonly IAutoMovieModelRepeat[];
+  repeats?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelRepeat, Dimension>[];
 
   /**
    * Stands the model on the floor: its parts are placed as declared, then all are
@@ -71,29 +91,125 @@ export interface IAutoMovieModelDeclaration<
    * then all are moved together and level. Joints and sites on the model's own
    * frame read the moved origin. No model with a `skin` takes it.
    */
-  origin?: IAutoMovieModelAnchor;
+  origin?: IAutoMovieModelDeclaration.INode<IAutoMovieModelAnchor, Dimension>;
 
   /** How the parts meet. */
-  connections?: readonly IAutoMovieModelConnection[];
+  connections?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, Dimension>[];
 
   /** The joints at rest. */
-  joints?: readonly IAutoMovieModelJoint<Id>[];
+  joints?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<Id>, Dimension>[];
 
   /** The bars that bend as links on hinges. */
-  bends?: readonly IAutoMovieModelBend[];
+  bends?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelBend, Dimension>[];
 
   /** The contact sites. */
-  sites?: readonly IAutoMovieModelSite<Id>[];
+  sites?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<Id>, Dimension>[];
 
   /** What motion laws read of a body that moves itself, such as an animal. */
-  entity?: IAutoMovieModelEntity;
+  entity?: IAutoMovieModelDeclaration.INode<IAutoMovieModelEntity, Dimension>;
 
   /** The taut lines between moving parts. */
-  lines?: readonly IAutoMovieModelLine[];
+  lines?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelLine, Dimension>[];
 
   /** The parts a hit breaks off. */
-  fragments?: readonly IAutoMovieModelFragment[];
+  fragments?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelFragment, Dimension>[];
 
   /** Mass, material and contact data, or `null` for a drawn-only model. */
-  physics: IAutoMovieModelPhysics | null;
+  physics: IAutoMovieModelDeclaration.INode<IAutoMovieModelPhysics, Dimension> | null;
+}
+
+export namespace IAutoMovieModelDeclaration {
+  export interface IMassBound {
+    readonly type: "bound-mass";
+    /**
+     * Minimum corrected mass in kilograms.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly minimum: number;
+    readonly source: string;
+  }
+
+  export interface IAttachment {
+    readonly wearer: IAutoMovieCompilerReference<"human" | "skin" | "model" | "supplied-model">;
+    /** Must resolve in the selected wearer's rest frame table. */
+    readonly target: "joint" | "site";
+    readonly id: string;
+    /**
+     * Map mount coordinates to the target frame, with translation in metres.
+     * At rest compose the wearer's target frame with this transform once
+     * for both the mounted parts and their sites.
+     */
+    readonly frame: IAutoMovieTransform;
+  }
+
+  /** A declaration occurrence. The compiler expands only the selected option. */
+  export type INode<Value, Dimension extends string> =
+    IAutoMovieModelDeclaration.IBind<Value, Dimension> & IAutoMovieModelDeclaration.IOccurrence;
+
+  export interface IOccurrence {
+    /** Inherit the nearest explicit source while keeping the full path and repeat ordinals. */
+    readonly location?: IAutoMovieCompilerLocation;
+    /** Omission includes the occurrence in every variant. */
+    readonly when?: IAutoMovieModelDeclaration.ICondition;
+  }
+
+  export interface ICondition {
+    readonly axis: string;
+    readonly option: string;
+  }
+
+  /**
+   * Only numeric parameters accept named quantities.
+   *
+   * A reference retains the destination's units. Mesh buffers and nested declarations own their data.
+   * The compiler rejects a mismatched unit or unresolved shared dimension.
+   */
+  export type IBind<Value, Dimension extends string> =
+    Value extends IAutoMovieCompilerNode | IAutoMovieMeshGeometry | IAutoMovieCompilerLocation | ArrayBufferView
+      ? Value
+      : Value extends number
+        ? number extends Value
+          ? Value | IAutoMovieModelDeclaration.IQuantity<Dimension> | IAutoMovieModelDeclaration.IArithmetic<Dimension>
+          : Value
+        : Value extends object
+          ? { readonly [K in keyof Value]: IAutoMovieModelDeclaration.IBind<Value[K], Dimension> }
+          : Value;
+
+  /** Geometry measured once from named dimensions of the selected draw. */
+  export type IMeasure<Dimension extends string = string> =
+    | IAutoMovieModelDistance<Dimension>
+    | IAutoMovieModelEllipseComplement<Dimension>
+    | IAutoMovieModelIncline<Dimension>
+    | IAutoMovieModelOctave<Dimension>
+    | IAutoMovieModelProjection<Dimension>
+    | IAutoMovieModelEllipseRadius<Dimension>;
+
+  /** A draw output, for example the car width shared by its landing doors. */
+  export interface IQuantity<Dimension extends string = string> {
+    /** Named dimension, resolved in the declared model's draw. */
+    readonly dimension: Dimension;
+    /** Omission refers to the local draw. */
+    readonly model?: IAutoMovieCompilerReference<"model" | "supplied-model">;
+    /** Inherit the occurrence location if no more specific use was authored. */
+    readonly location?: IAutoMovieCompilerLocation;
+  }
+
+  /**
+   * Ordinary arithmetic over the same placement's chosen dimensions.
+   *
+   * Addition, subtraction, minimum and maximum preserve the common unit.
+   * A literal in these operations takes the other operand's unit. Literal
+   * factors are dimensionless. Two lengths multiply to an area in `m2`.
+   * Dividing that area by a length returns a length in metres.
+   * Validate both operands even when selecting an extremum. Reject
+   * incompatible units, zero divisors and nonfinite values.
+   * Measured and physical relationships remain distinct compiler services.
+   */
+  export interface IArithmetic<Dimension extends string> {
+    readonly operator: "+" | "-" | "*" | "/" | "min" | "max";
+    readonly left: number | IAutoMovieModelDeclaration.IQuantity<Dimension> | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
+    readonly right: number | IAutoMovieModelDeclaration.IQuantity<Dimension> | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
+    readonly location?: IAutoMovieCompilerLocation;
+  }
 }

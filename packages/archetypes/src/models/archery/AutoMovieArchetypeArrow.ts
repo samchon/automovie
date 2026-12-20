@@ -1,6 +1,11 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelMaterial,
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { ARROW_BANDS } from "../../internal/archery-arrow/ARROW_BANDS";
 import { ARROW_MODELS } from "../../internal/archery-arrow/ARROW_MODELS";
 import { ARROW_UNITS } from "../../internal/archery-arrow/ARROW_UNITS";
@@ -18,17 +23,17 @@ export namespace AutoMovieArchetypeArrow {
    * `nock`), `nockGrip` (precision pinch ahead of the nock for quiver draw and
    * nocking), `shaft` (precision handle along the wooden shaft), and `point`
    * (with `tip` alias) at `(0, length, 0)`. Its body carries wood resting
-   * friction and the cited aerodynamic drag (Miyazaki et al. 2013).
+   * friction when a ground support is named, and optional circular-section
+   * aerodynamic drag when `dragCoefficient` is authored.
    *
-   * @param params Optional specimen choice, free dimension overrides and id.
-   * @param seed Draws unspecified specimen and free dimensions; midpoints and
-   *   `westminster` when absent.
-   * @returns The admitted arrow archetype or independent input findings.
+   * @param params Source location, specimen choice, authored dimensions and id.
+   * @param seed Draws unspecified specimen and free dimensions.
+   * @returns The arrow model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeArrow.IParams | undefined = undefined,
+    params: AutoMovieArchetypeArrow.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeArrow.Affordance,
     AutoMovieArchetypeArrow.Dimension
   > {
@@ -57,10 +62,19 @@ export namespace AutoMovieArchetypeArrow {
    * The arrow's dimensions, metres unless stated:
    *
    * - `length`: butt to point, 715 to 854 mm.
-   * - `diameter`: shaft diameter at the shoulder, 11 to 13 mm.
+   * - `diameter`: shaft diameter at the shoulder, fixed on `westminster` and
+   *   required on `az472`.
    * - `mass`: kilograms, fixed by the chosen specimen.
+   * - `pinch`: authored nocking pinch distance ahead of the nock.
+   * - `dragCoefficient`: optional dimensionless drag coefficient on the
+   *   circular shaft cross-section.
    */
-  export type Dimension = "length" | "diameter" | "mass";
+  export type Dimension =
+    | "length"
+    | "diameter"
+    | "mass"
+    | "pinch"
+    | "dragCoefficient";
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
@@ -78,10 +92,16 @@ export namespace AutoMovieArchetypeArrow {
 
   /** The authored parameters for constructing an arrow. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** Where the production declares this model. */
+    location: IAutoMovieCompilerLocation;
+
     /** Historical arrow specimen; drawn from the seed when absent. */
     model?: Model;
 
     /** Unique model id in a scene; `arrow` when absent. */
     id?: string;
+
+    /** Support material for ground friction; omitted leaves ground friction unknown. */
+    ground?: AutoMovieModelMaterial;
   }
 }

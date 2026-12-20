@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieHumanConicSection,
@@ -61,7 +61,7 @@ export function humanConicSectionMatchShoulders(
     return Math.abs(
       (p1[0] - p0[0]) * (p2[1] - p1[1]) - (p1[1] - p0[1]) * (p2[0] - p1[0]),
     ) /
-    AutoMovieCoreMath.pow(leg, 3);
+    AutoMovieGeometryMath.pow(leg, 3);
   }
   const [b0, b1, b2]: [
     AutoMovieVector2Tuple,
@@ -100,7 +100,7 @@ export function humanConicSectionMatchShoulders(
     const w: number =
       share === 1
         ? matched
-        : original * AutoMovieCoreMath.pow(matched / original, share);
+        : original * AutoMovieGeometryMath.pow(matched / original, share);
     return Math.min(
       HUMAN_CONIC_SECTION_FAIR,
       Math.max(

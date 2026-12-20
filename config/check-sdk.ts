@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import type { SourceFile } from "typescript/unstable/ast";
-import { API, type Project, type Snapshot } from "typescript/unstable/sync";
+import type { SourceFile } from "typescript/ast";
+import { API, type Project, type Snapshot } from "typescript/sync";
 
 import type { ISdkInventory } from "./src/sdk/ISdkInventory.ts";
 import { crossPackageImports } from "./src/sdk/crossPackageImports.ts";
@@ -47,9 +47,9 @@ const built: boolean = process.argv.includes("--declarations");
 const config: string = path.join(root, "config", built ? "tsconfig.sdk-build.json" : "tsconfig.sdk.json");
 const api: API = new API({ cwd: root });
 try {
-  const snapshot: Snapshot = api.updateSnapshot({ openProjects: [config] });
+  const snapshot: Snapshot = api.createSnapshot({ openProjects: [config] });
   try {
-    const project: Project | undefined = snapshot.getProject(config);
+    const project: Project | undefined = snapshot.getConfiguredProject(config);
     assert.ok(project, `Could not open ${config}`);
     const errors: string[] = inspectRepository(project, root, built);
     for (const error of errors) console.error(error);

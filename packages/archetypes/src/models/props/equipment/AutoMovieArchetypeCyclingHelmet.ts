@@ -1,5 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { IWornPropDrawParams } from "../../../internal/wearable-geometry/IWornPropDrawParams";
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type { WornPropDrawDimension } from "../../../internal/wearable-geometry/WornPropDrawDimension";
 import { createCyclingHelmetArchetype } from "../../../internal/wearable-geometry/createCyclingHelmetArchetype";
 
 /** Constructs a cycling helmet with side holds and a crown seat. */
@@ -14,25 +14,18 @@ export namespace AutoMovieArchetypeCyclingHelmet {
    * second hand takes it to put it on with both hands. The `wear` socket faces
    * down from the inside crown, 0.02 metres below the shell top.
    *
-   * @param params Optional ID and shell width, depth, height or mass admitted
-   *   by the bands. The default ID is `wearable`.
-   * @param seed Numeric seed for omitted values. Omit it for a 0.21 metre shell
-   *   width, 0.27 metre depth and 0.15 metre height.
-   * @returns The admitted model or independent authored input findings.
-
+   * @param params Source and measured dimensions for this item.
+   * @param seed Stream for remaining catalogue measurements.
+   * @returns A declaration with grip and wearing sites.
    */
   export function create(
-    params: IParams | undefined = undefined,
+    params: IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<Affordance, Dimension> {
+  ): IAutoMovieModelDeclaration<Affordance, Dimension> {
     return createCyclingHelmetArchetype(params, seed);
   }
 
   /** The optional scene ID and any fixed shell dimension or mass. */
-  export type IParams = Pick<
-    IWornPropDrawParams,
-    "id" | "width" | "depth" | "height" | "mass"
-  >;
 
   /** Side `hold` and `brace`, and the downward crown `wear` socket. */
   export type Affordance = "hold" | "brace" | "wear";
@@ -41,5 +34,17 @@ export namespace AutoMovieArchetypeCyclingHelmet {
    * Shell width along X, front-to-back depth along Z and height along Y in
    * metres. Mass is in kilograms.
    */
-  export type Dimension = "depth" | "height" | "mass" | "width";
+  export type Dimension = WornPropDrawDimension;
+
+  /** Spans in metres, mass in kilograms and any grip share relative to height. */
+  export interface IParams {
+    location: IAutoMovieCompilerLocation;
+    id?: string;
+    width: number;
+    height: number;
+    depth: number;
+    mass: number;
+    thickness: number;
+    holdShare: number;
+  }
 }

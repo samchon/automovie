@@ -1,0 +1,126 @@
+import type {
+  IAutoMovieCompilerFinding,
+  IAutoMovieCompilerRequest,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import { sameRelease } from "../performance/sameRelease";
+import { motionFailure } from "../motion/motionFailure";
+import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
+import type { IFloor } from "./IFloor";
+import type { IPreparedFlights } from "./IPreparedFlights";
+import type { ITrajectory } from "./ITrajectory";
+import { retainedPropsOf } from "../performance/retainedProps";
+import { flightBody } from "./flightBody";
+import { prepareLaunch } from "./prepareLaunch";
+import { prepareTrajectory } from "./prepareTrajectory";
+import { preparedFloor } from "./preparedFloor";
+
+/** Prepare once against the complete kinematic clock, before any playback cut. */
+export function preparePaths(
+  snapshot: IPerformanceSnapshot,
+  reader: Reader,
+  request: Pick<IAutoMovieCompilerRequest, "model" | "environment"> | undefined,
+  releases: ReadonlyMap<string, Parameters<typeof prepareLaunch>[0]>,
+): IAutoMovieResult<IPreparedFlights, IAutoMovieCompilerFinding, null> {
+  interface IPath {
+    readonly prop: string;
+    readonly time: number;
+    readonly caught?: number;
+    readonly trajectory: ITrajectory;
+  }
+  const { timing } = snapshot;
+  const bodies = retainedPropsOf(reader)?.bodies;
+  if (releases.size && snapshot.environment && !request)
+    return motionFailure("motion.flight", "service", snapshot.environment.id, "the environment collision reader",
+      "A placed release requires its environment's measured geometry.");
+  const floor: IFloor | undefined = !snapshot.releaseOnly && releases.size && request ? preparedFloor(snapshot, request.environment) : undefined;
+  const launches: IPreparedFlights["launches"][number][] = [];
+  const interactions: Reader.IInteraction[] = [];
+  const paths: IPath[] = [];
+  const receipts = new Map<string, { launch: typeof launches[number]["launch"]; end: number; dragSpeedBound?: number }>();
+  const errors: IAutoMovieCompilerFinding[] = [];
+  for (const release of releases.values()) {
+    const { prop, row, time } = release;
+    const { performer, action, occurrence } = row;
+    const retained = bodies?.get(prop);
+    const body: ReturnType<typeof flightBody> = retained ? { success: true, value: retained }
+      : flightBody(snapshot, prop, request);
+    if (!body.success) {
+      errors.push(...body.errors);
+      continue;
+    }
+    if (body.value.body?.drag && release.props.aim.type !== "velocity") {
+      errors.push(...motionFailure("motion.flight", "service", prop, "a drag-free aim or a measured launch velocity",
+        "The inverse launch law assumes constant acceleration.", [...occurrence.path, "aim"]).errors);
+      continue;
+    }
+    const launch: ReturnType<typeof prepareLaunch> = prepareLaunch(release, reader, releases, body.value.sphere);
+    if (!launch.success) {
+      errors.push(...launch.errors);
+      continue;
+    }
+    const index: typeof timing.calls[number] | undefined = timing.calls.find((call) => timing.performers[call.index] === performer && call.action === action);
+    const event: Reader.IInteraction = {
+      id: JSON.stringify(["release", performer, prop, time]), kind: "release", source: "scriptedCue",
+      filmSecond: time, actor: performer, object: prop, target: null, actionIndex: index?.ordinal ?? null,
+      occurrence, reaction: null, point: launch.value.point, velocity: launch.value.velocity,
+      normal: null, impulse: null, force: null, exit: null,
+      ...(body.value.body && { mass: body.value.body.mass }),
+    };
+    if (snapshot.releaseOnly) {
+      interactions.push(event);
+      receipts.set(event.id, { launch: launch.value, end: time });
+      continue;
+    }
+    let caught: number | undefined;
+    for (const { intercept } of timing.humans ?? []) {
+      if (!intercept) continue;
+      const { against, prop: object } = intercept.part.props;
+      if (object !== prop || against.performer !== performer || against.action !== action) continue;
+      if (caught !== undefined)
+        return motionFailure("motion.intercept", "conflict", prop, "a single receiver per release",
+          "More than one receiver claims this flight.");
+      if (!sameRelease(intercept.release, event, launch.value))
+        return motionFailure("motion.intercept", "timing", prop, "a stable release before reception",
+          "The full performance changed the launch used by the receiver.");
+      if (body.value.body?.drag && typeof intercept.part.props.after !== "number")
+        return motionFailure("motion.intercept", "service", prop, "a timed reception under drag",
+          "The crossing clock assumes constant horizontal velocity.", ["after"]);
+      caught = intercept.clock.caught;
+    }
+    // The left limit at catch is the last incoming sample. Searching the
+    // uncut leg could invent a later landing on an already captured ball.
+    const end = caught ?? timing.interval.end;
+    const trajectory = prepareTrajectory(launch.value, body.value, event, end, floor);
+    if (!trajectory.success) {
+      errors.push(...trajectory.errors);
+      continue;
+    }
+    paths.push({ prop, time, caught, trajectory: trajectory.value });
+    const flight = structuredClone(launch.value);
+    launches.push({ performer, action, launch: flight });
+    receipts.set(event.id, { launch: flight, end: trajectory.value.interactions[1]?.filmSecond ?? end,
+      dragSpeedBound: trajectory.value.dragSpeedBound });
+    // ECMAScript array length must be strictly below 2^32. Avoid passing
+    // event counts as function argument counts when a take is long.
+    if (interactions.length + trajectory.value.interactions.length >= 0x1_0000_0000)
+      return motionFailure("motion.flight", "range", prop, "a representable interaction list",
+        "The combined flight receipts exceed array capacity.");
+    for (const event of structuredClone(trajectory.value.interactions)) interactions.push(event);
+  }
+  if (errors.length) return { success: false, errors, value: null };
+  return { success: true, value: {
+    releases: receipts, launches, interactions: interactions.sort((a, b) => a.filmSecond - b.filmSecond),
+    read(instant) {
+      const flights: Reader.IFlight[] = [];
+      for (const { prop, time, trajectory, caught } of paths)
+        if ((time < instant.filmSecond || (time === instant.filmSecond && instant.side !== "left")) &&
+            (caught === undefined || instant.filmSecond < caught ||
+              (instant.filmSecond === caught && instant.side === "left")))
+          flights.push({ prop, state: trajectory.read(instant) });
+      return flights;
+    },
+  } };
+}

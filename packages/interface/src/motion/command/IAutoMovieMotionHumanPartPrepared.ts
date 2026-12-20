@@ -3,17 +3,14 @@ export interface IAutoMovieMotionHumanPartPrepared {
   /** Where the outcome comes from. */
   readonly type: "prepared";
 
-  /**
-   * Index in the current binding’s prepared parts.
-   *
-   * @minimum 0
-   * @multipleOf 1
-   */
-  readonly index: number;
+  /** Earlier human command whose admitted part is reused in this scope. */
+  readonly command: string;
+  /** "base" or a named stage or part of that command. */
+  readonly slot: string;
 
   /**
    * Earlier outcomes that must succeed before reading the binding.
    * A suppressed result has no value, events or diagnostics.
    */
-  readonly requires?: readonly number[];
+  readonly requires?: readonly string[];
 }

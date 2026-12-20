@@ -1,4 +1,4 @@
-import type { AutoMovieCoreMetaball } from "@automovie/core";
+import type { AutoMovieGeometryMetaball } from "@automovie/geometry";
 import type {
   IAutoMovieBicubicAtlasGeometry,
   IAutoMovieGeometryError,
@@ -77,7 +77,7 @@ export namespace AutoMovieRecoveryReconstruction {
    */
   export function reconstructMetaballs(
     json: string,
-    options: AutoMovieCoreMetaball.IOptions & Pick<IAutoMovieRecoveryOptions, "cancelled">,
+    options: AutoMovieGeometryMetaball.IOptions & Pick<IAutoMovieRecoveryOptions, "cancelled">,
   ): IAutoMovieRecoveryResult<IAutoMovieRecoveryMetaball.IReplay> {
     return replayFields(json, options);
   }

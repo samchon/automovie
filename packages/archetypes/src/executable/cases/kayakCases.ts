@@ -4,7 +4,7 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 /** The Pungo 120 sea kayak, whose figures its maker states. */
 export const kayakCases: Readonly<Record<string, IArchetypeCase>> = {
   "kayak-pungo-120": {
-    create: () => AutoMovieArchetypeKayak.create({}, 7),
+    create: () => AutoMovieArchetypeKayak.create({ location: { file: "src/executable/cases/kayakCases.ts", line: 7, column: 19 }, }, 7),
     promises: [
       {
         name: "the hull is 3.66 m long",

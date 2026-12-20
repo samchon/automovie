@@ -1,6 +1,10 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { BAR_BANDS } from "../../../internal/mounted-fixtures/BAR_BANDS";
 import { BAR_GAP } from "../../../internal/mounted-fixtures/BAR_GAP";
 import { BAR_UNITS } from "../../../internal/mounted-fixtures/BAR_UNITS";
@@ -28,7 +32,7 @@ export namespace AutoMovieArchetypeBar {
   export function create(
     params: AutoMovieArchetypeBar.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeBar.Affordance,
     AutoMovieArchetypeBar.Dimension
   > {
@@ -97,6 +101,9 @@ export namespace AutoMovieArchetypeBar {
    * its band.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
     /** Which bar. */
     kind: Kind;
 

@@ -1,7 +1,7 @@
 import {
-  AutoMovieCorePhysicalHullFaces,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryPhysicalHullFaces,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieHumanBindBone,
   IAutoMovieHumanBonePlacement,
@@ -164,11 +164,11 @@ export function buildHumanPolygonModule(
       },
     );
     const hull: IAutoMoviePhysicalHullFaces.IHull =
-      AutoMovieCorePhysicalHullFaces.build(points);
+      AutoMovieGeometryPhysicalHullFaces.build(points);
     function index(p: IAutoMovieVector3): number {
       const k: number = points.findIndex(
         (q: IAutoMovieVector3): boolean =>
-          AutoMovieCoreVector3.distance(p, q) <= hull.tolerance,
+          AutoMovieGeometryVector3.distance(p, q) <= hull.tolerance,
       );
       return k < 0 ? -1 : first + k;
     }

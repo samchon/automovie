@@ -23,8 +23,10 @@ export interface IDeclareEquineStirrupProps {
   /** The tread's drop below the saddle's seat, metres. */
   drop: number;
 
-  /** The least and greatest drop the leathers allow, metres. */
-  leathers: readonly [number, number];
+  letOut: number;
+  takeUp: number;
+  swing: number;
+  segments: number;
 
   /** The leather's colour. */
   color: string;

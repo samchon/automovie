@@ -1,4 +1,4 @@
-import { AutoMovieCoreViewLoft } from "@automovie/core";
+import { AutoMovieGeometryViewLoft } from "@automovie/geometry";
 import type {
   IAutoMovieHumanConicLoft,
   IAutoMovieViewLoft,
@@ -13,7 +13,7 @@ export function humanConicLoftCreate(
   stations: number[],
   resolver?: IHumanConicLoftResolver,
 ): IAutoMovieViewLoft.IResult {
-  return AutoMovieCoreViewLoft.create(
+  return AutoMovieGeometryViewLoft.create(
     humanConicLoftPart(family, stations, resolver),
   );
 }

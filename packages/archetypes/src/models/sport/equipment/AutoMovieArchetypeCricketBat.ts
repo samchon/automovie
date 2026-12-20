@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createCricketBatArchetype } from "../../../internal/sport-implements/createCricketBatArchetype";
 import type { AutoMovieArchetypeStick } from "./AutoMovieArchetypeStick";
 
@@ -12,17 +12,15 @@ export namespace AutoMovieArchetypeCricketBat {
    *
    * @param params The optional identifier and dimensions fixed within their
    *   recorded bands.
-   * @param seed The seed for free dimensions. The band midpoints apply without
-   *   a seed.
-   * @returns The admitted model or independent authored input findings.
-
+   * @param seed Supply a seed for any unfixed choices or measurements.
+   * @returns The model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeCricketBat.IParams | undefined = undefined,
+    params: AutoMovieArchetypeCricketBat.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeCricketBat.Affordance,
-    AutoMovieArchetypeCricketBat.Dimension
+    AutoMovieArchetypeStick.Dimension
   > {
     return createCricketBatArchetype(params, seed);
   }
@@ -47,8 +45,8 @@ export namespace AutoMovieArchetypeCricketBat {
   export type Affordance = "blade" | "grip";
 
   /** The identifier and overrides available within this profile. */
-  export type IParams = Pick<
-    AutoMovieArchetypeStick.IParams,
+  export type IParams = { location: IAutoMovieCompilerLocation; mass: number; handleDiameter: number; } & Pick<
+    AutoMovieArchetypeStick.IMeasurements,
     "id" | "length" | "head" | "width" | "depth" | "mass"
   >;
 }

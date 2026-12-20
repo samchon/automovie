@@ -27,6 +27,9 @@ export interface IAutoMovieMotionMoved {
    */
   readonly cloth?: (t: number) => IAutoMovieMotionMoved.ICloth;
 
+  /** The round cord drawn through its guides. Absent for movements without a line or hitch. */
+  readonly line?: IAutoMovieMotionMoved.ILine;
+
   /**
    * The seated prop's frame in its holder, the hips' frame for a seat on the
    * body. Absent unless a prop is mated.
@@ -45,13 +48,63 @@ export interface IAutoMovieMotionMoved {
 
 /** Readers of {@link IAutoMovieMotionMoved}. */
 export namespace IAutoMovieMotionMoved {
+  /** A cord's appearance and centreline on the film clock. */
+  export interface ILine {
+    /** Scene subject of the cord. */
+    readonly id: string;
+    /** Cross-section radius in metres. */
+    readonly radius: number;
+    /** Flat sRGB swatch, defaulting to mid grey. */
+    readonly color: string;
+    /**
+     * Fresh world points in metres from fixed end to free end at a film second.
+     * Hold the endpoint poses beyond the performance. Return null for a
+     * nonfinite time, a missing live guide or an unreachable span. A hitch
+     * depicts pass order and slack without certifying contact or load capacity.
+     */
+    points(filmSecond: number): readonly IAutoMovieVector3[] | null;
+  }
+
   /** One body's root, joints, cycles and cues. */
   export interface IBody extends Omit<IAutoMovieMotionEntityPlan, "entity"> {
     /** The displayed rig. Absent when the movement declared none. */
     readonly entity?: IAutoMovieEntity;
 
+    /** Skin motion in body coordinates, independent of joint articulation. */
+    readonly skin?: (filmSecond: number) => ISkin;
+
+    /**
+     * Read a local frame in world metres on the same clock as pose.
+     *
+     * Hold the end poses outside the movement. Return null for an absent
+     * rig or an unknown id in the requested family.
+     */
+    frame(
+      type: "site" | "link" | "effector",
+      id: string,
+      filmSecond: number,
+    ): IAutoMovieRigidTransform | null;
+
     /** What broke out of a prop. Absent for a whole body. */
     readonly piece?: IPiece;
+  }
+
+  /** Local surface displacements on the same clock as the body's pose. */
+  export interface ISkin {
+    /** Ribcage radial expansion in metres and the fractional nostril widening. */
+    readonly breath?: {
+      readonly ribcage: string;
+      readonly expansion: number;
+      readonly nostrils: readonly string[];
+      readonly widening: number;
+    };
+    /** Centres and peak slide distances in metres of currently active twitches. */
+    readonly twitches: readonly {
+      readonly centre: IAutoMovieVector3;
+      readonly slide: number;
+      /** Local vector from the touch to the centre. Its length sets the falloff radius. */
+      readonly offset: IAutoMovieVector3;
+    }[];
   }
 
   /** One closed piece of a broken prop. */

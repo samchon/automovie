@@ -1,3 +1,4 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { IQuadrupedJointAngles } from "./IQuadrupedJointAngles";
 
@@ -11,6 +12,12 @@ export interface IDeclareQuadrupedBodyProps {
 
   /** Circumference at the heart girth, metres. */
   girth: number;
+
+  /** Resolved radii in metres for species defined by a girth and an aspect. */
+  section?: Readonly<Record<"across" | "along", IAutoMovieModelDeclaration.IBind<number, string>>>;
+
+  /** Radius at the muzzle, in metres, when selected by a cohort. */
+  muzzleRadius?: IAutoMovieModelDeclaration.IBind<number, string>;
 
   /** What it stands on: hooves, or its digits' pads. */
   foot: "hoof" | "paw";

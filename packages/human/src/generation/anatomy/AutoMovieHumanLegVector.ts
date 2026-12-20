@@ -1,7 +1,7 @@
 import {
-  AutoMovieCoreCurveMath64,
-  AutoMovieCoreSolidVector,
-} from "@automovie/core";
+  AutoMovieGeometryCurveMath64,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { humanLegVectorRotate } from "../../internal/leg/leg-vector/humanLegVectorRotate";
@@ -17,7 +17,7 @@ export namespace AutoMovieHumanLegVector {
     a: Readonly<AutoMovieVector3Tuple>,
     b: Readonly<AutoMovieVector3Tuple>,
   ): AutoMovieVector3Tuple {
-    return AutoMovieCoreSolidVector.sub(a, b);
+    return AutoMovieGeometrySolidVector.sub(a, b);
   }
 
   /** Dot product. */
@@ -25,7 +25,7 @@ export namespace AutoMovieHumanLegVector {
     a: Readonly<AutoMovieVector3Tuple>,
     b: Readonly<AutoMovieVector3Tuple>,
   ): number {
-    return AutoMovieCoreSolidVector.dot(a, b);
+    return AutoMovieGeometrySolidVector.dot(a, b);
   }
 
   /** Linear interpolation `a + (b - a) t`. */
@@ -34,7 +34,7 @@ export namespace AutoMovieHumanLegVector {
     b: AutoMovieVector3Tuple,
     t: number,
   ): AutoMovieVector3Tuple {
-    return AutoMovieCoreCurveMath64.mix(a, b, t);
+    return AutoMovieGeometryCurveMath64.mix(a, b, t);
   }
 
   /** A vector turned about a unit axis by an angle (Rodrigues' formula). */

@@ -1,0 +1,131 @@
+import type { IAutoMovieCompilerQueryContext as Context, IAutoMovieMotionHumanBinding as Binding } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import type { IPerformanceCall } from "./IPerformanceCall";
+import { prepareComposition } from "./prepareComposition";
+import { registerPhaseClock } from "./registerPhaseClock";
+import { schedulePerformance } from "./schedulePerformance";
+
+const clock = registerPhaseClock({ register: (definition) => definition.execute });
+const context: Context = {
+  member: () => undefined, index: () => [], untracked: () => assert.fail(),
+  size: () => assert.fail(), digest: (value) => JSON.stringify(value),
+  service: (_, fn, input) => fn(input),
+};
+
+function call(performer: string, binding: Binding<string, string>, at: number): IPerformanceCall {
+  return {
+    performer, ordinal: 0, index: performer === "a" ? 0 : 1,
+    action: {
+      id: "act", at, program: { type: "reference", target: "program", id: "pick" },
+      bindings: [{ type: "human", name: "actor", performer, binding }],
+    },
+    program: {
+      id: "pick", outputs: ["play"], children: [[]],
+      parameters: [{ name: "actor", type: "human" }],
+      commands: [{ type: "compose", id: "play", input: "actor", law: {
+        type: "human", timing: { type: "input" }, base: { type: "entered", props: {} },
+        parts: [{ type: "inputs", name: "parts" }], policy: {},
+      } }],
+    },
+  };
+}
+
+test("shuffle steps close after both feet land and stay inside the action", () => {
+  function shuffle(count: number, type: "step" | "drag", overlap: boolean) {
+    const a: IPerformanceCall = call("a", {
+      timing: { phases: [
+        { name: "lead", length: 1 }, { name: "follow", length: 2 }, { name: "hold", length: 3 },
+      ] },
+      decisive: "step1", omitPhaseEvents: true,
+      groups: { parts: [{ type: "stepShuffle", props: {
+        count, start: "lead", end: "follow", travel: { x: 1, y: 0, z: 0 },
+        follow: { type, start: overlap ? "lead" : "follow", end: "hold" },
+      } }] },
+    }, 2);
+    return schedulePerformance(context, clock, ["a"], [a], []);
+  }
+  for (const result of [shuffle(2, "step", false), shuffle(2, "drag", true)]) {
+    assert.ok(result.success);
+    const row = result.value.actions[0]!;
+    assert.equal(row.decisive, 5);
+    assert.deepEqual(row.events.map(({ name, filmSecond }) => [name, filmSecond]), [["step1", 5], ["step2", 8]]);
+  }
+  for (const result of [shuffle(3, "step", false), shuffle(1, "step", true), shuffle(0, "drag", false)])
+    assert.ok(!result.success && result.errors[0]!.kind === "timing");
+});
+
+test("holder selection sees a later-listed performer's closure at the entry seam", () => {
+  const a = call("a", { sided: {
+    by: { type: "holder", prop: "load", of: "b" },
+    left: { timing: { phases: [{ name: "wait", length: 3 }] }, groups: { parts: [] } },
+    right: { timing: { phases: [{ name: "wait", length: 1 }] }, groups: { parts: [] } },
+  } }, 1);
+  const b = call("b", { timing: { phases: [{ name: "take", length: 1 }] },
+    groups: { parts: [{ type: "gripOn", props: {
+      target: { type: "site", entity: "load", site: "handle" }, side: "left", time: "end", take: true,
+    } }] } }, 0);
+  for (const calls of [[a, b], [b, a]]) {
+    const result = schedulePerformance(context, clock, ["a", "b"], calls, [], {
+      performers: [{ id: "a" }, { id: "b" }], props: [{ id: "load" }],
+    });
+    assert.ok(result.success);
+    assert.equal(result.value.actions.find((row) => row.performer === "a")?.interval.end, 4);
+  }
+});
+
+test("a loaded hand omits its free gesture while retaining its custody branch", () => {
+  const cue = { type: "cue", props: { entity: "a", name: "signal", time: "hold" } } as const;
+  const a = call("a", { timing: { phases: [{ name: "hold", length: 1 }] }, groups: { parts: [
+    { type: "freeHand", side: "right", operation: cue },
+    { type: "holdsProp", prop: "load", side: "right", operation: cue },
+  ] } }, 0);
+  const result = schedulePerformance(context, clock, ["a"], [a], [], {
+    performers: [{ id: "a" }], props: [{ id: "load", held: { subject: "a", side: "right", site: "handle" } }],
+  });
+  assert.ok(result.success);
+  assert.deepEqual(result.value.humans?.[0]?.parts.map((part) => part.type), ["entered", "cue"]);
+});
+
+test("the phase query depends on just the longest consumed beat prefix after entry", () => {
+  const source = { type: "cues", entity: "band" } as const;
+  const a = call("a", { timing: { phases: [
+    { name: "lead", length: { type: "beat", source, count: 1, index: 0 } },
+    { name: "settle", length: { type: "beat", source, count: 2, index: 2 } },
+  ] }, groups: { parts: [] } }, 2);
+  const projections: number[][] = [];
+  for (const late of [6, 7]) {
+    const cues = [1, 2, 4, late].map((filmSecond, index) => ({ track: "band", event: "beat", index, filmSecond }));
+    cues.push({ track: "band", event: "downbeat", index: 0, filmSecond: 3 });
+    const result = schedulePerformance(context, (ctx, key) => {
+      projections.push(key.input.cues.map((cue) => cue.filmSecond));
+      return clock(ctx, key);
+    }, ["a"], [a], cues);
+    assert.ok(result.success);
+    assert.equal(result.value.actions[0]!.interval.end, 6);
+  }
+  assert.deepEqual(projections, [[2, 4], [2, 4]]);
+});
+
+test("a zero-span sequence refuses at the declaration while coincident cues can share a phase", () => {
+  const a = call("a", { groups: { parts: [] } }, 0);
+  const command = a.program.commands[0]!;
+  const input = a.action.bindings[0]!;
+  assert.ok(command.type === "compose" && input.type === "human");
+  for (const length of [0, 1]) {
+    const result = prepareComposition(context, clock, {
+      ...command, law: { ...command.law, timing: { type: "sequence", props: { phases: [
+        { name: "ready", length: 0 }, { name: "hold", length },
+      ] } } },
+    }, input, { root: a.program.id, path: ["play"], iterations: [] },
+    { start: 0, prior: [], cues: [], parameters: {} }, true);
+    if (length === 0) {
+      assert.ok(!result.success);
+      assert.deepEqual(result.errors[0]!.segments, ["timing", "props", "phases"]);
+    } else {
+      assert.ok(result.success);
+      assert.deepEqual(result.value.clock.spans, [0, 1]);
+    }
+  }
+});

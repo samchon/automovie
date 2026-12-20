@@ -1,23 +1,16 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { HandToolDrawDimension } from "./HandToolDrawDimension";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeStagePrimingWire } from "../../models/props/equipment/AutoMovieArchetypeStagePrimingWire";
 import { declareStagePrimingWire } from "./declareStagePrimingWire";
 import { drawHandTool } from "./drawHandTool";
 
-/** Draw and compile a field gun's priming wire. */
+/** Declare a field gun's priming wire. */
 export function createStagePrimingWireArchetype(
-  params: AutoMovieArchetypeStagePrimingWire.IParams = {},
+  params: AutoMovieArchetypeStagePrimingWire.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStagePrimingWire.Affordance,
-  AutoMovieArchetypeStagePrimingWire.Dimension
+  HandToolDrawDimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawHandTool("primingWire", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareStagePrimingWire(dimensions.value, params.id),
-  );
+  return declareStagePrimingWire(params, drawHandTool("primingWire", params, seed));
 }

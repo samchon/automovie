@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionTake } from "@automovie/interface";
+import type { IAutoMovieCompilerMotion, IAutoMovieMotionTake } from "@automovie/interface";
 
 import type { IAutoMovieHostMotionTakeSource } from "../../motionTake/IAutoMovieHostMotionTakeSource";
 import type { IResolvedMotionTakeCut } from "./IResolvedMotionTakeCut";
@@ -17,4 +17,5 @@ export interface IPreparedMotionTake {
   parent?: IAutoMovieHostMotionTakeSource;
   /** Original cut and anchor if the current take is a branch. */
   parentCut?: IResolvedMotionTakeCut;
+  continuation?: IAutoMovieCompilerMotion.IBranch;
 }

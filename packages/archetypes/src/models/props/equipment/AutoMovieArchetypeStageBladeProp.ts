@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createStageBladePropArchetype } from "../../../internal/stage-prop-geometry/createStageBladePropArchetype";
 import { AutoMovieArchetypeStageFencingProp } from "./AutoMovieArchetypeStageFencingProp";
 import { AutoMovieArchetypeStagePracticeSwordProp } from "./AutoMovieArchetypeStagePracticeSwordProp";
@@ -13,15 +13,13 @@ export namespace AutoMovieArchetypeStageBladeProp {
    * cutting silhouettes, the edge of the striking part are the contact regions a
    * touch or a strike reads.
    *
-   * @param params The silhouette, scene id, and optional overall length in
-   *   metres.
-   * @param seed The optional draw seed.
-   * @returns The admitted screen prop or findings about the authored inputs.
+   * @param params Scene identity, size in metres and complete mass in kilograms.
+   * @returns The padded prop declaration.
    */
   export function create(
     params: AutoMovieArchetypeStageBladeProp.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeStageBladeProp.Affordance,
     AutoMovieArchetypeStageBladeProp.Dimension
   > {
@@ -34,7 +32,7 @@ export namespace AutoMovieArchetypeStageBladeProp {
     get foil(): (
       params: AutoMovieArchetypeStageFencingProp.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeStageFencingProp.Affordance,
       AutoMovieArchetypeStageFencingProp.Dimension
     > {
@@ -43,7 +41,7 @@ export namespace AutoMovieArchetypeStageBladeProp {
     get epee(): (
       params: AutoMovieArchetypeStageFencingProp.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeStageFencingProp.Affordance,
       AutoMovieArchetypeStageFencingProp.Dimension
     > {
@@ -52,25 +50,25 @@ export namespace AutoMovieArchetypeStageBladeProp {
     get sabre(): (
       params: AutoMovieArchetypeStageFencingProp.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeStageFencingProp.Affordance,
       AutoMovieArchetypeStageFencingProp.Dimension
     > {
       return AutoMovieArchetypeStageFencingProp.create;
     },
     get shinai(): (
-      params?: AutoMovieArchetypeStagePracticeSwordProp.IParams,
+      params: AutoMovieArchetypeStagePracticeSwordProp.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeStagePracticeSwordProp.Affordance,
       AutoMovieArchetypeStagePracticeSwordProp.Dimension
     > {
       return AutoMovieArchetypeStagePracticeSwordProp.create;
     },
     get longsword(): (
-      params?: AutoMovieArchetypeStageTwoHandedSwordProp.IParams,
+      params: AutoMovieArchetypeStageTwoHandedSwordProp.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeStageTwoHandedSwordProp.Affordance,
       AutoMovieArchetypeStageTwoHandedSwordProp.Dimension
     > {
@@ -102,17 +100,20 @@ export namespace AutoMovieArchetypeStageBladeProp {
   export type Affordance = "grip" | "point" | "edge";
 
   /** Length in metres along the prop's +Y axis. */
-  export type Dimension = "length";
+  export type Dimension = "length" | "mass";
 
-  /** A stage silhouette, optional size and model identity. */
+  /** A stage silhouette, specified size and model identity. */
   export interface IParams {
+    location: IAutoMovieCompilerLocation;
+    /** Mass of the complete prop in kilograms. */
+    mass: number;
     /** The padded silhouette. */
     kind: Kind;
 
     /** Scene-unique model id. */
     id?: string;
 
-    /** Overall length in metres. Defaults to the selected silhouette's length. */
-    length?: number;
+    /** Overall length in metres. */
+    length: number;
   }
 }

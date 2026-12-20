@@ -1,41 +1,37 @@
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeScenicStandard } from "../../models/props/equipment/AutoMovieArchetypeScenicStandard";
-import { combine } from "../model-laws/combine";
 
 /**
  * A staff on its foot with a square panel hung from a crossbar, or a round one,
  * mounted ahead of it. The head's back lies on the staff's front.
  */
 export function declareScenicStandard(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeScenicStandard.Dimension,
-    { kind: AutoMovieArchetypeScenicStandard.Kind }
-  >,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeScenicStandard.Dimension>,
+  params: Pick<AutoMovieArchetypeScenicStandard.IParams, "id" | "location" | "kind">,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeScenicStandard.Affordance,
   AutoMovieArchetypeScenicStandard.Dimension
 > {
-  const { length, shaftDiameter, headSpan, faceDepth, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeScenicStandard.Dimension, number>
-    >;
-  const banner: boolean = dimensions.choices.kind === "banner";
-  // The head's top lies one shaft radius below the staff's.
-  const radius: number = combine([0.5, shaftDiameter]);
-  const drop: number = -radius;
-  const half: number = combine([0.5, headSpan]);
-  const center: number = banner ? drop : combine([1, drop], [-1, half]);
-  const clear: number = combine([1, length], [1, drop], [-1, headSpan]);
+  const length = { dimension: "length" } as const;
+  const shaftDiameter = { dimension: "shaftDiameter" } as const;
+  const headSpan = { dimension: "headSpan" } as const;
+  const faceDepth = { dimension: "faceDepth" } as const;
+  const mass = { dimension: "mass" } as const;
+  const banner = params.kind === "banner";
+  const radius = { operator: "*", left: 0.5, right: shaftDiameter } as const;
+  const drop = { operator: "*", left: -1, right: radius } as const;
+  const half = { operator: "*", left: 0.5, right: headSpan } as const;
+  const center = { operator: "-", left: drop, right: half } as const;
+  const clear = { operator: "-", left: { operator: "-", left: length, right: radius }, right: headSpan } as const;
   const front = { part: "shaft", align: { y: "max", z: "max" } } as const;
   return {
-    id,
+    type: "model", id: params.id ?? "scenicStandard", location: params.location,
     name: banner ? "scenic banner" : "scenic roundel",
-    dimensions,
+    draw,
     parts: [
       { id: "shaft", shape: { type: "cylinder", radius, height: length } },
       ...(banner
@@ -48,7 +44,7 @@ export function declareScenicStandard(
                 from: {
                   part: "shaft",
                   align: { y: "max" },
-                  offset: { x: -half, y: drop },
+                  offset: { x: { operator: "*", left: -1, right: half }, y: drop },
                 },
                 to: {
                   part: "shaft",
@@ -103,7 +99,7 @@ export function declareScenicStandard(
         at: {
           part: "shaft",
           align: { y: "min" },
-          offset: { y: combine([0.5, clear]) },
+          offset: { y: { operator: "*", left: 0.5, right: clear } },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "power",

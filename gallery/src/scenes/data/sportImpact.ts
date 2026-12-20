@@ -1,5 +1,6 @@
+import { AutoMovieGeometryTransform, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import { AutoMovieArchetypePuttingGreen } from "@automovie/archetypes";
-import { AutoMovieCoreAir, AutoMovieCoreTransform, AutoMovieCoreVector3 } from "@automovie/core";
+
 import type {
   IAutoMovieBallisticSolution,
   IAutoMovieMotionFrameTarget,
@@ -30,9 +31,34 @@ const BAT_NORMAL: IAutoMovieVector3 = { x: -0.3, y: 0, z: 1 };
 // address. The strike frame's +Z points from the barrel toward the knob.
 const BAT_TANGENT: IAutoMovieVector3 = { x: -0.4, y: 1, z: -0.12 };
 const BAT_TRAVEL: number = 0.27;
-const PITCH: IAutoMovieBallisticSolution | null =
-  AutoMovieCoreAir.prepareSolveBallisticLaunch(RELEASE, 14)(PLATE);
-if (PITCH === null) throw new Error("The authored pitch cannot pass the plate");
+const PITCH_GRAVITY: number = 9.80665;
+const PITCH: IAutoMovieBallisticSolution = solvePitch(RELEASE, PLATE, 14);
+
+function solvePitch(
+  from: IAutoMovieVector3,
+  to: IAutoMovieVector3,
+  speed: number,
+): IAutoMovieBallisticSolution {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const dz = to.z - from.z;
+  const a = 0.25 * PITCH_GRAVITY * PITCH_GRAVITY;
+  const b = PITCH_GRAVITY * dy - speed * speed;
+  const c = dx * dx + dy * dy + dz * dz;
+  const disc = b * b - 4 * a * c;
+  if (disc < 0) throw new Error("The authored pitch cannot pass the plate");
+  const t2 = (-b - Math.sqrt(disc)) / (2 * a);
+  if (t2 <= 0) throw new Error("The authored pitch cannot pass the plate");
+  const time = Math.sqrt(t2);
+  return {
+    time,
+    velocity: {
+      x: dx / time,
+      y: (dy + 0.5 * PITCH_GRAVITY * t2) / time,
+      z: dz / time,
+    },
+  };
+}
 
 export const PITCH_AIR_TIME: number = PITCH.time;
 
@@ -76,6 +102,7 @@ export const BASEBALL_HIT: AutoMovieMotionHumanSport.IDrivenHit = {
   recovery: 0.55,
   speed: 31,
   follow: BAT_TRAVEL,
+  followSeconds: 0.1,
   velocity: GROUND_DRIVE,
   // Load the barrel as far behind contact as it carries through. The long
   // trip from an upright address includes a turn that the hands never travel.
@@ -83,9 +110,9 @@ export const BASEBALL_HIT: AutoMovieMotionHumanSport.IDrivenHit = {
     target: {
       type: "world",
       transform: {
-        position: AutoMovieCoreVector3.addScaled(
+        position: AutoMovieGeometryVector3.addScaled(
           PLATE,
-          AutoMovieCoreVector3.normalize(BAT_NORMAL),
+          AutoMovieGeometryVector3.normalize(BAT_NORMAL),
           -BASEBALL_RADIUS - BAT_TRAVEL,
         ),
         rotation: UPRIGHT,
@@ -120,6 +147,7 @@ export const GOLF_DRIVE: AutoMovieMotionHumanSport.IDrivenHit = {
   lean: 30,
   speed: 41,
   follow: 0.3,
+  followSeconds: 0.1,
   velocity: { x: 58, y: 13, z: 0 },
   windup: {},
   turn: { backswing: -48, finish: 52, finishAfter: 0.4 },
@@ -144,6 +172,7 @@ export const GOLF_PUTT: AutoMovieMotionHumanSport.IPutt = {
   lean: 32,
   speed: 1.4,
   follow: 0.14,
+  followSeconds: 0.125,
   velocity: { x: 1.4, y: 0, z: 0 },
 };
 
@@ -155,10 +184,10 @@ function contact(
   normal: IAutoMovieVector3,
   tangent: IAutoMovieVector3,
 ): IAutoMovieMotionFrameTarget {
-  const { rotation } = AutoMovieCoreTransform.facing(centre, normal, tangent);
+  const { rotation } = AutoMovieGeometryTransform.facing(centre, normal, tangent);
   const guide: IAutoMovieMotionFrameTarget = {
     type: "world",
-    transform: { position: AutoMovieCoreVector3.add(centre, normal), rotation },
+    transform: { position: AutoMovieGeometryVector3.add(centre, normal), rotation },
   };
   return {
     type: "offset",

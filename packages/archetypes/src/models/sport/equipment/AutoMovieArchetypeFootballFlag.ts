@@ -1,4 +1,4 @@
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { FOOTBALL_FLAG_LENGTH } from "../../../internal/sport-implements/FOOTBALL_FLAG_LENGTH";
 import { FOOTBALL_FLAG_THICKNESS } from "../../../internal/sport-implements/FOOTBALL_FLAG_THICKNESS";
 import { FOOTBALL_FLAG_WIDTH } from "../../../internal/sport-implements/FOOTBALL_FLAG_WIDTH";
@@ -17,13 +17,13 @@ export namespace AutoMovieArchetypeFootballFlag {
    * end, `grip` the middle a pulling hand closes on.
    *
    * @param params The model's id.
-   * @param seed The seed; the flag has no drawn dimension.
-   * @returns The flag.
+   * @param seed Supply a seed for any unfixed choices or measurements.
+   * @returns The model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeFootballFlag.IParams | undefined = undefined,
+    params: AutoMovieArchetypeFootballFlag.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeFootballFlag.Affordance,
     never
   > {
@@ -39,6 +39,8 @@ export namespace AutoMovieArchetypeFootballFlag {
 
   /** Only the model's scene id; no dimension can be overridden. */
   export interface IParams {
+    location: IAutoMovieCompilerLocation;
+    mass: number;
     /** The model's id, unique in a scene; `footballFlag` when absent. */
     id?: string;
   }

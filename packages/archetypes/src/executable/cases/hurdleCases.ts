@@ -1,8 +1,11 @@
+import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeHurdle } from "../../models/sport/field/AutoMovieArchetypeHurdle";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 /** The men's 110 m sprint hurdle: 1.067 m high, 1.2 m wide. */
 const SPRINT: AutoMovieArchetypeHurdle.IParams = {
+  ...SPORT_INPUTS.hurdle,
+  location: { file: "src/executable/cases/hurdleCases.ts", line: 8, column: 3 },
   kind: "men110",
   height: 1.067,
   width: 1.2,
@@ -129,13 +132,17 @@ export const hurdleCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the grip's opening is the bar's depth",
         read: { type: "size", site: "bar", of: "aperture" },
-        equals: AutoMovieArchetypeHurdle.BAR_DEPTH,
+        equals: SPRINT.barDepth,
         within: 1e-9,
       },
     ],
   },
+  "hurdle-underweight": {
+    create: () => AutoMovieArchetypeHurdle.create({ ...SPRINT, mass: 9 }, 5),
+    refused: true,
+  },
   "hurdle-height-off-the-race": {
-    create: () => AutoMovieArchetypeHurdle.create({ kind: "men110", height: 1.0 }),
+    create: () => AutoMovieArchetypeHurdle.create({ ...SPORT_INPUTS.hurdle, location: { file: "src/executable/cases/hurdleCases.ts", line: 145, column: 77 }, kind: "men110", height: 1.0 }),
     refused: true,
   },
 };

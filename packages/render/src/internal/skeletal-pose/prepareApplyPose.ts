@@ -26,7 +26,7 @@ import { prepareRebindableApplyPose } from "./prepareRebindableApplyPose";
  *
  * The skeleton's helpers first add the shares of the humanoid bones' angles
  * they follow, as an eyelid follows its eye, then take the local frames
- * `AutoMovieCoreSkinning.prepareHelperLocals` composes from the pose's
+ * `AutoMovieGeometrySkinning.prepareHelperLocals` composes from the pose's
  * `helpers`, the same frames the engine skins with.
  *
  * Morph targets that `buildModel` recorded as pose-driven take the weights

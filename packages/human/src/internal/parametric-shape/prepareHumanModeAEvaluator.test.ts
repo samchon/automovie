@@ -1,6 +1,6 @@
+import { AutoMovieGeometryViewAxis } from "@automovie/geometry";
 import assert from "node:assert/strict";
 
-import { AutoMovieCoreViewAxis } from "@automovie/core";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieLoftSectionFrame,
@@ -609,7 +609,7 @@ describe("prepareHumanModeAEvaluator", () => {
     // Analytic jointed limb axis spans [0, 620] mm; trimming keeps only
     // [95, 485] mm (simulating #5146 trimmed master LOD) and one boundary row
     // carries a nonzero out-of-plane remainder f_w = 2.0 mm.
-    const jointedRes = AutoMovieCoreViewAxis.jointed(
+    const jointedRes = AutoMovieGeometryViewAxis.jointed(
       [
         [0, 1200, 160],
         [10, 900, 195],
@@ -666,7 +666,7 @@ describe("prepareHumanModeAEvaluator", () => {
         ],
       ]),
     );
-    const shiftedRes = AutoMovieCoreViewAxis.jointed(
+    const shiftedRes = AutoMovieGeometryViewAxis.jointed(
       [
         [4, 1218, 166],
         [14, 892, 204],

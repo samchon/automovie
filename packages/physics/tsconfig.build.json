@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@automovie/geometry": ["../geometry/lib/index.d.ts"],
+      "@automovie/interface": ["../interface/lib/index.d.ts"]
+    }
+  }
+}

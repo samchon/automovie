@@ -1,6 +1,10 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { CANNON_BANDS } from "../../internal/stage-mechanisms/CANNON_BANDS";
 import { CANNON_MODELS } from "../../internal/stage-mechanisms/CANNON_MODELS";
 import { CANNON_UNITS } from "../../internal/stage-mechanisms/CANNON_UNITS";
@@ -45,7 +49,7 @@ export namespace AutoMovieArchetypeCannon {
   export function create(
     params: AutoMovieArchetypeCannon.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeCannon.Affordance,
     AutoMovieArchetypeCannon.Dimension
   > {
@@ -207,6 +211,9 @@ export namespace AutoMovieArchetypeCannon {
   export interface IKindParams<K extends Kind> extends Partial<
     Record<Dimension, number>
   > {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
     /** Which cannon. */
     kind: K;
 

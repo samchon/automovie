@@ -6,7 +6,7 @@ Motion template. It composes a held prop's release into flight with inherited ve
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It calls `src/internal/prop-custody/prepareHumanDroppedObject.ts#prepareHumanDroppedObject`, which only emits the literal custodyLaunch inherit-aim operand and handShape declaration from the prop, side and authored cues, bound to the precompiled `PROP_DROP` template. The Motion compiler solves the release, flight and hand motion.
+The launch inherits the displayed velocity. The hand starts relaxing at the same release cue.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

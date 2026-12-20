@@ -1,6 +1,6 @@
+import { AutoMovieFilmProductionSoundEvidenceRasters } from "@automovie/film";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreProductionSoundEvidenceRasters } from "@automovie/core";
 
 import { resolveProductionPngProfile } from "./resolveProductionPngProfile";
 
@@ -25,8 +25,8 @@ describe("resolveProductionPngProfile", (): void => {
     for (const role of ["waveform", "spectrogram"] as const) {
       const profile = resolveProductionPngProfile({ role, width: 1, height: 1 });
       assert.deepEqual([profile.width, profile.height], [
-        AutoMovieCoreProductionSoundEvidenceRasters[role].width,
-        AutoMovieCoreProductionSoundEvidenceRasters[role].height,
+        AutoMovieFilmProductionSoundEvidenceRasters[role].width,
+        AutoMovieFilmProductionSoundEvidenceRasters[role].height,
       ], role);
     }
   });

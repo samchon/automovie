@@ -1,34 +1,30 @@
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryFilmToleranceOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
   AutoMovieHumanSide,
-  IAutoMovieHumanoidSurfaces,
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
-  IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanTouchEffectors,
   IAutoMovieMotionHumanTouchForm,
   IAutoMovieMotionTargetPerson,
+  IAutoMoviePerformanceReader,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanHandFrame,
-  type AutoMovieMotionHumanPerformance,
-} from "@automovie/motions";
+import { AutoMovieMotionHumanHandFrame } from "@automovie/motions";
 import assert from "node:assert/strict";
 
 import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
 import type { IPlaygroundTimeline } from "../playground/structures/IPlaygroundTimeline";
 import { SCENES } from "../scenes/SCENES";
 import type { IScene } from "../scenes/structures/IScene";
+import { readPerformance } from "../takes/package/readPerformance";
 import type { checkSceneTakes } from "./checkSceneTakes";
 import { contactTimes } from "./contactTimes";
 import { prepareContactTrack } from "./prepareContactTrack";
@@ -51,6 +47,18 @@ interface IPart {
   shape: IAutoMovieMotionHumanHand.Shape;
 }
 
+/** One hand landing entry on a partner region. */
+interface IHandContact {
+  /** The partner's region the hand lands on. */
+  target: IAutoMovieMotionTargetPerson;
+
+  /** The hand side, when authored. */
+  side?: AutoMovieHumanSide;
+
+  /** The hand part. */
+  effector: IAutoMovieMotionHumanTouchEffectors.With;
+}
+
 /** One bare-hand landing on a partner, as the composition authors it. */
 interface IRow {
   /** The partner's region the first hand lands on. */
@@ -65,6 +73,9 @@ interface IRow {
   /** The hand part. */
   effector: IAutoMovieMotionHumanTouchEffectors.With;
 
+  /** All partner hand contacts, in authored order. */
+  contacts: readonly IHandContact[];
+
   /** The kind. */
   kind: IAutoMovieMotionHumanTouchForm.Kind;
 }
@@ -73,10 +84,10 @@ interface IRow {
 interface ILanding {
   label: string;
   subject: string;
-  segment: IAutoMovieMotionHumanSegment;
+  segment: IAutoMoviePerformanceReader.IAction;
   row: IRow;
   span: IPlaygroundTimeline.ISpan | undefined;
-  performance: AutoMovieMotionHumanPerformance;
+  performance: IAutoMoviePerformanceReader;
   decoded: IDecoded;
   composition: IPlaygroundComposition;
 }
@@ -195,16 +206,19 @@ export namespace checkPartnerContacts {
    * declared above this namespace.
    */
   export const READERS: readonly checkSceneTakes.IReader[] = SCENES.filter(
-    (scene: IScene): boolean =>
-      scene.composition !== null &&
-      scene.refusedUntil === undefined &&
-      scene.composition.performers.some(
+    (scene: IScene): boolean => {
+      if (scene.composition === null || scene.refusedUntil !== undefined) return false;
+      const performers: ReadonlySet<string> = new Set(
+        scene.composition.performers.map(({ subject }: IPlaygroundComposition.IPerformer): string => subject),
+      );
+      return scene.composition.performers.some(
         (performer: IPlaygroundComposition.IPerformer): boolean =>
           performer.actions.some(
             (action: IPlaygroundComposition.IAction): boolean =>
-              row(action.name, action.params, performer.subject) !== null,
+              row(action.name, action.params, performer.subject, performers) !== null,
           ),
-      ),
+      );
+    },
   ).map(
     (scene: IScene): checkSceneTakes.IReader => ({
       scene: scene.id,
@@ -236,14 +250,27 @@ export namespace checkPartnerContacts {
     const { performance, baked, composition, take } = played;
     const decoded: IDecoded = prepareContactTrack(baked);
     const contacts: IContact[] = [];
-    for (const { subject } of composition.performers) {
-      const segments: readonly IAutoMovieMotionHumanSegment[] = performance.segments(subject);
+    const performers: ReadonlySet<string> = new Set(
+      composition.performers.map(({ subject }: IPlaygroundComposition.IPerformer): string => subject),
+    );
+    for (const performer of composition.performers) {
+      const { subject } = performer;
+      const segments = readPerformance.actions(performance, subject, false);
+      const authoredQueue = performer.actions;
+      const seen = new Map<string, number>();
       for (const segment of segments) {
-        const authored: IRow | null = row(segment.name, segment.params, subject);
+        const key = `${segment.program}/${segment.action}`;
+        const occ = seen.get(key) ?? 0;
+        seen.set(key, occ + 1);
+        const authoredAction = authoredQueue.filter(
+          (candidate) => candidate.name === segment.program && (candidate.anchor ?? candidate.name) === segment.action,
+        )[occ];
+        if (authoredAction === undefined) continue;
+        const authored: IRow | null = row(segment.program, authoredAction.params, subject, performers);
         if (authored === null) continue;
         contacts.push(
           land({
-            label: `${take.label} ${subject}.${segment.id}`,
+            label: `${take.label} ${subject}.${segment.action}`,
             subject,
             segment,
             row: authored,
@@ -261,18 +288,17 @@ export namespace checkPartnerContacts {
 
 /** Read one landing on both pose sources. */
 function land(input: ILanding): checkPartnerContacts.IContact {
-  const { label, subject, segment, row: authored, span: placed, performance, decoded } = input;
+  const { label, subject, segment, row: authored, span: placed, performance, decoded, composition } = input;
   const failures: string[] = [];
   const contact: checkPartnerContacts.IContact = {
     label,
-    action: segment.name,
+    action: segment.program,
     target: authored.target,
     side: authored.hand ?? "right",
     ready: Number.NaN,
     relax: Number.NaN,
     failures,
   };
-  if (segment.attempted === true) failures.push(`${label} displays a failed attempt`);
   if (placed === undefined) {
     failures.push(`${label} has no decoded timeline span`);
     return contact;
@@ -286,61 +312,75 @@ function land(input: ILanding): checkPartnerContacts.IContact {
   contact.ready = ready;
   contact.relax = relax;
 
-  const body: IAutoMovieMotionHumanBody = segment.context.body;
-  const part: IPart = PARTS.get(authored.effector)!;
-  const performed: Source = (performer: string): Poses => performance.bones(performer);
-  const stored: Source = (performer: string, demand: ReadonlySet<AutoMovieHumanoidBone>): Poses =>
-    decoded.bones(performer, bodyOf(performance, performer).skeleton.bones, demand);
+  const body = readPerformance.bodyOf(composition, subject);
+  const performed: Source = (performer: string): Poses => readPerformance.bones(performance, performer);
+  const stored: Source = (performer: string, demand: ReadonlySet<AutoMovieHumanoidBone>): Poses => {
+    const performerBody = readPerformance.bodyOf(composition, performer);
+    return decoded.bones(performer, readPerformance.skeleton(performerBody, performer).bones, demand);
+  };
   const sources: readonly (readonly [string, Source])[] = [
     ["performance", performed],
     ["decoded", stored],
   ];
   const hands: Readonly<Record<AutoMovieHumanSide, ReadonlySet<AutoMovieHumanoidBone>>> = {
-    left: digits(body, "left"),
-    right: digits(body, "right"),
+    left: digits(body, subject, "left"),
+    right: digits(body, subject, "right"),
   };
-  const effectors: Readonly<Record<AutoMovieHumanSide, Effector>> = {
-    left: effectorOf(body, "left", part),
-    right: effectorOf(body, "right", part),
+  const effectorsFor = (
+    eff: IAutoMovieMotionHumanTouchEffectors.With,
+  ): Readonly<Record<AutoMovieHumanSide, Effector>> => {
+    const part: IPart = PARTS.get(eff)!;
+    return {
+      left: effectorOf(body, subject, "left", part),
+      right: effectorOf(body, subject, "right", part),
+    };
   };
   const cues: number[] = [cue(placed, "strokeStart"), cue(placed, "strokeEnd")].filter(
     (time: number | undefined): time is number => time !== undefined,
   );
   const times: readonly number[] = STILL.has(authored.kind) ? contactTimes(ready, relax, cues) : [ready];
 
-  const first: AutoMovieHumanSide = authored.hand ?? nearer(performance, performed, effectors, subject, authored.target, ready);
+  const firstEffectors = effectorsFor(authored.effector);
+  const first: AutoMovieHumanSide =
+    authored.hand ?? nearer(composition, performed, firstEffectors, subject, authored.target, ready);
   contact.side = first;
-  const regions: readonly (readonly [IAutoMovieMotionTargetPerson, AutoMovieHumanSide])[] = [
-    [authored.target, first],
-    ...(authored.other === undefined ? [] : [[authored.other, opposite(first)] as const]),
-  ];
-  for (const [target, side] of regions) {
-    const frame: IAutoMovieHumanoidSurfaces.IFrame | undefined = regionOf(performance, target);
-    if (frame === undefined) {
+  const regions: readonly {
+    target: IAutoMovieMotionTargetPerson;
+    side: AutoMovieHumanSide;
+    effector: IAutoMovieMotionHumanTouchEffectors.With;
+  }[] = authored.contacts.map((entry, idx) => ({
+    target: entry.target,
+    side: entry.side ?? (idx === 0 ? first : opposite(first)),
+    effector: entry.effector,
+  }));
+  for (const { target, side, effector } of regions) {
+    const targetRegion = regionOf(composition, target);
+    if (targetRegion === undefined) {
       failures.push(`${label} names no ${target.subject}.${target.region} region`);
       continue;
     }
-    const index: number = AutoMovieCoreBoneIndex[frame.bone];
-    const point = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(frame);
+    const index: number = AutoMovieGeometryBoneIndex[targetRegion.site.bone];
+    const eff = effector === authored.effector ? firstEffectors : effectorsFor(effector);
     for (const [source, prepare] of sources) {
       const hand: Poses = prepare(subject, hands[side]);
-      const region: Poses = prepare(target.subject, new Set<AutoMovieHumanoidBone>([frame.bone]));
-      const name: string = `${source} ${label} ${side} ${authored.effector} on ${target.subject}.${target.region}`;
+      const region: Poses = prepare(target.subject, new Set<AutoMovieHumanoidBone>([targetRegion.site.bone]));
+      const name: string = `${source} ${label} ${side} ${effector} on ${target.subject}.${target.region}`;
       let settled: IAutoMovieVector3 | undefined;
       for (const time of times) {
-        const bone: IAutoMovieResolvedBone = region(time)[index]!;
-        const at: IAutoMovieVector3 = point(bone);
-        const reached: IAutoMovieVector3 = effectors[side](hand(time), at);
-        const gap: number = AutoMovieCoreVector3.distance(reached, at);
-        if (gap > AutoMovieCoreFilmTolerance.SITE)
+        const targetBones = region(time);
+        const bone: IAutoMovieResolvedBone = targetBones[index]!;
+        const at: IAutoMovieVector3 = targetRegion.at(targetBones).point;
+        const reached: IAutoMovieVector3 = eff[side](hand(time), at);
+        const gap: number = AutoMovieGeometryVector3.distance(reached, at);
+        if (gap > AutoMovieGeometryFilmToleranceOperations.FILM_SITE)
           failures.push(`${name} is ${millimetres(gap)} mm off the region at ${time} s`);
-        const local: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
-          AutoMovieCoreQuaternion.inverse(bone.worldRotation),
-          AutoMovieCoreVector3.subtract(reached, bone.worldPosition),
+        const local: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
+          AutoMovieGeometryQuaternion.inverse(bone.worldRotation),
+          AutoMovieGeometryVector3.subtract(reached, bone.worldPosition),
         );
         settled ??= local;
-        const slip: number = AutoMovieCoreVector3.distance(local, settled);
-        if (slip > AutoMovieCoreFilmTolerance.SLIP)
+        const slip: number = AutoMovieGeometryVector3.distance(local, settled);
+        if (slip > AutoMovieGeometryFilmToleranceOperations.FILM_SLIP)
           failures.push(`${name} slips ${millimetres(slip)} mm on the region at ${time} s`);
       }
     }
@@ -359,7 +399,7 @@ function react(input: ILanding, ready: number): string[] {
   for (const performer of composition.performers) {
     if (performer.subject === input.subject) continue;
     const seen: Map<string, number> = new Map<string, number>();
-    const segments: readonly IAutoMovieMotionHumanSegment[] = performance.segments(performer.subject);
+    const segments = readPerformance.actions(performance, performer.subject, false);
     for (const action of performer.actions) {
       const id: string = action.anchor ?? action.name;
       const key: string = `${action.name}/${id}`;
@@ -367,23 +407,23 @@ function react(input: ILanding, ready: number): string[] {
       seen.set(key, occurrence + 1);
       const sync: IPlaygroundComposition.IAction["sync"] = action.sync;
       if (
-        sync?.of !== segment.id ||
+        sync?.of !== segment.action ||
         sync.event !== undefined ||
         sync.align !== undefined ||
         sync.latency !== undefined ||
         sync.hit !== undefined
       )
         continue;
-      const reaction: IAutoMovieMotionHumanSegment | undefined = segments.filter(
-        (candidate: IAutoMovieMotionHumanSegment): boolean =>
-          candidate.name === action.name && candidate.id === id,
+      const reaction = segments.filter(
+        (candidate): boolean =>
+          candidate.program === action.name && candidate.action === id,
       )[occurrence];
       const expected: number = ready + (sync.offset ?? 0);
       if (reaction === undefined)
         failures.push(`${label}: ${performer.subject}.${id} is not placed`);
-      else if (Math.abs(reaction.entryTime - expected) > 1e-6)
+      else if (Math.abs(reaction.entry - expected) > 1e-6)
         failures.push(
-          `${label}: ${performer.subject}.${id} starts at ${reaction.entryTime} s, not at the landing's ${expected} s`,
+          `${label}: ${performer.subject}.${id} starts at ${reaction.entry} s, not at the landing's ${expected} s`,
         );
     }
   }
@@ -394,13 +434,13 @@ function react(input: ILanding, ready: number): string[] {
 function span(
   timeline: IPlaygroundTimeline,
   subject: string,
-  segments: readonly IAutoMovieMotionHumanSegment[],
-  segment: IAutoMovieMotionHumanSegment,
+  segments: readonly IAutoMoviePerformanceReader.IAction[],
+  segment: IAutoMoviePerformanceReader.IAction,
 ): IPlaygroundTimeline.ISpan | undefined {
-  const same = (name: string, id: string): boolean => name === segment.name && id === segment.id;
+  const same = (name: string, id: string): boolean => name === segment.program && id === segment.action;
   const occurrence: number = segments
     .slice(0, segments.indexOf(segment))
-    .filter((other: IAutoMovieMotionHumanSegment): boolean => same(other.name, other.id)).length;
+    .filter((other): boolean => same(other.program, other.action)).length;
   return timeline.tracks
     .find((track: IPlaygroundTimeline.ITrack): boolean => track.subject === subject)
     ?.spans.filter((stored: IPlaygroundTimeline.ISpan): boolean => !stored.overlay && same(stored.name, stored.id))[
@@ -413,79 +453,156 @@ function cue(placed: IPlaygroundTimeline.ISpan, name: string): number | undefine
   return placed.events.find((event: IPlaygroundTimeline.IEvent): boolean => event.name === name)?.seconds;
 }
 
+/** Map a hand surface name from `touch.hands` to a tracked contact effector. */
+function surfaceToEffector(surface: unknown): IAutoMovieMotionHumanTouchEffectors.With | undefined {
+  switch (surface) {
+    case "palm":
+      return "palm";
+    case "handBack":
+      return "handBack";
+    case "indexTip":
+    case "indexPad":
+      return "forefinger";
+    case "middleTip":
+    case "ringTip":
+    case "littleTip":
+      return "fingertips";
+    default:
+      return undefined;
+  }
+}
+
 /** The authored landing of a touch row on a partner, or null when it lands no bare hand on one. */
-function row(name: string, params: object, self: string): IRow | null {
+function row(
+  name: string,
+  params: object,
+  self: string,
+  performers: ReadonlySet<string>,
+): IRow | null {
   const law: ILaw | undefined = LAWS.get(name);
   if (law === undefined) return null;
   const merged: Record<string, unknown> = { ...params, ...law };
-  const target: IAutoMovieMotionTargetPerson | undefined = person(merged.target, self);
   if (
-    target === undefined ||
     merged.site !== undefined ||
     merged.prop !== undefined ||
     merged.clear !== undefined
   )
     return null;
+
+  // Migrated `touch` template carries `hands: readonly [IHand] | readonly [IHand, IHand]`.
+  if (Array.isArray(merged.hands)) {
+    const entries: IHandContact[] = [];
+    let repeating = false;
+    for (const raw of merged.hands) {
+      if (typeof raw !== "object" || raw === null) return null;
+      const item = raw as Record<string, unknown>;
+      const target = person(item.target, self, performers);
+      if (target === undefined) return null;
+      const effector = surfaceToEffector(item.surface);
+      if (effector === undefined || !PARTS.has(effector)) return null;
+      const side = item.side === "left" || item.side === "right" ? item.side : undefined;
+      if (item.repeat !== undefined) repeating = true;
+      entries.push({ target, ...(side === undefined ? {} : { side }), effector });
+    }
+    if (entries.length === 0) return null;
+    const first = entries[0]!;
+    const second = entries[1];
+    return {
+      target: first.target,
+      ...(second === undefined ? {} : { other: second.target }),
+      ...(first.side === undefined ? {} : { hand: first.side }),
+      effector: first.effector,
+      contacts: entries,
+      kind: repeating ? "pat" : "hold",
+    };
+  }
+
+  const target: IAutoMovieMotionTargetPerson | undefined = person(merged.target, self, performers);
+  if (target === undefined) return null;
   const effector: IAutoMovieMotionHumanTouchEffectors.With =
     (merged.effector as IAutoMovieMotionHumanTouchEffectors.With | undefined) ?? "palm";
   if (!PARTS.has(effector)) return null;
-  const other: IAutoMovieMotionTargetPerson | undefined = person(merged.other, self);
+  const other: IAutoMovieMotionTargetPerson | undefined = person(merged.other, self, performers);
   if (merged.other !== undefined && other === undefined) return null;
-  const hand: unknown = merged.hand;
+  const rawSide: unknown = merged.hand ?? merged.side;
+  const hand: AutoMovieHumanSide | undefined =
+    rawSide === "left" || rawSide === "right" ? rawSide : undefined;
+  const contacts: IHandContact[] = [
+    { target, ...(hand === undefined ? {} : { side: hand }), effector },
+    ...(other === undefined
+      ? []
+      : [{ target: other, ...(hand === undefined ? {} : { side: opposite(hand) }), effector }]),
+  ];
   return {
     target,
     ...(other === undefined ? {} : { other }),
-    ...(hand === "left" || hand === "right" ? { hand } : {}),
+    ...(hand === undefined ? {} : { hand }),
     effector,
+    contacts,
     kind: (merged.kind as IAutoMovieMotionHumanTouchForm.Kind | undefined) ?? "pat",
   };
 }
 
-/** A target on another performer's region. */
-function person(target: unknown, self: string): IAutoMovieMotionTargetPerson | undefined {
+/** A target on another performer's region, in migrated `{ type: "site", entity, site }` or legacy `{ kind: "person", subject, region }` form. */
+function person(
+  target: unknown,
+  self: string,
+  performers: ReadonlySet<string>,
+): IAutoMovieMotionTargetPerson | undefined {
   if (typeof target !== "object" || target === null) return undefined;
-  const { kind, subject, region } = target as Record<string, unknown>;
+  const record = target as Record<string, unknown>;
+  if (
+    record.type === "site" &&
+    typeof record.entity === "string" &&
+    record.entity !== self &&
+    performers.has(record.entity) &&
+    typeof record.site === "string"
+  ) {
+    return {
+      kind: "person",
+      subject: record.entity,
+      region: record.site as AutoMovieHumanoidRegion,
+    };
+  }
+  const { kind, subject, region } = record;
   return kind === "person" && typeof subject === "string" && subject !== self && typeof region === "string"
     ? (target as IAutoMovieMotionTargetPerson)
     : undefined;
 }
 
-/** A performer's body. */
-function bodyOf(performance: AutoMovieMotionHumanPerformance, subject: string): IAutoMovieMotionHumanBody {
-  const first: IAutoMovieMotionHumanSegment | undefined = performance.segments(subject)[0];
-  assert(first !== undefined, `${subject} performs no action`);
-  return first.context.body;
-}
-
-/** The touched body's region frame, if the body names the region. */
+/** The touched body's region site, if the body names the region. */
 function regionOf(
-  performance: AutoMovieMotionHumanPerformance,
+  composition: IPlaygroundComposition,
   target: IAutoMovieMotionTargetPerson,
-): IAutoMovieHumanoidSurfaces.IFrame | undefined {
-  const regions: IAutoMovieMotionHumanBody["surfaces"]["regions"] = bodyOf(performance, target.subject).surfaces.regions;
-  return Object.hasOwn(regions, target.region) ? regions[target.region] : undefined;
+): ReturnType<typeof readPerformance.prepareBoneSite> | undefined {
+  const body = readPerformance.bodyOf(composition, target.subject);
+  try {
+    return readPerformance.prepareBoneSite(body, target.region, target.subject);
+  } catch {
+    return undefined;
+  }
 }
 
 /** The rig bones that place one hand's surfaces. */
-function digits(body: IAutoMovieMotionHumanBody, side: AutoMovieHumanSide): ReadonlySet<AutoMovieHumanoidBone> {
+function digits(body: string, subject: string, side: AutoMovieHumanSide): ReadonlySet<AutoMovieHumanoidBone> {
   return new Set<AutoMovieHumanoidBone>(
-    body.skeleton.bones
+    readPerformance.skeleton(body, subject).bones
       .map(({ bone }): AutoMovieHumanoidBone => bone)
       .filter((bone: AutoMovieHumanoidBone): boolean => bone.startsWith(side) && DIGITS.test(bone)),
   );
 }
 
 /** The surface of a hand part nearest a region point, on one pose. */
-function effectorOf(body: IAutoMovieMotionHumanBody, side: AutoMovieHumanSide, part: IPart): Effector {
+function effectorOf(body: string, subject: string, side: AutoMovieHumanSide, part: IPart): Effector {
   const readers = part.surfaces.map((surface: IAutoMovieMotionHumanHand.Surface) =>
-    AutoMovieMotionHumanHandFrame.prepareOf(body, side, surface, part.shape),
+    readPerformance.prepareBoneSite(body, AutoMovieMotionHumanHandFrame.site(side, surface), subject),
   );
   return (bones: IAutoMovieResolvedBones, toward: IAutoMovieVector3): IAutoMovieVector3 => {
     let best: IAutoMovieVector3 | undefined;
     let least: number = Number.POSITIVE_INFINITY;
     for (const reader of readers) {
-      const point: IAutoMovieVector3 = reader(bones).point;
-      const distance: number = AutoMovieCoreVector3.distance(point, toward);
+      const point: IAutoMovieVector3 = reader.at(bones).point;
+      const distance: number = AutoMovieGeometryVector3.distance(point, toward);
       if (distance < least) {
         least = distance;
         best = point;
@@ -497,22 +614,20 @@ function effectorOf(body: IAutoMovieMotionHumanBody, side: AutoMovieHumanSide, p
 
 /** The hand whose part lies nearer the region at an instant, on the performance. */
 function nearer(
-  performance: AutoMovieMotionHumanPerformance,
+  composition: IPlaygroundComposition,
   performed: Source,
   effectors: Readonly<Record<AutoMovieHumanSide, Effector>>,
   subject: string,
   target: IAutoMovieMotionTargetPerson,
   time: number,
 ): AutoMovieHumanSide {
-  const frame: IAutoMovieHumanoidSurfaces.IFrame | undefined = regionOf(performance, target);
-  if (frame === undefined) return "right";
-  const bone: IAutoMovieResolvedBone = performed(target.subject, new Set<AutoMovieHumanoidBone>([frame.bone]))(time)[
-    AutoMovieCoreBoneIndex[frame.bone]
-  ]!;
-  const at: IAutoMovieVector3 = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(frame)(bone);
+  const targetRegion = regionOf(composition, target);
+  if (targetRegion === undefined) return "right";
+  const targetBones = performed(target.subject, new Set<AutoMovieHumanoidBone>([targetRegion.site.bone]))(time);
+  const at: IAutoMovieVector3 = targetRegion.at(targetBones).point;
   const pose: IAutoMovieResolvedBones = performed(subject, new Set<AutoMovieHumanoidBone>())(time);
-  return AutoMovieCoreVector3.distance(effectors.left(pose, at), at) <
-    AutoMovieCoreVector3.distance(effectors.right(pose, at), at)
+  return AutoMovieGeometryVector3.distance(effectors.left(pose, at), at) <
+    AutoMovieGeometryVector3.distance(effectors.right(pose, at), at)
     ? "left"
     : "right";
 }

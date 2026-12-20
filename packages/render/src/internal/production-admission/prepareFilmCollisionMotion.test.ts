@@ -1,10 +1,8 @@
+import { createTestProduction } from "../test/engine/createTestProduction";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreEditorial } from "@automovie/core";
 import type {
   IAutoMovieContactReceipt,
-  IAutoMovieSequence,
-  IAutoMovieShot,
 } from "@automovie/interface";
 
 import { prepareFilmCollisionMotion } from "./prepareFilmCollisionMotion";
@@ -20,37 +18,6 @@ describe("prepareFilmCollisionMotion", (): void => {
     posedVertices: 1_000,
     surfaceTriangles: 2_000,
     parts: 400,
-  };
-
-  function shot(id: string): IAutoMovieShot {
-    return {
-      id,
-      name: null,
-      scene: "scene-yard",
-      camera: "cam-main",
-      cameraMotion: null,
-      performances: [],
-      objectMotions: [],
-      duration: 2,
-    };
-  }
-
-  // Two two-second shots hard-cut at film second two.
-  const SEQUENCE: IAutoMovieSequence = {
-    id: "yard",
-    name: null,
-    fps: 10,
-    shots: [
-      { shot: "walk", trim: null, transition: null },
-      { shot: "close", trim: null, transition: null },
-    ],
-  };
-  const PLAYBACK = {
-    sequence: SEQUENCE,
-    timeline: AutoMovieCoreEditorial.sequenceTimeline(SEQUENCE, [
-      shot("walk"),
-      shot("close"),
-    ]),
   };
 
   test("observes nothing without placement or a positive frame rate", (): void => {
@@ -94,6 +61,7 @@ describe("prepareFilmCollisionMotion", (): void => {
   });
 
   test("takes the scheduled output frame and clamps the start at zero", (): void => {
+    const PLAYBACK = { production: createTestProduction([{ shot: "walk", duration: 2 }], 10) };
     const time = { filmTime: 0, outputFrame: 0 };
     const motion = prepareFilmCollisionMotion(
       { production: { playback: PLAYBACK }, geometry: { contact }, fps: 10, sample: { time, mode: "viewer", place } },
@@ -109,6 +77,9 @@ describe("prepareFilmCollisionMotion", (): void => {
   });
 
   test("ends continuity across a cut but not inside a shot", (): void => {
+    const PLAYBACK = { production: createTestProduction([
+      { shot: "walk", duration: 2 }, { shot: "close", duration: 2 },
+    ], 10) };
     const across = prepareFilmCollisionMotion(
       { production: { playback: PLAYBACK }, geometry: { contact }, fps: 10, sample: { time: { filmTime: 2 }, mode: "viewer", place } },
       layers,

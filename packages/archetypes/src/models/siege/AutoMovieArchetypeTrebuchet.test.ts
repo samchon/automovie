@@ -1,61 +1,105 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { AutoMovieCoreQuaternion } from "@automovie/core";
 import { test } from "vitest";
 
+import { FIREARM_SIEGE_INPUTS } from "../../executable/cases/internal/FIREARM_SIEGE_INPUTS";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
-import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
 import { AutoMovieArchetypeTrebuchet } from "./AutoMovieArchetypeTrebuchet";
+
+const compiler = new AutoMovieCompiler();
+const LOCATION: IAutoMovieCompilerLocation = {
+  file: "src/models/siege/AutoMovieArchetypeTrebuchet.test.ts",
+  line: 1,
+  column: 1,
+};
+
+const { kind: _kind, ...TREBUCHET_INPUTS } = FIREARM_SIEGE_INPUTS.siege.trebuchet;
 
 test("offers the arm, counterweight, pin and winch joints and the pouch and frame sites", (): void => {
   for (const seed of [1, 7]) {
-    const engine = requireArchetypeFixture(
-      AutoMovieArchetypeTrebuchet.create(undefined, seed),
+    const publication = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypeTrebuchet.create(
+          { location: LOCATION, ...TREBUCHET_INPUTS },
+          seed,
+        ),
+      ),
     );
-    const ids: Set<string> = new Set(engine.affordances.map(({ id }) => id));
+    const ids: Set<string> = new Set(
+      publication.model.affordances.map(({ id }) => id),
+    );
     for (const id of ["arm", "counterweight", "pin", "winch", "pouch", "frame"])
       assert.ok(ids.has(id), `seed ${seed} lacks ${id}`);
   }
 });
 
 test("raises the pouch from the cocked arm to the release, and the counterweight's coupled hinge keeps it plumb", (): void => {
-  const engine = requireArchetypeFixture(
-    AutoMovieArchetypeTrebuchet.create(undefined, 11),
+  const publication = requireArchetypeFixture(
+    compiler.model.compile(
+      AutoMovieArchetypeTrebuchet.create(
+        { location: LOCATION, ...TREBUCHET_INPUTS },
+        11,
+      ),
+    ),
   );
-  const cocked: number = engine.dimensions.cocked!;
-  const release: number = engine.dimensions.release!;
-  const pouch = (state: Partial<Record<AutoMovieArchetypeTrebuchet.Affordance, number>>): number =>
-    requireArchetypeFixture(engine.articulate(state)).affordance("pouch").frame
-      .translation.y;
-  assert.ok(pouch({ arm: release }) > pouch({ arm: -cocked }));
+  const reader = requireArchetypeFixture(
+    compiler.model.prepare(publication, { tables: ["pose"], sites: [] }),
+  );
+  const cocked: number = publication.model.dimensions.cocked!;
+  const release: number = publication.model.dimensions.release!;
+  const pouch = (arm: number): number =>
+    requireArchetypeFixture(
+      reader.read({ type: "pose", state: { arm: [arm] } }),
+    ).affordances.find((site) => site.id === "pouch")!.frame.translation.y;
+  assert.ok(pouch(release) > pouch(-cocked));
   for (const arm of [-cocked, release]) {
-    const posed = requireArchetypeFixture(engine.articulate({ arm }));
+    const posed = requireArchetypeFixture(
+      reader.read({ type: "pose", state: { arm: [arm] } }),
+    );
     const weight = posed.parts.find(({ id }) => id === "counterweight")!;
-    const up = AutoMovieCoreQuaternion.rotateVector(weight.transform!.rotation, {
-      x: 0,
-      y: 1,
-      z: 0,
-    });
+    const up = AutoMovieGeometryQuaternion.rotateVector(
+      weight.transform!.rotation,
+      { x: 0, y: 1, z: 0 },
+    );
     assert.ok(
-      Math.abs(up.x) <= 1e-9 && Math.abs(up.y - 1) <= 1e-9 && Math.abs(up.z) <= 1e-9,
+      Math.abs(up.x) <= 1e-9 &&
+        Math.abs(up.y - 1) <= 1e-9 &&
+        Math.abs(up.z) <= 1e-9,
       `arm ${arm}: the counterweight tilts to ${JSON.stringify(up)}`,
     );
   }
 });
 
 test("refuses a counterweight beyond its band and an arm turned past its reach", (): void => {
-  assertArchetypeRefused(
-    AutoMovieArchetypeTrebuchet.create({ counterweight: 999999 }),
-    { axis: "counterweight" },
-    "counterweight above the band",
+  const overweight = compiler.model.compile(
+    AutoMovieArchetypeTrebuchet.create({
+      location: LOCATION,
+      ...TREBUCHET_INPUTS,
+      counterweight: 999999,
+    }),
   );
-  const engine = requireArchetypeFixture(
-    AutoMovieArchetypeTrebuchet.create(undefined, 11),
+  assert.equal(overweight.success, false);
+  assert.ok(
+    overweight.errors.some(({ segments }) => segments.includes("counterweight")),
   );
-  const reach: number | undefined = engine.affordance("arm").travel;
+
+  const publication = requireArchetypeFixture(
+    compiler.model.compile(
+      AutoMovieArchetypeTrebuchet.create(
+        { location: LOCATION, ...TREBUCHET_INPUTS },
+        11,
+      ),
+    ),
+  );
+  const reader = requireArchetypeFixture(
+    compiler.model.prepare(publication, { tables: ["pose"], sites: [] }),
+  );
+  const reach: number | undefined = publication.model.affordances.find(
+    (site) => site.id === "arm",
+  )?.travel;
   assert.ok(reach !== undefined);
-  assertArchetypeRefused(
-    engine.articulate({ arm: reach + 1 }),
-    {},
-    "arm past its reach",
-  );
+  const over = reader.read({ type: "pose", state: { arm: [reach + 1] } });
+  assert.equal(over.success, false);
 });

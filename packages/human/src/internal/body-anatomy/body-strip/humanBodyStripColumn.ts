@@ -1,7 +1,7 @@
 import {
-  AutoMovieCoreSolidVector,
-  AutoMovieCoreSplineCurve,
-} from "@automovie/core";
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometrySplineCurve,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -55,7 +55,7 @@ export function humanBodyStripColumn(
   if (appendageJet.warnings !== undefined)
     warnings.push(...appendageJet.warnings);
   if (!appendageJet.success) return { ...appendageJet, warnings };
-  const [s, remainder, ds, dr]: ReturnType<typeof AutoMovieCoreSplineCurve.evaluate> = AutoMovieCoreSplineCurve.evaluate(
+  const [s, remainder, ds, dr]: ReturnType<typeof AutoMovieGeometrySplineCurve.evaluate> = AutoMovieGeometrySplineCurve.evaluate(
     root.root,
     root.root.length / 2,
     u,
@@ -120,7 +120,7 @@ export function humanBodyStripColumn(
       C,
       c1: baseJet.value.tangent,
       c2: baseJet.value.curvature,
-      l: root.reach * Math.hypot(...AutoMovieCoreSolidVector.sum(C, AutoMovieCoreSolidVector.scale(A, -1))),
+      l: root.reach * Math.hypot(...AutoMovieGeometrySolidVector.sum(C, AutoMovieGeometrySolidVector.scale(A, -1))),
     },
   };
 }

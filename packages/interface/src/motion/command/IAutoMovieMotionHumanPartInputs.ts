@@ -11,28 +11,22 @@
  * @example
  *   // The scene chooses whether the free hand steadies the prop.
  *   const parts = [
- *     { type: "input", operation: "gripOn", index: 0 },
- *     { type: "inputs", index: 0, over: [0, 1] },
+ *     { type: "input", operation: "gripOn", name: "hand", as: "grip" },
+ *     { type: "inputs", name: "assists", over: ["base", "grip"] },
  *   ];
  */
 export interface IAutoMovieMotionHumanPartInputs {
   /** Obtain the operations from the binding. */
   readonly type: "inputs";
 
-  /**
-   * Zero-based position in the binding's `groups`. The group can mix operation
-   * types, and its order is the order the operations write in.
-   *
-   * @minimum 0
-   * @multipleOf 1
-   */
-  readonly index: number;
+  /** Literal group name. Operations within that group write in authored order. */
+  readonly name: string;
 
   /**
    * Earlier part slots to layer beneath each of the operations. Omission keeps
    * the action's own context.
    */
-  readonly over?: readonly number[];
+  readonly over?: readonly string[];
 
   /**
    * Whether each operation also lies over the ones before it in the group, as

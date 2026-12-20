@@ -1,35 +1,28 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRing } from "../../models/gym/AutoMovieArchetypeRing";
 import { RING_APRON } from "./RING_APRON";
 import { RING_LEVELS } from "./RING_LEVELS";
-import { RING_POST } from "./RING_POST";
 import { RING_ROPE } from "./RING_ROPE";
 
 /** A square raised platform with a post at each corner and ropes between them. */
 export function declareRing(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeRing.Dimension>,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeRing.Dimension>,
+  params: Pick<AutoMovieArchetypeRing.IParams, "id" | "location">,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeRing.Affordance,
   AutoMovieArchetypeRing.Dimension
 > {
-  const values = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeRing.Dimension, number>
-  >;
-  const { size, platform, topRope, mass } = values;
-  // The platform runs an apron past the ropes on every side.
-  const deck: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [{ factor: 1, powers: { size: 1 } }, { factor: 2 * RING_APRON }],
-    },
-    values,
-  );
+  const size = { dimension: "size" } as const;
+  const platform = { dimension: "platform" } as const;
+  const topRope = { dimension: "topRope" } as const;
+  const mass = { dimension: "mass" } as const;
+  const postDiameter = { dimension: "postDiameter" } as const;
+  const deck = { operator: "+", left: size, right: 2 * RING_APRON } as const;
   // Each post stands an apron in from a corner of the platform's top.
   const corners = [
     { id: "corner1", x: "max", z: "max", in: { x: -1, z: -1 } },
@@ -48,9 +41,9 @@ export function declareRing(
   ] as const;
   const highest: number = RING_LEVELS.at(-1)!;
   return {
-    id,
+    type: "model", location: params.location, id: params.id ?? "ring",
     name: "ring",
-    dimensions,
+    draw,
     parts: [
       {
         id: "platform",
@@ -63,12 +56,12 @@ export function declareRing(
         },
       },
       ...corners.map(
-        ({ id: corner, x, z, in: inset }): IAutoMovieModelElement => ({
+        ({ id: corner, x, z, in: inset }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeRing.Dimension> => ({
           id: `${corner}Post`,
           color: "#c9ccd1",
           shape: {
             type: "strut",
-            radius: RING_POST / 2,
+            radius: { operator: "*", left: 0.5, right: postDiameter },
             from: {
               part: "platform",
               align: { x, y: "max", z },
@@ -88,7 +81,7 @@ export function declareRing(
       ),
       ...RING_LEVELS.flatMap((level: number, index: number) =>
         sides.map(
-          (side): IAutoMovieModelElement => ({
+          (side): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeRing.Dimension> => ({
             id: `${side.name}Rope${index + 1}`,
             color: "#b22222",
             shape: {

@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieMeshSkin,
@@ -169,7 +169,7 @@ function quantile(values: number[], share: number): number {
   return values[below]! + (at - below) * (next - values[below]!);
 }
 
-const pow: typeof AutoMovieCoreMath.pow = AutoMovieCoreMath.pow;
+const pow: typeof AutoMovieGeometryMath.pow = AutoMovieGeometryMath.pow;
 
 function band(distance: number): number {
   return Math.exp(-distance * distance);

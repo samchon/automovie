@@ -1,35 +1,23 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeSnowboard } from "../../models/sport/equipment/AutoMovieArchetypeSnowboard";
 import { declareSnowboard } from "./declareSnowboard";
 
-/** Draw and compile a snowboard. */
+/** Declare a snowboard. */
 export function createSnowboardArchetype(
-  params: AutoMovieArchetypeSnowboard.IParams = {},
+  params: AutoMovieArchetypeSnowboard.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeSnowboard.Affordance,
   "mass"
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<"mass">({
+  return declareSnowboard({
     family: "snowboard",
     units: { mass: "kg" },
     seed,
-    fixed: params,
-    bands: {
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        2.8,
-        3.8,
-        AutoMovieArchetypeBand.TYPICAL_MASS,
-        true,
-      ),
+    limits: {
+      mass: { unit: "kg", minimum: 0, open: "minimum", maximum: null, required: true, source: "Weigh the complete assembly in kilograms." },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareSnowboard(dimensions.value, params.id),
-  );
+    fixed: params,
+  }, params);
 }

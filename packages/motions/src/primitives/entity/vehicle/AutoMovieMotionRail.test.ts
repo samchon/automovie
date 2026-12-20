@@ -1,7 +1,4 @@
-import { AutoMovieArchetypeSphericalBall } from "@automovie/archetypes";
-import { AutoMovieCoreEntity } from "@automovie/core";
 import type {
-  IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -9,21 +6,20 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieMotionRail } from "./AutoMovieMotionRail";
-import { playMovement, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
-import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
+import { movementRig } from "../../../internal/test/motions/movementRig";
+import { type IMovementModel, movementModel, playMovement, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
 
 /**
  * A tram follows its straight track from rest to rest, staying on it, and ends
  * at the run's distance.
  */
 test("a tram runs along its track to the asked distance and stops", (): void => {
-  // Any rigid model stands for the car: only its root rides the track.
-  const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(
-    requireArchetypeFixture(AutoMovieArchetypeSphericalBall.create()),
-  );
+  const model: IMovementModel = movementModel(movementRig.entity("Rail", [
+    movementRig.bone("root", null, movementRig.ORIGIN.position, { type: "fixed" }),
+  ]));
   const plan: IAutoMovieMotionEntityPlan = playMovementRig(
     AutoMovieMotionRail.tram({
-      car: { entity, length: 2 },
+      car: { model: model.reference, length: 2 },
       path: {
         points: [
           { x: 0, y: 0, z: 0 },
@@ -33,6 +29,7 @@ test("a tram runs along its track to the asked distance and stops", (): void => 
       },
       run: { from: 2, to: 42, start: 0, rate: 10, acceleration: 2, jerk: 2 },
     }),
+    model,
   );
   const names: string[] = plan.instants.map((instant) => instant.name);
   assert.ok(names.includes("depart") && names.includes("arrive"), `${names}`);
@@ -52,9 +49,9 @@ test("a tram runs along its track to the asked distance and stops", (): void => 
 
 /** A coupled train keeps both cars on the track, ordered from head to tail. */
 test("a train keeps its cars coupled along the track in head-to-tail order", (): void => {
-  const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(
-    requireArchetypeFixture(AutoMovieArchetypeSphericalBall.create()),
-  );
+  const model: IMovementModel = movementModel(movementRig.entity("Rail", [
+    movementRig.bone("root", null, movementRig.ORIGIN.position, { type: "fixed" }),
+  ]));
   const moved = playMovement(
     AutoMovieMotionRail.train({
       path: {
@@ -66,10 +63,11 @@ test("a train keeps its cars coupled along the track in head-to-tail order", ():
       },
       run: { from: 10, to: 42, start: 0, rate: 10, acceleration: 2, jerk: 2 },
       cars: [
-        { entity, length: 4, gap: 1 },
-        { entity, length: 4 },
+        { model: model.reference, length: 4, gap: 1 },
+        { model: model.reference, length: 4 },
       ],
     }),
+    model,
   );
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
   assert.equal(moved.value.bodies.length, 2);
@@ -80,9 +78,9 @@ test("a train keeps its cars coupled along the track in head-to-tail order", ():
 
 /** A cable carriage rides its authored cable path between two stations. */
 test("a cable car follows its guide path over the run", (): void => {
-  const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(
-    requireArchetypeFixture(AutoMovieArchetypeSphericalBall.create()),
-  );
+  const model: IMovementModel = movementModel(movementRig.entity("Rail", [
+    movementRig.bone("root", null, movementRig.ORIGIN.position, { type: "fixed" }),
+  ]));
   const path = {
     points: [
       { x: 0, y: 0, z: 0 },
@@ -92,10 +90,11 @@ test("a cable car follows its guide path over the run", (): void => {
   };
   const plan: IAutoMovieMotionEntityPlan = playMovementRig(
     AutoMovieMotionRail.cableCar({
-      entity,
+      model: model.reference,
       path,
       run: { from: 0, to: 40, start: 0, rate: 10, acceleration: 2, jerk: 2 },
     }),
+    model,
   );
   const arrive: number = plan.instants.find((instant) => instant.name === "arrive")!.time;
   assert.ok(plan.pose(arrive).root.position.y > 5);

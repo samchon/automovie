@@ -21,6 +21,7 @@ import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
  * | `bend` | The knee is bent past 90 degrees at the bottom |
  * | `height` | Both feet are off the floor at the apex |
  * | `contact` | The right hand holds the bottle from the grip on |
+ * | `custody` | The receiver carries the ball after the catch |
  * | `end` | The body ends standing |
  * | `refuse` | A leap past the body's power is refused on `to` |
  */
@@ -34,6 +35,7 @@ export type IMotionFeaturePromise =
   | IMotionFeaturePromise.IBend
   | IMotionFeaturePromise.IHeight
   | IMotionFeaturePromise.IContact
+  | IMotionFeaturePromise.ICustody
   | IMotionFeaturePromise.IEnd
   | IMotionFeaturePromise.IRefuse;
 
@@ -75,7 +77,7 @@ export namespace IMotionFeaturePromise {
     during: IMotionFeatureCase.Span;
 
     /**
-     * Metres they may lie apart; `AutoMovieCoreFilmTolerance.SITE` when absent.
+     * Metres they may lie apart. Omission uses the compiler's site tolerance.
      * State another distance only when the action or its cited source does.
      *
      * @minimum 0
@@ -90,7 +92,7 @@ export namespace IMotionFeaturePromise {
 
     /**
      * Whether the two surfaces also lie flat on each other, facing opposite
-     * ways within `AutoMovieCoreFilmTolerance.SITE_ATTITUDE`: a palm on a mat, a
+     * ways within the compiler's site attitude tolerance, as for a palm on a mat, a
      * sole on a step. Not judged when absent.
      */
     flat?: true;
@@ -228,6 +230,14 @@ export namespace IMotionFeaturePromise {
     during: IMotionFeatureCase.Span;
   }
 
+  /** Retained ownership is independent of hand contact during a transfer. */
+  export interface ICustody {
+    type: "custody";
+    subject: string;
+    prop: string;
+    during: IMotionFeatureCase.Span;
+  }
+
   /** What carries the body once its last action ends. */
   export interface IEnd {
     /** The last base. */
@@ -237,7 +247,7 @@ export namespace IMotionFeaturePromise {
     subject?: string;
 
     /** The base. */
-    base: IAutoMovieMotionHumanBase["kind"];
+    base: IAutoMovieMotionHumanBase.Kind;
   }
 
   /**

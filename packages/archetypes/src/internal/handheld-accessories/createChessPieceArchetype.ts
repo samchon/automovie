@@ -1,12 +1,11 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-import type { IAutoMovieModelOption } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelOption,
+} from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeChessPiece } from "../../models/props/equipment/AutoMovieArchetypeChessPiece";
-import { combine } from "../model-laws/combine";
 import { CHESS_PIECE_BASE } from "./CHESS_PIECE_BASE";
 import { CHESS_PIECE_HEIGHTS } from "./CHESS_PIECE_HEIGHTS";
-import { CHESS_PIECE_MASS_PER_HEIGHT } from "./CHESS_PIECE_MASS_PER_HEIGHT";
 
 /** The contrasting finishes of the two sides. */
 const COLORS: Readonly<Record<AutoMovieArchetypeChessPiece.Side, string>> = {
@@ -17,68 +16,39 @@ const COLORS: Readonly<Record<AutoMovieArchetypeChessPiece.Side, string>> = {
 /** A wooden chess piece standing on its base: a foot, a stem and a round head. */
 export function createChessPieceArchetype(
   params: AutoMovieArchetypeChessPiece.IParams,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeChessPiece.Affordance,
   AutoMovieArchetypeChessPiece.Dimension
 > {
-  const option = (
-    kind: AutoMovieArchetypeChessPiece.Kind,
-  ): IAutoMovieModelOption<AutoMovieArchetypeChessPiece.Dimension> => {
-    const height: number = CHESS_PIECE_HEIGHTS[kind];
-    return {
-      figures: {
-        height,
-        base: combine([CHESS_PIECE_BASE, height]),
-        mass: combine([CHESS_PIECE_MASS_PER_HEIGHT, height]),
-      },
-    };
+  const { kind, side = "white", location, mass } = params;
+  const option = (piece: AutoMovieArchetypeChessPiece.Kind): IAutoMovieModelOption<AutoMovieArchetypeChessPiece.Dimension> => {
+    const height = CHESS_PIECE_HEIGHTS[piece];
+    return { figures: { height, base: CHESS_PIECE_BASE * height } };
   };
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeChessPiece.Dimension,
-    {
-      kind: AutoMovieArchetypeChessPiece.Kind;
-      side: AutoMovieArchetypeChessPiece.Side;
-    }
-  >({
-    family: "chessPiece",
-    units: { height: "m", base: "m", mass: "kg" },
-    choices: {
-      kind: {
-        value: params.kind,
-        options: {
-          king: option("king"),
-          queen: option("queen"),
-          bishop: option("bishop"),
-          knight: option("knight"),
-          rook: option("rook"),
-          pawn: option("pawn"),
-        },
-      },
-      side: { value: params.side ?? "white", options: { white: {}, black: {} } },
-    },
-  });
-  if (!dimensions.success) return dimensions;
-  const { kind, side } = dimensions.value.choices;
-  const { height, base, mass } = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeChessPiece.Dimension, number>
-  >;
-  const color: string = COLORS[side];
-  // The profile's levels and widths are shares of the chosen piece's height and
-  // base.
-  const tall = (share: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor: share, powers: { height: 1 } }] },
-      { height },
-    );
-  const wide = (share: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor: share, powers: { base: 1 } }] },
-      { base },
-    );
-  return AutoMovieArchetype.compile({
-    id: params.id ?? "chessPiece",
+  const color = COLORS[side];
+  const tall = (share: number) => ({ operator: "*", left: share, right: { dimension: "height" } } as const);
+  const wide = (share: number) => ({ operator: "*", left: share, right: { dimension: "base" } } as const);
+  return {
+    type: "model", id: params.id ?? "chessPiece", location,
     name: `${side} ${kind}`,
-    dimensions: dimensions.value,
+    draw: {
+      family: "chessPiece",
+      units: { height: "m", base: "m", mass: "kg" },
+      fixed: { mass },
+      limits: {
+        mass: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "kg", source: "Weighed piece including ballast." },
+      },
+      choices: {
+        kind: {
+          value: kind,
+          options: {
+            king: option("king"), queen: option("queen"), bishop: option("bishop"),
+            knight: option("knight"), rook: option("rook"), pawn: option("pawn"),
+          },
+        },
+        side: { value: side, options: { white: {}, black: {} } },
+      },
+    },
     parts: [
       {
         id: "base",
@@ -108,13 +78,13 @@ export function createChessPieceArchetype(
         id: "grip",
         kind: "handle",
         symmetry: "round",
-        at: { part: null, offset: { y: tall(0.85) } },
+        at: { part: "body", align: { y: { share: 0.75 } }, facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } } },
         grip: "precision",
         aperture: wide(0.5),
         length: tall(0.3),
       },
       { id: "base", kind: "socket", at: { part: null } },
     ],
-    physics: { mass, material: "wood" },
-  });
+    physics: { mass: { dimension: "mass" }, material: "wood" },
+  };
 }

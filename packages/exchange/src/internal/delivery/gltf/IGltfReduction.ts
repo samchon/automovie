@@ -10,8 +10,6 @@ import type { IGltfGeometry } from "./IGltfGeometry";
 export interface IGltfReduction {
   /** Original joint coefficients and palette. */
   readonly source: IAutoMovieMeshSkin | IAutoMovieMeshPartSkin;
-  /** Signed packed minus original coefficient per source slot. */
-  readonly differences: Float64Array;
   /** Joint node numbers, ordered like source.joints. */
   readonly joints: readonly number[];
   /** Packed destination inverse binds, including the mesh placement. */

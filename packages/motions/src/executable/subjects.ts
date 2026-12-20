@@ -5,7 +5,6 @@ import {
 } from "@automovie/render";
 import * as THREE from "three";
 
-import { markMotionCaptureCase } from "../internal/capture/markMotionCaptureCase";
 import type { IMotionCaptureProps } from "./internal/IMotionCaptureProps";
 import { MotionCaptureFigure } from "./internal/MotionCaptureFigure";
 import { applyMotionCaptureGhost } from "./internal/applyMotionCaptureGhost";
@@ -153,13 +152,7 @@ function build(data: IMotionCaptureProps): IAutoMovieRenderDrawScene {
   );
 
   // The floor under everything drawn at any instant.
-  const marks: IAutoMovieMark[] =
-    data.marks ??
-    markMotionCaptureCase({
-      trails: data.trails ?? [],
-      targets: data.targets ?? [],
-      drift: data.drift ?? [],
-    });
+  const marks: IAutoMovieMark[] = data.marks;
   const solids: IBuildSphere[] = (data.solids ?? []).map(
     (
       { id, color, shapes, frames }: IMotionCaptureProps.ISolid,

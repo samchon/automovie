@@ -1,7 +1,7 @@
 import {
-  AutoMovieCoreViewOutline,
-  AutoMovieCoreViewParallelAxis,
-} from "@automovie/core";
+  AutoMovieGeometryViewOutline,
+  AutoMovieGeometryViewParallelAxis,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionParallelAxis,
@@ -22,14 +22,14 @@ export function humanHeadSourceAxisOf(
   const declaration: IAutoMovieConstructionParallelAxis = {
     type: "parallel",
     origin: {
-      x: AutoMovieCoreViewOutline.scale(origin.x, 0.001, 0.001),
-      y: AutoMovieCoreViewOutline.scale(origin.y, 0.001, 0.001),
-      z: AutoMovieCoreViewOutline.scale(origin.z, 0.001, 0.001),
+      x: AutoMovieGeometryViewOutline.scale(origin.x, 0.001, 0.001),
+      y: AutoMovieGeometryViewOutline.scale(origin.y, 0.001, 0.001),
+      z: AutoMovieGeometryViewOutline.scale(origin.z, 0.001, 0.001),
     },
     u: { x: u[0], y: u[1], z: u[2] },
     v: { x: v[0], y: v[1], z: v[2] },
   };
-  const axisResult = AutoMovieCoreViewParallelAxis.from(declaration);
+  const axisResult = AutoMovieGeometryViewParallelAxis.from(declaration);
   if (!axisResult.success)
     throw new Error(`Head source axis: ${humanResultReason(axisResult)}`);
   return axisResult.value;

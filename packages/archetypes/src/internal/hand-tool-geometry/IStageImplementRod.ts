@@ -1,4 +1,4 @@
-import type { IAutoMovieModelElement } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMovieModelElement } from "@automovie/interface";
 
 /** One round rod of a field implement. */
 export interface IStageImplementRod extends Omit<
@@ -6,8 +6,8 @@ export interface IStageImplementRod extends Omit<
   "shape"
 > {
   /** Radius in metres. */
-  radius: number;
+  radius: IAutoMovieModelDeclaration.IBind<number, "length" | "shaftDiameter">;
 
   /** Length along the implement in metres. */
-  height: number;
+  height: IAutoMovieModelDeclaration.IBind<number, "length" | "shaftDiameter">;
 }

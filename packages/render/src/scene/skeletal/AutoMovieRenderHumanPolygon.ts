@@ -7,7 +7,7 @@ import type {
   IAutoMovieProductionRenderLayer,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
-  IAutoMovieShot,
+  IAutoMovieShotDisplay,
 } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -154,7 +154,7 @@ export namespace AutoMovieRenderHumanPolygon {
      * joint's two segments and the profile's declared pairs. The placed-scene
      * collision check skips those pairs and still compares every other pair,
      * grading one within the human skin's give
-     * (`AutoMovieCoreKinematics.HUMANOID_SKIN_GIVE`, the motion tangle
+     * (`compiler.model.rings`, the motion tangle
      * audit's limit) as a resting contact and a deeper one as an error.
      * Omitted, every pair of the drawing's parts is compared with no give.
      */
@@ -170,7 +170,7 @@ export namespace AutoMovieRenderHumanPolygon {
   /** Inputs for building and sampling one polygon actor within a compiled shot. */
   export interface IBuildShotActorProps {
   /** Compiled shot and its optional body presentation cues. */
-    shot: Pick<IAutoMovieShot, "id" | "polygonBodyCues">;
+    shot: Pick<IAutoMovieShotDisplay, "id" | "polygonBodyCues">;
   /** Staged actor id. */
     subject: string;
   /** Bind bones and placements used to build the polygon drawing. */

@@ -1,0 +1,20 @@
+import type {
+  AutoMovieHumanSide,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieRigidTransform as Frame,
+} from "@automovie/interface";
+
+export interface IArmTrack {
+  readonly follows?: AutoMovieHumanSide;
+  readonly station?: string;
+  readonly site?: "palm";
+  bend?(instant: Reader.IInstant, owner: Reader.ISubject): Frame["position"] | undefined;
+  readonly transport?: { readonly prop: string; readonly stop: number };
+  readonly performer: string;
+  readonly side: AutoMovieHumanSide;
+  readonly action: string;
+  readonly start: number;
+  readonly end: number;
+  // The desired world frame of the measured grip, before fitting the wrist.
+  at(instant: Reader.IInstant, owner: Reader.ISubject): Frame | null;
+}

@@ -32,8 +32,8 @@ To add missing scaffold files to a member, set `$member` to `shorts/<name>` or `
 
 Verify that the [refresh](../project/SKILL.md#what-a-production-owns) preserved existing SDK links and production files. Compare each selected member with the [starter manifest](../../../packages/cli/scaffold/production/package.json). Report migrations outside the commission's authority before running affected cases.
 
-- Match the `automovie` catalog links for `@automovie/host`, `@automovie/core` and `@automovie/exchange` to this checkout and each package's manifest name.
-- Declare `"@automovie/host": "catalog:automovie"` in member `devDependencies`. Migrate `@automovie/engine` imports, callers and dependencies to `@automovie/core`.
+- Match the `automovie` catalog links for the host, exchange and each SDK dependency to this checkout and its manifest name.
+- Declare `"@automovie/host": "catalog:automovie"` in member `devDependencies`. Migrate obsolete imports, callers and dependencies to the installed public SDK for each [owning package](../project/SKILL.md#packages). Check the promised behavior through the production.
 - Follow the [media exchange migration](../../../packages/cli/scaffold/instructions/.agents/skills/development/sdk.md#media-exchange) with `link:../packages/exchange` in the workspace catalog.
 
 In `examples/`, run `pnpm install` once after all migrations, then `pnpm peers check`. Verify the lockfile's catalog and member links. In each selected member, check that `node -p "require.resolve('@automovie/host/executable')"` resolves to this checkout.

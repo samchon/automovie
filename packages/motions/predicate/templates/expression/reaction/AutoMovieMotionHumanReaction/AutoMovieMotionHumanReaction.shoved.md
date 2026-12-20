@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. Delegates to AutoMovieMotionHumanReaction.stagger with the provisional 0.8 m/s push speed for the authored shoving-hand target and parameters.
+The performer steps away from the shove and regains balance after the first landing.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-AutoMovieMotionHumanReaction.shoved forwards the occurrence with the cited provisional speed 0.8 to stagger; the Motion compiler prepares the recovery.
+The caller supplies the push speed and may name its source. Stagger delegates the response to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanReaction.shoved declares: Delegates to AutoMovieMotionHumanReaction.stagger with the provisional 0.8 m/s push speed for the authored shoving-hand target and parameters. The public SDK feature cases in packages/motions/src/executable/cases/feature/reactionFeatures.ts ("startle", "grabbed", "shoved"); packages/motions/src/templates/expression/reaction/AutoMovieMotionHumanReaction.test.ts ("records both feet and the seat", "sport balance recovery plan", "Start the capture response at the scheduled disturbance cue") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.
+AutoMovieMotionHumanReaction.test.ts exercises the same landing and speed boundary cases for shove and stagger.

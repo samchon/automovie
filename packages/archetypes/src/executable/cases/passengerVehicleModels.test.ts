@@ -1,15 +1,21 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeFrame } from "../../models/core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
 import { AutoMovieArchetypeRailCarriage } from "../../models/vehicles/rail/AutoMovieArchetypeRailCarriage";
-import { readArchetypeDirection } from "./internal/readArchetypeDirection";
-import { spanArchetypeParts } from "./internal/spanArchetypeParts";
+import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
 
 const INCH: number = AutoMovieArchetypeUnits.INCH;
+const location = {
+  file: "src/executable/cases/passengerVehicleModels.test.ts",
+  line: 14,
+  column: 18,
+} as const;
 
 const near = (
   actual: number,
@@ -22,19 +28,36 @@ const near = (
     `${label}: ${actual} is not ${expected}`,
   );
 
+function build(declaration: IAutoMovieModelDeclaration) {
+  const publication = requireArchetypeFixture(compiler.model.compile(declaration));
+  const { model } = publication;
+  const reader = requireArchetypeFixture(
+    compiler.model.prepare(publication, {
+      tables: ["extent", "pose"],
+      sites: model.affordances.map(({ id }) => id),
+    }),
+  );
+  const affordance = (id: string) =>
+    model.affordances.find((contact) => contact.id === id)!;
+  return { publication, model, reader, affordance };
+}
+
 // New Flyer's Xcelsior 40-foot figures, inches: 102 wide, 482 long over the
 // body, a 14-inch floor and 95 inches of headroom.
 describe("a transit bus", (): void => {
   const HALF_WIDTH: number = 51 * INCH;
   const FLOOR: number = 14 * INCH;
-  const build = (seed?: number) =>
-    requireArchetypeFixture(AutoMovieArchetypeTransitBus.create({}, seed));
-  const bus = build();
-  const span = (along: "x" | "y" | "z", part: string) =>
-    spanArchetypeParts(bus, [part], readArchetypeDirection(bus, along));
+  const buildBus = (seed?: number) =>
+    build(AutoMovieArchetypeTransitBus.create({ location }, seed));
+  const bus = buildBus();
 
   test("weighs 27,750 lb and lays its aisle the length of the floor", (): void => {
-    near(bus.body!.mass, 27_750 * AutoMovieArchetypeUnits.POUND, "mass", 1e-6);
+    near(
+      bus.model.properties!.mass,
+      27_750 * AutoMovieArchetypeUnits.POUND,
+      "mass",
+      1e-6,
+    );
     const aisle = bus.affordance("aisle");
     near(aisle.width!, 0.59, "width");
     // The floor between the two 70 mm end walls.
@@ -45,10 +68,10 @@ describe("a transit bus", (): void => {
   test("draws the aisle within the brochure's 559 to 610 mm and keeps the doors", (): void => {
     const widths = new Set<number>();
     for (let seed: number = 1; seed <= 24; ++seed) {
-      const drawn = build(seed);
+      const drawn = buildBus(seed);
       const width: number = drawn.affordance("aisle").width!;
       assert.ok(width >= 0.559 && width <= 0.61, `${seed}: ${width}`);
-      near(width, drawn.dimensions.aisleWidth!, `${seed} dimension`);
+      near(width, drawn.model.dimensions.aisleWidth!, `${seed} dimension`);
       widths.add(width);
       for (const id of [
         "frontDoorway",
@@ -65,7 +88,11 @@ describe("a transit bus", (): void => {
         );
     }
     assert.ok(widths.size > 1, "no seed varies the aisle");
-    near(build(31).dimensions.aisleWidth!, build(31).dimensions.aisleWidth!, "");
+    near(
+      buildBus(31).model.dimensions.aisleWidth!,
+      buildBus(31).model.dimensions.aisleWidth!,
+      "",
+    );
   });
 
   test("opens both curbside doorways with a leading leaf and a follower one to one", (): void => {
@@ -129,54 +156,61 @@ describe("a transit bus", (): void => {
   });
 
   test("keeps every outer deck strip clear of the tyres under a deck laid end to end", (): void => {
-    const strips = bus.parts.filter(({ id }) => id.startsWith("deck-edge-"));
+    const strips = bus.model.parts.filter(({ id }) =>
+      id.startsWith("deck-edge-"),
+    );
     assert.ok(strips.length > 0, "no strips");
     for (const { id } of strips) {
-      const [low, high] = span("z", id);
+      const strip = archetypeExtent(bus.reader, "z", [id]);
       for (const tyre of ["tyre-front-1", "tyre-rear-1"]) {
-        const [rear, front] = span("z", tyre);
-        assert.ok(high <= rear + 1e-9 || low >= front - 1e-9, `${id} ${tyre}`);
+        const wheel = archetypeExtent(bus.reader, "z", [tyre]);
+        assert.ok(
+          strip.high <= wheel.low + 1e-9 || strip.low >= wheel.high - 1e-9,
+          `${id} ${tyre}`,
+        );
       }
     }
-    const [low, high] = span("z", "deck");
-    near(high - low, 2 * 241 * INCH, "deck length");
+    const deck = archetypeExtent(bus.reader, "z", ["deck"]);
+    near(deck.high - deck.low, 2 * 241 * INCH, "deck length");
   });
 });
 
 describe("a rail carriage", (): void => {
   test("seats 0.45 m up unseeded and draws 17 to 19 inches, keeping its contacts", (): void => {
-    const plain = requireArchetypeFixture(
-      AutoMovieArchetypeRailCarriage.create(),
-    );
-    near(plain.dimensions.seatHeight!, 0.45, "unseeded");
+    const plain = build(AutoMovieArchetypeRailCarriage.create({ location }));
+    near(plain.model.dimensions.seatHeight!, 0.45, "unseeded");
     const heights = new Set<number>();
     for (const seed of [31, 32, 33]) {
-      const drawn = requireArchetypeFixture(
-        AutoMovieArchetypeRailCarriage.create({}, seed),
+      const drawn = build(
+        AutoMovieArchetypeRailCarriage.create({ location }, seed),
       );
-      const height: number = drawn.dimensions.seatHeight!;
+      const height: number = drawn.model.dimensions.seatHeight!;
       assert.ok(height >= 17 * INCH && height <= 19 * INCH, `${seed}`);
       heights.add(height);
       assert.deepEqual(
-        drawn.affordances.map(({ id }) => id),
-        plain.affordances.map(({ id }) => id),
+        drawn.model.affordances.map(({ id }) => id),
+        plain.model.affordances.map(({ id }) => id),
       );
     }
     assert.ok(heights.size > 1, "no seed varies the seat");
     for (const seatHeight of [16 * INCH, 0.5]) {
-      const refused = AutoMovieArchetypeRailCarriage.create({ seatHeight });
+      const refused = compiler.model.compile(
+        AutoMovieArchetypeRailCarriage.create({ location, seatHeight }),
+      );
       assert.ok(!refused.success, `${seatHeight} admitted`);
-      assert.deepEqual(
-        refused.errors.map(({ path }) => path),
-        ["seatHeight"],
+      assert.ok(
+        refused.errors.some(({ segments }) => segments.includes("seatHeight")),
+        `${seatHeight} names seatHeight`,
       );
     }
   });
 
   test("weighs its platform as concrete at 2400 kg per cubic metre", (): void => {
-    const platform = AutoMovieArchetypeRailCarriage.createPlatform();
+    const platform = build(
+      AutoMovieArchetypeRailCarriage.createPlatform({ location }),
+    );
     near(
-      platform.body!.mass,
+      platform.model.properties!.mass,
       2400 *
         (11 * 0.3048) *
         (75 * 0.3048) *

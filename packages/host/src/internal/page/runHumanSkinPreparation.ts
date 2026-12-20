@@ -1,4 +1,4 @@
-import { AutoMovieCoreSha256DigestPattern } from "@automovie/core";
+import { AutoMovieGeometrySha256DigestPattern } from "@automovie/geometry";
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { addAbortListener } from "node:events";
@@ -113,11 +113,13 @@ async function run(
       const fail = (error: unknown): void => stop({
         success: false,
         type: "run",
+        stage: "spawn",
         message: `preparation process failed: ${messageOf(error)}`,
       });
       const timer: NodeJS.Timeout = setTimeout((): void => stop({
         success: false,
         type: "run",
+        stage: "timeout",
         message: `preparation budget of ${props.timeoutMs} ms expired`,
       }), props.timeoutMs);
       const listener: Disposable | undefined = props.signal === undefined
@@ -149,6 +151,7 @@ async function run(
             resolve({
               success: false,
               type: "run",
+              stage: "exit",
               message: `preparation exited with ${signal ?? code}`,
             });
           else resolve(report(stdout.join("")));
@@ -194,7 +197,7 @@ function report(stdout: string): IHumanSkinPrepareOutcome {
   const bytes: unknown = record.bytes;
   if (
     typeof identity !== "string" ||
-    !AutoMovieCoreSha256DigestPattern.test(identity)
+    !AutoMovieGeometrySha256DigestPattern.test(identity)
   )
     return {
       success: false,

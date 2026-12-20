@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { STAGE_PRACTICE_SWORD_PROP_EDGE } from "../../../internal/stage-prop-geometry/STAGE_PRACTICE_SWORD_PROP_EDGE";
 import type { StageBladeConstructionSpan } from "../../../internal/stage-prop-geometry/StageBladeConstructionSpan";
 import { createStageBladePropArchetype } from "../../../internal/stage-prop-geometry/createStageBladePropArchetype";
@@ -13,14 +13,13 @@ export namespace AutoMovieArchetypeStagePracticeSwordProp {
    * a long two-hand grip along +Y. It declares its point and the edge of its
    * monouchi, the striking part.
    *
-   * @param params The scene identity and optional display length in metres.
-   * @param seed Resolves omitted settings.
-   * @returns The admitted screen prop or findings about the authored inputs.
+   * @param params Scene identity, size in metres and complete mass in kilograms.
+   * @returns The padded prop declaration.
    */
   export function create(
-    params: AutoMovieArchetypeStagePracticeSwordProp.IParams | undefined = undefined,
+    params: AutoMovieArchetypeStagePracticeSwordProp.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeStagePracticeSwordProp.Affordance,
     AutoMovieArchetypeStagePracticeSwordProp.Dimension
   > {
@@ -31,7 +30,7 @@ export namespace AutoMovieArchetypeStagePracticeSwordProp {
    * The dimensions this producer draws or derives, in metres unless the draw
    * records kilograms.
    */
-  export type Dimension = "length";
+  export type Dimension = "length" | "mass";
 
   /**
    * The affordance ids. The sword stands along `+Y` from the handle's end at
@@ -57,9 +56,9 @@ export namespace AutoMovieArchetypeStagePracticeSwordProp {
   export const EDGE: StageBladeConstructionSpan =
     STAGE_PRACTICE_SWORD_PROP_EDGE;
 
-  /** The model's scene id and an override of the prop's length, metres. */
+  /** The model's scene id and the authored length, metres. */
   export type IParams = Pick<
     AutoMovieArchetypeStageBladeProp.IParams,
-    "id" | "length"
+    "id" | "location" | "mass" | "length"
   >;
 }

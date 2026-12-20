@@ -1,14 +1,12 @@
 import type {
-  IAutoMovieEntity,
   IAutoMovieGaitTable,
   IAutoMovieMotionCourseFlight,
   IAutoMovieMotionFlightLegClimb,
   IAutoMovieMotionFlightLegLoop,
   IAutoMovieMotionFlightLegRoll,
   IAutoMovieMotionFlightLegTurn,
-  IAutoMovieMotionLegged,
   IAutoMovieMotionMovementEntity,
-  IAutoMovieMotionMovementLegged,
+  IAutoMovieMotionMovementGait,
   IAutoMovieMotionTravelWings,
 } from "@automovie/interface";
 
@@ -18,10 +16,10 @@ export namespace AutoMovieMotionBird {
   export type WalkFoot = "leftFoot" | "rightFoot";
 
   /** An articulated bird, ground course and its species' measured walks. */
-  export interface IWalk<Link extends string>
+  export interface IWalk
     extends Omit<
-      IAutoMovieMotionLegged.IMove<"walk", WalkFoot, Link, "legs">,
-      "cues" | "table" | "transition"
+      IAutoMovieMotionMovementGait,
+      "type" | "cues" | "table" | "transition"
     > {
     /** The height at which the gait rows were measured, in metres. */
     reference: number;
@@ -51,16 +49,16 @@ export namespace AutoMovieMotionBird {
   }
 
   /** An airborne wing motion bound to an entity. */
-  export interface IBindWings<Link extends string> {
+  export interface IBindWings {
     /** The bird rig, whose origin follows the course. */
-    entity: IAutoMovieEntity<Link>;
+    model: IAutoMovieMotionMovementGait["model"];
 
     /** Wing dimensions, stroke and rig bindings. */
     wings: IWings;
   }
 
   /** A bird and the flight course its body follows. */
-  export interface IFlight<Link extends string> extends IBindWings<Link> {
+  export interface IFlight extends IBindWings {
     /** The authored start, manoeuvres and limits. */
     course: ICourse;
   }
@@ -74,9 +72,9 @@ export namespace AutoMovieMotionBird {
    *
    * @see https://doi.org/10.1111/j.1469-7998.1991.tb04794.x Gatesy and Biewener's measured avian stride and duty factors.
    */
-  export function walk<Link extends string>(
-    props: IWalk<Link>,
-  ): IAutoMovieMotionMovementLegged {
+  export function walk(
+    props: IWalk,
+  ): IAutoMovieMotionMovementGait {
     const { reference, gait, ...movement } = props;
     return {
       type: "legged",
@@ -103,13 +101,13 @@ export namespace AutoMovieMotionBird {
    * Wing time starts at the movement's first second. `glide` and `soar` keep
    * the wings spread.
    */
-  export function bindWings<Link extends string>(
-    props: IBindWings<Link>,
+  export function bindWings(
+    props: IBindWings,
     course: NonNullable<IAutoMovieMotionMovementEntity["course"]>,
   ): IAutoMovieMotionMovementEntity {
     return {
       type: "entity",
-      entity: props.entity,
+      model: props.model,
       course,
       travels: [{ type: "wings", ...props.wings }],
     };
@@ -124,8 +122,8 @@ export namespace AutoMovieMotionBird {
    * @see https://doi.org/10.1242/jeb.150.1.171 for harmonic stroke.
    * @see https://doi.org/10.1242/jeb.000273 for intermittent timing.
    */
-  export function flight<Link extends string>(
-    props: IFlight<Link>,
+  export function flight(
+    props: IFlight,
   ): IAutoMovieMotionMovementEntity {
     return bindWings(props, { type: "flight", ...props.course });
   }

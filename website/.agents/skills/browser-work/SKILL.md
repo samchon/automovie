@@ -5,16 +5,16 @@ description: Runs package computation in the visitor's browser and measures it i
 
 # Browser work
 
-Some pages run package computation on the visitor's data, such as photo guides and body regeneration. The packages own the computation. The site owns where it runs, what crosses the worker boundary and how fast the exported page answers.
+Photo guides and body regeneration run on the visitor's data. The site owns worker lifetime, message transport and page latency. Use the [compiler SDK](../../../../.agents/skills/project/SKILL.md#compiler-ownership) for model evaluation, change detection and reuse.
 
 ## Keep the data local
 
 - Keep a visitor's files in the browser. Allow only the same-origin GET requests the page needs for its scripts and model data.
 - Return from a worker only the rows the page displays. Return a refusal as its fix text, not as a thrown error.
 
-## Prepare once per worker
+## Keep the worker alive
 
-- Prepare input-independent work once per worker, such as a body law at start or detector graphs on first use, and reuse it for every request.
+- Keep the SDK session in the worker. Let the compiler prepare body data and the recovery package load detector graphs. Never key or cache their results in the page or worker adapter.
 - Keep the worker for repeated reads. A repeat fetches no model data and replaces no worker.
 - Close the worker when the page clears its inputs.
 

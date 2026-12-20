@@ -1,15 +1,22 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
+import { AutoMovieCompiler } from "@automovie/compiler";
 
 import { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
 import { AutoMovieArchetypeEscalator } from "../../models/architecture/building/AutoMovieArchetypeEscalator";
 import { AutoMovieArchetypeMovingWalkway } from "../../models/architecture/building/AutoMovieArchetypeMovingWalkway";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
-import { readArchetypeDirection } from "./internal/readArchetypeDirection";
-import { spanArchetypeParts } from "./internal/spanArchetypeParts";
 
-type Model = Parameters<typeof spanArchetypeParts>[0];
+const transport = new AutoMovieCompiler();
+afterAll((): void => transport.close());
 
+const frame = {
+  plate: 0.05,
+  landing: 1,
+  railOffset: 0.1,
+  railDiameter: 0.08,
+  mass: 7500,
+};
 const near = (
   actual: number,
   expected: number,
@@ -21,27 +28,35 @@ const near = (
     `${label}: ${actual} is not ${expected}`,
   );
 
-const span = (
-  model: Model,
-  along: "x" | "y" | "z",
-  part: string,
-): readonly [number, number] =>
-  spanArchetypeParts(model, [part], readArchetypeDirection(model, along));
-
 describe("a lift car", (): void => {
+  const compiler = new AutoMovieCompiler();
+  afterAll((): void => compiler.close());
+  function elevator(seed: number) {
+    const car = requireArchetypeFixture(compiler.model.compile(
+      AutoMovieArchetypeElevator.create({ location: { file: "src/executable/cases/conveyanceModels.test.ts", line: 37, column: 7 },  mass: 750, wall: 0.05, leaf: 0.03 }, seed),
+    ));
+    const reader = requireArchetypeFixture(compiler.model.prepare(car, {
+      tables: ["extent"],
+      sites: [],
+    }));
+    return { reader, sites: car.model.affordances };
+  }
   // ADA Table 407.4.1 and 407.2.1.1, and KONE MonoSpace heights.
   test("draws ADA's door and call button with KONE's car and lower door heights", (): void => {
     const pairs = new Set<string>();
     for (let seed: number = 0; seed < 100; ++seed) {
-      const car = requireArchetypeFixture(
-        AutoMovieArchetypeElevator.create({}, seed),
-      );
-      const entrance = car.affordance("entrance");
+      const { reader, sites } = elevator(seed);
+      const entrance = sites.find(({ id }) => id === "entrance")!;
       const width: number = entrance.width!;
       assert.ok(width >= 1.049 && width <= 1.065, `${seed} width ${width}`);
-      const call: number = car.affordance("call").frame.translation.y;
+      const call: number = sites.find(({ id }) => id === "call")!.frame.translation.y;
       assert.ok(call >= 0.38 && call <= 1.22, `${seed} call ${call}`);
-      const roof: number = span(car, "y", "roof")[0];
+      const roof = requireArchetypeFixture(reader.read({
+        type: "extent",
+        parts: ["roof"],
+        state: {},
+        along: { x: 0, y: 1, z: 0 },
+      })).min;
       const door: number = entrance.height!;
       const cabin: number[] = [2.1, 2.2, 2.3, 2.4];
       const doors: number[] = [2.0, 2.1, 2.2, 2.3];
@@ -58,40 +73,47 @@ describe("a lift car", (): void => {
 
   test("slides each leaf by half the clear width from the middle", (): void => {
     for (const seed of [0, 8, 21]) {
-      const car = requireArchetypeFixture(
-        AutoMovieArchetypeElevator.create({}, seed),
-      );
-      const half: number = car.affordance("entrance").width! / 2;
-      const open = requireArchetypeFixture(
-        car.articulate({
-          leftDoor: car.affordance("leftDoor").travel!,
-          rightDoor: car.affordance("rightDoor").travel!,
-        }),
-      );
-      near(span(open, "x", "leftDoor-leaf")[0], half, `${seed} left`, 1e-3);
-      near(span(open, "x", "rightDoor-leaf")[1], -half, `${seed} right`, 1e-3);
+      const { reader, sites } = elevator(seed);
+      const half: number = sites.find(({ id }) => id === "entrance")!.width! / 2;
+      const state = {
+        leftDoor: [sites.find(({ id }) => id === "leftDoor")!.travel!],
+        rightDoor: [sites.find(({ id }) => id === "rightDoor")!.travel!],
+      };
+      const open = (part: string) => requireArchetypeFixture(reader.read({
+        type: "extent",
+        parts: [part],
+        state,
+        along: { x: 1, y: 0, z: 0 },
+      }));
+      near(open("leftDoor-leaf").min, half, `${seed} left`, 1e-3);
+      near(open("rightDoor-leaf").max, -half, `${seed} right`, 1e-3);
     }
   });
 });
 
 describe("a moving walkway", (): void => {
   test("lays its band between a landing before the entry comb and one after the exit", (): void => {
-    const walkway = requireArchetypeFixture(
-      AutoMovieArchetypeMovingWalkway.create(
-        { length: 40, width: 1.2, handrail: 1 },
-        3,
-      ),
-    );
-    const entry = walkway.affordance("entryLanding").frame.translation;
-    const exit = walkway.affordance("exitLanding").frame.translation;
+    const shared = { width: 1.2, length: 40, plate: frame.plate };
+    const walkway = requireArchetypeFixture(transport.model.compile(
+      AutoMovieArchetypeMovingWalkway.create({ location: { file: "src/executable/cases/conveyanceModels.test.ts", line: 98, column: 7 },  ...frame, ...shared, handrail: 1 }, 3),
+    )).model;
+    const belt = requireArchetypeFixture(transport.model.compile(
+      AutoMovieArchetypeMovingWalkway.belt({ location: { file: "src/executable/cases/conveyanceModels.test.ts", line: 101, column: 7 },  ...shared, mass: 1400 }),
+    )).model;
+    const entry = walkway.affordances.find(({ id }) => id === "entryLanding")!.frame.translation;
+    const exit = walkway.affordances.find(({ id }) => id === "exitLanding")!.frame.translation;
+    const band = walkway.affordances.find(({ id }) => id === "band")!;
+    assert.deepEqual(belt.affordances[0]!.frame, band.frame);
+    assert.equal(belt.affordances[0]!.depth, band.depth);
+    assert.equal(belt.properties!.mass, 1400);
     assert.ok(entry.z < 0, `entry ${entry.z}`);
     near(exit.z, 40 - entry.z, "exit mirrors entry");
     near(entry.y, 0, "entry height");
     near(exit.y, 0, "exit height");
-    const refused = AutoMovieArchetypeMovingWalkway.create({ length: 5 });
+    const refused = transport.model.compile(AutoMovieArchetypeMovingWalkway.create({ location: { file: "src/executable/cases/conveyanceModels.test.ts", line: 113, column: 45 },  ...frame, ...shared, handrail: 1, length: 5 }, 3));
     assert.ok(!refused.success, "admitted");
     assert.deepEqual(
-      refused.errors.map(({ path }) => path),
+      refused.errors.map(({ segments }) => segments.at(-1)),
       ["length"],
     );
   });
@@ -99,27 +121,36 @@ describe("a moving walkway", (): void => {
 
 describe("an escalator's moving tread", (): void => {
   test("is one 0.4 m step under its origin, a handrail grip 0.1 m outside each edge", (): void => {
-    const escalator = requireArchetypeFixture(
-      AutoMovieArchetypeEscalator.create({ width: 1, handrail: 0.9 }, 6),
-    );
-    const tread = AutoMovieArchetypeEscalator.tread(escalator);
+    const shared = { ...frame, width: 1, handrail: 0.9 };
+    const escalator = requireArchetypeFixture(transport.model.compile(
+      AutoMovieArchetypeEscalator.create({ location: { file: "src/executable/cases/conveyanceModels.test.ts", line: 126, column: 7 },  ...shared, rise: 4 }, 6),
+    )).model;
+    const publication = requireArchetypeFixture(transport.model.compile(
+      AutoMovieArchetypeEscalator.tread({ location: { file: "src/executable/cases/conveyanceModels.test.ts", line: 129, column: 7 },  ...shared, mass: 15 }),
+    ));
+    const tread = publication.model;
+    assert.equal(tread.dimensions.width, escalator.dimensions.width);
+    const body = requireArchetypeFixture(transport.model.product(publication, { type: "body" }));
+    const reader = requireArchetypeFixture(transport.model.prepare(publication, {
+      sites: [], tables: ["extent"],
+    }));
     assert.deepEqual(
       [
         tread.dimensions.width,
         tread.dimensions.depth,
         tread.dimensions.mass,
-        tread.body.mass,
+        body!.mass,
       ],
       [1, 0.4, 15, 15],
     );
 
-    const [low, high] = span(tread, "y", "tread");
+    const { min: low, max: high } = requireArchetypeFixture(reader.read({ type: "extent", parts: ["tread"], state: {}, along: { x: 0, y: 1, z: 0 } }));
     near(high, 0, "top");
     near(high - low, 0.05, "plate");
-    const [left, right] = span(tread, "x", "tread");
+    const { min: left, max: right } = requireArchetypeFixture(reader.read({ type: "extent", parts: ["tread"], state: {}, along: { x: 1, y: 0, z: 0 } }));
     near(right - left, 1, "across");
 
-    const top = tread.affordance("tread");
+    const top = tread.affordances.find(({ id }) => id === "tread")!;
     assert.equal(top.kind, "surface");
     near(top.frame.translation.y, 0, "surface height");
     near(top.width!, 1, "surface width");
@@ -129,7 +160,7 @@ describe("an escalator's moving tread", (): void => {
       ["leftRail", 0.6],
       ["rightRail", -0.6],
     ] as const) {
-      const rail = tread.affordance(id);
+      const rail = tread.affordances.find((site) => site.id === id)!;
       assert.equal(rail.kind, "handle");
       near(rail.frame.translation.x, x, `${id} beside`);
       near(rail.frame.translation.y, 0.9, `${id} height`);
@@ -145,14 +176,16 @@ describe("an escalator", (): void => {
   test("sizes its transitions by speed and rise", (): void => {
     for (const [speed, rise, level, upper, lower] of [
       [0.5, 4, 2, 1, 1],
+      [0.5, 6, 2, 1, 1],
+      [0.5, 6.001, 3, 1, 1],
       [0.5, 8, 3, 1, 1],
       [0.65, 4, 3, 1.5, 1],
       [0.65, 8, 3, 1.5, 1],
       [0.75, 4, 4, 2.6, 2],
     ] as const) {
-      const { dimensions } = requireArchetypeFixture(
-        AutoMovieArchetypeEscalator.create({ speed, rise }, 6),
-      );
+      const { dimensions } = requireArchetypeFixture(transport.model.compile(
+        AutoMovieArchetypeEscalator.create({ location: { file: "src/executable/cases/conveyanceModels.test.ts", line: 187, column: 9 },  ...frame, speed, rise }, 6),
+      )).model;
       assert.deepEqual(
         [dimensions.level, dimensions.upperRadius, dimensions.lowerRadius],
         [level, upper, lower],
@@ -162,11 +195,11 @@ describe("an escalator", (): void => {
   });
 
   test("lands below the comb at the floor and above at the rise", (): void => {
-    const escalator = requireArchetypeFixture(
-      AutoMovieArchetypeEscalator.create({ rise: 4.5 }, 6),
-    );
-    const lower = escalator.affordance("lowerLanding").frame.translation;
-    const upper = escalator.affordance("upperLanding").frame.translation;
+    const escalator = requireArchetypeFixture(transport.model.compile(
+      AutoMovieArchetypeEscalator.create({ location: { file: "src/executable/cases/conveyanceModels.test.ts", line: 199, column: 7 },  ...frame, rise: 4.5 }, 6),
+    )).model;
+    const lower = escalator.affordances.find(({ id }) => id === "lowerLanding")!.frame.translation;
+    const upper = escalator.affordances.find(({ id }) => id === "upperLanding")!.frame.translation;
     near(lower.x, 0, "lower x");
     near(lower.y, 0, "lower floor");
     assert.ok(lower.z < 0, `lower ${lower.z}`);
@@ -179,16 +212,17 @@ describe("an escalator", (): void => {
       { incline: 35, rise: 7 },
       { incline: 35, rise: 4, speed: 0.65 },
     ] as const) {
-      const refused = AutoMovieArchetypeEscalator.create(params);
+      const refused = transport.model.compile(
+        AutoMovieArchetypeEscalator.create({ location: { file: "src/executable/cases/conveyanceModels.test.ts", line: 216, column: 9 },  ...frame, ...params }, 6),
+      );
       assert.ok(!refused.success, JSON.stringify(params));
       assert.deepEqual(
-        refused.errors.map(({ path }) => path),
-        ["incline"],
+        refused.errors.map(({ segments }) => segments.at(-1) === "value" ? segments.at(-2) : segments.at(-1)),
+        [params.rise > 6 ? "rise" : "speed"],
       );
     }
-    assert.ok(
-      AutoMovieArchetypeEscalator.create({ incline: 35, rise: 6, speed: 0.5 })
-        .success,
-    );
+    assert.ok(transport.model.compile(
+      AutoMovieArchetypeEscalator.create({ location: { file: "src/executable/cases/conveyanceModels.test.ts", line: 225, column: 7 },  ...frame, incline: 35, rise: 6, speed: 0.5 }, 6),
+    ).success);
   });
 });

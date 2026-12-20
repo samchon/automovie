@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { AutoMovieHumanThumbAdduction } from "../../../generation/hand/finger/AutoMovieHumanThumbAdduction";
@@ -24,9 +24,9 @@ export function humanThumbAdductionLine(
   for (let k: number = steps; k > 0; k--) {
     const share: number = k / steps;
     const along: AutoMovieVector3Tuple = humanSegmentFrameUnit(
-      AutoMovieCoreSolidVector.add(
-        AutoMovieCoreSolidVector.scale(own, 1 - share),
-        AutoMovieCoreSolidVector.scale(index, share),
+      AutoMovieGeometrySolidVector.add(
+        AutoMovieGeometrySolidVector.scale(own, 1 - share),
+        AutoMovieGeometrySolidVector.scale(index, share),
       ),
     );
     if (clear(along)) return { share, along };

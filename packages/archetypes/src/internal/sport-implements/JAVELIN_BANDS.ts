@@ -8,7 +8,7 @@ import { JAVELIN_RULE_SOURCE } from "./JAVELIN_RULE_SOURCE";
 export const JAVELIN_BANDS: Readonly<
   Record<
     AutoMovieArchetypeJavelin.Kind,
-    Readonly<Record<AutoMovieArchetypeJavelin.Dimension, IAutoMovieModelBand>>
+    Readonly<Partial<Record<AutoMovieArchetypeJavelin.Dimension, IAutoMovieModelBand>>>
   >
 > = {
   men: {

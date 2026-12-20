@@ -1,4 +1,3 @@
-import { AutoMovieArchetypeBox } from "@automovie/archetypes";
 import { type IPlaygroundComposition, SceneBuild } from "@automovie/gallery";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
@@ -23,11 +22,10 @@ export function profileLoadFixtures(): Map<string, IPlaygroundComposition> {
   // forward. Use fixed millimetre marks so listing jobs never builds m1.
   const y: number = 1.073;
   const z: number = 0.288;
-  const bands = AutoMovieArchetypeBox.BANDS;
   const destination = to(0, 1.5);
   for (const [load, leftSite, rightSite] of [
     [object("load", "createBox", undefined, 0, z, 0, y, {
-      width: bands.width.minimum, height: bands.height.minimum, depth: bands.depth.minimum,
+      width: 0.43, height: 0.33, depth: 0.36, mass: 0.65,
     }), "left", "right"],
     [object("load", "createTray", "tray", 0, z, 0, y), "leftHandle", "rightHandle"],
   ] as const) {
@@ -37,13 +35,17 @@ export function profileLoadFixtures(): Map<string, IPlaygroundComposition> {
       act("pickUp", { prop: load.subject, handle: rightSite, hand: "right", lift: 0 }),
     ];
     const carry = {
-      ...hands, to: destination,
+      performer: "a",
+      ...hands,
+      seconds: 2.5,
+      hold: 0.4,
+      route: { target: { type: "world" as const, transform: { position: destination, rotation } } },
       arrival: { position: { x: 0, y, z: z + destination.z }, rotation },
     };
     if (load.producer === "createBox") {
       stage(load, entry, act("carryBox", carry));
       stage(load, entry, act("carry", { ...carry, type: "box" }));
-      stage(load, entry, act("turn", { ...hands, facing: { type: "yaw", yaw: 90 }, seconds: 5 }));
+      stage(load, entry, act("turn", { performer: "a", ...hands, facing: 90, seconds: 5, hold: 0.4 }));
     } else stage(load, entry, act("carryTray", carry));
   }
 
@@ -53,10 +55,10 @@ export function profileLoadFixtures(): Map<string, IPlaygroundComposition> {
   }
   const opening = act("stand", { hold: 0.3 });
   const cup = object("item", "createDrinkware", "cup", -0.25, 0.3, 0, shelf);
-  stage(cup, [opening, act("pickUp", { prop: "item", handle: "body", hand: "right" })],
+  stage(cup, [opening, act("pickUp", { prop: "item", handle: "body", hand: "right", lift: 0 })],
     act("dropObject", { prop: "item", side: "right", holdSeconds: 0.4, openSeconds: 0.45 }));
   const sponge = object("item", "createCleaning", "sponge", -0.25, 0.3, 0, shelf);
-  stage(sponge, [opening, act("pickUp", { prop: "item", handle: "grip", hand: "right" })],
+  stage(sponge, [opening, act("pickUp", { prop: "item", handle: "grip", hand: "right", lift: 0 })],
     act("washDish", {
       sponge: "item", side: "right",
       dish: { type: "world", transform: pose(-0.15, shelf - 0.055, 0.35) },
@@ -67,7 +69,12 @@ export function profileLoadFixtures(): Map<string, IPlaygroundComposition> {
   fixtures.set("holdHandles", {
     version: 3, seed: "holdHandles",
     performers: [person("a", "m1", 0, -0.91, 0, [
-      act("approachCart", { cart: "cart" }),
+      act("approachCart", {
+        cart: "cart",
+        station: { type: "world", transform: pose(0, 0, -0.55) },
+        steps: { lead: "left", length: 0.65, period: 0.55, swing: 0.4, lift: 0.08 },
+        reach: 0.45,
+      }),
       act("stand", { hold: 3 }, {
         over: [act("holdHandles", {
           on: "cart", left: "leftHandle", right: "rightHandle", transition: 0.75, duration: 3,

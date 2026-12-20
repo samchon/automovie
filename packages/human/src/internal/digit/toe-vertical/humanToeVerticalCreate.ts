@@ -1,8 +1,8 @@
 import {
-  AutoMovieCoreViewOutline,
-  AutoMovieCoreViewOutlineRead,
-  AutoMovieCoreViewParameter,
-} from "@automovie/core";
+  AutoMovieGeometryViewOutline,
+  AutoMovieGeometryViewOutlineRead,
+  AutoMovieGeometryViewParameter,
+} from "@automovie/geometry";
 import type {
   IAutoMovieHumanFootConnection,
   IAutoMovieHumanToeVertical,
@@ -206,7 +206,7 @@ function convert(
   parameter: NonNullable<IAutoMovieViewPart.IOutline["parameter"]>,
   station: number,
 ): NonNullable<IAutoMovieViewPart.IKnot["jet"]> {
-  const change: [number, number] | null = AutoMovieCoreViewParameter.jet(
+  const change: [number, number] | null = AutoMovieGeometryViewParameter.jet(
     parameter,
     station,
   );
@@ -237,7 +237,7 @@ function prepare(
     { type: "angle" }
   >;
   const sourceResult: IAutoMovieViewOutline.IResult =
-    AutoMovieCoreViewOutline.create(
+    AutoMovieGeometryViewOutline.create(
       outline,
       radial ? { bottom: parameter.bottom, top: parameter.top } : {},
     );
@@ -252,7 +252,7 @@ function read(
   source: IAutoMovieViewOutline.IOutline,
   station: number,
 ): IAutoMovieViewOutline.IReading {
-  const valueResult = AutoMovieCoreViewOutlineRead.at(source, station);
+  const valueResult = AutoMovieGeometryViewOutlineRead.at(source, station);
   if (!valueResult.success) throw new Error(humanResultReason(valueResult));
   return valueResult.value;
 }

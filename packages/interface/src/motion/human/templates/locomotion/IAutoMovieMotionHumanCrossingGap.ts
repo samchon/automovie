@@ -11,6 +11,10 @@ export interface IAutoMovieMotionHumanCrossingGap {
   /** The surface to land on. */
   to: IAutoMovieMotionHumanCrossing.ISurface;
 
-  /** Apex above take-off, metres; the jump's default when absent. */
-  apex?: IAutoMovieMotionHumanCrossing.ApexMetres;
+  /**
+   * Height above take-off in metres. Omission leaves the apex unconstrained.
+   *
+   * @exclusiveMinimum 0
+   */
+  apex?: number;
 }

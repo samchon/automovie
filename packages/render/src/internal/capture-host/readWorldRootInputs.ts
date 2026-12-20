@@ -1,4 +1,4 @@
-import { AutoMovieCoreCaptureRecord } from "@automovie/core";
+import { AutoMovieGeometryCaptureRecord } from "@automovie/geometry";
 import type { IAutoMovieRetainedWorldRootComparison } from "@automovie/interface";
 
 import { WORLD_ROOT_MAXIMUM_INPUT_FILES } from "./WORLD_ROOT_MAXIMUM_INPUT_FILES";
@@ -22,7 +22,7 @@ export function readWorldRootInputs(
     if (
       fields === undefined ||
       typeof fields.file !== "string" ||
-      !fields.file.split("/").every(AutoMovieCoreCaptureRecord.isFileName) ||
+      !fields.file.split("/").every(AutoMovieGeometryCaptureRecord.isFileName) ||
       !isWorldRootDigest(fields.beforeSha256) ||
       !isWorldRootDigest(fields.afterSha256) ||
       names.has(fields.file.toLowerCase())

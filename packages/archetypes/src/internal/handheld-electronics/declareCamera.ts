@@ -1,54 +1,35 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
-  IAutoMovieModelLaw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCamera } from "../../models/props/instrument/AutoMovieArchetypeCamera";
 import type { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
 
-/** How far the lens barrel stands before the body, metres. */
-const BARREL: number = 0.02;
 
 /**
  * A body with a round grip bar of its own thickness down the photographer's
  * right, at `-X`, and the lens barrel on its front, 70% of its height across.
  */
 export function declareCamera(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeDevice.Dimension,
-    object
-  >,
-  id: string | undefined,
+  header: Pick<IAutoMovieModelDeclaration<string, AutoMovieArchetypeDevice.Dimension>, "type" | "id" | "location" | "draw">,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeCamera.Affordance,
   AutoMovieArchetypeDevice.Dimension
 > {
-  const values = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeDevice.Dimension, number>
-  >;
-  const { height, thickness, mass } = values;
-  /** A sum of drawn figures, in metres. */
-  const sum = (
-    ...terms: IAutoMovieModelLaw.ITerm<AutoMovieArchetypeDevice.Dimension>[]
-  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
-  const grip: number = sum({ factor: 0.5, powers: { thickness: 1 } });
-  // The bar's axis, its radius out from the body's side.
-  const out: number = sum({ factor: -0.5, powers: { thickness: 1 } });
+  const thickness = { dimension: "thickness" } as const;
+  const height = { dimension: "height" } as const;
+  const mass = { dimension: "mass" } as const;
+  const grip = { operator: "*", left: 0.5, right: thickness } as const;
+  const out = { operator: "*", left: -0.5, right: thickness } as const;
   return {
-    id,
+    ...header,
     name: "compact camera",
-    dimensions,
     parts: [
       {
         id: "body",
         shape: {
           type: "box",
-          width: sum(
-            { factor: 1, powers: { width: 1 } },
-            { factor: -1, powers: { thickness: 1 } },
-          ),
+          width: { operator: "-", left: { dimension: "width" }, right: thickness },
           height,
           depth: thickness,
         },
@@ -76,9 +57,9 @@ export function declareCamera(
         id: "lens",
         shape: {
           type: "strut",
-          radius: sum({ factor: 0.35, powers: { height: 1 } }),
+          radius: { operator: "*", left: 0.35, right: { dimension: "height" } },
           from: { part: "body", align: { z: "max" } },
-          to: { part: "body", align: { z: "max" }, offset: { z: BARREL } },
+          to: { part: "body", align: { z: "max" }, offset: { z: { operator: "-", left: { dimension: "depth" }, right: thickness } } },
         },
         color: "#55595f",
       },
@@ -122,7 +103,7 @@ export function declareCamera(
         at: {
           part: "body",
           align: { x: "max" },
-          offset: { z: sum({ factor: 0.25, powers: { thickness: 1 } }) },
+          offset: { z: { operator: "*", left: 0.25, right: { dimension: "thickness" } } },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "precision",
@@ -149,8 +130,8 @@ export function declareCamera(
           align: { z: "min" },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: -1, y: 0, z: 0 } },
         },
-        width: sum({ factor: 0.6, powers: { width: 1 } }),
-        depth: sum({ factor: 0.8, powers: { height: 1 } }),
+        width: { operator: "*", left: 0.6, right: { dimension: "width" } },
+        depth: { operator: "*", left: 0.8, right: { dimension: "height" } },
       },
     ],
     physics: { mass, material: "composite", acoustic: "plastic" },

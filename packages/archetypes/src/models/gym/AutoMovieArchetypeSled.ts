@@ -1,11 +1,10 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { SLED_BANDS } from "../../internal/training-apparatus/SLED_BANDS";
-import { SLED_BASE } from "../../internal/training-apparatus/SLED_BASE";
-import { SLED_HAND } from "../../internal/training-apparatus/SLED_HAND";
 import { SLED_MODELS } from "../../internal/training-apparatus/SLED_MODELS";
-import { SLED_POLE } from "../../internal/training-apparatus/SLED_POLE";
 import { SLED_UNITS } from "../../internal/training-apparatus/SLED_UNITS";
 import { createSledArchetype } from "../../internal/training-apparatus/createSledArchetype";
 
@@ -23,31 +22,19 @@ export namespace AutoMovieArchetypeSled {
    * axis along `+X` of the frame; `deck` is the base's top, where plates are
    * loaded.
    *
-   * @param params The sled model and any dimension the author fixes.
-   * @param seed The seed that draws the model when it is not given and every
-   *   dimension left free inside its band; absent, the first model and the
-   *   middle of each band.
-   * @returns The admitted model or independent authored input findings.
-
+   * @param params Measurements and source for one apparatus.
+   * @param seed Selects any unspecified catalogue or regulation dimensions.
+   * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeSled.IParams | undefined = undefined,
+    params: AutoMovieArchetypeSled.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeSled.Affordance,
     AutoMovieArchetypeSled.Dimension
   > {
     return createSledArchetype(params, seed);
   }
-
-  /** The base's thickness, metres: an estimate. */
-  export const BASE: number = SLED_BASE;
-
-  /** The poles' diameter, metres: an estimate. */
-  export const POLE: number = SLED_POLE;
-
-  /** A hand's breadth on the pole below its top, metres: an estimate. */
-  export const HAND: number = SLED_HAND;
 
   /**
    * The affordance ids:
@@ -66,7 +53,7 @@ export namespace AutoMovieArchetypeSled {
    * - `length`, `width`: the base's.
    * - `mass`: kilograms, unloaded.
    */
-  export type Dimension = "height" | "spacing" | "length" | "width" | "mass";
+  export type Dimension = "height" | "spacing" | "length" | "width" | "base" | "pole" | "hand" | "poleMass" | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -76,14 +63,14 @@ export namespace AutoMovieArchetypeSled {
   /**
    * Rogue's push sleds, each picked whole:
    *
-   * - `Slice`: Rogue's Slice sled; the default.
+   * - `Slice`: Rogue's Slice sled.
    * - `Echo Dog`: Rogue's Echo Dog sled, 36.5 in long, 25 in wide and 37.5 in
    *   tall.
    */
   export type Model = "Slice" | "Echo Dog";
 
   /**
-   * Each sled's figures, metres and kilograms, the default first: Rogue's Slice
+   * Each sled's figures, metres and kilograms, by catalogue number: Rogue's Slice
    * Sled, "27.5 x 22.75 in", 37.25 in to the handles' tops, 65 lb
    * (https://support.roguefitness.com/hc/en-us/articles/47308098443156-Product-Guide-Rogue-Slice-Sled);
    * its Echo Dog Sled, 36.5 x 25 in, 37.5 in high with its uprights, 87 lb
@@ -93,8 +80,9 @@ export namespace AutoMovieArchetypeSled {
     Record<Model, Readonly<Partial<Record<Dimension, number>>>>
   > = SLED_MODELS;
 
-  /** The parameters: the sled, and the spacing fixed to a value inside its band. */
-  export interface IParams extends Partial<Record<"spacing", number>> {
+  /** Measured push poles and base for the selected sled. */
+  export interface IParams extends Record<"spacing" | "hand" | "base" | "pole" | "poleMass", number> {
+    location: IAutoMovieCompilerLocation;
     /** Rogue's sled; drawn from the seed when absent. */
     model?: Model;
 
@@ -103,6 +91,5 @@ export namespace AutoMovieArchetypeSled {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<"spacing", IAutoMovieModelBand>> =
-    SLED_BANDS;
+  export const BANDS = {} as const;
 }

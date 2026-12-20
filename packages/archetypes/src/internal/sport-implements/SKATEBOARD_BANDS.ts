@@ -10,7 +10,7 @@ import { SKATEBOARD_WHEEL_SOURCE } from "../wearable-geometry/SKATEBOARD_WHEEL_S
 
 /** The band of each free skateboard dimension. */
 export const SKATEBOARD_BANDS: Readonly<
-  Record<AutoMovieArchetypeSkateboard.Free, IAutoMovieModelBand>
+  Partial<Record<AutoMovieArchetypeSkateboard.Free, IAutoMovieModelBand>>
 > = {
   thickness: AutoMovieArchetypeBand.metres(
     (7 / 16) * AutoMovieArchetypeUnits.INCH,
@@ -26,12 +26,5 @@ export const SKATEBOARD_BANDS: Readonly<
     52 * AutoMovieArchetypeUnits.MILLIMETRE,
     52 * AutoMovieArchetypeUnits.MILLIMETRE,
     SKATEBOARD_WHEEL_SOURCE,
-  ),
-  mass: AutoMovieArchetypeBand.of(
-    "kg",
-    3,
-    4,
-    AutoMovieArchetypeBand.TYPICAL_MASS,
-    true,
   ),
 };

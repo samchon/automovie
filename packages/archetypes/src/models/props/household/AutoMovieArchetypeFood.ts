@@ -1,8 +1,11 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { FOOD_BANDS } from "../../../internal/handheld-accessories/FOOD_BANDS";
-import { FOOD_ESTIMATES } from "../../../internal/handheld-accessories/FOOD_ESTIMATES";
 import { FOOD_KNUCKLE } from "../../../internal/handheld-accessories/FOOD_KNUCKLE";
 import { FOOD_MODELS } from "../../../internal/handheld-accessories/FOOD_MODELS";
 import { FOOD_STALK } from "../../../internal/handheld-accessories/FOOD_STALK";
@@ -30,17 +33,14 @@ export namespace AutoMovieArchetypeFood {
    *   toward `+X`; `grip` closes round the knuckle and `bite` is the meat's
    *   `-X` end.
    *
-   * @param params The kind, the kind's model where it has read models, and any
-   *   dimension the author fixes.
-   * @param seed The seed that picks the model when none is given and draws
-   *   every dimension left free inside its band; absent, the first model and
-   *   the middle of each band.
-   * @returns The admitted model or findings about the authored inputs.
+   * @param params Source location, kind, apple model or authored dimensions.
+   * @param seed The seed that picks an apple's model when omitted.
+   * @returns The food model declaration.
    */
   export function create(
     params: AutoMovieArchetypeFood.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeFood.Affordance,
     AutoMovieArchetypeFood.Dimension
   > {
@@ -74,12 +74,6 @@ export namespace AutoMovieArchetypeFood {
   export const TEAR: number = FOOD_TEAR;
 
   /**
-   * A drumstick's length and its meat's diameter, metres: provisional estimates
-   * that its bands declare, no source read giving either.
-   */
-  export const ESTIMATES: Readonly<IEstimates> = FOOD_ESTIMATES;
-
-  /**
    * The affordance ids:
    *
    * - `grip`: where the hand holds it; a loaf from above at its middle, an apple
@@ -108,8 +102,7 @@ export namespace AutoMovieArchetypeFood {
   > = FOOD_UNITS;
 
   /**
-   * The parameters: the kind, and any free dimension fixed to a value inside
-   * its band.
+   * The parameters: source location, kind, and any authored dimensions.
    */
   export type IParams = {
     [K in Kind]: IKindParams<K>;
@@ -119,6 +112,9 @@ export namespace AutoMovieArchetypeFood {
   export interface IKindParams<K extends Kind> extends Partial<
     Record<Dimension, number>
   > {
+    /** Authoring source location. */
+    location: IAutoMovieCompilerLocation;
+
     /** Which food. */
     kind: K;
 
@@ -179,15 +175,6 @@ export namespace AutoMovieArchetypeFood {
     length: number;
 
     /** The bare knuckle's diameter, metres. */
-    diameter: number;
-  }
-
-  /** A drumstick's estimated size, the shape of `ESTIMATES`. */
-  export interface IEstimates {
-    /** The drumstick's length, metres. */
-    length: number;
-
-    /** The drumstick meat's diameter, metres. */
     diameter: number;
   }
 }

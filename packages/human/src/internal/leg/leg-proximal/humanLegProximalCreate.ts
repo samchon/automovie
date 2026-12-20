@@ -1,10 +1,10 @@
 import {
-  AutoMovieCoreIllinois,
-  AutoMovieCoreSolidVector,
-  AutoMovieCoreViewOutline,
-  AutoMovieCoreViewOutlineRead,
-  AutoMovieCoreViewParameter,
-} from "@automovie/core";
+  AutoMovieGeometryIllinois,
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometryViewOutline,
+  AutoMovieGeometryViewOutlineRead,
+  AutoMovieGeometryViewParameter,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanFootSource,
@@ -71,11 +71,11 @@ export function humanLegProximalCreate(
     );
   const reference: ReturnType<IAutoMovieViewPart["axis"]["at"]> =
     child.axis.at(thigh);
-  const advance: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
+  const advance: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(
     reference.v,
     reference.u,
   );
-  const direction: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
+  const direction: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
     reference.v,
     outward,
   );
@@ -84,22 +84,22 @@ export function humanLegProximalCreate(
   function point(phi: number): AutoMovieVector3Tuple {
     const local: ReturnType<IAutoMovieHumanFootSource.IStation["phase"]> =
       section.phase(phi);
-    return AutoMovieCoreSolidVector.add(
+    return AutoMovieGeometrySolidVector.add(
       frame.origin,
-      AutoMovieCoreSolidVector.add(
-        AutoMovieCoreSolidVector.scale(frame.u, local.p[0]),
-        AutoMovieCoreSolidVector.scale(frame.v, local.p[1]),
+      AutoMovieGeometrySolidVector.add(
+        AutoMovieGeometrySolidVector.scale(frame.u, local.p[0]),
+        AutoMovieGeometrySolidVector.scale(frame.v, local.p[1]),
       ),
     );
   }
   function residual(phi: number): number {
-    return AutoMovieCoreSolidVector.dot(
-      AutoMovieCoreSolidVector.sub(point(phi), reference.origin),
+    return AutoMovieGeometrySolidVector.dot(
+      AutoMovieGeometrySolidVector.sub(point(phi), reference.origin),
       reference.u,
     );
   }
   const start: number = direction[2] > 0 ? 0 : Math.PI;
-  const phase: number | null = AutoMovieCoreIllinois.root(
+  const phase: number | null = AutoMovieGeometryIllinois.root(
     residual,
     start,
     start + Math.PI,
@@ -117,7 +117,7 @@ export function humanLegProximalCreate(
   const contactPoint: AutoMovieVector3Tuple = point(phase);
   const station: number =
     thigh +
-      AutoMovieCoreSolidVector.dot(AutoMovieCoreSolidVector.sub(contactPoint, reference.origin), advance);
+      AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(contactPoint, reference.origin), advance);
   const childFrame: IAutoMovieHumanLegProximal.FrameJet | null =
     child.axis.jet?.(station) ?? null;
   const parentFrame: IAutoMovieHumanLegProximal.FrameJet | null =
@@ -128,25 +128,25 @@ export function humanLegProximalCreate(
     );
   const actual: ReturnType<IAutoMovieViewPart["axis"]["at"]> =
     child.axis.at(station);
-  const d: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
+  const d: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
     actual.v,
     outward,
   );
-  const radius: number = AutoMovieCoreSolidVector.dot(
-    AutoMovieCoreSolidVector.sub(contactPoint, actual.origin),
+  const radius: number = AutoMovieGeometrySolidVector.dot(
+    AutoMovieGeometrySolidVector.sub(contactPoint, actual.origin),
     d,
   );
   if (
     station <= child.stations[0]! || station >= thigh || radius <= 0 ||
     Math.hypot(
-      ...AutoMovieCoreSolidVector.sub(contactPoint, AutoMovieCoreSolidVector.add(actual.origin, AutoMovieCoreSolidVector.scale(d, radius))),
+      ...AutoMovieGeometrySolidVector.sub(contactPoint, AutoMovieGeometrySolidVector.add(actual.origin, AutoMovieGeometrySolidVector.scale(d, radius))),
     ) > 1e-9
   )
     throw new Error(
       "Actual hip contact is outside the unmeasured straight proximal leg interval",
     );
   const originalResult: IAutoMovieViewOutline.IResult =
-    AutoMovieCoreViewOutline.create(
+    AutoMovieGeometryViewOutline.create(
       outward === 1 ? child.side.positive : child.side.negative,
       { bottom: child.stations[0]!, top: child.stations.at(-1)! },
     );
@@ -162,7 +162,7 @@ export function humanLegProximalCreate(
     throw new Error(
       "Proximal authoring cannot discard an existing named input before the thigh",
     );
-  const change: [number, number] | null = AutoMovieCoreViewParameter.jet(
+  const change: [number, number] | null = AutoMovieGeometryViewParameter.jet(
     original.parameter,
     station,
   );
@@ -177,7 +177,7 @@ export function humanLegProximalCreate(
   // contact. The next Hermite span joins it C2 to the measured thigh.
   const slope: number =
     radius /
-    (AutoMovieCoreViewParameter.at(original.parameter, station) -
+    (AutoMovieGeometryViewParameter.at(original.parameter, station) -
       original.spline.xs[0]!);
   const contact: IAutoMovieHumanLegProximal.IContact = {
     parent,
@@ -206,7 +206,7 @@ export function humanLegProximalCreate(
   for (const knot of original.knots.filter(
     (value: IAutoMovieViewPart.IKnot): boolean => value.station >= thigh,
   )) {
-    const readingResult = AutoMovieCoreViewOutlineRead.at(
+    const readingResult = AutoMovieGeometryViewOutlineRead.at(
       original,
       knot.station,
     );

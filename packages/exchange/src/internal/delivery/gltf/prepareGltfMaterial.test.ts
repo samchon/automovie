@@ -1,5 +1,6 @@
+import { AutoMovieGeometryPicture } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
-import { AutoMovieCorePicture } from "@automovie/core";
+
 import type {
   IAutoMovieExportError,
   IAutoMovieImage,
@@ -77,7 +78,7 @@ function tiled(): IAutoMovieModel {
   const model: IAutoMovieModel = createExportModel();
   model.images = [{
     id: "tile", mimeType: "image/png",
-    data: AutoMovieCorePicture.encodeAutoMoviePng({
+    data: AutoMovieGeometryPicture.encodeAutoMoviePng({
       width: 1, height: 1, channels: 4, pixels: Uint8Array.of(225, 0, 40, 255),
     }),
   }];

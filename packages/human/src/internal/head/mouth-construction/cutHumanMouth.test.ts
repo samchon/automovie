@@ -1,12 +1,12 @@
 import {
-  AutoMovieCoreConstruction,
-  AutoMovieCoreMeshCrossingQuery as Crossing,
-  AutoMovieCoreSkinning,
-  AutoMovieCoreSolidVector as Vector,
-  AutoMovieCoreViewAxis,
-  AutoMovieCoreViewLoft,
-  AutoMovieCoreViewSection,
-} from "@automovie/core";
+  AutoMovieGeometryConstruction,
+  AutoMovieGeometryMeshCrossingQuery as Crossing,
+  AutoMovieGeometrySkinning,
+  AutoMovieGeometrySolidVector as Vector,
+  AutoMovieGeometryViewAxis,
+  AutoMovieGeometryViewLoft,
+  AutoMovieGeometryViewSection,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieBone,
@@ -111,7 +111,7 @@ function face(): IAutoMovieViewPart {
   ];
   return {
     name: "face",
-    axis: AutoMovieCoreViewAxis.straight([0, FLOOR, 0], [1, 0, 0], [0, 0, 1]),
+    axis: AutoMovieGeometryViewAxis.straight([0, FLOOR, 0], [1, 0, 0], [0, 0, 1]),
     stations,
     front: {
       positive: outline("front", PROFILE.map(([y, x]): [number, number] => [y - FLOOR, x])),
@@ -127,8 +127,8 @@ function face(): IAutoMovieViewPart {
     fullness: {
       kind: "shoulder",
       shoulder: outline("shoulder", [
-        [0, AutoMovieCoreViewSection.ELLIPSE],
-        [top, AutoMovieCoreViewSection.ELLIPSE],
+        [0, AutoMovieGeometryViewSection.ELLIPSE],
+        [top, AutoMovieGeometryViewSection.ELLIPSE],
       ]),
     },
     order: 16,
@@ -176,7 +176,6 @@ const PARAMS: IHumanMouthConstructionParams = {
   partChordMm: 0.2,
 };
 
-
 interface ICut {
   mouth: IAutoMovieHumanMouthConstruction.IOutput;
   real: IAutoMovieConstructionRealization.IRealization;
@@ -199,7 +198,7 @@ function cut(): ICut {
     sources,
     PARAMS,
   );
-  const real: IAutoMovieConstructionRealization.IRealization = AutoMovieCoreConstruction.realize(
+  const real: IAutoMovieConstructionRealization.IRealization = AutoMovieGeometryConstruction.realize(
     { name: "head", root: node },
     { chord: 0.0005, sources },
   );
@@ -446,7 +445,7 @@ describe("cutHumanMouth", (): void => {
     const below: Crossings = prepareCrossings(made, skin, [1, -0.3, 0.03]);
     const above: Crossings = prepareCrossings(made, skin, [1, 0.3, 0.03]);
     for (const part of parts) {
-      const surface: IAutoMovieSolidSurface = AutoMovieCoreViewLoft.create(part).surface!;
+      const surface: IAutoMovieSolidSurface = AutoMovieGeometryViewLoft.create(part).surface!;
       const first: number = part.stations[0]!;
       const last: number = part.stations.at(-1)!;
       for (let i: number = 1; i < 8; ++i)
@@ -1019,7 +1018,7 @@ describe("cutHumanMouth", (): void => {
       });
       assert.ok(update.success);
       const driven: Float64Array = new Float64Array(mesh.positions.length);
-      AutoMovieCoreSkinning.prepareSkinMeshInto(
+      AutoMovieGeometrySkinning.prepareSkinMeshInto(
         mesh, skin.restBones, skin.skeleton.helpers,
       )(probe.resolvedBones(), driven, [], helpers);
       const error: number = 1000 * Math.abs(driven[tip]! - probe.partPositions("mouth.tongue")[tip]!);

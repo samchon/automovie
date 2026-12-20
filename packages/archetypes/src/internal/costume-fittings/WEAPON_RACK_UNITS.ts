@@ -9,5 +9,7 @@ export const WEAPON_RACK_UNITS: Readonly<
   width: "m",
   depth: "m",
   height: "m",
+  base: "m",
+  post: "m",
   mass: "kg",
 };

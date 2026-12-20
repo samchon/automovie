@@ -9,7 +9,10 @@ export function initializeViewerTransport(
   if (
     available.start < 0 ||
     available.start >= available.end ||
-    options.fps <= 0
+    !Number.isSafeInteger(options.frameRate.numerator) ||
+    options.frameRate.numerator <= 0 ||
+    !Number.isSafeInteger(options.frameRate.denominator) ||
+    options.frameRate.denominator <= 0
   )
     throw new Error("Invalid transport range or frame rate");
   return {

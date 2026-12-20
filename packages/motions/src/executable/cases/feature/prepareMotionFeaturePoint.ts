@@ -1,78 +1,55 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreKinematics } from "@automovie/core";
 import type {
-  IAutoMovieHumanoidSurfaces,
-  IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanPerformer,
+  IAutoMovieCompilerMotion,
+  IAutoMoviePerformanceReader,
 } from "@automovie/interface";
 
-import { upward } from "../../../internal/human-performance-reading/display/bind-display-site/upward";
-import { formatHumanRefusal } from "../../../internal/human-refusal-diagnostics/formatHumanRefusal";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
-import type { MotionFeaturePlace } from "./MotionFeaturePlace";
+import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
-/**
- * Prepare a reader of one point of the displayed film.
- *
- * @param film The played film.
- * @param place The point.
- * @returns Its reader from film seconds.
- */
+/** Name the retained observation without reconstructing any frames. */
 export function prepareMotionFeaturePoint(
-  film: IAutoMovieMotionHumanPerformance.IView,
   place: IMotionFeaturePoint,
-): (t: number) => MotionFeaturePlace {
-  if (place.type === "world") {
-    const fixed: MotionFeaturePlace = {
-      point: place.point,
-      ...(place.normal === undefined ? {} : { normal: place.normal }),
-    };
-    return (): MotionFeaturePlace => fixed;
+  first: string,
+): IAutoMovieCompilerMotion.ComparisonFrame {
+  switch (place.type) {
+    case "world":
+      return { ...place, type: "point" };
+    case "site":
+      return { type: "site", performer: place.prop, path: [place.site] };
+    case "root":
+      return { type: "root", entity: place.subject ?? first };
+    case "joint":
+      return { type: "joint", performer: place.subject ?? first, path: [place.bone] };
+    case "socket":
+    case "region":
+      return {
+        type: "site", performer: place.subject ?? first,
+        path: [place.type === "socket" ? place.socket : place.region],
+      };
   }
-  if (place.type === "site") {
-    if (film.site === undefined)
-      return (): MotionFeaturePlace => "the film poses no prop sites";
-    const site: ReturnType<NonNullable<typeof film.site>> = film.site(
-      place.prop,
-      place.site,
-    );
-    return (t: number): MotionFeaturePlace => {
-      const frame: ReturnType<typeof site> = site(t);
-      return frame.success
-        ? { point: frame.value.position, normal: upward(frame.value.rotation) }
-        : `${place.prop} shows no site "${place.site}": ${formatHumanRefusal(frame.errors[0]!)}`;
-    };
+}
+
+/** Keypoints already include joints. The prop reader owns its own sites. */
+export namespace prepareMotionFeaturePoint {
+  export function sites(
+    promises: readonly IMotionFeaturePromise[],
+    first: string,
+  ): IAutoMoviePerformanceReader.IFrameRequest[] {
+    const frames: IAutoMoviePerformanceReader.IFrameRequest[] = [];
+    function add(place: IMotionFeaturePoint): void {
+      if (place.type !== "region" && place.type !== "socket") return;
+      const frame = prepareMotionFeaturePoint(place, first);
+      if (frame.type === "site" && !frames.some((row) =>
+        row.performer === frame.performer && row.path[0] === frame.path[0]))
+        frames.push(frame);
+    }
+    for (const promise of promises) {
+      if (promise.type === "meet" || promise.type === "apart") {
+        add(promise.a);
+        add(promise.b);
+      } else if (promise.type === "travel") add(promise.point);
+      else if (promise.type === "aim") add(promise.at);
+    }
+    return frames;
   }
-  const person: IAutoMovieMotionHumanPerformer | undefined =
-    place.subject === undefined
-      ? film.performers[0]
-      : film.performers.find(({ subject }) => subject === place.subject);
-  if (person === undefined)
-    return (): MotionFeaturePlace => `nobody is named "${place.subject}"`;
-  if (place.type === "root") {
-    const posture: ReturnType<typeof film.posture> = film.posture(
-      person.subject,
-    );
-    return (t: number): MotionFeaturePlace => ({ point: posture(t).root });
-  }
-  const bones: ReturnType<typeof film.bones> = film.bones(person.subject);
-  if (place.type === "joint") {
-    const joint: number = AutoMovieCoreBoneIndex[place.bone];
-    return (t: number): MotionFeaturePlace => {
-      const bone: ReturnType<typeof bones>[number] = bones(t)[joint];
-      return bone === undefined
-        ? `the body has no bone "${place.bone}"`
-        : { point: bone.worldPosition };
-    };
-  }
-  const surface: IAutoMovieHumanoidSurfaces.IFrame =
-    place.type === "region"
-      ? person.body.surfaces.regions[place.region]
-      : person.body.surfaces.sockets[place.socket];
-  const read: ReturnType<
-    typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
-  > = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
-    surface,
-  );
-  const carrier: number = AutoMovieCoreBoneIndex[surface.bone];
-  return (t: number): MotionFeaturePlace => read(bones(t)[carrier]!);
 }

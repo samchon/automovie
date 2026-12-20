@@ -1,46 +1,78 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidRegion,
-  IAutoMovieMotionHumanTemplate,
+  IAutoMovieMotionHumanRest,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanFace } from "../../../templates/everyday/tasks/AutoMovieMotionHumanFace";
 import { AutoMovieMotionHumanRest } from "../../../templates/everyday/tasks/AutoMovieMotionHumanRest";
+import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
+
+interface IFaceStage {
+  rubEyes?: Omit<Parameters<typeof AutoMovieMotionHumanFace.rubEyes>[0], "subject" | "hand" | "prop" | "point">;
+  applyCream?: Omit<Parameters<typeof AutoMovieMotionHumanFace.applyCream>[0], "subject" | "hand" | "prop" | "point">;
+  blowNose?: Omit<Parameters<typeof AutoMovieMotionHumanFace.blowNose>[0], "subject" | "head" | "hand" | "prop" | "point">;
+  applyLipstick?: Omit<Parameters<typeof AutoMovieMotionHumanFace.applyLipstick>[0], "subject" | "hand" | "prop" | "point">;
+  lightCigarette?: Omit<Parameters<typeof AutoMovieMotionHumanFace.lightCigarette>[0], "hand" | "prop" | "point">;
+  checkWatch?: Omit<Parameters<typeof AutoMovieMotionHumanFace.checkWatch>[0], "hand" | "prop" | "point">;
+  checkPhone?: Omit<Parameters<typeof AutoMovieMotionHumanFace.checkPhone>[0], "hand" | "prop" | "point">;
+  selfie?: Omit<Parameters<typeof AutoMovieMotionHumanFace.selfie>[0], "hand" | "prop" | "point">;
+  fanSelf?: Omit<Parameters<typeof AutoMovieMotionHumanFace.fanSelf>[0], "prop" | "point">;
+}
 
 /**
  * A hand brought to the face reaches the place its habit names, a lighter stops
  * short of the lips, a watch or a phone is raised, and resting hands stay where
  * they were put.
  */
-export function faceRestFeatures(): readonly IMotionFeatureCase[] {
+export function faceRestFeatures(stage: IFaceStage = {}): readonly IMotionFeatureCase[] {
   return [
-    habit("face-rub-eyes", AutoMovieMotionHumanFace.rubEyes, "atEyes", [
-      meets("indexTipRight", "noseBridge", "atEyes"),
-    ]),
-    habit("face-apply-cream", AutoMovieMotionHumanFace.applyCream, "atFace", [
-      meets("palmRight", "cheekRight", "atFace"),
-      meets("palmLeft", "cheekLeft", "atFace"),
-    ]),
+    habit(
+      "face-rub-eyes",
+      () => AutoMovieMotionHumanFace.rubEyes({
+        ...need(stage.rubEyes, "rubEyes needs authored phase times and movement inputs."), subject: "a", hand: "right",
+      }),
+      "atEyes",
+      [
+        meets("indexTipRight", "noseBridge", "atEyes"),
+      ],
+    ),
+    habit(
+      "face-apply-cream",
+      () => AutoMovieMotionHumanFace.applyCream({
+        ...need(stage.applyCream, "applyCream needs authored phase times and movement inputs."), subject: "a",
+      }),
+      "atFace",
+      [
+        meets("palmRight", "cheekRight", "atFace"),
+        meets("palmLeft", "cheekLeft", "atFace"),
+      ],
+    ),
     habit(
       "face-blow-nose",
-      AutoMovieMotionHumanFace.blowNose,
+      () => AutoMovieMotionHumanFace.blowNose({
+        ...need(stage.blowNose, "blowNose needs authored phase times and movement inputs."), subject: "a", hand: "right", head: 20,
+      }),
       "atNose",
       [meets("palmRight", "nose", "atNose")],
-      // The head bow is the author's to give.
-      { head: 20 },
     ),
     habit(
       "face-apply-lipstick",
-      AutoMovieMotionHumanFace.applyLipstick,
+      () => AutoMovieMotionHumanFace.applyLipstick({
+        ...need(stage.applyLipstick, "applyLipstick needs authored phase times and movement inputs."), subject: "a", hand: "right",
+      }),
       "atMouth",
       [meets("indexTipRight", "mouth", "atMouth")],
     ),
     habit(
       "face-light-cigarette",
-      AutoMovieMotionHumanFace.lightCigarette,
+      () => AutoMovieMotionHumanFace.lightCigarette({
+        ...need(stage.lightCigarette, "lightCigarette needs authored phase times and movement inputs."), hand: "right",
+      }),
       "atFlame",
       [
         {
@@ -48,20 +80,48 @@ export function faceRestFeatures(): readonly IMotionFeatureCase[] {
           a: { type: "region", region: "palmRight" },
           b: { type: "region", region: "mouth" },
           during: { type: "at", instants: ["atFlame"] },
-          minimum: AutoMovieCoreFilmTolerance.SITE,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
       ],
     ),
-    habit("face-check-watch", AutoMovieMotionHumanFace.checkWatch, "atWatch", [
-      raised("leftHand", "atWatch"),
-    ]),
-    habit("face-check-phone", AutoMovieMotionHumanFace.checkPhone, "atSheet", [
-      raised("rightHand", "atSheet"),
-    ]),
-    habit("face-selfie", AutoMovieMotionHumanFace.selfie, "atCamera", [
-      raised("rightHand", "atCamera"),
-    ]),
-    habit("face-fan-self", AutoMovieMotionHumanFace.fanSelf, undefined, []),
+    habit(
+      "face-check-watch",
+      () => AutoMovieMotionHumanFace.checkWatch({
+        ...need(stage.checkWatch, "checkWatch needs authored phase times and movement inputs."),
+      }),
+      "atWatch",
+      [
+        raised("leftHand", "atWatch"),
+      ],
+    ),
+    habit(
+      "face-check-phone",
+      () => AutoMovieMotionHumanFace.checkPhone({
+        ...need(stage.checkPhone, "checkPhone needs authored phase times and movement inputs."), hand: "right",
+      }),
+      "atSheet",
+      [
+        raised("rightHand", "atSheet"),
+      ],
+    ),
+    habit(
+      "face-selfie",
+      () => AutoMovieMotionHumanFace.selfie({
+        ...need(stage.selfie, "selfie needs authored phase times and movement inputs."), hand: "right",
+      }),
+      "atCamera",
+      [
+        raised("rightHand", "atCamera"),
+      ],
+    ),
+    habit(
+      "face-fan-self",
+      () => AutoMovieMotionHumanFace.fanSelf({
+        ...need(stage.fanSelf, "fanSelf needs authored phase times and movement inputs."),
+      }),
+      undefined,
+      [],
+    ),
     ...(["side", "pocket", "hip", "chinRest"] as const).map(
       (place): IMotionFeatureCase =>
         rest(`rest-${place}`, { left: place, right: place }),
@@ -74,23 +134,23 @@ export function faceRestFeatures(): readonly IMotionFeatureCase[] {
 }
 
 /** One face habit from quiet standing, its arm coming back to where it was. */
-function habit<P extends object>(
+function habit(
   name: string,
-  template: IAutoMovieMotionHumanTemplate<P>,
+  play: () => Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">,
   arrival: string | undefined,
   promises: IMotionFeaturePromise[],
-  params: Partial<P> = {},
 ): IMotionFeatureCase {
-  const composition: IMotionFeatureCase["composition"] =
-    AutoMovieMotionHumanChain.subject("a").play({
-      name: "habit",
-      template,
-      params: params as P,
-    }).node;
   return {
     name,
+    location: { file: "packages/motions/src/executable/cases/feature/faceRestFeatures.ts", line: 143, column: 5 },
     performers: [PERFORMER],
-    composition,
+    get composition() {
+      return AutoMovieMotionHumanChain.subject("a").play({
+        id: "habit",
+        location: { file: "packages/motions/src/executable/cases/feature/faceRestFeatures.ts", line: 148, column: 9 },
+        ...play(),
+      });
+    },
     promises: [
       ...(arrival === undefined
         ? []
@@ -112,7 +172,7 @@ function habit<P extends object>(
           from: { type: "film", bound: "start" },
           to: { type: "film", bound: "end" },
           measure: "distance",
-          maximum: AutoMovieCoreFilmTolerance.SITE,
+          maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         }),
       ),
     ],
@@ -122,16 +182,17 @@ function habit<P extends object>(
 /** Hands brought to their places stay there to the end. */
 function rest(
   name: string,
-  params: Parameters<typeof AutoMovieMotionHumanRest.rest>[0]["params"],
+  params: IAutoMovieMotionHumanRest.IParams,
 ): IMotionFeatureCase {
   return {
     name,
+    location: { file: "packages/motions/src/executable/cases/feature/faceRestFeatures.ts", line: 187, column: 5 },
     performers: [PERFORMER],
     composition: AutoMovieMotionHumanChain.subject("a").play({
-      name: "rest",
-      template: AutoMovieMotionHumanRest.rest,
-      params: { ...params, hold: 1 },
-    }).node,
+      id: "rest",
+      location: { file: "packages/motions/src/executable/cases/feature/faceRestFeatures.ts", line: 191, column: 7 },
+      ...AutoMovieMotionHumanRest.rest({ ...params, hold: 1 }),
+    }),
     promises: [
       ...(["leftHand", "rightHand"] as const).map(
         (bone): IMotionFeaturePromise => ({
@@ -140,7 +201,7 @@ function rest(
           from: "placed",
           to: { type: "film", bound: "end" },
           measure: "distance",
-          maximum: AutoMovieCoreFilmTolerance.SITE,
+          maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         }),
       ),
       { type: "end", base: "standing" },
@@ -173,7 +234,7 @@ function raised(
     from: { type: "film", bound: "start" },
     to: instant,
     measure: "height",
-    minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+    minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
   };
 }
 

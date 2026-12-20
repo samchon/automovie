@@ -11,7 +11,7 @@ export namespace IAutoMovieProductionFrameBoundaryToGridTick {
    * `nearest` sends an exact half tick upward, and `floor` and `ceiling` are
    * the caller's explicit choices. A frame that is not a non-negative safe
    * integer, a clock rate that is not a positive safe integer, an invalid frame
-   * rate, and a tick beyond `Number.MAX_SAFE_INTEGER` each throw an `Error`.
+   * rate, and a tick beyond `Number.MAX_SAFE_INTEGER` each refuse conversion.
    */
   export interface IProps {
     /**
@@ -25,8 +25,7 @@ export namespace IAutoMovieProductionFrameBoundaryToGridTick {
      */
     frame: number;
     /**
-     * Exact positive rational frames per second. canonicalProductionFrameRate
-     * validates safe integer numerator/denominator and reduces the ratio.
+     * Exact positive rational frames per second. The compiler admits the ratio.
      */
     frameRate: IAutoMovieProductionFrameRate;
     /**

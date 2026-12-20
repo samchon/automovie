@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreMath,
-  AutoMovieCoreVector3 as V,
-} from "@automovie/core";
+import { AutoMovieGeometryMath, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieVector2,
@@ -360,7 +357,7 @@ export function measureHumanHm08Body(body: IHumanHm08Body): IHumanHm08Measure {
         sign * (positions[3 * vertex]! - flat[3 * vertex]!) > 0),
       (vertex) => sign * positions[3 * vertex]!));
     const amplitude: number = rise(apex.y, -apex.z);
-    const half: number = Math.sqrt(1 - AutoMovieCoreMath.pow(0.5, 1 / 3));
+    const half: number = Math.sqrt(1 - AutoMovieGeometryMath.pow(0.5, 1 / 3));
     const edge = (up: number, out: number): number => {
       let run: number = 0;
       while (rise(apex.y + up * run, -apex.z + out * run) > amplitude / 2) run += SWEEP;

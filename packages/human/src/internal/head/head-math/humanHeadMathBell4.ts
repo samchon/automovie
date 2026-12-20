@@ -1,6 +1,5 @@
-import { AutoMovieCoreMath } from "@automovie/core";
-
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 /** A flat-topped bell of unit height. */
 export function humanHeadMathBell4(x: number): number {
-  return Math.exp(-(AutoMovieCoreMath.pow(x, 4)));
+  return Math.exp(-(AutoMovieGeometryMath.pow(x, 4)));
 }

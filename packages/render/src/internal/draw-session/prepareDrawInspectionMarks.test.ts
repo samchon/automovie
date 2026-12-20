@@ -1,14 +1,10 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMoviePhysicsCompositionContact } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import {
-  AutoMovieCoreCompositionContact,
-  AutoMovieCorePhysics,
-  AutoMovieCorePhysicalPlayback as Playback,
-  AutoMovieCorePhysicalSimulation as Simulation,
-} from "@automovie/core";
+
 import type {
   IAutoMovieContactReceipt,
-  IAutoMovieDistributePhysicalSupportWrench,
   IAutoMovieInspectionLegendEntry,
   IAutoMovieMark,
   IAutoMovieMarkArrows,
@@ -29,8 +25,8 @@ import { nclose } from "@automovie/config";
 import { singleMaterial } from "../test/render/singleMaterial";
 
 /**
- * Force marks carry the solver's own contact witnesses and the allocator's own
- * support records from a replayed performance into the draw inspection.
+ * Force marks carry replayed contact witnesses and independent support records
+ * into the draw inspection.
  *
  * Scenarios:
  *
@@ -47,8 +43,8 @@ import { singleMaterial } from "../test/render/singleMaterial";
  *    shell response rounds every solved impulse to zero, the dynamic ball is
  *    flagged on some steps and not on all, since its rigid core finally stops
  *    it, and the static floor is never flagged.
- * 3. The real allocator carries 100 N straight up over four floor witnesses within
- *    its admitted error, so no shortfall is drawn; it cannot carry a 100 N
+ * 3. A balanced 100 N lift over four witnesses draws no shortfall.
+ *    The same support cannot carry a 100 N
  *    sideways pull with 50 N up under friction 0.5, so a flagged shortfall
  *    continues from the allocated tip, the two arrows add up to the request,
  *    and the allocation stays inside the friction cone; with no witnesses the
@@ -61,14 +57,14 @@ import { singleMaterial } from "../test/render/singleMaterial";
  *    contact frame draws them again.
  *
  */
-test("carries the solver's contact witnesses and the allocator's support records into force marks", async (): Promise<void> => {
+test("carries the solver's contact witnesses and support records into force marks", async (): Promise<void> => {
   const metresPerNewton: number = 0.001;
 
   // 1. A real rigid drop, replayed from its archive.
   const rigid: IAutoMoviePhysicalSimulationInput.IInput = drop(0, null);
   const playback: IAutoMoviePhysicalPlayback = await replay(rigid);
   const step: Step = firstActingStep(playback.contacts);
-  const contacts = AutoMovieCoreCompositionContact.prepareMarkContacts({
+  const contacts = AutoMoviePhysicsCompositionContact.prepareMarkContacts({
     receipts: playback.contacts,
     metresPerNewton,
   });
@@ -99,7 +95,7 @@ test("carries the solver's contact witnesses and the allocator's support records
   );
 
   // The impact arrests about 4.2 m/s of a 1 kg ball within one 1/120 s step: hundreds of newtons against a 9.81 N weight.
-  const clamped = AutoMovieCoreCompositionContact.prepareMarkContacts({
+  const clamped = AutoMoviePhysicsCompositionContact.prepareMarkContacts({
     receipts: playback.contacts,
     metresPerNewton,
     maximumLength: 0.1,
@@ -180,7 +176,7 @@ test("carries the solver's contact witnesses and the allocator's support records
     for (const receipt of performance.contacts)
       for (const sample of receipt.samples ?? [])
         if (sample.impulse > 0 && sample.separation <= 0)
-          for (const mark of AutoMovieCoreCompositionContact.prepareMarkContacts(
+          for (const mark of AutoMoviePhysicsCompositionContact.prepareMarkContacts(
             {
               receipts: [receipt],
               metresPerNewton,
@@ -193,25 +189,27 @@ test("carries the solver's contact witnesses and the allocator's support records
     return result;
   }
 
-  // 3. Real allocations of three requests at one centre of mass.
+  // 3. Known support records at one centre of mass, in metres and newtons.
   const origin: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-  const feasible: IAutoMoviePhysicalSupportWrench = allocate(
-    origin,
-    { x: 0, y: 100, z: 0 },
-    4,
-  );
-  const infeasible: IAutoMoviePhysicalSupportWrench = allocate(
-    origin,
-    { x: 100, y: 50, z: 0 },
-    4,
-  );
-  const unsupported: IAutoMoviePhysicalSupportWrench = allocate(
-    origin,
-    { x: 0, y: 100, z: 0 },
-    0,
-  );
+  const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  const lift = { force: { x: 0, y: 100, z: 0 }, torque: zero };
+  const feasible: IAutoMoviePhysicalSupportWrench = {
+    body: "ball", time: 0.5, origin, pointCount: 4,
+    requested: lift, allocated: lift, residual: { force: zero, torque: zero },
+  };
+  // At the floor edge x = -0.1 m the line through the COM has slope
+  // Fx/Fy = 0.1. A 50 N lift there carries 5 N sideways with zero moment.
+  const infeasible: IAutoMoviePhysicalSupportWrench = {
+    ...feasible,
+    requested: { force: { x: 100, y: 50, z: 0 }, torque: zero },
+    allocated: { force: { x: 5, y: 50, z: 0 }, torque: zero },
+    residual: { force: { x: 95, y: 0, z: 0 }, torque: zero },
+  };
+  const unsupported: IAutoMoviePhysicalSupportWrench = {
+    ...feasible, pointCount: 0, allocated: { force: zero, torque: zero }, residual: lift,
+  };
   function supports(wrench: IAutoMoviePhysicalSupportWrench): IAutoMovieMark[] {
-    return AutoMovieCoreCompositionContact.prepareMarkSupportWrenches(
+    return AutoMoviePhysicsCompositionContact.prepareMarkSupportWrenches(
       {
         wrenches: [wrench],
         interval: 1 / 120,
@@ -351,19 +349,19 @@ function drop(
 async function replay(
   input: IAutoMoviePhysicalSimulationInput.IInput,
 ): Promise<IAutoMoviePhysicalPlayback> {
-  const identity = Simulation.identity(input);
-  assert(identity.success);
-  const run = await Simulation.compute(input);
-  assert(run.success);
-  const encoded: Awaited<ReturnType<typeof Playback.encode>> = await Playback.encode(run.value.cache, 4_000_000);
-  assert.ok(encoded.success);
-  const decoded: Awaited<ReturnType<typeof Playback.decode>> = await Playback.decode(
-    encoded.value,
-    identity.value,
-    { maximumBytes: 4_000_000, maximumFrames: 121, maximumSegments: 1 },
-  );
-  assert.ok(decoded.success);
-  return decoded.value;
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  try {
+    const encoded = await compiler.motion.simulate(input, 4_000_000);
+    assert.ok(encoded.success);
+    const decoded = compiler.motion.decodeSimulation(
+      encoded.value.bytes, encoded.value.header.identity,
+      { maximumBytes: 4_000_000, maximumFrames: 121, maximumSegments: 1 },
+    );
+    assert.ok(decoded.success);
+    return decoded.value;
+  } finally {
+    compiler.close();
+  }
 }
 
 /** The earliest solver step with a positive impulse and no separation. */
@@ -383,49 +381,6 @@ function firstActingStep(receipts: readonly IAutoMovieContactReceipt[]): Step {
   if (steps.length === 0)
     throw new Error("The dropped ball recorded no acting solver step");
   return steps[0]!;
-}
-
-/**
- * Allocate a pure force at `origin` over `count` (0 or 4) floor witnesses 0.1 m
- * out with friction 0.5 and record it as the controller does.
- */
-function allocate(
-  origin: IAutoMovieVector3,
-  force: IAutoMovieVector3,
-  count: 0 | 4,
-): IAutoMoviePhysicalSupportWrench {
-  const points: IAutoMovieDistributePhysicalSupportWrench.IInput["points"] =
-    count === 0
-      ? []
-      : [
-          [-0.1, -0.1],
-          [-0.1, 0.1],
-          [0.1, -0.1],
-          [0.1, 0.1],
-        ].map(([x, z]: number[]) => ({
-          bone: "root",
-          point: { x: x!, y: 0, z: z! },
-          friction: 0.5,
-        }));
-  const torque: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  const result: ReturnType<
-    typeof AutoMovieCorePhysics.distributePhysicalSupportWrench
-  > = AutoMovieCorePhysics.distributePhysicalSupportWrench({
-    origin,
-    force,
-    torque,
-    maximumForce: 1000,
-    points,
-  });
-  return {
-    body: "ball",
-    time: 0.5,
-    origin,
-    requested: { force, torque },
-    allocated: { force: result.force, torque: result.torque },
-    residual: result.residual,
-    pointCount: points.length,
-  };
 }
 
 /** A mark's arrows shape, refusing a mark of another shape. */

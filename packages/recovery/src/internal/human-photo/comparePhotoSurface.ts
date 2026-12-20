@@ -1,4 +1,4 @@
-import { AutoMovieCoreMeshExtract } from "@automovie/core";
+import { AutoMovieGeometryMeshExtract } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionRealization,
   IAutoMovieMeshSectionCut,
@@ -13,7 +13,7 @@ import { refuseRecoveryHumanPhoto } from "./refuseRecoveryHumanPhoto";
 
 export function comparePhotoSurface(
   views: readonly IPhotoMarks[],
-  mesh: AutoMovieCoreMeshExtract.IUpright | Pick<IAutoMovieConstructionRealization.IMesh, "positions" | "indices"> &
+  mesh: AutoMovieGeometryMeshExtract.IUpright | Pick<IAutoMovieConstructionRealization.IMesh, "positions" | "indices"> &
     Partial<Pick<IAutoMovieConstructionRealization.IMesh, "coordinates" | "owners">>,
   observedStature?: number,
 ): IAutoMovieResult<IPhotoComparison[], IAutoMovieRecoveryError.IAdmission, null> {
@@ -59,11 +59,11 @@ export function comparePhotoSurface(
   if (!(stature > 0 &&
     Number.isFinite(stature)))
     return invalid("positions", stature);
-  return compare(AutoMovieCoreMeshExtract.prepareUpright(mesh, (owner) =>
+  return compare(AutoMovieGeometryMeshExtract.prepareUpright(mesh, (owner) =>
     owner === "trunk" || /^(?:blend\.)?(?:breast|gluteal)\.(?:left|right)(?:\.trunk)?$/u.test(owner)));
 
   function compare(
-    body: AutoMovieCoreMeshExtract.IUpright,
+    body: AutoMovieGeometryMeshExtract.IUpright,
   ): ReturnType<typeof comparePhotoMarks> {
     const stature = body.crown - body.floor;
     if (!(stature > 0 &&

@@ -1,4 +1,4 @@
-import { AutoMovieCoreLoftRelief } from "@automovie/core";
+import { AutoMovieGeometryLoftRelief } from "@automovie/geometry";
 import type {
   IAutoMovieHumanTrunkTape,
   IAutoMovieLoftRelief,
@@ -26,10 +26,10 @@ export function humanTrunkLegsMoved(
     let [x, z]: [number, number] = row.point;
     for (const relief of reliefs) {
       const height: number =
-        AutoMovieCoreLoftRelief.height(relief, row.station, row.phase)[0];
+        AutoMovieGeometryLoftRelief.height(relief, row.station, row.phase)[0];
       if (height === 0) continue;
-      const along: ReturnType<typeof AutoMovieCoreLoftRelief.along> =
-        AutoMovieCoreLoftRelief.along(relief, row.station, row.phase);
+      const along: ReturnType<typeof AutoMovieGeometryLoftRelief.along> =
+        AutoMovieGeometryLoftRelief.along(relief, row.station, row.phase);
       if (!along.success)
         return humanResultFailure(
           `${relief.name}: ${humanResultReason(along)}`,

@@ -1,6 +1,5 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeStandingLamp } from "../../models/props/household/AutoMovieArchetypeStandingLamp";
 import { LIGHT_BASE } from "./LIGHT_BASE";
 import { LIGHT_SHADE_MASS } from "./LIGHT_SHADE_MASS";
@@ -11,27 +10,28 @@ import { drawLight } from "./drawLight";
 export function createStandingLampArchetype(
   params: AutoMovieArchetypeStandingLamp.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStandingLamp.Affordance,
   AutoMovieArchetypeStandingLamp.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawLight(params.kind, params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const { overall, stem, base, height, shade, mass } = dimensions.value
-    .values as Readonly<
-    Record<AutoMovieArchetypeStandingLamp.Dimension, number>
-  >;
-  const plate: number = LIGHT_BASE * base;
-  const foot: number = 0.5 * base;
-  const post: number = LIGHT_STEM * base;
-  const hem: number = overall - height;
-  const shaded: number = 0.5 * shade;
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  const overall = { dimension: "overall" } as const;
+  const stem = { dimension: "stem" } as const;
+  const base = { dimension: "base" } as const;
+  const height = { dimension: "height" } as const;
+  const shade = { dimension: "shade" } as const;
+  const mass = { dimension: "mass" } as const;
+  const plate = { operator: "*", left: LIGHT_BASE, right: base } as const;
+  const foot = { operator: "*", left: 0.5, right: base } as const;
+  const post = { operator: "*", left: LIGHT_STEM, right: base } as const;
+  const hem = { operator: "-", left: overall, right: height } as const;
+  const shaded = { operator: "*", left: 0.5, right: shade } as const;
+  const shadeMass: number | undefined = LIGHT_SHADE_MASS[params.kind];
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "light",
     name: params.kind === "tableLamp" ? "table lamp" : "floor lamp",
-    dimensions: dimensions.value,
+    draw: drawLight(params.kind, params, seed),
     parts: [
       {
         id: "base",
@@ -62,7 +62,7 @@ export function createStandingLampArchetype(
           to: { part: null, offset: { y: overall } },
         },
         color: "#efece4",
-        mass: LIGHT_SHADE_MASS[params.kind],
+        ...(shadeMass !== undefined ? { mass: shadeMass } : {}),
       },
     ],
     sites: [
@@ -86,5 +86,5 @@ export function createStandingLampArchetype(
       },
     ],
     physics: { mass, material: "composite", acoustic: "metal" },
-  });
+  };
 }

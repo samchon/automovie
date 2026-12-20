@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { BALL_BUILD_KINDS } from "../../../internal/ball-equipment/BALL_BUILD_KINDS";
 import { createSphericalBallArchetype } from "../../../internal/ball-equipment/createSphericalBallArchetype";
 import type { AutoMovieArchetypeBall } from "./AutoMovieArchetypeBall";
@@ -16,9 +16,7 @@ export namespace AutoMovieArchetypeSphericalBall {
    *
    * - `grip`: the ball's centre, one radius above the ground, where a hand or two
    *   hands close round the ball's diameter. Its `+Y` points up and its `+X`
-   *   along the model's `+X`. A ball wider than
-   *   `AutoMovieArchetypeBall.TWO_HANDS` (0.2 m) is taken in two hands, a
-   *   smaller one in one hand's power grip; any turn is the same grasp.
+   *   along the model's `+X`. Any turn gives the same grasp.
    * - `top`: the ball's highest point, an unrotated frame with `+Y` up, where
    *   something set on the ball rests.
    */
@@ -45,6 +43,9 @@ export namespace AutoMovieArchetypeSphericalBall {
     AutoMovieArchetypeBall.IParams,
     "id" | "diameter" | "mass"
   > {
+    location: IAutoMovieCompilerLocation;
+    /** How the performer holds the ball at its centre. */
+    grip: "power" | "two-hand";
     /** The sport profile. Omission selects football. */
     kind?: Kind;
 
@@ -73,17 +74,15 @@ export namespace AutoMovieArchetypeSphericalBall {
    *
    * @param params The sport profile, identifier and dimensions fixed within
    *   their bands. Omission selects football.
-   * @param seed The seed for free dimensions. The band midpoints apply without
-   *   a seed.
-   * @returns The ball and its local contacts, or independent findings for its
-   *   profile, dimensions and authored contact coefficients.
+   * @param seed Supply a seed for any unfixed choices or measurements.
+   * @returns The model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeSphericalBall.IParams | undefined = undefined,
+    params: AutoMovieArchetypeSphericalBall.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeSphericalBall.Affordance,
-    AutoMovieArchetypeSphericalBall.Dimension
+    AutoMovieArchetypeSphericalBall.Dimension | "length"
   > {
     return createSphericalBallArchetype(params, seed);
   }

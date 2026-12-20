@@ -1,10 +1,11 @@
-import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { PlaygroundPerformance } from "../../playground/package/PlaygroundPerformance";
 import { SceneTake } from "../../scenes/SceneTake";
 import { SCENES_LABOUR } from "../../scenes/data/SCENES_LABOUR";
+import { readPerformance } from "./readPerformance";
 
 /** Read the kitchen's original acquisition and first stir before frame packing. */
 function kitchen(index: number = 0) {
@@ -15,41 +16,41 @@ function kitchen(index: number = 0) {
   const built = PlaygroundPerformance.prepare({
     ...cast,
     performers: [{ ...kat, actions: kat.actions.slice(0, 2) }],
-  });
+  }, undefined, undefined, true);
   assert.ok(built.success, built.success ? undefined : JSON.stringify(built.errors));
-  const { performance, figures, models } = built.value;
-  const arm = figures[0]!.display();
-  const pose = performance.pose("kat");
-  const tip = performance.site("spoon", "face");
-  const grip = performance.site("spoon", "grip");
-  const spoon = performance.prop("spoon");
+  const { performance, models } = built.value;
+  const pose = readPerformance.pose(performance, "kat");
+  const tip = readPerformance.site(performance, "spoon", "face");
+  const grip = readPerformance.site(performance, "spoon", "grip");
+  const spoon = readPerformance.prop(performance, "spoon");
   const handle = models.get("spoon")!.affordances!.find(({ id }) => id === "grip")!;
   const radius = handle.aperture! / 2;
   const length = handle.frame.translation.y + handle.length! / 2;
-  const [pickup, stir] = performance.segments("kat");
+  const [pickup, stir] = readPerformance.actions(performance, "kat", false);
   assert.ok(pickup && stir);
-  assert.equal(stir.entryTime, pickup.end);
-  const event = (name: string) =>
-    stir.offset + stir.motion.events.find((e) => e.name === name)!.time;
-  const floor = performance.site("pan", "inside")(stir.entryTime).value!.position;
-  const rim = performance.site("pan", "rim")(stir.entryTime).value!.position;
+  assert.equal(stir.entry, pickup.interval.end);
+  const event = (name: string) => readPerformance.eventTime(stir, name);
+  const floor = readPerformance.prop(performance, "pan", "inside")(stir.entry).position;
+  const rim = readPerformance.prop(performance, "pan", "rim")(stir.entry).position;
   const width = models.get("pan")!.affordances!.find(({ id }) => id === "inside")!.width!;
   function read(t: number) {
-    const hand = arm.posed(pose(t)).find(({ bone }) => bone === "rightHand")!;
+    const polygon = readPerformance.subject(performance, "kat", t).polygon;
+    assert.ok(polygon, `polygon placements at ${t} s`);
+    const hand = polygon.find(({ bone }) => bone === "rightHand")!;
     // Undo the display's X/Z reflection and invert the hand rotation.
     const { position: p, rotation: q } = hand;
     const socket = grip(t);
     const face = tip(t);
     assert.ok(socket.success && face.success);
-    const local = AutoMovieCoreQuaternion.rotateVector(
+    const local = AutoMovieGeometryQuaternion.rotateVector(
       { x: q.z, y: q.y, z: q.x, w: q.w },
-      AutoMovieCoreVector3.subtract(socket.value.position, { x: p.z, y: p.y, z: p.x }),
+      AutoMovieGeometryVector3.subtract(socket.value.position, { x: p.z, y: p.y, z: p.x }),
     );
     // The handle runs from the spoon origin along local +Y. Every part of
     // its cylinder touching the rim plane has an axis point within one
     // handle radius of the plane. Clip the finite axis to this slab.
     const frame = spoon(t);
-    const axis = AutoMovieCoreQuaternion.rotateVector(frame.rotation, { x: 0, y: 1, z: 0 });
+    const axis = AutoMovieGeometryQuaternion.rotateVector(frame.rotation, { x: 0, y: 1, z: 0 });
     const height = rim.y - frame.position.y;
     let gap = Infinity;
     if (Math.min(0, length * axis.y) <= height + radius &&
@@ -59,7 +60,7 @@ function kitchen(index: number = 0) {
         const d = axis.y === 0
           ? (end < height ? 0 : length)
           : Math.max(0, Math.min(length, end / axis.y));
-        const at = AutoMovieCoreVector3.addScaled(frame.position, axis, d);
+        const at = AutoMovieGeometryVector3.addScaled(frame.position, axis, d);
         gap = Math.min(gap, width / 2 - radius - Math.hypot(at.x - floor.x, at.z - floor.z));
       }
     }
@@ -68,7 +69,7 @@ function kitchen(index: number = 0) {
   return {
     read, floor, rim, width,
     deviation: (t: number) => pose(t).joints.find(({ bone }) => bone === "rightHand")!.abduction ?? 0,
-    from: stir.entryTime, to: stir.end, ready: event("ready"), recover: event("recover"),
+    from: stir.entry, to: stir.interval.end, ready: event("ready"), recover: event("recover"),
   };
 }
 
@@ -107,7 +108,7 @@ test("the cook carries the acquired spoon through the opening and around the pan
     assert.deepEqual(cold.read(t), path[i]);
     assert.ok(gap > 0, `spoon shaft at the rim at ${t} s, margin ${gap} m`);
     if (Number.isFinite(gap)) crossed = true;
-    assert.ok(AutoMovieCoreVector3.distance(socket, local) <= tolerance);
+    assert.ok(AutoMovieGeometryVector3.distance(socket, local) <= tolerance);
     const x = point.x - floor.x;
     const z = point.z - floor.z;
     const radius = Math.hypot(x, z);

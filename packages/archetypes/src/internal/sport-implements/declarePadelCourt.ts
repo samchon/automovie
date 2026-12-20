@@ -1,7 +1,7 @@
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
@@ -17,8 +17,8 @@ import { PADEL_COURT_WIDTH } from "./PADEL_COURT_WIDTH";
  * side a high panel and then a lower one.
  */
 export function declarePadelCourt(
-  dimensions: IAutoMovieModelDimensions<never>,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<never>,
+  params: AutoMovieArchetypePadelCourt.IParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypePadelCourt.Affordance, never> {
   const sheet: number = 0.012;
   const glass: string = "#cfe3ea";
@@ -36,9 +36,11 @@ export function declarePadelCourt(
     { name: "farRight", x: side, z: end, inner: "min", back: "max", front: "min" },
   ] as const;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "padelCourt",
     name: "padel court",
-    dimensions,
+    draw,
     parts: [
       {
         id: "net",
@@ -51,7 +53,7 @@ export function declarePadelCourt(
         },
       },
       ...backs.map(
-        ({ name }): IAutoMovieModelElement => ({
+        ({ name }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, never> => ({
           id: name,
           color: glass,
           shape: {
@@ -62,7 +64,7 @@ export function declarePadelCourt(
           },
         }),
       ),
-      ...sides.flatMap(({ name }): IAutoMovieModelElement[] => [
+      ...sides.flatMap(({ name }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, never>[] => [
         {
           id: `${name}High`,
           color: glass,
@@ -88,13 +90,13 @@ export function declarePadelCourt(
     connections: [
       { parent: { part: null }, child: { part: "net", align: { y: "min" } } },
       ...backs.map(
-        ({ name, z, face }): IAutoMovieModelConnection => ({
+        ({ name, z, face }): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, never> => ({
           parent: { part: null, offset: { z } },
           child: { part: name, align: { y: "min", z: face } },
         }),
       ),
       ...sides.flatMap(
-        ({ name, x, z, inner, back, front }): IAutoMovieModelConnection[] => [
+        ({ name, x, z, inner, back, front }): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, never>[] => [
           {
             parent: { part: null, offset: { x, z } },
             child: {
@@ -121,7 +123,6 @@ export function declarePadelCourt(
       { id: "end", kind: "socket", at: { part: null, offset: { z: -end } } },
       { id: "far", kind: "socket", at: { part: null, offset: { z: end } } },
     ],
-    // A built court's nominal assembly mass; it never moves.
-    physics: { mass: 8000, material: "glass" },
+    physics: { mass: params.mass, material: "glass" },
   };
 }

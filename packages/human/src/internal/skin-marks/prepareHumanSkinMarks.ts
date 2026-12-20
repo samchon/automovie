@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath, AutoMovieCoreRandom } from "@automovie/core";
+import { AutoMovieGeometryMath, AutoMovieGeometryRandom } from "@automovie/geometry";
 import type {
   IAutoMovieHumanAcne,
   IAutoMovieHumanFreckles,
@@ -258,7 +258,7 @@ export function prepareHumanSkinMarks(
       const count: number = drawPoisson(mean, lo, hi, stream);
       for (let k: number = 0; k < count; ++k) {
         const block: [number, number, number, number] =
-          AutoMovieCoreRandom.philox4x32([lo, hi, k, PLACE_DRAW], stream);
+          AutoMovieGeometryRandom.philox4x32([lo, hi, k, PLACE_DRAW], stream);
         place(
           wa,
           wb,
@@ -298,13 +298,13 @@ export function prepareHumanSkinMarks(
     if (total > 0) {
       const whole: number = Math.floor(moles.count);
       const extra: number =
-        uniform(AutoMovieCoreRandom.philox4x32([0, 0, 0, COUNT_DRAW], stream)[0]) <
+        uniform(AutoMovieGeometryRandom.philox4x32([0, 0, 0, COUNT_DRAW], stream)[0]) <
         moles.count - whole
           ? 1
           : 0;
       for (let j: number = 0; j < whole + extra; ++j) {
         const block: [number, number, number, number] =
-          AutoMovieCoreRandom.philox4x32([0, 0, j, PLACE_DRAW], stream);
+          AutoMovieGeometryRandom.philox4x32([0, 0, j, PLACE_DRAW], stream);
         const target: number = uniform(block[0]) * total;
         let low: number = 0;
         let high: number = order.length - 1;
@@ -324,7 +324,7 @@ export function prepareHumanSkinMarks(
           beta,
         );
         const size: number = uniform(
-          AutoMovieCoreRandom.philox4x32([0, 0, j, SIZE_DRAW], stream)[0],
+          AutoMovieGeometryRandom.philox4x32([0, 0, j, SIZE_DRAW], stream)[0],
         );
         append(moleColumns, i, j, radiusOf(moles.diameterMm, size));
       }
@@ -362,7 +362,7 @@ export function prepareHumanSkinMarks(
   const reach: Float64Array = radii.map(
     (radius: number): number => (radius + widest) / MM_PER_M,
   );
-  const physical: readonly number[] = AutoMovieCoreMath.resolveMeshPhysicalVertices({
+  const physical: readonly number[] = AutoMovieGeometryMath.resolveMeshPhysicalVertices({
     positions,
     ...(input.physicalVertices === undefined
       ? {}
@@ -617,7 +617,7 @@ function drawPoisson(
   let total: number = 0;
   for (let chunk: number = 0; chunk < parts; ++chunk) {
     const u: number = uniform(
-      AutoMovieCoreRandom.philox4x32([lo, hi, chunk, COUNT_DRAW], stream)[0],
+      AutoMovieGeometryRandom.philox4x32([lo, hi, chunk, COUNT_DRAW], stream)[0],
     );
     let k: number = 0;
     let p: number = zero;
@@ -672,7 +672,7 @@ function place(
 
 /** Radius log-uniform between a sixth and a half of `largest`, millimetres. */
 function radiusOf(largest: number, u: number): number {
-  return 0.5 * largest * AutoMovieCoreMath.pow(3, u - 1);
+  return 0.5 * largest * AutoMovieGeometryMath.pow(3, u - 1);
 }
 
 /** A 32-bit word as a uniform number strictly inside `(0, 1)`. */

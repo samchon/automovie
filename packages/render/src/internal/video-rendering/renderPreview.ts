@@ -1,3 +1,4 @@
+import { withFrameGrid } from "../encoded-timing/withFrameGrid";
 import type {
   IAutoMovieDrawnPicture,
   IAutoMovieDrawnVideoResult,
@@ -45,8 +46,10 @@ export async function renderPreview(
       "Adjust the frame rate or playback speed.",
     );
 
-  const last: number = Math.ceil((to - from) * fps) - 1;
-  const count: number = from + last / fps < to ? last + 1 : last;
+  const count: number = withFrameGrid(fps, (grid) => {
+    const end: number = grid.frame(to - from, "ceiling");
+    return end > 0 && from + grid.seconds(end - 1) >= to ? end - 1 : end;
+  });
   if (count < 1 || count > MAXIMUM_FRAMES)
     return refuseVideoEncoding(
       "clock", "$input", { from, to, fps, frameCount: count },
@@ -57,7 +60,7 @@ export async function renderPreview(
   const playback: number = fps * slowMotion;
   const planned = planVideoRawPipeEncoding({
     spec: { ...props.spec, frameFormat: { fps: playback, width, height } },
-    durationSeconds: count / playback,
+    durationSeconds: withFrameGrid(playback, (grid) => grid.seconds(count)),
     frameDir: "",
     outputPath: props.outputPath,
     audio: null,
@@ -67,10 +70,10 @@ export async function renderPreview(
   const reading = readInspectionView(props.view);
   if (!reading.success) return reading;
   const view: IAutoMovieInspectionView = reading.value;
-  const times: number[] = Array.from(
+  const times: number[] = withFrameGrid(fps, (grid) => Array.from(
     { length: plan.frameCount },
-    (_: unknown, index: number): number => from + index / fps,
-  );
+    (_: unknown, index: number): number => from + grid.seconds(index),
+  ));
   const steadyFit: boolean = view.type === "named" && !view.follow;
   const clock: string = steadyFit ? `${from}/${fps}/${count}` : "";
   let encoder: IAutoMovieRenderDrawnVideoProps.IStreamEncoderSession | undefined;

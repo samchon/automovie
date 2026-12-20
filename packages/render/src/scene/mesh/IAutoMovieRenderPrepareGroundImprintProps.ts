@@ -1,13 +1,13 @@
-import type { AutoMovieCoreGroundImprint } from "@automovie/core";
+import type { AutoMovieGeometryGroundImprint } from "@automovie/geometry";
 import type * as THREE from "three";
 
 /** What `AutoMovieRenderGroundImprint.prepare` draws a pressed ground from. */
 export interface IAutoMovieRenderPrepareGroundImprintProps {
   /**
-   * The prepared imprint, as `AutoMovieCoreGroundImprint.prepare`,
+   * The prepared imprint, as `AutoMovieGeometryGroundImprint.prepare`,
    * `AutoMovieMotionLegged.imprint` or the vehicle imprint returns it.
    */
-  imprint: AutoMovieCoreGroundImprint.IPrepared;
+  imprint: AutoMovieGeometryGroundImprint.IPrepared;
 
   /**
    * The spacing of the imprint material's sample grid, metres: the same

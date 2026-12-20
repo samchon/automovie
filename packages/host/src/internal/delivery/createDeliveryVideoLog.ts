@@ -1,9 +1,14 @@
-import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
+import type {
+  IAutoMovieDeliveryContentAudit,
+  IAutoMovieFilmFrameClock,
+  IAutoMovieProductionFrameRate,
+} from "@automovie/interface";
 
 import type { IDeliveryDecode } from "./IDeliveryDecode";
 import type { IDeliveryVideoFrame } from "./IDeliveryVideoFrame";
 import type { IDeliveryVideoLog } from "./IDeliveryVideoLog";
 import type { IDeliveryVideoMarker } from "./IDeliveryVideoMarker";
+import { isDeliveryRatio } from "./isDeliveryRatio";
 import { readDeliveryVideoMarkers } from "./readDeliveryVideoMarkers";
 
 /**
@@ -119,14 +124,13 @@ export function createDeliveryVideoLog(): IDeliveryVideoLog {
     if (inputListed && videoIndex === undefined)
       return { video: { success: false, type: "missing" }, ...inventory };
 
-    const { AutoMovieCoreFrameClock } = await import("@automovie/core");
     const first: IDeliveryVideoFrame | undefined = frames[0];
     const last: IDeliveryVideoFrame | undefined = frames.at(-1);
     if (
       malformed ||
       videoIndex === undefined ||
       !Number.isSafeInteger(videoIndex) ||
-      !AutoMovieCoreFrameClock.isRatio(timeBase) ||
+      !isDeliveryRatio(timeBase) ||
       first === undefined ||
       last === undefined
     )
@@ -139,19 +143,25 @@ export function createDeliveryVideoLog(): IDeliveryVideoLog {
         ...inventory,
       };
 
-    const step: number | null = AutoMovieCoreFrameClock.ticksPerFrame(
-      timeBase,
-      expected.frameRate,
-    );
-    const continuous: boolean =
-      frames.length === expected.frameCount &&
-      step !== null &&
-      frames.every(
-        (frame: IDeliveryVideoFrame, index: number): boolean =>
-          frame.index === index &&
-          frame.pts === AutoMovieCoreFrameClock.boundary(index, step) &&
-          frame.duration === step,
-      );
+    const { AutoMovieCompiler } = await import("@automovie/compiler");
+    const compiler: InstanceType<typeof AutoMovieCompiler> = new AutoMovieCompiler();
+    let continuous: boolean;
+    try {
+      const clock: IAutoMovieFilmFrameClock = compiler.film.clock;
+      const rate: IAutoMovieProductionFrameRate | null = clock.rate(expected.frameRate).value;
+      const step: number | null = rate && clock.ticksPerFrame(timeBase, rate).value;
+      continuous =
+        frames.length === expected.frameCount &&
+        step !== null &&
+        frames.every(
+          (frame: IDeliveryVideoFrame, index: number): boolean =>
+            frame.index === index &&
+            frame.pts === clock.boundary(index, step).value &&
+            frame.duration === step,
+        );
+    } finally {
+      compiler.close();
+    }
     const observations:
       | IAutoMovieDeliveryContentAudit.IObservation[]
       | undefined = continuous

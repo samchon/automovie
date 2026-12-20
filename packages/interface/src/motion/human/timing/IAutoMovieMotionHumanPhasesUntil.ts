@@ -1,3 +1,4 @@
+import type { IAutoMovieMotionPerformance } from "../../IAutoMovieMotionPerformance";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 
 /**
@@ -9,7 +10,7 @@ export interface IAutoMovieMotionHumanPhasesUntil {
   type: "until";
 
   /** The anchor of the other action. */
-  against: string;
+  against: IAutoMovieMotionPerformance.IActionKey;
 
   /** The event waited for; that action's decisive event when absent. */
   event?: string;

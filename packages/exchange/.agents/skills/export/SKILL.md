@@ -5,7 +5,9 @@ description: Converts pinned generations into portable deliveries with measured 
 
 # Delivery export
 
-Adopt an existing reader, validator or writer where it keeps the delivery contract. Before adopting one, read its source for what it drops, rounds or only warns about. Keep in Exchange the work that locates losses, measures encoded error, rebases clocks and bounds memory.
+Adopt an existing reader, validator or writer where it keeps the delivery contract. Before adopting one, read its source for what it drops, rounds or only warns about.
+
+Use the [compiler SDK](../../../../../.agents/skills/project/SKILL.md#compiler-ownership) for admission, conversion plans, time rebasing, error measurement and budget decisions. Exchange pins buffers, encodes bytes, decodes observations and reports located outcomes. Check the meaning, units and supported range of each requested conversion before preserving it. Never recreate a missing solver or loss policy in an adapter.
 
 | Task | Read |
 | --- | --- |

@@ -3,13 +3,8 @@ export interface IAutoMovieMotionCutArgument {
   /** Resolve a projected instant on demand. */
   readonly type: "cut";
 
-  /**
-   * Earlier clock in the calling definition.
-   *
-   * @minimum 0
-   * @multipleOf 1
-   */
-  readonly slot: number;
+  /** Id of an earlier clock in the calling definition. */
+  readonly slot: string;
 
   /**
    * Ordinal in that clock's ordered cuts.

@@ -1,6 +1,7 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreQuaternion } from "@automovie/core";
+
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 import { humanCanonicalBodyReflectRotation } from "./humanCanonicalBodyReflectRotation";
@@ -16,8 +17,8 @@ describe("humanCanonicalBodyReflectRotation", () => {
       { x: 1, y: 0, z: 0 },
       { x: 0.2, y: -0.5, z: 0.9 },
     ]) {
-      const a: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(turned, reflect(v));
-      const b: IAutoMovieVector3 = reflect(AutoMovieCoreQuaternion.rotateVector(q, v));
+      const a: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(turned, reflect(v));
+      const b: IAutoMovieVector3 = reflect(AutoMovieGeometryQuaternion.rotateVector(q, v));
       assert.ok(Math.abs(a.x - b.x) < 1e-15 && Math.abs(a.y - b.y) < 1e-15 && Math.abs(a.z - b.z) < 1e-15);
     }
   });

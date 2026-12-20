@@ -1,10 +1,10 @@
 import {
-  AutoMovieCoreHumanoidJointAxes,
-  AutoMovieCoreHumanoidRestFrame,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryHumanoidJointAxes,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import { AutoMovieHumanoidRestFrame } from "../../../rom/AutoMovieHumanoidRestFrame";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanCanonicalBody,
@@ -28,22 +28,22 @@ export function humanCanonicalBodyPlacer(
   for (const bone of body.skeleton.bones)
     rest.set(
       bone.bone,
-      AutoMovieCoreVector3.add(
+      AutoMovieGeometryVector3.add(
         bone.parent === null
-          ? AutoMovieCoreVector3.create(0, 0, 0)
+          ? AutoMovieGeometryVector3.create(0, 0, 0)
           : rest.get(bone.parent)!,
         bone.rest.translation,
       ),
     );
   const offsets: IAutoMovieVector3[] = body.joints.map(
     (joint: IAutoMovieHumanCanonicalBody.IJoint): IAutoMovieVector3 =>
-      AutoMovieCoreVector3.subtract(
+      AutoMovieGeometryVector3.subtract(
         humanCanonicalBodyVector(joint.position),
         rest.get(joint.carrier)!,
       ),
   );
   const topology: IAutoMovieSkeletonTopology =
-    AutoMovieCoreKinematics.indexSkeletonTopology(body.skeleton);
+    AutoMovieGeometryKinematicsOperations.indexSkeletonTopology(body.skeleton);
   const joints = body.joints.map(
     (joint: IAutoMovieHumanCanonicalBody.IJoint, index: number) => {
       const offset: IAutoMovieVector3 = offsets[index]!;
@@ -55,10 +55,10 @@ export function humanCanonicalBodyPlacer(
       };
     },
   );
-  const resolvePose = AutoMovieCoreKinematics.prepareResolvePose(
+  const resolvePose = AutoMovieGeometryKinematicsOperations.prepareResolvePose(
     body.skeleton,
-    AutoMovieCoreHumanoidJointAxes,
-    AutoMovieCoreHumanoidRestFrame,
+    AutoMovieGeometryHumanoidJointAxes,
+    AutoMovieHumanoidRestFrame,
     topology,
   );
   return (pose: IAutoMoviePose): IAutoMovieHumanCanonicalBody.IPlacement[] => {
@@ -74,9 +74,9 @@ export function humanCanonicalBodyPlacer(
         return {
           bone,
           position: hasOffset
-            ? AutoMovieCoreVector3.add(
+            ? AutoMovieGeometryVector3.add(
                 r.worldPosition,
-                AutoMovieCoreQuaternion.rotateVector(r.worldRotation, offset),
+                AutoMovieGeometryQuaternion.rotateVector(r.worldRotation, offset),
               )
             : {
                 x: r.worldPosition.x,

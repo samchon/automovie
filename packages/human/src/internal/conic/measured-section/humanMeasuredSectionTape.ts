@@ -1,4 +1,4 @@
-import { AutoMovieCoreConicArc, AutoMovieCoreCurve } from "@automovie/core";
+import { AutoMovieGeometryConicArc, AutoMovieGeometryCurve } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -90,7 +90,7 @@ export function humanMeasuredSectionTape(
     function half(x: number, y: number): number {
       velocity[1] = 0;
       return panel(0, 0.5, (t: number): AutoMovieVector3Tuple => {
-        velocity[0] = AutoMovieCoreConicArc.speed(x, y, shoulder, t);
+        velocity[0] = AutoMovieGeometryConicArc.speed(x, y, shoulder, t);
         return velocity;
       });
     }
@@ -101,7 +101,7 @@ export function humanMeasuredSectionTape(
     end: number,
     derivative: (t: number) => AutoMovieVector3Tuple,
   ): number {
-    const { lengthMm, differenceMm } = AutoMovieCoreCurve.measureCurveLength64([
+    const { lengthMm, differenceMm } = AutoMovieGeometryCurve.measureCurveLength64([
       { domain: { start, end }, derivative },
     ]);
     // Cover the two norms and the two sums of eight and sixteen nodes.

@@ -1,8 +1,9 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanDrill } from "../../../templates/activity/exercise/AutoMovieMotionHumanDrill";
+import { MissingMotionFeatureInput } from "./MissingMotionFeatureInput";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
@@ -13,21 +14,31 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
  * or pose reaches `held1`, keeps it for the `hold` it is given, and returns to
  * standing; the side that does not work does not change its place.
  */
-export function drillFeatures(): readonly IMotionFeatureCase[] {
+export function drillFeatures(
+  stage: Partial<Record<AutoMovieMotionHumanDrill.Kind, Partial<Record<AutoMovieHumanSide,
+    Omit<AutoMovieMotionHumanDrill.IDrill, "kind" | "side" | "count" | "hold"> & { hold?: number }
+  >>>> = {},
+): readonly IMotionFeatureCase[] {
   return SIDES.flatMap((side) =>
     KINDS.map(
       (kind): IMotionFeatureCase => ({
         name: `drill-${kind}-${side}`,
+        location: { file: "packages/motions/src/executable/cases/feature/drillFeatures.ts", line: 25, column: 9 },
         performers: [{ subject: "a", body: "m-average" }],
-        composition: AutoMovieMotionHumanChain.subject("a").play({
-          name: "drill",
-          template: AutoMovieMotionHumanDrill.drill,
-          params: {
-            kind,
-            side,
-            ...(REPEATED.includes(kind) ? { count: 2 } : { hold: HOLD }),
-          },
-        }).node,
+        get composition() {
+          const exercise = stage[kind]?.[side];
+          if (!exercise) throw new MissingMotionFeatureInput(`${side} ${kind} needs effort angles and phase times.`);
+          const repeated = REPEATED.includes(kind);
+          const hold = repeated ? exercise.hold : HOLD;
+          if (hold === undefined) throw new MissingMotionFeatureInput(`${side} ${kind} needs effort hold seconds.`);
+          return AutoMovieMotionHumanChain.subject("a").play({
+            id: "drill",
+            location: { file: "packages/motions/src/executable/cases/feature/drillFeatures.ts", line: 35, column: 13 },
+            ...AutoMovieMotionHumanDrill.drill({
+              ...exercise, kind, side, hold, count: repeated ? 2 : 1,
+            }),
+          });
+        },
         promises: [...cues(kind), ...observe(kind, side), END],
       }),
     ),
@@ -61,10 +72,10 @@ function observe(
   kind: AutoMovieMotionHumanDrill.Kind,
   side: AutoMovieHumanSide,
 ): IMotionFeaturePromise[] {
-  const mine = (bone: string): `${AutoMovieHumanSide}${string}` =>
-    `${side}${bone}`;
+  const mine = (bone: "UpperLeg" | "LowerLeg" | "UpperArm") =>
+    `${side}${bone}` as const;
   const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
-  const angle = AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE;
+  const angle = AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE;
   switch (kind) {
     case "squat":
       return [
@@ -74,14 +85,14 @@ function observe(
           from: "bottom1",
           to: "top1",
           measure: "height",
-          minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         },
       ];
     case "kneeRaise":
       return [
         {
           type: "bend",
-          bone: mine("UpperLeg") as never,
+          bone: mine("UpperLeg"),
           axis: "flexion",
           during: { type: "at", instants: ["top1", "top2"] },
           // The thigh comes level, a right angle at the hip.
@@ -94,7 +105,7 @@ function observe(
       return [
         {
           type: "bend",
-          bone: mine("LowerLeg") as never,
+          bone: mine("LowerLeg"),
           axis: "flexion",
           during: { type: "at", instants: ["held1"] },
           // The heel is drawn to the buttock.
@@ -107,7 +118,7 @@ function observe(
       return [
         {
           type: "bend",
-          bone: mine("UpperArm") as never,
+          bone: mine("UpperArm"),
           axis: "flexion",
           during: { type: "at", instants: ["held1"] },
           // The working arm is overhead.
@@ -118,7 +129,7 @@ function observe(
       return [
         {
           type: "bend",
-          bone: mine("UpperArm") as never,
+          bone: mine("UpperArm"),
           axis: "flexion",
           during: { type: "at", instants: ["held1"] },
           // The working arm is across the chest, level with the shoulder.
@@ -134,7 +145,7 @@ function observe(
           from: { type: "film", bound: "start" },
           to: "held1",
           measure: "floor",
-          minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         },
       ];
     case "treePose":
@@ -143,7 +154,7 @@ function observe(
         bearing(side, ["held1"], false),
         {
           type: "bend",
-          bone: mine("LowerLeg") as never,
+          bone: mine("LowerLeg"),
           axis: "flexion",
           during: { type: "at", instants: ["held1"] },
           // The sole is drawn up against the bearing thigh.

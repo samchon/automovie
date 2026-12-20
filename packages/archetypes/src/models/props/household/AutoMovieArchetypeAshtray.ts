@@ -1,4 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { createDishArchetype } from "../../../internal/container-geometry/createDishArchetype";
 import { type AutoMovieArchetypeVessel } from "../container/AutoMovieArchetypeVessel";
 
@@ -17,9 +18,9 @@ export namespace AutoMovieArchetypeAshtray {
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
-    params: AutoMovieArchetypeAshtray.IParams | undefined = undefined,
+    params: AutoMovieArchetypeAshtray.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeAshtray.Affordance,
     AutoMovieArchetypeAshtray.Dimension
   > {
@@ -41,7 +42,7 @@ export namespace AutoMovieArchetypeAshtray {
   /** Optional scene ID and one complete glass catalogue model. */
   export interface IParams extends Pick<
     AutoMovieArchetypeVessel.IParams,
-    "id"
+    "location" | "id"
   > {
     /** Selects `nachtmann` or `harris`. Omit the model and seed for `nachtmann`. */
     model?: Model;

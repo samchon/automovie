@@ -4,7 +4,18 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 /** A carriage whose passenger sits at the authored height above the aisle. */
 export const railCarriageCases: Readonly<Record<string, IArchetypeCase>> = {
   "rail-carriage-seat-height": {
-    create: () => AutoMovieArchetypeRailCarriage.create({ seatHeight: 0.44 }, 31),
+    create: () =>
+      AutoMovieArchetypeRailCarriage.create(
+        {
+          location: {
+            file: "src/executable/cases/railCarriageCases.ts",
+            line: 7,
+            column: 19,
+          },
+          seatHeight: 0.44,
+        },
+        31,
+      ),
     promises: [
       {
         name: "the seat stands at the authored height above the aisle",

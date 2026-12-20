@@ -11,35 +11,20 @@ import type { IAutoMovieMotionHumanClimbStairsFlight } from "./IAutoMovieMotionH
  * ahead of the toes, `count` treads of `riser` and `tread` metres, rising for
  * `up` and falling below the floor for `down`. The goals are footprints: each
  * foot lands with the middle of its sole on the middle of its tread, at its
- * standing lateral place; a sole too long to keep `EDGE` from both edges there
+ * standing lateral place. A sole too long to keep `steps.edge` from both edges
  * hangs its heel over the nosing ascending and its toes over the next one
  * descending, as a long foot stands on a short tread, and on the landing stands
- * `EDGE` past the last nosing. A swinging foot takes the shortest path over the
- * flight that keeps every point of its sole above the surface under it and
- * `CLEARANCE` above each edge it passes (`AutoMovieMotionHumanClearance`):
- * ascending it lifts beside the riser and follows the line of the nosings,
- * descending it moves forward and lowers once its heel is past the nosing. The
- * pelvis moves between the stances on minimum-jerk progress over the middle of
- * the two feet, half a step behind them over the floor.
- * Its height at a stance is the highest from which both legs reach their feet,
- * so the lower foot's leg is straight and the upper one's bent; it changes
- * while a foot swings and holds in double support, and is lowered wherever
- * either leg, planted or swinging, could not reach its foot.
+ * `steps.edge` past the last nosing. Keep the measured swinging sole above
+ * the flight and at least `steps.clearance` above every edge it crosses.
+ * Check the ascending toe and descending heel against the risers.
  *
- * The trunk inclines forward by `ASCENT_LEAN` going up and by a walk's
- * inclination going down, shared between the pelvis and the spine by the
- * lumbopelvic rhythm and tipped about the hips, since the trunk flexes forward
- * more in stair ascent than in level walking (McFadyen and Winter 1988, J
- * Biomech 21:733).
+ * Prepare the pelvis path from the moving ankle midpoint. Both measured
+ * leg reaches and joint limits constrain the position throughout the step.
+ * Refuse an unreachable pose. Do not infer a trunk angle from the direction.
  *
- * The cadence is 90 steps a minute (Mian, Narici, Minetti and Baltzopoulos
- * 2007, Gait Posture 26:463), scaled by the square root of the hip height
- * (Alexander 1984) and by the manner's tempo; each swing takes 0.8 of a step
- * and the double support the rest (provisional). Risers from 100 to 180 mm and
- * treads from 280 mm are the 2010 ADA ranges (504.2), the defaults 170 and 280
- * mm; a riser above 0.35 of the hip height or a tread shorter than 0.6 of the
- * foot is refused with the body's feasible range (provisional limits). Events:
- * `toeOff<n>` and `treadContact<n>` per step, numbered from 1.
+ * Emit `toeOff<n>` and `treadContact<n>` for each step, numbered from 1.
+ * Arrival is the last foot's contact. Both feet stay on the landing through
+ * the separate settling interval.
  *
  * An optional `rail` names the bracing hand and a `bar` affordance of the fixed
  * stair prop named in `on`: the hand closes on the bar as
@@ -51,6 +36,9 @@ export namespace IAutoMovieMotionHumanClimbStairs {
   /** Parameters. */
   export interface IParams
     extends IAutoMovieMotionHumanClimbStairsFlight.IStairs {
+    /** Timing and sole margins. Refuse a climb without these inputs or a sourced law. */
+    steps?: ISteps;
+
     /** One foot per tread, or both feet on each; `stepOverStep` when absent. */
     pattern?: "stepOverStep" | "stepByStep";
 
@@ -73,6 +61,20 @@ export namespace IAutoMovieMotionHumanClimbStairs {
 
     /** How it is performed. */
     manner?: IAutoMovieMotionManner;
+  }
+
+  /** One stair gait, including the final step that brings both feet together. */
+  export interface ISteps {
+    /** Positive seconds per step, including double support. */
+    period: number;
+    /** Fraction of a period spent in swing, strictly between zero and one. */
+    swing: number;
+    /** Positive seconds to hold both feet on the landing after arrival. */
+    settle: number;
+    /** Positive vertical clearance in metres over each crossed nosing. */
+    clearance: number;
+    /** Nonnegative horizontal sole setback in metres at placement. */
+    edge: number;
   }
 
   /** A hand on a named bar of the flight. */

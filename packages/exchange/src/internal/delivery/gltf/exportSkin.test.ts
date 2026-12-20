@@ -1,5 +1,7 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometrySkinning } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { AutoMovieCoreKinematics, AutoMovieCoreSkinning } from "@automovie/core";
+
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -29,7 +31,7 @@ import {
   type vec3,
   WebIO,
 } from "@gltf-transform/core";
-import { describe, test } from "vitest";
+import { describe, onTestFinished, test } from "vitest";
 
 import { AutoMovieExport } from "../../../index";
 import { checkGltfFiles } from "../../../internal/test/export/checkGltfFiles";
@@ -336,14 +338,18 @@ describe("joint hierarchy and inverse binds", (): void => {
     const root: Root = doc.getRoot();
     const skin: Skin = root.listSkins()[0]!;
     const primitive: Primitive = root.listMeshes()[0]!.listPrimitives()[0]!;
-    const rest: IAutoMovieResolvedBone[] = AutoMovieCoreKinematics.prepareResolvePose(model.skeleton)({
-      skeleton: model.skeleton.id, root: null, joints: [],
-    });
-    const posed: IAutoMovieResolvedBone[] = structuredClone(rest);
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+    onTestFinished((): void => compiler.close());
+    const rig = compiler.motion.prepareRig({ skeleton: model.skeleton });
+    assert.ok(rig.success);
+    const sample = rig.value.read({ pose: { skeleton: model.skeleton.id, root: null, joints: [] } });
+    assert.ok(sample.success);
+    const rest: readonly IAutoMovieResolvedBone[] = sample.value.bones;
+    const posed: IAutoMovieResolvedBone[] = structuredClone([...rest]);
     const head: IAutoMovieResolvedBone = posed.find((bone: IAutoMovieResolvedBone): boolean => bone.bone === "head")!;
     head.worldRotation = { x: 0, y: 0, z: 1, w: 0 };
     head.localRotation = head.worldRotation;
-    const cpu: number[] = AutoMovieCoreSkinning.prepareSkinMesh({
+    const cpu: number[] = AutoMovieGeometrySkinning.prepareSkinMesh({
       ...mesh, positions: mesh.positions.map((v: number, i: number): number => i % 3 === 0 ? v + 3 : v),
     }, rest)(posed);
     const joints: Node[] = skin.listJoints();

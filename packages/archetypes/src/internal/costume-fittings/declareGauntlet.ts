@@ -1,71 +1,24 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-import type {
-  IAutoMovieBodyMeasure,
-  IAutoMovieModelElement,
-} from "@automovie/interface";
-
-import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
-import { DIFFERENCE } from "../model-laws/DIFFERENCE";
-import { HALF } from "../model-laws/HALF";
 import { ARMOUR_PALM_SHARE } from "./ARMOUR_PALM_SHARE";
 import { ARMOUR_PLATE } from "./ARMOUR_PLATE";
 import type { IArmourShell } from "./IArmourShell";
 import { armourSleeve } from "./armourSleeve";
 
-/**
- * A gauntlet, the hand hanging down: a cuff over the upper third, the back of
- * the hand, mitten fingers closed at their tip and a thumb on the `+Z` side, as
- * a hand lies at rest. The fingers part from the back at the palm's measured
- * share of the hand. The cuff and the boxes of the hand are coarse authored
- * envelopes, not a measured hand.
- *
- * @param measure The wearer's measures in metres; absent for a catalogue piece.
- */
-export function declareGauntlet(
-  values: Readonly<Record<AutoMovieArchetypeArmour.Dimension, number>>,
-  measure: IAutoMovieBodyMeasure | undefined,
-): IArmourShell {
-  const { thickness } = values;
-  const height: number = measure === undefined ? values.height : measure.hand;
-  const width: number =
-    measure === undefined
-      ? values.width
-      : AutoMovieCoreModelCompiler.derive(
-          {
-            terms: [
-              { factor: 2, powers: { forearm: 1 } },
-              { factor: 2, powers: { thickness: 1 } },
-            ],
-          },
-          { forearm: measure.forearmRadius, thickness },
-        );
-  const depth: number = measure === undefined ? values.depth : width;
-  /** A share of the hand's height or depth. */
-  const share = (of: number, factor: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor, powers: { of: 1 } }] },
-      { of },
-    );
-  const cuff: number = share(height, 1 / 3);
-  const fingers: number = share(height, 1 - ARMOUR_PALM_SHARE);
-  const palm: number = share(depth, 3 / 4);
-  const thumb: number = share(depth, 1 / 4);
-  const back: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1, powers: { height: 1 } },
-        { factor: -1, powers: { cuff: 1 } },
-        { factor: -1, powers: { fingers: 1 } },
-      ],
-    },
-    { height, cuff, fingers },
-  );
-  /** A length short of one wall. */
-  const short = (length: number): number =>
-    AutoMovieCoreModelCompiler.derive(DIFFERENCE, { a: length, b: thickness });
-  const halfWidth: number = AutoMovieCoreModelCompiler.derive(HALF, {
-    a: width,
-  });
+/** The cuff, back, mitten and thumb share a single wall gauge. */
+export function declareGauntlet(fitted: boolean): IArmourShell {
+  const height = { dimension: "height" } as const;
+  const width = { dimension: "width" } as const;
+  const depth = { dimension: "depth" } as const;
+  const thickness = { dimension: "thickness" } as const;
+  const share = (of: IArmourShell.Length, factor: number): IArmourShell.Length =>
+    ({ operator: "*", left: factor, right: of });
+  const cuff = share(height, 1 / 3);
+  const fingers = share(height, 1 - ARMOUR_PALM_SHARE);
+  const palm = share(depth, 3 / 4);
+  const thumb = share(depth, 1 / 4);
+  const back = share(height, ARMOUR_PALM_SHARE - 1 / 3);
+  const short = (length: IArmourShell.Length): IArmourShell.Length =>
+    ({ operator: "-", left: length, right: thickness });
+  const halfWidth = share(width, 0.5);
   return {
     parts: [
       {
@@ -74,9 +27,9 @@ export function declareGauntlet(
         shape: armourSleeve(
           cuff,
           halfWidth,
-          AutoMovieCoreModelCompiler.derive(HALF, { a: depth }),
+          share(depth, 0.5),
           thickness,
-          measure !== undefined,
+          fitted,
         ),
       },
       box("hand", width, back, palm, thickness),
@@ -128,21 +81,30 @@ export function declareGauntlet(
         child: { part: "thumb-tip", align: { y: "max" } },
       },
     ],
-    derived: measure === undefined ? {} : { height, width, depth },
   };
 }
 
-/** Four walls round a hollow open at both ends, from the part's origin up. */
+/** A hollow rectangular plate with both ends open along the finger. */
 function box(
   id: string,
-  width: number,
-  height: number,
-  depth: number,
-  wall: number,
-): IAutoMovieModelElement {
+  width: IArmourShell.Length,
+  height: IArmourShell.Length,
+  depth: IArmourShell.Length,
+  wall: IArmourShell.Length,
+): IArmourShell.Part {
+  const x = { operator: "*", left: 0.5, right: width } as const;
+  const z = { operator: "*", left: 0.5, right: depth } as const;
+  const section = (inset: IArmourShell.Length) =>
+    [-0.5, 0.5].map((vertical) =>
+      [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([side, end]) => ({
+        x: { operator: "*", left: side!, right: { operator: "-", left: x, right: inset } },
+        y: { operator: "*", left: vertical, right: height },
+        z: { operator: "*", left: end!, right: { operator: "-", left: z, right: inset } },
+      } as const)),
+    );
   return {
     id,
     ...ARMOUR_PLATE,
-    shape: AutoMovieCoreModelCompiler.rectangularTube(width, height, depth, wall),
+    shape: { type: "loft", closed: true, outer: section(0), inner: section(wall) },
   };
 }

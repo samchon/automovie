@@ -9,6 +9,6 @@ export const BARBELL_UNITS: Readonly<
   length: "m",
   diameter: "m",
   mass: "kg",
-  grip: "m",
+  grip: "m", hand: "m", stack: "m", disc: "m",
   load: "kg",
 };

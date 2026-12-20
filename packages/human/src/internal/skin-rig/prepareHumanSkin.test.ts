@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { describe, test } from "vitest";
-import { AutoMovieCoreModelValidation } from "@automovie/core";
+import { AutoMovieGeometryModelValidationOperations as Validation } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionRealization,
   IAutoMovieHelperPose,
@@ -312,7 +312,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       assert.ok(bodyTargets.has(`viseme_${viseme}`), `viseme_${viseme}`);
 
     // Passes full engine model validation (including skin weights, correctives and driven targets).
-    const validation = AutoMovieCoreModelValidation.validateModel({
+    const validation = Validation.validateModel({
       model: prepared.model,
     });
     assert.equal(

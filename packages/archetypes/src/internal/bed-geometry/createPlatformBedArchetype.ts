@@ -1,6 +1,4 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import type { AutoMovieArchetypePlatformBed } from "../../models/furniture/AutoMovieArchetypePlatformBed";
 import { declareBedSites } from "./declareBedSites";
@@ -12,33 +10,23 @@ const WOOD: string = "#8a6a4a";
 export function createPlatformBedArchetype(
   params: AutoMovieArchetypePlatformBed.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypePlatformBed.Affordance,
   AutoMovieArchetypeBed.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawBed(params.kind, params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const { width, length, height, thickness, mass } = dimensions.value
-    .values as Readonly<Record<AutoMovieArchetypeBed.Dimension, number>>;
-  const base: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1, powers: { height: 1 } },
-        { factor: -1, powers: { thickness: 1 } },
-      ],
-    },
-    { height, thickness },
-  );
-  const headboard: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1, powers: { height: 1 } }, { factor: 0.4 }] },
-    { height },
-  );
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  const width = { dimension: "width" } as const;
+  const length = { dimension: "length" } as const;
+  const height = { dimension: "height" } as const;
+  const thickness = { dimension: "thickness" } as const;
+  const mass = { dimension: "mass" } as const;
+  const base = { operator: "-", left: height, right: thickness } as const;
+  const headboard = { operator: "+", left: height, right: 0.4 } as const;
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "bed",
     name: `${params.kind} bed`,
-    dimensions: dimensions.value,
+    draw: drawBed(params.kind, params, seed),
     parts: [
       {
         id: "mattress",
@@ -76,5 +64,5 @@ export function createPlatformBedArchetype(
     ],
     sites: declareBedSites("mattress", width, length),
     physics: { mass, material: "composite", acoustic: "soft" },
-  });
+  };
 }

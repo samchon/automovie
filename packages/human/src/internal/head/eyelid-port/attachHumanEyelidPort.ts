@@ -1,7 +1,7 @@
 import {
-  AutoMovieCoreSolidVector,
-  AutoMovieCoreViewLoft,
-} from "@automovie/core";
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometryViewLoft,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -93,7 +93,7 @@ export function attachHumanEyelidPort(
   } else {
     let trunkLoft: IAutoMovieViewLoft.IResult | undefined = lofts?.get(trunk);
     if (trunkLoft === undefined) {
-      trunkLoft = AutoMovieCoreViewLoft.create(trunk);
+      trunkLoft = AutoMovieGeometryViewLoft.create(trunk);
       lofts?.set(trunk, trunkLoft);
     }
     surface = trunkLoft.surface;
@@ -108,8 +108,8 @@ export function attachHumanEyelidPort(
   };
   const inner: AutoMovieVector3Tuple = placed.point("endocanthion");
   const outer: AutoMovieVector3Tuple = placed.point("exocanthion");
-  const span: number = AutoMovieCoreSolidVector.dot(
-    AutoMovieCoreSolidVector.sub(outer, inner),
+  const span: number = AutoMovieGeometrySolidVector.dot(
+    AutoMovieGeometrySolidVector.sub(outer, inner),
     head.axes[2],
   );
   if (!(span > 0 && Number.isFinite(span)))
@@ -248,7 +248,7 @@ export function attachHumanEyelidPort(
     const side: 1 | -1 = index === 0 ? 1 : -1;
     let lofted: IAutoMovieViewLoft.IResult | undefined = lofts?.get(pocket);
     if (lofted === undefined) {
-      lofted = AutoMovieCoreViewLoft.create(pocket);
+      lofted = AutoMovieGeometryViewLoft.create(pocket);
       lofts?.set(pocket, lofted);
     }
     const wall: IAutoMovieSolidSurface | null = lofted.surface;
@@ -406,11 +406,11 @@ function deriveProjectionSeed(
   let bestStation: number = minStation;
   let bestDistSq: number = Infinity;
   for (const s of trunk.stations) {
-    const diff: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+    const diff: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
       eyeOrigin,
       trunk.axis.at(s).origin,
     );
-    const distSq: number = AutoMovieCoreSolidVector.dot(diff, diff);
+    const distSq: number = AutoMovieGeometrySolidVector.dot(diff, diff);
     if (distSq < bestDistSq) {
       bestDistSq = distSq;
       bestStation = s;
@@ -422,33 +422,33 @@ function deriveProjectionSeed(
   const span: number = sB - sA;
   let station: number = bestStation;
   if (span > 0) {
-    const tangent: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
-      AutoMovieCoreSolidVector.sub(
+    const tangent: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
+      AutoMovieGeometrySolidVector.sub(
         trunk.axis.at(sB).origin,
         trunk.axis.at(sA).origin,
       ),
       1 / span,
     );
-    const tangentSq: number = AutoMovieCoreSolidVector.dot(tangent, tangent);
+    const tangentSq: number = AutoMovieGeometrySolidVector.dot(tangent, tangent);
     if (tangentSq > 0) {
-      const offset: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+      const offset: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
         eyeOrigin,
         trunk.axis.at(bestStation).origin,
       );
       const rawStation: number =
         bestStation +
-        AutoMovieCoreSolidVector.dot(offset, tangent) / tangentSq;
+        AutoMovieGeometrySolidVector.dot(offset, tangent) / tangentSq;
       station = Math.min(Math.max(rawStation, minStation), maxStation);
     }
   }
   const frame: IAutoMovieLoftSectionFrame = trunk.axis.at(station);
-  const local: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+  const local: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
     eyeOrigin,
     frame.origin,
   );
   const phase: number = Math.atan2(
-    AutoMovieCoreSolidVector.dot(local, frame.v),
-    AutoMovieCoreSolidVector.dot(local, frame.u),
+    AutoMovieGeometrySolidVector.dot(local, frame.v),
+    AutoMovieGeometrySolidVector.dot(local, frame.u),
   );
   return [station, phase];
 }

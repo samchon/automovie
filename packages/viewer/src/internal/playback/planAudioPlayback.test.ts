@@ -3,9 +3,39 @@ import { describe, test } from "vitest";
 import type { AutoMovieViewerAudio } from "../../audio/AutoMovieViewerAudio";
 import { planAudioPlayback } from "./planAudioPlayback";
 
+function requestOf(props: {
+  cues: readonly {
+    asset: string;
+    seconds: number;
+    gain: number;
+    offsetSeconds?: number;
+    rate?: number;
+    durationSeconds?: number;
+    pan?: number;
+  }[];
+  seconds: number;
+  rate: number;
+  lengths: Record<string, number>;
+}): AutoMovieViewerAudio.IPlanPlaybackRequest {
+  return {
+    clock: {
+      clock: "film", interval: [0, 60], second: props.seconds, rate: props.rate,
+      mode: "once", playing: true, grid: null,
+    },
+    cues: props.cues.map((cue) => ({
+      id: cue.asset, digest: "revision", asset: cue.asset, clock: "film",
+      start: cue.seconds, offset: cue.offsetSeconds ?? 0, gain: cue.gain,
+      duration: cue.durationSeconds ?? null, pan: cue.pan ?? 0, rate: cue.rate ?? 1,
+    })),
+    assets: Object.entries(props.lengths).map(([asset, duration]) => ({
+      asset, digest: "revision", duration,
+    })),
+  };
+}
+
 describe("planAudioPlayback", (): void => {
   test("resumes sounding cues, schedules future cues and omits expired cues", (): void => {
-    const planned = planAudioPlayback({
+    const planned = planAudioPlayback(requestOf({
         cues: [
           { asset: "a", seconds: 0, gain: 0.5, offsetSeconds: 1 },
           {
@@ -21,21 +51,21 @@ describe("planAudioPlayback", (): void => {
         seconds: 2,
         rate: 2,
         lengths: { a: 10, b: 4, c: 4 },
-      });
+      }));
     assert(planned.success);
     const starts: AutoMovieViewerAudio.IStart[] = planned.value;
     const expected: AutoMovieViewerAudio.IStart[] = [
       {
-        asset: "a",
+        id: "a", digest: "revision", asset: "a",
         delay: 0,
         offset: 3,
-        duration: 3.5,
+        duration: 7,
         gain: 0.5,
         pan: 0,
         playbackRate: 2,
       },
       {
-        asset: "b",
+        id: "b", digest: "revision", asset: "b",
         delay: 1.5,
         offset: 0,
         duration: 1,
@@ -45,7 +75,7 @@ describe("planAudioPlayback", (): void => {
       },
     ];
     const tolerance: number = 1e-12;
-    type NumericField = Exclude<keyof AutoMovieViewerAudio.IStart, "asset">;
+    type NumericField = Exclude<keyof AutoMovieViewerAudio.IStart, "asset" | "digest" | "id">;
     const numericFields: readonly NumericField[] = [
       "delay",
       "offset",
@@ -69,7 +99,7 @@ describe("planAudioPlayback", (): void => {
   });
 
   test("omits a cue at its exact exclusive end and preserves source order", (): void => {
-    const planned = planAudioPlayback({
+    const planned = planAudioPlayback(requestOf({
         cues: [
           { asset: "later", seconds: 3, gain: 1, durationSeconds: 1 },
           { asset: "ended", seconds: 1, gain: 1, durationSeconds: 1 },
@@ -78,28 +108,28 @@ describe("planAudioPlayback", (): void => {
         seconds: 2,
         rate: 0.5,
         lengths: { later: 4, ended: 4, now: 5 },
-      });
+      }));
     assert(planned.success);
     assert.deepEqual(
       planned.value,
       [
-        { asset: "later", delay: 2, offset: 0, duration: 2, gain: 1, pan: 0, playbackRate: 0.5 },
-        { asset: "now", delay: 0, offset: 3, duration: 2, gain: 0.5, pan: 0, playbackRate: 1 },
+        { id: "later", digest: "revision", asset: "later", delay: 2, offset: 0, duration: 1, gain: 1, pan: 0, playbackRate: 0.5 },
+        { id: "now", digest: "revision", asset: "now", delay: 0, offset: 3, duration: 2, gain: 0.5, pan: 0, playbackRate: 1 },
       ],
     );
   });
 
   test("refuses zero transport speed without any cues", (): void => {
-    assert.throws(
-      () => planAudioPlayback({
-        cues: [], seconds: 0, rate: 0, lengths: {},
-      }),
-      /Invalid audio playback instant or rate/,
-    );
+    const refused = planAudioPlayback(requestOf({
+      cues: [], seconds: 0, rate: 0, lengths: {},
+    }));
+    assert(!refused.success);
+    assert.equal(refused.value, null);
+    assert.ok(refused.errors.length > 0);
   });
 
   test("reports each missing asset at its cue while keeping available starts in order", (): void => {
-    const planned = planAudioPlayback({
+    const planned = planAudioPlayback(requestOf({
       cues: [
         { asset: "a", seconds: 1, gain: 1 },
         { asset: "x", seconds: 2, gain: 1 },
@@ -109,7 +139,7 @@ describe("planAudioPlayback", (): void => {
       seconds: 0,
       rate: 1,
       lengths: { a: 1, b: 1 },
-    });
+    }));
     assert(!planned.success && planned.value !== null);
     assert.deepEqual(planned.value.map(({ asset }) => asset), ["a", "b"]);
     assert.deepEqual(
@@ -117,51 +147,64 @@ describe("planAudioPlayback", (): void => {
         domain, severity, path, value, time: location?.filmTime,
       })),
       [
-        { domain: "constraint", severity: "error", path: "cues[1].asset", value: "x", time: 2 },
-        { domain: "constraint", severity: "error", path: "cues[3].asset", value: "y", time: 4 },
+        { domain: "compiler", severity: "error", path: "$input.cues[1].asset", value: "x", time: 2 },
+        { domain: "compiler", severity: "error", path: "$input.cues[3].asset", value: "y", time: 4 },
       ],
     );
   });
 
   test("uses only authored asset lengths, including a deliberately named prototype key", (): void => {
     const cues = [{ asset: "toString", seconds: 0, gain: 1 }];
-    const missing = planAudioPlayback({ cues, seconds: 0, rate: 1, lengths: {} });
+    const missing = planAudioPlayback(requestOf({ cues, seconds: 0, rate: 1, lengths: {} }));
     assert(!missing.success);
     assert.equal(missing.value, null);
     assert.equal(missing.errors[0]?.value, "toString");
-    const supplied = planAudioPlayback({
+    const supplied = planAudioPlayback(requestOf({
       cues, seconds: 0, rate: 1, lengths: { toString: 2 },
-    });
+    }));
     assert(supplied.success);
     assert.deepEqual(
       supplied.value,
       [{
-        asset: "toString", delay: 0, offset: 0, duration: 2, gain: 1,
+        id: "toString", digest: "revision", asset: "toString", delay: 0, offset: 0, duration: 2, gain: 1,
         pan: 0, playbackRate: 1,
       }],
     );
   });
 
+  test("refuses a changed source revision and preserves its cue identity", (): void => {
+    const request = requestOf({
+      cues: [{ asset: "voice", seconds: 1, gain: 1 }],
+      seconds: 0, rate: 1, lengths: { voice: 2 },
+    });
+    const result = planAudioPlayback({
+      ...request, assets: [{ asset: "voice", digest: "changed", duration: 2 }],
+    });
+    assert(!result.success);
+    assert.equal(result.value, null);
+    assert.equal(result.errors[0]?.location?.subject, "voice");
+  });
+
   test("keeps source-clock offsets independent of transport rate and prior plans", () => {
-    const request: AutoMovieViewerAudio.IPlanPlaybackRequest = {
+    const request: AutoMovieViewerAudio.IPlanPlaybackRequest = requestOf({
       cues: [{ asset: "slow", seconds: 0, offsetSeconds: 1, rate: 0.5, gain: 0.3 }],
       seconds: 2,
       rate: 1.5,
       lengths: { slow: 5 },
-    };
+    });
     const first = planAudioPlayback(request);
     assert(first.success);
     assert.deepEqual(first.value, [{
-      asset: "slow",
+      id: "slow", digest: "revision", asset: "slow",
       delay: 0,
       offset: 2,
-      duration: 4,
+      duration: 3,
       gain: 0.3,
       pan: 0,
       playbackRate: 0.75,
     }]);
-    first.value[0]!.offset = 20;
+    Reflect.set(first.value[0]!, "offset", 20);
     assert.equal(planAudioPlayback(request).value?.[0]?.offset, 2);
-    assert.equal(request.cues[0]?.offsetSeconds, 1);
+    assert.equal(request.cues[0]?.offset, 1);
   });
 });

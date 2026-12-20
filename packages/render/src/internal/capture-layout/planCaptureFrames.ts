@@ -8,8 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { refuseCaptureAdmission } from "../capture-host/refuseCaptureAdmission";
-import { countEncodedFrames } from "../encoded-timing/countEncodedFrames";
-import { ON_FRAME_GRID } from "./ON_FRAME_GRID";
+import { withFrameGrid } from "../encoded-timing/withFrameGrid";
 
 /**
  * Plan the instants a capture draws, for a drawn scene and for a video file
@@ -64,122 +63,124 @@ export function planCaptureFrames(
       `A capture window of ${window} frames is not a whole number`,
       "Choose a nonnegative integral number of neighboring frames.",
     );
-  const count: number = countEncodedFrames(fps, durationSeconds);
-  if (
-    count === 0 &&
-    (sampling.kind === "even" ||
-      props.events.length !== 0 ||
-      props.cuts.length !== 0)
-  )
-    return refuseCaptureAdmission(
-      "clock", "subject", { durationSeconds, fps },
-      "At least one encoded frame for sampling or event windows.",
-      "The subject's clock supplies no encoded capture frames",
-      "Choose a source with frames or request exact seconds.",
-    );
-  function inside(seconds: number): boolean {
-    return seconds >= 0 && seconds <= durationSeconds;
-  }
-
-  // Instants keyed by what they show: a frame index, or a second between frames.
-  const instants: Map<string, IAutoMovieCaptureTime> = new Map();
-  function addFrame(frame: number): void {
-    instants.set(`f${frame}`, { seconds: frame / fps, frame });
-  }
-  if (sampling.kind === "at")
-    for (const [index, seconds] of sampling.seconds.entries()) {
-      if (!inside(seconds))
-        return refuseCaptureAdmission(
-          "clock", `request.sampling.seconds[${index}]`, seconds,
-          `A second in [0, ${durationSeconds}].`,
-          `Capture second ${seconds} lies outside 0-${durationSeconds} s`,
-          "Choose a time within the subject.",
-        );
-      const nearest: number = Math.round(seconds * fps);
-      if (Math.abs(seconds * fps - nearest) < ON_FRAME_GRID && nearest < count)
-        addFrame(nearest);
-      else instants.set(`s${seconds}`, { seconds, frame: null });
+  return withFrameGrid<ReturnType<typeof planCaptureFrames>>(fps, (grid) => {
+    const count: number = grid.frame(durationSeconds);
+    if (
+      count === 0 &&
+      (sampling.kind === "even" ||
+        props.events.length !== 0 ||
+        props.cuts.length !== 0)
+    )
+      return refuseCaptureAdmission(
+        "clock", "subject", { durationSeconds, fps },
+        "At least one encoded frame for sampling or event windows.",
+        "The subject's clock supplies no encoded capture frames",
+        "Choose a source with frames or request exact seconds.",
+      );
+    function inside(seconds: number): boolean {
+      return seconds >= 0 && seconds <= durationSeconds;
     }
-  else {
-    const to: number = sampling.to ?? durationSeconds;
-    if (!inside(sampling.from) || !inside(to) || sampling.from >= to)
-      return refuseCaptureAdmission(
-        "clock", "request.sampling", sampling,
-        `An increasing interval in [0, ${durationSeconds}].`,
-        `A capture sampling of ${sampling.from}-${to} s does not lie within the subject's 0-${durationSeconds} s`,
-        "Sample an increasing interval within the subject.",
+
+    // Instants keyed by what they show: a frame index, or a second between frames.
+    const instants: Map<string, IAutoMovieCaptureTime> = new Map();
+    function addFrame(frame: number): void {
+      instants.set(`f${frame}`, { seconds: grid.seconds(frame), frame });
+    }
+    if (sampling.kind === "at")
+      for (const [index, seconds] of sampling.seconds.entries()) {
+        if (!inside(seconds))
+          return refuseCaptureAdmission(
+            "clock", `request.sampling.seconds[${index}]`, seconds,
+            `A second in [0, ${durationSeconds}].`,
+            `Capture second ${seconds} lies outside 0-${durationSeconds} s`,
+            "Choose a time within the subject.",
+          );
+        const nearest: number | null = grid.exact(seconds);
+        if (nearest !== null && nearest < count)
+          addFrame(nearest);
+        else instants.set(`s${seconds}`, { seconds, frame: null });
+      }
+    else {
+      const to: number = sampling.to ?? durationSeconds;
+      if (!inside(sampling.from) || !inside(to) || sampling.from >= to)
+        return refuseCaptureAdmission(
+          "clock", "request.sampling", sampling,
+          `An increasing interval in [0, ${durationSeconds}].`,
+          `A capture sampling of ${sampling.from}-${to} s does not lie within the subject's 0-${durationSeconds} s`,
+          "Sample an increasing interval within the subject.",
+        );
+      if (!Number.isFinite(sampling.rate) || sampling.rate <= 0)
+        return refuseCaptureAdmission(
+          "clock", "request.sampling.rate", sampling.rate, "A finite positive sampling rate.",
+          "A capture's sampling rate must be positive",
+          "Choose a positive number of samples per second.",
+        );
+      const samples: number = Math.max(
+        1,
+        Math.ceil((to - sampling.from) * sampling.rate),
       );
-    if (!Number.isFinite(sampling.rate) || sampling.rate <= 0)
-      return refuseCaptureAdmission(
-        "clock", "request.sampling.rate", sampling.rate, "A finite positive sampling rate.",
-        "A capture's sampling rate must be positive",
-        "Choose a positive number of samples per second.",
-      );
-    const samples: number = Math.max(
-      1,
-      Math.ceil((to - sampling.from) * sampling.rate),
-    );
-    if (sampling.rate >= fps) {
-      // Consecutive requests are at most one frame apart. Jump directly to
-      // their distinct native indices instead of revisiting each frame.
-      const first: number = Math.min(
-        count - 1,
-        Math.round(sampling.from * fps),
-      );
-      let final: number = sampling.from + (samples - 1) / sampling.rate;
-      if (final >= to && samples > 1)
-        final = sampling.from + (samples - 2) / sampling.rate;
-      const last: number = Math.min(count - 1, Math.round(final * fps));
-      for (let frame: number = first; frame <= last; frame++) addFrame(frame);
-    } else {
-      for (let sample: number = 0; sample < samples; sample++) {
-        const seconds: number = sampling.from + sample / sampling.rate;
-        if (seconds >= to) break;
-        addFrame(Math.min(count - 1, Math.round(seconds * fps)));
+      if (sampling.rate >= fps) {
+        // Consecutive requests are at most one frame apart. Jump directly to
+        // their distinct native indices instead of revisiting each frame.
+        const first: number = Math.min(
+          count - 1,
+          grid.frame(sampling.from),
+        );
+        let final: number = sampling.from + (samples - 1) / sampling.rate;
+        if (final >= to && samples > 1)
+          final = sampling.from + (samples - 2) / sampling.rate;
+        const last: number = Math.min(count - 1, grid.frame(final));
+        for (let frame: number = first; frame <= last; frame++) addFrame(frame);
+      } else {
+        for (let sample: number = 0; sample < samples; sample++) {
+          const seconds: number = sampling.from + sample / sampling.rate;
+          if (seconds >= to) break;
+          addFrame(Math.min(count - 1, grid.frame(seconds)));
+        }
       }
     }
-  }
 
-  // Every frame around each event and cut.
-  const windows: IAutoMovieCaptureWindow[] = [];
-  for (const [kind, list] of [
-    ["event", props.events],
-    ["cut", props.cuts],
-  ] as const)
-    for (const [index, seconds] of list.entries()) {
-      if (!inside(seconds))
-        return refuseCaptureAdmission(
-          "clock", kind === "event" ? `request.events[${index}]` : `cuts[${index}]`, seconds,
-          `A second in [0, ${durationSeconds}].`,
-          `Capture ${kind} at ${seconds} s lies outside 0-${durationSeconds} s`,
-          "Provide an event or cut time within the subject.",
-        );
-      const ideal: number = Math.round(seconds * fps);
-      const frame: number = Math.min(count - 1, ideal);
-      const first: number = Math.max(0, frame - window);
-      const last: number = Math.min(count - 1, frame + window);
-      for (let index: number = first; index <= last; index++) addFrame(index);
-      windows.push({
-        kind,
-        seconds,
-        frame,
-        first,
-        last,
-        clipped:
-          ideal !== frame ||
-          first !== frame - window ||
-          last !== frame + window,
-      });
-    }
+    // Every frame around each event and cut.
+    const windows: IAutoMovieCaptureWindow[] = [];
+    for (const [kind, list] of [
+      ["event", props.events],
+      ["cut", props.cuts],
+    ] as const)
+      for (const [index, seconds] of list.entries()) {
+        if (!inside(seconds))
+          return refuseCaptureAdmission(
+            "clock", kind === "event" ? `request.events[${index}]` : `cuts[${index}]`, seconds,
+            `A second in [0, ${durationSeconds}].`,
+            `Capture ${kind} at ${seconds} s lies outside 0-${durationSeconds} s`,
+            "Provide an event or cut time within the subject.",
+          );
+        const ideal: number = grid.frame(seconds);
+        const frame: number = Math.min(count - 1, ideal);
+        const first: number = Math.max(0, frame - window);
+        const last: number = Math.min(count - 1, frame + window);
+        for (let index: number = first; index <= last; index++) addFrame(index);
+        windows.push({
+          kind,
+          seconds,
+          frame,
+          first,
+          last,
+          clipped:
+            ideal !== frame ||
+            first !== frame - window ||
+            last !== frame + window,
+        });
+      }
 
-  return {
-    success: true,
-    value: {
-      times: [...instants.values()].sort(
-        (a: IAutoMovieCaptureTime, b: IAutoMovieCaptureTime): number =>
-          a.seconds - b.seconds,
-      ),
-      windows,
-    },
-  };
+    return {
+      success: true,
+      value: {
+        times: [...instants.values()].sort(
+          (a: IAutoMovieCaptureTime, b: IAutoMovieCaptureTime): number =>
+            a.seconds - b.seconds,
+        ),
+        windows,
+      },
+    };
+  });
 }

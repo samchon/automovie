@@ -3,33 +3,19 @@ on:
   pull_request:
     paths:
       - ".github/workflows/test-run.yml"
-      - ".github/workflows/e2e.yml"
-      - ".agents/skills/**"
       - "config/**"
-      - "packages/*/src/**/*.ts"
-      - "packages/*/src/**/*.tsx"
-      - "packages/*/src/**/*.mts"
-      - "packages/*/tsconfig.json"
+      - "packages/*/src/**"
+      - "packages/*/build/**"
+      - "packages/*/tsconfig*.json"
       - "packages/*/vitest*.config.ts"
       - "packages/*/package.json"
-      - "packages/cli/build/**"
-      - "packages/recovery/build/**"
       - "packages/cli/scaffold/**"
-      - "gallery/src/**/*.ts"
-      - "gallery/src/**/*.tsx"
-      - "gallery/vitest*.config.ts"
-      - "gallery/tsconfig.json"
-      - "gallery/package.json"
-      - "test/src/**"
-      - "test/package.json"
-      - "test/tsconfig.json"
-      - "website/build/profile*"
-      - "website/build/profile*/**"
-      - "website/src/motions/MotionUsage.ts"
-      - "website/src/motions/MOTION_SOLO_TRIALS.ts"
-      - "website/src/scenes/internal/scene-take-key/digestSceneComposition.ts"
+      - "gallery/**"
+      - "test/**"
+      - "website/build/**"
+      - "website/src/motions/**"
+      - "website/src/scenes/internal/scene-take-key/**"
       - "website/package.json"
-      - "website/build/tsconfig.json"
       - "website/tsconfig.json"
       - "package.json"
       - "pnpm-lock.yaml"
@@ -43,12 +29,16 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+defaults:
+  run:
+    shell: pwsh
+
+env:
+  NODE_OPTIONS: --max-old-space-size=8192
+
 jobs:
   unit:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        shell: pwsh
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -60,7 +50,6 @@ jobs:
       - name: Run the unit suites
         run: pnpm test:unit
         env:
-          NODE_OPTIONS: --max-old-space-size=8192
           MOTION_TEST_PROFILE: ${{ runner.temp }}/motion-tests.json
       - name: Check grip contact on the reference hands
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
@@ -84,9 +73,6 @@ jobs:
       fail-fast: false
       matrix:
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
-    defaults:
-      run:
-        shell: pwsh
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -97,10 +83,12 @@ jobs:
       - name: Play every action and judge what it promises
         run: pnpm --filter @automovie/motions --fail-if-no-match test:cases
         env:
-          NODE_OPTIONS: --max-old-space-size=8192
           MOTION_CASE_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
       - name: Play every gallery scene simulation and judge its checks
         if: ${{ !cancelled() }}
-        run: pnpm --filter @automovie/gallery --fail-if-no-match test:cases --shard=${{ matrix.shard + 1 }}/${{ strategy.job-total }}
+        run: |
+          $shard = [int]$env:SHARD + 1
+          pnpm --filter @automovie/gallery --fail-if-no-match test:cases "--shard=$shard/$env:TOTAL"
         env:
-          NODE_OPTIONS: --max-old-space-size=8192
+          SHARD: ${{ matrix.shard }}
+          TOTAL: ${{ strategy.job-total }}

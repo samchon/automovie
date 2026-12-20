@@ -1,7 +1,9 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { LURE_BANDS } from "../../../internal/handheld-accessories/LURE_BANDS";
 import { LURE_UNITS } from "../../../internal/handheld-accessories/LURE_UNITS";
 import { createLureArchetype } from "../../../internal/handheld-accessories/createLureArchetype";
 
@@ -13,16 +15,14 @@ export namespace AutoMovieArchetypeLure {
    *
    * It lies at the origin along `+Z`, the eye at its front end.
    *
-   * @param params Any dimension the author fixes inside its band, and an
-   *   optional scene id.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, the middle of each band.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Measured dimensions in metres and mass in kilograms.
+   * @param seed Optional draw identity.
+   * @returns The model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeLure.IParams | undefined = undefined,
+    params: AutoMovieArchetypeLure.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeLure.Affordance,
     AutoMovieArchetypeLure.Dimension
   > {
@@ -36,8 +36,8 @@ export namespace AutoMovieArchetypeLure {
    */
   export type Affordance = "eye";
 
-  /** The dimensions the author may fix inside their bands. */
-  export type Dimension = "length" | "mass";
+  /** The dimensions supplied by the author. */
+  export type Dimension = "length" | "mass" | "thickness";
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
@@ -45,12 +45,10 @@ export namespace AutoMovieArchetypeLure {
   > = LURE_UNITS;
 
   /** The dimensions fixed by the author, and an optional scene id. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends Record<Dimension, number> {
+    location: IAutoMovieCompilerLocation;
     /** A unique scene identifier, defaulting to the family name. */
     id?: string;
   }
 
-  /** The sourced bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
-    LURE_BANDS;
 }

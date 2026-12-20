@@ -1,19 +1,14 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
-  IAutoMovieModelLaw,
   IAutoMovieModelRepeat,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 import type { AutoMovieArchetypeUprightPiano } from "../../models/music/AutoMovieArchetypeUprightPiano";
-import { KEYBOARD_CONSTRUCTION_BLACK } from "./KEYBOARD_CONSTRUCTION_BLACK";
-import { KEYBOARD_CONSTRUCTION_ESTIMATES } from "./KEYBOARD_CONSTRUCTION_ESTIMATES";
 import { KEYBOARD_CONSTRUCTION_FALL } from "./KEYBOARD_CONSTRUCTION_FALL";
-import { KEYBOARD_CONSTRUCTION_KEYS } from "./KEYBOARD_CONSTRUCTION_KEYS";
-import { PIANO_PEDAL_DIMENSIONS } from "./PIANO_PEDAL_DIMENSIONS";
 
 /**
  * An upright piano: the case behind the keys from the floor to its height, two
@@ -27,103 +22,82 @@ import { PIANO_PEDAL_DIMENSIONS } from "./PIANO_PEDAL_DIMENSIONS";
  * the line between its white neighbours, raised above them and shorter.
  */
 export function declareUprightPiano(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeUprightPiano.Dimension>,
-  id: string | undefined,
+  params: AutoMovieArchetypeUprightPiano.IParams,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeInstrument.Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeUprightPiano.Affordance,
-  AutoMovieArchetypeUprightPiano.Dimension
+  AutoMovieArchetypeInstrument.Dimension
 > {
-  const values = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeUprightPiano.Dimension, number>
-  >;
-  const { height, keyLength, blackLength, dip, mass } = values;
-  const { white, blackWidth, gap, cheek, fallboard } =
-    KEYBOARD_CONSTRUCTION_ESTIMATES;
-  const pedal = PIANO_PEDAL_DIMENSIONS;
-  /** A sum of drawn figures and constants, in metres. */
-  const sum = (
-    ...terms: IAutoMovieModelLaw.ITerm<AutoMovieArchetypeUprightPiano.Dimension>[]
-  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
-  // A white key and its gap: a seventh of the octave.
-  const step: number = sum({ factor: 1 / 7, powers: { octave: 1 } });
-  const lid: number = sum(
-    { factor: 1, powers: { keyHeight: 1 } },
-    { factor: 1, powers: { blackRise: 1 } },
-    { factor: fallboard },
-  );
+  const height = { dimension: "height" } as const;
+  const keyLength = { dimension: "keyLength" } as const;
+  const blackLength = { dimension: "blackLength" } as const;
+  const dip = { dimension: "dip" } as const;
+  const mass = { dimension: "mass" } as const;
+  const keyHeight = { dimension: "keyHeight" } as const;
+  const blackRise = { dimension: "blackRise" } as const;
+  type Dimension = AutoMovieArchetypeInstrument.Dimension;
+  const { white, blackWidth, gap, cheek, fallboard, pedal } = params;
+  const step = { operator: "/", left: { dimension: "octave" }, right: 7 } as const;
+  const cheekHeight = { operator: "+", left: keyHeight, right: blackRise } as const;
+  const lid = { operator: "+", left: cheekHeight, right: fallboard } as const;
   const front = { part: "case", align: { y: "min", z: "max" } } as const;
   const foot = { x: pedal.right, y: pedal.restHeight } as const;
-
-  // The keys' numbers, from 1 at the lowest A: each white one stands a step
-  // from the last, and each black one on the line between its neighbours.
-  const numbers: readonly number[] = Array.from(
-    { length: KEYBOARD_CONSTRUCTION_KEYS },
-    (_: unknown, key: number): number => key + 1,
-  );
-  const blacks: readonly number[] = numbers.filter((key: number): boolean =>
-    KEYBOARD_CONSTRUCTION_BLACK.has((key + 8) % 12),
-  );
-  const whites: readonly number[] = numbers.filter(
-    (key: number): boolean => !blacks.includes(key),
-  );
-  const keyboard: number = sum({
-    factor: whites.length / 7,
-    powers: { octave: 1 },
-  });
-  const bed = {
-    part: "key-bed",
-    align: { y: "max", z: "min" },
-  } as const;
-  const keyRow = (
+  // Physical key numbers from A0 through C8, with A0 numbered one.
+  const whites: readonly number[] = [
+    1, 3, 4, 6, 8, 9, 11, 13, 15, 16, 18, 20, 21, 23, 25, 27,
+    28, 30, 32, 33, 35, 37, 39, 40, 42, 44, 45, 47, 49, 51,
+    52, 54, 56, 57, 59, 61, 63, 64, 66, 68, 69, 71, 73, 75,
+    76, 78, 80, 81, 83, 85, 87, 88,
+  ];
+  const blacks: readonly number[] = [
+    2, 5, 7, 10, 12, 14, 17, 19, 22, 24, 26, 29, 31, 34, 36,
+    38, 41, 43, 46, 48, 50, 53, 55, 58, 60, 62, 65, 67, 70, 72,
+    74, 77, 79, 82, 84, 86,
+  ];
+  const keyboard = { operator: "*", left: step, right: whites.length } as const;
+  function keyRow(
     id: "whiteKey" | "blackKey",
     keys: readonly number[],
     steps: number,
     pattern?: readonly number[],
-  ): IAutoMovieModelRepeat => ({
-    parts: [id],
-    joints: [
-      {
+  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelRepeat, Dimension> {
+    return {
+      parts: [id],
+      joints: [{
         id: "key",
         kind: "button",
         at: { part: id, align: { y: "max" } },
         travel: dip,
         carries: [id],
         rides: null,
+      }],
+      separator: "",
+      at: {
+        part: "key-bed",
+        align: { y: "max", z: "min" },
+        offset: { x: { operator: "*", left: step, right: steps - whites.length / 2 } },
       },
-    ],
-    separator: "",
-    // The row starts `steps` white keys in from the keyboard's bass end.
-    at: {
-      ...bed,
-      offset: {
-        x: sum({
-          factor: (steps - whites.length / 2) / 7,
-          powers: { octave: 1 },
-        }),
-      },
-    },
-    course: { type: "line", along: "x", align: "min" },
-    count: keys.length,
-    spacing: step,
-    ...(pattern === undefined ? {} : { pattern }),
-    numbers: keys,
-  });
-
+      course: { type: "line", along: "x", align: "min" },
+      count: keys.length,
+      spacing: step,
+      pattern,
+      numbers: keys,
+    };
+  }
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "instrument",
     name: "upright piano",
-    dimensions,
+    draw,
     parts: [
       {
         id: "case",
         shape: {
           type: "box",
-          width: values.width,
+          width: { dimension: "width" },
           height,
-          depth: sum(
-            { factor: 1, powers: { depth: 1 } },
-            { factor: -1, powers: { keyLength: 1 } },
-          ),
+          depth: { operator: "-", left: { dimension: "depth" }, right: keyLength },
         },
         color: "#1d1b1a",
       },
@@ -148,15 +122,12 @@ export function declareUprightPiano(
         color: "#ad8a46",
       },
       ...["cheek-left", "cheek-right"].map(
-        (id): IAutoMovieModelElement => ({
+        (id): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
           id,
           shape: {
             type: "box",
             width: cheek,
-            height: sum(
-              { factor: 1, powers: { keyHeight: 1 } },
-              { factor: 1, powers: { blackRise: 1 } },
-            ),
+            height: cheekHeight,
             depth: keyLength,
           },
           color: "#1d1b1a",
@@ -166,11 +137,8 @@ export function declareUprightPiano(
         id: "key-bed",
         shape: {
           type: "box",
-          width: sum(
-            { factor: 1, powers: { width: 1 } },
-            { factor: -2 * cheek },
-          ),
-          height: 0.04,
+          width: { operator: "-", left: { dimension: "width" }, right: 2 * cheek },
+          height: params.bedThickness,
           depth: keyLength,
         },
         color: "#1d1b1a",
@@ -179,7 +147,7 @@ export function declareUprightPiano(
         id: "whiteKey",
         shape: {
           type: "box",
-          width: sum({ factor: 1 / 7, powers: { octave: 1 } }, { factor: -gap }),
+          width: { operator: "-", left: step, right: gap },
           height: white,
           depth: keyLength,
         },
@@ -190,10 +158,7 @@ export function declareUprightPiano(
         shape: {
           type: "box",
           width: blackWidth,
-          height: sum(
-            { factor: 1, powers: { blackRise: 1 } },
-            { factor: white },
-          ),
+          height: { operator: "+", left: blackRise, right: white },
           depth: blackLength,
         },
         color: "#121212",
@@ -244,10 +209,7 @@ export function declareUprightPiano(
         parent: {
           ...front,
           offset: {
-            y: sum(
-              { factor: 1, powers: { keyHeight: 1 } },
-              { factor: -white },
-            ),
+            y: { operator: "-", left: keyHeight, right: white },
           },
         },
         child: { part: "key-bed", align: { y: "max", z: "min" } },

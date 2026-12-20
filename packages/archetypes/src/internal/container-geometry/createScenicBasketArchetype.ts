@@ -1,4 +1,3 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
@@ -6,13 +5,13 @@ import type {
   IAutoMovieModelRoundSection,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeScenicBasket } from "../../models/props/container/AutoMovieArchetypeScenicBasket";
 import { SCENIC_CONTAINER_NAMES } from "./SCENIC_CONTAINER_NAMES";
 import { declareScenicStack } from "./declareScenicStack";
 import { declareScenicSupport } from "./declareScenicSupport";
 import { drawScenicContainer } from "./drawScenicContainer";
 
+type Value = IAutoMovieModelDeclaration.IBind<number, AutoMovieArchetypeScenicBasket.Dimension>;
 type Body = Pick<
   IAutoMovieModelDeclaration<
     AutoMovieArchetypeScenicBasket.Affordance,
@@ -34,29 +33,28 @@ const WILLOW: readonly string[] = ["#a68752", "#967744"];
 export function createScenicBasketArchetype(
   params: AutoMovieArchetypeScenicBasket.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeScenicBasket.Affordance,
   AutoMovieArchetypeScenicBasket.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawScenicContainer(params.kind, params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const { width, depth, height, mass } = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeScenicBasket.Dimension, number>
-  >;
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  const width = { dimension: "width" } as const;
+  const depth = { dimension: "depth" } as const;
+  const height = { dimension: "height" } as const;
+  const mass = { dimension: "mass" } as const;
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "scenicContainer",
     name: SCENIC_CONTAINER_NAMES[params.kind],
-    dimensions: dimensions.value,
+    draw: drawScenicContainer(params.kind, params, seed),
     ...(params.kind === "coilBasket"
       ? declareCoilBasket(width, depth, height)
       : declareFishBasket(width, depth, height)),
     physics: { mass, material: "composite", acoustic: "wood" },
-  });
+  };
 }
 
-function declareCoilBasket(width: number, depth: number, height: number): Body {
+function declareCoilBasket(width: Value, depth: Value, height: Value): Body {
   return {
     ...declareScenicStack(width, depth, height, [
       { id: "foot", color: "#a87947", height: 0.22, lower: 0.82, upper: 1 },
@@ -67,23 +65,11 @@ function declareCoilBasket(width: number, depth: number, height: number): Body {
   };
 }
 
-function declareFishBasket(width: number, depth: number, height: number): Body {
-  const scaled = (size: number, factor: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor, powers: { size: 1 } }] },
-      { size },
-    );
-  const floor: number = scaled(height, FLOOR_HEIGHT);
-  const flare: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1, powers: { height: 1 } },
-        { factor: -1, powers: { floor: 1 } },
-      ],
-    },
-    { height, floor },
-  );
-  const section = (share: number, y: number): IAutoMovieModelRoundSection => ({
+function declareFishBasket(width: Value, depth: Value, height: Value): Body {
+  const scaled = (size: Value, factor: number) => ({ operator: "*", left: factor, right: size } as const);
+  const floor = scaled(height, FLOOR_HEIGHT);
+  const flare = { operator: "-", left: height, right: floor } as const;
+  const section = (share: number, y: Value): IAutoMovieModelDeclaration.IBind<IAutoMovieModelRoundSection, AutoMovieArchetypeScenicBasket.Dimension> => ({
     y,
     radius: {
       x: scaled(width, share * 0.5),
@@ -101,16 +87,12 @@ function declareFishBasket(width: number, depth: number, height: number): Body {
         },
         color: "#806342",
       },
-      ...PANELS.map((panel): IAutoMovieModelElement => {
-        const side = (share: number, y: number): IAutoMovieModelRoundSection => ({
+      ...PANELS.map((panel): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeScenicBasket.Dimension> => {
+        const side = (share: number, y: Value): IAutoMovieModelDeclaration.IBind<IAutoMovieModelRoundSection, AutoMovieArchetypeScenicBasket.Dimension> => ({
           ...section(share, y),
           segments: 1,
           arc: {
-            from: scaled(panel, 45),
-            to: AutoMovieCoreModelCompiler.derive(
-              { terms: [{ factor: 45, powers: { panel: 1 } }, { factor: 45 }] },
-              { panel },
-            ),
+            from: panel * 45, to: (panel + 1) * 45,
           },
         });
         return {
@@ -127,7 +109,7 @@ function declareFishBasket(width: number, depth: number, height: number): Body {
     connections: [
       { parent: { part: null }, child: { part: "floor", align: { y: "min" } } },
       ...PANELS.map(
-        (panel): IAutoMovieModelConnection => ({
+        (panel): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeScenicBasket.Dimension> => ({
           parent: { part: "floor", align: { y: "max" } },
           child: { part: `willow-panel-${panel}` },
         }),

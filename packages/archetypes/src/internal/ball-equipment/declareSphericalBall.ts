@@ -1,7 +1,6 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSphericalBall } from "../../models/sport/equipment/AutoMovieArchetypeSphericalBall";
@@ -12,28 +11,23 @@ import { declareBallSites } from "./declareBallSites";
 
 /** A sphere resting on the floor. */
 export function declareSphericalBall(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeSphericalBall.Dimension,
-    { kind: AutoMovieArchetypeSphericalBall.Kind }
-  >,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeSphericalBall.Dimension | "length">,
   params: AutoMovieArchetypeSphericalBall.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeSphericalBall.Affordance,
-  AutoMovieArchetypeSphericalBall.Dimension
+  AutoMovieArchetypeSphericalBall.Dimension | "length"
 > {
-  const { diameter, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeSphericalBall.Dimension, number>
-  >;
-  const kind: AutoMovieArchetypeSphericalBall.Kind = dimensions.choices.kind;
+  const diameter = { dimension: "diameter" } as const;
+  const mass = { dimension: "mass" } as const;
+  const kind: AutoMovieArchetypeSphericalBall.Kind = (params.kind ?? "football");
   const contact = SPHERICAL_BALL_CONTACTS[kind];
-  const radius: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1 / 2, powers: { diameter: 1 } }] },
-    { diameter },
-  );
+  const radius = ({ operator: "*", left: diameter, right: 1 / 2 } as const);
   return {
-    id: params.id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "ball",
     name: `${kind} ball`,
-    dimensions,
+    draw,
     parts: [
       {
         id: "ball",
@@ -44,7 +38,7 @@ export function declareSphericalBall(
     connections: [
       { parent: { part: null }, child: { part: "ball", align: { y: "min" } } },
     ],
-    sites: declareBallSites(diameter, diameter),
+    sites: declareBallSites(params.grip, diameter),
     physics: {
       ...contact,
       mass,

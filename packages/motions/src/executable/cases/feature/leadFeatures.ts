@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeDog } from "@automovie/archetypes";
-import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import type { IAutoMovieMotionPerformance } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../../internal/object-affordances/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanAnimalLeading } from "../../../templates/carrier/AutoMovieMotionHumanAnimalLeading";
@@ -22,6 +22,7 @@ export function leadFeatures(): readonly IMotionFeatureCase[] {
       const release = event("release");
       return {
         name: `lead-animal-hold-${hand}-${duration}s`,
+        location: { file: "packages/motions/src/executable/cases/feature/leadFeatures.ts", line: 25, column: 9 },
         performers: [{ subject: "a", body: "m-average" }],
         props: [dog(hand)],
         composition: lead({ on: "dog", hand, duration, transition }),
@@ -67,6 +68,7 @@ export function leadFeatures(): readonly IMotionFeatureCase[] {
       // gave: its value is that id, and the missing-affordance axis is the one
       // every grip service of the compiler uses.
       name: "lead-animal-without-the-lead",
+      location: { file: "packages/motions/src/executable/cases/feature/leadFeatures.ts", line: 71, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [dog("right")],
       composition: lead({ on: "dog", hand: "right", point: "absent", duration: 2, transition: 0.5 }),
@@ -96,19 +98,19 @@ function event(name: string): IMotionFeatureCase.IEvent {
 
 /** Stand, then lead the dog by the right hand. */
 function lead(
-  params: Parameters<typeof AutoMovieMotionHumanAnimalLeading.leadAnimal>[0]["params"],
+  params: Parameters<typeof AutoMovieMotionHumanAnimalLeading.leadAnimal>[0],
 ): IMotionFeatureCase["composition"] {
   return AutoMovieMotionHumanChain.subject("a")
     .play({
-      name: "stand",
-      template: AutoMovieMotionHumanEveryday.stand,
-      params: { hold: 0.3 },
+      id: "stand",
+      location: { file: "packages/motions/src/executable/cases/feature/leadFeatures.ts", line: 106, column: 7 },
+      ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
     })
     .play({
-      name: "leadAnimal",
-      template: AutoMovieMotionHumanAnimalLeading.leadAnimal,
-      params,
-    }).node;
+      id: "leadAnimal",
+      location: { file: "packages/motions/src/executable/cases/feature/leadFeatures.ts", line: 111, column: 7 },
+      ...AutoMovieMotionHumanAnimalLeading.leadAnimal(params),
+    });
 }
 
 /**
@@ -117,17 +119,17 @@ function lead(
  * lead's side, so it faces the handler's way (right hand) or the opposite way
  * (left hand), the lead's 1.2 m length reaching the hand.
  */
-function dog(hand: "right" | "left"): IAutoMovieMotionHumanProp {
-  return AutoMovieMotionHumanObject.prop(
-    "dog",
-    requireArchetypeFixture(
-      AutoMovieArchetypeDog.create({
+function dog(hand: "right" | "left"): IAutoMovieMotionPerformance.IProp {
+  return AutoMovieMotionHumanObject.prop({
+    id: "dog",
+    location: { file: "packages/motions/src/executable/cases/feature/leadFeatures.ts", line: 125, column: 5 },
+    subject: AutoMovieArchetypeDog.create({
+        location: { file: "packages/motions/src/executable/cases/feature/leadFeatures.ts", line: 127, column: 9 },
         mass: AutoMovieArchetypeDog.REFERENCE.mass,
         collar: { width: 0.03, thickness: 0.005, leadLength: 1.2, leadRadius: 0.005 },
       }),
-    ),
-    hand === "right"
-      ? { at: { x: -0.75, y: 0, z: 0.05 }, yaw: 0 }
-      : { at: { x: 0.75, y: 0, z: 0.05 }, yaw: 180 },
-  );
+    frame: hand === "right"
+      ? { position: { x: -0.75, y: 0, z: 0.05 }, rotation: AutoMovieGeometryQuaternion.identity() }
+      : { position: { x: 0.75, y: 0, z: 0.05 }, rotation: { x: 0, y: 1, z: 0, w: 0 } },
+  });
 }

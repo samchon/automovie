@@ -1,13 +1,11 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeVaultingPole } from "../../models/sport/equipment/AutoMovieArchetypeVaultingPole";
 import { VAULTING_POLE_BREAK } from "./VAULTING_POLE_BREAK";
-import { VAULTING_POLE_HAND } from "./VAULTING_POLE_HAND";
 import { VAULTING_POLE_STAGES } from "./VAULTING_POLE_STAGES";
 import { VAULTING_POLE_TOLERANCE } from "./VAULTING_POLE_TOLERANCE";
 
@@ -16,53 +14,21 @@ import { VAULTING_POLE_TOLERANCE } from "./VAULTING_POLE_TOLERANCE";
  * upper hand.
  */
 export function declareVaultingPole(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeVaultingPole.Dimension,
-    { series: AutoMovieArchetypeVaultingPole.Series }
-  >,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeVaultingPole.Dimension>,
+  params: AutoMovieArchetypeVaultingPole.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeVaultingPole.Affordance,
   AutoMovieArchetypeVaultingPole.Dimension
 > {
-  const { length, diameter, hold, spacing, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeVaultingPole.Dimension, number>
-    >;
-  const top: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1, powers: { length: 1 } },
-        { factor: -1, powers: { hold: 1 } },
-      ],
-    },
-    { length, hold },
-  );
-  const upper: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1, powers: { length: 1 } },
-        { factor: -1, powers: { hold: 1 } },
-        { factor: -VAULTING_POLE_HAND / 2 },
-      ],
-    },
-    { length, hold },
-  );
-  const lower: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1, powers: { length: 1 } },
-        { factor: -1, powers: { hold: 1 } },
-        { factor: -1, powers: { spacing: 1 } },
-        { factor: -VAULTING_POLE_HAND / 2 },
-      ],
-    },
-    { length, hold, spacing },
-  );
-  const radius: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1 / 2, powers: { diameter: 1 } }] },
-    { diameter },
-  );
+  const length = { dimension: "length" } as const;
+  const diameter = { dimension: "diameter" } as const;
+  const hold = { dimension: "hold" } as const;
+  const spacing = { dimension: "spacing" } as const;
+  const mass = { dimension: "mass" } as const;
+  const top = ({ operator: "+", left: length, right: { operator: "*", left: hold, right: -1 } } as const);
+  const upper = ({ operator: "+", left: { operator: "+", left: length, right: { operator: "*", left: hold, right: -1 } }, right: -params.handLength / 2 } as const);
+  const lower = ({ operator: "+", left: { operator: "+", left: { operator: "+", left: length, right: { operator: "*", left: hold, right: -1 } }, right: { operator: "*", left: spacing, right: -1 } }, right: -params.handLength / 2 } as const);
+  const radius = ({ operator: "*", left: diameter, right: 1 / 2 } as const);
   const grips = [
     { name: "topGrip", y: upper },
     { name: "lowerGrip", y: lower },
@@ -72,9 +38,11 @@ export function declareVaultingPole(
     along: { x: 0, y: 1, z: 0 },
   } as const;
   return {
-    id,
-    name: `vaulting pole, ${dimensions.choices.series} series`,
-    dimensions,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "vaultingPole",
+    name: "vaulting pole",
+    draw,
     parts: [
       {
         id: "link",
@@ -104,7 +72,7 @@ export function declareVaultingPole(
         id: "tip",
         kind: "surface",
         direction: "along",
-        materialPart: "link-0",
+        materialPart: "link",
         at: {
           part: "link",
           align: { y: "min" },
@@ -119,7 +87,7 @@ export function declareVaultingPole(
         ({
           name,
           y,
-        }): IAutoMovieModelSite<AutoMovieArchetypeVaultingPole.Affordance> => ({
+        }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeVaultingPole.Affordance>, AutoMovieArchetypeVaultingPole.Dimension> => ({
           id: name,
           kind: "handle",
           symmetry: "round",
@@ -133,7 +101,7 @@ export function declareVaultingPole(
           },
           grip: "power",
           aperture: diameter,
-          length: VAULTING_POLE_HAND,
+          length: params.handLength,
         }),
       ),
       {

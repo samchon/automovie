@@ -1,47 +1,56 @@
 import { AutoMovieArchetypeSeat } from "@automovie/archetypes";
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform, AutoMovieGeometryTransform } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanSide,
-  IAutoMovieAffordance,
-  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionPerformance,
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../../internal/object-affordances/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanMat } from "../../../templates/activity/exercise/AutoMovieMotionHumanMat";
+import { requireValue } from "../requireValue";
+import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
+
+type Rise = { exit: AutoMovieMotionHumanMat.IExit };
+type Push = Omit<AutoMovieMotionHumanMat.IPush, "count"> & Rise;
+interface IMatStage {
+  bench?: Omit<AutoMovieArchetypeSeat.IParams, "kind"> & { seed?: number };
+  push?: Partial<Record<AutoMovieMotionHumanMat.PushUpVariant, Push & { spread?: number }>>;
+  plank?: AutoMovieMotionHumanMat.IFront & Rise;
+  side?: Partial<Record<AutoMovieHumanSide, Omit<AutoMovieMotionHumanMat.ISidePlank, "hold" | "side"> & Rise>>;
+  sun?: Omit<Required<AutoMovieMotionHumanMat.ISunSalutation>, "hold">;
+  sets?: Readonly<Record<string, Omit<Required<AutoMovieMotionHumanMat.ISet>, "count">>>;
+}
 
 /**
  * The mat exercises: the body goes down from standing into the front support,
  * each repetition reaches its bottom and its top in turn, and the body ends
  * standing.
  */
-export function matFeatures(): readonly IMotionFeatureCase[] {
+export function matFeatures(stage: IMatStage = {}): readonly IMotionFeatureCase[] {
   return [
     ...VARIANTS.map((variant): IMotionFeatureCase => {
-      const props: IAutoMovieMotionHumanProp[] =
-        variant === "incline"
-          ? [bench(INCLINE_EDGE, 180)]
-          : variant === "decline"
-            ? [bench(DECLINE_EDGE, 0)]
-            : [];
       return {
         name: `mat-push-up-${variant}`,
+        location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 39, column: 9 },
         performers: [PERFORMER],
-        ...(props.length === 0 ? {} : { props }),
-        composition: AutoMovieMotionHumanChain.subject("a").play({
-          name: "pushUp",
-          template: AutoMovieMotionHumanMat.pushUp,
-          params: {
-            count: 2,
-            variant,
-            ...(props.length === 0 ? {} : { on: BENCH }),
-          },
-        }).node,
+        get props() {
+          if (variant === "incline") return [bench(stage.bench, INCLINE_EDGE, 180)];
+          if (variant === "decline") return [bench(stage.bench, DECLINE_EDGE, 0)];
+          return [];
+        },
+        get composition() {
+          return AutoMovieMotionHumanChain.subject("a").play({
+            id: "pushUp",
+            location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 49, column: 13 },
+            ...pushUp(variant, stage),
+          });
+        },
         promises: [
           {
             type: "order",
@@ -60,12 +69,15 @@ export function matFeatures(): readonly IMotionFeatureCase[] {
     ...(["left", "right"] as const satisfies readonly AutoMovieHumanSide[]).map(
       (side): IMotionFeatureCase => ({
         name: `mat-side-plank-${side}`,
+        location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 71, column: 9 },
         performers: [PERFORMER],
-        composition: AutoMovieMotionHumanChain.subject("a").play({
-          name: "sidePlank",
-          template: AutoMovieMotionHumanMat.sidePlank,
-          params: { hold: 2, side },
-        }).node,
+        get composition() {
+          return AutoMovieMotionHumanChain.subject("a").play({
+            id: "sidePlank",
+            location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 76, column: 13 },
+            ...AutoMovieMotionHumanMat.sidePlank({ ...need(stage.side?.[side], "Side plank needs entry, turn, return and exit."), hold: 2, side }),
+          });
+        },
         promises: [
           { type: "order", instants: [...DOWN, "sided", "held"] },
           { type: "last", from: "sided", to: "held", minimum: 2 },
@@ -89,12 +101,15 @@ export function matFeatures(): readonly IMotionFeatureCase[] {
     ),
     {
       name: "mat-sun-salutation",
+      location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 103, column: 7 },
       performers: [PERFORMER],
-      composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "sunSalutation",
-        template: AutoMovieMotionHumanMat.sunSalutation,
-        params: { hold: 1 },
-      }).node,
+      get composition() {
+        return AutoMovieMotionHumanChain.subject("a").play({
+          id: "sunSalutation",
+          location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 108, column: 11 },
+          ...AutoMovieMotionHumanMat.sunSalutation({ ...need(stage.sun, "Sun salutation needs lead, phase timing, foot lift and elbow angle."), hold: 1 }),
+        });
+      },
       promises: [
         {
           type: "order",
@@ -113,12 +128,15 @@ export function matFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "mat-plank",
+      location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 130, column: 7 },
       performers: [PERFORMER],
-      composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "plank",
-        template: AutoMovieMotionHumanMat.plank,
-        params: { hold: 2 },
-      }).node,
+      get composition() {
+        return AutoMovieMotionHumanChain.subject("a").play({
+          id: "plank",
+          location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 135, column: 11 },
+          ...AutoMovieMotionHumanMat.plank({ ...need(stage.plank, "Plank needs lead, entry, foot lift and exit."), hold: 2 }),
+        });
+      },
       promises: [
         { type: "order", instants: [...DOWN, "held"] },
         { type: "last", from: "plank", to: "held", minimum: 2 },
@@ -128,12 +146,15 @@ export function matFeatures(): readonly IMotionFeatureCase[] {
     ...SETS.map(
       ([name, template, events, moves]): IMotionFeatureCase => ({
         name: `mat-${name}`,
+        location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 148, column: 9 },
         performers: [PERFORMER],
-        composition: AutoMovieMotionHumanChain.subject("a").play({
-          name,
-          template,
-          params: { count: 2 },
-        }).node,
+        get composition() {
+          return AutoMovieMotionHumanChain.subject("a").play({
+            id: name,
+            location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 153, column: 13 },
+            ...template({ ...need(stage.sets?.[name], `${name} needs rest and effort poses, cycle timing and recovery.`), count: 2 }),
+          });
+        },
         promises: [
           {
             type: "order",
@@ -151,8 +172,8 @@ export function matFeatures(): readonly IMotionFeatureCase[] {
                 to: `${to}${i}`,
                 measure,
                 ...(measure === "height"
-                  ? { maximum: -AutoMovieCoreFilmTolerance.REFINEMENT }
-                  : { minimum: AutoMovieCoreFilmTolerance.REFINEMENT }),
+                  ? { maximum: -AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT }
+                  : { minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT }),
               }),
             ),
           ),
@@ -161,6 +182,16 @@ export function matFeatures(): readonly IMotionFeatureCase[] {
       }),
     ),
   ];
+}
+
+function pushUp(variant: AutoMovieMotionHumanMat.PushUpVariant, stage: IMatStage) {
+  const input = need(stage.push?.[variant], `${variant} push-up needs entry, exit, cycle timing and elbow angle.`);
+  const motion = { ...input, count: 2 };
+  if (variant === "wide")
+    return AutoMovieMotionHumanMat.pushUp({ ...motion, variant, spread: need(input.spread, "Wide push-up needs hand spread.") });
+  if (variant === "incline" || variant === "decline")
+    return AutoMovieMotionHumanMat.pushUp({ ...motion, variant, on: BENCH });
+  return AutoMovieMotionHumanMat.pushUp({ ...motion, variant });
 }
 
 /** The repetition sets and the events of each repetition, in order. */
@@ -232,21 +263,29 @@ const SETS: readonly (readonly [
  * performer's facing, the edge toward the performer; `yaw` 180 turns the front
  * toward a performer behind the bench.
  */
-function bench(edge: number, yaw: number): IAutoMovieMotionHumanProp {
-  const model = requireArchetypeFixture(
-    AutoMovieArchetypeSeat.create({ kind: "backlessBench" }),
-  );
-  const seat: IAutoMovieAffordance | undefined = model.affordances.find(
-    (affordance: IAutoMovieAffordance): boolean => affordance.id === "seat",
-  );
-  if (seat === undefined) throw new Error("A backless bench declares its seat");
-  // The seat's front edge lies `forward` ahead of the bench's origin in its own
-  // frame; turned by `yaw`, it lies that far toward the performer.
-  const forward: number = seat.frame.translation.z;
-  return AutoMovieMotionHumanObject.prop(SUBJECT, model, {
-    at: { x: 0, y: 0, z: yaw === 0 ? edge - forward : edge + forward },
-    yaw,
-  });
+function bench(input: IMatStage["bench"], edge: number, yaw: number): IAutoMovieMotionPerformance.IProp {
+  const { seed, ...settings } = need(input, "Elevated push-up needs a measured bench.");
+  const model = AutoMovieArchetypeSeat.create({ ...settings, kind: "backlessBench" }, seed);
+  const compiler = new AutoMovieCompiler();
+  try {
+    const reader = requireValue(compiler.model.prepare(model, { tables: ["site"], sites: ["seat"] }));
+    const seat = requireValue(reader.read({
+      type: "site", id: "seat", state: {}, placement: AutoMovieGeometryTransform.identity(),
+    }));
+    const frame = AutoMovieGeometryRigidTransform.prepareParent({
+      position: { x: 0, y: 0, z: seat.frame.translation.z }, rotation: AutoMovieGeometryQuaternion.identity(),
+    })({
+      position: { x: 0, y: 0, z: edge },
+      rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw),
+    });
+    return AutoMovieMotionHumanObject.prop({
+      id: SUBJECT,
+      location: settings.location,
+      subject: model, frame,
+    });
+  } finally {
+    compiler.close();
+  }
 }
 
 /** The push-up variants. */

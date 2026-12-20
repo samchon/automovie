@@ -1,8 +1,4 @@
-import type {
-  IAutoMovieHumanVisemeWeights,
-  IAutoMovieMotionSample,
-  IAutoMoviePose,
-} from "@automovie/interface";
+import type { IAutoMovieHumanVisemeWeights } from "@automovie/interface";
 
 import type { IPlayer } from "./IPlayer";
 
@@ -13,7 +9,7 @@ import type { IPlayer } from "./IPlayer";
  * pose, then a bone gaze moves the gaze channels from the expression onto the
  * eye joints, both before the ROM clamp sees the pose. While `visemes` speak,
  * they move the target's viseme joints in place of those joints' channels and
- * weigh its viseme targets (`applySceneExpression`). The target's frame hook then receives the
+ * weigh its viseme targets. The target's frame hook then receives the
  * seconds, the time since the previous update (0 at the first, never negative)
  * and the applied pose and expression.
  */
@@ -26,18 +22,18 @@ export function updatePlayer(
     player.lastUpdateSeconds === null
       ? 0
       : Math.max(0, t - player.lastUpdateSeconds);
+  const sampled: ReturnType<IPlayer["sampleMotion"]> = player.sampleMotion(t);
+  const sample: ReturnType<IPlayer["play"]> = player.play({
+    pose: sampled.pose,
+    expression: sampled.expression,
+    ...(visemes === undefined ? {} : { visemes }),
+  });
   player.lastUpdateSeconds = t;
-  const sample: IAutoMovieMotionSample = player.look(
-    player.express(player.sampleMotion(t, player.cursor), visemes),
-  );
-  player.lastSample = sample;
-  const pose: IAutoMoviePose = player.clamp?.(sample.pose) ?? sample.pose;
-  player.applyExpression(sample.expression, visemes);
-  player.place(pose);
+  player.lastExpression = sample.expression;
   player.target.afterAutoMovieFrame?.({
     seconds: t,
     deltaSeconds,
-    pose,
+    pose: sample.pose,
     expression: sample.expression,
   });
 }

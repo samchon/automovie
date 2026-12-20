@@ -10,4 +10,5 @@ export const WALL_UNITS: Readonly<
   length: "m",
   thickness: "m",
   mass: "kg",
+  fractureEnergy: "J",
 };

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createStageWeaponPropArchetype } from "../../../internal/stage-prop-geometry/createStageWeaponPropArchetype";
 import { AutoMovieArchetypeStageHammerProp } from "../tool/AutoMovieArchetypeStageHammerProp";
 import { AutoMovieArchetypeStageLinkedProp } from "./AutoMovieArchetypeStageLinkedProp";
@@ -16,15 +16,13 @@ export namespace AutoMovieArchetypeStageWeaponProp {
    * The model stands from the origin along +Y at rest. The round shaft's grip
    * is approached from -Z.
    *
-   * @param params The outline, scene id and optional overall display height in
-   *   metres.
-   * @param seed A seed for the builder's draw session.
-   * @returns The admitted screen prop or findings about the authored inputs.
+   * @param params Scene identity, size in metres and complete mass in kilograms.
+   * @returns The padded prop declaration.
    */
   export function create(
     params: AutoMovieArchetypeStageWeaponProp.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeStageWeaponProp.Affordance,
     AutoMovieArchetypeStageWeaponProp.Dimension
   > {
@@ -35,9 +33,9 @@ export namespace AutoMovieArchetypeStageWeaponProp {
   /** The canonical factories for saved kinds, read after the catalogue loads. */
   export const PRODUCERS = {
     get mace(): (
-      params?: AutoMovieArchetypeStageMaceProp.IParams,
+      params: AutoMovieArchetypeStageMaceProp.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeStageMaceProp.Affordance,
       AutoMovieArchetypeStageMaceProp.Dimension
     > {
@@ -46,7 +44,7 @@ export namespace AutoMovieArchetypeStageWeaponProp {
     get pike(): (
       params: AutoMovieArchetypeStageShaftProp.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeStageShaftProp.Affordance,
       AutoMovieArchetypeStageShaftProp.Dimension
     > {
@@ -55,7 +53,7 @@ export namespace AutoMovieArchetypeStageWeaponProp {
     get shuo(): (
       params: AutoMovieArchetypeStageShaftProp.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeStageShaftProp.Affordance,
       AutoMovieArchetypeStageShaftProp.Dimension
     > {
@@ -64,7 +62,7 @@ export namespace AutoMovieArchetypeStageWeaponProp {
     get halberd(): (
       params: AutoMovieArchetypeStageShaftProp.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeStageShaftProp.Affordance,
       AutoMovieArchetypeStageShaftProp.Dimension
     > {
@@ -73,7 +71,7 @@ export namespace AutoMovieArchetypeStageWeaponProp {
     get longBlade(): (
       params: AutoMovieArchetypeStagePoleBladeProp.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeStagePoleBladeProp.Affordance,
       AutoMovieArchetypeStagePoleBladeProp.Dimension
     > {
@@ -82,7 +80,7 @@ export namespace AutoMovieArchetypeStageWeaponProp {
     get crescentBlade(): (
       params: AutoMovieArchetypeStagePoleBladeProp.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeStagePoleBladeProp.Affordance,
       AutoMovieArchetypeStagePoleBladeProp.Dimension
     > {
@@ -91,7 +89,7 @@ export namespace AutoMovieArchetypeStageWeaponProp {
     get sideBlade(): (
       params: AutoMovieArchetypeStagePoleBladeProp.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeStagePoleBladeProp.Affordance,
       AutoMovieArchetypeStagePoleBladeProp.Dimension
     > {
@@ -100,25 +98,25 @@ export namespace AutoMovieArchetypeStageWeaponProp {
     get serpentBlade(): (
       params: AutoMovieArchetypeStagePoleBladeProp.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeStagePoleBladeProp.Affordance,
       AutoMovieArchetypeStagePoleBladeProp.Dimension
     > {
       return AutoMovieArchetypeStagePoleBladeProp.create;
     },
     get offsetHammer(): (
-      params?: AutoMovieArchetypeStageHammerProp.IParams,
+      params: AutoMovieArchetypeStageHammerProp.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeStageHammerProp.Affordance,
       AutoMovieArchetypeStageHammerProp.Dimension
     > {
       return AutoMovieArchetypeStageHammerProp.create;
     },
     get linked(): (
-      params?: AutoMovieArchetypeStageLinkedProp.IParams,
+      params: AutoMovieArchetypeStageLinkedProp.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeStageLinkedProp.Affordance,
       AutoMovieArchetypeStageLinkedProp.Dimension
     > {
@@ -201,20 +199,20 @@ export namespace AutoMovieArchetypeStageWeaponProp {
     | "end";
 
   /** The overall display height in metres. */
-  export type Dimension = "height";
+  export type Dimension = "height" | "mass";
 
-  /** Stage outline, optional scale override, and scene identity. */
+  /** Stage outline, specified scale, and scene identity. */
   export interface IParams {
+    location: IAutoMovieCompilerLocation;
+    /** Mass of the complete prop in kilograms. */
+    mass: number;
     /** The padded outline. */
     kind: Kind;
 
     /** Scene-unique model id. */
     id?: string;
 
-    /**
-     * Overall display height in metres. Defaults to the outline's display
-     * height.
-     */
-    height?: number;
+    /** Overall display height in metres. */
+    height: number;
   }
 }

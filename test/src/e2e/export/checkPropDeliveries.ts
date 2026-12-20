@@ -1,5 +1,5 @@
-import type { IAutoMovieModel } from "@automovie/interface";
-import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
+import type { AutoMovieCompiler } from "@automovie/compiler";
+import type { IAutoMovieModel, IAutoMoviePerformanceReader } from "@automovie/interface";
 import { build } from "esbuild";
 import path from "node:path";
 import { chromium } from "playwright";
@@ -10,10 +10,11 @@ import { readExportProp } from "./readExportProp";
 
 /** Exercise the two prepared transfers in Chromium and reimport each GLB in Node. */
 export async function checkPropDeliveries(
+  compiler: AutoMovieCompiler,
   carton: IAutoMovieModel,
-  transfer: AutoMovieMotionHumanPerformance,
+  transfer: IAutoMoviePerformanceReader,
 ): Promise<void> {
-  const bottle = prepareExportHandover();
+  const bottle = prepareExportHandover(compiler);
   const script = await build({
     entryPoints: [path.join(__dirname, "readExportProp.ts")],
     platform: "browser",

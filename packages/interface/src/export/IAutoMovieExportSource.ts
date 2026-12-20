@@ -3,7 +3,7 @@ import type { IAutoMovieExportError } from "../errors/IAutoMovieExportError";
 import type { IAutoMoviePropSpec } from "../harness/IAutoMoviePropSpec";
 import type { IAutoMovieModel } from "../model/IAutoMovieModel";
 import type { IAutoMovieProductionFrameRate } from "../production/timeline/IAutoMovieProductionFrameRate";
-import type { IAutoMovieScene } from "../scene/IAutoMovieScene";
+import type { IAutoMovieSceneDisplay } from "../scene/IAutoMovieSceneDisplay";
 import type { IAutoMovieExportOutcome } from "./IAutoMovieExportOutcome";
 import type { IAutoMovieExportRequest } from "./IAutoMovieExportRequest";
 import type { IAutoMovieExportResource } from "./IAutoMovieExportResource";
@@ -76,7 +76,7 @@ export namespace IAutoMovieExportSource {
     readonly props?: readonly IAutoMoviePropSpec[];
 
     /** Staged scenes in delivery order, empty for a standalone model. */
-    readonly scenes: readonly IAutoMovieScene[];
+    readonly scenes: readonly IAutoMovieSceneDisplay[];
 
     /** Evaluation bindings scoped to the requested subject. */
     readonly clips: readonly IClip[];

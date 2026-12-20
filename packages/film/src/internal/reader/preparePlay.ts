@@ -1,0 +1,33 @@
+import type { IAutoMovieCompilerFilm, IAutoMovieCompilerRequest } from "@automovie/interface";
+
+import type { IBinding } from "../binding/IBinding";
+import type { IFilmResult } from "../binding/IFilmResult";
+import type { filmQueries } from "../binding/filmQueries";
+import type { IEdit } from "../edit-clock/IEdit";
+import type { ISpan } from "../edit-clock/ISpan";
+import type { IShotReader } from "./IShotReader";
+import { filmInterval } from "./filmInterval";
+import { gridSamples } from "./gridSamples";
+import { prepareShot } from "./prepareShot";
+
+export function preparePlay(
+  request: IAutoMovieCompilerRequest,
+  queries: ReturnType<typeof filmQueries>,
+  binding: IBinding,
+  edit: IEdit,
+  span: ISpan,
+  check?: IAutoMovieCompilerFilm.ICheck,
+): IFilmResult<IShotReader> {
+  const samples: number[] = [];
+  if (binding.shot.clearance.type === "push") {
+    // A check may sample a different grid. The camera still moves on the
+    // production grid, starting with the play's own opening pose.
+    const grid: ReturnType<typeof gridSamples> = gridSamples({ rate: edit.display.rate, origin: 0 },
+      [span.entry.activeStart, span.entry.activeEnd], { edit, span });
+    if (!grid.success) return grid;
+    for (const sample of grid.value) samples.push(sample.filmSecond);
+  }
+  return prepareShot(request, queries, binding, samples, filmInterval(span),
+    !check || check.representation === "display", !check,
+    !check || check.check === "clearance" || check.check === "visibility");
+}

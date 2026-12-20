@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieCoreLoftChain } from "@automovie/core";
+import { AutoMovieGeometryLoftChain } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -62,7 +62,7 @@ test("native chart partials transport an eccentric ellipse through a varying dir
         (theta: number): ISample => ellipseSample(station, theta, reflected ? -1 : 1),
       );
       const ring: IAutoMovieResult<Point[], IAutoMovieGeometryError, null> =
-        AutoMovieCoreLoftChain.ring(loft.chain, station, samples.map((sample: ISample): number => sample.phase));
+        AutoMovieGeometryLoftChain.ring(loft.chain, station, samples.map((sample: ISample): number => sample.phase));
       assert.ok(ring.success);
       for (const [index, sample] of samples.entries()) {
         const read: IAutoMovieResult<IAutoMovieSolidSurface.IJet, IAutoMovieGeometryError, null> =

@@ -212,6 +212,8 @@ export namespace IAutoMovieMotionHumanPerformance {
    * All bodies keep clearance from the first opening to the last closing.
    */
   export interface IGroupContacts {
+    /** Omit for the actual body colliders. A marker group measures only its declared spheres. */
+    readonly material?: IGroupMarkers;
     /** Distinct subject ids. Each subject must participate in a contact. */
     members: readonly string[];
 
@@ -236,8 +238,33 @@ export namespace IAutoMovieMotionHumanPerformance {
     b: IGroupContactEndpoint;
   }
 
+  /** One spherical marker centred on the same joint of every member. */
+  export interface IGroupMarkers {
+    readonly type: "markers";
+    readonly bone: AutoMovieHumanoidBone;
+    /**
+     * Radius in metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly radius: number;
+  }
+
+  /** Choose a named region or a material support point at entry. */
+  export type IGroupContactEndpoint = IGroupRegion | IGroupSupport;
+
+  /** Keep the selected point fixed to its carrier as the performer moves. */
+  export interface IGroupSupport {
+    readonly subject: string;
+    /** Outermost support in neutral body coordinates, +X left and -X right. */
+    readonly lateral: AutoMovieHumanSide;
+    readonly part?: never;
+    readonly region?: never;
+  }
+
   /** One region on a performer that participates in a group contact. */
-  export interface IGroupContactEndpoint {
+  export interface IGroupRegion {
+    readonly lateral?: never;
     /** Subject id of the person carrying the surface. */
     subject: string;
 

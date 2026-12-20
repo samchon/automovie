@@ -1,15 +1,21 @@
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
-import { combine } from "../model-laws/combine";
 import { LONG_GUN_FORE_END } from "../stage-mechanisms/LONG_GUN_FORE_END";
 import { LONG_GUN_NAMES } from "../stage-mechanisms/LONG_GUN_NAMES";
 import { LONG_GUN_TRIGGER } from "../stage-mechanisms/LONG_GUN_TRIGGER";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 import { LONG_GUN_BARREL_RADIUS } from "./LONG_GUN_BARREL_RADIUS";
+
+type Dimension = AutoMovieArchetypeLongGun.Dimension;
+type Quantity =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
 
 /**
  * A long gun along `+Z` from its butt plate at the origin, the barrel's line at
@@ -22,38 +28,42 @@ import { LONG_GUN_BARREL_RADIUS } from "./LONG_GUN_BARREL_RADIUS";
  * @param action The kind's own mechanism.
  */
 export function declareLongGun(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeLongGun.Dimension>,
   kind: AutoMovieArchetypeLongGun.Kind,
-  hold: number,
-  action: IFirearmMechanism<AutoMovieArchetypeLongGun.Affordance>,
+  hold: Quantity,
+  action: IFirearmMechanism<AutoMovieArchetypeLongGun.Affordance, Dimension>,
+  location: IAutoMovieCompilerLocation,
   id: string | undefined,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeLongGun.Affordance,
-  AutoMovieArchetypeLongGun.Dimension
-> {
-  const {
-    length,
-    barrel,
-    lengthOfPull: pull,
-    travel,
-    sightHeight,
-    mass,
-  } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeLongGun.Dimension, number>
-  >;
+  draw: IAutoMovieModelDraw<Dimension>,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeLongGun.Affordance, Dimension> {
+  const length: Quantity = { dimension: "length" };
+  const barrel: Quantity = { dimension: "barrel" };
+  const pull: Quantity = { dimension: "lengthOfPull" };
+  const sightHeight: Quantity = { dimension: "sightHeight" };
   const steel: string = "#2c2f33";
-  const breech: number = combine([1, length], [-1, barrel]);
+  const breech: Quantity = { operator: "-", left: length, right: barrel };
   // The stock ends behind the grip by the room a hand takes.
-  const neck: number = combine([1, pull], [-1, 0.175]);
-  const root: number =
+  const neck: Quantity = { operator: "-", left: pull, right: 0.175 };
+  const root: Quantity =
     kind === "carbine"
-      ? combine([1, neck], [-1, travel], [-1, 0.012])
-      : combine([1, neck], [-1, 0.02]);
-  const wristEnd: number = combine([1, pull], [-1, 0.08]);
-  const receiver: number = combine([1, breech], [-1, pull], [1, 0.1]);
-  const foreBack: number = combine([1, hold], [-1, 0.1]);
-  const foreFront: number = combine([1, hold], [1, 0.1]);
-  const trigger: number = combine([1, pull], [-1, 0.055]);
+      ? {
+          operator: "-",
+          left: {
+            operator: "-",
+            left: neck,
+            right: { dimension: "travel" },
+          },
+          right: 0.012,
+        }
+      : { operator: "-", left: neck, right: 0.02 };
+  const wristEnd: Quantity = { operator: "-", left: pull, right: 0.08 };
+  const receiver: Quantity = {
+    operator: "+",
+    left: { operator: "-", left: breech, right: pull },
+    right: 0.1,
+  };
+  const foreBack: Quantity = { operator: "-", left: hold, right: 0.1 };
+  const foreFront: Quantity = { operator: "+", left: hold, right: 0.1 };
+  const trigger: Quantity = { operator: "-", left: pull, right: 0.055 };
   const comb: number = -0.035;
   const rear = { part: "barrel", align: { y: "min" }, axes: "model" } as const;
   const muzzle = {
@@ -63,9 +73,11 @@ export function declareLongGun(
   } as const;
   const up = { out: { x: 0, y: 1, z: 0 } } as const;
   return {
-    id,
+    type: "model",
+    location,
+    id: id ?? kind,
     name: LONG_GUN_NAMES[kind],
-    dimensions,
+    draw,
     parts: [
       {
         id: "stock",
@@ -110,7 +122,7 @@ export function declareLongGun(
         density: 0.3,
         shape: {
           type: "strut",
-          radius: combine([0.5, LONG_GUN_FORE_END]),
+          radius: 0.5 * LONG_GUN_FORE_END,
           from: { part: null, offset: { z: foreBack } },
           to: { part: null, offset: { z: foreFront } },
         },
@@ -220,6 +232,10 @@ export function declareLongGun(
       },
       ...action.sites,
     ],
-    physics: { mass, material: "composite", acoustic: "metal" },
+    physics: {
+      mass: { dimension: "mass" },
+      material: "composite",
+      acoustic: "metal",
+    },
   };
 }

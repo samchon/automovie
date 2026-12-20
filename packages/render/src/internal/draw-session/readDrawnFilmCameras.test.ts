@@ -4,7 +4,6 @@ import type {
   IAutoMovieDrawnFilmCameras,
   IAutoMovieInspectionCamera,
   IAutoMoviePlaybackLayer,
-  IAutoMoviePlaybackTimeline,
 } from "@automovie/interface";
 
 import { composeDrawLayers } from "./composeDrawLayers";
@@ -13,13 +12,6 @@ import { readDrawnFilmCameras } from "./readDrawnFilmCameras";
 type IProjection = IAutoMovieInspectionCamera.IProjectionIdentity;
 
 describe("readDrawnFilmCameras", (): void => {
-  const cut: IAutoMoviePlaybackTimeline = {
-    runtime: 7,
-    entries: [
-      { entry: 0, shot: "street", start: 0, played: 4, offset: 0 },
-      { entry: 1, shot: "door", start: 3, played: 4, offset: 10, playbackRate: 0.5 },
-    ],
-  };
   const outgoing: IAutoMoviePlaybackLayer = {
     entry: 0,
     shot: "street",
@@ -38,15 +30,15 @@ describe("readDrawnFilmCameras", (): void => {
   test("gives a picture without a cut its one camera on the output clock", (): void => {
     const source = { entry: null, shot: null, time: 1.5, projection: projection(1) };
     assert.deepEqual(
-      readDrawnFilmCameras(film(null, null, null), undefined, 1.5, projection(1), []),
+      readDrawnFilmCameras(film(null, null, null), 1.5, projection(1), []),
       { shown: source, layers: [{ ...source, weight: 1 }] },
     );
   });
 
   test("puts the live entry of a plain frame on its own retimed shot clock", (): void => {
     const cameras: IAutoMovieDrawnFilmCameras | undefined = readDrawnFilmCameras(
-      film(null, null, cut.entries[1]!),
-      cut,
+      film(null, null, { ...live, time: 11, weight: 1 }),
+
       5,
       projection(1),
       [],
@@ -59,7 +51,7 @@ describe("readDrawnFilmCameras", (): void => {
   test("keeps each dissolve layer with the camera that drew it, outgoing first", (): void => {
     const cameras: IAutoMovieDrawnFilmCameras | undefined = readDrawnFilmCameras(
       film([outgoing, live], outgoing, outgoing),
-      cut,
+
       3.25,
       projection(1),
       [projection(2)],
@@ -78,7 +70,7 @@ describe("readDrawnFilmCameras", (): void => {
   test("states the shown camera but no layer where a fade is black", (): void => {
     const black: IAutoMoviePlaybackLayer = { ...live, weight: 0 };
     assert.deepEqual(
-      readDrawnFilmCameras(film([black], black, black), cut, 3.25, projection(1), []),
+      readDrawnFilmCameras(film([black], black, black), 3.25, projection(1), []),
       {
         shown: { entry: 1, shot: "door", time: 10.125, projection: projection(1) },
         layers: [],
@@ -88,13 +80,13 @@ describe("readDrawnFilmCameras", (): void => {
 
   test("states nothing when a camera's matrices were singular", (): void => {
     assert.equal(
-      readDrawnFilmCameras(film(null, null, null), undefined, 0, undefined, []),
+      readDrawnFilmCameras(film(null, null, null), 0, undefined, []),
       undefined,
     );
     assert.equal(
       readDrawnFilmCameras(
         film([outgoing, live], outgoing, outgoing),
-        cut,
+
         3.25,
         projection(1),
         [undefined],

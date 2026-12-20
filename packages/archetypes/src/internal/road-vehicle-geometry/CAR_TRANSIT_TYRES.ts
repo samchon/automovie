@@ -1,4 +1,3 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
@@ -16,15 +15,9 @@ export const CAR_TRANSIT_TYRES: Readonly<
   >
 > = {
   r16c: {
-    wheelDiameter: AutoMovieCoreModelCompiler.derive(
-      AutoMovieArchetypeUnits.TYRE,
-      { width: 215, aspect: 65, rim: 16 },
-    ),
+    wheelDiameter: 16 * AutoMovieArchetypeUnits.INCH + 2 * 215 * AutoMovieArchetypeUnits.MILLIMETRE * 65 / 100,
   },
   r17c: {
-    wheelDiameter: AutoMovieCoreModelCompiler.derive(
-      AutoMovieArchetypeUnits.TYRE,
-      { width: 215, aspect: 60, rim: 17 },
-    ),
+    wheelDiameter: 17 * AutoMovieArchetypeUnits.INCH + 2 * 215 * AutoMovieArchetypeUnits.MILLIMETRE * 60 / 100,
   },
 };

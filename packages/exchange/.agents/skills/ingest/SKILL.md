@@ -1,6 +1,6 @@
 ---
 name: ingest
-description: Separates source observations from import decisions and prepares media for independent reads.
+description: Decodes media observations and verifies compiler adoption and audio timing.
 ---
 
 # Media ingest
@@ -13,20 +13,20 @@ Decode source facts before applying a policy. Keep source units, axes, time base
 
 ### Select a conversion policy
 
-Select a profile that names the accepted conventions and permitted conversions. Resolve a missing unit through an explicit assumption or refuse the affected use. Record each conversion once, including any reflected axes.
+Submit decoded observations and the selected profile to the [compiler SDK](../../../../../.agents/skills/project/SKILL.md#compiler-ownership). The profile names accepted conventions and permitted conversions. Missing units require an explicit assumption or a refusal of the affected use. Report each compiler conversion once, including reflected axes.
 
 ### Verify the adopted result
 
-Construct only the requested result from accepted facts. A readable skeleton can support a clip while the mesh remains unevaluated. Verify the adopted clip at a known rest transform and an asymmetric pose to expose repeated conversion or a reversed axis.
+Request only the intended result. A readable skeleton can support a clip while the mesh remains unevaluated. Verify the adopted clip at a known rest transform and an asymmetric pose to expose repeated conversion or a reversed axis.
 
 ## Map audio time
 
 The WAVE decoder's resampler adds no delay. Output sample `i` lies `i / outputRate` seconds into the source, so apply no delay correction.
 
-Phoneme boundaries in an admitted speech receipt stay in source samples after resampling. Convert them to seconds with the source rate, never the output rate.
+Phoneme boundaries in an admitted speech receipt stay in source samples after resampling. Supply both rates and check that the compiler maps these boundaries with the source rate.
 
 ## Prepare audio cues
 
-Compute each requested track once per recording revision, channel mix, sample rate and analysis window. Keep the window origin and hop in samples.
+Request tracks with the recording revision, channel mix, sample rate and analysis window. Keep the window origin and hop in samples. The compiler prepares and shares each track across reads.
 
-Define interpolation and behavior at uncovered ends. Compare an impulse near a window boundary in forward, reverse and direct reads. Its cue time must survive a change in video frame rate.
+Verify the compiler's interpolation and behavior at uncovered ends. Compare an impulse near a window boundary in forward, reverse and direct reads. Its cue time must survive a change in video frame rate.

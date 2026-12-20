@@ -1,4 +1,3 @@
-import type { IAutoMovieMotionHumanProp } from "../../human/templates/interaction/IAutoMovieMotionHumanProp";
 import type { IAutoMovieMotionHumanSheath } from "../../human/templates/interaction/IAutoMovieMotionHumanSheath";
 
 /**
@@ -10,8 +9,8 @@ export interface IAutoMovieMotionMateSocket extends IAutoMovieMotionHumanSheath.
   readonly type: "socket";
 
   /** The worn or placed carrier. */
-  readonly carrier: IAutoMovieMotionHumanProp;
+  readonly carrier: string;
 
   /** The free blade. */
-  readonly blade: IAutoMovieMotionHumanProp;
+  readonly blade: string;
 }

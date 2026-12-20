@@ -6,7 +6,7 @@ import type {
   IAutoMovieExportOutcome,
   IAutoMovieExportScene,
   IAutoMovieExportSource,
-  IAutoMovieScene,
+  IAutoMovieSceneDisplay,
   IAutoMovieTransform,
 } from "@automovie/interface";
 import { GLB_BUFFER, type GLTF, type JSONDocument, WebIO } from "@gltf-transform/core";
@@ -65,7 +65,7 @@ async function prepare(
   const transform: IAutoMovieTransform = {
     translation: { x: 0, y: 1, z: 2 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 },
   };
-  const scene: IAutoMovieScene = {
+  const scene: IAutoMovieSceneDisplay = {
     id: "studio", name: null, nodes: [],
     cameras: [{ id: "hero", transform, fovY: 90, near: 1, far: 20,
       depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 0.01 } }],

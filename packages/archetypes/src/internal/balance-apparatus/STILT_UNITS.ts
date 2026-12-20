@@ -8,5 +8,8 @@ export const STILT_UNITS: Readonly<
 > = {
   height: "m",
   length: "m",
+  width: "m",
+  platform: "m",
+  poleDiameter: "m",
   mass: "kg",
 };

@@ -1,46 +1,61 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { createFireTorchArchetype } from "../../../internal/practical-lighting/createFireTorchArchetype";
-import { type AutoMovieArchetypeLight } from "../household/AutoMovieArchetypeLight";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-/** Constructs a period scene torch with a shaft hold and an upward tip socket. */
+import { createFireTorchArchetype } from "../../../internal/practical-lighting/createFireTorchArchetype";
+import type { AutoMovieArchetypeLight } from "../household/AutoMovieArchetypeLight";
+
+/** Declares a period scene torch with a shaft hold and an upward tip socket. */
 export namespace AutoMovieArchetypeFireTorch {
   /**
-   * Build a decorative period torch upright along model `+Y`.
+   * Declare a decorative period torch upright along model `+Y`.
    *
-   * The power grip faces `-Z` at mid-shaft. An upward `light` socket at the top
-   * of the head supports a separate staged emitter.
+   * The power grip faces `-Z` at mid-shaft below the burning head. An upward
+   * `light` socket at the top of the head supports a separate staged emitter.
    *
-   * @param params Optional scene ID and finite length, shaft diameter, head
-   *   diameter or mass within their bands. The ID defaults to `light`.
-   * @param seed Numeric seed for omitted values. Omit it for 0.508 metres tall,
-   *   with a 0.035 metre shaft and 0.065 metre head diameter.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Source location, optional scene ID and authored length,
+   *   shaft diameter, head diameter and mass. The ID defaults to `light`.
+   * @param seed Compiler seed for unresolved measurements.
+   * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeFireTorch.IParams | undefined = undefined,
+    params: AutoMovieArchetypeFireTorch.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeFireTorch.Affordance,
     AutoMovieArchetypeFireTorch.Dimension
   > {
     return createFireTorchArchetype(params, seed);
   }
 
-  /**
-   * Shaft and head diameters and overall axial length in metres. Mass is in
-   * kilograms.
-   */
-  export type Dimension = "diameter" | "headDiameter" | "length" | "mass";
+  /** Dimensions resolved in the shared practical-light draw. */
+  export type Dimension = AutoMovieArchetypeLight.Dimension;
 
   /** Power `grip` on the shaft and `light` pointing up at the head. */
   export type Affordance = "grip" | "light";
 
   /**
-   * Optional scene ID, finite length and shaft and head diameters in metres,
-   * and mass in kilograms.
+   * Source location, optional scene ID, authored length and shaft and head
+   * diameters in metres, and mass in kilograms.
    */
-  export type IParams = Pick<
-    AutoMovieArchetypeLight.IParams,
-    "id" | "length" | "diameter" | "headDiameter" | "mass"
-  >;
+  export interface IParams {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Scene object ID, defaulting to `light`. */
+    id?: string;
+
+    /** Overall axial length in metres. */
+    length: number;
+
+    /** Gripped shaft diameter in metres. */
+    diameter: number;
+
+    /** Burning head diameter and axial head height in metres. */
+    headDiameter: number;
+
+    /** Total torch mass in kilograms. */
+    mass: number;
+  }
 }

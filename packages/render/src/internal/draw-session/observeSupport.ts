@@ -1,4 +1,4 @@
-import { AutoMovieCoreCollision } from "@automovie/core";
+import { inspectPlacement } from "../collision-inspection/inspectPlacement";
 import type { IAutoMovieInspectionTrail } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -23,13 +23,13 @@ export function observeSupport(
   const observed: THREE.Vector3 = new THREE.Vector3().setFromMatrixPosition(
     socket,
   );
-  const result = AutoMovieCoreCollision.measurePlacedContact({
+  const result = inspectPlacement((inspection) => inspection.contact({
     kind: "support",
     path: "motion-trail-support",
     sample: { point: pointOf(observed), frame, anchor: binding.anchor },
     maxGap: 0,
     maxSlip: 0,
-  });
+  }));
   if (result.value.type !== "measured" || result.value.kind !== "support")
     return { success: false };
   return {

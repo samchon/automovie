@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
 import { nclose } from "@automovie/config";
-import { AutoMovieCoreLoftStations, AutoMovieCoreSolidChain } from "@automovie/core";
+import { AutoMovieGeometryLoftStations, AutoMovieGeometrySolidChain } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -50,11 +50,11 @@ test("trimmed faces share boundary rows, snapshot borrowed points and discard a 
   const warnings: IAutoMovieGeometryError[] = [];
   const errors: IAutoMovieGeometryError[] = [];
   const inputs: IAutoMovieLoftChain[] = chains.map((chain: IAutoMovieLoftChain): IAutoMovieLoftChain => {
-    const native: ReturnType<typeof AutoMovieCoreSolidChain.surface> =
-      AutoMovieCoreSolidChain.surface(chain);
+    const native: ReturnType<typeof AutoMovieGeometrySolidChain.surface> =
+      AutoMovieGeometrySolidChain.surface(chain);
     assert.ok(native.success);
-    const stations: ReturnType<typeof AutoMovieCoreLoftStations.bisect> =
-      AutoMovieCoreLoftStations.bisect(chain, chain.layers[0]!.y, chain.layers.at(-1)!.y, expected.tolerance);
+    const stations: ReturnType<typeof AutoMovieGeometryLoftStations.bisect> =
+      AutoMovieGeometryLoftStations.bisect(chain, chain.layers[0]!.y, chain.layers.at(-1)!.y, expected.tolerance);
     assert.ok(stations.success);
     const original: IAutoMovieSolidSurface = native.value;
     const surface: IAutoMovieSolidSurface = {

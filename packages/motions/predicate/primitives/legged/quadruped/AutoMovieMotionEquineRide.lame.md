@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Returns legged lameness parameters naming the limb and authored head and pelvis motion with the cited withers counter-motion; the compiler animates the limp.
+Declare excursion of the head or pelvis and the observed withers coupling.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Selects cited EQUINE_LAMENESS values by degree and whether the limb is fore, sets head, pelvis and withers -0.55 fields literally, without synthesizing gait.
+The primitive selects named links and authored gait inputs. The compiler owns the trajectory, stride events and support fit.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionEquineRide.lame: Returns legged lameness parameters naming the limb and authored head and pelvis motion with the cited withers counter-motion; the compiler animates the limp. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquineRide.test.ts` ("equine ride lame compiles a lame movement that differs from a sound walk") exercises `AutoMovieMotionEquineRide.lame` directly and asserts that equine ride lame compiles a lame movement that differs from a sound walk.
+`AutoMovieMotionEquineRide.test.ts` compares the resulting poses with an ordinary walk. The new case is unverified.

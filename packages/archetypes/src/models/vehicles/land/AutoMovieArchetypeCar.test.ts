@@ -1,29 +1,45 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
+import { CAR_INPUTS } from "../../../executable/cases/internal/CAR_INPUTS";
+import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeCar } from "./AutoMovieArchetypeCar";
 
-describe("AutoMovieArchetypeCar seat geometry", (): void => {
-  test("places the seating reference aft of the ball of foot and lets the pedal plane fall as the seat rises", (): void => {
-    const seatAft = (seatHeight: number): number =>
-      AutoMovieCoreModelCompiler.derive(AutoMovieArchetypeCar.SEAT_AFT, {
-        seatHeight,
-      });
-    const pedalPlane = (seatHeight: number): number =>
-      AutoMovieCoreModelCompiler.derive(AutoMovieArchetypeCar.PEDAL_PLANE, {
-        seatHeight,
-      });
-    const low = seatAft(0.55);
-    const high = seatAft(0.75);
-    assert.ok(Number.isFinite(low) && Number.isFinite(high));
-    assert.ok(low > 0 && high > 0);
-    assert.ok(low > high, `seatAft falls with height: ${low} vs ${high}`);
-    const lowAngle = pedalPlane(0.55);
-    const highAngle = pedalPlane(0.75);
-    assert.ok(Number.isFinite(lowAngle) && Number.isFinite(highAngle));
-    assert.ok(lowAngle > highAngle);
-    assert.throws(() => seatAft(Number.NaN));
-    assert.throws(() => pedalPlane(Number.POSITIVE_INFINITY));
+const compiler = new AutoMovieCompiler();
+afterAll(() => compiler.close());
+
+function build(seatHeight: number, seatAft: number, pedalPlane: number) {
+  return compiler.model.compile(AutoMovieArchetypeCar.create({ location: { file: "src/models/vehicles/land/AutoMovieArchetypeCar.test.ts", line: 13, column: 33 },
+    ...CAR_INPUTS.sedan,
+    kind: "sedan", model: "corolla", seatHeight, seatAft, pedalPlane,
+  }, 3));
+}
+
+describe("AutoMovieArchetypeCar seat geometry", () => {
+  test("keeps the independently measured pedal angle and seat setback for both packages", () => {
+    const low = requireArchetypeFixture(build(0.2, 0.89, 68)).model;
+    const high = requireArchetypeFixture(build(0.4, 0.79, 46)).model;
+    assert.equal(low.dimensions.seatAft, 0.89);
+    assert.equal(high.dimensions.seatAft, 0.79);
+    assert.equal(low.dimensions.pedalPlane, 68);
+    assert.equal(high.dimensions.pedalPlane, 46);
+    const wheel = (car: typeof low) =>
+      car.affordances.find(({ id }) => id === "wheel")!.frame.translation.z;
+    assert.ok(Math.abs(wheel(low) - wheel(high) - 0.1) <= 1e-9);
+  });
+
+  test("requires both equipment measurements and refuses nonfinite values", () => {
+    const invalid = build(0.2, Number.NaN, Number.POSITIVE_INFINITY);
+    assert.ok(!invalid.success);
+    for (const key of ["seatAft", "pedalPlane"])
+      assert.ok(invalid.errors.some(({ segments }) => segments.includes(key)));
+    const missing = compiler.model.compile(AutoMovieArchetypeCar.create({ location: { file: "src/models/vehicles/land/AutoMovieArchetypeCar.test.ts", line: 37, column: 44 },
+      ...CAR_INPUTS.sedan, kind: "sedan", model: "corolla",
+      seatAft: undefined, pedalPlane: undefined,
+    }, 3));
+    assert.ok(!missing.success);
+    for (const key of ["seatAft", "pedalPlane"])
+      assert.ok(missing.errors.some(({ segments }) => segments.includes(key)));
   });
 });

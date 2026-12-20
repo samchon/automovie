@@ -2,14 +2,14 @@ import type {
   IAutoMovieHumanSkeleton,
   IAutoMovieProductionFrameRate,
   IAutoMovieRigidTransform,
-  IAutoMovieShot,
+  IAutoMovieShotDisplay,
 } from "@automovie/interface";
 
 export interface IBuildPolygonShotActorInput {
   /**
    * Compiled shot and its optional body presentation cues.
    */
-  shot: Pick<IAutoMovieShot, "id" | "polygonBodyCues">;
+  shot: Pick<IAutoMovieShotDisplay, "id" | "polygonBodyCues">;
   /**
    * Staged actor id.
    */

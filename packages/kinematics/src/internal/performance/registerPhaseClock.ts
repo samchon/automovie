@@ -1,0 +1,40 @@
+import type {
+  IAutoMovieCompilerQueryContext as Context,
+  IAutoMovieCompilerRegistry as Registry,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import type { IPhasePlan } from "../phase-clock/IPhasePlan";
+import { preparePhaseClock } from "../phase-clock/preparePhaseClock";
+import type { IPhaseRequest } from "./IPhaseRequest";
+import { indexBeatCues } from "./indexBeatCues";
+
+function measure(input: IPhaseRequest): IAutoMovieResult<IPhasePlan, Registry.IRelative<string>, null> {
+  const events = input.cues.length ? indexBeatCues(input.cues) : undefined;
+  return preparePhaseClock(input.sequence, {
+    start: input.start,
+    parameters: input.parameters,
+    sizes: input.sizes,
+    beats: (entity, event) => events?.get(JSON.stringify([entity, event]))
+      ?.filter((cue) => cue.filmSecond >= input.start).map((cue) => cue.filmSecond) ?? null,
+    event: (key, name) => {
+      const matches: typeof input.prior = input.prior.filter((row) =>
+        row.performer === key.performer && row.action === key.action);
+      if (matches.length !== 1) return null;
+      return name === undefined ? matches[0]!.decisive :
+        matches[0]!.instants.find((instant) => instant.name === name)?.filmSecond ?? null;
+    },
+  });
+}
+
+const definition: Registry.IDefinition<IPhaseRequest, IPhasePlan, string, "content"> = {
+  name: "motion.phase", keying: "content",
+  execute: (context, { input }) => context.service("motion.time.prepare", measure, input),
+};
+
+export function registerPhaseClock(registry: Registry): (
+  context: Context,
+  key: Extract<Registry.IKey<IPhaseRequest>, { type: "content" }>,
+) => ReturnType<typeof measure> {
+  return registry.register(definition);
+}

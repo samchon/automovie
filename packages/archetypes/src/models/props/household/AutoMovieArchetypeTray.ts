@@ -1,15 +1,13 @@
 import type {
   AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { TRAY_BANDS } from "../../../internal/tableware-geometry/TRAY_BANDS";
-import { TRAY_CLEARANCE } from "../../../internal/tableware-geometry/TRAY_CLEARANCE";
-import { TRAY_GRIP } from "../../../internal/tableware-geometry/TRAY_GRIP";
 import { TRAY_MODELS } from "../../../internal/tableware-geometry/TRAY_MODELS";
 import { TRAY_UNITS } from "../../../internal/tableware-geometry/TRAY_UNITS";
-import { TRAY_WALL } from "../../../internal/tableware-geometry/TRAY_WALL";
 import { createTrayArchetype } from "../../../internal/tableware-geometry/createTrayArchetype";
 import { AutoMovieArchetypeCarryBasket } from "../container/AutoMovieArchetypeCarryBasket";
 import { AutoMovieArchetypeServingTray } from "./AutoMovieArchetypeServingTray";
@@ -19,16 +17,15 @@ export namespace AutoMovieArchetypeTray {
   /**
    * Build the serving tray or carry basket selected by a saved recipe.
    *
-   * @param params The saved kind, optional scene id, model and fixed
-   *   dimensions.
-   * @param seed Draws the omitted settings. Omit it for the first model and the
-   *   middle of each band.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Source location, kind, optional scene id, model and authored
+   *   construction dimensions.
+   * @param seed Draws omitted catalogue choices.
+   * @returns The tray or basket model declaration.
    */
   export function create(
     params: AutoMovieArchetypeTray.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeTray.Affordance,
     AutoMovieArchetypeTray.Dimension
   > {
@@ -39,18 +36,18 @@ export namespace AutoMovieArchetypeTray {
   export interface IProducers {
     /** The named producer for the saved `tray` selector. */
     tray: (
-      params?: AutoMovieArchetypeServingTray.IParams,
+      params: AutoMovieArchetypeServingTray.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeServingTray.Affordance,
-      AutoMovieArchetypeServingTray.Dimension
+      AutoMovieArchetypeTray.Dimension
     >;
 
     /** The named producer for the saved `basket` selector. */
     basket: (
-      params?: AutoMovieArchetypeCarryBasket.IParams,
+      params: AutoMovieArchetypeCarryBasket.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeCarryBasket.Affordance,
       AutoMovieArchetypeCarryBasket.Dimension
     >;
@@ -77,18 +74,6 @@ export namespace AutoMovieArchetypeTray {
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = ["tray", "basket"];
 
-  /** The floor's and the walls' thickness, metres: an estimate. */
-  export const WALL: number = TRAY_WALL;
-
-  /** A basket handle's diameter, metres: an estimate. */
-  export const GRIP: number = TRAY_GRIP;
-
-  /**
-   * A basket handle's height above the rim, metres: a hand's clearance, an
-   * estimate.
-   */
-  export const CLEARANCE: number = TRAY_CLEARANCE;
-
   /**
    * The affordance ids:
    *
@@ -109,23 +94,30 @@ export namespace AutoMovieArchetypeTray {
     | "rest";
 
   /**
-   * The free dimensions, metres unless stated:
+   * The tray and basket dimensions, metres unless stated:
    *
    * - `width`: along `X`.
    * - `depth`: along `Z`.
    * - `height`: the walls' top above the base.
+   * - `wall`: floor and wall thickness.
+   * - `grip`: basket carrying handle diameter.
+   * - `clearance`: basket carrying bar height above rim.
    * - `mass`: kilograms.
    */
-  export type Dimension = "width" | "depth" | "height" | "mass";
+  export type Dimension =
+    | "width"
+    | "depth"
+    | "height"
+    | "wall"
+    | "grip"
+    | "clearance"
+    | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     TRAY_UNITS;
 
-  /**
-   * The parameters: the kind, and any free dimension fixed to a value inside
-   * its band.
-   */
+  /** Source location, kind, model and authored dimensions. */
   export type IParams = {
     [K in Kind]: IKindParams<K>;
   }[Kind];
@@ -134,6 +126,9 @@ export namespace AutoMovieArchetypeTray {
   export interface IKindParams<K extends Kind> extends Partial<
     Record<Dimension, number>
   > {
+    /** Where the production declares this model. */
+    location: IAutoMovieCompilerLocation;
+
     /** Which carrier. */
     kind: K;
 
@@ -159,27 +154,15 @@ export namespace AutoMovieArchetypeTray {
     basket: "risatorp25" | "risatorp42";
   }
 
-  /**
-   * The models read: IKEA's SMÖRLING, GRILLTIDER and SMULA trays and its two
-   * RISATORP baskets. GOKVÄLLÅ is not built: its page gives no height.
-   */
+  /** The catalogued trays and baskets. */
   export type Model = IKindModels[Kind];
 
-  /**
-   * Each kind's models whole, the default first, width x depth x height:
-   * SMÖRLING 36 x 20 x 3, GRILLTIDER 40 x 30 x 2 and SMULA 52 x 35 x 3 cm
-   * (https://www.ikea.com/gb/en/p/smoerling-serving-tray-set-of-2-beech-10570660/,
-   * https://www.ikea.com/gb/en/p/grilltider-serving-tray-stainless-steel-40615153/,
-   * https://www.ikea.com/gb/en/p/smula-tray-transparent-40041131/); RISATORP 25
-   * x 26 x 18 and 42 x 27 x 23 cm
-   * (https://www.ikea.com/au/en/p/risatorp-basket-white-60480544/,
-   * https://www.ikea.com/gb/en/p/risatorp-basket-white-20527633/).
-   */
+  /** Catalogued outer width, depth and height by kind and model. */
   export const MODELS: Readonly<{
     [K in Kind]: Readonly<Record<IKindModels[K], Figures>>;
   }> = TRAY_MODELS;
 
-  /** The band of each free dimension, by kind. */
+  /** Cited non-provisional bands by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = TRAY_BANDS;

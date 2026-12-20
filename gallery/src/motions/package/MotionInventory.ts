@@ -1,40 +1,39 @@
 import type {
+  AutoMovieHumanSide,
   IAutoMovieConstraintError,
+  IAutoMovieError,
+  IAutoMovieMotionError,
   IAutoMovieResult,
   IAutoMovieMotionHumanCloseStrike,
   IAutoMovieMotionHumanFootStrike,
-  IAutoMovieMotionHumanMutual,
+  IAutoMovieMotionHumanSocial,
   IAutoMovieMotionHumanStageProp,
-  IAutoMovieMotionHumanPlaying,
-  IAutoMovieMotionHumanTemplate,
 } from "@automovie/interface";
 import * as Motions from "@automovie/motions";
 import {
+  type AutoMovieMotionHumanChainCore,
   AutoMovieMotionHumanAerial,
   AutoMovieMotionHumanAquatic,
-  AutoMovieMotionHumanEveryday,
-  AutoMovieMotionHumanFace,
   AutoMovieMotionHumanGroup,
-  AutoMovieMotionHumanHandling,
-  AutoMovieMotionHumanHousehold,
   AutoMovieMotionHumanMartialArt,
   AutoMovieMotionHumanRest,
   AutoMovieMotionHumanSocial,
   AutoMovieMotionHumanSport,
-  AutoMovieMotionHumanToolUse,
-  AutoMovieMotionHumanUtensilTasks,
   AutoMovieMotionHumanWorkout,
 } from "@automovie/motions";
 
+import { galleryGesturePreset } from "./galleryGestureStroke";
 import { MISSING_COMMANDS } from "./MISSING_COMMANDS";
 
 /** Package-defined templates available to the website's serialized action IDs. */
 export namespace MotionInventory {
+  export type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
+  type Builder<P> = (params: P) => Play | IAutoMovieResult.IFailure<null, IAutoMovieMotionError>;
+
   export interface ISource {
     expression: string;
     public: boolean;
     fixed?: object;
-    playing?: string;
   }
 
   /**
@@ -48,7 +47,7 @@ export namespace MotionInventory {
     name: N;
     family: string;
     source: ISource;
-    bind(params: V, anchor?: string): IAutoMovieResult<IAutoMovieMotionHumanPlaying, IAutoMovieConstraintError, null>;
+    bind(params: V): IAutoMovieResult<Play, IAutoMovieError, null>;
   }
 
   /**
@@ -150,11 +149,9 @@ export namespace MotionInventory {
   function action<P extends object, const N extends string = string>(
     family: string,
     name: N,
-    template: IAutoMovieMotionHumanTemplate<P>,
+    template: Builder<P> | undefined,
     expression: string,
     fixed?: undefined,
-    playing?: (params: P) => IAutoMovieMotionHumanPlaying<P>,
-    playingExpression?: string,
   ): IBinding<N, P>;
   // `const F` keeps a fixed literal's values, such as `{ kind: "dig" }`: a
   // widened `{ kind: string }` fails `Partial<P>`, and inference then falls
@@ -166,18 +163,16 @@ export namespace MotionInventory {
   >(
     family: string,
     name: N,
-    template: IAutoMovieMotionHumanTemplate<P>,
+    template: Builder<P> | undefined,
     expression: string,
     fixed: F,
   ): IBinding<N, FixedParams<P, F>>;
   function action<P extends object>(
     family: string,
     name: string,
-    template: IAutoMovieMotionHumanTemplate<P>,
+    template: Builder<P> | undefined,
     expression: string,
     fixed?: Partial<P>,
-    playing?: (params: P) => IAutoMovieMotionHumanPlaying<P>,
-    playingExpression?: string,
   ): IBinding {
     const required: readonly IRequiredParameter[] | undefined =
       requiredParameters.get(name);
@@ -188,9 +183,8 @@ export namespace MotionInventory {
         expression,
         public: expression.split(".")[0]! in Motions,
         ...(fixed === undefined ? {} : { fixed }),
-        ...(playingExpression === undefined ? {} : { playing: playingExpression }),
       },
-      bind(params: object, anchor?: string): IAutoMovieResult<IAutoMovieMotionHumanPlaying, IAutoMovieConstraintError, null> {
+      bind(params: object): IAutoMovieResult<Play, IAutoMovieError, null> {
         const input: Record<string, unknown> = (
           fixed === undefined ? params : { ...params, ...fixed }
         ) as Record<string, unknown>;
@@ -210,15 +204,28 @@ export namespace MotionInventory {
           });
         }
         if (errors.length > 0) return { success: false, value: null, errors };
+        if (template === undefined) {
+          return {
+            success: false,
+            value: null,
+            errors: [
+              {
+                domain: "constraint",
+                kind: "type",
+                severity: "error",
+                path: "template",
+                value: name,
+                expected: expression,
+                reason: `The ${name} action template ${expression} is not exported.`,
+                fix: `Export ${expression} from @automovie/motions.`,
+              },
+            ],
+          };
+        }
         const bound: P = input as P;
-        const value = {
-          ...(playing === undefined
-            ? { template, params: bound }
-            : playing(bound)),
-          name,
-          ...(anchor === undefined ? {} : { anchor }),
-        } as unknown as IAutoMovieMotionHumanPlaying;
-        return { success: true, value };
+        const built = template(bound);
+        if ("success" in built) return built;
+        return { success: true, value: { ...built, name } };
       },
     };
   }
@@ -285,7 +292,7 @@ export namespace MotionInventory {
   }
 
   /** A public action template, whatever its parameters. */
-  type Template = IAutoMovieMotionHumanTemplate<never>;
+  type Template = Builder<never>;
 
   /** The members of a public owner that are action templates. */
   type TemplateMember<O> = {
@@ -455,6 +462,7 @@ export namespace MotionInventory {
       checkWatch: "checkWatch",
       checkPhone: "checkPhone",
       photograph: "photograph",
+      photographPlaying: "photographPlaying",
       selfie: "selfie",
       smoke: "smoke",
       lightCigarette: "lightCigarette",
@@ -534,9 +542,7 @@ export namespace MotionInventory {
     },
     AutoMovieMotionHumanGroup: {
       reactToCue: "reactToCue",
-      assistedTransferBody: "assistedTransferBody",
       borne: "borne",
-      bearing: "bearing",
     },
     AutoMovieMotionHumanGymnastics: {
       handstand: "handstand",
@@ -547,6 +553,7 @@ export namespace MotionInventory {
       pickUp: "pickUp",
       takeFromCarrier: "takeFromCarrier",
       putDown: "putDown",
+      putDownPlaying: "putDownPlaying",
       play: "play",
       harp: "harp",
       bring: "bring",
@@ -680,7 +687,6 @@ export namespace MotionInventory {
       seatedHeelBounce: "seatedHeelBounce",
     },
     AutoMovieMotionHumanSocial: {
-      armWrestleRole: "armWrestleRole",
       whisper: "whisper",
       cheekKiss: "cheekKiss",
       foreheadKiss: "foreheadKiss",
@@ -692,7 +698,6 @@ export namespace MotionInventory {
       firmPress: "firmPress",
       flickOff: "flickOff",
       supportedWalk: "supportedWalk",
-      supportingWalk: "supportingWalk",
     },
     AutoMovieMotionHumanSport: {
       athletics: "athletics",
@@ -830,9 +835,11 @@ export namespace MotionInventory {
       throwBall: "throwBall",
       strideThrow: "strideThrow",
       catchObject: "catchObject",
+      fieldGrounder: "fieldGrounder",
     },
     AutoMovieMotionHumanToolUse: {
       useTool: "useTool",
+      useToolPlaying: "useToolPlaying",
     },
     AutoMovieMotionHumanTouch: {
       touch: "touch",
@@ -876,6 +883,7 @@ export namespace MotionInventory {
       rideMotorcycle: "rideMotorcycle",
       rideScooter: "rideScooter",
       rideSeated: "rideSeated",
+      mountSeated: "mountSeated",
       bikeTransfer: "bikeTransfer",
     },
     AutoMovieMotionHumanWardrobe: {
@@ -922,7 +930,7 @@ export namespace MotionInventory {
 
   /** The inputs a template takes. */
   type TemplateParams<T> =
-    T extends IAutoMovieMotionHumanTemplate<infer P> ? P : never;
+    T extends Builder<infer P> ? P : never;
 
   type Names = typeof PUBLIC_NAMES;
 
@@ -954,59 +962,8 @@ export namespace MotionInventory {
     ([owner, members]): IBinding[] =>
       Object.entries(members).map(
         ([member, name]): IBinding => {
-          if (name === "putDown")
-            return action(
-              "actions",
-              name,
-              AutoMovieMotionHumanHandling.putDown,
-              `${owner}.${member}`,
-              undefined,
-              AutoMovieMotionHumanHandling.putDownPlaying,
-              "AutoMovieMotionHumanHandling.putDownPlaying",
-            );
-          if (name === "turnFastener")
-            return action(
-              "utensilTasks",
-              name,
-              AutoMovieMotionHumanUtensilTasks.turnFastener,
-              `${owner}.${member}`,
-              undefined,
-              AutoMovieMotionHumanUtensilTasks.turnFastenerPlaying,
-              "AutoMovieMotionHumanUtensilTasks.turnFastenerPlaying",
-            );
-          if (name === "useTool")
-            return action(
-              "toolUse",
-              name,
-              AutoMovieMotionHumanToolUse.useTool,
-              `${owner}.${member}`,
-              undefined,
-              AutoMovieMotionHumanToolUse.useToolPlaying,
-              "AutoMovieMotionHumanToolUse.useToolPlaying",
-            );
-          if (name === "photograph")
-            return action(
-              "face",
-              name,
-              AutoMovieMotionHumanFace.photograph,
-              `${owner}.${member}`,
-              undefined,
-              AutoMovieMotionHumanFace.photographPlaying,
-              "AutoMovieMotionHumanFace.photographPlaying",
-            );
-          if (name === "loadLaundry")
-            return action(
-              "household",
-              name,
-              AutoMovieMotionHumanHousehold.loadLaundry,
-              `${owner}.${member}`,
-              undefined,
-              AutoMovieMotionHumanHousehold.loadLaundryPlaying,
-              "AutoMovieMotionHumanHousehold.loadLaundryPlaying",
-            );
-          const template: Template = (
-            Motions as unknown as Record<string, Record<string, Template>>
-          )[owner]![member]!;
+          const template = (Motions as unknown as Record<string, Record<string, Builder<object>>>)
+            [owner]?.[member];
           const family: string =
             name === "handOnHeart" || name === "blownKiss" || name === "blownKissSend"
               ? "emblem"
@@ -1023,19 +980,51 @@ export namespace MotionInventory {
 
   // Each additional name fixes distinct inputs on a public template.
   const presets = [
+    action(
+      "group",
+      "bearing",
+      (p: AutoMovieMotionHumanGroup.ICarry & { role?: "bearer" | "second" }): Play =>
+        AutoMovieMotionHumanGroup.bearing(p, p.role ?? "bearer"),
+      "AutoMovieMotionHumanGroup.bearing",
+    ),
+    action(
+      "group",
+      "assistedTransferBody",
+      (
+        p: AutoMovieMotionHumanGroup.ITransfer & {
+          role: "helper" | "helped";
+          partner: string;
+        },
+      ): Play => AutoMovieMotionHumanGroup.assistedTransferBody(p, p.role, p.partner),
+      "AutoMovieMotionHumanGroup.assistedTransferBody",
+    ),
+    action(
+      "social",
+      "armWrestleRole",
+      (p: AutoMovieMotionHumanSocial.IBout & { role: "first" | "second" }): Play =>
+        AutoMovieMotionHumanSocial.armWrestleRole(p, p.role),
+      "AutoMovieMotionHumanSocial.armWrestleRole",
+    ),
+    action(
+      "social",
+      "supportingWalk",
+      (p: AutoMovieMotionHumanSocial.IWalk & { role: "helper" | "second" }): Play =>
+        AutoMovieMotionHumanSocial.supportingWalk(p, p.role),
+      "AutoMovieMotionHumanSocial.supportingWalk",
+    ),
     action("stance", "thinking", AutoMovieMotionHumanRest.rest, "AutoMovieMotionHumanRest.rest", { left: "elbowSupport", right: "chinRest" }),
     action("martialArt", "karatePunches", AutoMovieMotionHumanMartialArt.martialArt, "AutoMovieMotionHumanMartialArt.martialArt", { kind: "chokuZuki" }),
     action("martialArt", "frontStance", AutoMovieMotionHumanMartialArt.martialArt, "AutoMovieMotionHumanMartialArt.martialArt", { kind: "frontStance" }),
-    action("upperGesture", "gestureWave", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "wave" }),
-    action("upperGesture", "gestureBeckon", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "beckon" }),
-    action("upperGesture", "gestureBow", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "bow" }),
-    action("upperGesture", "gestureCheer", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "cheer" }),
-    action("upperGesture", "gestureClap", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "clap" }),
-    action("upperGesture", "gestureNod", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "nod" }),
-    action("upperGesture", "gesturePalmsUp", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "palmsUp" }),
-    action("upperGesture", "gestureChinLift", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "chinLift" }),
-    action("upperGesture", "gestureRubHands", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "rubHands" }),
-    action("upperGesture", "gestureStopPalm", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm" }),
+    action("upperGesture", "gestureWave", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "wave" }),
+    action("upperGesture", "gestureBeckon", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "beckon" }),
+    action("upperGesture", "gestureBow", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "bow" }),
+    action("upperGesture", "gestureCheer", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "cheer" }),
+    action("upperGesture", "gestureClap", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "clap" }),
+    action("upperGesture", "gestureNod", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "nod" }),
+    action("upperGesture", "gesturePalmsUp", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "palmsUp" }),
+    action("upperGesture", "gestureChinLift", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "chinLift" }),
+    action("upperGesture", "gestureRubHands", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "rubHands" }),
+    action("upperGesture", "gestureStopPalm", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm" }),
     action("swim", "frontCrawl", AutoMovieMotionHumanAquatic.swim, "AutoMovieMotionHumanAquatic.swim", { kind: "frontCrawl" }),
     action("swim", "backstroke", AutoMovieMotionHumanAquatic.swim, "AutoMovieMotionHumanAquatic.swim", { kind: "backstroke" }),
     action("swim", "breaststroke", AutoMovieMotionHumanAquatic.swim, "AutoMovieMotionHumanAquatic.swim", { kind: "breaststroke" }),
@@ -1054,28 +1043,27 @@ export namespace MotionInventory {
     action("sport", "relayIncoming", AutoMovieMotionHumanSport.relayPass, "AutoMovieMotionHumanSport.relayPass", { role: "incoming" }),
     action("sport", "relayOutgoing", AutoMovieMotionHumanSport.relayPass, "AutoMovieMotionHumanSport.relayPass", { role: "outgoing" }),
     action("sport", "catcherCrouch", AutoMovieMotionHumanSport.baseball, "AutoMovieMotionHumanSport.baseball", { kind: "catcherCrouch" }),
-    action("sport", "fieldGrounder", AutoMovieMotionHumanSport.baseball, "AutoMovieMotionHumanSport.baseball", { kind: "groundBall" }),
     action("aerial", "frontSalto", AutoMovieMotionHumanAerial.salto, "AutoMovieMotionHumanAerial.salto", { somersaults: 1 }),
     action("aerial", "backSalto", AutoMovieMotionHumanAerial.salto, "AutoMovieMotionHumanAerial.salto", { somersaults: -1 }),
     action("sport", "kickRight", AutoMovieMotionHumanSport.kickBall, "AutoMovieMotionHumanSport.kickBall", { foot: "right" }),
     action("sport", "kickLeft", AutoMovieMotionHumanSport.kickBall, "AutoMovieMotionHumanSport.kickBall", { foot: "left" }),
     action("dance", "sway", AutoMovieMotionHumanWorkout.dance, "AutoMovieMotionHumanWorkout.dance", { kind: "sway" }),
-    action("emblem", "airQuotes", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "cheer", shape: "quotes" }),
-    action("emblem", "countFive", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "count5" }),
-    action("emblem", "countFour", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "count4" }),
-    action("emblem", "countOne", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "count1" }),
-    action("emblem", "countThree", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "count3" }),
-    action("emblem", "countTwo", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "count2" }),
-    action("emblem", "crossedFingers", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "crossed" }),
-    action("emblem", "dontKnow", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "shrug" }),
-    action("emblem", "fingerSnap", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "snap" }),
-    action("emblem", "okSign", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "ok" }),
-    action("emblem", "palmsTogether", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "palmsTogether" }),
-    action("emblem", "shakeFist", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "wave", shape: "thumbUp" }),
+    action("emblem", "airQuotes", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "cheer", shape: "quotes" }),
+    action("emblem", "countFive", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "count5" }),
+    action("emblem", "countFour", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "count4" }),
+    action("emblem", "countOne", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "count1" }),
+    action("emblem", "countThree", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "count3" }),
+    action("emblem", "countTwo", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "count2" }),
+    action("emblem", "crossedFingers", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "crossed" }),
+    action("emblem", "dontKnow", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "shrug" }),
+    action("emblem", "fingerSnap", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "snap" }),
+    action("emblem", "okSign", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "ok" }),
+    action("emblem", "palmsTogether", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "palmsTogether" }),
+    action("emblem", "shakeFist", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "wave", shape: "thumbUp" }),
     // A wrist turn alone leaves the thumb oblique. Aim the digit in world space.
-    action("emblem", "thumbsDown", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "thumbsDown", shape: "thumbUp", aim: { digit: "thumb", toward: "down" } }),
-    action("emblem", "thumbsUp", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "thumbUp", turn: 90, aim: { digit: "thumb", toward: "up" } }),
-    action("emblem", "victorySign", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "victory" }),
+    action("emblem", "thumbsDown", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "thumbsDown", shape: "thumbUp", aim: { digit: "thumb", toward: "down" } }),
+    action("emblem", "thumbsUp", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "thumbUp", turn: 90, aim: { digit: "thumb", toward: "up" } }),
+    action("emblem", "victorySign", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "victory" }),
   ] as const;
 
   /** Each authored variant's name with its inputs. */
@@ -1090,37 +1078,295 @@ export namespace MotionInventory {
     actions.map((binding) => [binding.name, binding]),
   );
 
-  export const mutuals = {
-    hug: AutoMovieMotionHumanSocial.hug,
-    shoulderClasp: AutoMovieMotionHumanSocial.shoulderClasp,
-    fistBump: AutoMovieMotionHumanSocial.bump,
-    toast: AutoMovieMotionHumanSocial.toast,
-    toastOfFour: AutoMovieMotionHumanSocial.toastOfFour,
-    rockPaperScissors: AutoMovieMotionHumanSocial.rockPaperScissors,
-    armWrestle: AutoMovieMotionHumanSocial.armWrestle,
-    thumbWrestle: AutoMovieMotionHumanSocial.thumbWrestle,
-    grappling: AutoMovieMotionHumanSocial.grappling,
-    carry: AutoMovieMotionHumanSocial.carry,
-    helpUp: AutoMovieMotionHumanSocial.helpUp,
-    supportWalk: AutoMovieMotionHumanSocial.supportWalk,
-    assistedTransfer: AutoMovieMotionHumanGroup.assistedTransfer,
-  };
-
-  export interface IMutualBinding {
-    record: IAutoMovieMotionHumanMutual;
+  export interface IMutualRolePlay {
+    readonly role: string;
+    readonly subject: string;
+    readonly play: Play;
   }
 
-  const joined: ReadonlyMap<string, () => IAutoMovieMotionHumanMutual> = new Map(
-    Object.entries(mutuals).map(([name, factory]) => [
+  export interface IMutualBinding<
+    Role extends string = string,
+    Params extends object = object,
+  > {
+    readonly roles: readonly Role[];
+    readonly laws: readonly string[];
+    play(
+      params: Params,
+      cast: Readonly<Record<Role, string>>,
+      actionIds: Readonly<Record<Role, string>>,
+    ): readonly IMutualRolePlay[];
+  }
+
+  type BumpParams = Omit<Parameters<typeof AutoMovieMotionHumanSocial.bump>[0], "participants"> & {
+    sides: Readonly<Record<"initiator" | "responder", AutoMovieHumanSide>>;
+  };
+  type ToastGlass = { prop: string; rim: string };
+  type ToastParams = Omit<Parameters<typeof AutoMovieMotionHumanSocial.toast>[0], "participants"> & {
+    sides: Readonly<Record<"host" | "guest", AutoMovieHumanSide>>;
+    glasses?: Readonly<Partial<Record<"host" | "guest", ToastGlass>>>;
+  };
+  type ToastOfFourInput = Parameters<typeof AutoMovieMotionHumanSocial.toastOfFour>[0];
+  type ToastOfFourParams = Omit<ToastOfFourInput, "first" | "second"> & {
+    first: Omit<ToastOfFourInput["first"], "participants">;
+    second: Omit<ToastOfFourInput["second"], "participants">;
+    sides: Readonly<Record<"host" | "guest" | "third" | "fourth", AutoMovieHumanSide>>;
+    glasses?: Readonly<Partial<Record<"host" | "guest" | "third" | "fourth", ToastGlass>>>;
+  };
+  type DuetParams = Omit<AutoMovieMotionHumanSocial.IDuet, "first" | "second">;
+  type RpsParams = Omit<Parameters<typeof AutoMovieMotionHumanSocial.rockPaperScissors>[0], "first" | "second">;
+  type ArmWrestleParams = IAutoMovieMotionHumanSocial.IArmWrestle & (
+    | { sway: 0; reversals: readonly [] }
+    | { reversals: readonly [AutoMovieMotionHumanSocial.IReversal, ...AutoMovieMotionHumanSocial.IReversal[]] }
+  );
+  type ThumbWrestleParams = Omit<Parameters<typeof AutoMovieMotionHumanSocial.thumbWrestle>[0], "first" | "second">;
+  type GrapplingParams = Omit<Parameters<typeof AutoMovieMotionHumanSocial.grappling>[0], "first" | "second">;
+  type CarryParams = Omit<AutoMovieMotionHumanGroup.ICarry, "partners">;
+  type HelpUpParams = Omit<AutoMovieMotionHumanSocial.IHelp, "helper" | "helped">;
+  type SupportWalkParams = Omit<AutoMovieMotionHumanSocial.IWalk, "helper" | "second" | "helped">;
+
+  function pair<Role extends string, Params extends object>(
+    roles: readonly [Role, Role],
+    laws: readonly string[],
+    build: (
+      params: Params,
+      cast: Readonly<Record<Role, string>>,
+      actionIds: Readonly<Record<Role, string>>,
+    ) => readonly [Play, Play],
+  ): IMutualBinding<Role, Params> {
+    return {
+      roles,
+      laws,
+      play(params, cast, actionIds): readonly IMutualRolePlay[] {
+        const [a, b] = build(params, cast, actionIds);
+        return [
+          { role: roles[0], subject: cast[roles[0]], play: a },
+          { role: roles[1], subject: cast[roles[1]], play: b },
+        ];
+      },
+    };
+  }
+
+  export const mutuals = {
+    hug: pair<"one" | "other", DuetParams>(["one", "other"], ["touch"], (p, cast, ids) =>
+      AutoMovieMotionHumanSocial.hug({
+        ...p,
+        first: { performer: cast.one, action: ids.one },
+        second: { performer: cast.other, action: ids.other },
+      }),
+    ),
+    shoulderClasp: pair<"one" | "other", DuetParams>(["one", "other"], ["touch"], (p, cast, ids) =>
+      AutoMovieMotionHumanSocial.shoulderClasp({
+        ...p,
+        first: { performer: cast.one, action: ids.one },
+        second: { performer: cast.other, action: ids.other },
+      }),
+    ),
+    fistBump: pair<"initiator" | "responder", BumpParams>(
+      ["initiator", "responder"],
+      ["fistBump"],
+      (p, cast, ids) => {
+        const { sides, ...rest } = p;
+        return AutoMovieMotionHumanSocial.bump({
+          ...rest,
+          participants: [
+            { performer: cast.initiator, action: ids.initiator, side: sides.initiator, role: "initiator" },
+            { performer: cast.responder, action: ids.responder, side: sides.responder, role: "responder" },
+          ],
+        });
+      },
+    ),
+    toast: pair<"host" | "guest", ToastParams>(["host", "guest"], ["highFive"], (p, cast, ids) => {
+      const { sides, glasses, ...rest } = p;
+      return AutoMovieMotionHumanSocial.toast({
+        ...rest,
+        participants: [
+          {
+            performer: cast.host,
+            action: ids.host,
+            side: sides.host,
+            ...(glasses?.host === undefined ? {} : { glass: glasses.host }),
+            role: "initiator",
+          },
+          {
+            performer: cast.guest,
+            action: ids.guest,
+            side: sides.guest,
+            ...(glasses?.guest === undefined ? {} : { glass: glasses.guest }),
+            role: "responder",
+          },
+        ],
+      });
+    }),
+    toastOfFour: {
+      roles: ["host", "guest", "third", "fourth"] as const,
+      laws: ["highFive"],
+      play(
+        p: ToastOfFourParams,
+        cast: Readonly<Record<"host" | "guest" | "third" | "fourth", string>>,
+        ids: Readonly<Record<"host" | "guest" | "third" | "fourth", string>>,
+      ): readonly IMutualRolePlay[] {
+        const { sides, glasses, first, second, ...rest } = p;
+        const plays = AutoMovieMotionHumanSocial.toastOfFour({
+          ...rest,
+          first: {
+            ...first,
+            participants: [
+              {
+                performer: cast.host,
+                action: ids.host,
+                side: sides.host,
+                ...(glasses?.host === undefined ? {} : { glass: glasses.host }),
+                role: "initiator",
+              },
+              {
+                performer: cast.guest,
+                action: ids.guest,
+                side: sides.guest,
+                ...(glasses?.guest === undefined ? {} : { glass: glasses.guest }),
+                role: "responder",
+              },
+            ],
+          },
+          second: {
+            ...second,
+            participants: [
+              {
+                performer: cast.third,
+                action: ids.third,
+                side: sides.third,
+                ...(glasses?.third === undefined ? {} : { glass: glasses.third }),
+                role: "initiator",
+              },
+              {
+                performer: cast.fourth,
+                action: ids.fourth,
+                side: sides.fourth,
+                ...(glasses?.fourth === undefined ? {} : { glass: glasses.fourth }),
+                role: "responder",
+              },
+            ],
+          },
+        });
+        const names = ["host", "guest", "third", "fourth"] as const;
+        return names.map((role, index) => ({
+          role,
+          subject: cast[role],
+          play: plays[index]!,
+        }));
+      },
+    } satisfies IMutualBinding<"host" | "guest" | "third" | "fourth", ToastOfFourParams>,
+    rockPaperScissors: pair<"one" | "other", RpsParams>(["one", "other"], ["rockPaperScissors"], (p, cast, ids) =>
+      AutoMovieMotionHumanSocial.rockPaperScissors({
+        ...p,
+        first: { performer: cast.one, action: ids.one },
+        second: { performer: cast.other, action: ids.other },
+      }),
+    ),
+    armWrestle: pair<"one" | "other", ArmWrestleParams>(["one", "other"], ["armWrestleRole"], (p, cast, ids) => {
+      const first = { performer: cast.one, action: ids.one };
+      const second = { performer: cast.other, action: ids.other };
+      return p.reversals.length === 0 && p.sway === 0
+        ? AutoMovieMotionHumanSocial.armWrestle({ ...p, sway: 0, reversals: [], first, second })
+        : AutoMovieMotionHumanSocial.armWrestle({
+            ...p,
+            reversals: p.reversals as readonly [
+              AutoMovieMotionHumanSocial.IReversal,
+              ...AutoMovieMotionHumanSocial.IReversal[],
+            ],
+            first,
+            second,
+          });
+    }),
+    thumbWrestle: pair<"one" | "other", ThumbWrestleParams>(["one", "other"], ["handshake"], (p, cast, ids) =>
+      AutoMovieMotionHumanSocial.thumbWrestle({
+        ...p,
+        first: { performer: cast.one, action: ids.one },
+        second: { performer: cast.other, action: ids.other },
+      }),
+    ),
+    grappling: pair<"initiator" | "receiver", GrapplingParams>(
+      ["initiator", "receiver"],
+      ["grapple"],
+      (p, cast, ids) =>
+        AutoMovieMotionHumanSocial.grappling({
+          ...p,
+          first: { performer: cast.initiator, action: ids.initiator },
+          second: { performer: cast.receiver, action: ids.receiver },
+        }),
+    ),
+    carry: {
+      roles: ["bearer", "borne"] as const,
+      laws: ["bearing", "borne"],
+      play(
+        p: CarryParams,
+        cast: Readonly<Record<"bearer" | "borne", string>>,
+      ): readonly IMutualRolePlay[] {
+        const [bearer, borne] = AutoMovieMotionHumanSocial.carry({
+          ...p,
+          partners: { bearer: cast.bearer, borne: cast.borne },
+        });
+        return [
+          { role: "bearer", subject: cast.bearer, play: bearer! },
+          { role: "borne", subject: cast.borne, play: borne! },
+        ];
+      },
+    } satisfies IMutualBinding<"bearer" | "borne", CarryParams>,
+    helpUp: pair<"helper" | "helped", HelpUpParams>(["helper", "helped"], ["touch"], (p, cast, ids) =>
+      AutoMovieMotionHumanSocial.helpUp({
+        ...p,
+        helper: { performer: cast.helper, action: ids.helper },
+        helped: { performer: cast.helped, action: ids.helped },
+      }),
+    ),
+    supportWalk: {
+      roles: ["helped", "helper", "second"] as const,
+      laws: ["supportedWalk", "supportingWalk"],
+      play(
+        p: SupportWalkParams,
+        cast: Readonly<Record<"helped" | "helper" | "second", string>>,
+        ids: Readonly<Record<"helped" | "helper" | "second", string>>,
+      ): readonly IMutualRolePlay[] {
+        const [helped, helper, second] = AutoMovieMotionHumanSocial.supportWalk({
+          ...p,
+          helped: { performer: cast.helped, action: ids.helped },
+          helper: { performer: cast.helper, action: ids.helper },
+          second: { performer: cast.second, action: ids.second },
+        });
+        return [
+          { role: "helped", subject: cast.helped, play: helped },
+          { role: "helper", subject: cast.helper, play: helper },
+          { role: "second", subject: cast.second, play: second },
+        ];
+      },
+    } satisfies IMutualBinding<"helped" | "helper" | "second", SupportWalkParams>,
+    assistedTransfer: {
+      roles: ["helper", "helped"] as const,
+      laws: ["assistedTransferBody"],
+      play(
+        p: AutoMovieMotionHumanGroup.ITransfer,
+        cast: Readonly<Record<"helper" | "helped", string>>,
+      ): readonly IMutualRolePlay[] {
+        const plays = AutoMovieMotionHumanGroup.assistedTransfer(p, {
+          helper: cast.helper,
+          helped: cast.helped,
+        });
+        return [
+          { role: "helper", subject: cast.helper, play: plays.helper },
+          { role: "helped", subject: cast.helped, play: plays.helped },
+        ];
+      },
+    } satisfies IMutualBinding<"helper" | "helped", AutoMovieMotionHumanGroup.ITransfer>,
+  };
+
+  const joined: ReadonlyMap<string, IMutualBinding<string, Record<string, unknown>>> = new Map(
+    Object.entries(mutuals).map(([name, spec]) => [
       name,
-      factory as () => IAutoMovieMotionHumanMutual,
+      spec as IMutualBinding<string, Record<string, unknown>>,
     ]),
   );
 
-  export function mutual(name: string): IMutualBinding | undefined {
-    const factory: (() => IAutoMovieMotionHumanMutual) | undefined =
-      joined.get(name);
-    return factory === undefined ? undefined : { record: factory() };
+  export function mutual(name: string): IMutualBinding<string, Record<string, unknown>> | undefined {
+    return joined.get(name);
   }
 
   /**

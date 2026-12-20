@@ -1,18 +1,12 @@
-import {
-  AutoMovieCoreEntity,
-  AutoMovieCoreMotionTrajectoryPlanner,
-} from "@automovie/core";
 import type {
-  IAutoMovieEntity,
-  IAutoMovieModel,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionMovement,
-  IAutoMovieMotionMovementSurface,
+  IAutoMovieMotionTravelTrack,
   IAutoMovieError,
   IAutoMovieResult,
   IAutoMovieMotionPose,
   IAutoMovieMotionTrajectory,
-  IAutoMovieVehicle,
+  IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 import { AutoMovieMotionVehicle } from "@automovie/motions";
 import type { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
@@ -20,11 +14,9 @@ import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
 import { playMovement } from "./playMovement";
 
 /**
- * Drive a vehicle archetype along a trajectory by the vehicle law
- * (`AutoMovieMotionVehicle.drive`) over the archetype's entity
- * (`AutoMovieCoreEntity.fromModel`), as the playground's ride reader.
+ * Drive a vehicle along an authored trajectory.
  *
- * The trajectory is planned by the engine (`AutoMovieCoreMotionTrajectoryPlanner`), so a
+ * The compiler resolves the vehicle and plans the route together, so a
  * trajectory the vehicle cannot follow, such as a bend tighter than its lock or its
  * lean allows, is refused before the take plays. Each film second reads the
  * plan's root as the vehicle's placement and its link travels as the
@@ -33,35 +25,26 @@ import { playMovement } from "./playMovement";
  * adds, such as a crank's top dead centres.
  *
  * @param model The vehicle archetype at rest.
- * @param vehicle Its vehicle sheet, such as `AutoMovieArchetypeCar.vehicle`'s.
  * @param trajectory The trajectory its root follows.
  * @param subject The placed subject named in a refusal.
- * @param surface The carrier's moving support surface, when authored.
+ * @param travels Articulation keys on the film clock.
  * @returns The prepared ride or the trajectory or vehicle findings.
  */
 export function playgroundVehicleDrive(
-  model: IAutoMovieModel,
-  vehicle: IAutoMovieVehicle,
+  model: ArchetypeRegistry.Model,
   trajectory: IAutoMovieMotionTrajectory.ITrajectory,
   subject: string,
-  surface?: IAutoMovieMotionMovementSurface,
-):IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {
-  const route = PlaygroundConstraintRefusal.located(
-    AutoMovieCoreMotionTrajectoryPlanner.plan(trajectory),
-    subject,
-  );
-  if (!route.success) return { ...route, value: null };
-  const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(model);
-  const ridden = playgroundVehicleDrive.ride(
+  travels?: readonly IAutoMovieMotionTravelTrack[],
+): IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {
+  return playgroundVehicleDrive.ride(
     AutoMovieMotionVehicle.drive({
-      entity,
-      vehicle,
-      trajectory: route.value,
-      ...(surface === undefined ? {} : { surface }),
+      model: playMovement.reference(subject),
+      trajectory,
+      travels,
     }),
     subject,
+    [model.declaration],
   );
-  return { ...ridden, warnings: [...(route.warnings ?? []), ...(ridden.warnings ?? [])] };
 }
 
 export namespace playgroundVehicleDrive {
@@ -69,13 +52,15 @@ export namespace playgroundVehicleDrive {
   export function ride(
     movement: IAutoMovieMotionMovement,
     subject: string,
+    models: readonly IAutoMovieModelDeclaration[],
   ): IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {
     const planned: ReturnType<typeof playMovement.rig> =
-      PlaygroundConstraintRefusal.located(playMovement.rig(movement), subject);
+      PlaygroundConstraintRefusal.located(playMovement.rig(movement, { roots: models }), subject);
     if (!planned.success) return { ...planned, value: null };
     const plan: IAutoMovieMotionEntityPlan = planned.value;
     const value: ArchetypeRegistry.IRide = {
       movement,
+      models,
       at: (seconds: number): ArchetypeRegistry.ISample => {
         const pose: IAutoMovieMotionPose<string> = plan.pose(seconds);
         return {

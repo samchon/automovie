@@ -1,4 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { createBoatArchetype } from "../../../internal/watercraft-geometry/createBoatArchetype";
 import type { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
 
@@ -16,9 +17,9 @@ export namespace AutoMovieArchetypePullingBoat {
    * @returns The pulling boat and its authored contacts, or the independent findings.
    */
   export function create(
-    params: AutoMovieArchetypePullingBoat.IParams | undefined = undefined,
+    params: AutoMovieArchetypePullingBoat.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypePullingBoat.Affordance,
     AutoMovieArchetypePullingBoat.Dimension
   > {
@@ -38,9 +39,9 @@ export namespace AutoMovieArchetypePullingBoat {
    */
   export type Affordance = AutoMovieArchetypeBoat.Affordance;
 
-  /** The model's scene id and overrides of the length, beam, depth and mass. */
+  /** The model's source location, scene id and overrides of the length, beam, depth and mass. */
   export type IParams = Pick<
     AutoMovieArchetypeBoat.IParams,
-    "id" | "length" | "beam" | "depth" | "mass"
+    "location" | "id" | "length" | "beam" | "depth" | "mass"
   >;
 }

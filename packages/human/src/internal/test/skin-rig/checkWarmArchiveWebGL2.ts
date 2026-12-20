@@ -1,4 +1,4 @@
-import { AutoMovieCoreRenderMeasure } from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IWarmArchiveParametricMetrics, IWarmArchiveWebGL2Report } from "@automovie/config";
 import type {
   IAutoMovieExpression,
@@ -851,23 +851,19 @@ function measureInventoryMorphBytes(model: IAutoMovieModel): number {
     unaddressed: [],
     digest: "warm-archive",
   };
-  const measured: ReturnType<
-    typeof AutoMovieCoreRenderMeasure.measureAutoMovieRenderInventory
-  > = AutoMovieCoreRenderMeasure.measureAutoMovieRenderInventory({
-    subject,
-    mask,
-  });
-  if (!measured.success || measured.value === null)
-    throw new Error(
-      "Failed to measure render inventory for warm archive model.",
+  const compiler = new AutoMovieCompiler();
+  try {
+    const measured = compiler.film.inventory({ subject, mask });
+    if (!measured.success)
+      throw new Error(measured.errors.map((error) => error.reason).join("\n"));
+    const row = measured.value.owners.find(
+      (entry) =>
+        entry.owner === `model:${model.id}` &&
+        entry.source === `models["${model.id}"].morphs` &&
+        entry.metric === "textureBytes",
     );
-  const row:
-    | (typeof measured.value.owners)[number]
-    | undefined = measured.value.owners.find(
-    (entry: (typeof measured.value.owners)[number]): boolean =>
-      entry.owner === `model:${model.id}` &&
-      entry.source === `models["${model.id}"].morphs` &&
-      entry.metric === "textureBytes",
-  );
-  return row?.cost ?? 0;
+    return row?.cost ?? 0;
+  } finally {
+    compiler.close();
+  }
 }

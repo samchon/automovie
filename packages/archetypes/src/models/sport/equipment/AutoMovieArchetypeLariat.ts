@@ -1,9 +1,9 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { LARIAT_BANDS } from "../../../internal/sport-implements/LARIAT_BANDS";
-import { LARIAT_COIL } from "../../../internal/sport-implements/LARIAT_COIL";
-import { LARIAT_HONDO } from "../../../internal/sport-implements/LARIAT_HONDO";
 import { LARIAT_SEGMENTS } from "../../../internal/sport-implements/LARIAT_SEGMENTS";
 import { LARIAT_UNITS } from "../../../internal/sport-implements/LARIAT_UNITS";
 import { createLariatArchetype } from "../../../internal/sport-implements/createLariatArchetype";
@@ -33,6 +33,20 @@ export namespace AutoMovieArchetypeLariat {
 
   /** The parameters: any free dimension fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
+    length: number;
+    diameter: number;
+    loop: number;
+    spoke: number;
+    mass: number;
+    hondoLength: number;
+    coilRadius: number;
+    /** Whole turns in the tail coil.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    turns: number;
     /** The model's id, unique in a scene; `lariat` when absent. */
     id?: string;
   }
@@ -51,13 +65,13 @@ export namespace AutoMovieArchetypeLariat {
    * eye; `loop` the loop's centre, its `+Y` the loop's normal.
    *
    * @param params Any dimension the author fixes.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Supply a seed for any unfixed choices or measurements.
+   * @returns The model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeLariat.IParams | undefined = undefined,
+    params: AutoMovieArchetypeLariat.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeLariat.Affordance,
     AutoMovieArchetypeLariat.Dimension
   > {
@@ -67,18 +81,8 @@ export namespace AutoMovieArchetypeLariat {
   /** Rods a circle of rope is drawn with. */
   export const SEGMENTS: number = LARIAT_SEGMENTS;
 
-  /** The hondo's length along the rope, metres: an estimate. */
-  export const HONDO: number = LARIAT_HONDO;
-
-  /** The coil's radius, metres: an estimate, a hand's coils. */
-  export const COIL: number = LARIAT_COIL;
-
   /** Each dimension's unit. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = LARIAT_UNITS;
-
-  /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
-    LARIAT_BANDS;
 }

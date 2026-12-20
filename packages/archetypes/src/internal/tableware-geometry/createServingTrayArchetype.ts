@@ -1,10 +1,7 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-import type { IAutoMovieModelSite } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeServingTray } from "../../models/props/household/AutoMovieArchetypeServingTray";
 import type { AutoMovieArchetypeTray } from "../../models/props/household/AutoMovieArchetypeTray";
-import { TRAY_WALL } from "./TRAY_WALL";
 import { declareTrayWell } from "./declareTrayWell";
 import { drawTray } from "./drawTray";
 
@@ -18,51 +15,42 @@ const ENDS = [
  * glass on its floor.
  */
 export function createServingTrayArchetype(
-  params: Omit<AutoMovieArchetypeTray.IParams, "kind"> = {},
+  params: Omit<AutoMovieArchetypeTray.IParams, "kind">,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeServingTray.Affordance,
-  AutoMovieArchetypeServingTray.Dimension
+  AutoMovieArchetypeTray.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawTray("tray", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const { width, depth, height, mass } = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeServingTray.Dimension, number>
-  >;
-  const well = declareTrayWell(width, depth, height, "#6b4a2f");
-  const half: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { depth: 1 } }] },
-    { depth },
-  );
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  const well = declareTrayWell<AutoMovieArchetypeTray.Dimension>("#6b4a2f");
+  const depth = { dimension: "depth" } as const;
+  const wall = { dimension: "wall" } as const;
+  const mass = { dimension: "mass" } as const;
+  const half = { operator: "*", left: 0.5, right: depth } as const;
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "tray",
     name: "tray",
-    dimensions: dimensions.value,
+    draw: drawTray("tray", params, seed),
     parts: well.parts,
     connections: well.connections,
     sites: [
       well.inside,
-      ...ENDS.map(
-        (
-          end,
-        ): IAutoMovieModelSite<AutoMovieArchetypeServingTray.Affordance> => ({
-          id: end.id,
-          kind: "handle",
-          symmetry: "none",
-          at: {
-            part: end.wall,
-            facing: {
-              out: { x: end.out, y: 0, z: 0 },
-              along: { x: 0, y: 0, z: 1 },
-            },
+      ...ENDS.map((end) => ({
+        id: end.id,
+        kind: "handle" as const,
+        symmetry: "none" as const,
+        at: {
+          part: end.wall,
+          facing: {
+            out: { x: end.out, y: 0, z: 0 },
+            along: { x: 0, y: 0, z: 1 },
           },
-          grip: "hook",
-          aperture: TRAY_WALL,
-          length: half,
-        }),
-      ),
+        },
+        grip: "hook" as const,
+        aperture: wall,
+        length: half,
+      })),
       {
         id: "palm",
         kind: "handle",
@@ -73,7 +61,7 @@ export function createServingTrayArchetype(
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "hook",
-        aperture: TRAY_WALL,
+        aperture: wall,
         length: half,
       },
       {
@@ -83,5 +71,5 @@ export function createServingTrayArchetype(
       },
     ],
     physics: { mass, material: "composite", acoustic: "plastic" },
-  });
+  };
 }

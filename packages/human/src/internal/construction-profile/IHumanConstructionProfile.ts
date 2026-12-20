@@ -1,4 +1,4 @@
-import type { AutoMovieCoreConstruction } from "@automovie/core";
+import type { AutoMovieGeometryConstruction } from "@automovie/geometry";
 
 /**
  * Construction instrumentation for the generation pipeline (#5146): pass one
@@ -128,14 +128,14 @@ export interface IHumanConstructionProfile {
    * (`mouth.arch.upper`, `mouth.arch.lower`, `mouth.tongue`). Populated only
    * when `AutoMovieHumanF1.mouthPieces` runs with an opt-in profile.
    */
-  mouthRealizations?: Record<string, AutoMovieCoreConstruction.IRealizationProfile>;
+  mouthRealizations?: Record<string, AutoMovieGeometryConstruction.IRealizationProfile>;
 
   /**
    * Optional core realization profile captured for the positive globe inside
    * `AutoMovieHumanF1.eyePieces`. Populated only when an opt-in profile is
    * passed.
    */
-  eyeRealization?: AutoMovieCoreConstruction.IRealizationProfile;
+  eyeRealization?: AutoMovieGeometryConstruction.IRealizationProfile;
 
   /**
    * Optional cross-call canonical cluster cache hit/miss counters populated

@@ -68,7 +68,7 @@ export interface IAutoMovieRenderModelObject {
 
   /**
    * Whether the model carries `viseme_<name>` morph targets, which its
-   * visemes weigh in place of the expression presets `VISEME_PRESETS` maps
+   * visemes weigh in place of the expression presets `compiler.motion.visemes` maps
    * them to; `buildModel` reads it from the parts' targets.
    */
   visemeTargets?: boolean;

@@ -1,5 +1,4 @@
-import { AutoMovieCoreMotionTrajectoryPlanner } from "@automovie/core";
-import type { IAutoMovieMotionSpacingDriven } from "@automovie/interface";
+import type { IAutoMovieMotionSpacingDriven, IAutoMovieMotionTrajectory } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -15,13 +14,12 @@ const CAR = { speed: 0, length: 4, width: 2, lane: "main" } as const;
 function street(
   vehicles: readonly IAutoMovieMotionSpacingDriven.IVehicle[],
 ): AutoMovieMotionTraffic.IStreet {
-  const route = AutoMovieCoreMotionTrajectoryPlanner.timed([
+  const samples: readonly IAutoMovieMotionTrajectory.ISample[] = [
     { time: 30, x: 3, z: 20 },
     { time: 40, x: 3, z: 70 },
-  ]);
-  assert.ok(route.success);
+  ];
   return {
-    lanes: [{ id: "main", trajectory: route.value, width: 3.5, limit: 10 }],
+    lanes: [{ id: "main", trajectory: { kind: "timed", samples }, width: 3.5, limit: 10 }],
     vehicles,
     signals: [
       {

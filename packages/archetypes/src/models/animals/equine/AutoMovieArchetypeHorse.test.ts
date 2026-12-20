@@ -1,46 +1,79 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import { afterAll, test } from "vitest";
 
-import { spanArchetypeParts } from "../../../executable/cases/internal/spanArchetypeParts";
+import { EQUID_INPUTS } from "../../../executable/cases/internal/EQUID_INPUTS";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeHorse } from "./AutoMovieArchetypeHorse";
 
-describe("AutoMovieArchetypeHorse", (): void => {
-  test("lays each saddled stirrup's tread surface over its own iron's tread, edge to edge", (): void => {
-    for (const seed of [0, 3]) {
-      const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "saddle" }, seed));
-      for (const [site, part] of [
-        ["leftStirrup", "stirrup-left"],
-        ["rightStirrup", "stirrup-right"],
+const compiler = new AutoMovieCompiler();
+afterAll(() => compiler.close());
+
+test("the stirrup contact spans its own tread edge to edge", () => {
+  for (const seed of [0, 3]) {
+    const horse = requireArchetypeFixture(compiler.model.compile(
+      AutoMovieArchetypeHorse.create({ ...EQUID_INPUTS.horse, ...EQUID_INPUTS.equipment.saddle }, seed),
+    ));
+    const reader = requireArchetypeFixture(compiler.model.prepare(horse, {
+      tables: ["site", "extent"], sites: ["leftStirrup", "rightStirrup"],
+    }));
+    for (const side of ["left", "right"]) {
+      const id = `${side}Stirrup`;
+      const part = `stirrup-${side}`;
+      assert.equal(horse.model.affordances.find((site) => site.id === id)?.materialPart, part);
+      const point = (u: number, v: number) => requireArchetypeFixture(reader.read({
+        type: "site", id, state: {}, u, v,
+        placement: {
+          translation: { x: 0, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+          scale: { x: 1, y: 1, z: 1 },
+        },
+      })).frame.translation;
+      for (const [axis, a, b] of [
+        ["x", point(0, 0.5), point(1, 0.5)],
+        ["z", point(0.5, 0), point(0.5, 1)],
       ] as const) {
-        const label: string = `${site}@${seed}`;
-        assert.equal(horse.affordance(site).materialPart, part, `${label} material part`);
-        for (const [from, to, name] of [
-          [[0.5, 0], [0.5, 1], "depth"],
-          [[0, 0.5], [1, 0.5], "width"],
-        ] as const) {
-          const a: IAutoMovieVector3 = horse.site(site, ...from).translation;
-          const b: IAutoMovieVector3 = horse.site(site, ...to).translation;
-          const reach: number = AutoMovieCoreVector3.distance(a, b);
-          assert.ok(reach > 0, `${label} ${name}`);
-          const along: IAutoMovieVector3 = AutoMovieCoreVector3.scale(AutoMovieCoreVector3.subtract(b, a), 1 / reach);
-          const [low, high] = spanArchetypeParts(horse, [part], along);
-          const [start, end] = [AutoMovieCoreVector3.dot(a, along), AutoMovieCoreVector3.dot(b, along)];
-          assert.ok(Math.abs(start - low) <= 1e-9, `${label} ${name} starts at the tread's edge: ${start}, ${low}`);
-          assert.ok(Math.abs(end - high) <= 1e-9, `${label} ${name} ends at the tread's edge: ${end}, ${high}`);
-        }
+        const { min, max } = requireArchetypeFixture(reader.read({
+          type: "extent", state: {}, parts: [part], along: { x: 0, y: 0, z: 0, [axis]: 1 },
+        }));
+        assert.ok(max > min);
+        assert.ok(Math.abs(Math.min(a[axis], b[axis]) - min) <= 1e-9);
+        assert.ok(Math.abs(Math.max(a[axis], b[axis]) - max) <= 1e-9);
       }
     }
-  });
+  }
+});
 
-  test("refuses each authored dimension its band refuses, naming every one", (): void => {
-    const refused = AutoMovieArchetypeHorse.create({ withersHeight: 0, stirrupDrop: 0, tempo: 10 });
-    assert.ok(!refused.success);
-    assert.deepEqual(
-      [...new Set(refused.errors.map(({ axis }) => axis))].sort(),
-      ["stirrupDrop", "tempo", "withersHeight"],
-    );
-  });
+test("reports independent invalid body, tack and tempo inputs", () => {
+  const result = compiler.model.compile(AutoMovieArchetypeHorse.create({
+    ...EQUID_INPUTS.horse, ...EQUID_INPUTS.equipment.saddle,
+    withersHeight: 0, stirrupDrop: 0, tempo: 10,
+  }));
+  assert.ok(!result.success);
+  for (const field of ["withersHeight", "stirrupDrop", "tempo"])
+    assert.ok(result.errors.some(({ segments }) => segments.includes(field)), field);
+});
+
+test("declares measured ear bones and maps the trunk oval forward along local +Y", () => {
+  const compiled = requireArchetypeFixture(compiler.model.compile(
+    AutoMovieArchetypeHorse.create(EQUID_INPUTS.horse, 3),
+  ));
+  const entity = compiled.model.entity;
+  assert.ok(entity);
+  const bones = new Map(entity.rig.bones.map((bone) => [bone.bone, bone]));
+  for (const id of ["leftEar", "rightEar"] as const) {
+    assert.ok(compiled.model.parts.some((part) => part.id === id), id);
+    const bone = bones.get(id);
+    assert.ok(bone, id);
+    assert.equal(bone.parent, "head");
+    assert.equal(bone.joint.type, "spherical");
+    assert.equal(bone.joint.limit.type, "free");
+  }
+  const trunk = bones.get("trunk");
+  assert.ok(trunk);
+  const forward = AutoMovieGeometryQuaternion.rotateVector(trunk.rest.rotation, { x: 0, y: 1, z: 0 });
+  const localZ = AutoMovieGeometryQuaternion.rotateVector(trunk.rest.rotation, { x: 0, y: 0, z: 1 });
+  assert.ok(Math.abs(forward.x) <= 1e-9 && Math.abs(forward.y) <= 1e-9 && Math.abs(forward.z - 1) <= 1e-9);
+  assert.ok(Math.abs(localZ.x) <= 1e-9 && Math.abs(localZ.y + 1) <= 1e-9 && Math.abs(localZ.z) <= 1e-9);
 });

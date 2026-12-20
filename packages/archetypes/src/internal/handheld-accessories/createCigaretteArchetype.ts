@@ -1,33 +1,28 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCigarette } from "../../models/props/equipment/AutoMovieArchetypeCigarette";
-import { combine } from "../model-laws/combine";
-import type { ISmokingPropDrawParams } from "./ISmokingPropDrawParams";
+import type { AutoMovieArchetypeSmoking } from "../../models/props/equipment/AutoMovieArchetypeSmoking";
 import { drawSmoking } from "./drawSmoking";
 
 /** A cigarette lying along `+Z`, from its filter's end to its lit end. */
 export function createCigaretteArchetype(
-  params: Pick<
-    ISmokingPropDrawParams,
-    "id" | "length" | "diameter" | "filter" | "mass"
-  > = {},
+  params: AutoMovieArchetypeCigarette.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeCigarette.Affordance,
-  AutoMovieArchetypeCigarette.Dimension
+  AutoMovieArchetypeSmoking.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawSmoking("cigarette", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const { length, diameter, filter, mass } = dimensions.value
-    .values as Readonly<Record<AutoMovieArchetypeCigarette.Dimension, number>>;
-  const radius: number = combine([0.5, diameter]);
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  const radius = {
+    operator: "*",
+    left: 0.5,
+    right: { dimension: "diameter" },
+  } as const;
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "cigarette",
     name: "cigarette",
-    dimensions: dimensions.value,
+    draw: drawSmoking("cigarette", params, seed),
     parts: [
       {
         id: "filter",
@@ -35,7 +30,7 @@ export function createCigaretteArchetype(
           type: "strut",
           radius,
           from: { part: null },
-          to: { part: null, offset: { z: filter } },
+          to: { part: null, offset: { z: { dimension: "filter" } } },
         },
         color: "#c98f4e",
       },
@@ -45,7 +40,7 @@ export function createCigaretteArchetype(
           type: "strut",
           radius,
           from: { part: "filter", align: { y: "max" } },
-          to: { part: null, offset: { z: length } },
+          to: { part: null, offset: { z: { dimension: "length" } } },
         },
         color: "#f1efe8",
       },
@@ -64,7 +59,7 @@ export function createCigaretteArchetype(
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "precision",
-        aperture: diameter,
+        aperture: { dimension: "diameter" },
       },
       {
         id: "mouth",
@@ -89,6 +84,10 @@ export function createCigaretteArchetype(
         },
       },
     ],
-    physics: { mass, material: "composite", acoustic: "soft" },
-  });
+    physics: {
+      mass: { dimension: "mass" },
+      material: "composite",
+      acoustic: "soft",
+    },
+  };
 }

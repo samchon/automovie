@@ -1,24 +1,30 @@
-import type { AutoMovieModelMaterial } from "@automovie/interface";
+import type {
+  AutoMovieModelMaterial,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+
+type Measure = IAutoMovieModelDeclaration.IBind<number, AutoMovieArchetypeCart.Dimension>;
 
 /** A four-wheeler's running gear. */
 export interface ICartGear {
   /** Between the axles, metres. */
-  wheelbase: number;
+  wheelbase: Measure;
 
   /** Between the wheels, centre to centre, metres. */
-  track: number;
+  track: Measure;
 
   /** The front and rear wheels' radii, metres. */
-  radii: readonly [number, number];
+  radii: readonly [Measure, Measure];
 
   /** The front and rear wheels' spoke counts. */
   spokes: readonly [number, number];
 
   /** The pole's length from the front axle to its end, metres. */
-  pole: number;
+  pole: Measure;
 
   /** The pole's end height above the ground at rest, metres. */
-  tip: number;
+  tip: Measure;
 
   /** The front axle's lock to either side, degrees. */
   lock: number;

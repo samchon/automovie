@@ -1,7 +1,7 @@
 import {
-  AutoMovieCoreLoftViewFullSource,
-  AutoMovieCoreMath,
-} from "@automovie/core";
+  AutoMovieGeometryLoftViewFullSource,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   IAutoMovieLoftViewFullSource,
   IAutoMovieViewPart,
@@ -54,7 +54,7 @@ export function separateHumanThighSections(
     throw new Error("thigh separation refinementTolerance must be positive");
 
   const read: IAutoMovieLoftViewFullSource.IReader =
-    humanCalibratedValue(AutoMovieCoreLoftViewFullSource.create(left));
+    humanCalibratedValue(AutoMovieGeometryLoftViewFullSource.create(left));
   const stations: number[] = left.side.positive.knots
     .map(({ station }: IAutoMovieViewPart.IKnot): number => station)
     .filter((s: number): boolean => s >= read.domain[0] && s <= kneeStation);
@@ -128,8 +128,8 @@ function measureMedialSupport(
     const z: number = at(i * step);
     if (z < low) [clock, low] = [i * step, z];
   }
-  const refined: ReturnType<typeof AutoMovieCoreMath.bracketedMinimum> =
-    AutoMovieCoreMath.bracketedMinimum(
+  const refined: ReturnType<typeof AutoMovieGeometryMath.bracketedMinimum> =
+    AutoMovieGeometryMath.bracketedMinimum(
       at,
       clock - step,
       clock + step,

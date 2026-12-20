@@ -1,4 +1,4 @@
-import { AutoMovieCoreKinematics, AutoMovieCoreSolidVector as V } from "@automovie/core";
+import { AutoMovieGeometryKinematicsOperations, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type {
   AutoMovieQuaternionTuple,
   AutoMovieVector3Tuple,
@@ -29,6 +29,7 @@ import { deriveHumanSkinSkeleton } from "./deriveHumanSkinSkeleton";
 import { deriveHumanVisemeJaws } from "./deriveHumanVisemeJaws";
 import { deriveRegisteredHumanJaw } from "./deriveRegisteredHumanJaw";
 import { humanVisemeJoints } from "./humanVisemeJoints";
+import { prepareHumanExpression } from "./prepareHumanExpression";
 import { prepareHumanSkin } from "./prepareHumanSkin";
 
 type Registration = IAutoMovieHumanPreparedSkinJaw.IRegistration;
@@ -60,6 +61,18 @@ function incisors(): IAutoMovieHumanToothPlacement[] {
       });
   return teeth;
 }
+
+test("the native jaw must match the effective hinge of the calibrated opening", (): void => {
+  const fixed: Registration = registration();
+  fixed.opening.slide = [0, 0];
+  const centre: AutoMovieVector3Tuple = [0, 1.54, 0];
+  const jaw: IHumanJawRig = deriveRegisteredHumanJaw({ teeth: incisors() }, fixed, centre);
+  assert.ok(Math.abs(jaw.reach - Math.hypot(98, 20) / 1000) < 1e-12);
+  assert.throws(
+    () => deriveRegisteredHumanJaw({ teeth: incisors() }, registration(), centre),
+    /registered bind pivot/u,
+  );
+});
 
 test("neutral-relative opening stays continuous below the rest separation", (): void => {
   const teeth: IAutoMovieHumanToothPlacement[] = incisors();
@@ -264,7 +277,7 @@ test("the resolved jaw reproduces both condyles and the incisor in a tilted fram
     assert.ok(Math.abs(AutoMovieHumanJawPose.separation(prepared, 0) - V.distance(upper, lower)) < 1e-10);
     assert.equal(AutoMovieHumanJawPose.read(prepared, {}).flexion, 0);
     const rig: IHumanDerivedSkinRig = deriveHumanSkinSkeleton(createHumanSkinTubeFrames(), jaw);
-    const resolved: IAutoMovieResolvedBone[] = AutoMovieCoreKinematics.prepareResolvePose(
+    const resolved: IAutoMovieResolvedBone[] = AutoMovieGeometryKinematicsOperations.prepareResolvePose(
       rig.skeleton, rig.jointAxes, rig.restFrames,
     )({
       skeleton: rig.skeleton.id,
@@ -308,13 +321,13 @@ test("viseme targets and playback agree at the registered range boundary", (): v
   const target: IHumanJawRig.IMotion = motions[0]!;
   assert.equal(target.flexion, jaw.flexionLimit);
   assert.equal(Math.abs(target.abduction) + Math.abs(target.twist), 0);
-  const sample: IAutoMovieMotionSample = AutoMovieCoreKinematics.prepareResolveExpressionJoints(
-    rig.skeleton, [], humanVisemeJoints(motions, [], []),
+  const sample: IAutoMovieMotionSample = prepareHumanExpression(
+    rig.skeleton, { visemeJoints: humanVisemeJoints(motions, [], []) },
   )({
     pose: { skeleton: rig.skeleton.id, root: null, joints: [] },
     expression: null,
-  }, { aa: 1 });
-  const resolved: IAutoMovieResolvedBone[] = AutoMovieCoreKinematics.prepareResolvePose(
+  }, { aa: 1 }).sample;
+  const resolved: IAutoMovieResolvedBone[] = AutoMovieGeometryKinematicsOperations.prepareResolvePose(
     rig.skeleton, rig.jointAxes, rig.restFrames,
   )(sample.pose);
   const bone: IAutoMovieResolvedBone = resolved.find(

@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Joins the five crew stations' sponge, load, ram, prime, point and fire chains in causal cue order through prepareCannonDrillChain; the compiler schedules the drill.
+Interlocks the five gun-crew chains with explicit `join` and `instant` syncs so `n1` sponges, `n2` loads, `n1` rams, `n3` optionally covers the vent and primes, `gunner` points and `n4` pulls the lanyard (optionally pinned to an authored command cue).
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Builds literal chain play and sync nodes plus a parallel AutoMovieCoreChain from authored anchors and scene params, rejecting only duplicate subjects and computing no timing.
+Enforces distinct crew subjects and attaches only symbolic anchor ids, `join` starts and optional `instant` or command pins to the five station chains; the compiler resolves all phase schedules and causal times.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanCannon.composeDrill: Joins the five crew stations' sponge, load, ram, prime, point and fire chains in causal cue order through prepareCannonDrillChain; the compiler schedules the drill. The SDK test file `packages/motions/src/templates/cannon/AutoMovieMotionHumanCannon.test.ts` plays the feature case `cannon-compose-drill`. Five average performers stand at the stock field gun's muzzle, vent, handspike and lanyard. n1 has taken the sponge-rammer by its shaft in both hands, n2 the cartridge, and n3 the priming wire. The case plays the composition that `composeDrill` returns from their chains. It requires the causal order: n1's sponge `ready` and `relax`, n2's load `placed`, n1's ram `ready`, n3's prime `ready`, the gunner's point `ready` and n4's lanyard `ready`. It also requires n4's right hand to grip the gun at that `ready`. The test "refuses one performer taking two crew stations" gives n1's subject to the n2 station's chain, and requires `composeDrill` to throw "one performer takes two cannon crew stations: n1".
+The runtime case `cannon-compose-drill` and refusal case in `packages/motions/src/templates/cannon/AutoMovieMotionHumanCannon.test.ts` compile `AutoMovieMotionHumanCannon.composeDrill` through `AutoMovieCompiler`, verify the seven-cue causal sequence and `n4`'s grip on the gun at `pullLanyard.ready`, and verify throwing when one performer occupies two stations.

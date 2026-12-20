@@ -1,10 +1,9 @@
 import type {
   IAutoMovieConstraintError,
-  IAutoMovieMotionError,
-  IAutoMoviePhysicalCoupledTargetError,
+  IAutoMovieCompilerLocated,
+  IAutoMovieCompilerMotion,
   IAutoMoviePhysicalPlaybackError,
   IAutoMoviePhysicalSimulation,
-  IAutoMoviePhysicalSimulationError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -75,9 +74,7 @@ export async function runHostCommand(
     const { runPhysicsCommand } = await import("../physics/runPhysicsCommand");
     const result: IAutoMovieResult<
       string,
-      | IAutoMoviePhysicalCoupledTargetError
-      | IAutoMoviePhysicalPlaybackError
-      | IAutoMoviePhysicalSimulationError,
+      IAutoMovieCompilerMotion.IFinding | IAutoMovieCompilerLocated<IAutoMoviePhysicalPlaybackError>,
       IAutoMoviePhysicalSimulation.IPrefix | null
     > = await runPhysicsCommand(cwd, command.args);
     if (!result.success) {
@@ -138,7 +135,7 @@ export async function runHostCommand(
       await import("../motionTake/runMotionTakeCommand");
     const result: IAutoMovieResult<
       string,
-      IAutoMovieConstraintError | IAutoMovieMotionError,
+      IAutoMovieConstraintError | IAutoMovieCompilerMotion.IFinding,
       AutoMovieHostMotionTake.IOpenFallback | null
     > = await runMotionTakeCommand({
       root: cwd,

@@ -1,10 +1,8 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
-  IAutoMovieModelLaw,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
@@ -17,59 +15,41 @@ import { GOAL_BUILD_NAMES } from "./GOAL_BUILD_NAMES";
  * lacrosse, square bars for the others.
  */
 export function declareFieldGoal(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeGoal.Dimension,
-    { kind: AutoMovieArchetypeFieldGoal.Kind }
-  >,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeGoal.Dimension>,
+  params: AutoMovieArchetypeFieldGoal.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeFieldGoal.Affordance,
   AutoMovieArchetypeGoal.Dimension
 > {
-  const values = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeFieldGoal.Dimension, number>
-  >;
-  const { width, height, bar, mass } = values;
-  const { kind } = dimensions.choices;
+  const width = { dimension: "width" } as const;
+  const height = { dimension: "height" } as const;
+  const bar = { dimension: "bar" } as const;
+  const mass = { dimension: "mass" } as const;
+  const kind = params.kind ?? "footballGoal";
   const round: boolean = kind === "iceHockeyGoal" || kind === "lacrosseGoal";
   const color: string = round ? "#d53635" : "#f7f7f7";
-  /** A sum of drawn figures, in metres. */
-  const sum = (
-    ...terms: IAutoMovieModelLaw.ITerm<AutoMovieArchetypeFieldGoal.Dimension>[]
-  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
   // Each post's middle stands half a bar outside the mouth, and the bar's
   // middle half a bar above it.
-  const x = (side: number): number =>
-    sum(
-      { factor: side * 0.5, powers: { width: 1 } },
-      { factor: side * 0.5, powers: { bar: 1 } },
-    );
-  const radius: number = sum({ factor: 0.5, powers: { bar: 1 } });
-  const y: number = sum(
-    { factor: 1, powers: { height: 1 } },
-    { factor: 0.5, powers: { bar: 1 } },
-  );
-  const tall: number = sum(
-    { factor: 1, powers: { height: 1 } },
-    { factor: 1, powers: { bar: 1 } },
-  );
-  const span: number = sum(
-    { factor: 1, powers: { width: 1 } },
-    { factor: 2, powers: { bar: 1 } },
-  );
-  const middle: number = sum({ factor: 0.5, powers: { height: 1 } });
+  const x = (side: number) => ({ operator: "+", left: { operator: "*", left: { dimension: "width" }, right: side * 0.5 }, right: { operator: "*", left: { dimension: "bar" }, right: side * 0.5 } } as const);
+  const radius = ({ operator: "*", left: { dimension: "bar" }, right: 0.5 } as const);
+  const y = ({ operator: "+", left: { dimension: "height" }, right: { operator: "*", left: { dimension: "bar" }, right: 0.5 } } as const);
+  const tall = ({ operator: "+", left: { dimension: "height" }, right: { dimension: "bar" } } as const);
+  const span = ({ operator: "+", left: { dimension: "width" }, right: { operator: "*", left: { dimension: "bar" }, right: 2 } } as const);
+  const middle = ({ operator: "*", left: { dimension: "height" }, right: 0.5 } as const);
   const posts = [
     { name: "post-left", site: "leftPost", x: x(1) },
     { name: "post-right", site: "rightPost", x: x(-1) },
   ] as const;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "fieldGoal",
     name: GOAL_BUILD_NAMES[kind],
-    dimensions,
+    draw,
     parts: round
       ? [
           ...posts.map(
-            (post): IAutoMovieModelElement => ({
+            (post): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeGoal.Dimension> => ({
               id: post.name,
               color,
               shape: {
@@ -93,7 +73,7 @@ export function declareFieldGoal(
         ]
       : [
           ...posts.map(
-            (post): IAutoMovieModelElement => ({
+            (post): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeGoal.Dimension> => ({
               id: post.name,
               color,
               shape: {
@@ -119,7 +99,7 @@ export function declareFieldGoal(
       ? []
       : [
           ...posts.map(
-            (post): IAutoMovieModelConnection => ({
+            (post): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeGoal.Dimension> => ({
               parent: { part: null, offset: { x: post.x } },
               child: { part: post.name, align: { y: "min" } },
             }),
@@ -144,7 +124,7 @@ export function declareFieldGoal(
         length: span,
       },
       ...posts.map(
-        (post): IAutoMovieModelSite<AutoMovieArchetypeFieldGoal.Affordance> => ({
+        (post): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeFieldGoal.Affordance>, AutoMovieArchetypeGoal.Dimension> => ({
           id: post.site,
           kind: "bar",
           symmetry: "half",

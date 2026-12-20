@@ -1,7 +1,7 @@
 import {
-  AutoMovieCoreLoftChain,
-  AutoMovieCoreSolidVector,
-} from "@automovie/core";
+  AutoMovieGeometryLoftChain,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -22,11 +22,11 @@ export function humanFootPath(
   phases: number[],
   scale: number,
 ): IAutoMovieResult<IAutoMovieHumanFootSurface.IPath, IAutoMovieGeometryError, null> {
-  const ring: ReturnType<typeof AutoMovieCoreLoftChain.ring> =
-    AutoMovieCoreLoftChain.ring(address.chain, address.station, phases);
+  const ring: ReturnType<typeof AutoMovieGeometryLoftChain.ring> =
+    AutoMovieGeometryLoftChain.ring(address.chain, address.station, phases);
   if (!ring.success) return ring;
-  const placed: ReturnType<typeof AutoMovieCoreLoftChain.placement> =
-    AutoMovieCoreLoftChain.placement(address.chain, address.station);
+  const placed: ReturnType<typeof AutoMovieGeometryLoftChain.placement> =
+    AutoMovieGeometryLoftChain.placement(address.chain, address.station);
   const warnings: IAutoMovieGeometryError[] = [
     ...(ring.warnings ?? []),
     ...(placed.warnings ?? []),
@@ -40,25 +40,25 @@ export function humanFootPath(
     ],
   );
   const { frame, axis }: typeof placed.value = placed.value;
-  const centre: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
+  const centre: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
     axis,
     scale,
   );
   const u: number[] = points.map((point: AutoMovieVector3Tuple): number =>
-    AutoMovieCoreSolidVector.dot(
-      AutoMovieCoreSolidVector.sub(point, centre),
+    AutoMovieGeometrySolidVector.dot(
+      AutoMovieGeometrySolidVector.sub(point, centre),
       frame.u,
     ),
   );
   const v: number[] = points.map((point: AutoMovieVector3Tuple): number =>
-    AutoMovieCoreSolidVector.dot(
-      AutoMovieCoreSolidVector.sub(point, centre),
+    AutoMovieGeometrySolidVector.dot(
+      AutoMovieGeometrySolidVector.sub(point, centre),
       frame.v,
     ),
   );
   const lengths: number[] = points.map(
     (point: AutoMovieVector3Tuple, index: number): number =>
-      AutoMovieCoreSolidVector.distance(
+      AutoMovieGeometrySolidVector.distance(
         points[(index + 1) % points.length]!,
         point,
       ),

@@ -1,28 +1,24 @@
 import type { IAutoMovieTransition } from "../../cinematics/IAutoMovieTransition";
+import type { IAutoMovieSequenceRenderGap } from "./IAutoMovieSequenceRenderGap";
+import type { IAutoMovieSequenceRenderPlay } from "./IAutoMovieSequenceRenderPlay";
 
 /** A sequence frame sample ready for a render host. */
-export interface IAutoMovieSequenceRenderFrame {
-  /** Zero-based output frame index. */
-  index: number;
-
-  /** Global output sample time in seconds. */
-  timeSeconds: number;
-
-  /** Frame path that the capture host should write. */
-  path: string;
-
-  /** Live shot id at this output frame. */
-  shot: string;
-
-  /** Live shot-local time in seconds. */
-  shotTimeSeconds: number;
-
-  /** Outgoing tail blended into this frame, or `null` for a hard cut. */
-  blend: IAutoMovieSequenceRenderFrame.IOutgoingBlend | null;
-}
+export type IAutoMovieSequenceRenderFrame =
+  | IAutoMovieSequenceRenderPlay
+  | IAutoMovieSequenceRenderGap;
 
 /** The outgoing shot blend of a transition frame. */
 export namespace IAutoMovieSequenceRenderFrame {
+  /** Output address shared by picture and filler. */
+  export interface IFrame {
+    /** Zero-based output frame index. */
+    index: number;
+    /** Global output sample time in seconds. */
+    timeSeconds: number;
+    /** Frame path that the capture host should write. */
+    path: string;
+  }
+
   /** The outgoing shot's tail blended into a transition frame. */
   export interface IOutgoingBlend {
     /** Outgoing shot id. */

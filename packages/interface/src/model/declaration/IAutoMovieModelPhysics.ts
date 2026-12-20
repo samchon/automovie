@@ -70,24 +70,64 @@ export interface IAutoMovieModelPhysics {
   /** The material it rests on its support with; absent, its friction is unknown. */
   rests?: AutoMovieModelMaterial;
 
-  /** The support's material; concrete when absent. */
+  /** Support material. When omitted, no ground pair is established. */
   ground?: AutoMovieModelMaterial;
 
   /**
-   * Measured normal restitution; unknown when absent.
+   * Normal restitution as a coefficient or a vertical rebound observation.
+   * Omit when unknown.
    *
    * @minimum 0
    * @maximum 1
    */
-  restitution?: number;
+  restitution?: number | IAutoMovieModelPhysics.IRebound;
 
   /** Air drag in flight; none when absent. */
-  drag?: IAutoMovieBodyDrag;
+  drag?: IAutoMovieModelPhysics.IDrag;
 
   /** How it ends a flight against what it strikes. */
   outcome?: IAutoMovieBodyContact;
 }
 export namespace IAutoMovieModelPhysics {
+  /**
+   * Drop and rebound distances from the same contact height.
+   *
+   * For vertical free flight under the same gravity, the normal coefficient
+   * is the square root of rise divided by drop. Refuse a rise above the drop.
+   */
+  export interface IRebound {
+    readonly type: "rebound";
+
+    /**
+     * Distance fallen from rest in metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly drop: number;
+
+    /**
+     * Distance to the rebound apex in metres.
+     *
+     * @minimum 0
+     */
+    readonly rise: number;
+  }
+
+  /** A measured reference area or a circular section of the declared diameter. */
+  export interface IDrag extends Omit<IAutoMovieBodyDrag, "area"> {
+    readonly area: number | IAutoMovieModelPhysics.ICircle;
+  }
+
+  export interface ICircle {
+    readonly type: "circle";
+    /**
+     * Cross-section diameter in metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly diameter: number;
+  }
+
   /** A mass measured along a bar, kilograms per metre. */
   export interface IMassPerMetre {
     /**

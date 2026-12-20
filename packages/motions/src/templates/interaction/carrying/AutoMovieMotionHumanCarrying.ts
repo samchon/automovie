@@ -1,309 +1,207 @@
 import type {
-  IAutoMovieMotionError,
+  AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanCarry,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanStep,
-  IAutoMovieResult,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPartClaim,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanCarryTurn } from "../../../internal/carrying/prepareHumanCarryTurn";
-import { prepareHumanCarryWalk } from "../../../internal/carrying/prepareHumanCarryWalk";
-import { prepareHumanHangingCarry } from "../../../internal/carrying/prepareHumanHangingCarry";
-import { prepareHumanLoadedWalk } from "../../../internal/carrying/prepareHumanLoadedWalk";
-import { prepareHumanTabletopMove } from "../../../internal/carrying/prepareHumanTabletopMove";
-import type { AutoMovieMotionHumanLocomotion } from "../../locomotion/walking/AutoMovieMotionHumanLocomotion";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
-/**
- * Moving a rigid prop that both hands already hold, or a load that hangs from
- * either hand.
- */
+type Operand = IAutoMovieMotionHumanOperand<string>;
+
+/** The performer enters with custody. The compiler binds the grips at entry. */
 export namespace AutoMovieMotionHumanCarrying {
-  /** A rigid prop already held by its two sites on a level work surface. */
-  export interface ITabletop extends Pick<
-    IParams,
-    "prop" | "leftSite" | "rightSite"
-  > {
-    /** Fixed seconds from the displayed pose to the destination. */
+  export type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
+
+  export interface ITabletop {
+    performer: string;
+    prop: string;
+    leftSite: string;
+    rightSite: string;
+    /** Seconds to arrival and seconds at the destination. */
     seconds: number;
+    hold: number;
   }
 
-  /** Horizontal destination of the prop origin in world metres. */
   export interface ISlide extends ITabletop {
     to: Pick<IAutoMovieVector3, "x" | "z">;
   }
 
-  /** World height of the prop origin at the end of a vertical move, in metres. */
   export interface IVertical extends ITabletop {
+    /** Height of the prop origin in world metres. */
     height: number;
   }
 
-  /**
-   * Slide a held object over its surface, at the height and attitude it has on
-   * entry. Both hands keep it at `arrive`.
-   *
-   * @param context The prop, its two sites, the destination and the seconds.
-   * @returns The prepared move or its findings.
-   * @mechanics delegated
-   */
-  export function slideOnSurface(
-    context: IAutoMovieMotionHumanActionContext<ISlide>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const { prop, to }: ISlide = context.params;
-    const mark: IAutoMovieMotionFrameTarget = at({ x: to.x, y: 0, z: to.z });
-    return prepareHumanTabletopMove(
-      context,
-      {
-        type: "proportional",
-        of: { type: "root", entity: prop },
-        x: { from: mark },
-        z: { from: mark },
-      },
-      false,
-    );
+  export interface ITurn extends ITabletop {
+    /** Final heading in degrees about world Y. */
+    facing: number;
   }
 
-  /**
-   * Raise a held prop straight up to a height. Both hands keep it at `arrive`.
-   *
-   * @param context The prop, its two sites, the height and the seconds.
-   * @returns The prepared lift or its findings.
-   * @mechanics delegated
-   */
-  export function liftTwoHand(
-    context: IAutoMovieMotionHumanActionContext<IVertical>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareHumanTabletopMove(context, atHeight(context.params), false);
-  }
-
-  /**
-   * Lower a held prop straight down to a height. Both hands let it go at `arrive`.
-   *
-   * Give the height of the origin that puts the prop's bottom on the support.
-   *
-   * @param context The prop, its two sites, the height and the seconds.
-   * @returns The prepared set-down or its findings.
-   * @mechanics delegated
-   */
-  export function setDownTwoHand(
-    context: IAutoMovieMotionHumanActionContext<IVertical>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareHumanTabletopMove(context, atHeight(context.params), true);
-  }
-
-  /** The ground destination and the load's separate world-space arrival. */
-  export interface IParams {
-    /** The prop's attitude follows its keys for a box or stays level for a tray. */
-    type: "box" | "tray";
-
-    /** Subject of the free rigid prop with grip colliders, held at the entry. */
-    prop: string;
-
-    /** The prop's site already gripped by the left hand. */
-    leftSite: string;
-
-    /** The prop's site already gripped by the right hand. */
-    rightSite: string;
-
-    /** The walk's final floor point, in world metres. */
-    to: IAutoMovieVector3;
-
-    /** The prop's final world pose, with its position in metres. */
+  export interface IRigidRow extends ITabletop {
+    route: IAutoMovieMotionHumanBase.IRoute;
     arrival: IAutoMovieRigidTransform;
-
-    /** A walking pace or speed in m/s. The gait's comfortable pace by default. */
-    speed?: IAutoMovieMotionHumanStep.IMeasureLocomote["speed"];
   }
 
-  /** The load and route left open by a rigid carry row. */
-  export type IRigidRow = Omit<IParams, "type">;
-
-  /** The held prop, its two gripped sites and the turn's heading and window. */
-  export interface ITurn
-    extends
-      Pick<IParams, "prop" | "leftSite" | "rightSite">,
-      Omit<AutoMovieMotionHumanLocomotion.ITurnInPlace, "wait"> {}
-
-  /**
-   * The loads hanging from one hand or both, and the carry's seconds. An arm
-   * without a load is left to the act beneath.
-   */
-  export type IHang = IHangTime &
-    (
-      | {
-          /** The prop the left hand holds. */
-          left: string;
-
-          /** The prop the right hand holds. */
-          right?: string;
-        }
-      | {
-          /** The prop the left hand holds. */
-          left?: string;
-
-          /** The prop the right hand holds. */
-          right: string;
-        }
-    );
-
-  /** How long loads hang. */
-  export interface IHangTime {
-    /**
-     * Seconds the carry lasts, longer than the arms take to let the loads
-     * down. No measured length of a carry backs a default.
-     */
-    duration: number;
+  export interface IParams extends IRigidRow {
+    type: "tray" | "box";
   }
 
-  /**
-   * Carry loads that hang from straight arms, such as a bag or a bucket.
-   *
-   * Enter with each prop held in its hand, and play it over a walk
-   * (`AutoMovieMotionHumanChain.over`) or over a stand. The loads come down
-   * together, hang beside the thighs from `settled`, the decisive event, and stay
-   * in the hands after the action. Another action may take the arms at any time.
-   *
-   * @param context The held props and the carry's seconds.
-   * @returns The prepared carry or its findings.
-   * @mechanics delegated
-   */
-  export function carryHang(
-    context: IAutoMovieMotionHumanActionContext<IHang>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareHumanHangingCarry(context);
+  /** Keep the entry height and attitude throughout the slide. */
+  export function slideOnSurface(props: ISlide): IPlay {
+    const mark = world({ ...props.to, y: 0 });
+    return move("slideOnSurface", props, {
+      type: "proportional", of: { type: "root", entity: props.prop },
+      x: { from: mark }, z: { from: mark },
+    });
   }
 
-  /**
-   * Turn in place with a prop in both hands.
-   *
-   * The feet step round to `facing` while the prop keeps its place before the
-   * body. The turn settles at `arrive`, the decisive event, and the stance holds
-   * `hold` more seconds. A cut to `stand` from `arrive` keeps the grips.
-   *
-   * @param context The prop, its two sites, the heading and the seconds.
-   * @returns The prepared turn or its findings.
-   * @mechanics delegated
-   */
-  export function turn(
-    context: IAutoMovieMotionHumanActionContext<ITurn>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareHumanCarryTurn(context);
+  /** Retain both grips after a vertical lift. */
+  export function liftTwoHand(props: IVertical): IPlay {
+    return move("liftTwoHand", props, {
+      type: "proportional", of: { type: "root", entity: props.prop },
+      y: { from: world({ x: 0, y: props.height, z: 0 }) },
+    });
   }
 
-  /**
-   * Walk with a rigid box whose attitude follows its arrival pose.
-   *
-   * @param context The prop, its two sites, the walk's end and the arrival pose.
-   * @returns The prepared walk of {@link carry} or its findings.
-   * @mechanics delegated
-   */
-  export function carryBox(
-    context: IAutoMovieMotionHumanActionContext<IRigidRow>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareHumanCarryWalk(context, "box");
+  /** Transfer the load to the named surface before withdrawing both hands. */
+  export function setDownTwoHand(props: ITabletop & {
+    on: IAutoMovieMotionFrameTarget;
+  }): IPlay {
+    return play("setDownTwoHand", props, [
+      {
+        type: "custodyPlace",
+        props: {
+          prop: props.prop, side: "right", target: { type: "rest", on: props.on },
+          start: "start", time: "arrive", end: "end",
+          support: { side: "left", site: props.leftSite, freedom: { type: "fixed" }, end: "arrive" },
+        },
+      },
+    ]);
   }
 
-  /**
-   * Walk with a tray that stays level.
-   *
-   * @param context The prop, its two sites, the walk's end and the arrival pose.
-   * @returns The prepared walk of {@link carry} or its findings.
-   * @mechanics delegated
-   */
-  export function carryTray(
-    context: IAutoMovieMotionHumanActionContext<IRigidRow>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareHumanCarryWalk(context, "tray");
+  /** Step around the entry root while retaining both holds. */
+  export function turn(props: ITurn): IPlay {
+    return play("turn", props, [
+      { type: "custodyCarry", props: {
+        prop: props.prop, sides: ["left", "right"], start: "start", end: "end",
+      } },
+    ], { target: { type: "root" }, arrivalFacing: { type: "yaw", yaw: props.facing } });
   }
 
-  /**
-   * Walk with a box or a level tray in both hands.
-   *
-   * Enter standing, with each hand on its site. The prop reaches its arrival pose
-   * as the last foot lands at `arrive`, the decisive event, and both grips stay.
-   * A cut to `stand` from `arrive` keeps them.
-   *
-   * @param context The prop, its two sites, the walk's end and the arrival pose.
-   * @returns The prepared walk or its findings.
-   * @mechanics delegated
-   */
-  export function carry(
-    context: IAutoMovieMotionHumanActionContext<IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareHumanCarryWalk(context, context.params.type);
+  /** Follow the box's authored arrival attitude. */
+  export function carryBox(props: IRigidRow): IPlay {
+    return carry({ ...props, type: "box" });
   }
 
-  /**
-   * Walk to a floor point with a bag in one hand, a box before the body, a child
-   * on the hip or a pushed cart.
-   *
-   * Enter with the hands on the load, which they keep after the walk. It is where
-   * it is carried at `held`. The trunk leans against a held load and into a push,
-   * and a held load slows the walk as Middleton et al. 2022 measured. A cut to
-   * `stand`, `putDown` or `handOver` may begin at `lastFootfall`.
-   *
-   * @param context The load, its hold and mass, the walk's end and its pace.
-   * @returns The prepared walk or its findings.
-   * @mechanics delegated
-   */
-  export function walkWithLoad(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCarry.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareHumanLoadedWalk(context);
+  /** Keep the tray upright over the route. */
+  export function carryTray(props: IRigidRow): IPlay {
+    return carry({ ...props, type: "tray" });
   }
 
-  /** The prop raised or lowered to a height, without any other change. */
-  function atHeight({ prop, height }: IVertical): IAutoMovieMotionFrameTarget {
+  /** Time the loaded path and the final step to the same arrival. */
+  export function carry(props: IParams): IPlay {
+    return move(props.type === "box" ? "carryBox" : "carryTray", props,
+      { type: "world", transform: props.arrival }, props.route,
+      props.type === "box" ? "hand" : "upright");
+  }
+
+  export interface ILoad {
+    prop: string;
+    side: AutoMovieHumanSide;
+    /** The hanging pose in the moving body frame. */
+    pose: IAutoMovieRigidTransform;
+  }
+
+  export interface IHang {
+    loads: readonly [ILoad] | readonly [ILoad, ILoad];
+    seconds: number;
+    hold: number;
+  }
+
+  /** Lower one or two loads to their authored positions beside the body. */
+  export function carryHang(props: IHang): IPlay {
+    return play("carryHang", props, hanging(props));
+  }
+
+  /** The route supplies measured load data when speed depends on load. */
+  export function walkWithLoad(props: IHang & { route: IAutoMovieMotionHumanBase.IRoute }): IPlay {
+    return play("walkWithLoad", props, hanging(props), props.route);
+  }
+
+  function hanging({ loads }: IHang): Operand[] {
+    return loads.map(({ prop, side, pose }: ILoad): Operand => ({
+      type: "custodyMove",
+      props: {
+        prop, lead: side, frame: { type: "root" },
+        path: [{ time: "arrive", pose }, { time: "end", pose }],
+      },
+    }));
+  }
+
+  function world(position: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
+    return { type: "world", transform: { position, rotation: { x: 0, y: 0, z: 0, w: 1 } } };
+  }
+
+  function claims(props: ITabletop, end: "arrive" | "after"): IAutoMovieMotionHumanPartClaim[] {
+    return (["left", "right"] as const).map((side): IAutoMovieMotionHumanPartClaim => ({
+      type: "claim",
+      props: {
+        entity: props.prop, site: side === "left" ? props.leftSite : props.rightSite,
+        role: "grip", side, start: "start", end,
+      },
+    }));
+  }
+
+  function move(
+    name: string, props: ITabletop, destination: IAutoMovieMotionFrameTarget,
+    route?: IAutoMovieMotionHumanBase.IRoute, orientation?: "hand" | "upright",
+  ): IPlay {
+    return play(name, props, [
+      {
+        type: "moveHeld",
+        held: { performer: props.performer, prop: props.prop, side: "right", axis: "prop" },
+        props: {
+          frame: world({ x: 0, y: 0, z: 0 }),
+          path: [
+            { time: "start", pose: { type: "root", entity: props.prop } },
+            { time: "arrive", pose: destination },
+          ],
+          support: { site: props.leftSite, freedom: { type: "fixed" } },
+          ...(orientation === undefined ? {} : { orientation }),
+        },
+      },
+    ], route);
+  }
+
+  function play(
+    name: string, timing: ITabletop | IHang,
+    load: readonly Operand[], route?: IAutoMovieMotionHumanBase.IRoute,
+  ): IPlay {
     return {
-      type: "proportional",
-      of: { type: "root", entity: prop },
-      y: { from: at({ x: 0, y: height, z: 0 }) },
-    };
-  }
-
-  function at(position: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
-    return {
-      type: "world",
-      transform: { position, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      name,
+      law: {
+        type: "human", timing: { type: "input" },
+        base: route === undefined ? { type: "entered", props: {} }
+          : { type: "input", name: "route", operation: "travel" },
+        parts: [
+          ...("prop" in timing ? claims(timing, name === "setDownTwoHand" ? "arrive" : "after") : []),
+          { type: "inputs", name: "load", over: ["base"] },
+        ],
+        policy: { decisive: "arrive" },
+      },
+      binding: {
+        timing: { phases: [
+          { name: "move", length: timing.seconds, fixed: true, event: false },
+          { name: "arrive", length: timing.hold, fixed: true },
+        ] },
+        ...(route === undefined ? {} : {
+          operands: { route: { type: "travel", props: { ...route, start: "start", end: "arrive" } } },
+        }),
+        groups: { load },
+      },
     };
   }
 }

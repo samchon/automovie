@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieEntity,
   IAutoMovieMotionCourseStates,
   IAutoMovieMotionMovementEntity,
   IAutoMovieMotionTravelRate,
@@ -25,7 +24,7 @@ export namespace AutoMovieMotionRotorcraft {
   }
 
   /** A quadrotor course with each rotor bound to its blades. */
-  export interface ICourse<Link extends string>
+  export interface ICourse
     extends Omit<IAutoMovieMotionTravelRotors, "type" | "rotors"> {
     /**
      * Points of one hover or flight arc.
@@ -37,7 +36,7 @@ export namespace AutoMovieMotionRotorcraft {
     /** Four matched rotors, each bound to its own continuous rig joint. */
     rotors: readonly (Omit<IAutoMovieMotionTravelRotors.IRotor, "link"> & {
       /** A distinct continuous joint with a +Y spin axis in the body frame. */
-      link: Link;
+      link: string;
     })[];
 
     /**
@@ -50,15 +49,15 @@ export namespace AutoMovieMotionRotorcraft {
   }
 
   /** A quadrotor rig and its local course placed on the film clock. */
-  export interface IFlight<Link extends string> {
+  export interface IFlight {
     /** The craft with +Y up and +Z forward and independent blade joints. */
-    entity: IAutoMovieEntity<Link>;
+    model: NonNullable<IAutoMovieMotionMovementEntity["model"]>;
 
     /** The film second corresponding to local second zero. */
     start: number;
 
     /** The waypoints, craft limits and rotor bindings. */
-    course: ICourse<NoInfer<Link>>;
+    course: ICourse;
   }
 
   /** One body and blade cue of a descent on the film clock. */
@@ -92,12 +91,12 @@ export namespace AutoMovieMotionRotorcraft {
   }
 
   /** A single-rotor craft descending on the authored film clock. */
-  export interface IAutorotation<Link extends string> {
+  export interface IAutorotation {
     /** The craft with +Y along its rotor shaft at rest. */
-    entity: IAutoMovieEntity<Link>;
+    model: NonNullable<IAutoMovieMotionMovementEntity["model"]>;
 
     /** The independent continuous blade link turning about body +Y. */
-    rotor: NoInfer<Link>;
+    rotor: string;
 
     /** The entry and the keys in film seconds. */
     descent: IDescent;
@@ -108,13 +107,13 @@ export namespace AutoMovieMotionRotorcraft {
    *
    * @see {@link https://github.com/RobotLocomotion/drake/blob/a09e1934c7efe9350ce61edb978375f6c9386862/examples/quadrotor/quadrotor_plant.cc | Drake quadrotor plant}
    */
-  export function flight<Link extends string>(
-    props: IFlight<Link>,
+  export function flight(
+    props: IFlight,
   ): IAutoMovieMotionMovementEntity {
     const { waypoints, tilt, ...craft } = props.course;
     return {
       type: "entity",
-      entity: props.entity,
+      model: props.model,
       course: {
         type: "states",
         start: props.start,
@@ -132,14 +131,14 @@ export namespace AutoMovieMotionRotorcraft {
    *
    * @see {@link https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/helicopter_flying_handbook/hfh_ch11.pdf#page=4 | FAA Helicopter Flying Handbook, chapter 11}
    */
-  export function autorotate<Link extends string>(
-    props: IAutorotation<Link>,
+  export function autorotate(
+    props: IAutorotation,
   ): IAutoMovieMotionMovementEntity {
     const { keys, spin, heading, ...entry } = props.descent;
     const cues: readonly IKey[] = [entry, ...keys];
     return {
       type: "entity",
-      entity: props.entity,
+      model: props.model,
       course: {
         type: "states",
         states: cues.map(

@@ -1,3 +1,4 @@
+import type { IAutoMovieCompilerLocated } from "../../compiler/IAutoMovieCompilerLocated";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
 import type { IAutoMovieMotionFlightContinuation } from "./IAutoMovieMotionFlightContinuation";
 import type { IAutoMovieMotionOccurrence } from "./IAutoMovieMotionOccurrence";
@@ -12,5 +13,9 @@ export interface IAutoMovieMotionFlightContinuationOutput {
   readonly occurrence: IAutoMovieMotionOccurrence;
 
   /** A miss succeeds with null. A refusal retains the original failing stage's findings. */
-  readonly value: IAutoMovieResult<IAutoMovieMotionFlightContinuation | null, IAutoMovieMotionProgramError, null>;
+  readonly value: IAutoMovieResult<
+    IAutoMovieMotionFlightContinuation | null,
+    IAutoMovieCompilerLocated<IAutoMovieMotionProgramError>,
+    null
+  >;
 }

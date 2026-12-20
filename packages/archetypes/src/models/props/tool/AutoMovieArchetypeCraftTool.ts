@@ -1,4 +1,8 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { CRAFT_TOOL_KINDS } from "../../../internal/hand-tool-geometry/CRAFT_TOOL_KINDS";
 import { createCraftTool } from "../../../internal/hand-tool-geometry/createCraftTool";
 
@@ -21,7 +25,7 @@ export namespace AutoMovieArchetypeCraftTool {
    */
   export function create(
     params: AutoMovieArchetypeCraftTool.IParams,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeCraftTool.Affordance,
     AutoMovieArchetypeCraftTool.Dimension
   > {
@@ -61,8 +65,11 @@ export namespace AutoMovieArchetypeCraftTool {
   /** The length, the radius and the mass. */
   export type Dimension = "length" | "radius" | "mass";
 
-  /** The kind and the scene id. */
+  /** Source location, kind and optional scene id. */
   export interface IParams {
+    /** Where the production declares this model. */
+    readonly location: IAutoMovieCompilerLocation;
+
     /** Which tool. */
     kind: Kind;
 

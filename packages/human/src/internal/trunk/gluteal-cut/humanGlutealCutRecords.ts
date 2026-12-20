@@ -1,12 +1,12 @@
 import {
-  AutoMovieCoreConstruction,
-  AutoMovieCoreIllinois,
-  AutoMovieCoreLoftSectionNative,
-  AutoMovieCoreLoftViewRead,
-  AutoMovieCoreLoftViewSource,
-  AutoMovieCoreSolidVector,
-  AutoMovieCoreViewOutline,
-} from "@automovie/core";
+  AutoMovieGeometryConstruction,
+  AutoMovieGeometryIllinois,
+  AutoMovieGeometryLoftSectionNative,
+  AutoMovieGeometryLoftViewRead,
+  AutoMovieGeometryLoftViewSource,
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometryViewOutline,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -46,7 +46,7 @@ export function humanGlutealCutRecords(
     );
   try {
     const prepared: IAutoMovieLoftViewSource.IResult | null =
-      AutoMovieCoreLoftViewSource.create(part);
+      AutoMovieGeometryLoftViewSource.create(part);
     if (prepared === null)
       return humanResultFailure(
         `${part.name}: level cut needs its admitted direct-fullness original: []`,
@@ -74,8 +74,8 @@ export function humanGlutealCutRecords(
         s,
       );
       if (cached === undefined) {
-        const values: ReturnType<typeof AutoMovieCoreLoftViewRead.values> =
-          AutoMovieCoreLoftViewRead.values(source, s);
+        const values: ReturnType<typeof AutoMovieGeometryLoftViewRead.values> =
+          AutoMovieGeometryLoftViewRead.values(source, s);
         if (!values.success) return values;
         const frame: Station["frame"] = part.axis.at(s);
         let point: Station["point"] = null;
@@ -84,8 +84,8 @@ export function humanGlutealCutRecords(
           !values.value.extents.every((value: number): boolean => value === 0)
         ) {
           if (grid) {
-            const preparedGrid: ReturnType<typeof AutoMovieCoreLoftSectionNative.pointGrid> =
-              AutoMovieCoreLoftSectionNative.pointGrid(values.value, count);
+            const preparedGrid: ReturnType<typeof AutoMovieGeometryLoftSectionNative.pointGrid> =
+              AutoMovieGeometryLoftSectionNative.pointGrid(values.value, count);
             if (!preparedGrid.success) return preparedGrid;
             point = { success: true, value: preparedGrid.value.point };
             const bounds: AutoMovieVector2Tuple | null = preparedGrid.value.bounds;
@@ -101,7 +101,7 @@ export function humanGlutealCutRecords(
               if (Math.abs(offset) > radius + roundoff + TOLERANCE)
                 side = Math.sign(offset);
             }
-          } else point = AutoMovieCoreLoftSectionNative.point(values.value);
+          } else point = AutoMovieGeometryLoftSectionNative.point(values.value);
         }
         cached = { success: true, value: { frame, point, side } };
         cache.set(s, cached);
@@ -122,11 +122,11 @@ export function humanGlutealCutRecords(
       return {
         success: true,
         value: {
-          point: AutoMovieCoreSolidVector.add(
+          point: AutoMovieGeometrySolidVector.add(
             station.frame.origin,
-            AutoMovieCoreSolidVector.add(
-              AutoMovieCoreSolidVector.scale(station.frame.u, local[0]),
-              AutoMovieCoreSolidVector.scale(station.frame.v, local[1]),
+            AutoMovieGeometrySolidVector.add(
+              AutoMovieGeometrySolidVector.scale(station.frame.u, local[0]),
+              AutoMovieGeometrySolidVector.scale(station.frame.v, local[1]),
             ),
           ),
           collapsed: false,
@@ -164,7 +164,7 @@ export function humanGlutealCutRecords(
           prior.residual * residual < 0
         ) {
           let refusal: IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> | undefined;
-          const root: ReturnType<typeof AutoMovieCoreIllinois.search> = AutoMovieCoreIllinois.search(
+          const root: ReturnType<typeof AutoMovieGeometryIllinois.search> = AutoMovieGeometryIllinois.search(
             (q: number): number | null => {
               const read: IAutoMovieResult<Reading, IAutoMovieGeometryError, null> = at(
                 q,
@@ -239,14 +239,14 @@ export function humanGlutealCutRecords(
           "a point within the declared height residual",
           "surface",
         );
-      const result: ReturnType<typeof AutoMovieCoreConstruction.loftViewWorldJet> =
-        AutoMovieCoreConstruction.loftViewWorldJet(source, part.axis, s, phi);
+      const result: ReturnType<typeof AutoMovieGeometryConstruction.loftViewWorldJet> =
+        AutoMovieGeometryConstruction.loftViewWorldJet(source, part.axis, s, phi);
       if (!result.success)
         return humanResultContext(result, `${part.name}: level cut transversality is unavailable`);
       const jet: typeof result.value = result.value;
       if (
-        AutoMovieCoreSolidVector.norm(
-          AutoMovieCoreSolidVector.sub(jet.p, read.point),
+        AutoMovieGeometrySolidVector.norm(
+          AutoMovieGeometrySolidVector.sub(jet.p, read.point),
         ) > TOLERANCE
       )
         return humanResultFailure(
@@ -321,7 +321,7 @@ function stations(
         ...outline.knots.map(
           (knot: IAutoMovieViewPart.IKnot): number => knot.station,
         ),
-        ...AutoMovieCoreViewOutline.criticalStations(outline),
+        ...AutoMovieGeometryViewOutline.criticalStations(outline),
       ],
     ),
     ...source.caps.flatMap(
@@ -364,7 +364,7 @@ interface Station {
   /**
    * Null is the actual collapsed axis point, not a regular section.
    */
-  point: ReturnType<typeof AutoMovieCoreLoftSectionNative.point> | null;
+  point: ReturnType<typeof AutoMovieGeometryLoftSectionNative.point> | null;
 }
 
 /**

@@ -1,7 +1,6 @@
-import type { IAutoMovieMotionHumanActionContext } from "../human/action/IAutoMovieMotionHumanActionContext";
 import type { IAutoMovieMotionHumanBinding } from "./IAutoMovieMotionHumanBinding";
 
-/** Live action context and prepared handles for one human occurrence. */
+/** Resolve entry state from one placed performer at the action's start. */
 export interface IAutoMovieMotionHumanInput {
   /** The input category. */
   readonly type: "human";
@@ -9,9 +8,9 @@ export interface IAutoMovieMotionHumanInput {
   /** Name in the binding environment. */
   readonly name: string;
 
-  /** The original occurrence context. */
-  readonly context: IAutoMovieMotionHumanActionContext;
+  /** Stable performer id in this performance. */
+  readonly performer: string;
 
-  /** Optional prepared outcomes and length overrides. */
+  /** Optional authored operands and phase declarations. Outcomes remain internal. */
   readonly binding?: IAutoMovieMotionHumanBinding<string, string>;
 }

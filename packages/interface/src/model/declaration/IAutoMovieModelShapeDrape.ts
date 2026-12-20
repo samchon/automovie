@@ -9,11 +9,14 @@ import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
  * centre leaves it and covers `length` of the surface toward `toward`. The part
  * gives its place, so no connection places it.
  *
- * It publishes `segments` boxes of equal run from `<id>-0` on, with `+X` along
+ * It publishes `segments` boxes of equal run from feature zero, with `+X` along
  * the run and `+Y` out of the part.
  *
- * Follows `MakeCable` of MuJoCo's `user_composite.cc`, which lays one box along
- * each edge of a curve, and `resample_path` of trimesh for equal runs.
+ * Sample equal distances along the cut as in trimesh b185452cfbb1,
+ * `trimesh/path/traversal.py` lines 250–307 and 353–410. A chord across a
+ * corner can be shorter than its run. Centre a box on each chord, using the
+ * box convention in `trimesh/creation.py` lines 777–839. The outward face
+ * and the choice of local axes belong to this pad.
  */
 export interface IAutoMovieModelShapeDrape {
   /** Discriminator. */
@@ -53,7 +56,7 @@ export interface IAutoMovieModelShapeDrape {
   thickness: number;
 
   /**
-   * Boxes it is drawn with.
+   * Boxes along the run. Each publishes one numbered feature.
    *
    * @type uint32
    * @minimum 1

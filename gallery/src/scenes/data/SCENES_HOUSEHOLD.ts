@@ -1,4 +1,4 @@
-import { AutoMovieCoreQuaternion } from "@automovie/core";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTargetWorld,
@@ -31,12 +31,7 @@ const MOP_PARKED: IAutoMovieRigidTransform = {
 
 /** The rigid 120 mm pad of createMopArchetype pivots on its trailing edge. */
 const MOP_TILT: number = 20;
-const MOP_LIFT: number = 0.06 * Math.sin(MOP_TILT * AutoMovieCoreQuaternion.DEG2RAD);
-
-/** Refer to a placed object's own contact site. */
-function site(subject: string, point: string): SceneBuild.PropTarget {
-  return { kind: "prop", subject, point };
-}
+const MOP_LIFT: number = 0.06 * Math.sin(MOP_TILT * AutoMovieGeometryQuaternion.DEG2RAD);
 
 /** A fixture keeps its authored frame while hands use its contacts. */
 function fixture(
@@ -57,8 +52,11 @@ function washerDoor(
   swing: number,
 ): SceneBuild.Action {
   return act("operate", {
-    hand,
-    kind: { kind: "hinge", at: site("washer", "doorHandle"), swing },
+    type: "drive",
+    target: { type: "site", entity: "washer", site: "doorHandle" },
+    effector: { type: "hand", side: hand, surface: "grip" },
+    mechanism: { type: "swing", angle: swing },
+    grip: true,
   });
 }
 
@@ -90,27 +88,40 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
         act("pickUp", {
           prop: "spoon",
           handle: "grip",
+          hand: "right",
+          lift: 0.08,
           use: { tip: "face", line: "square" },
         }),
         act("useTool", {
           tool: "stir",
           prop: "spoon",
-          on: site("pan", "inside"),
+          side: "right",
+          on: { type: "site", entity: "pan", site: "inside" },
           count: 2,
+          cycleSeconds: 0.7,
+          path: { type: "circle", radius: 0.055, turns: 1, start: "near" },
         }),
         act("putDown", {
+          type: "world",
           prop: "spoon",
+          hand: "right",
           to: { x: -0.43, y: TOP + 0.017, z: 0.345 },
           yaw: 0,
         }),
         act("wipe", {
           hand: "left",
           on: {
-            kind: "point",
-            at: { x: 0.28, y: TOP, z: 0.35 },
-            frame: "world",
+            type: "world",
+            transform: {
+              position: { x: 0.28, y: TOP, z: 0.35 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+            },
           },
           count: 1,
+          radius: 0.09,
+          speed: 0.45,
+          approachSeconds: 0.45,
+          recoverSeconds: 0.45,
         }),
         act("stand", { hold: 0.3 }),
       ]),
@@ -170,6 +181,8 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
           side: "right",
           baseSite: "face",
           receiving: { type: "site", entity: "washer", site: "drumSeat" },
+          setback: 0.12,
+          retreat: 0.12,
           approachSeconds: 0.55,
           dwellSeconds: 0.2,
           retractSeconds: 0.55,
@@ -215,7 +228,7 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
           ready: MOP_PARKED,
           far: {
             position: { x: MOP_PARKED.position.x, y: MOP_LIFT, z: MOP_PARKED.position.z + 0.25 },
-            rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-MOP_TILT),
+            rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-MOP_TILT),
           },
           recovered: MOP_PARKED,
           strokeSeconds: 1,

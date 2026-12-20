@@ -1,0 +1,315 @@
+import type {
+  IAutoMovieCompilerQueryContext as Context,
+  IAutoMovieCompilerRegistry as Registry,
+  IAutoMovieMotionEmitOutput,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionOccurrence,
+  IAutoMovieMotionMovementOutput,
+  IAutoMovieMotionPlan,
+  IAutoMovieMotionTrack,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieResult,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
+import type { prepareAgreement } from "../agreed-timing/prepareAgreement";
+import type { IHumanAction } from "../human-action/IHumanAction";
+import { barExit } from "../human-bar/barExit";
+import { cutAction } from "../human-interruption/cutAction";
+import type { IHumanSelection } from "../human-selection/IHumanSelection";
+import { prepareHumanSelection } from "../human-selection/prepareHumanSelection";
+import { supportExit } from "../human-support/supportExit";
+import { motionFailure } from "../motion/motionFailure";
+import type { IEntityClock } from "../movement/IEntityClock";
+import { prepareMovementClock } from "../movement/prepareMovementClock";
+import { executeProgram } from "../program/executeProgram";
+import { prepareFlightLaws } from "../projectile-flight/prepareFlightLaws";
+import type { IPerformanceCall } from "./IPerformanceCall";
+import type { IPerformanceTiming } from "./IPerformanceTiming";
+import type { IPlacedTrack } from "./IPlacedTrack";
+import { prepareComposition } from "./prepareComposition";
+import type { registerPhaseClock } from "./registerPhaseClock";
+
+export function placeAction(
+  context: Context,
+  clock: ReturnType<typeof registerPhaseClock>,
+  call: IPerformanceCall,
+  start: number,
+  prior: Pick<IPerformanceTiming, "actions" | "cues" | "interactions">,
+  tracks: IPlacedTrack[] = [],
+  entities: IPerformanceTiming.IEntity[] = [],
+  humans: IHumanAction[] = [],
+  agree?: ReturnType<typeof prepareAgreement>,
+  previous: readonly IHumanAction[] = humans,
+  successor?: IPerformanceCall,
+  selection?: Pick<IHumanSelection, "performers" | "props" | "draw" | "against" | "beforeHands" | "siteBone">,
+): IAutoMovieResult<readonly Reader.IAction[], Registry.IRelative<string>, null> {
+  const { performer, action, program } = call;
+  const rows: Reader.IAction[] = [];
+  const emitted: IAutoMovieMotionEmitOutput[] = [];
+  const errors: Registry.IRelative<string>[] = [];
+  let cursor: number = start;
+  function append(
+    occurrence: IAutoMovieMotionOccurrence,
+    end: number,
+    instants: readonly Reader.IAnchor[],
+    events: readonly Reader.IAnchor[],
+    decisive?: string,
+    intercept?: IHumanAction["intercept"],
+  ): void {
+    function absolute(name: string, second: number): number {
+      if (intercept && second === intercept.clock.approach) return intercept.clock.caught;
+      if (intercept && (name === "end" || second === intercept.clock.approach + intercept.give))
+        return intercept.clock.secured;
+      return cursor + second;
+    }
+    const anchors: Reader.IAnchor[] = instants.map(({ name, filmSecond }) => ({ name, filmSecond: absolute(name, filmSecond) }));
+    rows.push({
+      performer, action: action.id, occurrence, program: program.id,
+      role: action.role ?? null, overlay: action.overlay ?? null, entry: cursor,
+      entryBase: null, exitBase: null, defaults: [], variations: [],
+      interval: { start: cursor, end }, requested: action.duration,
+      decisive: anchors.find((a) => a.name === decisive)?.filmSecond ?? null,
+      instants: anchors, events: events.map(({ name, filmSecond }) =>
+        ({ performer, anchor: action.id, occurrence, name, filmSecond: absolute(name, filmSecond) })),
+    });
+    cursor = end;
+  }
+  const sources: Map<IAutoMovieMotionTrack, IPlacedTrack["command"]> = new Map();
+  const pending: IPlacedTrack[] = [];
+  const movements = new Map<IAutoMovieMotionMovementOutput, IEntityClock>();
+  interface IPlacedHuman extends IHumanAction {
+    readonly stanceDefaults?: Reader.IAction["defaults"];
+    readonly policy: Pick<IAutoMovieMotionHumanPrepared, "family" | "interrupts">;
+  }
+  const placed: Map<IAutoMovieMotionOccurrence, IPlacedHuman> = new Map();
+  let localRoot: IHumanAction | undefined;
+  function movesRoot(item: IHumanAction): boolean {
+    return !!item.travel || !!item.step || !!item.climb || !!item.aerial || item.parts.some((part) =>
+      part.type === "lieDown" || part.type === "answerForce" ||
+      (part.type === "support" && !!part.props.keys?.length) || part.type === "poseKeys" &&
+      (!part.props.channels || part.props.channels.includes("root")));
+  }
+  function completedAerial(item: IHumanAction): IHumanAction["aerial"] {
+    return item.aerial && item.row.instants.find((a) => a.name === "end")?.filmSecond === item.row.interval.end
+      ? item.aerial : undefined;
+  }
+  function lastMatching(matches: (item: IHumanAction) => boolean): IHumanAction | undefined {
+    for (let i = previous.length - 1; i >= 0; --i) {
+      const item = previous[i]!;
+      if (matches(item)) return item;
+    }
+    return undefined;
+  }
+  function incomingAerial(): IHumanAction["aerial"] {
+    if (action.overlay !== undefined) return undefined;
+    const last: Reader.IAction | undefined = rows.at(-1);
+    const before: IHumanAction | undefined = last ? placed.get(last.occurrence) :
+      lastMatching(({ row }) => row.performer === performer && row.overlay === null &&
+        row.action === prior.actions[0]?.action);
+    return before && before.row.interval.end === cursor ? completedAerial(before) : undefined;
+  }
+  function travelEntry(): IAutoMovieRigidTransform | undefined {
+    // The scheduler places each performer's base chain in order. A repeated
+    // composition can already have moved the root within this same call.
+    const priorRoot: IHumanAction | undefined = localRoot ?? lastMatching((item) =>
+      item.row.performer === performer && item.row.overlay === null &&
+      item.row.interval.end <= cursor && movesRoot(item));
+    if (!priorRoot) return call.entry?.();
+    const { row, step, travel, travelOffset = 0 } = priorRoot;
+    if (priorRoot.barEntry && row.exitBase === "hanging") {
+      const entry = call.bar?.();
+      if (!entry) return undefined;
+      const exit = barExit(priorRoot, entry.rig, priorRoot.barEntry, entry.joints, (id, site) =>
+        call.facts?.stations.find((item) => item.id === id && item.site === site)?.frame);
+      if (exit.success) return exit.value;
+      for (const error of exit.errors) errors.push(motionFailure(error.producer, error.kind, row.action,
+        error.expected, error.reason, error.segments).errors[0]!);
+      return undefined;
+    }
+    if (priorRoot.climb) return row.entry + priorRoot.climb.arrival <= row.interval.end
+      ? priorRoot.climb.exit : undefined;
+    if (priorRoot.aerial) return completedAerial(priorRoot)?.exit;
+    if (step) {
+      const landing: Reader.IAnchor | undefined = row.instants.find((a) => a.name === step.times.trailContact);
+      return landing && landing.filmSecond <= row.interval.end ? step.exit : undefined;
+    }
+    return travel && row.entry + (travelOffset + travel.seconds) <= row.interval.end ? travel.exit : undefined;
+  }
+  const pendingBodies: IEntityClock[] = [];
+  const evaluateFlight = prepareFlightLaws();
+  const result: ReturnType<IAutoMovieMotionPlan["bind"]> = executeProgram(program, action.bindings, {
+    track: (track, command) => { sources.set(track, command); },
+    evaluate(command, occurrence, input, slot) {
+      if (command.type === "solve" && command.law.type === "movement") {
+        const bound = input(command.law.movement);
+        if (bound?.type !== "movement" || !("name" in bound) ||
+            (bound.value.type !== "entity" && bound.value.type !== "vehicle" && bound.value.type !== "legged" &&
+              bound.value.type !== "leggedPose" && bound.value.type !== "leggedAct" && bound.value.type !== "leggedSpans")) return null;
+        const timeline = prepareMovementClock(bound.value);
+        if (!timeline) return null;
+        // This evaluation selects timing outputs only. Keep the clock on
+        // the occurrence and leave the body demand to prepareEntityTracks.
+        const output: IAutoMovieMotionMovementOutput = {
+          type: "movement", occurrence, value: { success: true, value: { bodies: [] } },
+        };
+        movements.set(output, timeline);
+        return output;
+      }
+      if (command.type !== "compose") return evaluateFlight(command, occurrence, input, slot);
+      const human: ReturnType<typeof input> = input(command.input);
+      if (human?.type !== "human" || !("performer" in human) || human.performer !== performer) return null;
+      const parameters: Record<string, number> = Object.create(null);
+      for (const param of program.parameters) {
+        if (param.type !== "seconds" || param.clock !== "duration") continue;
+        const bound: ReturnType<typeof input> = input(param.name);
+        if (bound?.type === "seconds") parameters[param.name] = bound.value;
+      }
+      const prepared: ReturnType<typeof prepareComposition> = prepareComposition(
+        context, clock, command, human, occurrence,
+        { start: cursor, parameters, cues: prior.cues, prior: prior.actions }, true, travelEntry,
+        agree && { call, agree, get previousAerial() { return incomingAerial(); } },
+        selection && prepareHumanSelection({
+          performer, action: action.id, occurrence, start: cursor,
+          performers: selection.performers, draw: selection.draw,
+          get props() { return selection.props; },
+          against: selection.against, beforeHands: selection.beforeHands, siteBone: selection.siteBone,
+          get previous() { return placed.size ? [...previous, ...placed.values()] : previous; },
+        }),
+      );
+      if (!prepared.success) {
+        errors.push(...prepared.errors);
+        return null;
+      }
+      const { output, clock: phases } = prepared.value;
+      const part: IAutoMovieMotionHumanPrepared | null = output.value.value;
+      if (part) {
+        const barEntry = call.facts?.bars?.some((item) => item.actor === performer) &&
+          prepared.value.parts.some((p) => p.type === "support" && !p.props.stances && p.props.keys?.length &&
+            p.props.contacts.some((c) => c.kind === "grip")) ? travelEntry() : undefined;
+        const { intercept } = prepared.value;
+        append(occurrence, intercept?.clock.secured ?? cursor + part.end, phases.instants,
+          part.events.map((event) => ({ name: event.name, filmSecond: event.time })), part.decisive, intercept);
+        const item: IPlacedHuman = {
+          barEntry, intercept, row: rows[rows.length - 1]!, policy: part, cues: part.cues, parts: prepared.value.parts,
+          travel: prepared.value.travel, travelOffset: prepared.value.travelOffset,
+          climb: prepared.value.climb, stanceDefaults: prepared.value.stanceDefaults,
+          step: prepared.value.step, aerial: prepared.value.aerial, force: prepared.value.force,
+        };
+        placed.set(occurrence, item);
+        if (movesRoot(item)) localRoot = item;
+      }
+      return output;
+    },
+  }, (event) => emitted.push(event));
+  if (errors.length) return { success: false, value: null, errors };
+  if (!result.success) return motionFailure("motion.action", "parameter", action.id,
+    result.errors[0]!.expected, result.errors[0]!.reason, result.errors[0]!.segments);
+  let finish: number = cursor;
+  for (const output of result.value)
+    if (output.type === "movement") {
+      const timeline = movements.get(output);
+      if (!timeline || timeline.start < start || !Number.isFinite(timeline.end))
+        return motionFailure("motion.movement", "timing", action.id, "a finite movement on the film clock",
+          "The movement does not cover a finite action interval after entry.");
+      cursor = timeline.start;
+      const cues = timeline.instants.map((item) => ({ name: item.name, filmSecond: item.time - cursor }));
+      append(output.occurrence, timeline.end, [
+        { name: "start", filmSecond: 0 }, ...cues, { name: "end", filmSecond: timeline.end - cursor },
+      ], cues);
+      pendingBodies.push(timeline);
+      finish = Math.max(finish, timeline.end);
+    } else if (output.type === "track") {
+      const command = sources.get(output.value);
+      const { start: opening, end } = output.value;
+      if (!command || opening < start) return motionFailure("motion.track", "timing", opening,
+        "a selected film track at or after action entry", "The track begins before this action.");
+      pending.push({ performer, action: action.id, start: opening, end, stop: end, command });
+      const span: number = end - opening;
+      cursor = opening;
+      append(output.occurrence, end, [{ name: "start", filmSecond: 0 }, { name: "end", filmSecond: span }], []);
+      finish = Math.max(finish, end);
+    }
+  cursor = finish;
+  if (pending.length || pendingBodies.length) rows.sort((a, b) => a.interval.end - b.interval.end);
+  if (!rows.length) {
+    if (!emitted.length) return motionFailure("motion.action", "service", action.id,
+      "an action with a timed output", "No selected output has a playback interval.");
+    append(emitted[0]!.occurrence, emitted.reduce((end, e) => Math.max(end, e.time), start),
+      emitted.map((e) => ({ name: e.name, filmSecond: e.time - start })), []);
+  }
+  const duration: number = cursor - start;
+  const requested: typeof action.duration = action.duration;
+  if (!Number.isFinite(cursor) || duration < 0 || (requested && (
+    !(requested.seconds >= 0 && Number.isFinite(requested.seconds)) ||
+    (requested.policy === "exact" && duration !== requested.seconds) ||
+    (requested.policy === "maximum" && duration > requested.seconds))))
+    return motionFailure("motion.time.realize", "timing", duration, "a feasible action duration",
+      "The realized phase clock violates the requested duration.", ["duration"]);
+  const clipped: boolean = action.until !== undefined || action.interruptedBy !== undefined;
+  if (clipped) {
+    const cut: ReturnType<typeof cutAction> = cutAction(context, call, rows, prior, start, cursor, placed, successor);
+    if (!cut.success) return cut;
+  }
+  const closing: number = rows[rows.length - 1]!.interval.end;
+  if (emitted.length) {
+    const first: Reader.IAction = rows[0]!;
+    const played: IAutoMovieMotionEmitOutput[] = clipped ? emitted.filter((event) => event.time < closing) : emitted;
+    rows[0] = { ...first, events: [...first.events, ...played.map((event) => ({
+      performer, anchor: action.id, occurrence: event.occurrence, name: event.name, filmSecond: event.time,
+    }))] };
+  }
+  const entry = prior.actions.filter((item) => item.performer === performer && item.overlay === null &&
+    item.interval.end <= start).sort((a, b) => b.interval.end - a.interval.end)[0];
+  let base: Reader.IAction["exitBase"] = entry ? entry.exitBase : "standing";
+  for (const [index, row] of rows.entries()) {
+    const human = placed.get(row.occurrence);
+    if (!human) continue;
+    const { parts, travel, travelOffset, step, aerial, climb } = human;
+    if ((travel || step || climb) && (base !== "standing" || row.overlay !== null || (travel && step)))
+      return motionFailure(climb ? "motion.stepClimb" : step ? "motion.stepOver" : "motion.travel", "base", row.action,
+        "one standing root movement", "Travel requires a standing base without another root controller.");
+    if (human.intercept && row.interval.end !== human.intercept.clock.secured)
+      return motionFailure("motion.intercept", "timing", row.action, "a complete catch and give",
+        "An interrupted catch cannot claim the receiver's custody.");
+    const internal: Reader.IAction = { ...row, entryBase: base, instants: human.row.instants };
+    const primary = parts[0];
+    const kind = primary?.type;
+    let exit: Reader.IAction["exitBase"] = primary?.type === "support" || primary?.type === "footwork"
+      ? supportExit(primary, internal) : kind === "stand" || kind === "standingEntry" || kind === "enteredStanding" ? "standing"
+      : kind === "kneel" ? "kneeling" : kind === "hang" ? "hanging" : base;
+    if (primary?.type === "lieDown")
+      for (const stage of primary.props.route)
+        if (internal.instants.some((item) => item.name === stage.time && item.filmSecond <= row.interval.end))
+          exit = stage.posture.startsWith("sit") ? "seated" : stage.posture === "kneel" ? "kneeling" : "lying";
+    if (aerial) {
+      const flight = parts.find((part) => part.type === "flight" || part.type === "flightFall");
+      const land = parts.find((part) => part.type === "flightLand");
+      const reached = (name: string): boolean => internal.instants.some((a) =>
+        a.name === name && a.filmSecond <= row.interval.end);
+      if (land && reached(land.props.time))
+        exit = land.props.feet === "back" || land.props.feet === "chest" ? "lying" : "standing";
+      else if (flight && reached(flight.props.start)) exit = "airborne";
+    }
+    // A pose contribution reports uses of its own. It cannot supply inputs to
+    // a different law (for example a contact tolerance or a placement setback).
+    const defaults: Reader.IAction["defaults"][number][] = [...human.stanceDefaults ?? []];
+    for (const [index, part] of parts.entries()) if (part.type === "add") {
+      for (const [ordinal, use] of (part.defaults ?? []).entries()) {
+        const { source } = use;
+        if (source.type === "provisional" || !(source.type === "cited" ? source.citation : source.formula).trim())
+          return motionFailure("motion.action", "service", use.key, "a sourced pose contribution",
+            "The bound default lacks evidence.", ["parts", index, "defaults", ordinal]);
+        defaults.push(use);
+      }
+    }
+    rows[index] = { ...row, entryBase: base, exitBase: exit, defaults };
+    humans.push({ force: human.force, intercept: human.intercept, barEntry: human.barEntry, row: { ...internal, exitBase: exit, defaults }, cues: human.cues, parts, travel, travelOffset, step, aerial, climb });
+    base = exit;
+  }
+  for (const clock of pendingBodies) if (clock.start <= closing)
+    entities.push({ performer, action: action.id, clock, stop: Math.min(closing, clock.end) });
+  for (const item of pending) if (item.start <= closing)
+    tracks.push({ ...item, stop: Math.min(closing, item.end) });
+  return { success: true, value: rows };
+}

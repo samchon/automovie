@@ -1,10 +1,13 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { RING_APRON } from "../../internal/suspended-apparatus/RING_APRON";
 import { RING_BANDS } from "../../internal/suspended-apparatus/RING_BANDS";
 import { RING_LEVELS } from "../../internal/suspended-apparatus/RING_LEVELS";
-import { RING_POST } from "../../internal/suspended-apparatus/RING_POST";
 import { RING_ROPE } from "../../internal/suspended-apparatus/RING_ROPE";
 import { RING_ROPES } from "../../internal/suspended-apparatus/RING_ROPES";
 import { RING_UNITS } from "../../internal/suspended-apparatus/RING_UNITS";
@@ -23,14 +26,14 @@ export namespace AutoMovieArchetypeRing {
    * the ring's middle; `corner<n>` is the top of each post, counted round from
    * `+X +Z`.
    *
-   * @param params Any dimension the author fixes.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Measurements and source for one apparatus.
+   * @param seed Selects any unspecified catalogue or regulation dimensions.
+   * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeRing.IParams | undefined = undefined,
+    params: AutoMovieArchetypeRing.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeRing.Affordance,
     AutoMovieArchetypeRing.Dimension
   > {
@@ -39,9 +42,6 @@ export namespace AutoMovieArchetypeRing {
 
   /** The apron beyond the ropes on each side, metres: the AIBA guide's 85 cm. */
   export const APRON: number = RING_APRON;
-
-  /** The posts' diameter, metres: an estimate. */
-  export const POST: number = RING_POST;
 
   /** The ropes' thickness, metres: the AIBA guide's 4 cm, without the cover. */
   export const ROPE: number = RING_ROPE;
@@ -82,20 +82,23 @@ export namespace AutoMovieArchetypeRing {
    * - `topRope`: the top rope above the canvas.
    * - `mass`: kilograms.
    */
-  export type Dimension = "size" | "platform" | "topRope" | "mass";
+  export type Dimension = "size" | "platform" | "topRope" | "postDiameter" | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = RING_UNITS;
 
-  /** The parameters: any free dimension fixed to a value inside its band. */
+  /** Measurements of the installed apparatus. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
+    postDiameter: number;
+    mass: number;
     /** The model's id, unique in a scene; `ring` when absent. */
     id?: string;
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
     RING_BANDS;
 }

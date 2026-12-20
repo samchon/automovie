@@ -1,7 +1,7 @@
 import {
-  AutoMovieCoreLoftJet,
-  AutoMovieCoreSolidVector,
-} from "@automovie/core";
+  AutoMovieGeometryLoftJet,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -27,8 +27,8 @@ export function humanBodyStripStation(
   p0: AutoMovieVector3Tuple,
 ): IAutoMovieResult<IAutoMovieHumanBodyStrip.IAcross, IAutoMovieGeometryError, null> {
   const warnings: IAutoMovieGeometryError[] = [];
-  if (AutoMovieCoreLoftJet.carries(chain)) {
-    const j: ReturnType<typeof AutoMovieCoreLoftJet.at> = AutoMovieCoreLoftJet.at(
+  if (AutoMovieGeometryLoftJet.carries(chain)) {
+    const j: ReturnType<typeof AutoMovieGeometryLoftJet.at> = AutoMovieGeometryLoftJet.at(
       chain,
       end,
       u,
@@ -39,7 +39,7 @@ export function humanBodyStripStation(
       success: true,
       warnings,
       value: humanBodyStripArc(
-        AutoMovieCoreSolidVector.scale(j.value.s, outward),
+        AutoMovieGeometrySolidVector.scale(j.value.s, outward),
         j.value.ss,
       ),
     };
@@ -61,18 +61,18 @@ export function humanBodyStripStation(
   const p1: AutoMovieVector3Tuple = one.value;
   const p2: AutoMovieVector3Tuple = two.value;
   const value: ReturnType<typeof humanBodyStripArc> = humanBodyStripArc(
-    AutoMovieCoreSolidVector.scale(
-      AutoMovieCoreSolidVector.sum(
-        AutoMovieCoreSolidVector.scale(p0, 3),
-        AutoMovieCoreSolidVector.scale(p1, -4),
+    AutoMovieGeometrySolidVector.scale(
+      AutoMovieGeometrySolidVector.sum(
+        AutoMovieGeometrySolidVector.scale(p0, 3),
+        AutoMovieGeometrySolidVector.scale(p1, -4),
         p2,
       ),
       1 / (2 * HumanBodyStripH),
     ),
-    AutoMovieCoreSolidVector.scale(
-      AutoMovieCoreSolidVector.sum(
+    AutoMovieGeometrySolidVector.scale(
+      AutoMovieGeometrySolidVector.sum(
         p0,
-        AutoMovieCoreSolidVector.scale(p1, -2),
+        AutoMovieGeometrySolidVector.scale(p1, -2),
         p2,
       ),
       1 / (HumanBodyStripH * HumanBodyStripH),

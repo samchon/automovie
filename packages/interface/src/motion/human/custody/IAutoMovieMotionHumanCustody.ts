@@ -108,13 +108,22 @@ export namespace IAutoMovieMotionHumanCustody {
     | IAutoMovieMotionFrameTargetProportional.IDistance;
 
   /**
-   * A slack tie from a placed prop to a frame (a bond, a leash), within a
-   * length.
+   * Limit the distance from the placed socket (`via`, or the prop origin
+   * when omitted) to a second moving frame. The limit applies continuously
+   * from first bearing at `time`, including any hold before release, until
+   * the prop is taken off or the performance ends.
+   *
+   * This constrains two positions. It grants no second grip or attachment
+   * and makes no claim about the orientation of the far end.
    */
   export interface IBond {
     /** The frame the tie runs to. */
     to: IAutoMovieMotionFrameTarget;
-    /** The tie's length, metres. */
+    /**
+     * Maximum separation of the two positions in metres, inclusive.
+     *
+     * @minimum 0
+     */
     length: number;
   }
 
@@ -230,9 +239,10 @@ export namespace IAutoMovieMotionHumanCustody {
     /** The instant the prop bears there. */
     time: Instant;
     /**
-     * The instant the hand lets go and custody passes, after holding the prop
-     * still at the destination from `at` (a jacket held open while the wearer
-     * threads the sleeves); `at` when absent.
+     * The instant the hand lets go and custody passes. From `time` until
+     * then the hand keeps the prop seated relative to the destination, as
+     * when holding a jacket open while the wearer threads the sleeves.
+     * Omit to release at `time`.
      */
     holdEnd?: Instant;
     /** The instant the hand has opened and retracted. */
@@ -677,7 +687,11 @@ export namespace IAutoMovieMotionHumanCustody {
     end: Instant;
   }
 
-  /** `strike`'s inputs. */
+  /**
+   * Bind the struck prop to one landing of the same action occurrence,
+   * at the same instant and with the same effector and carrying hand.
+   * A landing can launch only one prop.
+   */
   export interface IStrike<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
   > {
@@ -699,7 +713,11 @@ export namespace IAutoMovieMotionHumanCustody {
     /** Aimed flight, a stated velocity, or a deflection off the effector. */
     aim: IStrikeAim;
 
-    /** Require the single sphere collider to meet the displayed effector. */
+    /**
+     * Require the single sphere collider to meet the displayed effector.
+     * Without this geometric witness the landing must name a site on the
+     * struck prop. A target on another subject cannot witness the impact.
+     */
     contact?: "sphere";
   }
 

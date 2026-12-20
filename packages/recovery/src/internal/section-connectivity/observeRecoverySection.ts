@@ -1,4 +1,4 @@
-import { AutoMovieCorePlanarArea } from "@automovie/core";
+import { AutoMovieGeometryPlanarArea } from "@automovie/geometry";
 import type {
   AutoMovieRecoveryBudgetCallback,
   AutoMovieVector2Tuple,
@@ -83,7 +83,7 @@ export function observeRecoverySection(
       if (contour.closed) {
         winding = orientation(plane, contour) < 0 ? -1 : 1;
         // Fit closed curves in a common point order while retaining the source material side.
-        const area: number = AutoMovieCorePlanarArea.measureTuples(
+        const area: number = AutoMovieGeometryPlanarArea.measureTuples(
           points.map((point: AutoMovieVector3Tuple): AutoMovieVector2Tuple =>
             projectRecoveryPlanePoint(plane, point),
           ),

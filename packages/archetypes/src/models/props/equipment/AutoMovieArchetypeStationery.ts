@@ -1,6 +1,9 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { IStationeryDrawKindModels } from "../../../internal/handheld-accessories/IStationeryDrawKindModels";
 import type { IStationeryDrawParams } from "../../../internal/handheld-accessories/IStationeryDrawParams";
 import { STATIONERY_DRAW_BANDS } from "../../../internal/handheld-accessories/STATIONERY_DRAW_BANDS";
@@ -24,17 +27,14 @@ export namespace AutoMovieArchetypeStationery {
   /**
    * Build a saved book, sheet, pen, clipboard or folded map.
    *
-   * @param params Saved kind, optional scene ID and applicable finite
-   *   dimensions. Only a clipboard uses a catalogue model.
-   * @param seed Numeric seed for omitted values. Without it bands use midpoints
-   *   and the clipboard uses model `56055`.
-   * @returns The admitted model or independent authored input findings.and local contact frames.
-
+   * @param params The source, variant and physical measurements.
+   * @param seed Selects unspecified catalogue values.
+   * @returns A stationery declaration for the model compiler.
    */
   export function create(
     params: AutoMovieArchetypeStationery.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeStationery.Affordance,
     AutoMovieArchetypeStationery.Dimension
   > {

@@ -1,0 +1,112 @@
+import { AutoMovieGeometryFilmToleranceOperations as Film } from "@automovie/geometry";
+import type {
+  IAutoMovieCompilerFinding,
+  IAutoMovieCompilerMotion as Motion,
+  IAutoMovieMotionHumanVerdicts as Human,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieProductionFrameRate as Rate,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import { motionFailure } from "../motion/motionFailure";
+import { rigsOf } from "../performance/retainedRigs";
+import { auditTimes } from "./auditTimes";
+import type { humanSignature } from "./humanSignature";
+import { placeFinding } from "./placeFinding";
+import { prepareDisplayedCast } from "./prepareDisplayedCast";
+import { prepareHumanAudit } from "./prepareHumanAudit";
+import { preparePairs } from "./preparePairs";
+
+export function auditCast(
+  reader: Reader,
+  rate: Rate,
+  interval: Reader["interval"],
+  full: boolean,
+  display?: Motion.IDisplayedCast,
+): IAutoMovieResult<{
+  report: Human.IReport;
+  checks: Motion.ICheck[];
+  times: number[];
+  ids: string[];
+}, IAutoMovieCompilerFinding, null> {
+  const times = auditTimes(reader, rate, interval);
+  if (!times) return motionFailure("motion.audit", "range", null, "a covered positive-rate grid",
+    "The sampling interval or rate is invalid.");
+  const ids = new Set<string>();
+  const people = new Map<string, ReturnType<typeof prepareHumanAudit>>();
+  const pairs = new Map<string, ReturnType<typeof preparePairs>>();
+  const partners = new Map<string, Human.IFinding>();
+  const unended: string[] = [];
+  const rigs = rigsOf(reader);
+  const decoded = display && prepareDisplayedCast(display, rigs);
+  for (const time of times) {
+    const sample = reader.read({ filmSecond: time });
+    if (!sample.success) return sample;
+    const current = new Map<string, ReturnType<typeof humanSignature>>();
+    const humans = new Set<string>();
+    for (const row of sample.value.performers) {
+      const { id } = row;
+      ids.add(id);
+      if (rigs?.get(id)?.human ?? !!(row.clinical || row.motion || row.bones ||
+          reader.actions.some((a) => a.performer === id && (a.entryBase || a.exitBase)))) humans.add(id);
+    }
+    const world = decoded?.begin([...humans], time);
+    if (decoded && !world) return decoded.failure!;
+    const posed = decoded && world ? {
+      ...sample.value, performers: sample.value.performers.map((row) =>
+        decoded.poses.get(row.id)?.project(row, world.get(row.id)!) ?? row),
+    } : sample.value;
+    for (const row of posed.performers) {
+      const { id } = row;
+      if (!humans.has(id)) continue;
+      let person = people.get(id);
+      if (!person) {
+        person = prepareHumanAudit(reader, id, full, interval, decoded?.refine);
+        people.set(id, person);
+        if (time !== interval.start) person.unresolved("balance", interval.start, "Missing opening observation.");
+      }
+      current.set(id, person.observe(posed, row, world?.get(id)));
+      if (decoded?.failure) return decoded.failure;
+    }
+    for (const [id, person] of people) if (!current.has(id))
+      person.unresolved("balance", time, "The performer is absent at a requested instant.");
+    if (!full) continue;
+    const order = [...people.keys()];
+    for (const [i, a] of order.entries()) for (const b of order.slice(i + 1)) {
+      const key = a + "+" + b;
+      const one = people.get(a)!;
+      const other = people.get(b)!;
+      const first = current.get(a);
+      const second = current.get(b);
+      if (!pairs.has(key) && one.profile && other.profile) pairs.set(key, preparePairs(one.profile, other.profile));
+      const result = first && second && pairs.get(key)?.(first.joints, second.joints);
+      if (!result) {
+        one.unresolved("partner", time, "Missing physical evidence for " + key + ".", key);
+        continue;
+      }
+      if (result.depth > Film.FILM_SELF && result.depth > (partners.get(key)?.value ?? 0))
+        partners.set(key, placeFinding(reader, key, time, "partner", result.where, result.depth, Film.FILM_SELF, a));
+    }
+    if (time === reader.interval.end) for (const flight of sample.value.flights) {
+      const launch = reader.interactions.filter((row) => row.kind === "release" &&
+        row.object === flight.prop && row.filmSecond <= time).at(-1);
+      if (!launch) return motionFailure("motion.humanVerdicts", "reference", flight.prop,
+        "a retained launch instant", "An active flight has no recorded release.");
+      unended.push(flight.prop + "@" + launch.filmSecond);
+    }
+  }
+  if (full && !people.size) return motionFailure("motion.humanVerdicts", "reference", null,
+    "an observed Human performer", "No Human poses were retained.");
+  const checks: Motion.ICheck[] = [];
+  const findings: Human.IFinding[] = [];
+  for (const person of people.values()) {
+    checks.push(person.finish());
+    if (!full) continue;
+    findings.push(...person.faults, ...person.worst.values());
+    if (person.path) findings.push(...person.path.findings.values());
+  }
+  findings.push(...partners.values());
+  const errors = [...people.values()].flatMap((p) => [...p.errors.values()]);
+  const report = { clean: !findings.length && !errors.length, findings, errors, unended };
+  return { success: true, value: { checks, report, times, ids: [...ids] } };
+}

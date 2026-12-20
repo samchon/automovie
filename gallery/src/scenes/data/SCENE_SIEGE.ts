@@ -1,13 +1,25 @@
+import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
+
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 
 const { act, object, person, scene }: typeof SceneBuild = SceneBuild;
 
-/** Target point downrange toward the besieging trebuchet, world metres. */
-const BESIEGERS: SceneBuild.PointTarget = {
-  kind: "point",
-  at: { x: 0, y: 2.2, z: 14 },
-  frame: "world",
+/** Aimed grip frame downrange toward the besieging trebuchet. */
+const BESIEGERS_GOAL: IAutoMovieMotionFrameTarget = {
+  type: "aimed",
+  at: { type: "site", site: "shoulderRight" },
+  toward: {
+    type: "world",
+    transform: { position: { x: 0, y: 2.2, z: 14 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  },
+  roll: { type: "root" },
+};
+
+const BESIEGERS_RECOIL: IAutoMovieMotionFrameTarget = {
+  type: "offset",
+  of: BESIEGERS_GOAL,
+  transform: { position: { x: 0, y: 0.02, z: -0.04 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
 };
 
 /**
@@ -42,21 +54,47 @@ export const SCENE_SIEGE: IScene = scene(
   [
     // Stirrup spanner: braces foot in stirrup, draws string, then loads a bolt onto the nock.
     person("cor", "m1", -1.6, 0, 0, [
-      act("spanStirrup", { crossbow: "cb-stirrup", hand: "right", foot: "left", lean: 12 }),
+      act("spanStirrup", {
+        crossbow: "cb-stirrup",
+        hand: "right",
+        foot: "left",
+        approach: 0.45,
+        travel: 0.28,
+        lean: 12,
+        draw: 0.9,
+        release: 0.35,
+      }),
       act("pickUp", { prop: "bolt-cor", handle: "nockGrip", hand: "right", lift: 0 }),
       act("loadBolt", { crossbow: "cb-load", bolt: "bolt-cor", hand: "right" }),
       act("stand", { hold: 0.8 }),
     ]),
     // Cranequin spanner: winds cranequin crank to draw the heavy steel prod.
     person("dev", "m2", 0, 0, 0, [
-      act("spanCranequin", { crossbow: "cb-cranequin", hand: "right", angle: 720, wind: 1.4 }),
+      act("spanCranequin", {
+        crossbow: "cb-cranequin",
+        hand: "right",
+        approach: 0.45,
+        angle: 720,
+        wind: 1.4,
+        release: 0.35,
+      }),
       act("stand", { hold: 1.0 }),
     ]),
     // Wall shooter: takes up a spanned crossbow, aims over the parapet and looses a bolt.
     person("hal", "f1", 1.6, 0, 0, [
       act("pickUp", { prop: "cb-shoot", handle: "grip", hand: "right", lift: 0 }),
-      act("aim", { crossbow: "cb-shoot", hand: "right", target: BESIEGERS, hold: 0.8 }),
-      act("shoot", { crossbow: "cb-shoot", hand: "right", target: BESIEGERS, bolt: "bolt-hal", speed: BOLT_SPEED }),
+      act("aim", { crossbow: "cb-shoot", hand: "right", goal: BESIEGERS_GOAL, raise: 0.5, hold: 0.8 }),
+      act("shoot", {
+        crossbow: "cb-shoot",
+        hand: "right",
+        goal: BESIEGERS_GOAL,
+        press: 0.15,
+        rise: 0.08,
+        recover: 0.35,
+        recoil: BESIEGERS_RECOIL,
+        bolt: "bolt-hal",
+        speed: BOLT_SPEED,
+      }),
     ]),
   ],
   [

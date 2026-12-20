@@ -1,12 +1,14 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { HOLSTER_MODELS } from "../../internal/costume-fittings/HOLSTER_MODELS";
 import { HOLSTER_SCABBARD_BLADES } from "../../internal/costume-fittings/HOLSTER_SCABBARD_BLADES";
 import { HOLSTER_SHEATH_BLADES } from "../../internal/costume-fittings/HOLSTER_SHEATH_BLADES";
 import { HOLSTER_SLOTS } from "../../internal/costume-fittings/HOLSTER_SLOTS";
-import { HOLSTER_THROAT } from "../../internal/costume-fittings/HOLSTER_THROAT";
-import { HOLSTER_THROAT_LIP } from "../../internal/costume-fittings/HOLSTER_THROAT_LIP";
 import { HOLSTER_UNITS } from "../../internal/costume-fittings/HOLSTER_UNITS";
 import { createHolsterArchetype } from "../../internal/seeded-parameters/createHolsterArchetype";
 import { HOLSTER_BANDS } from "../../internal/wearable-geometry/HOLSTER_BANDS";
@@ -16,7 +18,7 @@ import { AutoMovieArchetypeStageHolster } from "./AutoMovieArchetypeStageHolster
 import { AutoMovieArchetypeStagePouch } from "./AutoMovieArchetypeStagePouch";
 import { AutoMovieArchetypeStageQuiver } from "./AutoMovieArchetypeStageQuiver";
 
-/** Constructs the holster archetype from its recipe. */
+/** Constructs the holster archetype declaration from its authored parameters. */
 export namespace AutoMovieArchetypeHolster {
   /**
    * A container worn on the body that a weapon or its ammunition is drawn from
@@ -40,10 +42,9 @@ export namespace AutoMovieArchetypeHolster {
    *   mouth straight up along `+Y` at the drawn length, the blade's flats
    *   toward `X`. `mouth` is the opening, facing up: a sheathed blade stands
    *   point down in it with its shoulder (`AutoMovieArchetypeSword`'s origin)
-   *   on the mouth. `belt` is the hanger on the metal throat below the mouth. A
-   *   throat held while the blade is drawn waits for a source of the throat's
-   *   size. Its hanging angle is not modelled: it hangs straight, since no
-   *   source read gives the angle a hanger sets.
+   *   on the mouth. `belt` is the hanger on the metal throat below the mouth.
+   *   Its hanging angle is not modelled: it hangs straight, since no source
+   *   read gives the angle a hanger sets.
    * - A quiver stands on its bottom at the origin, a tube open upward. `socket`
    *   is the mouth, facing up, and `slot1` to `slot<slots>` the places the
    *   arrows stand in it, each facing up on the mouth's plane; `belt` hangs it
@@ -58,18 +59,15 @@ export namespace AutoMovieArchetypeHolster {
    *   shoulder belt's loops at its back, and `belt` the same loops on a waist
    *   belt.
    *
-   * @param params The kind, a holster's ride, the blade a scabbard or a sheath
-   *   is made to, the number of slots of a quiver, and any dimension the author
-   *   fixes.
-   * @param seed The seed that picks the ride and the blade left free and draws
-   *   every dimension left free inside its band; absent, the first ride, the
-   *   first blade and the middle of each band.
-   * @returns The admitted screen prop or findings about the authored inputs.
+   * @param params Source location, kind, a holster's ride, the blade a
+   *   scabbard or a sheath is made to, the slot count, and authored dimensions.
+   * @param seed Draws unspecified ride and eligible blade choices.
+   * @returns The carrier model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeHolster.IParams | undefined = undefined,
+    params: AutoMovieArchetypeHolster.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeHolster.Affordance,
     AutoMovieArchetypeHolster.Dimension
   > {
@@ -79,9 +77,9 @@ export namespace AutoMovieArchetypeHolster {
   /** The canonical factories for saved kinds, read after the catalogue loads. */
   export const PRODUCERS = {
     get holster(): (
-      params?: AutoMovieArchetypeStageHolster.IParams,
+      params: AutoMovieArchetypeStageHolster.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeStageHolster.Affordance,
       AutoMovieArchetypeStageHolster.Dimension
     > {
@@ -90,7 +88,7 @@ export namespace AutoMovieArchetypeHolster {
     get scabbard(): (
       params: AutoMovieArchetypeStageBladeCarrier.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeStageBladeCarrier.Affordance,
       AutoMovieArchetypeStageBladeCarrier.Dimension
     > {
@@ -99,25 +97,25 @@ export namespace AutoMovieArchetypeHolster {
     get sheath(): (
       params: AutoMovieArchetypeStageBladeCarrier.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeStageBladeCarrier.Affordance,
       AutoMovieArchetypeStageBladeCarrier.Dimension
     > {
       return AutoMovieArchetypeStageBladeCarrier.create;
     },
     get quiver(): (
-      params?: AutoMovieArchetypeStageQuiver.IParams,
+      params: AutoMovieArchetypeStageQuiver.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeStageQuiver.Affordance,
       AutoMovieArchetypeStageQuiver.Dimension
     > {
       return AutoMovieArchetypeStageQuiver.create;
     },
     get pouch(): (
-      params?: AutoMovieArchetypeStagePouch.IParams,
+      params: AutoMovieArchetypeStagePouch.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeStagePouch.Affordance,
       AutoMovieArchetypeStagePouch.Dimension
     > {
@@ -147,22 +145,8 @@ export namespace AutoMovieArchetypeHolster {
   ];
 
   /**
-   * A scabbard's metal throat at the mouth, its length along the scabbard,
-   * metres: an estimate.
-   */
-  export const THROAT: number = HOLSTER_THROAT;
-
-  /**
-   * How much wider and thicker the throat is than the body, metres: an
-   * estimate.
-   */
-  export const THROAT_LIP: number = HOLSTER_THROAT_LIP;
-
-  /**
-   * How many items a kind with slots holds: its whole-number capacity and its
-   * count when none is asked, kept together with no optional member so a kind
-   * has both or neither; `create` reads it to admit and default the `slots`
-   * parameter.
+   * How many items a kind with cited slots holds: its whole-number capacity and
+   * its manual count when none is asked.
    */
   export interface ISlots {
     /**
@@ -177,11 +161,10 @@ export namespace AutoMovieArchetypeHolster {
   }
 
   /**
-   * The slots of the kinds that have them: a quiver at most the 50 arrows the
-   * largest capacity seen claims, a dozen when none are asked.
+   * The cited slot capacity and full count of the 1841 Ordnance Manual
+   * cartridge box (20 loose cartridges in two upper tin compartments).
    */
-  export const SLOTS: Readonly<Partial<Record<Kind, ISlots>>> =
-    HOLSTER_SLOTS;
+  export const SLOTS: Readonly<Partial<Record<Kind, ISlots>>> = HOLSTER_SLOTS;
 
   /**
    * The affordance ids:
@@ -189,7 +172,7 @@ export namespace AutoMovieArchetypeHolster {
    * - `socket`: a holster's or a quiver's mouth, facing up.
    * - `mouth`: a scabbard's or a sheath's opening, facing up.
    * - `belt`: the hanger, facing the wearer on `-X`.
-   * - `strap`: a quiver's sling, facing the wearer.
+   * - `strap`: a quiver's or cartridge box's sling, facing the wearer.
    * - `slot1` to `slot<slots>`: where each arrow stands in a quiver, or each
    *   loose cartridge in a cartridge box, facing up.
    * - `lid`: a cartridge box's flap, a hinge along its back top edge; a positive
@@ -204,17 +187,23 @@ export namespace AutoMovieArchetypeHolster {
     | `slot${number}`;
 
   /**
-   * The free dimensions, metres unless stated:
+   * The carrier dimensions, metres unless stated:
    *
    * - `ride`: a holster's mouth above the belt line; negative below it.
-   * - `depth`: a holster's pouch from its mouth down.
-   * - `length`: a scabbard's or a sheath's from the tip to the mouth; a quiver's
-   *   from its bottom to its mouth.
-   * - `width`: across a scabbard's blade from edge to back, along `Z`.
-   * - `thickness`: across a scabbard's flats, along `X`.
-   * - `diameter`: a quiver's.
+   * - `depth`: a holster's pouch from its mouth down, or a cartridge box's height.
+   * - `length`: a scabbard's or a sheath's from tip to mouth; a quiver's height;
+   *   a cartridge box's length along `Z`.
+   * - `width`: across a holster pouch, scabbard blade or cartridge-box flap along `Z`.
+   * - `thickness`: across a holster pouch, scabbard flats or cartridge box along `X`.
+   * - `diameter`: a quiver's outer diameter.
    * - `slots`: how many items a quiver or a cartridge box holds, a whole number.
    * - `mass`: kilograms.
+   * - `loopThickness`, `loopHeight`, `loopWidth`: belt loop thickness (`X`),
+   *   height (`Y`) and breadth (`Z`) on a belt holster.
+   * - `throat`: metal throat length along `+Y` on a scabbard or sheath.
+   * - `throatLip`: overhang of the metal throat past body width and thickness.
+   * - `flapThickness`: cartridge-box flap thickness.
+   * - `flapOpen`: cartridge-box flap hinge opening angle in degrees.
    */
   export type Dimension =
     | "ride"
@@ -224,7 +213,14 @@ export namespace AutoMovieArchetypeHolster {
     | "thickness"
     | "diameter"
     | "slots"
-    | "mass";
+    | "mass"
+    | "loopThickness"
+    | "loopHeight"
+    | "loopWidth"
+    | "throat"
+    | "throatLip"
+    | "flapThickness"
+    | "flapOpen";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -278,28 +274,25 @@ export namespace AutoMovieArchetypeHolster {
     HOLSTER_SCABBARD_BLADES;
 
   /** Every blade a sheath is made to, for a caller that reads them at run time. */
-  export const SHEATH_BLADES: readonly SheathBlade[] =
-    HOLSTER_SHEATH_BLADES;
+  export const SHEATH_BLADES: readonly SheathBlade[] = HOLSTER_SHEATH_BLADES;
 
   /**
-   * A scabbard's or a sheath's two bands made to one blade, both always given:
-   * `length` from the tip to the mouth and `width` across the blade from edge
-   * to back, each the blade's with the fit.
+   * Cited fitted blade bands where non-provisional primary sword measurements
+   * exist; omitted entries require explicit `length` and `width`.
    */
   export type Fitted = Readonly<
-    Record<"length" | "width", IAutoMovieModelBand>
+    Partial<Record<"length" | "width", IAutoMovieModelBand>>
   >;
 
   /**
-   * The blades by kind, the default first, each made with Wulflund's fit: a
-   * read sword's figures whole, or a kind's blade bands moved out, provisional
-   * where the blade's are.
+   * The blades by kind, built with Wulflund's fit on primary maker sword
+   * measurements. Blade profiles without non-provisional sword bands stay empty.
    */
   export const BLADES: Readonly<IBlades> = HOLSTER_BLADES;
 
   /**
-   * The parameters: the kind, a holster's ride, a scabbard's or a sheath's
-   * blade, the slots, and any free dimension fixed to a value inside its band.
+   * The parameters: source location, kind, a holster's ride, a scabbard's or
+   * a sheath's blade, the slots, and authored dimensions.
    */
   export type IParams =
     | IHolsterParams
@@ -359,8 +352,9 @@ export namespace AutoMovieArchetypeHolster {
     kind: "quiver";
 
     /**
-     * How many arrows the quiver holds, 1 to its `SLOTS` capacity, and that
-     * table's count when absent.
+     * How many arrows the quiver holds, a whole number from 1 to 10000.
+     *
+     * @multipleOf 1
      */
     slots?: number;
 
@@ -378,7 +372,7 @@ export namespace AutoMovieArchetypeHolster {
 
     /**
      * How many cartridges the box holds, 1 to its `SLOTS` capacity, and that
-     * table's count when absent.
+     * table's count (20) when absent.
      */
     slots?: number;
 
@@ -389,27 +383,28 @@ export namespace AutoMovieArchetypeHolster {
     blade?: never;
   }
 
-  /** The band of each free dimension a ride or a blade leaves, by kind. */
+  /** Cited non-provisional bands by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = HOLSTER_BANDS;
 
   /** The fitted blades of scabbards and sheaths, the shape of `BLADES`. */
   export interface IBlades {
-    /** Each scabbard blade's fitted length and width bands. */
+    /** Each scabbard blade's cited length and width bands, if any. */
     scabbard: Readonly<Record<ScabbardBlade, Fitted>>;
 
-    /** Each sheath blade's fitted length and width bands. */
+    /** Each sheath blade's cited length and width bands, if any. */
     sheath: Readonly<Record<SheathBlade, Fitted>>;
   }
 
   /**
-   * The parameters every carrier shares: the id and an override for any of the
-   * carrier's dimensions, in that dimension's unit. An override out of its band
-   * is refused, and each dimension left out comes from the fitted blade or is
-   * drawn from the seed.
+   * The parameters every carrier shares: source location, scene id and
+   * authored dimension values in their declared units.
    */
   interface ISharedParams extends Partial<Record<Dimension, number>> {
+    /** Where the production declares this model. */
+    location: IAutoMovieCompilerLocation;
+
     /** The model's id, unique in a scene; `holster` when absent. */
     id?: string;
   }

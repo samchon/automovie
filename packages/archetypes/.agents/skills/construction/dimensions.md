@@ -4,16 +4,16 @@ Define each measure by its landmarks, path, units and reference pose. Distinguis
 
 ## Classify inputs
 
-Separate measured ranges, design choices and construction estimates. Give each dependent dimension one formula grounded in anatomy, support or mechanical fit. Find evidence for a ratio measured on one specimen before a family uses it.
+Separate measured ranges and design choices. Declare a dependent physical dimension by reference to its inputs and a supported relation. Keep specimen ratios in presets until independent evidence supports their use across the family. Report missing physical laws or coefficients to the compiler owner. Never substitute a provisional value.
 
 ## Declare coupled dimensions
 
-Declare the constraint that couples dimensions. Let the shared services draw and solve their values.
+Declare the constraint that couples dimensions. Use [ordinary arithmetic](principle.md#recognize-a-bypass) for authored proportions.
 
-These rules govern those services:
+Check the compiler's handling of coupled inputs.
 
 - Intersect the ranges with the assembly constraints before drawing values.
 - Seed independent choices separately.
 - Draw coupled dimensions from their joint feasible region, so fixing one preserves unrelated draws.
-- Solve coupled dimensions under the root `optimization` skill.
+- Solve only the unknowns that remain after direct evaluation.
 - When bounds prove a conflict, report the inputs and feasible alternatives.

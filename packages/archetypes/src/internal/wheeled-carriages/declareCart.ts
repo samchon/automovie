@@ -1,42 +1,39 @@
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
-import type { ICartChoices } from "./ICartChoices";
+import { CART_TOWED } from "../towing-geometry/CART_TOWED";
 import type { ICartForm } from "./ICartForm";
 
 /** A carrier of one kind, joined from the forms it is made of. */
 export function declareCart(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeCart.Dimension,
-    ICartChoices
-  >,
-  id: string | undefined,
+  kind: AutoMovieArchetypeCart.Kind,
+  params: Omit<AutoMovieArchetypeCart.IParams, "kind">,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeCart.Dimension>,
   forms: readonly ICartForm[],
-  derived: Readonly<
-    Partial<Record<AutoMovieArchetypeCart.Dimension, number>>
-  > = {},
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeCart.Affordance,
   AutoMovieArchetypeCart.Dimension
 > {
-  const { kind } = dimensions.choices;
+  const pushed = kind === "trolley" || kind === "wheelbarrow";
   return {
-    id,
+    type: "model",
+    id: params.id ?? "cart",
+    location: params.location,
     name: AutoMovieArchetypeCart.NAMES[kind],
-    dimensions,
-    derived,
+    draw,
+    ...(pushed ? {} : { runningGear: CART_TOWED }),
     parts: forms.flatMap((form) => form.parts),
     connections: forms.flatMap((form) => form.connections ?? []),
     joints: forms.flatMap((form) => form.joints ?? []),
     sites: forms.flatMap((form) => form.sites ?? []),
     repeats: forms.flatMap((form) => form.repeats ?? []),
     physics: {
-      mass: dimensions.values.mass!,
+      mass: { dimension: "mass" },
       material: "composite",
-      acoustic: kind === "trolley" || kind === "wheelbarrow" ? "metal" : "wood",
+      acoustic: pushed ? "metal" : "wood",
       ...AutoMovieArchetypeCart.RESTS[kind],
     },
   };

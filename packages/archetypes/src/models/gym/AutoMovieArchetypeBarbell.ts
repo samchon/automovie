@@ -1,13 +1,15 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { BARBELL_BANDS } from "../../internal/load-models/BARBELL_BANDS";
 import { BARBELL_BETWEEN } from "../../internal/load-models/BARBELL_BETWEEN";
 import { BARBELL_DISC } from "../../internal/load-models/BARBELL_DISC";
-import { BARBELL_HAND } from "../../internal/load-models/BARBELL_HAND";
 import { BARBELL_SHOULDER } from "../../internal/load-models/BARBELL_SHOULDER";
 import { BARBELL_SLEEVE } from "../../internal/load-models/BARBELL_SLEEVE";
-import { BARBELL_THICK } from "../../internal/load-models/BARBELL_THICK";
 import { BARBELL_UNITS } from "../../internal/load-models/BARBELL_UNITS";
 import { createBarbellArchetype } from "../../internal/load-models/createBarbellArchetype";
 
@@ -39,13 +41,19 @@ export namespace AutoMovieArchetypeBarbell {
    * - `grip`: between the middles of the two hands.
    * - `load`: the discs and collar on each side, kilograms; 0 is the empty bar.
    */
-  export type Dimension = "length" | "diameter" | "mass" | "grip" | "load";
+  export type Dimension = "length" | "diameter" | "mass" | "grip" | "load" | "hand" | "stack" | "disc";
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
    * its band.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
+    /** Distance between grip centres and length of each occupied grip, metres. */
+    grip: number;
+    hand: number;
+    /** Per-side kilograms. A nonzero load requires stack thickness and outer diameter in metres. */
+    load: number;
     /** Which bar. */
     kind: Kind;
 
@@ -63,13 +71,13 @@ export namespace AutoMovieArchetypeBarbell {
    * hands hold it, taken from the `-Z` side, `grip` apart.
    *
    * @param params The kind, any dimension the author fixes, and the load.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Selects any free catalogue dimensions.
+   * @returns A model declaration for the compiler.
    */
   export function create(
     params: AutoMovieArchetypeBarbell.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeBarbell.Affordance,
     AutoMovieArchetypeBarbell.Dimension
   > {
@@ -97,18 +105,6 @@ export namespace AutoMovieArchetypeBarbell {
    */
   export const SHOULDER: number = BARBELL_SHOULDER;
 
-  /**
-   * A disc stack's thickness per kilogram of load on its side, metres. An
-   * estimate, not read at a source: a 25 kg competition disc is about 67 mm
-   * thick.
-   */
-  export const THICK: number = BARBELL_THICK;
-
-  /**
-   * The run of the shaft one hand takes, metres. An estimate, not read at a
-   * source.
-   */
-  export const HAND: number = BARBELL_HAND;
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<

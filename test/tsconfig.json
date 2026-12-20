@@ -7,9 +7,9 @@
     "resolveJsonModule": false,
     "jsx": "react-jsx",
     "paths": {
-      "typescript/unstable/ast": ["./node_modules/typescript/dist/ast/index"],
-      "typescript/unstable/fs": ["./node_modules/typescript/dist/api/fs"],
-      "typescript/unstable/sync": ["./node_modules/typescript/dist/api/sync/api"]
+      "typescript/ast": ["./node_modules/typescript/dist/ast/index"],
+      "typescript/fs": ["./node_modules/typescript/dist/api/fs"],
+      "typescript/sync": ["./node_modules/typescript/dist/api/sync/api"]
     },
     "types": ["*"]
   },
@@ -26,6 +26,9 @@
     "../config/src/**/*.test.tsx",
     "../gallery/src/**/*.test.ts",
     "../gallery/src/**/*.test.tsx",
+    "../packages/archetypes/src/executable/**/*.ts",
+    "../packages/human/src/executable/**/*.ts",
+    "../packages/motions/src/executable/**/*.ts",
     "../packages/*/src/**/*.test.ts",
     "../packages/*/src/**/*.test.tsx",
     "../packages/*/src/internal/test/**/*.ts",

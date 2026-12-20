@@ -5,8 +5,8 @@ export interface IAutoMovieMotionCurve {
   /** Prepare an interpolated channel. */
   readonly type: "curve";
 
-  /** Authored command location. */
-  readonly source: string;
+  /** Optional diagnostic label. Omission uses the command path. */
+  readonly source?: string;
 
   /** Input naming the first film instant in seconds. */
   readonly start: string;

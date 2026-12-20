@@ -6,7 +6,7 @@ The source function `AutoMovieArchetypeFrame.point` maps a local point through t
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Delegates mapping a local point through the rigid frame to `AutoMovieCoreRigidTransform.preparePoint` and invokes the returned core reader.
+Delegates mapping a local point through the rigid frame to `AutoMovieGeometryRigidTransform.preparePoint` and invokes the returned core reader.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

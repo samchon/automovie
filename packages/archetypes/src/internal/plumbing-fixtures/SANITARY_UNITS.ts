@@ -24,6 +24,7 @@ export const SANITARY_UNITS: Readonly<
   wellLength: "m",
   wellWidth: "m",
   waterDepth: "m",
+  wellDepth: "m",
   interior: "m",
   wallHeight: "m",
   threshold: "m",

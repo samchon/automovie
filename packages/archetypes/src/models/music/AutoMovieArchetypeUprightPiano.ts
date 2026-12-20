@@ -1,6 +1,6 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createUprightPianoArchetype } from "../../internal/instrument-construction/createUprightPianoArchetype";
-import { type AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
+import type { AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
 
 /** Public operations for Auto Movie Archetype Upright Piano. */
 export namespace AutoMovieArchetypeUprightPiano {
@@ -11,24 +11,22 @@ export namespace AutoMovieArchetypeUprightPiano {
    * bass keys at -X. A foot presses damperPedal and each key has its own
    * travel.
    *
-   * @param params The optional identifier and dimensions fixed within their
-   *   recorded bands.
-   * @param seed The seed for free dimensions. The band midpoints apply without
-   *   a seed.
-   * @returns The admitted model or independent authored input findings.
+   * @param params The source location, construction sizes and measured overrides.
+   * @param seed The compiler seed for unresolved measured dimensions.
+   * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeUprightPiano.IParams | undefined = undefined,
+    params: AutoMovieArchetypeUprightPiano.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeUprightPiano.Affordance,
-    AutoMovieArchetypeUprightPiano.Dimension
+    AutoMovieArchetypeInstrument.Dimension
   > {
     return createUprightPianoArchetype(params, seed);
   }
 
   /**
-   * The dimensions this producer draws or derives, in metres unless the draw
+   * The dimensions the compiler resolves, in metres unless the draw
    * records kilograms.
    */
   export type Dimension =
@@ -57,13 +55,13 @@ export namespace AutoMovieArchetypeUprightPiano {
    * - `lid`: the fallboard's hinge on the case's front just above the keys' back
    *   ends, its `+Y` axis along `X`. The fallboard stands upright at rest, and
    *   a travel of up to 90 degrees lays it flat over the keys.
-   * - `damperPedalHinge`: the damper pedal's hinge at the case's front, 0.09 m to
-   *   `+X` (the player's right) and 67 mm above the floor, its `+Y` axis along
-   *   `X`. Its travel of about 7 degrees lowers the pedal's front by 12 mm.
-   * - `damperPedal`: the pedal's plate, 95 mm in front of the case, where the
-   *   player's right foot presses, an unrotated frame with `+Y` up that rides
-   *   `damperPedalHinge`. The plate is 47 mm wide along `X` and 115 mm deep
-   *   along `Z`.
+   * - `damperPedalHinge`: the damper pedal's hinge at the case's front, offset
+   *   by `pedal.right` along `+X` and `pedal.restHeight` above the floor, its
+   *   `+Y` axis along `X`, turning through `pedal.travel` degrees.
+   * - `damperPedal`: the pedal's plate, projecting `pedal.projection` in front
+   *   of the case, where the player's right foot presses, an unrotated frame
+   *   with `+Y` up that rides `damperPedalHinge`, `pedal.width` along `X` and
+   *   `pedal.depth` along `Z`.
    */
   export type Affordance =
     | "damperPedal"
@@ -72,19 +70,27 @@ export namespace AutoMovieArchetypeUprightPiano {
     | "lid"
     | `key${number}`;
 
-  /** The identifier and dimension overrides for this instrument. */
-  export type IParams = Pick<
-    AutoMovieArchetypeInstrument.IParams,
-    | "id"
-    | "height"
-    | "width"
-    | "depth"
-    | "keyHeight"
-    | "octave"
-    | "keyLength"
-    | "blackLength"
-    | "dip"
-    | "blackRise"
-    | "mass"
-  >;
+  /** Authored sizes in metres, mass in kilograms and angles in degrees. */
+  export type IParams = Record<Dimension, number> & {
+    location: IAutoMovieCompilerLocation;
+    id?: string;
+    white: number;
+    blackWidth: number;
+    gap: number;
+    cheek: number;
+    fallboard: number;
+    bedThickness: number;
+    pedal: IPedal;
+  };
+
+  /** Damper linkage dimensions and hinge travel. */
+  export interface IPedal {
+    right: number;
+    restHeight: number;
+    projection: number;
+    width: number;
+    depth: number;
+    thickness: number;
+    travel: number;
+  }
 }

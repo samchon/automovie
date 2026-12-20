@@ -1,12 +1,14 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { CLIMBING_HOLD_BANDS } from "../../../internal/mounted-fixtures/CLIMBING_HOLD_BANDS";
 import { CLIMBING_HOLD_UNITS } from "../../../internal/mounted-fixtures/CLIMBING_HOLD_UNITS";
 import { createClimbingHoldArchetype } from "../../../internal/mounted-fixtures/createClimbingHoldArchetype";
 
 /**
- * Creates a deterministic climbing hold fixture and exposes its construction
+ * Declares a deterministic climbing hold fixture and exposes its construction
  * parameters.
  */
 export namespace AutoMovieArchetypeClimbingHold {
@@ -18,21 +20,20 @@ export namespace AutoMovieArchetypeClimbingHold {
    * rectangle projects along +Z toward the performer. Width runs along X. The
    * grip lies along the upper lip and the toe patch is the whole top face.
    *
-   * @param params The optional scene identifier and fixed dimensions.
-   * @param seed The seed for any unspecified size or mass.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Source location, authored dimensions and optional scene id.
+   * @param seed Optional compiler seed.
+   * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeClimbingHold.IParams | undefined = undefined,
+    params: AutoMovieArchetypeClimbingHold.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeClimbingHold.Affordance,
     AutoMovieArchetypeClimbingHold.Dimension
   > {
     return createClimbingHoldArchetype(params, seed);
   }
 
-  /* The ledge's dimensions, scene placement inputs and named actor contacts. */
   /**
    * The affordance ids:
    *
@@ -52,18 +53,16 @@ export namespace AutoMovieArchetypeClimbingHold {
    */
   export type Dimension = "width" | "rise" | "depth" | "mass";
 
-  /** The dimensions the author fixes inside the corresponding bands. */
+  /** Source location, author-supplied dimensions and optional model id. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
     /** The scene's model identifier, `climbingHold` when omitted. */
     id?: string;
   }
 
   /** Units recorded in the model's draw provenance. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieModelUnit>
-  > = CLIMBING_HOLD_UNITS;
-
-  /** Authored size limits for the coarse set geometry. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
-    CLIMBING_HOLD_BANDS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    CLIMBING_HOLD_UNITS;
 }

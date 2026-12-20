@@ -1,4 +1,4 @@
-import { AutoMovieCoreRandom } from "@automovie/core";
+import { AutoMovieGeometryRandom } from "@automovie/geometry";
 import type { IAutoMovieRandom } from "@automovie/interface";
 
 /**
@@ -15,8 +15,8 @@ import type { IAutoMovieRandom } from "@automovie/interface";
  * @returns Every guide index once.
  */
 export function orderHumanHairGuides(count: number): Uint32Array {
-  const random: IAutoMovieRandom = AutoMovieCoreRandom.createRandom(
-    AutoMovieCoreRandom.deriveSeed("scalp-hair", "detail"),
+  const random: IAutoMovieRandom = AutoMovieGeometryRandom.createRandom(
+    AutoMovieGeometryRandom.deriveSeed("scalp-hair", "detail"),
   );
   const order: Uint32Array = Uint32Array.from(
     { length: count },

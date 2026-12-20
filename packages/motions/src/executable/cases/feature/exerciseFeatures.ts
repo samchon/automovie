@@ -1,26 +1,42 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { IAutoMovieMotionHumanExercise } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanWorkout } from "../../../templates/activity/exercise/AutoMovieMotionHumanWorkout";
+import { MissingMotionFeatureInput } from "./MissingMotionFeatureInput";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
+
+interface IExerciseStage {
+  mountainHold?: number;
+  squat?: Omit<AutoMovieMotionHumanWorkout.IRepetition, "count">;
+  rows?: Partial<Record<(typeof ROWS)[number], Omit<AutoMovieMotionHumanWorkout.IStanding, "kind" | "count">>>;
+  stepTouch?: Omit<AutoMovieMotionHumanWorkout.IDanceSteps, "kind" | "bpm">;
+  boxStep?: Omit<AutoMovieMotionHumanWorkout.IDanceSteps, "kind" | "bpm">;
+  bounce?: Omit<AutoMovieMotionHumanWorkout.IDancePlanted, "kind" | "bpm" | "excursion">;
+  sway?: Omit<AutoMovieMotionHumanWorkout.IDancePlanted, "kind" | "bpm" | "excursion">;
+}
 
 /**
  * A standing exercise reaches the bottom of each of its three repetitions in
  * turn and ends standing.
  */
-export function exerciseFeatures(): readonly IMotionFeatureCase[] {
+export function exerciseFeatures(stage: IExerciseStage = {}): readonly IMotionFeatureCase[] {
   return [
     ...KINDS.map(
       (kind): IMotionFeatureCase => ({
         name: `exercise-${kind}`,
+        location: { file: "packages/motions/src/executable/cases/feature/exerciseFeatures.ts", line: 28, column: 9 },
         performers: [PERFORMER],
-        composition: AutoMovieMotionHumanChain.subject("a").play({
-          name: "exercise",
-          template: AutoMovieMotionHumanWorkout.exercise,
-          params: { kind, count: 3 },
-        }).node,
+        get composition() {
+          if (kind !== "squat") throw new Error(`No retained exercise declaration for ${kind}.`);
+          if (!stage.squat) throw new MissingMotionFeatureInput("Missing squat tempo, pause and body shapes.");
+          return AutoMovieMotionHumanChain.subject("a").play({
+            id: "exercise",
+            location: { file: "packages/motions/src/executable/cases/feature/exerciseFeatures.ts", line: 35, column: 13 },
+            ...AutoMovieMotionHumanWorkout.exercise({ ...stage.squat, kind, count: 3 }),
+          });
+        },
         promises: [
           { type: "order", instants: ["bottom1", "bottom2", "bottom3"] },
           ...observe(kind),
@@ -31,12 +47,19 @@ export function exerciseFeatures(): readonly IMotionFeatureCase[] {
     ...ROWS.map(
       (kind): IMotionFeatureCase => ({
         name: `exercise-row-${kind}`,
+        location: { file: "packages/motions/src/executable/cases/feature/exerciseFeatures.ts", line: 49, column: 9 },
         performers: [PERFORMER],
-        composition: AutoMovieMotionHumanChain.subject("a").play({
-          name: "workout",
-          template: AutoMovieMotionHumanWorkout.workout,
-          params: { kind, count: 2 },
-        }).node,
+        get composition() {
+          const row = stage.rows?.[kind];
+          if (!row) throw new MissingMotionFeatureInput(`Missing ${kind} tempo, pause and body shapes.`);
+          if ((kind === "arabesque" || kind === "legSwings") && !row.side)
+            throw new MissingMotionFeatureInput(`Missing ${kind} working side.`);
+          return AutoMovieMotionHumanChain.subject("a").play({
+            id: "workout",
+            location: { file: "packages/motions/src/executable/cases/feature/exerciseFeatures.ts", line: 58, column: 13 },
+            ...AutoMovieMotionHumanWorkout.workout({ ...row, kind, count: 2 }),
+          });
+        },
         promises: [
           { type: "order", instants: ["bottom1", "top1", "bottom2", "top2"] },
           // The squats and the lifts from the floor bring the hips down and
@@ -48,7 +71,7 @@ export function exerciseFeatures(): readonly IMotionFeatureCase[] {
               from: `bottom${i}`,
               to: `top${i}`,
               measure: "height",
-              minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+              minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
             }),
           ),
           { type: "end", base: "standing" },
@@ -67,12 +90,28 @@ export function exerciseFeatures(): readonly IMotionFeatureCase[] {
     ).map(
       ([label, params]): IMotionFeatureCase => ({
         name: `exercise-dance-${label}`,
+        location: { file: "packages/motions/src/executable/cases/feature/exerciseFeatures.ts", line: 92, column: 9 },
         performers: [PERFORMER],
-        composition: AutoMovieMotionHumanChain.subject("a").play({
-          name: "dance",
-          template: AutoMovieMotionHumanWorkout.dance,
-          params,
-        }).node,
+        get composition() {
+          const { kind, bpm, count } = params;
+          let score: AutoMovieMotionHumanWorkout.IDance;
+          if (params.kind === "bounce" || params.kind === "sway") {
+            const input = stage[params.kind];
+            if (!input) throw new MissingMotionFeatureInput(`Missing ${kind} beat cues and lead.`);
+            score = { ...input, kind: params.kind, bpm, excursion: params.excursion };
+          } else if (kind === "boxStep" || kind === "stepTouch") {
+            const input = stage[kind];
+            if (!input) throw new MissingMotionFeatureInput(`Missing ${kind} beats, lead, lift and foot placements.`);
+            score = { ...input, kind, bpm };
+          } else throw new Error(`No retained pivot declaration for ${kind}.`);
+          if (score.beats.length !== count)
+            throw new MissingMotionFeatureInput(`${kind} requires exactly ${count} authored beats.`);
+          return AutoMovieMotionHumanChain.subject("a").play({
+            id: "dance",
+            location: { file: "packages/motions/src/executable/cases/feature/exerciseFeatures.ts", line: 110, column: 13 },
+            ...AutoMovieMotionHumanWorkout.dance(score),
+          });
+        },
         promises: [
           // Each beat takes `60 / bpm` seconds and every figure lasts its beats.
           {
@@ -87,12 +126,17 @@ export function exerciseFeatures(): readonly IMotionFeatureCase[] {
     ),
     {
       name: "exercise-mountain-pose",
+      location: { file: "packages/motions/src/executable/cases/feature/exerciseFeatures.ts", line: 128, column: 7 },
       performers: [PERFORMER],
-      composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "mountainPose",
-        template: AutoMovieMotionHumanWorkout.mountainPose,
-        params: {},
-      }).node,
+      get composition() {
+        if (stage.mountainHold === undefined)
+          throw new MissingMotionFeatureInput("Mountain pose requires an authored hold in seconds.");
+        return AutoMovieMotionHumanChain.subject("a").play({
+          id: "mountainPose",
+          location: { file: "packages/motions/src/executable/cases/feature/exerciseFeatures.ts", line: 135, column: 11 },
+          ...AutoMovieMotionHumanWorkout.mountainPose({ hold: stage.mountainHold }),
+        });
+      },
       promises: [
         {
           type: "last",
@@ -127,7 +171,7 @@ function observe(
           from: `bottom${i}`,
           to: `top${i}`,
           measure: "height",
-          minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         }),
       );
     case "highKnees":
@@ -137,14 +181,14 @@ function observe(
           bone: "rightUpperLeg",
           axis: "flexion",
           during: { type: "at", instants: ["bottom1"] },
-          minimum: 90 - AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE,
+          minimum: 90 - AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE,
         },
         {
           type: "bend",
           bone: "leftUpperLeg",
           axis: "flexion",
           during: { type: "at", instants: ["bottom2"] },
-          minimum: 90 - AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE,
+          minimum: 90 - AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE,
         },
       ];
     case "buttKicks":
@@ -154,8 +198,8 @@ function observe(
           bone: "rightLowerLeg",
           axis: "flexion",
           during: { type: "at", instants: ["bottom1"] },
-          minimum: 130 - AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE,
-          maximum: 130 + AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE,
+          minimum: 130 - AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE,
+          maximum: 130 + AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE,
         },
       ];
     case "jumpingJack":

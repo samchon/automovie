@@ -1,6 +1,14 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieMesh, IAutoMovieRecoveryReconstruction } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerFinding,
+  IAutoMovieGeometry,
+  IAutoMovieMesh,
+  IAutoMovieModel,
+  IAutoMovieRecoveryReconstruction,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { recoveryPrismOracle as prism } from "../test/recovery/recoveryPrismOracle";
 import { reconstructRecovery } from "./reconstructRecovery";
@@ -8,12 +16,40 @@ import { reconstructRecovery } from "./reconstructRecovery";
 describe("reconstructRecovery", (): void => {
   test("lofts the saved prism walls with the lateral area of its two squares", (): void => {
     const result: IAutoMovieRecoveryReconstruction = reconstructRecovery(prism.makeInput(false));
-    assert.deepEqual(result.model.parts.map((part) => part.id), ["recovery.curve-loft"]);
+    assert.deepEqual(result.model.source.model.parts.map((part) => part.id), ["recovery.curve-loft"]);
     // A 12 mm perimeter swept 2 mm encloses 24 mm^2 = 24e-6 m^2 of wall.
     assert.ok(Math.abs(area(result) - 24e-6) <= 1e-15, String(area(result)));
     assert.deepEqual(result.unresolved, []);
     assert.ok(result.primitiveRanges.length > 0);
     for (const range of result.primitiveRanges) assert.deepEqual([range.beforeMm, range.afterMm, range.group], [0, 2, 0]);
+  });
+
+  test("admits the recovered walls and isolates their published mesh", (): void => {
+    const { model }: IAutoMovieRecoveryReconstruction = reconstructRecovery(prism.makeInput(false));
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+    try {
+      assert.ok(compiler.add(model).success);
+      const published: ReturnType<typeof compiler.model.compile> =
+        compiler.model.compile(model.id);
+      assert.ok(published.success);
+      const geometry: IAutoMovieGeometry = model.source.model.parts[0]!.geometry;
+      assert.equal(geometry.type, "mesh");
+      const positions: number[] = [...geometry.mesh.positions];
+      geometry.mesh.positions[0] += 1;
+      const scene: IAutoMovieResult<IAutoMovieModel, IAutoMovieCompilerFinding, null> = compiler.model.product(published.value, { type: "scene" });
+      assert.ok(scene.success);
+      const wall: IAutoMovieGeometry = scene.value.parts[0]!.geometry;
+      assert.equal(wall.type, "mesh");
+      assert.deepEqual(wall.mesh.positions, positions);
+      wall.mesh.positions[0] += 1;
+      const replay: IAutoMovieResult<IAutoMovieModel, IAutoMovieCompilerFinding, null> = compiler.model.product(model.id, { type: "scene" });
+      assert.ok(replay.success);
+      const repeated: IAutoMovieGeometry = replay.value.parts[0]!.geometry;
+      assert.equal(repeated.type, "mesh");
+      assert.deepEqual(repeated.mesh.positions, positions);
+    } finally {
+      compiler.close();
+    }
   });
 
   test("keeps an unsupported domain unresolved without adding its walls", (): void => {
@@ -38,7 +74,7 @@ describe("reconstructRecovery", (): void => {
   /** The summed triangle area of every mesh part, in square metres. */
   function area(result: IAutoMovieRecoveryReconstruction): number {
     let sum: number = 0;
-    for (const part of result.model.parts) {
+    for (const part of result.model.source.model.parts) {
       if (part.geometry.type !== "mesh") continue;
       const mesh: IAutoMovieMesh = part.geometry.mesh;
       const p: number[] = mesh.positions;

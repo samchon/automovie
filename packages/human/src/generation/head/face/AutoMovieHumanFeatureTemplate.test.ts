@@ -1,5 +1,6 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { nclose, vclose } from "@automovie/config";
-import { AutoMovieCoreMath } from "@automovie/core";
+
 import type { AutoMovieVector3Tuple, IAutoMovieHumanSegmentFrame } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -117,7 +118,7 @@ describe("AutoMovieHumanFeatureTemplate", (): void => {
     assert.equal(AutoMovieHumanFeatureTemplate.height(plate, 9, 3), 3);
     for (const t of [0.2, 0.7, 1.3]) {
       // A point on the superellipse |x / 20|^6 + |y / 8|^6 = 1.
-      const [x, y] = [20 * AutoMovieCoreMath.pow(Math.cos(t), 1 / 3), 8 * AutoMovieCoreMath.pow(Math.sin(t), 1 / 3)];
+      const [x, y] = [20 * AutoMovieGeometryMath.pow(Math.cos(t), 1 / 3), 8 * AutoMovieGeometryMath.pow(Math.sin(t), 1 / 3)];
       assert.ok(Math.abs(AutoMovieHumanFeatureTemplate.height(plate, x * 0.999999, y * 0.999999)) < 1e-12);
       assert.equal(AutoMovieHumanFeatureTemplate.height(plate, x * 1.000001, y * 1.000001), 0);
     }
@@ -142,7 +143,7 @@ describe("AutoMovieHumanFeatureTemplate", (): void => {
     const beyond = AutoMovieHumanFeatureTemplate.read(ridge, [60 + 3 * 20, -8 - 3 * 12.2, 0]);
     assert.ok(beyond.x > a);
     const across: number[] = [-a / 3, 0, a / 3].map((x: number): number => AutoMovieHumanFeatureTemplate.height(ridge, x, 1.5));
-    assert.ok(nclose(across[0]!, 2 * AutoMovieCoreMath.pow(1 - (1.5 / 4) ** 2, 3), 1e-12));
+    assert.ok(nclose(across[0]!, 2 * AutoMovieGeometryMath.pow(1 - (1.5 / 4) ** 2, 3), 1e-12));
     assert.ok(across.every((v: number): boolean => v === across[0]));
   });
 

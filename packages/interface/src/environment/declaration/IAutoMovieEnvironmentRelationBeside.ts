@@ -21,6 +21,9 @@ export interface IAutoMovieEnvironmentRelationBeside {
    */
   gap?: number;
 
+  /** Refuse a smaller gap in metres. Omit when intentional overlap is allowed. */
+  minimumGap?: number;
+
   /**
    * Id of another piece of the same set that lies between the two, such as a
    * coffee table between a sofa and an armchair. The piece then stands past that

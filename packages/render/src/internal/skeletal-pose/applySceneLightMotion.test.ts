@@ -1,11 +1,18 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { describe, onTestFinished, test } from "vitest";
 import type { IAutoMovieClip, IAutoMovieLight } from "@automovie/interface";
 import * as THREE from "three";
 
 import { applySceneLightMotion } from "./applySceneLightMotion";
 
 describe("applySceneLightMotion", (): void => {
+  function lighting(seconds: number, clips: readonly IAutoMovieClip[]): ReturnType<AutoMovieCompiler["film"]["lighting"]> {
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+    onTestFinished((): void => compiler.close());
+    return compiler.film.lighting({ lights: [point("candle", 6), point("lamp", 7)], clips, seconds });
+  }
+
   function point(id: string, intensity: number): IAutoMovieLight {
     return {
       id,
@@ -46,7 +53,7 @@ describe("applySceneLightMotion", (): void => {
       ["candle", candle],
       ["lamp", lamp],
     ]);
-    const applied: ReturnType<typeof applySceneLightMotion> = applySceneLightMotion([point("candle", 6), point("lamp", 7)], [dimming], 1, (id) => targets.get(id));
+    const applied: ReturnType<typeof applySceneLightMotion> = applySceneLightMotion(lighting(1, [dimming]), (id) => targets.get(id));
     assert(applied.success);
     assert.equal(candle.intensity, 4);
     assert.equal(lamp.intensity, 7);
@@ -57,7 +64,7 @@ describe("applySceneLightMotion", (): void => {
   test("resolves lights by id in staging order and skips the ones the host lacks", (): void => {
     const asked: string[] = [];
     const lamp: THREE.PointLight = new THREE.PointLight();
-    const applied: ReturnType<typeof applySceneLightMotion> = applySceneLightMotion([point("candle", 6), point("lamp", 7)], [dimming], 2, (id) => {
+    const applied: ReturnType<typeof applySceneLightMotion> = applySceneLightMotion(lighting(2, [dimming]), (id) => {
       asked.push(id);
       return id === "lamp" ? lamp : undefined;
     });
@@ -74,10 +81,12 @@ describe("applySceneLightMotion", (): void => {
       id: "absent-dim",
       tracks: [{ ...dimming.tracks[0]!, channel: { kind: "pointer", pointer: "/lights/absent/intensity", valueType: "scalar" } }],
     };
+    const result: ReturnType<typeof lighting> = lighting(1, [dimming, absent]);
     const applied: ReturnType<typeof applySceneLightMotion> = applySceneLightMotion(
-      [point("candle", 6), point("lamp", 7)], [dimming, absent], 1,
+      result,
       (id: string): THREE.PointLight | undefined => id === "candle" ? candle : id === "lamp" ? lamp : undefined,
     );
+    assert.equal(applied, result);
     assert.equal(applied.success, false);
     assert.equal(applied.errors[0]?.domain, "constraint");
     assert.equal(candle.intensity, 4);

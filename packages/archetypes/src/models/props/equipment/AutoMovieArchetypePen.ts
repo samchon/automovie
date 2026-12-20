@@ -1,5 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { IStationeryDrawParams } from "../../../internal/handheld-accessories/IStationeryDrawParams";
+import type { StationeryDrawDimension } from "../../../internal/handheld-accessories/StationeryDrawDimension";
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import { createPenArchetype } from "../../../internal/handheld-accessories/createPenArchetype";
 
 /** Constructs a pen with a precision grasp and an axial tip. */
@@ -7,22 +7,16 @@ export namespace AutoMovieArchetypePen {
   /**
    * Build a cylindrical pen with its base at Z zero and tip toward `+Z`.
    *
-   * @param params Optional scene ID and finite length, diameter or mass within
-   *   their respective bands. The default ID is `stationery`.
-   * @param seed Numeric seed for omitted values. Without it the barrel is
-   *   0.14675 metres long and 0.0095 metres in diameter.
-   * @returns The admitted model or independent authored input findings.the tip.
-
+   * @param params The source, variant and physical measurements.
+   * @param seed Selects unspecified catalogue values.
+   * @returns A stationery declaration for the model compiler.
    */
   export function create(
-    params: Pick<
-      IStationeryDrawParams,
-      "id" | "length" | "thickness" | "mass"
-    > | undefined = undefined,
+    params: AutoMovieArchetypePen.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypePen.Affordance,
-    AutoMovieArchetypePen.Dimension
+    StationeryDrawDimension
   > {
     return createPenArchetype(params, seed);
   }
@@ -35,4 +29,11 @@ export namespace AutoMovieArchetypePen {
    * kilograms.
    */
   export type Dimension = "length" | "mass" | "thickness";
+
+
+  /** Measurements for one physical specimen. */
+  export interface IParams extends Record<Dimension, number> {
+    location: IAutoMovieCompilerLocation;
+    id?: string;
+  }
 }

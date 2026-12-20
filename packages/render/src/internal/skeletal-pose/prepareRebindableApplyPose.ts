@@ -1,7 +1,5 @@
-import {
-  AutoMovieCoreKinematics,
-  AutoMovieCoreSkinning,
-} from "@automovie/core";
+import type { IAutoMovieCompilerMotion } from "@automovie/compiler";
+import { AutoMovieGeometrySkinning } from "@automovie/geometry";
 import {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -33,6 +31,9 @@ import { POSE_UNIT_SCALE } from "./POSE_UNIT_SCALE";
 import { PosedSkinnedMesh } from "./PosedSkinnedMesh";
 import { applySceneObjectTransform } from "./applySceneObjectTransform";
 import { morphTargetDriversOf } from "./morphTargetDriversOf";
+import { prepareRenderRig } from "./prepareRenderRig";
+import { readRenderRig } from "./readRenderRig";
+import { writeExpressionWeights } from "./writeExpressionWeights";
 import { readHelperSkinBone } from "./readHelperSkinBone";
 
 /**
@@ -49,17 +50,21 @@ export function prepareRebindableApplyPose(
   restFrames?: Readonly<
     Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>
   >,
+  playback?: Pick<IAutoMovieCompilerMotion.IRig, "clampToRom" | "expressionJoints" | "visemeJoints" | "visemeTargets" | "lookAt">,
 ): IRebindableApplyPose {
-  const topology = AutoMovieCoreKinematics.indexSkeletonTopology(skeleton);
   let activeRestFrames:
     | Readonly<Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>>
     | undefined = restFrames;
-  let resolve = AutoMovieCoreKinematics.prepareResolvePose(
-    skeleton,
-    jointAxes,
-    activeRestFrames,
-    topology,
-  );
+  function bind(source: IAutoMovieSkeleton): IAutoMovieCompilerMotion.IRigReader {
+    return prepareRenderRig({
+      skeleton: source,
+      ...(jointAxes === undefined ? {} : { jointAxes }),
+      ...(activeRestFrames === undefined ? {} : { restFrames: activeRestFrames }),
+      ...playback,
+    });
+  }
+  let reader: IAutoMovieCompilerMotion.IRigReader = bind(skeleton);
+  const { topology } = reader;
   const bones = topology.reachableBones.map((bone) => ({
     bone,
     object: target.bones.get(bone),
@@ -107,27 +112,7 @@ export function prepareRebindableApplyPose(
       },
     ];
   });
-  // The drivers read their sources' clinical angles through the same axes and
-  // rest frames as the engine's skin.
-  let follow: (pose: IAutoMoviePose) => IAutoMoviePose =
-    AutoMovieCoreKinematics.prepareResolveHelperFollow(
-      skeleton,
-      jointAxes,
-      activeRestFrames,
-    );
   const helpers: readonly IAutoMovieHelperBone[] = skeleton.helpers ?? [];
-  let helperLocals: (
-    pose: Pick<IAutoMoviePose, "helpers">,
-    posed?: readonly IAutoMovieResolvedBone[],
-  ) => readonly Pick<
-    IAutoMovieTransform,
-    "translation" | "rotation" | "scale"
-  >[] = AutoMovieCoreSkinning.prepareHelperLocals(
-    helpers,
-    helpers.length === 0
-      ? undefined
-      : resolve({ skeleton: skeleton.id, root: null, joints: [] }),
-  );
   const helperObjects: readonly {
     frame: THREE.Object3D | undefined;
     skin: THREE.Object3D | undefined;
@@ -138,6 +123,7 @@ export function prepareRebindableApplyPose(
       skin: frame === undefined ? undefined : readHelperSkinBone(frame),
     };
   });
+  const expressionMeshes: THREE.Mesh[] = [];
   const morphs: IPreparedPoseMorph[] = [];
   const contacts: ReturnType<IContactBinding>[] = [];
   const posedMeshes: PosedSkinnedMesh[] = [];
@@ -153,6 +139,7 @@ export function prepareRebindableApplyPose(
   };
 
   target.object.traverse((object: IContactMesh): void => {
+    if (playback && isMesh(object)) expressionMeshes.push(object);
     if (isAutoMovieSkinnedMesh(object)) posedMeshes.push(object);
     else if (isSkinnedMesh(object)) foreignSkinnedMeshes.push(object);
     const bind: IContactBinding | null | undefined = object[CONTACT_BINDING];
@@ -174,7 +161,7 @@ export function prepareRebindableApplyPose(
     morphs.push({
       mesh,
       indices: drivers.map((driver) => dictionary[driver.name]),
-      read: AutoMovieCoreSkinning.prepareMorphTargetWeights(drivers),
+      read: AutoMovieGeometrySkinning.prepareMorphTargetWeights(drivers),
     });
   });
 
@@ -182,8 +169,22 @@ export function prepareRebindableApplyPose(
     applied: IAutoMoviePose,
     onContact?: Parameters<IAutoMovieRenderModelInstance["applyPose"]>[1],
   ): AutoMovieHumanoidBone[] {
-    const pose: IAutoMoviePose = follow(applied);
-    const resolved: readonly IAutoMovieResolvedBone[] = resolve(pose);
+    write(readRenderRig(reader, { pose: applied }), onContact);
+    return [...skipped];
+  }
+
+  function play(input: IAutoMovieCompilerMotion.IRigPose): IAutoMovieCompilerMotion.IRigSample {
+    const sample: IAutoMovieCompilerMotion.IRigSample = readRenderRig(reader, input);
+    writeExpressionWeights(target, expressionMeshes, sample.weights);
+    write(sample);
+    return sample;
+  }
+
+  function write(
+    sample: IAutoMovieCompilerMotion.IRigSample,
+    onContact?: Parameters<IAutoMovieRenderModelInstance["applyPose"]>[1],
+  ): void {
+    const { pose, bones: resolved } = sample;
     for (let index: number = 0; index < resolved.length; ++index) {
       const bone = bones[index]!.object;
       if (bone === undefined) continue;
@@ -200,7 +201,7 @@ export function prepareRebindableApplyPose(
       const source = resolved[sourceIndex];
       if (source === undefined) continue;
       const local: IAutoMovieQuaternion =
-        AutoMovieCoreSkinning.resolveRollHelperRotation(
+        AutoMovieGeometrySkinning.resolveRollHelperRotation(
           sourceRestLocal,
           source.localRotation,
           helper,
@@ -208,10 +209,7 @@ export function prepareRebindableApplyPose(
       bone.quaternion.set(local.x, local.y, local.z, local.w);
     }
     if (helperObjects.length !== 0) {
-      const locals: readonly Pick<
-        IAutoMovieTransform,
-        "translation" | "rotation" | "scale"
-      >[] = helperLocals(pose, resolved);
+      const locals: readonly IAutoMovieTransform[] = sample.helpers;
       for (let index: number = 0; index < helperObjects.length; ++index) {
         const { frame, skin } = helperObjects[index]!;
         const local = locals[index];
@@ -260,7 +258,6 @@ export function prepareRebindableApplyPose(
     rootTransform.translation = root.translation;
     rootTransform.rotation = root.rotation;
     applySceneObjectTransform(target.object, rootTransform);
-    return [...skipped];
   }
 
   function rebind(
@@ -270,34 +267,13 @@ export function prepareRebindableApplyPose(
     >,
   ): void {
     if (nextRestFrames !== undefined) activeRestFrames = nextRestFrames;
-    // `indexSkeletonTopology` holds direct `IAutoMovieBone` references, and
-    // `prepareApplyShape` replaces entries inside `patched.bones` in place, so
-    // re-index the topology on every rebind to pick up updated rest translations
-    // and rotations for both `resolve` and `helperLocals`.
-    const nextTopology = AutoMovieCoreKinematics.indexSkeletonTopology(patched);
-    resolve = AutoMovieCoreKinematics.prepareResolvePose(
-      patched,
-      jointAxes,
-      activeRestFrames,
-      nextTopology,
-    );
+    reader = bind(patched);
     for (let i: number = 0; i < rollHelpers.length; ++i) {
       const entry = rollHelpers[i]!;
       entry.sourceRestLocal =
         patched.bones[entry.sourceBoneIndex]!.rest.rotation;
     }
-    if (nextRestFrames !== undefined && (patched.drivers?.length ?? 0) > 0)
-      follow = AutoMovieCoreKinematics.prepareResolveHelperFollow(
-        patched,
-        jointAxes,
-        activeRestFrames,
-      );
-    if (helpers.length !== 0)
-      helperLocals = AutoMovieCoreSkinning.prepareHelperLocals(
-        helpers,
-        resolve({ skeleton: patched.id, root: null, joints: [] }),
-      );
   }
 
-  return { apply, rebind };
+  return { apply, play, rebind };
 }

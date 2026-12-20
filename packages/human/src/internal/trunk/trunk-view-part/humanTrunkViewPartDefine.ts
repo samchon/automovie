@@ -1,4 +1,4 @@
-import { AutoMovieCoreViewParameter } from "@automovie/core";
+import { AutoMovieGeometryViewParameter } from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanSectionSite,
@@ -144,7 +144,7 @@ export function humanTrunkViewPartDefine(
   // The shared map owns theta; no physical station jet is fabricated at a pole.
   let poleJets: IAutoMovieHumanSectionSource["poleJets"] = undefined;
   if (top !== undefined) {
-    const theta: number = AutoMovieCoreViewParameter.at(
+    const theta: number = AutoMovieGeometryViewParameter.at(
       { type: "angle", bottom: views.perineum.y, top: top.y },
       last.y,
     );

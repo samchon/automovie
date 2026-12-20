@@ -1,4 +1,4 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -13,11 +13,12 @@ export function expressiveFeatures(): readonly IMotionFeatureCase[] {
   return (["left", "right"] as const).map(
     (side): IMotionFeatureCase => ({
       name: `expressive-mime-wall-${side}`,
+      location: { file: "packages/motions/src/executable/cases/feature/expressiveFeatures.ts", line: 16, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "mimeWall",
-        template: AutoMovieMotionHumanExpressive.mimeWall,
-        params: {
+        id: "mimeWall",
+        location: { file: "packages/motions/src/executable/cases/feature/expressiveFeatures.ts", line: 20, column: 9 },
+        ...AutoMovieMotionHumanExpressive.mimeWall({
           side,
           wall: {
             type: "world",
@@ -26,8 +27,8 @@ export function expressiveFeatures(): readonly IMotionFeatureCase[] {
           approach: 0.8,
           hold: 1,
           recover: 0.8,
-        },
-      }).node,
+        }),
+      }),
       promises: [
         { type: "order", instants: ["wallTouched", "wallReleased"] },
         {
@@ -36,7 +37,7 @@ export function expressiveFeatures(): readonly IMotionFeatureCase[] {
           a: { type: "socket", socket: side === "left" ? "palmLeft" : "palmRight" },
           b: { type: "world", point: WALL },
           during: { type: "at", instants: ["wallTouched", "wallReleased"] },
-          within: AutoMovieCoreFilmTolerance.SITE,
+          within: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
         {
           // The wrist leaves its entry place for the wall and comes back.
@@ -44,14 +45,14 @@ export function expressiveFeatures(): readonly IMotionFeatureCase[] {
           point: { type: "joint", bone: side === "left" ? "leftHand" : "rightHand" },
           from: { type: "film", bound: "start" },
           to: "wallTouched",
-          minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         },
         {
           type: "travel",
           point: { type: "joint", bone: side === "left" ? "leftHand" : "rightHand" },
           from: "wallReleased",
           to: { type: "film", bound: "end" },
-          minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         },
       ],
     }),

@@ -1,11 +1,11 @@
 import type {
   AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { MOVING_WALKWAY_BANDS } from "../../../internal/passenger-conveyance/MOVING_WALKWAY_BANDS";
-import { MOVING_WALKWAY_RAIL_OFFSET } from "../../../internal/passenger-conveyance/MOVING_WALKWAY_RAIL_OFFSET";
 import { MOVING_WALKWAY_UNITS } from "../../../internal/passenger-conveyance/MOVING_WALKWAY_UNITS";
 import { beltMovingWalkwayArchetype } from "../../../internal/passenger-conveyance/beltMovingWalkwayArchetype";
 import { createMovingWalkwayArchetype } from "../../../internal/passenger-conveyance/createMovingWalkwayArchetype";
@@ -27,12 +27,12 @@ export namespace AutoMovieArchetypeMovingWalkway {
    *
    * @param params Fixed dimensions.
    * @param seed The seed for any unfixed dimension.
-   * @returns The admitted model or independent authored input findings.
+   * @returns The model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeMovingWalkway.IParams | undefined = undefined,
+    params: AutoMovieArchetypeMovingWalkway.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeMovingWalkway.Affordance,
     AutoMovieArchetypeMovingWalkway.Dimension
   > {
@@ -45,16 +45,16 @@ export namespace AutoMovieArchetypeMovingWalkway {
    * exit comb at `Z = length`, all flush at `y = 0`, and every surface is an
    * unrotated frame with `+Y` up, the band's `width` across:
    *
-   * - `entryLanding`: the fixed plate before the entry comb, 1 m deep along `-Z`,
+   * - `entryLanding`: the fixed plate before the entry comb, the landing depth along `-Z`,
    *   where a rider waits and steps on.
-   * - `exitLanding`: the fixed plate past the exit comb, 1 m deep along `+Z`,
+   * - `exitLanding`: the fixed plate past the exit comb, the landing depth along `+Z`,
    *   where a rider steps off.
    * - `band`: the pallet band's top between the combs at its middle, the band's
    *   `length` deep, where a rider stands or walks while carried.
    * - `leftHandrail`, `rightHandrail`: the handrails on `+X` and `-X`, 0.1 m
    *   (`RAIL_OFFSET`) outside the band's edges at the `handrail` height. Each
    *   is a handle the band's `length` long that a hand grips in a power grip
-   *   round its 80 mm, framed at the middle with `+Y` up and `+X` along `+Z`;
+   *   round its specified diameter, framed at the middle with `+Y` up and `+X` along `+Z`;
    *   any turn about it is the same grasp.
    */
   export type Affordance =
@@ -75,22 +75,29 @@ export namespace AutoMovieArchetypeMovingWalkway {
 
   /** The dimensions the author fixes inside their bands. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** Source of the builder call. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Installed mass in kilograms. */
+    mass: number;
+
+    /** Plate thickness, landing depth and rail geometry in metres. */
+    plate: number;
+    landing: number;
+    railOffset: number;
+    railDiameter: number;
+
     /** The scene's model identifier, `movingWalkway` when omitted. */
     id?: string;
   }
 
-  /**
-   * Lateral distance from the pallet edge to each handrail centre, metres
-   * (provisional construction estimate).
-   */
-  export const RAIL_OFFSET: number = MOVING_WALKWAY_RAIL_OFFSET;
 
   /** Units recorded in the model's draw provenance. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     MOVING_WALKWAY_UNITS;
 
   /** The dimensions' bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
+  export const BANDS: Readonly<Record<Exclude<Dimension, "mass">, IAutoMovieModelBand>> =
     MOVING_WALKWAY_BANDS;
 
   /**
@@ -98,12 +105,17 @@ export namespace AutoMovieArchetypeMovingWalkway {
    * band, whose `band` surface lies at the same local point as the walkway's,
    * so at rest the two coincide.
    *
-   * @param walkway The walkway whose band this is.
-   * @returns The band model.
+   * @param params Fixed pallet geometry with the mass of the moving band alone.
    */
   export function belt(
-    walkway: Pick<AutoMovieArchetype<Affordance, Dimension>, "dimensions">,
-  ): AutoMovieArchetype<"band", BeltDimension> {
-    return beltMovingWalkwayArchetype(walkway);
+    params: IBelt,
+  ): IAutoMovieModelDeclaration<"band", BeltDimension> {
+    return beltMovingWalkwayArchetype(params);
+  }
+
+  /** Fixed band geometry shared with the walkway, with its own mass and id. */
+  export interface IBelt extends Pick<IParams, "location" | "id" | "mass" | "plate"> {
+    width: number;
+    length: number;
   }
 }

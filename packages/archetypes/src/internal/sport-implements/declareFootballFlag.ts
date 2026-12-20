@@ -1,6 +1,6 @@
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFootballFlag } from "../../models/sport/equipment/AutoMovieArchetypeFootballFlag";
@@ -10,13 +10,15 @@ import { FOOTBALL_FLAG_WIDTH } from "./FOOTBALL_FLAG_WIDTH";
 
 /** A strip that hangs down along -Y from its socket at the origin. */
 export function declareFootballFlag(
-  dimensions: IAutoMovieModelDimensions<never>,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<never>,
+  params: AutoMovieArchetypeFootballFlag.IParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeFootballFlag.Affordance, never> {
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "footballFlag",
     name: "football flag",
-    dimensions,
+    draw,
     parts: [
       {
         id: "strip",
@@ -41,7 +43,6 @@ export function declareFootballFlag(
         at: { part: "strip", align: { y: "min" } },
       },
     ],
-    // A flag's nominal mass, kilograms; provisional.
-    physics: { mass: 0.02, material: "fabric" },
+    physics: { mass: params.mass, material: "fabric" },
   };
 }

@@ -1,4 +1,4 @@
-import { AutoMovieCoreCurveMath64 } from "@automovie/core";
+import { AutoMovieGeometryCurveMath64 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryEventCurveArc,
@@ -14,8 +14,8 @@ export function createRecoveryEventLine(
 ): IAutoMovieRecoveryEventCurveArc {
   const width: number = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
   if (width <= 0) throw new Error("A named line needs positive length");
-  const ma: AutoMovieVector3Tuple = AutoMovieCoreCurveMath64.clone(a),
-    mb: AutoMovieVector3Tuple = AutoMovieCoreCurveMath64.clone(b);
+  const ma: AutoMovieVector3Tuple = AutoMovieGeometryCurveMath64.clone(a),
+    mb: AutoMovieVector3Tuple = AutoMovieGeometryCurveMath64.clone(b);
   return createRecoveryEventCurve({
     type: "cubicBezier",
     name: id,
@@ -26,8 +26,8 @@ export function createRecoveryEventLine(
     spans: [
       [
         a,
-        AutoMovieCoreCurveMath64.mix(ma, mb, 1 / 3),
-        AutoMovieCoreCurveMath64.mix(ma, mb, 2 / 3),
+        AutoMovieGeometryCurveMath64.mix(ma, mb, 1 / 3),
+        AutoMovieGeometryCurveMath64.mix(ma, mb, 2 / 3),
         b,
       ],
     ],

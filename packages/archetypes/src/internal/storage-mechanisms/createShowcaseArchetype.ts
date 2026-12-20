@@ -1,19 +1,9 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-import type {
-  IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
-  IAutoMovieModelDraw,
-} from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeShowcase } from "../../models/furniture/AutoMovieArchetypeShowcase";
 import { SHOWCASE_MODELS } from "./SHOWCASE_MODELS";
 import { SHOWCASE_UNITS } from "./SHOWCASE_UNITS";
-
-interface IChoices {
-  model: AutoMovieArchetypeShowcase.Model;
-}
 
 /** Both catalogue entries' "20" deep x 38" high", metres. */
 const DEPTH: number = 20 * AutoMovieArchetypeUnits.INCH;
@@ -21,53 +11,32 @@ const HEIGHT: number = 38 * AutoMovieArchetypeUnits.INCH;
 
 /** A closed display case from a Full Vision catalogue entry. */
 export function createShowcaseArchetype(
-  params: AutoMovieArchetypeShowcase.IParams = {},
+  params: AutoMovieArchetypeShowcase.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeShowcase.Affordance,
-  AutoMovieArchetypeShowcase.Dimension
-> {
-  const draw: IAutoMovieModelDraw<
-    AutoMovieArchetypeShowcase.Dimension,
-    IChoices
-  > = {
-    family: "showcase",
-    units: SHOWCASE_UNITS,
-    seed,
-    choices: {
-      model: {
-        value: params.model,
-        options: {
-          "PW/SC482": { figures: SHOWCASE_MODELS["PW/SC482"] },
-          "PW/SC702": { figures: SHOWCASE_MODELS["PW/SC702"] },
-        },
-      },
-    },
-  };
-  const dimensions = AutoMovieCoreModelCompiler.draw(draw);
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareShowcase(dimensions.value, params.id),
-  );
-}
-
-function declareShowcase(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeShowcase.Dimension,
-    IChoices
-  >,
-  id: string | undefined,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeShowcase.Affordance,
   AutoMovieArchetypeShowcase.Dimension
 > {
-  const { length, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeShowcase.Dimension, number>
-  >;
+  const length = { dimension: "length" } as const;
   return {
-    id,
-    name: `glass showcase ${dimensions.choices.model}`,
-    dimensions,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "showcase",
+    name: params.model ? `glass showcase ${params.model}` : "glass showcase",
+    draw: {
+      family: "showcase",
+      units: SHOWCASE_UNITS,
+      seed,
+      choices: {
+        model: {
+          value: params.model ?? (seed === undefined ? "PW/SC482" : undefined),
+          options: {
+            "PW/SC482": { figures: SHOWCASE_MODELS["PW/SC482"] },
+            "PW/SC702": { figures: SHOWCASE_MODELS["PW/SC702"] },
+          },
+        },
+      },
+    },
     parts: [
       {
         id: "case",
@@ -93,6 +62,10 @@ function declareShowcase(
         length,
       },
     ],
-    physics: { mass, material: "composite", acoustic: "glass" },
+    physics: {
+      mass: { dimension: "mass" },
+      material: "composite",
+      acoustic: "glass",
+    },
   };
 }

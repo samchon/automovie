@@ -1,5 +1,4 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
-
+﻿import type { IAutoMovieModelDeclaration, IAutoMovieVector3 } from "@automovie/interface";
 
 /**
  * A rectangular fuselage station's four corners, for a convex body through two
@@ -11,13 +10,17 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * @param half The half-width across `X`.
  * @returns The corners at the station.
  */
-export function fuselageStation(
-  z: number,
-  low: number,
-  high: number,
-  half: number,
-): IAutoMovieVector3[] {
-  const right: number = -half;
+export function fuselageStation<D extends string>(
+  z: IAutoMovieModelDeclaration.IBind<number, D>,
+  low: IAutoMovieModelDeclaration.IBind<number, D>,
+  high: IAutoMovieModelDeclaration.IBind<number, D>,
+  half: IAutoMovieModelDeclaration.IBind<number, D>,
+): IAutoMovieModelDeclaration.IBind<IAutoMovieVector3, D>[] {
+  const right: IAutoMovieModelDeclaration.IArithmetic<D> = {
+    operator: "*",
+    left: -1,
+    right: half,
+  };
   return [
     { x: right, y: low, z },
     { x: half, y: low, z },

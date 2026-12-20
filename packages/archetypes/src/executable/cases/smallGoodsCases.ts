@@ -1,3 +1,6 @@
+import { CARE_INPUTS } from "./internal/CARE_INPUTS";
+import { TABLETOP_INPUTS } from "./internal/TABLETOP_INPUTS";
+import { STATIONERY_INPUTS } from "./internal/STATIONERY_INPUTS";
 import { AutoMovieArchetypeFeedingBottle } from "../../models/props/container/AutoMovieArchetypeFeedingBottle";
 import { AutoMovieArchetypeEasel } from "../../models/props/equipment/AutoMovieArchetypeEasel";
 import { AutoMovieArchetypePaper } from "../../models/props/equipment/AutoMovieArchetypePaper";
@@ -35,7 +38,7 @@ function measures(
 /** The facts that make each small good right. */
 export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
   "goods-feeding-bottle": {
-    create: () => AutoMovieArchetypeFeedingBottle.create(),
+    create: () => AutoMovieArchetypeFeedingBottle.create({ location: { file: "src/executable/cases/smallGoodsCases.ts", line: 40, column: 19 }, height: 0.18, diameter: 0.06, teatLength: 0.03, teatDiameter: 0.016, mass: 0.22, teatMass: 0.012 }),
     promises: [
       RESTING,
       {
@@ -50,7 +53,7 @@ export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "a hand closes round the barrel's whole width; the width is a construction estimate no source states",
+        name: "a hand closes round the barrel's whole width",
         read: { type: "size", site: "grip", of: "aperture" },
         equals: { read: { type: "extent", parts: ["barrel"], along: "x" } },
         within: 1e-9,
@@ -58,7 +61,7 @@ export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "goods-comb": {
-    create: () => AutoMovieArchetypeComb.create(),
+    create: () => AutoMovieArchetypeComb.create({ location: { file: "src/executable/cases/smallGoodsCases.ts", line: 64, column: 19 }, ...CARE_INPUTS.comb }, 1),
     promises: [
       measures("z", "length"),
       measures("y", "width"),
@@ -66,7 +69,7 @@ export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "goods-tissue": {
-    create: () => AutoMovieArchetypeTissue.create(),
+    create: () => AutoMovieArchetypeTissue.create({ location: { file: "src/executable/cases/smallGoodsCases.ts", line: 72, column: 19 }, ...CARE_INPUTS.tissue }, 1),
     promises: [
       RESTING,
       measures("x", "width"),
@@ -75,7 +78,7 @@ export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "goods-paper-sheet": {
-    create: () => AutoMovieArchetypePaper.create(),
+    create: () => AutoMovieArchetypePaper.create({ location: { file: "src/executable/cases/smallGoodsCases.ts", line: 79, column: 19 },  ...STATIONERY_INPUTS.paper }),
     promises: [
       RESTING,
       measures("x", "width"),
@@ -95,12 +98,12 @@ export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "goods-folded-map-overopened-refused": {
-    create: () => AutoMovieArchetypePaper.create({ format: "foldedMap" }),
+    create: () => AutoMovieArchetypePaper.create({ location: { file: "src/executable/cases/smallGoodsCases.ts", line: 99, column: 19 },  format: "foldedMap", ...STATIONERY_INPUTS.map }, 1),
     state: { fold: 181 },
     refused: true,
   },
   "goods-easel": {
-    create: () => ({ success: true, value: AutoMovieArchetypeEasel.create() }),
+    create: () => AutoMovieArchetypeEasel.create({ location: { file: "src/executable/cases/smallGoodsCases.ts", line: 105, column: 19 }, ...TABLETOP_INPUTS.easel }),
     promises: [
       RESTING,
       {

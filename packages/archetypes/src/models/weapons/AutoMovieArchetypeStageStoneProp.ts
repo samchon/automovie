@@ -1,35 +1,47 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { createProjectileArchetype } from "../../internal/projectile-geometry/createProjectileArchetype";
-import { type AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
+import type { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
 
 /** Public operations for Auto Movie Archetype Stage Stone Prop. */
 export namespace AutoMovieArchetypeStageStoneProp {
   /**
    * Stage stone silhouette.
    *
-   * A stone-like digital sphere with the authored one-hand contact above the
-   * support plane.
+   * A granite sphere whose diameter follows from its mass and specific gravity
+   * through the compiler's `Sphere.specificGravityDiameter` law, with one-hand
+   * contact at its centre above the support plane.
    *
-   * @param params The scene id and this digital form's catalogue or sizing
-   *   options.
-   * @param seed Resolves omitted settings.
-   * @returns The admitted screen prop or findings about the authored inputs.
+   * @param params Source location, scene id and optional mass or gravity overrides.
+   * @param seed Resolves omitted banded dimensions.
+   * @returns The stage stone model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeStageStoneProp.IParams | undefined = undefined,
+    params: AutoMovieArchetypeStageStoneProp.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeStageStoneProp.Affordance,
     AutoMovieArchetypeStageStoneProp.Dimension
   > {
-    return createProjectileArchetype({ ...params, kind: "stone" }, seed);
+    return createProjectileArchetype(
+      { ...params, kind: "stone" },
+      seed,
+    ) as IAutoMovieModelDeclaration<
+      AutoMovieArchetypeStageStoneProp.Affordance,
+      AutoMovieArchetypeStageStoneProp.Dimension
+    >;
   }
 
   /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
+   * The dimensions this producer draws or derives, in metres unless kilograms
+   * or dimensionless.
    */
-  export type Dimension = "diameter" | "gravity" | "mass";
+  export type Dimension =
+    | "diameter"
+    | "gravity"
+    | "mass"
+    | "dragCoefficient"
+    | "restitution";
 
   /**
    * The projectiles' shared affordance ids, documented on
@@ -39,11 +51,17 @@ export namespace AutoMovieArchetypeStageStoneProp {
   export type Affordance = AutoMovieArchetypeProjectile.Affordance;
 
   /**
-   * The model's scene id and overrides of the stone's mass and `gravity`, as
-   * `AutoMovieArchetypeProjectile.IParams` documents them.
+   * The model's source location, scene id and overrides of the stone's mass,
+   * specific gravity or flight parameters.
    */
   export type IParams = Pick<
-    AutoMovieArchetypeProjectile.IParams,
-    "id" | "mass" | "gravity"
+    AutoMovieArchetypeProjectile.IKindParams<"stone">,
+    | "location"
+    | "id"
+    | "mass"
+    | "gravity"
+    | "dragCoefficient"
+    | "restitution"
+    | "ground"
   >;
 }

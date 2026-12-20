@@ -10,6 +10,10 @@ export const PROJECTILE_UNITS: Readonly<
   length: "m",
   head: "m",
   headWidth: "m",
+  pinch: "m",
+  fuzeRadius: "m",
   gravity: "",
   mass: "kg",
+  dragCoefficient: "",
+  restitution: "",
 };

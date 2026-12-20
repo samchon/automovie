@@ -1,6 +1,9 @@
-import type { AutoMovieModelUnit } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { SHOWCASE_MODELS } from "../../internal/storage-mechanisms/SHOWCASE_MODELS";
 import { SHOWCASE_UNITS } from "../../internal/storage-mechanisms/SHOWCASE_UNITS";
 import { createShowcaseArchetype } from "../../internal/storage-mechanisms/createShowcaseArchetype";
@@ -21,9 +24,9 @@ export namespace AutoMovieArchetypeShowcase {
    *   or a finding for an unavailable catalogue model.
    */
   export function create(
-    params: AutoMovieArchetypeShowcase.IParams | undefined = undefined,
+    params: AutoMovieArchetypeShowcase.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeShowcase.Affordance,
     AutoMovieArchetypeShowcase.Dimension
   > {
@@ -65,8 +68,11 @@ export namespace AutoMovieArchetypeShowcase {
    */
   export const DOORS: Readonly<IDoors> | null = null;
 
-  /** Optional catalogue model and scene object ID for a display case. */
+  /** Source location, optional catalogue model and scene object ID for a display case. */
   export interface IParams {
+    /** Where the production declares this model. */
+    readonly location: IAutoMovieCompilerLocation;
+
     /**
      * Selects either recorded size and mass pair. Defaults to the 48 inch model
      * without a seed.

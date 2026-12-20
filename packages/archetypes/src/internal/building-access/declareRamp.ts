@@ -1,7 +1,6 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRamp } from "../../models/architecture/structure/AutoMovieArchetypeRamp";
@@ -17,42 +16,27 @@ import { RAMP_LANDING } from "./RAMP_LANDING";
  * the middle of the incline.
  */
 export function declareRamp(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeRamp.Dimension,
-    object
-  >,
-  id: string | undefined,
+  params: AutoMovieArchetypeRamp.IParams,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeRamp.Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeRamp.Affordance,
   AutoMovieArchetypeRamp.Dimension
 > {
-  const { slope, rise, width, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeRamp.Dimension, number>
-  >;
-  const law = (
-    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
-    values: Parameters<typeof AutoMovieCoreModelCompiler.derive>[1],
-  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
-  const run: number = law(
-    [{ factor: 1, powers: { rise: 1, slope: -1 } }],
-    { rise, slope },
-  );
-  const squares: number = law(
-    [
-      { factor: 1, powers: { run: 2 } },
-      { factor: 1, powers: { rise: 2 } },
-    ],
-    { run, rise },
-  );
-  const length: number = law([{ factor: 1, powers: { squares: 0.5 } }], {
-    squares,
-  });
+  const { id = "ramp", location } = params;
+  const slope = { dimension: "slope" } as const;
+  const rise = { dimension: "rise" } as const;
+  const width = { dimension: "width" } as const;
+  const mass = { dimension: "mass" } as const;
+  const run = { dimension: "run" } as const;
+  const length = { dimension: "length" } as const;
   const slab: number = 0.01;
   const color: string = "#b9b4a8";
   return {
+    type: "model",
     id,
+    location,
     name: "ramp",
-    dimensions,
+    draw,
     parts: [
       {
         id: "incline",
@@ -67,14 +51,15 @@ export function declareRamp(
               out: {
                 x: 0,
                 y: run,
-                z: law([{ factor: -1, powers: { rise: 1 } }], { rise }),
+                z: { operator: "*", left: -1, right: rise },
               },
             },
             reach: {
-              z: law(
-                [{ factor: slab, powers: { slope: -1 } }, { factor: 0.001 }],
-                { slope },
-              ),
+              z: {
+                operator: "+",
+                left: { operator: "/", left: slab, right: slope },
+                right: 0.001,
+              },
             },
           },
           to: { part: "landing", align: { y: "max", z: "min" } },
@@ -87,11 +72,12 @@ export function declareRamp(
         shape: {
           type: "box",
           width,
-          height: law(
-            [{ factor: 0.5, powers: { rise: 1 } }, { factor: -slab }],
-            { rise },
-          ),
-          depth: law([{ factor: 0.5, powers: { run: 1 } }], { run }),
+          height: {
+            operator: "-",
+            left: { operator: "*", left: 0.5, right: rise },
+            right: slab,
+          },
+          depth: { operator: "*", left: 0.5, right: run },
         },
       },
       {
@@ -118,7 +104,7 @@ export function declareRamp(
           part: "incline",
           align: { y: "max", z: "max" },
           offset: {
-            z: law([{ factor: -0.5, powers: { length: 1 } }], { length }),
+            z: { operator: "*", left: -0.5, right: length },
           },
         },
         width,

@@ -1,3 +1,4 @@
+import { EQUID_INPUTS } from "./internal/EQUID_INPUTS";
 import { AutoMovieArchetypeDog } from "../../models/animals/domestic/AutoMovieArchetypeDog";
 import { AutoMovieArchetypeOx } from "../../models/animals/domestic/AutoMovieArchetypeOx";
 import { AutoMovieArchetypeCamel } from "../../models/animals/wildlife/AutoMovieArchetypeCamel";
@@ -31,8 +32,7 @@ const GROUND: IArchetypePromise = {
 export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
   "dog-pet-collar-lead": {
     create: () =>
-      AutoMovieArchetypeDog.create(
-        { mass: 22, cohort: "pet", collar: COLLAR },
+      AutoMovieArchetypeDog.create({ location: { file: "src/executable/cases/domesticAnimalCases.ts", line: 34, column: 7 },  mass: 22, cohort: "pet", collar: COLLAR },
         43,
       ),
     promises: [
@@ -50,13 +50,12 @@ export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "dog-nonpositive-mass-refused": {
-    create: () => AutoMovieArchetypeDog.create({ mass: 0 }, 43),
+    create: () => AutoMovieArchetypeDog.create({ location: { file: "src/executable/cases/domesticAnimalCases.ts", line: 52, column: 19 },  mass: 0 }, 43),
     refused: true,
   },
   "dog-nonpositive-collar-refused": {
     create: () =>
-      AutoMovieArchetypeDog.create(
-        {
+      AutoMovieArchetypeDog.create({ location: { file: "src/executable/cases/domesticAnimalCases.ts", line: 57, column: 7 },
           mass: 22,
           collar: { width: 0, thickness: 0, leadLength: 0, leadRadius: 0 },
         },
@@ -65,15 +64,15 @@ export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
     refused: true,
   },
   "pony-default-builds": {
-    create: () => AutoMovieArchetypePony.create(),
+    create: () => AutoMovieArchetypePony.create(EQUID_INPUTS.pony),
     promises: [GROUND],
   },
   "donkey-default-builds": {
-    create: () => AutoMovieArchetypeDonkey.create(),
+    create: () => AutoMovieArchetypeDonkey.create(EQUID_INPUTS.donkey),
     promises: [GROUND],
   },
   "ox-roping-targets": {
-    create: () => AutoMovieArchetypeOx.create({ mass: 450 }),
+    create: () => AutoMovieArchetypeOx.create({ location: { file: "src/executable/cases/domesticAnimalCases.ts", line: 74, column: 19 },  ...AutoMovieArchetypeOx.REFERENCE, tempo: 0, mass: 450 }),
     promises: [
       {
         name: "the horns' target stands above the head's",
@@ -124,12 +123,12 @@ export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "ox-nonpositive-mass-refused": {
-    create: () => AutoMovieArchetypeOx.create({ mass: 0 }),
+    create: () => AutoMovieArchetypeOx.create({ location: { file: "src/executable/cases/domesticAnimalCases.ts", line: 125, column: 19 },  ...AutoMovieArchetypeOx.REFERENCE, tempo: 0, mass: 0 }),
     refused: true,
   },
   "deer-buck-antlers": {
     create: () =>
-      AutoMovieArchetypeDeer.create({ cohort: "boso-adult-male" }),
+      AutoMovieArchetypeDeer.create({ location: { file: "src/executable/cases/domesticAnimalCases.ts", line: 130, column: 7 },  tempo: 0, cohort: "boso-adult-male" }),
     promises: [
       {
         name: "the left antler's beam rises more than it spreads, its 48.9 cm curve against half its 26.9 cm tip-to-tip width (Ochiai and Asada 1995)",
@@ -146,7 +145,7 @@ export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "deer-doe-with-antlers-refused": {
     create: () =>
-      AutoMovieArchetypeDeer.create({
+      AutoMovieArchetypeDeer.create({ location: { file: "src/executable/cases/domesticAnimalCases.ts", line: 147, column: 7 },  tempo: 0,
         cohort: "boso-adult-female",
         antlers: true,
       }),
@@ -154,8 +153,7 @@ export const domesticAnimalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "camel-hump-behind-the-back-centre": {
     create: () =>
-      AutoMovieArchetypeCamel.create(
-        { mass: 450, cohort: AutoMovieArchetypeCamel.REFERENCE.cohort },
+      AutoMovieArchetypeCamel.create({ location: { file: "src/executable/cases/domesticAnimalCases.ts", line: 155, column: 7 },  mass: 450, cohort: AutoMovieArchetypeCamel.REFERENCE.cohort },
         1,
       ),
     promises: [

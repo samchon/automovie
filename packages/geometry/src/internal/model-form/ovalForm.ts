@@ -1,0 +1,37 @@
+import type { IAutoMovieModelShapeOval, IAutoMovieVector3 } from "@automovie/interface";
+
+import { facing } from "../rigid-transforms/transform/facing";
+import { add, length, scale, subtract } from "../vectors/vector3";
+import type { IModelForm } from "./IModelForm";
+import { convexForm } from "./convexForm";
+import { ovalSection } from "./ovalSection";
+import { radialDirections } from "./radialDirections";
+
+/** Keep both equators in the single convex body. Each non-flat end terminates at one pole. */
+export function ovalForm(shape: IAutoMovieModelShapeOval): IModelForm {
+  const { from, to, sides, latitudes } = shape;
+  const a = { x: 0, y: 0, z: 0, ...from.offset };
+  const b = { x: 0, y: 0, z: 0, ...to.offset };
+  const direction = subtract(b, a);
+  const span = length(direction);
+  if (from.part !== null || to.part !== null || !Math.hypot(direction.y, direction.z) ||
+    !(sides >= 3 && Number.isSafeInteger(latitudes) && latitudes >= 1 && sides * latitudes * 6 <= 0xffffffff))
+    throw new RangeError("An oval needs resolved ends, a transverse X axis and a finite angular resolution");
+  const { across, along } = ovalSection(shape);
+  const ring = radialDirections(sides);
+  const points: IAutoMovieVector3[] = [];
+  for (const sign of [-1, 1]) {
+    const spec = sign < 0 ? shape.start : shape.end;
+    const depth = typeof spec === "object" ? spec.share * span : spec ?? 0;
+    if (!(depth >= 0 && Number.isFinite(depth))) throw new RangeError("Invalid dome length");
+    for (let k: number = 0; k < (depth ? latitudes : 1); ++k) {
+      const angle = (Math.PI / 2) * (k / latitudes);
+      const factor = Math.cos(angle);
+      const y = sign * (span / 2 + depth * Math.sin(angle));
+      for (const d of ring) points.push({ x: across * factor * d.x, y, z: along * factor * d.y });
+    }
+    if (depth) points.push({ x: 0, y: sign * (span / 2 + depth), z: 0 });
+  }
+  const frame = facing(scale(add(a, b), 0.5), direction, { x: 1, y: 0, z: 0 });
+  return { ...convexForm(points), frame };
+}

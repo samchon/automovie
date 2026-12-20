@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanToothPlacement,
@@ -35,7 +35,7 @@ export function humanMouthCrownLingualBounds(
     if (!(tooth.neck[2] > 0)) continue;
     const crown: IHumanToothCrownSections = humanToothCrownSections(tooth);
     const w: number = crown.shoulder / (1 - crown.shoulder);
-    const tip: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.combine([
+    const tip: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([
       [1, tooth.neck],
       [tooth.crown.height, crown.axis],
     ]);
@@ -48,7 +48,7 @@ export function humanMouthCrownLingualBounds(
         number,
         number,
       ]) => {
-        const c: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.combine([
+        const c: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([
           [1, tooth.neck],
           [above, crown.axis],
         ]);

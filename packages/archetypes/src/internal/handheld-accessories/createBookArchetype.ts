@@ -1,53 +1,42 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { StationeryDrawDimension } from "./StationeryDrawDimension";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeBook } from "../../models/props/household/AutoMovieArchetypeBook";
-import { combine } from "../model-laws/combine";
-import type { IStationeryDrawParams } from "./IStationeryDrawParams";
-import { STATIONERY_DRAW_BANDS } from "./STATIONERY_DRAW_BANDS";
 import { STATIONERY_DRAW_NAMES } from "./STATIONERY_DRAW_NAMES";
 import { drawStationery } from "./drawStationery";
 
-/** One leaf takes the thinnest paper's thickness out of the closed book's. */
-const LEAF: number = STATIONERY_DRAW_BANDS.paper.thickness!.minimum;
 
 /** A closed book resting on its back, its spine at `-X`. */
 export function createBookArchetype(
-  params: Pick<
-    IStationeryDrawParams,
-    "id" | "width" | "length" | "thickness" | "mass"
-  > = {},
+  params: AutoMovieArchetypeBook.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBook.Affordance,
-  AutoMovieArchetypeBook.Dimension
+  StationeryDrawDimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawStationery("book", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const { width, length, thickness, mass } = dimensions.value
-    .values as Readonly<Record<AutoMovieArchetypeBook.Dimension, number>>;
-  // The front cover takes what the back cover and the leaf leave of the book.
-  const cover: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { thickness: 1 } }, { factor: -LEAF }] },
-    { thickness },
-  );
+  const length = { dimension: "length" } as const;
+  const width = { dimension: "width" } as const;
+  const thickness = { dimension: "thickness" } as const;
+  const leaf = { dimension: "leaf" } as const;
+  const mass = { dimension: "mass" } as const;
+  const { location, id, ...fixed } = params;
+  const draw = drawStationery("book", fixed, seed);
+  // Both halves of the book close around the turning leaf.
+  const cover = { operator: "*", left: 0.5, right: { operator: "-", left: thickness, right: leaf } } as const;
   const spine = {
-    part: "back",
-    align: { x: "min", y: "max" },
+    part: "back", align: { x: "min", y: "max" },
+    offset: { y: { operator: "*", left: 0.5, right: leaf } },
   } as const;
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  return {
+    type: "model", location, id: id ?? "stationery",
     name: STATIONERY_DRAW_NAMES.book,
-    dimensions: dimensions.value,
+    draw,
     parts: [
       {
         id: "back",
         shape: {
           type: "box",
           width,
-          height: combine([0.5, thickness]),
+          height: cover,
           depth: length,
         },
         color: "#7a3b2e",
@@ -64,7 +53,7 @@ export function createBookArchetype(
       },
       {
         id: "leaf",
-        shape: { type: "box", width, height: LEAF, depth: length },
+        shape: { type: "box", width, height: leaf, depth: length },
         color: "#f4f2ec",
       },
     ],
@@ -92,7 +81,6 @@ export function createBookArchetype(
         kind: "hinge",
         at: {
           ...spine,
-          offset: { y: combine([0.5, LEAF]) },
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
         travel: 180,
@@ -110,7 +98,7 @@ export function createBookArchetype(
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "precision",
-        aperture: LEAF,
+        aperture: leaf,
       },
       {
         // The spine edge stays where it is when the book opens.
@@ -147,5 +135,5 @@ export function createBookArchetype(
       },
     ],
     physics: { mass, material: "composite", acoustic: "plastic" },
-  });
+  };
 }

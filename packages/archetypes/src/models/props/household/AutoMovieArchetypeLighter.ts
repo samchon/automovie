@@ -1,23 +1,27 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import type { SmokingPropDrawModel } from "../../../internal/handheld-accessories/SmokingPropDrawModel";
 import { createLighterArchetype } from "../../../internal/handheld-accessories/createLighterArchetype";
+import type { AutoMovieArchetypeSmoking } from "../equipment/AutoMovieArchetypeSmoking";
 
 /** Constructs the digital pocket lighter from its recipe. */
 export namespace AutoMovieArchetypeLighter {
   /**
    * Digital pocket lighter with a grip, wheel, button and effect locator.
    *
-   * @param params The optional scene ID and BIC model.
-   * @param seed The seed for the recorded recipe. Without a seed, the draw uses
-   *   the original defaults.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Source location, optional scene ID and BIC model.
+   * @param seed The seed that draws the BIC model when omitted.
+   * @returns The lighter declaration.
    */
   export function create(
-    params: AutoMovieArchetypeLighter.IParams | undefined = undefined,
+    params: AutoMovieArchetypeLighter.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeLighter.Affordance,
-    AutoMovieArchetypeLighter.Dimension
+    AutoMovieArchetypeSmoking.Dimension
   > {
     return createLighterArchetype(params, seed);
   }
@@ -48,6 +52,8 @@ export namespace AutoMovieArchetypeLighter {
 
   /** Parameters accepted by the BIC lighter producer. */
   export interface IParams {
+    /** Authoring source location. */
+    location: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `smoking` when absent. */
     id?: string;
     /** BIC lighter model; drawn from the seed when omitted. */

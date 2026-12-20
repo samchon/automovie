@@ -1,7 +1,28 @@
+import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
+
+import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 
 const { act, at, person, scene, to }: typeof SceneBuild = SceneBuild;
+
+const WATCH_TARGET: IAutoMovieMotionFrameTarget = {
+  type: "proportional",
+  of: { type: "site", site: "chest" },
+  axes: "heading",
+  y: { metres: 0.08 },
+  z: { shares: { forearm: 0.85 } },
+};
+
+const NECK_ORBIT = {
+  enter: { duration: 0.35, angles: { head: [10, 12, 0] as const } },
+  peak: { duration: 0.35, angles: { head: [-8, 0, 0] as const } },
+  leave: { duration: 0.4, peak: 0.2, angles: { head: [10, -12, 0] as const } },
+};
+
+function faceOf(entity: string): IAutoMovieMotionFrameTarget {
+  return { type: "site", entity, site: "face" };
+}
 
 /**
  * The scenes that show how actions compose: one performed over another on
@@ -27,14 +48,27 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
         act(
           "walk",
           { to: to(3, 0) },
-          { over: [act("handToFace", { kind: "phone", strokeSeconds: 0, hold: 3 })] },
+          {
+            over: [
+              act("handToFace", {
+                approach: 0.4,
+                recover: 0.4,
+                hand: "right",
+                region: "earRight",
+                contact: "phone",
+                arrival: "atEar",
+                strokeSeconds: 0,
+                hold: 3,
+              }),
+            ],
+          },
         ),
       ]),
       person("lou", "m1", 3, 1.5, 270, [
         act(
           "walk",
           { to: to(-3, 1.5), pace: "slow" },
-          { over: [act("gesture", { kind: "wave" })] },
+          { over: [act("gesture", galleryGestureStroke({ kind: "wave" }))] },
         ),
       ]),
     ],
@@ -57,8 +91,8 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
           until: { type: "share", ratio: 0.5 },
         }),
         act("run", { to: to(-3, -1), pace: "jog" }),
-        act("look", { target: at("noa", "face"), cue: "seen" }),
-        act("checkWatch"),
+        act("look", { target: faceOf("noa"), rise: 0.3, hold: 0.6, fall: 0.3 }),
+        act("checkWatch", { approach: 0.4, hold: 0.8, recover: 0.4, target: WATCH_TARGET }),
         act("walk", { to: to(-3, -4.2) }),
       ]),
       person("noa", "f2", 3, 2, 270, [
@@ -67,9 +101,15 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
         }),
         act("walk", { to: to(0, 4) }),
         act("rest", { left: "hip", right: "hip", hold: 1.6 }),
-        act("selfAction", { kind: "neckRoll", count: 1 }),
-        act("look", { target: at("max", "face"), cue: "seen", duration: 1.2 }),
-        act("checkWatch"),
+        act("selfAction", {
+          kind: "neckRoll",
+          approach: 0.25,
+          settle: 0.2,
+          recover: 0.25,
+          orbits: [NECK_ORBIT],
+        }),
+        act("look", { target: faceOf("max"), rise: 0.3, hold: 0.6, fall: 0.3 }),
+        act("checkWatch", { approach: 0.4, hold: 0.8, recover: 0.4, target: WATCH_TARGET }),
         act("run", { to: to(-3.5, 4), pace: "jog" }),
       ]),
     ],
@@ -94,7 +134,23 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
         act("stand", { hold: 0.4 }),
         act(
           "flinch",
-          { target: at("ola", "handBackRight"), intensity: 1 },
+          {
+            target: at("ola", "handBackRight"),
+            intensity: 1,
+            lean: 12,
+            duck: 15,
+            shift: 0.06,
+            left: {
+              effector: { type: "hand", side: "left", surface: "palm" },
+              target: { type: "site", site: "cheekLeft" },
+              align: "frame",
+            },
+            right: {
+              effector: { type: "hand", side: "right", surface: "palm" },
+              target: { type: "site", site: "cheekRight" },
+              align: "frame",
+            },
+          },
           { sync: { of: "snap", event: "strokeEnd" } },
         ),
       ]),
@@ -127,7 +183,7 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
           width: 0.25,
           unevenness: 3,
         }),
-        act("gesture", { kind: "cheer" }),
+        act("gesture", galleryGestureStroke({ kind: "cheer" })),
         act("balanceRecovery", {
           impulse: { x: 12, y: 0, z: 0 },
           wait: 0.2,
@@ -140,7 +196,7 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
           width: 0.25,
           unevenness: 3,
         }),
-        act("gesture", { kind: "wave" }),
+        act("gesture", galleryGestureStroke({ kind: "wave" })),
       ]),
       person("sam", "f1", -3.5, 0.8, 90, [
         // A limp spares the right leg, stood on briefly at each step.
@@ -149,29 +205,29 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
           pace: "slow",
           limp: { side: "right", share: 0.15 },
         }),
-        act("look", { target: at("rae", "face"), cue: "seen", duration: 1.2 }),
-        act("gesture", { kind: "beckon" }),
-        act("gesture", { kind: "shakeHead" }),
+        act("look", { target: faceOf("rae"), rise: 0.3, hold: 0.6, fall: 0.3 }),
+        act("gesture", galleryGestureStroke({ kind: "beckon" })),
+        act("gesture", galleryGestureStroke({ kind: "shakeHead" })),
         act("walk", {
           to: to(1.5, 0.6),
           pace: "slow",
           limp: { side: "right", share: 0.15 },
         }),
-        act("look", { target: at("rae", "face"), cue: "seen", duration: 1.2 }),
-        act("gesture", { kind: "shrug" }),
+        act("look", { target: faceOf("rae"), rise: 0.3, hold: 0.6, fall: 0.3 }),
+        act("gesture", galleryGestureStroke({ kind: "shrug" })),
       ]),
       person("tom", "m2", 1, 3, 180, [
         act("confront", { target: at("uma", "sternum") }, { anchor: "no-up" }),
         act("rest", { left: "crossed", right: "crossed", hold: 1 }),
         act(
           "gesture",
-          { kind: "point", target: at("uma", "face") },
+          galleryGestureStroke({ kind: "point", target: at("uma", "face") }),
           { anchor: "no-point" },
         ),
-        act("gesture", { kind: "shrug" }),
+        act("gesture", galleryGestureStroke({ kind: "shrug" })),
         act("dontKnow"),
         act("walk", { to: to(1, 3.7) }),
-        act("look", { target: at("uma", "face"), cue: "seen", duration: 1.2 }),
+        act("look", { target: faceOf("uma"), rise: 0.3, hold: 0.6, fall: 0.3 }),
         act("shakeFist"),
       ]),
       person("uma", "f2", 1, 1.6, 0, [
@@ -184,13 +240,23 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
         act("stand", { hold: 3 }),
         act(
           "gesture",
-          { kind: "shakeHead" },
+          galleryGestureStroke({ kind: "shakeHead" }),
           { sync: { of: "no-point", event: "strokeEnd" } },
         ),
         act("gestureStopPalm"),
         // A slow, wide sway over the planted feet: a staging choice.
-        act("sway", { bpm: 60, count: 4, excursion: 0.06 }),
-        act("gesture", { kind: "wave" }),
+        act("sway", {
+          bpm: 60,
+          lead: 0.35,
+          excursion: 0.06,
+          beats: [
+            { leave: "l1", time: "b1", side: "left" },
+            { leave: "l2", time: "b2", side: "right" },
+            { leave: "l3", time: "b3", side: "left" },
+            { leave: "l4", time: "b4", side: "right" },
+          ],
+        }),
+        act("gesture", galleryGestureStroke({ kind: "wave" })),
       ]),
     ],
   ),

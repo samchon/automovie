@@ -1,10 +1,10 @@
 import {
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreGeometry,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreRomTolerance,
-  AutoMovieCoreSkinning,
-} from "@automovie/core";
+  AutoMovieGeometryFilmToleranceOperations as Tolerance,
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryMeshRayQueryOperations as Ray,
+  AutoMovieGeometryRomTolerance,
+  AutoMovieGeometrySkinning,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieClampPose,
@@ -18,6 +18,7 @@ import * as THREE from "three";
 
 import { readHumanSelfContactRegions } from "../../internal/self-contact/readHumanSelfContactRegions";
 import { HUMAN_MOUTH_LINING_OWNERS } from "../../internal/skin-rig/HUMAN_MOUTH_LINING_OWNERS";
+import { viewPreparedMesh } from "../../internal/skin-rig/archive/viewPreparedMesh";
 import { captureJointPose } from "./captureJointPose";
 
 /**
@@ -43,8 +44,8 @@ export function fitHumanCaptureCheek(
     "rightRingProximal",
     "rightLittleProximal",
   ];
-  const resolve: ReturnType<typeof AutoMovieCoreKinematics.prepareResolvePose> =
-    AutoMovieCoreKinematics.prepareResolvePose(
+  const resolve: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose> =
+    AutoMovieGeometryKinematicsOperations.prepareResolvePose(
       skeleton,
       jointAxes,
       restFrames,
@@ -60,9 +61,9 @@ export function fitHumanCaptureCheek(
     restFrames[bone]?.flexion?.neutral ?? 0,
   );
   start.push(restFrames.rightThumbMetacarpal?.abduction?.neutral ?? 0);
-  const descend: ReturnType<typeof AutoMovieCoreKinematics.prepareFitDigitDescent> =
-    AutoMovieCoreKinematics.prepareFitDigitDescent(start.length, {
-      step: AutoMovieCoreRomTolerance,
+  const descend: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareFitDigitDescent> =
+    AutoMovieGeometryKinematicsOperations.prepareFitDigitDescent(start.length, {
+      step: AutoMovieGeometryRomTolerance,
       project: (values: readonly number[]): number[] => {
         const bounded: IAutoMovieJointPose[] = joints(values).map(clamp);
         return [
@@ -86,7 +87,7 @@ export function fitHumanCaptureCheek(
       tolerance: (): number => 0,
     });
   const digits: IAutoMovieJointPose[] = joints(descend(start));
-  const { skin, indices, positions } = bodyMesh;
+  const { skin, indices, positions } = viewPreparedMesh(bodyMesh);
   if (skin === null || indices === null) return digits;
   const { regions, vertexRegions } = readHumanSelfContactRegions({
     skin,
@@ -116,8 +117,8 @@ export function fitHumanCaptureCheek(
     if (onHead[vertexRegions[indices[i]!]!])
       head.push(indices[i]!, indices[i + 1]!, indices[i + 2]!);
   if (!head.length || !hand.length) return digits;
-  const rays: ReturnType<typeof AutoMovieCoreGeometry.createMeshRayCaster> =
-    AutoMovieCoreGeometry.createMeshRayCaster({
+  const rays: ReturnType<typeof Ray.createMeshRayCaster> =
+    Ray.createMeshRayCaster({
       positions,
       indices: head,
       normals: null,
@@ -144,7 +145,7 @@ export function fitHumanCaptureCheek(
       boneIndices[i * stride + k] = skin.boneIndices[v * stride + k]!;
     }
   }
-  const opened: Float64Array = AutoMovieCoreSkinning.prepareSkinMeshInto(
+  const opened: Float64Array = AutoMovieGeometrySkinning.prepareSkinMeshInto(
     {
       positions: points, indices: null, normals: null, uvs: null,
       skin: { ...skin, weights, boneIndices },
@@ -201,6 +202,6 @@ export function fitHumanCaptureCheek(
   // Aim halfway into the survey's contact band, leaving equal clearance
   // for vertex sampling and separation before contact is lost.
   if (Number.isFinite(clearance))
-    target.z += AutoMovieCoreFilmTolerance.REFINEMENT / 2 - clearance;
+    target.z += Tolerance.FILM_REFINEMENT / 2 - clearance;
   return digits;
 }

@@ -1,3 +1,4 @@
+import { MOTORCYCLE_INPUTS } from "./internal/MOTORCYCLE_INPUTS";
 import { AutoMovieArchetypeMotorcycle } from "../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
@@ -5,7 +6,7 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 export const motorcycleCases: Readonly<Record<string, IArchetypeCase>> = {
   "motorcycle-pcx125": {
     create: () =>
-      AutoMovieArchetypeMotorcycle.create({ kind: "scooter", model: "pcx125" }, 31),
+      AutoMovieArchetypeMotorcycle.create({ location: { file: "src/executable/cases/motorcycleCases.ts", line: 9, column: 7 },  ...MOTORCYCLE_INPUTS.scooter }, 31),
     promises: [
       {
         name: "the floorboard lies ahead of the seat",

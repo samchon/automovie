@@ -2,11 +2,11 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Composes the tennis forehand with backswing, forward swing, contact follow-through and recovery, racket face strike, carry and live ball deflection; the compiler solves the racket and ball motion.
+The held racket face meets the ball at the requested stroke. Contact shares that instant. The compiler resolves the held hand and the struck sphere.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Delegates to playForehand, which writes literal backswing impact minus SWING, stroke 0.065, cited racket peak range and ballBack facing targets from authored params, without computing the swing.
+AutoMovieMotionHumanSport.forehand binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

@@ -31,7 +31,14 @@ export interface IAutoMovieMotionHumanPartKeepClear<
       | IAutoMovieMotionHumanPartKeepClear.IAperture
       | IAutoMovieMotionHumanPartKeepClear.IOpening;
 
-    /** Metres kept between the parts and the obstacle; the default gap when absent. */
+    /**
+     * Minimum separation in metres throughout the passage. If omitted, use
+     * the applicable sourced `clearance.margin` when supplied. The parts must
+     * stay strictly clear even with zero margin or no declared margin.
+     * Isolated samples cannot establish clearance between them.
+     *
+     * @minimum 0
+     */
     readonly gap?: number;
 
     /** The instant the body reaches the obstacle. */

@@ -1,60 +1,88 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
   IAutoMovieModelElement,
+  IAutoMovieModelLimit,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypePram } from "../../models/vehicles/land/AutoMovieArchetypePram";
 import { PRAM_BANDS } from "./PRAM_BANDS";
-import { PRAM_CLEARANCE } from "./PRAM_CLEARANCE";
-import { PRAM_DEPTH } from "./PRAM_DEPTH";
-import { PRAM_FLOOR } from "./PRAM_FLOOR";
-import { PRAM_GRIP } from "./PRAM_GRIP";
-import { PRAM_REACH } from "./PRAM_REACH";
 import { PRAM_UNITS } from "./PRAM_UNITS";
 import { PRAM_WHEEL } from "./PRAM_WHEEL";
 import { UPRIGHT } from "./UPRIGHT";
 
+type Dim = AutoMovieArchetypePram.Dimension;
+type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dim>;
+
+const POSITIVE_LENGTH: IAutoMovieModelLimit<Dim> = {
+  required: true,
+  minimum: 0,
+  maximum: null,
+  open: "minimum",
+  unit: "m",
+  source: "Authored pram bassinet or push-bar measurement in metres.",
+};
+
 /** A bassinet on a four-wheeled chassis, pushed by a bar at its back. */
 export function createPramArchetype(
-  params: AutoMovieArchetypePram.IParams = {},
+  params: AutoMovieArchetypePram.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypePram.Affordance,
-  AutoMovieArchetypePram.Dimension
-> {
-  const dimensions = AutoMovieCoreModelCompiler.draw({
-    family: "pram",
-    units: PRAM_UNITS,
-    seed,
-    fixed: params,
-    bands: PRAM_BANDS,
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(declarePram(dimensions.value, params.id));
-}
+): IAutoMovieModelDeclaration<AutoMovieArchetypePram.Affordance, Dim> {
+  const { location, id, ...fixed } = params;
+  const length = { dimension: "length" } as const;
+  const width = { dimension: "width" } as const;
+  const handleHeight = { dimension: "handleHeight" } as const;
+  const mass = { dimension: "mass" } as const;
+  const clearance = { dimension: "clearance" } as const;
+  const depth = { dimension: "depth" } as const;
+  const floor = { dimension: "floor" } as const;
+  const reach = { dimension: "reach" } as const;
+  const grip = { dimension: "grip" } as const;
 
-function declarePram(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypePram.Dimension>,
-  id: string | undefined,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypePram.Affordance,
-  AutoMovieArchetypePram.Dimension
-> {
-  const { length, width, handleHeight, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypePram.Dimension, number>
-  >;
-  // Both axles stand under the bassinet's ends; the push bar reaches behind.
-  const bed: number = (length - PRAM_REACH);
-  const barLength: number = (width - 0.1);
-  const ahead: number = 0.5 * bed;
-  const behind: number = (-0.5 * bed - PRAM_REACH);
+  const bed: Bind<number> = { operator: "-", left: length, right: reach };
+  const barLength: Bind<number> = { operator: "-", left: width, right: 0.1 };
+  const ahead: Bind<number> = { operator: "*", left: 0.5, right: bed };
+  const behind: Bind<number> = {
+    operator: "-",
+    left: { operator: "*", left: -0.5, right: bed },
+    right: reach,
+  };
+  const gripRadius: Bind<number> = { operator: "*", left: 0.5, right: grip };
   return {
-    id,
+    type: "model",
+    location,
+    id: id ?? "pram",
     name: "pram",
-    dimensions,
+    draw: {
+      family: "pram",
+      units: PRAM_UNITS,
+      seed,
+      fixed,
+      bands: PRAM_BANDS,
+      limits: {
+        clearance: { ...POSITIVE_LENGTH, source: "Authored bassinet clearance above rear wheels." },
+        depth: { ...POSITIVE_LENGTH, source: "Authored bassinet depth." },
+        floor: {
+          ...POSITIVE_LENGTH,
+          maximum: "depth",
+          open: "both",
+          source: "Authored bassinet floor height inside depth.",
+        },
+        reach: {
+          ...POSITIVE_LENGTH,
+          maximum: "length",
+          open: "both",
+          source: "Authored push-bar reach behind the bassinet.",
+        },
+        grip: { ...POSITIVE_LENGTH, source: "Authored push-bar diameter." },
+      },
+      constraints: [
+        {
+          terms: { reach: 1, length: -1 },
+          maximum: -0.04,
+          reason: "Bassinet interior must leave positive length ahead of the push bar.",
+        },
+      ],
+    },
     parts: [
       ...(
         [
@@ -63,41 +91,40 @@ function declarePram(
           ["backLeftWheel", 1, -1, PRAM_WHEEL.rear],
           ["backRightWheel", -1, -1, PRAM_WHEEL.rear],
         ] as const
-      ).map(
-        ([wheel, side, end, radius]): IAutoMovieModelElement => {
-          const z: number = end * ahead;
-          return {
-            id: wheel,
-            shape: {
-              type: "strut",
-              radius,
-              from: {
-                part: null,
-                offset: {
-                  x: ((side / 2) * width - 0.015),
-                  y: radius,
-                  z,
-                },
-              },
-              to: {
-                part: null,
-                offset: {
-                  x: ((side / 2) * width + 0.015),
-                  y: radius,
-                  z,
-                },
+      ).map(([wheel, side, end, radius]): Bind<IAutoMovieModelElement> => {
+        const z: Bind<number> = { operator: "*", left: end, right: ahead };
+        const xCenter: Bind<number> = { operator: "*", left: side / 2, right: width };
+        return {
+          id: wheel,
+          shape: {
+            type: "strut",
+            radius,
+            from: {
+              part: null,
+              offset: {
+                x: { operator: "-", left: xCenter, right: 0.015 },
+                y: radius,
+                z,
               },
             },
-            color: "#1d1f22",
-          };
-        },
-      ),
+            to: {
+              part: null,
+              offset: {
+                x: { operator: "+", left: xCenter, right: 0.015 },
+                y: radius,
+                z,
+              },
+            },
+          },
+          color: "#1d1f22",
+        };
+      }),
       {
         id: "bassinet",
         shape: {
           type: "box",
-          width: (width - 0.06),
-          height: PRAM_DEPTH,
+          width: { operator: "-", left: width, right: 0.06 },
+          height: depth,
           depth: bed,
         },
         color: "#3a4a6b",
@@ -107,34 +134,32 @@ function declarePram(
           ["leftPushRod", "max", 1],
           ["rightPushRod", "min", -1],
         ] as const
-      ).map(
-        ([rod, edge, side]): IAutoMovieModelElement => ({
-          id: rod,
-          shape: {
-            type: "strut",
-            radius: PRAM_GRIP / 2,
-            from: {
-              part: "bassinet",
-              align: { x: edge, y: "max", z: "min" },
-              offset: { x: -side * 0.02 },
-            },
-            to: {
-              part: null,
-              offset: {
-                x: (side / 2) * barLength,
-                y: handleHeight,
-                z: behind,
-              },
+      ).map(([rod, edge, side]): Bind<IAutoMovieModelElement> => ({
+        id: rod,
+        shape: {
+          type: "strut",
+          radius: gripRadius,
+          from: {
+            part: "bassinet",
+            align: { x: edge, y: "max", z: "min" },
+            offset: { x: -side * 0.02 },
+          },
+          to: {
+            part: null,
+            offset: {
+              x: { operator: "*", left: side / 2, right: barLength },
+              y: handleHeight,
+              z: behind,
             },
           },
-          color: "#8a8d91",
-        }),
-      ),
+        },
+        color: "#8a8d91",
+      })),
       {
         id: "bar",
         shape: {
           type: "strut",
-          radius: PRAM_GRIP / 2,
+          radius: gripRadius,
           from: { part: "rightPushRod", align: { y: "max" } },
           to: { part: "leftPushRod", align: { y: "max" } },
         },
@@ -145,7 +170,9 @@ function declarePram(
       {
         parent: {
           part: null,
-          offset: { y: 2 * PRAM_WHEEL.rear + PRAM_CLEARANCE },
+          offset: {
+            y: { operator: "+", left: 2 * PRAM_WHEEL.rear, right: clearance },
+          },
         },
         child: { part: "bassinet", align: { y: "min" } },
       },
@@ -157,7 +184,7 @@ function declarePram(
         symmetry: "round",
         at: { part: "bar", ...UPRIGHT },
         grip: "power",
-        aperture: PRAM_GRIP,
+        aperture: grip,
         length: barLength,
       },
       {
@@ -166,10 +193,10 @@ function declarePram(
         at: {
           part: "bassinet",
           align: { y: "min" },
-          offset: { y: PRAM_FLOOR },
+          offset: { y: floor },
         },
         width: barLength,
-        depth: (bed - 0.04),
+        depth: { operator: "-", left: bed, right: 0.04 },
       },
     ],
     physics: { mass, material: "composite", acoustic: "metal" },

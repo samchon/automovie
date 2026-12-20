@@ -1,29 +1,35 @@
-import type { IAutoMovieModelDimensions } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelOption } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedEquipment } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
+import type { AutoMovieArchetypeQuadrupedLead } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedLead";
 import type { IDeclareQuadrupedBodyProps } from "./IDeclareQuadrupedBodyProps";
 import type { IQuadrupedFragment } from "./IQuadrupedFragment";
 
-/** A four-legged animal that is not an equid, with what it carries. */
-export interface IDeclareQuadrupedAnimalProps<Id extends string> extends Pick<
-  IDeclareQuadrupedBodyProps,
-  "body" | "foot" | "ears"
-> {
-  /** The model's id. */
-  id: string | undefined;
-
-  /** The model's readable name. */
+/** Cohorts with the same joint topology and a separate set of body measurements. */
+export interface IDeclareQuadrupedAnimalProps<Id extends string> {
+  location: IAutoMovieCompilerLocation;
+  id?: string;
+  family: string;
   name: string;
+  cohort?: string;
+  mass?: number;
+  tempo?: number;
+  seed?: number;
+  lead?: AutoMovieArchetypeQuadrupedLead.IParams;
+  equipment?: AutoMovieArchetypeQuadrupedEquipment.IParams;
+  rows: readonly IDeclareQuadrupedAnimalProps.IRow<Id>[];
+}
 
-  /** The decided dimensions; `mass` is absent where the author states it. */
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeQuadrupedBody.Dimension,
-    object
-  >;
-
-  /** The author's mass with everything the animal carries, kilograms. */
-  mass: number | undefined;
-
-  /** What the animal carries beside its body. */
-  fragments: readonly IQuadrupedFragment<Id>[];
+export namespace IDeclareQuadrupedAnimalProps {
+  export interface IRow<Id extends string> extends Pick<
+    IDeclareQuadrupedBodyProps, "body" | "foot" | "ears" | "withers" | "girth"
+  > {
+    key: string;
+    bareMass?: number;
+    neckLength: number;
+    neckPitch: number;
+    hump?: string;
+    choices?: IAutoMovieModelOption["choices"];
+    fragments: readonly IQuadrupedFragment<Id>[];
+  }
 }

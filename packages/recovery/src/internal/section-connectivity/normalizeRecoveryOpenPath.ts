@@ -1,4 +1,4 @@
-import { AutoMovieCoreCurve } from "@automovie/core";
+import { AutoMovieGeometryCurve } from "@automovie/geometry";
 import type {
   AutoMovieCubicBezierControls3,
   IAutoMovieCubicBezierCurve64,
@@ -48,7 +48,7 @@ export function normalizeRecoveryOpenPath(
           ],
         )
     : [...curve.spans];
-  AutoMovieCoreCurve.compileNormalizedPhases64(phaseIntervals, spans.length);
+  AutoMovieGeometryCurve.compileNormalizedPhases64(phaseIntervals, spans.length);
   return {
     ...curve,
     closed: false,

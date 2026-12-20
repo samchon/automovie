@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   IAutoMovieHumanMouthArch,
   IAutoMovieHumanMouthPrior,
@@ -152,5 +152,5 @@ function unit2(v: [number, number]): [number, number] {
  */
 function unit(v: [number, number, number]): [number, number, number] {
   // A zero vector stays zero.
-  return AutoMovieCoreSolidVector.unit(v) ?? [0, 0, 0];
+  return AutoMovieGeometrySolidVector.unit(v) ?? [0, 0, 0];
 }

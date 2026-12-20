@@ -1,31 +1,34 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { ISmokingPropDrawParams } from "../../../internal/handheld-accessories/ISmokingPropDrawParams";
 import { createCigaretteArchetype } from "../../../internal/handheld-accessories/createCigaretteArchetype";
+import type { AutoMovieArchetypeSmoking } from "./AutoMovieArchetypeSmoking";
 
 /** Public operations for Auto Movie Archetype Cigarette. */
 export namespace AutoMovieArchetypeCigarette {
   /**
    * Inert cigarette proxy with a pinch, filter contact and lit-end locator.
    *
-   * @param params The optional scene ID and any fixed free dimension in metres
-   *   or kilograms.
-   * @param seed The seed for the recorded recipe. Without a seed, the draw uses
-   *   the original defaults.
-   * @returns The admitted model or independent authored input findings.
-
+   * @param params Source location, optional scene ID and explicit dimensions
+   *   in metres and kilograms.
+   * @param seed Optional stream identity for a surrounding composition.
+   * @returns The cigarette declaration.
    */
   export function create(
-    params: Pick<
-      ISmokingPropDrawParams,
-      "id" | "length" | "diameter" | "filter" | "mass"
-    > | undefined = undefined,
+    params: AutoMovieArchetypeCigarette.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeCigarette.Affordance,
-    AutoMovieArchetypeCigarette.Dimension
+    AutoMovieArchetypeSmoking.Dimension
   > {
     return createCigaretteArchetype(params, seed);
   }
+
+  /** Source location, optional scene ID and authored cigarette dimensions. */
+  export type IParams = Pick<
+    ISmokingPropDrawParams,
+    "location" | "id" | "length" | "diameter" | "filter" | "mass"
+  >;
 
   /**
    * The affordance ids. The cigarette lies on its side along `+Z`, from the

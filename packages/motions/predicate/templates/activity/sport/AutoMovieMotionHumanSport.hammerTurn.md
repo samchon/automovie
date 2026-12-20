@@ -2,11 +2,11 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Composes the hammer throw's successive turning supports, foot pivots, trunk weight shifts and optional held-hammer carry and release; the compiler solves the turns and release.
+Each whole turn uses its own heel, ball and returning sole targets and timed postures. The next heel takes the preceding turn’s exit. The optional implement continues from the holding hand at release.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Delegates to playHammerTurn, which maps the authored turn list into literal heel, ball, plant and support cue names and phase durations, plus grip and launch records, without computing the turn path.
+AutoMovieMotionHumanSport.hammerTurn binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

@@ -1,38 +1,16 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
+import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
+import { declareObstacleDraw } from "../mounted-fixtures/declareObstacleDraw";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeJerseyBarrier } from "../../models/architecture/structure/AutoMovieArchetypeJerseyBarrier";
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
-import { OBSTACLE_BANDS } from "../outdoor-structures/OBSTACLE_BANDS";
 import { declareJerseyBarrier } from "./declareJerseyBarrier";
 
-/** Draw and compile a concrete road barrier. */
+/** Declare a concrete road barrier. */
 export function createJerseyBarrierArchetype(
-  params: AutoMovieArchetypeJerseyBarrier.IParams = {},
+  params: AutoMovieArchetypeJerseyBarrier.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeJerseyBarrier.Affordance,
-  AutoMovieArchetypeJerseyBarrier.Dimension
+  AutoMovieArchetypeObstacle.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeJerseyBarrier.Dimension,
-    object
-  >({
-    family: "obstacle",
-    units: {
-      length: "m",
-      height: "m",
-      width: "m",
-      top: "m",
-      curb: "m",
-      lowerFace: "m",
-      massPerMetre: "kg",
-    },
-    seed,
-    fixed: params,
-    bands: OBSTACLE_BANDS.jerseyBarrier,
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareJerseyBarrier(dimensions.value, params.id),
-  );
+  return declareJerseyBarrier(params, declareObstacleDraw({ ...params, kind: "jerseyBarrier" }, seed));
 }

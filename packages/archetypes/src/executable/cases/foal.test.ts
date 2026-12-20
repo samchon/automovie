@@ -1,54 +1,51 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, test } from "vitest";
 
-import { AutoMovieArchetypeFoal } from "../../models/animals/equine/AutoMovieArchetypeFoal";
-import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
-import { readArchetypeMeasure } from "./internal/readArchetypeMeasure";
+import { EQUID_INPUTS } from "./internal/EQUID_INPUTS";
+import { AutoMovieArchetypeFoal } from "../../models/animals/equine/AutoMovieArchetypeFoal";
 
-/** The height of a foal of this age and mature size, read from its surfaces. */
-function height(age: number, mature: number): number {
-  const foal: AutoMovieArchetype = requireArchetypeFixture(
-    AutoMovieArchetypeFoal.create({ age, mature }, 3),
-  );
-  return readArchetypeMeasure(foal, { type: "extent", along: "y" });
+const compiler = new AutoMovieCompiler();
+afterAll(() => compiler.close());
+
+function compile(age: number, withersHeight: number, girth: number, mass: number) {
+  return compiler.model.compile(AutoMovieArchetypeFoal.create({
+    ...EQUID_INPUTS.foal, age, withersHeight, girth, mass,
+  }, 3));
 }
 
-describe("a foal", (): void => {
-  test("grows taller with age from birth to weaning", (): void => {
-    const ages: number[] = [
-      0,
-      AutoMovieArchetypeFoal.WEANING / 4,
-      AutoMovieArchetypeFoal.WEANING / 2,
-      AutoMovieArchetypeFoal.WEANING,
-    ];
-    const heights: number[] = ages.map((age: number): number =>
-      height(age, 1.5),
-    );
-    heights.slice(1).forEach((taller: number, index: number): void => {
-      assert.ok(
-        taller > heights[index]!,
-        `age ${ages[index + 1]} stands ${taller} m, not above ${heights[index]} m`,
-      );
-    });
-  });
+test("uses the supplied size at each age without extrapolating mature proportions", () => {
+  // Semina Ciências Agrárias 47(1), 2026, Table 6. Male means at birth
+  // and months one through three. Days are test labels within the age band.
+  let previous = 0;
+  for (const [age, withersHeight, girth, mass] of [
+    [0, 0.9235, 0.7504, 34.31],
+    [30, 1.0642, 1.0121, 85.83],
+    [60, 1.1006, 1.0754, 103.27],
+    [90, 1.1433, 1.1475, 120],
+  ] as const) {
+    const publication = requireArchetypeFixture(compile(age, withersHeight, girth, mass));
+    const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
+      tables: ["extent"], sites: [],
+    }));
+    const { min, max } = requireArchetypeFixture(reader.read({
+      type: "extent", parts: null, state: {}, along: { x: 0, y: 1, z: 0 },
+    }));
+    assert.ok(max - min > previous);
+    previous = max - min;
+    assert.ok(Math.abs(publication.model.properties!.mass - mass) < 1e-9);
+  }
+});
 
-  test("stands taller when its mature size is larger", (): void => {
-    const age: number = AutoMovieArchetypeFoal.WEANING / 2;
-    assert.ok(height(age, 1.6) > height(age, 1.4));
-  });
-
-  test("refuses an age outside birth to weaning and names the age", (): void => {
-    for (const age of [-1, AutoMovieArchetypeFoal.WEANING + 1]) {
-      const result = AutoMovieArchetypeFoal.create({ age }, 3);
-      assert.equal(result.success, false, `age ${age} is accepted`);
-      assert.ok(
-        !result.success &&
-          result.errors.some(
-            (error) => error.axis === "age" || error.path.endsWith("age"),
-          ),
-        `age ${age}`,
-      );
-    }
-  });
+test("accepts both age boundaries without changing the same specimen", () => {
+  const { withersHeight, girth, mass } = EQUID_INPUTS.foal;
+  const birth = requireArchetypeFixture(compile(0, withersHeight, girth, mass));
+  const weaned = requireArchetypeFixture(compile(AutoMovieArchetypeFoal.WEANING, withersHeight, girth, mass));
+  assert.deepEqual(weaned.model.parts, birth.model.parts);
+  for (const age of [-1, AutoMovieArchetypeFoal.WEANING + 1]) {
+    const result = compile(age, withersHeight, girth, mass);
+    assert.ok(!result.success);
+    assert.ok(result.errors.some(({ segments }) => segments.includes("age")));
+  }
 });

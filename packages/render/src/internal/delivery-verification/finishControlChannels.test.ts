@@ -1,6 +1,7 @@
+import { AutoMovieGeometryPicture } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCorePicture } from "@automovie/core";
+
 import type { IAutoMovieControlRecord } from "@automovie/interface";
 
 import { createControlChannelWriter } from "./createControlChannelWriter";
@@ -8,7 +9,7 @@ import { finishControlChannels } from "./finishControlChannels";
 import type { IControlChannelWriter } from "./IControlChannelWriter";
 
 function hexOf(text: string): string {
-  return AutoMovieCorePicture.digestAutoMovieBytes(new TextEncoder().encode(text)).slice("sha256:".length);
+  return AutoMovieGeometryPicture.digestAutoMovieBytes(new TextEncoder().encode(text)).slice("sha256:".length);
 }
 
 describe("finishControlChannels", (): void => {

@@ -1,4 +1,7 @@
-import { AutoMovieCoreMath, AutoMovieCoreViewChain } from "@automovie/core";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryViewChain,
+} from "@automovie/geometry";
 import type {
   IAutoMovieHumanConicSection,
   IAutoMovieRootSearch,
@@ -38,7 +41,7 @@ export function humanNativeGirthClosureSolve(
     ) => IAutoMovieHumanConicSection.IChain =
       humanConicSectionPrepare(layout);
     let fields: readonly number[] = values;
-    let section: IAutoMovieViewChain.ISection = AutoMovieCoreViewChain.of(
+    let section: IAutoMovieViewChain.ISection = AutoMovieGeometryViewChain.of(
       prepare(fields).input,
     );
     let tape: number = measure();
@@ -58,7 +61,7 @@ export function humanNativeGirthClosureSolve(
     let left: number = Math.min(0, end);
     let right: number = Math.max(0, end);
     let recoverable: number = limit * (1 << (MAX_READS - 52));
-    const root: IAutoMovieRootSearch.ILimitedResult = AutoMovieCoreMath.bracketedRootSearch(
+    const root: IAutoMovieRootSearch.ILimitedResult = AutoMovieGeometryMath.bracketedRootSearch(
       (x: number): number | null => {
         if (x === 0) return initial;
         if (x === end) return residual;
@@ -75,7 +78,7 @@ export function humanNativeGirthClosureSolve(
       MAX_READS,
     );
     if (root.success) return finish(root.value);
-    const boundary: number = AutoMovieCoreMath.bracketedBisection(
+    const boundary: number = AutoMovieGeometryMath.bracketedBisection(
       (x: number): boolean => read(x) < 0,
       left,
       right,
@@ -92,7 +95,7 @@ export function humanNativeGirthClosureSolve(
 
     function read(x: number): number {
       fields = humanNativeGirthClosureShift(values, layout, x);
-      section = AutoMovieCoreViewChain.of(prepare(fields).input);
+      section = AutoMovieGeometryViewChain.of(prepare(fields).input);
       tape = measure();
       return tape - girth;
     }

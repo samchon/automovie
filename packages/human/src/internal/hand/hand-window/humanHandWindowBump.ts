@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieHumanHandWindow } from "@automovie/interface";
 
 /**
@@ -11,7 +11,7 @@ export function humanHandWindowBump(x: number): IAutoMovieHumanHandWindow.IJet {
   if (Math.abs(x) >= 1) return { value: 0, slope: 0, curvature: 0 };
   const q: number = 1 - x * x;
   return {
-    value: AutoMovieCoreMath.pow(q, 3),
+    value: AutoMovieGeometryMath.pow(q, 3),
     slope: -6 * x * q * q,
     curvature: q * (30 * x * x - 6),
   };

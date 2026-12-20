@@ -18,6 +18,7 @@ export type LongImplementDrawDimension =
   | "length"
   | "shaftDiameter"
   | "edge"
+  | "pollInset"
   | "headLength"
   | "headMass"
   | "pouchLength"
@@ -25,4 +26,8 @@ export type LongImplementDrawDimension =
   | "width"
   | "spurSetback"
   | "gripSetback"
+  | "loop"
+  | "knot"
+  | "thickness"
+  | "crossbar"
   | "mass";

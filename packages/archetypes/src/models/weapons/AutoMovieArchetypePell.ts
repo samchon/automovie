@@ -1,7 +1,9 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { PELL_BANDS } from "../../internal/stage-prop-geometry/PELL_BANDS";
 import { PELL_UNITS } from "../../internal/stage-prop-geometry/PELL_UNITS";
 import { createPellArchetype } from "../../internal/stage-prop-geometry/createPellArchetype";
 
@@ -15,14 +17,14 @@ export namespace AutoMovieArchetypePell {
    * high; a site on it names a height, so a cut to the head and a cut to the
    * leg are two sites of one contact. `top` is the post's upper end.
    *
-   * @param params Any dimension the author fixes.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Source location, authored dimensions and optional id.
+   * @param seed Optional compiler seed.
+   * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypePell.IParams | undefined = undefined,
+    params: AutoMovieArchetypePell.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypePell.Affordance,
     AutoMovieArchetypePell.Dimension
   > {
@@ -48,17 +50,15 @@ export namespace AutoMovieArchetypePell {
   export type Dimension = "height" | "diameter" | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieModelUnit>
-  > = PELL_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    PELL_UNITS;
 
-  /** The parameters: any free dimension fixed to a value inside its band. */
+  /** Source location, author-supplied dimensions and optional id. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
     /** The model's id, unique in a scene; `pell` when absent. */
     id?: string;
   }
-
-  /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
-    PELL_BANDS;
 }

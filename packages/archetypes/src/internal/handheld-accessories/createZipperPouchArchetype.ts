@@ -1,13 +1,11 @@
 import type {
   IAutoMovieModelConnection,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelRepeat,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeZipperPouch } from "../../models/props/container/AutoMovieArchetypeZipperPouch";
-import { combine } from "../model-laws/combine";
-import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 const WIDTH: number = 0.21;
 const DEPTH: number = 0.1;
@@ -40,213 +38,209 @@ const LIP_OPENING: number = 0.02;
 
 /** A fabric pouch whose straight zipper opens a hollow interior. */
 export function createZipperPouchArchetype(
-  params: AutoMovieArchetypeZipperPouch.IParams = {},
-): AutoMovieArchetype<string, never> {
+  params: AutoMovieArchetypeZipperPouch.IParams,
+): IAutoMovieModelDeclaration<string, never> {
   // A stop stands half the run and the tab's size out from the middle.
-  const stop: number = combine([0.5, TRAVEL], [0.5, TAB]);
-  return readArchetypeOperation(
-    AutoMovieArchetype.compile<string, never>({
-      id: params.id,
-      name: "zipper pouch",
-      dimensions: {
-        family: "zipper-pouch",
-        values: {},
-        choices: {},
-        bands: {},
-        figures: {},
-        units: {},
+  const stop: number = 0.5 * TRAVEL + 0.5 * TAB;
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "zipperPouch",
+    name: "zipper pouch",
+    draw: {
+      family: "zipper-pouch",
+      units: {},
+    },
+    parts: [
+      {
+        id: "bottom",
+        shape: { type: "box", width: WIDTH, height: SKIN, depth: DEPTH },
       },
-      parts: [
+      ...SIDES.flatMap(({ sign }): IAutoMovieModelElement[] => [
         {
-          id: "bottom",
-          shape: { type: "box", width: WIDTH, height: SKIN, depth: DEPTH },
+          id: `wall-${sign}`,
+          shape: {
+            type: "box",
+            width: WIDTH,
+            height: HEIGHT - SKIN,
+            depth: SKIN,
+          },
         },
-        ...SIDES.flatMap(({ sign }): IAutoMovieModelElement[] => [
-          {
-            id: `wall-${sign}`,
-            shape: {
-              type: "box",
-              width: WIDTH,
-              height: combine([1, HEIGHT], [-1, SKIN]),
-              depth: SKIN,
-            },
-          },
-          {
-            id: `end-${sign}`,
-            shape: {
-              type: "box",
-              width: SKIN,
-              height: HEIGHT,
-              depth: combine([1, DEPTH], [-2, SKIN]),
-            },
-          },
-          {
-            id: `seam-end-${sign}`,
-            shape: { type: "box", width: 0.027, height: SKIN, depth: DEPTH },
-          },
-          {
-            id: `stop-${sign}`,
-            shape: { type: "box", width: SKIN, height: 0.003, depth: 0.012 },
-            color: METAL,
-          },
-        ]),
         {
-          id: "slider-stem",
-          shape: { type: "box", width: TAB, height: TAB_RISE, depth: 0.004 },
+          id: `end-${sign}`,
+          shape: {
+            type: "box",
+            width: SKIN,
+            height: HEIGHT,
+            depth: DEPTH - 2 * SKIN,
+          },
+        },
+        {
+          id: `seam-end-${sign}`,
+          shape: { type: "box", width: 0.027, height: SKIN, depth: DEPTH },
+        },
+        {
+          id: `stop-${sign}`,
+          shape: { type: "box", width: SKIN, height: 0.003, depth: 0.012 },
           color: METAL,
         },
-        {
-          id: "tab",
-          shape: { type: "box", width: TAB, height: 0.003, depth: 0.016 },
-          color: "#707075",
-        },
-        ...SIDES.map(
-          ({ lip }): IAutoMovieModelElement => ({
-            id: lip,
-            shape: {
-              type: "box",
-              width: LIP,
-              height: SKIN,
-              depth: combine([0.5, DEPTH]),
-            },
-          }),
-        ),
-      ],
-      // Four lips a side, one length apart, the first one back of the origin.
-      repeats: SIDES.map(
-        ({ sign, lip, gap, outer }): IAutoMovieModelRepeat => ({
-          parts: [lip],
-          at: { part: null, offset: { x: -LIP, y: HEIGHT } },
-          course: { type: "line", along: "x", align: "min" },
-          count: 4,
-          spacing: LIP,
-          // The copies keep the names `lip-<index>-<sign>` and `hinge-lip-<index>-<sign>`.
-          separator: gap,
-          tail: `-${sign}`,
-          contactTail: `-${sign}`,
-          joints: [
-            {
-              id: "hinge-lip-",
-              kind: "hinge",
-              // About the underside, so the thickness swings away from the seam.
-              at: {
-                part: lip,
-                align: { y: "min", z: outer },
-                turn: { z: combine([-90, sign]) },
-              },
-              travel: OPEN,
-              carries: [lip],
-              rides: null,
-              // The lip rests until the stem's trailing face reaches the lip's far
-              // edge, a plane square to +X.
-              follows: {
-                type: "passing",
-                id: "zipper",
-                point: { part: "slider-stem", align: { x: "min" } },
-                plane: {
-                  part: lip,
-                  align: { x: "max" },
-                  turn: { z: -90 },
-                },
-                over: LIP_OPENING,
-              },
-            },
-          ],
+      ]),
+      {
+        id: "slider-stem",
+        shape: { type: "box", width: TAB, height: TAB_RISE, depth: 0.004 },
+        color: METAL,
+      },
+      {
+        id: "tab",
+        shape: { type: "box", width: TAB, height: 0.003, depth: 0.016 },
+        color: "#707075",
+      },
+      ...SIDES.map(
+        ({ lip }): IAutoMovieModelElement => ({
+          id: lip,
+          shape: {
+            type: "box",
+            width: LIP,
+            height: SKIN,
+            depth: 0.5 * DEPTH,
+          },
         }),
       ),
-      connections: [
-        {
-          parent: { part: null },
-          child: { part: "bottom", align: { y: "min" } },
-        },
-        ...SIDES.flatMap(
-          ({ sign, outer, inner }): IAutoMovieModelConnection[] => [
-            {
-              parent: { part: "bottom", align: { y: "min", z: outer } },
-              child: { part: `wall-${sign}`, align: { y: "min", z: outer } },
-            },
-            {
-              parent: { part: "bottom", align: { x: outer, y: "min" } },
-              child: { part: `end-${sign}`, align: { x: outer, y: "min" } },
-            },
-            {
-              parent: { part: `end-${sign}`, align: { x: outer, y: "max" } },
-              child: { part: `seam-end-${sign}`, align: { x: outer, y: "max" } },
-            },
-            {
-              parent: {
-                part: null,
-                offset: { x: combine([sign, stop]), y: HEIGHT },
-              },
-              child: { part: `stop-${sign}`, align: { x: inner, y: "min" } },
-            },
-          ],
-        ),
-        {
-          parent: { part: null, offset: { x: START, y: HEIGHT } },
-          child: { part: "slider-stem", align: { y: "min" } },
-        },
-        {
-          // Forward of the stem, so a fingertip reaches the tab's underside.
-          parent: {
-            part: "slider-stem",
-            align: { y: "max" },
-            offset: { z: -0.006 },
-          },
-          child: { part: "tab" },
-        },
-        ...SIDES.map(
-          ({ lip, inner }): IAutoMovieModelConnection => ({
-            parent: { part: null },
-            child: {
+    ],
+    // Four lips a side, one length apart, the first one back of the origin.
+    repeats: SIDES.map(
+      ({ sign, lip, gap, outer }): IAutoMovieModelRepeat => ({
+        parts: [lip],
+        at: { part: null, offset: { x: -LIP, y: HEIGHT } },
+        course: { type: "line", along: "x", align: "min" },
+        count: 4,
+        spacing: LIP,
+        // The copies keep the names `lip-<index>-<sign>` and `hinge-lip-<index>-<sign>`.
+        separator: gap,
+        tail: `-${sign}`,
+        contactTail: `-${sign}`,
+        joints: [
+          {
+            id: "hinge-lip-",
+            kind: "hinge",
+            // About the underside, so the thickness swings away from the seam.
+            at: {
               part: lip,
-              align: { x: "max", y: "max", z: inner },
+              align: { y: "min", z: outer },
+              turn: { z: -90 * sign },
             },
-          }),
-        ),
-      ],
-      joints: [
-        {
-          id: "zipper",
-          kind: "slider",
-          // At the stem's foot on the seam.
-          at: { part: "slider-stem", align: { y: "min" } },
-          travel: TRAVEL,
-          carries: ["slider-stem", "tab"],
-          rides: null,
-        },
-      ],
-      sites: [
-        {
-          id: "thumb",
-          kind: "surface",
-          at: { part: "tab", align: { y: "max" }, offset: { z: -0.006 } },
-        },
-        {
-          id: "index",
-          kind: "surface",
-          at: {
-            part: "tab",
-            align: { y: "min" },
-            offset: { z: -0.006 },
-            turn: { x: 180 },
-          },
-        },
-        {
-          id: "brace",
-          kind: "surface",
-          at: {
-            part: null,
-            offset: {
-              x: combine([1, START], [-1, 0.008]),
-              y: HEIGHT,
-              z: -0.032,
+            travel: OPEN,
+            carries: [lip],
+            rides: null,
+            // The lip rests until the stem's trailing face reaches the lip's far
+            // edge, a plane square to +X.
+            follows: {
+              type: "passing",
+              id: "zipper",
+              point: { part: "slider-stem", align: { x: "min" } },
+              plane: {
+                part: lip,
+                align: { x: "max" },
+                turn: { z: -90 },
+              },
+              over: LIP_OPENING,
             },
           },
+        ],
+      }),
+    ),
+    connections: [
+      {
+        parent: { part: null },
+        child: { part: "bottom", align: { y: "min" } },
+      },
+      ...SIDES.flatMap(
+        ({ sign, outer, inner }): IAutoMovieModelConnection[] => [
+          {
+            parent: { part: "bottom", align: { y: "min", z: outer } },
+            child: { part: `wall-${sign}`, align: { y: "min", z: outer } },
+          },
+          {
+            parent: { part: "bottom", align: { x: outer, y: "min" } },
+            child: { part: `end-${sign}`, align: { x: outer, y: "min" } },
+          },
+          {
+            parent: { part: `end-${sign}`, align: { x: outer, y: "max" } },
+            child: { part: `seam-end-${sign}`, align: { x: outer, y: "max" } },
+          },
+          {
+            parent: {
+              part: null,
+              offset: { x: sign * stop, y: HEIGHT },
+            },
+            child: { part: `stop-${sign}`, align: { x: inner, y: "min" } },
+          },
+        ],
+      ),
+      {
+        parent: { part: null, offset: { x: START, y: HEIGHT } },
+        child: { part: "slider-stem", align: { y: "min" } },
+      },
+      {
+        // Forward of the stem, so a fingertip reaches the tab's underside.
+        parent: {
+          part: "slider-stem",
+          align: { y: "max" },
+          offset: { z: -0.006 },
         },
-      ],
-      // The source gives dimensions, so the empty mass is a staging estimate.
-      physics: { mass: 0.06, material: "fabric" },
-    }),
-  );
+        child: { part: "tab" },
+      },
+      ...SIDES.map(
+        ({ lip, inner }): IAutoMovieModelConnection => ({
+          parent: { part: null },
+          child: {
+            part: lip,
+            align: { x: "max", y: "max", z: inner },
+          },
+        }),
+      ),
+    ],
+    joints: [
+      {
+        id: "zipper",
+        kind: "slider",
+        // At the stem's foot on the seam.
+        at: { part: "slider-stem", align: { y: "min" } },
+        travel: TRAVEL,
+        carries: ["slider-stem", "tab"],
+        rides: null,
+      },
+    ],
+    sites: [
+      {
+        id: "thumb",
+        kind: "surface",
+        at: { part: "tab", align: { y: "max" }, offset: { z: -0.006 } },
+      },
+      {
+        id: "index",
+        kind: "surface",
+        at: {
+          part: "tab",
+          align: { y: "min" },
+          offset: { z: -0.006 },
+          turn: { x: 180 },
+        },
+      },
+      {
+        id: "brace",
+        kind: "surface",
+        at: {
+          part: null,
+          offset: {
+            x: START - 0.008,
+            y: HEIGHT,
+            z: -0.032,
+          },
+        },
+      },
+    ],
+    // The source gives dimensions, so the empty mass is a staging estimate.
+    physics: { mass: 0.06, material: "fabric" },
+  };
 }

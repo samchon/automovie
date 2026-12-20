@@ -1,45 +1,62 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelLimit,
+} from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeScubaSet } from "../../models/props/equipment/AutoMovieArchetypeScubaSet";
-import { SCUBA_SET_BANDS } from "./SCUBA_SET_BANDS";
 import { SCUBA_SET_UNITS } from "./SCUBA_SET_UNITS";
+
+type Dimension = AutoMovieArchetypeScubaSet.Dimension;
+
+function limit(
+  unit: "m" | "kg",
+  source: string,
+): IAutoMovieModelLimit<Dimension> {
+  return {
+    minimum: 0,
+    maximum: null,
+    open: "minimum",
+    required: true,
+    unit,
+    source,
+  };
+}
 
 /** A scuba cylinder on a buoyancy jacket, with its first-stage regulator. */
 export function createScubaSetArchetype(
-  params: AutoMovieArchetypeScubaSet.IParams = {},
+  params: AutoMovieArchetypeScubaSet.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeScubaSet.Affordance,
-  AutoMovieArchetypeScubaSet.Dimension
+  Dimension
 > {
-  const dimensions =
-    AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeScubaSet.Dimension>({
+  const length = { dimension: "length" } as const;
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "scubaSet",
+    name: "a scuba set",
+    draw: {
       family: "scubaSet",
       units: SCUBA_SET_UNITS,
       seed,
       fixed: params,
-      bands: SCUBA_SET_BANDS,
-    });
-  if (!dimensions.success) return dimensions;
-  const { length, diameter, mass } = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeScubaSet.Dimension, number>
-  >;
-  // The mouth takes the second stage 0.05 above the cylinder's middle.
-  const mouth: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { length: 1 } }, { factor: 0.05 }] },
-    { length },
-  );
-  return AutoMovieArchetype.compile({
-    id: params.id,
-    name: "a scuba set",
-    dimensions: dimensions.value,
+      limits: {
+        length: limit("m", "Supply scuba cylinder length in metres."),
+        diameter: limit("m", "Supply scuba cylinder diameter in metres."),
+        mass: limit("kg", "Supply scuba set mass in kilograms."),
+      },
+    },
     parts: [
       {
         id: "cylinder",
         shape: {
           type: "cylinder",
-          radius: 0.5 * diameter,
+          radius: {
+            operator: "*",
+            left: 0.5,
+            right: { dimension: "diameter" },
+          },
           height: length,
         },
         color: "#c8cdd1",
@@ -82,9 +99,21 @@ export function createScubaSetArchetype(
       {
         id: "regulator",
         kind: "socket",
-        at: { part: null, offset: { x: 0.1, y: mouth, z: -0.15 } },
+        at: {
+          part: null,
+          offset: {
+            x: 0.1,
+            // The mouth takes the second stage 0.05 above the cylinder's middle.
+            y: {
+              operator: "+",
+              left: { operator: "*", left: 0.5, right: length },
+              right: 0.05,
+            },
+            z: -0.15,
+          },
+        },
       },
     ],
-    physics: { mass, material: "steel" },
-  });
+    physics: { mass: { dimension: "mass" }, material: "steel" },
+  };
 }

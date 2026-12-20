@@ -2,13 +2,13 @@ import type { IAutoMovieBuiltEnvironment } from "../../architecture/IAutoMovieBu
 import type { IAutoMovieDesignEvidence } from "../../architecture/IAutoMovieDesignEvidence";
 import type { IAutoMovieDesignLineage } from "../../architecture/IAutoMovieDesignLineage";
 import type { IAutoMovieDesignReference } from "../../architecture/IAutoMovieDesignReference";
-import type { IAutoMovieShot } from "../../cinematics/IAutoMovieShot";
+import type { IAutoMovieShotDisplay } from "../../cinematics/IAutoMovieShotDisplay";
 import type { IAutoMovieFluidDomain } from "../../fluid/IAutoMovieFluidDomain";
 import type { IAutoMovieWaterFeature } from "../../fluid/IAutoMovieWaterFeature";
 import type { IAutoMoviePropSpec } from "../../harness/IAutoMoviePropSpec";
 import type { IAutoMovieModel } from "../../model/IAutoMovieModel";
 import type { IAutoMovieMotion } from "../../motion/schedule/IAutoMovieMotion";
-import type { IAutoMovieScene } from "../../scene/IAutoMovieScene";
+import type { IAutoMovieSceneDisplay } from "../../scene/IAutoMovieSceneDisplay";
 import type { IAutoMovieServiceNetwork } from "../../service/IAutoMovieServiceNetwork";
 import type { IAutoMoviePlantingCluster } from "../../soft/IAutoMoviePlantingCluster";
 import type { IAutoMoviePlantingDomain } from "../../soft/IAutoMoviePlantingDomain";
@@ -67,7 +67,7 @@ export interface IAutoMovieShotSourceOutput {
   eventSamples: Array<IAutoMovieShotSourceOutput.IEventSample>;
 
   /** Scene derived by staging the source-authored program. */
-  scene: IAutoMovieScene;
+  scene: IAutoMovieSceneDisplay;
 
   /** Deterministic motions synthesized and assembled by the engine. */
   motions: IAutoMovieMotion[];
@@ -90,7 +90,7 @@ export interface IAutoMovieShotSourceOutput {
   effectCues?: IAutoMovieShotEffectCue[];
 
   /** Engine-compiled shot choreography. */
-  shot: IAutoMovieShot;
+  shot: IAutoMovieShotDisplay;
 }
 
 /** Named shapes of `IAutoMovieShotSourceOutput`. */

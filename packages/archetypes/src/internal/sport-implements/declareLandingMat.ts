@@ -1,32 +1,29 @@
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLandingMat } from "../../models/sport/equipment/AutoMovieArchetypeLandingMat";
 
 /** One foam bed on the floor, its length along the jump. */
 export function declareLandingMat(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeLandingMat.Dimension,
-    {
-      kind: AutoMovieArchetypeLandingMat.Kind;
-      layout?: AutoMovieArchetypeLandingMat.Layout;
-    }
-  >,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeLandingMat.Dimension>,
+  params: AutoMovieArchetypeLandingMat.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeLandingMat.Affordance,
   AutoMovieArchetypeLandingMat.Dimension
 > {
-  const { length, width, height, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeLandingMat.Dimension, number>
-  >;
-  const { kind, layout } = dimensions.choices;
+  const length = { dimension: "length" } as const;
+  const width = { dimension: "width" } as const;
+  const height = { dimension: "height" } as const;
+  const mass = { dimension: "mass" } as const;
+  const { kind } = params;
   return {
-    id,
-    name: kind === "highJump" ? "high jump mat" : `pole vault mat ${layout}`,
-    dimensions,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "landingMat",
+    name: kind === "highJump" ? "high jump mat" : "pole vault mat",
+    draw,
     parts: [
       {
         id: "bed",

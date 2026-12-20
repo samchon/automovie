@@ -9,7 +9,7 @@ const { act, object, person, scene }: typeof SceneBuild = SceneBuild;
 
 /** Field gun at battery on the origin facing +Z, fixed during the crew drill. */
 const GUN: IPlaygroundComposition.IObject = {
-  ...object("gun", "createCannon", "fieldGun", 0, 0, 0),
+  ...object("gun", "createCannon", "fieldGun", 0, 0, 0, 0, { recoil: 1.6 }),
   fixed: true,
 };
 const GUN_MODEL: SceneArchetype.Model = SceneArchetype.model(GUN);
@@ -48,14 +48,14 @@ export const SCENE_CANNON_CREW: IScene = scene(
     // No. 1: sponges the bore.
     person("n1", "m1", 0.45, MUZZLE.z + RAMMER_SHAFT_Y + 0.12, -90, [
       act("pickUp", { prop: "sponge-staff", handle: "shaft", hand: "right", lift: 0 }),
-      act("sponge", { gun: "gun", rammer: "sponge-staff", depth: 0.25 }, { anchor: "cannon-sponge" }),
+      act("sponge", { gun: "gun", rammer: "sponge-staff", hand: "right", depth: 0.25 }, { anchor: "cannon-sponge" }),
     ]),
     // No. 2: loads the cartridge into the muzzle once sponging clears.
     person("n2", "m2", -0.45, MUZZLE.z - 0.16, 90, [
       act("pickUp", { prop: "charge", handle: "grip", hand: "right", lift: 0 }),
       act(
         "load",
-        { gun: "gun", charge: "charge" },
+        { gun: "gun", charge: "charge", hand: "right" },
         { anchor: "cannon-load", sync: { of: "cannon-sponge", event: "relax" } },
       ),
     ]),
@@ -73,7 +73,7 @@ export const SCENE_CANNON_CREW: IScene = scene(
       act("pickUp", { prop: "wire", handle: "grip", hand: "right", lift: 0 }),
       act(
         "prime",
-        { kind: "prick", gun: "gun", wire: "wire" },
+        { kind: "prick", gun: "gun", wire: "wire", hand: "right" },
         { anchor: "cannon-prime", sync: { of: "cannon-ram", event: "relax" } },
       ),
     ]),
@@ -81,7 +81,7 @@ export const SCENE_CANNON_CREW: IScene = scene(
     person("gunner", "f1", SCREW.x + 0.35, SCREW.z - 0.35, -45, [
       act(
         "point",
-        { kind: "elevate", gun: "gun", turn: 90 },
+        { kind: "elevate", gun: "gun", hand: "right", turn: 90 },
         { anchor: "cannon-point", sync: { of: "cannon-prime", event: "relax" } },
       ),
     ]),
@@ -89,7 +89,7 @@ export const SCENE_CANNON_CREW: IScene = scene(
     person("n4", "m2", LANYARD.x + 0.35, LANYARD.z - 0.35, -45, [
       act(
         "pullLanyard",
-        { gun: "gun" },
+        { gun: "gun", hand: "right" },
         { anchor: "cannon-fire", sync: { of: "cannon-point", event: "relax" } },
       ),
     ]),
@@ -101,8 +101,8 @@ export const SCENE_CANNON_CREW: IScene = scene(
       ...object("rammer-staff", "createStageSpongeRammer", undefined, -0.26, MUZZLE.z + RAMMER_SHAFT_Y + 0.30, 0, 1.04 + RAMMER_SHAFT_Y),
       rotation: { x: 1, y: 0, z: 0, w: 0 },
     },
-    object("charge", "createStageCartridgeProp", undefined, -0.10, MUZZLE.z - 0.38, 0, 0.96),
-    object("wire", "createStagePrimingWire", undefined, 0.18, VENT.z + 0.34, 0, 0.95),
+    object("charge", "createStageCartridgeProp", undefined, -0.10, MUZZLE.z - 0.38, 0, 0.96, { diameter: 0.0165 }),
+    object("wire", "createStagePrimingWire", undefined, 0.18, VENT.z + 0.34, 0, 0.95, { mass: 0.026 }),
     object("shot", "createStageRoundProp", undefined, -1.3, MUZZLE.z - 0.8, 0, 0, { model: "sixPounder" }),
     { ...object("limber", "createLimber", undefined, 0, -5.2, 0), fixed: true },
   ],

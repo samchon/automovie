@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Runs a side shuffle through performSideShuffle, which composes the authored lateral travel as AutoMovieMotionHumanStep.shuffle over lead, follow and hold phases and returns the prepared result.
+Declare lead and follow windows over a standing entry with both feet planted.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-performSideShuffle only passes the authored seconds, travel vector and following step schedule into literal phase and shuffle declarations and binds them to its module-constant AutoMovieMotionCompiler.human composition; the compiler solves the lateral steps and stance.
+AutoMovieMotionHumanLocomotion.sideShuffle binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-AutoMovieMotionHumanLocomotion.sideShuffle declares: Runs a side shuffle through performSideShuffle, which composes the authored lateral travel as AutoMovieMotionHumanStep.shuffle over lead, follow and hold phases and returns the prepared result. The public SDK feature cases in packages/motions/src/executable/cases/feature/locomotionFeatures.ts ("travel", "navigate", "turnInPlace") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.
+Declare lead and follow windows over a standing entry with both feet planted. The public SDK feature cases in packages/motions/src/executable/cases/feature/locomotionFeatures.ts ("travel", "navigate", "turnInPlace") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

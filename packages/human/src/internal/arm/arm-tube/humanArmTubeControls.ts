@@ -1,4 +1,4 @@
-import { AutoMovieCorePolarSector } from "@automovie/core";
+import { AutoMovieGeometryPolarSector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanArmTube,
@@ -31,7 +31,7 @@ export function humanArmTubeControls(
     );
   const radius = tube.prepareRadius(s);
   function jet(theta: number): IAutoMovieHumanSeamKnot.Jet {
-    return AutoMovieCorePolarSector.point(radius(theta), theta);
+    return AutoMovieGeometryPolarSector.point(radius(theta), theta);
   }
   const guides: IAutoMovieHumanSeamKnot.IGuide[] =
     HUMAN_ARM_GUIDES_ANGLES.map(

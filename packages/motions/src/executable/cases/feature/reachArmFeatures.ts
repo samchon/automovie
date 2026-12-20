@@ -1,21 +1,26 @@
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { AutoMovieArchetypeDrinkware } from "@automovie/archetypes";
-import { AutoMovieCoreFilmTolerance, AutoMovieCoreQuaternion } from "@automovie/core";
+
 import type {
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanReach,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../../internal/object-affordances/requireArchetypeFixture";
-import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
+import { need } from "./need";
+
+interface IReachArmStage {
+  cup?: Omit<Extract<AutoMovieArchetypeDrinkware.IParams, { kind: "cup" }>, "location" | "kind"> & { seed?: number };
+}
 
 /**
  * The public reach primitive, composed into a template of the test's own: the
@@ -23,16 +28,18 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
  * end; a point past the arm is leaned to when the lean is allowed and refused
  * when it is not.
  */
-export function reachArmFeatures(): readonly IMotionFeatureCase[] {
+export function reachArmFeatures(stage: IReachArmStage = {}): readonly IMotionFeatureCase[] {
   return [
     {
       name: "reach-arm-palm-on-point",
+      location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 30, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: reached(NEAR, []),
       promises: [...landed(NEAR), ...hangsAgain()],
     },
     {
       name: "reach-arm-leans-to-a-far-point",
+      location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 37, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: reached(FAR, ["lean"]),
       promises: [
@@ -44,7 +51,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
           from: { type: "film", bound: "start" },
           to: HOLD,
           measure: "distance",
-          minimum: AutoMovieCoreFilmTolerance.SITE,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
         ...hangsAgain(),
       ],
@@ -53,6 +60,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
       // A point offset from the shoulder and frozen in the world: the shoulder
       // leans toward it and the palm does not move from it while it is held.
       name: "reach-arm-frozen-shoulder-offset",
+      location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 58, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: reached(FAR, ["lean"], "frozen"),
       promises: [
@@ -62,7 +70,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
           from: HOLD,
           to: { type: "event", subject: "a", event: "lower", action: "reach" },
           measure: "distance",
-          maximum: AutoMovieCoreFilmTolerance.SITE,
+          maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
         {
           type: "travel",
@@ -70,7 +78,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
           from: { type: "film", bound: "start" },
           to: HOLD,
           measure: "distance",
-          minimum: AutoMovieCoreFilmTolerance.SITE,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
         ...hangsAgain(),
       ],
@@ -79,6 +87,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
       // The same offset followed live moves away as the shoulder leans, so no
       // lean can close it.
       name: "reach-arm-live-shoulder-offset",
+      location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 85, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: reached(FAR, ["lean"], "live"),
       promises: [{ type: "refuse", axis: "groups[1][0].props.stages[0].goal.target" }],
@@ -87,6 +96,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
       // The hang place is where the arm hangs already: the body stays upright
       // and the hand stays where it hung.
       name: "reach-arm-hang-place",
+      location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 94, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: staged(hangStage(undefined), ["lower"]),
       promises: [
@@ -96,7 +106,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
           from: { type: "film", bound: "start" },
           to: HOLD,
           measure: "distance",
-          maximum: AutoMovieCoreFilmTolerance.REFINEMENT,
+          maximum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         },
       ],
     },
@@ -104,6 +114,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
       // A point low ahead of the right side: the body crouches and leans to it
       // with both soles staying where they stood.
       name: "reach-arm-low-point-keeps-the-soles",
+      location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 112, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: reached(LOW, ["lower", "lean"]),
       promises: [
@@ -115,7 +126,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
             from: { type: "film", bound: "start" },
             to: HOLD,
             measure: "distance",
-            maximum: AutoMovieCoreFilmTolerance.REFINEMENT,
+            maximum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
           }),
         ),
         {
@@ -124,12 +135,13 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
           from: { type: "film", bound: "start" },
           to: HOLD,
           measure: "distance",
-          minimum: AutoMovieCoreFilmTolerance.SITE,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
       ],
     },
     {
       name: "reach-arm-low-point-without-recourse",
+      location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 139, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: reached(LOW, []),
       promises: [{ type: "refuse", axis: "groups[1][0].props.stages[0].goal.target" }],
@@ -137,6 +149,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
     {
       // A crouch alone cannot take the hand to the floor over planted feet.
       name: "reach-arm-floor-point-past-the-ankles",
+      location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 147, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: reached(FLOOR, ["lower"]),
       promises: [{ type: "refuse", axis: "groups[1][0].props.stages[0].goal.target" }],
@@ -144,6 +157,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
     {
       // Two identical low contacts are met from the same crouch.
       name: "reach-arm-two-equal-contacts",
+      location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 155, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: sequenced([LOW, LOW], ["lower", "lean"]),
       promises: [
@@ -161,7 +175,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
           from: HOLD,
           to: LOWER,
           measure: "distance",
-          maximum: AutoMovieCoreFilmTolerance.REFINEMENT,
+          maximum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         },
       ],
     },
@@ -169,6 +183,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
       // A shallower contact and then a lower one: the crouch is shared and
       // both goals are met.
       name: "reach-arm-two-depths",
+      location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 181, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: sequenced([NEAR, LOW], ["lower", "lean"]),
       promises: [
@@ -186,6 +201,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
       // A touching goal is met exactly, though its tolerance would allow the
       // ball around the point.
       name: "reach-arm-touch-is-exact",
+      location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 199, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: staged(
         {
@@ -205,13 +221,14 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
           a: { type: "region", subject: "a", region: "palmRight" },
           b: { type: "world", point: NEAR },
           during: { type: "at", instants: [HOLD] },
-          within: AutoMovieCoreFilmTolerance.SITE,
+          within: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
       ],
     },
     {
       // A contact with a fixed wrist is met without recruiting the body.
       name: "reach-arm-fixed-contact",
+      location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 226, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: staged(fixedStage(NEAR, "hold"), []),
       promises: [
@@ -220,7 +237,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
           a: { type: "region", subject: "a", region: "palmRight" },
           b: { type: "world", point: NEAR },
           during: { type: "at", instants: [HOLD] },
-          within: AutoMovieCoreFilmTolerance.SITE,
+          within: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
       ],
     },
@@ -228,6 +245,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
       // A low contact crouches the body; a fixed contact stated at the lower
       // is met while the trunk has moved from that crouch.
       name: "reach-arm-fixed-contact-from-a-translating-trunk",
+      location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 243, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: withStages(
         [
@@ -243,7 +261,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
           a: { type: "region", subject: "a", region: "palmRight" },
           b: { type: "world", point: NEAR },
           during: { type: "at", instants: [LOWER] },
-          within: AutoMovieCoreFilmTolerance.SITE,
+          within: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
         {
           type: "travel",
@@ -258,6 +276,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
     {
       // A fixed contact cannot replace the entry pose at the act's own start.
       name: "reach-arm-fixed-contact-at-its-own-start",
+      location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 274, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: staged(fixedStage(NEAR, "start"), []),
       promises: [{ type: "refuse", axis: "groups[1][0].props.stages" }],
@@ -266,6 +285,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
       // A goal, strokes from and back to it, and the goal again join without a
       // jump at the two instants they share.
       name: "reach-arm-stroke-joins-the-goals-at-its-ends",
+      location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 283, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: withStages(
         [
@@ -288,6 +308,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "reach-arm-stage-opening-away-from-the-end",
+      location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 306, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: withStages(
         [
@@ -301,6 +322,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
     {
       // The stroke opens away from where the goal before it holds the hand.
       name: "reach-arm-stroke-opening-away-from-the-goal",
+      location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 320, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: withStages(
         [
@@ -318,6 +340,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
     {
       // The goal meets the stroke's last point in a hand turned 50 degrees.
       name: "reach-arm-stage-turned-otherwise-at-the-same-point",
+      location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 338, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: withStages(
         [
@@ -330,6 +353,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "reach-arm-two-goals-sharing-an-instant",
+      location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 351, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: withStages(
         [
@@ -347,6 +371,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "reach-arm-stages-overlapping",
+      location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 369, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: withStages(
         [
@@ -364,12 +389,14 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "reach-arm-no-stages",
+      location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 387, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: withStages([], []),
       promises: [{ type: "refuse", axis: "groups[1][0].props.stages" }],
     },
     {
       name: "reach-arm-stages-out-of-clock-order",
+      location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 394, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: withStages(
         [
@@ -383,8 +410,9 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
     {
       // The left hand holds the cup, so the right arm cannot carry it.
       name: "reach-arm-held-prop-of-the-other-hand",
+      location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 408, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
-      props: [heldCup()],
+      get props() { return [heldCup(stage.cup)]; },
       composition: staged(
         {
           type: "goal",
@@ -410,6 +438,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
       // A margin the goal authors is the goal's to keep, though the arm holds
       // the place already.
       name: "reach-arm-hang-place-with-authored-margin",
+      location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 436, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: staged(hangStage({ type: "bend", least: 30 }), ["lower"]),
       promises: [{ type: "refuse", axis: "groups[1][0].props.stages[0].goal.target" }],
@@ -417,6 +446,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
     {
       // A stroke whose turning end lies past the arm recruits the body.
       name: "reach-arm-between-stroke-beyond-the-arm",
+      location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 444, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: staged(betweenStage(), ["rise", "lean"]),
       promises: [
@@ -426,13 +456,14 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
           from: { type: "film", bound: "start" },
           to: HOLD,
           measure: "distance",
-          minimum: AutoMovieCoreFilmTolerance.SITE,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
         ...hangsAgain(),
       ],
     },
     {
       name: "reach-arm-between-stroke-without-recourse",
+      location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 461, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: staged(betweenStage(), []),
       promises: [{ type: "refuse", axis: "groups[1][0].props.stages[0].stroke.to.target" }],
@@ -441,6 +472,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
       // Both palms are brought to one site before the chest and lie flat on
       // each other there.
       name: "reach-meet-palms",
+      location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 470, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: parted(
         AutoMovieMotionHumanReach.meet({
@@ -453,7 +485,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
             },
           },
           contact: "palms",
-        } as never),
+        }),
       ),
       promises: [
         {
@@ -475,6 +507,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
     {
       // The right palm covers the forehead from the hold to the lowering.
       name: "reach-face-cover-forehead",
+      location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 505, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: parted(
         AutoMovieMotionHumanReach.face({
@@ -483,7 +516,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
           region: "forehead",
           contact: "cover",
           end: "lower",
-        } as never),
+        }),
       ),
       promises: [
         {
@@ -500,6 +533,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
       // The right sole is laid on a step ahead of the foot and the leg is back
       // by the end.
       name: "reach-leg-sole-on-step",
+      location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 531, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: parted(
         AutoMovieMotionHumanReach.leg({
@@ -523,7 +557,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
           ],
           start: "start",
           back: "end",
-        } as never),
+        }),
       ),
       promises: [
         {
@@ -547,6 +581,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
       // An open palm reaches out, stays still on its target for the hold and
       // returns by the way it came.
       name: "reach-open-palm-and-return",
+      location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 579, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: parted(
         AutoMovieMotionHumanReach.openPalmReturn({
@@ -561,7 +596,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
               rotation: { x: 0, y: Math.SQRT1_2, z: Math.SQRT1_2, w: 0 },
             },
           },
-        } as never),
+        }),
       ),
       promises: [
         {
@@ -570,7 +605,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
           from: { type: "film", bound: "start" },
           to: HOLD,
           measure: "distance",
-          minimum: AutoMovieCoreFilmTolerance.SITE,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
         {
           type: "travel",
@@ -578,7 +613,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
           from: HOLD,
           to: LOWER,
           measure: "distance",
-          maximum: AutoMovieCoreFilmTolerance.SITE,
+          maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
         ...hangsAgain(),
       ],
@@ -587,6 +622,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
       // The hand that strains less takes a point on the performer's left: the
       // left palm lands on it and the right arm stays by the side.
       name: "reach-side-nearer-hand",
+      location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 620, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: parted(
         AutoMovieMotionHumanReach.side(
@@ -596,7 +632,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
           },
           armBy("left", LEFT_POINT),
           armBy("right", LEFT_POINT),
-        ) as never,
+        ),
       ),
       promises: [
         {
@@ -620,6 +656,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
       // From behind the partner, the right arm goes round the flank and the
       // palm lies on the partner's right chest.
       name: "reach-wrap-from-behind",
+      location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 654, column: 7 },
       performers: [
         { subject: "a", body: "m-average" },
         { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 0.45 }, yaw: 0 },
@@ -631,11 +668,11 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
           time: "hold",
           end: "lower",
           back: "end",
-        } as never),
+        }),
         AutoMovieMotionHumanChain.subject("b").play({
-          name: "stand",
-          template: AutoMovieMotionHumanEveryday.stand,
-          params: { hold: 4 },
+          id: "stand",
+          location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 669, column: 11 },
+          ...AutoMovieMotionHumanEveryday.stand({ hold: 4 }),
         }),
       ),
       promises: [
@@ -650,6 +687,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "reach-arm-far-point-without-recourse",
+      location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 685, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       composition: reached(FAR, []),
       promises: [{ type: "refuse", axis: "groups[1][0].props.stages[0].goal.target" }],
@@ -665,15 +703,11 @@ function reached(
 ): IMotionFeatureCase["composition"] {
   return AutoMovieMotionHumanChain.subject("a")
     .play({
-      name: "stand",
-      template: AutoMovieMotionHumanEveryday.stand,
-      params: { hold: 0.3 },
+      id: "stand",
+      location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 702, column: 7 },
+      ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
     })
-    .play({
-      name: "reach",
-      template: armTo,
-      params: { point, recourse, ...(track === undefined ? {} : { track }) },
-    }).node;
+    .play(armTo({ point, recourse, ...(track === undefined ? {} : { track }) }));
 }
 
 /** Stand, then perform the stage the test names, with the recourse allowed. */
@@ -683,15 +717,11 @@ function staged(
 ): IMotionFeatureCase["composition"] {
   return AutoMovieMotionHumanChain.subject("a")
     .play({
-      name: "stand",
-      template: AutoMovieMotionHumanEveryday.stand,
-      params: { hold: 0.3 },
+      id: "stand",
+      location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 716, column: 7 },
+      ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
     })
-    .play({
-      name: "reach",
-      template: armTo,
-      params: { point: NEAR, recourse, stage },
-    }).node;
+    .play(armTo({ point: NEAR, recourse, stage }));
 }
 
 /** Stand, then perform the whole stage list the test names. */
@@ -701,15 +731,11 @@ function withStages(
 ): IMotionFeatureCase["composition"] {
   return AutoMovieMotionHumanChain.subject("a")
     .play({
-      name: "stand",
-      template: AutoMovieMotionHumanEveryday.stand,
-      params: { hold: 0.3 },
+      id: "stand",
+      location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 730, column: 7 },
+      ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
     })
-    .play({
-      name: "reach",
-      template: armTo,
-      params: { point: NEAR, recourse, stages },
-    }).node;
+    .play(armTo({ point: NEAR, recourse, stages }));
 }
 
 /** The right palm laid on one point at the hold and on the next at the lower. */
@@ -742,15 +768,15 @@ function fixedStage(point: IAutoMovieVector3, start: string): IAutoMovieMotionHu
 }
 
 /** A cup the left hand holds as the film opens. */
-function heldCup(): NonNullable<IMotionFeatureCase["props"]>[number] {
+function heldCup(spec?: IReachArmStage["cup"]): NonNullable<IMotionFeatureCase["props"]>[number] {
+  const { seed, ...cup } = need(spec, "reachArmFeatures held-cup case needs cup dimensions and mass.");
   return {
-    ...AutoMovieMotionHumanObject.prop(
-      "cup",
-      requireArchetypeFixture(
-        AutoMovieArchetypeDrinkware.create({ kind: "cup" }),
-      ),
-      { at: { x: 0, y: 0, z: 0 }, yaw: 0 },
-    ),
+    ...AutoMovieMotionHumanObject.prop({
+      id: "cup",
+      location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 770, column: 7 },
+      subject: AutoMovieArchetypeDrinkware.create({ ...cup, location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 771, column: 53 }, kind: "cup" }, seed),
+      frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
+    }),
     held: { subject: "a", side: "left", site: "body" },
   };
 }
@@ -776,7 +802,7 @@ function turnedOn(point: IAutoMovieVector3, degrees: number): IAutoMovieMotionHu
       type: "world",
       transform: {
         position: point,
-        rotation: AutoMovieCoreQuaternion.prepareAxisAngle({
+        rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({
           x: 0,
           y: 1,
           z: 0,
@@ -829,21 +855,17 @@ function betweenStage(): IAutoMovieMotionHumanReach.IStage<string> {
 
 /** Stand, then perform the reach part the test names. */
 function parted(
-  part: object,
-  partner?: AutoMovieMotionHumanChain,
+  part: IAutoMovieMotionHumanOperand<string>,
+  partner?: AutoMovieMotionHumanChainCore,
 ): IMotionFeatureCase["composition"] {
   const chain = AutoMovieMotionHumanChain.subject("a")
     .play({
-      name: "stand",
-      template: AutoMovieMotionHumanEveryday.stand,
-      params: { hold: 0.3 },
+      id: "stand",
+      location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 858, column: 7 },
+      ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
     })
-    .play({
-      name: "reach",
-      template: armTo,
-      params: { point: NEAR, recourse: [], part },
-    });
-  return (partner === undefined ? chain : chain.with(partner)).node;
+    .play(armTo({ point: NEAR, recourse: [], part }));
+  return (partner === undefined ? chain : [chain, partner]);
 }
 
 /** A palm of a side laid on a world point. */
@@ -917,26 +939,32 @@ interface IReachParams {
   stages?: readonly IAutoMovieMotionHumanReach.IStage<string>[];
 
   /** A whole reach part of the test's own, in place of the arm. */
-  part?: object;
+  part?: IAutoMovieMotionHumanOperand<string>;
 }
 
 /** Lay the right palm on a point, hold it, and let the arm hang again. */
-function armTo(
-  context: IAutoMovieMotionHumanActionContext<IReachParams>,
-): ReturnType<typeof layers> {
-  const { point, recourse, track, stage, stages, part } = context.params;
-  return layers(context, {
-    timing: {
-      phases: [
-        { name: "approach", length: 0.6, fixed: true, event: false },
-        { name: "hold", length: 0.5, fixed: true },
-        { name: "lower", length: 0.5, fixed: true },
-      ],
-      names: { end: "relax" },
+function armTo({ point, recourse, track, stage, stages, part }: IReachParams): AutoMovieMotionHumanChainCore.IProps {
+  return {
+    id: "reach",
+    name: "reach",
+    location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 944, column: 5 },
+    law: {
+      type: "human",
+      timing: { type: "input" },
+      base: { type: "entered", props: {} },
+      parts: [{ type: "inputs", name: "limbs", over: ["base"] }],
+      policy: { family: "reach", decisive: "relax" },
     },
-    groups: [
-      [],
-      [
+    binding: {
+      timing: {
+        phases: [
+          { name: "approach", length: 0.6, fixed: true, event: false },
+          { name: "hold", length: 0.5, fixed: true },
+          { name: "lower", length: 0.5, fixed: true },
+        ],
+        names: { end: "relax" },
+      },
+      groups: { limbs: [
         part ??
         AutoMovieMotionHumanReach.arm<string>({
           side: "right",
@@ -977,26 +1005,10 @@ function armTo(
           back: "end",
           recourse,
         }),
-      ],
-      [],
-    ] as never,
-    family: "reach",
-    decisive: "relax",
-  } as never);
+      ] },
+    },
+  };
 }
-
-/** The body, limb and effect layers a production declares with the compiler. */
-const layers = AutoMovieMotionCompiler.human<string, string>({
-  type: "human",
-  timing: { type: "input" },
-  base: { type: "entered", props: {} },
-  parts: [
-    { type: "inputs", index: 0, over: [0] },
-    { type: "inputs", index: 1, over: [0, 1] },
-    { type: "inputs", index: 2, over: [0, 1, 2] },
-  ],
-  policy: {},
-});
 
 /** The second the palm lies on its point. */
 const HOLD: IMotionFeatureCase.IEvent = {

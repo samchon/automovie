@@ -1,52 +1,16 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
+import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
+import { declareObstacleDraw } from "./declareObstacleDraw";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeCrosstie } from "../../models/architecture/structure/AutoMovieArchetypeCrosstie";
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
-import { OBSTACLE_BANDS } from "../outdoor-structures/OBSTACLE_BANDS";
-import type { ICrosstieChoices } from "./ICrosstieChoices";
-import { TIE_SIZES } from "./TIE_SIZES";
 import { declareCrosstie } from "./declareCrosstie";
 
-/** Draw and compile a timber railway crosstie. */
+/** Declare a timber railway crosstie. */
 export function createCrosstieArchetype(
-  params: AutoMovieArchetypeCrosstie.IParams = {},
+  params: AutoMovieArchetypeCrosstie.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeCrosstie.Affordance,
-  AutoMovieArchetypeCrosstie.Dimension
+  AutoMovieArchetypeObstacle.Dimension
 > {
-  const section = TIE_SIZES.section.crosstie!;
-  const length = TIE_SIZES.length.crosstie!;
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeCrosstie.Dimension,
-    ICrosstieChoices
-  >({
-    family: "obstacle",
-    units: { length: "m", height: "m", width: "m", mass: "kg" },
-    seed,
-    fixed: params,
-    bands: OBSTACLE_BANDS.crosstie,
-    choices: {
-      section: {
-        value: params.section,
-        options: {
-          "7x9in": { figures: section["7x9in"] },
-          "6x8in": { figures: section["6x8in"] },
-          "7x8in": { figures: section["7x8in"] },
-        },
-      },
-      tieLength: {
-        value: params.tieLength,
-        options: {
-          "8ft6in": { figures: length["8ft6in"] },
-          "8ft": { figures: length["8ft"] },
-          "9ft": { figures: length["9ft"] },
-        },
-      },
-    },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareCrosstie(dimensions.value, params.id),
-  );
+  return declareCrosstie(params, declareObstacleDraw({ ...params, kind: "crosstie" }, seed));
 }

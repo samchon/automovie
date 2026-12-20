@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. Returns the prepared sleeve or footwear passage from src/internal/wardrobe/wardrobeThread.ts#wardrobeThread for the staged garment, side and authored lengths, composing reach, contact and custody declarations.
+Pass the named arm or foot through the corresponding sleeve or shoe opening.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-AutoMovieMotionHumanWardrobe.thread delegates to wardrobeThread, which emits passage phases, goals, contacts and events from parameters and garment data; the Motion compiler solves the limb passage.
+The author supplies the three phase lengths. The compiler resolves the opening and limb.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanWardrobe.thread declares: Returns the prepared sleeve or footwear passage from src/internal/wardrobe/wardrobeThread.ts#wardrobeThread for the staged garment, side and authored lengths, composing reach, contact and custody declarations. The public SDK feature cases in packages/motions/src/executable/cases/feature/jacketFeatures.ts ("handling-jacket-sleeves-in", "stand", "pickUp") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.
+The jacket feature requires each hand to cross its own sleeve opening before clearing it.

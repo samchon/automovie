@@ -1,24 +1,25 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { createStageHolsterArchetype } from "../../internal/stage-prop-geometry/createStageHolsterArchetype";
-import { type AutoMovieArchetypeHolster } from "./AutoMovieArchetypeHolster";
+import type { AutoMovieArchetypeHolster } from "./AutoMovieArchetypeHolster";
 
 /** Public operations for Auto Movie Archetype Stage Holster. */
 export namespace AutoMovieArchetypeStageHolster {
   /**
    * Worn belt holster silhouette.
    *
-   * A separate little carrier with a raised or lowered socket and a
-   * wearer-facing belt hook.
+   * A separate carrier with a raised or lowered socket and a wearer-facing belt
+   * hook.
    *
-   * @param params The scene id, optional display dimensions and this carrier's
-   *   own fit options.
-   * @param seed Resolves omitted settings.
-   * @returns The admitted screen prop or findings about the authored inputs.
+   * @param params Source location, scene id, ride choice and authored pouch,
+   *   loop and mass dimensions.
+   * @param seed Resolves an omitted ride selection.
+   * @returns The belt holster model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeStageHolster.IParams | undefined = undefined,
+    params: AutoMovieArchetypeStageHolster.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeStageHolster.Affordance,
     AutoMovieArchetypeStageHolster.Dimension
   > {
@@ -26,10 +27,9 @@ export namespace AutoMovieArchetypeStageHolster {
   }
 
   /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
+   * The shared carrier draw dimensions, in metres unless kilograms or degrees.
    */
-  export type Dimension = "depth" | "mass" | "ride";
+  export type Dimension = AutoMovieArchetypeHolster.Dimension;
 
   /**
    * The carriers' shared affordance ids, documented on
@@ -38,12 +38,20 @@ export namespace AutoMovieArchetypeStageHolster {
    */
   export type Affordance = AutoMovieArchetypeHolster.Affordance;
 
-  /** The model identity, dimensions and this form's catalogue choices. */
+  /** Source location, model identity, dimensions and ride selection. */
   export interface IParams extends Pick<
-    AutoMovieArchetypeHolster.IParams,
-    "id" | "depth" | "mass"
+    AutoMovieArchetypeHolster.IHolsterParams,
+    | "location"
+    | "id"
+    | "depth"
+    | "width"
+    | "thickness"
+    | "loopThickness"
+    | "loopHeight"
+    | "loopWidth"
+    | "mass"
   > {
-    /** A model from this form's catalogue. */
+    /** A ride height from Safariland's catalogue. */
     model?: AutoMovieArchetypeHolster.Ride;
   }
 }

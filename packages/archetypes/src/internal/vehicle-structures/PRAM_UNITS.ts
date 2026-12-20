@@ -2,7 +2,7 @@ import type { AutoMovieModelUnit } from "@automovie/interface";
 
 import type { AutoMovieArchetypePram } from "../../models/vehicles/land/AutoMovieArchetypePram";
 
-/** Each dimension's unit, which its band and any model's figure for it share. */
+/** Each dimension's unit, which its band or limit shares. */
 export const PRAM_UNITS: Readonly<
   Record<AutoMovieArchetypePram.Dimension, AutoMovieModelUnit>
 > = {
@@ -10,4 +10,9 @@ export const PRAM_UNITS: Readonly<
   width: "m",
   handleHeight: "m",
   mass: "kg",
+  clearance: "m",
+  depth: "m",
+  floor: "m",
+  reach: "m",
+  grip: "m",
 };

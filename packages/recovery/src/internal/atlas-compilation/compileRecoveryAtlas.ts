@@ -1,4 +1,4 @@
-import { AutoMovieCoreGeometry } from "@automovie/core";
+import { AutoMovieGeometryBicubicAtlasOperations } from "@automovie/geometry";
 import type {
   IAutoMovieBicubicAtlasGeometry,
   IAutoMovieGeometryError,
@@ -7,12 +7,14 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { recoveredModel } from "../artifact-reconstruction/recoveredModel";
+
 /** Compiles a saved bicubic atlas into recipe and generated metre geometry. */
 export function compileRecoveryAtlas(
   geometry: IAutoMovieBicubicAtlasGeometry,
 ): IAutoMovieResult<IAutoMovieRecoveryAtlasCompilation, IAutoMovieGeometryError, IAutoMovieRecoveryAtlasCompilation | Pick<IAutoMovieRecoveryAtlasCompilation, "recipeModel">> {
-  const realization: ReturnType<typeof AutoMovieCoreGeometry.realizeBicubicAtlas64> =
-    AutoMovieCoreGeometry.realizeBicubicAtlas64(geometry);
+  const realization: ReturnType<typeof AutoMovieGeometryBicubicAtlasOperations.realizeBicubicAtlas64> =
+    AutoMovieGeometryBicubicAtlasOperations.realizeBicubicAtlas64(geometry);
   const base: IAutoMovieModel = {
     id: "recovery.atlas",
     name: null,
@@ -41,9 +43,10 @@ export function compileRecoveryAtlas(
   const generated: NonNullable<(typeof realization)["value"]> = realization.value!;
   const value: IAutoMovieRecoveryAtlasCompilation = {
     recipeModel,
-    compiledModel: {
-      ...base,
-      parts: generated.mesh.indices!.length
+    compiledModel: recoveredModel(
+      base.id,
+      "compileRecoveryAtlas.ts",
+      generated.mesh.indices!.length
         ? [
             {
               id: "recovery.atlas.field",
@@ -55,7 +58,7 @@ export function compileRecoveryAtlas(
             },
           ]
         : [],
-    },
+    ),
     realization: {
       complete: generated.complete,
       approximationQualified: generated.approximationQualified,

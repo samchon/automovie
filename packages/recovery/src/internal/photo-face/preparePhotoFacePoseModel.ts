@@ -1,5 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
-
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IPhotoFacePoseModel } from "./IPhotoFacePoseModel";
 
 /**
@@ -35,7 +34,7 @@ export function preparePhotoFacePoseModel(
       ),
     ),
   );
-  const solve: ((right: readonly number[]) => number[]) | null = AutoMovieCoreMath.prepareLinearSystem(
+  const solve: ((right: readonly number[]) => number[]) | null = AutoMovieGeometryMath.prepareLinearSystem(
     gram,
   );
   if (solve === null) throw new Error("The pose basis spans no volume.");

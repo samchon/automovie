@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieModelAnchor,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelJoint,
 } from "@automovie/interface";
 
@@ -13,8 +13,8 @@ import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 const STATION: readonly [number, number, number] = [0.058, 0.18, 0.015];
 
 /** A landing call station whose back is centred on a wall's face. */
-export function declareElevatorCall(on: IAutoMovieModelAnchor): {
-  row: IBoxRow;
+export function declareElevatorCall(on: IAutoMovieModelDeclaration.IBind<IBoxRow["on"], "callHeight">): {
+  row: IAutoMovieModelDeclaration.IBind<IBoxRow, "callHeight">;
   joint: IAutoMovieModelJoint<"call">;
 } {
   return {

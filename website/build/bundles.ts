@@ -22,7 +22,7 @@ const ROUTES: readonly string[] = [
 
 /** A string literal only each package holds, from an error it throws. */
 const MARKERS: Readonly<Record<string, string>> = {
-  "@automovie/motions": "give every performer its own subject id",
+  "@automovie/motions": "An overlay must belong to its carrier's performer.",
   "@automovie/human": "Common and head source stature arithmetic disagree",
 };
 

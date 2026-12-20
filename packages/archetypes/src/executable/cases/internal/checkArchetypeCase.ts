@@ -1,14 +1,12 @@
-import type {
-  IAutoMovieArchetypeError,
-  IAutoMovieResult,
-} from "@automovie/interface";
-
-import type { AutoMovieArchetype } from "../../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelReader } from "@automovie/interface";
+import type { ArchetypeReading } from "../ArchetypeReading";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import type { IArchetypeCase } from "../IArchetypeCase";
 import type { IArchetypePromise } from "../IArchetypePromise";
 import { inspectArchetypeModel } from "./inspectArchetypeModel";
 import { expandArchetypePromise } from "./expandArchetypePromise";
+import type { IArchetypeObservation } from "./IArchetypeObservation";
 import { readArchetypeMeasure } from "./readArchetypeMeasure";
 
 /**
@@ -17,34 +15,83 @@ import { readArchetypeMeasure } from "./readArchetypeMeasure";
  * @returns One line per finding; empty when the case holds.
  */
 export function checkArchetypeCase(one: IArchetypeCase): string[] {
-  const built: AutoMovieArchetype.IAdmission<AutoMovieArchetype> = one.create();
-  if (one.refused === true)
-    return built.success && pose(built.value, one).success
-      ? ["the model accepts what it must refuse"]
-      : [];
-  const model: AutoMovieArchetype = requireArchetypeFixture(built);
-  const posed: AutoMovieArchetype = requireArchetypeFixture(pose(model, one));
-  return [
-    ...inspectArchetypeModel(model),
-    ...one.promises.flatMap((promise: IArchetypePromise): string[] =>
-      expandArchetypePromise(posed, promise).flatMap(
-        (each: IArchetypePromise): string[] => keep(posed, each),
+  const compiler = new AutoMovieCompiler();
+  try {
+    const built = compiler.model.compile(one.create());
+    if (!built.success && one.refused) return [];
+    const publication = requireArchetypeFixture(built);
+    const state = Object.fromEntries(
+      Object.entries(one.state ?? {}).map(([id, value]) => [id, [value]]),
+    );
+    const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
+      tables: requestedTables(one.promises ?? []),
+      sites: publication.model.affordances.map(({ id }) => id),
+    }));
+    const posed = reader.read({ type: "pose", state });
+    if (one.refused)
+      return posed.success ? ["the model accepts what it must refuse"] : [];
+    requireArchetypeFixture(posed);
+    const observation = { compiler, publication, reader, state };
+    return [
+      ...inspectArchetypeModel(compiler, publication),
+      ...one.promises.flatMap((promise) =>
+        expandArchetypePromise(publication.model, promise).flatMap((each) =>
+          keep(observation, each),
+        ),
       ),
-    ),
-  ];
+    ];
+  } finally {
+    compiler.close();
+  }
 }
 
-function pose(
-  model: AutoMovieArchetype,
-  { state }: IArchetypeCase,
-): IAutoMovieResult<AutoMovieArchetype, IAutoMovieArchetypeError> {
-  return state === undefined
-    ? { success: true, value: model }
-    : model.articulate(state);
+/** Include measurements used only by a bound, including nested comparisons. */
+function requestedTables(
+  promises: readonly IArchetypePromise[],
+): IAutoMovieModelReader.IPreparation["tables"] {
+  const tables = new Set<IAutoMovieModelReader.IRequest["type"]>(["pose"]);
+  for (const { read, equals, least, most } of promises) {
+    include(read);
+    for (let bound of [equals, least, most])
+      while (bound !== undefined && typeof bound !== "number") {
+        include(bound.read);
+        bound = bound.plus;
+      }
+  }
+  return [...tables];
+
+  function include(read: ArchetypeReading): void {
+    switch (read.type) {
+      case "extent":
+        tables.add("extent");
+        tables.add("direction");
+        break;
+      case "angle":
+      case "moment":
+        tables.add("direction");
+        break;
+      case "travel":
+        tables.add("state");
+        break;
+      case "fragments":
+        tables.add("broken");
+        break;
+      case "distance":
+      case "gap":
+      case "crossings":
+      case "siteExtent":
+        tables.add(read.type);
+        break;
+      case "dimension":
+      case "mass":
+      case "size":
+        break;
+    }
+  }
 }
 
 function keep(
-  model: AutoMovieArchetype,
+  model: IArchetypeObservation,
   { name, read, equals, least, most, within = 1e-9 }: IArchetypePromise,
 ): string[] {
   if (equals === undefined && least === undefined && most === undefined)

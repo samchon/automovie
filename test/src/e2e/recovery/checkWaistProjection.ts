@@ -1,4 +1,4 @@
-import { AutoMovieCoreLoftViewFullSource } from "@automovie/core";
+import { AutoMovieGeometryLoftViewFullSource } from "@automovie/geometry";
 import { AutoMovieHumanBodyLaw } from "@automovie/human";
 import type {
   AutoMovieVector3Tuple,
@@ -20,7 +20,7 @@ export function checkWaistProjection(
   const waist = prepared.trunk?.sections.get("waist");
   const trunk = lane.sourceParts.get("trunk");
   assert.ok(waist && trunk);
-  const view = AutoMovieCoreLoftViewFullSource.create(trunk);
+  const view = AutoMovieGeometryLoftViewFullSource.create(trunk);
   if (!view.success) assert.fail(JSON.stringify(view.errors));
   const station = view.value.pointAt(waist.y);
   if (!station.success) assert.fail(JSON.stringify(station.errors));

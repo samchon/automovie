@@ -1,0 +1,104 @@
+import type { IAutoMovieCompilerMotion, IAutoMovieCompilerSelection } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import type { IAutoMovieCompilerStorage } from "../../session";
+import { createDatabase, type IBinding, type IDatabase } from "../database";
+import { finding } from "../diagnostics";
+import { program } from "../test/program";
+import { query } from "../test/query";
+import { archive } from "./archive";
+
+const target: IAutoMovieCompilerSelection<"performance"> = { target: "performance", id: "a" };
+const identity: IAutoMovieCompilerStorage.IIdentity = {
+  compilerDigest: "sdk", productionDigest: "production", runtime: "node", platform: "win32", architecture: "x64",
+};
+
+test("adopt verified data in a fresh session, rebuild corrupt or mismatched bytes", async (): Promise<void> => {
+  const files: Map<string, IAutoMovieCompilerStorage.IStored> = new Map();
+  let calls: number = 0;
+  const storage: IAutoMovieCompilerStorage = {
+    async read(address: string): Promise<IAutoMovieCompilerStorage.IStored | null> { return files.get(address) ?? null; },
+    async store(request: IAutoMovieCompilerStorage.IWrite): Promise<boolean> {
+      assert.equal(request.expected, files.get(request.address)?.generation ?? null);
+      files.set(request.address, { bytes: request.bytes, size: request.bytes.length, generation: String(calls) });
+      return true;
+    },
+  };
+  async function use(compilerDigest: string): Promise<string> {
+    function bundle(): IAutoMovieCompilerStorage.IIdentity { return { ...identity, compilerDigest }; }
+    const db: IDatabase = createDatabase({ identity: bundle });
+    db.submit("", [program("a", "left")]);
+    const operation: ReturnType<typeof query<unknown[]>> = query(db, "projection", (ctx, id) => {
+      ++calls;
+      return [new Float64Array([-0, NaN]), ctx.member("program", id)?.field("name")?.value];
+    });
+    const warning: IAutoMovieCompilerMotion.IFinding = {
+      ...finding("range", ["name"], [program("a").location], "left", "A short label", "Too long", "Trim the label."),
+      severity: "warning",
+    };
+    const result: Awaited<ReturnType<typeof archive>> = await archive(db, "", bundle, target, storage, () => ({
+      ...db.bind("", [])({}, (ctx) => ({ success: true, value: operation(ctx, "a") })),
+      warnings: [warning],
+    }));
+    assert.ok(result.success);
+    assert.deepEqual(result.warnings, [warning]);
+    const read: ReturnType<IBinding> = db.bind("", [])({}, (ctx) => ({ success: true, value: operation(ctx, "a") }));
+    assert.deepEqual(read.value, [new Float64Array([-0, NaN]), "left"]);
+    if (result.value.type === "restored") {
+      db.submit("", [program("a", "left", 8)]);
+      const moved: ReturnType<IBinding> = db.bind("", [])({}, (ctx) => ({ success: true, value: operation(ctx, "a") }));
+      assert.deepEqual(moved.value, read.value);
+      assert.equal(calls, 1);
+      db.submit("", [program("a", "right", 9)]);
+      const changed: ReturnType<IBinding> = db.bind("", [])({}, (ctx) => ({ success: true, value: operation(ctx, "a") }));
+      assert.deepEqual(changed.value, [new Float64Array([-0, NaN]), "right"]);
+    }
+    return result.value.type;
+  }
+  assert.equal(await use("one"), "rebuilt");
+  assert.equal(await use("one"), "restored");
+  assert.equal(calls, 2);
+  files.values().next().value!.bytes[0] ^= 1;
+  assert.equal(await use("one"), "rebuilt");
+  assert.equal(await use("two"), "rebuilt");
+  assert.equal(calls, 4);
+});
+
+test("keep native located errors and warnings without publishing a partial product", async (): Promise<void> => {
+  const db: IDatabase = createDatabase({ identity: () => identity });
+  const error: IAutoMovieCompilerMotion.IFinding = {
+    domain: "physical-simulation", severity: "error", kind: "body", value: "prop",
+    path: "$.simulations[2]", sources: [program("a").location], segments: ["simulations", 2],
+    iterations: [3], expected: "A bound body", reason: "Missing body", fix: "Bind a body.",
+  };
+  const warning: IAutoMovieCompilerMotion.IFinding = { ...error, severity: "warning", kind: "budget" };
+  const result: Awaited<ReturnType<typeof archive>> = await archive(db, "", () => identity, target, {
+    async read(): Promise<null> { return null; },
+    async store(): Promise<boolean> { return assert.fail("published a partial result"); },
+  }, () => ({ success: false, value: [1], errors: [error], warnings: [warning] }));
+  assert.ok(!result.success);
+  assert.equal(result.value, null);
+  assert.deepEqual(result.errors, [error]);
+  assert.deepEqual(result.warnings, [warning]);
+});
+
+test("reject stale, closed, conflicting and failed asynchronous publication", async (): Promise<void> => {
+  for (const condition of ["edit", "close", "swap", "conflict", "io"]) {
+    let current: IAutoMovieCompilerStorage.IIdentity = identity;
+    const db: IDatabase = createDatabase({ identity: () => current });
+    const operation: ReturnType<typeof query<number>> = query(db, "test", () => 42);
+    const result: Awaited<ReturnType<typeof archive>> = await archive(db, "", () => current, target, {
+      async read(): Promise<null> { return null; },
+      async store(): Promise<boolean> {
+        if (condition === "edit") db.submit("", [program("new")]);
+        if (condition === "close") db.close();
+        if (condition === "swap") current = { ...identity, compilerDigest: "other" };
+        if (condition === "io") throw new Error("disk full");
+        return condition !== "conflict";
+      },
+    }, () => db.bind("", [])({}, (ctx) => ({ success: true, value: operation(ctx, "a") })));
+    assert.ok(!result.success);
+    assert.equal(result.errors[0].kind, condition === "io" ? "storage" : "stale");
+  }
+});

@@ -1,8 +1,11 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { MICROPHONE_BANDS } from "../../internal/instrument-construction/MICROPHONE_BANDS";
-import { MICROPHONE_ESTIMATES } from "../../internal/instrument-construction/MICROPHONE_ESTIMATES";
 import { MICROPHONE_UNITS } from "../../internal/instrument-construction/MICROPHONE_UNITS";
 import { createMicrophoneArchetype } from "../../internal/instrument-construction/createMicrophoneArchetype";
 
@@ -25,13 +28,13 @@ export namespace AutoMovieArchetypeMicrophone {
    * where a microphone's adapter seats, riding `height`.
    *
    * @param params The kind and any dimension the author fixes.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed The compiler seed for unresolved measured dimensions.
+   * @returns A model declaration for the compiler.
    */
   export function create(
     params: AutoMovieArchetypeMicrophone.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeMicrophone.Affordance,
     AutoMovieArchetypeMicrophone.Dimension
   > {
@@ -48,14 +51,6 @@ export namespace AutoMovieArchetypeMicrophone {
 
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = ["handheld", "boomStand"];
-
-  /**
-   * The sizes no source read gives, metres, each an estimate: `lower`, `upper`,
-   * `leg`, the stand's tubes' diameters; `hub`, the legs' hub height;
-   * `overlap`, how far the upper tube runs inside the lower at its lowest;
-   * `clip`, the clip's height.
-   */
-  export const ESTIMATES: Readonly<IEstimates> = MICROPHONE_ESTIMATES;
 
   /**
    * The affordance ids:
@@ -93,37 +88,26 @@ export namespace AutoMovieArchetypeMicrophone {
    * The parameters: the kind, and any free dimension fixed to a value inside
    * its band.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
-    /** Which one. */
-    kind: Kind;
-
-    /** The model's id, unique in a scene; `microphone` when absent. */
+  export type IParams = Partial<Record<Dimension, number>> & {
+    location: IAutoMovieCompilerLocation;
     id?: string;
-  }
+  } & ({ kind: "handheld" } | IStand);
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = MICROPHONE_BANDS;
 
-  /** The stand's estimated construction sizes, the shape of `ESTIMATES`. */
-  export interface IEstimates {
-    /** The stand's lower tube diameter, metres. */
+  /** Authored tripod, telescoping tube and clip sizes in metres. */
+  export interface IStand {
+    kind: "boomStand";
     lower: number;
-
-    /** The stand's upper tube diameter, metres. */
     upper: number;
-
-    /** The stand's leg tube diameter, metres. */
     leg: number;
-
-    /** The legs' hub height, metres. */
     hub: number;
-
-    /** How far the upper tube runs inside the lower at its lowest, metres. */
+    /** Tube engagement at maximum height and exposed length at minimum height. */
     overlap: number;
-
-    /** The clip's height, metres. */
     clip: number;
+    clipWidth: number;
   }
 }

@@ -1,11 +1,12 @@
 import type { IOxLimbSegments } from "./IOxLimbSegments";
 
 /**
- * Hakim 2019 Table 2 digital FH adult-female means, n = 24, metres; external
- * landmarks, not bones.
+ * Gallery control distances in metres. Hakim et al. 2019, Table 3, p. 52,
+ * digital FH surface distances (https://journal.ipb.ac.id/index.php/ipthp/article/download/26574/17155/#page=6).
+ * These lengths are explicit specimen inputs, with no transfer by withers
+ * height and no claim of Kathani skeletal measurements.
  */
 export const OX_LIMB_SEGMENTS: Readonly<IOxLimbSegments> = {
-  withers: 1.3658,
   fore: [0.3876, 0.3922, 0.2425],
   hind: [0.4745, 0.4497, 0.2855],
   neck: 0.3692,

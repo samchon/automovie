@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanLegAxis,
@@ -17,7 +17,7 @@ export function humanLegAxisFrameAt(
     frames.origins,
     (q: number): AutoMovieVector3Tuple => {
       const d: AutoMovieVector3Tuple = frames.rotate(q, [0, 1, 0], false);
-      return AutoMovieCoreSolidVector.scale(d, 1 / d[1]);
+      return AutoMovieGeometrySolidVector.scale(d, 1 / d[1]);
     },
     frames.s0 - HUMAN_LEG_AXIS_PAD,
     s,

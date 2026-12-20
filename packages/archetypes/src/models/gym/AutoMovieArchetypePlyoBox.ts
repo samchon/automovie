@@ -1,7 +1,9 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { PLYO_BOX_BANDS } from "../../internal/training-apparatus/PLYO_BOX_BANDS";
 import { PLYO_BOX_UNITS } from "../../internal/training-apparatus/PLYO_BOX_UNITS";
 import { createPlyoBoxArchetype } from "../../internal/training-apparatus/createPlyoBoxArchetype";
 
@@ -13,17 +15,15 @@ export namespace AutoMovieArchetypePlyoBox {
    * It stands on the floor with the middle of its footprint at the origin.
    * `surface` is its top.
    *
-   * The wooden box rests on its wooden base: wood on concrete
-   * (`AutoMovieArchetypeFriction`).
    *
-   * @param params The kind and any dimension the author fixes.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Measurements and source for this specimen.
+   * @param seed Selects remaining catalogue or regulation dimensions.
+   * @returns A model declaration for the compiler.
    */
   export function create(
     params: AutoMovieArchetypePlyoBox.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypePlyoBox.Affordance,
     AutoMovieArchetypePlyoBox.Dimension
   > {
@@ -54,8 +54,9 @@ export namespace AutoMovieArchetypePlyoBox {
     Record<Dimension, AutoMovieModelUnit>
   > = PLYO_BOX_UNITS;
 
-  /** The parameters: any free dimension fixed to a value inside its band. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  /** Installed dimensions within the 20-to-30-inch training envelope. */
+  export interface IParams extends Record<Dimension, number> {
+    location: IAutoMovieCompilerLocation;
     /** Which box; `wood` when absent. */
     kind?: Kind;
 
@@ -63,8 +64,6 @@ export namespace AutoMovieArchetypePlyoBox {
     id?: string;
   }
 
-  /** The band of each free dimension, by kind. */
-  export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
-  > = PLYO_BOX_BANDS;
+  /** Explicit measurements only. */
+  export const BANDS = { wood: {} } as const;
 }

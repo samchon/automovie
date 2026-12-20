@@ -1,9 +1,10 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-import type { IAutoMovieModelOption } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDraw,
+  IAutoMovieModelOption,
+} from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypePalette } from "../../models/props/equipment/AutoMovieArchetypePalette";
-import { combine } from "../model-laws/combine";
 import { PALETTE_SIZES } from "./PALETTE_SIZES";
 
 /** The breadth beside the held edge the working face leaves to the hand. */
@@ -16,7 +17,7 @@ const HELD: number = 0.1;
  */
 export function createPaletteArchetype(
   params: AutoMovieArchetypePalette.IParams,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypePalette.Affordance,
   AutoMovieArchetypePalette.Dimension
 > {
@@ -26,10 +27,10 @@ export function createPaletteArchetype(
     const { width, depth, mass } = PALETTE_SIZES[kind];
     return { figures: { width, depth, mass } };
   };
-  const dimensions = AutoMovieCoreModelCompiler.draw<
+  const draw: IAutoMovieModelDraw<
     AutoMovieArchetypePalette.Dimension,
     { kind: AutoMovieArchetypePalette.Kind }
-  >({
+  > = {
     family: "palette",
     units: { width: "m", depth: "m", mass: "kg" },
     choices: {
@@ -42,19 +43,27 @@ export function createPaletteArchetype(
         },
       },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  const { kind } = dimensions.value.choices;
+  };
+  const { kind } = params;
+  if (!Object.hasOwn(PALETTE_SIZES, kind))
+    return {
+      type: "model",
+      location: params.location,
+      id: params.id ?? String(kind),
+      name: String(kind),
+      draw,
+      parts: [],
+      physics: { mass: { dimension: "mass" }, material: "wood" },
+    };
   const { width, depth, thickness, mass } = PALETTE_SIZES[kind];
   // The working face spans what the hand's breadth leaves of the board.
-  const face: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1, powers: { width: 1 } }, { factor: -HELD }] },
-    { width },
-  );
-  return AutoMovieArchetype.compile({
+  const face: number = width - HELD;
+  return {
+    type: "model",
+    location: params.location,
     id: params.id ?? kind,
     name: kind,
-    dimensions: dimensions.value,
+    draw,
     parts: [
       {
         id: "board",
@@ -83,12 +92,12 @@ export function createPaletteArchetype(
         at: {
           part: "board",
           align: { y: "max" },
-          offset: { x: combine([0.5, HELD]) },
+          offset: { x: 0.5 * HELD },
         },
         width: face,
         depth,
       },
     ],
     physics: { mass, material: kind === "palette" ? "wood" : "felt" },
-  });
+  };
 }

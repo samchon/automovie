@@ -31,3 +31,10 @@ test("splits a cell that an allowance only partly covers", () => {
   assert.equal(cellAllowance(allowances, ["a", "b"], 2, 3), "split");
   assert.equal(cellAllowance(allowances, ["a", "b"], 1, 2.5), 0.03);
 });
+
+test("includes the closing left limit without extending the window", () => {
+  const terminal = { first: "a", second: "b", startSeconds: 1, endSeconds: 2, maxPenetration: 0.03, endInclusive: true };
+  assert.equal(cellAllowance([terminal], ["a", "b"], 1, 2), 0.03);
+  assert.equal(cellAllowance([terminal], ["a", "b"], 2, 3), "split");
+  assert.equal(cellAllowance([terminal], ["a", "b"], 2.0000000000000004, 3), 0);
+});

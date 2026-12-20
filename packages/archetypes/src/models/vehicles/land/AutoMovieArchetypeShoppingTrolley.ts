@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createShoppingTrolleyArchetype } from "../../../internal/wheeled-carriages/createShoppingTrolleyArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
@@ -11,17 +11,15 @@ export namespace AutoMovieArchetypeShoppingTrolley {
    *
    * @param params The model's id, which castors, and any free dimension the
    *   author fixes.
-   * @param seed Draws every choice and dimension left free; absent, the first
-   *   castors and the middle of each band.
-   * @returns The model with its contact sites, or a finding for each refused
-   *   value.
+   * @param seed Required when a catalogue choice or range remains open.
+   * @returns A declaration with contact sites and, for drawn kinds, running gear.
    */
   export function create(
-    params: AutoMovieArchetypeShoppingTrolley.IParams | undefined = undefined,
+    params: AutoMovieArchetypeShoppingTrolley.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeShoppingTrolley.Affordance,
-    AutoMovieArchetypeShoppingTrolley.Dimension
+    AutoMovieArchetypeCart.Dimension
   > {
     return createShoppingTrolleyArchetype(params, seed);
   }
@@ -49,6 +47,7 @@ export namespace AutoMovieArchetypeShoppingTrolley {
   /** The model's id, its free dimensions and which castors. */
   export interface IParams extends Pick<
     AutoMovieArchetypeCart.IParams,
+    | "location"
     | "id"
     | "length"
     | "width"

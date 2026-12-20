@@ -1,4 +1,8 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { createFoldingKnifeArchetype } from "../../../internal/hand-tool-geometry/createFoldingKnifeArchetype";
 
 /** Public operations for Auto Movie Archetype Folding Knife. */
@@ -19,8 +23,8 @@ export namespace AutoMovieArchetypeFoldingKnife {
    * @returns The admitted knife, or findings about it.
    */
   export function create(
-    params: AutoMovieArchetypeFoldingKnife.IParams | undefined = undefined,
-  ): AutoMovieArchetype.IConstruction<
+    params: AutoMovieArchetypeFoldingKnife.IParams,
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeFoldingKnife.Affordance,
     AutoMovieArchetypeFoldingKnife.Dimension
   > {
@@ -47,8 +51,11 @@ export namespace AutoMovieArchetypeFoldingKnife {
   /** The blade's length, the handle's and the mass. */
   export type Dimension = "blade" | "handle" | "mass";
 
-  /** The scene id. */
+  /** Source location and optional scene id. */
   export interface IParams {
+    /** Where the production declares this model. */
+    readonly location: IAutoMovieCompilerLocation;
+
     /** The model's id, unique in a scene; `foldingKnife` when absent. */
     id?: string;
   }

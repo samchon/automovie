@@ -1,6 +1,5 @@
 import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { CAMEL_BODY_CONSTRUCTION } from "./CAMEL_BODY_CONSTRUCTION";
-import { CAMEL_COHORTS_DEFAULT } from "./CAMEL_COHORTS_DEFAULT";
 import { CAMEL_COHORTS_MEASURES } from "./CAMEL_COHORTS_MEASURES";
 import { CAMEL_LIMB_SEGMENTS } from "./CAMEL_LIMB_SEGMENTS";
 import type { CamelCohortsName } from "./CamelCohortsName";
@@ -20,24 +19,14 @@ import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
  * Mostafa and Khalil 2018 Tables 2-3 supply separate Egyptian external limb
  * controls (https://doi.org/10.5958/2277-8934.2018.00022.X). Their overall
  * sample had 208 camels, 159 males and 49 females; the normal-subgroup size and
- * withers mean are not supplied. Dividing those lengths by Diop's height is an
- * explicitly provisional cross-cohort normalization. Table 5 standing internal
- * joint angles do not determine absolute bar pitches or passive ROM; this
- * profile keeps its authored standing controls separate.
- *
- * The five morphotype means in Diop Table II retain their complete body vector.
- * Egyptian limb controls keep the existing ratios to the 1.847 m pooled
- * reference, uniformly scaled to the selected height as provisional
- * construction. They are not new measurements of that morphotype's limbs.
+ * withers mean are not supplied. Keep their absolute external lengths, without
+ * assuming a relationship to height across these populations.
  * @param cohort The pooled reference or one whole morphotype.
  */
 export function buildCamelBody(
   cohort: CamelCohortsName,
 ): AutoMovieArchetypeQuadrupedBody.IBody {
   const m: Readonly<ICamelCohortsMeasures> = CAMEL_COHORTS_MEASURES[cohort];
-  const scale: number =
-    m.withers / CAMEL_COHORTS_MEASURES[CAMEL_COHORTS_DEFAULT].withers;
-  const carried = (length: number): number => length * scale;
   return buildQuadrupedBodyProfile({
     measures: {
       withers: m.withers,
@@ -49,18 +38,8 @@ export function buildCamelBody(
       headDiameter: m.headBreadth,
       tail: CAMEL_BODY_CONSTRUCTION.tailLength * m.withers,
     },
-    fore: [
-      carried(CAMEL_LIMB_SEGMENTS.fore[0]),
-      carried(CAMEL_LIMB_SEGMENTS.fore[1]),
-      carried(CAMEL_LIMB_SEGMENTS.fore[2]),
-      carried(CAMEL_LIMB_SEGMENTS.fore[3]),
-    ],
-    hind: [
-      carried(CAMEL_LIMB_SEGMENTS.hind[0]),
-      carried(CAMEL_LIMB_SEGMENTS.hind[1]),
-      carried(CAMEL_LIMB_SEGMENTS.hind[2]),
-      carried(CAMEL_LIMB_SEGMENTS.hind[3]),
-    ],
+    fore: CAMEL_LIMB_SEGMENTS.fore,
+    hind: CAMEL_LIMB_SEGMENTS.hind,
     construction: CAMEL_BODY_CONSTRUCTION,
     colors: { coat: "#aa7951", tail: "#664830" },
   });

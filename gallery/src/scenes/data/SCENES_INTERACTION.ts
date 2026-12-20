@@ -1,31 +1,32 @@
-import type { IAutoMovieMotionHumanSupport } from "@automovie/interface";
+import type { IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanSupport } from "@automovie/interface";
 
+import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 
 const { act, counter, object, person, scene, to }: typeof SceneBuild = SceneBuild;
 
-/**
- * A world point a look goes to.
- *
- * @param x To the left of a person facing +Z.
- * @param y Height.
- * @param z Forward.
- * @returns The target.
- */
-function point(x: number, y: number, z: number): SceneBuild.PointTarget {
-  return {
-    kind: "point",
-    at: { x, y, z },
-    frame: "world",
-  };
+const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
+
+function world(x: number, y: number, z: number): IAutoMovieMotionFrameTarget {
+  return { type: "world", transform: { position: { x, y, z }, rotation: IDENTITY } };
 }
 
+function lookAt(x: number, y: number, z: number, hold = 0.6) {
+  return { target: world(x, y, z), rise: 0.3, hold, fall: 0.3 };
+}
+
+const NECK_ORBIT = {
+  enter: { duration: 0.35, angles: { head: [10, 12, 0] as const } },
+  peak: { duration: 0.35, angles: { head: [-8, 0, 0] as const } },
+  leave: { duration: 0.4, peak: 0.2, angles: { head: [10, -12, 0] as const } },
+};
+
 /** The floor below the counter's edge where the right hand's mug lands. */
-const FLOOR_RIGHT: SceneBuild.PointTarget = point(-0.2, 0, 0.3);
+const FLOOR_RIGHT: IAutoMovieMotionFrameTarget = world(-0.2, 0, 0.3);
 
 /** The floor below the counter's edge where the left hand's mug lands. */
-const FLOOR_LEFT: SceneBuild.PointTarget = point(0.2, 0, 0.3);
+const FLOOR_LEFT: IAutoMovieMotionFrameTarget = world(0.2, 0, 0.3);
 
 /** A support stance on both feet. */
 const FEET: IAutoMovieMotionHumanSupport.IStance = {
@@ -71,7 +72,7 @@ export const SCENES_INTERACTION: readonly IScene[] = [
     [
       person("ath", "m1", 0, 0, 0, [
         act("support", { stances: [FEET, FEET_AND_HANDS, FEET] }),
-        act("gesture", { kind: "rubHands" }),
+        act("gesture", galleryGestureStroke({ kind: "rubHands" })),
         act("support", {
           stances: [
             FEET,
@@ -85,7 +86,13 @@ export const SCENES_INTERACTION: readonly IScene[] = [
             FEET,
           ],
         }),
-        act("selfAction", { kind: "neckRoll", count: 1 }),
+        act("selfAction", {
+          kind: "neckRoll",
+          approach: 0.25,
+          settle: 0.2,
+          recover: 0.25,
+          orbits: [NECK_ORBIT],
+        }),
         act("support", {
           stances: [
             FEET,
@@ -100,7 +107,7 @@ export const SCENES_INTERACTION: readonly IScene[] = [
             FEET,
           ],
         }),
-        act("gesture", { kind: "nod" }),
+        act("gesture", galleryGestureStroke({ kind: "nod" })),
       ]),
     ],
   ),
@@ -125,9 +132,17 @@ export const SCENES_INTERACTION: readonly IScene[] = [
           right: "right",
           load: "light",
           moves: false,
+          set: 0.45,
+          recover: 0.45,
           duration: 2,
         }, { anchor: "push-light" }),
-        act("selfAction", { kind: "neckRoll", count: 1 }),
+        act("selfAction", {
+          kind: "neckRoll",
+          approach: 0.25,
+          settle: 0.2,
+          recover: 0.25,
+          orbits: [NECK_ORBIT],
+        }),
         act("pushPull", {
           prop: "sled",
           way: "push",
@@ -136,9 +151,11 @@ export const SCENES_INTERACTION: readonly IScene[] = [
           // 400.5 N exceeds the other published body's 0.6-body-weight traction.
           load: "moderate",
           moves: false,
+          set: 0.45,
+          recover: 0.45,
           duration: 2,
         }, { anchor: "push-firm" }),
-        act("gesture", { kind: "shakeHead" }),
+        act("gesture", galleryGestureStroke({ kind: "shakeHead" })),
         // Reach the far sides of the poles from a closer standing mark.
         act("walk", { to: to(0, 0.08) }),
         act("pushPull", {
@@ -148,11 +165,13 @@ export const SCENES_INTERACTION: readonly IScene[] = [
           right: "right",
           load: "light",
           moves: false,
+          set: 0.45,
+          recover: 0.45,
           duration: 2,
         }, { anchor: "pull-light" }),
         act("rest", { left: "hip", right: "hip", hold: 1.6 }),
-        act("look", { target: point(0, 0.5, 0.2), duration: 1.6 }),
-        act("gesture", { kind: "shrug" }),
+        act("look", lookAt(0, 0.5, 0.2, 1.0)),
+        act("gesture", galleryGestureStroke({ kind: "shrug" })),
       ]),
     ],
     [{ ...object("sled", "createSled", undefined, 0, 0.2), fixed: true }],
@@ -176,6 +195,9 @@ export const SCENES_INTERACTION: readonly IScene[] = [
           left: "right",
           right: "left",
           load: "light",
+          set: 0.45,
+          recover: 0.45,
+          steps: { lead: "right", length: 0.55, period: 0.55, swing: 0.4, lift: 0.06 },
           to: to(0, 1.3),
         }, { anchor: "drag" }),
         act("stand", { hold: 0.6 }),
@@ -196,27 +218,34 @@ export const SCENES_INTERACTION: readonly IScene[] = [
     "letting-go",
     [
       person("gst", "f1", 0, 0, 0, [
-        act("pickUp", { prop: "mug", handle: "handle", hand: "right" }),
+        act("pickUp", { prop: "mug", handle: "handle", hand: "right", lift: 0.08 }),
         act(
           "stand",
           { hold: 1 },
-          { over: [act("release", { prop: "mug", hand: "right" })] },
+          { over: [act("release", { prop: "mug", hand: "right", before: 0.2, after: 0.3 })] },
         ),
-        act("look", { target: FLOOR_RIGHT, duration: 1.2 }),
+        act("look", { target: FLOOR_RIGHT, rise: 0.3, hold: 0.6, fall: 0.3 }),
         act("dontKnow"),
-        act("pickUp", { prop: "mug2", handle: "handle", hand: "left" }),
+        act("pickUp", { prop: "mug2", handle: "handle", hand: "left", lift: 0.08 }),
         act(
           "stand",
           { hold: 1 },
-          { over: [act("release", { prop: "mug2", hand: "left" })] },
+          { over: [act("release", { prop: "mug2", hand: "left", before: 0.2, after: 0.3 })] },
         ),
-        act("look", { target: FLOOR_LEFT, duration: 1.2 }),
+        act("look", { target: FLOOR_LEFT, rise: 0.3, hold: 0.6, fall: 0.3 }),
         act("touch", {
-          target: { kind: "self", region: "forehead" },
-          effector: "palm",
-          kind: "hold",
+          approach: 0.35,
+          hold: 0.5,
+          withdraw: 0.35,
+          hands: [{ side: "right", surface: "palm", target: { type: "site", site: "forehead" } }],
         }),
-        act("crouch", { hold: 1 }),
+        act("crouch", {
+          depth: { type: "knee", degrees: 75 },
+          pitch: 18,
+          descend: 0.45,
+          hold: 1,
+          ascend: 0.45,
+        }),
         act("stand", { hold: 0.5 }),
       ]),
     ],
@@ -249,31 +278,23 @@ export const SCENES_INTERACTION: readonly IScene[] = [
       person("bal", "m1", 0, 0, 0, [
         act("stand", { hold: 0.5 }, { anchor: "bi-start" }),
         act("perturb"),
-        act("look", {
-          target: point(0, 1.5, -1.5),
-          cue: "signal",
-          duration: 1.2,
-        }),
-        act("gesture", { kind: "squareShoulders" }),
+        act("look", lookAt(0, 1.5, -1.5, 0.6)),
+        act("gesture", galleryGestureStroke({ kind: "squareShoulders" })),
         act("stand", { hold: 3 }),
         act(
           "perturb",
           {},
           { sync: { of: "bi-start", event: "start", offset: PUSHES.second } },
         ),
-        act("look", {
-          target: point(1.5, 1.5, 0),
-          cue: "signal",
-          duration: 1.4,
-        }),
+        act("look", lookAt(1.5, 1.5, 0, 0.8)),
         act("stand", { hold: 3 }),
         act(
           "perturb",
           {},
           { sync: { of: "bi-start", event: "start", offset: PUSHES.third } },
         ),
-        act("step", { direction: "forward", steps: 1 }),
-        act("gesture", { kind: "nod" }),
+        act("walk", { to: to(0, 0.35) }),
+        act("gesture", galleryGestureStroke({ kind: "nod" })),
       ]),
     ],
     [],

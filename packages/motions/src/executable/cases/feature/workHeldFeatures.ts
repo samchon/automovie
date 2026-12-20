@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeFireExtinguisher } from "@automovie/archetypes";
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
@@ -17,11 +17,14 @@ export function workHeldFeatures(): readonly IMotionFeatureCase[] {
 
 /** An extinguisher taken up by its carrying handle. */
 function squeezed(): IMotionFeatureCase {
-  const extinguisher = AutoMovieMotionHumanObject.prop(
-    "extinguisher",
-    AutoMovieArchetypeFireExtinguisher.create(),
-    { at: { x: -0.25, y: 0, z: 0.35 }, yaw: 0 },
-  );
+  const extinguisher = AutoMovieMotionHumanObject.prop({
+    id: "extinguisher",
+    location: { file: "packages/motions/src/executable/cases/feature/workHeldFeatures.ts", line: 22, column: 5 },
+    subject: AutoMovieArchetypeFireExtinguisher.create({
+      location: { file: "packages/motions/src/executable/cases/feature/workHeldFeatures.ts", line: 23, column: 49 },
+    }),
+    frame: { position: { x: -0.25, y: 0, z: 0.35 }, rotation: AutoMovieGeometryQuaternion.identity() },
+  });
   const at = (event: string): IMotionFeatureCase.IEvent => ({
     type: "event",
     subject: "a",
@@ -35,26 +38,43 @@ function squeezed(): IMotionFeatureCase {
   } as const;
   return {
     name: "handling-work-held-lever",
+    location: { file: "packages/motions/src/executable/cases/feature/workHeldFeatures.ts", line: 39, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     props: [extinguisher],
     composition: AutoMovieMotionHumanChain.subject("a")
       .play({
-        name: "pickUp",
-        template: AutoMovieMotionHumanHandling.pickUp,
-        params: { prop: "extinguisher", handle: "handle", hand: "right", lift: 0.1 },
+        id: "pickUp",
+        location: { file: "packages/motions/src/executable/cases/feature/workHeldFeatures.ts", line: 45, column: 9 },
+        ...AutoMovieMotionHumanHandling.pickUp({
+          prop: "extinguisher",
+          handle: "handle",
+          hand: "right",
+          lift: 0.1,
+          reach: 0.45,
+          gripClosed: 0.12,
+          liftOff: 0.25,
+          lifted: 0.3,
+          carry: {
+            type: "world",
+            transform: {
+              position: { x: -0.25, y: 0.85, z: 0.35 },
+              rotation: AutoMovieGeometryQuaternion.identity(),
+            },
+          },
+        }),
       })
       .play({
-        name: "workHeld",
-        template: AutoMovieMotionHumanHeldTool.workHeld,
-        params: {
+        id: "workHeld",
+        location: { file: "packages/motions/src/executable/cases/feature/workHeldFeatures.ts", line: 50, column: 9 },
+        ...AutoMovieMotionHumanHeldTool.workHeld({
           tool: "extinguisher",
           side: "right",
           by: { digit: "thumb", site: "leverTip" },
           squeeze: 0.3,
           dwell: 0.5,
           release: 0.3,
-        },
-      }).node,
+        }),
+      }),
     promises: [
       {
         type: "travel",
@@ -62,7 +82,7 @@ function squeezed(): IMotionFeatureCase {
         from: at("squeeze"),
         to: at("actuated"),
         measure: "distance",
-        minimum: AutoMovieCoreFilmTolerance.SITE,
+        minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       },
       {
         type: "travel",
@@ -70,7 +90,7 @@ function squeezed(): IMotionFeatureCase {
         from: at("squeeze"),
         to: { type: "film", bound: "end" },
         measure: "distance",
-        maximum: AutoMovieCoreFilmTolerance.SITE,
+        maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       },
     ],
   };

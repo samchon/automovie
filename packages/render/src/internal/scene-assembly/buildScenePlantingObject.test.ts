@@ -1,4 +1,4 @@
-import { AutoMovieCorePlanting } from "@automovie/core";
+import { AutoMovieGeometryPlantingGrowthOperations } from "@automovie/geometry";
 import type {
   IAutoMoviePlantingArrangement,
   IAutoMoviePlantingDetail,
@@ -41,7 +41,7 @@ const LEVELS: IAutoMovieRenderBuildPlantingObjectProps["levels"] = [
 ];
 
 function grow(overrides: Partial<IAutoMoviePlantingDomain> = {}): IAutoMoviePlantingState {
-  return AutoMovieCorePlanting.growPlanting(
+  return AutoMovieGeometryPlantingGrowthOperations.growPlanting(
     plantingRecipe({ foliage: FOLIAGE, ...overrides }),
   );
 }
@@ -49,7 +49,7 @@ function grow(overrides: Partial<IAutoMoviePlantingDomain> = {}): IAutoMoviePlan
 function arrange(
   overrides: Parameters<typeof plantingCluster>[0] = {},
 ): IAutoMoviePlantingArrangement {
-  return AutoMovieCorePlanting.arrangePlantingCluster(plantingCluster(overrides));
+  return AutoMovieGeometryPlantingGrowthOperations.arrangePlantingCluster(plantingCluster(overrides));
 }
 
 function build(

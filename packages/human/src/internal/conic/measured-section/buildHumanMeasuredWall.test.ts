@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieCoreLoftChain, AutoMovieCoreViewChain } from "@automovie/core";
+import { AutoMovieGeometryLoftChain, AutoMovieGeometryViewChain } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -71,7 +71,7 @@ test("the two measured flanks can trade places without changing the sagittal sec
     assert.ok(shape.chain && shape.surface);
     for (const station of [0, 10, 20, 40, 60]) {
       const ring: IAutoMovieResult<AutoMovieVector3Tuple[], IAutoMovieGeometryError, null> =
-        AutoMovieCoreLoftChain.ring(shape.chain, station, phases);
+        AutoMovieGeometryLoftChain.ring(shape.chain, station, phases);
       assert.ok(ring.success);
       for (const [i, phase] of phases.entries()) {
         const c: number = Math.cos(phase);
@@ -157,7 +157,7 @@ test("the axis must lie inside the curved section even when every contact is adm
   const shape: IAutoMovieViewLoft.IResult = loft(shifted(40));
   assert.ok(shape.chain);
   const ring: IAutoMovieResult<AutoMovieVector3Tuple[], IAutoMovieGeometryError, null> =
-    AutoMovieCoreLoftChain.ring(shape.chain, 20, [5 * Math.PI / 4]);
+    AutoMovieGeometryLoftChain.ring(shape.chain, 20, [5 * Math.PI / 4]);
   assert.ok(ring.success);
   const [x, , z]: AutoMovieVector3Tuple = ring.value[0]!;
   assert.ok(nclose(Math.hypot(x, z), 130 - 90 * Math.SQRT2, 1e-10));
@@ -184,7 +184,7 @@ test("matching the named return equalizes curvature only on the requested side a
         humanConicLoftResolver(buildHumanMeasuredWall({ ...shape, match }));
       for (const s of [0, 20, 30, 40, 60]) {
         const { input } = read.resolve(s);
-        const section: IAutoMovieViewChain.ISection = AutoMovieCoreViewChain.of(input);
+        const section: IAutoMovieViewChain.ISection = AutoMovieGeometryViewChain.of(input);
         assert.equal(section.fault, null);
         let medians: number = 0;
         for (const [i, [x, y]] of input.points.entries()) {
@@ -237,7 +237,7 @@ test("only the designated tape reopens a fitted pair of quarters", (): void => {
   assert.ok(shape.chain);
   for (const station of wall.stations) {
     const ring: IAutoMovieResult<AutoMovieVector3Tuple[], IAutoMovieGeometryError, null> =
-      AutoMovieCoreLoftChain.ring(shape.chain, station, [0, Math.PI / 4, Math.PI / 2, 2.9]);
+      AutoMovieGeometryLoftChain.ring(shape.chain, station, [0, Math.PI / 4, Math.PI / 2, 2.9]);
     assert.ok(ring.success);
     for (const [i, [x, , z]] of ring.value.entries()) {
       const radius: number = Math.hypot(x, z);

@@ -1,7 +1,9 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { DIVE_MASK_BANDS } from "../../../internal/wearable-geometry/DIVE_MASK_BANDS";
 import { DIVE_MASK_UNITS } from "../../../internal/wearable-geometry/DIVE_MASK_UNITS";
 import { createDiveMaskArchetype } from "../../../internal/wearable-geometry/createDiveMaskArchetype";
 
@@ -18,9 +20,9 @@ export namespace AutoMovieArchetypeDiveMask {
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
-    params: AutoMovieArchetypeDiveMask.IParams | undefined = undefined,
+    params: AutoMovieArchetypeDiveMask.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeDiveMask.Affordance,
     AutoMovieArchetypeDiveMask.Dimension
   > {
@@ -43,18 +45,16 @@ export namespace AutoMovieArchetypeDiveMask {
   /** The lens' width and height, and the mask's mass. */
   export type Dimension = "width" | "height" | "mass";
 
-  /** Scene identity and fixed dimensions. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  /** Source location, optional scene identity and required positive dimensions. */
+  export interface IParams extends Record<Dimension, number> {
+    /** Where the production declares this model. */
+    readonly location: IAutoMovieCompilerLocation;
+
     /** Scene subject id. */
     id?: string;
   }
 
   /** Units of each dimension. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieModelUnit>
-  > = DIVE_MASK_UNITS;
-
-  /** Staged bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
-    DIVE_MASK_BANDS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    DIVE_MASK_UNITS;
 }

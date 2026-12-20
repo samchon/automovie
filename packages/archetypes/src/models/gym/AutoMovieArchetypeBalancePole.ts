@@ -1,7 +1,9 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { BALANCE_POLE_BANDS } from "../../internal/balance-apparatus/BALANCE_POLE_BANDS";
 import { BALANCE_POLE_UNITS } from "../../internal/balance-apparatus/BALANCE_POLE_UNITS";
 import { createBalancePole } from "../../internal/balance-apparatus/createBalancePole";
 
@@ -14,14 +16,14 @@ export namespace AutoMovieArchetypeBalancePole {
    * lie `grip` apart about the middle, `+Y` up: the hands take them from above,
    * the left at `+X`.
    *
-   * @param params Any dimension the author fixes.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or independent authored input findings.
+   * @param params The installed measurements and source.
+   * @param seed Optional seed recorded with these inputs.
+   * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeBalancePole.IParams | undefined = undefined,
+    params: AutoMovieArchetypeBalancePole.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeBalancePole.Affordance,
     AutoMovieArchetypeBalancePole.Dimension
   > {
@@ -39,20 +41,20 @@ export namespace AutoMovieArchetypeBalancePole {
    * - `grip`: between the two grips.
    * - `mass`: kilograms.
    */
-  export type Dimension = "length" | "diameter" | "grip" | "mass";
+  export type Dimension = "length" | "diameter" | "grip" | "hand" | "mass";
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = BALANCE_POLE_UNITS;
 
-  /** The parameters: any free dimension fixed to a value inside its band. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  /** Measurements of one specimen. */
+  export interface IParams extends Record<Dimension, number> {
+    location: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `balancePole` when absent. */
     id?: string;
   }
 
-  /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
-    BALANCE_POLE_BANDS;
+  /** This apparatus has no measured sampling bands. */
+  export const BANDS = {} as const;
 }

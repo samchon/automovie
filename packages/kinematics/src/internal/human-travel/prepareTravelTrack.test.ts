@@ -1,0 +1,138 @@
+import { nclose, vclose } from "@automovie/config";
+import {
+  AutoMovieGeometryHumanoidJointAxes,
+  AutoMovieGeometryKinematicsOperations as K,
+  AutoMovieGeometryTransform as Transform,
+} from "@automovie/geometry";
+import { AutoMovieHumanoidRestFrame } from "@automovie/human";
+import type {
+  IAutoMovieBone,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanWalkParams,
+  IAutoMovieRigidTransform,
+  IAutoMovieSkeleton,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import type { IRig } from "../performance/retainedRigs";
+import type { ITravelClock } from "./ITravelClock";
+import type { ITravelPose } from "./ITravelPose";
+import { prepareTravelClock } from "./prepareTravelClock";
+import { prepareTravelTrack } from "./prepareTravelTrack";
+
+const entry: IAutoMovieRigidTransform = {
+  position: { x: 2, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
+};
+const steps: IAutoMovieMotionHumanWalkParams.ISteps = {
+  lead: "left", length: 0.3, period: 0.5, swing: 0.8, lift: 0.04,
+};
+// Unit-scale poses with a quaternion transform, a cubic and a square root.
+const rounding: number = 1e-14;
+
+function plan(distance: number, input: typeof steps): ITravelClock {
+  const result: ReturnType<typeof prepareTravelClock> = prepareTravelClock({
+    entry, part: { type: "travel", props: {
+      start: "start", end: "end", steps: input, arrivalFacing: "path",
+      target: { type: "world", transform: { ...entry, position: { ...entry.position, z: distance } } },
+    } },
+  });
+  assert.ok(result.success);
+  return result.value;
+}
+
+function rig(measure: () => void): IRig {
+  function segment(bone: IAutoMovieBone["bone"], parent: IAutoMovieBone["parent"], x: number, y: number): IAutoMovieBone {
+    return { bone, parent, constraint: null, rest: { ...Transform.identity(), translation: { x, y, z: 0 } } };
+  }
+  const skeleton: IAutoMovieSkeleton = { id: "walker", bones: [
+    segment("hips", null, 0, 0.9),
+    segment("leftUpperLeg", "hips", 0.1, 0), segment("leftLowerLeg", "leftUpperLeg", 0, -0.4),
+    segment("leftFoot", "leftLowerLeg", 0, -0.4),
+    segment("rightUpperLeg", "hips", -0.11, 0), segment("rightLowerLeg", "rightUpperLeg", 0, -0.4),
+    segment("rightFoot", "rightLowerLeg", 0, -0.42),
+  ] };
+  const resolve: ReturnType<typeof K.prepareResolvePose> =
+    K.prepareResolvePose(skeleton, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
+  return {
+    human: true, skeleton, sites: new Map(),
+    parents: new Map(skeleton.bones.map(({ bone, parent }) => [bone, parent] as const)),
+    resolve(pose) {
+      measure();
+      return K.indexResolvedBones(resolve(pose));
+    },
+  };
+}
+
+test("seek order preserves measured planted ankles and the closing footfall", () => {
+  let reads: number = 0;
+  const result: ReturnType<typeof prepareTravelTrack> = prepareTravelTrack(plan(0.6, steps), rig(() => ++reads));
+  assert.ok(result.success);
+  const { at, footfalls } = result.value;
+  const end: ITravelPose = at(1.5);
+  assert.ok(vclose(end.root.position, { x: 2, y: 1, z: 0.6 }, rounding));
+  assert.ok(end.velocity && vclose(end.velocity, { x: 0, y: 0, z: 0 }, rounding));
+  assert.ok(end.limbs.leftLeg?.planted && end.limbs.rightLeg?.planted);
+  assert.equal(end.limbs.rightArm, undefined);
+  assert.equal(end.joints.length, 0);
+  assert.equal(footfalls.length, 3);
+  for (const foot of footfalls) {
+    const pose: ITravelPose = at(foot.time);
+    const goal: IAutoMovieHumanLimbGoal | undefined = pose.limbs[foot.side === "left" ? "leftLeg" : "rightLeg"];
+    assert.ok(goal?.planted && goal.reach === "exact" && goal.contact);
+    assert.ok(nclose(goal.point.y + goal.contact.y, 1, rounding));
+    assert.ok(vclose(foot.velocity, { x: 0, y: 0, z: 0 }, rounding));
+    assert.ok(vclose(foot.point, { x: goal.point.x, y: 1, z: goal.point.z }, rounding));
+  }
+  for (const t of [1.1, 0.5, 0.8, 0.6, 0.8]) {
+    const pose: ITravelPose = at(t);
+    assert.ok(pose.limbs.leftLeg?.planted);
+    assert.ok(vclose(pose.limbs.leftLeg.point, { x: 2.1, y: 1.1, z: 0.3 }, rounding));
+  }
+  const middle: ITravelPose = at(0.8);
+  assert.equal(middle.limbs.rightLeg?.planted, false);
+  assert.equal(middle.limbs.rightLeg?.contact, undefined);
+  assert.ok(vclose(middle.limbs.rightLeg!.point, { x: 1.89, y: 1.12, z: 0.3 }, rounding));
+  assert.ok(vclose(at(0).limbs.rightLeg!.point, { x: 1.89, y: 1.08, z: 0 }, rounding));
+  assert.equal(reads, 1);
+});
+
+test("a full-period swing changes support at the exact contact without losing the planted endpoint", () => {
+  const clock: ITravelClock = plan(0.25, { ...steps, swing: 1, lead: "right" });
+  const result: ReturnType<typeof prepareTravelTrack> = prepareTravelTrack(clock, rig(() => {}));
+  assert.ok(result.success);
+  const { at } = result.value;
+  const time: number = clock.footfalls[0]!.time;
+  assert.equal(at(time - Number.EPSILON / 4).limbs.rightLeg?.planted, false);
+  const landing: ITravelPose = at(time);
+  assert.ok(landing.limbs.leftLeg?.planted && landing.limbs.rightLeg?.planted);
+  assert.equal(at(time + Number.EPSILON / 2).limbs.leftLeg?.planted, false);
+  assert.ok(vclose(at(2).root.position, { x: 2, y: 1, z: 0.25 }, rounding));
+});
+
+test("the mid-foot root stays inside both reach spheres and reports its displayed rate", () => {
+  const result: ReturnType<typeof prepareTravelTrack> = prepareTravelTrack(plan(0.6, steps), rig(() => {}));
+  assert.ok(result.success);
+  const { at } = result.value;
+  for (const t of [0.2, 0.3, 0.5, 0.75, 0.9, 1, 1.3, 1.5]) {
+    const { root, limbs } = at(t);
+    for (const [leg, length] of [[limbs.leftLeg!, 0.8], [limbs.rightLeg!, 0.82]] as const)
+      assert.ok(Math.hypot(root.position.y + 0.9 - leg.point.y, root.position.z - leg.point.z) <= length + rounding);
+  }
+  const pose: ITravelPose = at(0.3);
+  assert.ok(pose.velocity && pose.root.position.y < 1);
+  // A centred difference at the first swing apex has quadratic truncation
+  // error. The 1e-6 s interval also amplifies metre rounding by 1e6.
+  const before: ITravelPose = at(0.3 - 1e-6);
+  const after: ITravelPose = at(0.3 + 1e-6);
+  for (const axis of ["y", "z"] as const)
+    assert.ok(nclose(pose.velocity[axis],
+      (after.root.position[axis] - before.root.position[axis]) / 2e-6, 1e-9));
+});
+
+test("missing legs, excessive lift and a step beyond the legs' reach refuse before sampling", () => {
+  const walker: IRig = rig(() => {});
+  assert.ok(!prepareTravelTrack(plan(0.6, steps), { ...walker, resolve: () => [] }).success);
+  assert.ok(!prepareTravelTrack(plan(0.6, { ...steps, lift: 1 }), walker).success);
+  assert.ok(!prepareTravelTrack(plan(2, { ...steps, length: 2 }), walker).success);
+});

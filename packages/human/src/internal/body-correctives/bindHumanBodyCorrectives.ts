@@ -1,4 +1,4 @@
-import { AutoMovieCoreQuaternion } from "@automovie/core";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMeshSkinCorrectives,
@@ -18,7 +18,7 @@ import type { IHumanBodyCorrectiveTemplate } from "./IHumanBodyCorrectiveTemplat
 import { fitHumanTemplateJoints } from "./fitHumanTemplateJoints";
 import { readHumanBodyCorrectiveTemplate } from "./readHumanBodyCorrectiveTemplate";
 
-const Q = AutoMovieCoreQuaternion;
+const Q = AutoMovieGeometryQuaternion;
 
 /**
  * Bind SOMA-X's corrective network to a Human's skin.

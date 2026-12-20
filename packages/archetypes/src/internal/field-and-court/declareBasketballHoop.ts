@@ -1,8 +1,6 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
-  IAutoMovieModelLaw,
+  IAutoMovieModelDraw,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
@@ -15,60 +13,40 @@ import { GOAL_BUILD_NAMES } from "./GOAL_BUILD_NAMES";
 
 /** A backboard facing +Z with a bracket that holds a level ring before it. */
 export function declareBasketballHoop(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeGoal.Dimension>,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeGoal.Dimension>,
+  params: AutoMovieArchetypeBasketballHoop.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBasketballHoop.Affordance,
   AutoMovieArchetypeGoal.Dimension
 > {
-  const values = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeBasketballHoop.Dimension, number>
-  >;
-  const { width, board, thickness, bar, offset, mass } = values;
-  /** A sum of drawn figures and constants, in metres. */
-  const sum = (
-    ...terms: IAutoMovieModelLaw.ITerm<AutoMovieArchetypeBasketballHoop.Dimension>[]
-  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
+  const width = { dimension: "width" } as const;
+  const board = { dimension: "board" } as const;
+  const thickness = { dimension: "thickness" } as const;
+  const bar = { dimension: "bar" } as const;
+  const offset = { dimension: "offset" } as const;
+  const mass = { dimension: "mass" } as const;
   // The rods' middles stand half a rod's thickness below the ring's height.
-  const level: number = sum(
-    { factor: 1, powers: { height: 1 } },
-    { factor: -0.5, powers: { bar: 1 } },
-  );
+  const level = ({ operator: "+", left: { dimension: "height" }, right: { operator: "*", left: { dimension: "bar" }, right: -0.5 } } as const);
   // The circle through the rods' middles clears the inside by half a rod.
-  const around: number = sum(
-    { factor: 0.5, powers: { ring: 1 } },
-    { factor: 0.5, powers: { bar: 1 } },
-  );
-  const rod: number = sum({ factor: 0.5, powers: { bar: 1 } });
-  const opening: number = sum({ factor: 0.5, powers: { ring: 1 } });
-  const reach: number = sum(
-    { factor: 1, powers: { offset: 1 } },
-    { factor: 0.5, powers: { ring: 1 } },
-  );
-  const foot: number = sum(
-    { factor: 1, powers: { height: 1 } },
-    { factor: -BASKETBALL_HOOP_BOARD_BELOW_RING },
-  );
+  const around = ({ operator: "+", left: { operator: "*", left: { dimension: "ring" }, right: 0.5 }, right: { operator: "*", left: { dimension: "bar" }, right: 0.5 } } as const);
+  const rod = ({ operator: "*", left: { dimension: "bar" }, right: 0.5 } as const);
+  const opening = ({ operator: "*", left: { dimension: "ring" }, right: 0.5 } as const);
+  const reach = ({ operator: "+", left: { dimension: "offset" }, right: { operator: "*", left: { dimension: "ring" }, right: 0.5 } } as const);
+  const foot = ({ operator: "+", left: { dimension: "height" }, right: -BASKETBALL_HOOP_BOARD_BELOW_RING } as const);
   /** The ring's turn, degrees, `rods` rod sectors on from `start`. */
   const turn = (start: number, rods: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      {
-        terms: [
-          { factor: 1, powers: { start: 1 } },
-          { factor: 360, powers: { rods: 1, ring: -1 } },
-        ],
-      },
-      { start, rods, ring: BASKETBALL_HOOP_RING_RODS },
-    );
+    start + 360 * rods / BASKETBALL_HOOP_RING_RODS;
   const grips = [
     { name: "rim", turn: 0 },
     { name: "rimLeft", turn: turn(0, -BASKETBALL_HOOP_ARC_RODS) },
     { name: "rimRight", turn: turn(0, BASKETBALL_HOOP_ARC_RODS) },
   ] as const;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "basketballHoop",
     name: GOAL_BUILD_NAMES.basketballHoop,
-    dimensions,
+    draw,
     parts: [
       {
         id: "backboard",
@@ -114,7 +92,7 @@ export function declareBasketballHoop(
         ({
           name,
           turn,
-        }): IAutoMovieModelSite<AutoMovieArchetypeBasketballHoop.Affordance> => ({
+        }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeBasketballHoop.Affordance>, AutoMovieArchetypeGoal.Dimension> => ({
           id: name,
           kind: "bar",
           symmetry: "round",

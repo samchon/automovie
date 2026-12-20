@@ -6,7 +6,7 @@ Combines the arrow's flight declaration with the projectile stick primitive so i
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Uses literal defaults for length zero, identity roll and the cited arrow embed depth, and computes end as start plus duration, without solving arrow flight.
+Uses the supplied length, roll and embed depth. The end time is the declared start plus duration.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

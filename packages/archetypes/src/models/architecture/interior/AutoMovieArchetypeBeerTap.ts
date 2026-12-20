@@ -1,7 +1,9 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { BEER_TAP_BANDS } from "../../../internal/plumbing-fixtures/BEER_TAP_BANDS";
 import { BEER_TAP_UNITS } from "../../../internal/plumbing-fixtures/BEER_TAP_UNITS";
 import { createBeerTap } from "../../../internal/plumbing-fixtures/createBeerTap";
 
@@ -22,13 +24,13 @@ export namespace AutoMovieArchetypeBeerTap {
    * handle's length or throw.
    *
    * @param params Any dimension the author fixes.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Draws within each free dimension's band.
+   * @returns The fixture declaration.
    */
   export function create(
-    params: AutoMovieArchetypeBeerTap.IParams | undefined = undefined,
+    params: AutoMovieArchetypeBeerTap.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeBeerTap.Affordance,
     AutoMovieArchetypeBeerTap.Dimension
   > {
@@ -54,9 +56,12 @@ export namespace AutoMovieArchetypeBeerTap {
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** The model's id, unique in a scene; `beerTap` when absent. */
     id?: string;
+    location: IAutoMovieCompilerLocation;
+    mass: number;
+    plate: number;
+    bodyWidth: number;
+    studWidth: number;
+    headWidth: number;
   }
 
-  /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
-    BEER_TAP_BANDS;
 }

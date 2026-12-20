@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreSolidVector,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieGeometrySolidVector, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMoviePlaneFrame,
@@ -21,27 +18,27 @@ export function createRecoveryPlaneFrame(
   reference: AutoMovieVector3Tuple,
   normalPath: string = "$input.normal",
 ): IAutoMovieResult<IAutoMoviePlaneFrame, IAutoMovieRecoveryError.IAdmission, null> {
-  if (AutoMovieCoreSolidVector.norm(normal) === 0)
+  if (AutoMovieGeometrySolidVector.norm(normal) === 0)
     return refuseRecoveryAdmission(normalPath, normal, "A nonzero plane normal.",
       "Cutting plane normal is zero", "Supply the registered sweep direction.");
-  const n: AutoMovieVector3Tuple = AutoMovieCoreVector3.normalizeTuple(normal);
-  const projected: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+  const n: AutoMovieVector3Tuple = AutoMovieGeometryVector3.normalizeTuple(normal);
+  const projected: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
     reference,
-    AutoMovieCoreSolidVector.scale(
+    AutoMovieGeometrySolidVector.scale(
       n,
-      AutoMovieCoreSolidVector.dot(reference, n),
+      AutoMovieGeometrySolidVector.dot(reference, n),
     ),
   );
-  const projectedLength: number = AutoMovieCoreSolidVector.norm(projected);
+  const projectedLength: number = AutoMovieGeometrySolidVector.norm(projected);
   if (projectedLength < 1e-6)
     return refuseRecoveryAdmission("$input.reference", { reference, projectedLength },
       "An in-plane reference projection at least 0.000001 long.",
       "Plane reference is parallel to its normal", "Choose a reference direction away from the normal.");
-  const v: AutoMovieVector3Tuple = AutoMovieCoreVector3.normalizeTuple(
+  const v: AutoMovieVector3Tuple = AutoMovieGeometryVector3.normalizeTuple(
     projected,
   );
   return {
     success: true,
-    value: { origin, n, u: AutoMovieCoreSolidVector.cross(v, n), v },
+    value: { origin, n, u: AutoMovieGeometrySolidVector.cross(v, n), v },
   };
 }

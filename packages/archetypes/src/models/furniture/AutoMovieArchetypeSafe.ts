@@ -1,9 +1,10 @@
 import type {
   AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { SAFE_BANDS } from "../../internal/storage-mechanisms/SAFE_BANDS";
 import { SAFE_UNITS } from "../../internal/storage-mechanisms/SAFE_UNITS";
 import { createSafeArchetype } from "../../internal/storage-mechanisms/createSafeArchetype";
@@ -23,9 +24,9 @@ export namespace AutoMovieArchetypeSafe {
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
-    params: AutoMovieArchetypeSafe.IParams | undefined = undefined,
+    params: AutoMovieArchetypeSafe.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeSafe.Affordance,
     AutoMovieArchetypeSafe.Dimension
   > {
@@ -55,8 +56,11 @@ export namespace AutoMovieArchetypeSafe {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     SAFE_UNITS;
 
-  /** Optional scene object ID, hinge side and values equal to the model's bands. */
+  /** Source location, optional scene object ID, hinge side and values equal to the model's bands. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** Where the production declares this model. */
+    readonly location: IAutoMovieCompilerLocation;
+
     /** `left` places the hinge on `-X` and `right` on `+X`. Defaults to `right`. */
     hinge?: "left" | "right";
 

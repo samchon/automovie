@@ -6,13 +6,11 @@ import type { IAutoMovieModelRoundSection } from "./IAutoMovieModelRoundSection"
  * hull, a helmet, a moulded seat.
  *
  * Without `inner`, the sections are convex outlines and the hull of every two
- * neighbours is one convex cell. With `inner`, every square between two
- * neighbouring outer points on two neighbouring sections, and its inner
- * counterpart, bound one convex cell, in order of sections and then of points.
- *
- * State a wall whose four sides between neighbouring points are flat. A cell
- * with a twisted side takes in the hull of its corners and reaches into its
- * neighbour.
+ * neighbours is one convex cell. With `inner`, matching outer and inner
+ * quads identify one logical patch, in section then point order. A warped
+ * interface requires identical shared triangles on both sides. Refuse
+ * inverted, overlapping, nonconforming or unverified volume cells. Never
+ * substitute the hull of a twisted patch for its occupied volume.
  */
 export interface IAutoMovieModelShapeLoft {
   /** Discriminator. */

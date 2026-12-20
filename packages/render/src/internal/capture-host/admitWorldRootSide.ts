@@ -1,4 +1,4 @@
-import { AutoMovieCoreCaptureRecord } from "@automovie/core";
+import { AutoMovieGeometryCaptureRecord } from "@automovie/geometry";
 import type {
   IAutoMovieCaptureCellRecord,
   IAutoMovieInspectionDiagnostics,
@@ -38,7 +38,7 @@ export async function admitWorldRootSide(
     return { success: false, type: "stale", side, reason: "record" };
 
   const record: IAutoMovieRetainedWorldRootComparison.IAdmittedRecord | null =
-    AutoMovieCoreCaptureRecord.worldRoot(readWorldRootObject(input.record));
+    AutoMovieGeometryCaptureRecord.worldRoot(readWorldRootObject(input.record));
   if (record === null)
     return { success: false, type: "unsupported", side, reason: "record" };
   const source: IAutoMovieRetainedWorldRootComparison.ISource | undefined =

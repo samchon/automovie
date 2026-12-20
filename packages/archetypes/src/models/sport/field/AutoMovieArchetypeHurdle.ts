@@ -1,6 +1,10 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { HURDLE_RULE_SOURCE } from "../../../internal/track-apparatus/HURDLE_RULE_SOURCE";
 import { createHurdleArchetype } from "../../../internal/track-apparatus/createHurdleArchetype";
@@ -41,6 +45,13 @@ export namespace AutoMovieArchetypeHurdle {
    * its band.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
+    /** Density relative to the unweighted parts of this model. */
+    barDensity: number;
+    mass: number;
+    footLength: number;
+    postThickness: number;
+    barDepth: number;
     /** Which race. */
     kind: Kind;
 
@@ -59,13 +70,13 @@ export namespace AutoMovieArchetypeHurdle {
    * hand may take.
    *
    * @param params The race and any dimension the author fixes.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Supply a seed for any unfixed choices or measurements.
+   * @returns The model declaration.
    */
   export function create(
     params: AutoMovieArchetypeHurdle.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeHurdle.Affordance,
     AutoMovieArchetypeHurdle.Dimension
   > {
@@ -82,21 +93,6 @@ export namespace AutoMovieArchetypeHurdle {
 
   /** The top bar's height, metres: the rule's 70 mm. */
   export const BAR: number = 0.07;
-
-  /**
-   * The top bar's depth front to back, metres: inside the rule's 10 to 25 mm,
-   * an estimate.
-   */
-  export const BAR_DEPTH: number = 0.02;
-
-  /**
-   * The feet's length back from the uprights, metres: under the rule's 0.70 m,
-   * an estimate.
-   */
-  export const FOOT: number = 0.6;
-
-  /** The uprights' and feet's thickness, metres: an estimate. */
-  export const POST: number = 0.03;
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -117,28 +113,21 @@ export namespace AutoMovieArchetypeHurdle {
 
   /** The bands every race shares. */
   export const SHARED: Readonly<
-    Record<"width" | "mass", IAutoMovieModelBand>
+    Record<"width", IAutoMovieModelBand>
   > = {
     width: AutoMovieArchetypeBand.metres(
       1.18,
       1.2,
       `${HURDLE_RULE_SOURCE}: 1.18 to 1.20 m wide`,
     ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      10,
-      12,
-      `${HURDLE_RULE_SOURCE}: not less than 10 kg; the rule sets no upper end, and no maker's weight was read`,
-      true,
-    ),
   };
 
   /**
-   * Each race's bands, its height with the shared width and mass, the table
+   * Each race's bands, its height with the shared width, the table
    * every producer draws from and the gallery lists.
    */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = {
     men110: { ...SHARED, height: HEIGHTS.men110 },
     women100: { ...SHARED, height: HEIGHTS.women100 },

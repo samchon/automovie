@@ -1,5 +1,22 @@
-import type { IAutoMovieMotionHumanGraspUse, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetWorld,
+  IAutoMovieMotionHumanBearing,
+  IAutoMovieMotionHumanGesture,
+  IAutoMovieMotionHumanGraspUse,
+  IAutoMovieMotionHumanMeeting,
+  IAutoMovieMotionHumanPose,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import {
+  AutoMovieMotionHumanMeeting,
+  AutoMovieMotionHumanReach,
+  type AutoMovieMotionHumanExpression,
+  type AutoMovieMotionHumanReaction,
+  type AutoMovieMotionHumanWorkout,
+} from "@automovie/motions";
 
+import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
 import { READY_BOUNCE } from "./READY_BOUNCE";
@@ -57,17 +74,217 @@ const DANCE_BPM: number = 120;
  */
 const TURN_BEATS: number = 4;
 
+const HURRY = { stride: 1.1, armSwing: 1.2 } as const;
+const SEAT_TIMING = { descent: 0.5, forward: 0.5, settle: 0.5 } as const;
+
+const WATCH_FRAME: IAutoMovieMotionFrameTarget = {
+  type: "proportional",
+  of: { type: "site", site: "chest" },
+  axes: "heading",
+  x: { shares: { shoulderHalfWidth: 0.4 } },
+  y: { metres: 0.05 },
+  z: { shares: { forearm: 0.85 } },
+};
+
+const PHONE_FRAME: IAutoMovieMotionFrameTarget = {
+  type: "proportional",
+  of: { type: "site", site: "chest" },
+  axes: "heading",
+  x: { shares: { shoulderHalfWidth: -0.5 } },
+  y: { metres: -0.05 },
+  z: { shares: { forearm: 0.9 } },
+};
+
+const FLINCH_POSE: AutoMovieMotionHumanReaction.IStartle = {
+  lean: 15,
+  shift: 0.08,
+  duck: 12,
+  left: {
+    effector: { type: "hand", side: "left", surface: "fist" },
+    target: { type: "site", site: "cheekLeft" },
+  },
+  right: {
+    effector: { type: "hand", side: "right", surface: "fist" },
+    target: { type: "site", site: "cheekRight" },
+  },
+};
+
+const NECK_ORBIT: AutoMovieMotionHumanExpression.IOrbit = {
+  enter: { duration: 0.3, angles: { neck: [15, 0, 0] } },
+  peak: { duration: 0.3, angles: { neck: [0, 15, 0] } },
+  leave: { duration: 0.4, peak: 0.2, angles: { neck: [-10, 0, 0] } },
+};
+
+const SHOULDER_ORBIT: AutoMovieMotionHumanExpression.IOrbit = {
+  enter: { duration: 0.3, angles: { leftShoulder: [0, 12, 0], rightShoulder: [0, 12, 0] } },
+  peak: { duration: 0.3, angles: { leftShoulder: [0, 0, 12], rightShoulder: [0, 0, 12] } },
+  leave: { duration: 0.4, peak: 0.2, angles: { leftShoulder: [0, -6, 0], rightShoulder: [0, -6, 0] } },
+};
+
+const ONE_KNEE = {
+  kind: "one",
+  knee: "right",
+  step: 0.5,
+  lower: 0.5,
+  settle: 0.5,
+  posture: { left: { hip: 90, knee: 90 }, right: { knee: 90 } },
+} as const;
+
+const CLOSED_HOLD_EFFORT: IAutoMovieMotionHumanPose.IBodyShape = {
+  joints: {
+    leftUpperArm: { flexion: 60, abduction: 70 },
+    leftLowerArm: { flexion: 80 },
+    rightUpperArm: { flexion: 70, abduction: 30 },
+    rightLowerArm: { flexion: 85 },
+  },
+};
+
+const OVER_SHOULDER_KEY: IAutoMovieMotionHumanBearing.ICoupleKey = {
+  rests: "abdomen",
+  on: "yoke",
+  turn: 90,
+  pitch: 85,
+  legs: [20, 20, 0],
+  // The right arm hangs before the bearer's chest.
+  arms: [null, [90, 0, 0]],
+  clings: [null, null],
+  holds: [
+    null,
+    {
+      grips: { type: "borne", region: "wristRight" },
+      place: {
+        region: "shoulderRight",
+        offset: { out: 0.1, up: -0.3, forward: 0.3 },
+      },
+    },
+  ],
+};
+
+const GREET_SHAKE: IAutoMovieMotionHumanMeeting.IShared =
+  AutoMovieMotionHumanMeeting.share({
+    kind: "handshake",
+    width: 0.08,
+    dwell: 1.2,
+    roles: [
+      { name: "initiator", subject: "b", side: "right" },
+      { name: "responder", subject: "a", side: "right" },
+    ],
+  });
+
+const WRESTLE_SHAKE: IAutoMovieMotionHumanMeeting.IShared =
+  AutoMovieMotionHumanMeeting.share({
+    kind: "handshake",
+    width: 0.08,
+    dwell: 1.0,
+    roles: [
+      { name: "initiator", subject: "red", side: "right" },
+      { name: "responder", subject: "blue", side: "right" },
+    ],
+  });
+
 /**
- * A work point on a bench top, just behind its front edge.
+ * Follower's right palm connects live to the leader's raised left palm during
+ * the entry half of the underarm turn, staying connected across the seam.
+ */
+const UNDERARM_HAND_CONNECT_IN: IAutoMovieMotionHumanGesture.IStroke = {
+  clock: {
+    phases: [
+      { name: "prepare", length: 0.3, fixed: true, event: false },
+      { name: "strokeStart", length: 0, fixed: true },
+      { name: "strokeEnd", length: 0.7, still: true, fixed: true },
+      { name: "retract", length: 0, fixed: true },
+    ],
+  },
+  operations: [
+    AutoMovieMotionHumanReach.arm<IAutoMovieMotionHumanGesture.Instant>({
+      side: "right",
+      stages: [
+        {
+          type: "goal",
+          start: "strokeStart",
+          end: "end",
+          touch: true,
+          goal: {
+            effector: { type: "hand", side: "right", surface: "palm" },
+            target: { type: "site", entity: "lea", site: "palmLeft" },
+            align: "contact",
+            track: "live",
+          },
+        },
+      ],
+    }),
+  ],
+};
+
+/**
+ * Follower keeps her right palm connected to the leader's raised left palm
+ * through the exit half of the underarm turn, then retracts.
+ */
+const UNDERARM_HAND_CONNECT_OUT: IAutoMovieMotionHumanGesture.IStroke = {
+  clock: {
+    phases: [
+      { name: "prepare", length: 0, fixed: true, event: false },
+      { name: "strokeStart", length: 0, fixed: true },
+      { name: "strokeEnd", length: 0.7, still: true, fixed: true },
+      { name: "retract", length: 0.3, fixed: true },
+    ],
+  },
+  operations: [
+    AutoMovieMotionHumanReach.arm<IAutoMovieMotionHumanGesture.Instant>({
+      side: "right",
+      back: "end",
+      stages: [
+        {
+          type: "goal",
+          start: "start",
+          end: "retract",
+          touch: true,
+          goal: {
+            effector: { type: "hand", side: "right", surface: "palm" },
+            target: { type: "site", entity: "lea", site: "palmLeft" },
+            align: "contact",
+            track: "live",
+          },
+        },
+      ],
+    }),
+  ],
+};
+
+/** Regular planted bounce beats for a boxer's or wrestler's ready stance. */
+function bounceBeats(
+  count: number,
+): readonly [AutoMovieMotionHumanWorkout.IBeat, ...AutoMovieMotionHumanWorkout.IBeat[]] {
+  const first: AutoMovieMotionHumanWorkout.IBeat = {
+    leave: "leave1",
+    time: "beat1",
+    side: "left",
+  };
+  const rest: AutoMovieMotionHumanWorkout.IBeat[] = [];
+  for (let i = 1; i < count; i++) {
+    rest.push({
+      leave: `leave${i + 1}`,
+      time: `beat${i + 1}`,
+      side: i % 2 === 0 ? "left" : "right",
+    });
+  }
+  return [first, ...rest];
+}
+
+/**
+ * A work frame on a bench top, just behind its front edge.
  *
  * @param x Along the bench, metres.
- * @returns The target.
+ * @param z Depth on the bench, metres.
+ * @returns The target frame.
  */
-function work(x: number): SceneBuild.PointTarget {
+function work(x: number, z: number = 0.4): IAutoMovieMotionFrameTargetWorld {
   return {
-    kind: "point",
-    at: { x, y: SceneBuild.COUNTER_TOP, z: 0.4 },
-    frame: "world",
+    type: "world",
+    transform: {
+      position: { x, y: SceneBuild.COUNTER_TOP, z },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    },
   };
 }
 
@@ -118,7 +335,13 @@ function use(kind: string): IAutoMovieMotionHumanGraspUse.IUse {
  * @returns The pick-up.
  */
 function taken(subject: string, kind: string): ReturnType<typeof act> {
-  return act("pickUp", { prop: subject, handle: "grip", use: use(kind) });
+  return act("pickUp", {
+    prop: subject,
+    handle: "grip",
+    hand: "right",
+    lift: 0.08,
+    use: use(kind),
+  });
 }
 
 /**
@@ -172,40 +395,87 @@ export const SCENES_PARTNER: readonly IScene[] = [
           "look",
           {
             target: {
-              kind: "point",
-              frame: "world",
-              at: { x: 0, y: 1.7, z: 0.45 },
+              type: "world",
+              transform: {
+                position: { x: 0, y: 1.7, z: 0.45 },
+                rotation: { x: 0, y: 0, z: 0, w: 1 },
+              },
             },
-            duration: 0.8,
+            rise: 0.25,
+            hold: 0.3,
+            fall: 0.25,
           },
           { anchor: "greet-seen" },
         ),
-        act("gesture", { kind: "wave" }, { anchor: "greet-wave" }),
+        act("gestureWave", {}, { anchor: "greet-wave" }),
         act("walk", { to: to(0, -0.45), face: 0 }),
         // Arrived, a waits for b to finish beckoning, then they shake.
-        act("handshake", { partner: "b" }, { sync: { of: "greet-shake" } }),
-        act("gesture", { kind: "palmsUp" }),
-        act("gesture", { kind: "nod" }),
+        act(
+          "handshake",
+          {
+            subject: "a",
+            partner: "b",
+            partnerAction: "greet-shake",
+            hand: "right",
+            hold: 1.2,
+            outcome: "shake",
+            role: "responder",
+            meeting: GREET_SHAKE,
+            count: 2,
+            cycleSeconds: 0.45,
+            amplitude: 0.04,
+          },
+          { anchor: "greet-shake-a", sync: { of: "greet-shake" } },
+        ),
+        act("gesturePalmsUp"),
+        act("gestureNod"),
         // Leave the handshake at arm's length, then close for the clasp.
         act("walk", { to: to(0, -0.3), face: 0 }),
       ]),
       // Their reciprocal right-to-left grips stay on opposite sides of one
       // shared centreline when the two bodies face each other.
       person("b", "m1", 0, 0.45, 180, [
-        act("look", { target: at("a", "face"), duration: 0.6 }),
+        act("look", {
+          target: { type: "site", entity: "a", site: "face" },
+          rise: 0.2,
+          hold: 0.2,
+          fall: 0.2,
+        }),
         act(
-          "gesture",
-          { kind: "wave", hand: "left" },
+          "gestureWave",
+          { hand: "left" },
           { sync: { of: "greet-wave", event: "strokeStart", offset: 0.1 } },
         ),
-        act("gesture", { kind: "beckon" }),
-        act("handshake", { partner: "a" }, { anchor: "greet-shake" }),
-        act("gesture", { kind: "shrug" }),
-        act("gesture", { kind: "nod" }),
+        act("gestureBeckon"),
+        act(
+          "handshake",
+          {
+            subject: "b",
+            partner: "a",
+            partnerAction: "greet-shake-a",
+            hand: "right",
+            hold: 1.2,
+            outcome: "shake",
+            role: "initiator",
+            meeting: GREET_SHAKE,
+            count: 2,
+            cycleSeconds: 0.45,
+            amplitude: 0.04,
+          },
+          { anchor: "greet-shake" },
+        ),
+        act("gesture", galleryGestureStroke({ kind: "shrug" })),
+        act("gestureNod"),
       ]),
     ],
     [],
-    [mutual({ name: "shoulderClasp", cast: { one: "a", other: "b" }, params: { hold: 1 } })],
+    [
+      mutual({
+        name: "shoulderClasp",
+        cast: { one: "a", other: "b" },
+        params: { approach: 0.45, hold: 1, withdraw: 0.4 },
+      }),
+    ],
   ),
   scene(
     {
@@ -221,17 +491,29 @@ export const SCENES_PARTNER: readonly IScene[] = [
     "dance",
     [
       person("lea", "m1", 0, 0, 0, [
-        act("workout", { kind: "closedHold", hold: 0.4 }),
-        act("dance", { kind: "spin", count: TURN_BEATS, bpm: DANCE_BPM }),
+        act("workout", {
+          kind: "closedHold",
+          count: 1,
+          tempo: {
+            eccentricDuration: 0.4,
+            bottomPauseDuration: 0.4,
+            concentricDuration: 0.4,
+          },
+          pause: 0,
+          effort: CLOSED_HOLD_EFFORT,
+          rest: "entered",
+        }),
+        act("walk", { to: to(0, 0), face: 180 }),
+        act("walk", { to: to(0, 0), face: 0 }),
         // The arch stays up while she turns under it, one beat a pivot step.
         act(
           "gesture",
-          {
+          galleryGestureStroke({
             kind: "raiseHand",
             hand: "left",
             hold: (TURN_BEATS * 60) / DANCE_BPM,
             effort: { time: -0.5 },
-          },
+          }),
           { anchor: "dance-arch" },
         ),
         act("stand", { hold: 2.3 }),
@@ -240,24 +522,45 @@ export const SCENES_PARTNER: readonly IScene[] = [
           { to: to(0, 2.2), pace: "slow" },
           { anchor: "dance-walk" },
         ),
-        act("handOnHeart"),
-        act("gesture", { kind: "nod" }, { anchor: "dance-nod" }),
+        act("handOnHeart", { approach: 0.4, hold: 0.8, withdraw: 0.4 }),
+        act("gestureNod", {}, { anchor: "dance-nod" }),
       ]),
       person("fol", "f1", 0, 0.45, 180, [
-        act("workout", { kind: "closedHold", hold: 0.4 }),
-        act("dance", { kind: "spin", count: TURN_BEATS, bpm: DANCE_BPM }),
+        act("workout", {
+          kind: "closedHold",
+          count: 1,
+          tempo: {
+            eccentricDuration: 0.4,
+            bottomPauseDuration: 0.4,
+            concentricDuration: 0.4,
+          },
+          pause: 0,
+          effort: CLOSED_HOLD_EFFORT,
+          rest: "entered",
+        }),
+        act("walk", { to: to(0, 0.45), face: 0 }),
+        act("walk", { to: to(0, 0.45), face: 180 }),
         // She turns under his raised left hand, her own right raised to it.
         act(
-          "dance",
+          "walk",
+          { to: to(0, 0.45), face: 0 },
           {
-            kind: "underarmTurn",
-            count: TURN_BEATS,
-            bpm: DANCE_BPM,
-            side: "right",
+            sync: { of: "dance-arch", event: "strokeStart" },
+            over: [act("gesture", UNDERARM_HAND_CONNECT_IN)],
           },
-          { sync: { of: "dance-arch", event: "strokeStart" } },
         ),
-        act("step", { direction: "left", steps: 1 }),
+        act(
+          "walk",
+          { to: to(0, 0.45), face: 180 },
+          {
+            over: [act("gesture", UNDERARM_HAND_CONNECT_OUT)],
+          },
+        ),
+        act("sideShuffle", {
+          travel: { x: -0.35, y: 0, z: 0 },
+          leadSeconds: 0.4,
+          followSeconds: 0.4,
+        }),
         act(
           "walk",
           { to: to(-0.5, 2), face: 0, pace: "slow" },
@@ -275,12 +578,20 @@ export const SCENES_PARTNER: readonly IScene[] = [
         act(
           "touch",
           {
-            target: at("lea", "shoulderRight"),
-            site: { type: "offset", up: 0.025, out: -0.02 },
-            effector: "palm",
-            kind: "hold",
+            approach: 0.4,
             hold: 1.5,
-            hand: "left",
+            withdraw: 0.4,
+            hands: [
+              {
+                side: "left",
+                surface: "palm",
+                target: {
+                  type: "surfacePatch",
+                  of: { type: "site", entity: "lea", site: "shoulderRight" },
+                  placement: { type: "offset", up: 0.025, out: -0.02 },
+                },
+              },
+            ],
           },
           { sync: { of: "dance-nod", event: "end" } },
         ),
@@ -308,44 +619,86 @@ export const SCENES_PARTNER: readonly IScene[] = [
           start: 0.05,
           on: "entryStep",
         }),
-        act("foreheadKiss", { partner: "kid" }),
+        act("foreheadKiss", {
+          partner: "kid",
+          approach: 0.45,
+          hold: 0.4,
+          withdraw: 0.45,
+        }),
         act(
           "look",
           {
             recruit: "trunk",
             cue: "seen",
             target: {
-              kind: "point",
-              frame: "world",
-              at: { x: 0.8, y: 1.75, z: 0.54 },
+              type: "world",
+              transform: {
+                position: { x: 0.8, y: 1.75, z: 0.54 },
+                rotation: { x: 0, y: 0, z: 0, w: 1 },
+              },
             },
+            rise: 0.35,
+            hold: 0.6,
+            fall: 0.35,
           },
         ),
-        act("checkWatch", {}, { anchor: "goodnight-watch" }),
+        act(
+          "checkWatch",
+          {
+            approach: 0.45,
+            hold: 0.8,
+            recover: 0.45,
+            target: WATCH_FRAME,
+          },
+          { anchor: "goodnight-watch" },
+        ),
         act("look", {
           target: {
-            kind: "point",
-            frame: "world",
-            at: { x: 0, y: 1.6, z: 0.9 },
+            type: "world",
+            transform: {
+              position: { x: 0, y: 1.6, z: 0.9 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+            },
           },
-          duration: 1,
+          rise: 0.3,
+          hold: 0.4,
+          fall: 0.3,
         }),
-        act("gesture", { kind: "wave" }, { anchor: "goodnight-wave" }),
+        act("gestureWave", {}, { anchor: "goodnight-wave" }),
       ]),
       person("kid", "f2", 0, 0.9, 180, [
-        act("look", { target: at("par", "face"), cue: "seen", duration: 1 }),
-        act("gesture", { kind: "wave" }),
+        act("look", {
+          target: { type: "site", entity: "par", site: "face" },
+          cue: "seen",
+          rise: 0.3,
+          hold: 0.4,
+          fall: 0.3,
+        }),
+        act("gestureWave"),
         act("stand", { hold: 2.5, sway: 0 }),
         act(
           "flickOff",
-          { target: at("par", "shoulderLeft") },
+          {
+            approach: 0.35,
+            hold: 0.4,
+            withdraw: 0.35,
+            side: "right",
+            target: { type: "site", entity: "par", site: "shoulderLeft" },
+            to: {
+              type: "proportional",
+              of: { type: "site", entity: "par", site: "shoulderLeft" },
+              axes: "of",
+              x: { metres: 0.08 },
+              y: { metres: 0.04 },
+            },
+          },
           {
             sync: { of: "goodnight-watch", event: "end" },
           },
         ),
         act(
-          "gesture",
-          { kind: "wave", hand: "left" },
+          "gestureWave",
+          { hand: "left" },
           {
             sync: {
               of: "goodnight-wave",
@@ -375,20 +728,31 @@ export const SCENES_PARTNER: readonly IScene[] = [
           "look",
           {
             target: {
-              kind: "point",
-              frame: "world",
-              at: { x: 0, y: 1.3, z: 0.35 },
+              type: "world",
+              transform: {
+                position: { x: 0, y: 1.3, z: 0.35 },
+                rotation: { x: 0, y: 0, z: 0, w: 1 },
+              },
             },
             recruit: "trunk",
             cue: "seen",
+            rise: 0.35,
+            hold: 0.6,
+            fall: 0.35,
           },
           { anchor: "faint-seen" },
         ),
         // Stop beside her left side, so the comforting arm clears her body; the
         // carry then lifts her from where she stands.
-        act("hurry", { to: to(-0.22, -0.2), face: 0 }),
+        act("hurry", { to: to(-0.22, -0.2), face: 0, ...HURRY }),
         // A hand on the outside of her upper arm, the forearm down her side.
-        act("comfort", { hand: "right", target: at("gst", "upperArmLeft") }),
+        act("comfort", {
+          approach: 0.4,
+          hold: 1,
+          withdraw: 0.4,
+          side: "right",
+          target: { type: "site", entity: "gst", site: "upperArmLeft" },
+        }),
         act("stand", { hold: 1 }),
         act(
           "walk",
@@ -396,18 +760,33 @@ export const SCENES_PARTNER: readonly IScene[] = [
           {
             anchor: "carry",
             over: [
-              act("bearing", { carry: "overShoulder", of: "gst", hold: 6.5 }),
+              act("bearing", {
+                partners: { bearer: "fir", borne: "gst" },
+                key: OVER_SHOULDER_KEY,
+                lift: 1,
+                hold: 6.5,
+                setDown: 1,
+              }),
             ],
           },
         ),
       ]),
       person("gst", "f1", 0, 0.35, 180, [
-        act("gesture", { kind: "wave", count: 4 }),
-        act("gesture", { kind: "touchFace", region: "forehead" }),
-        act("flinch", { intensity: 0.4 }),
+        act("gestureWave", { count: 4 }),
+        act(
+          "gesture",
+          galleryGestureStroke({ kind: "touchFace", region: "forehead" }),
+        ),
+        act("flinch", { ...FLINCH_POSE, intensity: 0.4 }),
         act(
           "borne",
-          { partner: "fir", carry: "overShoulder", hold: 6.5, lift: 1 },
+          {
+            partners: { bearer: "fir", borne: "gst" },
+            key: OVER_SHOULDER_KEY,
+            lift: 1,
+            hold: 6.5,
+            setDown: 1,
+          },
           { sync: { of: "carry" } },
         ),
       ]),
@@ -427,17 +806,41 @@ export const SCENES_PARTNER: readonly IScene[] = [
     "judo",
     [
       person("tor", "m2", 0, -0.27, 8, [
-        act("gesture", { kind: "bow", depth: 30 }),
-        act("selfAction", { kind: "shoulderRoll" }),
-        act("selfAction", { kind: "neckRoll" }),
-        act("gesture", { kind: "squareShoulders" }),
+        act("gestureBow", { depth: 30 }),
+        act("selfAction", {
+          kind: "shoulderRoll",
+          approach: 0.4,
+          settle: 0.15,
+          recover: 0.4,
+          orbits: [SHOULDER_ORBIT],
+        }),
+        act("selfAction", {
+          kind: "neckRoll",
+          approach: 0.4,
+          settle: 0.15,
+          recover: 0.4,
+          orbits: [NECK_ORBIT],
+        }),
+        act("gesture", galleryGestureStroke({ kind: "squareShoulders" })),
         act("stand", { hold: 1.5, sway: 0 }),
       ]),
       person("uke", "m1", 0.09, 0.27, 188, [
-        act("gesture", { kind: "bow", depth: 30 }),
-        act("selfAction", { kind: "neckRoll" }),
-        act("selfAction", { kind: "shoulderRoll" }),
-        act("gesture", { kind: "squareShoulders" }),
+        act("gestureBow", { depth: 30 }),
+        act("selfAction", {
+          kind: "neckRoll",
+          approach: 0.4,
+          settle: 0.15,
+          recover: 0.4,
+          orbits: [NECK_ORBIT],
+        }),
+        act("selfAction", {
+          kind: "shoulderRoll",
+          approach: 0.4,
+          settle: 0.15,
+          recover: 0.4,
+          orbits: [SHOULDER_ORBIT],
+        }),
+        act("gesture", galleryGestureStroke({ kind: "squareShoulders" })),
         act("stand", { hold: 1.5, sway: 0 }),
       ]),
     ],
@@ -464,7 +867,23 @@ export const SCENES_PARTNER: readonly IScene[] = [
       mutual({
         name: "grappling",
         cast: { initiator: "tor", receiver: "uke" },
-        params: { kind: "seoiNage", outcome: "complete", side: "right" },
+        params: {
+          approach: 0.45,
+          hold: 0.8,
+          withdraw: 0.45,
+          blocking: {
+            initiator: {
+              blocking: { type: "turn", degrees: -180 },
+              contact: {
+                side: "right",
+                target: { type: "site", entity: "uke", site: "upperArmLeft" },
+              },
+            },
+            responder: {
+              blocking: { type: "dip", depth: 0.15, pitch: 25 },
+            },
+          },
+        },
       }),
     ],
   ),
@@ -485,17 +904,79 @@ export const SCENES_PARTNER: readonly IScene[] = [
     [
       person("red", "m1", 0, -2, 0, [
         // Let Blue complete the neck roll before Red offers a hand.
-        act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 9 }),
+        act("dance", {
+          kind: "bounce",
+          bpm: 120,
+          lead: 0.5,
+          excursion: READY_BOUNCE,
+          beats: bounceBeats(9),
+        }),
         act("walk", { to: to(0, -0.21), face: 0 }),
-        act("handshake", { partner: "blue" }, { anchor: "wr-shake" }),
-        act("crouch", { hold: 0.6 }),
+        act(
+          "handshake",
+          {
+            subject: "red",
+            partner: "blue",
+            partnerAction: "wr-shake-blue",
+            hand: "right",
+            hold: 1,
+            outcome: "shake",
+            role: "initiator",
+            meeting: WRESTLE_SHAKE,
+            count: 2,
+            cycleSeconds: 0.45,
+            amplitude: 0.04,
+          },
+          { anchor: "wr-shake" },
+        ),
+        act("crouch", {
+          depth: { type: "knee", degrees: 75 },
+          pitch: 20,
+          descend: 0.5,
+          hold: 0.6,
+          ascend: 0.5,
+        }),
         act("stand", { hold: 0.3, sway: 0 }),
       ]),
       person("blue", "m2", -0.46, 0.82, 165, [
-        act("selfAction", { kind: "shoulderRoll" }),
-        act("selfAction", { kind: "neckRoll" }),
-        act("handshake", { partner: "red" }, { sync: { of: "wr-shake" } }),
-        act("crouch", { hold: 0.6 }),
+        act("selfAction", {
+          kind: "shoulderRoll",
+          approach: 0.4,
+          settle: 0.15,
+          recover: 0.4,
+          orbits: [SHOULDER_ORBIT],
+        }),
+        act("selfAction", {
+          kind: "neckRoll",
+          approach: 0.4,
+          settle: 0.15,
+          recover: 0.4,
+          orbits: [NECK_ORBIT],
+        }),
+        act(
+          "handshake",
+          {
+            subject: "blue",
+            partner: "red",
+            partnerAction: "wr-shake",
+            hand: "right",
+            hold: 1,
+            outcome: "shake",
+            role: "responder",
+            meeting: WRESTLE_SHAKE,
+            count: 2,
+            cycleSeconds: 0.45,
+            amplitude: 0.04,
+          },
+          { anchor: "wr-shake-blue", sync: { of: "wr-shake" } },
+        ),
+        act("crouch", {
+          depth: { type: "knee", degrees: 75 },
+          pitch: 20,
+          descend: 0.5,
+          hold: 0.6,
+          ascend: 0.5,
+        }),
         act("stand", { hold: 0.3, sway: 0 }),
       ]),
     ],
@@ -504,7 +985,15 @@ export const SCENES_PARTNER: readonly IScene[] = [
       mutual({
         name: "grappling",
         cast: { initiator: "red", receiver: "blue" },
-        params: { kind: "singleLeg", outcome: "denied" },
+        params: {
+          approach: 0.4,
+          hold: 0.6,
+          withdraw: 0.4,
+          blocking: {
+            initiator: { blocking: { type: "dip", depth: 0.25, pitch: 30 } },
+            responder: { blocking: { type: "denied" } },
+          },
+        },
       }),
     ],
   ),
@@ -525,48 +1014,79 @@ export const SCENES_PARTNER: readonly IScene[] = [
           "look",
           {
             target: {
-              kind: "point",
-              frame: "world",
-              at: { x: 0, y: 1.2, z: 1.6 },
+              type: "world",
+              transform: {
+                position: { x: 0, y: 1.2, z: 1.6 },
+                rotation: { x: 0, y: 0, z: 0, w: 1 },
+              },
             },
             recruit: "trunk",
             cue: "seen",
+            rise: 0.35,
+            hold: 0.6,
+            fall: 0.35,
           },
           { anchor: "rescue-seen" },
         ),
-        act("hurry", { to: to(0, 1) }),
-        act("kneelBriefly"),
+        act("hurry", { to: to(0, 1), ...HURRY }),
+        act("kneelBriefly", ONE_KNEE),
         act(
           "walk",
           { to: to(0, -4.3) },
           {
             anchor: "carry",
             over: [
-              act("bearing", { carry: "overShoulder", of: "hur", hold: 5.8 }),
+              act("bearing", {
+                partners: { bearer: "res", borne: "hur" },
+                key: OVER_SHOULDER_KEY,
+                lift: 1,
+                hold: 5.8,
+                setDown: 1,
+              }),
             ],
           },
         ),
       ]),
       person("hur", "f1", 0, 1.6, 180, [
-        act("flinch", { intensity: 0.4 }),
+        act("flinch", { ...FLINCH_POSE, intensity: 0.4 }),
         act("touch", {
-          target: { kind: "self", region: "hipRight" },
-          kind: "hold",
+          approach: 0.35,
           hold: 1,
+          withdraw: 0.35,
+          hands: [
+            {
+              side: "right",
+              surface: "palm",
+              target: { type: "site", site: "hipRight" },
+            },
+          ],
         }),
         // Three waves leave the hurt time to let go of her hip before the
         // fastest rescuer the takes cast reaches her: `borne` starts on the
         // rescuer's clock, and a hold cannot be cut into it.
-        act("gesture", { kind: "wave", count: 3 }),
-        act("flinch", { intensity: 0.4 }),
+        act("gestureWave", { count: 3 }),
+        act("flinch", { ...FLINCH_POSE, intensity: 0.4 }),
         act("touch", {
-          target: { kind: "self", region: "hipRight" },
-          kind: "hold",
+          approach: 0.35,
           hold: 0.3,
+          withdraw: 0.35,
+          hands: [
+            {
+              side: "right",
+              surface: "palm",
+              target: { type: "site", site: "hipRight" },
+            },
+          ],
         }),
         act(
           "borne",
-          { partner: "res", carry: "overShoulder", hold: 5.8, lift: 1 },
+          {
+            partners: { bearer: "res", borne: "hur" },
+            key: OVER_SHOULDER_KEY,
+            lift: 1,
+            hold: 5.8,
+            setDown: 1,
+          },
           { sync: { of: "carry" } },
         ),
       ]),
@@ -587,7 +1107,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
     [
       person("rid", "f1", 0, -0.6, 90, [
         // Mount astride from the near side, then ride seated.
-        act("sitCarried", { seat: seat("horse") }),
+        act("sitCarried", { seat: seat("horse"), ...SEAT_TIMING, hold: 0.5 }),
         act(
           "rideSeated",
           { on: "horse", duration: 10 },
@@ -595,24 +1115,31 @@ export const SCENES_PARTNER: readonly IScene[] = [
             over: [
               act("look", {
                 target: {
-                  kind: "point",
-                  frame: "world",
-                  at: { x: 3, y: 2, z: 3 },
+                  type: "world",
+                  transform: {
+                    position: { x: 3, y: 2, z: 3 },
+                    rotation: { x: 0, y: 0, z: 0, w: 1 },
+                  },
                 },
                 recruit: "head",
-                duration: 1.5,
-              }),
-              act("gesture", { kind: "wave", count: 3 }),
-              act("gesture", {
-                kind: "point",
-                target: {
-                  kind: "point",
-                  frame: "world",
-                  at: { x: 6, y: 1.5, z: -1 },
-                },
+                rise: 0.35,
                 hold: 0.8,
+                fall: 0.35,
               }),
-              act("gesture", { kind: "cheer" }),
+              act("gestureWave", { count: 3 }),
+              act(
+                "gesture",
+                galleryGestureStroke({
+                  kind: "point",
+                  target: {
+                    kind: "point",
+                    frame: "world",
+                    at: { x: 6, y: 1.5, z: -1 },
+                  },
+                  hold: 0.8,
+                }),
+              ),
+              act("gestureCheer"),
             ],
           },
         ),
@@ -655,12 +1182,13 @@ export const SCENES_PARTNER: readonly IScene[] = [
         trooper.z - 0.2,
         0,
         [
-          act("pickUp", { prop: `s${k}`, handle: "grip", hand: "right" }),
-          act("sitCarried", { seat: seat(`h${k}`) }),
+          act("pickUp", { prop: `s${k}`, handle: "grip", hand: "right", lift: 0.08 }),
+          act("sitCarried", { seat: seat(`h${k}`), ...SEAT_TIMING, hold: 0.5 }),
           act(
             "rideSeated",
             { on: `h${k}`, duration: CHARGE_RIDE, hands: { left: "leftRein" } },
             { over: [act("propCue", {
+              performer: `r${k}`,
               prop: `s${k}`,
               hand: "right",
               pose: {
@@ -723,22 +1251,41 @@ export const SCENES_PARTNER: readonly IScene[] = [
     "into-a-car",
     [
       person("drv", "m1", 1.6, -3.4, 0, [
-        act("checkWatch"),
+        act("checkWatch", {
+          approach: 0.45,
+          hold: 0.8,
+          recover: 0.45,
+          target: WATCH_FRAME,
+        }),
         act("walk", { to: to(1.15, -0.2), face: 270 }),
         act("openDoor", {
           door: "car",
           handle: "driverDoorHandle",
+          hand: "right",
           duration: 0.9,
         }),
         act("walk", { to: to(0.75, -0.2), face: 90 }),
         act("getIn", {
           seat: seat("car", "driverSeat"),
+          approach: { type: "site", entity: "car", site: "driverSeat" },
           through: { type: "aperture", entity: "car", id: "driverAperture" },
+          gap: 0.02,
+          settling: 0.25,
+          transfer: 1.8,
+          swing: 1,
+          hold: 0.5,
         }),
-        act("gesture", { kind: "nod" }),
+        act("gestureNod"),
       ]),
       person("pas", "f1", -1.6, -3.4, 0, [
-        act("checkPhone", { hold: 2 }),
+        act("checkPhone", {
+          approach: 0.45,
+          hold: 2,
+          recover: 0.45,
+          hand: "right",
+          head: 18,
+          target: PHONE_FRAME,
+        }),
         act("walk", { to: to(-1.15, -0.2), face: 90 }),
         act("openDoor", {
           door: "car",
@@ -749,9 +1296,15 @@ export const SCENES_PARTNER: readonly IScene[] = [
         act("walk", { to: to(-0.75, -0.2), face: 270 }),
         act("getIn", {
           seat: seat("car", "passengerSeat"),
+          approach: { type: "site", entity: "car", site: "passengerSeat" },
           through: { type: "aperture", entity: "car", id: "passengerAperture" },
+          gap: 0.02,
+          settling: 0.25,
+          transfer: 1.8,
+          swing: 1,
+          hold: 0.5,
         }),
-        act("gesture", { kind: "nod" }),
+        act("gestureNod"),
       ]),
     ],
     [object("car", "createCar", "sedan", 0, 0)],
@@ -773,40 +1326,91 @@ export const SCENES_PARTNER: readonly IScene[] = [
       // into them.
       person("w1", "m2", -0.95, 0, 0, [
         taken("hammerA", "hammer"),
-        act("useTool", { tool: "hammer", prop: "hammerA", on: work(-1.05) }),
+        act("useTool", {
+          tool: "hammer",
+          side: "right",
+          prop: "hammerA",
+          on: work(-1.05),
+          count: 4,
+          cycleSeconds: 0.65,
+          windup: 45,
+        }),
         act("putDown", {
           prop: "hammerA",
+          hand: "right",
           to: { ...HAMMER_A, y: SceneBuild.COUNTER_TOP },
         }),
         taken("sawA", "saw"),
         act("useTool", {
           tool: "saw",
+          side: "right",
           prop: "sawA",
           on: work(-1.05),
+          from: work(-1.05, 0.35),
+          to: work(-1.05, 0.5),
           count: 5,
+          cycleSeconds: 0.7,
         }),
         act("putDown", {
           prop: "sawA",
+          hand: "right",
           to: { ...SAW_A, y: SceneBuild.COUNTER_TOP },
         }),
         taken("hammerA", "hammer"),
-        act("useTool", { tool: "hammer", prop: "hammerA", on: work(-1.05) }),
+        act("useTool", {
+          tool: "hammer",
+          side: "right",
+          prop: "hammerA",
+          on: work(-1.05),
+          count: 4,
+          cycleSeconds: 0.65,
+          windup: 45,
+        }),
         act("putDown", {
           prop: "hammerA",
+          hand: "right",
           to: { ...HAMMER_A, y: SceneBuild.COUNTER_TOP },
         }),
       ]),
       person("w2", "f1", -0.05, 0, 0, [
         taken("hammerB", "hammer"),
-        act("useTool", { tool: "hammer", prop: "hammerB", on: work(-0.15) }),
+        act("useTool", {
+          tool: "hammer",
+          side: "right",
+          prop: "hammerB",
+          on: work(-0.15),
+          count: 4,
+          cycleSeconds: 0.65,
+          windup: 45,
+        }),
         act("putDown", {
           prop: "hammerB",
+          hand: "right",
           to: { ...HAMMER_B, y: SceneBuild.COUNTER_TOP },
         }),
-        act("wipe", { on: work(-0.05), count: 4 }),
-        act("gesture", { kind: "touchFace", region: "forehead" }),
+        act("wipe", {
+          on: work(-0.05),
+          hand: "right",
+          count: 4,
+          radius: 0.12,
+          speed: 0.45,
+          approachSeconds: 0.45,
+          recoverSeconds: 0.45,
+        }),
+        act(
+          "gesture",
+          galleryGestureStroke({ kind: "touchFace", region: "forehead" }),
+        ),
         taken("hammerB", "hammer"),
-        act("useTool", { tool: "hammer", prop: "hammerB", on: work(-0.15) }),
+        act("useTool", {
+          tool: "hammer",
+          side: "right",
+          prop: "hammerB",
+          on: work(-0.15),
+          count: 4,
+          cycleSeconds: 0.65,
+          windup: 45,
+        }),
       ]),
       // The hauling porter stands 0.35 m behind the trolley's push bar, which
       // lies 0.56 m behind its centre, as in park-a-cart, and pushes it 1.2 m
@@ -825,20 +1429,25 @@ export const SCENES_PARTNER: readonly IScene[] = [
             position: { x: 1.5, y: 0, z: 1.11 },
             rotation: { x: 0, y: 0, z: 0, w: 1 },
           },
+          steps: { lead: "left", length: 0.45, period: 0.6, swing: 0.7, lift: 0.06 },
         }),
-        act("gesture", { kind: "nod" }),
+        act("gestureNod"),
       ]),
       // The carrying porter takes a basket by its handle from the counter
       // ahead, turns and carries it to the counter behind, setting it down in
       // line with the right shoulder.
       person("w4", "f2", -2.5, 1, 0, [
-        act("pickUp", { prop: "basket", handle: "handle" }),
+        act("pickUp", { prop: "basket", handle: "handle", hand: "right", lift: 0.08 }),
         act("walk", { to: to(-2.5, -0.6), face: 180 }),
         act("putDown", {
           prop: "basket",
+          hand: "right",
           to: { x: -2.32, y: SceneBuild.COUNTER_TOP, z: -0.9 },
         }),
-        act("gesture", { kind: "touchFace", region: "forehead" }),
+        act(
+          "gesture",
+          galleryGestureStroke({ kind: "touchFace", region: "forehead" }),
+        ),
       ]),
     ],
     [
@@ -874,8 +1483,12 @@ export const SCENES_PARTNER: readonly IScene[] = [
         taken("driver", "screwdriver"),
         act("useTool", {
           tool: "screwdriver",
+          side: "right",
           prop: "driver",
-          on: { kind: "prop", subject: "bench", point: "top" },
+          on: { type: "site", entity: "bench", site: "top" },
+          count: 4,
+          cycleSeconds: 0.6,
+          turn: 90,
         }),
       ]),
     ],

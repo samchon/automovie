@@ -1,4 +1,4 @@
-import { AutoMovieCoreGeometry } from "@automovie/core";
+import { AutoMovieGeometryConicOperations as Conic } from "@automovie/geometry";
 import type {
   AutoMovieHumanSex,
   IAutoMovieAffineCoefficients,
@@ -112,7 +112,7 @@ export function humanBodyAnatomyPrepare(
     // ellipse. A stature regression can lie inside the enclosing box
     // yet below the shortest contour supported by the native section.
     const estimate: number = observed ?? (width !== undefined && thickness !== undefined
-      ? AutoMovieCoreGeometry.ellipsePerimeterRamanujan1(width / 2, thickness / 2)
+      ? Conic.ellipsePerimeterRamanujan1(width / 2, thickness / 2)
       : line(HUMAN_BODY_ANATOMY_TAPE_ON_STATURE[control], stature));
     return humanBodyBoxPlace(
       {
@@ -151,7 +151,7 @@ export function humanBodyAnatomyPrepare(
   let perimeter: number | undefined;
   function wristPerimeter(): number {
     perimeter ??=
-      AutoMovieCoreGeometry.ellipsePerimeterRamanujan1(1, circularity);
+      Conic.ellipsePerimeterRamanujan1(1, circularity);
     return perimeter;
   }
   const wrist: IAutoMovieHumanBodyBox.IPlaceResult = humanBodyBoxPlace(

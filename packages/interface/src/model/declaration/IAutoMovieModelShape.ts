@@ -2,6 +2,7 @@ import type { IAutoMovieBoxShape } from "../IAutoMovieBoxShape";
 import type { IAutoMovieCapsuleShape } from "../IAutoMovieCapsuleShape";
 import type { IAutoMovieConeShape } from "../IAutoMovieConeShape";
 import type { IAutoMovieCylinderShape } from "../IAutoMovieCylinderShape";
+import type { IAutoMovieMeshGeometry } from "../IAutoMovieMeshGeometry";
 import type { IAutoMovieSphereShape } from "../IAutoMovieSphereShape";
 import type { IAutoMovieModelShapeAssembly } from "./IAutoMovieModelShapeAssembly";
 import type { IAutoMovieModelShapeBar } from "./IAutoMovieModelShapeBar";
@@ -37,9 +38,11 @@ import type { IAutoMovieModelShapeTube } from "./IAutoMovieModelShapeTube";
  * what they name, so no connection places them. `sweep`, `revolution`, `net`,
  * `track`, `sheet`, `growth`, `foliage` and `skin` are drawn surfaces without
  * mass or collider. `assembly` places a whole declared model as one part. Every
- * other shape is a solid with both.
+ * other shape is a solid unless its element explicitly requests drawing only.
+ * Never infer volume or collision geometry from an open drawing.
  */
 export type IAutoMovieModelShape =
+  | IAutoMovieMeshGeometry
   | IAutoMovieBoxShape
   | IAutoMovieSphereShape
   | IAutoMovieCapsuleShape

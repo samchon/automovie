@@ -1,9 +1,11 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
-import { readArchetypeMeasure } from "./internal/readArchetypeMeasure";
+const compiler = new AutoMovieCompiler();
+afterAll(() => compiler.close());
 
 /**
  * The diameter of the wheels of each of Carter's chariots from the tomb of
@@ -37,13 +39,18 @@ describe("a chariot of Carter's", (): void => {
   ][])
     test(`${model} has wheels ${centimetres} cm across`, (): void => {
       const chariot = requireArchetypeFixture(
-        AutoMovieArchetypeCart.create({ kind: "chariot", model }, 1),
+        compiler.model.compile(AutoMovieArchetypeCart.create({ location: { file: "src/executable/cases/chariotWheels.test.ts", line: 42, column: 32 },  kind: "chariot", model }, 1)),
       );
-      const wheel: number = readArchetypeMeasure(chariot, {
+      const reader = requireArchetypeFixture(
+        compiler.model.prepare(chariot, { tables: ["extent"], sites: [] }),
+      );
+      const { min, max } = requireArchetypeFixture(reader.read({
         type: "extent",
-        along: "y",
+        state: {},
+        along: { x: 0, y: 1, z: 0 },
         parts: ["wheel-left"],
-      });
+      }));
+      const wheel = max - min;
       heights[model] = wheel;
       assert.ok(
         Math.abs(wheel - centimetres / 100) <= 0.005,

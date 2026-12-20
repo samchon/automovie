@@ -1,10 +1,9 @@
 import type {
   AutoMovieModelUnit,
-  IAutoMovieModelBand,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { SCENIC_STANDARD_BANDS } from "../../../internal/handheld-accessories/SCENIC_STANDARD_BANDS";
 import { SCENIC_STANDARD_UNITS } from "../../../internal/handheld-accessories/SCENIC_STANDARD_UNITS";
 import { createScenicStandardArchetype } from "../../../internal/handheld-accessories/createScenicStandardArchetype";
 
@@ -20,14 +19,14 @@ export namespace AutoMovieArchetypeScenicStandard {
    * square's corners lie outside the disc, so content placed there overhangs
    * it.
    *
-   * @param params The silhouette and any fixed set dimensions.
-   * @param seed The seed for the remaining dimensions.
-   * @returns The admitted model or independent authored input findings.
+   * @param params The set measurements, installed mass and source.
+   * @param seed Optional seed recorded with the fixed inputs.
+   * @returns A declaration for the model compiler.
    */
   export function create(
     params: AutoMovieArchetypeScenicStandard.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeScenicStandard.Affordance,
     AutoMovieArchetypeScenicStandard.Dimension
   > {
@@ -71,12 +70,12 @@ export namespace AutoMovieArchetypeScenicStandard {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     SCENIC_STANDARD_UNITS;
 
-  /** Set dimensions sized for a hand-carried silhouette with an exposed shaft. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
-    SCENIC_STANDARD_BANDS;
+  /** No measured population range is available for these props. */
+  export const BANDS = {} as const;
 
-  /** The named silhouette and optional fixed dimensions of the standard. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  /** One built standard. */
+  export interface IParams extends Record<Dimension, number> {
+    location: IAutoMovieCompilerLocation;
     /** The principal outline. */
     kind: Kind;
 

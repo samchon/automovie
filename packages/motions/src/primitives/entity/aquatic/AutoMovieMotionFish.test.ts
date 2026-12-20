@@ -1,8 +1,6 @@
 import { AutoMovieArchetypeFish } from "@automovie/archetypes";
-import { AutoMovieCoreEntity, AutoMovieCoreQuaternion } from "@automovie/core";
+
 import type {
-  IAutoMovieEntity,
-  IAutoMovieMotionEntityPlan,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -10,43 +8,66 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieMotionFish } from "./AutoMovieMotionFish";
-import { playMovement, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
-import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
+import {
+  type IMovementModel,
+  movementDimensions,
+  movementModel,
+  playMovement,
+  playMovementRig,
+} from "../../../internal/test/motions/entity/playMovement";
 
 /**
  * The stock fish's own joints play the body-and-tail wave: the hinges swing
  * over time about the upright axis, none past the archetype's 45 degree bend,
  * and the first and last poses hold outside the wave's span.
  */
+const FISH_INPUT = {
+  length: 0.3175,
+  peduncle: 0.269875,
+  widths: [0.012, 0.025, 0.038, 0.034, 0.027, 0.019, 0.014],
+  depths: [0.022, 0.046, 0.07, 0.062, 0.049, 0.037, 0.025],
+  caudalSpread: 0.076,
+  dorsalHeight: 0.025,
+  pectoralLength: 0.025,
+  finThickness: 0.002,
+} as const;
+
 test("the body-and-tail pose swims the stock fish archetype on its own hinges", (): void => {
-  const fish = requireArchetypeFixture(AutoMovieArchetypeFish.create());
-  const length: number = fish.dimensions.length ?? Number.NaN;
+  const model: IMovementModel = movementModel(AutoMovieArchetypeFish.create({ ...FISH_INPUT, location: { file: "packages/motions/src/primitives/entity/aquatic/AutoMovieMotionFish.test.ts", line: 25, column: 47 } }));
+  const length: number | undefined = movementDimensions(model).length;
+  assert.ok(length !== undefined);
   const count: number = AutoMovieArchetypeFish.SEGMENTS;
   const hinges: string[] = Array.from(
     { length: count - 1 },
     (_, i): string => `segment${i + 1}`,
   );
-  const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(fish);
+
   const placement: IAutoMovieRigidTransform = {
     position: { x: 2, y: 0.5, z: -1 },
-    rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(30),
+    rotation: { x: 0, y: Math.sin(Math.PI / 12), z: 0, w: Math.cos(Math.PI / 12) },
   };
   // The law asks for the rig's own link lengths at rest: the snout to the
   // first hinge, hinge to hinge, and the last hinge to the tail's tip.
-  const rest = AutoMovieCoreEntity.prepare(entity).pose({
-    root: {
-      position: { x: 0, y: 0, z: 0 },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
+  const rest: ReturnType<typeof playMovementRig> = playMovementRig(
+    {
+      type: "entity",
+      model: model.reference,
+      course: {
+        type: "placement",
+        placement: {
+          position: { x: 0, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+      },
     },
-    links: {},
-    travels: {},
-  }).links;
+    model,
+  );
   const ends: number[] = [
     0,
-    ...hinges.map((hinge: string): number => -rest[hinge]!.position.z),
+    ...hinges.map((hinge: string): number => -rest.frame("link", hinge, 0)!.position.z),
     length,
   ];
-  const plan: IAutoMovieMotionEntityPlan = playMovementRig(
+  const plan: ReturnType<typeof playMovementRig> = playMovementRig(
     AutoMovieMotionFish.bodyTailPose({
       links: ends.slice(1).map((end: number, i: number) => end - ends[i]!),
       wavelength: length,
@@ -54,20 +75,31 @@ test("the body-and-tail pose swims the stock fish archetype on its own hinges", 
       // Subcarangiform: nothing at the head, growing toward the tail.
       amplitudes: Array.from(
         { length: count + 1 },
-        (_, i): number => 0.1 * length * (i / count) ** 2,
+        (_, i): number => 0.1 * length * (ends[i]! / length) ** 2,
       ),
-      entity,
+      model: model.reference,
       hinges,
       placement,
       start: 1,
       end: 4,
     }),
+    model,
   );
-  const prepared = AutoMovieCoreEntity.prepare(entity);
-  const joints = (t: number): IAutoMovieVector3[] => {
-    const links = prepared.pose(plan.pose(t)).links;
-    return hinges.map((hinge: string) => links[hinge]!.position);
-  };
+  const bound = playMovementRig(
+    AutoMovieMotionFish.bodyTailPose({
+      model: model.reference, hinges, placement, start: 1, end: 4,
+      length: "length", wavelengthRatio: 1, frequency: 3, tailRatio: 0.1,
+    }),
+    model,
+  );
+  for (const t of [1, 1.1, 2.45, 3.7, 4])
+    for (const hinge of hinges) {
+      const angle = bound.pose(t).travels[hinge];
+      assert.ok(angle !== undefined && Number.isFinite(angle));
+      assert.ok(Math.abs(angle - plan.pose(t).travels[hinge]!) < 1e-9);
+    }
+  const joints = (t: number): IAutoMovieVector3[] =>
+    hinges.map((hinge: string) => plan.frame("link", hinge, t)!.position);
   const first: IAutoMovieVector3[] = joints(1);
   let swung: boolean = false;
   for (const t of [1.1, 2.45, 3.7]) {

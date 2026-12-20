@@ -1,8 +1,6 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeSnorkel } from "../../models/props/equipment/AutoMovieArchetypeSnorkel";
-import { SNORKEL_BANDS } from "./SNORKEL_BANDS";
 import { SNORKEL_UNITS } from "./SNORKEL_UNITS";
 
 /** The tube's radius, metres. */
@@ -13,32 +11,49 @@ const FOOT = { part: null, offset: { x: 0.04, z: -0.03 } } as const;
 
 /** A snorkel with a mouthpiece and a vertical tube beside the head. */
 export function createSnorkelArchetype(
-  params: AutoMovieArchetypeSnorkel.IParams = {},
+  params: AutoMovieArchetypeSnorkel.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeSnorkel.Affordance,
   AutoMovieArchetypeSnorkel.Dimension
 > {
-  const dimensions =
-    AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeSnorkel.Dimension>({
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "snorkel",
+    name: "a snorkel",
+    draw: {
       family: "snorkel",
       units: SNORKEL_UNITS,
       seed,
       fixed: params,
-      bands: SNORKEL_BANDS,
-    });
-  if (!dimensions.success) return dimensions;
-  const { length, mass } = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeSnorkel.Dimension, number>
-  >;
-  return AutoMovieArchetype.compile({
-    id: params.id,
-    name: "a snorkel",
-    dimensions: dimensions.value,
+      limits: {
+        length: {
+          required: true,
+          minimum: 0,
+          maximum: null,
+          open: "minimum",
+          unit: "m",
+          source: "Measured snorkel barrel rise",
+        },
+        mass: {
+          required: true,
+          minimum: 0,
+          maximum: null,
+          open: "minimum",
+          unit: "kg",
+          source: "Measured snorkel mass",
+        },
+      },
+    },
     parts: [
       {
         id: "barrel",
-        shape: { type: "cylinder", radius: RADIUS, height: length },
+        shape: {
+          type: "cylinder",
+          radius: RADIUS,
+          height: { dimension: "length" },
+        },
         color: "#f2c230",
       },
       {
@@ -67,6 +82,6 @@ export function createSnorkelArchetype(
         at: { part: "barrel", align: { y: "max" } },
       },
     ],
-    physics: { mass, material: "rubber" },
-  });
+    physics: { mass: { dimension: "mass" }, material: "rubber" },
+  };
 }

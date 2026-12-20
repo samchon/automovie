@@ -1,24 +1,25 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { createStageQuiverArchetype } from "../../internal/stage-prop-geometry/createStageQuiverArchetype";
-import { type AutoMovieArchetypeHolster } from "./AutoMovieArchetypeHolster";
+import type { AutoMovieArchetypeHolster } from "./AutoMovieArchetypeHolster";
 
 /** Public operations for Auto Movie Archetype Stage Quiver. */
 export namespace AutoMovieArchetypeStageQuiver {
   /**
    * Worn quiver silhouette.
    *
-   * The upright tube exposes a common top socket, separate display slots, a
-   * belt hook and a strap hook.
+   * The upright tube exposes a common top socket, separate display slots spread
+   * over the mouth, a belt hook and a strap hook.
    *
-   * @param params The scene id, optional display dimensions and this carrier's
-   *   own fit options.
-   * @param seed Resolves omitted settings.
-   * @returns The admitted screen prop or findings about the authored inputs.
+   * @param params Source location, scene id and authored length, diameter,
+   *   slot count and mass.
+   * @param seed Reserved for compiler draw consistency.
+   * @returns The quiver model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeStageQuiver.IParams | undefined = undefined,
+    params: AutoMovieArchetypeStageQuiver.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeStageQuiver.Affordance,
     AutoMovieArchetypeStageQuiver.Dimension
   > {
@@ -26,10 +27,9 @@ export namespace AutoMovieArchetypeStageQuiver {
   }
 
   /**
-   * The quiver's diameter and length in metres, its count of arrows and its mass
-   * in kilograms.
+   * The shared carrier draw dimensions, in metres unless kilograms or degrees.
    */
-  export type Dimension = "diameter" | "length" | "slots" | "mass";
+  export type Dimension = AutoMovieArchetypeHolster.Dimension;
 
   /**
    * The carriers' shared affordance ids, documented on
@@ -38,16 +38,9 @@ export namespace AutoMovieArchetypeStageQuiver {
    */
   export type Affordance = AutoMovieArchetypeHolster.Affordance;
 
-  /** The model identity, dimensions and this form's catalogue choices. */
-  export interface IParams extends Pick<
-    AutoMovieArchetypeHolster.IParams,
-    "id" | "length" | "diameter" | "mass"
-  > {
-    /**
-     * How many arrows the quiver holds, 1 to 50; a dozen when absent.
-     *
-     * @multipleOf 1
-     */
-    slots?: number;
-  }
+  /** Source location, model identity and authored quiver dimensions. */
+  export type IParams = Pick<
+    AutoMovieArchetypeHolster.IQuiverParams,
+    "location" | "id" | "length" | "diameter" | "slots" | "mass"
+  >;
 }

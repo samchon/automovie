@@ -3,7 +3,6 @@ import type {
   IAutoMovieClip,
   IAutoMovieExpression,
   IAutoMovieHumanVisemeWeights,
-  IAutoMovieLight,
   IAutoMovieRigLocalTransform,
   IAutoMovieRigidTransform,
   IAutoMovieShotLightingInput,
@@ -183,18 +182,16 @@ export namespace AutoMovieRenderSceneMotion {
   }
 
   /**
-   * Write the shot's resolved lighting at the sampled second.
+   * Write the result of `compiler.film.lighting` at the sampled second.
    *
    * Resolve lights by id. Write staged values even for lights with no clip, and
    * skip lights the host does not supply. A refusal still applies each
    * independently resolved light track and returns the original findings.
    */
   export function applyLightMotion(
-    lights: readonly IAutoMovieLight[],
-    clips: readonly IAutoMovieClip[],
-    seconds: number,
+    resolved: IAutoMovieShotLightingInput.IResult,
     resolve: (light: string) => THREE.Light | undefined,
   ): IAutoMovieShotLightingInput.IResult {
-    return applySceneLightMotion(lights, clips, seconds, resolve);
+    return applySceneLightMotion(resolved, resolve);
   }
 }

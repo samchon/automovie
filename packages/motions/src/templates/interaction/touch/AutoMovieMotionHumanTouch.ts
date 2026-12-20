@@ -1,172 +1,167 @@
 import type {
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanHighFive,
-  IAutoMovieMotionHumanKiss,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanTouch,
-  IAutoMovieResult,
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanRepeat,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { HUMAN_TOUCH_EMBLEM_BLOWN_KISS } from "../../../internal/hand-object-interaction/touch-presets/HUMAN_TOUCH_EMBLEM_BLOWN_KISS";
-import { HUMAN_TOUCH_EMBLEM_BLOWN_KISS_SEND } from "../../../internal/hand-object-interaction/touch-presets/HUMAN_TOUCH_EMBLEM_BLOWN_KISS_SEND";
-import { HUMAN_TOUCH_EMBLEM_HAND_ON_HEART } from "../../../internal/hand-object-interaction/touch-presets/HUMAN_TOUCH_EMBLEM_HAND_ON_HEART";
-import { playKiss } from "../../../internal/kiss/playKiss";
-import { playHighFive } from "../../../internal/partner-contact/playHighFive";
-import { playTouch } from "../../../internal/touch-contact/playTouch";
+import { AutoMovieMotionHumanMeeting } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
+import { contactPlay } from "../../../internal/play/contactPlay";
 
-/**
- * Touches of a partner, a prop or the performer's own body.
- *
- * Each plays over the body it is entered with, so a stance, a seat, a carried
- * prop and an untouched arm stay as they are. Start the next action from
- * `relax`, or from `rebound` after a {@link highFive}, to leave before the arm
- * is back at rest.
- */
+type Operand = contactPlay.Operand;
+type Play = contactPlay.Play;
+type Role = contactPlay.Role;
+type Timing = contactPlay.Timing;
+
+/** Contacts on the entered posture, including a deliberate miss in the target frame. */
 export namespace AutoMovieMotionHumanTouch {
-  /**
-   * Touch a place with one hand or both: reach it, repeat the kind's stroke,
-   * stay and go back.
-   *
-   * Events: `ready` as the hand arrives, `strokeEnd` after the last repetition
-   * and `relax` as it leaves.
-   *
-   * @param context The occurrence, the place and the kind of touch.
-   * @param repetition Seconds of one repetition; the kind's own when absent.
-   * @returns The prepared touch.
-   * @mechanics delegated
-   */
-  export function touch(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams>,
-    repetition?: number,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return playTouch(context, repetition);
+  export interface IHand {
+    side: AutoMovieHumanSide;
+    surface: IAutoMovieMotionHumanHand.Surface;
+    target: IAutoMovieMotionFrameTarget;
+    /** A staged miss follows this offset without requiring touching surfaces. */
+    miss?: IAutoMovieRigidTransform;
+    shape?: IAutoMovieMotionHumanHand.Shape;
+    repeat?: Pick<IAutoMovieMotionHumanRepeat.IOf, "stroke" | "count" | "cycleSeconds">;
   }
 
-  /**
-   * Bring the lips to a partner's region, or take one part of a hand kiss.
-   *
-   * Events: `ready` as the lips arrive and `relax` as they leave.
-   *
-   * @param context The occurrence, the partner, the region and the hold.
-   * @returns The prepared approach, contact and parting.
-   * @mechanics delegated
-   */
-  export function kiss(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKiss.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return playKiss(context);
+  export interface ITouch extends Timing {
+    hands: readonly [IHand] | readonly [IHand, IHand];
   }
 
-  /**
-   * Meet a partner's hand, fist or glass at one shared instant, then part.
-   *
-   * Both partners perform it. A striking hand arrives and leaves straight along
-   * the contact's normal, so that the hands never pass through each other. In a
-   * low five the earlier subject holds the palm up and the other strikes it.
-   *
-   * Events: `meet` at the contact, shared by both, and `rebound` as they part.
-   *
-   * @param context The occurrence, the partner, the variant and the hand.
-   * @returns The prepared meeting.
-   * @mechanics delegated
-   */
-  export function highFive(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHighFive.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return playHighFive(context);
+  /** Reach the live sites, perform any strokes, then return both arms. */
+  export function touch(props: ITouch): Play {
+    const parts: Operand[] = [];
+    for (const hand of props.hands) {
+      const { side, surface, target, miss, shape, repeat } = hand;
+      const effector = { type: "hand" as const, side, surface };
+      parts.push({
+        type: "reachArm",
+        props: {
+          side, back: "end",
+          stages: [{
+            type: "goal", start: "ready", end: "relax",
+            goal: {
+              effector, target, align: "contact", track: "live",
+              ...(miss ? { offset: miss } : {}),
+            },
+            ...(miss ? {} : { touch: true }),
+          }],
+        },
+      });
+      if (shape)
+        parts.push({ type: "handShape", props: { side, shape, start: "start", end: "relax" } });
+      if (repeat)
+        parts.push({ type: "of", props: { ...repeat, effector, start: "ready", end: "relax" } });
+    }
+    return contactPlay("touch", props, parts, "ready", "relax");
   }
 
-  /**
-   * Lay the right palm on the left chest and hold it, a row of {@link touch}.
-   *
-   * @param context The occurrence with the touch's remaining parameters.
-   * @returns The prepared reach, hold and return.
-   * @mechanics delegated
-   */
-  export function handOnHeart(
-    context: IAutoMovieMotionHumanActionContext<
-      Omit<
-        IAutoMovieMotionHumanTouch.IParams,
-        keyof IAutoMovieMotionHumanTouch.ITouchTargetEffectorKindHandPreset
-      >
-    >,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return playTouch({
-      ...context,
-      params: { ...context.params, ...HUMAN_TOUCH_EMBLEM_HAND_ON_HEART },
+  export interface IKiss extends Timing {
+    target: IAutoMovieMotionFrameTarget;
+    offset?: IAutoMovieRigidTransform;
+    lean?: boolean;
+  }
+
+  /** Bring the mouth to a moving face or offered hand. */
+  export function kiss(props: IKiss): Play {
+    return contactPlay("kiss", props, [{
+      type: "trunkHead",
+      props: {
+        goal: {
+          effector: { type: "head", point: "mouth" }, target: props.target,
+          track: "live", align: "contact",
+          ...(props.offset ? { offset: props.offset } : {}),
+        },
+        start: "start", time: "ready", holdEnd: "relax", end: "end",
+        ...(props.lean === undefined ? {} : { lean: props.lean }),
+      },
+    }], "ready", "relax");
+  }
+
+  export interface IParticipant extends Role {
+    side: AutoMovieHumanSide;
+    glass?: { prop: string; rim: string };
+  }
+
+  export interface IFive extends Timing {
+    kind: "highFive" | "lowFive" | "fistBump" | "toast";
+    participants: readonly [
+      IParticipant & { role: "initiator" },
+      IParticipant & { role: "responder" },
+    ];
+    role: "initiator" | "responder";
+    /** Width of the meeting surface in metres. */
+    width: number;
+    at?: IAutoMovieMotionFrameTarget;
+  }
+
+  /** Bind the hand or glass rim to this role's frame in the shared meeting. */
+  export function highFive(props: IFive): Play {
+    const { participants, role, kind, width, hold, at } = props;
+    const actor = participants[role === "initiator" ? 0 : 1];
+    const { side, glass } = actor;
+    const fist = kind === "fistBump" || kind === "toast";
+    const meeting = AutoMovieMotionHumanMeeting.share({
+      kind, width, dwell: hold, ...(at ? { at } : {}),
+      roles: participants.map((row) => ({ name: row.role, subject: row.performer, side: row.side })),
     });
+    const reach: Operand = {
+      type: "reachArm",
+      props: {
+        side, back: "end",
+        stages: [{
+          type: "goal", start: "meet", end: "rebound", touch: true,
+          goal: {
+            effector: glass ? { type: "held", prop: glass.prop, site: glass.rim }
+              : { type: "hand", side, surface: fist ? "fist" : "palm" },
+            target: meeting.frames[role]!, align: "frame",
+          },
+        }],
+      },
+    };
+    const shape: Operand = glass
+      ? { type: "custodyCarry", props: { prop: glass.prop, sides: [side], start: "start", end: "end" } }
+      : { type: "handShape", props: { side, shape: fist ? "fist" : "flat", start: "start", end: "rebound" } };
+    return contactPlay("highFive", props, [shape, reach], "meet", "rebound", { role, participants });
   }
 
-  /**
-   * Tap the right fingertips once on the lips, the first half of a blown kiss
-   * and a row of {@link touch}. {@link blownKissSend} follows it.
-   *
-   * @param context The occurrence with the touch's remaining parameters.
-   * @returns The prepared reach, tap and return.
-   * @mechanics delegated
-   */
-  export function blownKiss(
-    context: IAutoMovieMotionHumanActionContext<
-      Omit<
-        IAutoMovieMotionHumanTouch.IParams,
-        "target" | "effector" | "kind" | "hand" | "count" | "hold" | "tangent"
-      >
-    >,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return playTouch({
-      ...context,
-      params: { ...context.params, ...HUMAN_TOUCH_EMBLEM_BLOWN_KISS },
-    });
+  /** Lay the open right palm against the left chest. */
+  export function handOnHeart(timing: Timing): Play {
+    return { ...touch({ ...timing, hands: [{
+      side: "right", surface: "palm", shape: "flat", target: { type: "site", site: "chestLeft" },
+    }] }), name: "handOnHeart" };
   }
 
-  /**
-   * Sweep the open hand forward from the lips, palm up, the second half of a
-   * blown kiss and a row of {@link touch}.
-   *
-   * The hand stops at the shoulder's height, 0.818 of the stature, a forearm and
-   * a hand ahead, 0.146 and 0.108 of it (Drillis and Contini's segment
-   * proportions, as Winter tabulates them).
-   *
-   * @param context The occurrence with the touch's remaining parameters.
-   * @returns The prepared sweep, hold and return.
-   * @mechanics delegated
-   */
-  export function blownKissSend(
-    context: IAutoMovieMotionHumanActionContext<
-      Omit<
-        IAutoMovieMotionHumanTouch.IParams,
-        keyof IAutoMovieMotionHumanTouch.ITouchTargetEffectorKindHoldPreset
-      >
-    >,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return playTouch({
-      ...context,
-      params: { ...context.params, ...HUMAN_TOUCH_EMBLEM_BLOWN_KISS_SEND },
-    });
+  /** Touch the lips and leave the hand there for the send. */
+  export function blownKiss(timing: Pick<Timing, "approach" | "hold">): Play {
+    return contactPlay("blownKiss", { ...timing, withdraw: 0 }, [{
+      type: "reachArm", props: {
+        side: "right", stages: [{
+          type: "goal", start: "ready", end: "end", touch: true,
+          goal: {
+            effector: { type: "hand", side: "right", surface: "indexPad" },
+            target: { type: "site", site: "mouth" }, align: "contact", track: "live",
+          },
+        }],
+      },
+    }], "ready", "send");
+  }
+
+  /** Open the hand toward an authored frame, then relax. */
+  export function blownKissSend(props: Timing & { to: IAutoMovieMotionFrameTarget }): Play {
+    return contactPlay("blownKissSend", props, [
+      { type: "handShape", props: { side: "right", shape: "flat", start: "start", end: "relax" } },
+      { type: "reachArm", props: {
+        side: "right", back: "end", stages: [{
+          type: "goal", start: "ready", end: "relax",
+          goal: {
+            effector: { type: "hand", side: "right", surface: "palm" },
+            target: props.to, align: "frame",
+          },
+        }],
+      } },
+    ], "ready", "relax");
   }
 }

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import type { TabletopStackContact } from "../../../internal/handheld-accessories/TabletopStackContact";
 import { createGamingChipArchetype } from "../../../internal/handheld-accessories/createGamingChipArchetype";
 
@@ -7,15 +7,15 @@ export namespace AutoMovieArchetypeGamingChip {
   /**
    * Build one plastic chip lying flat in the XZ plane.
    *
-   * The disc is 0.039 metres across and 0.0033 metres thick. Its diameter sets
+   * The measured diameter sets
    * the upper precision pinch aperture.
    *
-   * @param params Optional scene ID, defaulting to `gamingChip`.
-   * @returns The disc with centered `base` and `top` sockets and an upper grip.
+   * @param params Source, scene identity and specimen inputs.
+   * @returns A model declaration with handling sites.
    */
   export function create(
-    params: AutoMovieArchetypeGamingChip.IParams | undefined = undefined,
-  ): AutoMovieArchetype<
+    params: AutoMovieArchetypeGamingChip.IParams,
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeGamingChip.Affordance,
     AutoMovieArchetypeGamingChip.Dimension
   > {
@@ -38,21 +38,22 @@ export namespace AutoMovieArchetypeGamingChip {
   /** Disc diameter and thickness in metres, and whole mass in kilograms. */
   export type Dimension = "diameter" | "thickness" | "mass";
 
-  /** Optional scene ID for the fixed-size chip. */
-  export interface IParams {
+  /** Measurements and source for the chip. */
+  export interface IParams extends IChip {
+    location: IAutoMovieCompilerLocation;
     /** Scene object ID, defaulting to `gamingChip`. */
     id?: string;
   }
 
-  /** The fixed chip cross-section and mass. */
+  /** The chip cross-section and mass. */
   export interface IChip {
-    /** Estimated disc diameter, 0.039 metres. */
+    /** Disc diameter in metres. */
     diameter: number;
 
-    /** Estimated disc height, 0.0033 metres. */
+    /** Disc height in metres. */
     thickness: number;
 
-    /** Recorded whole-chip mass, 0.01 kilograms. */
+    /** Chip mass in kilograms. */
     mass: number;
   }
 }

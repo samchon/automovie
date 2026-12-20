@@ -1,9 +1,10 @@
 import type {
   AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { LIDDED_CASE_BANDS } from "../../../internal/container-geometry/LIDDED_CASE_BANDS";
 import { LIDDED_CASE_UNITS } from "../../../internal/container-geometry/LIDDED_CASE_UNITS";
 import { createLiddedCaseArchetype } from "../../../internal/container-geometry/createLiddedCaseArchetype";
@@ -18,13 +19,13 @@ export namespace AutoMovieArchetypeLiddedCase {
    * the 95 degrees of a case's stop hinge.
    *
    * @param params Scene ID and fixed dimensions.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or findings about the authored inputs.
+   * @param seed Optional stream for this declaration.
+   * @returns The case, its cavity and the hinge that retains a load.
    */
   export function create(
-    params: AutoMovieArchetypeLiddedCase.IParams | undefined = undefined,
+    params: AutoMovieArchetypeLiddedCase.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeLiddedCase.Affordance,
     AutoMovieArchetypeLiddedCase.Dimension
   > {
@@ -65,6 +66,9 @@ export namespace AutoMovieArchetypeLiddedCase {
 
   /** Optional scene ID and fixed dimensions within their bands. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    readonly location: IAutoMovieCompilerLocation;
+    /** Select a complete maker row or a separately measured six-board case. */
+    readonly model: "thon60" | "flyht120" | "specimen";
     /** Scene model id. Uses `liddedCase` when omitted. */
     id?: string;
   }

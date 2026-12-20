@@ -1,11 +1,11 @@
 import type {
   IAutoMovieError,
-  IAutoMovieHumanCanonicalBody,
   IAutoMoviePhysicalShape,
-  IAutoMoviePose,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import type { IMotionCaptureProps } from "./IMotionCaptureProps";
 
 /*
  * One capture of the motion harness: who is drawn, at which instants, with
@@ -126,14 +126,14 @@ export namespace IMotionCaptureCase {
     id: string;
 
     /*
-     * The canonical body drawn.
+     * The subject and its polygon bind.
      */
-    body: IAutoMovieHumanCanonicalBody.IBody;
+    body: IMotionCaptureProps.IBody;
 
     /*
-     * The canonical pose at a film second.
+     * World polygon placements at a film second.
      */
-    pose(t: number): IAutoMoviePose;
+    pose(t: number): IMotionCaptureProps.IPose;
 
     /*
      * SRGB hex colour of the body; clay when absent.

@@ -1,42 +1,58 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { createCandleArchetype } from "../../../internal/practical-lighting/createCandleArchetype";
 import type { AutoMovieArchetypeLight } from "./AutoMovieArchetypeLight";
 
-/** Constructs an upright candle with a precision hold and a wick socket. */
+/** Declares an upright candle with a precision hold and a wick socket. */
 export namespace AutoMovieArchetypeCandle {
   /**
-   * Build a cylindrical candle with its base at Y zero and wick toward `+Y`.
+   * Declare a cylindrical candle with its base at Y zero and wick toward `+Y`.
    *
    * The round `grip` lies halfway up the taper and faces `-Z`. The upward
    * `light` socket sits at the top of the candle.
    *
-   * @param params Optional scene ID and finite length, diameter or mass within
-   *   their bands. The ID defaults to `light`.
-   * @param seed Numeric seed for omitted values. Omit it for 0.255 metres tall,
-   *   0.022 metres in diameter and 0.0645 kilograms.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Source location, optional scene ID and authored length,
+   *   diameter and mass. The ID defaults to `light`.
+   * @param seed Compiler seed for unresolved measurements.
+   * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeCandle.IParams | undefined = undefined,
+    params: AutoMovieArchetypeCandle.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeCandle.Affordance,
     AutoMovieArchetypeCandle.Dimension
   > {
     return createCandleArchetype(params, seed);
   }
-  /** Overall axial height and taper diameter in metres. Mass is in kilograms. */
-  export type Dimension = "diameter" | "length" | "mass";
+
+  /** Dimensions resolved in the shared practical-light draw. */
+  export type Dimension = AutoMovieArchetypeLight.Dimension;
 
   /** Round precision `grip` on the taper and upward `light` at wick height. */
   export type Affordance = "grip" | "light";
 
   /**
-   * Optional scene ID, finite taper length and diameter in metres, and mass in
-   * kilograms.
+   * Source location, optional scene ID, authored taper length and diameter in
+   * metres, and mass in kilograms.
    */
-  export type IParams = Pick<
-    AutoMovieArchetypeLight.IParams,
-    "id" | "length" | "diameter" | "mass"
-  >;
+  export interface IParams {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Scene object ID, defaulting to `light`. */
+    id?: string;
+
+    /** Overall axial height in metres. */
+    length: number;
+
+    /** Taper shaft diameter in metres. */
+    diameter: number;
+
+    /** Total candle mass in kilograms. */
+    mass: number;
+  }
 }

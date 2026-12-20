@@ -1,0 +1,472 @@
+import { nclose, vclose } from "@automovie/config";
+import { AutoMovieGeometryKinematicsOperations as K } from "@automovie/geometry";
+import type {
+  AutoMovieHumanSide as Side,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieRigidTransform as Frame,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import type { IHumanAction } from "../human-action/IHumanAction";
+import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
+import { initialCustody } from "../performance/initialCustody";
+import { preparePerformanceReader } from "../performance/preparePerformanceReader";
+import { prepareFlights } from "../projectile-flight/prepareFlights";
+import type { IRetainedProps } from "../performance/retainedProps";
+import type { Rigs } from "../performance/retainedRigs";
+import type { ICustodyPlan } from "./ICustodyPlan";
+import { prepareCustody } from "./prepareCustody";
+
+function frame(x: number, y: number, z: number): Frame {
+  return { position: { x, y, z }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+}
+
+const origin: Frame = frame(0, 0, 0);
+const rigs: Rigs = new Map([["a", {
+  parents: new Map(), sites: new Map([
+    ["gripLeft", { bone: "leftHand" as const, frame: origin }],
+    ["gripRight", { bone: "rightHand" as const, frame: origin }],
+  ]),
+}]]);
+const props: IRetainedProps = {
+  declarations: [{ id: "box", points: {}, frame: frame(0, 1, 1) }],
+  sites: new Map([["box", new Map([
+    ["L", frame(0.25, 0, 0)], ["R", frame(-0.25, 0, 0)], ["foot", frame(0, -0.5, 0)],
+  ])]]),
+};
+
+function actor(second: number): Reader.ISubject {
+  const root = frame(0, 0, Math.min(1, Math.max(0, second - 3)));
+  return {
+    id: "a", root, placement: null, frames: [], motion: null, clinical: null, polygon: null,
+    velocity: null, angularVelocity: null, surfaces: [], bindings: [], travel: [], limbs: [],
+    layers: [], coverage: null,
+    bones: K.indexResolvedBones([
+      { bone: "rightHand", worldPosition: frame(-0.25, 1, 0).position,
+        worldRotation: origin.rotation, localRotation: origin.rotation },
+      { bone: "leftHand", worldPosition: frame(0.25, 1, 0).position,
+        worldRotation: origin.rotation, localRotation: origin.rotation },
+    ]),
+  };
+}
+
+function action(
+  name: string, start: number, end: number, parts: IHumanAction.Part[], marks: Record<string, number> = {},
+): IHumanAction {
+  return { parts, row: {
+    performer: "a", action: name, program: name, occurrence: { root: name, path: [], iterations: [] },
+    role: null, overlay: null, entry: start, interval: { start, end }, decisive: null,
+    requested: undefined, entryBase: null, exitBase: null, defaults: [], variations: [], events: [],
+    instants: Object.entries({ start, ...marks, end }).map(([name, filmSecond]) => ({ name, filmSecond })),
+  } };
+}
+
+function prepare(
+  humans: IHumanAction[], retained: IRetainedProps = props, bodies: Rigs = rigs, reads: number[] = [],
+  supports: readonly Reader.IContact[] = [],
+  station?: Parameters<typeof prepareCustody>[7],
+): ReturnType<typeof prepareCustody> {
+  const interval = { start: 0, end: 8 };
+  const snapshot: IPerformanceSnapshot = {
+    selection: { target: "performance", id: "stage" }, environment: undefined,
+    performers: [], props: retained.declarations, groupContacts: [], forces: [], simulations: [],
+    timing: {
+      humans, interval, performers: ["a"], actions: humans.map(({ row }) => row),
+      calls: [], events: [], cues: [], interactions: [], tracks: [],
+    },
+  };
+  const initial = initialCustody(retained, bodies, interval);
+  assert.ok(initial.success);
+  return prepareCustody(snapshot, retained, bodies, initial.value, (_, instant) => {
+    reads.push(instant.filmSecond);
+    return actor(instant.filmSecond);
+  }, supports, false, station);
+}
+
+function hand(plan: ICustodyPlan, side: Side, second: number, left = false): Frame {
+  const rows = plan.arms.filter((a) => a.side === side && (left
+    ? a.start < second && second <= a.end : a.start <= second && second < a.end));
+  assert.equal(rows.length, 1);
+  const target = rows[0]!.at({ filmSecond: second, side: left ? "left" : "right" }, actor(second));
+  assert.ok(target);
+  return target;
+}
+
+const pickup: IHumanAction = action("take", 0, 2, [{
+  type: "gripOn", props: {
+    target: { type: "site", entity: "box", site: "R" }, side: "right", time: "close", take: true,
+    stages: [{ type: "goal", start: "end", goal: {
+      effector: { type: "held", prop: "box" }, track: "frozen",
+      target: { type: "offset", of: { type: "root", entity: "box" },
+        axes: "world", transform: frame(0, 1, 0) },
+    } }],
+  },
+}], { close: 1 });
+const secondHand: IHumanAction = action("join", 2, 3, [{
+  type: "gripOn", props: {
+    target: { type: "site", entity: "box", site: "L" }, side: "left", time: "end", take: true,
+  },
+}]);
+const carry: IHumanAction = action("carry", 3, 4, [{
+  type: "custodyCarry", props: { prop: "box", sides: ["left", "right"], start: "start", end: "end" },
+}]);
+const place: IHumanAction = action("deposit", 4, 7, [{
+  type: "custodyPlace", props: {
+    prop: "box", side: "right", via: "foot", target: { type: "rest", on: { type: "world", transform: frame(0, 0, 2) } },
+    start: "start", time: "settle", holdEnd: "release", end: "end", setback: 0, retreat: 0.25,
+    support: { side: "left", site: "L", freedom: { type: "fixed" }, end: "release" },
+  },
+}], { settle: 5, release: 6 });
+
+test("mounting hands off the held socket to the carrier without a gap", () => {
+  const rack = { id: "rack", points: {}, frame: frame(0, 0, 1) };
+  const retained: IRetainedProps = {
+    declarations: [...props.declarations, rack],
+    sites: new Map([...props.sites, ["rack", new Map([["slot", frame(0, 1, 0)]])]]),
+  };
+  const mount = action("mount", 2, 5, [{ type: "custodyPlace", props: {
+    prop: "box", side: "right", via: "foot", target: { type: "mount", entity: "rack", site: "slot" },
+    start: "start", time: "seat", end: "end", setback: 0, retreat: 0.1,
+  } }], { seat: 4 });
+  const result = prepare([pickup, mount], retained);
+  assert.ok(result.success);
+  const [held, mounted] = result.value.custody;
+  assert.equal(held!.interval.end, 4);
+  assert.equal(mounted!.interval.start, 4);
+  assert.equal(mounted!.carrier, "rack");
+  assert.equal(mounted!.site, "slot");
+  assert.ok(nclose(mounted!.frame.position.y, 0.5, 1e-12));
+  assert.equal(result.value.placed("box", { filmSecond: 6 }), null);
+  assert.ok(!prepare([pickup, mount]).success);
+});
+
+test("the two handles follow one carried pose until both hands leave the supported box", () => {
+  const reads: number[] = [];
+  const result = prepare([pickup, secondHand, carry, place], props, rigs, reads);
+  assert.ok(result.success);
+  const plan = result.value;
+  const count = reads.length;
+  assert.equal(plan.custody.length, 1);
+  assert.deepEqual(plan.custody[0]!.interval, { start: 1, end: 6 });
+  assert.ok(nclose(plan.custody[0]!.frame.position.x, 0.25, 1e-12));
+  assert.equal(plan.contacts.filter((c) => c.end === 6).length, 2);
+  assert.ok(vclose(plan.placed("box", { filmSecond: 8 })!.position, { x: 0, y: 0.5, z: 2 }, 1e-12));
+  assert.equal(plan.placed("box", { filmSecond: 6, side: "left" }), null);
+  assert.ok(nclose(plan.placed("box", { filmSecond: 6 })!.position.y, 0.5, 1e-12));
+  assert.ok(nclose(hand(plan, "right", 1.5).position.y, 1.5, 1e-12));
+  assert.ok(nclose(hand(plan, "left", 6.5).position.y, 0.625, 1e-12));
+  for (const second of [5.75, 3.5, 4, 5, 3.5]) {
+    const a = hand(plan, "left", second).position;
+    const b = hand(plan, "right", second).position;
+    assert.ok(nclose(a.x - b.x, 0.5, 1e-12));
+    assert.ok(nclose(a.z, second === 3.5 ? 1.5 : 2, 1e-12));
+    assert.ok(nclose(a.y, second >= 5 ? 0.5 : 2, 1e-12));
+  }
+  assert.equal(reads.length, count);
+});
+
+test("a transferred prop keeps its solved offset until launch", () => {
+  const retained: IRetainedProps = {
+    declarations: [{ ...props.declarations[0]!, held: { subject: "a", side: "right", site: "R" } },
+      { id: "rack", points: {}, frame: origin, held: { subject: "a", side: "left", site: "handle" } }],
+    sites: new Map([...props.sites, ["rack", new Map([["handle", origin], ["slot", frame(0, 0, 1)]])]]),
+    carrier: (id, site, { filmSecond }) => id !== "a" ? undefined :
+      site === "gripRight" ? frame(0, 1, 0) : frame(0, 1, filmSecond),
+  };
+  const transfer: IHumanAction.Part = { type: "custodyTransfer", props: {
+    prop: "box", to: { type: "mount", entity: "rack", site: "slot" }, time: "seat",
+  } };
+  const loose: IHumanAction.Part = { type: "custodyLoose", props: {
+    prop: "box", time: "go", speed: 4, line: { type: "own", from: "L", to: "R" },
+  } };
+  const seat = action("seat", 0, 4, [transfer], { seat: 3 });
+  const fire = action("fire", 4, 8, [loose], { go: 6 });
+  const result = prepare([seat, fire], retained);
+  assert.ok(result.success);
+  assert.equal(result.value.custody[0]!.interval.end, 3);
+  const reader = preparePerformanceReader({
+    actions: [seat.row, fire.row], events: [], cues: [], interactions: [], simulations: [],
+    custody: result.value.custody, contacts: result.value.contacts,
+  }, { start: 0, end: 8 }, ({ filmSecond }) => ({ success: true, value: {
+    filmSecond, performers: [actor(filmSecond)], shapes: [], flights: [], effects: [], inHand: [], groupContacts: [],
+  } }), undefined, retained);
+  assert.ok(result.value.attach?.(reader).success);
+  const mount = reader.custody.find((entry) => entry.carrier === "rack");
+  assert.deepEqual(mount?.interval, { start: 3, end: 6 });
+  for (const second of [5, 3, 4]) {
+    const pose = reader.prop("box", { filmSecond: second });
+    assert.ok(pose.success && vclose(pose.value.position, { x: 0.25, y: 1, z: second - 3 }, 0));
+  }
+  assert.ok(!prepare([seat, seat], retained).success);
+  assert.ok(!prepare([action("invalid", 0, 4, [{ ...transfer, props: {
+    ...transfer.props, to: { type: "mount", entity: "box", site: "L" },
+  } }], { seat: 3 })], retained).success);
+});
+
+test("a mouth release ends only the carried projectile and preserves the launcher grip", () => {
+  const retained: IRetainedProps = {
+    ...props, declarations: [{ ...props.declarations[0]!, held: { subject: "a", side: "right", site: "R" } },
+      { id: "round", points: {}, frame: origin }],
+    sites: new Map([["box", new Map([
+      ["R", frame(-0.25, 0, 0)], ["L", { ...frame(0.25, 0, 0), rotation: { x: 1, y: 0, z: 0, w: 0 } }],
+    ])]]),
+    carrier: (id, site, { filmSecond }) => id === "a" && site === "gripRight"
+      ? frame(0, 1, filmSecond) : undefined,
+  };
+  const loose: IHumanAction.Part = { type: "custodyLoose", props: {
+    prop: "round", time: "go", speed: 4, line: { type: "mouth", prop: "box", site: "L" },
+  } };
+  const send = (parts: IHumanAction.Part[]) => prepare([action("serve", 2, 4, parts, { go: 3 })], retained);
+  const result = send([loose]);
+  assert.ok(result.success);
+  assert.deepEqual(result.value.custody.map(({ prop, carrier, interval }) => [prop, carrier, interval.end]),
+    [["box", "a", 8], ["round", "box", 3]]);
+  assert.ok(!send([loose, loose]).success);
+  const human = action("serve", 2, 4, [loose], { go: 3 });
+  const interval = { start: 0, end: 8 };
+  const snapshot: IPerformanceSnapshot = {
+    selection: { target: "performance", id: "launch" }, environment: undefined,
+    performers: [], props: retained.declarations, groupContacts: [], forces: [], simulations: [],
+    timing: { interval, humans: [human], performers: ["a"], actions: [human.row],
+      calls: [{ index: 0, ordinal: 0, action: "serve" }], events: [], cues: [], interactions: [], tracks: [] },
+  };
+  const reader = preparePerformanceReader({
+    actions: [human.row], events: [], cues: [], interactions: [], simulations: [],
+    custody: result.value.custody, contacts: result.value.contacts,
+  }, interval, ({ filmSecond }) => ({ success: true, value: {
+    filmSecond, performers: [actor(filmSecond)], shapes: [], flights: [], inHand: [], effects: [], groupContacts: [],
+  } }), undefined, retained);
+  const flight = prepareFlights(snapshot, reader);
+  assert.ok(flight.success);
+  assert.equal(flight.value.interactions.length, 1);
+  const event = flight.value.interactions[0]!;
+  assert.ok(vclose(event.point!, { x: 0.5, y: 1, z: 3 }, 0));
+  assert.ok(vclose(event.velocity!, { x: 0, y: -4, z: 1 }, 0));
+  const before = reader.prop("round", { filmSecond: 3, side: "left" });
+  assert.ok(before.success);
+  const after = flight.value.read({ filmSecond: 3, side: "right" })[0]!;
+  assert.ok(vclose(after.state.position, before.value.position, 0));
+  assert.deepEqual(after.state.rotation, before.value.rotation);
+});
+
+test("a joint release closes the incoming grip exactly once and leaves no resting pose", () => {
+  const launch: IHumanAction.Part = { type: "custodyLaunch", props: {
+    prop: "box", time: "throw", sides: ["left", "right"],
+    aim: { type: "velocity", velocity: { x: 0, y: 1, z: 2 } },
+  } };
+  const send = (parts: IHumanAction.Part[]) =>
+    prepare([pickup, secondHand, action("pass", 3, 5, parts, { throw: 4 })]);
+  const result = send([launch]);
+  assert.ok(result.success);
+  assert.equal(result.value.custody.length, 1);
+  assert.equal(result.value.custody[0]!.interval.end, 4);
+  assert.ok(nclose(hand(result.value, "right", 4, true).position.z, 2, 1e-12));
+  assert.equal(result.value.arms.some((arm) => arm.end > 4), false);
+  assert.equal(result.value.placed("box", { filmSecond: 5 }), null);
+  assert.equal(send([launch, launch]).success, false);
+  const early = send([...carry.parts, launch]);
+  assert.ok(!early.success);
+  assert.equal(early.errors[0]!.kind, "conflict");
+  assert.equal(send([{ ...launch, props: { ...launch.props, sides: ["right"] } }]).success, false);
+});
+
+test("an initial grip follows a root-relative move with a key named in world space", () => {
+  const retained: IRetainedProps = {
+    ...props, declarations: [{ ...props.declarations[0]!, held: { subject: "a", side: "right", site: "R" } }],
+  };
+  const result = prepare([action("raise", 3, 4, [{
+    type: "custodyMove", props: {
+      prop: "box", lead: "right", frame: { type: "root" },
+      path: [{ time: "start", pose: { position: frame(0, 1, 0).position, rotation: { x: 0, y: 0, z: 0, w: -1 } } },
+        { time: "end", pose: { type: "world", transform: frame(0, 2, 1) } }],
+    },
+  }])], retained);
+  assert.ok(result.success);
+  assert.equal(result.value.custody.length, 1);
+  assert.deepEqual(result.value.custody[0]!.interval, { start: 0, end: 8 });
+  assert.ok(vclose(hand(result.value, "right", 3.5).position, { x: -0.25, y: 1.5, z: 0.5 }, 1e-12));
+  assert.ok(vclose(hand(result.value, "right", 4).position, { x: -0.25, y: 2, z: 1 }, 1e-12));
+});
+
+test("a second pickup ends the rest at the new closure and uses the deposited frame", () => {
+  const result = prepare([pickup, secondHand, carry, place, action("takeAgain", 7, 8, [{
+    type: "gripOn", props: {
+      target: { type: "site", entity: "box", site: "R" }, side: "right", time: "close",
+    },
+  }], { close: 7.5 })]);
+  assert.ok(result.success);
+  const plan = result.value;
+  assert.deepEqual(plan.custody.map((row) => row.interval), [{ start: 1, end: 6 }, { start: 7.5, end: 8 }]);
+  assert.ok(plan.placed("box", { filmSecond: 7.5, side: "left" }));
+  assert.equal(plan.placed("box", { filmSecond: 7.5 }), null);
+  assert.ok(vclose(hand(plan, "right", 7.5).position, { x: -0.25, y: 0.5, z: 2 }, 1e-12));
+});
+
+test("a shared pickup drives both grips through a lift and a slide without creating another owner", () => {
+  const result = prepare([action("lift", 0, 2, [{
+    type: "custodyShare", props: {
+      prop: "box", approach: "together", frame: { type: "world", transform: origin },
+      holders: [{ side: "left", site: "L", start: "close" }, { side: "right", site: "R", start: "close" }],
+      path: [{ time: "close", pose: frame(0, 1, 1) }, { time: "end", pose: frame(0, 2, 1) }],
+    },
+  }], { close: 1 }), action("slide", 2, 3, [{
+    type: "moveHeld", held: { prop: "box", performer: "a", axis: "prop" },
+    props: {
+      frame: { type: "world", transform: origin }, support: { site: "L", freedom: { type: "fixed" } },
+      path: [{ time: "start", pose: { type: "root", entity: "box" } },
+        { time: "end", pose: { type: "proportional", of: { type: "root", entity: "box" },
+          x: { from: { type: "world", transform: frame(1, 0, 0) } } } }],
+    },
+  }])]);
+  assert.ok(result.success);
+  assert.equal(result.value.custody.length, 1);
+  assert.ok(nclose(hand(result.value, "right", 1.5).position.y, 1.5, 1e-12));
+  assert.ok(vclose(hand(result.value, "left", 2.5).position, { x: 0.75, y: 2, z: 1 }, 1e-12));
+});
+
+test("a closure on the terminal boundary contributes only its incoming hand path", () => {
+  const result = prepare([action("take", 7, 8, secondHand.parts.slice())]);
+  assert.ok(result.success);
+  assert.equal(result.value.custody.length, 0);
+  assert.equal(result.value.contacts.length, 0);
+  assert.ok(vclose(hand(result.value, "left", 8, true).position, { x: 0.25, y: 1, z: 1 }, 1e-12));
+});
+
+test("an unmeasured grip, absent handle and conflicting take remain distinct refusals", () => {
+  const missing = prepare([pickup], props, new Map());
+  assert.ok(!missing.success);
+  assert.equal(missing.errors[0]!.value, "gripRight");
+  const reads: number[] = [];
+  const invalid = prepare([action("take", 0, 1, [
+    { type: "gripOn", props: {
+      side: "left", time: "end", target: { type: "site", entity: "box", site: "absent" },
+    } },
+    { type: "gripOn", props: {
+      side: "right", time: "end", target: { type: "site", entity: "box", site: "R" },
+      take: true, release: "end",
+    } },
+  ])], props, rigs, reads);
+  assert.ok(!invalid.success);
+  assert.deepEqual(invalid.errors.map(({ kind }) => kind), ["affordance", "parameter"]);
+  assert.equal(reads.length, 0);
+});
+
+test("incoming hand predicates distinguish a held handle, an occupied bearing and an empty hand", () => {
+  const display = action("display", 2, 3, [{ type: "entered", props: {
+    require: { held: [{ prop: "box", side: "right" }], free: ["left"] },
+  } }]);
+  assert.ok(prepare([pickup, display]).success);
+  assert.equal(prepare([display]).success, false);
+  const support: Reader.IContact = {
+    start: 1, end: 2, performer: "a", action: "take", counterpart: null,
+    part: "leftHand", kind: "bear", support: { kind: "ground", point: origin.position },
+  };
+  assert.equal(prepare([pickup, display], props, rigs, [], [support]).success, false);
+  assert.ok(prepare([pickup, display], props, rigs, [], [{ ...support, end: 1.5 }]).success);
+  const wrong = action("wrong", 2, 3, [{ type: "entered", props: {
+    require: { held: [{ prop: "box", side: "left" }] },
+  } }]);
+  assert.equal(prepare([pickup, wrong]).success, false);
+  assert.equal(prepare([pickup, secondHand, carry, place,
+    action("late", 7, 8, [...display.parts])]).success, false);
+});
+
+test("a single entered holder drives only its measured handle", () => {
+  const retained = { ...props, declarations: [{ ...props.declarations[0]!,
+    held: { subject: "a", side: "right" as const, site: "R" } }] };
+  const move = (site: string) => action("vacuum", 0, 2, [{ type: "custodyShare", props: {
+    prop: "box", holders: [{ side: "right", site }], frame: { type: "root" },
+    path: [{ time: "start", pose: frame(0, 1, 0) }, { time: "end", pose: frame(0, 1, 1) }],
+  } }]);
+  const result = prepare([move("R")], retained);
+  assert.ok(result.success);
+  assert.ok(vclose(hand(result.value, "right", 2).position, frame(-0.25, 1, 1).position, 1e-12));
+  assert.equal(prepare([move("L")], retained).success, false);
+});
+
+test("a placement distance needs one applicable source with a nonempty basis", () => {
+  const request = place.parts[0]!;
+  assert.ok(request.type === "custodyPlace");
+  const direct = { ...request, props: { ...request.props, setback: undefined } };
+  const use: Reader.IAction["defaults"][number] = {
+    key: "place.setback", value: 0, unit: "m", overridden: false,
+    source: { type: "cited", citation: "Fixture with direct docking" },
+  };
+  function placeWith(defaults: Reader.IAction["defaults"]): boolean {
+    return prepare([pickup, secondHand, carry, {
+      row: { ...place.row, defaults },
+      parts: [direct],
+    }]).success;
+  }
+  assert.equal(placeWith([use]), true);
+  assert.equal(placeWith([use, use]), false);
+  assert.equal(placeWith([{ ...use, source: { type: "cited", citation: "  " } }]), false);
+  assert.equal(placeWith([{ ...use, source: { type: "derived", formula: "", from: [] } }]), false);
+});
+
+test("an entered bearing needs the named prior surface even without a hand predicate", () => {
+  const task = action("assist", 2, 4, [{ type: "entered", props: {
+    require: { base: "lying", bearing: [{ part: "back", kind: "lie" }] },
+  } }]);
+  const back: Reader.IContact = {
+    performer: "a", action: "rest", start: 0, end: 2, kind: "lie", part: "back",
+    counterpart: null, support: { kind: "ground", point: origin.position },
+  };
+  assert.ok(prepare([task], props, rigs, [], [back]).success);
+  assert.equal(prepare([task], props, rigs, [], [{ ...back, load: 0 }]).success, false);
+  const grip: Reader.IContact = { ...back, part: "leftHand", kind: "grip",
+    support: { kind: "prop", subject: "bar", carries: false } };
+  const hang = action("hang", 2, 4, [{ type: "entered", props: {
+    require: { bearing: [{ part: "leftHand", kind: "grip" }] },
+  } }]);
+  assert.equal(prepare([hang], props, rigs, [], [grip]).success, false);
+  assert.ok(prepare([hang], props, rigs, [], [{ ...grip, load: 0.75 }]).success);
+  assert.equal(prepare([hang], props, rigs, [], [{ ...grip, load: 1,
+    support: { kind: "prop", subject: "box" } }]).success, false);
+  assert.equal(prepare([task], props, rigs, [], [{ ...back, part: "chest" }]).success, false);
+  assert.equal(prepare([task], props, rigs, [], [{ ...back, end: 1 }]).success, false);
+});
+
+test("a temporary grip has to rest for the entire next stationary action", () => {
+  const touch = action("grasp", 0, 2, [{ type: "gripOn", props: {
+    target: { type: "site", entity: "box", site: "R" }, side: "right", time: "close", take: false,
+  } }], { close: 1 });
+  const rest = action("wait", 2, 4, [{ type: "entered", props: { require: { stationary: true } } }]);
+  assert.equal(prepare([touch, rest], props, rigs, [], [], () => undefined).success, false);
+  assert.ok(prepare([touch, rest], props, rigs, [], [], (id, site, until) =>
+    id === "box" && site === "R" && until === 4 ? origin : undefined).success);
+});
+
+test("an entered grip alone cannot establish a hoist attachment or a blade meeting", () => {
+  const retained = { ...props, declarations: [{ ...props.declarations[0]!,
+    held: { subject: "a", side: "right" as const, site: "R" } }, { id: "flag", points: {}, frame: origin }] };
+  const held = { side: "right" as const, prop: "box" };
+  for (const staff of ["box", "wrong"])
+    assert.equal(prepare([action("wave", 0, 1, [{ type: "entered", props: {
+      require: { hoist: { textile: "flag", staff } },
+    } }])], retained).success, false);
+  assert.equal(prepare([action("turn", 0, 1, [{ type: "entered", props: {
+    require: { held: [{ ...held, takenBy: { performer: "b", action: "parry" } }] },
+  } }])], retained).success, false);
+});
+
+test("hoist admission requires two declared subjects and the specified textile edge", () => {
+  const subject = { type: "reference", target: "model", id: "banner" } as const;
+  const panel = { id: "flag", subject, points: {}, frame: origin, soft: {
+    type: "textile", columns: 2, rows: 2, friction: 0, staff: "pole",
+    solver: { fixedStepDuration: 0.25, gravity: origin.position, drag: 0, iterations: 4,
+      referenceSpeed: 1, maxSteps: 32, stiffness: { structural: 1, shear: 1, bend: 1 } },
+  } } as const;
+  const pole = { id: "pole", subject, points: {}, frame: origin };
+  const wave = action("wave", 0, 1, [{ type: "entered", props: {
+    require: { hoist: { textile: panel.id, staff: pole.id } },
+  } }]);
+  function admit(declarations: IRetainedProps["declarations"]) {
+    return prepare([wave], { declarations, sites: new Map() }).success;
+  }
+  assert.ok(admit([pole, panel]));
+  assert.equal(admit([panel]), false);
+  assert.equal(admit([pole, { ...panel, soft: { ...panel.soft, staff: "other" } }]), false);
+  assert.equal(admit([{ ...pole, subject: undefined }, panel]), false);
+});

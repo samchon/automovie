@@ -1,4 +1,4 @@
-import type { AutoMovieCoreSkinning } from "@automovie/core";
+import type { AutoMovieGeometrySkinning } from "@automovie/geometry";
 import type * as THREE from "three";
 
 /** One morphing mesh, its target indices and its prepared weight reader. */
@@ -10,5 +10,5 @@ export interface IPreparedPoseMorph {
   indices: readonly (number | undefined)[];
 
   /** The prepared morph-target weight reader. */
-  read: ReturnType<typeof AutoMovieCoreSkinning.prepareMorphTargetWeights>;
+  read: ReturnType<typeof AutoMovieGeometrySkinning.prepareMorphTargetWeights>;
 }

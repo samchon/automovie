@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanSegmentFrame,
@@ -35,7 +35,7 @@ export function placeHumanHeadAttachments(
   if (ear === undefined)
     throw new Error("ear attachment requires a tragion frame");
   const tragion: AutoMovieVector3Tuple = skinPoint(ear.origin);
-  const earShift: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+  const earShift: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
     tragion,
     ear.origin,
   );
@@ -51,7 +51,7 @@ export function placeHumanHeadAttachments(
     const eye: IAutoMovieHumanSegmentFrame = frames.get("eye")!;
     shifted.set("eye", {
       ...eye,
-      origin: AutoMovieCoreSolidVector.add(eye.origin, eyeShift),
+      origin: AutoMovieGeometrySolidVector.add(eye.origin, eyeShift),
     });
   }
   if (movedEar) shifted.set("ear", { ...ear, origin: tragion });

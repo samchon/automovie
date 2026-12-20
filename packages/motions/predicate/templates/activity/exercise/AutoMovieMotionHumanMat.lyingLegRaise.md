@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Runs lying leg raises through set using the cited MAT_ROWS.lyingLegRaise row and the authored set options, returning the prepared set.
+Raise both straight legs to vertical from the supported back and pelvis.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-lyingLegRaise delegates to set and Terrain.support, where matStances builds literal stance records from the row and options; the compiler computes the supine leg raises, knee bend and floor contacts without hidden calculation here.
+The compiler resolves the joint preferences and repeated support windows.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanMat.lyingLegRaise declares: Runs lying leg raises through set using the cited MAT_ROWS.lyingLegRaise row and the authored set options, returning the prepared set. The public SDK feature cases in packages/motions/src/executable/cases/feature/matFeatures.ts ("pushUp", "sidePlank", "mat-sun-salutation") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.
+See `src/executable/cases/feature/matFeatures.ts`. Check the foot rises at each raise and returns at each lower cue. This SDK case is unverified.

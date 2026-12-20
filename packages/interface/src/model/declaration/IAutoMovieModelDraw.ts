@@ -1,7 +1,10 @@
+import type { IAutoMovieBodyMeasure } from "../../skeleton/IAutoMovieBodyMeasure";
 import type { AutoMovieModelUnit } from "./AutoMovieModelUnit";
 import type { IAutoMovieModelBand } from "./IAutoMovieModelBand";
 import type { IAutoMovieModelChoice } from "./IAutoMovieModelChoice";
 import type { IAutoMovieModelConstraint } from "./IAutoMovieModelConstraint";
+import type { IAutoMovieModelDeclaration } from "./IAutoMovieModelDeclaration";
+import type { IAutoMovieModelFigures } from "./IAutoMovieModelFigures";
 import type { IAutoMovieModelLaw } from "./IAutoMovieModelLaw";
 import type { IAutoMovieModelLimit } from "./IAutoMovieModelLimit";
 
@@ -27,8 +30,21 @@ export interface IAutoMovieModelDraw<
   /** Unit of every dimension the family has, in any variant. */
   units: Readonly<Record<Dimension, AutoMovieModelUnit>>;
 
-  /** Seed of the drawn values; absent, every band gives its midpoint. */
-  seed?: number | undefined;
+  /**
+   * An explicit seed takes precedence over an enclosing environment's stream.
+   *
+   * Equal draws with the same explicit seed share their resolved dimensions
+   * across models. Without a seed, free choices require an explicit policy.
+   */
+  seed?: number;
+
+  /**
+   * Without an explicit or inherited seed, select the first eligible option
+   * in UTF-16 code unit order. Resolve free dimensions in that order at the
+   * midpoint of each constrained band, taking the upper middle for integers.
+   * Omit to refuse unresolved choices or free dimensions without a seed.
+   */
+  unseeded?: "midpoint";
 
   /**
    * The author's values. A family's whole parameter record fits here; only the
@@ -36,14 +52,23 @@ export interface IAutoMovieModelDraw<
    */
   fixed?: Readonly<Partial<Record<Dimension, number | undefined>>>;
 
+  /**
+   * Bind dimensions to measured values of the attachment's wearer.
+   *
+   * Resolve only the named measurements, in metres except for mass in kg.
+   * Refuse a missing wearer, missing evidence, conflicting providers or
+   * mismatched units. Derived dimensions can read these inputs by name.
+   */
+  wearer?: Readonly<Partial<Record<Dimension, keyof IAutoMovieBodyMeasure>>>;
+
   /** Ranges every variant shares. */
-  bands?: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>;
+  bands?: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelFigures<Dimension>>>>;
 
   /**
    * Ranges of author values that are never drawn. A dimension has a limit or a
    * band, figure or law, never both.
    */
-  limits?: Readonly<Partial<Record<Dimension, IAutoMovieModelLimit>>>;
+  limits?: Readonly<Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>>;
 
   /** The discrete choices by axis, such as `kind` or `size`. */
   choices?: {
@@ -58,11 +83,18 @@ export interface IAutoMovieModelDraw<
    * figure of the same dimension wins over its law, and an author value for a
    * dimension its law decides is refused.
    */
-  laws?: Readonly<Partial<Record<Dimension, IAutoMovieModelLaw<Dimension>>>>;
+  laws?: Readonly<Partial<Record<
+    Dimension,
+    | IAutoMovieModelLaw<Dimension>
+    | IAutoMovieModelDeclaration.IArithmetic<Dimension>
+    | IAutoMovieModelDeclaration.IMeasure<Dimension>
+  >>>;
 
   /**
-   * Rows that couple dimensions; a row with an absent dimension, or one a law
-   * decides, is skipped.
+   * Rows that couple selected dimensions.
+   *
+   * An inactive option removes its rows. Check rows involving derived
+   * dimensions after resolution and refuse a violation without redrawing.
    */
   constraints?: readonly IAutoMovieModelConstraint<Dimension>[];
 }

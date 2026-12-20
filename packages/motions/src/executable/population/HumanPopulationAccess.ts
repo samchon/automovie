@@ -1,4 +1,4 @@
-import { AutoMovieCoreGeometry } from "@automovie/core";
+import { AutoMovieGeometryConicOperations } from "@automovie/geometry";
 import { AutoMovieHumanBodyAnatomy } from "@automovie/human";
 import type {
   IAutoMovieHumanBodyMeasures,
@@ -126,6 +126,6 @@ export namespace HumanPopulationAccess {
    * Returns: The perimeter, mm.
    */
   export function ellipse(a: number, b: number): number {
-    return AutoMovieCoreGeometry.ellipsePerimeterRamanujan1(a, b);
+    return AutoMovieGeometryConicOperations.ellipsePerimeterRamanujan1(a, b);
   }
 }

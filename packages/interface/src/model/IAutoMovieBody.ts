@@ -3,13 +3,11 @@ import type { IAutoMovieBodyContact } from "./IAutoMovieBodyContact";
 import type { IAutoMovieBodyDrag } from "./IAutoMovieBodyDrag";
 
 /**
- * Authored mass and contact properties for physical-analysis helpers.
+ * Mass and contact properties in the model's local frame.
  *
- * `null` means no authored body, not a universal exemption: `detectFreeFall`
- * skips it; `detectBodyCollision` still observes proxy contacts but refuses a
- * requested physical response without mass and restitution; the centre of mass
- * still derives a primitive estimate. Units and ranges are enforced at runtime
- * by `@automovie/core`, not by the type.
+ * An absent body leaves mass unknown. A present body can leave its centre
+ * unspecified for a geometric estimate. A physical response requires the
+ * mass and contact data used by its law.
  */
 export interface IAutoMovieBody {
   /**

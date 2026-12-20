@@ -1,12 +1,14 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { LOADING_TOWER_BANDS } from "../../../internal/mounted-fixtures/LOADING_TOWER_BANDS";
 import { LOADING_TOWER_UNITS } from "../../../internal/mounted-fixtures/LOADING_TOWER_UNITS";
 import { createLoadingTowerArchetype } from "../../../internal/mounted-fixtures/createLoadingTowerArchetype";
 
 /**
- * Creates a deterministic loading tower fixture and exposes its construction
+ * Declares a deterministic loading tower fixture and exposes its construction
  * parameters.
  */
 export namespace AutoMovieArchetypeLoadingTower {
@@ -18,22 +20,20 @@ export namespace AutoMovieArchetypeLoadingTower {
    * rear boarding area projects along `-Z`. The upper platform opens through
    * the front doorway onto the level gangway along `+Z`.
    *
-   * @param params Dimensions the author fixes, and an optional scene id.
-   * @param seed Seed for dimensions left free, or the band midpoints when
-   *   absent.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Source location, authored dimensions and an optional scene id.
+   * @param seed Optional compiler seed.
+   * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeLoadingTower.IParams | undefined = undefined,
+    params: AutoMovieArchetypeLoadingTower.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeLoadingTower.Affordance,
     AutoMovieArchetypeLoadingTower.Dimension
   > {
     return createLoadingTowerArchetype(params, seed);
   }
 
-  /* Dimensions and staging contacts of {@link AutoMovieArchetypeLoadingTower}. */
   /**
    * The affordance ids, each an unrotated frame with `+Y` up:
    *
@@ -62,18 +62,16 @@ export namespace AutoMovieArchetypeLoadingTower {
     | "gangwayDepth"
     | "mass";
 
-  /** Author-fixed dimensions within the scene bands and an optional model id. */
+  /** Source location, author-supplied dimensions and an optional model id. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
     /** Scene-unique model id, defaulting to the producer's name. */
     id?: string;
   }
 
   /** Model lengths are metres and mass is kilograms. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieModelUnit>
-  > = LOADING_TOWER_UNITS;
-
-  /** Scene blockout bands, chosen for actor staging and silhouette. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
-    LOADING_TOWER_BANDS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    LOADING_TOWER_UNITS;
 }

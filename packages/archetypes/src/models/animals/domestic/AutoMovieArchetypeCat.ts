@@ -1,6 +1,6 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { CreateCohortQuadrupedAffordance } from "../../../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createCatArchetype } from "../../../internal/quadruped-anatomy/createCatArchetype";
-import { type AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 
 /** A bare adult domestic cat. */
 export namespace AutoMovieArchetypeCat {
@@ -9,21 +9,19 @@ export namespace AutoMovieArchetypeCat {
    * pinna plates.
    *
    * @param params Optional model identity, bare mass in kilograms and tempo.
-   * @param seed Draws an omitted tempo; the shape is fixed.
-   * @returns The cat or the findings for its mass and tempo.
+   * @param seed Resolves omitted choices and tempo.
+   * @returns The authored model and its measurement choices.
    */
   export function create(
-    params: AutoMovieArchetypeCat.IParams | undefined = undefined,
+    params: AutoMovieArchetypeCat.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
-    AutoMovieArchetypeQuadrupedBody.Bone,
-    AutoMovieArchetypeQuadrupedBody.Dimension
-  > {
+  ): IAutoMovieModelDeclaration<CreateCohortQuadrupedAffordance> {
     return createCatArchetype(params, seed);
   }
 
   /** Optional independently authored instance data. */
   export interface IParams {
+    readonly location: IAutoMovieCompilerLocation;
     /** Model id used by ordinary staging and motion APIs. */
     id?: string;
 
@@ -36,7 +34,7 @@ export namespace AutoMovieArchetypeCat {
     mass?: number;
 
     /**
-     * Stride-time coordinate from -1 to 1; zero without a seed. The model keeps
+     * Stride-time coordinate from -1 to 1; supply it when no seed is given. The model keeps
      * it as the dimension `tempo`; give it to the gait as `body.tempo`.
      */
     tempo?: number;

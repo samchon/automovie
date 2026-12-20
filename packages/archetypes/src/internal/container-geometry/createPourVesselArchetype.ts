@@ -1,15 +1,18 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
   IAutoMovieModelElement,
   IAutoMovieModelRoundSection,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypePourVessel } from "../../models/props/container/AutoMovieArchetypePourVessel";
 import { POUR_VESSEL_BANDS } from "./POUR_VESSEL_BANDS";
 import { POUR_VESSEL_UNITS } from "./POUR_VESSEL_UNITS";
+
+type Dimension = AutoMovieArchetypePourVessel.Dimension;
+type Quantity =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
 
 /** One kind's authored walls, loop and spout, metres. */
 interface IPourVesselForm {
@@ -72,101 +75,102 @@ const MOUNTS = [
   { id: "high", side: 1 },
 ] as const;
 
+const dim = (
+  dimension: Dimension,
+): IAutoMovieModelDeclaration.IQuantity<Dimension> => ({ dimension });
+
+const scaled = (
+  value: Quantity,
+  factor: number,
+): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
+  operator: "*",
+  left: value,
+  right: factor,
+});
+
+const added = (
+  left: Quantity,
+  right: Quantity,
+): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
+  operator: "+",
+  left,
+  right,
+});
+
+const subtracted = (
+  left: Quantity,
+  right: Quantity,
+): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
+  operator: "-",
+  left,
+  right,
+});
+
 /** An open ceramic cup or spouted pitcher with a loop handle at its back. */
 export function createPourVesselArchetype(
   params: AutoMovieArchetypePourVessel.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypePourVessel.Affordance,
-  AutoMovieArchetypePourVessel.Dimension
-> {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypePourVessel.Dimension,
-    { kind: AutoMovieArchetypePourVessel.Kind }
-  >({
-    family: "pourVessel",
-    units: POUR_VESSEL_UNITS,
-    seed,
-    fixed: params,
-    choices: {
-      kind: {
-        value: params.kind,
-        options: {
-          cup: { bands: POUR_VESSEL_BANDS.cup },
-          pitcher: { bands: POUR_VESSEL_BANDS.pitcher },
-        },
-      },
-    },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declarePourVessel(dimensions.value, params.id),
-  );
-}
-
-function declarePourVessel(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypePourVessel.Dimension,
-    { kind: AutoMovieArchetypePourVessel.Kind }
-  >,
-  id: string | undefined,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypePourVessel.Affordance,
-  AutoMovieArchetypePourVessel.Dimension
+  Dimension
 > {
-  const { kind } = dimensions.choices;
-  const { height, diameter, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypePourVessel.Dimension, number>
-  >;
+  const { kind } = params;
+  const fixed: Partial<Record<Dimension, number>> = {};
+  if (params.height !== undefined) fixed.height = params.height;
+  if (params.diameter !== undefined) fixed.diameter = params.diameter;
+  if (params.mass !== undefined) fixed.mass = params.mass;
+
   const form: IPourVesselForm = FORMS[kind];
   const { color, wall, floor, bar, loop, opening } = form;
-  const law = (
-    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
-    values: Parameters<typeof AutoMovieCoreModelCompiler.derive>[1],
-  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
-  const scaled = (value: number, factor: number): number =>
-    law([{ factor, powers: { value: 1 } }], { value });
-  const summed = (value: number, other: number, factor: number = 1): number =>
-    law(
-      [
-        { factor: 1, powers: { value: 1 } },
-        { factor, powers: { other: 1 } },
-      ],
-      { value, other },
-    );
-  const rim: number = scaled(diameter, 0.5);
-  const base: number = scaled(rim, BASE);
-  const spout: number = scaled(rim, form.spout);
-  const back: number = law(
-    [
-      { factor: -1, powers: { rim: 1 } },
-      { factor: -opening },
-      { factor: -bar },
-    ],
-    { rim },
-  );
-  const rise: number = summed(scaled(loop, 0.5), bar);
-  const middle: number = scaled(height, 0.5);
-  const lipped: number = summed(height, floor, -1);
-  const inside: number = summed(rim, wall, -1);
-  const foot = (radius: number): IAutoMovieModelRoundSection => ({
+  const height: Quantity = dim("height");
+  const rim: Quantity = scaled(dim("diameter"), 0.5);
+  const base: Quantity = scaled(rim, BASE);
+  const spout: Quantity = scaled(rim, form.spout);
+  const back: Quantity = subtracted(scaled(rim, -1), opening + bar);
+  const rise: number = loop * 0.5 + bar;
+  const middle: Quantity = scaled(height, 0.5);
+  const lipped: Quantity = subtracted(height, floor);
+  const inside: Quantity = subtracted(rim, wall);
+
+  const foot = (
+    radius: Quantity,
+  ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelRoundSection, Dimension> => ({
     y: 0,
     radius,
     segments: FACETS,
   });
-  const lip = (radius: number): IAutoMovieModelRoundSection => ({
+  const lip = (
+    radius: Quantity,
+  ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelRoundSection, Dimension> => ({
     y: lipped,
     radius,
     segments: FACETS,
     at: SPOUT.map(({ angle, share }) => ({
       angle,
-      radius: summed(radius, spout, share),
+      radius: added(radius, scaled(spout, share)),
     })),
   });
+
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? form.name,
     name: form.name,
-    dimensions,
+    draw: {
+      family: "pourVessel",
+      units: POUR_VESSEL_UNITS,
+      seed,
+      fixed,
+      choices: {
+        kind: {
+          value: kind,
+          options: {
+            cup: { bands: POUR_VESSEL_BANDS.cup },
+            pitcher: { bands: POUR_VESSEL_BANDS.pitcher },
+          },
+        },
+      },
+    },
     parts: [
       {
         id: "floor",
@@ -182,33 +186,40 @@ function declarePourVessel(
           type: "loft",
           closed: true,
           outer: [foot(base), lip(rim)],
-          inner: [foot(summed(base, wall, -1)), lip(inside)],
+          inner: [foot(subtracted(base, wall)), lip(inside)],
         },
         color,
       },
-      ...MOUNTS.map((mount): IAutoMovieModelElement => {
-        const y: number = summed(middle, rise, mount.side);
-        return {
-          id: `handle-${mount.id}`,
-          shape: {
-            type: "strut",
-            radius: bar,
-            // Midway through the tapering wall at the stub's height.
-            from: {
-              part: "wall",
-              cast: {
-                from: { part: "wall", offset: { y: summed(y, floor, -1) } },
-                toward: { x: 0, y: 0, z: -1 },
-                stop: "exit",
+      ...MOUNTS.map(
+        (
+          mount,
+        ): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelElement,
+          Dimension
+        > => {
+          const y: Quantity = added(middle, mount.side * rise);
+          return {
+            id: `handle-${mount.id}`,
+            shape: {
+              type: "strut",
+              radius: bar,
+              // Midway through the tapering wall at the stub's height.
+              from: {
+                part: "wall",
+                cast: {
+                  from: { part: "wall", offset: { y: subtracted(y, floor) } },
+                  toward: { x: 0, y: 0, z: -1 },
+                  stop: "exit",
+                },
+                axes: "model",
+                offset: { z: wall * 0.5 },
               },
-              axes: "model",
-              offset: { z: scaled(wall, 0.5) },
+              to: { part: null, offset: { y, z: back } },
             },
-            to: { part: null, offset: { y, z: back } },
-          },
-          color,
-        };
-      }),
+            color,
+          };
+        },
+      ),
       {
         id: "handle",
         shape: {
@@ -217,9 +228,9 @@ function declarePourVessel(
           round: true,
           from: {
             part: null,
-            offset: { y: summed(middle, rise, -1), z: back },
+            offset: { y: subtracted(middle, rise), z: back },
           },
-          to: { part: null, offset: { y: summed(middle, rise), z: back } },
+          to: { part: null, offset: { y: added(middle, rise), z: back } },
         },
         color,
       },
@@ -239,7 +250,7 @@ function declarePourVessel(
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "hook",
-        aperture: scaled(bar, 2),
+        aperture: bar * 2,
         length: loop,
       },
       {
@@ -256,11 +267,11 @@ function declarePourVessel(
           part: null,
           offset: {
             y: height,
-            z: kind === "pitcher" ? summed(rim, spout) : inside,
+            z: kind === "pitcher" ? added(rim, spout) : inside,
           },
         },
       },
     ],
-    physics: { mass, material: "ceramic" },
+    physics: { mass: dim("mass"), material: "ceramic" },
   };
 }

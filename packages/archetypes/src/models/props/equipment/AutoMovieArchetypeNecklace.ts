@@ -1,6 +1,10 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { NECKLACE_BANDS } from "../../../internal/handheld-accessories/NECKLACE_BANDS";
 import { NECKLACE_CLASP } from "../../../internal/handheld-accessories/NECKLACE_CLASP";
 import { NECKLACE_SIDE } from "../../../internal/handheld-accessories/NECKLACE_SIDE";
@@ -20,20 +24,16 @@ export namespace AutoMovieArchetypeNecklace {
    * pieces approximate that centreline. A short, wide chain uses a shallower
    * front-to-back axis to retain both measurements.
    *
-   * @param params Chain or ribbon, optional scene ID and measurements admitted
-   *   by that kind. Omission selects `chain`.
-   * @param seed Numeric seed for omitted measurements. Without it, the chain is
-   *   0.7112 metres long and 0.21 metres across.
-   * @returns The admitted model or independent authored input findings. The
-   *   default ID is `necklace` for chain and `neckMedal` for ribbon.
+   * @param params Source location, chain or ribbon, optional scene ID and
+   *   measurements admitted by that kind. Omission selects `chain`.
+   * @param seed Numeric seed for omitted measurements.
+   * @returns The necklace declaration. The default ID is `necklace` for chain
+   *   and `neckMedal` for ribbon.
    */
   export function create(
-    params: AutoMovieArchetypeNecklace.IParams | undefined = undefined,
+    params: AutoMovieArchetypeNecklace.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
-    AutoMovieArchetypeNecklace.Affordance,
-    AutoMovieArchetypeNecklace.Dimension
-  > {
+  ): IAutoMovieModelDeclaration<AutoMovieArchetypeNecklace.Affordance> {
     return createNecklaceArchetype(params, seed);
   }
 
@@ -77,10 +77,13 @@ export namespace AutoMovieArchetypeNecklace {
   > = NECKLACE_UNITS;
 
   /**
-   * Optional chain or ribbon kind, scene ID and applicable finite band
-   * measurements.
+   * Source location, optional chain or ribbon kind, scene ID and applicable
+   * finite band measurements.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** Authoring source location. */
+    location: IAutoMovieCompilerLocation;
+
     /** Selects the chain or ribbon bands. Omission uses `chain`. */
     kind?: Kind;
 

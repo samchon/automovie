@@ -5,8 +5,7 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 export const raceRailCases: Readonly<Record<string, IArchetypeCase>> = {
   "race-rail-150-m-turns": {
     create: () =>
-      AutoMovieArchetypeRaceRail.create(
-        { radius: 150, height: 1.05, post: 0.045, spacing: 8, mass: 20 },
+      AutoMovieArchetypeRaceRail.create({ location: { file: "src/executable/cases/raceRailCases.ts", line: 8, column: 7 },  radius: 150, height: 1.05, post: 0.045, spacing: 8, mass: 20 },
         2,
       ),
     promises: [

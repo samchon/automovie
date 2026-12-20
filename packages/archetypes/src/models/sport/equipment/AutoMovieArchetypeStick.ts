@@ -1,6 +1,9 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { STICK_BUILD_BANDS } from "../../../internal/sport-implements/STICK_BUILD_BANDS";
 import { STICK_BUILD_UNITS } from "../../../internal/sport-implements/STICK_BUILD_UNITS";
 import { createStickArchetype } from "../../../internal/sport-implements/createStickArchetype";
@@ -16,13 +19,13 @@ export namespace AutoMovieArchetypeStick {
    *
    * @param params The saved kind, optional identifier and any dimensions or
    *   choices the author supplied.
-   * @param seed The seed used by the selected producer.
-   * @returns The admitted model and its contacts, or findings on the saved recipe.
+   * @param seed Supply a seed for any unfixed choices or measurements.
+   * @returns The model declaration.
    */
   export function create(
     params: AutoMovieArchetypeStick.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeStick.Affordance,
     AutoMovieArchetypeStick.Dimension
   > {
@@ -85,11 +88,13 @@ export namespace AutoMovieArchetypeStick {
    * The parameters: the kind, and any free dimension fixed to a value inside
    * its band.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
-    /** Which stick. */
-    kind: Kind;
+  export type IParams =
+    | ({ kind: "iceHockey" } & AutoMovieArchetypeIceHockeyStick.IParams)
+    | ({ kind: "fieldHockey" } & AutoMovieArchetypeFieldHockeyStick.IParams)
+    | ({ kind: "lacrosse" } & AutoMovieArchetypeLacrosseCrosse.IParams)
+    | ({ kind: "cricketBat" } & AutoMovieArchetypeCricketBat.IParams);
 
-    /** The model's id, unique in a scene; `stick` when absent. */
+  export interface IMeasurements extends Partial<Record<Dimension, number>> {
     id?: string;
   }
 
@@ -102,38 +107,38 @@ export namespace AutoMovieArchetypeStick {
   export interface IProducers {
     /** The named producer for the saved `iceHockey` selector. */
     iceHockey: (
-      params?: AutoMovieArchetypeIceHockeyStick.IParams,
+      params: AutoMovieArchetypeIceHockeyStick.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeIceHockeyStick.Affordance,
-      AutoMovieArchetypeIceHockeyStick.Dimension
+      AutoMovieArchetypeStick.Dimension
     >;
 
     /** The named producer for the saved `fieldHockey` selector. */
     fieldHockey: (
-      params?: AutoMovieArchetypeFieldHockeyStick.IParams,
+      params: AutoMovieArchetypeFieldHockeyStick.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeFieldHockeyStick.Affordance,
-      AutoMovieArchetypeFieldHockeyStick.Dimension
+      AutoMovieArchetypeStick.Dimension
     >;
 
     /** The named producer for the saved `lacrosse` selector. */
     lacrosse: (
-      params?: AutoMovieArchetypeLacrosseCrosse.IParams,
+      params: AutoMovieArchetypeLacrosseCrosse.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeLacrosseCrosse.Affordance,
-      AutoMovieArchetypeLacrosseCrosse.Dimension
+      AutoMovieArchetypeStick.Dimension
     >;
 
     /** The named producer for the saved `cricketBat` selector. */
     cricketBat: (
-      params?: AutoMovieArchetypeCricketBat.IParams,
+      params: AutoMovieArchetypeCricketBat.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeCricketBat.Affordance,
-      AutoMovieArchetypeCricketBat.Dimension
+      AutoMovieArchetypeStick.Dimension
     >;
   }
 

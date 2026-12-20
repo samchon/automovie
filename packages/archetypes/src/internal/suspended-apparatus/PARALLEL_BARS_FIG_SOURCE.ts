@@ -1,5 +1,3 @@
-/**
- * The norm that sizes gymnastics' parallel bars.
- */
+/** Nominal geometry only. The spring response of the rails is outside this rigid model. */
 export const PARALLEL_BARS_FIG_SOURCE: string =
-  "Fédération Internationale de Gymnastique, Apparatus Norms, the parallel bars: the rails 2.0 m above the floor, 3.5 m long and 42 to 52 cm apart";
+  "FIG Apparatus Norms II MAG 5, 2.1.1–2.1.5. https://www.gymnastics.sport/publicdir/rules/files/en_Apparatus%20Norms.pdf#page=40";

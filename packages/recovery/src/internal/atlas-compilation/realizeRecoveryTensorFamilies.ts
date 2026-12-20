@@ -1,4 +1,4 @@
-import { AutoMovieCoreGeometry } from "@automovie/core";
+import { AutoMovieGeometryBicubicAtlasOperations } from "@automovie/geometry";
 import type {
   IAutoMovieContourLoft64,
   IAutoMovieModel,
@@ -173,8 +173,8 @@ export function realizeRecoveryTensorFamilies(
     construction: IAutoMovieRecoveryTensorRealization["construction"] = [];
   const reports: IAutoMovieRecoveryTensorRealization["reports"] = [];
   for (const family of bundle.tensorFamilies ?? []) {
-    const realization: ReturnType<typeof AutoMovieCoreGeometry.realizeBicubicAtlas64> =
-      AutoMovieCoreGeometry.realizeBicubicAtlas64(family.geometry);
+    const realization: ReturnType<typeof AutoMovieGeometryBicubicAtlasOperations.realizeBicubicAtlas64> =
+      AutoMovieGeometryBicubicAtlasOperations.realizeBicubicAtlas64(family.geometry);
     const generated: (typeof realization)["value"] = realization.value;
     const delegated: boolean = realization.success &&
       realization.value.complete;

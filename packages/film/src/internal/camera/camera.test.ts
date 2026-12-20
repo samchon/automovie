@@ -1,0 +1,125 @@
+import type { IAutoMovieFilmView, IAutoMovieResolvedCamera, IAutoMovieVector3 } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { aimRotation } from "./aimRotation";
+import { axialDepth } from "./axialDepth";
+import { blurDiameter } from "./blurDiameter";
+import { exposure } from "./exposure";
+import { fitGroup } from "./fitGroup";
+import { fitSingle as fitPrepared } from "./fitSingle";
+import { picturePoint } from "./picturePoint";
+import { prepareSingle } from "./prepareSingle";
+import { projection } from "./projection";
+import { rail } from "./rail";
+
+const lens: IAutoMovieFilmView["lens"] = {
+  near: 1, far: 20, focalLength: 20, sensorWidth: 40, sensorHeight: 20, shiftX: 10, shiftY: 0,
+};
+const camera: IAutoMovieResolvedCamera = {
+  position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
+};
+
+function fitSingle(
+  input: Parameters<typeof fitPrepared>[0],
+  goal: Parameters<typeof prepareSingle>[1],
+): IAutoMovieResolvedCamera | null {
+  const gate: ReturnType<typeof prepareSingle> = prepareSingle(input.projection, goal);
+  return gate && fitPrepared(input, gate);
+}
+
+test("fits actual limiting points to a shifted gate and rejects behind-camera projection", (): void => {
+  const p: IAutoMovieFilmView.IProjection | null = projection(lens);
+  assert.ok(p);
+  assert.equal(p.left, -0.5);
+  assert.equal(p.right, 1.5);
+  const a: IAutoMovieVector3 = { x: -2, y: 0, z: 0 };
+  const b: IAutoMovieVector3 = { x: 2, y: 0, z: 0 };
+  const fit: IAutoMovieResolvedCamera | null = fitGroup(camera.rotation, p, [a, b]);
+  assert.ok(fit);
+  assert.deepEqual(fit.position, { x: -1, y: 0, z: 2 });
+  const view: Pick<IAutoMovieFilmView, "projection" | "camera"> = { projection: p, camera: fit };
+  assert.deepEqual(picturePoint(view, a), { x: 0, y: 0.5 });
+  assert.deepEqual(picturePoint(view, b), { x: 1, y: 0.5 });
+  assert.equal(picturePoint(view, { x: 1, y: 1, z: 3 }), null);
+  assert.equal(fitGroup(camera.rotation, p, [a, a]), null);
+  assert.equal(axialDepth(fit, b), 2);
+});
+
+test("frames common-depth sites and rejects asymmetric horizontal support through the shifted gate", (): void => {
+  const gate = projection(lens)!;
+  const high = { x: 0, y: 2, z: 0 };
+  const low = { x: 0, y: 0, z: 0 };
+  const goal = { top: 0.25, bottom: 0.75, point: { x: 0.25, y: 0.5 }, bearing: { x: 0, y: 0, z: 1 } };
+  const input = { points: [high, low], projection: gate };
+  const pose = fitSingle(input, goal);
+  assert.ok(pose);
+  assert.deepEqual(pose.position, { x: 0, y: 1, z: 4 });
+  assert.deepEqual(picturePoint({ camera: pose, projection: gate }, high), { x: 0.25, y: 0.25 });
+  assert.deepEqual(picturePoint({ camera: pose, projection: gate }, low), { x: 0.25, y: 0.75 });
+  const turned = { ...goal, bearing: { x: 3, y: 0, z: 4 } };
+  const other = { x: 4, y: 0, z: -3 };
+  assert.ok(fitSingle({ ...input, points: [high, other] }, turned));
+  assert.equal(fitSingle({ ...input, points: [high, { ...other, z: -3 + 2 ** -51 }] }, turned), null);
+  assert.equal(fitSingle({ ...input, points: [high, high] }, goal), null);
+  assert.equal(fitSingle({ ...input, projection: projection({ ...lens, focalLength: 40 })! }, goal)?.position.z, 8);
+});
+
+test("fits unequal depths to the requested vertical edges without moving the clipping planes", (): void => {
+  const gate: IAutoMovieFilmView.IProjection = projection(lens)!;
+  const goal: NonNullable<Parameters<typeof fitSingle>[1]> = {
+    top: 0.25, bottom: 0.75, point: { x: 0.25, y: 0.5 }, bearing: { x: 0, y: 0, z: 1 },
+  };
+  const high: IAutoMovieVector3 = { x: 0, y: 2, z: 0 };
+  const low: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
+  for (const points of [[high, low], [low, high]]) {
+    const pose: IAutoMovieResolvedCamera | null = fitSingle({ points, projection: gate }, goal);
+    assert.ok(pose);
+    const view: Pick<IAutoMovieFilmView, "projection" | "camera"> = { camera: pose, projection: gate };
+    assert.deepEqual(picturePoint(view, high), { x: 0.25, y: 0.25 });
+    assert.deepEqual(picturePoint(view, low), { x: 0.25, y: 0.75 });
+    assert.equal(axialDepth(pose, high), 4.5);
+    assert.equal(axialDepth(pose, low), 3.5);
+  }
+  const points: IAutoMovieVector3[] = [high, low];
+  assert.equal(fitSingle({ points, projection: { ...gate, far: 4 } }, goal), null);
+  assert.equal(fitSingle({ points, projection: projection({ ...lens, near: 4 })! }, goal), null);
+  assert.equal(fitSingle({ points, projection: gate }, { ...goal, bottom: 1 }), null);
+});
+
+test("a closer interior joint can displace the projected horizontal center", (): void => {
+  const gate: IAutoMovieFilmView.IProjection = projection(lens)!;
+  const goal: Parameters<typeof fitSingle>[1] = {
+    top: 0.25, bottom: 0.75, point: { x: 0.25, y: 0.5 }, bearing: { x: 0, y: 0, z: 1 },
+  };
+  const points: IAutoMovieVector3[] = [
+    { x: -1, y: 1, z: 0 }, { x: 1, y: -1, z: 0 }, { x: 0.5, y: 0, z: 2 },
+  ];
+  const pose: IAutoMovieResolvedCamera | null = fitSingle({ points, projection: gate }, goal);
+  assert.ok(pose);
+  const view: Pick<IAutoMovieFilmView, "projection" | "camera"> = { camera: pose, projection: gate };
+  assert.equal(picturePoint(view, points[2]!)?.x, picturePoint(view, points[1]!)?.x);
+  assert.equal(fitSingle({ points: [...points, { x: 0.75, y: 0, z: 2 }], projection: gate }, goal), null);
+});
+
+test("separates aperture from gain and measures blur in millimetres", (): void => {
+  const settings: IAutoMovieFilmView["settings"] = { aperture: 2, shutter: 0.25, iso: 100, circleOfConfusion: 0.03 };
+  assert.deepEqual(exposure({ settings, focalLength: 20 }), { pupilDiameter: 10, exposure: 1 / 19.2 });
+  assert.equal(blurDiameter({ focus: 2, lens, pupilDiameter: 10 }, 2), 0);
+  assert.equal(blurDiameter({ focus: 2, lens, pupilDiameter: 10 }, 1), 200 / 1980);
+  assert.equal(blurDiameter({ focus: 0.02, lens, pupilDiameter: 10 }, 2), null);
+});
+
+test("refuses singular aims and samples path distance only inside authored keys", (): void => {
+  const forward: IAutoMovieVector3 = { x: 0, y: 0, z: -1 };
+  assert.equal(aimRotation(camera, camera.position, forward, null), null);
+  assert.equal(aimRotation(camera, forward, forward, forward), null);
+  assert.equal(aimRotation(camera, { ...forward, z: 1 }, forward, null), null);
+  const path: ReturnType<typeof rail> = rail({ type: "path", path: {
+    points: [camera.position, { x: 0, y: 0, z: 4 }], join: "straight",
+  }, keys: [{ seconds: 1, distance: 0 }, { seconds: 2, distance: 4 }] });
+  assert.ok(path);
+  assert.equal(path(0), null);
+  assert.equal(path(1.5)?.position.z, 2);
+  assert.equal(path(3), null);
+});

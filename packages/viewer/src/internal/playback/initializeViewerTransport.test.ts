@@ -9,7 +9,7 @@ describe("initializeViewerTransport", (): void => {
     const initial: IViewerTransportInitial = initializeViewerTransport({
       place: (): void => {},
       available: { start: 1, end: 4 },
-      fps: 10,
+      frameRate: { numerator: 10, denominator: 1 },
     });
     assert.equal(initial.seconds, 1);
     assert.deepEqual(initial.interval, { start: 1, end: 4 });
@@ -26,7 +26,7 @@ describe("initializeViewerTransport", (): void => {
 
   test("admits a range from 0 and refuses a negative start, an empty range or no frame rate", (): void => {
     const place = (): void => {};
-    initializeViewerTransport({ place, available: { start: 0, end: 0.1 }, fps: 1 });
+    initializeViewerTransport({ place, available: { start: 0, end: 0.1 }, frameRate: { numerator: 1, denominator: 1 } });
     const refused: [AutoMovieViewerTransport.IRange, number][] = [
       [{ start: -0.1, end: 4 }, 10],
       [{ start: 2, end: 2 }, 10],
@@ -37,7 +37,7 @@ describe("initializeViewerTransport", (): void => {
     for (const [available, fps] of refused)
       assert.throws(
         (): IViewerTransportInitial =>
-          initializeViewerTransport({ place, available, fps }),
+          initializeViewerTransport({ place, available, frameRate: { numerator: fps, denominator: 1 } }),
         /Invalid transport range or frame rate/u,
       );
   });

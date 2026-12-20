@@ -1,4 +1,4 @@
-import type { IAutoMovieArchetypeError, IAutoMovieResult } from "@automovie/interface";
+import type { IAutoMovieError, IAutoMovieResult } from "@automovie/interface";
 import {
   AutoMovieRenderSceneLayout,
   AutoMovieRenderSceneResource,
@@ -22,7 +22,7 @@ export namespace GalleryCard {
    * @param variant Its first kind, or the empty text when it has none.
    * @returns The card.
    */
-  export function build(subject: string, variant: string): IAutoMovieResult<IGalleryCard, IAutoMovieArchetypeError, null> {
+  export function build(subject: string, variant: string): IAutoMovieResult<IGalleryCard, IAutoMovieError, null> {
     const prepared = GalleryArchetype.build({
       subject,
       variant,

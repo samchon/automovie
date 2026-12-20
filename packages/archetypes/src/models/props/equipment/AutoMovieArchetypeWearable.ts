@@ -1,11 +1,11 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { IWornPropDrawParams } from "../../../internal/wearable-geometry/IWornPropDrawParams";
 import { WORN_PROP_DRAW_BANDS } from "../../../internal/wearable-geometry/WORN_PROP_DRAW_BANDS";
 import { WORN_PROP_DRAW_KINDS } from "../../../internal/wearable-geometry/WORN_PROP_DRAW_KINDS";
-import { WORN_PROP_DRAW_STRAP } from "../../../internal/wearable-geometry/WORN_PROP_DRAW_STRAP";
-import { WORN_PROP_DRAW_THIN } from "../../../internal/wearable-geometry/WORN_PROP_DRAW_THIN";
 import { WORN_PROP_DRAW_UNITS } from "../../../internal/wearable-geometry/WORN_PROP_DRAW_UNITS";
 import type { WornPropDrawAffordance } from "../../../internal/wearable-geometry/WornPropDrawAffordance";
 import type { WornPropDrawDimension } from "../../../internal/wearable-geometry/WornPropDrawDimension";
@@ -23,15 +23,13 @@ export namespace AutoMovieArchetypeWearable {
    *
    * @param params Saved kind, optional scene ID and measurement overrides
    *   admitted by that shape. The default ID is `wearable`.
-   * @param seed Numeric seed for omitted measurements. Omit it for the recorded
-   *   band defaults.
-   * @returns The admitted model or independent authored input findings.wearing sites. A watch also has a readable dial.
-
+   * @param seed Stream for remaining catalogue dimensions.
+   * @returns A wearable declaration.
    */
   export function create(
     params: AutoMovieArchetypeWearable.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeWearable.Affordance,
     AutoMovieArchetypeWearable.Dimension
   > {
@@ -49,14 +47,6 @@ export namespace AutoMovieArchetypeWearable {
   /** Accepted saved selectors in gallery order. */
   export const KINDS: readonly Kind[] = WORN_PROP_DRAW_KINDS;
 
-  /**
-   * Authored thickness of the watch strap, hat brim and spectacle frame, 0.004
-   * metres.
-   */
-  export const THIN: number = WORN_PROP_DRAW_THIN;
-
-  /** Authored width of the straight watch strap, 0.02 metres. */
-  export const STRAP: number = WORN_PROP_DRAW_STRAP;
 
   /**
    * The affordance ids across the four kinds; each kind's own producer states
@@ -87,11 +77,15 @@ export namespace AutoMovieArchetypeWearable {
   > = WORN_PROP_DRAW_UNITS;
 
   /** Saved kind, optional scene ID and measurements admitted by that shape. */
-  export type IParams = IWornPropDrawParams;
+  export type IParams =
+    | ({ kind: "helmet" } & AutoMovieArchetypeCyclingHelmet.IParams)
+    | ({ kind: "hat" } & AutoMovieArchetypeHat.IParams)
+    | ({ kind: "spectacles" } & AutoMovieArchetypeSpectacles.IParams)
+    | ({ kind: "watch" } & AutoMovieArchetypeWatch.IParams);
 
   /** Applicable width, depth, height and mass ranges for each saved shape. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = WORN_PROP_DRAW_BANDS;
 
   /** Maps each saved selector to its narrow named authoring factory. */

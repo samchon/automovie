@@ -1,9 +1,8 @@
 import type {
-  AutoMovieModelUnit,
+  AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration,
   IAutoMovieModelBand,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { CREATE_SEAT_UNITS } from "../../internal/seat-geometry/CREATE_SEAT_UNITS";
 import { SEAT_BANDS } from "../../internal/seat-geometry/SEAT_BANDS";
 import { createSeat } from "../../internal/seat-geometry/createSeat";
@@ -28,14 +27,13 @@ export namespace AutoMovieArchetypeSeat {
    *
    * @param params The required kind, optional scene ID and places, and fixed
    *   dimensions in their band units.
-   * @param seed Finite numeric seed for omitted dimension draws. Omit it to use
-   *   each applicable band's midpoint.
-   * @returns The admitted model or findings about the authored inputs.
+   * @param seed Finite numeric seed for omitted dimension draws. An environment may supply it.
+   * @returns The model declaration for compiler.model.
    */
   export function create(
     params: AutoMovieArchetypeSeat.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeSeat.Affordance,
     AutoMovieArchetypeSeat.Dimension
   > {
@@ -132,7 +130,7 @@ export namespace AutoMovieArchetypeSeat {
     CREATE_SEAT_UNITS;
 
   /** Selects a seat and any fixed dimensions for that kind. */
-  export type IParams = ISingleParams | ISharedSeatParams;
+  export type IParams = (ISingleParams | ISharedSeatParams) & { readonly location: IAutoMovieCompilerLocation };
 
   /** A one-place seat; `places` can only be 1. */
   export interface ISingleParams extends ISharedParams {

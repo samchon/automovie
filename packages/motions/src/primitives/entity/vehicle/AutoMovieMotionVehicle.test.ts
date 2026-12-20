@@ -1,70 +1,67 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { onTestFinished, test } from "vitest";
 import {
   AutoMovieArchetypeCart,
   AutoMovieArchetypeWheelchair,
 } from "@automovie/archetypes";
 import { nclose } from "@automovie/config";
-import {
-  AutoMovieCoreEntity,
-  AutoMovieCoreMotionTrajectoryPlanner,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+
 import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieMotionMovementVehicle,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
   IAutoMovieMotionTrajectory,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { playMovement, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
+import { type IMovementModel, movementModel, playMovement, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import { vehicleEntities } from "../../../internal/test/motions/vehicleEntities";
-import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionRail } from "./AutoMovieMotionRail";
 import { AutoMovieMotionVehicle } from "./AutoMovieMotionVehicle";
 
-/** A stock wheelchair, its rig and its sheet, driven along a timed path. */
+interface IChairRide {
+  readonly chair: IMovementModel;
+  readonly movement: IAutoMovieMotionMovementVehicle;
+}
+
+/** Author a path without compiling the chair or its wheel tracks. */
 function chairOn(
-  points: readonly { time: number; x: number; z: number }[],
+  samples: readonly IAutoMovieMotionTrajectory.ISample[],
   spin?: (index: number) => string,
-) {
-  const chair = requireArchetypeFixture(
-    AutoMovieArchetypeWheelchair.create({ kind: "selfPropelled" }),
-  );
-  const planned: IAutoMovieMotionTrajectory.IResult =
-    AutoMovieCoreMotionTrajectoryPlanner.timed(points);
-  if (!planned.success) throw new Error(planned.errors[0]!.reason);
-  const vehicle = AutoMovieArchetypeWheelchair.vehicle(chair);
+): IChairRide {
+  const source: IAutoMovieModelDeclaration =
+    AutoMovieArchetypeWheelchair.create({ location: { file: "packages/motions/src/primitives/entity/vehicle/AutoMovieMotionVehicle.test.ts", line: 37, column: 5 }, kind: "selfPropelled" }, 1);
+  const gear: IAutoMovieModelDeclaration["runningGear"] = source.runningGear;
+  assert.ok(gear?.type === "differential");
+  const chair: IMovementModel = movementModel(spin === undefined ? source : {
+    ...source,
+    runningGear: {
+      ...gear,
+      wheels: gear.wheels.map((wheel, index) => ({ ...wheel, spin: spin(index) })),
+    },
+  });
   return {
     chair,
     movement: AutoMovieMotionVehicle.drive({
-      entity: AutoMovieCoreEntity.fromModel(chair),
-      trajectory: planned.value,
-      vehicle:
-        spin === undefined
-          ? vehicle
-          : {
-              ...vehicle,
-              wheels: vehicle.wheels.map((wheel, index) => ({
-                ...wheel,
-                spin: spin(index),
-              })),
-            },
+      model: chair.reference,
+      trajectory: { kind: "timed", samples },
     }),
   };
 }
 
 test("a driving link the rig lacks is refused and the refusal names it", (): void => {
-  const { movement } = chairOn(
+  const { chair, movement } = chairOn(
     [
       { time: 0, x: 0, z: 0 },
       { time: 1, x: 0, z: 1 },
     ],
     (index) => `absent-${index}`,
   );
-  const moved = playMovement(movement);
+  const moved = playMovement(movement, chair);
   assert.equal(moved.success, false);
   const reasons: string = moved.errors
     .map((error) => JSON.stringify(error))
@@ -84,19 +81,24 @@ test("rolls a wheelchair's rear wheels apart by its track times the swept headin
     { time: 2, x: 0.6, z: 2 },
     { time: 3, x: 1.35, z: 3 },
   ]);
-  const plan: IAutoMovieMotionEntityPlan = playMovementRig(movement);
+  const plan: IAutoMovieMotionEntityPlan = playMovementRig(movement, chair);
   const heading = (pose: IAutoMovieMotionPose<string>): number => {
-    const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    const forward: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
       pose.root.rotation,
       { x: 0, y: 0, z: 1 },
     );
     return Math.atan2(forward.x, forward.z);
   };
   const wrapped = (degrees: number): number => ((degrees % 360) + 360) % 360;
-  const track: number =
-    chair.affordance("leftSpin").frame.translation.x -
-    chair.affordance("rightSpin").frame.translation.x;
-  const diameter: number = chair.dimensions.wheelDiameter!;
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  onTestFinished(() => compiler.close());
+  const dimensions = compiler.model.product(chair.declaration, { type: "dimensions" });
+  if (!dimensions.success) assert.fail(JSON.stringify(dimensions.errors));
+  const left = plan.entity.rig.bones.find(({ bone }) => bone === "leftSpin");
+  const right = plan.entity.rig.bones.find(({ bone }) => bone === "rightSpin");
+  assert.ok(left && right && left.parent === right.parent);
+  const track: number = left.rest.translation.x - right.rest.translation.x;
+  const diameter: number = dimensions.value.wheelDiameter!;
   const before: number = heading(plan.pose(0));
   for (const seconds of [2.7, 0.17, 1.5, 0.17]) {
     const pose: IAutoMovieMotionPose<string> = plan.pose(seconds);
@@ -112,19 +114,19 @@ test("rolls a wheelchair's rear wheels apart by its track times the swept headin
 
 const SLIP = { from: 4, to: 12, ramp: 2, friction: 0.85, peak: 10, front: 1.2 };
 
-function road() {
-  return vehicleEntities.plan({
+function road(): IAutoMovieMotionTrajectory.ITrajectory {
+  return {
     start: { x: 0, z: -10, heading: 0 },
     time: 0,
     cruise: 3,
     startSpeed: 3,
     endSpeed: 3,
     legs: [{ kind: "straight", length: 30 }],
-  });
+  };
 }
 
 function yawOf(pose: IAutoMovieMotionPose<string>): number {
-  const forward = AutoMovieCoreQuaternion.rotateVector(pose.root.rotation, {
+  const forward = AutoMovieGeometryQuaternion.rotateVector(pose.root.rotation, {
     x: 0,
     y: 0,
     z: 1,
@@ -134,22 +136,23 @@ function yawOf(pose: IAutoMovieMotionPose<string>): number {
 
 /** A drifting car yaws its chassis across the route while a straight skid does not. */
 test("drift countersteers through its slide while skid keeps the chassis straight", (): void => {
-  const car = vehicleEntities.car();
+  const car: ReturnType<typeof vehicleEntities.car> = vehicleEntities.car();
+  const model: IMovementModel = movementModel(car.entity, car.vehicle);
   const drift = playMovementRig(
     AutoMovieMotionVehicle.drift({
-      entity: car.entity,
-      vehicle: car.vehicle,
+      model: model.reference,
       trajectory: road(),
       slide: { ...SLIP, angle: 15 },
     }),
+    model,
   );
   const skid = playMovementRig(
     AutoMovieMotionVehicle.skid({
-      entity: car.entity,
-      vehicle: car.vehicle,
+      model: model.reference,
       trajectory: road(),
       slide: SLIP,
     }),
+    model,
   );
   assert.ok(Math.abs(yawOf(skid.pose(4))) <= 1e-3, `${yawOf(skid.pose(4))}`);
   assert.ok(Math.abs(yawOf(drift.pose(4))) > 0.02, `${yawOf(drift.pose(4))}`);
@@ -157,24 +160,25 @@ test("drift countersteers through its slide while skid keeps the chassis straigh
 
 /** A handbrake turn turns the chassis through the authored angle with locked rear wheels. */
 test("handbrakeTurn yaws the chassis through the authored angle", (): void => {
-  const car = vehicleEntities.car();
+  const car: ReturnType<typeof vehicleEntities.car> = vehicleEntities.car();
+  const model: IMovementModel = movementModel(car.entity, car.vehicle);
   const plan: IAutoMovieMotionEntityPlan = playMovementRig(
     AutoMovieMotionVehicle.handbrakeTurn({
-      entity: car.entity,
-      vehicle: car.vehicle,
+      model: model.reference,
       trajectory: road(),
       slide: { ...SLIP, angle: 20 },
     }),
+    model,
   );
   assert.ok(Math.abs(yawOf(plan.pose(4))) > 0.02);
 });
 
 /** An imprint movement presses tracks at the authored wheel contacts. */
 test("imprint declares tyre tracks from the driving source at each contact", (): void => {
-  const car = vehicleEntities.car();
+  const car: ReturnType<typeof vehicleEntities.car> = vehicleEntities.car();
+  const model: IMovementModel = movementModel(car.entity, car.vehicle);
   const source = AutoMovieMotionVehicle.drive({
-    entity: car.entity,
-    vehicle: car.vehicle,
+    model: model.reference,
     trajectory: road(),
   });
   const outline = [
@@ -192,6 +196,7 @@ test("imprint declares tyre tracks from the driving source at each contact", ():
         { wheel: "rearRightSpin", start: 2, end: 4, load: 400, outline },
       ],
     }),
+    model,
   );
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
   assert.ok(moved.value.surface !== undefined);
@@ -199,8 +204,7 @@ test("imprint declares tyre tracks from the driving source at each contact", ():
 
 /** A towed cart trails behind the leader's hitch while its wheels roll. */
 test("tow trails a cart behind its leader's coupling site", (): void => {
-  const cart = requireArchetypeFixture(AutoMovieArchetypeCart.create({ kind: "cart" }));
-  const sheet = requireArchetypeFixture(AutoMovieArchetypeCart.towed(cart));
+  const cart: IMovementModel = movementModel(AutoMovieArchetypeCart.create({ location: { file: "packages/motions/src/primitives/entity/vehicle/AutoMovieMotionVehicle.test.ts", line: 207, column: 46 }, kind: "cart", model: "multiUse", shaft: "in89", mass: 98, seatHeight: 1.2954, withersHeight: 1.6, girth: 1.9 }, 73));
   const site = {
     id: "hitch",
     link: "base",
@@ -216,8 +220,9 @@ test("tow trails a cart behind its leader's coupling site", (): void => {
     [movementRig.bone("base", null, { x: 0, y: 0, z: 0 }, { type: "fixed" })],
     { sites: [site] },
   );
+  const tractor: IMovementModel = movementModel(leaderEntity);
   const leader = AutoMovieMotionRail.tram({
-    car: { entity: leaderEntity, length: 2 },
+    car: { model: tractor.reference, length: 2 },
     path: {
       points: [
         { x: 0, y: 0, z: 0 },
@@ -229,18 +234,39 @@ test("tow trails a cart behind its leader's coupling site", (): void => {
   });
   const moved = playMovement(
     AutoMovieMotionVehicle.tow({
-      entity: AutoMovieCoreEntity.fromModel(cart),
-      vehicle: sheet,
+      model: cart.reference,
       leader,
       site: "hitch",
       start: 0,
       end: 5,
+      surface: { type: "plane", height: 0 },
     }),
+    tractor,
+    cart,
   );
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
   assert.ok(moved.value.bodies.length >= 2);
   const [drawn, trailed] = moved.value.bodies;
   assert.ok(
-    AutoMovieCoreVector3.distance(drawn!.pose(2).root.position, trailed!.pose(2).root.position) > 0.5,
+    AutoMovieGeometryVector3.distance(drawn!.pose(2).root.position, trailed!.pose(2).root.position) > 0.5,
   );
+});
+
+test("an independent joint track cannot take control of a rolling wheel", (): void => {
+  const samples = [{ time: 0, x: 0, z: 0 }, { time: 1, x: 0, z: 1 }];
+  const { chair } = chairOn(samples);
+  const gear = chair.declaration.runningGear;
+  assert.ok(gear?.type === "differential");
+  const link = gear.wheels[0]!.spin;
+  const drive = AutoMovieMotionVehicle.drive({
+    model: chair.reference,
+    trajectory: { kind: "timed", samples },
+    travels: [{
+      type: "track", link,
+      profile: { type: "minimum-jerk", start: 0, end: 1, from: 0, to: 30 },
+    }],
+  });
+  const moved = playMovement(drive, chair);
+  assert.ok(!moved.success);
+  assert.ok(JSON.stringify(moved.errors).includes(link));
 });

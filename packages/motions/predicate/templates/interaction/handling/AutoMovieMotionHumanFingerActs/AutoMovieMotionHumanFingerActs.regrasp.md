@@ -2,11 +2,11 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. It composes a `custodyRegrip` operand carrying the chosen in-hand move—twist, shift, roll, stow or pass—over the authored duration, decisive at `regrasped`.
+One regrip operation carries the named in-hand move through regrasped without a placement.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It calls `src/internal/finger-acts/fingerActsRegrasp.ts#fingerActsRegrasp`, which only constructs the literal regrip operand and binds it to the precompiled `REGRASP` template. The Motion compiler solves the hand, prop and digit motion.
+AutoMovieMotionHumanFingerActs.regrasp binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

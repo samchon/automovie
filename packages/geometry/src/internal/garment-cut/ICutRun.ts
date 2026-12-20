@@ -1,0 +1,11 @@
+import type { IAutoMovieGarmentDart, IAutoMovieGarmentEdge, IAutoMovieGarmentNotch } from "@automovie/interface";
+
+export interface ICutRun {
+  readonly edge: IAutoMovieGarmentEdge;
+  readonly panel: string;
+  readonly length: number;
+  readonly darts: readonly IAutoMovieGarmentDart[];
+  readonly stations: Map<number, { index: number }>;
+  readonly notches: IAutoMovieGarmentNotch[];
+  readonly covered: [number, number][];
+}

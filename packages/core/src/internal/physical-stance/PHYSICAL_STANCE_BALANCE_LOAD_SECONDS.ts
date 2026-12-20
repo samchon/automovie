@@ -1,1 +1,0 @@
-export const PHYSICAL_STANCE_BALANCE_LOAD_SECONDS: number = 1 / 120;

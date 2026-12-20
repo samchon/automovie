@@ -1,4 +1,4 @@
-import { AutoMovieCoreMetaball } from "@automovie/core";
+import { AutoMovieGeometryMetaball } from "@automovie/geometry";
 import type {
   IAutoMovieMetaball,
   AutoMovieVector3Tuple as Point,
@@ -16,13 +16,13 @@ export function metaballResiduals(
   model: IAutoMovieMetaball,
   samples: IMetaballProbe[],
 ): IMetaballEvaluation {
-  const field: AutoMovieCoreMetaball.IPrepared = AutoMovieCoreMetaball.prepare(
+  const field: AutoMovieGeometryMetaball.IPrepared = AutoMovieGeometryMetaball.prepare(
     model,
   );
   const values: number[] = [];
-  const surfaces: AutoMovieCoreMetaball.ISample[] = [];
+  const surfaces: AutoMovieGeometryMetaball.ISample[] = [];
   for (const { centroid, normal, inside, outside, alignment } of samples) {
-    const s: AutoMovieCoreMetaball.ISample = field.sample(centroid);
+    const s: AutoMovieGeometryMetaball.ISample = field.sample(centroid);
     const n: Point = s.normal ?? [0, 0, 0];
     surfaces.push(s);
     values.push(

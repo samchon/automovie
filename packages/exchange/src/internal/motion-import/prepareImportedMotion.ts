@@ -1,4 +1,5 @@
-import { AutoMovieCoreMotionClip, AutoMovieCoreQuaternion } from "@automovie/core";
+import { AutoMovieCompiler, type IAutoMovieCompilerMotion } from "@automovie/compiler";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -192,9 +193,9 @@ export function prepareImportedMotion(
       });
     }
 
-  return {
-    source: skeleton,
-    motion: AutoMovieCoreMotionClip.importedNodeClipToAutoMovieMotion({
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  try {
+    const adopted: ReturnType<IAutoMovieCompilerMotion["adopt"]> = compiler.motion.adopt({
       clip: { ...take, tracks },
       sourceSkeleton: skeleton,
       mapping: mapping.filter(
@@ -208,10 +209,15 @@ export function prepareImportedMotion(
       ...(selection.sampleRate === undefined
         ? {}
         : { sampleRate: selection.sampleRate }),
-    }),
-    omitted,
-    receipt,
-  };
+    });
+    if (!adopted.success)
+      throw new Error(adopted.errors.map((finding) => finding.reason).join(" "), {
+        cause: adopted.errors,
+      });
+    return { source: skeleton, motion: adopted.value, omitted, receipt };
+  } finally {
+    compiler.close();
+  }
 }
 
 function admitMapping(
@@ -265,21 +271,24 @@ function normalizeRotations(
   const turned: number[] = turnRotationValues(
     values,
     above,
-    AutoMovieCoreQuaternion.inverse(world),
+    AutoMovieGeometryQuaternion.inverse(world),
   );
 
   // A spline's tangents share the scale of its values, so only plain keys are
   // brought back to unit length.
-  if (interpolation !== "cubicspline")
-    for (let at: number = 0; at < turned.length; at += 4) {
+  const cubic: boolean = interpolation === "cubicspline";
+  for (let at: number = cubic ? 4 : 0; at < turned.length; at += cubic ? 12 : 4) {
       const length: number = Math.hypot(
         turned[at]!,
         turned[at + 1]!,
         turned[at + 2]!,
         turned[at + 3]!,
       );
-      for (let axis: number = 0; axis < 4; ++axis) turned[at + axis]! /= length;
-    }
+      if (!(length > 0 && Number.isFinite(length)))
+        throw new Error("A rotation key must have finite nonzero length.");
+      if (!cubic)
+        for (let axis: number = 0; axis < 4; ++axis) turned[at + axis]! /= length;
+  }
   return turned;
 }
 

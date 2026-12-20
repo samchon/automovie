@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -323,7 +323,7 @@ export function buildHumanF1NativeRoots(
               computeHumanBreastProjectionShift(
                 breastProjection,
                 fields.breastProjection / zero.breastProjection,
-                AutoMovieCoreSolidVector.sub(
+                AutoMovieGeometrySolidVector.sub(
                   placed.centres[1]! as AutoMovieVector3Tuple,
                   placed.centres[0]! as AutoMovieVector3Tuple,
                 ),

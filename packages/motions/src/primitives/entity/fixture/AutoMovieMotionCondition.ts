@@ -1,10 +1,12 @@
 import type {
+  IAutoMovieMotionConditionAtStop,
   IAutoMovieMotionConditionClear,
   IAutoMovieMotionConditionFacing,
   IAutoMovieMotionConditionStanding,
   IAutoMovieMotionConditionWith,
-  IAutoMovieMotionFixture,
 } from "@automovie/interface";
+
+import type { AutoMovieMotionFixture } from "./AutoMovieMotionFixture";
 
 /**
  * Conditions on the finished film, for bodies that share a fixture, a road or a
@@ -47,12 +49,12 @@ export namespace AutoMovieMotionCondition {
    * @param props The walker, and the instants they start and stop walking.
    */
   export function withConveyor<Link extends string>(
-    conveyor: Pick<IAutoMovieMotionFixture.IConveyorProps<Link>, "entity" | "band">,
+    conveyor: Pick<AutoMovieMotionFixture.IConveyor<Link>, "model" | "band">,
     props: Omit<IAutoMovieMotionConditionWith, "type" | "support">,
   ): IAutoMovieMotionConditionWith {
     return {
       type: "with",
-      support: { type: "link", entity: conveyor.entity.id, link: conveyor.band },
+      support: { type: "link", entity: conveyor.model.id, link: conveyor.band },
       ...props,
     };
   }
@@ -63,33 +65,20 @@ export namespace AutoMovieMotionCondition {
    *
    * @param elevator The elevator that {@link AutoMovieMotionFixture.elevator}
    *   rides.
-   * @param landing The landing, an index into the elevator's `landings`.
+   * @param landing The landing, an index into the elevator's `stops.values`.
    * @param between The instants the step starts and ends.
    */
-  export function docked<Link extends string>(
-    elevator: Pick<
-      IAutoMovieMotionFixture.IElevatorProps<Link>,
-      "entity" | "car" | "landings" | "doors"
-    >,
+  export function docked(
+    elevator: Pick<AutoMovieMotionFixture.IElevator, "model" | "stops">,
     landing: number,
     between: IBetween,
-  ): IAutoMovieMotionConditionStanding {
+  ): IAutoMovieMotionConditionAtStop {
     return {
-      type: "standing",
-      subject: elevator.entity.id,
-      links: Object.fromEntries([
-        [elevator.car, elevator.landings[landing]!],
-        ...(elevator.doors ?? [])
-          .filter(
-            (door: IAutoMovieMotionFixture.IDoor<Link>): boolean =>
-              (door.landing ?? landing) === landing,
-          )
-          .map(
-            ({ link, open }: IAutoMovieMotionFixture.IDoor<Link>): [string, number] => [link, open],
-          ),
-      ]),
-      from: between.from,
-      to: between.to,
+      type: "at-stop",
+      subject: elevator.model.id,
+      stops: elevator.stops,
+      stop: landing,
+      ...between,
     };
   }
 }

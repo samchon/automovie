@@ -1,5 +1,6 @@
+import { AutoMovieGeometrySkinning } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { AutoMovieCoreSkinning } from "@automovie/core";
+
 import { describe, test } from "vitest";
 import type {
   AutoMovieQuaternionTuple,
@@ -589,7 +590,7 @@ describe("prepareHumanJawTargets", (): void => {
       shape,
     }).articulation;
     const weights: (number | undefined)[] =
-      AutoMovieCoreSkinning.prepareMorphTargetWeights(targets)({
+      AutoMovieGeometrySkinning.prepareMorphTargetWeights(targets)({
         skeleton: "test",
         root: null,
         joints: [{ bone: "jaw", flexion: 10, abduction: 0, twist: 0 }],

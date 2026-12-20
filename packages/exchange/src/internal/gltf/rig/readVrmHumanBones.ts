@@ -1,4 +1,4 @@
-import { AutoMovieCoreText } from "@automovie/core";
+import { AutoMovieGeometryText } from "@automovie/geometry";
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
 import { object } from "../properties/object";
@@ -22,7 +22,7 @@ export function readVrmHumanBones(
   );
   return Object.entries(bones)
     .sort(([left]: [string, unknown], [right]: [string, unknown]): number =>
-      AutoMovieCoreText.compareCodeUnits(left, right),
+      AutoMovieGeometryText.compareCodeUnits(left, right),
     )
     .map(([bone, value]: [string, unknown]): IHumanoidSlot => {
       if (Object.hasOwn(HUMANOID_BONES, bone) === false)

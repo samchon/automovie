@@ -1,11 +1,19 @@
 import { AutoMovieArchetypePram } from "../../models/vehicles/land/AutoMovieArchetypePram";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { PRAM_INPUTS } from "./internal/PRAM_INPUTS";
 
 /** A pram drawn at seeds 1 and 5: its drawn length and handle height hold on the model. */
 function pram(seed: number): Readonly<Record<string, IArchetypeCase>> {
   return {
     [`pram-seed-${seed}`]: {
-      create: () => AutoMovieArchetypePram.create({}, seed),
+      create: () =>
+        AutoMovieArchetypePram.create(
+          {
+            location: { file: "src/executable/cases/pramCases.ts", line: 10, column: 9 },
+            ...PRAM_INPUTS,
+          },
+          seed,
+        ),
       promises: [
         {
           name: "the push bar stands the drawn length behind the front wheels' axle",

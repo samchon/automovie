@@ -14,15 +14,14 @@ export async function renderChunkedSequenceAndSee(
   request: IAutoMovieSequenceRenderAndSeeRequest,
 ): Promise<IAutoMovieSequenceRenderAndSeeResult> {
   const plan: ReturnType<typeof planRenderSequence> = planRenderSequence({
-    sequence: request.sequence,
-    shots: request.shots,
+    production: request.production,
     spec: request.spec,
     frameDir: request.frameDir,
     outputPath: request.outputPath,
   });
   return {
     spec: { ...request.spec },
-    sequence: { id: request.sequence.id, fps: request.sequence.fps },
+    sequence: { id: request.production.sequenceId, fps: plan.sequenceFps },
     ...(await renderChunkedSequence(plan, request.adapters)),
   };
 }

@@ -1,4 +1,4 @@
-import { AutoMovieCoreRandom } from "@automovie/core";
+import { AutoMovieGeometryRandom } from "@automovie/geometry";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { gunzipSync } from "node:zlib";
@@ -30,7 +30,7 @@ export async function prepareFaceSampler(root: string, body: IMpfb) {
   })));
   return (partition: "training" | "validation" | "boundary") => {
     const streams = axes.map(({ key }) =>
-      AutoMovieCoreRandom.createRandom(AutoMovieCoreRandom.deriveSeed("face-v1", partition, key)));
+      AutoMovieGeometryRandom.createRandom(AutoMovieGeometryRandom.deriveSeed("face-v1", partition, key)));
     return (vertices: Float64Array, index: number): IFaceSample => {
       for (const [axis, pair] of axes.entries()) {
         const control = 2 * streams[axis].float(index) - 1;

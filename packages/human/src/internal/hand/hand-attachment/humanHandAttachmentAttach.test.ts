@@ -1,9 +1,9 @@
 import {
-  AutoMovieCoreLoftSectionNative,
-  AutoMovieCoreLoftViewRead,
-  AutoMovieCoreLoftViewSource,
-  AutoMovieCoreSolidVector,
-} from "@automovie/core";
+  AutoMovieGeometryLoftSectionNative,
+  AutoMovieGeometryLoftViewRead,
+  AutoMovieGeometryLoftViewSource,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -31,23 +31,23 @@ test.each([
   for (const attachment of lane.handAttachments) {
     const part = lane.sourceParts.get(attachment.name);
     assert.ok(part, attachment.name);
-    const source = AutoMovieCoreLoftViewSource.create(part);
+    const source = AutoMovieGeometryLoftViewSource.create(part);
     assert.ok(source?.success, attachment.name);
     const first: number = source.value.domain[0];
-    const values = AutoMovieCoreLoftViewRead.values(source.value, first);
+    const values = AutoMovieGeometryLoftViewRead.values(source.value, first);
     assert.ok(values.success, attachment.name);
-    const point = AutoMovieCoreLoftSectionNative.point(values.value);
+    const point = AutoMovieGeometryLoftSectionNative.point(values.value);
     assert.ok(point.success, attachment.name);
     const frame = part.axis.at(first);
     for (let k: number = 0; k < PHASES; ++k) {
       const phase: number = (2 * Math.PI * k) / PHASES;
       const local = point.value(phase);
       assert.ok(local.success, attachment.name);
-      const world: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
+      const world: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
         frame.origin,
-        AutoMovieCoreSolidVector.add(
-          AutoMovieCoreSolidVector.scale(frame.u, local.value[0]),
-          AutoMovieCoreSolidVector.scale(frame.v, local.value[1]),
+        AutoMovieGeometrySolidVector.add(
+          AutoMovieGeometrySolidVector.scale(frame.u, local.value[0]),
+          AutoMovieGeometrySolidVector.scale(frame.v, local.value[1]),
         ),
       );
       const reading = humanHandParentReadLocate(attachment.parent, world);

@@ -1,5 +1,6 @@
+import { AutoMovieGeometryLoftRelief } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
-import { AutoMovieCoreLoftRelief } from "@automovie/core";
+
 import type { IAutoMovieLoftRelief } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -40,15 +41,15 @@ test("a caliper edit inside a long patch has compact support and a smooth return
   assert.notEqual(net!.heights, source.heights);
   // A 10 mm cubic lattice has three changed rows, with increments
   // 1/2, 1, 1/2. Cardinal cubic weights at a knot are (1,4,1)/6.
-  const jet: number[] = AutoMovieCoreLoftRelief.jet(net!, 80, 0);
+  const jet: number[] = AutoMovieGeometryLoftRelief.jet(net!, 80, 0);
   assert.ok(nclose(jet[0]!, 11 / 6, 1e-13));
   assert.ok(nclose(jet[1]!, 0, 1e-13));
   assert.ok(nclose(jet[3]!, -0.01, 1e-13));
-  assert.ok(nclose(AutoMovieCoreLoftRelief.jet(source, 80, 0)[0]!, 1, 1e-13));
+  assert.ok(nclose(AutoMovieGeometryLoftRelief.jet(source, 80, 0)[0]!, 1, 1e-13));
   // The outer two changed basis functions stop 20 mm from their peaks.
   for (const station of [40, 50, 110, 120]) {
-    const neutral: number[] = AutoMovieCoreLoftRelief.jet(source, station, 0);
-    const edited: number[] = AutoMovieCoreLoftRelief.jet(net!, station, 0);
+    const neutral: number[] = AutoMovieGeometryLoftRelief.jet(source, station, 0);
+    const edited: number[] = AutoMovieGeometryLoftRelief.jet(net!, station, 0);
     for (const [i, value] of neutral.entries())
       assert.ok(nclose(edited[i]!, value, 1e-13));
   }
@@ -63,7 +64,7 @@ test("the same area scale follows opposite placed directions without a naming ru
     buildHumanWallScaleProfile([[20, [2, 1.125]]], 120, 1.125),
   );
   for (const [index, net] of nets.entries()) {
-    const [height]: number[] = AutoMovieCoreLoftRelief.jet(net, 80, 0);
+    const [height]: number[] = AutoMovieGeometryLoftRelief.jet(net, 80, 0);
     assert.ok(nclose(net.axis[2] * height!, index === 0 ? 1.5 : -1.5, 1e-13));
   }
   assert.throws((): void => {
@@ -73,5 +74,5 @@ test("the same area scale follows opposite placed directions without a naming ru
       buildHumanWallScaleProfile([[20, [1, 1]]], 120, 1),
     );
   }, /absent: b/);
-  assert.ok(nclose(AutoMovieCoreLoftRelief.jet(a, 80, 0)[0]!, 1, 1e-13));
+  assert.ok(nclose(AutoMovieGeometryLoftRelief.jet(a, 80, 0)[0]!, 1, 1e-13));
 });

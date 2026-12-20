@@ -1,13 +1,12 @@
 import type {
-  IAutoMovieEntity,
   IAutoMovieMotionMovementRigid,
   IAutoMovieMotionRigidBody,
+  IAutoMovieMotionRigidShapeRound,
   IAutoMovieMotionRigidShapeShaft,
+  IAutoMovieMotionRigidShapeUpright,
   IAutoMovieMotionRigidTarget,
   IAutoMovieMotionSupportPlane,
 } from "@automovie/interface";
-
-import { SOLID_SPHERE_GYRATION } from "../../../internal/cannon-ballistics/SOLID_SPHERE_GYRATION";
 
 /**
  * Launched bodies, by how their flight ends.
@@ -17,21 +16,21 @@ import { SOLID_SPHERE_GYRATION } from "../../../internal/cannon-ballistics/SOLID
  */
 export namespace AutoMovieMotionProjectile {
   /** How a projectile is let go. */
-  export interface ILaunch<Link extends string>
+  export interface ILaunch
     extends Pick<
       IAutoMovieMotionRigidBody,
       "from" | "start" | "velocity" | "carrier"
     > {
     /** The projectile. */
-    entity: IAutoMovieEntity<Link>;
+    model: NonNullable<IAutoMovieMotionRigidBody["model"]>;
 
     /** The last film second. */
     end: number;
   }
 
   /** A shaft that stays in what it strikes, its root at the nock, its point along +Y. */
-  export interface IStick<Link extends string>
-    extends ILaunch<Link>, Omit<IAutoMovieMotionRigidShapeShaft, "type"> {
+  export interface IStick
+    extends ILaunch, Omit<IAutoMovieMotionRigidShapeShaft, "type"> {
     /** What it may strike; nothing but the ground when absent. */
     targets?: readonly IAutoMovieMotionRigidTarget[];
 
@@ -40,13 +39,9 @@ export namespace AutoMovieMotionProjectile {
   }
 
   /** A ball, stone or shot that bounces and rolls, its origin at its centre. */
-  export interface IBound<Link extends string> extends ILaunch<Link> {
-    /**
-     * Its radius, metres; its centre meets the planes when absent.
-     *
-     * @exclusiveMinimum 0
-     */
-    radius?: number;
+  export interface IBound extends ILaunch {
+    /** Contact and inertia of the shot, or a fixed orientation for a point contact. */
+    shape: IAutoMovieMotionRigidShapeRound | IAutoMovieMotionRigidShapeUpright;
 
     /** The planes it meets, with their friction and restitution. */
     planes: readonly IAutoMovieMotionSupportPlane[];
@@ -83,10 +78,10 @@ export namespace AutoMovieMotionProjectile {
    * @returns The movement. `impact` is the strike, and `impact:<id>` names the
    *   target, `ground` for the ground.
    */
-  export function stick<Link extends string>(
-    props: IStick<Link>,
+  export function stick(
+    props: IStick,
   ): IAutoMovieMotionMovementRigid {
-    const { length, embed, targets, floor, end, ...launch }: IStick<Link> =
+    const { length, embed, targets, floor, end, ...launch }: IStick =
       props;
     return {
       type: "rigid",
@@ -114,21 +109,13 @@ export namespace AutoMovieMotionProjectile {
    * @param props The body, its launch and the planes.
    * @returns The movement.
    */
-  export function bound<Link extends string>(
-    props: IBound<Link>,
+  export function bound(
+    props: IBound,
   ): IAutoMovieMotionMovementRigid {
-    const { radius, planes, end, ...launch }: IBound<Link> = props;
+    const { planes, end, ...launch }: IBound = props;
     return {
       type: "rigid",
-      bodies: [
-        {
-          ...launch,
-          shape:
-            radius === undefined
-              ? { type: "upright" }
-              : { type: "round", radius, gyration: SOLID_SPHERE_GYRATION },
-        },
-      ],
+      bodies: [launch],
       planes,
       end,
     };

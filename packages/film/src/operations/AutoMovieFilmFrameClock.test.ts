@@ -1,0 +1,71 @@
+import type { IAutoMovieFilmFrameClock, IAutoMovieProductionFrameRate } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { AutoMovieFilmFrameClock } from "./AutoMovieFilmFrameClock";
+
+const clock: IAutoMovieFilmFrameClock = new AutoMovieFilmFrameClock();
+const ntsc: IAutoMovieProductionFrameRate = { numerator: 30000, denominator: 1001 };
+
+test("distinguishes an encoder rate from a decimal rate and rebases off-grid cuts", (): void => {
+  assert.deepEqual(clock.rate(30000 / 1001).value, ntsc);
+  assert.deepEqual(clock.rate(29.97).value, { numerator: 2997, denominator: 100 });
+  assert.equal(clock.rate(0).success, false);
+  const rate: IAutoMovieProductionFrameRate = { numerator: 24000, denominator: 1001 };
+  assert.equal(clock.frameCount(9009 / 24000, rate, "exact").value, 9);
+  assert.equal(clock.frameCount(9 / (24000 / 1001), rate, "exact").value, 9);
+  assert.equal(clock.frameCount(9009 / 24000 + 2 ** -54, rate, "exact").success, false);
+  assert.equal(clock.frameCount(0.375, rate, "exact").success, false);
+  for (const mode of ["floor", "ceiling"] as const) {
+    assert.equal(clock.frameCount(0, rate, mode).value, 0);
+    assert.equal(clock.frameCount(9009 / 24000, rate, mode).value, 9);
+    assert.equal(clock.frameCount(9 / (24000 / 1001), rate, mode).value, 9);
+    assert.equal(clock.frameCount(0.375, rate, mode).value, mode === "floor" ? 8 : 9);
+    assert.equal(clock.frameCount(9009 / 24000 + 2 ** -54, rate, mode).value, mode === "floor" ? 9 : 10);
+    const third = { numerator: 3, denominator: 1 };
+    assert.equal(clock.frameCount((Number.MAX_SAFE_INTEGER - 2) / 3, third, mode).success, false);
+  }
+  assert.equal(clock.seconds(3, rate, 3, 0.125).value, 0);
+  assert.equal(clock.seconds(4, rate, 3, 0.125).value, 1004 / 24000);
+  assert.equal(clock.seconds(4, rate, 3).value, 1001 / 24000);
+});
+
+test("keeps stream timestamps exact and rejects partial frames", (): void => {
+  const rate: ReturnType<IAutoMovieFilmFrameClock["rate"]> = clock.rate([60000, 2002]);
+  assert.ok(rate.success);
+  assert.deepEqual(rate.value, ntsc);
+  const step: ReturnType<IAutoMovieFilmFrameClock["ticksPerFrame"]> =
+    clock.ticksPerFrame([1, 90000], rate.value);
+  assert.ok(step.success);
+  assert.equal(step.value, 3003);
+  assert.equal(clock.boundary(30000, step.value).value, 90090000);
+  assert.equal(clock.frame(90090000, step.value).value, 30000);
+  assert.equal(clock.frame(90089999, step.value).success, false);
+  assert.equal(clock.ticksPerFrame([1, 48000], ntsc).success, false);
+  assert.equal(clock.frame(0, 0).success, false);
+});
+
+test("rounds the binary duration once and preserves large integral identities", (): void => {
+  const max: number = Number.MAX_SAFE_INTEGER;
+  const rate: IAutoMovieProductionFrameRate = { numerator: max, denominator: max - 1 };
+  assert.equal(clock.seconds(max, rate).value, max - 1);
+  assert.equal(clock.frameCount(max - 1, rate).value, max);
+  assert.equal(clock.boundary(max, 2).success, false);
+  assert.equal(clock.frameCount(max, ntsc).success, false);
+  assert.equal(clock.frameCount(0, ntsc).success, false);
+  assert.equal(clock.frameCount(0.5, { numerator: 3, denominator: 1 }).value, 2);
+  // Binary64 1/6 is just below one sixth. A rounded product would tie.
+  assert.equal(clock.frameCount(1 / 6, { numerator: 3, denominator: 1 }).value, 0);
+});
+
+test("reports all independent clock errors in path order", (): void => {
+  const result: ReturnType<IAutoMovieFilmFrameClock["gridTick"]> = clock.gridTick({
+    frame: -1, frameRate: { numerator: 0, denominator: 0.5 },
+    ticksPerSecond: Number.MAX_SAFE_INTEGER + 1, rounding: "floor",
+  });
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map((error): string => error.path), [
+    "$input.frame", "$input.frameRate.denominator", "$input.frameRate.numerator",
+    "$input.ticksPerSecond",
+  ]);
+});

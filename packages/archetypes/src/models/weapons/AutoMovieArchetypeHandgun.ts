@@ -1,6 +1,10 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { HANDGUN_BANDS } from "../../internal/firearm-geometry/HANDGUN_BANDS";
 import { HANDGUN_MODELS } from "../../internal/firearm-geometry/HANDGUN_MODELS";
 import { HANDGUN_AMMUNITION } from "../../internal/stage-mechanisms/HANDGUN_AMMUNITION";
@@ -36,7 +40,7 @@ export namespace AutoMovieArchetypeHandgun {
   export function create(
     params: AutoMovieArchetypeHandgun.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeHandgun.Affordance,
     AutoMovieArchetypeHandgun.Dimension
   > {
@@ -241,6 +245,9 @@ export namespace AutoMovieArchetypeHandgun {
   export interface IKindParams<K extends Frame> extends Partial<
     Record<Dimension, number>
   > {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
     /** Which frame size. */
     frame: K;
 

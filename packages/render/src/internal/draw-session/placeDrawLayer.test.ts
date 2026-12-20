@@ -1,3 +1,4 @@
+import { createTestProduction } from "../test/engine/createTestProduction";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMoviePlaybackTimeline } from "@automovie/interface";
@@ -13,9 +14,6 @@ import { nclose } from "@automovie/config";
 
 /** All tested entries and seeks have exactly representable binary seconds. */
 const CLOCK_TOLERANCE: number = 0;
-
-/** The predecessor of 1 is one unit in the exponent -1 binade below it. */
-const BEFORE_CUT: number = 1 - Number.EPSILON / 2;
 
 /** A hard cut at second 1 with a doubled playback rate on the first entry. */
 const CUT: IAutoMoviePlaybackTimeline = {
@@ -33,9 +31,7 @@ const CUT: IAutoMoviePlaybackTimeline = {
  *
  * 1. A live layer seeks by output time, including at its in-point. At the cut the
  *    previous layer is placed at its shot time 2 + 1 times 2 = 4.
- * 2. Without shot-local seeking, the previous layer holds at the last
- *    representable second before the cut. The next layer before its in-point
- *    holds at that in-point.
+ * 2. Without shot-local seeking both non-live placements refuse before seeking.
  * 3. An absent entry refuses rather than placing a different shot.
  * 4. Inspection reuses the picture's selected outgoing entry at the cut.
  *
@@ -43,13 +39,17 @@ const CUT: IAutoMoviePlaybackTimeline = {
 test("places each layer on its own entry's clock before delegating", async (): Promise<void> => {
   const seeks: number[] = [];
   const shotSeeks: [string, number, number][] = [];
-  const film: Pick<IAutoMovieRenderDrawScene, "cut" | "seek"> = {
+  const film: Pick<IAutoMovieRenderDrawScene, "production" | "cut" | "seek"> = {
     cut: CUT,
+    production: createTestProduction([
+      { shot: "old", start: 2, duration: 2, rate: 2 },
+      { shot: "next", start: 0.25, duration: 1 },
+    ]),
     seek: async (seconds: number): Promise<void> => {
       seeks.push(seconds);
     },
   };
-  const byShot: Pick<IAutoMovieRenderDrawScene, "cut" | "seek" | "seekShot"> = {
+  const byShot: Pick<IAutoMovieRenderDrawScene, "production" | "cut" | "seek" | "seekShot"> = {
     ...film,
     seekShot: async (
       shot: string,
@@ -61,6 +61,10 @@ test("places each layer on its own entry's clock before delegating", async (): P
   };
   const previous: { entry: number; shot: string } = { entry: 0, shot: "old" };
   const next: { entry: number; shot: string } = { entry: 1, shot: "next" };
+  await assert.rejects(
+    AutoMovieRenderDraw.placeAutoMovieDrawLayer("layer", { seek: film.seek }, previous, 0.5),
+    /without a production reader/,
+  );
   await AutoMovieRenderDraw.placeAutoMovieDrawLayer(
     "layer",
     byShot,
@@ -80,15 +84,13 @@ test("places each layer on its own entry's clock before delegating", async (): P
     previous,
     1,
   );
-  await AutoMovieRenderDraw.placeAutoMovieDrawLayer("layer", film, previous, 1);
-  await AutoMovieRenderDraw.placeAutoMovieDrawLayer("layer", film, next, 0.5);
+  await assert.rejects(AutoMovieRenderDraw.placeAutoMovieDrawLayer("layer", film, previous, 1), /requires seekShot/);
+  await assert.rejects(AutoMovieRenderDraw.placeAutoMovieDrawLayer("layer", film, next, 0.5), /requires seekShot/);
   assert.ok(
-      seeks.length === 5 &&
+      seeks.length === 3 &&
       nclose(seeks[0]!, 0.25, CLOCK_TOLERANCE) &&
       nclose(seeks[1]!, 0.5, CLOCK_TOLERANCE) &&
-      nclose(seeks[2]!, 1, CLOCK_TOLERANCE) &&
-      nclose(seeks[3]!, BEFORE_CUT, CLOCK_TOLERANCE) &&
-      nclose(seeks[4]!, 1, CLOCK_TOLERANCE),
+      nclose(seeks[2]!, 1, CLOCK_TOLERANCE),
   );
   assert.ok(
       shotSeeks.length === 1 &&

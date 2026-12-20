@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. It composes the touch action with the `HUMAN_TOUCH_EMBLEM_BLOWN_KISS` preset for a single right-fingertip tap on the lips and hold; the preset is merged into the parameters before `playTouch` declares the reach, tap and return layers.
+The right index pad reaches the mouth and stays there at the cut.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It calls `src/internal/touch-contact/playTouch.ts#playTouch` with the literal `HUMAN_TOUCH_EMBLEM_BLOWN_KISS` preset data and does no calculation; the Motion compiler solves the fingertip stroke, contact and timings.
+The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanTouch.blownKiss: Motion template. It composes the touch action with the `HUMAN_TOUCH_EMBLEM_BLOWN_KISS` preset for a single right-fingertip tap on the lips and hold; the preset is merged into the parameters before `playTouch` declares the reach, tap and return layers. The feature case `touch-blown-kiss` in `packages/motions/src/executable/cases/feature/touchFeatures.ts` plays `blownKiss` after a stand. It requires `ready` to come no later than `relax`, and the right index tip to meet the mouth within the shared site tolerance from `ready` to `relax`.
+AutoMovieMotionHumanTouch.blownKiss requests this outcome. AutoMovieMotionHumanTouch.test.ts requests program admission and inspects meeting roles and offset goals. Displayed contact still requires playback verification.

@@ -1,59 +1,65 @@
 import type {
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanBrace,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrepared,
+  IAutoMovieCompilerLocation,
+  IAutoMovieMotionPerformance,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { beforeAll, describe, test } from "vitest";
+import { describe, test } from "vitest";
 
-import { humanFixtureBody } from "../../../internal/test/motions/humanFixtureBody";
-import { motionActionContext } from "../../../internal/test/motions/motionActionContext";
-import { requireMotionValue } from "../../../internal/test/motions/requireMotionValue";
+import { AutoMovieMotionHumanBase as Base } from "../authoring/locomotion/AutoMovieMotionHumanBase";
 import {
-  AutoMovieMotionHumanEvaluator,
-  AutoMovieMotionHumanEveryday,
-} from "../../../index";
+  humanPerformer,
+  motionSession,
+  readPerformance,
+} from "../../../internal/test/motions/humanPerformance";
 
-let body: IAutoMovieMotionHumanBody;
+const location: IAutoMovieCompilerLocation = {
+  file: "packages/motions/src/primitives/human/perform/AutoMovieMotionHumanEvaluator.prepareSample.test.ts",
+  line: 16,
+  column: 3,
+};
 
-beforeAll(async (): Promise<void> => {
-  body = await humanFixtureBody("m-average");
-});
-
-describe("AutoMovieMotionHumanEvaluator.prepareSample", (): void => {
-  test("returns the posture and closed goals of a prepared motion at an action second", (): void => {
-    const context = motionActionContext<IAutoMovieMotionHumanBrace.IParams>(body, {
-      kind: "push",
-      hold: 1,
-      target: {
-        kind: "point",
-        at: { x: 0, y: 1.2, z: 2 },
-        frame: "world",
-      },
-    });
-    const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(
-      AutoMovieMotionHumanEveryday.brace(context),
-    );
-    const sample = AutoMovieMotionHumanEvaluator.prepareSample(body, motion, true);
-    const first = sample(0.2, []);
-    const posture: IAutoMovieMotionHumanPosture = first.posture;
-    assert.ok(Number.isFinite(posture.root.x));
-    assert.ok(Object.keys(posture.joints).length > 0);
-    assert.ok(first.closed.length >= 1);
-    const closed = first.closed[0]!;
-    assert.equal(closed.slot, 0);
-    assert.ok(Object.keys(closed.goals).length > 0);
-    assert.ok(closed.plants !== undefined);
-    assert.ok(closed.seeds !== undefined);
-    assert.equal(closed.weight, 1);
-    assert.deepEqual(sample(0.2, []), first);
-
-    const moving = AutoMovieMotionHumanEvaluator.prepareSample(body, motion, false);
-    assert.deepEqual(moving(0.2, []).posture, posture);
-    assert.deepEqual(
-      moving(0.2, []).closed.map(({ slot, weight }) => ({ slot, weight })),
-      first.closed.map(({ slot, weight }) => ({ slot, weight })),
-    );
+describe("compiler performance sampling", (): void => {
+  test("reads a deterministic posed sample, root, clinical pose and bones at an action second", (): void => {
+    const compiler = motionSession();
+    const performance: IAutoMovieMotionPerformance = {
+      type: "performance",
+      id: "sample-dip",
+      location,
+      performers: [
+        humanPerformer(location, "a", [{
+          name: "dip",
+          law: {
+            type: "human",
+            timing: { type: "input" },
+            base: { type: "input", operation: "footwork", name: "dip" },
+            parts: [],
+            policy: {},
+          },
+          binding: {
+            timing: {
+              phases: [
+                { name: "down", length: 0.4, fixed: true, event: false },
+                { name: "deepest", length: 0.4, fixed: true },
+              ],
+            },
+            operands: {
+              dip: Base.dip<"down" | "deepest" | "start" | "end">({
+                times: { start: "start", deepest: "deepest", end: "end" },
+                depth: 0.1,
+              }),
+            },
+          },
+        }]),
+      ],
+    };
+    const prepared = compiler.motion.prepare(performance, { keypoints: ["a"] });
+    if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+    const first = readPerformance(prepared.value, 0.2).performers[0]!;
+    const second = readPerformance(prepared.value, 0.2).performers[0]!;
+    assert.ok(Number.isFinite(first.root.position.x));
+    assert.ok(first.bones !== null && first.bones.length > 0);
+    assert.ok(first.motion !== null);
+    assert.deepEqual(second.root, first.root);
+    assert.deepEqual(second.motion, first.motion);
   });
 });

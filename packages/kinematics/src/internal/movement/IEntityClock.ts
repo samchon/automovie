@@ -1,0 +1,74 @@
+import type { IAutoMovieGeometryPath } from "@automovie/geometry";
+import type {
+  IAutoMovieCompilerQueryContext as Context,
+  IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionProfile,
+  IAutoMovieMotionMovementEntity,
+  IAutoMovieMotionMovementLegged,
+  IAutoMovieMotionMovementLeggedAct,
+  IAutoMovieMotionMovementLeggedPose,
+  IAutoMovieMotionMovementLeggedSpans,
+  IAutoMovieMotionMovementVehicle,
+  IAutoMovieMotionTrajectory,
+  IAutoMovieModelProducts,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { IJerkProfile } from "../path-timing/IJerkProfile";
+import type { prepareFlight } from "./prepareFlight";
+import type { prepareLeggedTarget } from "./prepareLeggedTarget";
+import type { IRoute } from "./IRoute";
+import type { IStrideClock } from "./IStrideClock";
+
+export interface IEntityClock {
+  readonly source: Context.IData<IAutoMovieMotionMovementEntity | IAutoMovieMotionMovementVehicle |
+    IAutoMovieMotionMovementLegged | IAutoMovieMotionMovementLeggedAct |
+    IAutoMovieMotionMovementLeggedPose | IAutoMovieMotionMovementLeggedSpans>;
+  readonly posture?: Pick<IAutoMovieMotionMovementLeggedPose, "keys" | "shakes">;
+  readonly flight?: NonNullable<ReturnType<typeof prepareFlight>>;
+  readonly route?: IRoute;
+  readonly stride?: IStrideClock;
+  readonly start: number;
+  readonly end: number;
+  readonly instants: readonly IAutoMovieMotionEntityPlan.IInstant[];
+  readonly channels: readonly IEntityClock.IChannel[];
+  readonly path?: IEntityClock.IMove;
+}
+
+export namespace IEntityClock {
+  export interface IInputs {
+    readonly readPerformance?: Parameters<typeof prepareLeggedTarget>[1];
+    readonly trajectory?: IAutoMovieMotionTrajectory.IPlan;
+    readonly track?: IAutoMovieGeometryPath;
+    readonly offset?: number;
+    readonly gear?: IAutoMovieModelProducts["runningGear"];
+    readonly dimensions?: IAutoMovieModelProducts["dimensions"];
+  }
+  export interface IChannel {
+    readonly link: string;
+    readonly initial: number;
+    readonly moves: readonly IMove[];
+    readonly axis?: IAutoMovieVector3;
+    readonly roll?: IRoll;
+  }
+  export interface IRoll {
+    readonly along: string;
+    readonly start: number;
+    readonly initial: number;
+    readonly scale: number;
+  }
+  export interface IMove {
+    readonly start: number;
+    readonly end: number;
+    readonly from: number;
+    readonly to: number;
+    readonly shape:
+      | { type: "linear" | "minimum-jerk" }
+      | { type: "rate"; initial: number; final: number }
+      | { type: "jerk-limited"; profile: IJerkProfile }
+      | { type: "trapezoid"; ramp: number; peak: number }
+      | { type: "braked" }
+      | { type: "lever"; at: (seconds: number) => IAutoMovieMotionProfile.IState }
+      | { type: "damped"; frequency: number };
+  }
+}

@@ -1,5 +1,4 @@
-import { AutoMovieCorePicture, AutoMovieCoreText } from "@automovie/core";
-
+import { AutoMovieGeometryPicture, AutoMovieGeometryText } from "@automovie/geometry";
 import { digestSkinField } from "./digestSkinField";
 
 /** Keep list order and signed zero, sorting record keys recursively. */
@@ -15,11 +14,11 @@ export function digestSkinArgument(input: unknown): string {
     const record: Record<string, unknown> = value as Record<string, unknown>;
     return Object.fromEntries(
       Object.keys(record)
-        .sort(AutoMovieCoreText.compareCodeUnits)
+        .sort(AutoMovieGeometryText.compareCodeUnits)
         .map((name: string): [string, unknown] => [name, record[name]]),
     );
   });
-  return AutoMovieCorePicture.digestAutoMovieBytes(
+  return AutoMovieGeometryPicture.digestAutoMovieBytes(
     new TextEncoder().encode(json),
   );
 }

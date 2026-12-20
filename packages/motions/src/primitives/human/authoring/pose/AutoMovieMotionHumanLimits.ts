@@ -1,39 +1,10 @@
 import type {
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanLimits,
   IAutoMovieMotionHumanPartJointLimits,
-  IAutoMovieMotionHumanRange,
 } from "@automovie/interface";
 
-import { AutoMovieMotionPoseCompiler } from "../../../../compiler/AutoMovieMotionPoseCompiler";
-
-/** Declares joint ranges narrower than the body's own, and reads the body's own. */
+/** Restrict a joint during part of an action. */
 export namespace AutoMovieMotionHumanLimits {
-  /**
-   * One clinical range limit of a joint, in degrees, as the pose compiler reads
-   * it.
-   *
-   * @param props The bone and the motion.
-   * @returns The limit, or null where the joint has no such range.
-   */
-  export function limit(
-    props: IAutoMovieMotionHumanRange.ILimit,
-  ): number | null {
-    return AutoMovieMotionPoseCompiler.compile({ type: "limit" })(props);
-  }
-
-  /**
-   * The body's joint ranges, as the pose compiler reads them.
-   *
-   * @param context The occurrence's context.
-   * @returns The ranges of every joint.
-   */
-  export function of(
-    context: IAutoMovieMotionHumanActionContext,
-  ): IAutoMovieMotionHumanLimits {
-    return AutoMovieMotionPoseCompiler.compile({ type: "limits" })(context);
-  }
-
   /**
    * Narrow joints over an interval: a cast, a tight sleeve, an injury.
    *

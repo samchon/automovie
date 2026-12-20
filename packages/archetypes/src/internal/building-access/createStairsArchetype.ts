@@ -1,30 +1,57 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDraw,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeStairs } from "../../models/architecture/building/AutoMovieArchetypeStairs";
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
-import type { IStairsChoices } from "./IStairsChoices";
 import { STAIRS_BANDS } from "./STAIRS_BANDS";
+import { STAIRS_IBC } from "./STAIRS_IBC";
 import { STAIRS_OCCUPANCIES } from "./STAIRS_OCCUPANCIES";
 import { STAIRS_UNITS } from "./STAIRS_UNITS";
 import { declareStairs } from "./declareStairs";
 
-/** Draw and compile a straight flight with a level landing at its top. */
+/** Declare a straight flight with a level landing at its top. */
 export function createStairsArchetype(
-  params: AutoMovieArchetypeStairs.IParams = {},
+  params: AutoMovieArchetypeStairs.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStairs.Affordance,
   AutoMovieArchetypeStairs.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeStairs.Dimension,
-    IStairsChoices
-  >({
+  const { riser, tread, railHeight, railDiameter, mass } = params;
+  const draw: IAutoMovieModelDraw<AutoMovieArchetypeStairs.Dimension> = {
     family: "stairs",
     units: STAIRS_UNITS,
-    seed,
-    fixed: { ...params, steps: params.steps ?? 12 },
+    ...(seed === undefined ? {} : { seed }),
+    fixed: {
+      steps: params.steps ?? 12,
+      riser,
+      tread,
+      railHeight,
+      railDiameter,
+      mass,
+    },
     bands: STAIRS_BANDS,
+    limits: {
+      tread: {
+        required: true,
+        minimum: 0.279,
+        maximum: null,
+        unit: "m",
+        source: `${STAIRS_IBC} 1011.5.2, treads at least 11 in (279 mm)`,
+      },
+      mass: {
+        required: true,
+        minimum: 0,
+        maximum: null,
+        open: "minimum",
+        unit: "kg",
+        source: "Positive authored mass per riser",
+      },
+    },
+    laws: {
+      slant: { type: "distance", offsets: ["riser", "tread"] },
+    },
     choices: {
       occupancy: { value: params.occupancy, options: STAIRS_OCCUPANCIES },
       rail: {
@@ -32,7 +59,6 @@ export function createStairsArchetype(
         options: { left: {}, right: {}, both: {}, none: {} },
       },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(declareStairs(dimensions.value, params.id));
+  };
+  return declareStairs(params, draw);
 }

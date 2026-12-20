@@ -1,4 +1,5 @@
 import type { IAutoMovieEnvironmentBuilding } from "./IAutoMovieEnvironmentBuilding";
+import type { IAutoMovieEnvironmentEmitter } from "./IAutoMovieEnvironmentEmitter";
 import type { IAutoMovieEnvironmentFurnishing } from "./IAutoMovieEnvironmentFurnishing";
 import type { IAutoMovieEnvironmentLift } from "./IAutoMovieEnvironmentLift";
 import type { IAutoMovieEnvironmentMass } from "./IAutoMovieEnvironmentMass";
@@ -13,6 +14,7 @@ import type { IAutoMovieEnvironmentTerrain } from "./IAutoMovieEnvironmentTerrai
  * can stand in several entries.
  */
 export type IAutoMovieEnvironmentContent =
+  | IAutoMovieEnvironmentEmitter
   | IAutoMovieEnvironmentObject
   | IAutoMovieEnvironmentMass
   | IAutoMovieEnvironmentBuilding

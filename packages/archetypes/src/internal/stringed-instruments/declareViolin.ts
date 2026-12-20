@@ -1,12 +1,11 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 import type { AutoMovieArchetypeViolin } from "../../models/music/AutoMovieArchetypeViolin";
 import { STRINGED_CONSTRUCTION_EBONY } from "./STRINGED_CONSTRUCTION_EBONY";
-import { STRINGED_CONSTRUCTION_ESTIMATES } from "./STRINGED_CONSTRUCTION_ESTIMATES";
 import { STRINGED_CONSTRUCTION_WOOD } from "./STRINGED_CONSTRUCTION_WOOD";
 import { declareStrings } from "./declareStrings";
 
@@ -20,54 +19,37 @@ import { declareStrings } from "./declareStrings";
  * the string length wins, as the length the fingers stop.
  */
 export function declareViolin(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeViolin.Dimension>,
-  id: string | undefined,
+  params: AutoMovieArchetypeViolin.IParams,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeInstrument.Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeViolin.Affordance,
-  AutoMovieArchetypeViolin.Dimension
+  AutoMovieArchetypeInstrument.Dimension
 > {
-  const values = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeViolin.Dimension, number>
-  >;
-  const {
-    upperBout,
-    waist,
-    lowerBout,
-    rib,
-    neck,
-    neckThickness,
-    fingerboard,
-    nutSpacing,
-    bridgeSpacing,
-    bridgeHeight,
-    mass,
-  } = values;
-  // The share of the body's length that one of its three boxes takes.
-  const share = (factor: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor, powers: { bodyLength: 1 } }] },
-      values,
-    );
-  // The bridge stands the string's length back from the nut, the neck ahead.
-  const bridge: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1, powers: { neck: 1 } },
-        { factor: -1, powers: { scale: 1 } },
-      ],
-    },
-    values,
-  );
+  const upperBout = { dimension: "upperBout" } as const;
+  const waist = { dimension: "waist" } as const;
+  const lowerBout = { dimension: "lowerBout" } as const;
+  const rib = { dimension: "rib" } as const;
+  const neck = { dimension: "neck" } as const;
+  const neckThickness = { dimension: "neckThickness" } as const;
+  const fingerboard = { dimension: "fingerboard" } as const;
+  const nutSpacing = { dimension: "nutSpacing" } as const;
+  const bridgeSpacing = { dimension: "bridgeSpacing" } as const;
+  const bridgeHeight = { dimension: "bridgeHeight" } as const;
+  const mass = { dimension: "mass" } as const;
+  const bodyLength = { dimension: "bodyLength" } as const;
+  const bridge = { operator: "-", left: neck, right: { dimension: "scale" } } as const;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "instrument",
     name: "violin",
-    dimensions,
+    draw,
     parts: [
       {
         id: "lower-bout",
         shape: {
           type: "box",
-          width: share(0.4),
+          width: { operator: "*", left: bodyLength, right: 0.4 },
           height: rib,
           depth: lowerBout,
         },
@@ -77,7 +59,7 @@ export function declareViolin(
         id: "waist",
         shape: {
           type: "box",
-          width: share(0.2),
+          width: { operator: "*", left: bodyLength, right: 0.2 },
           height: rib,
           depth: waist,
         },
@@ -87,7 +69,7 @@ export function declareViolin(
         id: "upper-bout",
         shape: {
           type: "box",
-          width: share(0.4),
+          width: { operator: "*", left: bodyLength, right: 0.4 },
           height: rib,
           depth: upperBout,
         },
@@ -107,7 +89,7 @@ export function declareViolin(
         id: "scroll",
         shape: {
           type: "box",
-          width: STRINGED_CONSTRUCTION_ESTIMATES.scroll,
+          width: params.scroll,
           height: neckThickness,
           depth: fingerboard,
         },
@@ -137,7 +119,7 @@ export function declareViolin(
       },
     ],
     sites: [
-      ...declareStrings(
+      ...declareStrings<AutoMovieArchetypeInstrument.Dimension>(
         4,
         {
           at: { part: "neck", align: { x: "max", y: "max" } },

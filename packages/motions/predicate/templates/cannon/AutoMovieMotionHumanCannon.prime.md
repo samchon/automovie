@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Composes the chosen vent duty: wire prick and withdraw through affordance, primer seating through handling, or fingertip cover through touch; the compiler solves the contact.
+Dispatches the three vent duties onto declaration builders: `prick` inserts and withdraws the priming wire at `vent` via `AutoMovieMotionHumanAffordance.operate`, `seat` mounts and releases a primer at `vent` via `load`, and `cover` holds the `indexTip` against `vent` via `reachArm` on `approach`, `ready` and `relax`.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Branches on the authored kind and fills literal default socket, tip and face or hand parameters before calling another template, reading no vent geometry.
+Selects by the authored `kind` discriminant and forwards authored prop, site, hand, depth, hold, manner and balance fields into declaration nodes without resolving vent frames, reach times or contacts.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanCannon.prime: Composes the chosen vent duty: wire prick and withdraw through affordance, primer seating through handling, or fingertip cover through touch; the compiler solves the contact. The SDK test file `packages/motions/src/templates/cannon/AutoMovieMotionHumanCannon.test.ts` plays the feature cases `cannon-prime-prick`, `cannon-prime-seat` and `cannon-prime-cover`. In each, an average performer stands facing the stock field gun's vent. In the prick case the performer has taken a stage priming wire by its `grip`. The case requires `ready`, `strokeStart`, `stroke`, `strokeEnd` and `relax` in order, and the wire's `face` to meet the vent within the site tolerance at `strokeStart`. In the seat case the performer has taken a stage primer. The case requires `placed` before `release`, and no grip on the primer at the film's end. In the cover case the performer holds a 0.3 s cover. The case requires `ready`, `strokeEnd` and `relax` in order, and the right index fingertip to meet the vent from `ready` to `strokeEnd`.
+The runtime cases `cannon-prime-prick`, `cannon-prime-seat` and `cannon-prime-cover` in `packages/motions/src/templates/cannon/AutoMovieMotionHumanCannon.test.ts` compile all three `AutoMovieMotionHumanCannon.prime` variants through `AutoMovieCompiler` and check event order, wire-to-vent contact, primer release and fingertip dwell on `vent`.

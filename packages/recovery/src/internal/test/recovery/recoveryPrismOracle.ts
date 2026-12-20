@@ -160,7 +160,7 @@ export namespace recoveryPrismOracle {
     let area: number = 0;
     const boundaryLengths: number[] = [0, 0];
     const edges: Map<string, RecoveryPrismEdge> = new Map();
-    for (const part of value.model.parts) {
+    for (const part of value.model.source.model.parts) {
       if (part.geometry.type !== "mesh")
         throw new Error("Expected generated mesh geometry");
       const mesh: IAutoMovieMesh = part.geometry.mesh;

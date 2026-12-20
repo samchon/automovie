@@ -1,13 +1,11 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWindow } from "../../models/architecture/building/AutoMovieArchetypeWindow";
-import type { IWindowChoices } from "./IWindowChoices";
 import { WINDOW_SASH } from "./WINDOW_SASH";
 
 /**
@@ -19,55 +17,56 @@ import { WINDOW_SASH } from "./WINDOW_SASH";
  * insets from the sash's edges are picture only. The pane breaks out alone.
  */
 export function declareWindow(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeWindow.Dimension,
-    IWindowChoices
-  >,
-  id: string | undefined,
+  params: AutoMovieArchetypeWindow.IParams,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeWindow.Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeWindow.Affordance,
   AutoMovieArchetypeWindow.Dimension
 > {
-  const { kind } = dimensions.choices;
-  // Absent when the author leaves the pane uncalibrated.
-  const fractureEnergy: number | undefined =
-    dimensions.values.fractureEnergy;
-  const { width, height, sillHeight, handleHeight, swing, travel, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeWindow.Dimension, number>
-    >;
+  type Node<T> = IAutoMovieModelDeclaration.INode<
+    T,
+    AutoMovieArchetypeWindow.Dimension
+  >;
+  type Anchor = IAutoMovieModelDeclaration.IBind<
+    IAutoMovieModelAnchor,
+    AutoMovieArchetypeWindow.Dimension
+  >;
+  type Length = IAutoMovieModelDeclaration.IBind<
+    number,
+    AutoMovieArchetypeWindow.Dimension
+  >;
+  const { kind, id = "window", location, fractureEnergy } = params;
+  const width = { dimension: "width" } as const;
+  const height = { dimension: "height" } as const;
+  const sillHeight = { dimension: "sillHeight" } as const;
+  const handleHeight = { dimension: "handleHeight" } as const;
+  const swing = { dimension: "swing" } as const;
+  const travel = { dimension: "travel" } as const;
+  const mass = { dimension: "mass" } as const;
   const { rail, depth, pane } = WINDOW_SASH;
   const wall: number = 0.12;
   const box = (
     name: string,
-    x: number,
-    y: number,
-    z: number,
+    x: Length,
+    y: Length,
+    z: Length,
     color: string = "#d8d2c4",
-  ): IAutoMovieModelElement => ({
+  ): Node<IAutoMovieModelElement> => ({
     id: name,
     color,
     shape: { type: "box", width: x, height: y, depth: z },
   });
-  const law = (
-    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
-  ): number =>
-    AutoMovieCoreModelCompiler.derive({ terms }, { width, height });
-  // A size `added` to the opening's width or height.
-  const grown = (of: "width" | "height", added: number): number =>
-    law([{ factor: 1, powers: { [of]: 1 } }, { factor: added }]);
-  const between: number = grown("width", -2 * rail);
-  const right: number = law([{ factor: 0.5, powers: { width: 1 } }]);
-  const left: number = law([{ factor: -0.5, powers: { width: 1 } }]);
+  const between: Length = { operator: "-", left: width, right: 2 * rail };
+  const right: Length = { operator: "*", left: 0.5, right: width };
+  const left: Length = { operator: "*", left: -0.5, right: width };
+  const sign: 1 | -1 = kind === "casement" ? -1 : 1;
   // The handle's ends on the stile that leaves the frame, `x` off its middle.
-  const stile = (x: number): number => {
-    const sign: 1 | -1 = kind === "casement" ? -1 : 1;
-    return law([
-      { factor: sign * 0.5, powers: { width: 1 } },
-      { factor: x - sign * 0.07 },
-    ]);
-  };
-  const grasp = (x: number): IAutoMovieModelAnchor =>
+  const stile = (x: number): Length => ({
+    operator: "+",
+    left: { operator: "*", left: sign * 0.5, right: width },
+    right: x - sign * 0.07,
+  });
+  const grasp = (x: number): Anchor =>
     kind === "hung"
       ? {
           part: "wall",
@@ -84,19 +83,27 @@ export function declareWindow(
           },
         };
   return {
+    type: "model",
     id,
+    location,
     name: `${kind} window`,
-    dimensions,
+    draw,
     parts: [
-      box("wall", grown("width", 0.2), sillHeight, wall),
-      box("jamb-left", 0.1, grown("height", 0.1), wall),
-      box("jamb-right", 0.1, grown("height", 0.1), wall),
+      box("wall", { operator: "+", left: width, right: 0.2 }, sillHeight, wall),
+      box("jamb-left", 0.1, { operator: "+", left: height, right: 0.1 }, wall),
+      box("jamb-right", 0.1, { operator: "+", left: height, right: 0.1 }, wall),
       box("head", width, 0.1, wall),
       box("sash-left", rail, height, depth),
       box("sash-bottom", between, rail, depth),
       box("sash-right", rail, height, depth),
       box("sash-top", between, rail, depth),
-      box("pane", between, grown("height", -2 * rail), pane, "#a9c8d8"),
+      box(
+        "pane",
+        between,
+        { operator: "-", left: height, right: 2 * rail },
+        pane,
+        "#a9c8d8",
+      ),
       {
         id: "handle",
         color: "#55595f",
@@ -224,7 +231,7 @@ export function declareWindow(
       acoustic: "glass",
       ...(fractureEnergy === undefined
         ? {}
-        : { outcome: { fracture: fractureEnergy } }),
+        : { outcome: { fracture: { dimension: "fractureEnergy" } } }),
     },
   };
 }

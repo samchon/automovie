@@ -1,23 +1,17 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { AutoMovieArchetypeStick } from "../../models/sport/equipment/AutoMovieArchetypeStick";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeLacrosseCrosse } from "../../models/sport/equipment/AutoMovieArchetypeLacrosseCrosse";
 import { declareLacrosseCrosse } from "./declareLacrosseCrosse";
 import { drawStick } from "./drawStick";
 
-/** Draw and compile a lacrosse crosse. */
+/** Declare a lacrosse crosse. */
 export function createLacrosseCrosseArchetype(
-  params: AutoMovieArchetypeLacrosseCrosse.IParams = {},
+  params: AutoMovieArchetypeLacrosseCrosse.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeLacrosseCrosse.Affordance,
-  AutoMovieArchetypeLacrosseCrosse.Dimension
+  AutoMovieArchetypeStick.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawStick("lacrosse", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareLacrosseCrosse(dimensions.value, params.id),
-  );
+  return declareLacrosseCrosse(drawStick("lacrosse", params, seed), params);
 }

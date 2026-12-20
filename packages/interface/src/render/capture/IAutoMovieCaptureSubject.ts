@@ -1,4 +1,5 @@
 import type { IAutoMovieBuildup } from "../../buildup/IAutoMovieBuildup";
+import type { IAutoMovieCompilerFilm } from "../../compiler";
 import type { IAutoMovieFilmSound } from "../../production/delivery/IAutoMovieFilmSound";
 import type { IAutoMoviePlaybackEvent } from "../../production/timeline/IAutoMoviePlaybackEvent";
 import type { IAutoMoviePlaybackTimeline } from "../../production/timeline/IAutoMoviePlaybackTimeline";
@@ -46,6 +47,14 @@ export interface IAutoMovieCaptureSubject
    * Absent when the subject has no sequence.
    */
   cut?: IAutoMoviePlaybackTimeline;
+
+  /**
+   * Encoded frames supplied by the page for a compiled production.
+   *
+   * Preserve frame indices across the page boundary. Refuse a rate or end
+   * inconsistent with the subject. Omit for a subject without a production.
+   */
+  readonly schedule?: IAutoMovieCompilerFilm.ISchedule;
 
   /**
    * Names a named view may take: the subject's own views and the named

@@ -1,7 +1,7 @@
 import {
-  AutoMovieCoreViewOutline,
-  AutoMovieCoreViewOutlineRead,
-} from "@automovie/core";
+  AutoMovieGeometryViewOutline,
+  AutoMovieGeometryViewOutlineRead,
+} from "@automovie/geometry";
 import type {
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
@@ -23,7 +23,7 @@ export function transformHumanNativeSourceAngle(
 ): IAutoMovieViewPart.IOutline {
   if (a === b) return source;
   const preparedResult: IAutoMovieViewOutline.IResult =
-    AutoMovieCoreViewOutline.create(source);
+    AutoMovieGeometryViewOutline.create(source);
   if (!preparedResult.success)
     throw new Error(humanResultReason(preparedResult));
   const prepared: IAutoMovieViewOutline.IOutline = preparedResult.value;
@@ -40,7 +40,7 @@ export function transformHumanNativeSourceAngle(
     ...source,
     knots: source.knots.map(
       (k: IAutoMovieViewPart.IKnot): IAutoMovieViewPart.IKnot => {
-        const readResult = AutoMovieCoreViewOutlineRead.at(prepared, k.station);
+        const readResult = AutoMovieGeometryViewOutlineRead.at(prepared, k.station);
         if (!readResult.success) throw new Error(humanResultReason(readResult));
         const read = readResult.value;
         const theta: number = read.value;

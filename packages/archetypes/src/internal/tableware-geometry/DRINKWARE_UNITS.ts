@@ -15,6 +15,9 @@ export const DRINKWARE_UNITS: Readonly<
   stemDiameter: "m",
   baseDiameter: "m",
   neckDiameter: "m",
+  neckHeight: "m",
+  wall: "m",
+  fullContents: "kg",
   mass: "kg",
   fill: "",
 };

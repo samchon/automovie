@@ -1,4 +1,4 @@
-import { AutoMovieCoreSplineCurve } from "@automovie/core";
+import { AutoMovieGeometrySplineCurve } from "@automovie/geometry";
 import type {
   IAutoMovieHumanTrunkColumn,
   IAutoMovieHumanTrunkFeature,
@@ -39,7 +39,7 @@ export function humanTrunkFeaturesGlutealDome(
     controls,
   );
   const j: [number, number, number, number, number, number] =
-    AutoMovieCoreSplineCurve.jet(
+    AutoMovieGeometrySplineCurve.jet(
       controls,
       HUMAN_TRUNK_QUADRANT_ORDER,
       humanTrunkFeaturesPhaseAt(controls, "back", lateral),

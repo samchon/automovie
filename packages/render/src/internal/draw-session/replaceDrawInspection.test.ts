@@ -1,6 +1,7 @@
+import { AutoMoviePhysicsCompositionContact } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieCoreCompositionContact } from "@automovie/core";
+
 import type {
   IAutoMovieContactReceipt,
   IAutoMovieInspectionLegendEntry,
@@ -163,7 +164,7 @@ test("binds the actual replacement graph before bounds, drawing and contact mark
       scene,
       markKinds: ["contact"],
     };
-    const contactsAt = AutoMovieCoreCompositionContact.prepareMarkContacts({
+    const contactsAt = AutoMoviePhysicsCompositionContact.prepareMarkContacts({
       receipts: [receipt],
       metresPerNewton: 0.125,
     });

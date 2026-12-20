@@ -1,3 +1,4 @@
+import type { IAutoMovieMotionConditionAtStop } from "./IAutoMovieMotionConditionAtStop";
 import type { IAutoMovieMotionConditionClear } from "./IAutoMovieMotionConditionClear";
 import type { IAutoMovieMotionConditionFacing } from "./IAutoMovieMotionConditionFacing";
 import type { IAutoMovieMotionConditionStanding } from "./IAutoMovieMotionConditionStanding";
@@ -9,6 +10,7 @@ import type { IAutoMovieMotionConditionWith } from "./IAutoMovieMotionConditionW
  * answer is an {@link IAutoMovieMotionConditionVerdict}.
  */
 export type IAutoMovieMotionCondition =
+  | IAutoMovieMotionConditionAtStop
   | IAutoMovieMotionConditionClear
   | IAutoMovieMotionConditionFacing
   | IAutoMovieMotionConditionStanding

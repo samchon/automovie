@@ -1,4 +1,8 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { createAtmArchetype } from "../../../internal/cabinet-and-appliance/createAtmArchetype";
 
 /** Public operations for Auto Movie Archetype Atm. */
@@ -19,9 +23,9 @@ export namespace AutoMovieArchetypeAtm {
    * @returns The admitted fixture or independent authored input findings.
    */
   export function create(
-    params: AutoMovieArchetypeAtm.IParams | undefined = undefined,
+    params: AutoMovieArchetypeAtm.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeAtm.Affordance,
     AutoMovieArchetypeAtm.Dimension
   > {
@@ -64,9 +68,15 @@ export namespace AutoMovieArchetypeAtm {
   /** The dimensions the author may fix inside the producer's bands. */
   export type Dimension = "depth" | "height" | "mass" | "width";
 
-  /** The numeric overrides and optional scene identifier. */
+  /** Source location, required mass, optional numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    /** A unique scene identifier, defaulting to the saved family name. */
+    /** Where the production declares this model. */
+    readonly location: IAutoMovieCompilerLocation;
+
+    /** Empty cash machine mass, kilograms. */
+    mass: number;
+
+    /** A unique scene identifier, defaulting to `atm`. */
     id?: string;
   }
 }

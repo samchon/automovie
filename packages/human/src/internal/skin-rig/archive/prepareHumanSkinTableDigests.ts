@@ -1,5 +1,7 @@
-import { AutoMovieCoreFilmTolerance, AutoMovieCoreText } from "@automovie/core";
-
+import {
+  AutoMovieGeometryFilmToleranceOperations as Tolerance,
+  AutoMovieGeometryText,
+} from "@automovie/geometry";
 import { HUMAN_BODY_CORRECTIVES_SOMA } from "../../body-correctives/HUMAN_BODY_CORRECTIVES_SOMA";
 import { HUMAN_TWIST_SEGMENTS } from "../../body-rig/HUMAN_TWIST_SEGMENTS";
 import { HUMAN_BODY_WEIGHTS_SOMA } from "../../body-weights/HUMAN_BODY_WEIGHTS_SOMA";
@@ -129,7 +131,7 @@ export function prepareHumanSkinTableDigests(): (
 
   function readContactRefinementDigest(): string {
     return (contactRefinementDigest ??= digestSkinArgument(
-      AutoMovieCoreFilmTolerance.REFINEMENT,
+      Tolerance.FILM_REFINEMENT,
     ));
   }
 
@@ -137,7 +139,7 @@ export function prepareHumanSkinTableDigests(): (
     return (speechAndEyeDigests ??= [
       HUMAN_SPOKEN_VISEMES,
       HUMAN_VISEME_TONGUE_CONTACTS,
-      [...HUMAN_MOUTH_LINING_OWNERS].sort(AutoMovieCoreText.compareCodeUnits),
+      [...HUMAN_MOUTH_LINING_OWNERS].sort(AutoMovieGeometryText.compareCodeUnits),
       HUMAN_EYE_TURN,
     ].map(digestSkinArgument));
   }

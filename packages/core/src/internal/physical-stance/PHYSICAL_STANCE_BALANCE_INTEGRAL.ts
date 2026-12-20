@@ -1,1 +1,0 @@
-export const PHYSICAL_STANCE_BALANCE_INTEGRAL: number = 0.15;

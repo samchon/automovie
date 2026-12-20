@@ -1,10 +1,8 @@
+import { createTestProduction } from "../test/engine/createTestProduction";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCorePlayback } from "@automovie/core";
 import type {
   IAutoMoviePlaybackLayer,
-  IAutoMovieSequence,
-  IAutoMovieShot,
 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -63,35 +61,9 @@ describe("createDrawFilm", (): void => {
   });
 });
 
-function shot(id: string): IAutoMovieShot {
-  return {
-    id,
-    name: null,
-    scene: "scene-duel",
-    camera: "cam-main",
-    cameraMotion: null,
-    performances: [],
-    objectMotions: [],
-    duration: 2,
-  };
-}
-
 function subject(
   cut: boolean,
 ): IAutoMovieRenderDrawScene<AutoMovieRenderDrawFilm.IRenderer> {
-  const sequence: IAutoMovieSequence = {
-    id: "seq:duel",
-    name: "duel",
-    fps: 24,
-    shots: [
-      { shot: "shot:a", trim: { start: 0, duration: 1 }, transition: null },
-      {
-        shot: "shot:b",
-        trim: { start: 0, duration: 1 },
-        transition: { kind: "crossDissolve", duration: 0.5 },
-      },
-    ],
-  };
   return {
     scene: new THREE.Scene(),
     camera: new THREE.PerspectiveCamera(),
@@ -104,11 +76,10 @@ function subject(
     dispose: (): void => {},
     ...(cut
       ? {
-          sequence,
-          cut: AutoMovieCorePlayback.preparePlaybackTimeline(sequence, [
-            shot("shot:a"),
-            shot("shot:b"),
-          ]).timeline,
+          production: createTestProduction([
+            { shot: "shot:a", duration: 0.5, dissolve: 0.5 },
+            { shot: "shot:b", duration: 1 },
+          ]),
         }
       : {}),
   };

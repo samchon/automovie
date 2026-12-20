@@ -1,0 +1,263 @@
+import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import type {
+  IAutoMovieEntity,
+  IAutoMovieJoint,
+  IAutoMovieMotionMovementGait,
+  IAutoMovieMotionMovementVehicle,
+  IAutoMovieTransform,
+  IAutoMovieVehicleAckermann,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { bindEntity } from "./bindEntity";
+import { prepareMovementClock } from "./prepareMovementClock";
+import { publishFootfalls } from "./publishFootfalls";
+import { sampleRoute } from "./sampleRoute";
+
+const reference = { type: "reference", target: "supplied-model", id: "rig" } as const;
+const x = { x: 1, y: 0, z: 0 };
+const y = { x: 0, y: 1, z: 0 };
+const z = { x: 0, y: 0, z: 1 };
+const spin: IAutoMovieJoint = { type: "continuous", axis: x };
+const steer: IAutoMovieJoint = { type: "revolute", axis: y, limit: { type: "range", min: -90, max: 90 } };
+const free: IAutoMovieJoint = { type: "spherical", axes: { flexion: x, abduction: z, twist: y }, limit: { type: "free" } };
+
+function at(x: number, y: number, z: number): IAutoMovieTransform {
+  return { translation: { x, y, z }, rotation: Q.identity(), scale: { x: 1, y: 1, z: 1 } };
+}
+
+function rig(): IAutoMovieEntity {
+  return { id: "rig", profile: null, sites: [], slots: [], effectors: [], bodies: [],
+    rig: { id: "rig", bones: [{ bone: "body", parent: null, rest: at(0, 0, 0), joint: { type: "fixed" } }] } };
+}
+
+const gait: Omit<IAutoMovieMotionMovementGait, "model"> = {
+  type: "legged", ground: { type: "plane", height: 2 },
+  trajectory: { start: { x: 0, z: 0, heading: 0 }, time: 30,
+    cruise: 1, startSpeed: 1, endSpeed: 1, legs: [{ kind: "straight", length: 10 }] },
+  table: { reference: 1, scaling: "absolute", hysteresis: 0, order: ["walk"],
+    limbs: [{ effector: "a", pair: "fore", side: "left" }, { effector: "b", pair: "hind", side: "right" }],
+    follow: { fore: 0, hind: 0 }, gaits: { walk: {
+      rows: [{ speed: 1, stride: 1, deviation: 0.1, stance: 0.5, hindStance: 0.25 }],
+      phases: { a: 0, b: 0 }, lift: { fore: 0.1, hind: 0.1 }, fold: { fore: 0, hind: 0 },
+      bob: 0, nod: { timing: "support", range: 0 },
+    } } },
+};
+
+test("companions distinguish rank, world and leader offsets and delay on a slower course", () => {
+  const leader = { ...gait, type: "legged" as const, model: reference, trajectory: {
+    start: { x: 1, z: 2, heading: 90 }, cruise: 0.75, startSpeed: 0.75, endSpeed: 0.75,
+    legs: [{ kind: "straight" as const, length: 6 }],
+  } };
+  const follow = prepareMovementClock({ ...gait, model: reference, trajectory: {
+    type: "beside", leader, offset: { x: 1, z: -2 },
+  } });
+  const team = prepareMovementClock({ ...gait, model: reference, trajectory: {
+    type: "hitched", leader, spacing: 2, spacings: -0.5, ranks: 1, length: 3, ahead: 0.25,
+  } });
+  const cut = prepareMovementClock({ ...gait, model: reference, trajectory: {
+    type: "beside", leader, offset: { x: 1, z: -2 }, frame: "world", delay: 0.25,
+  } });
+  assert.ok(follow?.stride && team?.stride && cut?.stride);
+  for (const [stride, x, z] of [[follow.stride, -1, 1], [team.stride, 4.25, 3], [cut.stride, 2, 0]] as const) {
+    const point = sampleRoute(stride.route, stride.start + 1).frame.position;
+    assert.ok(Math.abs(point.x - x - 0.75) < 1e-12 && Math.abs(point.z - z) < 1e-12);
+    assert.equal(stride.period, 1);
+  }
+  assert.equal(cut.start, 0.25);
+  assert.equal(cut.end, 8.25);
+  assert.equal(follow.end, 8);
+});
+
+test("a measured footfall clock needs neither a model nor a ground reader", () => {
+  const { trajectory, table } = gait;
+  const clock = prepareMovementClock({ type: "footfalls", trajectory, table, body: { hip: 1, withers: 1 } });
+  assert.ok(clock?.stride);
+  const body = bindEntity(clock, null);
+  assert.ok(body);
+  const { cycle } = publishFootfalls(clock.stride);
+  assert.equal(cycle.when(-1), 30);
+  assert.equal(cycle.when(10), 40);
+  assert.equal(cycle.when(11), Infinity);
+  assert.equal(cycle.period(40), Infinity);
+  assert.deepEqual(clock.stride.stances.at(-1), { effector: "b", count: 11, stride: 9, start: 40, end: 40.25 });
+  assert.equal(body.instants.find((event) => event.name === "leftDiagonalOn9")?.time, 40);
+  for (const time of [41, 33.5, 29, 33.5]) {
+    assert.equal(body.pose(time).root.position.z, cycle.turns(time));
+    assert.equal(body.cycles[0]!.phase(time), cycle.phase(time));
+  }
+});
+
+test("the stance keeps its world contact during root travel and the swing clears the plane", () => {
+  const animal = rig();
+  for (const id of ["a", "b"]) {
+    const side: number = id === "a" ? 1 : -1;
+    animal.rig.bones.push(
+      { bone: id, parent: "body", rest: at(side, 1, 0), joint: free },
+      { bone: id + "knee", parent: id, rest: at(0, -0.5, 0.25), joint: free },
+    );
+    animal.effectors.push({ id, kind: "paw", link: id + "knee", chain: [id, id + "knee"],
+      contact: { position: { x: 0, y: -0.5, z: -0.25 }, rotation: Q.identity() } });
+  }
+  const clock = prepareMovementClock({ ...gait, model: reference });
+  assert.ok(clock?.stride);
+  const { stances, cycle, strides } = publishFootfalls(clock.stride);
+  assert.equal(strides[0]!.pairs[0]!.type, "diagonal");
+  assert.deepEqual(stances.slice(0, 2).map((row) => row.end), [30.5, 30.25]);
+  assert.equal(cycle.when(2.5), 32.5);
+  assert.equal(cycle.phase(32.5), 0.5);
+  const body = bindEntity(clock, animal, undefined, { dimensions: { withersHeight: 1 } });
+  assert.ok(body);
+  for (const t of [30.5, 30.1, 30, 30.25, 30.1]) {
+    const planted = body.frame("effector", "a", t)!.position;
+    assert.ok(Math.abs(planted.y - 2) < 1e-12 && Math.abs(planted.z - 0.25) < 1e-12);
+  }
+  assert.ok(Math.abs(body.frame("effector", "a", 30.75)!.position.y - 2.1) < 1e-12);
+  assert.equal(body.pose(41).root.position.z, 10);
+  assert.equal(prepareMovementClock({ ...gait, model: reference, tempo: 2 }), null);
+  assert.equal(prepareMovementClock({ ...gait, model: reference, lean: true }), null);
+});
+
+test("a folded digit lands about the limb attachment and respects its measured flexion", () => {
+  const animal = rig();
+  const hinge: IAutoMovieJoint = { ...free, limit: { type: "clinical", constraint: {
+    flexion: { min: -30, max: 30 }, abduction: null, twist: null,
+  } } };
+  for (const id of ["a", "b"]) {
+    const side = id === "a" ? 1 : -1;
+    const chain = [id, id + "knee", id + "cannon", id + "digit"];
+    animal.rig.bones.push(
+      { bone: id, parent: "body", rest: at(side, 1, side), joint: free },
+      { bone: id + "knee", parent: id, rest: at(0, -0.5, 0.25), joint: free },
+      { bone: id + "cannon", parent: id + "knee", rest: at(0, -0.25, -0.25), joint: hinge },
+      { bone: id + "digit", parent: id + "cannon", rest: at(0, -0.125, -0.125), joint: free },
+    );
+    animal.effectors.push({ id, kind: "paw", link: id + "digit", chain,
+      swingFold: { link: id + "cannon", direction: 1 },
+      contact: { position: { x: 0, y: -0.125, z: 0 }, rotation: Q.identity() } });
+  }
+  function fitted(fold: number) {
+    const table = { ...gait.table, gaits: { walk: { ...gait.table.gaits.walk!, fold: { fore: fold, hind: fold } } } };
+    const clock = prepareMovementClock({ ...gait, table, model: reference });
+    assert.ok(clock);
+    return bindEntity(clock, animal, undefined, { dimensions: { withersHeight: 1 } });
+  }
+  const body = fitted(25);
+  assert.ok(body);
+  for (const t of [30.5, 30, 30.25]) {
+    const point = body.frame("effector", "a", t)!.position;
+    assert.ok(Math.abs(point.z - 1.25) < 1e-12 && Math.abs(point.y - 2) < 1e-12);
+  }
+  assert.ok(Math.abs(body.frame("effector", "a", 30.75)!.position.y - 2.1) < 1e-12);
+  assert.equal(fitted(31), null);
+});
+
+test("Ackermann front cotangents encode the measured track and rear turns differ by swept heading", () => {
+  const car = rig();
+  car.rig.bones.push({ bone: "column", parent: "body", rest: at(0, 0, 0), joint: steer });
+  const gear: IAutoMovieVehicleAckermann = { type: "ackermann", wheelbase: 2.5, rear: 0, track: 1.5,
+    ratio: 1, lock: 90, column: "column", wheels: [] };
+  for (const side of ["L", "R"]) {
+    const offset: number = side === "L" ? 0.75 : -0.75;
+    car.rig.bones.push(
+      { bone: side, parent: "body", rest: at(offset, 0.5, 2.5), joint: steer },
+      { bone: side + "front", parent: side, rest: at(0, 0, 0), joint: spin },
+      { bone: side + "rear", parent: "body", rest: at(offset, 0.5, 0), joint: spin },
+    );
+    gear.wheels.push({ spin: side + "front", steer: side, radius: 0.5 }, { spin: side + "rear", radius: 0.5 });
+  }
+  const guide: IAutoMovieMotionMovementVehicle["guide"] = { type: "trajectory",
+    trajectory: { start: { x: 0, z: 0, heading: 0 }, cruise: 1, startSpeed: 1, endSpeed: 1,
+      legs: [{ kind: "turn", radius: 10, angle: 90 }] } };
+  const clock = prepareMovementClock({ type: "vehicle", model: reference, guide });
+  assert.ok(clock);
+  const body = bindEntity(clock, car, undefined, { gear });
+  assert.ok(body);
+  const angles = body.pose(clock.end).travels;
+  const cot = (degrees: number): number => 1 / Math.tan(degrees * Math.PI / 180);
+  assert.ok(Math.abs(cot(angles.R!) - cot(angles.L!) - 0.6) < 1e-12);
+  assert.ok(Math.abs(cot(angles.column!) - 4) < 1e-12);
+  assert.ok(Math.abs(angles.Rrear! - angles.Lrear! - 270) < 1e-12);
+  assert.equal(bindEntity(clock, car, undefined, { gear: { ...gear, lock: 1 } }), null);
+});
+
+test("timed differential travel uses the unwrapped tangent and the authored time origin", () => {
+  const chair = rig();
+  chair.rig.bones.push({ bone: "L", parent: "body", rest: at(0.5, 0.5, 0), joint: spin },
+    { bone: "R", parent: "body", rest: at(-0.5, 0.5, 0), joint: spin });
+  const clock = prepareMovementClock({ type: "vehicle", model: reference, guide: { type: "trajectory",
+    trajectory: { kind: "timed", samples: [
+      { time: 30, x: 0, z: 0 }, { time: 35, x: 1, z: 5 }, { time: 40, x: 4, z: 10 },
+    ] } } });
+  assert.ok(clock);
+  const body = bindEntity(clock, chair, undefined, { gear: { type: "differential", rear: 0,
+    wheels: [{ spin: "L", radius: 0.5 }, { spin: "R", radius: 0.5 }] } });
+  assert.ok(body);
+  for (const t of [40, 31, 36, 31, 30]) {
+    const { travels, root } = body.pose(t);
+    assert.ok(Math.abs(root.position.z - (t - 30)) < 1e-12);
+    const forward = Q.rotateVector(root.rotation, z);
+    const heading: number = Math.atan2(forward.x, forward.z);
+    assert.ok(Math.abs((travels.R! - travels.L!) * Math.PI / 360 - heading) < 1e-12);
+  }
+});
+
+test("keyed shaft speed integrates through a reversal independently of sample order", () => {
+  const machine = rig();
+  machine.rig.bones.push({ bone: "shaft", parent: "body", rest: at(0, 0, 0), joint: spin });
+  const clock = prepareMovementClock({ type: "entity", model: reference, start: -2, end: 2,
+    travels: [{ type: "rate", link: "shaft", axis: x, unit: "rad/s",
+      keys: [-2, -1, 0, 1, 2].map((time) => ({ at: { time }, rate: time })) }] });
+  assert.ok(clock);
+  const body = bindEntity(clock, machine);
+  assert.ok(body);
+  for (const [t, radians] of [[2, 0], [0, -2], [-1, -1.5], [-2, 0], [1, -1.5]] as const)
+    assert.ok(Math.abs(body.pose(t).travels.shaft! * Math.PI / 180 - radians) < 1e-12);
+  assert.equal(prepareMovementClock({ type: "entity", model: reference, start: 0, end: 2,
+    travels: [{ type: "rate", link: "shaft", axis: x, unit: "rpm",
+      keys: [{ at: "start", rate: 0 }, { at: { leg: 1 }, rate: 60 }] }] }), null);
+});
+
+test("a rolling joint begins at the actual slide coordinate and holds after the stop", () => {
+  const machine = rig();
+  machine.rig.bones.push({ bone: "wheel", parent: "body", rest: at(0, 0, 0), joint: spin },
+    { bone: "slide", parent: "body", rest: at(0, 0, 0),
+      joint: { type: "prismatic", axis: z, limit: { type: "range", min: 0, max: 4 } } });
+  const clock = prepareMovementClock({ type: "entity", model: reference, travels: [
+    { type: "track", link: "slide", profile: { type: "linear", start: 0, end: 4, from: 0, to: 4 } },
+    { type: "roll", along: "slide", links: ["wheel"], diameter: 2, start: 1 },
+  ] });
+  assert.ok(clock);
+  const body = bindEntity(clock, machine);
+  assert.ok(body);
+  assert.equal(body.pose(0.5).travels.wheel, 0);
+  assert.ok(Math.abs(body.pose(5).travels.wheel! * Math.PI / 180 - 3) < 1e-12);
+  assert.equal(prepareMovementClock({ type: "entity", model: reference, travels: [
+    { type: "track", link: "slide", profile: { type: "trapezoid", start: 1e30, from: 0, to: 1, rate: 1, acceleration: 1 } },
+  ] }), null);
+});
+
+test("a serialized flight shares the exact leg boundary with its shaft ramp", () => {
+  const machine = rig();
+  machine.rig.bones.push({ bone: "shaft", parent: "body", rest: at(0, 0, 0), joint: spin });
+  const clock = prepareMovementClock({ type: "entity", model: reference, course: {
+    type: "flight", start: { position: { x: 0, y: 3, z: 0 }, speed: 10, time: 2, heading: 0, climb: 0 },
+    acceleration: 1, deceleration: 1, legs: [
+      { type: "climb", length: 20, speed: 10, angle: 0 },
+      { type: "climb", length: 10, speed: 10, angle: 0 },
+    ],
+  }, travels: [{ type: "rate", link: "shaft", axis: x, unit: "rpm",
+    keys: [{ at: "start", rate: 0 }, { at: { leg: 1 }, rate: 60 }] }] });
+  assert.ok(clock);
+  const body = bindEntity(structuredClone(clock), machine);
+  assert.ok(body);
+  assert.equal(body.start, 2);
+  assert.equal(body.end, 5);
+  assert.equal(body.pose(5).travels.shaft, 720);
+  assert.equal(body.pose(4).travels.shaft, 360);
+  assert.ok(body.root);
+  assert.equal(body.root(4).position.z, 20);
+  assert.equal(body.root(1).position.z, 0);
+  assert.equal(body.root(6).position.z, 30);
+});

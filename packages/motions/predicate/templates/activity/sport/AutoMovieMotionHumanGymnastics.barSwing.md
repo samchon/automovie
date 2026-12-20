@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Draws to the bar and swings through performLayered, declaring a draw phase and repeated swing phases measured by AutoMovieMotionHumanBase.measureSwing over an AutoMovieMotionHumanBase.swing operation, returning the prepared swing.
+The performer draws to the first turning point. Each full swing uses two compiler-measured intervals between adjacent bottom crossings.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-barSwing maps authored holds, amplitude, draw and toward into the Base.swing primitive, builds numbered phase names from the authored count and references the swing operation for timing, adds a barSwing cut through defineHumanCuts and compiles through performLayered; the compiler computes pendulum motion and grip support.
+AutoMovieMotionHumanGymnastics.barSwing binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-AutoMovieMotionHumanGymnastics.barSwing declares: Draws to the bar and swings through performLayered, declaring a draw phase and repeated swing phases measured by AutoMovieMotionHumanBase.measureSwing over an AutoMovieMotionHumanBase.swing operation, returning the prepared swing. The public SDK test packages/motions/src/templates/activity/sport/AutoMovieMotionHumanGymnastics.barSwing.test.ts ("draws off a dead hang on two offset grips and times complete bar cycles") exercises this behavior through the public SDK and checks the compiled result.
+The performer draws to the first turning point. Each full swing uses two compiler-measured intervals between adjacent bottom crossings. The public SDK test packages/motions/src/templates/activity/sport/AutoMovieMotionHumanGymnastics.barSwing.test.ts ("draws off a dead hang on two offset grips and times complete bar cycles") exercises this behavior through the public SDK and checks the compiled result.

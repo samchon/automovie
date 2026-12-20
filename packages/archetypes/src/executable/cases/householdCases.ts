@@ -1,3 +1,6 @@
+import { CONTAINER_INPUTS } from "./internal/CONTAINER_INPUTS";
+import { LIGHT_INPUTS } from "./internal/LIGHT_INPUTS";
+import { STATIONERY_INPUTS } from "./internal/STATIONERY_INPUTS";
 import { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
 import { AutoMovieArchetypeAshtray } from "../../models/props/household/AutoMovieArchetypeAshtray";
 import { AutoMovieArchetypeBook } from "../../models/props/household/AutoMovieArchetypeBook";
@@ -45,7 +48,15 @@ const LAMP: readonly IArchetypePromise[] = [
 export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
   "household-suitcase-cabin": {
     create: () =>
-      AutoMovieArchetypeBag.create({ kind: "suitcase", model: "lufthansa" }),
+      AutoMovieArchetypeBag.create({
+        location: {
+          file: "src/executable/cases/householdCases.ts",
+          line: 49,
+          column: 7,
+        },
+        ...CONTAINER_INPUTS.bag.suitcase,
+        model: "lufthansa",
+      }),
     promises: [
       ON_FLOOR,
       {
@@ -88,7 +99,12 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
   "household-suitcase-drawn-out": {
     create: () =>
       AutoMovieArchetypeBag.create({
-        kind: "suitcase",
+        location: {
+          file: "src/executable/cases/householdCases.ts",
+          line: 91,
+          column: 7,
+        },
+        ...CONTAINER_INPUTS.bag.suitcase,
         model: "lufthansa",
         pull: "pull100",
       }),
@@ -111,15 +127,43 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "household-suitcase-overloaded-refused": {
     create: () =>
-      AutoMovieArchetypeBag.create({ kind: "suitcase", load: 27.8 }),
+      AutoMovieArchetypeBag.create({
+        location: {
+          file: "src/executable/cases/householdCases.ts",
+          line: 115,
+          column: 7,
+        },
+        ...CONTAINER_INPUTS.bag.suitcase,
+        load: 27.8,
+      }),
     refused: true,
   },
   "household-tote-overloaded-refused": {
-    create: () => AutoMovieArchetypeBag.create({ kind: "tote", load: 16.1 }),
+    create: () =>
+      AutoMovieArchetypeBag.create({
+        location: {
+          file: "src/executable/cases/householdCases.ts",
+          line: 119,
+          column: 7,
+        },
+        ...CONTAINER_INPUTS.bag.tote,
+        load: 16.1,
+      }),
     refused: true,
   },
   "household-ashtray": {
-    create: () => AutoMovieArchetypeAshtray.create({ model: "harris" }, 2),
+    create: () =>
+      AutoMovieArchetypeAshtray.create(
+        {
+          location: {
+            file: "src/executable/cases/householdCases.ts",
+            line: 123,
+            column: 7,
+          },
+          model: "harris",
+        },
+        2,
+      ),
     promises: [
       ON_FLOOR,
       {
@@ -159,7 +203,17 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "household-candle": {
-    create: () => AutoMovieArchetypeCandle.create(),
+    create: () =>
+      AutoMovieArchetypeCandle.create({
+        location: {
+          file: "src/executable/cases/householdCases.ts",
+          line: 163,
+          column: 7,
+        },
+        length: LIGHT_INPUTS.candle.length,
+        diameter: LIGHT_INPUTS.candle.diameter,
+        mass: LIGHT_INPUTS.candle.mass,
+      }),
     promises: [
       ON_FLOOR,
       {
@@ -193,11 +247,11 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "household-book": {
-    create: () => AutoMovieArchetypeBook.create(),
+    create: () => AutoMovieArchetypeBook.create({ location: { file: "src/executable/cases/householdCases.ts", line: 197, column: 19 },  ...STATIONERY_INPUTS.book }),
     promises: [
       ON_FLOOR,
       {
-        name: "the default closed book is 13.3 cm wide",
+        name: "the closed specimen is 13.3 cm wide",
         read: { type: "extent", along: "x" },
         equals: 0.133,
         within: 1e-9,
@@ -217,16 +271,32 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "household-book-overopened-refused": {
-    create: () => AutoMovieArchetypeBook.create(),
+    create: () => AutoMovieArchetypeBook.create({ location: { file: "src/executable/cases/householdCases.ts", line: 221, column: 19 },  ...STATIONERY_INPUTS.book }),
     state: { hinge: 181 },
     refused: true,
   },
   "household-table-lamp": {
-    create: () => AutoMovieArchetypeStandingLamp.create({ kind: "tableLamp" }),
+    create: () =>
+      AutoMovieArchetypeStandingLamp.create({
+        location: {
+          file: "src/executable/cases/householdCases.ts",
+          line: 225,
+          column: 7,
+        },
+        ...LIGHT_INPUTS.tableLamp,
+      }),
     promises: LAMP,
   },
   "household-floor-lamp": {
-    create: () => AutoMovieArchetypeStandingLamp.create({ kind: "floorLamp" }),
+    create: () =>
+      AutoMovieArchetypeStandingLamp.create({
+        location: {
+          file: "src/executable/cases/householdCases.ts",
+          line: 229,
+          column: 7,
+        },
+        ...LIGHT_INPUTS.floorLamp,
+      }),
     promises: LAMP,
   },
 };

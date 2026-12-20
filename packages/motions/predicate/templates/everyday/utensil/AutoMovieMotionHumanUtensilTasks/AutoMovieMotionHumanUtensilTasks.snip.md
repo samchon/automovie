@@ -6,7 +6,7 @@ Motion template. It composes a held scissors' opening, dwell and closing by carr
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It calls `src/internal/utensil-actions/prepareHumanSnip.ts#prepareHumanSnip`, which builds only literal custody carry and hand-drive operands from the scissors, side and thumb ring, binding them to the precompiled `SNIP` template. The Motion compiler solves the thumb, ring and blade opening.
+The thumb ring drives the hinge through opening, dwell and closing while the original hand carries the scissors.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

@@ -1,44 +1,56 @@
 import { AutoMovieArchetypeDog } from "@automovie/archetypes";
 
-import { requireArchetypeFixture } from "../../../internal/object-affordances/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
+import type { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanScene } from "../../../templates/scene/AutoMovieMotionHumanScene";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import { need } from "./need";
+
+interface IDogPartnerStage {
+  gap?: number;
+  pat?: Omit<AutoMovieMotionHumanEveryday.IPatSurface, "target">;
+}
 
 /**
  * On a cue the partner walks up to a standing dog and, when a touch is asked,
  * lays the right palm on the named site as the hand arrives.
  */
-export function dogPartnerFeatures(): readonly IMotionFeatureCase[] {
+export function dogPartnerFeatures(stage: IDogPartnerStage = {}): readonly IMotionFeatureCase[] {
+  const gap = need(stage.gap, "scene-dog-partner-touch needs authored approach gap in metres.");
+  const pat = need(stage.pat, "scene-dog-partner-touch needs authored patSurface timing and clearance.");
   return [
     {
       name: "scene-dog-partner-touch",
+      location: { file: "packages/motions/src/executable/cases/feature/dogPartnerFeatures.ts", line: 16, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [
-        AutoMovieMotionHumanObject.prop(
-          "dog",
-          requireArchetypeFixture(
-            AutoMovieArchetypeDog.create({
+        AutoMovieMotionHumanObject.prop({
+          id: "dog",
+          location: { file: "packages/motions/src/executable/cases/feature/dogPartnerFeatures.ts", line: 21, column: 11 },
+          subject: AutoMovieArchetypeDog.create({
+              location: { file: "packages/motions/src/executable/cases/feature/dogPartnerFeatures.ts", line: 23, column: 15 },
               mass: AutoMovieArchetypeDog.REFERENCE.mass,
               collar: { width: 0.03, thickness: 0.005, leadLength: 1.2, leadRadius: 0.005 },
             }),
-          ),
           // Two metres ahead, facing the partner.
-          { at: { x: 0, y: 0, z: 2 }, yaw: 180 },
-        ),
+          frame: { position: { x: 0, y: 0, z: 2 }, rotation: { x: 0, y: 1, z: 0, w: 0 } },
+        }),
       ],
       cues: { call: [{ name: "go", time: 0.5 }] },
       composition: AutoMovieMotionHumanScene.dogPartner(
         AutoMovieMotionHumanChain.subject("a"),
         {
+          location: { file: "packages/motions/src/executable/cases/feature/dogPartnerFeatures.ts", line: 36, column: 11 },
           dog: "dog",
-          cue: { of: "call", event: "go" },
+          cue: { type: "cue", track: "call", event: "go", index: 0 },
           // The lead's handle, the one site the stock dog offers a hand.
           site: "lead",
+          gap,
           touch: true,
+          pat,
         },
-      ).node,
+      ),
       promises: [
         {
           type: "travel",

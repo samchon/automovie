@@ -1,5 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { IWornPropDrawParams } from "../../../internal/wearable-geometry/IWornPropDrawParams";
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type { WornPropDrawDimension } from "../../../internal/wearable-geometry/WornPropDrawDimension";
 import { createWatchArchetype } from "../../../internal/wearable-geometry/createWatchArchetype";
 
 /** Constructs a wristwatch laid flat with an upward readable dial. */
@@ -10,20 +10,14 @@ export namespace AutoMovieArchetypeWatch {
    * The dial's 12 o'clock lies toward model `-Z`. The `hold` pinches the case
    * sideways and `wear` is the downward socket below the strap.
    *
-   * @param params Optional ID and case width and thickness, strap length or
-   *   mass admitted by the bands. The default ID is `wearable`.
-   * @param seed Numeric seed for omitted values. Omit it for 0.0367 metres case
-   *   width, 0.0085 metres case thickness and a 0.22 metre strap.
-   * @returns The admitted model or independent authored input findings.
-
+   * @param params Source and measured dimensions for this item.
+   * @param seed Stream for remaining catalogue measurements.
+   * @returns A declaration with grip and wearing sites.
    */
   export function create(
-    params: Pick<
-      IWornPropDrawParams,
-      "id" | "width" | "depth" | "height" | "mass"
-    > | undefined = undefined,
+    params: IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeWatch.Affordance,
     AutoMovieArchetypeWatch.Dimension
   > {
@@ -40,5 +34,14 @@ export namespace AutoMovieArchetypeWatch {
    * `width` is the case's width, `height` its thickness and `depth` the strap's
    * length along Z, in metres. `mass` is in kilograms.
    */
-  export type Dimension = "depth" | "height" | "mass" | "width";
+  export type Dimension = WornPropDrawDimension;
+
+  /** Spans in metres, mass in kilograms and any grip share relative to height. */
+  export interface IParams {
+    location: IAutoMovieCompilerLocation;
+    id?: string;
+    depth: number;
+    thickness: number;
+    strapWidth: number;
+  }
 }

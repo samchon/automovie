@@ -1,5 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
-
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IHumanThinPlateSpline } from "./IHumanThinPlateSpline";
 
 /**
@@ -73,7 +72,7 @@ export function prepareHumanThinPlateSpline(
     rows[n + 3]![i] = iz;
   }
   const solve: ((right: readonly number[]) => number[]) | null =
-    AutoMovieCoreMath.prepareLinearSystem(rows);
+    AutoMovieGeometryMath.prepareLinearSystem(rows);
   if (solve === null)
     throw new Error("The thin-plate spline's landmarks are degenerate");
 

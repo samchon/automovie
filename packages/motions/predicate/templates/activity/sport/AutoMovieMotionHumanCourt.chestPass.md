@@ -6,7 +6,7 @@ Composes the planted two-hand chest pass with ready, stroke, follow-through and 
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Delegates to playCourtRelease with literal timing values, the cited chest-pass key table, hand target builders and aim default 0.42 s, without computing the push or flight.
+The author supplies five durations, stance depth and pitch, three palm marks and flight time. Opposing palms face the midline. The compiler measures arm lengths, resolves the held ball radius and calculates release velocity.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

@@ -1,30 +1,16 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
+import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
+import { declareObstacleDraw } from "../mounted-fixtures/declareObstacleDraw";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeCrowdBarrier } from "../../models/architecture/structure/AutoMovieArchetypeCrowdBarrier";
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
-import { OBSTACLE_BANDS } from "../outdoor-structures/OBSTACLE_BANDS";
 import { declareCrowdBarrier } from "./declareCrowdBarrier";
 
-/** Draw and compile a steel crowd barrier. */
+/** Declare a steel crowd barrier. */
 export function createCrowdBarrierArchetype(
-  params: AutoMovieArchetypeCrowdBarrier.IParams = {},
+  params: AutoMovieArchetypeCrowdBarrier.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeCrowdBarrier.Affordance,
-  AutoMovieArchetypeCrowdBarrier.Dimension
+  AutoMovieArchetypeObstacle.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeCrowdBarrier.Dimension,
-    object
-  >({
-    family: "obstacle",
-    units: { length: "m", height: "m", tube: "m", spacing: "m", mass: "kg" },
-    seed,
-    fixed: params,
-    bands: OBSTACLE_BANDS.crowdBarrier,
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareCrowdBarrier(dimensions.value, params.id),
-  );
+  return declareCrowdBarrier(params, declareObstacleDraw({ ...params, kind: "crowdBarrier" }, seed));
 }

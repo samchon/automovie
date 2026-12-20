@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Runs burpee sets through jumpFromPlank, composing authored repetitions into support contacts, keys and flights around performLayered and returning the prepared result.
+Transfer to palms and toes, touch the chest down, press, tuck, jump and recover standing.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-burpee's helper builds only numbered phase names, footPlaces contacts, authored posture keys through flatHanded and performLayered compilation; HumanHandShape supplies cited finger data and the authored crouch, plank, bottom and timing options stay as declarations, with the compiler solving the movement.
+The compiler fits the contacts and derives flight between takeoff and landing.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanMat.burpee declares: Runs burpee sets through jumpFromPlank, composing authored repetitions into support contacts, keys and flights around performLayered and returning the prepared result. The public SDK feature cases in packages/motions/src/executable/cases/feature/floorStationFeatures.ts ("floor-burpee", "burpee", "hold") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.
+See `src/executable/cases/feature/floorStationFeatures.ts`. Check both feet leave the floor and return. AutoMovieMotionHumanMat.test.ts also checks the chest and hand windows across two passes. This SDK case is unverified.

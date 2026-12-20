@@ -1,8 +1,8 @@
 import {
-  AutoMovieCoreNaturalSpline,
-  AutoMovieCorePlanarHull,
-  AutoMovieCoreVector3 as V,
-} from "@automovie/core";
+  AutoMovieGeometryNaturalSpline,
+  AutoMovieGeometryPlanarHull,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieGarmentWearer,
@@ -48,8 +48,8 @@ const CLAD = {
   hip: 0.46, hipBone: 0.54, ribs: 0.68, bust: 0.76,
 } as const;
 
-const hullOf = AutoMovieCorePlanarHull.prepareVertices("x", "y");
-const lengthOf = AutoMovieCorePlanarHull.prepareBoundaryLength("x", "y");
+const hullOf = AutoMovieGeometryPlanarHull.prepareVertices("x", "y");
+const lengthOf = AutoMovieGeometryPlanarHull.prepareBoundaryLength("x", "y");
 
 /** A landmark the skin does not show. */
 class Missing extends Error {
@@ -247,12 +247,12 @@ function measureShoulders(
   for (let i: number = 1; i < way.length; ++i)
     marks.push(marks[i - 1]! + V.distance(way[i]!, way[i - 1]!));
   const splines: IAutoMovieNaturalCubicSpline[] = (["x", "y", "z"] as const).map((axis) =>
-    AutoMovieCoreNaturalSpline.create(marks, way.map((point) => point[axis])));
+    AutoMovieGeometryNaturalSpline.create(marks, way.map((point) => point[axis])));
   let shoulder: number = 0;
   let prior: number[] | null = null;
   for (let i: number = 0; i < CLAD.arc; ++i) {
     const at: number = marks[2]! * i / (CLAD.arc - 1);
-    const next: number[] = splines.map((one) => AutoMovieCoreNaturalSpline.evaluate(one, at));
+    const next: number[] = splines.map((one) => AutoMovieGeometryNaturalSpline.evaluate(one, at));
     if (prior) shoulder += Math.hypot(...next.map((value, axis) => value - prior![axis]!));
     prior = next;
   }

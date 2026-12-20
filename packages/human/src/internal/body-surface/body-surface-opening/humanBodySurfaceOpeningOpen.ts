@@ -1,4 +1,4 @@
-import { AutoMovieCoreLoftPoint } from "@automovie/core";
+import { AutoMovieGeometryLoftPoint } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -79,7 +79,7 @@ export function humanBodySurfaceOpeningOpen(
   // The rim's vertices, each the surface at its own chain's chart point.
   const rim: AutoMovieVector3Tuple[] = [];
   for (const p of points) {
-    const sampled: ReturnType<typeof AutoMovieCoreLoftPoint.point> = AutoMovieCoreLoftPoint.point(
+    const sampled: ReturnType<typeof AutoMovieGeometryLoftPoint.point> = AutoMovieGeometryLoftPoint.point(
       humanBodySurfaceReadChain(context, p.chain),
       p.s,
       p.t,
@@ -315,7 +315,7 @@ function spanEdge(
     const charts: ReturnType<typeof flat>[] = [];
     for (const v of loop) {
       const [s, t]: AutoMovieVector2Tuple = hole.charts.get(v)!;
-      const sampled: ReturnType<typeof AutoMovieCoreLoftPoint.point> = AutoMovieCoreLoftPoint.point(
+      const sampled: ReturnType<typeof AutoMovieGeometryLoftPoint.point> = AutoMovieGeometryLoftPoint.point(
         humanBodySurfaceReadChain(context, hole.owners.get(v)!),
         s,
         t,

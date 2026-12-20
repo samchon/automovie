@@ -1,45 +1,40 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeWatch } from "../../models/props/instrument/AutoMovieArchetypeWatch";
-import type { IWornPropDrawParams } from "./IWornPropDrawParams";
-import { WORN_PROP_DRAW_STRAP } from "./WORN_PROP_DRAW_STRAP";
-import { WORN_PROP_DRAW_THIN } from "./WORN_PROP_DRAW_THIN";
 import { drawWearable } from "./drawWearable";
 
 /** A wristwatch resting dial up, its case on the middle of a strap laid along Z. */
 export function createWatchArchetype(
-  params: Omit<IWornPropDrawParams, "kind"> = {},
+  params: AutoMovieArchetypeWatch.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeWatch.Affordance,
   AutoMovieArchetypeWatch.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawWearable("watch", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const { width, height, depth, mass } = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeWatch.Dimension, number>
-  >;
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  const width = { dimension: "width" } as const;
+  const height = { dimension: "height" } as const;
+  const depth = { dimension: "depth" } as const;
+  const mass = { dimension: "mass" } as const;
+  const thickness = { dimension: "thickness" } as const;
+  const strapWidth = { dimension: "strapWidth" } as const;
+  const caseLength = { dimension: "caseLength" } as const;
+  return {
+    type: "model", id: params.id ?? "wearable", location: params.location,
     name: "watch",
-    dimensions: dimensions.value,
+    draw: drawWearable("watch", params, seed),
     parts: [
       {
         id: "strap",
         shape: {
           type: "box",
-          width: WORN_PROP_DRAW_STRAP,
-          height: WORN_PROP_DRAW_THIN,
+          width: strapWidth,
+          height: thickness,
           depth,
         },
         color: "#2c2f33",
       },
       {
         id: "case",
-        shape: { type: "box", width, height, depth: width },
+        shape: { type: "box", width, height, depth: caseLength },
         color: "#b9bcc0",
       },
     ],
@@ -68,7 +63,7 @@ export function createWatchArchetype(
         direction: "normal",
         at: { part: "case", align: { y: "max" } },
         width,
-        depth: width,
+        depth: caseLength,
       },
       {
         id: "wear",
@@ -81,5 +76,5 @@ export function createWatchArchetype(
       },
     ],
     physics: { mass, material: "composite", acoustic: "plastic" },
-  });
+  };
 }

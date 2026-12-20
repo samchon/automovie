@@ -1,29 +1,28 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeStartingBlock } from "../../models/sport/field/AutoMovieArchetypeStartingBlock";
-import { STARTING_BLOCK_BANDS } from "./STARTING_BLOCK_BANDS";
 import { STARTING_BLOCK_MODELS } from "./STARTING_BLOCK_MODELS";
 import { STARTING_BLOCK_UNITS } from "./STARTING_BLOCK_UNITS";
 import { declareStartingBlock } from "./declareStartingBlock";
 
-/** Draw and compile a sprinter's starting block. */
+/** Declare a sprinter's starting block. */
 export function createStartingBlockArchetype(
-  params: AutoMovieArchetypeStartingBlock.IParams = {},
+  params: AutoMovieArchetypeStartingBlock.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStartingBlock.Affordance,
   AutoMovieArchetypeStartingBlock.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeStartingBlock.Dimension,
-    { model: AutoMovieArchetypeStartingBlock.Model }
-  >({
+  return declareStartingBlock({
     family: "startingBlock",
     units: STARTING_BLOCK_UNITS,
     seed,
     fixed: params,
-    bands: STARTING_BLOCK_BANDS,
+    limits: {
+      spacing: { unit: "m", minimum: 0, open: "minimum", maximum: null, required: true, source: "Measured spacing of the selected equipment" },
+      angle: { unit: "degrees", minimum: 0, maximum: 90, required: true, source: "Footplate tilt from horizontal" },
+      setback: { unit: "m", minimum: 0, maximum: null, required: true, source: "Measured setback of the selected equipment" },
+    },
     choices: {
       model: {
         value: params.model,
@@ -33,9 +32,5 @@ export function createStartingBlockArchetype(
         },
       },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareStartingBlock(dimensions.value, params.id),
-  );
+  }, params);
 }

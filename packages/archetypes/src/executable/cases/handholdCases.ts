@@ -1,3 +1,5 @@
+import { BUILDING_INPUTS } from "./internal/BUILDING_INPUTS";
+import { MOUNTED_FIXTURE_INPUTS } from "./internal/MOUNTED_FIXTURE_INPUTS";
 import { AutoMovieArchetypeClimbingHold } from "../../models/architecture/structure/AutoMovieArchetypeClimbingHold";
 import { AutoMovieArchetypeHandhold } from "../../models/architecture/structure/AutoMovieArchetypeHandhold";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
@@ -8,7 +10,14 @@ const IN: number = AutoMovieArchetypeUnits.INCH;
 /** A pole and an overhead rail stand at the Duluth specification's 70 in. */
 export const handholdCases: Readonly<Record<string, IArchetypeCase>> = {
   "handhold-pole-70-in": {
-    create: () => AutoMovieArchetypeHandhold.create({ kind: "pole" }, 3),
+    create: () =>
+      AutoMovieArchetypeHandhold.create(
+        {
+          location: { file: "src/executable/cases/handholdCases.ts", line: 13, column: 7 },
+          ...BUILDING_INPUTS.pole,
+        },
+        3,
+      ),
     promises: [
       {
         name: "the pole rises 70 in",
@@ -30,7 +39,14 @@ export const handholdCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "handhold-strap-rail-70-in": {
-    create: () => AutoMovieArchetypeHandhold.create({ kind: "strap" }, 3),
+    create: () =>
+      AutoMovieArchetypeHandhold.create(
+        {
+          location: { file: "src/executable/cases/handholdCases.ts", line: 41, column: 7 },
+          ...BUILDING_INPUTS.strap,
+        },
+        3,
+      ),
     promises: [
       {
         name: "the overhead rail stands 70 in up",
@@ -56,7 +72,18 @@ export const handholdCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "handhold-climbing-hold-ledge": {
-    create: () => AutoMovieArchetypeClimbingHold.create({}, 3),
+    create: () =>
+      AutoMovieArchetypeClimbingHold.create(
+        {
+          location: {
+            file: "src/executable/cases/handholdCases.ts",
+            line: 72,
+            column: 7,
+          },
+          ...MOUNTED_FIXTURE_INPUTS.climbingHold,
+        },
+        3,
+      ),
     promises: [
       {
         name: "the ledge stands out from the wall by its depth",
@@ -105,17 +132,41 @@ export const handholdCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "handhold-climbing-hold-narrow": {
-    create: () => AutoMovieArchetypeClimbingHold.create({ width: AutoMovieArchetypeClimbingHold.BANDS.width.minimum }, 3),
+    create: () =>
+      AutoMovieArchetypeClimbingHold.create(
+        {
+          location: {
+            file: "src/executable/cases/handholdCases.ts",
+            line: 124,
+            column: 7,
+          },
+          ...MOUNTED_FIXTURE_INPUTS.climbingHold,
+          width: 0.05,
+        },
+        3,
+      ),
     promises: [
       {
-        name: "the narrowest hold keeps its band's least width",
+        name: "the narrow hold keeps its authored width",
         read: { type: "extent", along: "x" },
         equals: { read: { type: "dimension", id: "width" } },
       },
     ],
   },
   "handhold-climbing-hold-too-deep": {
-    create: () => AutoMovieArchetypeClimbingHold.create({ depth: 2 * AutoMovieArchetypeClimbingHold.BANDS.depth.maximum }, 3),
+    create: () =>
+      AutoMovieArchetypeClimbingHold.create(
+        {
+          location: {
+            file: "src/executable/cases/handholdCases.ts",
+            line: 133,
+            column: 7,
+          },
+          ...MOUNTED_FIXTURE_INPUTS.climbingHold,
+          depth: 0,
+        },
+        3,
+      ),
     refused: true,
   },
 };

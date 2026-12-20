@@ -1,22 +1,16 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
-import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { IAutoMoviePerformanceReader } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { PlaygroundPerformance } from "../playground/package/PlaygroundPerformance";
+import { readPerformance } from "../takes/package/readPerformance";
 import { checkKitchenStir } from "./checkKitchenStir";
 import { checkPickupTakes } from "./checkPickupTakes";
 import { checkSceneTakes } from "./checkSceneTakes";
 
 function play(id: string, index: number): checkSceneTakes.IPlayed {
-  const job: checkSceneTakes.ITakeJob = checkSceneTakes.list([id])[index]!;
-  const result: checkSceneTakes.IResult = checkSceneTakes.play(job, checkSceneTakes.compose(job));
-  assert.ok(
-    result.success,
-    result.success ? undefined : result.errors.map(({ reason }) => reason).join("\n"),
-  );
-  assert.ok(result.value.performance);
-  return { ...result.value, performance: result.value.performance };
+  return checkPickupTakes.play(id, index);
 }
 
 describe("checkKitchenStir", () => {
@@ -29,16 +23,17 @@ describe("checkKitchenStir", () => {
     const played: checkSceneTakes.IPlayed = play("kitchen-prep-and-clear", 0);
     const { performance } = played;
     // The same performance with the spoon's face read 0.3 m to the side.
-    const moved: AutoMovieMotionHumanPerformance = Object.create(performance, {
-      site: {
-        value: (subject: string, point: string) => {
-          const site = performance.site(subject, point);
-          if (subject !== "spoon" || point !== "face") return site;
-          return (time: number) => {
-            const read = site(time);
-            return read.success
-              ? { ...read, value: { ...read.value, position: AutoMovieCoreVector3.add(read.value.position, { x: 0.3, y: 0, z: 0 }) } }
-              : read;
+    const moved: IAutoMoviePerformanceReader = Object.create(performance, {
+      prop: {
+        value: (subject: string, instant: IAutoMoviePerformanceReader.IInstant, point?: string) => {
+          const read = performance.prop(subject, instant, point);
+          if (subject !== "spoon" || point !== "face" || !read.success) return read;
+          return {
+            ...read,
+            value: {
+              ...read.value,
+              position: AutoMovieGeometryVector3.add(read.value.position, { x: 0.3, y: 0, z: 0 }),
+            },
           };
         },
       },
@@ -63,18 +58,18 @@ describe("checkKitchenStir", () => {
       performers: [{ ...kat, actions: kat.actions.slice(0, 2) }],
     });
     assert.ok(alone.success, alone.success ? undefined : JSON.stringify(alone.errors));
-    const stir = played.performance.segments("kat")[1]!;
-    assert.equal(stir.name, "useTool");
-    const whole = played.performance.bones("kat");
-    const cut = alone.value.performance.bones("kat");
+    const stir = readPerformance.actions(played.performance, "kat", false)[1]!;
+    assert.equal(stir.program, "useTool");
+    const whole = readPerformance.bones(played.performance, "kat");
+    const cut = readPerformance.bones(alone.value.performance, "kat");
     let worst: number = 0;
-    let at: number = stir.offset;
-    for (let time: number = stir.offset; time <= stir.end; time += 1 / 120)
-      for (const bone of Object.values(AutoMovieCoreBoneIndex)) {
+    let at: number = stir.interval.start;
+    for (let time: number = stir.interval.start; time <= stir.interval.end; time += 1 / 120)
+      for (const bone of Object.values(AutoMovieGeometryBoneIndex)) {
         const a = whole(time)[bone];
         const b = cut(time)[bone];
         if (a === undefined || b === undefined) continue;
-        const error: number = AutoMovieCoreVector3.distance(a.worldPosition, b.worldPosition);
+        const error: number = AutoMovieGeometryVector3.distance(a.worldPosition, b.worldPosition);
         if (error > worst) {
           worst = error;
           at = time;

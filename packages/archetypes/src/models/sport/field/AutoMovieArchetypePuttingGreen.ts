@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { PUTTING_GREEN_CUP_DEPTH } from "../../../internal/field-and-court/PUTTING_GREEN_CUP_DEPTH";
 import { PUTTING_GREEN_CUP_DIAMETER } from "../../../internal/field-and-court/PUTTING_GREEN_CUP_DIAMETER";
 import { createPuttingGreenArchetype } from "../../../internal/field-and-court/createPuttingGreenArchetype";
@@ -15,14 +15,13 @@ export namespace AutoMovieArchetypePuttingGreen {
    * the hole's centre on it.
    *
    * @param params The model's id.
-   * @param seed The seed that draws the green's side within its band; absent,
-   *   the middle.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Supply a seed for any unfixed choices or measurements.
+   * @returns The model declaration.
    */
   export function create(
-    params: AutoMovieArchetypePuttingGreen.IParams | undefined = undefined,
+    params: AutoMovieArchetypePuttingGreen.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<AutoMovieArchetypePuttingGreen.Affordance, "side"> {
+  ): IAutoMovieModelDeclaration<AutoMovieArchetypePuttingGreen.Affordance, "side"> {
     return createPuttingGreenArchetype(params, seed);
   }
 
@@ -31,6 +30,9 @@ export namespace AutoMovieArchetypePuttingGreen {
 
   /** Only the model's scene id; no dimension can be overridden. */
   export interface IParams {
+    location: IAutoMovieCompilerLocation;
+    side: number;
+    mass: number;
     /** The model's id, unique in a scene; `puttingGreen` when absent. */
     id?: string;
   }

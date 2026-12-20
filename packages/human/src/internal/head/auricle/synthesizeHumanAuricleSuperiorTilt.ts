@@ -1,4 +1,4 @@
-import { AutoMovieCoreMotionSampling } from "@automovie/core";
+import { AutoMovieGeometryMotionSampling } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
@@ -152,7 +152,7 @@ export function synthesizeHumanAuricleSuperiorTilt(
   }
 
   const smoother: (t: number) => number =
-    AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
+    AutoMovieGeometryMotionSampling.prepareMinimumJerk().share;
   const entrySpan: number = tilt.entryEndStationMm - tilt.entryStartStationMm;
   const exitSpan: number = tilt.exitEndStationMm - tilt.exitStartStationMm;
 

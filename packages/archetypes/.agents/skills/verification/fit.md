@@ -12,4 +12,4 @@ Record the witness points and any uncertainty that can change the verdict. Skipp
 
 Exercise each advertised use through the full travel of its joints with the intended counterpart. Vary the carrier and the item independently. Verify which combinations clear, cover and hold, and which the model must refuse.
 
-Check the swept solids of crossing parts, including material beyond the contact sites. Publish the moving parts, their pivot frames and the farthest extent of each solid, so Motions can certify clearance through travel.
+Check the swept solids of crossing parts, including material beyond the contact sites. Verify that the compiler publishes the moving parts, pivot frames and full solid extents and certifies clearance through travel.

@@ -1,4 +1,7 @@
-import { AutoMovieCoreConstruction, AutoMovieCoreMath } from "@automovie/core";
+import {
+  AutoMovieGeometryConstruction,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSkinPreparationStage,
@@ -55,9 +58,9 @@ export async function prepareHumanSkinArchive(
   const profile: IHumanConstructionProfile | undefined =
     enableConstructionProfile ? createHumanConstructionProfile() : undefined;
   const realizationProfile:
-    | AutoMovieCoreConstruction.IRealizationProfile
+    | AutoMovieGeometryConstruction.IRealizationProfile
     | undefined = enableRealizationProfile
-      ? AutoMovieCoreConstruction.createRealizationProfile()
+      ? AutoMovieGeometryConstruction.createRealizationProfile()
       : undefined;
   const skinSubStages:
     | AutoMovieHumanPreparedSkin.ISubStageProfile[]
@@ -114,7 +117,7 @@ export async function prepareHumanSkinArchive(
   const archive: Uint8Array = AutoMovieHumanPreparedSkin.encode(
     prepared,
     identity,
-    AutoMovieCoreMath.pow(1024, 3),
+    AutoMovieGeometryMath.pow(1024, 3),
     hostBindings.encodeOptions,
   );
   if (skinSubStages !== undefined)

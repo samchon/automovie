@@ -1,4 +1,4 @@
-import { AutoMovieCoreBoneIndex } from "@automovie/core";
+import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
 import type { IAutoMovieHumanBindBone, IAutoMoviePhysicalShape } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -55,8 +55,8 @@ test("a decoded human reflects into motion space while a prop keeps its world fr
   const prop = track.prop("ball");
   for (const time of [1, 0, 0.5, 1]) {
     const pose = bones(time);
-    const toe = pose[AutoMovieCoreBoneIndex.rightToes]!.worldPosition;
-    const palm = pose[AutoMovieCoreBoneIndex.rightHand]!;
+    const toe = pose[AutoMovieGeometryBoneIndex.rightToes]!.worldPosition;
+    const palm = pose[AutoMovieGeometryBoneIndex.rightHand]!;
     assert(Math.abs(toe.x + 0.04) < 1e-9 && Math.abs(toe.z - 0.2) < 1e-9);
     assert(Math.abs(palm.worldPosition.x + 0.11) < 1e-9);
     assert(Math.abs(palm.worldRotation.z - Math.SQRT1_2) < 1e-6);
@@ -78,7 +78,7 @@ test("a decoded wrist can lose a grip between the authored hold boundaries", () 
     checkPossession({
       kind: "hold", subject: "actor", hands: ["right"], start: 0, end: 1, caught: false,
     }, 1, [], 0.1, probes, (time) => {
-      const bone = hand(time)[AutoMovieCoreBoneIndex.rightHand]!;
+      const bone = hand(time)[AutoMovieGeometryBoneIndex.rightHand]!;
       const wrist = { position: bone.worldPosition, rotation: bone.worldRotation };
       return {
         ball: ball(),

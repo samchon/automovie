@@ -1,3 +1,4 @@
+import type { IAutoMovieMotionPerformance } from "../../IAutoMovieMotionPerformance";
 import type { IAutoMovieMotionHumanDefenceOutcome } from "../templates/interaction/IAutoMovieMotionHumanDefenceOutcome";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanReading } from "./IAutoMovieMotionHumanReading";
@@ -20,7 +21,7 @@ export interface IAutoMovieMotionHumanPhasesReaction {
   type: "reaction";
 
   /** The anchor of the action answered. */
-  against: string;
+  against: IAutoMovieMotionPerformance.IActionKey;
 
   /** The event the answer must be in place by; its decisive event when absent. */
   event?: string;

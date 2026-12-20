@@ -1,17 +1,6 @@
-export type * from "./IAutoMovieCaptureRuntimeIdentity";
-export type * from "./IAutoMovieCurrentSubjectReviewObservation";
-export type * from "./IAutoMovieFormationSubjectReviewDescription";
 export type * from "./IAutoMovieGeometryQueryCamera";
 export type * from "./IAutoMovieProductionCheckCapture";
 export type * from "./IAutoMovieProductionCheckCaptureFrames";
 export type * from "./IAutoMovieProductionCheckCaptureSecond";
 export type * from "./IAutoMovieProductionCheckReview";
 export type * from "./IAutoMovieShotReviewFrame";
-export type * from "./IAutoMovieSubjectReviewCoverage";
-export type * from "./IAutoMovieSubjectReviewCurrentContext";
-export type * from "./IAutoMovieSubjectReviewDescription";
-export type * from "./IAutoMovieSubjectReviewObservation";
-export type * from "./IAutoMovieSubjectReviewPose";
-export type * from "./IAutoMovieSubjectReviewTarget";
-export type * from "./IAutoMovieSubjectReviewUnit";
-export type * from "./IAutoMovieSubjectReviewViewpoint";

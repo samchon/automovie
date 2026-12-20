@@ -2,7 +2,6 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { ADA_RANGES } from "../building-access/ADA_RANGES";
 import { DOOR_LEAF } from "./DOOR_LEAF";
 import { DOOR_SWING } from "./DOOR_SWING";
@@ -42,35 +41,10 @@ export const DOOR_BANDS: Readonly<
       ADA_RANGES.hardware.high,
       ADA_RANGES.hardware.source,
     ),
-    grip: AutoMovieArchetypeBand.metres(
-      (2 + 1 / 8) * AutoMovieArchetypeUnits.INCH,
-      (2 + 1 / 4) * AutoMovieArchetypeUnits.INCH,
-      "door knob diameters of 2-1/8 and 2-1/4 in, retailer listings seen only in search results",
-      true,
-    ),
-    projection: AutoMovieArchetypeBand.metres(
-      0.06,
-      0.07,
-      "door knob projection, not read at a source",
-      true,
-    ),
-    latchTurn: AutoMovieArchetypeBand.of(
-      "degrees",
-      45,
-      78,
-      "no knob rotation was found; the lever's 45 to 78 degrees (Hampton Products, https://hampton-products.zendesk.com/hc/en-us/articles/360052645693-PPR-Levers-Degree-of-Motion) applied to the same latch",
-      true,
-    ),
   },
   plate: {
     ...DOOR_LEAF,
     swing: DOOR_SWING,
-    backset: AutoMovieArchetypeBand.metres(
-      0.1,
-      0.15,
-      "push plate and pull bar set in from the latch edge, not read at a source",
-      true,
-    ),
   },
   sliding: {
     ...DOOR_LEAF,

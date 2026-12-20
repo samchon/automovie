@@ -1,41 +1,34 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeLure } from "../../models/props/equipment/AutoMovieArchetypeLure";
-import { LURE_BANDS } from "./LURE_BANDS";
 import { LURE_UNITS } from "./LURE_UNITS";
 
 /**
- * A small fishing lure along `+Z`, centred on the origin: a body a quarter as
- * thick as it is long, which the line ties to at its nose.
+ * A small fishing lure along `+Z`, centred on the origin: a measured body, which the line ties to at its nose.
  */
 export function createLureArchetype(
-  params: AutoMovieArchetypeLure.IParams = {},
+  params: AutoMovieArchetypeLure.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeLure.Affordance,
   AutoMovieArchetypeLure.Dimension
 > {
-  const dimensions =
-    AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeLure.Dimension>({
-      family: "lure",
-      units: LURE_UNITS,
-      seed,
-      fixed: params,
-      bands: LURE_BANDS,
-    });
-  if (!dimensions.success) return dimensions;
-  const { length, mass } = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeLure.Dimension, number>
-  >;
-  const thickness: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.25, powers: { length: 1 } }] },
-    { length },
-  );
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  const length = { dimension: "length" } as const;
+  const mass = { dimension: "mass" } as const;
+  const thickness = { dimension: "thickness" } as const;
+  const measure = {
+    required: true, unit: "m", minimum: 0, maximum: null, open: "minimum",
+    source: "Positive measured specimen dimension.",
+  } as const;
+  const weight = {
+    ...measure, unit: "kg", source: "Weigh the complete specimen.",
+  } as const;
+  return {
+    type: "model", id: params.id ?? "lure", location: params.location,
     name: "lure",
-    dimensions: dimensions.value,
+    draw: {
+      family: "lure", units: LURE_UNITS, seed, fixed: params,
+      limits: { length: measure, mass: weight, thickness: measure },
+    },
     parts: [
       {
         id: "body",
@@ -60,5 +53,5 @@ export function createLureArchetype(
       },
     ],
     physics: { mass, material: "composite", acoustic: "plastic" },
-  });
+  };
 }

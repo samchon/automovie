@@ -1,7 +1,6 @@
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeHoseLine } from "../../models/props/equipment/AutoMovieArchetypeHoseLine";
-import { combine } from "../model-laws/combine";
-import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 import { HOSE_LINE_SIZE } from "./HOSE_LINE_SIZE";
 
 /** The nozzle's radius and the length of it the operator holds, metres. */
@@ -26,19 +25,19 @@ const CANVAS: string = "#d8c9a3";
  * backup's grip, keeps its place.
  */
 export function createHoseLineArchetype(
-  params: AutoMovieArchetypeHoseLine.IParams = {},
-): AutoMovieArchetype<
+  params: AutoMovieArchetypeHoseLine.IParams,
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeHoseLine.Affordance,
   AutoMovieArchetypeHoseLine.Dimension
 > {
   const { bore, outer, length, nozzle, spacing, flex, bail, mass } =
     HOSE_LINE_SIZE;
-  const start: number = combine([1, length], [-1, nozzle]);
+  const start: number = length - nozzle;
   const bend = {
     part: null,
-    offset: { z: combine([1, start], [0.5, HOLD]) },
+    offset: { z: start + 0.5 * HOLD },
   } as const;
-  const radius: number = combine([0.5, outer]);
+  const radius: number = 0.5 * outer;
   const level = {
     out: { x: 0, y: 1, z: 0 },
     along: { x: 0, y: 0, z: 1 },
@@ -50,135 +49,132 @@ export function createHoseLineArchetype(
   // The nozzle's two ends, read in the model's axes.
   const muzzle = { part: "nozzle", align: { y: "max" }, axes: "model" } as const;
   const shutoff = { part: "nozzle", align: { y: "min" }, axes: "model" } as const;
-  return readArchetypeOperation(
-    AutoMovieArchetype.compile({
-      id: params.id ?? "hose",
-      name: "hose line",
-      dimensions: {
-        family: "hoseLine",
-        values: { bore, length, mass },
-        choices: {},
-        bands: {},
-        figures: {},
-        units: { bore: "m", length: "m", mass: "kg" },
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "hose",
+    name: "hose line",
+    draw: {
+      family: "hoseLine",
+      units: { bore: "m", length: "m", mass: "kg" },
+      fixed: { bore, length, mass },
+    },
+    parts: [
+      {
+        id: "hose",
+        shape: {
+          type: "strut",
+          radius,
+          from: { part: null },
+          to: bend,
+        },
+        color: CANVAS,
       },
-      parts: [
-        {
-          id: "hose",
-          shape: {
-            type: "strut",
-            radius,
-            from: { part: null },
-            to: bend,
-          },
-          color: CANVAS,
+      {
+        id: "lead",
+        shape: {
+          type: "strut",
+          radius,
+          from: bend,
+          to: { part: null, offset: { z: start } },
         },
-        {
-          id: "lead",
-          shape: {
-            type: "strut",
-            radius,
-            from: bend,
-            to: { part: null, offset: { z: start } },
-          },
-          color: CANVAS,
+        color: CANVAS,
+      },
+      {
+        id: "knuckle",
+        shape: { type: "sphere", radius },
+        color: CANVAS,
+      },
+      {
+        id: "nozzle",
+        shape: {
+          type: "strut",
+          radius: NOZZLE,
+          from: { part: "lead", align: { y: "max" } },
+          to: { part: null, offset: { z: length } },
         },
-        {
-          id: "knuckle",
-          shape: { type: "sphere", radius },
-          color: CANVAS,
+        color: "#3d3d3d",
+      },
+      {
+        id: "bailBar",
+        shape: { type: "box", width: 0.09, height: 0.01, depth: 0.01 },
+        color: "#b8b8b8",
+      },
+    ],
+    connections: [
+      { parent: bend, child: { part: "knuckle" } },
+      {
+        parent: {
+          ...muzzle,
+          offset: { y: BAIL_HEIGHT, z: -BAIL_SETBACK },
+          facing: { out: { x: 0, y: 1, z: 0 } },
         },
-        {
-          id: "nozzle",
-          shape: {
-            type: "strut",
-            radius: NOZZLE,
-            from: { part: "lead", align: { y: "max" } },
-            to: { part: null, offset: { z: length } },
-          },
-          color: "#3d3d3d",
+        child: { part: "bailBar" },
+      },
+    ],
+    joints: [
+      {
+        id: "flex",
+        kind: "wheel",
+        at: bend,
+        travel: flex,
+        carries: ["knuckle"],
+      },
+      {
+        id: "flexPitch",
+        kind: "wheel",
+        at: { ...bend, facing: across },
+        travel: flex,
+        carries: ["hose"],
+        rides: "flex",
+      },
+      {
+        id: "bail",
+        kind: "hinge",
+        at: {
+          ...muzzle,
+          offset: { y: NOZZLE, z: -BAIL_SETBACK },
+          facing: across,
         },
-        {
-          id: "bailBar",
-          shape: { type: "box", width: 0.09, height: 0.01, depth: 0.01 },
-          color: "#b8b8b8",
-        },
-      ],
-      connections: [
-        { parent: bend, child: { part: "knuckle" } },
-        {
-          parent: {
-            ...muzzle,
-            offset: { y: BAIL_HEIGHT, z: -BAIL_SETBACK },
-            facing: { out: { x: 0, y: 1, z: 0 } },
-          },
-          child: { part: "bailBar" },
-        },
-      ],
-      joints: [
-        {
-          id: "flex",
-          kind: "wheel",
-          at: bend,
-          travel: flex,
-          carries: ["knuckle"],
-        },
-        {
-          id: "flexPitch",
-          kind: "wheel",
-          at: { ...bend, facing: across },
-          travel: flex,
-          carries: ["hose"],
-          rides: "flex",
-        },
-        {
-          id: "bail",
-          kind: "hinge",
-          at: {
-            ...muzzle,
-            offset: { y: NOZZLE, z: -BAIL_SETBACK },
-            facing: across,
-          },
-          travel: bail,
-          carries: ["bailBar"],
-        },
-      ],
-      sites: [
-        {
-          id: "nozzle",
-          kind: "handle",
-          symmetry: "round",
-          at: { ...bend, facing: level },
-          grip: "power",
-          aperture: combine([2, NOZZLE]),
-          length: HOLD,
-        },
-        {
-          id: "bailTip",
-          kind: "handle",
-          symmetry: "none",
-          at: { part: "bailBar" },
-          grip: "hook",
-          aperture: 0.01,
-          length: 0.09,
-        },
-        {
-          id: "backup",
-          kind: "handle",
-          symmetry: "round",
-          at: { ...shutoff, offset: { z: -spacing }, facing: level },
-          rides: "flexPitch",
-          grip: "power",
-          aperture: outer,
-          length: BACKUP,
-        },
-        {
-          id: "tip",
-          kind: "socket",
-          at: { ...muzzle, facing: { out: { x: 0, y: 0, z: 1 } } },
-        },
-      ],
-      physics: { mass, material: "rubber" },
-    }),
-  );
+        travel: bail,
+        carries: ["bailBar"],
+      },
+    ],
+    sites: [
+      {
+        id: "nozzle",
+        kind: "handle",
+        symmetry: "round",
+        at: { ...bend, facing: level },
+        grip: "power",
+        aperture: 2 * NOZZLE,
+        length: HOLD,
+      },
+      {
+        id: "bailTip",
+        kind: "handle",
+        symmetry: "none",
+        at: { part: "bailBar" },
+        grip: "hook",
+        aperture: 0.01,
+        length: 0.09,
+      },
+      {
+        id: "backup",
+        kind: "handle",
+        symmetry: "round",
+        at: { ...shutoff, offset: { z: -spacing }, facing: level },
+        rides: "flexPitch",
+        grip: "power",
+        aperture: outer,
+        length: BACKUP,
+      },
+      {
+        id: "tip",
+        kind: "socket",
+        at: { ...muzzle, facing: { out: { x: 0, y: 0, z: 1 } } },
+      },
+    ],
+    physics: { mass, material: "rubber" },
+  };
 }

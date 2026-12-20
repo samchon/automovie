@@ -3,7 +3,7 @@ import { test } from "vitest";
 
 import { inspectArchetypeKindRefusals } from "../../executable/cases/internal/inspectArchetypeKindRefusals";
 import { inspectArchetypeKindSelection } from "../../executable/cases/internal/inspectArchetypeKindSelection";
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
 import { AutoMovieArchetypeBunkBed } from "./AutoMovieArchetypeBunkBed";
 import { AutoMovieArchetypeCrib } from "./AutoMovieArchetypeCrib";
@@ -16,23 +16,23 @@ import { AutoMovieArchetypePlatformBed } from "./AutoMovieArchetypePlatformBed";
 const OWN: Readonly<
   Record<
     AutoMovieArchetypeBed.Kind,
-    (seed: number) => AutoMovieArchetype.IAdmission<AutoMovieArchetype>
+    (seed: number) => IAutoMovieModelDeclaration
   >
 > = {
-  single: (seed) => AutoMovieArchetypePlatformBed.create({ kind: "single" }, seed),
-  double: (seed) => AutoMovieArchetypePlatformBed.create({ kind: "double" }, seed),
-  mattress: (seed) => AutoMovieArchetypeMattress.create({}, seed),
-  hospital: (seed) => AutoMovieArchetypeHospitalBed.create({}, seed),
-  gurney: (seed) => AutoMovieArchetypeGurney.create({}, seed),
-  crib: (seed) => AutoMovieArchetypeCrib.create({}, seed),
-  bunk: (seed) => AutoMovieArchetypeBunkBed.create({}, seed),
+  single: (seed) => AutoMovieArchetypePlatformBed.create({ location: { file: "src/models/furniture/AutoMovieArchetypeBed.test.ts", line: 22, column: 21 },  kind: "single" }, seed),
+  double: (seed) => AutoMovieArchetypePlatformBed.create({ location: { file: "src/models/furniture/AutoMovieArchetypeBed.test.ts", line: 23, column: 21 },  kind: "double" }, seed),
+  mattress: (seed) => AutoMovieArchetypeMattress.create({ location: { file: "src/models/furniture/AutoMovieArchetypeBed.test.ts", line: 24, column: 23 }, }, seed),
+  hospital: (seed) => AutoMovieArchetypeHospitalBed.create({ location: { file: "src/models/furniture/AutoMovieArchetypeBed.test.ts", line: 25, column: 23 }, }, seed),
+  gurney: (seed) => AutoMovieArchetypeGurney.create({ location: { file: "src/models/furniture/AutoMovieArchetypeBed.test.ts", line: 26, column: 21 }, }, seed),
+  crib: (seed) => AutoMovieArchetypeCrib.create({ location: { file: "src/models/furniture/AutoMovieArchetypeBed.test.ts", line: 27, column: 19 }, }, seed),
+  bunk: (seed) => AutoMovieArchetypeBunkBed.create({ location: { file: "src/models/furniture/AutoMovieArchetypeBed.test.ts", line: 28, column: 19 }, }, seed),
 };
 
 test("builds each kind as that kind's own family builds it from the same seed", (): void => {
   assert.deepEqual(
     inspectArchetypeKindSelection(
       AutoMovieArchetypeBed.KINDS,
-      (kind, seed) => AutoMovieArchetypeBed.create({ kind }, seed),
+      (kind, seed) => AutoMovieArchetypeBed.create({ location: { file: "src/models/furniture/AutoMovieArchetypeBed.test.ts", line: 35, column: 23 },  kind }, seed),
       OWN,
     ),
     [],
@@ -42,10 +42,7 @@ test("builds each kind as that kind's own family builds it from the same seed", 
 test("refuses every kind's banded dimension at twice its maximum, naming it", (): void => {
   assert.deepEqual(
     inspectArchetypeKindRefusals(AutoMovieArchetypeBed.BANDS, (kind, dimensions) =>
-      AutoMovieArchetypeBed.create(
-        { kind, ...dimensions } as AutoMovieArchetypeBed.IParams,
-        1,
-      ),
+      AutoMovieArchetypeBed.create({ location: { file: "src/models/furniture/AutoMovieArchetypeBed.test.ts", line: 45, column: 7 },  kind, ...dimensions }, 1),
     ),
     [],
   );

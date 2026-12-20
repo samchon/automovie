@@ -2,11 +2,11 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. Returns the timed baton operation and clock declared by src/internal/conducting/declareHumanBeatFigure.ts#declareHumanBeatFigure from authored ictuses, bars and beat source; the Motion compiler traces the tip on its beats.
+The beat clock and both holder-dependent traces share the same named beats. The bars, tempo, lead, hand frames and rebound dimensions are authored.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-AutoMovieMotionHumanInstrumentStroke.beatFigure forwards to declareHumanBeatFigure. It builds beat phases, trace paths and rebound data from the provisional HUMAN_BEAT_FIGURE_HALF and HUMAN_BEAT_FIGURE_RISE constants and the caller's ictus coordinates, without solving motion.
+The declaration carries the authored choices. Kinematics resolves any physical targets, clock and motion.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
@@ -14,7 +14,7 @@ AutoMovieMotionHumanInstrumentStroke.beatFigure beats a metered figure with the 
 
 - "beatFigure meets each ictus on its beat with the holding hand's baton tip, high and inward where the figure says, for either hand and any body": the test runs both hands on `m-average` and `f-small` at 90 bpm. Each case requires:
   - `beat.1` comes before `beat.2`;
-  - the tip travels at least `AutoMovieCoreFilmTolerance.SITE` between them;
+  - the tip travels at least `AutoMovieGeometryFilmToleranceOperations.FILM_SITE` between them;
   - the holding hand grips the baton at both beats;
   - the bounds every motion keeps, and the same poses from two plays;
   - at `beat.1`, the tip stands more than `SITE` higher and more than `SITE` further inward than at `beat.2`. Inward is +X for the right hand and -X for the left.

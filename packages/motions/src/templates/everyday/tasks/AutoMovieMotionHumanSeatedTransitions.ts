@@ -1,193 +1,194 @@
 import type {
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanActionContext,
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanCrossAnkleOverKnee,
-  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanInterruptRow,
+  IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanSeatedHeelBounce,
-  IAutoMovieMotionHumanSit,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { everydaySit } from "../../../internal/everyday/everydaySit";
-import { seatedAnkleCross } from "../../../internal/seated-transitions/seatedAnkleCross";
-import { seatedHeelBounce as seatedTransitionsHeelBounce } from "../../../internal/seated-transitions/seatedHeelBounce";
-import { seatedRise } from "../../../internal/seated-transitions/seatedRise";
-import { seatedShift } from "../../../internal/seated-transitions/seatedShift";
+import { AutoMovieMotionHumanFoot } from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
+import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanEveryday } from "./AutoMovieMotionHumanEveryday";
 
-/**
- * Sit, rise or move along a seat.
- *
- * Composition guide for seated posture continuity:
- *
- * - Staying seated across beats: {@link sit} and {@link sitCarried} publish
- *   `seatContact` and `seated` and leave the performer seated. Chain
- *   {@link shift}, {@link crossAnkleOverKnee}, {@link seatedHeelBounce},
- *   `AutoMovieMotionHumanRest.rest`, `AutoMovieMotionHumanEveryday.look`, or
- *   `AutoMovieMotionHumanEveryday.gesture` directly after `seated`. Each keeps
- *   the seat and foot supports.
- * - Cutting out of seated actions: cut from `seatContact` into {@link rise} or
- *   another {@link shift}, and cut from `footDown` ({@link crossAnkleOverKnee})
- *   or `heelDown` ({@link seatedHeelBounce}) to keep seated fidgets flowing
- *   without dead pauses.
- * - Rising into motion: cut from `standing` after {@link rise} directly into
- *   locomotion or an active stance rather than inserting a bare neutral
- *   `AutoMovieMotionHumanEveryday.stand`.
- */
+/** Changes of support on a seat and foot movements from a stationary seat. */
 export namespace AutoMovieMotionHumanSeatedTransitions {
-  /** A seated rise with named cue seconds. */
   export interface IRise {
-    /** The second the seat stops bearing. */
+    /** Seconds from entry until the seat stops bearing. */
     seatOff: number;
-
-    /** The second standing is established. */
+    /** Seconds from entry until standing. */
     standing: number;
-
-    /** The whole action's seconds, including any hold in standing. */
+    /** Total duration including the standing hold. */
     seconds: number;
-
-    /** The hands push from the thighs when no surface is specified. */
     push?: "thighs" | "armrests";
   }
 
-  /**
-   * A shift along the current seat. Each second the author leaves out is the one
-   * this body needs for the distance.
-   */
-  export interface IShift extends Omit<
-    IAutoMovieMotionHumanBase.IScoot,
-    "phases" | "times"
-  > {
-    /** The second the hips have unweighted. */
+  export interface IShift extends Omit<IAutoMovieMotionHumanBase.IScoot, "phases" | "times"> {
+    /** Seconds from entry until the hips lift. */
     seatOff?: number;
-
-    /** The second the hips reseat. */
+    /** Seconds from entry until the hips return to the seat. */
     seatContact?: number;
-
-    /** The whole action's seconds, including any hold on the seat. */
+    /** Total duration including the seated hold. */
     seconds?: number;
   }
 
-  /**
-   * Lowers the performer onto a chair, bench or stool and holds the seat.
-   *
-   * `seatContact` begins seat bearing. It closes the cut to `stand` and opens the
-   * cut to `rise`. `seated` opens the cut to `shift`.
-   *
-   * @param context The entered performer, seat and seated posture options.
-   * @returns The prepared sitting down, which ends seated.
-   * @mechanics delegated
-   */
-  export function sit(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSit.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return everydaySit(context);
+  export interface ICross {
+    side: AutoMovieHumanSide;
+    /** The contact frame on the opposite thigh at the knee. */
+    knee: IAutoMovieMotionFrameTarget;
+    /** Travel time in seconds in each direction. */
+    travel: number;
+    /** Seconds resting on the other leg. */
+    hold: number;
   }
 
-  /**
-   * Mounts a high or astride seat, including a seat on a moving carrier.
-   *
-   * Supply the seat at its action-entry position and name the carrier in
-   * `seat.carrier` when it owns the seat. Seat bearing follows that carrier
-   * from `seatContact`. The cuts are those of {@link sit}.
-   *
-   * @param context The performer, seat, optional carrier and seated hold.
-   * @returns The prepared mount, which ends seated.
-   * @mechanics delegated
-   */
-  export function sitCarried(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSit.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return everydaySit(context);
+  type Play = AutoMovieMotionHumanEveryday.IPlay;
+
+  function cut(start: string): IAutoMovieMotionHumanInterruptRow[] {
+    return [{ window: { start, end: 1 }, kind: "inertialize", entry: 0 }];
   }
 
-  /**
-   * Rise from a stationary seat onto the grounded feet.
-   *
-   * `seatOff` releases the seat and `standing` is decisive. The planted
-   * stance can pass into a stand or walk from `standing`.
-   *
-   * @param context The seated entry, push preference and authored seconds.
-   * @returns The prepared rise, which ends standing.
-   * @mechanics delegated
-   */
-  export function rise(
-    context: IAutoMovieMotionHumanActionContext<IRise>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return seatedRise(context);
+  function seat(name: string, props: Parameters<typeof AutoMovieMotionHumanEveryday.sit>[0]): Play {
+    const play = AutoMovieMotionHumanEveryday.sit(props);
+    return {
+      ...play, name,
+      law: {
+        ...play.law,
+        policy: {
+          ...play.law.policy,
+          interrupts: {
+            stand: [{ window: { start: 0, end: "seatContact" }, kind: "inertialize", entry: 0 }],
+            rise: cut("seatContact"), shift: cut("seated"),
+            crossAnkleOverKnee: cut("seated"),
+          },
+        },
+      },
+    };
   }
 
-  /**
-   * Shift one place along the current stationary seat.
-   *
-   * The decisive `seatContact` opens a cut into another shift or a rise.
-   *
-   * @param context The seated entry, shift direction and any authored seconds.
-   * @returns The prepared shift, which ends seated.
-   * @mechanics delegated
-   */
-  export function shift(
-    context: IAutoMovieMotionHumanActionContext<IShift>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return seatedShift(context);
+  /** Transfer weight to the seat before settling. */
+  export function sit(props: Parameters<typeof AutoMovieMotionHumanEveryday.sit>[0]): Play {
+    return seat("sit", props);
   }
 
-  /**
-   * Rest one ankle across the other knee and return it to the floor.
-   *
-   * Start seated with both feet on the ground. The seat and the opposite foot
-   * keep their supports. `ankleContact` begins the hold, `ankleRelease` starts
-   * the return, and `footDown` opens the cuts into a rise or a repeat.
-   *
-   * @param context The seated entry, raised side and authored hold seconds.
-   * @returns The prepared cross and return, which ends on the entered seat.
-   * @mechanics delegated
-   */
-  export function crossAnkleOverKnee(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrossAnkleOverKnee>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return seatedAnkleCross(context);
+  /** Follow the seat's named carrier from first contact. */
+  export function sitCarried(props: Parameters<typeof AutoMovieMotionHumanEveryday.sit>[0]): Play {
+    return seat("sitCarried", props);
   }
 
-  /**
-   * Raise and return the heel for a stated number of beats while seated.
-   *
-   * Enter on a stationary seat with both feet planted. The moving foot rocks
-   * about its planted ball, and the other foot stays down. `heelPeak` marks the
-   * first peak and `heelDown` enables the cuts into a rise or another set of
-   * beats.
-   *
-   * @param context The seated entry, foot, count, cadence and rocker angle.
-   * @returns The prepared beats over the held seat and feet.
-   * @mechanics delegated
-   */
-  export function seatedHeelBounce(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSeatedHeelBounce>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return seatedTransitionsHeelBounce(context);
+  function change(
+    name: string,
+    operation: IAutoMovieMotionHumanOperand,
+    phases: IAutoMovieMotionHumanPhases.IPhase[],
+    policy: Play["law"]["policy"],
+  ): Play {
+    return {
+      name,
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", operation: operation.type, name: "support" },
+        parts: [], policy,
+      },
+      binding: { timing: { phases }, operands: { support: operation } },
+    };
+  }
+
+  /** Release the seat at seatOff and permit walking from standing. */
+  export function rise({ push, seatOff, standing, seconds }: IRise): Play {
+    return change("rise", AutoMovieMotionHumanBase.standUp({
+      times: { seatOff: "seatOff", standing: "standing" },
+      ...(push === undefined ? {} : { push }),
+    }), [
+      { name: "prepare", length: { type: "at", time: seatOff }, event: false },
+      { name: "seatOff", length: { type: "at", time: standing } },
+      { name: "standing", length: { type: "at", time: seconds } },
+    ], {
+      decisive: "standing", interrupts: { stand: cut("standing"), walk: cut("standing") },
+    });
+  }
+
+  /** Leave unspecified intervals to the compiler's measurement of this shift. */
+  export function shift({ seatOff, seatContact, seconds, ...move }: IShift): Play {
+    const operation = AutoMovieMotionHumanBase.scoot({
+      ...move, times: { seatOff: "seatOff", seatContact: "seatContact" },
+    });
+    return change("shift", operation, [
+      {
+        name: "prepare", event: false,
+        length: seatOff === undefined
+          ? AutoMovieMotionHumanBase.measureScoot(operation, { end: "seatOff" })
+          : { type: "at", time: seatOff },
+      },
+      {
+        name: "seatOff",
+        length: seatContact === undefined
+          ? AutoMovieMotionHumanBase.measureScoot(operation, { start: "seatOff", end: "seatContact" })
+          : { type: "at", time: seatContact },
+      },
+      {
+        name: "seatContact",
+        length: seconds === undefined
+          ? AutoMovieMotionHumanBase.measureScoot(operation, { start: "seatContact" })
+          : { type: "at", time: seconds },
+      },
+    ], {
+      family: "shift", decisive: "seatContact",
+      interrupts: { rise: cut("seatContact"), shift: cut("seatContact") },
+    });
+  }
+
+  function seated(
+    name: string,
+    timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
+    movement: IAutoMovieMotionHumanOperand,
+    decisive: string,
+    down: string,
+  ): Play {
+    return {
+      name,
+      law: {
+        type: "human", timing: { type: "input" },
+        base: AutoMovieMotionHumanBase.requireStationarySeatAndFeet(),
+        parts: [{ type: "inputs", name: "leg", over: ["base"] }],
+        policy: {
+          decisive, interrupts: { rise: cut(down), [name]: cut(down) },
+          ...(name === "crossAnkleOverKnee" ? { accepts: { sit: cut("seated") } } : {}),
+        },
+      },
+      binding: { timing, groups: { leg: [movement] } },
+    };
+  }
+
+  /** Rest the ankle end of the shin on the other knee and return to entry. */
+  export function crossAnkleOverKnee(p: ICross): Play {
+    return seated("crossAnkleOverKnee", {
+      phases: [
+        { name: "lift", length: p.travel, event: false },
+        { name: "ankleContact", length: p.hold, fixed: true },
+        { name: "ankleRelease", length: p.travel },
+      ],
+      names: { end: "footDown" },
+    }, AutoMovieMotionHumanReach.leg({
+      side: p.side, back: "footDown",
+      stages: [{
+        type: "goal", start: "ankleContact", end: "ankleRelease",
+        goal: { effector: { type: "shin", side: p.side, at: 1 }, target: p.knee, align: "contact" },
+      }],
+    }), "ankleContact", "footDown");
+  }
+
+  /** Keep the ball planted and mark the first peak half a beat after entry. */
+  export function seatedHeelBounce(p: IAutoMovieMotionHumanSeatedHeelBounce): Play {
+    return seated("seatedHeelBounce", {
+      phases: [
+        { name: "lift", length: 0.5 / p.cadence, fixed: true, event: false },
+        { name: "heelPeak", length: { type: "at", time: p.count / p.cadence } },
+      ],
+      names: { end: "heelDown" },
+    }, AutoMovieMotionHumanFoot.bounce({
+      side: p.side, start: "start", end: "heelDown", count: p.count, angle: p.amplitude,
+    }), "heelDown", "heelDown");
   }
 }

@@ -9,5 +9,6 @@ export const BALANCE_POLE_UNITS: Readonly<
   length: "m",
   diameter: "m",
   grip: "m",
+  hand: "m",
   mass: "kg",
 };

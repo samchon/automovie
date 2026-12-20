@@ -1,29 +1,32 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-import type { IAutoMovieModelElement } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
-import { combine } from "../model-laws/combine";
 import { LONG_GUN_LOCK_BAYONET_APPROACH } from "../stage-mechanisms/LONG_GUN_LOCK_BAYONET_APPROACH";
 import { LONG_GUN_LOCK_ESTIMATES } from "../stage-mechanisms/LONG_GUN_LOCK_ESTIMATES";
 import { LONG_GUN_LOCK_PIPES } from "../stage-mechanisms/LONG_GUN_LOCK_PIPES";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 import { declareFlintlock } from "./declareFlintlock";
 
+type Dimension = AutoMovieArchetypeLongGun.Dimension;
+type Quantity =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
+
 /**
  * A musket's flintlock, its ramrod in four pipes under the barrel, its head at
  * the muzzle, and the bayonet's seat over the muzzle. The rod draws forward
  * until its tail leaves the front pipe.
- *
- * @param barrel The barrel's length, which is the rod's.
- * @param step From one pipe to the next; the rearmost stands the same distance
- *   ahead of the breech.
  */
 export function declareMusketAction(
-  barrel: number,
-  step: number,
-): IFirearmMechanism<AutoMovieArchetypeLongGun.Affordance> {
+  step: Quantity,
+): IFirearmMechanism<AutoMovieArchetypeLongGun.Affordance, Dimension> {
   const { radius, below, pipe, ring, band } = LONG_GUN_LOCK_ESTIMATES.rod;
-  const lock = declareFlintlock();
+  const barrel: Quantity = { dimension: "barrel" };
+  const lock = declareFlintlock<Dimension>();
   const muzzle = {
     part: "barrel",
     align: { y: "max" },
@@ -31,17 +34,14 @@ export function declareMusketAction(
     facing: { out: { x: 0, y: 0, z: 1 } },
   } as const;
   /** A pipe's end, a fixed reach from its place along the barrel. */
-  const along = (k: number, reach: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      {
-        terms: [
-          { factor: -1, powers: { pipe: 1 } },
-          { factor: 1, powers: { reach: 1 } },
-          { factor: -1, powers: { k: 1, step: 1 } },
-        ],
-      },
-      { pipe, reach, k, step },
-    );
+  const along = (k: number, reach: number): Quantity =>
+    k === 0
+      ? reach - pipe
+      : {
+          operator: "-",
+          left: reach - pipe,
+          right: { operator: "*", left: step, right: k },
+        };
   return {
     parts: [
       ...lock.parts,
@@ -51,13 +51,22 @@ export function declareMusketAction(
         shape: {
           type: "strut",
           radius,
-          from: { ...muzzle, offset: { y: -below, z: -barrel } },
+          from: {
+            ...muzzle,
+            offset: { y: -below, z: { operator: "*", left: barrel, right: -1 } },
+          },
           to: { ...muzzle, offset: { y: -below } },
         },
       },
       ...Array.from(
         { length: LONG_GUN_LOCK_PIPES },
-        (_, k: number): IAutoMovieModelElement => ({
+        (
+          _,
+          k: number,
+        ): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelElement,
+          Dimension
+        > => ({
           id: `pipe-${k + 1}`,
           color: "#b08d57",
           shape: {
@@ -87,7 +96,7 @@ export function declareMusketAction(
           axes: "model",
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        travel: combine([1, barrel], [1, ring], [-1, pipe]),
+        travel: { operator: "+", left: barrel, right: ring - pipe },
         carries: ["ramrod"],
         rides: null,
       },

@@ -1,5 +1,6 @@
+import { AutoMovieGeometryViewAxis, AutoMovieGeometryViewSection } from "@automovie/geometry";
 import { nclose, throwsError, vclose } from "@automovie/config";
-import { AutoMovieCoreViewAxis, AutoMovieCoreViewSection } from "@automovie/core";
+
 import type {
   AutoMovieMatrix3Tuple,
   AutoMovieVector3Tuple,
@@ -642,7 +643,7 @@ describe("humanEyeGlobeProfile", () => {
     }
     const trunk: IAutoMovieViewPart = {
       name: "trunk",
-      axis: AutoMovieCoreViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 0, 1]),
+      axis: AutoMovieGeometryViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 0, 1]),
       stations,
       front: {
         positive: constantOutline("front.pos", 80),
@@ -654,7 +655,7 @@ describe("humanEyeGlobeProfile", () => {
       },
       fullness: {
         kind: "shoulder",
-        shoulder: constantOutline("shoulder", AutoMovieCoreViewSection.ELLIPSE),
+        shoulder: constantOutline("shoulder", AutoMovieGeometryViewSection.ELLIPSE),
       },
       order: 16,
       samples: 64,

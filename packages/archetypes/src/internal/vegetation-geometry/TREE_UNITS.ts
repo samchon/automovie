@@ -6,6 +6,8 @@ import type { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchet
 export const TREE_UNITS: Readonly<
   Record<AutoMovieArchetypeTree.Dimension, AutoMovieModelUnit>
 > = {
+  dryMass: "kg",
+  dryStem: "kg",
   height: "m",
   dbh: "m",
   crownBase: "",

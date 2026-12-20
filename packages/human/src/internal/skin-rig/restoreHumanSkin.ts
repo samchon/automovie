@@ -1,4 +1,4 @@
-import { AutoMovieCoreImplicitSkinning } from "@automovie/core";
+import { AutoMovieGeometryImplicitSkinning } from "@automovie/geometry";
 import type {
   IAutoMovieHumanMaterialCoordinate,
   IAutoMovieHumanPreparedSkin,
@@ -22,7 +22,7 @@ import { prepareLocateHumanSkinPoint } from "./prepareLocateHumanSkinPoint";
  */
 export function restoreHumanSkin(
   data: Omit<IAutoMovieHumanPreparedSkin, "coordinate" | "locate" | "instantiate">,
-  tongueStrain?: AutoMovieCoreImplicitSkinning.IMeshContact,
+  tongueStrain?: AutoMovieGeometryImplicitSkinning.IMeshContact,
 ): IAutoMovieHumanPreparedSkin {
   const { bodyMesh, coordinates, owners }: typeof data = data;
   const bodyIndices: ArrayLike<number> | null =
@@ -31,12 +31,12 @@ export function restoreHumanSkin(
     throw new Error("A prepared Human skin needs indexed body triangles.");
   function lazyProjection(
     mesh: IAutoMovieMesh,
-    prebuilt?: AutoMovieCoreImplicitSkinning.IMeshContact,
-  ): () => AutoMovieCoreImplicitSkinning.IMeshPlacement {
-    let shared: AutoMovieCoreImplicitSkinning.IMeshContact | undefined =
+    prebuilt?: AutoMovieGeometryImplicitSkinning.IMeshContact,
+  ): () => AutoMovieGeometryImplicitSkinning.IMeshPlacement {
+    let shared: AutoMovieGeometryImplicitSkinning.IMeshContact | undefined =
       prebuilt;
-    return (): AutoMovieCoreImplicitSkinning.IMeshPlacement => {
-      shared ??= AutoMovieCoreImplicitSkinning.prepareMeshContact(
+    return (): AutoMovieGeometryImplicitSkinning.IMeshPlacement => {
+      shared ??= AutoMovieGeometryImplicitSkinning.prepareMeshContact(
         viewPreparedMesh(mesh),
         data.restBones,
         data.skeleton.helpers,

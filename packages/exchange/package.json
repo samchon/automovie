@@ -41,18 +41,23 @@
     }
   },
   "dependencies": {
-    "@automovie/core": "workspace:^",
+    "@automovie/compiler": "workspace:^",
+    "@automovie/geometry": "workspace:^",
+    "@automovie/human": "workspace:^",
     "@automovie/interface": "workspace:^",
     "@gltf-transform/core": "catalog:gltf",
-    "saxes": "catalog:media"
+    "saxes": "catalog:media",
+    "three": "catalog:three"
   },
   "devDependencies": {
+    "@automovie/film": "workspace:^",
     "@automovie/config": "workspace:^",
     "gltf-validator": "catalog:gltf",
     "rimraf": "catalog:utils",
     "ttsc": "catalog:samchon",
     "typescript": "catalog:typescript",
     "@ttsc/lint": "catalog:samchon",
+    "@types/three": "catalog:three",
     "@types/node": "catalog:utils",
     "rolldown": "catalog:rolldown",
     "vitest": "catalog:vite"

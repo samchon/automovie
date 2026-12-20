@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanSegmentFrame,
@@ -23,17 +23,17 @@ export function humanSegmentFrameForearm(
 ): IAutoMovieHumanSegmentFrame {
   const e: AutoMovieVector3Tuple = humanSegmentFrameMid(el, em);
   const Y: AutoMovieVector3Tuple = humanSegmentFrameUnit(
-    AutoMovieCoreSolidVector.sub(e, us),
+    AutoMovieGeometrySolidVector.sub(e, us),
   );
   const X: AutoMovieVector3Tuple = humanSegmentFramePerpendicular(
-    AutoMovieCoreSolidVector.cross(
-      AutoMovieCoreSolidVector.sub(e, us),
-      AutoMovieCoreSolidVector.sub(rs, us),
+    AutoMovieGeometrySolidVector.cross(
+      AutoMovieGeometrySolidVector.sub(e, us),
+      AutoMovieGeometrySolidVector.sub(rs, us),
     ),
     Y,
   );
   return {
     origin: elbow,
-    axes: [X, Y, AutoMovieCoreSolidVector.cross(X, Y)],
+    axes: [X, Y, AutoMovieGeometrySolidVector.cross(X, Y)],
   };
 }

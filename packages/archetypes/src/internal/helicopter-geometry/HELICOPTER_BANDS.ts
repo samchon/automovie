@@ -1,4 +1,4 @@
-import type { IAutoMovieModelBand } from "@automovie/interface";
+﻿import type { IAutoMovieModelBand } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeHelicopter } from "../../models/vehicles/air/AutoMovieArchetypeHelicopter";
@@ -16,7 +16,7 @@ const ROBINSON: string =
  * by its type, and its mass from the empty weight to the maximum.
  */
 export const HELICOPTER_BANDS: Readonly<
-  Record<AutoMovieArchetypeHelicopter.Dimension, IAutoMovieModelBand>
+  Record<AutoMovieArchetypeHelicopter.DrawnDimension, IAutoMovieModelBand>
 > = {
   length: AutoMovieArchetypeBand.metres(
     11.66,

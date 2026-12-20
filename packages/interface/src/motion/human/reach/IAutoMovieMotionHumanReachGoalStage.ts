@@ -16,9 +16,10 @@ export interface IAutoMovieMotionHumanReachGoalStage<
   /**
    * Whether the goal is a touch met exactly at `start`: one shared contact two
    * hands meet (a low five, a high five, a fist bump), or a ball the hand
-   * pushes off. The arm planner meets the site to the touch's precision at
-   * that instant (`IAutoMovieHumanLimbGoal.touch`, the defaults key
-   * `contact.touch`) or refuses it, and the goal draws no endpoint scatter.
+   * pushes off. The goal draws no endpoint scatter. Apply the tighter of
+   * the explicit point tolerance and a sourced `contact.touch` when both
+   * exist. With neither, report the material point error without certifying
+   * contact. A required contact verdict needs a bound.
    * Met within the site's region, its endpoint scattered by skill, when
    * absent.
    */

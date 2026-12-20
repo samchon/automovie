@@ -1,5 +1,6 @@
+import { AutoMovieGeometrySplineCurve } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
-import { AutoMovieCoreSplineCurve } from "@automovie/core";
+
 import type { IAutoMovieHumanLoftMesh, IAutoMovieLoftChain } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -22,7 +23,7 @@ test("a narrow port retains signed area across reflection and knot refinement", 
   for (let i: number = 0; i < n; ++i)
     for (const j of [-1, 0, 1]) {
       const u: number = Math.PI * (2 * i + 1 + j * Math.sqrt(3 / 5)) / n;
-      const [, phase, ds] = AutoMovieCoreSplineCurve.evaluate(root, n, u);
+      const [, phase, ds] = AutoMovieGeometrySplineCurve.evaluate(root, n, u);
       expected += (j === 0 ? 8 : 5) * phase * ds * Math.PI / (9 * n);
     }
   assert.ok(expected > 0);

@@ -1,6 +1,10 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { SWITCH_BANDS } from "../../../internal/mounted-fixtures/SWITCH_BANDS";
 import { SWITCH_UNITS } from "../../../internal/mounted-fixtures/SWITCH_UNITS";
 import { createSwitchArchetype } from "../../../internal/mounted-fixtures/createSwitchArchetype";
@@ -22,7 +26,7 @@ export namespace AutoMovieArchetypeSwitch {
   export function create(
     params: AutoMovieArchetypeSwitch.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeSwitch.Affordance,
     AutoMovieArchetypeSwitch.Dimension
   > {
@@ -64,6 +68,9 @@ export namespace AutoMovieArchetypeSwitch {
    * its band.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
     /** Which control. */
     kind: Kind;
 
@@ -71,8 +78,8 @@ export namespace AutoMovieArchetypeSwitch {
     id?: string;
   }
 
-  /** The band of each free dimension, by kind. */
+  /** The cited band of each free dimension, by kind. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = SWITCH_BANDS;
 }

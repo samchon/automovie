@@ -18,7 +18,7 @@ describe("freezeViewerTransport", (): void => {
         options: {
           place: (): void => {},
           available: { start: 0, end: 4 },
-          fps: 10,
+          frameRate: { numerator: 10, denominator: 1 },
           now: (): number => 0,
         },
         rate: 1,

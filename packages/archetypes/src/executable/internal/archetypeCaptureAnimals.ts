@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeHorse } from "../../models/animals/equine/AutoMovieArchetypeHorse";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { EQUID_INPUTS } from "../cases/internal/EQUID_INPUTS";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
 import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
 
@@ -10,8 +10,10 @@ import { createStillArchetypeCaptureSubject } from "./capture-subjects/createSti
  */
 export function archetypeCaptureAnimals(): IArchetypeCaptureSubject {
   return createStillArchetypeCaptureSubject({
-    "horse-rest": requireArchetypeFixture(
-      AutoMovieArchetypeHorse.create({ tack: "both" }, 12),
-    ),
+    "horse-rest": AutoMovieArchetypeHorse.create({
+      ...EQUID_INPUTS.horse,
+      ...EQUID_INPUTS.equipment.both,
+      location: { file: "src/executable/internal/archetypeCaptureAnimals.ts", line: 13, column: 19 },
+    }, 12),
   });
 }

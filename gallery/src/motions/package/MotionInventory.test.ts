@@ -51,18 +51,21 @@ describe("MotionInventory.templates", () => {
   });
 
   test("putDown binds the playing that carries the grasp demand", () => {
-    const placement: IAutoMovieMotionHumanPutDown.IParams = {
+    const placement: IAutoMovieMotionHumanPutDown.IParams & { hand: "left" | "right" } = {
       type: "world",
       prop: "cup",
       hand: "left",
       to: { x: 0, y: 0.8, z: 0.3 },
     };
-    const bound = MotionInventory.templates.get("putDown")?.bind(placement, "served");
+    const bound = MotionInventory.templates.get("putDown")?.bind(placement);
     assert.ok(bound?.success);
-    assert.equal(bound.value.anchor, "served");
-    assert.equal(bound.value.demands?.length, 1);
-    assert.equal(bound.value.demands?.[0]?.prop, "cup");
-    assert.equal(bound.value.demands?.[0]?.side, "left");
+    assert.equal(bound.value.name, "putDown");
+    const work = bound.value.binding?.groups?.work;
+    assert.equal(work?.length, 1);
+    const place = work?.[0];
+    assert.ok(place?.type === "custodyPlace");
+    assert.equal(place.props.prop, "cup");
+    assert.equal(place.props.side, "left");
   });
 
   /**
@@ -76,22 +79,21 @@ describe("MotionInventory.templates", () => {
     assert.ok(rest);
 
     const authored = { hold: 1.5 } satisfies Pick<
-      IAutoMovieMotionHumanRest.IParams,
+      IAutoMovieMotionHumanRest.IParams & { hold: number },
       "hold"
     >;
-    const bound = thinking.bind(authored, "thought");
-    const resting = rest.bind(authored);
+    const bound = thinking.bind(authored);
+    const resting = rest.bind({
+      hold: 1.5,
+      left: "elbowSupport",
+      right: "chinRest",
+    } satisfies IAutoMovieMotionHumanRest.IParams & { hold: number });
     assert(bound.success && resting.success);
     const playing = bound.value;
 
     assert.equal(playing.name, "thinking");
-    assert.equal(playing.anchor, "thought");
-    assert.equal(playing.template, resting.value.template);
-    assert.deepEqual(playing.params, {
-      hold: 1.5,
-      left: "elbowSupport",
-      right: "chinRest",
-    } satisfies IAutoMovieMotionHumanRest.IParams);
+    assert.deepEqual(playing.law, resting.value.law);
+    assert.deepEqual(playing.binding, resting.value.binding);
     assert.deepEqual(authored, { hold: 1.5 });
   });
 });

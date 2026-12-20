@@ -1,3 +1,4 @@
+import { KEYBOARD_INPUTS } from "./internal/KEYBOARD_INPUTS";
 import { AutoMovieArchetypeDesktopKeyboard } from "../../models/props/instrument/AutoMovieArchetypeDesktopKeyboard";
 import { AutoMovieArchetypeKeyboard } from "../../models/props/instrument/AutoMovieArchetypeKeyboard";
 import { AutoMovieArchetypeLaptop } from "../../models/props/instrument/AutoMovieArchetypeLaptop";
@@ -113,15 +114,15 @@ const promises: readonly IArchetypePromise[] = [
 /** The keyboards' cases. */
 export const keyboardCases: Readonly<Record<string, IArchetypeCase>> = {
   "keyboard-dispatch-desktop": {
-    create: () => AutoMovieArchetypeKeyboard.create({ kind: "keyboard" }, 3),
+    create: () => AutoMovieArchetypeKeyboard.create({ location: { file: "src/executable/cases/keyboardCases.ts", line: 117, column: 19 }, ...KEYBOARD_INPUTS.keyboard, kind: "keyboard" }, 3),
     promises,
   },
   "keyboard-desktop-keys": {
-    create: () => AutoMovieArchetypeDesktopKeyboard.create({}, 3),
+    create: () => AutoMovieArchetypeDesktopKeyboard.create({ location: { file: "src/executable/cases/keyboardCases.ts", line: 121, column: 19 }, ...KEYBOARD_INPUTS.keyboard }, 3),
     promises,
   },
   "keyboard-laptop-keys": {
-    create: () => AutoMovieArchetypeLaptop.create({}, 3),
+    create: () => AutoMovieArchetypeLaptop.create({ location: { file: "src/executable/cases/keyboardCases.ts", line: 125, column: 19 }, ...KEYBOARD_INPUTS.laptop }, 3),
     promises,
   },
 };

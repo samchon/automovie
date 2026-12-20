@@ -14,12 +14,14 @@ import type { IAutoMovieEnvironmentPassageForm } from "./IAutoMovieEnvironmentPa
 export interface IAutoMovieEnvironmentPassage {
   /** Discriminator. */
   type: "passage";
+  /** Allowed traversal. Omission permits either direction. */
+  direction?: "from-to" | "to-from" | "both";
 
   /** Anchor at one end. */
-  from: string;
+  from: readonly [entry: string, ...anchors: string[]];
 
   /** Anchor at the other. */
-  to: string;
+  to: readonly [entry: string, ...anchors: string[]];
 
   /**
    * The ends that must take an opening's clear passage. Such an end is refused

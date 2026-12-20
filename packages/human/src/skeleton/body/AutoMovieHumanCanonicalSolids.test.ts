@@ -1,8 +1,9 @@
-import assert from "node:assert/strict";
 import {
-  AutoMovieCorePhysicalHull,
-  AutoMovieCorePhysicalHullFaces,
-} from "@automovie/core";
+  AutoMovieGeometryPhysicalHull,
+  AutoMovieGeometryPhysicalHullFaces,
+} from "@automovie/geometry";
+import assert from "node:assert/strict";
+
 import type {
   IAutoMovieHumanBindBone,
   IAutoMovieHumanCanonicalSolids,
@@ -115,7 +116,7 @@ describe("AutoMovieHumanCanonicalSolids", (): void => {
       solid: IAutoMovieHumanCanonicalSolids.ISolid,
       p: IAutoMovieVector3,
     ): number {
-      return AutoMovieCorePhysicalHull.prepareNearest(solid.points)({
+      return AutoMovieGeometryPhysicalHull.prepareNearest(solid.points)({
         x: p.x - solid.centre.x,
         y: p.y - solid.centre.y,
         z: p.z - solid.centre.z,
@@ -202,7 +203,7 @@ describe("AutoMovieHumanCanonicalSolids", (): void => {
       // 4. The solids lie on the mesh.
       const nearest: THREE.Vector3 = new THREE.Vector3();
       for (const solid of own)
-        for (const face of AutoMovieCorePhysicalHullFaces.build(solid.points)
+        for (const face of AutoMovieGeometryPhysicalHullFaces.build(solid.points)
           .faces) {
           const loop: THREE.Vector3[] = face.loop.map(
             (p: IAutoMovieVector3): THREE.Vector3 =>

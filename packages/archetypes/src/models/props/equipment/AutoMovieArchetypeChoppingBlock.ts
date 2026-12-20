@@ -1,7 +1,9 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { CHOPPING_BLOCK_BANDS } from "../../../internal/handheld-accessories/CHOPPING_BLOCK_BANDS";
 import { CHOPPING_BLOCK_UNITS } from "../../../internal/handheld-accessories/CHOPPING_BLOCK_UNITS";
 import { createChoppingBlockArchetype } from "../../../internal/handheld-accessories/createChoppingBlockArchetype";
 
@@ -12,14 +14,14 @@ export namespace AutoMovieArchetypeChoppingBlock {
    * split. Its origin is the centre of its foot on the ground, `+Y` up; `top`
    * is the chopping surface facing up.
    *
-   * @param params Scene identity and dimensions within their bands.
-   * @param seed Draws free dimensions within their bands.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Source location, scene identity and positive dimensions.
+   * @param seed Optional stream identity for a surrounding composition.
+   * @returns The chopping block declaration.
    */
   export function create(
-    params: AutoMovieArchetypeChoppingBlock.IParams | undefined = undefined,
+    params: AutoMovieArchetypeChoppingBlock.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeChoppingBlock.Affordance,
     AutoMovieArchetypeChoppingBlock.Dimension
   > {
@@ -37,8 +39,11 @@ export namespace AutoMovieArchetypeChoppingBlock {
   /** The round's radius and height, and its mass. */
   export type Dimension = "radius" | "height" | "mass";
 
-  /** Scene identity and fixed dimensions. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  /** Source location, scene identity and authored dimensions. */
+  export interface IParams extends Record<Dimension, number> {
+    /** Authoring source location. */
+    location: IAutoMovieCompilerLocation;
+
     /** Scene subject id. */
     id?: string;
   }
@@ -47,8 +52,4 @@ export namespace AutoMovieArchetypeChoppingBlock {
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = CHOPPING_BLOCK_UNITS;
-
-  /** Staged bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
-    CHOPPING_BLOCK_BANDS;
 }

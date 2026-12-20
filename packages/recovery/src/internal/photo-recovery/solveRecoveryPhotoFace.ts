@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieSingularDecomposition } from "@automovie/interface";
 
 import type { IRecoveryPhotoBudget } from "./IRecoveryPhotoBudget";
@@ -28,7 +28,7 @@ export function solveRecoveryPhotoFace(
     let value: number = row.target;
     for (const k of fixed) {
       value += row.nuisance[k]! * current[k]!;
-      if (AutoMovieCoreMath.overflowsBinary64(value))
+      if (AutoMovieGeometryMath.overflowsBinary64(value))
         throw recoveryPhotoNumericalError("photo-face: target overflow");
     }
     return value;
@@ -43,7 +43,7 @@ export function solveRecoveryPhotoFace(
   for (const [index, k] of free.entries()) {
     let scale: number = 0;
     for (const row of normalized) scale = Math.hypot(scale, row[index]!);
-    if (AutoMovieCoreMath.overflowsBinary64(scale))
+    if (AutoMovieGeometryMath.overflowsBinary64(scale))
       throw recoveryPhotoNumericalError("photo-face: column norm overflow");
     candidate[k] = 0;
     scales.push(scale);
@@ -51,7 +51,7 @@ export function solveRecoveryPhotoFace(
     nonzero++;
     for (const row of normalized) row[index] = row[index]! / scale;
   }
-  const factors: IAutoMovieSingularDecomposition = AutoMovieCoreMath.decomposeSingularMatrix(
+  const factors: IAutoMovieSingularDecomposition = AutoMovieGeometryMath.decomposeSingularMatrix(
     normalized,
     budget,
   );
@@ -106,12 +106,12 @@ export function solveRecoveryPhotoFace(
     candidate[k] = candidate[k]! * targetScale / scales[index]!;
     // Preserve a representable trial even if the ideal unconstrained
     // change is outside binary64. Only the original rows can certify it.
-    if (AutoMovieCoreMath.overflowsBinary64(candidate[k]!))
+    if (AutoMovieGeometryMath.overflowsBinary64(candidate[k]!))
       candidate[k] = Math.sign(candidate[k]!) * Number.MAX_VALUE;
   }
   for (let i: number = 0; i < rows.length; i++) {
     residual[i] = residual[i]! * targetScale;
-    if (AutoMovieCoreMath.overflowsBinary64(residual[i]!))
+    if (AutoMovieGeometryMath.overflowsBinary64(residual[i]!))
       throw recoveryPhotoNumericalError("photo-face: residual overflow");
   }
   return {

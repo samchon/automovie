@@ -1,6 +1,11 @@
+import {
+  AutoMovieGeometryConstruction,
+  AutoMovieGeometryMeshRayQueryOperations as Ray,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreConstruction, AutoMovieCoreGeometry, AutoMovieCoreSolidVector } from "@automovie/core";
+
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionRealization,
@@ -99,11 +104,11 @@ describe("humanOralSac", (): void => {
       const crown: ReturnType<typeof humanToothCrownSections> = humanToothCrownSections(tooth);
       for (const [above, half, labial] of crown.held) {
         for (const [a, b] of [[half, 0], [-half, 0], [0, labial]] as const) {
-          const p: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
-            AutoMovieCoreSolidVector.add(tooth.neck, AutoMovieCoreSolidVector.scale(crown.axis, above)),
-            AutoMovieCoreSolidVector.add(
-              AutoMovieCoreSolidVector.scale(crown.u, a),
-              AutoMovieCoreSolidVector.scale(crown.v, b),
+          const p: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
+            AutoMovieGeometrySolidVector.add(tooth.neck, AutoMovieGeometrySolidVector.scale(crown.axis, above)),
+            AutoMovieGeometrySolidVector.add(
+              AutoMovieGeometrySolidVector.scale(crown.u, a),
+              AutoMovieGeometrySolidVector.scale(crown.v, b),
             ),
           );
           front = Math.max(front, p[0]);
@@ -115,13 +120,13 @@ describe("humanOralSac", (): void => {
   });
 
   const sac: ReturnType<typeof humanOralSac> = humanOralSac(mouth, PARAMS);
-  const real: IAutoMovieConstructionRealization.IRealization = AutoMovieCoreConstruction.realize(
+  const real: IAutoMovieConstructionRealization.IRealization = AutoMovieGeometryConstruction.realize(
     { name: sac.part.name, root: { type: "source", name: sac.part.name, source: sac.part.name } },
     { chord: 0.0002, sources: new Map([[sac.part.name, sac.part]]) },
   );
   // Use one index over the unchanged lining in metres for every crown and
   // roof probe. The smallest positive travel excludes hits at the origin.
-  const lining: IAutoMovieDetailedMeshRayCaster = AutoMovieCoreGeometry.createMeshRayCaster({
+  const lining: IAutoMovieDetailedMeshRayCaster = Ray.createMeshRayCaster({
     positions: real.mesh.positions,
     indices: real.mesh.indices,
     normals: null, uvs: null, skin: null,
@@ -142,11 +147,11 @@ describe("humanOralSac", (): void => {
       const r: number = (1 + crown.shoulder) / 2;
       for (const [above, half, labial, lingual] of crown.held)
         for (const [a, b] of [[half, 0], [-half, 0], [0, labial], [0, -lingual], [r * half, r * labial], [-r * half, r * labial]] as const) {
-          const p: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
-            AutoMovieCoreSolidVector.add(tooth.neck, AutoMovieCoreSolidVector.scale(crown.axis, above)),
-            AutoMovieCoreSolidVector.add(
-              AutoMovieCoreSolidVector.scale(crown.u, a),
-              AutoMovieCoreSolidVector.scale(crown.v, b),
+          const p: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
+            AutoMovieGeometrySolidVector.add(tooth.neck, AutoMovieGeometrySolidVector.scale(crown.axis, above)),
+            AutoMovieGeometrySolidVector.add(
+              AutoMovieGeometrySolidVector.scale(crown.u, a),
+              AutoMovieGeometrySolidVector.scale(crown.v, b),
             ),
           );
           assert.ok(inside(p), `${tooth.name} lies within the lining at ${p.map((x: number): string => x.toFixed(1)).join(",")}`);

@@ -1,25 +1,10 @@
 import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanExerciseKey,
-  IAutoMovieMotionHumanGetUp,
-  IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanPartAdd,
   IAutoMovieMotionHumanPartPoseKeys,
   IAutoMovieMotionHumanPartSupport,
   IAutoMovieMotionHumanPose,
-  IAutoMovieMotionHumanPosture,
-  IAutoMoviePose,
-  IAutoMovieQuaternion,
-  IAutoMovieResult,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { GET_UP_POSES } from "../../../../internal/floor-support/recovery/GET_UP_POSES";
-import { LIE_DOWN_POSES } from "../../../../internal/floor-support/recovery/LIE_DOWN_POSES";
-import { AutoMovieMotionPoseCompiler } from "../../../../compiler/AutoMovieMotionPoseCompiler";
 
 /**
  * Declares whole-body shapes, angles added over the body, and the path of a
@@ -43,7 +28,7 @@ export namespace AutoMovieMotionHumanPose {
    * @returns The keyed postures.
    */
   export function keys<Instant extends string>(
-    props: Omit<IAutoMovieMotionHumanPose.IKeys<Instant>, "phases">,
+    props: IAutoMovieMotionHumanPartPoseKeys.IProps<Instant>,
   ): IAutoMovieMotionHumanPartPoseKeys<Instant> {
     return { type: "poseKeys", props };
   }
@@ -110,202 +95,8 @@ export namespace AutoMovieMotionHumanPose {
    * @returns The root's path.
    */
   export function root<Instant extends string>(
-    props: Omit<IAutoMovieMotionHumanPose.IKeys<Instant>, "phases" | "channels">,
+    props: Omit<IAutoMovieMotionHumanPartPoseKeys.IProps<Instant>, "channels">,
   ): IAutoMovieMotionHumanPartPoseKeys<Instant> {
     return { type: "poseKeys", props: { ...props, channels: ["root"] } };
-  }
-
-  /**
-   * A posture's root rotation: its heading (`yaw`) about world +Y, then its
-   * `pitch` about the turned left axis and its `roll` about the turned forward
-   * axis, degrees.
-   *
-   * @param posture The posture's heading, pitch and roll, degrees.
-   * @returns The root's world rotation.
-   */
-  export function heading(
-    posture: Pick<IAutoMovieMotionHumanPosture, "yaw" | "pitch" | "roll">,
-  ): IAutoMovieQuaternion {
-    return AutoMovieMotionPoseCompiler.compile({ type: "heading" })(posture);
-  }
-
-  /**
-   * A root rotation's heading, pitch and roll, degrees, as `heading` composes
-   * them.
-   *
-   * @param rotation The root's world rotation.
-   * @returns Its `yaw`, `pitch` and `roll`, degrees.
-   */
-  export function angles(
-    rotation: IAutoMovieQuaternion,
-  ): Pick<IAutoMovieMotionHumanPosture, "yaw" | "pitch" | "roll"> {
-    return AutoMovieMotionPoseCompiler.compile({ type: "angles" })(rotation);
-  }
-
-  /**
-   * The rising key postures' joint angles, clinical degrees by bone, each a
-   * stage `AutoMovieMotionHumanBase.getUp` passes through: `sit`, `squat`,
-   * `prone`, `quadruped`, `halfKneel` (right knee leading; mirror it for the
-   * left) and `stood` (provisional angles).
-   *
-   * @returns Fresh angles by stage; editing them changes no other caller's.
-   */
-  export function risingAngles(): Record<
-    IAutoMovieMotionHumanGetUp.Stage,
-    IAutoMovieMotionHumanJoints.Angles
-  > {
-    return {
-      sit: structuredClone(GET_UP_POSES.sit.joints),
-      squat: structuredClone(GET_UP_POSES.squat.joints),
-      prone: structuredClone(GET_UP_POSES.prone.joints),
-      quadruped: structuredClone(GET_UP_POSES.quadruped.joints),
-      halfKneel: structuredClone(GET_UP_POSES.halfKneel.joints),
-      stood: structuredClone(GET_UP_POSES.stood.joints),
-    };
-  }
-
-  /**
-   * The lying key postures' joint angles: on the back (`supine`), on the front
-   * (`prone`) and on either side (`lateralLeft`, `lateralRight`), clinical
-   * degrees by bone, the postures `AutoMovieMotionHumanBase.lieDown` lays a
-   * body in (provisional angles).
-   *
-   * @returns Fresh angles by posture; editing them changes no other caller's.
-   */
-  export function lyingAngles(): Record<
-    "supine" | "prone" | "lateralLeft" | "lateralRight",
-    IAutoMovieMotionHumanJoints.Angles
-  > {
-    return {
-      supine: structuredClone(LIE_DOWN_POSES.supine.joints),
-      prone: structuredClone(LIE_DOWN_POSES.prone.joints),
-      lateralLeft: structuredClone(LIE_DOWN_POSES.lateralLeft.joints),
-      lateralRight: structuredClone(LIE_DOWN_POSES.lateralRight.joints),
-    };
-  }
-
-  /**
-   * The whole-body attitude of a lying body at a heading and a turn about its
-   * own long axis: `Ry(yaw) Rx(-90) Ry(turn)`, degrees.
-   *
-   * @param props The heading and the turn.
-   * @returns The posture's yaw, pitch and roll.
-   */
-  export function lying(
-    props: IAutoMovieMotionHumanPose.ILying,
-  ): Pick<IAutoMovieMotionHumanPosture, "yaw" | "pitch" | "roll"> {
-    return AutoMovieMotionPoseCompiler.compile({ type: "lying" })(props);
-  }
-
-  /**
-   * Resolve a posture into the pose it shows: the root placed and turned, every
-   * set joint clamped to the rig's range of motion, then each limb goal fitted
-   * by the closed-form two-bone fit on its bend hint, legs before arms, and
-   * each digit goal from the hand its arm placed.
-   *
-   * Modeled on ozz-animation `LocalToModelJob` after Godot `TwoBoneIK3D` per limb.
-   *
-   * @param context The action's context.
-   * @param base The pose for unset bones; clinical zero when absent.
-   * @returns The reader of a posture: the pose.
-   */
-  export function prepareResolve(
-    context: IAutoMovieMotionHumanActionContext,
-    base?: IAutoMoviePose,
-  ): (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose {
-    return AutoMovieMotionPoseCompiler.compile({ type: "resolve" })(context, base);
-  }
-
-  /**
-   * Lower a posture's root straight down until every planted leg reaches its
-   * goal with its knee bent at least a least flexion: a standing body bends
-   * its knees rather than lift a planted foot, the root adjustment of
-   * footskate cleanup (Kovar, Schreiner and Gleicher 2002).
-   *
-   * Modeled on Final IK `GrounderFBBIK`'s pelvis lowering over planted feet.
-   *
-   * @param context The action's context.
-   * @param knee The least knee flexion, degrees; a planted leg's when absent.
-   * @returns The reader of a posture, whose legs with `planted` goals are kept
-   *   reachable.
-   */
-  export function prepareLower(
-    context: IAutoMovieMotionHumanActionContext,
-    knee?: number,
-  ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture {
-    return AutoMovieMotionPoseCompiler.compile({ type: "lower", knee })(context);
-  }
-
-  /**
-   * Carry a posture rigidly with a frame that moved: its root and every limb
-   * goal not attached to a bone go where the frame's motion takes them, and
-   * its heading turns with the frame.
-   *
-   * Modeled on three.js `Object3D.attach`, the posture riding its carrier's frame.
-   *
-   * @param posture The posture when the frame was at `origin`.
-   * @param origin The carrying frame then, world metres.
-   * @returns The reader of the carrying frame at the instant read, world
-   *   metres: the carried posture, a fresh posture.
-   */
-  export function prepareCarry(
-    posture: IAutoMovieMotionHumanPosture,
-    origin: IAutoMovieRigidTransform,
-  ): (now: IAutoMovieRigidTransform) => IAutoMovieMotionHumanPosture {
-    return AutoMovieMotionPoseCompiler.compile({ type: "carry", origin })(posture);
-  }
-
-  /**
-   * Where a posture puts the two hip joints: they follow from its root, its
-   * heading and its pelvis joint alone, so no other joint is posed.
-   *
-   * Modeled on ozz-animation `LocalToModelJob` limited to the root and the hips.
-   *
-   * @param context The action's context.
-   * @returns The reader of a posture: each hip joint, world metres.
-   */
-  export function prepareHips(
-    context: IAutoMovieMotionHumanActionContext,
-  ): (
-    posture: IAutoMovieMotionHumanPosture,
-  ) => Record<AutoMovieHumanSide, IAutoMovieVector3> {
-    return AutoMovieMotionPoseCompiler.compile({ type: "hips" })(context);
-  }
-
-  /**
-   * Fit a value a law computes at seconds as a prepared trajectory, so later
-   * reads are a closed form instead of a recomputation.
-   *
-   * Knots are placed adaptively where the trajectory misses the value by more
-   * than `tolerance` (AutoKnots, Vitenti et al. 2024), down to a finest spacing
-   * of `step` seconds. A `mark` is a knot the trajectory passes without
-   * stopping; a `break` splits the trajectory, at rest on both sides. Outside
-   * `[start, end]` the trajectory holds its end values. No refusal.
-   *
-   * @param props The window, the value, its tolerance and its knots.
-   * @returns The value at a second, one number per component.
-   */
-  export function trajectory(
-    props: IAutoMovieMotionHumanPose.ITrajectory,
-  ): (t: number) => number[] {
-    const { sample, ...window } = props;
-    return AutoMovieMotionPoseCompiler.compile({ type: "trajectory", window })(sample);
-  }
-
-  /**
-   * The root height at which a posture rests on a level support: its lowest
-   * collider touching the support frame's height, its limb goals set aside
-   * so only its joint angles and attitude decide what touches.
-   *
-   * @param context The occurrence's context.
-   * @param props The support, read at the action's start.
-   * @returns The reader of the root's world height, or the support frame's
-   *   finding without a reader for an unknown entity or site.
-   */
-  export function prepareRest(
-    context: IAutoMovieMotionHumanActionContext,
-    props: Omit<IAutoMovieMotionHumanPose.IRest, "posture">,
-  ): IAutoMovieResult<(posture: IAutoMovieMotionHumanPosture) => number, IAutoMovieMotionError, null> {
-    return AutoMovieMotionPoseCompiler.compile({ type: "rest", support: props.support })(context);
   }
 }

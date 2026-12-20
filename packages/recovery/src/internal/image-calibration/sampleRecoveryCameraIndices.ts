@@ -1,5 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
-
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 /**
  * Draw a reproducible ordered subset without replacement from a discrete
  * population. Supply its positive size, a supported sample size, a 32-bit
@@ -31,7 +30,7 @@ export function sampleRecoveryCameraIndices(
     const selected: number =
       at +
       Math.floor(
-        AutoMovieCoreMath.seededValue(seed, domain, trial, at) *
+        AutoMovieGeometryMath.seededValue(seed, domain, trial, at) *
           (population - at),
       );
     const previous: number = indices[at]!;

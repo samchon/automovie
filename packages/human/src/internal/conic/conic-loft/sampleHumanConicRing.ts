@@ -1,4 +1,4 @@
-import { AutoMovieCoreViewChain } from "@automovie/core";
+import { AutoMovieGeometryViewChain } from "@automovie/geometry";
 import type {
   IAutoMovieLoftSectionFrame,
   IAutoMovieViewChain,
@@ -20,7 +20,7 @@ const TRIG_TABLES: Map<number, IRingTrigTable> = new Map<
  * Sample one un-relieved conic section ring directly into world coordinates
  * without building a full view loft.
  *
- * Evaluates `AutoMovieCoreViewChain.of` once and marches monotonically through
+ * Evaluates `AutoMovieGeometryViewChain.of` once and marches monotonically through
  * its rational-Bezier arcs at `phaseCount` uniform phases `2 * pi * j / phaseCount`
  * with cached trigonometric tables and zero per-phase heap allocations, placing
  * each planar chart point `(u, v)` onto `frame` as
@@ -34,7 +34,7 @@ export function sampleHumanConicRing(
   phaseCount: number,
 ): Float64Array | null {
   const section: IAutoMovieViewChain.ISection =
-    AutoMovieCoreViewChain.of(input);
+    AutoMovieGeometryViewChain.of(input);
   if (section.fault !== null) return null;
   const arcs: readonly IAutoMovieViewChain.IArc[] = section.arcs;
   const arcCount: number = arcs.length;

@@ -1,0 +1,1162 @@
+import { nclose } from "@automovie/config";
+import type { IAutoMovieModelCavityRequest, IAutoMovieModelReader, IAutoMovieModelShape } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { serialize } from "node:v8";
+import { test } from "vitest";
+
+import type { IModelForm } from "../model-form/IModelForm";
+import { modelForms } from "../model-form/modelForms";
+import { identity } from "../rigid-transforms/transform/identity";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import { rotateVector } from "../rotation/quaternion";
+import type { IModelInput } from "./IModelInput";
+import type { IModelRecord } from "./IModelRecord";
+import { assembleModel } from "./assembleModel";
+import { modelAttempt } from "./modelAttempt";
+import { modelProduct } from "./modelProduct";
+import { mountFrame } from "./mountFrame";
+import { modelReader } from "./modelReader";
+import { suppliedModel } from "./suppliedModel";
+
+const panel: IModelInput = {
+  id: "panel", family: "door", name: "door", stands: false, dimensions: {},
+  provenance: { models: {}, bands: {}, figures: {}, units: {} },
+  parts: [{ id: "leaf", shape: { type: "box", width: 2, depth: 1, height: 3 } }],
+  connections: [{ parent: { part: null }, child: { part: "leaf", align: { x: "min" } } }],
+  sites: [{ id: "pull", kind: "handle", at: { part: "leaf", align: { x: "max" } } }],
+  joints: [{ id: "hinge", kind: "hinge", at: { part: null }, carries: ["leaf"], travel: 90 }],
+  materials: [], images: [], fragments: [], lines: [], physics: { mass: 12, material: "wood" },
+};
+
+function compile(input: IModelInput): IModelRecord {
+  return assembleModel(input, (shape: IAutoMovieModelShape, physical: boolean): readonly IModelForm[] => {
+    const result: ReturnType<typeof modelForms> = modelForms({ shape, physical });
+    assert.ok(result.success);
+    return result.value;
+  }, (value: unknown): string => "sha256:" + createHash("sha256").update(serialize(value)).digest("hex"));
+}
+
+test("a hanging pole declared before its panel raises both while a later connection verifies closure", (): void => {
+  const fixture: IModelInput = { ...panel, joints: [], sites: [],
+    parts: [{ id: "pole", shape: { type: "cylinder", height: 3, radius: 0.1 } }, ...panel.parts],
+    connections: [
+      { parent: { part: null, stands: { part: "pole", align: { y: "min" } } },
+        child: { part: "leaf", align: { y: "max" } } },
+      { parent: { part: "leaf", align: { y: "max" } }, child: { part: "pole", align: { y: "max" } } },
+      { parent: { part: null }, child: { part: "pole", align: { y: "min" } } },
+    ],
+  };
+  for (const part of compile(fixture).model.parts) assert.equal(part.transform!.translation.y, 1.5);
+  for (const parent of [{ part: null, offset: { y: 0.01 } }, { part: null, turn: { z: 5 } }]) {
+    const result = modelAttempt("model.assembly", () => compile({ ...fixture, connections: [
+      ...fixture.connections.slice(0, 2), { parent, child: fixture.connections[2]!.child },
+    ] }));
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors[0]!.segments, ["connections", 2]);
+  }
+});
+
+test("a drawn rail retains unequal span boundaries and carries its bank into distance stations", (): void => {
+  const track: IModelInput = { ...panel, joints: [], connections: [], physics: null,
+    parts: [{ id: "rail", shape: { type: "track", segments: 2, path: { join: "straight", tilt: [0, 90, 0],
+      points: [0, 1, 5].map((z) => ({ x: 0, y: 0, z })) },
+      section: [{ x: -0.1, y: -0.2 }, { x: 0.1, y: -0.2 }, { x: 0.1, y: 0.2 }, { x: -0.1, y: 0.2 }] } }],
+    sites: [{ id: "turn", kind: "surface", at: { part: "rail", station: { distance: 1 } } }],
+  };
+  const record = compile(track);
+  const rail = record.model.parts[0]!.geometry;
+  assert.ok(rail.type === "mesh");
+  const zs = rail.mesh.positions.filter((_, i) => i % 3 === 2);
+  assert.deepEqual([...new Set(zs)].sort((a, b) => a - b), [0, 0.5, 1, 3, 5]);
+  assert.equal(record.model.properties, null);
+  const { translation, rotation } = record.model.affordances[0]!.frame;
+  assert.equal(translation.z, 1);
+  assert.ok(Math.abs(rotateVector(rotation, { x: 1, y: 0, z: 0 }).z - 1) < 1e-12);
+  assert.ok(Math.abs(rotateVector(rotation, { x: 0, y: 1, z: 0 }).x + 1) < 1e-12);
+  assert.throws(() => compile({ ...track, sites: [
+    { id: "end", kind: "surface", at: { part: "rail", station: { distance: 6 } } },
+  ] }));
+});
+
+test("an elastic strut binds its tip, hand, line and child joint to the measured links", (): void => {
+  const bend = { id: "bend", part: "pole", about: { x: 1, y: 0, z: 0 }, length: 4,
+    shortest: 0.6, longest: 0.5, halvings: 2 };
+  const pole: IModelInput = { ...panel, bends: [bend], connections: [],
+    parts: [{ id: "pole", shape: { type: "strut", radius: 0.02,
+      from: { part: null }, to: { part: null, offset: { y: 5 } } } }],
+    sites: [
+      { id: "tip", kind: "surface", at: { part: "pole", align: { y: "min" } }, materialPart: "pole" },
+      { id: "hand", kind: "handle", at: { part: "pole", offset: { y: 1 } }, materialPart: "pole" },
+      { id: "cut", kind: "surface", at: { part: { path: ["pole"], feature: 2 }, align: { y: "max" } } },
+    ],
+    joints: [{ id: "catch", kind: "hinge", carries: [], at: { part: "pole", offset: { y: -1 } } }],
+  };
+  const record = compile(pole);
+  const ids = record.model.parts.map((p) => p.id);
+  assert.equal(ids.length, 4);
+  assert.deepEqual(record.joints.map((j) => [j.id, j.parent]), [
+    ["bend3", null], ["bend2", "bend3"], ["bend1", "bend2"], ["catch", "bend2"],
+  ]);
+  assert.deepEqual(modelProduct(record, { type: "fixedParts" }), [ids[3]]);
+  assert.ok(Math.abs(record.model.properties!.centerOfMass.y - 2.5) < 1e-12);
+  const hand = record.model.affordances.find((a) => a.id === "hand")!;
+  assert.equal(hand.materialPart, ids[3]);
+  assert.equal(hand.rides, undefined);
+  const cut = record.model.affordances.find((a) => a.id === "cut")!;
+  assert.equal(cut.frame.translation.y, 3);
+  assert.equal(cut.rides, "bend3");
+  const reader = modelReader(record, { tables: ["pose"], sites: [] });
+  const [min, max] = reader.joints[0]!.axes[0]!.range!;
+  assert.ok(max > 0 && min === -max);
+  assert.ok(!reader.read({ type: "pose", state: { bend1: [max + 1] } }).success);
+  const result = reader.read({ type: "pose", state: { bend1: [max / 2] } });
+  assert.ok(result.success);
+  const tip = result.value.affordances.find((a) => a.id === "tip")!;
+  assert.equal(tip.materialPart, ids[0]);
+  assert.ok(Math.abs(tip.frame.translation.z + Math.sin(max * Math.PI / 360)) < 1e-12);
+  assert.deepEqual(result.value.parts[3], record.model.parts[3]);
+  const wired = compile({ ...pole, physics: null, lines: [{
+    id: "tie", radius: 0.002,
+    from: { part: "pole", align: { y: "min" } }, to: { part: "pole", offset: { y: 1 } },
+  }] });
+  const { from, to } = wired.model.spans[0]!;
+  assert.ok(from.type === "part" && from.part === ids[0]);
+  assert.ok(to.type === "part" && to.part === ids[3]);
+  for (const invalid of [{ length: 6 }, { about: { x: 0, y: 1, z: 0 } }, { shortest: 0 }])
+    assert.throws(() => compile({ ...pole, bends: [{ ...bend, ...invalid }] }));
+  assert.throws(() => compile({ ...pole, joints: [{ ...pole.joints[0]!, id: "bend2" }] }));
+});
+
+test("a loft station intersects the actual tapered face at a fractional section", (): void => {
+  const beam: IModelInput = { ...panel, connections: [], joints: [],
+    parts: [{ id: "beam", shape: { type: "loft", outer: [
+      { y: 0, radius: 1, segments: 4 }, { y: 2, radius: 3, segments: 4 },
+    ] } }],
+    sites: [{ id: "edge", kind: "surface", at: { part: "beam", station: { section: 0.5, angle: 45 } } }],
+  };
+  const { point, normal } = compile(beam).contacts[0]!;
+  assert.ok(Math.hypot(point.x - 1, point.y - 1, point.z - 1) < 1e-12);
+  assert.ok(Math.abs(normal.y + 1 / Math.sqrt(3)) < 1e-12);
+  assert.throws(() => compile({ ...beam, sites: [{ id: "end", kind: "surface", at: {
+    part: "beam", station: { section: 2 },
+  } }] }));
+});
+
+test("a polar sweep station finds a wall between polygon corner parameters", (): void => {
+  const record = compile({ ...panel, connections: [], joints: [], physics: null,
+    parts: [{ id: "rail", drawn: true, shape: { type: "sweep", shading: "smooth", sweep: {
+      spine: { points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 3, z: 0 }], normal: { x: 1, y: 0, z: 0 } },
+      correspondence: "parameter", stations: [{ at: 0, section: { type: "polygon", points: [
+        { x: -1, y: -1 }, { x: 1, y: -1 }, { x: 1, y: 1 }, { x: -1, y: 1 },
+      ] } }],
+    } } }],
+    sites: [{ id: "wall", kind: "surface", at: { part: "rail", station: { at: 0.5, angle: 0 } } },
+      { id: "axis", kind: "surface", at: { part: "rail", station: { at: 0.5 } } }],
+  });
+  const [wall, axis] = record.contacts;
+  assert.ok(Math.hypot(wall!.point.x - 1, wall!.point.y - 1.5, wall!.point.z) < 1e-12);
+  assert.ok(wall!.normal.x > 1 - 1e-12);
+  assert.ok(Math.hypot(axis!.point.x, axis!.point.y - 1.5, axis!.point.z) < 1e-12);
+});
+
+test("a drawn crown attaches a single foliage mesh and weighs just its physical carrier", (): void => {
+  const crown: IModelInput = { ...panel, joints: [], sites: [],
+    parts: [...panel.parts,
+      { id: "leaves", drawn: true, shape: { type: "foliage", seed: 27,
+        blade: { length: 0.2, rows: 2, widths: [{ at: 0, width: 0 }, { at: 0.5, width: 0.1 }, { at: 1, width: 0 }],
+          crossed: true, bend: 30 },
+        place: { type: "twigs", count: 3, pitch: 42, start: 0.1, part: "wood" },
+        stem: { length: 0.01, radius: 0.001, stiffness: 1e9, density: 400, damping: 0.1 },
+        vary: { size: 0.2, tone: 0.4 } } },
+      { id: "wood", drawn: true, shape: { type: "growth", seed: 11, habit: "leader", height: 2, radius: 0.1,
+        levels: [{ length: 1, radius: 0.05, taper: 1, gnarl: 0, twist: 0, sections: 2, sides: 5 }] } },
+    ],
+    connections: [...panel.connections,
+      { parent: { part: "leaf", align: { y: "max" } }, child: { part: "wood" } }],
+  };
+  const model = compile(crown).model;
+  const leaves = model.parts.find((p) => p.id === "leaves")!;
+  assert.deepEqual(leaves.transform, model.parts.find((p) => p.id === "wood")!.transform);
+  assert.deepEqual(Object.keys(model.masses), ["leaf"]);
+  assert.equal(model.properties!.mass, 12);
+  assert.ok(leaves.geometry.type === "mesh");
+  const mesh = leaves.geometry.mesh;
+  assert.equal(mesh.indices!.length, 3 * 2 * 2 * 3);
+  assert.equal(mesh.colors!.length, mesh.positions.length);
+  assert.ok(mesh.colors!.every((value) => value >= 0.6 && value <= 1));
+  assert.ok(Math.abs(model.stems.leaves!.leaves - 0.01) < 1e-15);
+  assert.equal(model.stems.leaves!.tip, 0.001);
+  assert.deepEqual(compile(crown).model, model);
+});
+
+test("a cuff measures its open disc at the site plane, including the supporting post", (): void => {
+  const cuff: IModelInput = { ...panel, joints: [], connections: [],
+    parts: [{ id: "cuff", shape: { type: "tube", segments: 4, stations: [
+      { y: -1, inner: 2, outer: 3 }, { y: 1, inner: 2, outer: 3 },
+    ] } }], sites: [{ id: "hole", kind: "circular-aperture", at: { part: "cuff" } }],
+  };
+  assert.ok(Math.abs(compile(cuff).model.affordances[0]!.radius! - Math.SQRT2) < 1e-12);
+  // The plane touches only the tip of the first post and the lower edge of the second.
+  for (const points of [
+    [{ x: 1, y: 0, z: 0 }, { x: 1, y: 1, z: 1 }, { x: 1, y: 1, z: -1 }, { x: 2, y: 1, z: 0 }],
+    [{ x: 1, y: 0, z: -1 }, { x: 1, y: 0, z: 1 }, { x: 1, y: 1, z: 0 }, { x: 2, y: 1, z: 0 }],
+  ]) {
+    const tangent = compile({ ...cuff, parts: [...cuff.parts, { id: "post", shape: { type: "convex", points } }] });
+    assert.equal(tangent.model.affordances[0]!.radius, 1);
+  }
+  const withPost: IModelInput = { ...cuff, parts: [...cuff.parts,
+    { id: "post", shape: { type: "capsule", height: 1, radius: 0.5 } }],
+    connections: [{ parent: { part: null, offset: { x: 1, y: 0.8 } }, child: { part: "post" } }],
+  };
+  assert.ok(Math.abs(compile(withPost).model.affordances[0]!.radius! - 0.6) < 1e-12);
+  assert.throws(() => compile({ ...withPost, connections: [] }));
+  const box: IModelInput = { ...withPost, parts: [...cuff.parts,
+    { id: "post", shape: { type: "box", width: 1, height: 2, depth: 1 } }] };
+  assert.equal(compile(box).model.affordances[0]!.radius, 0.5);
+});
+
+test("aperture height follows the site's Y axis and preserves distances between anchors", (): void => {
+  const record = compile({ ...panel, sites: [
+    { id: "across", kind: "aperture", at: { part: "leaf", align: { x: "min" },
+      facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } } }, height: { part: "leaf" } },
+    { id: "vertical", kind: "aperture", at: { part: "leaf", align: { y: "min" } },
+      height: { between: [{ part: "leaf", align: { y: "min" } }, { part: "leaf", align: { y: "max" } }] } },
+    { id: "wall", kind: "aperture", at: { part: "leaf" }, height: { through: "leaf" } },
+  ] });
+  const reader = modelReader(record, { tables: ["site"], sites: ["across", "vertical", "wall"] });
+  const [across, vertical, wall] = reader.batch([
+    { type: "site", state: {}, id: "across", v: 1, placement: identity() },
+    { type: "site", state: {}, id: "vertical", v: 1, placement: identity() },
+    { type: "site", state: {}, id: "wall", v: 1, placement: identity() },
+  ]);
+  assert.ok(across.success && vertical.success && wall.success);
+  assert.ok(nclose(across.value.frame.translation.x, 2, 1e-14));
+  assert.ok(nclose(vertical.value.frame.translation.y, 1.5, 1e-14));
+  assert.ok(nclose(wall.value.frame.translation.y, 1.5, 1e-14));
+});
+
+test("collapsed and unresolved opening heights report their own sites", (): void => {
+  const result = modelAttempt("model.assembly", () => compile({ ...panel, sites: [
+    { id: "zero", kind: "aperture", at: { part: null }, height: 0 },
+    { id: "absent", kind: "aperture", at: { part: null }, height: { part: "missing" } },
+    { id: "flat", kind: "aperture", at: { part: null }, height: { between: [{ part: null }, { part: null }] } },
+  ] }));
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map((issue) => issue.segments), [["sites", 0], ["sites", 1], ["sites", 2]]);
+});
+
+test("a bore measures just the two tube walls ahead of its origin", (): void => {
+  const record = compile({ ...panel, joints: [], connections: [],
+    parts: [{ id: "tube", shape: { type: "tube", segments: 8, stations: [
+      { y: -1, inner: 1, outer: 2 }, { y: 1, inner: 1, outer: 2 },
+    ] } }], sites: [{ id: "vent", kind: "surface", at: { part: null, offset: { x: -4, z: 0.25 },
+      facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } } }, depth: { through: "tube" } }],
+  });
+  assert.ok(Math.abs(record.model.affordances[0]!.depth! - 2) < 1e-12);
+});
+
+test("a farthest point follows the model axis across a quarter-turned shaft", (): void => {
+  const record = compile({ ...panel, connections: [], joints: [],
+    parts: [{ id: "shaft", shape: { type: "strut", radius: 0.01,
+      from: { part: null }, to: { part: null, offset: { x: 3 } } } }],
+    sites: [{ id: "end", kind: "surface", at: { part: "shaft", farthest: { x: 1, y: 0, z: 0 } } }],
+  });
+  assert.ok(Math.abs(record.contacts[0]!.point.x - 3) < 1e-12);
+});
+
+test("a coil consumes only the rope left by the lead and the first loop", (): void => {
+  const ring = { type: "torus", radius: 1, tube: 0.02, segments: 4 } as const;
+  const coil = (length: number): IModelRecord => compile({ ...panel, joints: [], sites: [], connections: [],
+    parts: [{ id: "coil", shape: { ...ring, winds: { length, turns: 2, after: ["lead", "loop"] } } },
+      { id: "lead", shape: { type: "strut", radius: 0.02, from: { part: null }, to: { part: null, offset: { y: 3 } } } },
+      { id: "loop", shape: ring }],
+  });
+  const required = 3 + 12 * Math.SQRT2;
+  assert.equal(coil(required + 1e-12).model.parts.length, 13);
+  assert.throws(() => coil(required - 1e-12));
+  assert.throws(() => coil(Infinity));
+});
+
+test("a strut connection verifies both ends without replacing its measured span", (): void => {
+  const rod: IModelInput = { ...panel, joints: [], sites: [],
+    parts: [{ id: "rod", shape: { type: "strut", radius: 0.1,
+      from: { part: null }, to: { part: null, offset: { y: 2 } } } }],
+    connections: [{ parent: { part: null }, child: { part: "rod", align: { y: "min" } } },
+      { parent: { part: null, offset: { y: 2 } }, child: { part: "rod", align: { y: "max" } } }],
+  };
+  assert.equal(compile(rod).model.parts[0]!.transform!.translation.y, 1);
+  assert.throws(() => compile({ ...rod, connections: [{ parent: { part: null }, child: { part: "rod" } }] }));
+});
+
+test("a measured head can be placed by the shaft whose mass it determines", (): void => {
+  const record = compile({ ...panel, joints: [], sites: [],
+    parts: [{ id: "head", mass: 10, shape: { type: "box", width: 1, height: 1, depth: 1 } },
+      { id: "shaft", shape: { type: "strut", radius: { density: 100, after: ["head"] },
+        from: { part: null }, to: { part: null, offset: { y: 2 } } } }],
+    connections: [{ parent: { part: "shaft", align: { y: "max" } }, child: { part: "head" } }],
+  });
+  assert.equal(record.model.masses.shaft, 2);
+  assert.equal(record.model.parts[0]!.transform!.translation.y, 2);
+  const shaft = record.model.parts[1]!.geometry;
+  assert.ok(shaft.type === "primitive" && shaft.shape.type === "cylinder");
+  assert.equal(shaft.shape.radius, Math.sqrt(1 / (100 * Math.PI)));
+});
+
+test("two heads share the residual steel mass and solve the cubic for their own length", (): void => {
+  const record = compile({ ...panel, joints: [], sites: [], connections: [],
+    physics: { mass: 5 * Math.PI, material: "steel" },
+    parts: [{ id: "grip", shape: { type: "cylinder", height: 1, radius: 1 } },
+      ...[-1, 1].map((side) => ({ id: String(side), shape: { type: "strut" as const,
+        radius: { density: 1, after: ["grip"] }, length: { radii: 2 },
+        from: { part: null, offset: { y: side / 2 } }, to: { part: null, offset: { y: side } } } }))],
+  });
+  for (const part of record.model.parts.slice(1)) {
+    assert.equal(record.model.masses[part.id], 2 * Math.PI);
+    const geometry = part.geometry;
+    assert.ok(geometry.type === "primitive" && geometry.shape.type === "cylinder");
+    assert.equal(geometry.shape.radius, 1);
+    assert.equal(geometry.shape.height, 2);
+  }
+});
+
+test("a bar cannot carry an independent mass conflicting with the one used to size it", (): void => {
+  const result = modelAttempt("model.assembly", () => compile({ ...panel, joints: [], sites: [], connections: [],
+    parts: [{ id: "rod", mass: 12, shape: { type: "strut", radius: { density: 100, mass: 9 },
+      from: { part: null }, to: { part: null, offset: { y: 2 } } } }],
+  }));
+  assert.ok(!result.success);
+  assert.match(result.errors[0]!.reason, /sizing mass/);
+});
+
+test("a distant tilted support keeps its local face but refuses a resolved gap", (): void => {
+  const placed = (gap: number): IModelRecord => compile({ ...panel, joints: [],
+    parts: [{ id: "cap", shape: { type: "box", width: 0.03, height: 0.01, depth: 0.04 } }],
+    connections: [{ parent: { part: null, offset: { x: 1e8, y: 1e8 }, turn: { z: 35 } }, child: { part: "cap" } }],
+    sites: [{ id: "top", kind: "stack-top", at: { part: "cap", align: { y: "max" }, offset: { y: gap } } }],
+  });
+  assert.equal(placed(0).model.affordances[0]!.extent!.length, 4);
+  const failed = modelAttempt("model.assembly", () => placed(1e-5));
+  assert.ok(!failed.success);
+  assert.match(failed.errors[0]!.reason, /coincide/);
+});
+
+test("the largest centered support rectangle respects every repeated wall", (): void => {
+  const record = compile({ ...panel, joints: [],
+    parts: [{ id: "base", shape: { type: "box", width: 8, height: 1, depth: 6 } },
+      { id: "wall", shape: { type: "box", width: 1, height: 2, depth: 6 } }],
+    repeats: [{ parts: ["wall"], at: { part: "base", align: { y: "max" }, offset: { x: -3.5 } },
+      course: { type: "line", along: "x", align: "min", length: 6 }, count: 2 }],
+    connections: [{ parent: { part: null }, child: { part: "wall", align: { y: "min" } } }],
+    sites: [{ id: "well", kind: "stack-top", at: { part: "base", align: { y: "max" } },
+      cover: { clear: ["wall"] } }],
+  });
+  const area = record.model.affordances[0]!.extent!;
+  assert.equal(area.length, 4);
+  for (const p of area) assert.deepEqual([Math.abs(p.x), p.y, Math.abs(p.z)], [2, 0, 3]);
+});
+
+test("the supported area comes from the top polygon rather than the widest loft section", (): void => {
+  const record = compile({ ...panel, joints: [], connections: [],
+    parts: [{ id: "lid", shape: { type: "loft", outer: [
+      { y: 0, segments: 8, radius: 4 }, { y: 1, segments: 8, radius: { x: 2, z: 1 } },
+    ] } }],
+    sites: [{ id: "top", kind: "surface", at: { part: "lid", align: { y: "max" } },
+      outline: "face", cover: { clear: [] } }],
+  });
+  const top = record.model.affordances[0]!;
+  assert.equal(top.outline!.length, 8);
+  assert.ok(Math.abs(top.width! - 2 * Math.SQRT2) < 1e-12);
+  assert.ok(Math.abs(top.depth! - Math.SQRT2) < 1e-12);
+});
+
+test("a seat on the rim of a horizontal branch has the bending arm of its axial station", (): void => {
+  const record = compile({ ...panel, joints: [], connections: [],
+    parts: [{ id: "limb", shape: { type: "strut", radius: 0.1, from: { part: null },
+      to: { part: null, offset: { z: 2 } } } }],
+    sites: [{ id: "seat", kind: "seat", materialPart: "limb",
+      at: { part: null, offset: { y: 0.1, z: 1.5 } },
+      bears: { rupture: 50000000, root: { part: null, offset: { z: 0.5 } } } }],
+  });
+  assert.ok(Math.abs(record.model.affordances[0]!.load! - Math.PI * 12500) < 1e-9);
+});
+
+test("a hinged panel includes the parallel axis term and the pull site's lever arm", (): void => {
+  const record: IModelRecord = compile(panel);
+  assert.deepEqual(record.model.properties?.centerOfMass, { x: 1, y: 0, z: 0 });
+  assert.deepEqual(modelProduct(record, { type: "jointResistance", joint: "hinge", channel: "travel",
+    site: "pull", force: 5 }), { inertia: 17, frictionTorque: 10 });
+  assert.deepEqual(modelProduct(record, { type: "drivenParts" }), { hinge: ["leaf"] });
+  assert.deepEqual(modelProduct(record, { type: "fixedParts" }), []);
+  assert.equal(modelProduct(record, { type: "acoustic" }), "wood");
+});
+
+test("an assembly moves its joints, collision and measured mass without parsing literal ids", (): void => {
+  const model = compile({
+    ...panel, assemblies: { 1: compile(panel) },
+    parts: [{ id: '["unit","leaf"]', shape: { type: "sphere", radius: 0.5 } },
+      { id: "unit", shape: { type: "assembly", model: { type: "reference", target: "model", id: "panel",
+        location: { file: "assembleModel.test.ts", line: 56, column: 54 } } } }],
+    joints: [],
+    connections: [{ child: { part: "unit" }, parent: { part: null, offset: { x: 3 } } }],
+    sites: [{ id: "edge", kind: "handle", at: { part: { path: ["unit", "leaf"] }, align: { x: "max" } } }],
+  });
+  assert.equal(model.model.properties?.mass, 24);
+  assert.equal(model.model.properties?.centerOfMass.x, 2);
+  const nested = model.features.find((f) => f.source.path.length === 2)!;
+  assert.deepEqual(nested.source.path, ["unit", "leaf"]);
+  assert.notEqual(nested.partId, model.model.parts[0]!.id);
+  assert.equal(model.model.affordances.find((site) => site.id === "edge")!.frame.translation.x, 5);
+  const reader = modelReader(model, { tables: ["solids", "pose"], sites: ["edge"] });
+  const sample = reader.read({ type: "solids", parts: ["unit"], state: { [reader.joints[0]!.id]: [90] } });
+  assert.ok(sample.success);
+  assert.equal(sample.value.solids.length, 1);
+  const centre = sample.value.solids[0]!.transform.position;
+  assert.ok(Math.abs(centre.x - 3) < 1e-12 && Math.abs(centre.z + 1) < 1e-12);
+  const posed = reader.read({ type: "pose", state: { [reader.joints[0]!.id]: [90] } });
+  assert.ok(posed.success);
+  assert.ok(Math.abs(posed.value.affordances.find((a) => a.id === "edge")!.frame.translation.z + 2) < 1e-12);
+});
+
+test("independent failed forms keep each authored slot and block dependent placement only", (): void => {
+  const invalid: IModelInput = {
+    ...panel,
+    parts: [
+      { id: "leaf", shape: { type: "box", width: 0, height: -1, depth: 1 } },
+      { id: "handle", shape: { type: "sphere", radius: 1 } },
+      { id: "pin", shape: { type: "sphere", radius: -1 } },
+    ],
+    partIndices: [1, 3, 4],
+    connections: [{ parent: { part: "leaf" }, child: { part: "handle" } }],
+  };
+  const result = modelAttempt("model.assembly", (issues) =>
+    assembleModel(invalid, (shape, physical, index) => issues.take(modelForms({ shape, physical }),
+      ["parts", index, "shape"]), (): never => assert.fail("No partial model may be published"), issues));
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map((error) => [...error.via![0]!.segments, ...error.segments]), [
+    ["parts", 1, "shape", "width"], ["parts", 1, "shape", "height"], ["parts", 4, "shape", "radius"],
+  ]);
+  assert.equal(compile(panel).model.id, panel.id);
+});
+
+test("a directed comparison measures the posed pull arm and rejects a vanished projection", (): void => {
+  const reader = modelReader(compile(panel), { tables: ["direction"], sites: ["hinge", "pull"] });
+  const [angle, parallel] = reader.batch([
+    { type: "direction", state: { hinge: [45] }, from: "x",
+      to: { from: { site: "hinge" }, to: { site: "pull" } }, around: "y" },
+    { type: "direction", state: {}, from: "x", to: "y", around: "x" },
+  ]);
+  assert.ok(angle.success && Math.abs(angle.value.angleDegrees! - 45) < 1e-12);
+  assert.ok(!parallel.success);
+});
+
+test("posed solids and replacement frames isolate model-space reads from rest mass", (): void => {
+  const record = compile(panel);
+  const reader = modelReader(record, { tables: ["solids", "repose"], sites: [] });
+  const frame = { ...identity(), translation: { x: 1.25, y: 0, z: 0 } };
+  const [turned, empty, missing, shifted, original] = reader.batch([
+    { type: "solids", state: { hinge: [90] } },
+    { type: "solids", state: {}, parts: [] },
+    { type: "repose", contacts: {}, transforms: { absent: frame } },
+    { type: "repose", contacts: {}, transforms: { leaf: frame } },
+    { type: "solids", state: {} },
+  ]);
+  assert.ok(turned.success && empty.success && !missing.success && shifted.success && original.success);
+  assert.ok(Math.abs(turned.value.solids[0]!.transform.position.z + 1) < 1e-12);
+  assert.equal(empty.value.solids.length, 0);
+  assert.equal(original.value.solids[0]!.transform.position.x, 1);
+  assert.deepEqual(shifted.value.model.properties, record.model.properties);
+  assert.deepEqual(shifted.value.model.parts[0]!.transform, frame);
+});
+
+test("running gear and dry friction are resolved independently of unavailable pairs", (): void => {
+  const wheels = [{ spin: "left", radius: 0.3 }, { spin: "right", radius: 0.3 }];
+  const record = compile({ ...panel, joints: wheels.map(({ spin }, i) => ({
+    id: spin, kind: "knob", at: { part: null, offset: { x: i ? -1 : 1, y: 0.3, z: -0.2 } },
+    carries: [], travel: 360,
+  })), runningGear: { type: "differential", rear: { along: "z", from: "left" }, wheels } });
+  assert.deepEqual(modelProduct(record, { type: "runningGear" }), { type: "differential", rear: 0.2, wheels });
+  assert.deepEqual(record.model.entity?.rig.bones.map((bone) => bone.joint.type), ["fixed", "continuous", "continuous"]);
+  const absent = modelAttempt("model.product", () =>
+    modelProduct({ ...record, joints: [] }, { type: "runningGear" }));
+  assert.ok(!absent.success);
+  assert.deepEqual(absent.errors.map((e) => e.value), ["left", "right"]);
+  const missing = modelAttempt("model.product", () =>
+    modelProduct(record, { type: "friction", part: "leaf", against: "glass" }));
+  assert.ok(!missing.success);
+  assert.equal(missing.errors[0]!.value, "glass");
+  assert.equal(missing.errors[0]!.producer, "model.friction");
+  assert.equal(missing.errors[0]!.kind, "unsupported");
+  assert.deepEqual(missing.errors[0]!.segments, ["against"]);
+  const pair = modelProduct(record, { type: "friction", part: "leaf", against: "wood" });
+  assert.ok(pair && typeof pair === "object" && "static" in pair && pair.static === 0.5);
+});
+
+test("a child-first entity applies a world root separately and keeps model part order", (): void => {
+  const { scene } = compile(panel);
+  const value = suppliedModel({
+    ...scene, affordances: [], entity: {
+      id: "door", profile: null, sites: [], slots: [], effectors: [],
+      rig: { id: "door", bones: [
+        { bone: "hinge", parent: "root", rest: identity(), joint: {
+          type: "revolute", axis: { x: 0, y: 1, z: 0 }, limit: { type: "range", min: 0, max: 90 },
+        } },
+        { bone: "root", parent: null, rest: identity(), joint: { type: "fixed" } },
+      ] },
+      bodies: [{ link: "hinge", body: scene.body!, parts: ["leaf"], shapes: [] }],
+    },
+  }, undefined, (input) => createHash("sha256").update(serialize(input)).digest("hex"));
+  const reader = modelReader(value, { tables: ["entityPose"], sites: [] });
+  const root = { position: { x: 12, y: 1, z: -6 }, rotation: identity().rotation };
+  const [bad, turned] = reader.batch([
+    { type: "entityPose", pose: { root, links: { hinge: identity().rotation }, travels: {} } },
+    { type: "entityPose", pose: { root, links: {}, travels: { hinge: 90 } } },
+  ]);
+  assert.ok(!bad.success && turned.success);
+  assert.deepEqual(turned.value.placement.translation, root.position);
+  assert.equal(turned.value.parts[0]!.id, "leaf");
+  assert.ok(Math.abs(turned.value.parts[0]!.transform!.translation.z + 1) < 1e-12);
+  assert.ok(Math.abs(turned.value.parts[0]!.transform!.translation.x) < 1e-12);
+});
+
+test("posed site support projects all vertices and refuses a point contact", (): void => {
+  const record = compile({ ...panel, sites: [...panel.sites,
+    { id: "top", kind: "stack-top", at: { part: "leaf", align: { y: "max" } } }] });
+  const reader = modelReader(record, { tables: ["siteExtent"], sites: ["top", "pull"] });
+  const [point, polygon] = reader.batch([
+    { type: "siteExtent", site: "pull", state: {}, along: "x" },
+    { type: "siteExtent", site: "top", state: { hinge: [90] }, along: "z" },
+  ]);
+  assert.ok(!point.success && polygon.success);
+  assert.ok(Math.abs(polygon.value.min + 2) < 1e-12 && Math.abs(polygon.value.max) < 1e-12);
+});
+
+test("batch support uses a tilted panel axis and isolates refused and mutable reads", (): void => {
+  const reader: IAutoMovieModelReader = modelReader(compile(panel), {
+    tables: ["pose", "site", "extent"], sites: ["pull"],
+  });
+  const state: IAutoMovieModelReader.IState = { hinge: [45] };
+  const [pose, bad, span, site] = reader.batch([
+    { type: "pose", state },
+    { type: "pose", state: { hinge: [91] } },
+    { type: "extent", state, parts: ["leaf"], along: { x: Math.SQRT1_2, y: 0, z: -Math.SQRT1_2 } },
+    { type: "site", state, id: "pull", placement: identity() },
+  ]);
+  assert.ok(pose.success && !bad.success && span.success && site.success);
+  assert.ok(Math.abs(span.value.min) < 1e-14 && Math.abs(span.value.max - 2) < 1e-14);
+  assert.ok(Math.abs(site.value.frame.translation.z + Math.SQRT2) < 1e-14);
+  pose.value.parts[0]!.transform!.translation.x = 100;
+  const next = reader.read({ type: "pose", state });
+  assert.ok(next.success && Math.abs(next.value.parts[0]!.transform!.translation.x - Math.SQRT1_2) < 1e-14);
+  assert.ok(!reader.read({ type: "state", state }).success);
+  assert.ok(!reader.read({ type: "pose", state: { hinge: [NaN] } }).success);
+});
+
+test("a posed seat uses its front edge, local offset and moving mass centre", (): void => {
+  const record = compile({ ...panel, sites: [
+    { id: "seat", kind: "seat", at: { part: "leaf" }, width: 2, depth: 1 },
+  ] });
+  const reader = modelReader(record, { tables: ["site", "distance"], sites: ["seat"] });
+  const state = { hinge: [90] };
+  const [seat, depth, invalid, mass] = reader.batch([
+    { type: "site", state, id: "seat", u: 1, v: 1, placement: identity() },
+    { type: "distance", state, from: { site: "seat" },
+      to: { site: "seat", v: 1, offset: { z: 0.25 } }, along: { site: "seat", axis: "z" } },
+    { type: "distance", state, from: { site: "seat", v: 2 }, to: { at: {} } },
+    { type: "distance", state, from: { centreOfMass: true }, to: { parts: ["leaf"], align: { z: "min" } } },
+  ]);
+  assert.ok(seat.success && Math.abs(seat.value.frame.translation.x + 1) < 1e-14);
+  assert.ok(depth.success && Math.abs(depth.value.metres + 0.75) < 1e-14);
+  assert.ok(!invalid.success);
+  assert.ok(mass.success && Math.abs(mass.value.metres - 1) < 1e-14);
+});
+
+test("a segment through a triangulated face diagonal counts each surface once", (): void => {
+  const reader = modelReader(compile(panel), { tables: ["crossings"], sites: [] });
+  const from = { at: { x: 1, z: -1 } };
+  const to = { at: { x: 1, z: 1 } };
+  const [out, back, zero] = reader.batch([
+    { type: "crossings", state: {}, from, to },
+    { type: "crossings", state: {}, from: to, to: from, parts: ["leaf"] },
+    { type: "crossings", state: {}, from, to: from },
+  ]);
+  assert.ok(out.success && out.value.count === 2);
+  assert.deepEqual(back, out);
+  assert.ok(!zero.success);
+});
+
+test("a posed solid gap follows the carrying joint and rejects a missing part", (): void => {
+  const record = compile({ ...panel, parts: [...panel.parts,
+    { id: "wall", shape: { type: "box", width: 1, height: 1, depth: 1 } }],
+    connections: [...panel.connections, { parent: { part: null, offset: { x: 4 } }, child: { part: "wall" } }],
+  });
+  const reader = modelReader(record, { tables: ["gap"], sites: [] });
+  const [rest, moved, bad] = reader.batch([
+    { type: "gap", state: {}, from: ["leaf"], to: ["wall"] },
+    { type: "gap", state: { hinge: [90] }, from: ["leaf"], to: ["wall"] },
+    { type: "gap", state: {}, from: ["missing"], to: ["wall"] },
+  ]);
+  assert.ok(rest.success && Math.abs(rest.value.metres - 1.5) < 1e-9);
+  assert.ok(moved.success && Math.abs(moved.value.metres - 3) < 1e-9);
+  assert.ok(!bad.success);
+});
+
+test("a posed fragment keeps its handle, mass and spin after an impossible intervening impact", (): void => {
+  const record = compile({ ...panel, physics: { mass: 14, material: "wood", rests: "wood", ground: "wood",
+    restitution: 0.4, drag: { area: 6, coefficient: 1 }, outcome: { fracture: 80, passLoss: 0.5 } },
+    parts: [...panel.parts, { id: "frame", shape: { type: "box", width: 1, height: 1, depth: 1 } }],
+    connections: [...panel.connections, { parent: { part: null, offset: { x: 4 } }, child: { part: "frame" } }],
+    fragments: [{ id: "door", parts: ["leaf"] }],
+  });
+  const reader = modelReader(record, { tables: ["broken"], sites: [] });
+  const impact = (energy: number, z: number) => reader.read({ type: "broken", state: { hinge: [90] },
+    hit: { energy, momentum: { x: 0, y: 0, z }, at: { x: 2, y: 0, z: 0 } } });
+  const below = impact(79, 2);
+  assert.ok(below.success && !below.value.split);
+  const at = impact(80, 2);
+  assert.ok(at.success && at.value.split?.remainder);
+  const split = at.value.split;
+  const leaf = split.fragments[0]!.model;
+  assert.equal(leaf.properties!.mass, 12);
+  assert.ok(Math.abs(leaf.properties!.centerOfMass.z + 1) < 1e-12);
+  assert.equal(split.remainder!.properties!.mass, 2);
+  assert.deepEqual(leaf.affordances.map((a) => a.id), ["hinge", "pull"]);
+  assert.equal(split.velocity.z * 14, 2);
+  assert.ok(split.angularVelocity.y < 0);
+  assert.ok(!impact(80, 1000).success);
+  assert.deepEqual(impact(80, 2), at);
+  assert.equal(at.value.scenes, undefined);
+  const capture = (energy: number) => reader.read({ type: "broken", scenes: true, state: { hinge: [90] },
+    hit: { energy, momentum: { x: 0, y: 0, z: 2 }, at: { x: 2, y: 0, z: 0 } } });
+  const intact = capture(79);
+  assert.ok(intact.success && intact.value.scenes === undefined);
+  const result = capture(80);
+  assert.ok(result.success && result.value.scenes?.remainder);
+  assert.deepEqual(result.value.split, split);
+  const { remainder, fragments } = result.value.scenes;
+  const { id, scene } = fragments[0]!;
+  assert.equal(id, "door");
+  assert.notEqual(scene.id, remainder.id);
+  assert.equal(remainder.body!.mass, 2);
+  assert.equal(scene.body!.mass, 12);
+  assert.deepEqual(scene.body!.centerOfMass, leaf.properties!.centerOfMass);
+  assert.deepEqual(scene.parts, leaf.parts);
+  assert.deepEqual(scene.materials, leaf.materials);
+  assert.deepEqual(scene.affordances, leaf.affordances);
+  assert.ok(record.scene.body!.drag);
+  for (const part of [split.remainder!, leaf]) {
+    assert.equal(part.contact, null);
+    assert.equal(part.drag, null);
+    assert.equal(part.restitution, null);
+    assert.equal(part.friction, null);
+    assert.equal(part.kineticFriction, null);
+  }
+  for (const part of [scene, remainder])
+    assert.deepEqual(Object.keys(part.body!).sort(compareCodeUnits), ["centerOfMass", "mass"]);
+  scene.parts.length = 0;
+  assert.deepEqual(impact(80, 2), at);
+});
+
+test("a declared breaking energy needs a fragment layout at assembly", (): void => {
+  const result = modelAttempt("model.assembly", () => compile({ ...panel,
+    physics: { mass: 14, material: "wood", outcome: { fracture: 80 } },
+  }));
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors[0]!.segments, ["fragments"]);
+});
+
+test("an inclined cast stops at the first forward plane or sphere", (): void => {
+  const record = compile({ ...panel, sites: [{
+    id: "head", kind: "handle", at: { part: "leaf", cast: {
+      from: { part: null, turn: { x: -35 } },
+      stop: [{ distance: 5, from: { part: null } }, { plane: { part: null, offset: { y: 1 } } }],
+    } },
+  }] });
+  const { translation } = record.model.affordances.find((a) => a.id === "head")!.frame;
+  assert.ok(Math.abs(translation.y - 1) < 1e-12);
+  assert.ok(Math.abs(translation.z + 1 / Math.tan(55 * Math.PI / 180)) < 1e-12);
+});
+
+test("a missing group member cannot silently transfer its weight to a surviving part", (): void => {
+  assert.throws(() => compile({ ...panel, physics: {
+    material: "wood", mass: 12, shares: [{ parts: ["leaf", "absent"], mass: 12 }],
+  } }), /distinct declared parts/);
+  assert.throws(() => compile({ ...panel, physics: { material: "wood", mass: Number.MAX_VALUE },
+    connections: [{ child: { part: "leaf" }, parent: { part: null, offset: { x: 2 } } }],
+  }), /first moment/);
+});
+
+test("an authored joint carries its colliders, sites and mass in a single link frame", (): void => {
+  const record = compile({ ...panel, entity: { effectors: [] },
+    joints: [{ id: "hinge", kind: "hinge", at: { part: null, offset: { x: 0.25 } }, carries: ["leaf"], travel: 90 }] });
+  const entity = record.model.entity!;
+  assert.deepEqual(entity.bodies.map((body) => body.link), ["hinge"]);
+  const body = entity.bodies[0]!;
+  assert.ok(body.body);
+  assert.equal(body.body.mass, 12);
+  assert.equal(body.body.centerOfMass!.x, 0.75);
+  assert.equal(body.shapes[0]!.transform.position.x, 0.75);
+  assert.equal(entity.sites.find((site) => site.id === "pull")!.affordance.frame.translation.x, 1.75);
+  assert.deepEqual(entity.slots, [{ site: "pull", roles: ["grip"], capacity: 1, load: Infinity }]);
+  const reader = modelReader(record, { tables: ["entityPose", "pose"], sites: [] });
+  const root = { position: identity().translation, rotation: identity().rotation };
+  const [motion, model] = reader.batch([
+    { type: "entityPose", pose: { root, travels: { hinge: 90 }, links: {} } },
+    { type: "pose", state: { hinge: [90] } },
+  ]);
+  assert.ok(motion.success && model.success);
+  assert.ok(Math.abs(motion.value.parts[0]!.transform!.translation.z + 0.75) < 1e-12);
+  assert.deepEqual(motion.value.parts[0]!.transform, model.value.parts[0]!.transform);
+});
+
+test("a transfer tests the full convex path, even when both endpoints miss a closing door", (): void => {
+  const record = compile({ ...panel, sites: [...panel.sites, {
+    id: "shelf", kind: "cavity", width: 1, height: 2, depth: 1, retention: "lid-closed", gate: "hinge",
+    at: { part: null, offset: { x: 1, z: -2 } },
+  }] });
+  const reader = modelReader(record, { tables: ["cavity"], sites: ["shelf"] });
+  const pose = { rotation: identity().rotation, position: { x: 0, y: 0.25, z: 0 } };
+  const request = {
+    type: "cavity", state: {}, id: "shelf", transfer: { x: 0, y: 0, z: 4 },
+    load: { id: "ball", pose, shapes: [{ kind: "sphere", radius: 0.25, id: "rubber", material: "rubber",
+      transform: { position: identity().translation, rotation: identity().rotation } }] },
+  } satisfies IAutoMovieModelCavityRequest;
+  const [fits, blocked, clear, wide] = reader.batch([
+    { ...request, transfer: null }, request, { ...request, state: { hinge: [90] } },
+    { ...request, transfer: null, load: { ...request.load, pose: { ...pose, position: { x: 1, y: 0.25, z: 1 } } } },
+  ]);
+  assert.ok(fits.success && !blocked.success && clear.success && !wide.success);
+  assert.deepEqual(fits.value.room, { width: 0.25, depth: 0.25, height: 1.5 });
+  assert.deepEqual(wide.errors.map((item) => item.segments.at(-1)), ["width", "depth"]);
+});
+
+test("physical extent excludes decorative geometry and names a missing collider", (): void => {
+  const record = compile({ ...panel, parts: [...panel.parts,
+    { id: "mark", drawn: true, shape: { type: "sphere", radius: 4 } }] });
+  assert.equal(record.model.entity, null);
+  assert.equal(record.sites.find((site) => site.id === "pull")!.link, "hinge");
+  const reader = modelReader(record, { tables: ["extent"], sites: [] });
+  const request = { type: "extent", state: {}, parts: null, along: { x: 1, y: 0, z: 0 } } as const;
+  const [mixed, solid, missing] = reader.batch([
+    request, { ...request, geometry: "solids" }, { ...request, geometry: "solids", parts: ["leaf", "mark"] },
+  ]);
+  assert.ok(mixed.success && solid.success && !missing.success);
+  assert.equal(mixed.value.max, 4);
+  assert.equal(solid.value.max, 2);
+  assert.match(missing.errors[0]!.reason, /mark/);
+});
+
+test("drop and rise supply one normal speed ratio to the assembly and its moving link", (): void => {
+  const bounce = (rise: number): IModelRecord => compile({ ...panel, entity: { effectors: [] },
+    physics: { mass: 12, material: "wood", restitution: { type: "rebound", drop: 2, rise } } });
+  const value = bounce(0.5);
+  assert.equal(value.model.restitution, 0.5);
+  assert.equal(value.scene.body!.restitution, 0.5);
+  assert.equal(value.model.entity!.bodies[0]!.body!.restitution, 0.5);
+  assert.ok(!modelAttempt("model.assembly", () => bounce(2.01)).success);
+  assert.equal(bounce(0).model.restitution, 0);
+});
+
+test("one scale grounds a slanted sole and excludes the hemispheres from the anchor span", (): void => {
+  const record = compile({ ...panel, connections: [], sites: [], entity: { effectors: [] },
+    parts: [
+      { id: "a", density: 0, shape: { type: "strut", round: true, radius: 0.1,
+        from: { part: null, offset: { y: 2.06 } },
+        to: { part: null, offset: { y: 2.06 }, axes: "model", reach: { y: -0.6 } },
+        scale: { chain: ["a", "b"], floor: true } } },
+      { id: "b", shape: { type: "strut", radius: 0.1, from: { part: "a", align: { y: "max" } },
+        to: { part: "a", align: { y: "max" }, axes: "model", reach: { y: -0.4, z: 0.3 } } } },
+    ],
+    joints: [{ id: "a", kind: "ball", at: { part: "a", align: { y: "min" } }, carries: ["a"],
+      lateral: { x: 1, y: 0, z: 0 }, rides: null,
+      flexion: { type: "rig", range: { min: -10, max: 20 }, bone: 0 } },
+    { id: "b", kind: "ball", at: { part: "b", align: { y: "min" } }, carries: ["b"],
+      lateral: { x: 1, y: 0, z: 0 }, rides: "a",
+      flexion: { type: "included", flexion: 30, extension: 180, side: "cranial" } }],
+  });
+  const entity = record.model.entity!;
+  assert.equal(entity.bodies[0]!.body, null);
+  assert.equal(entity.bodies[0]!.shapes.length, 1);
+  assert.equal(entity.bodies[1]!.body!.mass, 12);
+  assert.ok(Math.abs(entity.rig.bones[2]!.rest.translation.y - 1.2) < 1e-12);
+  const range = record.joints[1]!.axes[0]!.range!;
+  assert.ok(Math.abs(range[1] - Math.atan2(3, 4) * 180 / Math.PI) < 1e-12);
+  assert.ok(Math.abs(range[1] - range[0] - 150) < 1e-12);
+  const reader = modelReader(record, { tables: ["extent"], sites: [] });
+  const sole = reader.read({ type: "extent", parts: ["b"], state: {}, along: { x: 0, y: 1, z: 0 } });
+  assert.ok(sole.success && Math.abs(sole.value.min) < 1e-12);
+});
+
+test("a repeated handle follows the same course frame as its post and preserves explicit ids", (): void => {
+  const record = compile({ ...panel, sites: [], joints: [], connections: [],
+    parts: [{ id: "platform", shape: { type: "box", width: 4, height: 1, depth: 4 } }, {
+      id: "bar", shape: { type: "strut", radius: 0.05, from: { part: null, offset: { z: 1 } },
+        to: { part: null, offset: { z: 1, y: 1 } } },
+    }], repeats: [{ parts: ["bar"], separator: "", tail: "Post", count: 4,
+      course: { type: "circle" }, at: { part: "platform", align: { y: "max" } },
+      sites: [{ id: "bar", kind: "handle", at: { part: null, offset: { z: 1, y: 0.5 } } }],
+    }],
+  });
+  assert.deepEqual(record.model.parts.map((p) => p.id), ["platform", "bar0Post", "bar1Post", "bar2Post", "bar3Post"]);
+  for (const [i, site] of record.model.affordances.entries()) {
+    assert.equal(site.id, "bar" + i);
+    assert.deepEqual(site.frame.translation, record.model.parts[i + 1]!.transform!.translation);
+    assert.equal(site.frame.translation.y, 1);
+  }
+  assert.ok(Math.abs(record.model.affordances[1]!.frame.translation.x - 1) < 1e-12);
+});
+
+test("an open line omits the final rail, retains its last post and resolves per-copy mass", (): void => {
+  const record = compile({ ...panel, joints: [], connections: [], physics: { material: "steel" },
+    sites: [{ id: "last", kind: "handle", at: { part: "post", copy: "last" } }],
+    parts: [{ id: "post", shape: { type: "box", width: 0.1, height: 0.5, depth: 0.1 } }, {
+      id: "rail", shape: { type: "strut", radius: 0.05, from: { part: "post" }, to: { part: "post", copy: "next" } },
+    }], repeats: [{ parts: ["post", "rail"], first: 1, step: 2, mass: 3,
+      course: { type: "line", along: "x", align: "center", length: 4 }, spacing: { most: 2 } }],
+  });
+  assert.deepEqual(record.model.parts.map((p) => p.id), ["post-1", "post-3", "post-5", "rail-1", "rail-3"]);
+  assert.equal(record.model.affordances[0]!.frame.translation.x, 2);
+  assert.ok(Math.abs(record.model.properties!.mass - 9) < 1e-12);
+});
+
+test("a coat declared before its carrier shares the bind and has no independent mass or joint", (): void => {
+  const input: IModelInput = {
+    ...panel, connections: [], sites: [], joints: [], parts: [
+      { id: "coat", shape: { type: "skin", tubes: [{ type: "chain", sides: 8,
+        bars: [{ part: "bar", across: 0.2, along: 0.3 }] }] } },
+      { id: "bar", shape: { type: "strut", radius: 0.1, from: { part: null, offset: { x: 2 } },
+        to: { part: null, offset: { x: 2, y: 3 } } } },
+    ],
+  };
+  const { model, solids } = compile(input);
+  const [coat, carrier] = model.parts;
+  assert.ok(coat?.geometry.type === "mesh" && carrier);
+  assert.deepEqual(coat.geometry.mesh.partSkin?.joints, ["bar"]);
+  assert.deepEqual(coat.geometry.mesh.partSkin?.binds, [carrier.transform]);
+  assert.deepEqual(coat.transform, identity());
+  assert.deepEqual(Object.keys(solids), ["bar"]);
+  assert.deepEqual(Object.keys(model.masses), ["bar"]);
+  for (const bad of [{ stands: true }, { origin: { part: "bar" } }])
+    assert.ok(!modelAttempt("model.assembly", () => compile({ ...input, ...bad })).success);
+  assert.throws(() => compile({ ...input, joints: [
+    { id: "elbow", kind: "hinge", at: { part: "bar" }, travel: 60, carries: ["coat"] },
+  ] }), /coat/);
+});
+
+test("a mesh read preserves triangle order and rotates normals independently of translation", (): void => {
+  const reader = modelReader(compile(panel), { tables: ["mesh"], sites: [] });
+  const [rest, missing, posed] = reader.batch([
+    { type: "mesh", part: "leaf", state: {} },
+    { type: "mesh", part: "missing", state: {} },
+    { type: "mesh", part: "leaf", state: { hinge: [90] } },
+  ]);
+  assert.ok(rest.success && !missing.success && posed.success);
+  const a = rest.value.mesh;
+  const b = posed.value.mesh;
+  assert.deepEqual(a.indices, b.indices);
+  assert.ok(a.normals && b.normals);
+  assert.equal(Math.min(...a.positions.filter((_, i) => i % 3 === 0)), 0);
+  for (let i: number = 0; i < a.positions.length; i += 3) {
+    assert.ok(Math.abs(b.positions[i]! - a.positions[i + 2]!) < 1e-14);
+    assert.ok(Math.abs(b.positions[i + 2]! + a.positions[i]!) < 1e-14);
+    assert.ok(Math.abs(b.normals[i]! - a.normals[i + 2]!) < 1e-14);
+    assert.ok(Math.abs(b.normals[i + 2]! + a.normals[i]!) < 1e-14);
+  }
+  a.positions[0] = NaN;
+  a.indices?.reverse();
+  const again = reader.read({ type: "mesh", part: "leaf", state: {} });
+  assert.ok(again.success && Number.isFinite(again.value.mesh.positions[0]));
+  assert.deepEqual(again.value.mesh.indices, b.indices);
+});
+
+test("road wheels steer about one centre and a reversible wheel uses the same prepared table", (): void => {
+  const record = compile({ ...panel, joints: [
+    { id: "outer", kind: "wheel", at: { part: null }, carries: [],
+      follows: { type: "ackermann", id: "wheel", ratio: 10, wheelbase: 3, offset: -1, step: 1 } },
+    { id: "wheel", kind: "wheel", at: { part: null }, carries: [], travel: 350 },
+    { id: "inner", kind: "wheel", at: { part: null }, carries: ["leaf"],
+      follows: { type: "ackermann", id: "wheel", ratio: 10, wheelbase: 3, offset: 1, step: 1, reversible: true } },
+  ] });
+  const reader = modelReader(record, { tables: ["state"], sites: [] });
+  const result = reader.read({ type: "state", state: { wheel: [300] } });
+  assert.ok(result.success);
+  const { inner, outer } = result.value.state;
+  assert.ok(inner && outer);
+  const centre = (angle: number): number => 3 / Math.tan(angle * Math.PI / 180);
+  assert.ok(Math.abs(centre(outer[0]!) - centre(inner[0]!) - 2) < 1e-12);
+  assert.ok(!reader.read({ type: "state", state: { wheel: [300], inner } }).success);
+  assert.ok(!reader.read({ type: "state", state: { outer } }).success);
+  assert.deepEqual(reader.read({ type: "state", state: { inner } }), result);
+});
+
+test("a rib sets its runner's travel and a passing lip stays closed to the crossing", (): void => {
+  const record = compile({ ...panel, parts: [...panel.parts, { id: "stem", shape: { type: "sphere", radius: 0.1 } }], joints: [
+    { id: "runner", kind: "slider", at: { part: null }, carries: ["stem"] },
+    { id: "rib", kind: "hinge", at: { part: null }, carries: ["leaf"], travel: 90,
+      follows: { type: "slider-crank", id: "runner", crank: 3, rod: 5, step: 7, reversible: true } },
+    { id: "lip", kind: "hinge", at: { part: null }, carries: [], travel: 60,
+      follows: { type: "passing", id: "runner", point: { part: "stem" },
+        plane: { part: null, offset: { x: 1 }, turn: { z: -90 } }, over: 2 } },
+  ] });
+  const reader = modelReader(record, { tables: ["state"], sites: [] });
+  const stroke = reader.joints[0]!.axes[0]!.range!;
+  assert.ok(stroke[0] === 0 && Math.abs(stroke[1] - 4) < 1e-14);
+  const open = reader.read({ type: "state", state: { rib: [90] } });
+  assert.ok(open.success);
+  assert.equal(open.value.state.runner![0], stroke[1]);
+  const middle = reader.read({ type: "state", state: { runner: [2] } });
+  assert.ok(middle.success && middle.value.state.lip![0] === 30);
+});
+
+test("a screw inherits its range from the arm resting on the rising head", (): void => {
+  const reader = modelReader(compile({ ...panel, parts: [...panel.parts, { id: "head", shape: { type: "sphere", radius: 0.1 } }], joints: [
+    { id: "knob", kind: "knob", at: { part: null }, carries: [] },
+    { id: "rise", kind: "slider", at: { part: null, turn: { z: 90 } }, carries: ["head"],
+      follows: { type: "ratio", id: "knob", ratio: 0.25, reversible: true } },
+    { id: "lift", kind: "hinge", at: { part: null, turn: { x: 90 } }, carries: ["leaf"],
+      travel: { point: { part: "leaf", align: { x: "max" } }, plane: { part: null, offset: { y: 1 } } },
+      follows: { type: "level", id: "rise", point: { part: "leaf", align: { x: "max" } },
+        against: { part: "head" }, step: 1, reversible: true } },
+  ] }), { tables: ["state"], sites: [] });
+  assert.ok(Math.abs(reader.joints[0]!.axes[0]!.range![1] - 4) < 1e-12);
+  assert.ok(Math.abs(reader.joints[2]!.axes[0]!.range![1] - 30) < 1e-12);
+  const state = reader.read({ type: "state", state: { lift: [15] } });
+  assert.ok(state.success);
+  assert.ok(Math.abs(state.value.state.knob![0]! - 8 * Math.sin(Math.PI / 12)) < 1e-12);
+});
+
+test("inverse transmission stops stay inside the follower range for either ratio sign", () => {
+  const transmission = (ratio: number, travel: number, driver?: number) =>
+    compile({ ...panel, joints: [
+      { id: "knob", kind: "knob", at: { part: null }, carries: [],
+        ...(driver !== undefined && { travel: driver }) },
+      { id: "rise", kind: "slider", at: { part: null }, carries: ["leaf"],
+        travel, reverse: travel,
+        follows: { type: "ratio", id: "knob", ratio, reversible: true } },
+    ] });
+  // These are adjacent binary64 numbers bracketing the exact quotient.
+  const inside = 2.333333333333333;
+  const outside = 2.3333333333333335;
+  assert.equal(0.7 / 0.3, outside);
+  assert.ok(outside * 0.3 > 0.7 && inside * 0.3 < 0.7);
+  for (const ratio of [0.3, -0.3]) {
+    const reader = modelReader(transmission(ratio, 0.7), { tables: ["state"], sites: [] });
+    assert.deepEqual(reader.joints[0]!.axes[0]!.range, [-inside, inside]);
+    assert.deepEqual(reader.joints[1]!.axes[0]!.range, [-0.7, 0.7]);
+    for (const stop of [-inside, inside]) {
+      const result = reader.read({ type: "state", state: { knob: [stop] } });
+      assert.ok(result.success);
+      assert.equal(result.value.state.rise![0], stop * ratio);
+    }
+    assert.throws(() => transmission(ratio, 0.7, outside), /outside declared range of rise/);
+  }
+  const exact = modelReader(transmission(0.25, 1), { tables: ["state"], sites: [] });
+  assert.deepEqual(exact.joints[0]!.axes[0]!.range, [-4, 4]);
+  assert.throws(() => transmission(Number.MIN_VALUE, 1), /Unrepresentable inverse/);
+  assert.throws(() => transmission(4, Number.MIN_VALUE), /Unrepresentable inverse/);
+});
+
+test("the moving string stays within one radius at each knot and between knots", (): void => {
+  const record = compile({ ...panel, physics: null, connections: [], sites: [], parts: [
+    { id: "limb", shape: { type: "strut", from: { part: null }, to: { part: null, offset: { y: 1, z: 0.2 } }, radius: 0.01 } },
+    { id: "nock", shape: { type: "sphere", radius: 0.01 } },
+  ], lines: [{ id: "string", from: { part: "limb", align: { y: "max" } },
+    to: { part: "nock", offset: { z: 0.2 } }, radius: 0.001 }],
+  joints: [
+    { id: "bend", kind: "hinge", at: { part: null, turn: { z: -90 } }, carries: ["limb"],
+      follows: { type: "line", id: "draw", line: "string" } },
+    { id: "draw", kind: "slider", at: { part: null, turn: { y: -90 } }, carries: ["nock"], travel: 0.5 },
+  ] });
+  const follows = record.model.affordances[0]!.follows;
+  assert.ok(follows?.type === "table" && follows.table.length > 2);
+  const reader = modelReader(record, { tables: ["span"], sites: [] });
+  let previous: number = 0;
+  for (const { leader } of follows.table) {
+    for (const x of [(previous + leader) / 2, leader]) {
+      const value = reader.read({ type: "span", line: "string", state: { draw: [x] } });
+      assert.ok(value.success && Math.abs(value.value.span.length - 1) <= 0.001);
+    }
+    previous = leader;
+  }
+});
+
+test("nested images cannot silently replace a project texture", (): void => {
+  const material = { ...compile(panel).model.materials[0]!, baseColorTexture: "oak" };
+  const member = compile({ ...panel, materials: [material], parts: [
+    { ...panel.parts[0]!, material: material.id },
+  ] });
+  const parent: IModelInput = {
+    ...panel, joints: [], sites: [], connections: [], assemblies: { 0: member },
+    parts: [{ id: "unit", shape: { type: "assembly", model: { type: "reference", target: "model",
+      id: "panel", location: { file: "assembleModel.test.ts", line: 1, column: 1 } } } }],
+    physics: null,
+  };
+  assert.equal(compile(parent).model.materials[0]!.baseColorTexture, "oak");
+  assert.throws(() => compile({ ...parent, images: [{ id: "oak", mimeType: "image/png",
+    data: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+  }] }), /shadows project texture/);
+  assert.throws(() => compile({ ...panel, parts: [...panel.parts, {
+    id: "copy", shape: panel.parts[0]!.shape, material: "leaf",
+  }] }), /Missing material/);
+});
+
+test("a rotated wearer moves local parts and both forms of site exactly once", (): void => {
+  const root = { ...identity(), translation: { x: 3, y: 4, z: 5 }, rotation: { x: 0, y: 0, z: 1, w: 0 } };
+  const frame = { ...identity(), translation: { x: 0, y: 1, z: 0 } };
+  const plan = { id: "wrist", target: "joint", frame } as const;
+  const bones = [{ bone: "wrist", parent: "arm", rest: frame }, { bone: "arm", parent: null, rest: root }];
+  const mount = mountFrame(plan, bones, []);
+  const model = compile({ ...panel, mount, sites: [
+    ...panel.sites, { id: "wear", kind: "socket", at: { part: null } },
+  ] });
+  assert.deepEqual(model.model.affordances.find((a) => a.id === "wear")!.frame.translation, { x: 3, y: 2, z: 5 });
+  assert.deepEqual(model.model.affordances.find((a) => a.id === "pull")!.frame.translation, { x: 1, y: 2, z: 5 });
+  assert.deepEqual(model.model.parts[0]!.transform!.translation, { x: 2, y: 2, z: 5 });
+  assert.equal(model.model.parts[0]!.attachedBone, null);
+  assert.throws(() => mountFrame(plan, [], []), /wrist/);
+  assert.throws(() => mountFrame({ ...plan, frame: { ...frame, scale: { x: 2, y: 1, z: 1 } } }, bones, []), /scale/);
+});
+
+test("a trunk has distinct forward entry, final exit, nearest point and undomed stations", (): void => {
+  const body: IModelInput = {
+    ...panel, joints: [], connections: [], parts: [{ id: "trunk", shape: {
+      type: "oval", across: 1, along: 2, sides: 12, latitudes: 3, start: 1, end: 1,
+      from: { part: null, offset: { z: -3 } }, to: { part: null, offset: { z: 3 } },
+    } }],
+    sites: [
+      { id: "entry", kind: "surface", at: { part: "trunk", cast: {
+        from: { part: null, offset: { y: 4 } }, toward: { x: 0, y: -1, z: 0 },
+      } } },
+      { id: "exit", kind: "surface", at: { part: "trunk", cast: {
+        from: { part: "trunk", station: { at: 0.25 } }, toward: { x: 0, y: -1, z: 0 }, stop: "exit",
+      } } },
+      { id: "nearest", kind: "surface", at: { part: "trunk", nearest: { part: null, offset: { x: 4 } } } },
+      { id: "billet", kind: "surface", at: { part: "trunk", station: { at: 0.5, angle: -60 } } },
+    ],
+  };
+  const [entry, exit, nearest, billet] = compile(body).model.affordances.map((site) => site.frame.translation);
+  assert.ok(Math.abs(entry!.y - 2) < 1e-12);
+  assert.ok(Math.abs(exit!.y + 2) < 1e-12 && Math.abs(exit!.z + 1.5) < 1e-12);
+  assert.ok(Math.abs(nearest!.x - 1) < 1e-12);
+  assert.ok(Math.abs(billet!.x - 0.5) < 1e-12 && Math.abs(billet!.y - Math.sqrt(3)) < 1e-12);
+});
+
+test("an opening supplies the grip centre, section perimeter and available limb length", (): void => {
+  const ring = (x: number, y: number) => [{ x, y }, { x: -x, y }, { x: -x, y: -y }, { x, y: -y }];
+  const record = compile({ ...panel, joints: [], connections: [],
+    parts: [{ id: "rim", shape: { type: "extrusion", outer: ring(3, 4), holes: [ring(2, 2)], depth: 0.5 } }],
+    sites: [{ id: "grip", kind: "handle",
+      at: { part: "rim", limb: { hole: 0, side: "x-min", face: "z-min" } } }],
+  });
+  const grip = record.model.affordances[0]!;
+  assert.deepEqual(grip.frame.translation, { x: -2.5, y: 0, z: -0.25 });
+  assert.equal(grip.length, 4);
+  assert.equal(grip.aperture, 3 / Math.PI);
+});
+
+test("clockwise path stations use the measured girth independently of chord count", (): void => {
+  const record = compile({ ...panel, joints: [], connections: [], physics: null,
+    parts: [{ id: "chain", shape: { type: "path", radius: 0.01, closed: true, points: [{
+      center: { x: 0, y: 1 }, radii: { x: 2, perimeter: 4 * Math.PI }, from: 0, to: -360, segments: 5,
+    }] } }],
+    sites: [{ id: "pendant", kind: "hook", at: { part: "chain", station: { arc: 0, angle: 270 } } }],
+  });
+  assert.deepEqual(record.contacts[0]!.point, { x: 0, y: -1, z: 0 });
+  assert.ok(Math.abs(record.contacts[0]!.normal.y + 1) < 1e-12);
+});
+
+test("a seated stone shares its support, mass and ray exit at every diameter", (): void => {
+  const rock = (diameter: number, seed: string) => compile({ ...panel, joints: [],
+    parts: [{ id: "stone", shape: { type: "stone", seed, diameter } }],
+    connections: [{ parent: { part: null }, child: { part: "stone", align: { y: "min" } } }],
+    physics: { density: 2700, material: "stone", rests: "stone", ground: "concrete" },
+    sites: [{ id: "top", kind: "surface", at: { part: "stone", farthest: { x: 0, y: 1, z: 0 } } },
+      { id: "side", kind: "surface", at: { part: "stone", cast: { from: { part: "stone", align: { y: "center" } },
+        toward: { x: 0, y: 0, z: 1 }, stop: "exit" } } }],
+  });
+  const seed = "00000000000003ff";
+  const small = rock(0.5, seed);
+  const large = rock(1, seed);
+  const vertices = large.model.cells.get("stone")!.points;
+  assert.ok(vertices.filter((p) => p.y === 0).length >= 3);
+  for (const p of vertices) for (const q of vertices)
+    assert.ok(Math.hypot(p.x - q.x, p.z - q.z) <= 1 + 4 * Number.EPSILON);
+  assert.ok(Math.abs(Math.max(...vertices.map((p) => p.x)) - 0.5) < 1e-14);
+  assert.ok(Math.abs(Math.min(...vertices.map((p) => p.x)) + 0.5) < 1e-14);
+  assert.equal(large.contacts[0]!.point.y, Math.max(...vertices.map((p) => p.y)));
+  assert.ok(large.contacts[1]!.point.z > 0);
+  assert.ok(Math.abs(large.model.properties!.mass / small.model.properties!.mass - 8) < 1e-12);
+  for (const record of [small, large]) {
+    assert.equal(record.model.friction, null);
+    assert.equal(record.model.kineticFriction, null);
+    assert.equal(record.scene.body!.friction, undefined);
+    assert.equal(record.scene.body!.kineticFriction, undefined);
+    for (const part of ["stone", null]) {
+      const query = modelAttempt("model.product", () => modelProduct(record,
+        { type: "friction", part, against: "concrete" }));
+      assert.ok(!query.success);
+      assert.equal(query.errors[0]!.kind, "unsupported");
+      assert.equal(query.errors[0]!.value, "concrete");
+    }
+    assert.equal(modelProduct(record, { type: "surface", part: "stone" }), "stone");
+    assert.ok(record.scene.body!.mass > 0);
+  }
+  assert.equal(large.key, rock(1, seed.toUpperCase()).key);
+  assert.notEqual(large.key, rock(1, "0000000000000000").key);
+  assert.throws(() => rock(1, "3ff"));
+});
+
+test("a ball distinguishes the actual support from the bulk and declared ground", (): void => {
+  const ball: IModelInput = { ...panel, joints: [], sites: [],
+    parts: [{ id: "ball", shape: { type: "sphere", radius: 0.12 } }],
+    connections: [{ parent: { part: null }, child: { part: "ball", align: { y: "min" } } }],
+    physics: { mass: 0.62, material: "composite", rests: "rubber" },
+  };
+  const model = compile(ball);
+  assert.deepEqual(model.scene.body!.centerOfMass, model.solids.ball![0]!.transform.position);
+  assert.equal(modelProduct(model, { type: "surface", part: "ball" }), "composite");
+  assert.equal(model.scene.body!.kineticFriction, undefined);
+  const pair = { type: "friction", part: null, against: "concrete" } as const;
+  assert.deepEqual(modelProduct(model, pair), { static: 1, kinetic: 0.7,
+    source: "https://openstax.org/books/university-physics-volume-1/pages/6-2-friction" });
+  const unknown = compile({ ...ball, physics: { material: "composite", mass: 0.62 } });
+  assert.notEqual(unknown.key, model.key);
+  assert.throws(() => modelProduct(unknown, pair));
+  const bound = compile({ ...ball, physics: { ...ball.physics!, ground: "concrete" } });
+  assert.equal(bound.scene.body!.kineticFriction, 0.7);
+  assert.throws(() => modelProduct(bound, { ...pair, against: "felt" }));
+});
+
+test("named and numbered attachments choose the same segment for sites and lines", (): void => {
+  const record = compile({ ...panel, physics: null, joints: [], connections: [],
+    parts: [{ id: "path", features: { last: 1 }, shape: { type: "path", radius: 0.01,
+      points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 2, z: 0 }] } }],
+    sites: [{ id: "grip", kind: "handle", at: { part: { path: ["path"], feature: "last" } } }],
+    lines: [{ id: "cord", from: { part: { path: ["path"], feature: 1 } }, to: { part: null }, radius: 0.01 }],
+  });
+  const end = record.model.spans[0]!.from;
+  assert.ok(end.type === "part");
+  assert.equal(end.part, record.model.parts[1]!.id);
+  assert.equal(record.contacts[0]!.part, end.part);
+  assert.deepEqual(end.at, { x: 0, y: 0, z: 0 });
+});
+
+test("a shared nock can leave its orientation free or give it to just one string", (): void => {
+  const bow: IModelInput = { ...panel, joints: [], lines: [
+    { id: "top", from: { part: null, offset: { y: 1 } }, to: { part: null, contact: "pull" }, radius: 0.01 },
+    { id: "bottom", from: { part: null, offset: { y: -1 } }, to: { part: null, contact: "pull" }, radius: 0.01 },
+  ] };
+  const free = compile(bow);
+  assert.deepEqual(free.model.affordances[0]!.frame.rotation, identity().rotation);
+  assert.deepEqual(modelProduct(free, { type: "fixedParts" }), ["leaf"]);
+  assert.ok(free.model.masses.top! > 0);
+  assert.equal(free.solids.top, undefined);
+  const imposed = bow.lines.map((line) => ({ ...line, to: { ...line.to, overhang: 0 } }));
+  assert.notDeepEqual(compile({ ...bow, lines: [imposed[0]!, bow.lines[1]!] }).model.affordances[0]!.frame.rotation,
+    identity().rotation);
+  const conflict = modelAttempt("model.assembly", () => compile({ ...bow, lines: imposed }));
+  assert.ok(!conflict.success);
+  assert.deepEqual(conflict.errors[0]!.segments, ["lines", 1]);
+  assert.match(conflict.errors[0]!.reason, /pull/);
+  assert.throws(() => compile({ ...bow, lines: [{ ...imposed[0]!, from: { part: null, overhang: 0 } }] }));
+});

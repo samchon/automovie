@@ -6,7 +6,7 @@ Motion template. It composes a held inhaler's raise to the lips, a pressing digi
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It calls `src/internal/physical-care/prepareHumanInhalerAction.ts#prepareHumanInhalerAction`, which builds literal custodyMove pose records and a handSequence operand from the authored mouth frame, poses, digit press and cue lengths, binding them to the precompiled `INHALER` template. The Motion compiler solves the inhaler, hand and digit motion.
+The held path and digit sequence share the seal and lowering cues. The compiler resolves the grip and finger motion.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

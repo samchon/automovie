@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanSegmentFrame,
@@ -32,7 +32,7 @@ export function createHumanStraightTrunkChart(
     trunkStart,
   );
   const t: AutoMovieVector3Tuple = humanSegmentFrameUnit(
-    AutoMovieCoreSolidVector.sub(
+    AutoMovieGeometrySolidVector.sub(
       humanSegmentFrameToLocal(pelvisFrame, trunkEnd),
       floor,
     ),
@@ -41,16 +41,16 @@ export function createHumanStraightTrunkChart(
     humanSegmentFrameToLocalDirection(pelvisFrame, trunkUp),
     t,
   );
-  const v: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(u, t);
+  const v: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(u, t);
   return (p: readonly number[]): IHumanTrunkChartPoint => {
-    const q: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+    const q: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
       humanSegmentFrameToLocal(pelvisFrame, [p[0]!, p[1]!, p[2]!]),
       floor,
     );
     return {
-      station: AutoMovieCoreSolidVector.dot(q, t),
-      u: AutoMovieCoreSolidVector.dot(q, u),
-      v: AutoMovieCoreSolidVector.dot(q, v),
+      station: AutoMovieGeometrySolidVector.dot(q, t),
+      u: AutoMovieGeometrySolidVector.dot(q, u),
+      v: AutoMovieGeometrySolidVector.dot(q, v),
     };
   };
 }

@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. It composes two palm pats on a partner's shoulder by merging the `HUMAN_TOUCH_SOCIAL_SHOULDER_PAT` preset into the touch parameters; `src/internal/coupled-choreography/humanSocialShoulderPat.ts#humanSocialShoulderPat` forwards the result to `AutoMovieMotionHumanTouch.touch`.
+The palm alternates twice between the shoulder and a clearance frame.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The `humanSocialShoulderPat` helper only spreads the preset data into the params and calls `AutoMovieMotionHumanTouch.touch`; the preset builder holds count and kind data, and the Motion compiler solves the pats.
+The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanSocial.shoulderPat: Motion template. It composes two palm pats on a partner's shoulder by merging the `HUMAN_TOUCH_SOCIAL_SHOULDER_PAT` preset into the touch parameters; `src/internal/coupled-choreography/humanSocialShoulderPat.ts#humanSocialShoulderPat` forwards the result to `AutoMovieMotionHumanTouch.touch`. The feature case `social-shoulderPat` in `packages/motions/src/executable/cases/feature/socialFeatures.ts` has `a` stand and `shoulderPat` the left shoulder of `b`, who stands 0.45 m ahead facing `a`. It requires `ready` to come no later than `relax`, and `a`'s right palm to meet `b`'s left shoulder within the shared site tolerance from `ready` to `relax`. It does not count the two pats.
+AutoMovieMotionHumanSocial.shoulderPat requests this outcome. AutoMovieMotionHumanSocial.test.ts covers group program admission, paired rims, wrist assignment and arm counts. Each displayed outcome still requires playback verification.

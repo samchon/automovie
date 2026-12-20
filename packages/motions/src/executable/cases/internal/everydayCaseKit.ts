@@ -1,132 +1,97 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import type { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanPerformanceAim,
-  IAutoMovieMotionHumanProp,
-  IAutoMovieMotionHumanSegment,
-  IAutoMoviePose,
-  IAutoMovieResolvedBones,
+  IAutoMovieBodyMeasure,
+  IAutoMovieCompilerLocation,
+  IAutoMovieHumanInput,
+  IAutoMovieMotionPerformance,
+  IAutoMoviePerformanceReader,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { preparePoseBones } from "../../../internal/body-kinematics/preparePoseBones";
-import { AutoMovieMotionHumanBody } from "../../../primitives/human/body/AutoMovieMotionHumanBody";
-import type { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
-import type { IMotionCaptureCase } from "../../internal/IMotionCaptureCase";
-import type { humanPolygonMan } from "../../internal/humanPolygonMan";
-import { requireCapturePerformance } from "./requireCapturePerformance";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
+import { FamilyCaseKit } from "../FamilyCaseKit";
+import { captureBody } from "../captureBody";
+import { requireValue } from "../requireValue";
 
 /*
- * The shared readers of the everyday capture cases (`everydayCases`): a
- * performance of polygon men, a performer's figure, a segment's event, the
- * angle between two directions and a body's rest frame.
+ * The shared compiler-backed helpers of the everyday capture cases (`everydayCases`):
+ * one body's compiler context, performance preparation, event reads, and vector angle.
  */
 export namespace everydayCaseKit {
-  /*
-   * One body's case context: its id, its polygon man, its body and the case
-   * names' suffix.
-   */
   export interface IContext {
-    /*
-     * The sweep body's id.
-     */
-    id: string;
-
-    /*
-     * The polygon man.
-     */
-    man: humanPolygonMan.IPolygonMan;
-
-    /*
-     * Its body.
-     */
-    body: IAutoMovieMotionHumanBody;
-
-    /*
-     * The case names' suffix; empty for one body.
-     */
-    suffix: string;
+    readonly compiler: AutoMovieCompiler;
+    readonly id: string;
+    readonly body: IAutoMovieHumanInput;
+    readonly measure: IAutoMovieBodyMeasure;
+    readonly suffix: string;
+    readonly location: IAutoMovieCompilerLocation;
   }
 
-  /*
-   * The context's performance of a chain by its man alone at the origin.
-   * Parameter c: The context.
-   * Parameter chain: The chain.
-   * Parameter props: The scene's props; none when absent.
-   * Returns: The performance.
-   */
+  /** Build one body's compiler context using the compiler's model measure product. */
+  export function create(
+    compiler: AutoMovieCompiler,
+    input: string | IAutoMovieHumanInput,
+    suffix: string,
+    location: IAutoMovieCompilerLocation,
+  ): IContext {
+    const body = captureBody(input, location);
+    const measure = requireValue(compiler.model.product(body, { type: "measure" }));
+    return { compiler, id: body.id, body, measure, suffix, location };
+  }
+
+  /** Prepare a performance of the context's body alone at the origin. */
   export function one(
     c: IContext,
-    chain: AutoMovieMotionHumanChain,
-    props: readonly IAutoMovieMotionHumanProp[] = [],
-  ): IAutoMovieMotionHumanPerformance.IView {
-    return perform([[c.man, { x: 0, y: 0, z: 0 }, 0]], chain, props);
-  }
-
-  /*
-   * A performance of polygon men at places and headings, the first `a` and the
-   * second `b`, among the scene's props.
-   */
-  export function perform(
-    people: [humanPolygonMan.IPolygonMan, IAutoMovieVector3, number][],
-    chain: AutoMovieMotionHumanChain,
-    props: readonly IAutoMovieMotionHumanProp[] = [],
-  ): IAutoMovieMotionHumanPerformance.IView {
-    return requireCapturePerformance({
-      seed: "everyday",
-      props: [...props],
-      performers: people.map(([man, at, yaw], i: number) => ({
-        subject: i === 0 ? "a" : "b",
-        body: AutoMovieMotionHumanBody.create(
-          man.body.skeleton,
-          man.body.profile,
-          man.body.anthropometry,
-        ),
-        at,
-        yaw,
-        proficiency: { type: "level", level: "trained" as const },
-      })),
-      composition: chain.node,
-    });
-  }
-
-  /*
-   * A drawn performer.
-   */
-  export function figure(
-    performance: Pick<IAutoMovieMotionHumanPerformance.IView, "pose">,
-    subject: string,
-    man: Pick<humanPolygonMan.IPolygonMan, "body">,
-    color?: number,
-  ): IMotionCaptureCase.IPerformer {
-    return {
-      id: subject,
-      body: man.body,
-      pose: performance.pose(subject),
-      ...(color === undefined ? {} : { color }),
-    };
-  }
-
-  /*
-   * The film second of an event of a person's n-th action.
-   */
-  export function event(
-    performance: IEventPerformance,
-    subject: string,
-    index: number,
     name: string,
-  ): number {
-    const segment = performance.segments(subject)[index]!;
-    return (
-      segment.offset +
-      segment.motion.events.find((e) => e.name === name)!.time
+    chain: AutoMovieMotionHumanChainCore,
+    props: readonly IAutoMovieMotionPerformance.IProp[] = [],
+    request?: IAutoMoviePerformanceReader.IRequest,
+  ): FamilyCaseKit.IPrepared {
+    return perform(c.compiler, name, c.location, [[c.body, { x: 0, y: 0, z: 0 }, 0]], chain, props, request);
+  }
+
+  /** Prepare a performance of bodies at places and headings, `a` first and `b` second. */
+  export function perform(
+    compiler: AutoMovieCompiler,
+    name: string,
+    location: IAutoMovieCompilerLocation,
+    people: readonly [string | IAutoMovieHumanInput, IAutoMovieVector3, number][],
+    composition: AutoMovieMotionHumanChainCore | readonly AutoMovieMotionHumanChainCore[],
+    props: readonly IAutoMovieMotionPerformance.IProp[] = [],
+    request?: IAutoMoviePerformanceReader.IRequest,
+  ): FamilyCaseKit.IPrepared {
+    return FamilyCaseKit.perform(
+      compiler,
+      {
+        name,
+        seed: "everyday",
+        location,
+        props: [...props],
+        performers: people.map(([body, at, yaw], i) => ({
+          subject: i === 0 ? "a" : "b",
+          body,
+          at,
+          yaw,
+          proficiency: { type: "level", level: "trained" as const },
+        })),
+        composition,
+      },
+      request,
     );
   }
 
-  /*
-   * Angle between two vectors, degrees.
-   */
+  /** The film second of a named event on a performer's track. */
+  export function event(
+    reader: IAutoMoviePerformanceReader,
+    subject: string,
+    name: string,
+    action?: string,
+  ): number {
+    return FamilyCaseKit.event(reader, name, subject, action);
+  }
+
+  /** Angle between two vectors, degrees. */
   export function angle(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
     return (
       (Math.acos(
@@ -134,9 +99,9 @@ export namespace everydayCaseKit {
           -1,
           Math.min(
             1,
-            AutoMovieCoreVector3.dot(
-              AutoMovieCoreVector3.normalize(a),
-              AutoMovieCoreVector3.normalize(b),
+            AutoMovieGeometryVector3.dot(
+              AutoMovieGeometryVector3.normalize(a),
+              AutoMovieGeometryVector3.normalize(b),
             ),
           ),
         ),
@@ -145,59 +110,4 @@ export namespace everydayCaseKit {
       Math.PI
     );
   }
-
-  /*
-   * A neutral aiming frame, for reading person targets; its own bones are the
-   * body at rest.
-   */
-  export function frame(
-    body: IAutoMovieMotionHumanBody,
-  ): IAutoMovieMotionHumanPerformanceAim.IOwn {
-    const neutral: IAutoMoviePose = {
-      skeleton: body.skeleton.id,
-      root: null,
-      joints: [],
-    };
-    return {
-      heights: { low: 0, middle: 0, high: 0 },
-      range: 1,
-      body,
-      prepareBones(requested) {
-        const bones: IAutoMovieResolvedBones = preparePoseBones(
-          body,
-          requested,
-        )(neutral);
-        return () => bones;
-      },
-    };
-  }
-}
-
-/*
- * The part of a segment its events are read from.
- */
-interface IEventSegment {
-  /*
-   * Its name, for a refusal.
-   */
-  name: IAutoMovieMotionHumanSegment["name"];
-
-  /*
-   * Film seconds it starts.
-   */
-  offset: IAutoMovieMotionHumanSegment["offset"];
-
-  /*
-   * Its prepared motion's events and end.
-   */
-  motion: Pick<IAutoMovieMotionHumanSegment["motion"], "events" | "end">;
-}
-/*
- * A performance's segments, all an event reader reads.
- */
-interface IEventPerformance {
-  /*
-   * A subject's segments in order.
-   */
-  segments(subject: string): readonly IEventSegment[];
 }

@@ -1,4 +1,4 @@
-import { AutoMovieCoreBernsteinAlgebra64 } from "@automovie/core";
+import { AutoMovieGeometryBernsteinAlgebra64 } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieRegisteredPlanarCurvePiece,
@@ -13,11 +13,11 @@ export function evaluateRecoveryCompactCurve(
 ): Readonly<AutoMovieVector2Tuple> {
   if (piece.kind === "conic") return evaluateRecoveryConic(piece, u);
   return [
-    AutoMovieCoreBernsteinAlgebra64.scalar(
+    AutoMovieGeometryBernsteinAlgebra64.scalar(
       piece.controls.map((p: Readonly<AutoMovieVector2Tuple>): number => p[0]),
       u,
     ),
-    AutoMovieCoreBernsteinAlgebra64.scalar(
+    AutoMovieGeometryBernsteinAlgebra64.scalar(
       piece.controls.map((p: Readonly<AutoMovieVector2Tuple>): number => p[1]),
       u,
     ),

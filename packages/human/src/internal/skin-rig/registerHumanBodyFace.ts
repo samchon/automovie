@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreMath,
-  AutoMovieCoreViewOutlineRead,
-} from "@automovie/core";
+import { AutoMovieGeometryMath, AutoMovieGeometryViewOutlineRead } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanBodyPreparation,
@@ -52,7 +49,7 @@ export function registerHumanBodyFace(
   const centre = upper.resting;
   const corner = contact.at(-plan.mouthWidth).point;
   function front(y: number): number {
-    const x = AutoMovieCoreViewOutlineRead.value(outline!, y);
+    const x = AutoMovieGeometryViewOutlineRead.value(outline!, y);
     if (!x.success) throw new Error(`No facial profile at ${y} mm`);
     return part.axis.at(y).origin[0] + x.value;
   }
@@ -62,7 +59,7 @@ export function registerHumanBodyFace(
   function crease(lo: number, hi: number): [number, number] {
     const start = front(lo);
     const slope = (front(hi) - start) / (hi - lo);
-    const { at, value } = AutoMovieCoreMath.bracketedMinimum(
+    const { at, value } = AutoMovieGeometryMath.bracketedMinimum(
       (y: number): number => front(y) - (start + slope * (y - lo)),
       lo,
       hi,

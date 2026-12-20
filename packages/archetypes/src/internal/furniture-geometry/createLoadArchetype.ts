@@ -1,82 +1,53 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
   IAutoMovieModelDraw,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeLoad } from "../../models/furniture/AutoMovieArchetypeLoad";
 import { LOAD_BANDS } from "./LOAD_BANDS";
 import { LOAD_UNITS } from "./LOAD_UNITS";
-
-interface IChoices {
-  kind: AutoMovieArchetypeLoad.Kind;
-}
 
 /** A floor-standing crate or sack with its length along X. */
 export function createLoadArchetype(
   params: AutoMovieArchetypeLoad.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeLoad.Affordance,
-  AutoMovieArchetypeLoad.Dimension
-> {
-  const dimensions = AutoMovieCoreModelCompiler.draw(drawLoad(params, seed));
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(declareLoad(dimensions.value, params.id));
-}
-
-function drawLoad(
-  params: AutoMovieArchetypeLoad.IParams,
-  seed: number | undefined,
-): IAutoMovieModelDraw<AutoMovieArchetypeLoad.Dimension, IChoices> {
-  return {
-    family: "load",
-    units: LOAD_UNITS,
-    seed,
-    fixed: { ...params, load: params.load ?? 0 },
-    choices: {
-      kind: {
-        value: params.kind,
-        options: {
-          crate: { bands: LOAD_BANDS.crate },
-          sack: { bands: LOAD_BANDS.sack },
-        },
-      },
-    },
-  };
-}
-
-function declareLoad(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeLoad.Dimension,
-    IChoices
-  >,
-  id: string | undefined,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeLoad.Affordance,
   AutoMovieArchetypeLoad.Dimension
 > {
-  const { length, height, depth, mass, load } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeLoad.Dimension, number>
-  >;
-  const kind: AutoMovieArchetypeLoad.Kind = dimensions.choices.kind;
-  const crate: boolean = kind === "crate";
-  const gross: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1, powers: { mass: 1 } },
-        { factor: 1, powers: { load: 1 } },
-      ],
+  const { kind, location, id, load = 0, ...fixed } = params;
+  const length = { dimension: "length" } as const;
+  const height = { dimension: "height" } as const;
+  const depth = { dimension: "depth" } as const;
+  const crate = kind === "crate";
+  const span = {
+    required: true, minimum: 0, maximum: null, open: "minimum",
+    unit: "m", source: "Measured load size.",
+  } as const;
+  const draw: IAutoMovieModelDraw<AutoMovieArchetypeLoad.Dimension> = {
+    family: "load",
+    units: LOAD_UNITS,
+    seed,
+    fixed: { ...fixed, load },
+    limits: {
+      length: span,
+      height: { ...span, minimum: crate ? 0.03 : 0 },
+      depth: crate ? { required: true, minimum: 0.12, maximum: null, unit: "m", source: "End grip length." } : span,
+      mass: { ...span, maximum: 25, unit: "kg", source: "Production load limit." },
     },
-    { mass, load },
-  );
+    constraints: [{
+      terms: { mass: 1, load: 1 }, maximum: 25, reason: "Production gross mass limit.",
+    }],
+    choices: { kind: { value: kind, options: {
+      crate: { bands: LOAD_BANDS.crate }, sack: { bands: LOAD_BANDS.sack },
+    } } },
+  };
+  const gross = { operator: "+", left: { dimension: "mass" }, right: { dimension: "load" } } as const;
   return {
-    id,
+    type: "model", location, id: id ?? "load",
     name: kind,
-    dimensions,
+    draw,
     parts: [
       {
         id: kind,
@@ -98,7 +69,7 @@ function declareLoad(
           side,
           end,
           out,
-        ]): IAutoMovieModelSite<AutoMovieArchetypeLoad.Affordance> => ({
+        ]): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeLoad.Affordance>, AutoMovieArchetypeLoad.Dimension> => ({
           id: side,
           kind: "handle",
           symmetry: "none",

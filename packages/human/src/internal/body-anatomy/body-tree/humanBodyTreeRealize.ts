@@ -1,4 +1,4 @@
-import { AutoMovieCoreConstruction } from "@automovie/core";
+import { AutoMovieGeometryConstruction } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionDiagnostic,
   IAutoMovieConstructionNode,
@@ -28,7 +28,7 @@ export function humanBodyTreeRealize(
   sources?: ReadonlyMap<string, IAutoMovieViewPart>,
 ): IAutoMovieHumanBodyTree.IOutput {
   const result: IAutoMovieConstructionRealization.IWithoutSkin =
-    AutoMovieCoreConstruction.realize(
+    AutoMovieGeometryConstruction.realize(
       { name, root },
       {
         chord: limits.gap * HUMAN_CONSTRUCTION_VIEW_METRES,

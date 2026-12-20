@@ -1,0 +1,33 @@
+import {
+  type IMotionKeyFraction as F, integerMotionKeyCoefficients,
+  makeMotionKeyFraction, scaleMotionKeyFraction as scale,
+} from "../exact-polynomials/motionKeyFraction";
+import { integerSqrt } from "../exact-polynomials/motionKeyFraction/integerSqrt";
+import type { IGridRoot } from "../exact-polynomials/solveUnitPolynomialRoots/IGridRoot";
+import { primitive } from "../exact-polynomials/solveUnitPolynomialRoots/primitive";
+import type { ISweepRoot } from "./ISweepRoot";
+import { SWEEP_SCALE } from "./SWEEP_SCALE";
+
+// FCL ae86ecde math/detail/polysolver-inl.h:66-97, solveQuadric.
+// The Sturm enclosure identifies the root. Refine the radical on the
+// angle conversion grid to prevent cancellation against the start angle.
+// A perfect square makes a rational tie decidable across different axes.
+export function sweepQuadraticRoot(p: readonly [F, F, F], root: IGridRoot): ISweepRoot {
+  const positive: boolean = p[2].numerator > 0n;
+  const coefficients: bigint[] = primitive(integerMotionKeyCoefficients(
+    positive ? p : p.map((x: F): F => scale(x, -1n))));
+  const a: bigint = coefficients[2]!;
+  const b: bigint = coefficients[1]!;
+  const c: bigint = coefficients[0]!;
+  const discriminant: bigint = b * b - 4n * a * c;
+  const upper: boolean = (root.after > 0) === positive;
+  const scaled: bigint = discriminant * SWEEP_SCALE * SWEEP_SCALE;
+  const radical: bigint = integerSqrt(scaled);
+  const exact: boolean = radical * radical === scaled;
+  const base: bigint = -b * SWEEP_SCALE + (upper ? radical : -radical);
+  const denominator: bigint = 2n * a * SWEEP_SCALE;
+  const lower: F = makeMotionKeyFraction(base - (!upper && !exact ? 1n : 0n), denominator);
+  const higher: F = makeMotionKeyFraction(base + (upper && !exact ? 1n : 0n), denominator);
+  return { low: root.start, high: root.end, equation: coefficients.join(","),
+    ...(exact ? { exact: lower } : { refined: [lower, higher] as const }) };
+}

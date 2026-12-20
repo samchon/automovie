@@ -1,501 +1,402 @@
 import type {
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanArmWrestle,
-  IAutoMovieMotionHumanCoupled,
-  IAutoMovieMotionHumanGrapple,
-  IAutoMovieMotionHumanLexiconParams,
-  IAutoMovieMotionHumanMutual,
-  IAutoMovieMotionHumanPrepared,
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanMeeting,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanSocial,
-  IAutoMovieMotionHumanSupport,
-  IAutoMovieMotionHumanTouch,
-  IAutoMovieResult,
+  IAutoMovieMotionHumanPartSupport,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieMotionHumanRepeat,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { hug as humanHug } from "../../../internal/coupled-choreography/hug";
-import { humanCoupledCarry } from "../../../internal/coupled-choreography/humanCoupledCarry";
-import { humanCoupledGrappling } from "../../../internal/coupled-choreography/humanCoupledGrappling";
-import { humanCoupledHelpUp } from "../../../internal/coupled-choreography/humanCoupledHelpUp";
-import { humanCoupledSupportWalk } from "../../../internal/coupled-choreography/humanCoupledSupportWalk";
-import { humanSocialArmWrestle } from "../../../internal/coupled-choreography/humanSocialArmWrestle";
-import { humanSocialBump } from "../../../internal/coupled-choreography/humanSocialBump";
-import { humanSocialCheekKiss } from "../../../internal/coupled-choreography/humanSocialCheekKiss";
-import { humanSocialComfort } from "../../../internal/coupled-choreography/humanSocialComfort";
-import { humanSocialFirmPress } from "../../../internal/coupled-choreography/humanSocialFirmPress";
-import { humanSocialFistBump } from "../../../internal/coupled-choreography/humanSocialFistBump";
-import { humanSocialFlickOff } from "../../../internal/coupled-choreography/humanSocialFlickOff";
-import { humanSocialForeheadKiss } from "../../../internal/coupled-choreography/humanSocialForeheadKiss";
-import { humanSocialLowFive } from "../../../internal/coupled-choreography/humanSocialLowFive";
-import { humanSocialPinkyPromise } from "../../../internal/coupled-choreography/humanSocialPinkyPromise";
-import { humanSocialRockPaperScissors } from "../../../internal/coupled-choreography/humanSocialRockPaperScissors";
-import { humanSocialShoulderPat } from "../../../internal/coupled-choreography/humanSocialShoulderPat";
-import { humanSocialThumbWrestle } from "../../../internal/coupled-choreography/humanSocialThumbWrestle";
-import { humanSocialToast } from "../../../internal/coupled-choreography/humanSocialToast";
-import { humanSocialToastOfFour } from "../../../internal/coupled-choreography/humanSocialToastOfFour";
-import { humanSocialWhisper } from "../../../internal/coupled-choreography/humanSocialWhisper";
-import { playArmWrestle } from "../../../internal/coupled-choreography/playArmWrestle";
-import { playSupportedWalk } from "../../../internal/coupled-choreography/playSupportedWalk";
-import { playSupportingWalk } from "../../../internal/coupled-choreography/playSupportingWalk";
-import { shoulderClasp as humanShoulderClasp } from "../../../internal/coupled-choreography/shoulderClasp";
+import { AutoMovieMotionHumanGroup as Group } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanGroup";
+import { AutoMovieMotionHumanMeeting as Meeting } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
+import { AutoMovieMotionHumanGrappling as Grappling } from "../grappling/AutoMovieMotionHumanGrappling";
+import { AutoMovieMotionHumanTouch as Touch } from "../touch/AutoMovieMotionHumanTouch";
+import { contactPlay } from "../../../internal/play/contactPlay";
 
-/**
- * Things two or more people do together or to each other in company.
- *
- * A function that takes a context plays one performer's part. A function that
- * takes nothing returns a mutual record, which casts every role of a shared act
- * for `AutoMovieMotionHumanChain.together`. Register the actions a record names,
- * such as `touch`, `support`, `bearing`, `borne` and `grapple`, beside it.
- */
+type Operand = contactPlay.Operand;
+type Play = contactPlay.Play;
+type Role = contactPlay.Role;
+type Timing = contactPlay.Timing;
+const { sequence: contactSequence } = contactPlay;
+
+type Actor = Omit<Role, "role">;
+type Pair = readonly [Play, Play];
+type Five = Omit<Touch.IFive, "kind" | "role">;
+
+/** Role plays are returned in cast order for placement on the participants' chains. */
 export namespace AutoMovieMotionHumanSocial {
-  /**
-   * Whisper: bring the lips to the partner's left ear and stay two seconds
-   * (provisional).
-   *
-   * @param context The occurrence, the partner and the kiss's other parameters.
-   * @returns The prepared approach, hold and parting.
-   * @mechanics delegated
-   */
-  export function whisper(
-    context: IAutoMovieMotionHumanActionContext<
-      IAutoMovieMotionHumanLexiconParams["social"]["whisper"]
-    >,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return humanSocialWhisper(context);
+  export interface IPartner extends Timing {
+    partner: string;
   }
 
-  /**
-   * Kiss the partner's left cheek, in greeting or affection.
-   *
-   * @param context The occurrence, the partner and the kiss's other parameters.
-   * @returns The prepared approach, contact and parting.
-   * @mechanics delegated
-   */
-  export function cheekKiss(
-    context: IAutoMovieMotionHumanActionContext<
-      IAutoMovieMotionHumanLexiconParams["social"]["cheekKiss"]
-    >,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return humanSocialCheekKiss(context);
+  /** Keep the authored speaking gap in the listener's ear frame. */
+  export function whisper(props: IPartner & { offset: IAutoMovieRigidTransform }): Play {
+    return { ...Touch.kiss({ ...props, target: { type: "site", entity: props.partner, site: "earLeft" } }),
+      name: "whisper" };
   }
 
-  /**
-   * Kiss the partner's forehead, in tenderness or farewell.
-   *
-   * @param context The occurrence, the partner and the kiss's other parameters.
-   * @returns The prepared approach, contact and parting.
-   * @mechanics delegated
-   */
-  export function foreheadKiss(
-    context: IAutoMovieMotionHumanActionContext<
-      IAutoMovieMotionHumanLexiconParams["social"]["foreheadKiss"]
-    >,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return humanSocialForeheadKiss(context);
+  /** Follow the left cheek until release. */
+  export function cheekKiss(props: IPartner): Play {
+    return { ...Touch.kiss({ ...props, target: { type: "site", entity: props.partner, site: "cheekLeft" } }),
+      name: "cheekKiss" };
   }
 
-  /**
-   * Pat the partner's shoulder twice, in encouragement or praise.
-   *
-   * @param context The occurrence, the shoulder as the target and the touch's
-   *   other parameters.
-   * @returns The prepared reach, pats and return.
-   * @mechanics delegated
-   */
-  export function shoulderPat(
-    context: IAutoMovieMotionHumanActionContext<
-      IAutoMovieMotionHumanLexiconParams["social"]["shoulderPat"]
-    >,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return humanSocialShoulderPat(context);
+  /** Follow the forehead until release. */
+  export function foreheadKiss(props: IPartner): Play {
+    return { ...Touch.kiss({ ...props, target: { type: "site", entity: props.partner, site: "forehead" } }),
+      name: "foreheadKiss" };
   }
 
-  /**
-   * Hold a comforting palm on the partner for two seconds (provisional).
-   *
-   * @param context The occurrence, the target and the touch's other parameters.
-   * @returns The prepared reach, hold and return.
-   * @mechanics delegated
-   */
-  export function comfort(
-    context: IAutoMovieMotionHumanActionContext<
-      IAutoMovieMotionHumanLexiconParams["social"]["comfort"]
-    >,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return humanSocialComfort(context);
+  export interface IPress extends Timing {
+    side: AutoMovieHumanSide;
+    target: IAutoMovieMotionFrameTarget;
   }
 
-  /**
-   * Play one role of a fist bump at chest height, a greeting between peers.
-   * {@link bump} casts both roles.
-   *
-   * @param context The occurrence, the partner and the meeting's other
-   *   parameters.
-   * @returns The prepared reach, contact and rebound.
-   * @mechanics delegated
-   */
-  export function fistBump(
-    context: IAutoMovieMotionHumanActionContext<
-      IAutoMovieMotionHumanLexiconParams["social"]["fistBump"]
-    >,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return humanSocialFistBump(context);
+  /** Two palm strokes to the shoulder and back to the supplied clearance. */
+  export function shoulderPat(props: IPress & { away: IAutoMovieMotionFrameTarget }): Play {
+    return stroke("shoulderPat", props, props.away, 2, "palm");
   }
 
-  /**
-   * Play one role of a low five at hip height: the initiator holds its palm up
-   * and the responder strikes it.
-   *
-   * @param context The occurrence, the partner and the meeting's other
-   *   parameters.
-   * @returns The prepared reach, contact and rebound.
-   * @mechanics delegated
-   */
-  export function lowFive(
-    context: IAutoMovieMotionHumanActionContext<
-      IAutoMovieMotionHumanLexiconParams["social"]["lowFive"]
-    >,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return humanSocialLowFive(context);
+  /** One fingertip sweep from the selected site. */
+  export function flickOff(props: IPress & { to: IAutoMovieMotionFrameTarget }): Play {
+    return stroke("flickOff", props, props.to, 1, "indexPad");
   }
 
-  /**
-   * Play one role of a pinky promise. The hands meet as in {@link fistBump}; the
-   * little fingers are not hooked.
-   *
-   * @param context The occurrence, the partner and the meeting's other
-   *   parameters.
-   * @returns The prepared reach, contact and rebound.
-   * @mechanics delegated
-   */
-  export function pinkyPromise(
-    context: IAutoMovieMotionHumanActionContext<
-      IAutoMovieMotionHumanLexiconParams["social"]["pinkyPromise"]
-    >,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return humanSocialPinkyPromise(context);
+  function stroke(
+    name: string, props: IPress, to: IAutoMovieMotionFrameTarget, count: number, surface: "palm" | "indexPad",
+  ): Play {
+    const { side, target } = props;
+    const effector = { type: "hand" as const, side, surface };
+    return { ...Touch.touch({ ...props, hands: [{
+      side, target, surface, repeat: {
+        count, cycleSeconds: props.hold / count,
+        stroke: { type: "between", from: { effector, target }, to: { effector, target: to } },
+      },
+    }] }), name };
   }
 
-  /**
-   * Press the palm firmly and slowly on the partner, to steady or to stress a
-   * point (Laban's press: strong, sustained, direct).
-   *
-   * @param context The occurrence, the target and the touch's other parameters.
-   * @returns The prepared reach, press and return.
-   * @mechanics delegated
-   */
-  export function firmPress(
-    context: IAutoMovieMotionHumanActionContext<
-      IAutoMovieMotionHumanLexiconParams["social"]["firmPress"]
-    >,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return humanSocialFirmPress(context);
+  /** Rest the palm on the moving target. */
+  export function comfort(props: IPress): Play {
+    return { ...Touch.touch({ ...props, hands: [{
+      side: props.side, target: props.target, surface: "palm",
+    }] }), name: "comfort" };
   }
 
-  /**
-   * Flick the fingertips once over the partner, as brushing lint off a shoulder
-   * (Laban's flick: light, sudden, indirect).
-   *
-   * The stroke takes a flick gesture's 0.151 s (Moyle and Cockburn 2003).
-   *
-   * @param context The occurrence, the target and the touch's other parameters.
-   * @returns The prepared reach, stroke and return.
-   * @mechanics delegated
-   */
-  export function flickOff(
-    context: IAutoMovieMotionHumanActionContext<
-      IAutoMovieMotionHumanLexiconParams["social"]["flickOff"]
-    >,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return humanSocialFlickOff(context);
+  /** Sustain a flat palm for the authored press interval. */
+  export function firmPress(props: IPress): Play {
+    return { ...Touch.touch({ ...props, hands: [{
+      side: props.side, target: props.target, surface: "palm", shape: "flat",
+    }] }), name: "firmPress" };
   }
 
-  /**
-   * Cast a criss-cross hug between facing partners staged close, the heads offset
-   * (Dueren et al. 2021, https://doi.org/10.1016/j.actpsy.2021.103441).
-   *
-   * Each right arm goes round the partner's shoulder to the upper back and each
-   * left arm round the waist to the lower back, for `hold` seconds, 1 when
-   * absent. Both roles perform `touch`.
-   *
-   * @returns A fresh mutual record.
-   */
-  export function hug(): IAutoMovieMotionHumanMutual<
-    IAutoMovieMotionHumanTouch.IHold,
-    "one" | "other"
-  > {
-    return humanHug();
+  /** One participant in a closed-fist greeting. */
+  export function fistBump(props: Five & Pick<Touch.IFive, "role">): Play {
+    return Touch.highFive({ ...props, kind: "fistBump" });
   }
 
-  /**
-   * Cast two facing partners who each rest the right palm on the other's left
-   * shoulder (Yahiro et al. 2026, https://doi.org/10.5100/jje.62.75) for `hold`
-   * seconds, 1 when absent. Both roles perform `touch`.
-   *
-   * @returns A fresh mutual record.
-   */
-  export function shoulderClasp(): IAutoMovieMotionHumanMutual<
-    IAutoMovieMotionHumanTouch.IHold,
-    "one" | "other"
-  > {
-    return humanShoulderClasp();
+  /** One participant in the low palm meeting. */
+  export function lowFive(props: Five & Pick<Touch.IFive, "role">): Play {
+    return Touch.highFive({ ...props, kind: "lowFive" });
   }
 
-  /**
-   * Cast a fist bump between two. Both roles perform {@link fistBump}. With
-   * `window`, film seconds, the fists meet no earlier than it opens and part as
-   * it closes.
-   *
-   * @returns A fresh mutual record.
-   */
-  export function bump(): IAutoMovieMotionHumanMutual<
-    IAutoMovieMotionHumanSocial.IBump,
-    "one" | "other"
-  > {
-    return humanSocialBump();
+  /** Meet closed fists without requiring a finger hook. */
+  export function pinkyPromise(props: Five & Pick<Touch.IFive, "role">): Play {
+    return fistBump(props);
   }
 
-  /**
-   * Cast a toast: both bring the glass in the right hand to one shared point at
-   * chest height, so that the rims meet. Both roles perform {@link fistBump}.
-   *
-   * Without `glasses` the toast is mimed with fists. `window` holds the clink over
-   * film seconds, as for {@link bump}.
-   *
-   * @returns A fresh mutual record.
-   */
-  export function toast(): IAutoMovieMotionHumanMutual<
-    IAutoMovieMotionHumanSocial.IToast,
-    "host" | "guest"
-  > {
-    return humanSocialToast();
+  /** Both hands use the same negotiated meeting. */
+  export function bump(props: Five): Pair {
+    return [fistBump({ ...props, role: "initiator" }), fistBump({ ...props, role: "responder" })];
   }
 
-  /**
-   * Cast a toast of four: `host` with `guest` and `third` with `fourth` clink at
-   * once, each pair as in {@link toast}.
-   *
-   * With `at`, a world point in metres, all four bring their glasses there and the
-   * four rims overlap.
-   *
-   * @returns A fresh mutual record.
-   */
-  export function toastOfFour(): IAutoMovieMotionHumanMutual<
-    IAutoMovieMotionHumanSocial.IToastOfFour,
-    "host" | "guest" | "third" | "fourth"
-  > {
-    return humanSocialToastOfFour();
+  /** Meet held rims, or mime the toast with closed hands. */
+  export function toast(props: Five): Pair {
+    return [
+      Touch.highFive({ ...props, kind: "toast", role: "initiator" }),
+      Touch.highFive({ ...props, kind: "toast", role: "responder" }),
+    ];
   }
 
-  /**
-   * Cast rock, paper, scissors: both roles perform `shakeFist` three times from
-   * one start. The throw's hand shape is not set.
-   *
-   * @returns A fresh mutual record.
-   */
-  export function rockPaperScissors(): IAutoMovieMotionHumanMutual<
-    object,
-    "one" | "other"
-  > {
-    return humanSocialRockPaperScissors();
+  /** The two pairs have independent meeting geometry on one four-role clock. */
+  export function toastOfFour(props: Timing & {
+    first: Omit<Five, keyof Timing>; second: Omit<Five, keyof Timing>;
+  }): readonly Play[] {
+    const first = toast({ ...props, ...props.first });
+    const second = toast({ ...props, ...props.second });
+    const rows = [...props.first.participants, ...props.second.participants];
+    const names = ["host", "guest", "third", "fourth"] as const;
+    const participants = rows.map(({ performer, action }, index) => ({ performer, action, role: names[index]! }));
+    return [...first, ...second].map((play, index) =>
+      contactPlay("toastOfFour", props, play.binding!.groups!.contact!, "meet", "rebound",
+        { role: names[index]!, participants }));
   }
 
-  /**
-   * Cast both seated roles of an arm wrestle with the author's winner. Both
-   * perform {@link armWrestleRole} on one clock over one table.
-   *
-   * @returns A fresh mutual record.
-   */
-  export function armWrestle(): IAutoMovieMotionHumanMutual<
-    IAutoMovieMotionHumanSocial.IArmWrestle,
-    "one" | "other"
-  > {
-    return humanSocialArmWrestle();
+  export interface IDuet extends Timing {
+    first: Actor;
+    second: Actor;
   }
 
-  /**
-   * Play one seated role of an arm wrestle. The right hands clasp over the table,
-   * sway while the bout is even, and the winner's presses the loser's down. Both
-   * elbows stay on the table.
-   *
-   * Events: `set` as the palms meet, `go`, `turn` as the winner presses, `pin` and
-   * `relax` as the hands part.
-   *
-   * @param context The occurrence, the role, the partner, the table and the
-   *   bout's clock.
-   * @returns The prepared bout.
-   * @mechanics delegated
-   */
-  export function armWrestleRole(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanArmWrestle.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return playArmWrestle(context);
+  /** Both partners reach across the upper and lower back. */
+  export function hug(props: IDuet): Pair {
+    return embrace(props, "hug");
   }
 
-  /**
-   * Cast a thumb wrestle: both hold a handshake's clasp through five small pumps
-   * at 2.43 Hz (Tagne et al. 2016). The thumbs' own play is not staged.
-   *
-   * @returns A fresh mutual record.
-   */
-  export function thumbWrestle(): IAutoMovieMotionHumanMutual<
-    object,
-    "one" | "other"
-  > {
-    return humanSocialThumbWrestle();
+  /** Each right palm rests on the opposite left shoulder. */
+  export function shoulderClasp(props: IDuet): Pair {
+    return embrace(props, "shoulderClasp");
   }
 
-  /**
-   * Cast one person carrying another, as in a rescue or a piggyback. The `bearer`
-   * performs `bearing` and the `borne` person `borne`, for `hold` seconds, 2 when
-   * absent, with the lift and the set-down inside.
-   *
-   * @returns A fresh mutual record.
-   */
-  export function carry(): IAutoMovieMotionHumanMutual<
-    IAutoMovieMotionHumanCoupled.ICarry,
-    "bearer" | "borne"
-  > {
-    return humanCoupledCarry();
+  function embrace(props: IDuet, name: "hug" | "shoulderClasp"): Pair {
+    const participants = [{ ...props.first, role: "first" }, { ...props.second, role: "second" }];
+    function rolePlay(role: string, entity: string): Play {
+      const right: Touch.IHand = {
+        side: "right", surface: "palm",
+        target: { type: "site", entity, site: name === "hug" ? "upperBack" : "shoulderLeft" },
+      };
+      const left: Touch.IHand = {
+        side: "left", surface: "palm", target: { type: "site", entity, site: "lowerBack" },
+      };
+      const reach = Touch.touch({ ...props, hands: name === "hug" ? [right, left] : [right] });
+      return contactPlay(name, props, reach.binding!.groups!.contact!, "ready", "relax", { role, participants });
+    }
+    return [rolePlay("first", props.second.performer), rolePlay("second", props.first.performer)];
   }
 
-  /**
-   * Cast one person helping another up from the floor. Both perform `support`.
-   *
-   * The helper squats and grips the helped person's hand, which holds on until
-   * that person has risen through sitting and squatting and stands on their own
-   * feet.
-   *
-   * @returns A fresh mutual record.
-   */
-  export function helpUp(): IAutoMovieMotionHumanMutual<
-    IAutoMovieMotionHumanCoupled.IHelpUp,
-    IAutoMovieMotionHumanSupport.AssistRole
-  > {
-    return humanCoupledHelpUp();
+  /** Three synchronized fist strokes precede the reveal. */
+  export function rockPaperScissors(props: IDuet & {
+    strokes: readonly [IAutoMovieMotionHumanRepeat.IStroke, IAutoMovieMotionHumanRepeat.IStroke];
+  }): Pair {
+    const participants = [{ ...props.first, role: "first" }, { ...props.second, role: "second" }];
+    function shake(role: string, stroke: IAutoMovieMotionHumanRepeat.IStroke): Play {
+      return contactPlay("rockPaperScissors", props, [
+        { type: "handShape", props: { side: "right", shape: "fist", start: "start", end: "reveal" } },
+        { type: "of", props: {
+          stroke, count: 3, cycleSeconds: props.hold / 3, start: "shake", end: "reveal",
+          effector: { type: "hand", side: "right", surface: "fist" },
+        } },
+      ], "shake", "reveal", { role, participants });
+    }
+    return [shake("first", props.strokes[0]), shake("second", props.strokes[1])];
   }
 
-  /**
-   * Cast one person walked between two helpers, all three facing the same way.
-   *
-   * The `helped` person performs {@link supportedWalk}; the `helper` on their left
-   * and the `second` on their right perform {@link supportingWalk}. They walk for
-   * `duration` seconds, 2 when absent.
-   *
-   * @returns A fresh mutual record.
-   */
-  export function supportWalk(): IAutoMovieMotionHumanMutual<
-    IAutoMovieMotionHumanCoupled.ISupportWalk,
-    "helper" | "second" | "helped"
-  > {
-    return humanCoupledSupportWalk();
+  /** Seconds from go at which the clasp reaches each authored sway extreme. */
+  export interface IReversal {
+    second: number;
+    toward: "one" | "other";
   }
 
-  /**
-   * Lay each arm over a helper's shoulders and walk between them on one's own
-   * feet, a part of {@link supportWalk}.
-   *
-   * All three walk straight ahead at the slow outdoor pace of healthy adults, 0.82
-   * m/s (Murtagh et al. 2021, Sports Med 51:125), the arms not swinging.
-   *
-   * Events: `drape` at the start, `walk` as the wrists arrive, and the walk's
-   * toe-offs and heel strikes.
-   *
-   * @param context The occurrence, the two helpers and the seconds walked.
-   * @returns The prepared drape and walk.
-   * @mechanics delegated
-   */
-  export function supportedWalk(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCoupled.ISupportedWalk>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return playSupportedWalk(context);
+  export type IBout = IAutoMovieMotionHumanSocial.IArmWrestle & {
+    first: Actor;
+    second: Actor;
+  } & (
+    | { sway: 0; reversals: readonly [] }
+    | { reversals: readonly [IReversal, ...IReversal[]] }
+  );
+
+  /** Both opponents share the table and the directed line between elbows. */
+  export function armWrestle(props: IBout): Pair {
+    return [armWrestleRole(props, "first"), armWrestleRole(props, "second")];
   }
 
-  /**
-   * Walk beside a helped person, the far hand gripping the wrist they lay over
-   * one's shoulders and the near palm on their back (US Army MD0001, two-man
-   * support carry), a part of {@link supportWalk}.
-   *
-   * The helper on the left holds their left wrist, the helper on the right the
-   * right one. Each palm stays on its helper's side of the back, so that the two
-   * arms do not cross.
-   *
-   * Events: `drape` at the start, `walk` as the holds close, and the walk's
-   * toe-offs and heel strikes.
-   *
-   * @param context The occurrence, the helped person, the other helper, the side
-   *   and the seconds walked.
-   * @returns The prepared holds and walk.
-   * @mechanics delegated
-   */
-  export function supportingWalk(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCoupled.ISupportingWalk>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return playSupportingWalk(context);
+  /** The arm stays planted from set until the end of the pin. */
+  export function armWrestleRole(props: IBout, role: "first" | "second"): Play {
+    const participants = [{ ...props.first, role: "first" }, { ...props.second, role: "second" }];
+    const meeting: IAutoMovieMotionHumanMeeting.IShareArmWrestle = {
+      kind: "armWrestle", over: props.table, surface: props.surface,
+      elbows: { first: props.pads?.one ?? props.surface, second: props.pads?.other ?? props.surface },
+      roles: participants.map((row) => ({ name: row.role, subject: row.performer, side: "right" })),
+    };
+    const palm = { type: "meeting", meeting, role } as const;
+    const first = { ...palm, role: "first", contact: "elbow" } as const;
+    const second = { ...palm, role: "second", contact: "elbow" } as const;
+    const { approach, ready, struggle, press, hold, recover } = props.timing;
+    const phases: IAutoMovieMotionHumanPhases.IPhase<string>[] = [
+      { name: "approach", length: approach, event: false },
+      { name: "set", length: ready, fixed: true },
+    ];
+    const stages: IAutoMovieMotionHumanReach.IStage<string>[] = [reach("set", palm, "go")];
+    let previous = 0;
+    let phase = "go";
+    for (const [i, reversal] of props.reversals.entries()) {
+      phases.push({ name: phase, length: reversal.second - previous, fixed: true });
+      phase = "sway" + (i + 1);
+      stages.push(reach(phase, turn(reversal.toward === "one" ? -props.sway : props.sway)));
+      previous = reversal.second;
+    }
+    phases.push(
+      { name: phase, length: struggle - previous, fixed: true },
+      { name: "turn", length: press, fixed: true },
+      { name: "pin", length: hold, fixed: true },
+      { name: "relax", length: recover, fixed: true },
+    );
+    stages.push(reach("turn", palm),
+      reach("pin", turn(props.winner === "one" ? -props.pin : props.pin), "relax"));
+    return contactSequence("armWrestle", { phases }, [
+      { type: "reachArm", props: {
+        side: "right", back: "end", stages,
+        brace: {
+          start: "set", end: "relax",
+          goal: {
+            effector: { type: "elbow", side: "right" },
+            target: role === "first" ? first : second, align: "frame",
+          },
+        },
+      } },
+      Meeting.clasp({
+        partner: role === "first" ? props.second.performer : props.first.performer,
+        side: "right", start: "set", end: "relax",
+      }),
+    ], "set", { role, participants });
+
+    function turn(degrees: number): IAutoMovieMotionFrameTarget {
+      return { type: "turn", of: palm, from: first, to: second, degrees };
+    }
+
+    function reach(start: string, target: IAutoMovieMotionFrameTarget, end?: string):
+      IAutoMovieMotionHumanReach.IStage<string> {
+      return {
+        type: "goal", start, ...(end === undefined ? {} : { end }), touch: true,
+        goal: { effector: { type: "hand", side: "right", surface: "palm" }, target, align: "frame" },
+      };
+    }
   }
 
-  /**
-   * Cast both roles of one authored grappling scene. The `initiator` and the
-   * `receiver` both perform `grapple` with the same scene, lead side and result.
-   *
-   * @returns A fresh mutual record.
-   */
-  export function grappling(): IAutoMovieMotionHumanMutual<
-    IAutoMovieMotionHumanGrapple.IScene,
-    IAutoMovieMotionHumanGrapple.Role
-  > {
-    return humanCoupledGrappling();
+  /** Pump the shared clasp without prescribing the thumb contest. */
+  export function thumbWrestle(props: IDuet & { width: number; amplitude: number; count: number; pumpSeconds: number }): Pair {
+    const participants = [{ ...props.first, role: "first" }, { ...props.second, role: "second" }];
+    const meeting = Meeting.share({
+      kind: "handshake", width: props.width, dwell: props.hold,
+      roles: participants.map((row) => ({ name: row.role, subject: row.performer, side: "right" })),
+    });
+    function pump(role: string, partner: string): Play {
+      return contactSequence("thumbWrestle", {
+        phases: [
+          { name: "approach", length: props.approach, event: false, fixed: true },
+          { name: "clasp", length: props.pumpSeconds, fixed: true },
+          { name: "shakeEnd", length: props.hold - props.pumpSeconds, still: true, fixed: true },
+          { name: "release", length: props.withdraw, fixed: true },
+        ],
+      }, [
+        { type: "reachArm", props: {
+          side: "right", back: "end", stages: [{
+            type: "goal", start: "clasp", end: "release", touch: true,
+            goal: {
+              effector: { type: "hand", side: "right", surface: "palm" },
+              target: meeting.frames[role]!, align: "frame",
+            },
+          }],
+        } },
+        Meeting.clasp({ partner, side: "right", start: "clasp", end: "release" }),
+        { type: "of", props: {
+          stroke: { type: "meeting", meeting, amplitude: props.amplitude },
+          effector: { type: "hand", side: "right", surface: "palm" },
+          count: props.count, cycleSeconds: props.pumpSeconds / props.count, start: "clasp", end: "shakeEnd",
+        } },
+      ], "clasp", { role, participants });
+    }
+    return [pump("first", props.second.performer), pump("second", props.first.performer)];
+  }
+
+  /** Each bearer and the borne person read the same load keys. */
+  export function carry(props: Group.ICarry): readonly Play[] {
+    return [
+      Group.bearing(props, "bearer"), Group.borne(props),
+      ...(props.partners.second === undefined ? [] : [Group.bearing(props, "second")]),
+    ];
+  }
+
+  export interface IHelp extends Timing {
+    helper: Actor;
+    helped: Actor;
+    side: AutoMovieHumanSide;
+    /** Each support sequence spans start, clasp, standing and end. */
+    support: Record<"helper" | "helped", IAutoMovieMotionHumanPartSupport<string>["props"]>;
+  }
+
+  /** Both performers keep the clasp through the transition to standing. */
+  export function helpUp(props: IHelp): Pair {
+    const participants = [{ ...props.helper, role: "helper" }, { ...props.helped, role: "helped" }];
+    function rise(role: "helper" | "helped", partner: string): Play {
+      const { side } = props;
+      return contactPlay("helpUp", props, [
+        { type: "support", props: props.support[role] },
+        { type: "gripOn", props: {
+          side, start: "start", time: "clasp", release: "standing", back: "end",
+          target: { type: "site", entity: partner, site: side === "left" ? "palmLeft" : "palmRight" },
+        } },
+      ], "clasp", "standing", { role, participants });
+    }
+    return [rise("helper", props.helped.performer), rise("helped", props.helper.performer)];
+  }
+
+  export interface IWalk extends Timing {
+    helped: Actor;
+    helper: Actor;
+    second: Actor;
+    route: IAutoMovieMotionHumanBase.IRoute;
+    /** The shoulder, wrist and back sites are supplied by the cast. */
+    sites: Record<"helper" | "second", { shoulder: string; wrist: string; back: string }>;
+  }
+
+  /** The helped person leads both helpers on one clock. */
+  export function supportWalk(props: IWalk): readonly [Play, Play, Play] {
+    return [supportedWalk(props), supportingWalk(props, "helper"), supportingWalk(props, "second")];
+  }
+
+  /** Rest each arm on a separate helper while walking on the entered support. */
+  export function supportedWalk(props: IWalk): Play {
+    return walk(props, "helped");
+  }
+
+  /** Follow the helped person's steps, gripping the wrist and supporting the back. */
+  export function supportingWalk(props: IWalk, role: "helper" | "second"): Play {
+    return walk(props, role);
+  }
+
+  function walk(props: IWalk, role: "helper" | "second" | "helped"): Play {
+    const participants = [
+      { ...props.helped, role: "helped" }, { ...props.helper, role: "helper" }, { ...props.second, role: "second" },
+    ];
+    const parts: Operand[] = [];
+    if (role === "helped") {
+      parts.push({ type: "travel", props: { ...props.route, start: "walk", end: "release" } });
+      for (const helper of ["helper", "second"] as const) {
+        const partner = props[helper].performer;
+        parts.push({ type: "meetingLink", props: {
+          role: "lead", partner, start: "walk", end: "release", holds: [{
+            kind: "bear", effector: { type: "forearm", side: helper === "helper" ? "left" : "right" },
+            on: { type: "site", entity: partner, site: props.sites[helper].shoulder },
+          }],
+        } });
+      }
+    } else {
+      const entity = props.helped.performer;
+      const side = role === "helper" ? "left" : "right";
+      parts.push({ type: "meetingLink", props: {
+        role: "follow", partner: entity, anchor: props.helped.action, start: "walk", end: "release",
+        holds: [
+          { kind: "grip", effector: { type: "hand", side, surface: "grip" },
+            on: { type: "site", entity, site: props.sites[role].wrist } },
+          { kind: "bear", effector: { type: "hand", side: side === "left" ? "right" : "left", surface: "palm" },
+            on: { type: "site", entity, site: props.sites[role].back } },
+        ],
+      } });
+    }
+    return contactPlay("supportWalk", props, parts, "walk", "release", { role, participants });
+  }
+
+  /** Cast two independent blocking choices against the same stage cue. */
+  export function grappling(props: IDuet & {
+    blocking: Record<"initiator" | "responder", Pick<Grappling.ICue, "blocking" | "contact">>;
+  }): Pair {
+    const participants = [{ ...props.first, role: "initiator" }, { ...props.second, role: "responder" }];
+    return [
+      Grappling.grapple({ ...props, ...props.blocking.initiator, participants, role: "initiator" }),
+      Grappling.grapple({ ...props, ...props.blocking.responder, participants, role: "responder" }),
+    ];
   }
 }

@@ -1,10 +1,10 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
+  IAutoMovieModelLimit,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
 import { declareFieldGun } from "../firearm-geometry/declareFieldGun";
 import { declareMortar } from "../firearm-geometry/declareMortar";
@@ -14,33 +14,79 @@ import { CANNON_BANDS } from "./CANNON_BANDS";
 import { CANNON_MODELS } from "./CANNON_MODELS";
 import { CANNON_UNITS } from "./CANNON_UNITS";
 
+type Dimension = AutoMovieArchetypeCannon.Dimension;
+
+const positiveLimit = (
+  unit: "m" | "kg",
+  source: string,
+): IAutoMovieModelLimit<Dimension> => ({
+  minimum: 0,
+  maximum: null,
+  open: "minimum",
+  required: true,
+  unit,
+  source,
+});
+
 /**
- * Draw and compile a field gun, a naval gun, a mortar or a swivel gun. A mortar
- * is one of the manual's two, piece and bed.
+ * Declare a field gun, a naval gun, a mortar or a swivel gun. A mortar is one
+ * of the manual's two, piece and bed.
  */
 export function createCannonArchetype(
   params: AutoMovieArchetypeCannon.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeCannon.Affordance,
-  AutoMovieArchetypeCannon.Dimension
-> {
+): IAutoMovieModelDeclaration<AutoMovieArchetypeCannon.Affordance, Dimension> {
   const { siege10, coehorn24 } = CANNON_MODELS.mortar!;
-  const dimensions = AutoMovieCoreModelCompiler.draw({
+  const fixed: Partial<Record<Dimension, number>> = {};
+  if (params.length !== undefined) fixed.length = params.length;
+  if (params.trunnionHeight !== undefined)
+    fixed.trunnionHeight = params.trunnionHeight;
+  if (params.wheelDiameter !== undefined)
+    fixed.wheelDiameter = params.wheelDiameter;
+  if (params.track !== undefined) fixed.track = params.track;
+  if (params.recoil !== undefined) fixed.recoil = params.recoil;
+  if (params.ball !== undefined) fixed.ball = params.ball;
+  if (params.bore !== undefined) fixed.bore = params.bore;
+  if (params.frontWheelDiameter !== undefined)
+    fixed.frontWheelDiameter = params.frontWheelDiameter;
+  if (params.bedLength !== undefined) fixed.bedLength = params.bedLength;
+  if (params.bedWidth !== undefined) fixed.bedWidth = params.bedWidth;
+  if (params.mass !== undefined) fixed.mass = params.mass;
+
+  const draw: IAutoMovieModelDraw<Dimension> = {
     family: "cannon",
     units: CANNON_UNITS,
     seed,
-    fixed: params,
+    fixed,
     choices: {
       kind: {
         value: params.kind,
         options: {
-          fieldGun: { bands: CANNON_BANDS.fieldGun },
-          navalGun: { bands: CANNON_BANDS.navalGun },
+          fieldGun: {
+            bands: CANNON_BANDS.fieldGun,
+            limits: {
+              recoil: positiveLimit("m", "Author-supplied field gun recoil run"),
+            },
+          },
+          navalGun: {
+            bands: CANNON_BANDS.navalGun,
+            limits: {
+              frontWheelDiameter: positiveLimit(
+                "m",
+                "Author-supplied naval carriage fore truck diameter",
+              ),
+              wheelDiameter: positiveLimit(
+                "m",
+                "Author-supplied naval carriage hind truck diameter",
+              ),
+              recoil: positiveLimit("m", "Author-supplied naval gun recoil run"),
+            },
+          },
           mortar: {
             choices: {
               model: {
-                value: params.model,
+                value:
+                  params.model ?? (seed === undefined ? "siege10" : undefined),
                 options: {
                   siege10: { figures: siege10 },
                   coehorn24: { figures: coehorn24 },
@@ -48,21 +94,28 @@ export function createCannonArchetype(
               },
             },
           },
-          swivelGun: { bands: CANNON_BANDS.swivelGun },
+          swivelGun: {
+            bands: CANNON_BANDS.swivelGun,
+            limits: {
+              length: positiveLimit("m", "Author-supplied swivel gun tube length"),
+              mass: positiveLimit("kg", "Author-supplied swivel gun mass"),
+            },
+          },
         },
       },
     },
-  });
-  if (!dimensions.success) return dimensions;
+  };
+
   const declare: Readonly<
     Record<
       AutoMovieArchetypeCannon.Kind,
       (
-        dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeCannon.Dimension>,
+        location: IAutoMovieCompilerLocation,
         id: string | undefined,
+        draw: IAutoMovieModelDraw<Dimension>,
       ) => IAutoMovieModelDeclaration<
         AutoMovieArchetypeCannon.Affordance,
-        AutoMovieArchetypeCannon.Dimension
+        Dimension
       >
     >
   > = {
@@ -71,7 +124,5 @@ export function createCannonArchetype(
     mortar: declareMortar,
     swivelGun: declareSwivelGun,
   };
-  return AutoMovieArchetype.compile(
-    declare[params.kind](dimensions.value, params.id),
-  );
+  return declare[params.kind](params.location, params.id, draw);
 }

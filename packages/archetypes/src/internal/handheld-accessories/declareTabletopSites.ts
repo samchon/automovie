@@ -1,4 +1,4 @@
-import type { IAutoMovieModelSite } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMovieModelSite } from "@automovie/interface";
 
 import type { TabletopStackContact } from "./TabletopStackContact";
 
@@ -10,10 +10,10 @@ import type { TabletopStackContact } from "./TabletopStackContact";
  * @param part The piece's only part.
  * @param aperture Width the fingertips close across, in metres.
  */
-export function declareTabletopSites(
+export function declareTabletopSites<Dimension extends string = never>(
   part: string,
-  aperture: number,
-): readonly IAutoMovieModelSite<TabletopStackContact>[] {
+  aperture: number | IAutoMovieModelDeclaration.IQuantity<Dimension>,
+): readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<TabletopStackContact>, Dimension>[] {
   return [
     {
       id: "grip",

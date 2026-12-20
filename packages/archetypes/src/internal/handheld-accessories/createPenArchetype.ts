@@ -1,36 +1,28 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { StationeryDrawDimension } from "./StationeryDrawDimension";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypePen } from "../../models/props/equipment/AutoMovieArchetypePen";
-import { combine } from "../model-laws/combine";
-import type { IStationeryDrawParams } from "./IStationeryDrawParams";
 import { STATIONERY_DRAW_NAMES } from "./STATIONERY_DRAW_NAMES";
 import { drawStationery } from "./drawStationery";
 
 /** A cylindrical pen lying along `+Z`, its writing tip at the far end. */
 export function createPenArchetype(
-  params: Pick<
-    IStationeryDrawParams,
-    "id" | "length" | "thickness" | "mass"
-  > = {},
+  params: AutoMovieArchetypePen.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypePen.Affordance,
-  AutoMovieArchetypePen.Dimension
+  StationeryDrawDimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawStationery("pen", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const { length, thickness, mass } = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypePen.Dimension, number>
-  >;
-  const radius: number = combine([0.5, thickness]);
+  const length = { dimension: "length" } as const;
+  const thickness = { dimension: "thickness" } as const;
+  const mass = { dimension: "mass" } as const;
+  const { location, id, ...fixed } = params;
+  const draw = drawStationery("pen", fixed, seed);
+  const radius = { operator: "*", left: 0.5, right: thickness } as const;
   const tip = { part: "barrel", align: { y: "max" }, axes: "model" } as const;
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  return {
+    type: "model", location, id: id ?? "stationery",
     name: STATIONERY_DRAW_NAMES.pen,
-    dimensions: dimensions.value,
+    draw,
     parts: [
       {
         id: "barrel",
@@ -65,5 +57,5 @@ export function createPenArchetype(
       },
     ],
     physics: { mass, material: "composite", acoustic: "plastic" },
-  });
+  };
 }

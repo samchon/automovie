@@ -1,4 +1,4 @@
-import { AutoMovieCoreRigidTransform } from "@automovie/core";
+import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
   IAutoMovieExportError,
   IAutoMovieExportOutcome,
@@ -116,7 +116,7 @@ export function prepareGltfRig(
     const { translation: t, rotation: q } = rest;
     const frame: IAutoMovieRigidTransform = { position: t, rotation: q };
     const bind: IAutoMovieRigidTransform = parent
-      ? AutoMovieCoreRigidTransform.prepareCompose(parent.bind)(frame)
+      ? AutoMovieGeometryRigidTransform.prepareCompose(parent.bind)(frame)
       : frame;
     (asset.nodes[parent?.index ?? root]!.children ??= []).push(index);
     asset.nodes.push({

@@ -1,24 +1,19 @@
-import {
-  AutoMovieArchetypeBroom,
-  AutoMovieArchetypeChopsticks,
-  AutoMovieArchetypeFork,
-  AutoMovieArchetypeMop,
-  AutoMovieArchetypeScissors,
-  AutoMovieArchetypeSpoon,
-  AutoMovieArchetypeTableKnife,
-} from "@automovie/archetypes";
-import { AutoMovieCoreQuaternion } from "@automovie/core";
+import type { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
+  IAutoMovieBody,
+  IAutoMovieBodyMeasure,
+  IAutoMovieHumanInput,
+  IAutoMovieModelDeclaration,
   IAutoMovieMotionFrameTargetWorld,
-  IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionPerformance,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../internal/object-affordances/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
+import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanFace } from "../../templates/everyday/tasks/AutoMovieMotionHumanFace";
@@ -26,57 +21,55 @@ import { AutoMovieMotionHumanUtensilTasks } from "../../templates/everyday/utens
 import { AutoMovieMotionHumanHandling } from "../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
+import { need } from "./feature/need";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+import { rigidCaptureProp } from "./internal/rigidCaptureProp";
 import { toolCaseContact } from "./internal/toolCaseContact";
+import { requireValue } from "./requireValue";
+
+export namespace toolUtensilCases {
+  export interface IStage {
+    scissors?: { model: IAutoMovieModelDeclaration; lift: number };
+    chopsticks?: { model: IAutoMovieModelDeclaration; lift: number };
+    cutlery?: { knife: IAutoMovieModelDeclaration; fork: IAutoMovieModelDeclaration; lift: number };
+    spoon?: {
+      model: IAutoMovieModelDeclaration;
+      eat: Omit<Parameters<typeof AutoMovieMotionHumanFace.handToFace>[0], "hand" | "prop">;
+    };
+    vesselBody?: { jar: IAutoMovieBody; lid: IAutoMovieBody; bottle: IAutoMovieBody; cap: IAutoMovieBody; lift: number };
+    wrench?: { body: IAutoMovieBody; lift: number };
+    drill?: { body: IAutoMovieBody; lift: number };
+    broom?: { model: IAutoMovieModelDeclaration; lift: number };
+    mop?: { model: IAutoMovieModelDeclaration; lift: number };
+  }
+}
+
+const LOCATION = {
+  file: "packages/motions/src/executable/cases/toolUtensilCases.ts",
+  line: 48,
+  column: 3,
+} as const;
 
 /*
- * The utensil rows of the tool family (`AutoMovieMotionHumanUtensilTasks`),
- * each from quiet standing with its tools first taken up, the right hand's
- * from a bench beside it and the left hand's from one beside the left:
- *
- * - `tool-snip`: scissors opened and snipped shut;
- * - `tool-chopsticks`: chopsticks pinched and opened;
- * - `tool-cutlery`: a knife drawn 40 mm through food on a plate while the
- *   fork holds it;
- * - `tool-scoop`: a spoon goes through a short course and on to the mouth;
- * - `tool-jar` and `tool-bottle`: a lid and a cap turned and lifted off the
- *   vessel the left hand steadies;
- * - `tool-wrench`: a wrench thrown 40 degrees about a bolt at bench height;
- * - `tool-drill`: a drill fed 12 mm into a wall at chest height;
- * - `tool-sweep`, `tool-mop` and `tool-vacuum`: one 0.3 m floor stroke and its
- *   recovery, the vacuum with the right hand alone.
- *
- * Every case reports the standard everyday verdicts (foot slip and range of
- * motion). Each prop's path is drawn as a trail (green).
- * Parameter who: The body.
- * Parameter suffix: The case names' suffix.
- * Parameter only: Whether to build a case with this name.
- * Returns: The cases.
+ * The utensil rows of the tool family (`AutoMovieMotionHumanUtensilTasks`).
  */
 export function toolUtensilCases(
-  who: FamilyCaseKit.IBody,
+  compiler: AutoMovieCompiler,
+  subject: IAutoMovieHumanInput,
+  m: IAutoMovieBodyMeasure,
   suffix: string,
   only?: (name: string) => boolean,
+  stage: toolUtensilCases.IStage = {},
 ): IMotionCaptureCase[] {
   const out: IMotionCaptureCase[] = [];
-  const m = who.body.measure;
   const bench: number = m.shoulderHeight - m.upperArm - 0.15;
   const right: IAutoMovieVector3 = { x: -0.25, y: bench, z: 0.3 };
   const left: IAutoMovieVector3 = { x: 0.25, y: bench, z: 0.3 };
-  const ahead: (
-    x: number,
-    y: number,
-    z: number,
-  ) => IAutoMovieMotionFrameTargetWorld = (
-    x,
-    y,
-    z,
-  ) => ({
+  const ahead = (x: number, y: number, z: number): IAutoMovieMotionFrameTargetWorld => ({
     type: "world",
     transform: { position: { x, y, z }, rotation: IDENTITY },
   });
   const plate: IAutoMovieMotionFrameTargetWorld = ahead(0, bench + 0.02, 0.32);
-  // The top over the steadied vessel's mouth, turned a quarter open and lifted.
   const closure: AutoMovieMotionHumanUtensilTasks.IClosureCourse = {
     side: "right",
     steady: "left",
@@ -97,333 +90,362 @@ export function toolUtensilCases(
     leftGrip,
     rightGrip,
   });
-  const rows: IUtensilRow[] = [
+
+  const rows: readonly {
+    row: string;
+    build: () => {
+      props: IAutoMovieMotionPerformance.IProp[];
+      takes: readonly [string, string, "left" | "right", number][];
+      act: (chain: AutoMovieMotionHumanChainCore) => AutoMovieMotionHumanChainCore;
+    };
+  }[] = [
     {
       row: "snip",
-      props: [
-        object("tool", requireArchetypeFixture(AutoMovieArchetypeScissors.create()), right),
-      ],
-      takes: [["tool", "thumbRing", "right"]],
-      act: (c) =>
-        c.play({
-          name: "snip",
-          template: AutoMovieMotionHumanUtensilTasks.snip,
-          params: {
-            scissors: "tool",
-            side: "right",
-            thumbRing: "thumbRing",
-            openSeconds: 0.3,
-            dwellSeconds: 0.15,
-            closeSeconds: 0.35,
-          },
-        }),
+      build: () => {
+        const spec = need(stage.scissors, "Snip case needs scissors model declaration and pickup lift.");
+        return {
+          props: [object("tool", spec.model, right)],
+          takes: [["tool", "thumbRing", "right", spec.lift]],
+          act: (c) =>
+            c.play({
+              id: "snip",
+              location: LOCATION,
+              ...AutoMovieMotionHumanUtensilTasks.snip({
+                scissors: "tool",
+                side: "right",
+                thumbRing: "thumbRing",
+                openSeconds: 0.3,
+                dwellSeconds: 0.15,
+                closeSeconds: 0.35,
+              }),
+            }),
+        };
+      },
     },
     {
       row: "chopsticks",
-      props: [object("tool", AutoMovieArchetypeChopsticks.create(), right)],
-      takes: [["tool", "grip", "right"]],
-      act: (c) =>
-        c.play({
-          name: "pinchChopsticks",
-          template: AutoMovieMotionHumanUtensilTasks.pinchChopsticks,
-          params: {
-            chopsticks: "tool",
-            side: "right",
-            indexSite: "index",
-            pinchSeconds: 0.3,
-            dwellSeconds: 0.3,
-            openSeconds: 0.4,
-          },
-        }),
+      build: () => {
+        const spec = need(stage.chopsticks, "Chopsticks case needs chopsticks model declaration and pickup lift.");
+        return {
+          props: [object("tool", spec.model, right)],
+          takes: [["tool", "grip", "right", spec.lift]],
+          act: (c) =>
+            c.play({
+              id: "pinchChopsticks",
+              location: LOCATION,
+              ...AutoMovieMotionHumanUtensilTasks.pinchChopsticks({
+                chopsticks: "tool",
+                side: "right",
+                indexSite: "index",
+                pinchSeconds: 0.3,
+                dwellSeconds: 0.3,
+                openSeconds: 0.4,
+              }),
+            }),
+        };
+      },
     },
     {
       row: "cutlery",
-      props: [
-        object("tool", requireArchetypeFixture(AutoMovieArchetypeTableKnife.create()), right),
-        object("steady", requireArchetypeFixture(AutoMovieArchetypeFork.create()), left),
-      ],
-      takes: [
-        ["steady", "grip", "left"],
-        ["tool", "grip", "right"],
-      ],
-      act: (c) =>
-        c.play({
-          name: "cutWithKnifeAndFork",
-          template: AutoMovieMotionHumanUtensilTasks.cutWithKnifeAndFork,
-          params: {
-            knife: "tool",
-            knifeSide: "right",
-            blade: "face",
-            fork: "steady",
-            forkSide: "left",
-            course: plate,
-            path: {
-              type: "polyline",
-              points: [
-                { x: -0.03, y: 0, z: 0 },
-                { x: -0.03, y: -0.01, z: 0.04 },
-              ],
-            },
-            seconds: 0.8,
-          },
-        }),
+      build: () => {
+        const spec = need(stage.cutlery, "Cutlery case needs knife and fork model declarations and pickup lift.");
+        return {
+          props: [object("tool", spec.knife, right), object("steady", spec.fork, left)],
+          takes: [
+            ["steady", "grip", "left", spec.lift],
+            ["tool", "grip", "right", spec.lift],
+          ],
+          act: (c) =>
+            c.play({
+              id: "cutWithKnifeAndFork",
+              location: LOCATION,
+              ...AutoMovieMotionHumanUtensilTasks.cutWithKnifeAndFork({
+                knife: "tool",
+                knifeSide: "right",
+                blade: "face",
+                fork: "steady",
+                forkSide: "left",
+                course: plate,
+                path: {
+                  type: "polyline",
+                  points: [{ x: -0.03, y: 0, z: 0 }, { x: -0.03, y: -0.01, z: 0.04 }],
+                },
+                seconds: 0.8,
+              }),
+            }),
+        };
+      },
     },
     {
       row: "scoop",
-      props: [object("tool", requireArchetypeFixture(AutoMovieArchetypeSpoon.create()), right)],
-      takes: [],
-      act: (c) =>
-        c.play({
-          name: "pickUp",
-          template: AutoMovieMotionHumanHandling.pickUp,
-          params: { prop: "tool", handle: "grip", hand: "right", lift: 0 },
-        }).play({
-          name: "scoop",
-          template: AutoMovieMotionHumanUtensilTasks.scoop,
-          params: {
-            spoon: "tool",
-            side: "right",
-            frame: ahead(right.x, right.y, right.z),
-            ready: pose(0, 0, 0, IDENTITY),
-            loaded: pose(0, 0, 0.03, tilted(12)),
-            lifted: pose(0, 0.08, 0.03, tilted(12)),
-            scoopSeconds: 0.5,
-            liftSeconds: 0.4,
-          },
-        }).play({
-          name: "handToFace",
-          template: AutoMovieMotionHumanFace.handToFace,
-          params: { kind: "eat", hand: "right", prop: "tool" },
-        }),
+      build: () => {
+        const spec = need(stage.spoon, "Scoop case needs spoon model declaration and eat timing.");
+        return {
+          props: [object("tool", spec.model, right)],
+          takes: [],
+          act: (c) =>
+            c
+              .play({
+                id: "pickUp",
+                location: LOCATION,
+                ...AutoMovieMotionHumanHandling.pickUp({ prop: "tool", handle: "grip", hand: "right", lift: 0 }),
+              })
+              .play({
+                id: "scoop",
+                location: LOCATION,
+                ...AutoMovieMotionHumanUtensilTasks.scoop({
+                  spoon: "tool",
+                  side: "right",
+                  frame: ahead(right.x, right.y, right.z),
+                  ready: pose(0, 0, 0, IDENTITY),
+                  loaded: pose(0, 0, 0.03, tilted(12)),
+                  lifted: pose(0, 0.08, 0.03, tilted(12)),
+                  scoopSeconds: 0.5,
+                  liftSeconds: 0.4,
+                }),
+              })
+              .play({
+                id: "handToFace",
+                location: LOCATION,
+                ...AutoMovieMotionHumanFace.handToFace({ ...spec.eat, hand: "right", prop: "tool" }),
+              }),
+        };
+      },
     },
     {
       row: "jar",
-      props: [
-        vessel("steady", 0.11, 0.045, left),
-        vessel("tool", 0.02, 0.05, right),
-      ],
-      takes: [
-        ["steady", "grip", "left"],
-        ["tool", "grip", "right"],
-      ],
-      act: (c) =>
-        c.play({
-          name: "openJar",
-          template: AutoMovieMotionHumanUtensilTasks.openJar,
-          params: { ...closure, jar: "steady", lid: "tool" },
-        }),
+      build: () => {
+        const spec = need(stage.vesselBody, "Jar case needs jar and lid mass declarations and pickup lift.");
+        return {
+          props: [vessel("steady", 0.11, 0.045, left, spec.jar), vessel("tool", 0.02, 0.05, right, spec.lid)],
+          takes: [
+            ["steady", "grip", "left", spec.lift],
+            ["tool", "grip", "right", spec.lift],
+          ],
+          act: (c) =>
+            c.play({
+              id: "openJar",
+              location: LOCATION,
+              ...AutoMovieMotionHumanUtensilTasks.openJar({ ...closure, jar: "steady", lid: "tool" }),
+            }),
+        };
+      },
     },
     {
       row: "bottle",
-      props: [
-        vessel("steady", 0.22, 0.035, left),
-        vessel("tool", 0.02, 0.015, right),
-      ],
-      takes: [
-        ["steady", "grip", "left"],
-        ["tool", "grip", "right"],
-      ],
-      act: (c) =>
-        c.play({
-          name: "openBottle",
-          template: AutoMovieMotionHumanUtensilTasks.openBottle,
-          params: { ...closure, bottle: "steady", cap: "tool" },
-        }),
+      build: () => {
+        const spec = need(stage.vesselBody, "Bottle case needs bottle and cap mass declarations and pickup lift.");
+        return {
+          props: [vessel("steady", 0.22, 0.035, left, spec.bottle), vessel("tool", 0.02, 0.015, right, spec.cap)],
+          takes: [
+            ["steady", "grip", "left", spec.lift],
+            ["tool", "grip", "right", spec.lift],
+          ],
+          act: (c) =>
+            c.play({
+              id: "openBottle",
+              location: LOCATION,
+              ...AutoMovieMotionHumanUtensilTasks.openBottle({ ...closure, bottle: "steady", cap: "tool" }),
+            }),
+        };
+      },
     },
     {
       row: "wrench",
-      props: [vessel("tool", 0.2, 0.012, right)],
-      takes: [["tool", "grip", "right"]],
-      act: (c) =>
-        c.play({
-          name: "wrenchTurn",
-          template: AutoMovieMotionHumanUtensilTasks.wrenchTurn,
-          params: {
-            wrench: "tool",
-            side: "right",
-            frame: ahead(-0.15, bench, 0.4),
-            via: pose(0, 0, 0, yawed(20)),
-            turned: pose(0, 0, 0, yawed(40)),
-            firstSeconds: 0.4,
-            finishSeconds: 0.35,
-          },
-        }),
+      build: () => {
+        const spec = need(stage.wrench, "Wrench case needs wrench mass declaration and pickup lift.");
+        return {
+          props: [vessel("tool", 0.2, 0.012, right, spec.body)],
+          takes: [["tool", "grip", "right", spec.lift]],
+          act: (c) =>
+            c.play({
+              id: "wrenchTurn",
+              location: LOCATION,
+              ...AutoMovieMotionHumanUtensilTasks.wrenchTurn({
+                wrench: "tool",
+                side: "right",
+                frame: ahead(-0.15, bench, 0.4),
+                via: pose(0, 0, 0, yawed(20)),
+                turned: pose(0, 0, 0, yawed(40)),
+                firstSeconds: 0.4,
+                finishSeconds: 0.35,
+              }),
+            }),
+        };
+      },
     },
     {
       row: "drill",
-      props: [drill("tool", right)],
-      takes: [["tool", "grip", "right"]],
-      act: (c) =>
-        c.play({
-          name: "drill",
-          template: AutoMovieMotionHumanUtensilTasks.drill,
-          params: {
-            drill: "tool",
-            side: "right",
-            trigger: "triggerPad",
-            bit: "tip",
-            work: ahead(-0.2, m.chestHeight, 0.55),
-            ready: { x: 0, y: 0, z: -0.01 },
-            depth: { x: 0, y: 0, z: 0.012 },
-            squeezeSeconds: 0.3,
-            feedSeconds: 0.6,
-            withdrawSeconds: 0.4,
-            releaseSeconds: 0.2,
-          },
-        }),
+      build: () => {
+        const spec = need(stage.drill, "Drill case needs drill mass declaration and pickup lift.");
+        return {
+          props: [drill("tool", right, spec.body)],
+          takes: [["tool", "grip", "right", spec.lift]],
+          act: (c) =>
+            c.play({
+              id: "drill",
+              location: LOCATION,
+              ...AutoMovieMotionHumanUtensilTasks.drill({
+                drill: "tool",
+                side: "right",
+                trigger: "triggerPad",
+                bit: "tip",
+                work: ahead(-0.2, m.chestHeight, 0.55),
+                ready: { x: 0, y: 0, z: -0.01 },
+                depth: { x: 0, y: 0, z: 0.012 },
+                squeezeSeconds: 0.3,
+                feedSeconds: 0.6,
+                withdrawSeconds: 0.4,
+                releaseSeconds: 0.2,
+              }),
+            }),
+        };
+      },
     },
     {
       row: "sweep",
-      props: [
-        object("tool", requireArchetypeFixture(AutoMovieArchetypeBroom.create()), { x: 0, y: 0, z: 0.4 }),
-      ],
-      takes: [
-        ["tool", "shaft", "left"],
-        ["tool", "shaft", "right"],
-      ],
-      act: (c) =>
-        c.play({
-          name: "sweep",
-          template: AutoMovieMotionHumanUtensilTasks.sweep,
-          params: floor("tool", "shaft", "shaft"),
-        }),
+      build: () => {
+        const spec = need(stage.broom, "Sweep case needs broom model declaration and pickup lift.");
+        return {
+          props: [object("tool", spec.model, { x: 0, y: 0, z: 0.4 })],
+          takes: [
+            ["tool", "shaft", "left", spec.lift],
+            ["tool", "shaft", "right", spec.lift],
+          ],
+          act: (c) =>
+            c.play({
+              id: "sweep",
+              location: LOCATION,
+              ...AutoMovieMotionHumanUtensilTasks.sweep(floor("tool", "shaft", "shaft")),
+            }),
+        };
+      },
     },
     {
       row: "mop",
-      props: [
-        object("tool", requireArchetypeFixture(AutoMovieArchetypeMop.create()), { x: 0, y: 0, z: 0.4 }),
-      ],
-      takes: [
-        ["tool", "upperGrip", "left"],
-        ["tool", "lowerGrip", "right"],
-      ],
-      act: (c) =>
-        c.play({
-          name: "mop",
-          template: AutoMovieMotionHumanUtensilTasks.mop,
-          params: floor("tool", "upperGrip", "lowerGrip"),
-        }),
+      build: () => {
+        const spec = need(stage.mop, "Mop case needs mop model declaration and pickup lift.");
+        return {
+          props: [object("tool", spec.model, { x: 0, y: 0, z: 0.4 })],
+          takes: [
+            ["tool", "upperGrip", "left", spec.lift],
+            ["tool", "lowerGrip", "right", spec.lift],
+          ],
+          act: (c) =>
+            c.play({
+              id: "mop",
+              location: LOCATION,
+              ...AutoMovieMotionHumanUtensilTasks.mop(floor("tool", "upperGrip", "lowerGrip")),
+            }),
+        };
+      },
     },
     {
       row: "vacuum",
-      props: [
-        object("tool", requireArchetypeFixture(AutoMovieArchetypeMop.create()), { x: 0, y: 0, z: 0.4 }),
-      ],
-      takes: [["tool", "upperGrip", "right"]],
-      act: (c) =>
-        c.play({
-          name: "vacuum",
-          template: AutoMovieMotionHumanUtensilTasks.vacuum,
-          params: {
-            ...floor("tool", "upperGrip", "upperGrip"),
-            side: "right",
-            grip: "upperGrip",
-          },
-        }),
+      build: () => {
+        const spec = need(stage.mop, "Vacuum case needs mop/wand model declaration and pickup lift.");
+        return {
+          props: [object("tool", spec.model, { x: 0, y: 0, z: 0.4 })],
+          takes: [["tool", "upperGrip", "right", spec.lift]],
+          act: (c) =>
+            c.play({
+              id: "vacuum",
+              location: LOCATION,
+              ...AutoMovieMotionHumanUtensilTasks.vacuum({
+                ...floor("tool", "upperGrip", "upperGrip"),
+                side: "right",
+                grip: "upperGrip",
+              }),
+            }),
+        };
+      },
     },
   ];
-  for (const { row, props, takes, act } of rows) {
+
+  for (const { row, build } of rows) {
     const name: string = `tool-${row}${suffix}`;
     if (only?.(name) === false) continue;
-    const performance: IAutoMovieMotionHumanPerformance.IView | null = FamilyCaseKit.attempt(out, name, () => {
-      let chain: AutoMovieMotionHumanChain = AutoMovieMotionHumanChain.subject("a").play({
-        name: "stand",
-        template: AutoMovieMotionHumanEveryday.stand,
-        params: { hold: 0.3 },
+    const built = FamilyCaseKit.attempt(out, name, (): IMotionCaptureCase => {
+      const { props, takes, act } = build();
+      let chain: AutoMovieMotionHumanChainCore = AutoMovieMotionHumanChain.subject("a").play({
+        id: "stand",
+        location: LOCATION,
+        ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
       });
-      for (const [prop, handle, hand] of takes)
+      for (const [index, [prop, handle, hand, lift]] of takes.entries())
         chain = chain.play({
-          name: "pickUp",
-          template: AutoMovieMotionHumanHandling.pickUp,
-          params: { prop, handle, hand },
+          id: `pickUp-${index}`,
+          location: LOCATION,
+          ...AutoMovieMotionHumanHandling.pickUp({ prop, handle, hand, lift }),
         });
-      return FamilyCaseKit.perform("tool", [{ subject: "a", body: who.body }], act(chain).node, props);
+      const { motion, reader, bodies, warnings } = FamilyCaseKit.perform(compiler, {
+        name,
+        seed: "tool",
+        location: LOCATION,
+        performers: [{ subject: "a", body: subject }],
+        props,
+        composition: act(chain),
+      });
+      const trails = props.map((p) => {
+        const points: IAutoMovieVector3[] = [];
+        for (let t: number = reader.interval.start; t <= reader.interval.end + 1e-9; t += 1 / 24)
+          points.push(requireValue(reader.prop(p.id, { filmSecond: Math.min(t, reader.interval.end) })).position);
+        return { color: 0x40a040, points };
+      });
+      return FamilyCaseKit.figures(compiler, reader, bodies, {
+        name,
+        times: FamilyCaseKit.times(reader.interval, 0.25, []),
+        trails,
+        verdicts: everydayVerdicts.standard({ motion, reader }, "a"),
+        diagnostics: warnings,
+      });
     });
-    if (performance === null) continue;
-    const trails: IMotionCaptureCase["trails"] = props.map((
-      p: IAutoMovieMotionHumanProp,
-    ) => {
-      const frameOf = performance.prop(p.subject);
-      const points: IAutoMovieVector3[] = [];
-      for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 24)
-        points.push(frameOf(t).position);
-      return { color: 0x40a040, points };
-    });
-    out.push({
-      name,
-      times: FamilyCaseKit.times(performance, 0.25, []),
-      performers: [FamilyCaseKit.figure(performance, who.man)],
-      trails,
-      verdicts: everydayVerdicts.standard(performance, "a", who.body),
-    });
+    if (built !== null) out.push(built);
   }
   return out;
 }
 
-/*
- * One utensil row: its name, its props, the take-ups before it as prop,
- * handle and hand, and its action appended to the chain.
- */
-interface IUtensilRow {
-  row: string;
-  props: IAutoMovieMotionHumanProp[];
-  takes: [string, string, "left" | "right"][];
-  act: (chain: AutoMovieMotionHumanChain) => AutoMovieMotionHumanChain;
-}
+const IDENTITY: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.identity();
 
-const IDENTITY: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity();
-
-/* A turn about +Y, degrees. */
 function yawed(degrees: number): IAutoMovieQuaternion {
-  return AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
-    degrees,
-  );
+  return AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(degrees);
 }
 
-/* A turn about +X, degrees: negative tips an upright tool's top back. */
 function tilted(degrees: number): IAutoMovieQuaternion {
-  return AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
-    degrees,
-  );
+  return AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(degrees);
 }
 
-/* A rigid pose at authored coordinates, metres. */
-function pose(
-  x: number,
-  y: number,
-  z: number,
-  rotation: IAutoMovieQuaternion,
-): IAutoMovieRigidTransform {
+function pose(x: number, y: number, z: number, rotation: IAutoMovieQuaternion): IAutoMovieRigidTransform {
   return { position: { x, y, z }, rotation };
 }
 
-/* An archetype placed where it lies. */
 function object(
-  subject: string,
-  model: Parameters<typeof AutoMovieMotionHumanObject.prop>[1],
+  id: string,
+  model: IAutoMovieModelDeclaration,
   at: IAutoMovieVector3,
-): IAutoMovieMotionHumanProp {
-  return AutoMovieMotionHumanObject.prop(subject, model, { at, yaw: 0 });
+): IAutoMovieMotionPerformance.IProp {
+  return AutoMovieMotionHumanObject.prop({
+    id,
+    location: LOCATION,
+    subject: model,
+    frame: { position: at, rotation: IDENTITY },
+  });
 }
 
-/*
- * An upright cylinder-like prop, `height` tall and `radius` round, gripped
- * round its middle from its right side (-X), its `base` at its root and its
- * `top` at its top.
- */
 function vessel(
-  subject: string,
+  id: string,
   height: number,
   radius: number,
   at: IAutoMovieVector3,
-): IAutoMovieMotionHumanProp {
+  body: IAutoMovieBody,
+): IAutoMovieMotionPerformance.IProp {
   const x: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
   const y: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-  return {
-    subject,
-    frame: { position: at, rotation: IDENTITY },
-    points: {},
-    shapes: [
+  return rigidCaptureProp(
+    { id, location: LOCATION, frame: { position: at, rotation: IDENTITY }, points: {} },
+    `utensil-${id}`,
+    body,
+    [
       {
         id: "body",
         material: "wood",
@@ -433,47 +455,36 @@ function vessel(
         halfLength: Math.max(0, height / 2 - radius),
       },
     ],
-    affordances: [
-      toolCaseContact(
-        "base",
-        "surface",
-        { x: 0, y: 0, z: 0 },
-        { x: 0, y: -1, z: 0 },
-        x,
-      ),
+    [
+      toolCaseContact("base", "surface", { x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 }, x),
       toolCaseContact("top", "surface", { x: 0, y: height, z: 0 }, y, x),
-      toolCaseContact(
-        "grip",
-        "handle",
-        { x: -radius, y: height / 2, z: 0 },
-        { x: -1, y: 0, z: 0 },
-        y,
-        {
-          grip: "power",
-          aperture: 2 * radius,
-          length: Math.min(0.1, height),
-        },
-      ),
+      toolCaseContact("grip", "handle", { x: -radius, y: height / 2, z: 0 }, { x: -1, y: 0, z: 0 }, y, {
+        grip: "power",
+        aperture: 2 * radius,
+        length: Math.min(0.1, height),
+      }),
     ],
-  };
+  );
 }
 
-/*
- * A pistol drill: a 0.12 m grip up its +Y, its bit along +Z from the grip's
- * top, a trigger slider 2 mm deep under the index finger.
- */
 function drill(
-  subject: string,
+  id: string,
   at: IAutoMovieVector3,
-): IAutoMovieMotionHumanProp {
+  body: IAutoMovieBody,
+): IAutoMovieMotionPerformance.IProp {
   const x: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
   const y: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   const z: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
-  return {
-    subject,
-    frame: { position: at, rotation: IDENTITY },
-    points: { tip: { point: { x: 0, y: 0.13, z: 0.2 }, normal: z } },
-    shapes: [
+  return rigidCaptureProp(
+    {
+      id,
+      location: LOCATION,
+      frame: { position: at, rotation: IDENTITY },
+      points: { tip: { point: { x: 0, y: 0.13, z: 0.2 }, normal: z } },
+    },
+    "utensil-drill",
+    body,
+    [
       {
         id: "grip",
         material: "wood",
@@ -485,47 +496,21 @@ function drill(
       {
         id: "body",
         material: "wood",
-        transform: pose(
-          0,
-          0.13,
-          0.06,
-          AutoMovieCoreQuaternion.prepareAxisAngle(x)(90),
-        ),
+        transform: pose(0, 0.13, 0.06, AutoMovieGeometryQuaternion.prepareAxisAngle(x)(90)),
         kind: "capsule",
         radius: 0.03,
         halfLength: 0.08,
       },
     ],
-    affordances: [
-      toolCaseContact(
-        "grip",
-        "handle",
-        { x: 0, y: 0.06, z: -0.02 },
-        { x: 0, y: 0, z: -1 },
-        y,
-        {
-          grip: "power",
-          aperture: 0.04,
-          length: 0.1,
-        },
-      ),
+    [
+      toolCaseContact("grip", "handle", { x: 0, y: 0.06, z: -0.02 }, { x: 0, y: 0, z: -1 }, y, {
+        grip: "power",
+        aperture: 0.04,
+        length: 0.1,
+      }),
       toolCaseContact("tip", "socket", { x: 0, y: 0.13, z: 0.2 }, z, x),
-      toolCaseContact(
-        "triggerSlider",
-        "slider",
-        { x: 0, y: 0.1, z: 0.02 },
-        z,
-        y,
-        { travel: 0.002 },
-      ),
-      toolCaseContact(
-        "triggerPad",
-        "button",
-        { x: 0, y: 0.1, z: 0.025 },
-        z,
-        y,
-        { rides: "triggerSlider" },
-      ),
+      toolCaseContact("triggerSlider", "slider", { x: 0, y: 0.1, z: 0.02 }, z, y, { travel: 0.002 }),
+      toolCaseContact("triggerPad", "button", { x: 0, y: 0.1, z: 0.025 }, z, y, { rides: "triggerSlider" }),
     ],
-  };
+  );
 }

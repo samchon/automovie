@@ -8,7 +8,7 @@ export namespace AutoMovieRenderLeaves {
    * Teach each kind of leaf to turn on its stem in the shot's wind.
    *
    * Each leaf turns rigidly about its base by the tip's turn
-   * `AutoMovieCoreWind.sway` gives its stem at its place, read in the vertex
+   * `AutoMoviePhysicsWind.sway` gives its stem at its place, read in the vertex
    * program from the film second alone, so a frame drawn alone, in order or
    * after a seek is the same. The colour, depth, normal, mask and shadow passes
    * all turn it, and its bounds grow by the farthest a vertex moves. Contact,

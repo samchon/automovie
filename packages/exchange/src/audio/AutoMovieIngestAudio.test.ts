@@ -1,4 +1,4 @@
-import { AutoMovieCoreSound } from "@automovie/core";
+import { AutoMovieFilmSound } from "@automovie/film";
 import type { IAutoMovieProductionSoundPlan } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -60,7 +60,7 @@ describe("AutoMovieIngestAudio.decodeAsset", (): void => {
       ),
     );
     assert.equal(sine.length, 48_000);
-    const mix: ReturnType<typeof AutoMovieCoreSound.renderProductionSound> = AutoMovieCoreSound.renderProductionSound({
+    const mix: ReturnType<typeof AutoMovieFilmSound.renderProductionSound> = AutoMovieFilmSound.renderProductionSound({
       plan: plan(Math.ceil(sine.length / 2000)),
       dialogue: new Map([["line", sine]]),
     });

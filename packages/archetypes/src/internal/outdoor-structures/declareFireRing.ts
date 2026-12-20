@@ -1,7 +1,6 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFireRing } from "../../models/nature/AutoMovieArchetypeFireRing";
@@ -13,38 +12,29 @@ import type { IFireRingChoices } from "./IFireRingChoices";
  * of one of them toward `+Z`.
  */
 export function declareFireRing(
-  dimensions: IAutoMovieModelDimensions<
+  draw: IAutoMovieModelDraw<
     AutoMovieArchetypeFireRing.Dimension,
     IFireRingChoices
   >,
-  id: string | undefined,
+  params: AutoMovieArchetypeFireRing.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeFireRing.Affordance,
   AutoMovieArchetypeFireRing.Dimension
 > {
-  const { diameter, height, wall, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeFireRing.Dimension, number>
-  >;
-  const values = { diameter, wall };
-  const outer: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { diameter: 1 } }] },
-    values,
-  );
-  const inner: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 0.5, powers: { diameter: 1 } },
-        { factor: -1, powers: { wall: 1 } },
-      ],
-    },
-    values,
-  );
+  const diameter = { dimension: "diameter" } as const;
+  const height = { dimension: "height" } as const;
+  const wall = { dimension: "wall" } as const;
+  const mass = { dimension: "mass" } as const;
+  const outer = { operator: "*", left: 0.5, right: diameter } as const;
+  const inner = { operator: "-", left: outer, right: wall } as const;
   /** Half a plate's share of the circle: fixed by how it is drawn. */
   const turn: number = 180 / FIRE_RING_SEGMENTS;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "fireRing",
     name: "fire ring",
-    dimensions,
+    draw,
     parts: [
       {
         id: "plate",
@@ -72,10 +62,7 @@ export function declareFireRing(
           part: "plate",
           align: { y: "max", z: "max" },
           offset: {
-            z: AutoMovieCoreModelCompiler.derive(
-              { terms: [{ factor: -0.5, powers: { wall: 1 } }] },
-              values,
-            ),
+            z: { operator: "*", left: -0.5, right: wall },
           },
         },
       },

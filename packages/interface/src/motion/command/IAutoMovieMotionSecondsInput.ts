@@ -1,4 +1,4 @@
-/** A film instant supplied at binding time. */
+/** A time value supplied at binding time. */
 export interface IAutoMovieMotionSecondsInput {
   /** The input category. */
   readonly type: "seconds";
@@ -6,6 +6,6 @@ export interface IAutoMovieMotionSecondsInput {
   /** Name in the binding environment. */
   readonly name: string;
 
-  /** Time in seconds on the film clock. */
+  /** Interpret on the declared parameter clock. Place local instants once. */
   readonly value: number;
 }

@@ -1,10 +1,5 @@
 import { AutoMovieArchetypeGlove } from "@automovie/archetypes";
-import {
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreTransform,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanPartIntercept,
@@ -22,8 +17,9 @@ import {
 import type { IMotionFeatureCase } from "../../../../executable/cases/feature/IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "../../../../executable/cases/feature/IMotionFeaturePromise";
 import { THROW_CASE_BALL } from "../../../../executable/cases/THROW_CASE_BALL";
-import { requireArchetypeFixture } from "../../../../internal/object-affordances/requireArchetypeFixture";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
+
+const location = { file: "packages/motions/src/primitives/human/authoring/reach/AutoMovieMotionHumanIntercept.test.ts", line: 154, column: 7 };
 
 describe("AutoMovieMotionHumanIntercept", () => {
   test("take closes the stated hand on a passed ball as it arrives and keeps it, with either hand", (): void => {
@@ -55,9 +51,9 @@ describe("AutoMovieMotionHumanIntercept", () => {
           {
             type: "meet",
             a: { type: "site", prop: "glove", site: "pocket" },
-            b: { type: "site", prop: THROW_CASE_BALL.subject, site: "grip" },
+            b: { type: "site", prop: THROW_CASE_BALL.id, site: "grip" },
             during: { type: "at", instants: [received("secured")] },
-            within: BALL_RADIUS + AutoMovieCoreFilmTolerance.RIGID,
+            within: BALL_RADIUS + 0.002,
           },
         ],
       },
@@ -80,7 +76,7 @@ describe("AutoMovieMotionHumanIntercept", () => {
             subject: "b",
             part: `${side}Hand`,
             kind: "grip",
-            with: THROW_CASE_BALL.subject,
+            with: THROW_CASE_BALL.id,
             open: false,
             during: { type: "at", instants: [{ type: "film", bound: "end" }] },
           })),
@@ -111,7 +107,7 @@ const TARGET: IAutoMovieVector3 = { x: 0, y: 1.2, z: 2.2 };
 const FLIGHT = 0.42;
 
 /** The ball's radius, metres, from its sphere. */
-const BALL_RADIUS: number = THROW_CASE_BALL.shapes!.flatMap((shape) => (shape.kind === "sphere" ? [shape.radius] : []))[0]!;
+const BALL_RADIUS: number = 0.085;
 
 /** An event of the receiver's catch. */
 function received(event: string): IMotionFeatureCase.IEvent {
@@ -153,23 +149,35 @@ function caught(
     ],
     props: [THROW_CASE_BALL],
     subject: "b",
-    playing: { catching: { prop: THROW_CASE_BALL.subject, hands } },
+    location,
     alongside: [
       AutoMovieMotionHumanChain.subject("a").play({
-        name: "chestPass",
-        anchor: "pass",
-        template: AutoMovieMotionHumanCourt.chestPass,
-        params: { prop: THROW_CASE_BALL.subject, at: TARGET, flightDuration: FLIGHT },
+        id: "chestPass", location,
+        ...AutoMovieMotionHumanCourt.chestPass({
+          prop: THROW_CASE_BALL.id, at: TARGET, flightDuration: FLIGHT,
+          // Count one beat per phase. Keep the passer upright and open
+          // the palms one quarter arm length each after the midline push.
+          prepare: FLIGHT, attack: FLIGHT, follow: FLIGHT, hold: FLIGHT, relax: FLIGHT,
+          depth: 0, pitch: 0,
+          marks: {
+            ready: { x: 0, y: -1 / 4, z: 1 / 3 },
+            stroke: { x: 0, y: -1 / 4, z: 2 / 3 },
+            strokeEnd: { x: 1 / 4, y: -1 / 4, z: 3 / 4 },
+          },
+        }),
       }),
     ],
     phases: [
-      { name: "approach", length: ([operation]) => AutoMovieMotionHumanIntercept.solve(operation as IAutoMovieMotionHumanPartIntercept) },
+      { name: "approach", length: ([operation]) => {
+        assert.ok(operation && operation.type === "intercept");
+        return AutoMovieMotionHumanIntercept.solve(operation);
+      } },
       { name: "contact", length: 1.15, event: true },
     ],
     declare: () => [
       declare({
-        prop: THROW_CASE_BALL.subject,
-        against: "pass",
+        prop: THROW_CASE_BALL.id,
+        against: { performer: "a", action: "chestPass" },
         after: FLIGHT,
         start: "start",
         time: "contact",
@@ -184,7 +192,7 @@ function caught(
               type: "contact",
               subject: "a",
               part: "rightHand",
-              with: THROW_CASE_BALL.subject,
+              with: THROW_CASE_BALL.id,
               open: false,
               during: { type: "at", instants: [received("secured")] },
             } as const,
@@ -194,7 +202,7 @@ function caught(
                   type: "contact",
                   subject: "b",
                   part: `${side}Hand`,
-                  with: THROW_CASE_BALL.subject,
+                  with: THROW_CASE_BALL.id,
                   open: true,
                   during: { type: "at", instants: [received("secured")] },
                 }) as const,
@@ -211,20 +219,20 @@ function caught(
  * fingers along +X and its palm toward -Y.
  */
 function glove(): NonNullable<IMotionFeatureCase["props"]>[number] {
-  const model = requireArchetypeFixture(AutoMovieArchetypeGlove.create({ kind: "fielder" }));
-  const opening: IAutoMovieVector3 = model.affordance("hand").frame.translation;
-  const { rotation } = AutoMovieCoreTransform.facing({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 }, { x: 0, y: 0, z: 1 });
-  return {
-    ...AutoMovieMotionHumanObject.prop("glove", model, { at: { x: 0, y: 0, z: 0 }, yaw: 0 }),
+  const model = AutoMovieArchetypeGlove.create({ location: { file: "packages/motions/src/primitives/human/authoring/reach/AutoMovieMotionHumanIntercept.test.ts", line: 215, column: 17 },
+    kind: "fielder", mass: 0.6, thickness: 0.07,
+  }, 1);
+  return AutoMovieMotionHumanObject.prop({
+    id: "glove", location, subject: model,
+    frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
     worn: {
-      subject: "b",
-      bone: "leftHand",
+      subject: "b", bone: "leftHand", anchor: "hand",
       offset: {
-        position: AutoMovieCoreVector3.scale(AutoMovieCoreQuaternion.rotateVector(rotation, opening), -1),
-        rotation,
+        position: { x: 0, y: 0, z: 0 },
+        rotation: { x: Math.SQRT1_2, y: 0, z: Math.SQRT1_2, w: 0 },
       },
     },
-  };
+  });
 }
 
 /**

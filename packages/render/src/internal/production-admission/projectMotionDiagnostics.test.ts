@@ -87,3 +87,24 @@ test("keeps the source constraint's reason and witness on the refused frame", ()
   assert.equal(projected?.message, "The contact solve exceeded its work budget. Increase the solver work budget.");
   assert.deepEqual(projected?.witness, { time: { filmTime: 0.5 }, point: { x: 1, y: 0, z: -1 } });
 });
+
+test("keeps the final fractional-rate frame distinct from exact film time", (): void => {
+  const fps: number = 30000 / 1001;
+  const end: number = 1001 / 1000;
+  const read = projectMotionDiagnostics([{
+    domain: "constraint",
+    kind: "physics",
+    severity: "error",
+    path: "$input.schedule.advance",
+    value: null,
+    expected: "Complete the last sample.",
+    reason: "The last contact did not resolve",
+    fix: "Increase the solver work budget.",
+    location: { subject: "actor", filmTime: end },
+  }], fps, end);
+  assert.equal(read(29 / fps).findings.length, 1);
+  assert.deepEqual(read(29 / fps, undefined, true).findings, []);
+  assert.equal(read(end, undefined, true).findings.length, 1);
+  assert.deepEqual(read(28 / fps).findings, []);
+  assert.equal(read(29 / fps).findings.length, 1);
+});

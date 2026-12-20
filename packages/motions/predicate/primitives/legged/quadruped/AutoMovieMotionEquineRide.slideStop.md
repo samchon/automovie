@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Returns a legged slide summary sliding both hind hooves under the body to a halt; the compiler solves the stopping slide.
+Slide both hind hooves by the authored advance.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Builds a literal slide record naming both hind effectors around the authored slide fields, computing no deceleration or path.
+The primitive selects named links and authored gait inputs. The compiler owns the trajectory, stride events and support fit.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionEquineRide.slideStop: Returns a legged slide summary sliding both hind hooves under the body to a halt; the compiler solves the stopping slide. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquineRide.test.ts` ("equine ride slideStop compiles the hind hoof slide") exercises `AutoMovieMotionEquineRide.slideStop` directly and asserts that equine ride slideStop compiles the hind hoof slide.
+`AutoMovieMotionEquineRide.test.ts` requests a timed movement on the horse model with this declaration and requires a positive interval. The new case is unverified.

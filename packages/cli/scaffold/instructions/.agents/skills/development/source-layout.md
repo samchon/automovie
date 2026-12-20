@@ -11,7 +11,7 @@ Pair each source module by path with the document it realizes.
 | `src/composition/scenes/catalog/<module>/` | Module case for review catalog |
 | `src/composition/films/<film>.ts` | One film |
 | `src/composition/films/catalog.ts` | The review catalog, never delivered |
-| `src/laws/<discipline>/` | Reusable custom actions, model families, rules and tables |
+| `src/laws/<discipline>/` | Reusable action, model and environment declarations and authored design data |
 | `src/interactions/<discipline>/` | A relation shared by several film scenes |
 | `src/consequences/` | Commissioned effects and sound cues |
 | `src/*.ts` | Page entries, capture subject list and film selector |
@@ -38,7 +38,7 @@ A catalog case is a function or public method its implementation module exports.
 
 ### Laws, interactions and consequences
 
-Keep a custom action in its scene while only that scene uses it, and a custom model family in its entity while only that entity uses it. Put reusable ones, custom primitives and rules in `src/laws/<discipline>/`.
+Keep a custom action in its scene while only that scene uses it, and a custom model family in its entity while only that entity uses it. Put reusable declarations and custom primitives in `src/laws/<discipline>/`. Leave domain algorithms and physical calculations to the compiler.
 
 A relation stays in its scene until a second scene, a catalog case included, uses it.
 

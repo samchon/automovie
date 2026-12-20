@@ -27,6 +27,13 @@ export namespace HumanPopulationBuild {
   export function params(
     end: HumanPopulationEnds.IEnd,
   ): IAutoMovieHumanParameters {
+    return subject(end).parameters;
+  }
+
+  /** Keep mass and dimensions on the same conditional survey vector. */
+  export function subject(
+    end: HumanPopulationEnds.IEnd,
+  ): { parameters: IAutoMovieHumanParameters; massKg: number } {
     const sex: HumanPopulationSurvey.Sex = end.sex;
     const x: Record<HumanPopulationSurvey.Variable, number> =
       HumanPopulationEnds.measures(end);
@@ -42,7 +49,7 @@ export namespace HumanPopulationBuild {
     head(base, sex, x, anchor);
     extremities(base, sex, x, anchor);
 
-    return base;
+    return { parameters: base, massKg: x.mass };
   }
 
   /*

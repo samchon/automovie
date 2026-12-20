@@ -1,40 +1,42 @@
 import { AutoMovieArchetypeDoor } from "@automovie/archetypes";
-import type {
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanProp,
-} from "@automovie/interface";
+import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { humanFixtureBody } from "../../internal/test/motions/humanFixtureBody";
-import { motionActionContext } from "../../internal/test/motions/motionActionContext";
-import { requireMotionValue } from "../../internal/test/motions/requireMotionValue";
-import { requireArchetypeFixture } from "../../internal/test/requireArchetypeFixture";
-import { AutoMovieMotionHumanObject } from "../human/perform/AutoMovieMotionHumanObject";
+import { humanPerformer, motionSession } from "../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanAffordance } from "./AutoMovieMotionHumanAffordance";
 
-/** A stock hinged door standing at the performer's arm's reach. */
-function doorProp(): IAutoMovieMotionHumanProp {
-  return AutoMovieMotionHumanObject.prop(
-    "door",
-    requireArchetypeFixture(AutoMovieArchetypeDoor.create({ id: "door" })),
-    { at: { x: 0, y: 0, z: 0.4 }, yaw: 0 },
-  );
-}
+const location: IAutoMovieCompilerLocation = {
+  file: "packages/motions/src/primitives/affordance/AutoMovieMotionHumanAffordance.test.ts",
+  line: 10,
+  column: 3,
+};
 
 /** openDoor reaches the door's handle, closes on it and keeps it through the hold. */
-test("openDoor holds the door handle from the reach's closure to the end", async (): Promise<void> => {
-  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const context = motionActionContext(
-    body,
-    { door: "door", handle: "pull", duration: 2.5, hand: "right" as const },
-    { props: [doorProp()] },
-  );
-  const result = AutoMovieMotionHumanAffordance.openDoor(context);
-  const plan = requireMotionValue(result);
-  const grips = plan.contacts.filter(
-    (contact) => contact.kind === "grip" && contact.support.kind === "prop" && contact.support.subject === "door",
-  );
-  assert.ok(grips.length >= 1, JSON.stringify(plan.contacts));
-  assert.ok(plan.events.some(({ name }) => name === "held") || plan.end > 2);
+test("openDoor declares a handle grip on the door and admits the program through the compiler", (): void => {
+  const compiler = motionSession();
+  const door = AutoMovieArchetypeDoor.create({ id: "door", location }, 1);
+  const compiledDoor = compiler.model.compile(door);
+  if (!compiledDoor.success) assert.fail(JSON.stringify(compiledDoor.errors));
+
+  const play = AutoMovieMotionHumanAffordance.openDoor({
+    door: "door",
+    handle: "pull",
+    duration: 2.5,
+    hand: "right",
+  });
+  assert.equal(play.law.policy?.decisive, "held");
+  const handle = play.binding?.operands?.handle;
+  assert.ok(handle?.type === "gripOn");
+  assert.equal(handle.props.take, false);
+  assert.equal(handle.props.side, "right");
+  assert.deepEqual(handle.props.target, { type: "site", entity: "door", site: "pull" });
+  assert.deepEqual(play.binding?.timing?.phases[1], {
+    name: "held",
+    length: { type: "at", time: 2.5 },
+  });
+  const [action] = humanPerformer(location, "a", [play]).actions;
+  assert.ok(action?.program.type === "program");
+  const program = compiler.motion.program(action.program);
+  if (!program.success) assert.fail(JSON.stringify(program.errors));
 });

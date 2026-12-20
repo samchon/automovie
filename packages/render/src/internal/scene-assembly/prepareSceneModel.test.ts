@@ -1,10 +1,10 @@
+import { prepareRenderRig } from "../skeletal-pose/prepareRenderRig";
+import { readRenderRig } from "../skeletal-pose/readRenderRig";
+import { AutoMovieGeometrySkinning } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { Vector3 } from "three";
-import {
-  AutoMovieCoreKinematics,
-  AutoMovieCoreSkinning,
-} from "@automovie/core";
+
 import type {
   IAutoMovieMesh,
   IAutoMovieModel,
@@ -113,13 +113,13 @@ describe("prepareSceneModel multi-instance sharing and lifecycle (#3183)", (): v
     b.model.object.updateMatrixWorld(true);
 
     // Verify CPU/GPU parity on both independent instances simultaneously.
-    const resolve = AutoMovieCoreKinematics.prepareResolvePose(skeleton);
-    const rest = resolve({ skeleton: skeleton.id, root: null, joints: [] });
-    const skinInto = AutoMovieCoreSkinning.prepareSkinMeshInto(mesh, rest);
+    const rig = prepareRenderRig({ skeleton: skeleton });
+    const rest = readRenderRig(rig, { pose: { skeleton: skeleton.id, root: null, joints: [] } }).bones;
+    const skinInto = AutoMovieGeometrySkinning.prepareSkinMeshInto(mesh, rest);
     const outA = new Float64Array(mesh.positions.length);
     const outB = new Float64Array(mesh.positions.length);
-    skinInto(resolve(poseA), outA);
-    skinInto(resolve(poseB), outB);
+    skinInto(readRenderRig(rig, { pose: poseA }).bones, outA);
+    skinInto(readRenderRig(rig, { pose: poseB }).bones, outB);
 
     const ptA = new Vector3();
     const ptB = new Vector3();
@@ -248,8 +248,8 @@ describe("prepareSceneModel multi-instance sharing and lifecycle (#3183)", (): v
       inst4.applyPose(pose);
       inst4.model.object.updateMatrixWorld(true);
       const pt: Vector3 = pMesh.getVertexPosition(2, new Vector3());
-      const resolve4 = AutoMovieCoreKinematics.prepareResolvePose(skeleton);
-      const rest4 = resolve4({ skeleton: skeleton.id, root: null, joints: [] });
+      const rig4 = prepareRenderRig({ skeleton: skeleton });
+      const rest4 = readRenderRig(rig4, { pose: { skeleton: skeleton.id, root: null, joints: [] } }).bones;
       const normalizedMesh4: IAutoMovieMesh = {
         ...mesh4,
         skin: {
@@ -258,8 +258,8 @@ describe("prepareSceneModel multi-instance sharing and lifecycle (#3183)", (): v
         },
       };
       const out4 = new Float64Array(normalizedMesh4.positions.length);
-      AutoMovieCoreSkinning.prepareSkinMeshInto(normalizedMesh4, rest4)(
-        resolve4(pose),
+      AutoMovieGeometrySkinning.prepareSkinMeshInto(normalizedMesh4, rest4)(
+        readRenderRig(rig4, { pose: pose }).bones,
         out4,
       );
       assert.ok(

@@ -1,16 +1,16 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   AutoMovieHumanoidRegion,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanTemplate,
+  IAutoMovieHumanInput,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanTouchEffector,
   IAutoMovieMotionTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_TOUCH_EFFECTORS } from "../../internal/touch-contact/HUMAN_TOUCH_EFFECTORS";
-import { prepareHumanTouchEffectorPad } from "../../internal/touch-placement/prepareHumanTouchEffectorPad";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
+import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanMelee } from "../../templates/activity/striking/AutoMovieMotionHumanMelee";
 import { AutoMovieMotionHumanStageFight } from "../../templates/activity/striking/AutoMovieMotionHumanStageFight";
 import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
@@ -19,380 +19,338 @@ import { AutoMovieMotionHumanGrappling } from "../../templates/interaction/grapp
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { TouchVerdicts } from "./TouchVerdicts";
+import { captureBody } from "./captureBody";
+import { need } from "./feature/need";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+import { requireValue } from "./requireValue";
 import { stagePropCueCase } from "./stagePropCueCase";
 
-/*
- * Capture cases of the stage-fight, grappling-hold, reaction and melee rows on
- * the polygon man, one exchange per case, drawn every tenth of a second with
- * the row's `ready` (or its decisive instant) among the stills.
- *
- * Performer `a` stands at the origin facing +Z and performer `b` 0.52 m ahead
- * facing it, the bar-fight scene's spacing; for the headlock `b` stands at
- * `a`'s front facing away, its back a chest's depth ahead (no nearer than a
- * foot's length, so the feet do not overlap). In each exchange `a` plays one
- * row and `b` plays its reaction synced to the row's `ready` (`stagefight-*`
- * and `grapplehold-*`), or stands (`grapplehold-headlock`, `melee-*`);
- * `evade` has `a` alone startle, wince, lean back and dodge. A separate
- * held-marker case synchronizes an independent fall to the prop's accent.
- *
- * Every case reports each performer's foot slip at most 5 mm and no
- * range-of-motion overshoot. A touch row also reports, for the hand that
- * acted, its effector within 10 mm of its place on `b`'s region at `ready`
- * and its forearm no more than 10 mm inside `b` over the whole exchange.
- *
- * The melee rows are drawn bare-handed, a mimed swing: a held club or knife
- * needs a hold entering the case, which the case kit does not stage.
- * Parameter bodies: The sweep bodies, each facing itself; `m-average` when
- * absent.
- * Returns: The cases.
- */
-export function* stageFightCases(
-  bodies: readonly string[] = ["m-average"],
-): Iterable<IMotionCaptureCase> {
-  const out: IMotionCaptureCase[] = [];
-  for (const id of bodies) {
-    const who: FamilyCaseKit.IBody = FamilyCaseKit.body(id);
-    const suffix: string = bodies.length === 1 ? "" : `-${id}`;
-    for (const exchange of EXCHANGES) {
-      const name: string = `${exchange.name}${suffix}`;
-      const performance: IAutoMovieMotionHumanPerformance.IView | null =
-        FamilyCaseKit.attempt(out, name, () =>
-          pair(
-            who.body,
-            exchange.behind === true,
-            exchange.a("a", exchange.name, "blow"),
-            exchange.b === null
-              ? STAND("b", "stand")
-              : exchange.b("b", "reaction").sync({ of: "blow", event: "ready" }),
-          ),
-        );
-      if (performance === null) continue;
-      const ready: number =
-        exchange.touch === undefined
-          ? decisive(performance)
-          : FamilyCaseKit.event(performance, "ready");
-      const verdicts: IMotionCaptureCase.IVerdict[] = [
-        ...everydayVerdicts.standard(performance, "a", who.body),
-        ...everydayVerdicts.standard(performance, "b", who.body),
-      ];
-      if (exchange.touch !== undefined)
-        verdicts.push(
-          ...touched(performance, who.body, exchange.touch, ready),
-        );
-      out.push({
-        name,
-        times: FamilyCaseKit.times(performance, 0.1, [[ready, "ready"]]),
-        performers: [
-          FamilyCaseKit.figure(performance, who.man, "a"),
-          FamilyCaseKit.figure(performance, who.man, "b"),
-        ],
-        verdicts,
-      });
-    }
+type Contact = Omit<AutoMovieMotionHumanStageFight.IContact, "hand" | "target">;
+type Head = Omit<AutoMovieMotionHumanReaction.IHead, "target">;
+type Trunk = Omit<AutoMovieMotionHumanReaction.ITrunk, "target">;
+type MeleeSwing = Parameters<typeof AutoMovieMotionHumanMelee.clubSwing>[0];
 
-    const name: string = `evade${suffix}`;
-    const threat: IAutoMovieVector3 = {
-      x: 0,
-      y: who.body.measure.stature * 0.93,
-      z: 1,
+export namespace stageFightCases {
+  export interface IStage {
+    slap?: { timing: Contact; reaction: Head };
+    backhand?: { timing: Contact; reaction: Head };
+    poke?: { timing: Contact; away: IAutoMovieMotionFrameTarget; reaction: Trunk };
+    shove?: { timing: Contact; reaction: Trunk };
+    grab?: {
+      grab: Omit<Parameters<typeof AutoMovieMotionHumanGrappling.grab>[0], "target">;
+      reaction: Trunk;
     };
-    const head: IAutoMovieMotionTarget = {
-      kind: "point",
-      frame: "world",
-      at: threat,
+    choke?: {
+      a: Parameters<typeof AutoMovieMotionHumanGrappling.grab>[0];
+      b: Parameters<typeof AutoMovieMotionHumanGrappling.grab>[0];
     };
-    const performance: IAutoMovieMotionHumanPerformance.IView | null =
-      FamilyCaseKit.attempt(out, name, () =>
-        FamilyCaseKit.perform(
-          "stage-fight",
-          [{ subject: "a", body: who.body }],
-          AutoMovieMotionHumanChain.subject("a")
-            .play({
-              name: "startle",
-              template: AutoMovieMotionHumanReaction.startle,
-              params: { target: head },
-            })
-            .play({
-              name: "flinch",
-              template: AutoMovieMotionHumanReaction.flinch,
-              params: {},
-            })
-            .play({
-              name: "leanBack",
-              template: AutoMovieMotionHumanReaction.leanBack,
-              params: { target: head },
-            })
-            .play({
-              name: "dodge",
-              template: AutoMovieMotionHumanReaction.dodge,
-              params: { length: 0.3 },
-            }).node,
-        ),
-      );
-    if (performance !== null)
-      out.push({
-        name,
-        times: FamilyCaseKit.times(performance, 0.1, []),
-        performers: [FamilyCaseKit.figure(performance, who.man, "a")],
-        targets: [{ at: threat, radius: 0.04, color: 0xd04040 }],
-        verdicts: everydayVerdicts.standard(performance, "a", who.body),
-      });
-    stagePropCueCase(out, who, suffix);
-    // Release this body's performances before the next body is built.
-    yield* out.splice(0);
+    hairPull?: {
+      pull: Omit<Parameters<typeof AutoMovieMotionHumanGrappling.hairPull>[0], "target">;
+      reaction: Trunk;
+    };
+    headlock?: Omit<
+      Parameters<typeof AutoMovieMotionHumanGrappling.headlock>[0],
+      "partner" | "side" | "neck" | "backOfHead"
+    >;
+    clubSwing?: MeleeSwing;
+    clubStrike?: Parameters<typeof AutoMovieMotionHumanMelee.clubStrike>[0];
+    evade?: {
+      startle: Omit<Parameters<typeof AutoMovieMotionHumanReaction.startle>[0], "target">;
+      flinch: Parameters<typeof AutoMovieMotionHumanReaction.flinch>[0];
+      leanBack: Trunk;
+      dodge: Omit<Parameters<typeof AutoMovieMotionHumanReaction.dodge>[0], "length">;
+    };
+    propCue?: stagePropCueCase.IStage;
   }
-  yield* out;
 }
 
-/*
- * Appends one row to a new chain of a subject, named and optionally anchored.
- */
-type Row = (
-  subject: string,
-  name: string,
-  anchor?: string,
-) => AutoMovieMotionHumanChain;
+const LOCATION = {
+  file: "packages/motions/src/executable/cases/stageFightCases.ts",
+  line: 63,
+  column: 3,
+} as const;
 
-/*
- * One exchange: `a`'s row, the effector and region a touch row lays on `b`,
- * `b`'s reaction synced to the row's `ready`, or a stand when null, and
- * whether `b` stands with its back to `a`.
- */
+type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
+
 interface IExchange {
   name: string;
-  a: Row;
-  touch?: ITouched;
-  b: Row | null;
-  behind?: boolean;
+  build: () => {
+    a: Play;
+    b: Play | null;
+    behind?: boolean;
+    touch?: { effector: IAutoMovieMotionHumanTouchEffector.IEffector; region: AutoMovieHumanoidRegion };
+  };
 }
 
-/*
- * The effector a touch row lays on `b` and the region it lays it on.
- */
-interface ITouched {
-  effector: keyof typeof HUMAN_TOUCH_EFFECTORS;
-  region: AutoMovieHumanoidRegion;
-}
-
-/*
- * A row of a template with its parameters, each checked against the other.
- */
-function row<P extends object>(
-  template: IAutoMovieMotionHumanTemplate<P>,
-  params: P,
-): Row {
-  return (subject, name, anchor) =>
-    AutoMovieMotionHumanChain.subject(subject).play({
-      name,
-      ...(anchor === undefined ? {} : { anchor }),
-      template,
-      params,
-    });
-}
-
-/*
- * A person's region as a target.
- */
-function on(
-  subject: string,
-  region: AutoMovieHumanoidRegion,
-): IAutoMovieMotionTarget {
+function on(subject: string, region: AutoMovieHumanoidRegion): IAutoMovieMotionTarget {
   return { kind: "person", subject, region };
 }
 
-/*
- * The partner's stand through the exchange.
- */
-const STAND: Row = row(AutoMovieMotionHumanEveryday.stand, { hold: 6 });
-
-/*
- * The exchanges, each on its own pair.
- */
-const EXCHANGES: readonly IExchange[] = [
-  {
-    name: "stagefight-slap",
-    a: row(AutoMovieMotionHumanStageFight.slap, { target: on("b", "jawLeft") }),
-    touch: { effector: "palm", region: "jawLeft" },
-    b: row(AutoMovieMotionHumanReaction.slapped, {
-      target: on("a", "palmRight"),
-    }),
-  },
-  {
-    name: "stagefight-backhand",
-    a: row(AutoMovieMotionHumanStageFight.backhand, {
-      target: on("b", "jawRight"),
-    }),
-    touch: { effector: "handBack", region: "jawRight" },
-    b: row(AutoMovieMotionHumanReaction.slapped, {
-      target: on("a", "palmRight"),
-    }),
-  },
-  {
-    name: "stagefight-poke",
-    a: row(AutoMovieMotionHumanStageFight.poke, {
-      target: on("b", "sternum"),
-      count: 2,
-    }),
-    touch: { effector: "forefinger", region: "sternum" },
-    b: row(AutoMovieMotionHumanReaction.leanBack, {
-      target: on("a", "palmRight"),
-    }),
-  },
-  {
-    name: "stagefight-shove",
-    a: row(AutoMovieMotionHumanStageFight.shove, {
-      target: on("b", "sternum"),
-    }),
-    touch: { effector: "palm", region: "sternum" },
-    b: row(AutoMovieMotionHumanReaction.leanBack, {
-      target: on("a", "palmRight"),
-    }),
-  },
-  {
-    name: "grapplehold-grab",
-    a: row(AutoMovieMotionHumanGrappling.grab, {
-      target: on("b", "upperArmRight"),
-    }),
-    touch: { effector: "palm", region: "upperArmRight" },
-    b: row(AutoMovieMotionHumanReaction.grabbed, {
-      target: on("a", "palmRight"),
-    }),
-  },
-  {
-    name: "grapplehold-choke",
-    a: row(AutoMovieMotionHumanGrappling.grab, {
-      target: on("b", "neckLeft"),
-      other: on("b", "neckRight"),
-    }),
-    touch: { effector: "palm", region: "neckLeft" },
-    b: row(AutoMovieMotionHumanGrappling.grab, {
-      target: on("a", "forearmLeft"),
-      other: on("a", "forearmRight"),
-    }),
-  },
-  {
-    name: "grapplehold-hairPull",
-    a: row(AutoMovieMotionHumanGrappling.hairPull, {
-      target: on("b", "crown"),
-    }),
-    touch: { effector: "fingertips", region: "crown" },
-    b: row(AutoMovieMotionHumanReaction.grabbed, {
-      target: on("a", "palmRight"),
-    }),
-  },
-  {
-    name: "grapplehold-headlock",
-    a: row(AutoMovieMotionHumanGrappling.headlock, { partner: "b" }),
-    b: null,
-    behind: true,
-  },
-  {
-    name: "melee-clubSwing",
-    a: row(AutoMovieMotionHumanMelee.clubSwing, {
-      target: on("b", "shoulderLeft"),
-    }),
-    b: null,
-  },
-  {
-    name: "melee-clubStrike",
-    a: row(AutoMovieMotionHumanMelee.clubStrike, {
-      target: on("b", "shoulderLeft"),
-    }),
-    b: null,
-  },
-];
-
-/*
- * The film second of `a`'s first action's decisive instant, its end when it
- * names none.
- */
-function decisive(performance: IAutoMovieMotionHumanPerformance.IView): number {
-  const segment = performance.segments("a")[0]!;
-  const found = segment.motion.events.find(
-    (event) => event.name === segment.motion.decisive,
-  );
-  return segment.offset + (found?.time ?? segment.motion.end);
+function siteOf(entity: string, site: string): IAutoMovieMotionFrameTargetSite {
+  return { type: "site", entity, site };
 }
 
 /*
- * A performance of `a` at the origin and `b` 0.52 m ahead facing it, or with
- * `behind` at `a`'s front facing away.
+ * Capture cases of the stage-fight, grappling-hold, reaction and melee rows on
+ * the polygon man.
  */
-function pair(
-  body: IAutoMovieMotionHumanBody,
-  behind: boolean,
-  a: AutoMovieMotionHumanChain,
-  b: AutoMovieMotionHumanChain,
-): IAutoMovieMotionHumanPerformance.IView {
-  return FamilyCaseKit.perform(
-    "stage-fight",
-    [
-      { subject: "a", body },
-      behind
-        ? {
-            subject: "b",
-            body,
-            at: {
-              x: 0,
-              y: 0,
-              z: Math.max(body.measure.chestDepth, body.measure.footLength),
-            },
-            yaw: 0,
-          }
-        : { subject: "b", body, at: { x: 0, y: 0, z: 0.52 }, yaw: 180 },
-    ],
-    { type: "parallel", parts: [a.node, b.node] },
-  );
-}
-
-/*
- * A touch row's verdicts on the hand that acted, the one nearer its place at
- * `ready`: its effector within
- * 10 mm of its place on `b`'s region at `ready`, and its forearm no more than
- * 10 mm inside `b`.
- */
-function touched(
-  performance: IAutoMovieMotionHumanPerformance.IView,
-  body: IAutoMovieMotionHumanBody,
-  touch: ITouched,
-  ready: number,
-): IMotionCaptureCase.IVerdict[] {
-  const effector: IAutoMovieMotionHumanTouchEffector.IEffector =
-    HUMAN_TOUCH_EFFECTORS[touch.effector];
-  const sides = (["left", "right"] as const).map((side) => {
-    const miss = TouchVerdicts.prepareMiss(
-      performance,
-      "a",
-      body,
-      side,
-      effector,
-      { subject: "b", body, region: touch.region },
-      prepareHumanTouchEffectorPad(body, side)(effector),
-    );
-    return { side, miss, at: miss(ready) };
-  });
-  const acting = sides[0]!.at <= sides[1]!.at ? sides[0]! : sides[1]!;
-  const entered = TouchVerdicts.entry(
-    performance,
-    "a",
-    body,
-    acting.side,
-    { subject: "b", body },
-    0,
-    performance.end,
-  );
-  return [
-    TouchVerdicts.within(
-      `${acting.side} effector on the region at ready`,
-      acting.miss,
-      [ready],
-      0.01,
-    ),
+export function* stageFightCases(
+  bodies: readonly (string | IAutoMovieHumanInput)[] = ["m-average"],
+  stage: stageFightCases.IStage = {},
+): Iterable<IMotionCaptureCase> {
+  const exchanges: readonly IExchange[] = [
     {
-      name: `a's ${acting.side} forearm inside b`,
-      passed: entered.gap >= -0.01,
-      detail: `${(entered.gap * 1000).toFixed(1)} mm at ${entered.time.toFixed(2)} s (limit -10.0 mm)`,
+      name: "stagefight-slap",
+      build: () => {
+        const s = need(stage.slap, "stagefight-slap needs authored contact and slapped reaction staging.");
+        return {
+          a: AutoMovieMotionHumanStageFight.slap({ ...s.timing, hand: "right", target: siteOf("b", "jawLeft") }),
+          b: AutoMovieMotionHumanReaction.slapped({ ...s.reaction, target: on("a", "palmRight") }),
+          touch: { effector: { surface: "palm", shape: "flat" }, region: "jawLeft" },
+        };
+      },
+    },
+    {
+      name: "stagefight-backhand",
+      build: () => {
+        const s = need(stage.backhand, "stagefight-backhand needs authored contact and slapped reaction staging.");
+        return {
+          a: AutoMovieMotionHumanStageFight.backhand({ ...s.timing, hand: "right", target: siteOf("b", "jawRight") }),
+          b: AutoMovieMotionHumanReaction.slapped({ ...s.reaction, target: on("a", "palmRight") }),
+          touch: { effector: { surface: "handBack", shape: "flat" }, region: "jawRight" },
+        };
+      },
+    },
+    {
+      name: "stagefight-poke",
+      build: () => {
+        const s = need(stage.poke, "stagefight-poke needs authored contact, away target and reaction staging.");
+        return {
+          a: AutoMovieMotionHumanStageFight.poke({
+            ...s.timing,
+            hand: "right",
+            target: siteOf("b", "sternum"),
+            away: s.away,
+            count: 2,
+          }),
+          b: AutoMovieMotionHumanReaction.leanBack({ ...s.reaction, target: on("a", "palmRight") }),
+          touch: { effector: { surface: "indexTip", shape: "point" }, region: "sternum" },
+        };
+      },
+    },
+    {
+      name: "stagefight-shove",
+      build: () => {
+        const s = need(stage.shove, "stagefight-shove needs authored contact and reaction staging.");
+        return {
+          a: AutoMovieMotionHumanStageFight.shove({ ...s.timing, hand: "right", target: siteOf("b", "sternum") }),
+          b: AutoMovieMotionHumanReaction.leanBack({ ...s.reaction, target: on("a", "palmRight") }),
+          touch: { effector: { surface: "palm", shape: "flat" }, region: "sternum" },
+        };
+      },
+    },
+    {
+      name: "grapplehold-grab",
+      build: () => {
+        const s = need(stage.grab, "grapplehold-grab needs authored grab and reaction staging.");
+        return {
+          a: AutoMovieMotionHumanGrappling.grab({ ...s.grab, target: siteOf("b", "upperArmRight") }),
+          b: AutoMovieMotionHumanReaction.grabbed({ ...s.reaction, target: on("a", "palmRight") }),
+          touch: { effector: { surface: "palm", shape: "relaxed" }, region: "upperArmRight" },
+        };
+      },
+    },
+    {
+      name: "grapplehold-choke",
+      build: () => {
+        const s = need(stage.choke, "grapplehold-choke needs authored attacker and defender grab staging.");
+        return {
+          a: AutoMovieMotionHumanGrappling.grab(s.a),
+          b: AutoMovieMotionHumanGrappling.grab(s.b),
+          touch: { effector: { surface: "palm", shape: "relaxed" }, region: "neckLeft" },
+        };
+      },
+    },
+    {
+      name: "grapplehold-hairPull",
+      build: () => {
+        const s = need(stage.hairPull, "grapplehold-hairPull needs authored pull and reaction staging.");
+        return {
+          a: AutoMovieMotionHumanGrappling.hairPull({ ...s.pull, target: siteOf("b", "crown") }),
+          b: AutoMovieMotionHumanReaction.grabbed({ ...s.reaction, target: on("a", "palmRight") }),
+          touch: { effector: { surface: "indexTip", shape: "relaxed" }, region: "crown" },
+        };
+      },
+    },
+    {
+      name: "grapplehold-headlock",
+      build: () => ({
+        a: AutoMovieMotionHumanGrappling.headlock({
+          ...need(stage.headlock, "grapplehold-headlock needs authored approach, hold and withdraw durations."),
+          partner: "b",
+          side: "right",
+          neck: "neckLeft",
+          backOfHead: "headBack",
+        }),
+        b: null,
+        behind: true,
+      }),
+    },
+    {
+      name: "melee-clubSwing",
+      build: () => ({
+        a: AutoMovieMotionHumanMelee.clubSwing(
+          need(stage.clubSwing, "melee-clubSwing needs authored weapon swing staging."),
+        ),
+        b: null,
+      }),
+    },
+    {
+      name: "melee-clubStrike",
+      build: () => ({
+        a: AutoMovieMotionHumanMelee.clubStrike(
+          need(stage.clubStrike, "melee-clubStrike needs authored weapon strike staging."),
+        ),
+        b: null,
+      }),
     },
   ];
+
+  for (const input of bodies) {
+    const id = typeof input === "string" ? input : input.id;
+    const suffix: string = bodies.length === 1 ? "" : `-${id}`;
+    const compiler = new AutoMovieCompiler();
+    try {
+      const subject = captureBody(input, LOCATION);
+      const measure = requireValue(compiler.model.product(subject, { type: "measure" }));
+
+      for (const exchange of exchanges) {
+        const name: string = `${exchange.name}${suffix}`;
+        const refusals: IMotionCaptureCase[] = [];
+        const built = FamilyCaseKit.attempt(refusals, name, (): IMotionCaptureCase => {
+          const builtExchange = exchange.build();
+          const aChain = AutoMovieMotionHumanChain.subject("a").play({
+            id: "blow",
+            location: LOCATION,
+            ...builtExchange.a,
+          });
+          const bChain = builtExchange.b === null
+            ? AutoMovieMotionHumanChain.subject("b").play({
+                id: "stand",
+                location: LOCATION,
+                ...AutoMovieMotionHumanEveryday.stand({ hold: 6 }),
+              })
+            : AutoMovieMotionHumanChain.subject("b").play({
+                id: "reaction",
+                location: LOCATION,
+                ...builtExchange.b,
+              }).sync({
+                type: "instant",
+                performer: "a",
+                anchor: "blow",
+                calls: [],
+                iterations: [],
+                name: "ready",
+              });
+          const frames = builtExchange.touch === undefined
+            ? []
+            : [
+                TouchVerdicts.effectorFrame("a", "left", builtExchange.touch.effector),
+                TouchVerdicts.effectorFrame("a", "right", builtExchange.touch.effector),
+                TouchVerdicts.regionFrame({ subject: "b", region: builtExchange.touch.region }),
+              ];
+          const { motion, reader, bodies: cast, warnings } = FamilyCaseKit.perform(
+            compiler,
+            {
+              name,
+              seed: "stage-fight",
+              location: LOCATION,
+              performers: [
+                { subject: "a", body: subject },
+                builtExchange.behind === true
+                  ? {
+                      subject: "b",
+                      body: subject,
+                      at: { x: 0, y: 0, z: Math.max(measure.chestDepth, measure.footLength) },
+                      yaw: 0,
+                    }
+                  : { subject: "b", body: subject, at: { x: 0, y: 0, z: 0.52 }, yaw: 180 },
+              ],
+              composition: [aChain, bChain],
+            },
+            { shapes: ["a", "b"], keypoints: ["a", "b"], polygon: ["a", "b"], frames },
+          );
+          const action = reader.actions.find((row) => row.performer === "a" && row.action === "blow");
+          const ready: number = builtExchange.touch === undefined
+            ? action?.events.at(0)?.filmSecond ?? reader.interval.end
+            : FamilyCaseKit.event(reader, "ready", "a", "blow");
+          const verdicts: IMotionCaptureCase.IVerdict[] = [
+            ...everydayVerdicts.standard({ motion, reader }, "a"),
+            ...everydayVerdicts.standard({ motion, reader }, "b"),
+          ];
+          if (builtExchange.touch !== undefined) {
+            const { effector, region } = builtExchange.touch;
+            const sides = (["left", "right"] as const).map((side) => {
+              const miss = TouchVerdicts.prepareMiss(
+                reader,
+                "a",
+                side,
+                effector,
+                { subject: "b", region },
+                0,
+              );
+              return { side, miss, at: miss(ready) };
+            });
+            const acting = sides[0]!.at <= sides[1]!.at ? sides[0]! : sides[1]!;
+            verdicts.push(
+              TouchVerdicts.within(`${acting.side} effector on the region at ready`, acting.miss, [ready], 0.01),
+              TouchVerdicts.clearance(motion, reader, `a's ${acting.side} forearm clears b`, reader.interval),
+            );
+          }
+          return FamilyCaseKit.figures(compiler, reader, cast, {
+            name,
+            times: FamilyCaseKit.times(reader.interval, 0.1, [[ready, "ready"]]),
+            verdicts,
+            diagnostics: warnings,
+          });
+        });
+        if (built !== null) yield built;
+        else yield* refusals;
+      }
+
+      const evadeName: string = `evade${suffix}`;
+      const threat: IAutoMovieVector3 = { x: 0, y: measure.stature * 0.93, z: 1 };
+      const head: IAutoMovieMotionTarget = { kind: "point", frame: "world", at: threat };
+      const evadeRefusals: IMotionCaptureCase[] = [];
+      const evadeCase = FamilyCaseKit.attempt(evadeRefusals, evadeName, (): IMotionCaptureCase => {
+        const s = need(stage.evade, "Evade case needs authored startle, flinch, leanBack and dodge staging.");
+        const { motion, reader, bodies: cast, warnings } = FamilyCaseKit.perform(compiler, {
+          name: evadeName,
+          seed: "stage-fight",
+          location: LOCATION,
+          performers: [{ subject: "a", body: subject }],
+          composition: AutoMovieMotionHumanChain.subject("a")
+            .play({ id: "startle", location: LOCATION, ...AutoMovieMotionHumanReaction.startle({ ...s.startle, target: head }) })
+            .play({ id: "flinch", location: LOCATION, ...AutoMovieMotionHumanReaction.flinch(s.flinch) })
+            .play({ id: "leanBack", location: LOCATION, ...AutoMovieMotionHumanReaction.leanBack({ ...s.leanBack, target: head }) })
+            .play({ id: "dodge", location: LOCATION, ...AutoMovieMotionHumanReaction.dodge({ ...s.dodge, length: 0.3 }) }),
+        });
+        return FamilyCaseKit.figures(compiler, reader, cast, {
+          name: evadeName,
+          times: FamilyCaseKit.times(reader.interval, 0.1, []),
+          targets: [{ at: threat, radius: 0.04, color: 0xd04040 }],
+          verdicts: everydayVerdicts.standard({ motion, reader }, "a"),
+          diagnostics: warnings,
+        });
+      });
+      if (evadeCase !== null) yield evadeCase;
+      else yield* evadeRefusals;
+
+      const propCueOut: IMotionCaptureCase[] = [];
+      stagePropCueCase(compiler, propCueOut, subject, suffix, stage.propCue);
+      yield* propCueOut;
+    } finally {
+      compiler.close();
+    }
+  }
 }

@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Returns a walking-support condition naming the conveyor entity's band link and the walker's windows; the compiler checks the walk against it.
+The compiler judges the walker relative to the moving support.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Builds a literal link support record from the conveyor entity id and band with the remaining props unchanged, computing no belt speed.
+The condition names the conveyor model and its band link.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionCondition.withConveyor: Returns a walking-support condition naming the conveyor entity's band link and the walker's windows; the compiler checks the walk against it. The public SDK test `packages/motions/src/primitives/entity/fixture/AutoMovieMotionCondition.test.ts` ("withConveyor binds the walker to the conveyor") exercises `AutoMovieMotionCondition.withConveyor` directly and asserts that withConveyor binds the walker to the conveyor.
+The public SDK test `packages/motions/src/primitives/entity/fixture/AutoMovieMotionCondition.test.ts` exercises `AutoMovieMotionCondition.withConveyor` in "withConveyor holds for a walker carried the way the band runs and breaches, by the metres gone back along the band, for one walking slower than it".

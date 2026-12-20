@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector as Vector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector as Vector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieMesh, IAutoMovieMeshMorphTarget } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";

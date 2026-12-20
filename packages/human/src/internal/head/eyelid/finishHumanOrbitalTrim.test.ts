@@ -1,8 +1,8 @@
 import {
-  AutoMovieCoreConstruction,
-  AutoMovieCoreGeometry,
-  AutoMovieCoreMeshCrossingQuery,
-} from "@automovie/core";
+  AutoMovieGeometryConstruction,
+  AutoMovieGeometryMeshCrossingQuery,
+  AutoMovieGeometryMeshInspectionOperations as Inspection,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -27,7 +27,7 @@ test.each(["reference", "master"] as const)("the %s eye pockets share the head w
   assert.throws(() => AutoMovieHumanHeadEyeMargin.prepare(head, head.originals(["nose"])));
   const originals = head.originals(["head.mass", "nose"]);
   const openings = AutoMovieHumanHeadEyeMargin.prepare(head, originals, detail);
-  const host = AutoMovieCoreConstruction.realize(openings.construction, {
+  const host = AutoMovieGeometryConstruction.realize(openings.construction, {
     chord: 0.00005, skin: true, sources: originals.sources,
   });
   assert.deepEqual(host.diagnostics, []);
@@ -48,7 +48,7 @@ test.each(["reference", "master"] as const)("the %s eye pockets share the head w
   assert.throws(() => AutoMovieHumanHeadEyeMargin.finish(misbound, host));
   const { positions, indices } = mesh;
   const geometry = { positions, indices, normals: null, uvs: null, skin: null };
-  assert.deepEqual(AutoMovieCoreMeshCrossingQuery.prepareSelf(geometry)(positions).crossings, []);
+  assert.deepEqual(AutoMovieGeometryMeshCrossingQuery.prepareSelf(geometry)(positions).crossings, []);
 
   // Every triangle edge incident to the added pockets must cancel exactly
   // once, including the interface to the original, still-open neck mesh.
@@ -79,11 +79,11 @@ test.each(["reference", "master"] as const)("the %s eye pockets share the head w
   // a sphere. The nearest triangle then tests the entire surface rather
   // than only the sampled strip vertices.
   const scale: number = radial / axial;
-  const sclera = AutoMovieCoreGeometry.createSignedMeshQuery({
+  const sclera = Inspection.createSignedMeshQuery({
     ...geometry,
     positions: positions.map((value, i) => i % 3 === 0 ? value * scale : value),
   }, { boundary: "open" });
-  const cornea = AutoMovieCoreGeometry.createSignedMeshQuery(geometry, { boundary: "open" });
+  const cornea = Inspection.createSignedMeshQuery(geometry, { boundary: "open" });
   const retained = copyHumanSkinSurface(mesh);
   const chart = retained.normalizedCoordinates;
   const locate = prepareLocateHumanSkinPoint({ ...retained, coordinates: chart });

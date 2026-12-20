@@ -1,9 +1,15 @@
-import { AutoMovieCoreFilmTolerance, AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieRigidTransform } from "@automovie/interface";
-import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
+import {
+  AutoMovieGeometryFilmToleranceOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type {
+  IAutoMoviePerformanceReader,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { readPerformance } from "../takes/package/readPerformance";
 import { checkPropGrips } from "./checkPropGrips";
 import { checkSceneTakes } from "./checkSceneTakes";
 
@@ -59,39 +65,28 @@ describe("checkPropGrips", () => {
   test("rejects a cart that rolls ahead of the hands", () => {
     const played: checkSceneTakes.IPlayed = play("heavy-push", 0);
     const { performance } = played;
-    const roll = performance.time({ of: "cart-first", event: "roll" });
-    assert.ok(roll.success);
+    const roll = readPerformance.instant(performance, "cart-first", "roll");
     // The same take with the cart and its handles read 2 cm further along
     // after the first push starts rolling.
     const ahead = (time: number): IAutoMovieRigidTransform["position"] =>
-      ({ x: 0, y: 0, z: time > roll.value ? 0.02 : 0 });
-    const moved: AutoMovieMotionHumanPerformance = Object.create(performance, {
-      prop: {
-        value: (subject: string) => {
-          const frame = performance.prop(subject);
-          if (subject !== "cart") return frame;
-          return (time: number) => {
-            const read = frame(time);
-            return { ...read, position: AutoMovieCoreVector3.add(read.position, ahead(time)) };
-          };
-        },
+      ({ x: 0, y: 0, z: time > roll ? 0.02 : 0 });
+    const moved: IAutoMoviePerformanceReader = {
+      ...performance,
+      prop(subject, instant, site) {
+        const result = performance.prop(subject, instant, site);
+        if (subject !== "cart" || !result.success) return result;
+        return {
+          ...result,
+          value: {
+            ...result.value,
+            position: AutoMovieGeometryVector3.add(result.value.position, ahead(instant.filmSecond)),
+          },
+        };
       },
-      site: {
-        value: (subject: string, point: string) => {
-          const site = performance.site(subject, point);
-          if (subject !== "cart") return site;
-          return (time: number) => {
-            const read = site(time);
-            return read.success
-              ? { ...read, value: { ...read.value, position: AutoMovieCoreVector3.add(read.value.position, ahead(time)) } }
-              : read;
-          };
-        },
-      },
-    });
+    };
     const slips = checkPropGrips.measure(moved, ["ivy"]);
     assert.ok(
-      slips.some(({ action, slip }) => action === "pushCart" && slip > AutoMovieCoreFilmTolerance.SITE),
+      slips.some(({ action, slip }) => action === "pushCart" && slip > AutoMovieGeometryFilmToleranceOperations.FILM_SITE),
       "a 2 cm lead breaks the grip",
     );
     assert.throws(() => reader("heavy-push").read({ ...played, performance: moved }), /slips/);

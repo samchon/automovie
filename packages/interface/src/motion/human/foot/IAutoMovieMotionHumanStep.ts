@@ -400,6 +400,20 @@ export namespace IAutoMovieMotionHumanStep {
     times: IOverAt<Instant>;
 
     /**
+     * Metres the root advances along its entered heading. Translate both
+     * entered foot placements by this distance on the landing surface.
+     * Refuse a stance that cannot be reached or does not clear the obstacle.
+     * @exclusiveMinimum 0
+     */
+    advance: number;
+
+    /**
+     * Authored seconds for operation-derived lengths. Omit when the phase
+     * clock supplies every span. An obstacle alone gives no walking rhythm.
+     */
+    timing?: IOverTiming;
+
+    /**
      * The obstacle prop's subject, ahead along the heading; its contacts
      * declare its near edge, height and depth.
      */
@@ -413,6 +427,39 @@ export namespace IAutoMovieMotionHumanStep {
      * bathtub's floor inside its rim. The starting floor's height when absent.
      */
     onto?: IAutoMovieMotionHumanCrossing.ISurface;
+  }
+
+  /** The five durations in seconds between entry, the four foot events and exit. */
+  export interface IOverTiming {
+    /**
+     * Entry to lead toe-off.
+     * @exclusiveMinimum 0
+     */
+    prepare: number;
+
+    /**
+     * Lead toe-off to lead contact.
+     * @exclusiveMinimum 0
+     */
+    leadSwing: number;
+
+    /**
+     * Lead contact to trail toe-off.
+     * @exclusiveMinimum 0
+     */
+    transfer: number;
+
+    /**
+     * Trail toe-off to trail contact.
+     * @exclusiveMinimum 0
+     */
+    trailSwing: number;
+
+    /**
+     * Trail contact to exit.
+     * @exclusiveMinimum 0
+     */
+    settle: number;
   }
 
   /**

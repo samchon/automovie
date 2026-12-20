@@ -1,4 +1,6 @@
-import { AutoMovieCorePlayback } from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { readLayerTime } from "../draw-session/readLayerTime";
+import { productionTimeline } from "../production-scheduling/productionTimeline";
 import type {
   IAutoMovieCameraError,
   IAutoMoviePlaybackEntry,
@@ -11,7 +13,6 @@ import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRender
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import { placeDrawLayer } from "../draw-session/placeDrawLayer";
 import { updateInspectionTransforms } from "../draw-session/updateInspectionTransforms";
-import { countEncodedFrames } from "../encoded-timing/countEncodedFrames";
 import { precheckCamera } from "./precheckCamera";
 import { prepareFilmCameraTargets } from "./prepareFilmCameraTargets";
 
@@ -22,10 +23,15 @@ export async function precheckFilmCamera<Source>(
   options?: AutoMovieRenderInspectionCamera.IPrecheckOptions,
 ): Promise<IAutoMovieResult<AutoMovieRenderInspectionCamera.IPrecheckReport, IAutoMovieCameraError>> {
   const production: IAutoMovieRenderFilmProduction<Source> = await film.create();
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
     const width: number = film.width ?? 1280;
     const height: number = film.height ?? 720;
-    const cut: IAutoMovieRenderDrawScene["cut"] = production.playback?.timeline;
+    const reader = production.playback?.production;
+    const clock = compiler.film.clock;
+    const rate = reader?.rate ?? clock.rate(film.fps).value;
+    if (!rate) throw new RangeError("Invalid precheck frame rate");
+    const cut: IAutoMovieRenderDrawScene["cut"] = reader && productionTimeline(reader);
     const seekShot: IAutoMovieRenderFilmProduction<Source>["seekShot"] = production.seekShot?.bind(
       production,
     );
@@ -34,7 +40,7 @@ export async function precheckFilmCamera<Source>(
       get scene(): IAutoMovieRenderDrawScene["scene"] { return production.scene; },
       get camera(): IAutoMovieRenderDrawScene["camera"] { return production.camera; },
       dispose: (): void => production.dispose(),
-      ...(cut === undefined ? {} : { cut }),
+      ...(reader === undefined ? {} : { cut, production: reader }),
       seek: async (seconds: number): Promise<void> => production.seek(seconds),
       ...(seekShot === undefined ? {} : {
         seekShot: async (
@@ -55,22 +61,22 @@ export async function precheckFilmCamera<Source>(
       ): AutoMovieRenderInspectionCamera.IPrecheckShot => ({
         id: entry.shot,
         from: entry.start,
-        to: entry.start + entry.played,
+        to: reader ? reader.layout.entries[entry.entry]!.activeEnd : film.durationSeconds,
         sample: async (
           filmTime: number,
         ): Promise<AutoMovieRenderInspectionCamera.IPrecheckSample> => {
-          await placeDrawLayer(name, placement, entry, filmTime);
+          await placeDrawLayer(name, placement, reader ? entry : null, filmTime);
           // A focus reader may inspect world matrices or supply world bounds.
           // Settle them before that reader, as the capture host does.
           updateInspectionTransforms(placement);
-          const local: number = AutoMovieCorePlayback.playbackEntryTime(entry, filmTime);
+          const local: number = reader ? readLayerTime(reader, entry.entry, filmTime) : filmTime;
           const { scene, camera }: IAutoMovieRenderFilmProduction<Source> = production;
-          const index: number = countEncodedFrames(film.fps, filmTime);
+          const index: number | null = filmTime === 0 ? 0 : clock.frameCount(filmTime, rate, "exact").value;
           const sample: IAutoMovieRenderDrawScene.IPlacedSample = {
             scene, camera, width, height, mode: "capture",
             time: {
               filmTime,
-              ...(index / film.fps === filmTime && filmTime < film.durationSeconds
+              ...(index !== null && filmTime < film.durationSeconds
                 ? { outputFrame: index } : {}),
               shot: { path: entry.shot, time: local },
             },
@@ -82,6 +88,10 @@ export async function precheckFilmCamera<Source>(
     );
     return await precheckCamera({ ...options, shots }, true);
   } finally {
-    production.dispose();
+    try {
+      production.dispose();
+    } finally {
+      compiler.close();
+    }
   }
 }

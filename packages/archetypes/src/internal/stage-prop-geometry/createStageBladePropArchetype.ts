@@ -1,38 +1,181 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
-import type { AutoMovieArchetypeStageBladeProp } from "../../models/props/equipment/AutoMovieArchetypeStageBladeProp";
 import { STAGE_BLADE_LENGTH } from "./STAGE_BLADE_LENGTH";
 import { STAGE_BLADE_LENGTHS } from "./STAGE_BLADE_LENGTHS";
 import { STAGE_BLADE_UNITS } from "./STAGE_BLADE_UNITS";
-import { declareStageBladeProp } from "./declareStageBladeProp";
+import type {
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-/** Draw and compile one padded blade, at its silhouette's own length by default. */
+import type { AutoMovieArchetypeStageBladeProp } from "../../models/props/equipment/AutoMovieArchetypeStageBladeProp";
+import type { IStageBladeProfile } from "./IStageBladeProfile";
+import { STAGE_BLADE_GUARD_DEPTH } from "./STAGE_BLADE_GUARD_DEPTH";
+import { STAGE_BLADE_PROFILES } from "./STAGE_BLADE_PROFILES";
+
+/**
+ * A padded blade standing on its handle's end: a grip, a round shaft and a ball
+ * at the tip. A longsword has a crossguard and every other silhouette a round
+ * one, with a knuckle bow on the sabre and a binding on the shinai.
+ */
 export function createStageBladePropArchetype(
   params: AutoMovieArchetypeStageBladeProp.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStageBladeProp.Affordance,
   AutoMovieArchetypeStageBladeProp.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeStageBladeProp.Dimension,
-    { kind: AutoMovieArchetypeStageBladeProp.Kind }
-  >({
-    family: "stageBladeProp",
-    units: STAGE_BLADE_UNITS,
-    seed,
-    fixed: { length: params.length ?? STAGE_BLADE_LENGTHS[params.kind] },
-    bands: { length: STAGE_BLADE_LENGTH },
-    choices: {
-      kind: {
-        value: params.kind,
-        options: { foil: {}, epee: {}, sabre: {}, shinai: {}, longsword: {} },
-      },
+  const { kind, length } = params;
+  const draw = {
+    family: "stageBladeProp", units: STAGE_BLADE_UNITS, seed,
+    fixed: { length, mass: params.mass },
+    limits: {
+      length: { ...STAGE_BLADE_LENGTH, required: true },
+      mass: { unit: "kg", minimum: 0, maximum: null, open: "minimum", required: true,
+        source: "Weigh the complete padded prop." },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareStageBladeProp(dimensions.value, params.id),
-  );
+    choices: { kind: {
+      value: kind,
+      options: Object.fromEntries(Object.keys(STAGE_BLADE_LENGTHS).map((key) => [key, {}])),
+    } },
+  } as const;
+  const identity = {
+    type: "model", location: params.location, id: params.id ?? "stageBladeProp",
+    name: "padded " + kind + " stage prop", draw,
+  } as const;
+  if (!Object.hasOwn(STAGE_BLADE_LENGTHS, kind)) return { ...identity, parts: [], physics: null };
+  const profile: IStageBladeProfile = STAGE_BLADE_PROFILES[kind];
+  const grip: number = Math.min(0.016, 0.021 * length);
+  const handle: number = profile.grip * length;
+  const shaft: number = profile.shaft * length;
+  const guard: number = profile.guard * length;
+  const depth: number = STAGE_BLADE_GUARD_DEPTH * length;
+  const top = { part: "grip", align: { y: "max" } } as const;
+
+  return {
+    ...identity,
+    parts: [
+      {
+        id: "grip",
+        color: "#45465e",
+        shape: {
+          type: "cylinder",
+          radius: grip,
+          height: handle,
+        },
+      },
+      {
+        id: "shaft",
+        color: profile.color,
+        shape: {
+          type: "strut",
+          radius: shaft,
+          from: top,
+          to: { part: "endCap" },
+        },
+      },
+      {
+        id: "endCap",
+        color: "#fff0b2",
+        shape: { type: "sphere", radius: profile.cap * length },
+      },
+      kind === "longsword"
+        ? {
+            id: "guard",
+            color: "#6f6687",
+            shape: {
+              type: "strut",
+              radius: depth,
+              round: true,
+              from: { ...top, offset: { x: -guard } },
+              to: { ...top, offset: { x: guard } },
+            },
+          }
+        : {
+            id: "guard",
+            color: "#6f6687",
+            shape: { type: "cylinder", radius: guard, height: depth },
+          },
+      ...(kind === "sabre"
+        ? ([
+            {
+              id: "guardBow",
+              color: "#6f6687",
+              shape: {
+                type: "strut",
+                radius: depth,
+                round: true,
+                from: { ...top, offset: { x: 0.82 * guard } },
+                to: { part: null, offset: { x: 0.45 * guard, y: depth } },
+              },
+            },
+          ] as const)
+        : []),
+      ...(kind === "shinai"
+        ? ([
+            {
+              id: "binding",
+              color: "#fff0b2",
+              shape: {
+                type: "strut",
+                radius: (shaft + 0.003),
+                from: { part: null, offset: { y: 0.74 * length } },
+                to: { part: null, offset: { y: 0.77 * length } },
+              },
+            },
+          ] as const)
+        : []),
+    ],
+    connections: [
+      { parent: { part: null }, child: { part: "grip", align: { y: "min" } } },
+      {
+        parent: { part: null, offset: { y: length } },
+        child: { part: "endCap", align: { y: "max" } },
+      },
+      ...(kind === "longsword"
+        ? []
+        : ([
+            { parent: top, child: { part: "guard", align: { y: "min" } } },
+          ] as const)),
+    ],
+    sites: [
+      {
+        id: "grip",
+        kind: "handle",
+        symmetry: "round",
+        at: {
+          part: "grip",
+          facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        grip: profile.hold,
+        aperture: 2 * grip,
+        length: handle,
+      },
+      {
+        id: "point",
+        kind: "surface",
+        direction: "along",
+        at: { part: "endCap", align: { y: "max" } },
+      },
+      ...(profile.edge === undefined
+        ? []
+        : ([
+            {
+              id: "edge",
+              kind: "ledge",
+              direction: "normal",
+              at: {
+                part: null,
+                offset: {
+                  y: 0.5 * (profile.edge[0] + profile.edge[1]) * length,
+                  z: shaft,
+                },
+                facing: {
+                  out: { x: 0, y: 0, z: 1 },
+                  along: { x: 0, y: 1, z: 0 },
+                },
+              },
+              length: (profile.edge[1] - profile.edge[0]) * length,
+            },
+          ] as const)),
+    ],
+    physics: { mass: { dimension: "mass" }, material: "foam" },
+  };
 }

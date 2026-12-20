@@ -1,7 +1,8 @@
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";
@@ -22,25 +23,44 @@ import { BOAT_RECIPE_RAIL } from "./BOAT_RECIPE_RAIL";
 import { BOAT_RECIPE_ROWBOAT } from "./BOAT_RECIPE_ROWBOAT";
 import { BOAT_RECIPE_THWART } from "./BOAT_RECIPE_THWART";
 import { BOAT_RECIPE_TRANSOM } from "./BOAT_RECIPE_TRANSOM";
+import { BOAT_VEHICLE } from "./BOAT_VEHICLE";
 import type { BoatOars } from "./BoatOars";
 import { declareBoatOars } from "./declareBoatOars";
 
+type Affordance = AutoMovieArchetypeBoat.Affordance;
+type Dimension = AutoMovieArchetypeBoat.Dimension;
+type Expr =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
+type BoatAnchor = IAutoMovieModelDeclaration.IBind<
+  IAutoMovieModelAnchor,
+  Dimension
+>;
+type BoatBoxRow = IAutoMovieModelDeclaration.IBind<IBoxRow, Dimension>;
+
+const scale = (factor: number, right: Expr): Expr => ({
+  operator: "*",
+  left: factor,
+  right,
+});
+
 /** One seat across the boat. */
 interface IThwart {
-  id: AutoMovieArchetypeBoat.Affordance;
+  id: Affordance;
 
   /**
    * The front edge's place along the boat, the sitter's knees' side; absent when
    * the seat stands a gap from another's.
    */
-  edge?: number;
+  edge?: Expr;
 
   /** The seat it stands a gap from, which is ahead of it when the gap is positive. */
-  after?: { seat: AutoMovieArchetypeBoat.Affordance; gap: number };
+  after?: { seat: Affordance; gap: number };
 
   /** Whether the seat's middle is the boat's middle, instead of an edge. */
   centred?: true;
-  width: number;
+  width: Expr;
   faces: "bow" | "stern";
 
   /** Whether the sitter works the oars from it. */
@@ -49,45 +69,41 @@ interface IThwart {
 
 /** The hull's flat panels, its boards and seats and, on a rowboat, its oars. */
 export function declareBoat(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeBoat.Dimension,
-    { kind: AutoMovieArchetypeBoat.Kind }
-  >,
+  kind: AutoMovieArchetypeBoat.Kind,
+  draw: IAutoMovieModelDraw<Dimension>,
+  location: IAutoMovieCompilerLocation,
   id: string | undefined,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeBoat.Affordance,
-  AutoMovieArchetypeBoat.Dimension
-> {
-  const { kind } = dimensions.choices;
-  const d = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeBoat.Dimension, number>
-  >;
+): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const { bottom, floor, post, plank, transom, seat, ledge } =
     BOAT_RECIPE_ESTIMATES;
-  const keel: number = -(dimensions.values.draft ?? BOAT_RECIPE_DRAFT[kind]);
-  const gunwale: number = keel + d.depth;
-  const ends: number = kind === "canoe" ? d.endHeight : d.depth;
+  const beam: Expr = { dimension: "beam" };
+  const length: Expr = { dimension: "length" };
+  const depth: Expr = { dimension: "depth" };
+  const keel: Expr =
+    kind === "rowboat" ? scale(-1, { dimension: "draft" }) : -BOAT_RECIPE_DRAFT[kind];
+  const gunwale: Expr = { operator: "+", left: keel, right: depth };
+  const ends: Expr = kind === "canoe" ? { dimension: "endHeight" } : depth;
   // The transom's half-width, zero for a canoe's sharp stern.
-  const stern: number =
-    kind === "canoe" ? 0 : (BOAT_RECIPE_TRANSOM / 2) * d.beam;
+  const stern: Expr =
+    kind === "canoe" ? 0 : scale(BOAT_RECIPE_TRANSOM / 2, beam);
   const aft: string = kind === "canoe" ? "sternpost" : "transom";
   const paint = { color: BOAT_HULL_PAINT };
   const wood = { color: BOAT_HULL_WOOD, surface: "wood" } as const;
-  function foot(x: number, z: number): IAutoMovieModelAnchor {
+  function foot(x: Expr, z: Expr): BoatAnchor {
     return { part: null, offset: { x, y: keel, z } };
   }
   // One flat side panel, standing on its foot from one end to the other.
   function panel(
     name: string,
-    [fromX, fromZ]: readonly [number, number],
-    [toX, toZ]: readonly [number, number],
-  ): IAutoMovieModelElement {
+    [fromX, fromZ]: readonly [Expr, Expr],
+    [toX, toZ]: readonly [Expr, Expr],
+  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> {
     return {
       id: name,
       shape: {
         type: "plate",
         width: plank,
-        thickness: d.depth,
+        thickness: depth,
         from: foot(fromX, fromZ),
         to: foot(toX, toZ),
         lies: "above",
@@ -97,25 +113,38 @@ export function declareBoat(
   }
 
   // The seats' common top; the oarlocks set a rower's.
-  const height: number = {
-    canoe: (): number => keel + d.seatHeight,
-    launch: (): number => gunwale - BOAT_RECIPE_LAUNCH.below,
-    rowboat: (): number =>
-      gunwale + BOAT_RECIPE_LOCK - BOAT_OARS_HEIGHT * d.beam,
+  const height: Expr = {
+    canoe: (): Expr => ({
+      operator: "+",
+      left: keel,
+      right: { dimension: "seatHeight" },
+    }),
+    launch: (): Expr => ({
+      operator: "-",
+      left: gunwale,
+      right: BOAT_RECIPE_LAUNCH.below,
+    }),
+    rowboat: (): Expr => ({
+      operator: "-",
+      left: { operator: "+", left: gunwale, right: BOAT_RECIPE_LOCK },
+      right: scale(BOAT_OARS_HEIGHT, beam),
+    }),
   }[kind]();
-  const breadth: number = 2 * stern;
-  const port: number = d.beam / 2;
-  const bow: number = d.length / 2;
-  const quarter: number = d.length / 8;
-  const thwarts: readonly IThwart[] = seating(kind, d, breadth);
-  const oars: BoatOars = kind === "rowboat" ? declareBoatOars(d) : { parts: [] };
-  const boxes = declareBoxes([
+  const breadth: Expr = kind === "canoe" ? 0 : scale(BOAT_RECIPE_TRANSOM, beam);
+  const port: Expr = scale(0.5, beam);
+  const bow: Expr = scale(0.5, length);
+  const aftEnd: Expr = scale(-0.5, length);
+  const quarter: Expr = scale(0.125, length);
+  const negQuarter: Expr = scale(-0.125, length);
+  const thwarts: readonly IThwart[] = seating(kind, breadth);
+  const oars: BoatOars = kind === "rowboat" ? declareBoatOars() : { parts: [] };
+  const boxes = declareBoxes<Dimension>([
     {
       id: "bottom",
       size: [
-        bottom.beam * d.beam,
+        scale(bottom.beam, beam),
         bottom.thickness,
-        bottom.length * d.length,
+        scale(bottom.length, length),
       ],
       on: foot(0, 0),
       by: { y: "min" },
@@ -131,25 +160,24 @@ export function declareBoat(
     },
     {
       id: aft,
-      size:
-        kind === "canoe" ? [post, ends, post] : [breadth, d.depth, transom],
-      on: foot(0, -bow),
+      size: kind === "canoe" ? [post, ends, post] : [breadth, depth, transom],
+      on: foot(0, aftEnd),
       by: { y: "min" },
       ...paint,
     },
     {
       id: "floor",
       size: [
-        floor.beam * d.beam,
+        scale(floor.beam, beam),
         floor.thickness,
-        floor.length * d.length,
+        scale(floor.length, length),
       ],
       on: { part: "bottom", align: { y: "max" } },
       by: { y: "min" },
       ...wood,
     },
     ...thwarts.map(
-      (row): IBoxRow => ({
+      (row): BoatBoxRow => ({
         id: `seat-${row.id}`,
         size: [row.width, seat, BOAT_RECIPE_THWART],
         on: row.after
@@ -168,9 +196,15 @@ export function declareBoat(
     ),
   ]);
   return {
-    id,
+    type: "model",
+    location,
+    id: id ?? "boat",
     name: kind === "launch" ? "pulling boat" : kind,
-    dimensions,
+    draw,
+    runningGear:
+      kind === "rowboat"
+        ? BOAT_VEHICLE
+        : { type: "hull", samples: BOAT_VEHICLE.samples },
     parts: [
       ...boxes.parts,
       ...(
@@ -178,13 +212,19 @@ export function declareBoat(
           ["left", 1],
           ["right", -1],
         ] as const
-      ).flatMap(([side, sign]): IAutoMovieModelElement[] => {
-        const beam: number = sign * port;
-        return [
-          panel(`side-${side}-aft`, [sign * stern, -bow], [beam, 0]),
-          panel(`side-${side}-fore`, [beam, 0], [0, bow]),
-        ];
-      }),
+      ).flatMap(
+        ([side, sign]): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelElement,
+          Dimension
+        >[] => {
+          const halfBeam: Expr = scale(0.5 * sign, beam);
+          const halfStern: Expr = kind === "canoe" ? 0 : scale(sign, stern);
+          return [
+            panel(`side-${side}-aft`, [halfStern, aftEnd], [halfBeam, 0]),
+            panel(`side-${side}-fore`, [halfBeam, 0], [0, bow]),
+          ];
+        },
+      ),
       {
         id: "gunwale",
         shape: {
@@ -192,7 +232,7 @@ export function declareBoat(
           radius: BOAT_RECIPE_RAIL / 2,
           from: {
             part: null,
-            offset: { x: port, y: gunwale, z: -quarter },
+            offset: { x: port, y: gunwale, z: negQuarter },
           },
           to: {
             part: null,
@@ -210,8 +250,8 @@ export function declareBoat(
         id: "floor",
         kind: "surface",
         at: { part: "floor", align: { y: "max" } },
-        width: floor.beam * d.beam,
-        depth: floor.length * d.length,
+        width: scale(floor.beam, beam),
+        depth: scale(floor.length, length),
       },
       {
         id: "gunwale",
@@ -224,7 +264,7 @@ export function declareBoat(
         },
         grip: "power",
         aperture: BOAT_RECIPE_RAIL,
-        length: d.length / 4,
+        length: scale(0.25, length),
       },
       {
         id: "bow",
@@ -244,7 +284,10 @@ export function declareBoat(
           width,
           faces,
           works,
-        }): IAutoMovieModelSite<AutoMovieArchetypeBoat.Affordance> => ({
+        }): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelSite<Affordance>,
+          Dimension
+        > => ({
           id: seatId,
           kind: "seat",
           at: {
@@ -262,30 +305,35 @@ export function declareBoat(
       ),
       ...(oars.sites ?? []),
     ],
-    physics: { mass: d.mass, material: "composite", acoustic: "wood" },
+    physics: {
+      mass: { dimension: "mass" },
+      material: "composite",
+      acoustic: "wood",
+    },
   };
 }
 
 /** Each kind's seats; a rowboat's stern seat is as wide as its transom. */
 function seating(
   kind: AutoMovieArchetypeBoat.Kind,
-  { beam, length }: Readonly<Record<"beam" | "length", number>>,
-  transom: number,
+  transom: Expr,
 ): readonly IThwart[] {
   const { seats } = BOAT_RECIPE_ESTIMATES;
+  const beam: Expr = { dimension: "beam" };
+  const length: Expr = { dimension: "length" };
   switch (kind) {
     case "canoe":
       return [
         {
           id: "thwart0",
           edge: BOAT_RECIPE_CANOE.bow,
-          width: seats.canoeBow * beam,
+          width: scale(seats.canoeBow, beam),
           faces: "bow",
         },
         {
           id: "thwart1",
           edge: -BOAT_RECIPE_CANOE.stern,
-          width: seats.canoeStern * beam,
+          width: scale(seats.canoeStern, beam),
           faces: "bow",
         },
       ];
@@ -303,27 +351,31 @@ function seating(
         ...(seat === undefined
           ? { centred: true as const }
           : { after: { seat, gap } }),
-        width: seats.launch * beam,
+        width: scale(seats.launch, beam),
         faces: "stern",
       }));
     case "rowboat":
       return [
         {
           id: "thwart0",
-          edge: BOAT_OARS_AFT * beam,
-          width: seats.rowing * beam,
+          edge: scale(BOAT_OARS_AFT, beam),
+          width: scale(seats.rowing, beam),
           faces: "stern",
           works: true,
         },
         {
           id: "thwart1",
           after: { seat: "thwart0", gap: BOAT_RECIPE_ROWBOAT.forward },
-          width: seats.forward * beam,
+          width: scale(seats.forward, beam),
           faces: "stern",
         },
         {
           id: "sternSeat",
-          edge: -length / 2 + BOAT_RECIPE_ROWBOAT.stern,
+          edge: {
+            operator: "+",
+            left: scale(-0.5, length),
+            right: BOAT_RECIPE_ROWBOAT.stern,
+          },
           width: transom,
           faces: "bow",
         },

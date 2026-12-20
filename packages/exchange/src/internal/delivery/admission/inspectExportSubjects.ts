@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreMotionRootNodeId,
-  AutoMovieCoreResolve,
-} from "@automovie/core";
+import { AutoMovieGeometryProductionModelOperations } from "@automovie/geometry";
 import type {
   IAutoMovieExportError,
   IAutoMovieExportOutcome,
@@ -11,7 +8,7 @@ import type {
   IAutoMovieModel,
   IAutoMovieModelPart,
   IAutoMoviePropSpec,
-  IAutoMovieScene,
+  IAutoMovieSceneDisplay,
   IAutoMovieSceneNode,
 } from "@automovie/interface";
 
@@ -47,9 +44,9 @@ export function inspectExportSubjects(
     errors,
     catalog.models,
   );
-  const scenes: Map<string, IAutoMovieScene> = indexExportRecords(
+  const scenes: Map<string, IAutoMovieSceneDisplay> = indexExportRecords(
     generation.scenes,
-    (scene: IAutoMovieScene): string => scene.id,
+    (scene: IAutoMovieSceneDisplay): string => scene.id,
     "scenes",
     errors,
     catalog.scenes,
@@ -66,7 +63,7 @@ export function inspectExportSubjects(
         )
       : new Set([request.scene]);
     for (const id of ids) {
-      const scene: IAutoMovieScene | undefined = scenes.get(id);
+      const scene: IAutoMovieSceneDisplay | undefined = scenes.get(id);
       if (scene === undefined) {
         missing("scenes", id);
         continue;
@@ -77,16 +74,14 @@ export function inspectExportSubjects(
       for (const node of scene.nodes) {
         claim(node.id, "placement");
         nodes.set(node.id, node);
+        const prefix: string = AutoMovieGeometryProductionModelOperations.placementNodePrefix(node.id);
         for (const joint of props.get(node.model)?.articulation?.nodes ?? [])
-          claim(AutoMovieCoreResolve.placementNodePrefix(node.id) + joint.id, "prop joint of " + node.id);
+          claim(prefix + joint.id, "prop joint of " + node.id);
         const skeleton: IAutoMovieModel["skeleton"] | undefined = models.get(
           node.model,
         )?.skeleton;
         if (skeleton !== undefined && skeleton !== null) {
-          const prefix: string = AutoMovieCoreResolve.placementNodePrefix(
-            node.id,
-          );
-          claim(prefix + AutoMovieCoreMotionRootNodeId, "root of " + node.id);
+          claim(prefix + AutoMovieGeometryProductionModelOperations.motionRootNodeId, "root of " + node.id);
           for (const bone of skeleton.bones)
             claim(prefix + bone.bone, "bone of " + node.id);
           for (const helper of skeleton.helpers ?? [])

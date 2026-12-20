@@ -7,7 +7,13 @@ import type { IArchetypeCase } from "./IArchetypeCase";
  */
 export const deckCases: Readonly<Record<string, IArchetypeCase>> = {
   "deck-4-by-1.4": {
-    create: () => AutoMovieArchetypeDeck.create({ length: 4, beam: 1.4 }),
+    create: () =>
+      AutoMovieArchetypeDeck.create({
+        location: { file: "src/executable/cases/deckCases.ts", line: 10, column: 7 },
+        length: 4,
+        beam: 1.4,
+        plate: 0.02,
+      }),
     promises: [
       {
         name: "the stanchions stand evenly, a third of 4 m apart, so no bay passes 1.5 m",
@@ -39,7 +45,13 @@ export const deckCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "deck-3-by-1.4": {
-    create: () => AutoMovieArchetypeDeck.create({ length: 3, beam: 1.4 }),
+    create: () =>
+      AutoMovieArchetypeDeck.create({
+        location: { file: "src/executable/cases/deckCases.ts", line: 47, column: 7 },
+        length: 3,
+        beam: 1.4,
+        plate: 0.02,
+      }),
     promises: [
       {
         name: "a deck of exactly two spacings sets three stanchions 1.5 m apart",

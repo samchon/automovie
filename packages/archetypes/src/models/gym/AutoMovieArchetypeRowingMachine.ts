@@ -1,14 +1,12 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { ROWING_MACHINE_BANDS } from "../../internal/training-apparatus/ROWING_MACHINE_BANDS";
-import { ROWING_MACHINE_GRIP } from "../../internal/training-apparatus/ROWING_MACHINE_GRIP";
 import { ROWING_MACHINE_LEGS } from "../../internal/training-apparatus/ROWING_MACHINE_LEGS";
-import { ROWING_MACHINE_PLATE } from "../../internal/training-apparatus/ROWING_MACHINE_PLATE";
-import { ROWING_MACHINE_RAIL } from "../../internal/training-apparatus/ROWING_MACHINE_RAIL";
-import { ROWING_MACHINE_REACH } from "../../internal/training-apparatus/ROWING_MACHINE_REACH";
-import { ROWING_MACHINE_SEAT } from "../../internal/training-apparatus/ROWING_MACHINE_SEAT";
-import { ROWING_MACHINE_TILT } from "../../internal/training-apparatus/ROWING_MACHINE_TILT";
 import { ROWING_MACHINE_UNITS } from "../../internal/training-apparatus/ROWING_MACHINE_UNITS";
 import { createRowingMachineArchetype } from "../../internal/training-apparatus/createRowingMachineArchetype";
 
@@ -33,38 +31,14 @@ export namespace AutoMovieArchetypeRowingMachine {
    * @returns The admitted model or the independent authored input findings.
    */
   export function create(
-    params: AutoMovieArchetypeRowingMachine.IParams | undefined = undefined,
+    params: AutoMovieArchetypeRowingMachine.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeRowingMachine.Affordance,
     AutoMovieArchetypeRowingMachine.Dimension
   > {
     return createRowingMachineArchetype(params, seed);
   }
-
-  /** The rail's section, metres: an estimate. */
-  export const RAIL: number = ROWING_MACHINE_RAIL;
-
-  /** The seat's width, depth and thickness, metres: estimates. */
-  export const SEAT: Readonly<ISeat> = ROWING_MACHINE_SEAT;
-
-  /**
-   * The seat's front from the rail's front end at the catch, metres: an
-   * estimate.
-   */
-  export const REACH: number = ROWING_MACHINE_REACH;
-
-  /** Each stretcher plate's width and height, metres: estimates. */
-  export const PLATE: Readonly<IPlate> = ROWING_MACHINE_PLATE;
-
-  /**
-   * The stretchers' tilt back from upright toward the rower, degrees: an
-   * estimate.
-   */
-  export const TILT: number = ROWING_MACHINE_TILT;
-
-  /** The handle's diameter, metres: an estimate. */
-  export const GRIP: number = ROWING_MACHINE_GRIP;
 
   /**
    * The affordance ids:
@@ -93,6 +67,26 @@ export namespace AutoMovieArchetypeRowingMachine {
     | "length"
     | "width"
     | "handleWidth"
+    | "rail"
+    | "seatWidth"
+    | "seatDepth"
+    | "seatThickness"
+    | "reach"
+    | "plateWidth"
+    | "plateHeight"
+    | "plateThickness"
+    | "tilt"
+    | "grip"
+    | "footDepth"
+    | "caseWidth"
+    | "caseHeight"
+    | "caseDepth"
+    | "handleRise"
+    | "handleInset"
+    | "plateInset"
+    | "plateGap"
+    | "seatTravel"
+    | "handleTravel"
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
@@ -114,12 +108,11 @@ export namespace AutoMovieArchetypeRowingMachine {
   > = ROWING_MACHINE_LEGS;
 
   /**
-   * The parameters: the legs, and any free dimension fixed to a value inside
+   * The parameters: the legs and the measured assembly dimensions in value inside
    * its band.
    */
-  export interface IParams extends Partial<
-    Record<Exclude<Dimension, "seatHeight" | "mass">, number>
-  > {
+  export interface IParams extends Record<Exclude<Dimension, "length" | "width" | "seatHeight" | "mass">, number> {
+    location: IAutoMovieCompilerLocation;
     /** Concept2's legs; drawn from the seed when absent. */
     legs?: Legs;
 
@@ -128,28 +121,6 @@ export namespace AutoMovieArchetypeRowingMachine {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<
-    Record<Exclude<Dimension, "seatHeight" | "mass">, IAutoMovieModelBand>
-  > = ROWING_MACHINE_BANDS;
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> = ROWING_MACHINE_BANDS;
 
-  /** The sliding seat's size, the shape of `SEAT`. */
-  export interface ISeat {
-    /** The seat's width, metres. */
-    width: number;
-
-    /** The seat's depth, metres. */
-    depth: number;
-
-    /** The seat's thickness, metres. */
-    thick: number;
-  }
-
-  /** A foot stretcher plate's size, the shape of `PLATE`. */
-  export interface IPlate {
-    /** Each stretcher plate's width, metres. */
-    width: number;
-
-    /** Each stretcher plate's height, metres. */
-    height: number;
-  }
 }

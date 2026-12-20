@@ -1,14 +1,14 @@
 import {
-  AutoMovieCoreLoftCapSource,
-  AutoMovieCoreLoftCoefficientSource,
-  AutoMovieCoreLoftFrameSource,
-  AutoMovieCoreLoftPoint,
-  AutoMovieCoreLoftReliefCompose,
-  AutoMovieCoreLoftSection,
-  AutoMovieCoreLoftSectionNative,
-  AutoMovieCoreLoftViewRead,
-  AutoMovieCoreStationHermite,
-} from "@automovie/core";
+  AutoMovieGeometryLoftCapSource,
+  AutoMovieGeometryLoftCoefficientSource,
+  AutoMovieGeometryLoftFrameSource,
+  AutoMovieGeometryLoftPoint,
+  AutoMovieGeometryLoftReliefCompose,
+  AutoMovieGeometryLoftSection,
+  AutoMovieGeometryLoftSectionNative,
+  AutoMovieGeometryLoftViewRead,
+  AutoMovieGeometryStationHermite,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -28,13 +28,13 @@ import type { IHumanSplineRingSampler } from "./IHumanSplineRingSampler";
 
 /**
  * Prepare a fast uniform-phase ring sampler for an `IAutoMovieLoftChain` with
- * exact IEEE-754 parity against `AutoMovieCoreLoftPoint.sampler`.
+ * exact IEEE-754 parity against `AutoMovieGeometryLoftPoint.sampler`.
  *
  * Precomputes the uniform phase angles and trigonometric/B-spline basis tables
  * once for `phaseCount` uniform phases, snapshotting relief spans at prepare
  * time so un-relieved wall stations never re-read chain metadata:
  * - When `directSource` and `directAxis` are supplied (the direct continuous
- *   view-source path retained by `AutoMovieCoreViewLoft.create`), solves each
+ *   view-source path retained by `AutoMovieGeometryViewLoft.create`), solves each
  *   conic chain ring in-place using precomputed `cos/sin` tables
  *   with zero per-phase heap allocations.
  * - For bare uniform periodic cubic B-spline chains without explicit section
@@ -43,7 +43,7 @@ import type { IHumanSplineRingSampler } from "./IHumanSplineRingSampler";
  *   periodic B-spline weights.
  * - Apply relief once per new point with a station-bound reader.
  * - Stations inside a cap or on non-admitted sections
- *   fall back cleanly to `AutoMovieCoreLoftPoint.sampler`.
+ *   fall back cleanly to `AutoMovieGeometryLoftPoint.sampler`.
  */
 export function prepareHumanSplineRingSampler(
   chain: IAutoMovieLoftChain,
@@ -79,7 +79,7 @@ export function prepareHumanSplineRingSampler(
     !canBatchDirect &&
     chain.basis === "spline" &&
     chain.solid === undefined &&
-    !AutoMovieCoreLoftSection.present(chain) &&
+    !AutoMovieGeometryLoftSection.present(chain) &&
     layerCount >= 2 &&
     !hasLayerLift;
 
@@ -101,7 +101,7 @@ export function prepareHumanSplineRingSampler(
       point: AutoMovieVector3Tuple,
       phase: number,
     ) => IAutoMovieResult<null, IAutoMovieGeometryError>) | null =
-      AutoMovieCoreLoftReliefCompose.preparePointStation(reliefs, station);
+      AutoMovieGeometryLoftReliefCompose.preparePointStation(reliefs, station);
     if (apply === null) return out;
     const point: AutoMovieVector3Tuple = [0, 0, 0];
     for (let j: number = 0; j < phaseCount; ++j) {
@@ -127,7 +127,7 @@ export function prepareHumanSplineRingSampler(
     stride: number,
   ): Float64Array {
     const at: (phase: number) => AutoMovieVector3Tuple = humanCalibratedSection(
-      AutoMovieCoreLoftPoint.sampler(chain, station),
+      AutoMovieGeometryLoftPoint.sampler(chain, station),
     );
     const out: Float64Array = new Float64Array(3 * phaseCount);
     if (existingCoarse !== undefined && stride > 1) {
@@ -192,7 +192,7 @@ export function prepareHumanSplineRingSampler(
         if (
           station < minY ||
           station > maxY ||
-          AutoMovieCoreLoftCapSource.at(chain, station) !== null
+          AutoMovieGeometryLoftCapSource.at(chain, station) !== null
         ) {
           return sampleFallback(station, existingCoarse, stride);
         }
@@ -200,14 +200,14 @@ export function prepareHumanSplineRingSampler(
           IAutoMovieLoftViewRead.IValues,
           IAutoMovieGeometryError,
           null
-        > = AutoMovieCoreLoftViewRead.values(source, station);
+        > = AutoMovieGeometryLoftViewRead.values(source, station);
         if (!vals.success)
           return sampleFallback(station, existingCoarse, stride);
         const secRes: IAutoMovieResult<
           IAutoMovieViewChain.ISection,
           IAutoMovieGeometryError,
           null
-        > = AutoMovieCoreLoftSectionNative.chain(vals.value);
+        > = AutoMovieGeometryLoftSectionNative.chain(vals.value);
         if (
           !secRes.success ||
           secRes.value.fault !== null ||
@@ -433,15 +433,15 @@ export function prepareHumanSplineRingSampler(
       if (
         station < minY ||
         station > maxY ||
-        AutoMovieCoreLoftCapSource.at(chain, station) !== null
+        AutoMovieGeometryLoftCapSource.at(chain, station) !== null
       ) {
         return sampleFallback(station, existingCoarse, stride);
       }
 
       const lo: number = locateSpan(station);
       const hi: number = lo + 1;
-      const frameRes: ReturnType<typeof AutoMovieCoreLoftFrameSource.frame> =
-        AutoMovieCoreLoftFrameSource.frame(chain, station, lo, hi);
+      const frameRes: ReturnType<typeof AutoMovieGeometryLoftFrameSource.frame> =
+        AutoMovieGeometryLoftFrameSource.frame(chain, station, lo, hi);
       if (!frameRes.success)
         return sampleFallback(station, existingCoarse, stride);
 
@@ -457,12 +457,12 @@ export function prepareHumanSplineRingSampler(
       const vz: number = frame.v[2];
 
       const source: IAutoMovieLoftCoefficientSource.IControls | null =
-        AutoMovieCoreLoftCoefficientSource.controls(chain, station);
+        AutoMovieGeometryLoftCoefficientSource.controls(chain, station);
       if (source !== null) {
         const weights: readonly number[] =
-          AutoMovieCoreLoftCoefficientSource.weights(source, 0);
+          AutoMovieGeometryLoftCoefficientSource.weights(source, 0);
         for (let k: number = 0; k < totalControls; ++k) {
-          rowC[k] = AutoMovieCoreStationHermite.component(
+          rowC[k] = AutoMovieGeometryStationHermite.component(
             source.a,
             source.b,
             weights,
@@ -481,7 +481,7 @@ export function prepareHumanSplineRingSampler(
         const aCurv: readonly number[] | undefined = a.curvatures;
         const bCurv: readonly number[] | undefined = b.curvatures;
         if (aCurv !== undefined && bCurv !== undefined) {
-          const w: number[] = AutoMovieCoreStationHermite.weights(
+          const w: number[] = AutoMovieGeometryStationHermite.weights(
             u,
             spanH,
             0,

@@ -4,7 +4,8 @@ import type { IUnusedFiles } from "./IUnusedFiles";
  * Sorts a package's source files into those to delete and those to keep.
  *
  * Paths are relative to the package folder, as `src/...`. The roots are
- * `src/index.ts` and every non-test file below `src/executable/`; a file they
+ * the published SDK entries, binaries and every non-test file below
+ * `src/executable/`. A file they
  * reach through imports stays. Only a `*.test.ts` file is a test, and a test
  * never keeps a file. Every other unreached file is deleted, except fixtures
  * below `src/internal/test/`, which no file needs to reach. A test or fixture
@@ -13,13 +14,14 @@ import type { IUnusedFiles } from "./IUnusedFiles";
 export function classifyUnusedFiles(
   files: readonly string[],
   imports: ReadonlyMap<string, readonly string[]>,
+  entries: readonly string[] = ["src/index.ts"],
 ): IUnusedFiles {
   const isTest = (file: string): boolean => /\.test\.tsx?$/u.test(file);
   const isFixture = (file: string): boolean => file.startsWith("src/internal/test/");
   const used = new Set<string>(
     files.filter(
       (file: string): boolean =>
-        !isTest(file) && (file === "src/index.ts" || file.startsWith("src/executable/")),
+        !isTest(file) && (entries.includes(file) || file.startsWith("src/executable/")),
     ),
   );
   for (const file of used)

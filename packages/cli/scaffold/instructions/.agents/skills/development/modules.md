@@ -6,9 +6,9 @@ Give each module explicit inputs and outputs, and any state outside motion an ex
 
 Name each entity capability for what it does and to whom. For people, combine the prepared body, recorded proficiency and scene targets.
 
-Scenes, films and catalog cases compose capabilities and consequences. Keep calculations, constants, geometry, law imports and runtime selection with their owners. When a catalog case verifies a scene's capability, use the same capability and parameter kinds in both.
+Scenes, films and catalog cases compose SDK declarations. Simple arithmetic may relate authored parameters. Leave algorithms, physical results, runtime selection and reuse to the compiler. When a catalog case verifies a scene's capability, use the same capability and parameter kinds in both.
 
-Use [time sampling](../motion/playback.md#sample-the-shot) for scheduled motion. Derive every random stream from the film's seed. Start a continuation from the prior film's final state snapshots.
+Use [time sampling](../motion/playback.md#sample-the-shot) for scheduled motion. Supply the film's seed to the compiler. Start a continuation from the prior film's final state snapshots.
 
 Use one definition per subject or action, and vary it through parameters or a seed. Extend the definition when it lacks a parameter a use needs.
 
@@ -20,11 +20,11 @@ Actors who use overlapping floors or cross between supports cite the walkable su
 
 ## Shots and films
 
-<!-- @reference `src/subjects.ts` registers both human motion readers. `AutoMovieCoreShot.defineShot` and `AutoMovieCoreShotContract.compileDefinedShot` in `@automovie/core`, `IAutoMovieCoreShotRuntime`'s `frameFormat` in `@automovie/interface`, and `AutoMovieRenderFlame.prepare`, `AutoMovieRenderSurfaceGraphic.prepare` and `IAutoMovieRenderFilmProduction` in `@automovie/render`. -->
+<!-- @reference Production subject registration and the installed film, motion and render declarations. -->
 
-For human motion, expose the prepared performance and each performer's scene path through the mounted film's `humanPerformance` reader. Keep both `AutoMovieMotionHumanVerdictInspection.read` and `readPreparedMotion` in `src/subjects.ts`. Check prepared findings in the inspector and verdicts in capture.
+Expose the compiled performance and each performer's scene path through the mounted film's installed readers in `src/subjects.ts`. Check prepared findings in the inspector and verdicts in capture.
 
-Define each shot with `AutoMovieCoreShot.defineShot` from the place's prepared stage, and compile it with `AutoMovieCoreShotContract.compileDefinedShot`. Give the runtime's `frameFormat` the film's `fps`, `width` and `height`.
+Declare each shot with its stage, camera intent, frame rate, width and height. Compile the film through the installed SDK and use the published camera and timeline for playback.
 
 Mount a shot's flames with `AutoMovieRenderFlame.prepare` and its surface graphics with `AutoMovieRenderSurfaceGraphic.prepare`. Call the graphics' `renderFeeds` with the film's `optics` from the film's `beforeDraw`, or its feed layers stay empty.
 

@@ -33,7 +33,7 @@ import type { IAutoMovieRenderFilmResponseRenderer } from "./IAutoMovieRenderFil
  *    `AutoMovieRenderFilmResponseStage.planGlare` gives it, rows then columns;
  * 3. Draws one full-frame quad into the target the host had set (the canvas for
  *    the draw host and the inspector) that applies the glare,
- *    `AutoMovieCoreFilmResponse.autoMovieFilmResponseMatrix`, the tone curve,
+ *    `AutoMovieFilmResponse.autoMovieFilmResponseMatrix`, the tone curve,
  *    the sRGB encoding and the grade, and writes the linear frame's depth;
  * 4. Draws the display overlays last over that picture, with the scene's depth
  *    occluding them: every drawn object whose materials all set `toneMapped:

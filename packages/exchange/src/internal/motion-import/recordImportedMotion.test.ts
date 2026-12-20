@@ -1,10 +1,8 @@
 import {
-  AutoMovieCoreHumanoidJointAxes,
-  AutoMovieCoreHumanoidRestFrame,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreMotionRetargeting,
-  AutoMovieCoreMotionSampling,
-} from "@automovie/core";
+  AutoMovieGeometryHumanoidJointAxes,
+} from "@automovie/geometry";
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
   IAutoMovieExternalMotionSource,
   IAutoMovieHumanoidRetargetResult,
@@ -158,14 +156,26 @@ describe("imported motion receipts", (): void => {
         if (bone === "hips") rest.translation.y = 0.05 + 0.95 * legs;
         if (bone.endsWith("LowerLeg") || bone.endsWith("Foot")) rest.translation.y *= legs;
       }
-      const result: IAutoMovieHumanoidRetargetResult =
-        AutoMovieCoreMotionRetargeting.retargetHumanoidMotion({ source: prepared.source, motion: prepared.motion, target });
-      assert.ok(result.success, JSON.stringify(result));
-      const foot = AutoMovieCoreKinematics.prepareResolvePose(target, AutoMovieCoreHumanoidJointAxes, AutoMovieCoreHumanoidRestFrame)(
-        AutoMovieCoreMotionSampling.prepareSamplePose(result.value.motion)(0),
-      ).find(({ bone }): boolean => bone === "rightFoot")!;
-      // The standing leg reaches the same height above the floor as its source.
-      return foot.worldPosition.y;
+      const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+      let result: IAutoMovieHumanoidRetargetResult;
+      try {
+        result = compiler.motion.retarget({ source: prepared.source, motion: prepared.motion, target });
+        assert.ok(result.success, JSON.stringify(result));
+        const rig = compiler.motion.prepareRig({
+          skeleton: target, jointAxes: AutoMovieGeometryHumanoidJointAxes, restFrames: AutoMovieHumanoidRestFrame,
+        });
+        assert.ok(rig.success);
+        const clip = compiler.motion.preparePlayback(result.value.motion);
+        assert.ok(clip.success);
+        const start = clip.value.read(0);
+        assert.ok(start.success);
+        const sample = rig.value.read(start.value);
+        assert.ok(sample.success);
+        const foot = sample.value.bones.find(({ bone }): boolean => bone === "rightFoot")!;
+        return foot.worldPosition.y;
+      } finally {
+        compiler.close();
+      }
     });
     for (const height of heights) assert.ok(Math.abs(height - 0.05) < 0.02, `${height}`);
   });

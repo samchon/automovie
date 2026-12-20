@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. Returns the prepared timed pointing phrase from src/internal/everyday/everydayPointAt.ts#everydayPointAt for the free side, target frame and approach and recovery lengths.
+A pointing reach uses a named goal and the authored approach and recovery.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-AutoMovieMotionHumanEveryday.pointAt delegates to everydayPointAt, which emits the aim/reach goal, phase and event declarations from authored inputs; the Motion compiler tracks the target and fits the arm.
+AutoMovieMotionHumanEveryday.pointAt binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-AutoMovieMotionHumanEveryday.pointAt declares: Returns the prepared timed pointing phrase from src/internal/everyday/everydayPointAt.ts#everydayPointAt for the free side, target frame and approach and recovery lengths. The public SDK feature cases in packages/motions/src/executable/cases/feature/reachFeatures.ts ("reach-point-at", "pointAt", "reach-point-behind-the-shoulder") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.
+A pointing reach uses a named goal and the authored approach and recovery. The public SDK feature cases in packages/motions/src/executable/cases/feature/reachFeatures.ts ("reach-point-at", "pointAt", "reach-point-behind-the-shoulder") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

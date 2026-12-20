@@ -1,9 +1,6 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
-import { DIFFERENCE } from "../model-laws/DIFFERENCE";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
-import { EQUINE_SADDLE_BEHIND } from "./EQUINE_SADDLE_BEHIND";
 
 /**
  * A place in the model's axes from the top of the back over the saddle's
@@ -12,6 +9,7 @@ import { EQUINE_SADDLE_BEHIND } from "./EQUINE_SADDLE_BEHIND";
  * as the model does.
  */
 export function placeEquineBack(
+  saddleBehind: number,
   offset: NonNullable<IAutoMovieModelAnchor["offset"]> = {},
 ): IAutoMovieModelAnchor {
   return {
@@ -24,10 +22,7 @@ export function placeEquineBack(
     ...UPRIGHT,
     offset: {
       ...offset,
-      z: AutoMovieCoreModelCompiler.derive(DIFFERENCE, {
-        a: offset.z ?? 0,
-        b: EQUINE_SADDLE_BEHIND,
-      }),
+      z: (offset.z ?? 0) - saddleBehind,
     },
   };
 }

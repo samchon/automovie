@@ -1,14 +1,11 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
   IAutoMovieModelElement,
-  IAutoMovieModelLaw,
+  IAutoMovieModelLimit,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDinghy } from "../../models/vehicles/water/AutoMovieArchetypeDinghy";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
@@ -16,26 +13,35 @@ import { DINGHY_BANDS } from "./DINGHY_BANDS";
 import { DINGHY_DECK } from "./DINGHY_DECK";
 import { DINGHY_EXTENSION } from "./DINGHY_EXTENSION";
 import { DINGHY_FLOOR } from "./DINGHY_FLOOR";
-import { DINGHY_MAIN_AREA } from "./DINGHY_MAIN_AREA";
+import { DINGHY_HULL_SOURCE } from "./DINGHY_HULL_SOURCE";
 import { DINGHY_PAINT } from "./DINGHY_PAINT";
+import { DINGHY_RIG_SOURCE } from "./DINGHY_RIG_SOURCE";
 import { DINGHY_SPARS } from "./DINGHY_SPARS";
 import { DINGHY_UNITS } from "./DINGHY_UNITS";
 import type { IHullSection } from "./IHullSection";
 import { around } from "./around";
 import { declareHullWall } from "./declareHullWall";
 
+type Affordance = AutoMovieArchetypeDinghy.Affordance;
+type Dimension = AutoMovieArchetypeDinghy.Dimension;
+type Expr =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
+type DinghyAnchor = IAutoMovieModelDeclaration.IBind<
+  IAutoMovieModelAnchor,
+  Dimension
+>;
+type DinghySection = IAutoMovieModelDeclaration.IBind<IHullSection, Dimension>;
+
+const scale = (factor: number, right: Expr): Expr => ({
+  operator: "*",
+  left: factor,
+  right,
+});
+
 /** The hull's thickness, metres. */
 const PLANK: number = 0.017;
-
-/** The boom's share of the hull's length, as it was drawn. */
-const BOOM: IAutoMovieModelLaw<"length"> = {
-  terms: [{ factor: 0.64, powers: { length: 1 } }],
-};
-
-/** The luff of a triangular sail of the stated area over the boom. */
-const LUFF: IAutoMovieModelLaw<"boom"> = {
-  terms: [{ factor: 2 * DINGHY_MAIN_AREA, powers: { boom: -1 } }],
-};
 
 /** A frame whose `+Y` stands up and whose `+X` points to the bow. */
 const FORWARD: Pick<IAutoMovieModelAnchor, "axes" | "facing"> = {
@@ -49,94 +55,91 @@ const LIFTING: Pick<IAutoMovieModelAnchor, "axes" | "facing"> = {
   facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
 };
 
+const MASS_LIMIT: IAutoMovieModelLimit<Dimension> = {
+  minimum: 0,
+  maximum: null,
+  open: "minimum",
+  required: true,
+  unit: "kg",
+  source: `Supply the complete rigged dinghy mass in kilograms (${DINGHY_HULL_SOURCE}; ${DINGHY_RIG_SOURCE}).`,
+};
+
 /** A two-person sailing dinghy with an open footwell. */
 export function createDinghyArchetype(
-  params: AutoMovieArchetypeDinghy.IParams = {},
+  params: AutoMovieArchetypeDinghy.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeDinghy.Affordance,
-  AutoMovieArchetypeDinghy.Dimension
-> {
-  const dimensions = AutoMovieCoreModelCompiler.draw({
-    family: "dinghy",
-    units: DINGHY_UNITS,
-    seed,
-    fixed: params,
-    bands: DINGHY_BANDS,
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(declareDinghy(dimensions.value, params.id));
-}
-
-function declareDinghy(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeDinghy.Dimension>,
-  id: string | undefined,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeDinghy.Affordance,
-  AutoMovieArchetypeDinghy.Dimension
-> {
-  const { length, beam, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeDinghy.Dimension, number>
-  >;
+): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const length: Expr = { dimension: "length" };
+  const beam: Expr = { dimension: "beam" };
+  const boom: Expr = { dimension: "boom" };
+  const luff: Expr = { dimension: "luff" };
   const rim: number = 0.31;
   // Station, half-beam at the rim and keel.
-  const section = (z: number, half: number, keel: number): IHullSection => ({
+  const section = (z: Expr, half: Expr, keel: number): DinghySection => ({
     z,
     outer: [
       [half, rim],
-      [0.76 * half, keel + 0.06],
-      [0.44 * half, keel],
+      [scale(0.76, half), keel + 0.06],
+      [scale(0.44, half), keel],
     ],
     inner: [
-      [0.94 * half, rim],
-      [0.94 * 0.76 * half, keel + 0.06 + PLANK],
-      [0.94 * 0.44 * half, keel + PLANK],
+      [scale(0.94, half), rim],
+      [scale(0.94 * 0.76, half), keel + 0.06 + PLANK],
+      [scale(0.94 * 0.44, half), keel + PLANK],
     ],
   });
-  const stern: IHullSection = section(-length / 2, 0.39 * beam, -0.1);
-  const bow: IHullSection = section(length / 2, 0.02, 0.12);
+  const stern: DinghySection = section(
+    scale(-0.5, length),
+    scale(0.39, beam),
+    -0.1,
+  );
+  const bow: DinghySection = section(scale(0.5, length), 0.02, 0.12);
 
   // The gooseneck, where the boom and the sail's foot meet the mast.
-  const tack: IAutoMovieModelAnchor = {
+  const tack: DinghyAnchor = {
     part: null,
-    offset: { y: 1.18, z: 0.25 * length },
+    offset: { y: 1.18, z: scale(0.25, length) },
   };
-  const boom: number = AutoMovieCoreModelCompiler.derive(BOOM, { length });
-  // The sail is a triangle of the boom and the luff: twice its area over the boom.
-  const luff: number = AutoMovieCoreModelCompiler.derive(LUFF, { boom });
   // The share of the sail's height its coloured head starts at.
   const seam: number = 0.29;
   // Each sail panel lies in the gooseneck's frame, `[aft, up]` from the tack.
   const sail = (
     part: string,
     color: string,
-    corners: readonly (readonly [number, number])[],
-  ): IAutoMovieModelElement => ({
+    corners: readonly (readonly [Expr, Expr])[],
+  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
     id: part,
     shape: {
       type: "loft",
       outer: [-0.006, 0.006].map((x) =>
-        corners.map(([aft, up]) => ({ x, y: up, z: -aft })),
+        corners.map(([aft, up]) => ({
+          x,
+          y: up,
+          z: typeof aft === "number" ? -aft : scale(-1, aft),
+        })),
       ),
     },
     color,
   });
-  const sheet = { block: { y: DINGHY_FLOOR + 0.11, z: -0.05 }, hand: { y: 0.7, z: 0.45 } };
-  const pivot: IAutoMovieModelAnchor = {
-    part: null,
-    offset: { y: 0.32, z: -length / 2 },
+  const sheet = {
+    block: { y: DINGHY_FLOOR + 0.11, z: -0.05 },
+    hand: { y: 0.7, z: 0.45 },
   };
-  const tiller: IAutoMovieModelAnchor = {
+  const pivot: DinghyAnchor = {
+    part: null,
+    offset: { y: 0.32, z: scale(-0.5, length) },
+  };
+  const tiller: DinghyAnchor = {
     part: null,
     offset: { y: 0.42, z: -0.95 },
   };
-  const boxes = declareBoxes([
+  const boxes = declareBoxes<Dimension>([
     {
       id: "cockpit",
-      size: [0.78 * beam, 0.055, 0.62 * length],
+      size: [scale(0.78, beam), 0.055, scale(0.62, length)],
       on: {
         part: null,
-        offset: { y: DINGHY_FLOOR, z: -0.11 * length },
+        offset: { y: DINGHY_FLOOR, z: scale(-0.11, length) },
       },
       by: { y: "max" },
       color: DINGHY_DECK,
@@ -152,21 +155,41 @@ function declareDinghy(
       size: [0.049, 0.72, 0.29],
       on: {
         part: null,
-        offset: { y: -0.21, z: -length / 2 - 0.08 },
+        offset: {
+          y: -0.21,
+          z: { operator: "-", left: scale(-0.5, length), right: 0.08 },
+        },
       },
       color: DINGHY_SPARS,
     },
   ]);
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "dinghy",
     name: "two-person sailing dinghy",
-    dimensions,
+    draw: {
+      family: "dinghy",
+      units: DINGHY_UNITS,
+      seed,
+      fixed: params,
+      bands: DINGHY_BANDS,
+      limits: { mass: MASS_LIMIT },
+      laws: {
+        boom: { operator: "*", left: 0.64, right: { dimension: "length" } },
+        luff: {
+          operator: "/",
+          left: { operator: "*", left: 2, right: { dimension: "mainArea" } },
+          right: { dimension: "boom" },
+        },
+      },
+    },
     parts: [
-      declareHullWall("shell", DINGHY_PAINT, [
+      declareHullWall<Dimension>("shell", DINGHY_PAINT, [
         stern,
-        section(-0.3 * length, 0.5 * beam, -0.2),
-        section(0.17 * length, 0.5 * beam, -0.2),
-        section(0.38 * length, 0.32 * beam, -0.125),
+        section(scale(-0.3, length), scale(0.5, beam), -0.2),
+        section(scale(0.17, length), scale(0.5, beam), -0.2),
+        section(scale(0.38, length), scale(0.32, beam), -0.125),
         bow,
       ]),
       ...(
@@ -175,13 +198,20 @@ function declareDinghy(
           ["stem", bow, -PLANK],
         ] as const
       ).map(
-        ([part, { z, outer }, inward]): IAutoMovieModelElement => ({
+        ([
+          part,
+          { z, outer },
+          inward,
+        ]): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelElement,
+          Dimension
+        > => ({
           id: part,
           shape: {
             type: "loft",
             outer: [
-              around(z, outer),
-              around(z + inward, outer),
+              around<Dimension>(z, outer),
+              around<Dimension>({ operator: "+", left: z, right: inward }, outer),
             ],
           },
           color: DINGHY_PAINT,
@@ -195,9 +225,12 @@ function declareDinghy(
           radius: 0.045,
           from: {
             part: null,
-            offset: { y: DINGHY_FLOOR, z: 0.25 * length },
+            offset: { y: DINGHY_FLOOR, z: scale(0.25, length) },
           },
-          to: { ...tack, reach: { y: luff + 0.08 } },
+          to: {
+            ...tack,
+            reach: { y: { operator: "+", left: luff, right: 0.08 } },
+          },
         },
         color: DINGHY_SPARS,
       },
@@ -207,19 +240,19 @@ function declareDinghy(
           type: "strut",
           radius: 0.036,
           from: tack,
-          to: { ...tack, reach: { z: -boom } },
+          to: { ...tack, reach: { z: scale(-1, boom) } },
         },
         color: DINGHY_SPARS,
       },
       sail("sail-lower", "#f8f5ec", [
         [0, 0],
         [boom, 0],
-        [(1 - seam) * boom, seam * luff],
-        [0, seam * luff],
+        [scale(1 - seam, boom), scale(seam, luff)],
+        [0, scale(seam, luff)],
       ]),
       sail("sail-upper", "#cc3d44", [
-        [0, seam * luff],
-        [(1 - seam) * boom, seam * luff],
+        [0, scale(seam, luff)],
+        [scale(1 - seam, boom), scale(seam, luff)],
         [0, luff],
       ]),
       {
@@ -315,11 +348,14 @@ function declareDinghy(
           ["crewDeck", 0.34],
         ] as const
       ).map(
-        ([stand, z]): IAutoMovieModelSite<AutoMovieArchetypeDinghy.Affordance> => ({
+        ([stand, z]): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelSite<Affordance>,
+          Dimension
+        > => ({
           id: stand,
           kind: "surface",
           at: { part: null, offset: { y: DINGHY_FLOOR, z } },
-          width: 0.78 * beam,
+          width: scale(0.78, beam),
           depth: 0.76,
         }),
       ),
@@ -392,6 +428,10 @@ function declareDinghy(
         color: "#d7be77",
       },
     ],
-    physics: { mass, material: "composite", acoustic: "plastic" },
+    physics: {
+      mass: { dimension: "mass" },
+      material: "composite",
+      acoustic: "plastic",
+    },
   };
 }

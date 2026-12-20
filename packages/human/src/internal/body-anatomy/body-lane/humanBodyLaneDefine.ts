@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionJoin,
@@ -160,7 +160,7 @@ export function humanBodyLaneDefine(
           let nearest: number = Infinity;
           for (const other of list) {
             if (other === branch) continue;
-            const distance: number = AutoMovieCoreSolidVector.distance(
+            const distance: number = AutoMovieGeometrySolidVector.distance(
               base,
               sourceOf(other).centres[0]!,
             );
@@ -187,8 +187,10 @@ export function humanBodyLaneDefine(
         // A finger crosses the palm obliquely. Equal phase steps can
         // crowd one side of the web and span the opposite bend in a
         // single chord. Space columns by length along the intersection.
+        // As in humanRootMergeJoin, narrow both rails together wherever
+        // the nominal web width folds over the local bend.
         tree = branch.type === "digit"
-          ? { ...join, parameter: { type: "arc", rail: "station" } }
+          ? { ...join, parameter: { type: "arc", rail: "station" }, clamp: true }
           : join;
       }
       return tree;

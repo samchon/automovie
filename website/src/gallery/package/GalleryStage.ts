@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeMarks } from "@automovie/archetypes";
-import type { IAutoMovieArchetypeError, IAutoMovieMark, IAutoMovieResult } from "@automovie/interface";
+import type { IAutoMovieError, IAutoMovieMark, IAutoMovieResult } from "@automovie/interface";
 import {
   AutoMovieRenderInspection,
   AutoMovieRenderInspectionRequest,
@@ -311,7 +311,7 @@ export namespace GalleryStage {
       show: async (
         request: IGalleryRequest,
         reframe: boolean,
-      ): Promise<IAutoMovieResult<IGalleryView, IAutoMovieArchetypeError, IGalleryView | null>> => {
+      ): Promise<IAutoMovieResult<IGalleryView, IAutoMovieError, IGalleryView | null>> => {
         // Let the page paint its busy state before the synchronous build.
         await new Promise((resolve: (value: void) => void): void => {
           setTimeout(resolve, 30);
@@ -373,7 +373,7 @@ export namespace GalleryStage {
   }
 
   /** Build an archetype and its affordance marks. */
-  function archetype(request: IGalleryRequest): IAutoMovieResult<IArchetypeView, IAutoMovieArchetypeError, IArchetypeView | null> {
+  function archetype(request: IGalleryRequest): IAutoMovieResult<IArchetypeView, IAutoMovieError, IArchetypeView | null> {
     const prepared: ReturnType<typeof GalleryArchetype.build> = GalleryArchetype.build(request);
     let built: GalleryArchetype.IBuilt;
     if (prepared.success) built = prepared.value;

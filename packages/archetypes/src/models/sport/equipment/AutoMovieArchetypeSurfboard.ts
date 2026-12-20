@@ -1,7 +1,9 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { SURFBOARD_BANDS } from "../../../internal/wearable-geometry/SURFBOARD_BANDS";
 import { SURFBOARD_MODELS } from "../../../internal/wearable-geometry/SURFBOARD_MODELS";
 import { SURFBOARD_UNITS } from "../../../internal/wearable-geometry/SURFBOARD_UNITS";
 import { createSurfboardArchetype } from "../../../internal/wearable-geometry/createSurfboardArchetype";
@@ -20,16 +22,13 @@ export namespace AutoMovieArchetypeSurfboard {
    * sampled on a moving prop.
    *
    * @param params The board and any dimension the author fixes.
-   * @param seed The seed that draws the board when it is not given and every
-   *   dimension left free inside its band; absent, the first board and the
-   *   middle of each band.
-   * @returns The admitted model or independent authored input findings.
-
+   * @param seed Supply a seed for any unfixed choices or measurements.
+   * @returns The model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeSurfboard.IParams | undefined = undefined,
+    params: AutoMovieArchetypeSurfboard.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeSurfboard.Affordance,
     AutoMovieArchetypeSurfboard.Dimension
   > {
@@ -89,15 +88,13 @@ export namespace AutoMovieArchetypeSurfboard {
     | "rightRail";
 
   /** The parameters: the board, and the mass fixed to a value inside its band. */
-  export interface IParams extends Partial<Record<"mass", number>> {
+  export interface IParams {
+    location: IAutoMovieCompilerLocation;
+    mass: number;
     /** Which board; drawn from the seed when absent. */
     model?: Model;
 
     /** The model's id, unique in a scene; `surfboard` when absent. */
     id?: string;
   }
-
-  /** The band of the free dimension. */
-  export const BANDS: Readonly<Record<"mass", IAutoMovieModelBand>> =
-    SURFBOARD_BANDS;
 }

@@ -1,5 +1,5 @@
-import { AutoMovieCoreCollision } from "@automovie/core";
-import type {
+import { inspectPlacement } from "./inspectPlacement";
+import type { IAutoMovieCompilerInspection,
   IAutoMovieSceneCollision,
   IAutoMovieSweptCapsuleCollision,
 } from "@automovie/interface";
@@ -26,7 +26,9 @@ import { createCollisionFinding } from "./createCollisionFinding";
  */
 export function observeSweptCollision(
   props: IObserveSweptCollisionProps,
+  inspection?: IAutoMovieCompilerInspection,
 ): void {
+  if (!inspection) return inspectPlacement((session) => observeSweptCollision(props, session));
   const {
     sweeps,
     allowances,
@@ -121,7 +123,7 @@ export function observeSweptCollision(
       continue;
     }
     const sweep: IAutoMovieSweptCapsuleCollision.IResult =
-      AutoMovieCoreCollision.measureSweptCapsuleCollision({
+      inspection.sweep({
         ...interval.props,
         maxPenetration: allowance,
         maxIntervals: Math.min(interval.props.maxIntervals, budget.sweptCells),

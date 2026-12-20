@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanNativeFields,
@@ -61,7 +61,7 @@ export function prepareHumanSegmentScale(
         : (k.phalanges[end[1]!]?.[2] ?? 1);
       return ratio === 1
         ? placed.local
-        : AutoMovieCoreSolidVector.scale(placed.local, ratio);
+        : AutoMovieGeometrySolidVector.scale(placed.local, ratio);
     }
     return placed.local;
   }

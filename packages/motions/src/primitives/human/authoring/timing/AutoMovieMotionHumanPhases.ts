@@ -1,18 +1,9 @@
 import type {
   AutoMovieMotionHumanTimingPause,
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPhasesBeats,
+  IAutoMovieMotionHumanPhasesBeat,
   IAutoMovieMotionHumanSequenceTiming,
-  IAutoMovieResult,
 } from "@automovie/interface";
-
-import { declareHumanBeatSequence } from "../../../../internal/beat-clock/declareHumanBeatSequence";
-import { AutoMovieMotionTimingCompiler } from "../../../../compiler/AutoMovieMotionTimingCompiler";
-import { declareHumanReachPhases } from "../../../../internal/phase-clock/declareHumanReachPhases";
-import { declareRepeatedHumanPhases } from "../../../../internal/phase-clock/declareRepeatedHumanPhases";
-import { readHumanPhasePause } from "../../../../internal/phase-clock/readHumanPhasePause";
 
 /**
  * Times a person's action: lays out its phases on one clock, so every part of
@@ -59,7 +50,23 @@ export namespace AutoMovieMotionHumanPhases {
     IAutoMovieMotionHumanPhases.ReachPhase,
     Alias
   > {
-    return declareHumanReachPhases<Alias>(spec);
+    return {
+      type: "sequence",
+      props: {
+        phases: [
+          { name: "ready", length: spec.delay ?? 0, still: true, event: false },
+          { name: "strokeStart", length: 0 },
+          { name: "approach", length: spec.approach },
+          { name: "stroke", length: 0 },
+          { name: "contact", length: spec.hold ?? 0, still: true },
+          { name: "strokeEnd", length: 0 },
+          { name: "relax", length: 0 },
+          { name: "release", length: spec.release ?? spec.approach },
+        ],
+        ...(spec.manner === undefined ? {} : { manner: spec.manner }),
+        ...(spec.names === undefined ? {} : { names: spec.names }),
+      },
+    };
   }
 
   /**
@@ -83,27 +90,6 @@ export namespace AutoMovieMotionHumanPhases {
   }
 
   /**
-   * Prepare moving phases at the pace the hands can follow. For a standalone
-   * action this uses the same dynamic scaling (Hollerbach 1984) as placement.
-   * Placement itself owns the retries when it supplies a handover.
-   *
-   * @param context The action to prepare.
-   * @param prepare Build the action using the entered context. Its second
-   *   argument scales a nominal movement in seconds by the action tempo.
-   *   Use the result as a fixed length so no manner scales it again.
-   * @returns The preparation or its refusal.
-   */
-  export function preparePaced<P extends object, Motion, Fallback>(
-    context: IAutoMovieMotionHumanActionContext<P>,
-    prepare: (
-      entered: IAutoMovieMotionHumanActionContext<P>,
-      scale: (seconds: number) => number,
-    ) => IAutoMovieResult<Motion, IAutoMovieMotionError, Fallback>,
-  ): IAutoMovieResult<Motion, IAutoMovieMotionError, Fallback | null> {
-    return AutoMovieMotionTimingCompiler.paced(prepare)(context);
-  }
-
-  /**
    * Declare repeated legs with numbered events and the keys reached on them.
    *
    * Each arrival may hold its value until the next departure. Numbered events
@@ -116,66 +102,49 @@ export namespace AutoMovieMotionHumanPhases {
   export function repeat<Value>(
     props: IAutoMovieMotionHumanPhases.IRepeatedSpec<Value>,
   ): IAutoMovieMotionHumanPhases.IRepeatedTiming<Value> {
-    return declareRepeatedHumanPhases<Value>(props);
+    type Leg = IAutoMovieMotionHumanPhases.IRepeatedStep<Value> & { hold: number };
+    const legs: Leg[] = [];
+    for (let index = 1; index <= props.count; ++index)
+      for (const step of props.steps)
+        legs.push({
+          ...step,
+          leave: step.leave + index,
+          arrive: step.arrive + index,
+          hold: step.seconds === 0 ? props.hold ?? step.hold ?? 0 : step.hold ?? 0,
+        });
+    const end: IAutoMovieMotionHumanPhases.IPhase =
+      typeof props.end === "string" ? { name: props.end, length: 0 } : props.end;
+    const keys: IAutoMovieMotionHumanPhases.IRepeatedKey<Value>[] = [];
+    const phases: IAutoMovieMotionHumanPhases.IPhase[] = [props.enter];
+    if (props.first !== undefined && legs[0])
+      keys.push({ time: legs[0].leave, value: props.first });
+    for (const [index, leg] of legs.entries()) {
+      phases.push(
+        { name: leg.leave, length: leg.seconds, ...(leg.fixed === undefined ? {} : { fixed: leg.fixed }) },
+        { name: leg.arrive, length: leg.hold, still: true },
+      );
+      if (leg.seconds !== 0 || keys.length === 0)
+        keys.push({ time: leg.arrive, value: leg.key });
+      if (leg.hold !== 0)
+        keys.push({ time: legs[index + 1]?.leave ?? props.release?.name ?? end.name, value: leg.key });
+    }
+    if (props.release) {
+      phases.push(props.release);
+      if (props.last !== undefined) keys.push({ time: end.name, value: props.last });
+    }
+    phases.push(end);
+    return {
+      timing: sequenceResult({ phases, ...(props.manner === undefined ? {} : { manner: props.manner }) }),
+      keys,
+    };
   }
 
-  /**
-   * The seconds of a named pause, for a hold or a short phase.
-   *
-   * `none` takes no time, `brief` an interrupt's smooth blend, `beat` one swing
-   * of a wave and `long` a held pose.
-   *
-   * @param name The pause's name.
-   * @returns Its seconds.
-   */
-  export function pause(name: AutoMovieMotionHumanTimingPause): number {
-    return readHumanPhasePause(name);
-  }
-
-  /**
-   * Progress through a span of a scalar other than time: 0 at `from`, 1 at
-   * `to`, held beyond both, and minimum-jerk (Flash and Hogan 1985) or linear
-   * between. A shape driven by an angle or a distance reads it as phases read
-   * a share of time, and the span may run either way.
-   *
-   * @param props The span's two ends and the profile.
-   * @returns A reader of progress in [0, 1], or a finding on `to` when the
-   *   ends coincide.
-   */
-  export function prepareProgress(
-    props: Omit<IAutoMovieMotionHumanPhases.IProgress, "value">,
-  ): IAutoMovieResult<(value: number) => number, IAutoMovieMotionError, null> {
-    return AutoMovieMotionTimingCompiler.progress(props);
-  }
-
-  /**
-   * Prepare beat, bar and accent times from a tempo or cue track.
-   *
-   * At a fixed tempo, beat `k` from zero falls at `offset + k * (60 / bpm)`.
-   * A cue source reads the first `count` matching events in track order and
-   * subtracts the action's film offset. `exact` (default) retains these
-   * times; `regularized` spaces beats evenly between the first and last
-   * selected cues. The first beat opens a bar. Accent positions are one-based
-   * within a bar.
-   *
-   * Modeled on Tone.js `b48d299`, `Tone/core/clock/Transport.ts`.
-   *
-   * @param context The action's film offset and cue-track reader.
-   * @param props The source, meter, accents and count.
-   * @returns Beat, bar and accent times in action seconds, and consecutive
-   *   spans; `parameter` for a nonpositive tempo, an invalid count, meter or
-   *   accent, or a nonpositive beat interval; `participant` for a missing
-   *   cue track or no matching cues from the start.
-   */
-  export function beats(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanPhases.IBeats,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPhasesBeats,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPhasesBeats | null
-  > {
-    return AutoMovieMotionTimingCompiler.beats(props)(context);
+  /** A pause from the production's own timing vocabulary, in seconds. */
+  export function pause(
+    name: AutoMovieMotionHumanTimingPause,
+    seconds: Readonly<Record<AutoMovieMotionHumanTimingPause, number>>,
+  ): number {
+    return seconds[name];
   }
 
   /**
@@ -191,6 +160,53 @@ export namespace AutoMovieMotionHumanPhases {
   export function beatSequence(
     props: IAutoMovieMotionHumanPhases.IBeatSequenceSpec,
   ): IAutoMovieMotionHumanPhases.IBeatSequenceTiming {
-    return declareHumanBeatSequence(props);
+    const beat: Omit<IAutoMovieMotionHumanPhasesBeat, "index"> = {
+      type: "beat",
+      source: props.source ?? {
+        type: "tempo",
+        bpm: props.bpm,
+        offset: "interval",
+      },
+      count: props.count,
+    };
+    const windows: readonly IAutoMovieMotionHumanPhases.IBeatWindow[] = Array.from(
+      { length: props.count },
+      (_, index: number): IAutoMovieMotionHumanPhases.IBeatWindow => ({
+        leave: `lift${index + 1}`,
+        time: `beat${index + 1}`,
+      }),
+    );
+    const last: string = `beat${props.count}`;
+    return {
+      timing: {
+        type: "sequence",
+        props: {
+          phases: [
+            ...windows.flatMap(
+              (
+                window: IAutoMovieMotionHumanPhases.IBeatWindow,
+                index: number,
+              ): IAutoMovieMotionHumanPhases.IPhase[] => [
+                {
+                  name: windows[index - 1]?.time ?? "ready",
+                  length: { ...beat, index, lead: props.lead },
+                  event: index !== 0,
+                },
+                { name: window.leave, length: { ...beat, index }, event: false },
+              ],
+            ),
+            {
+              name: last,
+              length: { ...beat, index: props.count, closing: props.bpm },
+              fixed: true,
+            },
+          ],
+          ...(props.finish === undefined
+            ? {}
+            : { names: { [last]: props.finish } }),
+        },
+      },
+      windows,
+    };
   }
 }

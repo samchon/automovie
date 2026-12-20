@@ -1,79 +1,38 @@
 import type {
-  IAutoMovieEntity,
   IAutoMovieMotionGuideTrajectory,
   IAutoMovieMotionMovementVehicle,
   IAutoMovieMotionRowing,
-  IAutoMovieVehicleHull,
 } from "@automovie/interface";
 
-import { ROWING_FIXED_SEAT } from "../../../internal/entity-movement/ROWING_FIXED_SEAT";
-import { ROWING_SCULLS } from "../../../internal/entity-movement/ROWING_SCULLS";
+import { AutoMovieMotionVehicle } from "./AutoMovieMotionVehicle";
 
-/** A boat rowed along a trajectory by the stroke of its oars. */
+/** Row a declared hull on its course, with one stroke shared by its crew. */
 export namespace AutoMovieMotionRowing {
-  /** A rowed hull and the trajectory it follows. */
-  export interface IRowed<Link extends string>
+  export interface IRowed
     extends Pick<IAutoMovieMotionGuideTrajectory, "trajectory" | "surface"> {
-    /** The rig that names every link of the sheet. */
-    entity: IAutoMovieEntity<Link>;
-
-    /** The hull's sheet with its rowers. */
-    vehicle: IAutoMovieVehicleHull<Link>;
+    /** The model supplies the oarlocks, blades and seats. */
+    readonly model: IAutoMovieMotionMovementVehicle["model"];
   }
 
-  /** A fixed-seat boat and what its stroke does otherwise. */
-  export interface IPull<Link extends string> extends IRowed<Link> {
-    /** Parts of the stroke that differ from the usual one; none when absent. */
-    stroke?: Partial<Omit<IAutoMovieMotionRowing, "slide">>;
+  export interface IPull extends IRowed {
+    /** Supply the fixed-seat stroke explicitly. No measured default is available. */
+    readonly stroke: Omit<IAutoMovieMotionRowing, "slide"> & { readonly slide?: never };
   }
 
-  /** A sculling shell and its crew's stroke. */
-  export interface IScull<Link extends string> extends IRowed<Link> {
-    /**
-     * The crew's stroke. The arc, the slips and the rhythm are the men's single
-     * sculls' where absent.
-     */
-    stroke: Pick<IAutoMovieMotionRowing, "stroke" | "clearance"> &
-      Required<Pick<IAutoMovieMotionRowing, "slide">> &
-      Partial<IAutoMovieMotionRowing>;
+  export interface IScull extends IRowed {
+    /** The drive and recovery shares control the sliding seats. */
+    readonly stroke: Required<IAutoMovieMotionRowing>;
   }
 
-  /**
-   * Pull a rowboat with the rower seated on a fixed thwart.
-   *
-   * It publishes the `stroke` cycle and `catch<k>` at each catch.
-   */
-  export function pull<Link extends string>(
-    props: IPull<Link>,
-  ): IAutoMovieMotionMovementVehicle {
-    return row(props, { ...ROWING_FIXED_SEAT, ...props.stroke });
+  /** Pull from a fixed thwart. Each catch opens a stroke. */
+  export function pull(props: IPull): IAutoMovieMotionMovementVehicle {
+    const { stroke, ...course } = props;
+    return AutoMovieMotionVehicle.drive({ ...course, rowing: stroke });
   }
 
-  /**
-   * Scull a racing shell with every rower sliding and feathering together.
-   *
-   * It publishes the `stroke` cycle and `catch<k>` at each catch.
-   */
-  export function scull<Link extends string>(
-    props: IScull<Link>,
-  ): IAutoMovieMotionMovementVehicle {
-    return row(props, { ...ROWING_SCULLS, ...props.stroke });
-  }
-
-  function row<Link extends string>(
-    { entity, vehicle, trajectory, surface }: IRowed<Link>,
-    rowing: IAutoMovieMotionRowing,
-  ): IAutoMovieMotionMovementVehicle {
-    return {
-      type: "vehicle",
-      entity,
-      vehicle,
-      guide: {
-        type: "trajectory",
-        trajectory,
-        ...(surface === undefined ? {} : { surface }),
-        rowing,
-      },
-    };
+  /** Slide the crew's seats in time with their oars. */
+  export function scull(props: IScull): IAutoMovieMotionMovementVehicle {
+    const { stroke, ...course } = props;
+    return AutoMovieMotionVehicle.drive({ ...course, rowing: stroke });
   }
 }

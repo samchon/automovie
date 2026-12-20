@@ -1,11 +1,15 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelMaterial,
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { PROJECTILE_BANDS } from "../../internal/projectile-geometry/PROJECTILE_BANDS";
 import { createProjectileArchetype } from "../../internal/projectile-geometry/createProjectileArchetype";
 import { PROJECTILE_ASH } from "../../internal/stage-prop-geometry/PROJECTILE_ASH";
 import { PROJECTILE_FLIGHT } from "../../internal/stage-prop-geometry/PROJECTILE_FLIGHT";
-import { PROJECTILE_FUZE } from "../../internal/stage-prop-geometry/PROJECTILE_FUZE";
 import { PROJECTILE_MODELS } from "../../internal/stage-prop-geometry/PROJECTILE_MODELS";
 import { PROJECTILE_STEEL_OVER_ASH } from "../../internal/stage-prop-geometry/PROJECTILE_STEEL_OVER_ASH";
 import { PROJECTILE_UNITS } from "../../internal/stage-prop-geometry/PROJECTILE_UNITS";
@@ -16,7 +20,7 @@ import { AutoMovieArchetypeStageRoundProp } from "./AutoMovieArchetypeStageRound
 import { AutoMovieArchetypeStageShaftToken } from "./AutoMovieArchetypeStageShaftToken";
 import { AutoMovieArchetypeStageStoneProp } from "./AutoMovieArchetypeStageStoneProp";
 
-/** Constructs the projectile archetype from its recipe. */
+/** Constructs the projectile archetype declaration from its authored parameters. */
 export namespace AutoMovieArchetypeProjectile {
   /**
    * Something a weapon launches or a hand throws, or a soldier loads: a musket
@@ -26,43 +30,23 @@ export namespace AutoMovieArchetypeProjectile {
    * A ball, a shot and a stone rest on the floor of their own space on their
    * lowest point; `body` is the ball pinched between the fingers, the shot
    * taken in two hands, or the stone closed round in one hand. A stone is a
-   * ball of granite whose mass is drawn and whose diameter follows from that
-   * mass at its drawn specific gravity, so a heavier stone is bigger; it rests
-   * on stone, so its body's friction is granite's on concrete. A grenade rests
-   * on its body with its fuze up, its `body` closed round in one hand; its pin
-   * and lever wait for a source of their size and pull, and its 4 to 5 s fuze
-   * delay is its data sheet's, for the throw that reads it. An arrow or a bolt
-   * stands along `+Y` from its butt at the origin to its point: `shaft` is its
-   * shaft, held anywhere along it; `nock` is its butt, facing down along it,
-   * which sits on a bow's or a crossbow's string; `tip` is its point, `+Y`
-   * along it. An arrow's and a bolt's shaft is wood, a bolt's head steel, and a
-   * shot and a grenade iron or steel, as their records state; each rests on
-   * that material, an arrow and a bolt on the wooden butt of its shaft, so its
-   * body's friction is that material's on concrete; a ball's lead has no
-   * measured pair, so its body carries no friction. A projectile is an ordinary
-   * archetype: it moves only by a grip or a flight, never by itself, and its
-   * flight data is its model body's: its drag, on the cross-section
-   * `AutoMovieCoreModelCompiler.derive` computes, and its restitution on soil,
-   * each only where a source read it (`FLIGHT`), with how it is held in flight
-   * (`ATTITUDE`), for a flight law to run. A cartridge, the paper tube of a
-   * musket's ball and powder, stands along `+Y` from its ball end at the origin
-   * to its powder end: `grip` is its paper pinched between the thumb and two
-   * fingers, and `end` its powder end, which the teeth bite off to prime and
-   * load ("Bring it to the mouth ... and bite off the top of it", Duane, A
-   * Military Dictionary, 1810); it is loaded, never launched, so it carries no
-   * flight data.
+   * granite sphere whose diameter is derived by the compiler's
+   * `Sphere.specificGravityDiameter` law from its mass and specific gravity.
+   * A grenade rests on its body with its fuze up. An arrow or a bolt stands
+   * along `+Y` from its butt at the origin to its point. A cartridge stands
+   * along `+Y` from its ball end at the origin to its powder end. Circular
+   * aerodynamic drag is declared directly via `{ type: "circle", diameter }`
+   * for round shot and whenever `dragCoefficient` is authored.
    *
-   * @param params The kind, the read object where the kind has several, and any
-   *   dimension the author fixes.
-   * @param seed The seed that picks the object left free and draws every
-   *   dimension left free inside its band; absent, the first object and the
-   *   middle of each band.
-   * @returns The admitted screen prop or findings about the authored inputs.
+   * @param params The source location, kind, specimen where applicable and
+   *   authored dimensions.
+   * @param seed Draws unspecified specimen choices and banded dimensions.
+   * @returns The projectile model declaration.
    */
   export function create(
     params: AutoMovieArchetypeProjectile.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeProjectile.Affordance,
     AutoMovieArchetypeProjectile.Dimension
   > {
@@ -72,9 +56,9 @@ export namespace AutoMovieArchetypeProjectile {
   /** The canonical factories for saved kinds, read after the catalogue loads. */
   export const PRODUCERS = {
     get ball(): (
-      params?: AutoMovieArchetypeStageBallProp.IParams,
+      params: AutoMovieArchetypeStageBallProp.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeStageBallProp.Affordance,
       AutoMovieArchetypeStageBallProp.Dimension
     > {
@@ -83,7 +67,7 @@ export namespace AutoMovieArchetypeProjectile {
     get arrow(): (
       params: AutoMovieArchetypeStageShaftToken.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeStageShaftToken.Affordance,
       AutoMovieArchetypeStageShaftToken.Dimension
     > {
@@ -92,43 +76,43 @@ export namespace AutoMovieArchetypeProjectile {
     get bolt(): (
       params: AutoMovieArchetypeStageShaftToken.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeStageShaftToken.Affordance,
       AutoMovieArchetypeStageShaftToken.Dimension
     > {
       return AutoMovieArchetypeStageShaftToken.create;
     },
     get roundShot(): (
-      params?: AutoMovieArchetypeStageRoundProp.IParams,
+      params: AutoMovieArchetypeStageRoundProp.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeStageRoundProp.Affordance,
       AutoMovieArchetypeStageRoundProp.Dimension
     > {
       return AutoMovieArchetypeStageRoundProp.create;
     },
     get grenade(): (
-      params?: AutoMovieArchetypeStageGrenadeProp.IParams,
+      params: AutoMovieArchetypeStageGrenadeProp.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeStageGrenadeProp.Affordance,
       AutoMovieArchetypeStageGrenadeProp.Dimension
     > {
       return AutoMovieArchetypeStageGrenadeProp.create;
     },
     get cartridge(): (
-      params?: AutoMovieArchetypeStageCartridgeProp.IParams,
+      params: AutoMovieArchetypeStageCartridgeProp.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeStageCartridgeProp.Affordance,
       AutoMovieArchetypeStageCartridgeProp.Dimension
     > {
       return AutoMovieArchetypeStageCartridgeProp.create;
     },
     get stone(): (
-      params?: AutoMovieArchetypeStageStoneProp.IParams,
+      params: AutoMovieArchetypeStageStoneProp.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeStageStoneProp.Affordance,
       AutoMovieArchetypeStageStoneProp.Dimension
     > {
@@ -162,13 +146,6 @@ export namespace AutoMovieArchetypeProjectile {
   ];
 
   /**
-   * A grenade fuze's radius as a share of the body's diameter: a construction
-   * estimate that no act reads and no band declares; the fuze's height is the
-   * data sheet's length less the body.
-   */
-  export const FUZE: number = PROJECTILE_FUZE;
-
-  /**
    * European ash's density at 12 % moisture, kilograms per cubic metre (The
    * Wood Database, https://www.wood-database.com/european-ash/), the Met's
    * bolts being steel on oak and ash.
@@ -198,45 +175,7 @@ export namespace AutoMovieArchetypeProjectile {
     stone: "free",
   };
 
-  /**
-   * The flight data read, each with its source, metres and dimensionless
-   * coefficients:
-   *
-   * - `sphere`: a sphere's drag coefficient, 0.47, "spheres exhibit a roughly
-   *   constant drag with a CD value ~0.47" against the cross-sectional area (A.
-   *   R. Collins, Cannonball Aerodynamic Drag,
-   *   https://arc.id.au/CannonballDrag.html, on Miller and Bailey, J. Fluid
-   *   Mech. 1979), inside NASA Glenn's ".07 to .5" on the projected frontal
-   *   area
-   *   (https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/shape-effects-on-drag/);
-   *   provisional for a musket ball, whose supersonic flight Collins puts near
-   *   1, for a grenade, whose fuze and lever are not counted, and for a stone,
-   *   a rough spheroid rather than a smooth sphere.
-   * - `arrow`: an arrow's drag coefficient, "about 1.5 for Re > 1.0 × 10^4" with
-   *   a laminar boundary layer (Miyazaki et al., Aerodynamic properties of an
-   *   archery arrow, Sports Engineering 16(1):43-54, 2013, abstract,
-   *   https://www.bisp-surf.de/Record/PU201304002489); its reference area,
-   *   which the abstract does not state, taken as the shaft's cross-section,
-   *   provisional.
-   * - `ground`: a restitution for a sphere striking soil, 0.30, the rockfall
-   *   default for soil (Benoît et al., Evaluation of coefficients of
-   *   restitution for rockfall modeling, 20th ICSMGE, 2022, p. 2381, Table 2,
-   *   https://www.issmge.org/uploads/publications/1/120/ICSMGE_2022-408.pdf),
-   *   measured on rock blocks, so read for a stone and provisional for iron
-   *   shot and a grenade.
-   *
-   * Searched for #3482 without a figure, so left absent: a Mary Rose
-   * arrowhead's size and mass, which would place an arrow's balance ahead of
-   * its middle (Weapons of Warre's arrowhead chapter is not online; the
-   * Fletchers' Company's Mary Rose page gives none, its heads having corroded
-   * away); a crossbow bolt's drag (Mukaiyama et al. 2011's wind-tunnel study
-   * was seen only in search results); a sphere's
-   * rolling resistance on grass or ground; an iron, lead or grenade body's
-   * restitution on ground measured as such; the M67 safety pin's pull and
-   * travel (TM 43-0001-29 and FM 3-23.30 give the fuze's 4 to 5 s and the pin's
-   * spread end, not its size; MIL-F-63446B's 1 to 8 lb is for the M230 and M231
-   * practice fuzes).
-   */
+  /** Cited non-provisional flight coefficients (`sphere` and `ground`). */
   export const FLIGHT: Readonly<IFlight> = PROJECTILE_FLIGHT;
 
   /**
@@ -274,20 +213,7 @@ export namespace AutoMovieArchetypeProjectile {
    */
   export type Model = IKindModels[Kind];
 
-  /**
-   * Each kind's read objects whole, the default first:
-   *
-   * - Arrows (Aston and Spencer, pp. 27-29): the Westminster Abbey arrow, 11 mm
-   *   across at the shoulder and 50 g; AZ472/19, 62.5 g.
-   * - Bolts: NMM 11461, 360 mm, its head 77 mm and its shaft 13.6 mm across
-   *   (https://collectie.nmm.nl/nl/collectie/detail/227252/), its head as wide
-   *   as the shaft its socket takes and its mass derived as the projectile's
-   *   documentation states; Met 33754, 43.7 cm, its head 6.6 by 1.9 cm, 74 g
-   *   (https://collectionapi.metmuseum.org/public/collection/v1/objects/33754).
-   * - Round shot, "a solid sphere of cast-iron" (Roberts, Hand-book of Artillery,
-   *   1863, https://gutenberg.org/cache/epub/71575/pg71575.txt): the 6-pdr.'s
-   *   3.58 in and 6.1 lb, the 12-pdr.'s 4.52 in and 12.3 lb.
-   */
+  /** Catalogued specimen measurements only; omitted fields must be authored. */
   export const MODELS: Readonly<{
     [K in Kind]?: Readonly<
       Record<IKindModels[K], Readonly<Partial<Record<Dimension, number>>>>
@@ -317,25 +243,31 @@ export namespace AutoMovieArchetypeProjectile {
     | "end";
 
   /**
-   * The free dimensions, metres unless stated:
+   * The projectile dimensions, metres unless stated:
    *
-   * - `diameter`: a ball's, a shot's or a grenade's body across, an arrow's or a
-   *   bolt's shaft across; a stone's, derived from its mass and specific
-   *   gravity.
-   * - `length`: an arrow's or a bolt's, butt to point; a grenade's, base to fuze
-   *   top; a cartridge's, ball end to powder end.
-   * - `head`: a bolt's head along it.
-   * - `headWidth`: a bolt's head across, drawn round.
-   * - `gravity`: a stone's specific gravity, its density over water's.
-   * - `mass`: kilograms.
+   * - `diameter`: sphere or shaft diameter; derived on `stone` by
+   *   `Sphere.specificGravityDiameter`.
+   * - `length`: shaft, grenade or cartridge length.
+   * - `head`: bolt head length.
+   * - `headWidth`: bolt head width.
+   * - `pinch`: nocking pinch distance ahead of the nock on arrows and bolts.
+   * - `fuzeRadius`: grenade fuze cylinder radius.
+   * - `gravity`: stone specific gravity relative to water.
+   * - `mass`: mass in kilograms.
+   * - `dragCoefficient`: optional drag coefficient on the circular section.
+   * - `restitution`: optional normal restitution coefficient in `[0, 1]`.
    */
   export type Dimension =
     | "diameter"
     | "length"
     | "head"
     | "headWidth"
+    | "pinch"
+    | "fuzeRadius"
     | "gravity"
-    | "mass";
+    | "mass"
+    | "dragCoefficient"
+    | "restitution";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -343,8 +275,7 @@ export namespace AutoMovieArchetypeProjectile {
   > = PROJECTILE_UNITS;
 
   /**
-   * The parameters: the kind, the read object, and any free dimension fixed to
-   * a value inside its band.
+   * The parameters: source location, kind, specimen and authored dimensions.
    */
   export type IParams = {
     [K in Kind]: IKindParams<K>;
@@ -354,6 +285,9 @@ export namespace AutoMovieArchetypeProjectile {
   export interface IKindParams<K extends Kind> extends Partial<
     Record<Dimension, number>
   > {
+    /** Where the production declares this model. */
+    location: IAutoMovieCompilerLocation;
+
     /** Which projectile. */
     kind: K;
 
@@ -365,27 +299,23 @@ export namespace AutoMovieArchetypeProjectile {
 
     /** The model's id, unique in a scene; `projectile` when absent. */
     id?: string;
+
+    /** Support material for ground friction; omitted leaves ground friction unknown. */
+    ground?: AutoMovieModelMaterial;
   }
 
-  /**
-   * The band of each free dimension an object leaves, by kind: an arrow's and a
-   * bolt's provisional bands are drawn only for the object that does not give
-   * the figure.
-   */
+  /** Cited non-provisional bands by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = PROJECTILE_BANDS;
 
-  /** The read drag and restitution data, the shape of `FLIGHT`. */
+  /** Cited drag and restitution data, the shape of `FLIGHT`. */
   export interface IFlight {
-    /** A sphere's drag coefficient on its cross-sectional area. */
+    /** A smooth cannonball sphere's drag coefficient on its cross-sectional area. */
     sphere: number;
 
-    /** An arrow's drag coefficient on its shaft's cross-section. */
-    arrow: number;
-
     /**
-     * The normal restitution of a sphere striking soil: the ratio of rebound to
+     * The normal restitution of a rock striking soil: the ratio of rebound to
      * impact speed, from 0 to 1.
      *
      * @minimum 0

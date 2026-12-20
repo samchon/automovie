@@ -1,6 +1,6 @@
 /**
  * One caption span: the output frames `[frameStart, frameEnd)` during which one
- * beat's shot is live, with that beat's shot caption and enclosing scene slug.
+ * beat's shot dominates, with that beat's shot caption and enclosing scene slug.
  *
  * A guide-frame consumer, such as an external diffusion pass, can use the
  * caption as the prompt for those frames and the slug as scene context. A null
@@ -17,8 +17,8 @@ export interface IAutoMovieCaptionEntry {
   /** One past the last output frame of the span, exclusive. */
   frameEnd: number;
 
-  /** Id of the beat whose shot is live across the span. */
-  beat: string;
+  /** Dominant beat id, live on ties. A gap has null beat, caption and slug. */
+  beat: string | null;
 
   /**
    * The beat node's shot caption, or null when the script has no tree or the

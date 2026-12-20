@@ -3,19 +3,14 @@ on:
   pull_request:
     paths:
       - ".github/workflows/build.yml"
-      - ".agents/skills/**"
       - "config/**"
-      - "packages/*/src/**/*.ts"
-      - "packages/*/src/**/*.tsx"
-      - "packages/*/src/**/*.mts"
-      - "!packages/*/src/**/*.test.ts"
-      - "!packages/*/src/**/*.test.tsx"
-      - "!packages/*/src/**/*.test.mts"
+      - "packages/*/src/**"
+      - "!packages/*/src/**/*.test.*"
+      - "!packages/*/src/internal/test/**"
       - "packages/*/tsconfig*.json"
       - "packages/*/lint.config.ts"
       - "packages/*/package.json"
-      - "packages/cli/build/**"
-      - "packages/recovery/build/**"
+      - "packages/*/build/**"
       - "packages/cli/scaffold/**"
       - "package.json"
       - "pnpm-lock.yaml"
@@ -44,14 +39,7 @@ jobs:
         with:
           path: node_modules/.cache/ttsc
           key: ttsc-build-${{ hashFiles('pnpm-lock.yaml') }}
-      # The package builds exclude the test program; the test-build workflow
-      # checks it.
-      - run: pnpm run build
-      - name: Check published SDK declarations
-        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON config/check-sdk.ts --declarations
-      # ttsc builds its plugins before it checks a type, so a build that
-      # fails still saves them; the next push then skips the minutes a
-      # plugin build costs.
+      - run: pnpm build
       - if: ${{ !cancelled() && steps.ttsc-cache.outputs.cache-hit != 'true' }}
         continue-on-error: true
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

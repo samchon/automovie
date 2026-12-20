@@ -7,7 +7,7 @@ export const RACK_UNITS: Readonly<
   Record<AutoMovieArchetypeRack.Dimension, AutoMovieModelUnit>
 > = {
   height: "m",
-  width: "m",
+  width: "m", post: "m", hook: "m", lip: "m", barDiameter: "m", pin: "", pitch: "m",
   rest: "m",
   mass: "kg",
 };

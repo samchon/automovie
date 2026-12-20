@@ -1,11 +1,9 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDoubleScull } from "../../models/vehicles/water/AutoMovieArchetypeDoubleScull";
 import { DOUBLE_SCULL_BANDS } from "./DOUBLE_SCULL_BANDS";
 import { DOUBLE_SCULL_DECK } from "./DOUBLE_SCULL_DECK";
@@ -13,41 +11,31 @@ import { DOUBLE_SCULL_FLOOR } from "./DOUBLE_SCULL_FLOOR";
 import { DOUBLE_SCULL_PAINT } from "./DOUBLE_SCULL_PAINT";
 import { DOUBLE_SCULL_RIM } from "./DOUBLE_SCULL_RIM";
 import { DOUBLE_SCULL_UNITS } from "./DOUBLE_SCULL_UNITS";
+import { DOUBLE_SCULL_VEHICLE } from "./DOUBLE_SCULL_VEHICLE";
 import { DOUBLE_SCULL_WALL } from "./DOUBLE_SCULL_WALL";
 import { declareHullWall } from "./declareHullWall";
 import { declareSculler } from "./declareSculler";
 
 /** A two-station racing shell with four articulated sculls. */
 export function createDoubleScullArchetype(
-  params: AutoMovieArchetypeDoubleScull.IParams = {},
+  params: AutoMovieArchetypeDoubleScull.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeDoubleScull.Affordance,
   AutoMovieArchetypeDoubleScull.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw({
+  const draw: IAutoMovieModelDraw<AutoMovieArchetypeDoubleScull.Dimension> = {
     family: "doubleScull",
     units: DOUBLE_SCULL_UNITS,
     seed,
     fixed: params,
     bands: DOUBLE_SCULL_BANDS,
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareDoubleScull(dimensions.value, params.id),
-  );
-}
-
-function declareDoubleScull(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeDoubleScull.Dimension>,
-  id: string | undefined,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeDoubleScull.Affordance,
-  AutoMovieArchetypeDoubleScull.Dimension
-> {
-  const { length, beam, oarLength, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeDoubleScull.Dimension, number>
-  >;
+  };
+  // The stock shell has exactly one hull and one rig for every seed.
+  const length = DOUBLE_SCULL_BANDS.length.minimum;
+  const beam = DOUBLE_SCULL_BANDS.beam.minimum;
+  const oarLength = DOUBLE_SCULL_BANDS.oarLength.minimum;
+  const mass = { dimension: "mass" } as const;
   // Station, half-width at the chine and keel. The footwells lie open between
   // the third and the fourth.
   const aft = [
@@ -81,9 +69,12 @@ function declareDoubleScull(
     declareSculler("stroke", -0.96, oarLength),
   ];
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "doubleScull",
     name: "double scull",
-    dimensions,
+    draw,
+    runningGear: DOUBLE_SCULL_VEHICLE,
     parts: [
       declareHullWall(
         "shell",

@@ -2,7 +2,6 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEscalator } from "../../models/architecture/building/AutoMovieArchetypeEscalator";
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import { CONVEYANCE_ESTIMATE_SOURCE } from "./CONVEYANCE_ESTIMATE_SOURCE";
 import { ESCALATOR_KONE_SOURCE } from "./ESCALATOR_KONE_SOURCE";
 
 /** The drawn dimensions' bands. */
@@ -23,12 +22,5 @@ export const ESCALATOR_BANDS: Readonly<
     0.9,
     1.1,
     `${ESCALATOR_KONE_SOURCE}, 5.12 balustrade heights`,
-  ),
-  mass: AutoMovieArchetypeBand.of(
-    "kg",
-    4000,
-    12000,
-    CONVEYANCE_ESTIMATE_SOURCE,
-    true,
   ),
 };

@@ -31,13 +31,6 @@ export const TABLE_BANDS: typeof AutoMovieArchetypeTable.BANDS = {
       0.8,
       `${TABLE_ADM}: dining table 800 mm deep`,
     ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      20,
-      45,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
   },
   desk: {
     height: AutoMovieArchetypeBand.metres(
@@ -45,23 +38,10 @@ export const TABLE_BANDS: typeof AutoMovieArchetypeTable.BANDS = {
       0.76,
       `${TABLE_EN527}: fixed height desk, 740 mm plus or minus 20`,
     ),
-    length: AutoMovieArchetypeBand.metres(
-      46 * AutoMovieArchetypeUnits.INCH,
-      60 * AutoMovieArchetypeUnits.INCH,
-      "ANSI/HFES 100-2007, work surface at least 46 in wide and 60 in recommended, as quoted by the University of Washington furniture guide (https://facilities.uw.edu/files/media/uwf-ds-eh-and-s-office-ergonomics-furniture-design.pdf)",
-      true,
-    ),
     depth: AutoMovieArchetypeBand.metres(
       0.6,
       0.8,
       `${TABLE_EN527}: desk top at least 800 mm deep, 600 mm acceptable in some situations`,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      20,
-      45,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
     ),
   },
   counter: {
@@ -70,32 +50,13 @@ export const TABLE_BANDS: typeof AutoMovieArchetypeTable.BANDS = {
       0.914,
       `${TABLE_NKBA}: 36 in (914 mm) high counters`,
     ),
-    length: AutoMovieArchetypeBand.metres(
-      1.2,
-      2.4,
-      "counter run length, not read at a source",
-      true,
-    ),
     depth: AutoMovieArchetypeBand.metres(
       0.508,
       0.635,
       `${TABLE_NKBA}: 508 to 635 mm deep counter`,
     ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      40,
-      90,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
   },
   coffee: {
-    height: AutoMovieArchetypeBand.metres(
-      0.4,
-      0.45,
-      "coffee table height, not read at a source",
-      true,
-    ),
     length: AutoMovieArchetypeBand.metres(
       1.05,
       1.05,
@@ -106,45 +67,18 @@ export const TABLE_BANDS: typeof AutoMovieArchetypeTable.BANDS = {
       0.5,
       `${TABLE_ADM}: coffee table 500 x 1050 mm`,
     ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      8,
-      20,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
   },
   bar: {
     height: AutoMovieArchetypeBand.metres(1.067, 1.067, TABLE_SEATING),
-    length: AutoMovieArchetypeBand.metres(
-      1.2,
-      2.4,
-      "counter run length, not read at a source",
-      true,
-    ),
     depth: AutoMovieArchetypeBand.metres(
       0.813,
       0.94,
       `${TABLE_NKBA}: a 508 to 635 mm deep counter under the top, the top reaching the 305 mm knee space further over it; ${TABLE_SEATING}`,
     ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      50,
-      110,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
   },
   serviceCounter: {
     height: AutoMovieArchetypeBand.metres(0.91, 0.91, TABLE_SERVICE),
     depth: AutoMovieArchetypeBand.metres(0.76, 0.76, TABLE_SERVICE),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      40,
-      90,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
   },
   workbench: {
     height: AutoMovieArchetypeBand.metres(
@@ -161,13 +95,6 @@ export const TABLE_BANDS: typeof AutoMovieArchetypeTable.BANDS = {
       63.5 * AutoMovieArchetypeUnits.CENTIMETRE,
       63.5 * AutoMovieArchetypeUnits.CENTIMETRE,
       TABLE_RIMFORSA,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      40,
-      64,
-      `${AutoMovieArchetypeBand.TYPICAL_MASS}; its three packages weigh 64.5 kg`,
-      true,
     ),
   },
   pupilDesk: {
@@ -203,13 +130,6 @@ export const TABLE_BANDS: typeof AutoMovieArchetypeTable.BANDS = {
       30 * AutoMovieArchetypeUnits.INCH,
       30 * AutoMovieArchetypeUnits.INCH,
       TABLE_WOERNER,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      275 * AutoMovieArchetypeUnits.POUND,
-      450 * AutoMovieArchetypeUnits.POUND,
-      "the Woerner catalog gives no mass; Cokesbury's listings of Woerner's 417 (60 x 28 x 39 in, 275 lb) and 656 (72 x 40 x 39 in, 450 lb) altars, seen only in search results, bound it",
-      true,
     ),
   },
 };

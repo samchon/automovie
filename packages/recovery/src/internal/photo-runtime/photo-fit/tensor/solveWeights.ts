@@ -1,5 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
-
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IPhotoModel } from "./IPhotoModel";
 
 export function solveWeights(
@@ -8,7 +7,7 @@ export function solveWeights(
 ): number[][] | null {
   // Hoerl & Kennard (1970), Ridge Regression. With standardized columns,
   // alpha = 1 keeps duplicate levels solvable. The intercept is unpenalized.
-  const solve = AutoMovieCoreMath.prepareLinearSystem(
+  const solve = AutoMovieGeometryMath.prepareLinearSystem(
     columns.map((i: number): number[] =>
       columns.map((j: number): number => model.gram[i][j] + (i === j ? 1 : 0)),
     ),

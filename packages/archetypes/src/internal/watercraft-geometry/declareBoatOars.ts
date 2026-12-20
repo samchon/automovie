@@ -1,7 +1,7 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelConnection,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
   IAutoMovieModelSite,
@@ -21,45 +21,45 @@ import { BOAT_OARS_WOOD } from "./BOAT_OARS_WOOD";
 import { BOAT_RECIPE_LOCK } from "./BOAT_RECIPE_LOCK";
 import type { BoatOars } from "./BoatOars";
 
+type Affordance = AutoMovieArchetypeBoat.Affordance;
+type Dimension = AutoMovieArchetypeBoat.Dimension;
+type Expr =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
+type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
+
+const scale = (factor: number, right: Expr): Expr => ({
+  operator: "*",
+  left: factor,
+  right,
+});
+
 /**
  * Both oars at rest in their oarlocks, square to the boat with the blades at
  * their working depth.
  */
-export function declareBoatOars(
-  d: Readonly<Record<AutoMovieArchetypeBoat.Dimension, number>>,
-): BoatOars {
-  const inboard: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 0.5, powers: { beam: 1 } },
-        { factor: BOAT_OARS_INBOARD },
-      ],
-    },
-    { beam: d.beam },
-  );
-  const outboard: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1, powers: { inboard: 1, ratio: 1 } },
-        { factor: -1, powers: { inboard: 1 } },
-      ],
-    },
-    { inboard, ratio: BOAT_OARS_RATIO },
-  );
-  const root: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1, powers: { outboard: 1 } },
-        { factor: -1, powers: { blade: 1 } },
-      ],
-    },
-    { outboard, blade: d.bladeLength },
-  );
+export function declareBoatOars(): BoatOars {
+  const inboard: Expr = {
+    operator: "+",
+    left: scale(0.5, { dimension: "beam" }),
+    right: BOAT_OARS_INBOARD,
+  };
+  const outboard: Expr = scale(BOAT_OARS_RATIO - 1, inboard);
+  const root: Expr = {
+    operator: "-",
+    left: outboard,
+    right: { dimension: "bladeLength" },
+  };
   const wood = { color: BOAT_OARS_WOOD, surface: "wood" } as const;
-  const across: number = -d.beam;
-  const rootHeight: number = 0.5 * d.bladeWidth;
-  const gripStart: number = -inboard;
-  const gripEnd: number = (BOAT_OARS_GRIP - inboard);
+  const across: Expr = scale(-1, { dimension: "beam" });
+  const rootHeight: Expr = scale(0.5, { dimension: "bladeWidth" });
+  const gripStart: Expr = scale(-1, inboard);
+  const gripEnd: Expr = {
+    operator: "-",
+    left: BOAT_OARS_GRIP,
+    right: inboard,
+  };
   const sides = (
     [
       ["left", 1],
@@ -68,7 +68,7 @@ export function declareBoatOars(
   ).map(([side, sign]) => {
     // The oarlock stands the lock's height above the gunwale's middle, which is
     // the left side's; the right side's is a beam across from it.
-    const lock: IAutoMovieModelAnchor = {
+    const lock: Anchor = {
       part: "gunwale",
       axes: "model",
       offset: { x: sign > 0 ? 0 : across, y: BOAT_RECIPE_LOCK },
@@ -79,57 +79,70 @@ export function declareBoatOars(
       lock,
       // A place along the oar, metres outboard of the lock. The oar is lowered
       // until the blade's upper root corner meets the water.
-      along: (distance: number): IAutoMovieModelAnchor => ({
+      along: (distance: Expr): Anchor => ({
         ...lock,
         until: {
           about: { x: 0, y: 0, z: -sign },
           point: {
-            x: sign * root,
+            x: scale(sign, root),
             y: rootHeight,
             z: 0,
           },
           plane: { part: null },
         },
-        reach: { x: sign * distance },
+        reach: { x: scale(sign, distance) },
       }),
     };
   });
   return {
-    parts: sides.flatMap(({ side, sign, along }): IAutoMovieModelElement[] => [
-      {
-        id: `oar-${side}`,
-        shape: {
-          type: "strut",
-          radius: BOAT_OARS_LOOM / 2,
-          from: along(gripEnd),
-          // To the blade's inner face.
-          to: { part: `blade-${side}`, align: { x: sign > 0 ? "min" : "max" } },
+    parts: sides.flatMap(
+      ({
+        side,
+        sign,
+        along,
+      }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>[] => [
+        {
+          id: `oar-${side}`,
+          shape: {
+            type: "strut",
+            radius: BOAT_OARS_LOOM / 2,
+            from: along(gripEnd),
+            // To the blade's inner face.
+            to: { part: `blade-${side}`, align: { x: sign > 0 ? "min" : "max" } },
+          },
+          ...wood,
         },
-        ...wood,
-      },
-      {
-        id: `grip-${side}`,
-        shape: {
-          type: "strut",
-          radius: BOAT_OARS_HANDLE / 2,
-          from: along(gripStart),
-          to: along(gripEnd),
+        {
+          id: `grip-${side}`,
+          shape: {
+            type: "strut",
+            radius: BOAT_OARS_HANDLE / 2,
+            from: along(gripStart),
+            to: along(gripEnd),
+          },
+          ...wood,
         },
-        ...wood,
-      },
-      {
-        id: `blade-${side}`,
-        shape: {
-          type: "box",
-          width: d.bladeLength,
-          height: d.bladeWidth,
-          depth: BOAT_OARS_THICKNESS,
+        {
+          id: `blade-${side}`,
+          shape: {
+            type: "box",
+            width: { dimension: "bladeLength" },
+            height: { dimension: "bladeWidth" },
+            depth: BOAT_OARS_THICKNESS,
+          },
+          color: BOAT_OARS_BLADE_PAINT,
         },
-        color: BOAT_OARS_BLADE_PAINT,
-      },
-    ]),
+      ],
+    ),
     connections: sides.map(
-      ({ side, sign, along }): IAutoMovieModelConnection => ({
+      ({
+        side,
+        sign,
+        along,
+      }): IAutoMovieModelDeclaration.INode<
+        IAutoMovieModelConnection,
+        Dimension
+      > => ({
         parent: along(outboard),
         child: {
           part: `blade-${side}`,
@@ -142,7 +155,10 @@ export function declareBoatOars(
         side,
         sign,
         lock,
-      }): IAutoMovieModelJoint<AutoMovieArchetypeBoat.Affordance>[] => [
+      }): IAutoMovieModelDeclaration.INode<
+        IAutoMovieModelJoint<Affordance>,
+        Dimension
+      >[] => [
         {
           id: `${side}Oarlock`,
           kind: "wheel",
@@ -183,7 +199,10 @@ export function declareBoatOars(
       ({
         side,
         sign,
-      }): IAutoMovieModelSite<AutoMovieArchetypeBoat.Affordance>[] => [
+      }): IAutoMovieModelDeclaration.INode<
+        IAutoMovieModelSite<Affordance>,
+        Dimension
+      >[] => [
         {
           id: `${side}Handle`,
           kind: "handle",
@@ -209,7 +228,7 @@ export function declareBoatOars(
             },
           },
           width: BOAT_OARS_THICKNESS,
-          depth: d.bladeWidth,
+          depth: { dimension: "bladeWidth" },
         },
       ],
     ),

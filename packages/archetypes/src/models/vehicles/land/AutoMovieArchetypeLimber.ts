@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createLimberArchetype } from "../../../internal/wheeled-carriages/createLimberArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
@@ -11,17 +11,15 @@ export namespace AutoMovieArchetypeLimber {
    * pole ahead along `+Z` and a pintle hook at its rear for a gun's trail.
    *
    * @param params The model's id and any free dimension the author fixes.
-   * @param seed Draws every dimension left free; absent, the middle of each
-   *   band.
-   * @returns The model with its contact sites, or a finding for each refused
-   *   value.
+   * @param seed Required when a catalogue choice or range remains open.
+   * @returns A declaration with contact sites and, for drawn kinds, running gear.
    */
   export function create(
-    params: AutoMovieArchetypeLimber.IParams | undefined = undefined,
+    params: AutoMovieArchetypeLimber.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeLimber.Affordance,
-    AutoMovieArchetypeLimber.Dimension
+    AutoMovieArchetypeCart.Dimension
   > {
     return createLimberArchetype(params, seed);
   }
@@ -50,6 +48,6 @@ export namespace AutoMovieArchetypeLimber {
    */
   export type IParams = Pick<
     AutoMovieArchetypeCart.IParams,
-    "id" | "wheelDiameter" | "track" | "length" | "poleLength" | "mass"
+    "location" | "id" | "wheelDiameter" | "track" | "length" | "poleLength" | "mass"
   >;
 }

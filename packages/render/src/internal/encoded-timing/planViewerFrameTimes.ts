@@ -1,6 +1,6 @@
 import type { IAutoMoviePlanViewerFrameTimesRequest } from "@automovie/interface";
 
-import { countEncodedFrames } from "./countEncodedFrames";
+import { withFrameGrid } from "./withFrameGrid";
 
 /** Match interval stills to the exact encoded frame list, excluding its endpoint. */
 export function planViewerFrameTimes(
@@ -49,26 +49,28 @@ export function planViewerFrameTimes(
     throw new Error("every must be a positive whole number of frames");
   if (step !== undefined && step <= 0) throw new Error("step must be positive");
 
-  const first: number = Math.max(0, Math.ceil(from * fps - 1e-9));
-  const last: number = Math.min(
-    countEncodedFrames(fps, durationSeconds) - 1,
-    Math.floor(to * fps + 1e-9),
-  );
-  if (first > last) return [];
+  return withFrameGrid(fps, (grid) => {
+    const first: number = grid.frame(from, "ceiling");
+    const last: number = Math.min(
+      grid.frame(durationSeconds) - 1,
+      grid.frame(to, "floor"),
+    );
+    if (first > last) return [];
 
-  const frames: number[] = [];
+    const frames: number[] = [];
 
-  // Sub-frame intervals reach every rounded frame without adding new instants.
-  if (every !== undefined || (step !== undefined && step * fps < 1)) {
-    const interval: number = every ?? 1;
-    for (let index: number = first; index <= last; index += interval)
-      frames.push(index);
-  } else if (step !== undefined) {
-    for (let sample: number = 0;; sample++) {
-      const index: number = Math.round((from + sample * step) * fps);
-      if (index > last) break;
-      if (index >= first && frames.at(-1) !== index) frames.push(index);
+    // Sub-frame intervals reach every rounded frame without adding new instants.
+    if (every !== undefined || (step !== undefined && step * fps < 1)) {
+      const interval: number = every ?? 1;
+      for (let index: number = first; index <= last; index += interval)
+        frames.push(index);
+    } else if (step !== undefined) {
+      for (let sample: number = 0;; sample++) {
+        const index: number = grid.frame(from + sample * step);
+        if (index > last) break;
+        if (index >= first && frames.at(-1) !== index) frames.push(index);
+      }
     }
-  }
-  return frames.map((index: number): number => index / fps);
+    return frames.map((index: number): number => grid.seconds(index));
+  });
 }

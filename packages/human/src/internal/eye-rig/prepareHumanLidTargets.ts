@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreKinematics,
-  AutoMovieCoreSkinning,
-} from "@automovie/core";
+import { AutoMovieGeometryRigOperations as Rig, AutoMovieGeometrySkinning } from "@automovie/geometry";
 import type {
   AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
@@ -92,13 +89,13 @@ export function prepareHumanLidTargets(
   let surfaceExtends: number = 0;
   const vertexCount: number = positions.length / 3;
   const helpers: readonly IAutoMovieHelperBone[] = rig.helpers;
-  const add: ReturnType<typeof AutoMovieCoreKinematics.prepareAddJointMotions> =
-    AutoMovieCoreKinematics.prepareAddJointMotions(
+  const add: ReturnType<typeof Rig.prepareAddJointMotions> =
+    Rig.prepareAddJointMotions(
       input.skeleton,
       rig.expressionJoints,
     );
-  const locals: ReturnType<typeof AutoMovieCoreSkinning.prepareHelperLocals> =
-    AutoMovieCoreSkinning.prepareHelperLocals(helpers);
+  const locals: ReturnType<typeof AutoMovieGeometrySkinning.prepareHelperLocals> =
+    AutoMovieGeometrySkinning.prepareHelperLocals(helpers);
   const slotOf: Map<AutoMovieSkinJoint, number> = new Map(
     input.palette.map(
       (j: AutoMovieSkinJoint, i: number): [AutoMovieSkinJoint, number] => [j, i],
@@ -274,7 +271,7 @@ export function prepareHumanLidTargets(
       (helper: IAutoMovieHelperBone): boolean => helper.bone === side.lower,
     );
     const driven: IAutoMovieMeshMorphTarget[] = [];
-    const read: ReturnType<typeof AutoMovieCoreSkinning.prepareMorphTargetWeights>[] = [];
+    const read: ReturnType<typeof AutoMovieGeometrySkinning.prepareMorphTargetWeights>[] = [];
     const expressions: Map<string, IAutoMovieMeshMorphTarget> = new Map();
     function accumulate(
       active: Map<number, IHumanLidShift>,
@@ -638,7 +635,7 @@ export function prepareHumanLidTargets(
       targets.push(target);
       driven.push(target);
       if (onSubStage !== undefined) ++drivenTargets;
-      read.push(AutoMovieCoreSkinning.prepareMorphTargetWeights([target]));
+      read.push(AutoMovieGeometrySkinning.prepareMorphTargetWeights([target]));
     }
 
     // The lid channels, the cheek's raise among them, keep the face beyond

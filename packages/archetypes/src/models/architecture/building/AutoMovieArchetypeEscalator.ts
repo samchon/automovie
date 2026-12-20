@@ -1,6 +1,10 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { ESCALATOR_BANDS } from "../../../internal/passenger-conveyance/ESCALATOR_BANDS";
 import { ESCALATOR_UNITS } from "../../../internal/passenger-conveyance/ESCALATOR_UNITS";
 import { createEscalatorArchetype } from "../../../internal/passenger-conveyance/createEscalatorArchetype";
@@ -30,12 +34,12 @@ export namespace AutoMovieArchetypeEscalator {
    *
    * @param params Fixed dimensions, the inclination and the speed rating.
    * @param seed The seed for any unfixed dimension.
-   * @returns The admitted model or findings about the authored inputs.
+   * @returns The model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeEscalator.IParams | undefined = undefined,
-    seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+    params: AutoMovieArchetypeEscalator.IParams,
+    seed: number,
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeEscalator.Affordance,
     AutoMovieArchetypeEscalator.Dimension
   > {
@@ -48,14 +52,14 @@ export namespace AutoMovieArchetypeEscalator {
    *
    * - `lowerLanding`: the fixed floor plate before the lower comb, an unrotated
    *   surface frame at `y = 0` with `+Y` up, the step band's `width` across and
-   *   1 m deep along `-Z`, where a rider waits and steps on.
+   *   the landing depth along `-Z`, where a rider waits and steps on.
    * - `upperLanding`: the fixed floor plate past the upper comb at `y = rise`,
-   *   the same `width` across and 1 m deep along `+Z`, where a rider steps
+   *   the same `width` across and the landing depth along `+Z`, where a rider steps
    *   off.
    * - `leftHandrail`, `rightHandrail`: the handrails on `+X` and `-X`, 0.1 m
    *   outside the steps' edges at the `handrail` height, along the lower
    *   horizontal run of steps. Each is a handle a hand grips in a power grip
-   *   round its 80 mm, framed at the run's middle with `+Y` up and `+X` along
+   *   round its specified diameter, framed at the run's middle with `+Y` up and `+X` along
    *   `+Z`, the run's length long; any turn about it is the same grasp.
    */
   export type Affordance =
@@ -65,7 +69,7 @@ export namespace AutoMovieArchetypeEscalator {
     | "rightHandrail";
 
   /** The dimensions drawn from bands. */
-  export type Drawn = "rise" | "width" | "handrail" | "mass";
+  export type Drawn = "rise" | "width" | "handrail";
 
   /**
    * All recorded dimensions: the drawn ones, the `incline` in degrees, and those
@@ -74,6 +78,8 @@ export namespace AutoMovieArchetypeEscalator {
    */
   export type Dimension =
     | Drawn
+    | "flat"
+    | "mass"
     | "incline"
     | "level"
     | "upperRadius"
@@ -87,14 +93,14 @@ export namespace AutoMovieArchetypeEscalator {
    *   up, the step band's width across and one 0.4 m step pitch deep, where a
    *   rider stands.
    * - `leftRail`, `rightRail`: the stretch of handrail beside the step on `+X`
-   *   and `-X`, 0.1 m outside its edges at the handrail's height, that moves
-   *   with it. Each is a handle a hand grips in a power grip round its 80 mm,
+   *   and `-X`, at the authored offset outside its edges at the handrail's height, that moves
+   *   with it. Each is a handle a hand grips in a power grip round its specified diameter,
    *   one step pitch long, with `+Y` up and `+X` along `+Z`.
    */
   export type TreadAffordance = "tread" | "leftRail" | "rightRail";
 
   /** A moving tread's width and depth in metres and mass in kilograms. */
-  export type TreadDimension = "width" | "depth" | "mass";
+  export type TreadDimension = "width" | "depth" | "handrail" | "mass";
 
   /** KONE's offered inclinations, degrees (KONE 5.5). */
   export type Incline = 27.3 | 30 | 35;
@@ -104,8 +110,23 @@ export namespace AutoMovieArchetypeEscalator {
 
   /** The dimensions an author fixes, the inclination and the rated speed. */
   export interface IParams extends Partial<Record<Drawn, number>> {
+    /** Source of the builder call. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Installed mass in kilograms. */
+    mass: number;
+
+    /** Plate thickness, landing depth and rail geometry in metres. */
+    plate: number;
+    landing: number;
+    railOffset: number;
+    railDiameter: number;
+
     /** The scene's model identifier, `escalator` when omitted. */
     id?: string;
+
+    /** Storey rise in metres. */
+    rise: number;
 
     /** Inclination in degrees; 30 when absent. */
     incline?: Incline;
@@ -132,12 +153,17 @@ export namespace AutoMovieArchetypeEscalator {
    * steps, so the grip keeps this offset; along the transition curves the real
    * handrail runs at its own radius, which this coarse offset does not follow.
    *
-   * @param escalator The escalator whose width and pitch the tread takes.
-   * @returns The tread model.
+   * @param params Shared step geometry and the mass of the moving tread alone.
    */
   export function tread(
-    escalator: Pick<AutoMovieArchetype<Affordance, Dimension>, "dimensions">,
-  ): AutoMovieArchetype<TreadAffordance, TreadDimension> {
-    return treadEscalatorArchetype(escalator);
+    params: ITread,
+  ): IAutoMovieModelDeclaration<TreadAffordance, TreadDimension> {
+    return treadEscalatorArchetype(params);
+  }
+
+  /** Fixed geometry shared with the stationary frame, with its own mass and id. */
+  export interface ITread extends Pick<IParams, "location" | "id" | "mass" | "plate" | "railOffset" | "railDiameter"> {
+    width: number;
+    handrail: number;
   }
 }

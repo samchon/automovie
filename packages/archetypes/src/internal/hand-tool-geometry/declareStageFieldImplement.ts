@@ -1,7 +1,8 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDraw,
   IAutoMovieModelPhysics,
 } from "@automovie/interface";
 
@@ -11,21 +12,24 @@ import type { IStageImplementRod } from "./IStageImplementRod";
  * A field gun's implement: round rods stacked along `+Y` from its working end at
  * the origin, the last of them or a named one held in both hands.
  */
-export function declareStageFieldImplement<Dimension extends string>(props: {
+export function declareStageFieldImplement(props: {
   id: string | undefined;
   name: string;
-  dimensions: IAutoMovieModelDimensions<Dimension, object>;
+  location: IAutoMovieCompilerLocation;
+  draw: IAutoMovieModelDraw<LongImplementDrawDimension>;
   rods: readonly [IStageImplementRod, ...IStageImplementRod[]];
   held: IStageImplementRod;
   face: "normal" | "along";
-  mass: number;
+  mass: { readonly dimension: "mass" };
   shares?: IAutoMovieModelPhysics["shares"];
-}): IAutoMovieModelDeclaration<"face" | "shaft", Dimension> {
+}): IAutoMovieModelDeclaration<"face" | "shaft", LongImplementDrawDimension> {
   const { rods, held } = props;
   return {
-    id: props.id,
+    type: "model",
+    id: props.id ?? "longTool",
+    location: props.location,
     name: props.name,
-    dimensions: props.dimensions,
+    draw: props.draw,
     parts: rods.map(({ radius, height, ...part }) => ({
       ...part,
       shape: { type: "cylinder", radius, height },
@@ -57,10 +61,7 @@ export function declareStageFieldImplement<Dimension extends string>(props: {
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "two-hand",
-        aperture: AutoMovieCoreModelCompiler.derive(
-          { terms: [{ factor: 2, powers: { radius: 1 } }] },
-          { radius: held.radius },
-        ),
+        aperture: { operator: "*", left: 2, right: held.radius },
         length: held.height,
       },
     ],

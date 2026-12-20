@@ -1,22 +1,26 @@
-import type { IAutoMovieMotionHumanActionLaw } from "@automovie/interface";
+import type { AutoMovieMotionHumanChainCore } from "../chain/AutoMovieMotionHumanChainCore";
 
-import { actionRowOf } from "../../../internal/action-row/actionRowOf";
+type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding" | "role">;
 
-/** Derive named authoring rows from existing action laws. */
+/** Name a specialization of an authored composition. */
 export namespace AutoMovieMotionHumanActionRow {
   /**
-   * Name a row of an action.
-   *
-   * @param name The row's name, as the composition will call it.
-   * @param law The action it is a row of.
-   * @param fixed The parameters the row fixes; the composition gives the rest.
-   * @returns The row's law, to register with a performance and a chain.
+   * Supply the fixed parameters last so a caller cannot change the row's identity.
+   * Run the owner once at authoring time. Its full composition, including any
+   * grips, support and partner role, goes to the compiler as data.
    */
-  export function of<P extends object, Fixed extends keyof P>(
+  export function of<Input extends object, Fixed extends object>(
     name: string,
-    law: IAutoMovieMotionHumanActionLaw<P>,
-    fixed: Pick<P, Fixed>,
-  ): IAutoMovieMotionHumanActionLaw<Omit<P, Fixed>> {
-    return actionRowOf<P, Fixed>(name, law, fixed);
+    owner: (params: Input & Fixed) => Play,
+    fixed: Fixed,
+  ): (params: Input) => Play {
+    return (params: Input): Play => {
+      const play = owner({ ...params, ...fixed });
+      return {
+        ...play,
+        name,
+        binding: { ...play.binding, family: play.binding?.family ?? play.name },
+      };
+    };
   }
 }

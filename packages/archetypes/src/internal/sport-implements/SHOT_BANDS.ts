@@ -8,7 +8,7 @@ import { SHOT_RULE_SOURCE } from "./SHOT_RULE_SOURCE";
 export const SHOT_BANDS: Readonly<
   Record<
     AutoMovieArchetypeShot.Kind,
-    Readonly<Record<AutoMovieArchetypeShot.Dimension, IAutoMovieModelBand>>
+    Readonly<Partial<Record<AutoMovieArchetypeShot.Dimension, IAutoMovieModelBand>>>
   >
 > = {
   men: {

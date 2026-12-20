@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. Returns the casualty's chest-wall response from src/internal/physical-care/yieldChest.ts#yieldChest for the pressing frame, depth limit and compression window, composing the compression yield and recoil declaration for the Motion compiler.
+The supported chest responds to a live pressing frame.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-AutoMovieMotionHumanTasks.cprChestResponse calls yieldChest, which declares the sternum compression interval and displacement limit data from the authored press frame; the Motion compiler solves the chest response.
+The bearing request names the sternum, pressing frame and maximum depth. The entered support must bear on the back.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanTasks.cprChestResponse declares: Returns the casualty's chest-wall response from src/internal/physical-care/yieldChest.ts#yieldChest for the pressing frame, depth limit and compression window, composing the compression yield and recoil declaration for the Motion compiler. The public SDK test packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanTasks.test.ts ("tasks work craft plans", "held tool strokes", "refuses missing sites, collapsed pulls and simultaneous digit keys") exercises this behavior through the public SDK and checks the compiled result.
+The response cases require the back support to persist, the pressure window to open at entry and zero depth to be refused.

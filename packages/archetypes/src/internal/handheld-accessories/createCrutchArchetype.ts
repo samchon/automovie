@@ -1,11 +1,7 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeCrutch } from "../../models/props/equipment/AutoMovieArchetypeCrutch";
-import { combine } from "../model-laws/combine";
 import { CRUTCH_BANDS } from "./CRUTCH_BANDS";
-import { CRUTCH_SHAPE } from "./CRUTCH_SHAPE";
 
 /** The cuff's height above the handle. */
 const RISE: number = 9 * AutoMovieArchetypeUnits.INCH;
@@ -28,37 +24,37 @@ const MASS: number = 0.5528;
  * the handle and meets the middle of the cuff.
  */
 export function createCrutchArchetype(
-  params: AutoMovieArchetypeCrutch.IParams = {},
+  params: AutoMovieArchetypeCrutch.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeCrutch.Affordance,
   AutoMovieArchetypeCrutch.Dimension
 > {
-  const dimensions =
-    AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeCrutch.Dimension>({
-      family: "crutch",
-      units: { height: "m" },
-      seed,
-      fixed: params,
-      bands: CRUTCH_BANDS,
-    });
-  if (!dimensions.success) return dimensions;
-  const { height } = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeCrutch.Dimension, number>
-  >;
-  const { shaft, baseRadius, baseHeight, cuffSection, topSetback } =
-    CRUTCH_SHAPE;
+  const span = {
+    required: true, minimum: 0, maximum: null, open: "minimum",
+    unit: "m", source: "Measured support component.",
+  } as const;
+  const height = { dimension: "height" } as const;
+  const shaft = { dimension: "shaft" } as const;
+  const baseHeight = { dimension: "baseHeight" } as const;
+  const baseRadius = { dimension: "baseRadius" } as const;
+  const cuffSection = { dimension: "cuffSection" } as const;
+  const topSetback = { dimension: "topSetback" } as const;
   const junction = { part: null, offset: { y: height } } as const;
-  const section: number = combine([0.5, CUFF], [1, cuffSection]);
-  // The cuff's post tops out above the handle by a fixed rise.
-  const top: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1, powers: { height: 1 } }, { factor: RISE }] },
-    { height },
-  );
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  const section = { operator: "+", left: 0.5 * CUFF, right: cuffSection } as const;
+  const top = { operator: "+", left: height, right: RISE } as const;
+  return {
+    type: "model", id: params.id ?? "crutch", location: params.location,
     name: "forearm crutch",
-    dimensions: dimensions.value,
+    draw: {
+      family: "crutch", seed, fixed: params, bands: CRUTCH_BANDS,
+      units: { height: "m", shaft: "m", baseHeight: "m", baseRadius: "m", cuffSection: "m", topSetback: "m" },
+      limits: {
+        shaft: span, topSetback: span, cuffSection: span,
+        baseHeight: { ...span, maximum: "height", open: "both" },
+        baseRadius: { ...span, minimum: "shaft", open: undefined },
+      },
+    },
     parts: [
       {
         id: "tip",
@@ -86,7 +82,7 @@ export function createCrutchArchetype(
           type: "strut",
           radius: shaft,
           from: junction,
-          to: { part: null, offset: { y: top, z: -topSetback } },
+          to: { part: null, offset: { y: top, z: { operator: "*", left: -1, right: topSetback } } },
         },
         color: "#a5b0b7",
       },
@@ -94,7 +90,7 @@ export function createCrutchArchetype(
         id: "handle",
         shape: {
           type: "strut",
-          radius: combine([0.5, DIAMETER]),
+          radius: 0.5 * DIAMETER,
           from: junction,
           to: { part: null, offset: { y: height, z: HANDLE } },
         },
@@ -162,5 +158,5 @@ export function createCrutchArchetype(
       },
     ],
     physics: { mass: MASS, material: "composite", acoustic: "metal" },
-  });
+  };
 }

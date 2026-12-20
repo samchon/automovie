@@ -1,28 +1,26 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeSpringboard } from "../../models/gym/AutoMovieArchetypeSpringboard";
 import { SPRINGBOARD_BANDS } from "./SPRINGBOARD_BANDS";
 import { SPRINGBOARD_UNITS } from "./SPRINGBOARD_UNITS";
 import { declareSpringboard } from "./declareSpringboard";
 
-/** Draw and compile a vault's springboard. */
+/** Declare a vault's springboard. */
 export function createSpringboardArchetype(
-  params: AutoMovieArchetypeSpringboard.IParams = {},
+  params: AutoMovieArchetypeSpringboard.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeSpringboard.Affordance,
   AutoMovieArchetypeSpringboard.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw({
+  const { location, id, ...fixed } = params;
+  return declareSpringboard({
     family: "springboard",
     units: SPRINGBOARD_UNITS,
     seed,
-    fixed: params,
+    fixed,
+    limits: {
+      mass: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "kg", source: "Weighed installed apparatus." },
+    },
     bands: SPRINGBOARD_BANDS,
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareSpringboard(dimensions.value, params.id),
-  );
+  }, { location, id });
 }

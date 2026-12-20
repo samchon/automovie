@@ -1,31 +1,26 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHeavyBag } from "../../models/gym/AutoMovieArchetypeHeavyBag";
 
 /** A cylinder hanging down from its hook at the origin. */
 export function declareHeavyBag(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeHeavyBag.Dimension>,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeHeavyBag.Dimension>,
+  params: Pick<AutoMovieArchetypeHeavyBag.IParams, "id" | "location">,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeHeavyBag.Affordance,
   AutoMovieArchetypeHeavyBag.Dimension
 > {
-  const values = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeHeavyBag.Dimension, number>
-  >;
-  const { height, diameter, mass } = values;
-  const radius: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1 / 2, powers: { diameter: 1 } }] },
-    values,
-  );
+  const height = { dimension: "height" } as const;
+  const diameter = { dimension: "diameter" } as const;
+  const mass = { dimension: "mass" } as const;
+  const radius = { operator: "*", left: 0.5, right: diameter } as const;
   return {
-    id,
+    type: "model", location: params.location, id: params.id ?? "heavyBag",
     name: "heavy bag",
-    dimensions,
+    draw,
     parts: [
       {
         id: "bag",

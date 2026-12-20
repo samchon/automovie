@@ -1,16 +1,18 @@
 import type {
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHandover,
-  IAutoMovieMotionHumanHandoverAction,
-  IAutoMovieMotionHumanHandshake,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanReceive,
-  IAutoMovieResult,
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanInterruptRow,
+  IAutoMovieMotionFrameTargetMeeting,
+  IAutoMovieMotionHumanAgreedRole,
+  IAutoMovieMotionHumanMeeting,
+  IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPartOf,
+  IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
-import { playHandover } from "../../../internal/partner-exchange/playHandover";
-import { playHandshake } from "../../../internal/partner-exchange/playHandshake";
+import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /** Action templates for props handed over and hands offered between partners. */
 export namespace AutoMovieMotionHumanExchange {
@@ -20,128 +22,244 @@ export namespace AutoMovieMotionHumanExchange {
     "transfer"
   >;
 
-  /** The giver's prop, receiving grip, partner and outcome. */
-  export type IHandOverParams = Omit<
-    IAutoMovieMotionHumanHandoverAction.IParams,
-    "mass"
-  >;
+  export type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding" | "role">;
 
-  /** The offered prop, grip, giver and the same outcome as the giver's. */
-  export type IReceiveParams = Omit<IAutoMovieMotionHumanReceive.IParams, "mass">;
-
-  /**
-   * One partner's part of a handshake: the partner, the hand, the pump count
-   * and the outcome, `shake` when absent.
-   */
-  export type IHandshakeParams = IAutoMovieMotionHumanHandshake.IParams;
-
-  /**
-   * Offer a prop already held in one hand to a partner.
-   *
-   * Play with {@link receive} at the same start, naming the same prop, grip,
-   * hands and outcome. Both roles meet at waist height on one clock.
-   *
-   * In a transfer, the hand holds the prop at `offered` until the receiver's
-   * grip has closed, opens at `release` and returns empty. In a withdrawal it
-   * takes the prop back as it arrives, and in a decline after waiting. Both keep
-   * the prop through a cut to stand or walk. `offerEnd` is the end of the offer
-   * in every outcome. The feet or seat stay where they bear.
-   *
-   * @param context The occurrence and the prop already in the giving hand.
-   * @returns The prepared offer, decisive at `offered`, or findings for the
-   *   grip, held prop, partner or reachable meeting.
-   * @mechanics delegated
-   */
-  export function handOver(
-    context: IAutoMovieMotionHumanActionContext<IHandOverParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const { prop, to, handle, hand, receiverHand, outcome }: IHandOverParams =
-      context.params;
-    return playHandover(context, {
-      role: "giver",
-      giver: context.subject,
-      receiver: to,
-      giverHand: hand,
-      receiverHand,
-      prop,
-      handle,
-      outcome,
-    });
+  /** Both calls take one description of the transfer and the same meeting frames. */
+  export interface IHandover {
+    giver: string;
+    receiver: string;
+    giverAction: string;
+    receiverAction: string;
+    giverHand: AutoMovieHumanSide;
+    receiverHand: AutoMovieHumanSide;
+    meeting: IAutoMovieMotionHumanMeeting.IShared;
+    prop: string;
+    handle: string;
+    outcome: IAutoMovieMotionHumanHandover.Outcome;
   }
 
-  /**
-   * Take a prop a partner offers, or answer an offer that is kept.
-   *
-   * Play with {@link handOver} at the same start, naming its prop, free grip
-   * and outcome.
-   *
-   * In a transfer, the hand closes on the offered grip at `gripClosed`, holds
-   * still while the giver lets go, and has brought the prop to the carrying
-   * place by `taken`. It keeps the prop through a cut to stand or walk. In a
-   * withdrawal, the hand stops short of the prop at `stopped` and returns empty.
-   * A decline keeps the entry pose. The feet or seat stay where they bear.
-   *
-   * @param context The occurrence and the giver's corresponding offer.
-   * @returns The prepared receiving role, or findings for a missing grip or
-   *   partner, or a meeting beyond reach.
-   * @mechanics delegated
-   */
-  export function receive(
-    context: IAutoMovieMotionHumanActionContext<IReceiveParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const { prop, partner, handle, hand, giverHand, outcome }: IReceiveParams =
-      context.params;
-    return playHandover(context, {
-      role: "receiver",
-      giver: partner,
-      receiver: context.subject,
-      giverHand,
-      receiverHand: hand,
-      prop,
-      handle,
-      outcome,
-    });
+  /** Offer the held object. A withdrawal or decline retains its grip. */
+  export function handOver(props: IHandover): IPlay {
+    return handover(props, "giver");
   }
 
-  /**
-   * Shake a partner's hand, or offer a hand the partner declines.
-   *
-   * Give both performers the same start, hand and pump count, and matching
-   * outcomes: `shake` with `shake`, `offer` with `refuse`. Both meet at waist
-   * height on one clock.
-   *
-   * In a shake, the fingers open on the way (Jeannerod 1984) and are closed
-   * around the partner's hand at `ready`, also `clasp` and `gripClosed`. The
-   * joined hands pump `count` cycles at 2.43 Hz (Tagne et al. 2016) until
-   * `shakeEnd`, rest together for what is left of the greeting's 1.5 to 2.5 s,
-   * and part at `relax`, also `release`.
-   *
-   * In an offer, the open palm waits at the meeting and goes back from `relax`,
-   * while the refuser keeps the entry pose.
-   *
-   * The feet or seat stay where they bear. A cut to stand before `ready`
-   * withdraws the reach; stand and walk are free again from `relax`.
-   *
-   * @param context The occurrence, partner, hand, pump count and outcome.
-   * @returns The prepared part, decisive at `ready`, or findings for a pump
-   *   count, a missing partner or a meeting beyond reach.
-   * @mechanics delegated
-   */
+  /** Grasp the named free handle, stop short of it or decline the offer. */
+  export function receive(props: IHandover): IPlay {
+    return handover(props, "receiver");
+  }
+
+  function handover(props: IHandover, role: "giver" | "receiver"): IPlay {
+    const { prop, handle, outcome, meeting, giverHand, receiverHand } = props;
+    const gives = role === "giver";
+    const name = gives ? "handOver" : "receive";
+    const decisive = gives ? "offered"
+      : outcome === "transfer" ? "gripClosed"
+        : outcome === "withdraw" ? "stopped" : undefined;
+    const cuts: readonly IAutoMovieMotionHumanInterruptRow[] = [{
+      window: { start: gives ? "offerEnd" : outcome === "transfer" ? "taken" : 1, end: 1 },
+      kind: "inertialize", entry: 0,
+      ...(gives !== (outcome === "transfer") ? { keep: ["grip"] } : {}),
+    }];
+    function timed(part: "giver" | "receiver"): IAutoMovieMotionHumanAgreedRole<string, string> {
+      const side = part === "giver" ? giverHand : receiverHand;
+      const travel: IAutoMovieMotionHumanPhases.Length =
+        part === "receiver" && outcome === "decline" ? 0 : {
+          type: "aimed", target: meeting.width,
+          reach: {
+            type: "effector", limb: side === "left" ? "leftArm" : "rightArm",
+            side, target: meeting.frames[part]!, effector: { type: "hand", side, surface: "grip" },
+          },
+        };
+      return {
+        action: part === "giver" ? "handOver" : "receive",
+        props: {
+          phases: [
+            { name: "approach", length: travel, event: false },
+            {
+              name: "contact", still: true, event: false,
+              length: outcome === "withdraw" ? 0 : outcome === "decline" ? meeting.dwell : {
+                type: "longest",
+                of: [meeting.dwell, { type: "default", key: "handover.overlap" }],
+              },
+            },
+            { name: "release", length: travel, event: part === "giver" && outcome === "transfer" },
+          ],
+          names: part === "giver" ? { contact: "offered", release: "offerEnd" }
+            : outcome === "transfer" ? { contact: "gripClosed", end: "taken" }
+              : outcome === "withdraw" ? { contact: "stopped" } : {},
+        },
+      };
+    }
+    return {
+      name, role,
+      law: {
+        type: "human",
+        timing: { type: "agreed", act: "handover", role, roles: { giver: timed("giver"), receiver: timed("receiver") } },
+        base: { type: "entered", props: {} },
+        parts: [{ type: "inputs", name: "custody", over: ["base"] }],
+        policy: {
+          family: name, interrupts: { stand: cuts, walk: cuts },
+          ...(decisive === undefined ? {} : { decisive }),
+        },
+      },
+      binding: {
+        partners: [gives
+          ? { performer: props.receiver, action: props.receiverAction, role: "receiver" }
+          : { performer: props.giver, action: props.giverAction, role: "giver" }],
+        groups: {
+          custody: [gives
+            ? AutoMovieMotionHumanCustody.give({
+                prop, side: giverHand, meeting, outcome, time: "contact", release: "release",
+              })
+            : AutoMovieMotionHumanCustody.receive({
+                prop, site: handle, side: receiverHand, meeting, outcome, time: "contact", release: "release",
+                ...(outcome === "transfer" ? {
+                  stages: [{
+                    type: "goal",
+                    goal: {
+                      effector: { type: "held", prop, site: handle },
+                      target: { type: "place", name: "carry", side: receiverHand },
+                    },
+                    start: "end",
+                  }],
+                } : {}),
+              })],
+        },
+      },
+    };
+  }
+
+  /** A declined offer or an agreed clasp with explicit pump parameters. */
+  export type IHandshakeParams = {
+    subject: string;
+    partner: string;
+    partnerAction?: string;
+    hand: AutoMovieHumanSide;
+    hold: number;
+  } & (
+    | { outcome: "offer" | "refuse" }
+    | {
+        outcome: "shake";
+        role: "initiator" | "responder";
+        meeting: IAutoMovieMotionHumanMeeting.IShared;
+        count: number;
+        cycleSeconds: number;
+        amplitude: number;
+      }
+  );
+
+  /** Both roles agree on the clock. A refusal keeps the entered posture. */
   export function handshake(
-    context: IAutoMovieMotionHumanActionContext<IHandshakeParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return playHandshake(context);
+    props: IHandshakeParams,
+  ): Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding" | "role"> {
+    const { partner, subject, hand } = props;
+    const role = props.outcome === "shake" ? props.role
+      : props.outcome === "offer" ? "initiator" : "responder";
+    const other = role === "initiator" ? "responder" : "initiator";
+    const meeting: IAutoMovieMotionHumanMeeting.IShare = {
+      kind: "handshake",
+      roles: [
+        { name: "initiator", subject: role === "initiator" ? subject : partner, side: hand },
+        { name: "responder", subject: role === "responder" ? subject : partner, side: hand },
+      ],
+    };
+    function target(name: string): IAutoMovieMotionFrameTargetMeeting {
+      return props.outcome === "shake"
+        ? props.meeting.frames[name]!
+        : { type: "meeting", meeting, role: name };
+    }
+    const pump: IAutoMovieMotionHumanPartOf | undefined = props.outcome === "shake" ? {
+      type: "of",
+      props: {
+        stroke: { type: "meeting", meeting: props.meeting, amplitude: props.amplitude },
+        effector: { type: "hand", side: hand, surface: "palm" },
+        count: props.count, cycleSeconds: props.cycleSeconds,
+        start: "ready", end: "shakeEnd",
+      },
+    } : undefined;
+    function timed(name: string): IAutoMovieMotionHumanAgreedRole<string, string> {
+      const travel: IAutoMovieMotionHumanPhases.Length =
+        name === "responder" && !pump ? 0 : {
+          type: "transport",
+          reach: {
+            type: "effector", limb: hand === "left" ? "leftArm" : "rightArm",
+            side: hand, target: target(name),
+            effector: { type: "hand", side: hand, surface: "palm" },
+          },
+        };
+      const cycles: IAutoMovieMotionHumanPhases.Length = pump
+        ? { type: "operation", operation: pump } : 0;
+      return {
+        action: "handshake",
+        props: {
+          phases: [
+            { name: "approach", length: travel, event: false },
+            { name: "ready", length: cycles, fixed: true },
+            {
+              name: "shakeEnd", still: true, event: pump !== undefined,
+              length: pump ? {
+                type: "split", of: { type: "longest", of: [props.hold, cycles] },
+                lead: cycles, take: "rest",
+              } : props.hold,
+            },
+            { name: "relax", length: travel },
+          ],
+          ...(pump ? { names: { ready: "clasp", relax: "release" } } : {}),
+        },
+      };
+    }
+    const reach: IAutoMovieMotionHumanOperand[] = props.outcome === "refuse" ? [] : [
+      AutoMovieMotionHumanReach.arm({
+        side: hand, back: "end",
+        ...(pump ? {} : { shape: "flat" }),
+        stages: [{
+          type: "goal", start: "ready", end: "relax",
+          goal: {
+            effector: { type: "hand", side: hand, surface: "palm" },
+            target: target(role), align: "frame",
+          },
+          ...(pump ? { touch: true } : {}),
+        }],
+      }),
+    ];
+    return {
+      name: "handshake", role,
+      law: {
+        type: "human",
+        timing: {
+          type: "agreed", act: "handshake", role,
+          roles: { initiator: timed("initiator"), responder: timed("responder") },
+        },
+        base: { type: "entered", props: {} },
+        parts: [
+          { type: "inputs", name: "reach", over: ["base"], as: "offered" },
+          { type: "inputs", name: "clasp", over: ["base", "offered"] },
+        ],
+        policy: {
+          family: "handshake", decisive: "ready",
+          interrupts: {
+            stand: [
+              { window: { start: 0, end: "ready" }, entry: 0, kind: "inertialize" },
+              { window: { start: "relax", end: 1 }, entry: 0, kind: "inertialize" },
+            ],
+            walk: [{ window: { start: "relax", end: 1 }, entry: 0, kind: "inertialize" }],
+          },
+        },
+      },
+      binding: {
+        partners: [{ performer: partner, action: props.partnerAction ?? "handshake", role: other }],
+        groups: {
+          reach,
+          clasp: pump ? [pump, {
+            type: "handClose",
+            props: {
+              side: hand,
+              target: { type: "site", entity: partner, site: hand === "left" ? "palmLeft" : "palmRight" },
+              start: "ready", end: "relax", open: { start: "approach" },
+            },
+          }] : [],
+        },
+      },
+    };
   }
 }

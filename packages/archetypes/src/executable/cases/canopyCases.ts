@@ -1,3 +1,4 @@
+import { ACCESSORY_INPUTS } from "./internal/ACCESSORY_INPUTS";
 import { AutoMovieArchetypeScenicContainer } from "../../models/props/container/AutoMovieArchetypeScenicContainer";
 import { AutoMovieArchetypeUmbrella } from "../../models/props/household/AutoMovieArchetypeUmbrella";
 import type { IArchetypeCase } from "./IArchetypeCase";
@@ -36,7 +37,11 @@ function container(
 ): IArchetypeCase {
   const height = { read: { type: "dimension", id: "height" } } as const;
   return {
-    create: () => AutoMovieArchetypeScenicContainer.create({ kind }),
+    create: () => AutoMovieArchetypeScenicContainer.create({
+      kind,
+      location: { file: "src/executable/cases/canopyCases.ts", line: 39, column: 19 },
+      ...(kind === "moldedCrate" ? {} : { width: 0.5, height: 0.4, depth: 0.3, mass: 1 }),
+    }, 1),
     promises: [
       RESTING,
       measures("x", "width"),
@@ -70,11 +75,28 @@ export const canopyCases: Readonly<Record<string, IArchetypeCase>> = {
   "canopy-container-molded-crate": container("moldedCrate", "inside"),
   "canopy-container-cargo-pod": container("cargoPod", "top"),
   "canopy-umbrella-closed": {
-    create: () => AutoMovieArchetypeUmbrella.create(),
+    create: () =>
+      AutoMovieArchetypeUmbrella.create({
+        location: {
+          file: "src/executable/cases/canopyCases.ts",
+          line: 76,
+          column: 7,
+        },
+        ...ACCESSORY_INPUTS.umbrella,
+      }),
     promises: [RESTING, measures("y", "length")],
   },
   "canopy-umbrella-open": {
-    create: () => AutoMovieArchetypeUmbrella.create({ open: true }),
+    create: () =>
+      AutoMovieArchetypeUmbrella.create({
+        location: {
+          file: "src/executable/cases/canopyCases.ts",
+          line: 88,
+          column: 7,
+        },
+        open: true,
+        ...ACCESSORY_INPUTS.umbrella,
+      }),
     promises: [
       RESTING,
       measures("x", "canopy"),

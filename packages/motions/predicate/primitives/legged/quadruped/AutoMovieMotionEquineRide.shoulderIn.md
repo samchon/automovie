@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Returns a facing figure summary aligning the opposite hind behind the side's fore to describe shoulder-in; the compiler solves the bent-track movement.
+Align the outside hind hoof behind the inside forehoof.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Picks literal effector and behind limb names from the requested side and forwards the window fields, without computing hoof tracks.
+The primitive selects named links and authored gait inputs. The compiler owns the trajectory, stride events and support fit.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionEquineRide.shoulderIn: Returns a facing figure summary aligning the opposite hind behind the side's fore to describe shoulder-in; the compiler solves the bent-track movement. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquineRide.test.ts` ("equine ride shoulderIn compiles the shoulder-in facing figure") exercises `AutoMovieMotionEquineRide.shoulderIn` directly and asserts that equine ride shoulderIn compiles the shoulder-in facing figure.
+`AutoMovieMotionEquineRide.test.ts` requests a timed movement on the horse model with this declaration and requires a positive interval. The new case is unverified.

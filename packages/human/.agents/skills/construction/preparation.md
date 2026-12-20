@@ -8,7 +8,7 @@ Prepare joint frames, section curves and contact sites separately. Account for c
 
 Prepare mesh, binding and [appearance](appearance.md) only for their consumers.
 
-For a calibrated body, take the mesh, both sides' frames, eye pieces, lid margins and mouth from one `AutoMovieHumanPreparedSkin.bodyInputs` call. Pass the same mesh, frames and options to `identity` and `prepare`.
+For a calibrated body, derive the mesh, eye pieces, lid margins and mouth from one resolved body and the shared skeleton's frames. Use those same inputs for the compiler's identity and preparation. A preparation child receives resolved inputs from the compiler. If preparation fails, report the failure to the compiler without a local retry or substitute skin.
 
 ## Preserve material coordinates
 
@@ -34,11 +34,11 @@ Require rounding to be idempotent. A decoded skin must match the cold one bit fo
 
 ## Reuse a prepared skin
 
-Key, replace and test a stored skin under the root `optimization` skill.
+The compiler owns [reuse](../../../../../.agents/skills/optimization/reuse.md) and archive validity. The host transfers bytes. Keep caller-owned construction caches out of the generation services.
 
 A key taken before construction must cover every table that construction reads. A key over the realized mesh and frames needs only the tables that preparation reads afterwards.
 
-Test equivalent defaults for a hit.
+Check reuse for equivalent admitted requests. Change one input at a time. A colour edit must leave geometry and binding intact. A skeleton edit must invalidate all bindings that read the changed frames. Compare each incremental result with fresh preparation.
 
 ## Restore an archive
 

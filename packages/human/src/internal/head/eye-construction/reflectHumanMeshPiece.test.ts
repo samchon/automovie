@@ -1,4 +1,4 @@
-import { AutoMovieCoreConstruction } from "@automovie/core";
+import { AutoMovieGeometryConstruction } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionRealization,
   IAutoMovieHumanConstruction,
@@ -117,7 +117,7 @@ describe("reflectHumanMeshPiece", () => {
       const name: string = side === 1 ? "globe" : "globe.mirror";
       const loft = humanEyeLoft(name, gaze, gaze.origin, side, shape);
       const eye: IAutoMovieConstructionRealization.IRealization =
-        AutoMovieCoreConstruction.realize(
+        AutoMovieGeometryConstruction.realize(
           { name, root: { type: "source", name, source: name } },
           { chord: 0.001, sources: new Map([[name, loft]]) },
         );

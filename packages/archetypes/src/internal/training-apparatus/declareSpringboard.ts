@@ -1,25 +1,27 @@
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSpringboard } from "../../models/gym/AutoMovieArchetypeSpringboard";
 
 /** A board on the floor that a vaulter takes off from with both feet. */
 export function declareSpringboard(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeSpringboard.Dimension>,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeSpringboard.Dimension>,
+  params: Pick<AutoMovieArchetypeSpringboard.IParams, "location" | "id">,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeSpringboard.Affordance,
   AutoMovieArchetypeSpringboard.Dimension
 > {
-  const { length, width, height, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeSpringboard.Dimension, number>
-  >;
+  const length = { dimension: "length" } as const;
+  const width = { dimension: "width" } as const;
+  const height = { dimension: "height" } as const;
+  const mass = { dimension: "mass" } as const;
+
   return {
-    id,
+    type: "model", location: params.location, id: params.id ?? "springboard",
     name: "springboard",
-    dimensions,
+    draw,
     parts: [
       {
         id: "board",

@@ -1,4 +1,4 @@
-import { AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieGeometryRigOperations as Rig } from "@automovie/geometry";
 import type {
   IAutoMovieHelperPose,
   IAutoMovieHumanPreparedSkin,
@@ -28,7 +28,7 @@ export function humanTonguePosePrepare(
     pose: IAutoMoviePose,
     weights: readonly number[],
   ) => IAutoMoviePose =
-    AutoMovieCoreKinematics.prepareAddJointMotions(prepared.skeleton, motions);
+    Rig.prepareAddJointMotions(prepared.skeleton, motions);
   const weights: number[] = new Array<number>(motions.length).fill(0);
   const rest: IAutoMoviePose = {
     skeleton: prepared.skeleton.id,

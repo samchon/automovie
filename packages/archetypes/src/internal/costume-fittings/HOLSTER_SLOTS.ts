@@ -1,15 +1,13 @@
 import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
 
 /**
- * The slots of the kinds that have them: a quiver at most the 50 arrows the
- * largest capacity seen claims, a dozen when none are asked, as #3485
- * places.
+ * The cited slot count of the 1841 Ordnance Manual infantry cartridge box: two
+ * upper tin compartments of 6 and 4 loose cartridges each, 20 in total.
  */
 export const HOLSTER_SLOTS: Readonly<
   Partial<
     Record<AutoMovieArchetypeHolster.Kind, AutoMovieArchetypeHolster.ISlots>
   >
 > = {
-  quiver: { capacity: 50, slots: 12 },
   pouch: { capacity: 20, slots: 20 },
 };

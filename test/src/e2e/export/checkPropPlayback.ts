@@ -3,9 +3,9 @@ import type {
   IAutoMovieExportFile,
   IAutoMovieExportSource,
   IAutoMovieModel,
+  IAutoMoviePerformanceReader,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 
@@ -15,7 +15,7 @@ import * as THREE from "three";
  */
 export async function checkPropPlayback(
   model: IAutoMovieModel,
-  performance: AutoMovieMotionHumanPerformance,
+  performance: IAutoMoviePerformanceReader,
   sites: readonly { id: string; part: string }[],
   format: "glb" | "gltf",
   receive: (
@@ -25,19 +25,19 @@ export async function checkPropPlayback(
     pointers: string[],
   ) => Promise<number[][][]>,
 ): Promise<void> {
-  const boundaries = new Set<number>();
-  for (const { subject } of performance.performers)
-    for (const segment of performance.segments(subject)) {
-      assert.ok(!segment.attempted);
-      boundaries.add(segment.entryTime);
-      boundaries.add(segment.end);
-      for (const event of segment.motion.events)
-        boundaries.add(segment.offset + event.time);
-    }
+  const boundaries = new Set<number>([performance.interval.start, performance.interval.end]);
+  for (const action of performance.actions) {
+    boundaries.add(action.entry);
+    boundaries.add(action.interval.end);
+    for (const event of action.events) boundaries.add(event.filmSecond);
+  }
   const times = Array.from(boundaries).sort((a, b) => a - b);
-  const duration = times.at(-1)!;
-  const frame = performance.prop(model.id);
-  let previous: { time: number; pose: IAutoMovieRigidTransform } | undefined;
+  const duration = performance.interval.end;
+  const frame = (filmSecond: number): IAutoMovieRigidTransform => {
+    const result = performance.prop(model.id, { filmSecond });
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    return result.value;
+  };
   const clip: IAutoMovieExportSource.IClip = {
     id: "transfer", duration,
     channels: [
@@ -46,8 +46,7 @@ export async function checkPropPlayback(
     ],
     sample(t: number): number[][] {
       // The pose is continuous across custody changes, including opposite quaternion signs.
-      if (previous?.time !== t) previous = { time: t, pose: frame(t) };
-      const { position: p, rotation: q } = previous.pose;
+      const { position: p, rotation: q } = frame(t);
       return [[p.x, p.y, p.z], [q.x, q.y, q.z, q.w]];
     },
   };
@@ -92,7 +91,7 @@ export async function checkPropPlayback(
     assert.ok(pointer);
     return pointer;
   });
-  const handles = sites.map(({ id }) => performance.site(model.id, id));
+  const actor: string = performance.actions[0]!.performer;
   // Both thirds are independent of the writer's dyadic refinement points.
   // The 30 Hz viewing clock affects verification only.
   const instants = new Set(times);
@@ -117,10 +116,12 @@ export async function checkPropPlayback(
       const turn = new THREE.Quaternion().fromArray(rows[i]!).normalize();
       assert.ok(turn.angleTo(rotation) <= 0.0005, String(t));
     }
-    for (const [index, site] of handles.entries()) {
-      const expected = site(t);
+    for (const [index, site] of sites.entries()) {
+      const expected = performance.aim(actor, {
+        kind: "prop", subject: model.id, point: site.id,
+      }, { filmSecond: t });
       if (!expected.success) assert.fail(JSON.stringify(expected.errors));
-      const { x, y, z } = expected.value.position;
+      const { x, y, z } = expected.value.point;
       const handle = new THREE.Vector3(x, y, z);
       for (const rows of readers) {
         const measured = new THREE.Vector3().fromArray(rows[i]!, 4 + index * 3);

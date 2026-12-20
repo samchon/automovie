@@ -1,29 +1,79 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDraw,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeWindow } from "../../models/architecture/building/AutoMovieArchetypeWindow";
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
-import type { IWindowChoices } from "./IWindowChoices";
 import { WINDOW_BANDS } from "./WINDOW_BANDS";
+import { WINDOW_SASH } from "./WINDOW_SASH";
 import { WINDOW_UNITS } from "./WINDOW_UNITS";
 import { declareWindow } from "./declareWindow";
 
-/** Draw and compile a casement, hung or sliding window above its wall. */
+/** Declare a casement, hung or sliding window above its wall. */
 export function createWindowArchetype(
   params: AutoMovieArchetypeWindow.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeWindow.Affordance,
   AutoMovieArchetypeWindow.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeWindow.Dimension,
-    IWindowChoices
-  >({
+  const {
+    width,
+    height,
+    sillHeight,
+    handleHeight,
+    swing,
+    travel,
+    mass,
+    fractureEnergy,
+  } = params;
+  const draw: IAutoMovieModelDraw<AutoMovieArchetypeWindow.Dimension> = {
     family: "window",
     units: WINDOW_UNITS,
-    seed,
-    fixed: params,
+    ...(seed === undefined ? {} : { seed }),
+    fixed: {
+      width,
+      height,
+      sillHeight,
+      handleHeight,
+      swing,
+      travel,
+      mass,
+      fractureEnergy,
+    },
     limits: {
+      width: {
+        required: true,
+        minimum: 2 * WINDOW_SASH.rail,
+        maximum: null,
+        open: "minimum",
+        unit: "m",
+        source: "Opening width must exceed both sash stiles",
+      },
+      height: {
+        required: true,
+        minimum: 2 * WINDOW_SASH.rail,
+        maximum: null,
+        open: "minimum",
+        unit: "m",
+        source: "Opening height must exceed both sash rails",
+      },
+      sillHeight: {
+        required: true,
+        minimum: 0,
+        maximum: null,
+        open: "minimum",
+        unit: "m",
+        source: "Positive authored sill height above the floor",
+      },
+      mass: {
+        required: true,
+        minimum: 0,
+        maximum: null,
+        open: "minimum",
+        unit: "kg",
+        source: "Positive authored window mass",
+      },
       fractureEnergy: {
         minimum: 0,
         maximum: null,
@@ -36,13 +86,48 @@ export function createWindowArchetype(
       kind: {
         value: params.kind,
         options: {
-          casement: { bands: WINDOW_BANDS.casement },
-          hung: { bands: WINDOW_BANDS.hung },
-          sliding: { bands: WINDOW_BANDS.sliding },
+          casement: {
+            bands: WINDOW_BANDS.casement,
+            limits: {
+              swing: {
+                required: true,
+                minimum: 0,
+                maximum: 180,
+                open: "minimum",
+                unit: "degrees",
+                source: "Positive outward casement swing angle",
+              },
+            },
+          },
+          hung: {
+            bands: WINDOW_BANDS.hung,
+            limits: {
+              travel: {
+                required: true,
+                minimum: 0,
+                maximum: "height",
+                open: "minimum",
+                unit: "m",
+                source: "Positive hung sash travel within the opening height",
+              },
+            },
+          },
+          sliding: {
+            bands: WINDOW_BANDS.sliding,
+            limits: {
+              travel: {
+                required: true,
+                minimum: 0,
+                maximum: "width",
+                open: "minimum",
+                unit: "m",
+                source: "Positive sliding sash travel within the opening width",
+              },
+            },
+          },
         },
       },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(declareWindow(dimensions.value, params.id));
+  };
+  return declareWindow(params, draw);
 }

@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanSegmentFrame,
@@ -33,7 +33,7 @@ export function computeHumanTrunkLag(
     (shiftDeltaMm + trunkDeltaMm);
   return humanSegmentFrameToLocalDirection(
     personThoraxFrame,
-    AutoMovieCoreSolidVector.scale(
+    AutoMovieGeometrySolidVector.scale(
       [personPathTangent[0], personPathTangent[1], personPathTangent[2]],
       short,
     ),

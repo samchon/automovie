@@ -5,7 +5,7 @@ import type {
   IAutoMovieExportScene,
   IAutoMovieExportSource,
   IAutoMovieLightBase,
-  IAutoMovieScene,
+  IAutoMovieSceneDisplay,
   IAutoMovieTransform,
 } from "@automovie/interface";
 import * as THREE from "three";
@@ -28,7 +28,7 @@ describe("optical pointer delivery to the stock Three.js loader", (): void => {
     const light: IAutoMovieLightBase = {
       id: "key", intensity: 30, color: { r: 1, g: 0.5, b: 0.25, a: null, hex: null }, transform,
     };
-    const scene: IAutoMovieScene = {
+    const scene: IAutoMovieSceneDisplay = {
       id: "stage", name: null, nodes: [],
       cameras: [{
         id: "wide", transform, fovY: 90, near: 1, far: 10,

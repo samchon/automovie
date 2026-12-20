@@ -1,5 +1,8 @@
 import type {
   IAutoMovieExportError,
+  IAutoMovieFilmDeliveryGeneration,
+  IAutoMovieExportObservation,
+  IAutoMovieFilmDeliveryPlan,
   IAutoMovieGeometry,
   IAutoMovieImage,
 } from "@automovie/interface";
@@ -11,6 +14,12 @@ import type { IGltfPayload } from "./IGltfPayload";
 export interface IGltfEvaluation {
   /** An external timeline can own duration beyond the last changing key. */
   readonly editorial: boolean;
+  origin?: string;
+  readonly influences: {
+    readonly study: IAutoMovieFilmDeliveryGeneration.IInfluence;
+    readonly evidence: IAutoMovieExportObservation[];
+  }[];
+  readonly targets: { name: string; snapshot: boolean; bindings: IAutoMovieFilmDeliveryPlan.IBinding[] }[];
 
   /** Local streams and embedded payloads live only through static planning. */
   readonly geometry?: Map<IAutoMovieGeometry, IGltfGeometryBlock>;
@@ -29,5 +38,5 @@ export interface IGltfEvaluation {
   readonly defaults: (() => void)[];
 
   /** One independent evaluation per clip or snapshot, in request order. */
-  readonly clips: (() => IAutoMovieExportError | null)[];
+  readonly clips: ((plan: IAutoMovieFilmDeliveryPlan) => IAutoMovieExportError | null)[];
 }

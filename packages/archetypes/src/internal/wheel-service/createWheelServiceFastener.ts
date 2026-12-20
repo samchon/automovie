@@ -1,19 +1,18 @@
-import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeWheelService } from "../../models/vehicles/land/AutoMovieArchetypeWheelService";
 import { AXLE } from "../vehicle-structures/AXLE";
 import { WHEEL_SERVICE_SIZE } from "./WHEEL_SERVICE_SIZE";
-import { compileWheelServicePart } from "./compileWheelServicePart";
+import { declareWheelServicePart } from "./declareWheelServicePart";
 
 /** A stem with a hexagonal head that turn together on the hub's axle. */
 export function createWheelServiceFastener(
-  id: string | undefined,
-): AutoMovieArchetype<AutoMovieArchetypeWheelService.FastenerAffordance, "mass"> {
+  { id, location, mass }: AutoMovieArchetypeWheelService.IParams,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeWheelService.FastenerAffordance, "mass"> {
   const size: typeof WHEEL_SERVICE_SIZE = WHEEL_SERVICE_SIZE;
-  return compileWheelServicePart<AutoMovieArchetypeWheelService.FastenerAffordance>({
+  return declareWheelServicePart<AutoMovieArchetypeWheelService.FastenerAffordance>({
     family: "wheelFastener",
     name: "wheel fastener",
-    id,
-    mass: 0.24,
+    id, location, mass,
     parts: [
       {
         id: "stem",

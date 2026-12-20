@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreValidation,
-  AutoMovieCoreViolationCollector,
-} from "@automovie/core";
+import { AutoMovieGeometryModelValidationOperations, AutoMovieGeometryViolationCollector } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieAxisFrame,
@@ -28,7 +25,7 @@ export function inspectShapeRig(
     ),
   );
   let bytes: number = 0;
-  const collector: AutoMovieCoreViolationCollector = new AutoMovieCoreViolationCollector();
+  const collector: AutoMovieGeometryViolationCollector = new AutoMovieGeometryViolationCollector();
   if (frame.restTransforms)
     for (
       const bone of
@@ -41,7 +38,7 @@ export function inspectShapeRig(
       }
       const { translation: p, rotation: q, scale: s }: IAutoMovieTransform = rest;
       const before: number = collector.items.length;
-      AutoMovieCoreValidation.validateTransformScalars({
+      AutoMovieGeometryModelValidationOperations.validateTransformScalars({
         transform: rest,
         path: bone,
         label: "Rest",

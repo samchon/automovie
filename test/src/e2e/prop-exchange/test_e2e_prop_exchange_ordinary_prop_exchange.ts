@@ -1,22 +1,18 @@
 import { AutoMovieArchetypeBox } from "@automovie/archetypes";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose, qclose, vclose } from "@automovie/config";
-import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
-import { AutoMovieHumanCanonicalBody } from "@automovie/human";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
+  IAutoMovieCompilerLocation,
+  IAutoMoviePerformanceReader,
   IAutoMovieProductionCheckMeasurement,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanBody,
-  AutoMovieMotionHumanObject,
-} from "@automovie/motions";
+import { AutoMovieMotionHumanObject } from "@automovie/motions";
 import assert from "node:assert/strict";
 
-import { MOTION_HUMAN_PEOPLE } from "../../internal/people/MOTION_HUMAN_PEOPLE";
+import { sdkBody } from "../../fixtures/e2e-template-sdk/internal/sdkBody";
 import { checkPropDeliveries } from "../export/checkPropDeliveries";
 import { ordinaryPropExchange } from "./ordinaryPropExchange";
 
@@ -41,6 +37,15 @@ import { ordinaryPropExchange } from "./ordinaryPropExchange";
  *    hold parameter while retaining the performer's opening pose.
  */
 export async function test_e2e_prop_exchange_ordinary_prop_exchange(): Promise<void> {
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  try {
+    await exchange(compiler);
+  } finally {
+    compiler.close();
+  }
+}
+
+async function exchange(compiler: AutoMovieCompiler): Promise<void> {
   const {
     counterMark,
     exchangeChecks,
@@ -48,39 +53,34 @@ export async function test_e2e_prop_exchange_ordinary_prop_exchange(): Promise<v
     prepareIndependentSetup,
     transferWitness,
   } = ordinaryPropExchange;
-  const person = MOTION_HUMAN_PEOPLE["m-average"];
-  const canonical = AutoMovieHumanCanonicalBody.prepare(person.params, {
-    id: "prop-exchange-body",
-    mass: person.mass,
-  });
-  const body = AutoMovieMotionHumanBody.create(
-    canonical.skeleton,
-    canonical.profile,
-    canonical.anthropometry,
-  );
+  const location: IAutoMovieCompilerLocation = {
+    file: "test_e2e_prop_exchange_ordinary_prop_exchange.ts", line: 51, column: 3,
+  };
+  const body = sdkBody("prop-exchange-body");
   const box = AutoMovieArchetypeBox.create({
-    id: "carton",
-    width: 0.43,
-    height: 0.33,
-    depth: 0.36,
-    sideHandles: true,
+    id: "carton", location,
+    width: 0.43, height: 0.33, depth: 0.36, mass: 0.6, load: 0, sideHandles: true,
   });
-  assert(box.success && box.value !== null);
-  const carton = AutoMovieMotionHumanObject.prop("carton", box.value, {
-    at: { x: 0, y: 0.8, z: 0.45 },
-    yaw: 0,
+  const carton = AutoMovieMotionHumanObject.prop({
+    id: "carton", location, subject: box,
+    frame: { position: { x: 0, y: 0.8, z: 0.45 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
   });
-  const bounded = prepareExchange({ body, carton, widen: false });
-  const wide = prepareExchange({ body, carton });
-  assert.deepEqual(bounded.errors, [], JSON.stringify(bounded.errors));
-  assert.deepEqual(wide.errors, [], JSON.stringify(wide.errors));
+  const bounded = prepareExchange({ compiler, body, carton, widen: false });
+  const wide = prepareExchange({ compiler, body, carton });
+  const frame = (reader: IAutoMoviePerformanceReader, filmSecond: number): IAutoMovieRigidTransform => {
+    const result = reader.prop("carton", { filmSecond });
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    return result.value;
+  };
   const observed = transferWitness(bounded);
 
   // 1. The bounded and widened films share the exchange's times and chain its segments.
   {
     const widened = transferWitness(wide);
+    const opening = wide.read({ filmSecond: 0 });
+    if (!opening.success) assert.fail(JSON.stringify(opening.errors));
     assert.deepEqual(
-      wide.performers.map(({ subject }) => subject),
+      opening.value.performers.map(({ id }) => id),
       ["giver", "receiver"],
     );
     for (const time of [
@@ -99,32 +99,32 @@ export async function test_e2e_prop_exchange_ordinary_prop_exchange(): Promise<v
         observed.join < 8,
     );
   }
-  const lead = wide.segments("giver").find(({ id }) => id === "lead-in")!;
-  const setDown = wide.segments("giver").find(({ id }) => id === "set-down")!;
-  const take = wide.segments("receiver").find(({ id }) => id === "take")!;
-  const result = wide.segments("receiver").find(({ id }) => id === "result")!;
-  assert.ok(nclose(lead.entryTime, 0, SECOND_ERROR));
-  assert.ok(nclose(lead.end, 0.8, SECOND_ERROR));
-  assert.ok(nclose(setDown.entryTime, lead.end, SECOND_ERROR));
-  assert.ok(nclose(take.entryTime, setDown.end, SECOND_ERROR));
+  const lead = wide.actions.find((row) => row.performer === "giver" && row.action === "lead-in")!;
+  const setDown = wide.actions.find((row) => row.performer === "giver" && row.action === "set-down")!;
+  const take = wide.actions.find((row) => row.performer === "receiver" && row.action === "take")!;
+  const result = wide.actions.find((row) => row.performer === "receiver" && row.action === "result")!;
+  assert.ok(nclose(lead.entry, 0, SECOND_ERROR));
+  assert.ok(nclose(lead.interval.end, 0.8, SECOND_ERROR));
+  assert.ok(nclose(setDown.entry, lead.interval.end, SECOND_ERROR));
+  assert.ok(nclose(take.entry, setDown.interval.end, SECOND_ERROR));
   assert.ok(nclose(observed.released - observed.placed, 0.2, SECOND_ERROR));
-  assert.ok(nclose(result.entryTime, observed.join, SECOND_ERROR));
-  assert.ok(nclose(result.end - result.entryTime, 0.6, SECOND_ERROR));
+  assert.ok(nclose(result.entry, observed.join, SECOND_ERROR));
+  assert.ok(nclose(result.interval.end - result.entry, 0.6, SECOND_ERROR));
 
   // 2. Planted holds on the carton's own handle, custody and the lift.
   {
-    const hand = body.poseResolution.prepareBones(["leftHand"]);
-    const grip =
-      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
-        body.surfaces.sockets.gripLeft,
-      );
     for (const [actor, stand, own, other] of [
       ["giver", lead, "left", "right"],
       ["receiver", result, "right", "left"],
     ] as const) {
-      assert.deepEqual(stand.context.entry.holds, { left: "carton" });
       assert.deepEqual(
-        stand.motion.contacts
+        wide.custody.filter((row) => row.carrier === actor &&
+          row.interval.start <= stand.entry && row.interval.end > stand.entry)
+          .map(({ prop, site }) => [prop, site]),
+        [["carton", "gripLeft"]],
+      );
+      assert.deepEqual(
+        wide.contacts.filter((row) => row.performer === actor && row.action === stand.action)
           .filter(
             ({ kind, start, end, support }) =>
               kind === "plant" &&
@@ -136,14 +136,14 @@ export async function test_e2e_prop_exchange_ordinary_prop_exchange(): Promise<v
           .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
         ["leftFoot", "rightFoot"],
       );
-      const middle: number = (stand.entryTime + stand.end) / 2;
-      const socket: IAutoMovieVector3 = grip(
-        hand.map(wide.pose(actor)(middle))[AutoMovieCoreBoneIndex.leftHand]!,
-      );
-      const near: ReturnType<ReturnType<typeof wide.site>> =
-        wide.site("carton", own)(middle);
-      const far: ReturnType<ReturnType<typeof wide.site>> =
-        wide.site("carton", other)(middle);
+      const middle: number = (stand.entry + stand.interval.end) / 2;
+      const sample = wide.read({ filmSecond: middle });
+      if (!sample.success) assert.fail(JSON.stringify(sample.errors));
+      const grip = sample.value.performers.find(({ id }) => id === actor)?.frames[0];
+      assert.ok(grip?.type === "site" && grip.path[0] === "gripLeft");
+      const socket: IAutoMovieVector3 = grip.world.translation;
+      const near = wide.aim(actor, { kind: "prop", subject: "carton", point: own }, { filmSecond: middle });
+      const far = wide.aim(actor, { kind: "prop", subject: "carton", point: other }, { filmSecond: middle });
       assert.ok(
         near.success,
         near.success ? undefined : JSON.stringify(near.errors),
@@ -153,37 +153,35 @@ export async function test_e2e_prop_exchange_ordinary_prop_exchange(): Promise<v
         far.success ? undefined : JSON.stringify(far.errors),
       );
       assert.ok(
-        AutoMovieCoreVector3.distance(socket, near.value.position) <
-          AutoMovieCoreVector3.distance(socket, far.value.position),
+        AutoMovieGeometryVector3.distance(socket, near.value.point) <
+          AutoMovieGeometryVector3.distance(socket, far.value.point),
         `${actor} grips the ${own} handle`,
       );
     }
-    const boundedFrame = bounded.prop("carton")(observed.join);
-    const wideFrame = wide.prop("carton")(result.entryTime);
+    const boundedFrame = frame(bounded, observed.join);
+    const wideFrame = frame(wide, result.entry);
     assert.ok(
       vclose(wideFrame.position, boundedFrame.position, POSITION_ERROR),
     );
     assert.ok(
       qclose(wideFrame.rotation, boundedFrame.rotation, POSITION_ERROR),
     );
-    const holds = wide
-      .play("carton")
-      .events.filter((event) => event.kind === "hold");
+    const holds = wide.custody.filter(({ prop }) => prop === "carton");
     assert.deepEqual(
-      holds.map(({ subject, hands }) => [subject, hands]),
+      holds.map(({ carrier, site }) => [carrier, site]),
       [
-        ["giver", ["left"]],
-        ["receiver", ["left"]],
+        ["giver", "gripLeft"],
+        ["receiver", "gripLeft"],
       ],
     );
     const [giverHold, receiverHold] = holds;
-    assert.ok(giverHold!.start <= lead.entryTime);
-    assert.ok(nclose(giverHold!.end, observed.placed, SECOND_ERROR));
-    assert.ok(nclose(receiverHold!.start, observed.closed, SECOND_ERROR));
-    assert.ok(receiverHold!.end >= result.end);
+    assert.ok(giverHold!.interval.start <= lead.entry);
+    assert.ok(nclose(giverHold!.interval.end, observed.placed, SECOND_ERROR));
+    assert.ok(nclose(receiverHold!.interval.start, observed.closed, SECOND_ERROR));
+    assert.ok(receiverHold!.interval.end >= result.interval.end);
     assert.ok(
       vclose(
-        bounded.prop("carton")((observed.released + observed.closed) / 2)
+        frame(bounded, (observed.released + observed.closed) / 2)
           .position,
         counterMark,
         0.01,
@@ -194,7 +192,9 @@ export async function test_e2e_prop_exchange_ordinary_prop_exchange(): Promise<v
 
   // 3. The receiver-lift measurement reads the witness's lift and meets its minimum.
   {
-    await checkPropDeliveries(box.value, wide);
+    const scene = compiler.model.product(box, { type: "scene" });
+    if (!scene.success) assert.fail(JSON.stringify(scene.errors));
+    await checkPropDeliveries(compiler, scene.value, wide);
     const lift = exchangeChecks(() => wide, ["pnpm-lock.yaml"]).checks.find(
       ({ id }) => id === "receiver-lift",
     ) as IAutoMovieProductionCheckMeasurement;
@@ -211,20 +211,20 @@ export async function test_e2e_prop_exchange_ordinary_prop_exchange(): Promise<v
     ["withdraw", /set-down or take occurrence/u],
     ["receiver-unavailable", /receiver participant/u],
   ] as const) {
-    const prepare = () => prepareExchange({ body, carton, passage });
+    const prepare = () => prepareExchange({ compiler, body, carton, passage });
     assert.throws(() => transferWitness(prepare()), reason);
     const lift = exchangeChecks(prepare, []).checks.find(
       ({ id }) => id === "receiver-lift",
     ) as IAutoMovieProductionCheckMeasurement;
     assert.throws(() => lift.measure("."), reason);
   }
-  const independent = prepareIndependentSetup(body);
+  const independent = prepareIndependentSetup(compiler, body);
   assert.ok(
     !independent.success,
     "the invalid hold must refuse the independent setup",
   );
   const refusal = independent.errors[0];
-  assert.ok(refusal, "the refusal identifies the invalid hold");
+  assert.ok(refusal?.domain === "motion" && "axis" in refusal, "the refusal identifies the invalid hold");
   assert.deepEqual(
     [refusal.kind, refusal.axis, refusal.severity],
     ["parameter", "hold", "error"],
@@ -237,15 +237,18 @@ export async function test_e2e_prop_exchange_ordinary_prop_exchange(): Promise<v
     refusal.fix.trim().length > 0,
     "the hold refusal tells the author how to correct it",
   );
+  assert.ok(independent.value);
   assert.deepEqual(
-    independent.value.segments("extra"),
+    independent.value.actions,
     [],
     "the refused stand never plays",
   );
-  const hips = independent.value.bones("extra")(0)[AutoMovieCoreBoneIndex.hips];
+  const opening = independent.value.read({ filmSecond: 0 });
+  if (!opening.success) assert.fail(JSON.stringify(opening.errors));
+  const hips = opening.value.performers.find(({ id }) => id === "extra")?.frames[0];
   assert.ok(hips, "the fallback still resolves the standing performer");
   assert.ok(
-    hips.worldPosition.y > 0 && Object.values(hips.worldPosition).every(Number.isFinite),
+    hips.world.translation.y > 0 && Object.values(hips.world.translation).every(Number.isFinite),
     "the fallback keeps the performer upright at its opening pose",
   );
 }

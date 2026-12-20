@@ -18,25 +18,39 @@ export function drawMobilityAid(
     Partial<Record<AutoMovieArchetypeMobilityAid.Dimension, number>>
   > & { readonly model?: AutoMovieArchetypeMobilityAid.Model },
   seed: number | undefined,
-): IAutoMovieModelDraw<
-  AutoMovieArchetypeMobilityAid.Dimension,
-  {
-    kind: AutoMovieArchetypeMobilityAid.Kind;
-    model?: AutoMovieArchetypeMobilityAid.Model;
-  }
-> {
+): IAutoMovieModelDraw<AutoMovieArchetypeMobilityAid.Dimension> {
+  const span = {
+    required: true, minimum: 0, maximum: null, open: "minimum", unit: "m",
+    source: "Measured span of this device.",
+  } as const;
   return {
     family: "mobilityAid",
     units: MOBILITY_AID_UNITS,
     seed,
     fixed: params,
+    constraints: kind === "walker" ? [
+      { terms: { width: 1, diameter: -2, wheelWidth: -2 }, minimum: 0, reason: "The wheels fit inside the front legs." },
+      { terms: { depth: 1, diameter: -1 }, minimum: 0.127, reason: "Rear feet clear the five-inch wheels." },
+    ] : [],
     choices: {
       kind: {
         value: kind,
         options: {
-          cane: { bands: CANE_BANDS },
+          cane: {
+            bands: CANE_BANDS,
+            limits: {
+              mass: { ...span, unit: "kg", source: "Weight of the complete cane." },
+              handleDiameter: { ...span, maximum: "height", open: "both" },
+              handleLength: { ...span, minimum: "diameter" },
+            },
+          },
           walker: {
             bands: WALKER_BANDS,
+            limits: {
+              diameter: { ...span, maximum: 0.127, open: "both", source: "Leg tubing fits above the axle." },
+              depth: { ...span, minimum: 0.127, source: "The footprint extends behind the five-inch wheels." },
+              wheelWidth: span,
+            },
             choices: {
               model: {
                 value: params.model,

@@ -1,18 +1,18 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { operateCabin } from "../../internal/vehicle-cabin/operateCabin";
+import { AutoMovieMotionHumanLook as Look } from "../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
+import { AutoMovieMotionHumanBase as Base } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /** Seated performances that combine a live primary control and one lever stroke. */
 export namespace AutoMovieMotionHumanVehicleCabin {
+  type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
+
   /** The seated entry and the action's fixed cues. */
   export interface ICabin {
     /** The moving seat and the rider's optional response to its movement. */
@@ -101,48 +101,61 @@ export namespace AutoMovieMotionHumanVehicleCabin {
    *
    * @mechanics delegated
    */
-  export function drive(
-    context: IAutoMovieMotionHumanActionContext<IDrive>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const { wheel, mirror, selector }: IDrive = context.params;
-    return operateCabin(context, {
-      control: wheel,
-      checked: mirror,
-      lever: selector,
-      scan: "mirrorCheck",
-      stroke: "shiftGear",
-    });
+  export function drive(p: IDrive): Play {
+    return operate("drive", p, p.wheel, p.mirror, p.selector, "mirrorCheck", "shiftGear");
   }
 
-  /**
-   * Follow a moving yoke or stick with one hand while scanning an instrument
-   * and moving the throttle with the other.
-   *
-   * Enter seated with both feet on their named surfaces and hands free. The
-   * primary grip closes at `instrumentScan`. The throttle moves from
-   * `adjustThrottle` to `recover`; the primary grip stays through recovery.
-   * Supply pedal sites on the aircraft's motion for both feet.
-   *
-   * @mechanics delegated
-   */
-  export function pilot(
-    context: IAutoMovieMotionHumanActionContext<IPilot>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const { yoke, instrument, throttle }: IPilot = context.params;
-    return operateCabin(context, {
-      control: yoke,
-      checked: instrument,
-      lever: throttle,
-      scan: "instrumentScan",
-      stroke: "adjustThrottle",
-    });
+  /** Hold the yoke through the instrument scan, throttle stroke and hand return. */
+  export function pilot(p: IPilot): Play {
+    return operate("pilot", p, p.yoke, p.instrument, p.throttle, "instrumentScan", "adjustThrottle");
+  }
+
+  function operate(
+    name: string,
+    p: ICabin,
+    control: IAutoMovieMotionFrameTargetSite,
+    checked: IAutoMovieMotionFrameTarget,
+    lever: ILever,
+    scan: string,
+    stroke: string,
+  ): Play {
+    return {
+      name,
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", name: "seat", operation: "ride" },
+        parts: [{ type: "inputs", name: "controls", over: ["base"] }],
+        policy: { decisive: stroke },
+      },
+      binding: {
+        timing: {
+          phases: [
+            { name: "approach", length: p.approach, fixed: true },
+            { name: scan, length: p.scan, fixed: true },
+            { name: stroke, length: p.stroke, fixed: true },
+            { name: "recover", length: p.recover, fixed: true },
+          ],
+        },
+        operands: { seat: Base.ride({ ...p.seat, posture: "seat", feet: p.feet }) },
+        groups: {
+          controls: [
+            {
+              type: "gripOn",
+              props: { target: control, side: p.primaryHand, time: scan, take: false },
+            },
+            Look.at({ target: checked, start: scan, end: stroke, recruit: "head" }),
+            {
+              type: "gripDrive",
+              props: {
+                target: lever.target,
+                effector: { type: "hand", side: p.primaryHand === "left" ? "right" : "left", surface: "grip" },
+                mechanism: { type: "swing", angle: lever.angle, toward: "hinge" },
+                start: scan, time: stroke, holdEnd: "recover", release: "recover", end: "end",
+              },
+            },
+          ],
+        },
+      },
+    };
   }
 }

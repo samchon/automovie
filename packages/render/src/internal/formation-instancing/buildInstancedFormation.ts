@@ -1,8 +1,7 @@
 import {
-  AutoMovieCoreMath,
-  AutoMovieCorePopulationFormation,
-  AutoMovieCoreProjection,
-} from "@automovie/core";
+  AutoMovieGeometryMath,
+  AutoMovieGeometryPopulationFormation,
+} from "@automovie/geometry";
 import {
   IAutoMovieCompiledFormationHero,
   IAutoMovieCompiledFormationLod,
@@ -22,7 +21,6 @@ import type { IAutoMovieRenderBuildInstancedFormationProps } from "../../scene/f
 import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderFormationViewerObject } from "../../scene/formation/IAutoMovieRenderFormationViewerObject";
 import type { IAutoMovieRenderFormationViewerStats } from "../../scene/formation/IAutoMovieRenderFormationViewerStats";
-import { readSceneDeliveryCrop } from "../camera-inspection/readSceneDeliveryCrop";
 import { bindCollisionInstances } from "../collision-inspection/bindCollisionInstances";
 import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
@@ -75,7 +73,7 @@ export function buildInstancedFormation(
         input.formation.facingDeg,
       );
       const sampleMotion =
-        AutoMovieCorePopulationFormation.prepareSampleFormationMotion(
+        AutoMovieGeometryPopulationFormation.prepareSampleFormationMotion(
           input.motions ?? [],
           input.formation.id,
         );
@@ -89,8 +87,6 @@ export function buildInstancedFormation(
       const chunkBounds: THREE.Box3 = new THREE.Box3();
       const projection: THREE.Matrix4 = new THREE.Matrix4();
       const frustum: THREE.Frustum = new THREE.Frustum();
-      const cameraPosition: THREE.Vector3 = new THREE.Vector3();
-      const cameraRotation: THREE.Quaternion = new THREE.Quaternion();
       const heroWorldPosition: THREE.Vector3 = new THREE.Vector3();
       const chunkCenterWorld: THREE.Vector3 = new THREE.Vector3();
       const chunkSphere: THREE.Sphere = new THREE.Sphere();
@@ -127,7 +123,7 @@ export function buildInstancedFormation(
                 slot,
                 position,
                 facingDeg: formationFacingDeg,
-                motionPhase: AutoMovieCoreMath.seededValue(
+                motionPhase: AutoMovieGeometryMath.seededValue(
                   formationSeed,
                   slot,
                   0x70686173,
@@ -262,7 +258,7 @@ export function buildInstancedFormation(
       const slotMotions: readonly IAutoMovieFormationSlotMotion[] =
         input.slotMotions ?? [];
       const sampleCadence =
-        AutoMovieCorePopulationFormation.prepareFormationCadenceSegments(
+        AutoMovieGeometryPopulationFormation.prepareFormationCadenceSegments(
           input.motions ?? [],
           input.formation.id,
         );
@@ -273,7 +269,7 @@ export function buildInstancedFormation(
         ),
       );
       const turnOffset =
-        AutoMovieCorePopulationFormation.prepareRotateFormationLocalOffset(
+        AutoMovieGeometryPopulationFormation.prepareRotateFormationLocalOffset(
           input.formation.facingDeg,
         );
       // Every member a cue singles out, located once. Nothing is stored for the
@@ -302,7 +298,7 @@ export function buildInstancedFormation(
           designed: chunk.slots[index]!,
         });
       }
-      const sampleSlot = AutoMovieCorePopulationFormation.prepareSampleFormationSlotMotions(
+      const sampleSlot = AutoMovieGeometryPopulationFormation.prepareSampleFormationSlotMotions(
         slotMotions,
         input.formation.id,
         members.map(({ slot }): number => slot),
@@ -335,7 +331,7 @@ export function buildInstancedFormation(
           object,
           visual: input.heroVisualObjects?.get(hero.actor) ?? object,
           source: objectTransform(object),
-          place: AutoMovieCorePopulationFormation.prepareComposeFormationHeroTransform(
+          place: AutoMovieGeometryPopulationFormation.prepareComposeFormationHeroTransform(
             hero.transform,
             input.formation.anchor,
             input.formation.facingDeg,
@@ -596,20 +592,6 @@ export function buildInstancedFormation(
             singleLod === null
               ? preparePopulationView(camera, viewportHeight)
               : null;
-          const heroVisible =
-            placedHeroes.length === 0
-              ? undefined
-              : AutoMovieCoreProjection.preparePerspectiveFrustumSphere({
-                  camera: {
-                    position: camera.getWorldPosition(cameraPosition),
-                    rotation: camera.getWorldQuaternion(cameraRotation),
-                  },
-                  near: camera.near,
-                  far: camera.far,
-                  halfY: Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2),
-                  aspect: camera.aspect,
-                  crop: readSceneDeliveryCrop(camera),
-                });
           for (const { actor, object, visual, source, place } of placedHeroes) {
             const transformed: IAutoMovieTransform = place(
               heroSources?.get(actor) ?? source,
@@ -636,7 +618,9 @@ export function buildInstancedFormation(
                 Math.abs(transformed.scale.y),
                 Math.abs(transformed.scale.z),
               );
-            object.visible = heroVisible!(heroWorldPosition, worldRadius);
+            object.visible = frustum.intersectsSphere(
+              chunkSphere.set(heroWorldPosition, worldRadius),
+            );
             if (object.visible) ++stats.visible.hero;
           }
           for (const chunk of chunks) {
@@ -654,7 +638,7 @@ export function buildInstancedFormation(
             let selected: IAutoMovieCompiledFormationLod;
             if (view === null) selected = singleLod!;
             else
-              selected = AutoMovieCorePopulationFormation.selectFormationLod({
+              selected = AutoMovieGeometryPopulationFormation.selectFormationLod({
                 lod: input.formation.lod,
                 ...view(chunkCenterWorld, selectionRadius),
                 previous: chunk.selected,

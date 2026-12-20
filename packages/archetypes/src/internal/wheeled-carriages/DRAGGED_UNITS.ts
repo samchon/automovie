@@ -9,6 +9,7 @@ export const DRAGGED_UNITS: Readonly<
   length: "m",
   width: "m",
   height: "m",
+  bedLength: "m",
   handleHeight: "m",
   handleSpread: "m",
   mass: "kg",

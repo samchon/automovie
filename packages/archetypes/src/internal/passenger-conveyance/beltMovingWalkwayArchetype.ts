@@ -1,62 +1,40 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMovingWalkway } from "../../models/architecture/building/AutoMovieArchetypeMovingWalkway";
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
-import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
-import { MOVING_WALKWAY_PLATE } from "./MOVING_WALKWAY_PLATE";
+import { MOVING_WALKWAY_BANDS } from "./MOVING_WALKWAY_BANDS";
 
-/** A walkway's moving pallet band as its own rigid model. */
+/** The moving pallet assembly has its own mass and shares the fixed band's footprint. */
 export function beltMovingWalkwayArchetype(
-  walkway: Pick<
-    AutoMovieArchetype<
-      AutoMovieArchetypeMovingWalkway.Affordance,
-      AutoMovieArchetypeMovingWalkway.Dimension
-    >,
-    "dimensions"
-  >,
-): AutoMovieArchetype<"band", AutoMovieArchetypeMovingWalkway.BeltDimension> {
-  const { length, width } = walkway.dimensions as Readonly<
-    Record<AutoMovieArchetypeMovingWalkway.Dimension, number>
-  >;
-  return readArchetypeOperation(
-    AutoMovieArchetype.compile<
-      "band",
-      AutoMovieArchetypeMovingWalkway.BeltDimension
-    >({
-      name: "walkway belt",
-      dimensions: readArchetypeOperation(
-        AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeMovingWalkway.BeltDimension>(
-          {
-            family: "walkwayBelt",
-            units: { width: "m", length: "m", mass: "kg" },
-          },
-        ),
-      ),
-      derived: { width, length },
-      ...declareBoxes([
-        {
-          id: "band",
-          size: [width, MOVING_WALKWAY_PLATE, length],
-          on: { part: null },
-          by: { y: "max", z: "min" },
-          color: "#3a3f46",
-        },
-      ]),
-      sites: [
-        {
-          id: "band",
-          kind: "surface",
-          at: { part: "band", align: { y: "max" } },
-          width,
-          depth: length,
-        },
-      ],
-      // 40 kg a metre of band: a provisional construction estimate.
-      physics: {
-        massPer: { metre: 40, part: "band", along: "z" },
-        material: "aluminium",
-      },
-    }),
-  );
+  params: AutoMovieArchetypeMovingWalkway.IBelt,
+): IAutoMovieModelDeclaration<"band", AutoMovieArchetypeMovingWalkway.BeltDimension> {
+  const { width, length, mass, plate } = params;
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "walkwayBelt",
+    name: "walkway belt",
+    draw: {
+      family: "walkwayBelt",
+      units: { width: "m", length: "m", mass: "kg" },
+      fixed: { width, length, mass },
+      bands: { width: MOVING_WALKWAY_BANDS.width, length: MOVING_WALKWAY_BANDS.length },
+      limits: { mass: { unit: "kg", minimum: 0, open: "minimum", maximum: null, required: true, source: "Moving pallet assembly mass" } },
+    },
+    ...declareBoxes([{
+      id: "band",
+      size: [width, plate, length],
+      on: { part: null },
+      by: { y: "max", z: "min" },
+      color: "#3a3f46",
+    }]),
+    sites: [{
+      id: "band",
+      kind: "surface",
+      at: { part: "band", align: { y: "max" } },
+      width,
+      depth: length,
+    }],
+    physics: { mass, material: "aluminium" },
+  };
 }

@@ -1,61 +1,51 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeTap } from "../../models/architecture/interior/AutoMovieArchetypeTap";
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { TAP_BANDS } from "./TAP_BANDS";
-import { TAP_SPOUT } from "./TAP_SPOUT";
-import { TAP_TURN } from "./TAP_TURN";
 import { TAP_UNITS } from "./TAP_UNITS";
 
-/** The lever bar, metres. */
-const LEVER = { width: 0.015, height: 0.012, depth: 0.09 } as const;
 
 /** A single-lever mixer tap of a sink or a basin. */
 export function createTapArchetype(
-  params: AutoMovieArchetypeTap.IParams = {},
+  params: AutoMovieArchetypeTap.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeTap.Affordance,
   AutoMovieArchetypeTap.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeTap.Dimension,
-    object
-  >({
-    family: "tap",
-    units: TAP_UNITS,
-    seed,
-    fixed: params,
-    bands: TAP_BANDS,
-  });
-  if (!dimensions.success) return dimensions;
-  const { height, diameter, reach, outlet, mass } = dimensions.value
-    .values as Readonly<Record<AutoMovieArchetypeTap.Dimension, number>>;
-  const radius: number = TAP_SPOUT / 2;
-  const law = (
-    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
-  ): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms },
-      { height, diameter, reach, outlet },
-    );
-  const axis: number = law([
-    { factor: 1, powers: { outlet: 1 } },
-    { factor: radius },
-  ]);
-  return AutoMovieArchetype.compile<
-    AutoMovieArchetypeTap.Affordance,
-    AutoMovieArchetypeTap.Dimension
-  >({
-    id: params.id,
+  const height = { dimension: "height" } as const;
+  const diameter = { dimension: "diameter" } as const;
+  const reach = { dimension: "reach" } as const;
+  const outlet = { dimension: "outlet" } as const;
+  const mass = { dimension: "mass" } as const;
+  const radius = params.spoutDiameter / 2;
+  const axis = { operator: "+", left: outlet, right: radius } as const;
+  const bodyRadius = { operator: "*", left: 0.5, right: diameter } as const;
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "tap",
     name: "mixer tap",
-    dimensions: dimensions.value,
+    draw: {
+      family: "tap",
+      units: TAP_UNITS,
+      seed,
+      fixed: params,
+      bands: TAP_BANDS,
+      limits: {
+        diameter: { unit: "m", minimum: 0, maximum: null, open: "minimum", required: true, source: "Body diameter" },
+        mass: { unit: "kg", minimum: 0, maximum: null, open: "minimum", required: true, source: "Mixer mass" },
+      },
+      constraints: [
+        { terms: { height: 1, outlet: -1 }, minimum: params.spoutDiameter, reason: "The spout attaches below the lever." },
+        { terms: { reach: 1, diameter: -0.5 }, minimum: params.spoutDiameter, reason: "The outlet clears the body." },
+      ],
+    },
     parts: [
       {
         id: "body",
         shape: {
           type: "strut",
-          radius: law([{ factor: 0.5, powers: { diameter: 1 } }]),
+          radius: bodyRadius,
           from: { part: null },
           to: { part: null, offset: { y: height } },
         },
@@ -66,16 +56,16 @@ export function createTapArchetype(
         shape: {
           type: "strut",
           radius,
-          from: { part: null, offset: { y: axis } },
+          from: { part: null, offset: { y: axis, z: bodyRadius } },
           to: { part: null, offset: { y: axis, z: reach } },
         },
         color: "#c9ccd1",
       },
-      { id: "lever", shape: { type: "box", ...LEVER }, color: "#b9bcc0" },
+      { id: "lever", shape: { type: "box", ...params.lever }, color: "#b9bcc0" },
     ],
     connections: [
       {
-        parent: { part: "body", align: { y: "max" }, offset: { z: -0.02 } },
+        parent: { part: "body", align: { y: "max" } },
         child: { part: "lever", align: { y: "min" } },
       },
     ],
@@ -84,11 +74,11 @@ export function createTapArchetype(
         id: "lever",
         kind: "knob",
         // On the body's axis, a lever's height above its top.
-        at: { part: "body", align: { y: "max" }, offset: { y: LEVER.height } },
+        at: { part: "body", align: { y: "max" }, offset: { y: params.lever.height } },
         carries: ["lever"],
         grip: "precision",
-        aperture: LEVER.width,
-        travel: TAP_TURN,
+        aperture: params.lever.width,
+        travel: params.turn,
       },
     ],
     sites: [
@@ -106,5 +96,5 @@ export function createTapArchetype(
       },
     ],
     physics: { mass, material: "composite", acoustic: "metal" },
-  });
+  };
 }

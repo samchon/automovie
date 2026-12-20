@@ -34,13 +34,13 @@ Record the classification and calculation beside each formula and preset. A visu
 
 ## Formula maturity
 
-Treat single-specimen measurements and estimates as provisional. They cannot establish population biomechanics.
+Keep single-specimen measurements and estimates in research evidence or explicitly supplied individual observations. Neither establishes a population law. Never execute an estimate, provisional coefficient or specimen value as a general rule.
 
-Before extending a formula, audit its assumptions and record unresolved approximations beside it. Replace an estimate when cross-subject evidence supports a general relation.
+Before adopting a formula, audit its assumptions, derivation and range under [compiler ownership](../../../../../.agents/skills/project/SKILL.md#compiler-ownership). Check an open-source implementation and its tests against the anatomical definition. If no supported relation covers the request, record the gap, leave that capability unavailable and continue independent work.
 
 ## Missing observations
 
-Keep each observation with its protocol and source. Leave unobserved sites absent from the input. Label mirrored values, survey predictions and defaults as inferences.
+Keep each observation with its protocol and source. Leave unobserved sites absent from the input. The compiler may infer a missing value from a declared prior and a supported relation. Label the inference with its basis. A preset cannot silently mirror a measurement or fill a missing site.
 
 A population correlation can guide a missing dimension. Require independent anatomical or geometric evidence to reject a measured combination.
 

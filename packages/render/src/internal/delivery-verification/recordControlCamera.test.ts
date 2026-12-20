@@ -1,6 +1,8 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
-import { AutoMovieCoreQuaternion } from "@automovie/core";
+import { describe, onTestFinished, test } from "vitest";
+
 import type {
   IAutoMovieControlRecordCamera,
   IAutoMovieDrawnFilmCameras,
@@ -14,6 +16,12 @@ import { observedProjection } from "../camera-inspection/observedProjection";
 import { recordControlCamera } from "./recordControlCamera";
 
 describe("recordControlCamera", (): void => {
+  function film(): AutoMovieCompiler["film"] {
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+    onTestFinished((): void => compiler.close());
+    return compiler.film;
+  }
+
   const raster = { width: 320, height: 180 };
 
   test("places world points where a zoomed and cropped drawing camera puts them", (): void => {
@@ -31,7 +39,7 @@ describe("recordControlCamera", (): void => {
     ];
     const whole: number[][] = points.map((point) => pixel(point, drawn, raster));
     applySceneDeliveryCrop(drawn, { left: 0.25, top: 0.125, right: 0.75, bottom: 0.625 });
-    const record: IAutoMovieControlRecordCamera = recordControlCamera(7, 0.875, {
+    const record: IAutoMovieControlRecordCamera = recordControlCamera(film(), 7, 0.875, {
       shown: source("street", drawn, raster),
       layers: [{ ...source("street", drawn, raster), weight: 1 }],
     });
@@ -56,7 +64,7 @@ describe("recordControlCamera", (): void => {
     const far: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 100);
     far.position.set(0, 0, 8);
     far.updateMatrixWorld(true);
-    const record: IAutoMovieControlRecordCamera = recordControlCamera(0, 0, {
+    const record: IAutoMovieControlRecordCamera = recordControlCamera(film(), 0, 0, {
       shown: source("near", near, raster),
       layers: [
         { ...source("near", near, raster), weight: 0.75 },
@@ -79,7 +87,7 @@ describe("recordControlCamera", (): void => {
 
   test("refuses a frame whose picture reports no camera", (): void => {
     assert.throws(
-      (): unknown => recordControlCamera(4, 1, undefined),
+      (): unknown => recordControlCamera(film(), 4, 1, undefined),
       /^Error: Control frame 4 reports no film camera$/,
     );
   });
@@ -112,7 +120,7 @@ function reproject(
   camera: IAutoMoviePinholeCamera,
   point: IAutoMovieVector3,
 ): number[] {
-  const turned: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(camera.rotation, point);
+  const turned: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(camera.rotation, point);
   const depth: number = turned.z + camera.translation.z;
   return [
     (camera.fx * (turned.x + camera.translation.x)) / depth + camera.cx,

@@ -1,4 +1,4 @@
-import { AutoMovieCoreKinematics, AutoMovieCoreSkinning } from "@automovie/core";
+import { AutoMovieGeometryKinematicsOperations, AutoMovieGeometrySkinning } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHelperBone,
@@ -34,7 +34,7 @@ function restBonesOf(scale: number): IAutoMovieResolvedBone[] {
   for (const bone of rig.skeleton.bones)
     for (const axis of ["x", "y", "z"] as const)
       bone.rest.translation[axis] *= scale;
-  return AutoMovieCoreKinematics.prepareResolvePose(
+  return AutoMovieGeometryKinematicsOperations.prepareResolvePose(
     rig.skeleton, rig.jointAxes, rig.restFrames,
   )({ skeleton: rig.skeleton.id, root: null, joints: [] });
 }
@@ -136,8 +136,8 @@ function assertShares(
 ): void {
   const rest: IAutoMovieResolvedBone[] = restBonesOf(1);
   const helpers: IAutoMovieHelperBone[] = deriveHumanBodyRig(rest);
-  const read: ReturnType<typeof AutoMovieCoreSkinning.prepareHelperLocals> =
-    AutoMovieCoreSkinning.prepareHelperLocals(helpers, rest);
+  const read: ReturnType<typeof AutoMovieGeometrySkinning.prepareHelperLocals> =
+    AutoMovieGeometrySkinning.prepareHelperLocals(helpers, rest);
   for (const side of SIDES)
     for (const angle of [-1.9, 0.83]) {
       const axis: Vector3 = spanOf(rest, side + segment.start, side + segment.tip)

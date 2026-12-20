@@ -1,8 +1,9 @@
-import type { AutoMovieCoreFrameClock } from "@automovie/core";
 import type {
   AutoMovieExportFeature,
   IAutoMovieCameraIntent,
   IAutoMovieExportOutcome,
+  IAutoMovieFilmFrameClock,
+  IAutoMovieProductionFrameRate,
   IAutoMovieSurfaceGraphicLayer,
 } from "@automovie/interface";
 
@@ -19,12 +20,18 @@ export function appendExportTrackLosses(
   entry: AutoMovieRenderExport.IEntry,
   start: number,
   end: number,
-  clock: AutoMovieCoreFrameClock.IPlayback,
+  clock: IAutoMovieFilmFrameClock,
+  rate: IAutoMovieProductionFrameRate,
   outcomes: IAutoMovieExportOutcome[],
 ): void {
   function second(index: number): number {
-    return entry.sourceStartSeconds +
-      entry.rate * clock.seconds(index, entry.origin, entry.outputStartSeconds);
+    const elapsed: ReturnType<IAutoMovieFilmFrameClock["seconds"]> =
+      clock.seconds(index, rate, entry.origin, entry.outputStartSeconds);
+    if (!elapsed.success)
+      throw new RangeError(elapsed.errors.map((finding) => finding.reason).join(" "), {
+        cause: elapsed.errors,
+      });
+    return entry.sourceStartSeconds + entry.rate * elapsed.value;
   }
   function visible(from: number, to: number = Infinity): boolean {
     let low: number = start;

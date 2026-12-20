@@ -1,3 +1,4 @@
+import type { IAutoMovieCompilerFinding } from "../../errors/IAutoMovieCompilerFinding";
 import type { IAutoMovieConstraintError } from "../../errors/IAutoMovieConstraintError";
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieDiagnostic } from "../../production/scene/IAutoMovieDiagnostic";
@@ -136,7 +137,7 @@ export namespace IAutoMovieInspectionDiagnostics {
     readonly witness: IWitness;
 
     /** Original SDK finding when an operation used by the inspection was refused. */
-    readonly source?: IAutoMovieConstraintError;
+    readonly source?: IAutoMovieConstraintError | IAutoMovieCompilerFinding;
   }
 
   /** The measurements and location of one finding. */

@@ -8,13 +8,8 @@ export interface IAutoMovieMotionHumanPartInput {
   /** Expected category of the bound operation. */
   readonly operation: IAutoMovieMotionHumanOperand["type"];
 
-  /**
-   * Zero-based position in the binding's operands.
-   *
-   * @minimum 0
-   * @multipleOf 1
-   */
-  readonly index: number;
+  /** Literal operand name in this binding. A missing or wrong operation refuses. */
+  readonly name: string;
 
   /**
    * Bind this independent part after timing but before the base. It retains
@@ -47,7 +42,7 @@ export interface IAutoMovieMotionHumanPartInput {
    * Require all listed earlier outcomes to succeed before resolving any
    * layer or live operand. This guard leaves the context unchanged.
    */
-  readonly requires?: readonly number[];
+  readonly requires?: readonly string[];
 
   /**
    * Earlier part slots to layer beneath this operation, in application order.
@@ -56,5 +51,5 @@ export interface IAutoMovieMotionHumanPartInput {
    * A refused or suppressed prerequisite skips this input and its aliases
    * without reading the operand or duplicating the earlier finding.
    */
-  readonly over?: readonly number[];
+  readonly over?: readonly string[];
 }

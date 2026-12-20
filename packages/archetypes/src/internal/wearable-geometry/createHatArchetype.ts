@@ -1,53 +1,54 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeHat } from "../../models/props/equipment/AutoMovieArchetypeHat";
-import type { IWornPropDrawParams } from "./IWornPropDrawParams";
-import { WORN_PROP_DRAW_THIN } from "./WORN_PROP_DRAW_THIN";
 import { drawWearable } from "./drawWearable";
 
 /** A hat standing on its round brim, the crown toward `+Y`. */
 export function createHatArchetype(
-  params: Omit<IWornPropDrawParams, "kind"> = {},
+  params: AutoMovieArchetypeHat.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeHat.Affordance,
   AutoMovieArchetypeHat.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawWearable("hat", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const { width, height, depth, mass } = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeHat.Dimension, number>
-  >;
-  // The pinch sits a fixed 0.02 inside the brim's right edge.
-  const hold: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.02 }, { factor: -0.5, powers: { width: 1 } }] },
-    { width },
-  );
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  const width = { dimension: "width" } as const;
+  const height = { dimension: "height" } as const;
+  const depth = { dimension: "depth" } as const;
+  const mass = { dimension: "mass" } as const;
+  const thickness = { dimension: "thickness" } as const;
+  const rim = { operator: "*", left: 0.5, right: width } as const;
+  const crown = { operator: "*", left: 0.5, right: depth } as const;
+  const inside = { operator: "-", left: crown, right: thickness } as const;
+  const seat = { operator: "-", left: height, right: thickness } as const;
+  const hold = { operator: "-", left: 0.02, right: rim } as const;
+  const segments = 32;
+  return {
+    type: "model", id: params.id ?? "wearable", location: params.location,
     name: "hat",
-    dimensions: dimensions.value,
+    draw: drawWearable("hat", params, seed),
     parts: [
       {
         id: "brim",
         shape: {
-          type: "strut",
-          radius: 0.5 * width,
-          from: { part: null },
-          to: { part: null, offset: { y: WORN_PROP_DRAW_THIN } },
+          type: "loft", closed: true,
+          outer: [{ y: 0, radius: rim, segments }, { y: thickness, radius: rim, segments }],
+          inner: [{ y: 0, radius: inside, segments }, { y: thickness, radius: inside, segments }],
         },
         color: "#3a3d42",
       },
       {
         id: "crown",
         shape: {
-          type: "strut",
-          radius: 0.5 * depth,
-          from: { part: "brim", align: { y: "max" } },
-          to: { part: null, offset: { y: height } },
+          type: "loft", closed: true,
+          outer: [{ y: thickness, radius: crown, segments }, { y: seat, radius: crown, segments }],
+          inner: [{ y: thickness, radius: inside, segments }, { y: seat, radius: inside, segments }],
+        },
+        color: "#3a3d42",
+      },
+      {
+        id: "top",
+        shape: {
+          type: "loft",
+          outer: [{ y: seat, radius: crown, segments }, { y: height, radius: crown, segments }],
         },
         color: "#3a3d42",
       },
@@ -58,25 +59,23 @@ export function createHatArchetype(
         kind: "handle",
         symmetry: "none",
         at: {
-          part: "brim",
-          offset: { x: hold },
+          part: null,
+          offset: { x: hold, y: { operator: "*", left: 0.5, right: thickness } },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "precision",
-        aperture: WORN_PROP_DRAW_THIN,
+        aperture: thickness,
       },
       // The crown's inside top, which rests on the head.
       {
         id: "wear",
         kind: "socket",
         at: {
-          part: "crown",
-          align: { y: "max" },
-          offset: { y: -WORN_PROP_DRAW_THIN },
+          part: null, offset: { y: seat },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
       },
     ],
     physics: { mass, material: "composite", acoustic: "plastic" },
-  });
+  };
 }

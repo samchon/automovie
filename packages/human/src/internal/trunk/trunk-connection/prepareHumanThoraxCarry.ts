@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanSegmentFrame,
@@ -26,15 +26,15 @@ export function prepareHumanThoraxCarry(
   deltas: IHumanTrunkLengthDeltas,
   map: AutoMovieHumanPathRuns.IMap,
 ): (local: AutoMovieVector3Tuple) => AutoMovieVector3Tuple {
-  const origin: number = AutoMovieCoreSolidVector.dot(
-    AutoMovieCoreSolidVector.sub(reference.origin, floor),
+  const origin: number = AutoMovieGeometrySolidVector.dot(
+    AutoMovieGeometrySolidVector.sub(reference.origin, floor),
     tangent,
   );
   const along: AutoMovieVector3Tuple =
     humanSegmentFrameToLocalDirection(reference, tangent);
   const { shift, trunk } = deltas;
   return (local: AutoMovieVector3Tuple): AutoMovieVector3Tuple => {
-    const station: number = origin + AutoMovieCoreSolidVector.dot(along, local);
+    const station: number = origin + AutoMovieGeometrySolidVector.dot(along, local);
     const lag: AutoMovieVector3Tuple = computeHumanTrunkLag(
       station,
       map,
@@ -47,6 +47,6 @@ export function prepareHumanThoraxCarry(
       throw new RangeError("Non-finite thorax displacement.");
     return lag[0] === 0 && lag[1] === 0 && lag[2] === 0
       ? local
-      : AutoMovieCoreSolidVector.add(local, lag);
+      : AutoMovieGeometrySolidVector.add(local, lag);
   };
 }

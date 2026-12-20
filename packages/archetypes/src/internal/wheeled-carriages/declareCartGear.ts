@@ -36,7 +36,7 @@ export function declareCartGear(gear: ICartGear): ICartForm[] {
       ...surface,
     }),
     {
-      parts: declareBars([
+      parts: declareBars<AutoMovieArchetypeCart.Dimension>([
         {
           id: "pole",
           radius: 0.04,

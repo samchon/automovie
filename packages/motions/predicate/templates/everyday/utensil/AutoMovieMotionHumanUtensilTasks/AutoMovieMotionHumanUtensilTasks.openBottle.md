@@ -6,7 +6,7 @@ Motion template. It composes one hand steadying a bottle while the other turns t
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It calls `src/internal/container-opening/prepareHumanBottleOpening.ts#prepareHumanBottleOpening`, which forwards the bottle, cap and family to `prepareHumanHeldClosure`; the helper only constructs the vessel carry, closure move path and phase declarations bound to the precompiled `HELD_CLOSURE` template. The Motion compiler solves the hands, cap and bottle.
+The bottle stays in the steady hand during the cap turn and lift.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

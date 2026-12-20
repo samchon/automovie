@@ -1,4 +1,4 @@
-import { AutoMovieCoreViewSection } from "@automovie/core";
+import { AutoMovieGeometryViewSection } from "@automovie/geometry";
 import type {
   IAutoMovieHumanBodyBox,
   IAutoMovieHumanBodyMeasures,
@@ -76,7 +76,7 @@ export function humanTrunkViewsOf(
   );
   const ellipse: Extract<IAutoMovieHumanTrunkViews.IFullness, { type: "shoulder" }> = {
     type: "shoulder",
-    shoulder: AutoMovieCoreViewSection.ELLIPSE,
+    shoulder: AutoMovieGeometryViewSection.ELLIPSE,
   };
 
   const sites: IAutoMovieHumanTrunkViews.ISite[] = [

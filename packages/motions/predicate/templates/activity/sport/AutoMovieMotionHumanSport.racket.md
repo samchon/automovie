@@ -2,11 +2,11 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Composes a racket or volleyball stroke, an implement address or a split step by dispatching to its court stroke template; the compiler solves the chosen action.
+A split releases both soles and lands at the widened targets. An address steps each foot onto its mark and places both hands or a held implement with two optional waggle excursions. A court stroke follows the supplied grip or face frames.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Selects among playImplementAddress, playSplitStep and playCourtStroke using param shape and kind, attaching the literal family racket and forwarding fields without computing motion.
+AutoMovieMotionHumanSport.racket binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

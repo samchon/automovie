@@ -1,7 +1,6 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTent } from "../../models/nature/AutoMovieArchetypeTent";
@@ -13,57 +12,31 @@ import { TENT_SLAB } from "./TENT_SLAB";
  * the ridge, with a vestibule at each end out to half the base length.
  */
 export function declareTent(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeTent.Dimension,
-    ITentChoices
-  >,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeTent.Dimension, ITentChoices>,
+  params: AutoMovieArchetypeTent.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeTent.Affordance,
   AutoMovieArchetypeTent.Dimension
 > {
-  const {
-    width,
-    ridge,
-    centre,
-    wall,
-    base,
-    endWidth,
-    door,
-    doorWidth,
-    innerWidth,
-    innerHeight,
-    mass,
-  } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeTent.Dimension, number>
-  >;
+  const width = { dimension: "width" } as const;
+  const ridge = { dimension: "ridge" } as const;
+  const centre = { dimension: "centre" } as const;
+  const wall = { dimension: "wall" } as const;
+  const base = { dimension: "base" } as const;
+  const endWidth = { dimension: "endWidth" } as const;
+  const door = { dimension: "door" } as const;
+  const doorWidth = { dimension: "doorWidth" } as const;
+  const innerWidth = { dimension: "innerWidth" } as const;
+  const innerHeight = { dimension: "innerHeight" } as const;
+  const mass = { dimension: "mass" } as const;
   const color: string = "#c9c2a8";
-  const slab: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: TENT_SLAB, powers: { width: 1 } }] },
-    { width },
-  );
-  const rise: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1, powers: { centre: 1 } },
-        { factor: -1, powers: { wall: 1 } },
-      ],
-    },
-    { centre, wall },
-  );
-  const span: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1, powers: { base: 1 } },
-        { factor: -1, powers: { ridge: 1 } },
-      ],
-    },
-    { base, ridge },
-  );
-  const reach: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { span: 1 } }] },
-    { span },
-  );
+  const slab = { operator: "*", left: TENT_SLAB, right: width } as const;
+  const rise = { operator: "-", left: centre, right: wall } as const;
+  const reach = {
+    operator: "*",
+    left: 0.5,
+    right: { operator: "-", left: base, right: ridge },
+  } as const;
   const roofs = [
     { roof: "roofLeft", eave: "max" },
     { roof: "roofRight", eave: "min" },
@@ -73,9 +46,11 @@ export function declareTent(
     { end: "vestibuleBack", outer: "min", inner: "max" },
   ] as const;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "tent",
     name: "relief family tent",
-    dimensions,
+    draw,
     parts: [
       {
         id: "walls",
@@ -85,8 +60,6 @@ export function declareTent(
       ...roofs.map(({ roof, eave }) => ({
         id: roof,
         color,
-        // The line climbs the gable at the front, so its board runs back by the
-        // ridge's length and is as wide as the slab is thick.
         shape: {
           type: "plate" as const,
           width: slab,

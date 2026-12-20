@@ -1,4 +1,8 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { createPotteryWheelArchetype } from "../../../internal/handheld-accessories/createPotteryWheelArchetype";
 
 /** Public operations for Auto Movie Archetype Pottery Wheel. */
@@ -16,12 +20,12 @@ export namespace AutoMovieArchetypePotteryWheel {
    * head's frame: `outside` is the wall's outer face at its top, facing `+Z`,
    * `inside` its inner face, facing `-Z`, both riding the rise.
    *
-   * @param params The optional scene id.
-   * @returns The wheel and its contacts, metres.
+   * @param params Source location and optional scene id.
+   * @returns The wheel declaration and its contacts, metres.
    */
   export function create(
-    params: AutoMovieArchetypePotteryWheel.IParams | undefined = undefined,
-  ): AutoMovieArchetype<
+    params: AutoMovieArchetypePotteryWheel.IParams,
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypePotteryWheel.Affordance,
     AutoMovieArchetypePotteryWheel.Dimension
   > {
@@ -53,8 +57,11 @@ export namespace AutoMovieArchetypePotteryWheel {
   /** The head's height, the clay's radius, the rise and the mass. */
   export type Dimension = "height" | "clay" | "rise" | "mass";
 
-  /** The scene id. */
+  /** Source location and scene id. */
   export interface IParams {
+    /** Authoring source location. */
+    location: IAutoMovieCompilerLocation;
+
     /** The model's id, unique in a scene; `potteryWheel` when absent. */
     id?: string;
   }

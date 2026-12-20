@@ -1,9 +1,9 @@
 import {
-  AutoMovieCoreLoftFrameSource,
-  AutoMovieCoreLoftSectionSource,
-  AutoMovieCoreLoftViewSource,
-  AutoMovieCoreViewLoft,
-} from "@automovie/core";
+  AutoMovieGeometryLoftFrameSource,
+  AutoMovieGeometryLoftSectionSource,
+  AutoMovieGeometryLoftViewSource,
+  AutoMovieGeometryViewLoft,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -331,7 +331,7 @@ export function prepareHumanRootCast(
         ),
     );
     const source: IAutoMovieLoftViewSource.IResult | null =
-      AutoMovieCoreLoftViewSource.create(cachedPart);
+      AutoMovieGeometryLoftViewSource.create(cachedPart);
     if (source?.success) {
       direct = source.value;
       // View lofts keep the authored non-pole layers and may insert more
@@ -353,7 +353,7 @@ export function prepareHumanRootCast(
     const part: IAutoMovieViewPart = ensurePart();
     const loft: IAutoMovieViewLoft.IResult = measureIf(
       "rootMerge.register.loftCreate",
-      (): IAutoMovieViewLoft.IResult => AutoMovieCoreViewLoft.create(part),
+      (): IAutoMovieViewLoft.IResult => AutoMovieGeometryViewLoft.create(part),
     );
     if (loft.chain === null)
       throw new Error("root merge: " + parent.name + " does not loft");
@@ -396,8 +396,8 @@ export function prepareHumanRootCast(
         ],
         ...(part.reliefs === undefined ? {} : { reliefs: part.reliefs }),
       };
-      lightChain = AutoMovieCoreLoftFrameSource.retain(lightChain, part.axis);
-      lightChain = AutoMovieCoreLoftSectionSource.retain(
+      lightChain = AutoMovieGeometryLoftFrameSource.retain(lightChain, part.axis);
+      lightChain = AutoMovieGeometryLoftSectionSource.retain(
         lightChain,
         direct,
       );

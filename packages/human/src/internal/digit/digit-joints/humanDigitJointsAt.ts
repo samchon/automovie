@@ -1,4 +1,6 @@
-import { AutoMovieCoreHandAnthropometry } from "@automovie/core";
+import {
+  AutoMovieHumanHandAnthropometry,
+} from "../../../anthropometry/AutoMovieHumanHandAnthropometry";
 import type {
   AutoMovieHumanSex,
   IAutoMovieHandAnthropometry,
@@ -21,8 +23,8 @@ export function humanDigitJointsAt(
 ): IAutoMovieHandAnthropometry.IJoint {
   const k: 0 | 1 = sex === "female" ? 0 : 1;
   const scale: number =
-    handLength / AutoMovieCoreHandAnthropometry.HAND_LENGTH[k];
+    handLength / AutoMovieHumanHandAnthropometry.HAND_LENGTH[k];
   const read: IAutoMovieHandAnthropometry.IJoint =
-    AutoMovieCoreHandAnthropometry.JOINTS[k][digit - 1]![joint - 1]!;
+    AutoMovieHumanHandAnthropometry.JOINTS[k][digit - 1]![joint - 1]!;
   return { breadth: scale * read.breadth, girth: scale * read.girth };
 }

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentStretchSet,
   IAutoMovieHumanUnderwear,
@@ -13,7 +14,7 @@ import { declareBriefs } from "./declareBriefs";
 const GARMENTS: Readonly<
   Record<
     "bra" | "briefs" | "boxerBriefs",
-    (params: Underwear.IParams) => IAutoMovieGarmentDeclaration
+    (location: IAutoMovieCompilerLocation, params: Underwear.IParams) => IAutoMovieGarmentDeclaration
   >
 > = {
   bra: declareBra,
@@ -27,6 +28,7 @@ const GARMENTS: Readonly<
  * chosen leaves its region uncovered.
  */
 export function declareUnderwear(
+  location: IAutoMovieCompilerLocation,
   params: Underwear.IParams,
   underwear: IAutoMovieHumanUnderwear,
 ): IAutoMovieGarmentStretchSet {
@@ -39,7 +41,7 @@ export function declareUnderwear(
             {
               name,
               color,
-              garment: GARMENTS[name](params),
+              garment: GARMENTS[name](location, params),
               support: params.support,
             },
           ],

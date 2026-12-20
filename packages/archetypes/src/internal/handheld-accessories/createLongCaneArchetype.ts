@@ -1,10 +1,6 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeLongCane } from "../../models/props/equipment/AutoMovieArchetypeLongCane";
-import { combine } from "../model-laws/combine";
 import { LONG_CANE_BANDS } from "./LONG_CANE_BANDS";
-import { LONG_CANE_GRIP } from "./LONG_CANE_GRIP";
 import { LONG_CANE_UNITS } from "./LONG_CANE_UNITS";
 
 /** The red foot's length, metres. */
@@ -15,33 +11,39 @@ const FOOT: number = 0.25;
  * feet, held at its grip at the top and touching the floor at its tip.
  */
 export function createLongCaneArchetype(
-  params: AutoMovieArchetypeLongCane.IParams = {},
+  params: AutoMovieArchetypeLongCane.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeLongCane.Affordance,
   AutoMovieArchetypeLongCane.Dimension
 > {
-  const dimensions =
-    AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeLongCane.Dimension>({
-      family: "longCane",
-      units: LONG_CANE_UNITS,
-      seed,
-      fixed: params,
-      bands: LONG_CANE_BANDS,
-    });
-  if (!dimensions.success) return dimensions;
-  const { length, diameter, mass } = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeLongCane.Dimension, number>
-  >;
-  const handle: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1.4, powers: { diameter: 1 } }] },
-    { diameter },
-  );
-  const radius: number = combine([0.5, diameter]);
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  const span = {
+    required: true, minimum: 0, maximum: null, open: "minimum",
+    unit: "m", source: "Measured support component.",
+  } as const;
+  const length = { dimension: "length" } as const;
+  const diameter = { dimension: "diameter" } as const;
+  const mass = { dimension: "mass" } as const;
+  const gripLength = { dimension: "gripLength" } as const;
+  const gripDiameter = { dimension: "gripDiameter" } as const;
+  const radius = { operator: "*", left: 0.5, right: diameter } as const;
+  return {
+    type: "model", id: params.id ?? "longCane", location: params.location,
     name: "long cane",
-    dimensions: dimensions.value,
+    draw: {
+      family: "longCane", units: LONG_CANE_UNITS, seed, fixed: params,
+      limits: {
+        length: { required: true, unit: "m", minimum: LONG_CANE_BANDS.length.minimum,
+          maximum: LONG_CANE_BANDS.length.maximum, source: LONG_CANE_BANDS.length.source },
+        mass: { ...span, unit: "kg", source: "Weighed cane." },
+        diameter: span,
+        gripDiameter: { ...span, minimum: "diameter", open: undefined },
+        gripLength: span,
+      },
+      constraints: [
+        { terms: { length: 1, gripLength: -1 }, minimum: FOOT, reason: "The grip clears the red foot." },
+      ],
+    },
     parts: [
       {
         id: "shaft",
@@ -67,8 +69,8 @@ export function createLongCaneArchetype(
         id: "handle",
         shape: {
           type: "cylinder",
-          radius: combine([0.5, handle]),
-          height: LONG_CANE_GRIP,
+          radius: { operator: "*", left: 0.5, right: gripDiameter },
+          height: gripLength,
         },
         color: "#202020",
       },
@@ -89,8 +91,8 @@ export function createLongCaneArchetype(
           facing: { out: { x: 0, y: 0, z: 1 }, along: "y" },
         },
         grip: "power",
-        aperture: handle,
-        length: LONG_CANE_GRIP,
+        aperture: gripDiameter,
+        length: gripLength,
       },
       {
         id: "tip",
@@ -98,6 +100,6 @@ export function createLongCaneArchetype(
         at: { part: null, facing: { out: { x: 0, y: -1, z: 0 } } },
       },
     ],
-    physics: { mass, material: "composite", acoustic: "metal" },
-  });
+    physics: { mass, material: "composite", acoustic: "plastic" },
+  };
 }

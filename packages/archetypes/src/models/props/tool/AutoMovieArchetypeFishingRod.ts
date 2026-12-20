@@ -1,5 +1,6 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { LongImplementDrawModel } from "../../../internal/hand-tool-geometry/LongImplementDrawModel";
+import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
+import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createFishingRodArchetype } from "../../../internal/hand-tool-geometry/createFishingRodArchetype";
 
 /** Creates a Daiwa Ninja X spinning rod archetype standing on its butt. */
@@ -7,33 +8,22 @@ export namespace AutoMovieArchetypeFishingRod {
   /**
    * Fishing rod standing on its butt, with a lower grip and an axial tip.
    *
-   * @param params The optional scene ID, shaft diameter in metres and Daiwa
-   *   model of the rendered rod.
-   * @param seed The seed for the recorded recipe. Without a seed, the draw uses
-   *   the original defaults.
-   * @returns The admitted model or independent authored input findings.
-
+   * @param params Location and measured inputs for the selected implement.
+   * @param seed Select any omitted catalogue values.
+   * @returns The declaration and its named contacts.
    */
   export function create(
-    params: AutoMovieArchetypeFishingRod.IParams | undefined = undefined,
+    params: AutoMovieArchetypeFishingRod.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeFishingRod.Affordance,
-    AutoMovieArchetypeFishingRod.Dimension
+    LongImplementDrawDimension
   > {
     return createFishingRodArchetype(params, seed);
   }
 
   /* The contacts and dimensions of {@link AutoMovieArchetypeFishingRod}. */
   /** The fishing rod's scene id, shaft diameter and model. */
-  export interface IParams {
-    /** The fishing rod identifier, unique within its scene. */
-    id?: string;
-    /** The shaft diameter in metres when fixed by the author. */
-    shaftDiameter?: number;
-    /** The Daiwa Ninja X spinning rod model; omitted for seeded selection. */
-    model?: LongImplementDrawModel;
-  }
 
   /**
    * The affordance ids. The rod stands on its butt along `+Y`:
@@ -51,5 +41,7 @@ export namespace AutoMovieArchetypeFishingRod {
    * The dimensions this producer draws or derives, in metres unless the draw
    * records kilograms.
    */
-  export type Dimension = "length" | "mass" | "shaftDiameter";
+  export type Dimension =  "length" | "mass" | "shaftDiameter";
+
+  export type IParams = Omit<Extract<ILongImplementDrawParams, { kind: "fishingRod" }>, "kind">;
 }

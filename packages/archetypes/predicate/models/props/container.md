@@ -40,23 +40,23 @@ The `AutoMovieArchetypeCargoPod.create` builds a faceted fictional pod with a ca
 
 # src/models/props/container/AutoMovieArchetypeCarryBasket.ts#AutoMovieArchetypeCarryBasket.create
 
-## @evidence .agents/skills/contracts/models.md#model-compiler-boundary `createCarryBasketArchetype` declares the carry-basket family's dimensions, parts, connections, sites, materials and mass properties and uses model-compiler draw, derive and compile services.
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary `createCarryBasketArchetype` returns an `IAutoMovieModelDeclaration` directly using `drawTray` and `declareTrayWell`, requiring explicit mass, wall thickness, grip diameter and handle clearance; the model compiler computes geometry, connections, contacts and mass properties.
 
-## @evidence .agents/skills/contracts/models.md#no-hidden-calculation The `AutoMovieArchetypeCarryBasket.create` path through `createCarryBasketArchetype` reaches only genuine model-compiler services with no moved or hidden calculation.
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation `AutoMovieArchetypeCarryBasket.create` reaches only `createCarryBasketArchetype`, `drawTray` and `declareTrayWell`, emitting plain declaration nodes and dimension arithmetic with no local draw, derive, compile calls or hardcoded thickness, grip or clearance estimates.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeCarryBasket.create` builds a basket carried by a bar over its rim. `carrierCases.ts` case "carrier-basket-under-bar" checks that the basket's walls span its depth and that a hand passes between the rim and the carrying bar.
+`AutoMovieArchetypeCarryBasket.create` declares a basket carried by a bar over its rim. `carrierCases.ts` case "carrier-basket-under-bar" checks that the basket's walls span its depth and that a hand passes between the rim and the carrying bar. `AutoMovieArchetypeTray.test.ts` checks parity with `AutoMovieArchetypeTray` and refusal of missing or infeasible grip, clearance and mass inputs.
 
 # src/models/props/container/AutoMovieArchetypeDrinkware.ts#AutoMovieArchetypeDrinkware.create
 
-## @evidence .agents/skills/contracts/models.md#model-compiler-boundary `createDrinkwareArchetype` declares the drinkware family's dimensions, parts, connections, sites, materials and mass properties and uses model-compiler draw, derive and compile services.
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary `createDrinkwareArchetype` returns an `IAutoMovieModelDeclaration` directly with kind-scoped bands, stock beer bottle figures, authored limits and geometric fit constraints; the model compiler computes geometry, connections, contacts, fracture fragments and mass properties.
 
-## @evidence .agents/skills/contracts/models.md#no-hidden-calculation The `AutoMovieArchetypeDrinkware.create` path through `createDrinkwareArchetype` reaches only genuine model-compiler services with no moved or hidden calculation.
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation `AutoMovieArchetypeDrinkware.create` reaches only `createDrinkwareArchetype` and its draw tables, emitting plain declaration nodes and authored dimension arithmetic with no local draw, derive, compile calls or unsourced thickness constants.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeDrinkware.create` builds a bottle, cup or mug filled to a share of its volume. `breakageCases.ts` cases "breakage-beer-bottle-empty" and "breakage-beer-bottle-full" check that an empty bottle holds at 39 J and breaks its body off whole at 40 J, and a full one at 29 and 30 J. Case "breakage-beer-bottle-undeclared-fill" checks that a fill with no calibrated energy never breaks, and case "breakage-mug" that a mug declares no break. `containerCases.ts` cases "container-cup-fill-above-full" and "container-cup-fill-below-empty" check that fills above full, such as 1.5, and below empty are refused.
+`AutoMovieArchetypeDrinkware.create` declares drinking vessels across all seven kinds with grip, lip, stem, neck, mouth and optional breakage declarations. `breakageCases.ts` cases "breakage-beer-bottle-empty", "breakage-beer-bottle-full", "breakage-beer-bottle-undeclared-fill" and "breakage-mug", together with `modelReaders.test.ts`, check fracture thresholds and momentum conservation. `containerCases.ts` cases "container-cup-fill-above-full" and "container-cup-fill-below-empty" check out-of-range fill refusals. `AutoMovieArchetypeDrinkware.test.ts` checks incremental bottle editing, wine-glass foot thickness and stem/lip sites, stock versus specimen beer bottles, mug handle geometry, and refusals of cross-kind, missing and geometrically impossible dimensions.
 
 # src/models/props/container/AutoMovieArchetypeFeedingBottle.ts#AutoMovieArchetypeFeedingBottle.create
 

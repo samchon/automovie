@@ -13,26 +13,19 @@ export function drawBed(
   kind: AutoMovieArchetypeBed.Kind,
   params: Omit<AutoMovieArchetypeBed.IParams, "kind">,
   seed: number | undefined,
-): IAutoMovieModelDraw<
-  AutoMovieArchetypeBed.Dimension,
-  { kind: AutoMovieArchetypeBed.Kind; size?: AutoMovieArchetypeBed.Mattress }
-> {
+): IAutoMovieModelDraw<AutoMovieArchetypeBed.Dimension> {
   const option = (
     of: AutoMovieArchetypeBed.Kind,
   ): IAutoMovieModelOption<AutoMovieArchetypeBed.Dimension> => ({
     bands: BED_BANDS[of],
-    choices: {
-      size: {
-        value: params.size,
-        options: of === "mattress" ? MATTRESS_SIZES : {},
-      },
-    },
+    ...(of === "mattress" ? { choices: { size: { value: params.size, options: MATTRESS_SIZES } } } : {}),
   });
+  const { width, length, height, thickness, overallLength, overallWidth, litter, rail, gap, clearance, mass } = params;
   return {
     family: "bed",
     units: BED_UNITS,
-    seed,
-    fixed: params,
+    ...(seed === undefined ? {} : { seed }),
+    fixed: { width, length, height, thickness, overallLength, overallWidth, litter, rail, gap, clearance, mass },
     choices: {
       kind: {
         value: kind,

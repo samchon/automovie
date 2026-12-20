@@ -1,7 +1,7 @@
 import {
-  AutoMovieCoreLoftViewFullSource,
-  AutoMovieCoreSolidVector,
-} from "@automovie/core";
+  AutoMovieGeometryLoftViewFullSource,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionPointSeed,
@@ -41,10 +41,10 @@ export function prepareHumanF1RootContact(
       };
   }
   const source: IAutoMovieLoftViewFullSource.IReader = humanCalibratedValue(
-    AutoMovieCoreLoftViewFullSource.create(current),
+    AutoMovieGeometryLoftViewFullSource.create(current),
   );
   const oldSource: IAutoMovieLoftViewFullSource.IReader = humanCalibratedValue(
-    AutoMovieCoreLoftViewFullSource.create(before),
+    AutoMovieGeometryLoftViewFullSource.create(before),
   );
   if (host.name !== hostFace)
     throw new Error("named contact host source identity mismatch");
@@ -65,7 +65,7 @@ function derived(
   if (old.from < 0 || old.to > 1 || old.to <= old.from)
     throw new Error("cutter seed window must be ordered");
   const hostSource: IAutoMovieLoftViewFullSource.IReader = humanCalibratedValue(
-    AutoMovieCoreLoftViewFullSource.create(host),
+    AutoMovieGeometryLoftViewFullSource.create(host),
   );
   const span: number = source.domain[1] - source.domain[0];
   const found: AutoMovieHumanNativeRadialContact.IResult = humanNativeRadialContactSeed(
@@ -102,7 +102,7 @@ function derived(
           actual: [found.part, old.phase],
           target: found.target,
           point: found.point,
-          residual: AutoMovieCoreSolidVector.sub(found.point, found.target),
+          residual: AutoMovieGeometrySolidVector.sub(found.point, found.target),
           sourceClock: null,
         },
         {
@@ -110,7 +110,7 @@ function derived(
           actual: [found.part, old.phase],
           target: original,
           point: found.point,
-          residual: AutoMovieCoreSolidVector.sub(found.point, original),
+          residual: AutoMovieGeometrySolidVector.sub(found.point, original),
           sourceClock: null,
         },
       ],

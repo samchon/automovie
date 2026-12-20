@@ -1,57 +1,45 @@
+import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreQuaternion } from "@automovie/core";
-import type { IAutoMovieResult } from "@automovie/interface";
 
-import { archetypeBandSweep } from "../../../internal/test/archetypes/archetypeBandSweep";
+
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../../../internal/test/archetypes/assertArchetypeRefused";
-import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
-import { AutoMovieArchetypeDevice } from "./AutoMovieArchetypeDevice";
+import { prepareStationery, stationerySite } from "../../../internal/test/archetypes/prepareStationery";
 import { AutoMovieArchetypeRemote } from "./AutoMovieArchetypeRemote";
 
-type Remote = Extract<ReturnType<typeof AutoMovieArchetypeRemote.create>, IAutoMovieResult.ISuccess<unknown>>["value"];
 
 describe("AutoMovieArchetypeRemote", (): void => {
-  test("draws the measured case and weight across the stated remote bands over 200 seeds", (): void => {
-    const { width, height, thickness, mass } = AutoMovieArchetypeDevice.BANDS.remote;
-    assert.ok(width !== undefined && height !== undefined && thickness !== undefined && mass !== undefined);
-    assert.deepEqual(
-      archetypeBandSweep.measure(
-        [
-          { name: "width", minimum: width.minimum, maximum: width.maximum, source: width.source, measure: (remote: Remote): number => archetypeExtent(remote, "x").size },
-          { name: "height", minimum: height.minimum, maximum: height.maximum, source: height.source, measure: (remote: Remote): number => archetypeExtent(remote, "y").size },
-          { name: "thickness", minimum: thickness.minimum, maximum: thickness.maximum, source: thickness.source, measure: (remote: Remote): number => archetypeExtent(remote, "z").size },
-          { name: "mass", minimum: mass.minimum, maximum: mass.maximum, source: mass.source, measure: (remote: Remote): number => remote.body.mass },
-        ],
-        (seed: number): Remote => requireArchetypeFixture(AutoMovieArchetypeRemote.create({}, seed)),
-      ),
-      [],
-    );
+  test("preserves Siri Remote measurements over 200 seeds", () => {
+    for (let seed = 0; seed < 200; ++seed) {
+      const { reader, model } = prepareStationery(AutoMovieArchetypeRemote.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeRemote.test.ts", line: 15, column: 51 }, }, seed));
+      assert.ok(Math.abs(archetypeExtent(reader, "x").size - 0.035) <= 1e-12);
+      assert.ok(Math.abs(archetypeExtent(reader, "y").size - 0.136) <= 1e-12);
+      assert.ok(Math.abs(archetypeExtent(reader, "z").size - 0.00925) <= 1e-12);
+      assert.equal(model.properties?.mass, 0.0696);
+    }
   });
 
-  test("keeps an author's width inside the band and refuses one beyond it, naming it", (): void => {
-    const { width } = AutoMovieArchetypeDevice.BANDS.remote;
-    assert.ok(width !== undefined);
-    const inside: number = (width.minimum + width.maximum) / 2;
-    assert.ok(Math.abs(archetypeExtent(requireArchetypeFixture(AutoMovieArchetypeRemote.create({ width: inside }, 7)), "x").size - inside) <= 1e-12);
-    assertArchetypeRefused(AutoMovieArchetypeRemote.create({ width: width.maximum + 0.008 }, 7), { axis: "width" });
+  test("admits the recorded width and names an incompatible width", () => {
+    const fixed = prepareStationery(AutoMovieArchetypeRemote.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeRemote.test.ts", line: 24, column: 37 },  model: "siri", width: 0.035 }));
+    assert.ok(Math.abs(archetypeExtent(fixed.reader, "x").size - 0.035) <= 1e-12);
+    const invalid = compiler.model.compile(AutoMovieArchetypeRemote.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeRemote.test.ts", line: 26, column: 44 },  model: "siri", width: 0.043 }));
+    assert.ok(!invalid.success && invalid.errors.some(({ segments }) => segments.includes("width")));
   });
-
   test("presses the button out of the front and holds the case by its back and a pinch across its width", (): void => {
     for (const seed of [0, 1, 2]) {
-      const remote: Remote = requireArchetypeFixture(AutoMovieArchetypeRemote.create({}, seed));
-      const x = archetypeExtent(remote, "x");
-      const z = archetypeExtent(remote, "z");
-      const button = remote.affordance("button");
+      const remote = prepareStationery(AutoMovieArchetypeRemote.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeRemote.test.ts", line: 31, column: 40 }, }, seed));
+      const x = archetypeExtent(remote.reader, "x");
+      const z = archetypeExtent(remote.reader, "z");
+      const button = stationerySite(remote.model, "button");
       assert.ok(Math.abs(button.frame.translation.z - z.high) <= 1e-12, `${seed} on the front face`);
-      assert.ok(Math.abs(AutoMovieCoreQuaternion.rotateVector(button.frame.rotation, { x: 0, y: 1, z: 0 }).z - 1) <= 1e-12, `${seed} pressed into the front`);
-      const grip = remote.affordance("grip");
+      assert.ok(Math.abs(AutoMovieGeometryQuaternion.rotateVector(button.frame.rotation, { x: 0, y: 1, z: 0 }).z - 1) <= 1e-12, `${seed} pressed into the front`);
+      const grip = stationerySite(remote.model, "grip");
       assert.equal(grip.grip, "power");
       assert.ok(Math.abs((grip.aperture ?? 0) - z.size) <= 1e-12, `${seed} across the thickness`);
-      assert.ok(Math.abs(AutoMovieCoreQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }).z + 1) <= 1e-12, `${seed} on the back`);
+      assert.ok(Math.abs(AutoMovieGeometryQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }).z + 1) <= 1e-12, `${seed} on the back`);
       assert.ok(grip.frame.translation.y < button.frame.translation.y, `${seed} below the button`);
-      const pinch = remote.affordance("pinch");
+      const pinch = stationerySite(remote.model, "pinch");
       assert.ok(Math.abs((pinch.length ?? 0) - x.size) <= 1e-12 && Math.abs((pinch.aperture ?? 0) - z.size) <= 1e-12, `${seed} across the width`);
     }
   });

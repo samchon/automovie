@@ -54,10 +54,12 @@
     "node": ">=22.23.2"
   },
   "dependencies": {
-    "@automovie/core": "workspace:^",
     "@automovie/interface": "workspace:^"
   },
   "devDependencies": {
+    "@automovie/compiler": "workspace:^",
+    "@automovie/geometry": "workspace:^",
+    "@automovie/kinematics": "workspace:^",
     "@automovie/host": "workspace:^",
     "@automovie/archetypes": "workspace:^",
     "@automovie/config": "workspace:^",

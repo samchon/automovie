@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector as V } from "@automovie/core";
+import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple as Point } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";

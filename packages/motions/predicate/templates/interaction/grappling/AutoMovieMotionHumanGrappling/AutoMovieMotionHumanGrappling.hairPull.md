@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. It composes the touch template for a one-hand fingertips squeeze on a partner's crown, temple or nape, fixing one squeeze count and the fingertips effector; the touch helper declares the reach, contact and return layers.
+The hand follows the supplied pull stage between gripping the hair and releasing it.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It calls `AutoMovieMotionHumanTouch.touch` with literal `effector: "fingertips"`, `kind: "squeeze"`, `count: 1` params and computes nothing; the Motion compiler solves the reach and finger contact.
+The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanGrappling.hairPull: Motion template. It composes the touch template for a one-hand fingertips squeeze on a partner's crown, temple or nape, fixing one squeeze count and the fingertips effector; the touch helper declares the reach, contact and return layers. The feature case `grappling-hairPull` in `packages/motions/src/executable/cases/feature/grapplingFeatures.ts` stands `a` 0.45 m before `b`, face to face, and plays `hairPull` with the right hand on `b`'s crown while `b` stands. It requires `ready`, `strokeEnd` and `relax` in that order, and `a`'s right index fingertip to meet `b`'s crown within the region tolerance at `ready`.
+AutoMovieMotionHumanGrappling.hairPull requests this outcome. AutoMovieMotionHumanGrappling.test.ts distinguishes a denied cue from a two-site hold. Grip trajectories still need playback verification.

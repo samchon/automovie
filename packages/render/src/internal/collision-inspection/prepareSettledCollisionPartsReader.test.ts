@@ -1,6 +1,7 @@
+import { AutoMoviePhysicsPhysicalGeometry } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCorePhysicalGeometry } from "@automovie/core";
+
 import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieSceneCollision,
@@ -112,7 +113,7 @@ describe("settled collision parts", (): void => {
   });
 
   test("reads one stock center per film placement and restores it after motion inspection", async (): Promise<void> => {
-    const geometry = await AutoMovieCorePhysicalGeometry.prepare();
+    const geometry = await AutoMoviePhysicsPhysicalGeometry.prepare();
     const batch: IBatch = createBatch(new THREE.BoxGeometry(), 3);
     const { root, mesh, matrices } = batch;
     const obstacleShape: THREE.BoxGeometry = new THREE.BoxGeometry();

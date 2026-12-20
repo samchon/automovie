@@ -12,11 +12,13 @@ A production has its installed packages and its scaffold, never this repository.
 | Rule | Owner | Reaches a production through |
 | --- | --- | --- |
 | How a production uses the installed SDK | Scaffold instructions | The installed `.agents/skills` |
-| How to author a reusable law or model | The owning package's skills | That package's installed `AGENTS.md`, when the package ships its guide |
+| How to declare a primitive, template, model or environment | The declaration package's skills | That package's installed `AGENTS.md`, when the package ships its guide |
 | A rule valid for every project | A root skill | A placeholder that copies it |
 | How this repository builds and installs the scaffold | This package's skills | Nothing; it never ships |
 
 Send a production agent to the declarations and package guides of its own installation, by role and installed path. Never restate a signature the declarations carry; the copy goes stale at the next release.
+
+Check examples against [compiler ownership](../../../../../.agents/skills/project/SKILL.md#compiler-ownership). Show how to express the intended result with the installed SDK. Keep simple arithmetic on authored parameters readable. A missing compiler operation is a capability gap, never a reason to ship a local solver or a wrapper around one.
 
 Keep a shared root skill free of repository paths and decisions. A placeholder copies it verbatim, so a repository-only rule in it misleads every production. Put production-specific practice in the scaffold instead. Write shipped text under [scaffold prompting](../../../../../.agents/skills/scaffold-prompting/SKILL.md).
 

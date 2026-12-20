@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
+import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
 import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionManner";
 import type { IAutoMovieMotionHumanGait } from "../../locomotion/IAutoMovieMotionHumanGait";
 import type { IAutoMovieMotionHumanFormation } from "../interaction/IAutoMovieMotionHumanFormation";
@@ -26,6 +27,9 @@ export interface IAutoMovieMotionHumanWalkParams {
   /** The floor point to stop at, world metres. */
   to: IAutoMovieVector3;
 
+  /** Explicit straight, level steps from rest. Omit to use the gait's step plan. */
+  steps?: IAutoMovieMotionHumanWalkParams.ISteps;
+
   /**
    * The gait, which fixes the speed (`walk.FROUDE`; the speed model is
    * {@link IAutoMovieMotionHumanGait}). No step exceeds 0.75 m
@@ -37,7 +41,7 @@ export interface IAutoMovieMotionHumanWalkParams {
    * - `fast`: about 1.72 m/s, about 138 steps a minute; hurrying, a brisk errand.
    *   A quicker way is a `run` jog.
    *
-   * `normal` when absent. `normal` is the metabolic minimum of ordinary limbs
+   * `normal` when both pace and steps are absent. `normal` is the metabolic minimum of ordinary limbs
    * (PMID 21653821); `slow` and `fast` are the slow and the fast outdoor paces
    * of healthy adults at the reference hip (Murtagh, Mair, Aguiar, Tudor-Locke
    * and Murphy 2021, Sports Med 51:125).
@@ -157,6 +161,51 @@ export interface IAutoMovieMotionHumanWalkParams {
 
 /** Named shapes of `IAutoMovieMotionHumanWalkParams`. */
 export namespace IAutoMovieMotionHumanWalkParams {
+  /**
+   * Alternate feet along a straight, level route from rest to rest.
+   * Divide the positive distance into the fewest equal advances within
+   * the length limit. Take one more period to bring the trailing foot
+   * level with the leading foot, preserving lateral spacing.
+   *
+   * Start each period in double support. Swing during its final share
+   * and plant at its end, including the final closing contact.
+   * Refuse competing pace, stride, station, cadence, Froude number, swing,
+   * hip-relative lift, unevenness or limp settings.
+   */
+  export interface ISteps {
+    /** First foot to move. */
+    lead: AutoMovieHumanSide;
+
+    /**
+     * Maximum forward advance per step in metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    length: number;
+
+    /**
+     * Seconds per step. One complete stride takes two periods.
+     *
+     * @exclusiveMinimum 0
+     */
+    period: number;
+
+    /**
+     * Swing duration as a fraction of one step period.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 1
+     */
+    swing: number;
+
+    /**
+     * Peak ankle rise above its planted height in metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    lift: number;
+  }
+
   /** The `on` of `IAutoMovieMotionHumanWalkParams`. */
   export interface IOn {
     /** Scene subject id of the prop on which the performer walks. */

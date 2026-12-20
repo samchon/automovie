@@ -1,6 +1,5 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeVessel } from "../../models/props/container/AutoMovieArchetypeVessel";
 import { VESSEL_COLORS } from "./VESSEL_COLORS";
 import { VESSEL_WALL } from "./VESSEL_WALL";
@@ -13,24 +12,19 @@ import { drawVessel } from "./drawVessel";
  */
 export function createDishArchetype(
   kind: "bowl" | "ashtray",
-  params: Omit<AutoMovieArchetypeVessel.IParams, "kind"> = {},
+  params: Omit<AutoMovieArchetypeVessel.IParams, "kind">,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   "rim" | "inside" | "body",
   AutoMovieArchetypeVessel.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawVessel(kind, params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const { diameter, height, mass } = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeVessel.Dimension, number>
-  >;
-  const well = declareVesselWell(diameter, height, VESSEL_COLORS[kind]);
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  const well = declareVesselWell(VESSEL_COLORS[kind]);
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? kind,
     name: kind,
-    dimensions: dimensions.value,
+    draw: drawVessel(kind, params, seed),
     parts: well.parts,
     connections: well.connections,
     sites: [
@@ -47,6 +41,9 @@ export function createDishArchetype(
         aperture: VESSEL_WALL,
       },
     ],
-    physics: { mass, material: kind === "bowl" ? "ceramic" : "glass" },
-  });
+    physics: {
+      mass: { dimension: "mass" },
+      material: kind === "bowl" ? "ceramic" : "glass",
+    },
+  };
 }

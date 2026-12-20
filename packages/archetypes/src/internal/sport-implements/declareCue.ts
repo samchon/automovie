@@ -1,67 +1,37 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCue } from "../../models/sport/equipment/AutoMovieArchetypeCue";
 
 /** A butt and a shaft in two narrowing steps, lying on the floor along X. */
 export function declareCue(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeCue.Dimension,
-    { buttSize: AutoMovieArchetypeCue.Butt; shaft: AutoMovieArchetypeCue.Shaft }
-  >,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeCue.Dimension>,
+  params: AutoMovieArchetypeCue.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeCue.Affordance,
   AutoMovieArchetypeCue.Dimension
 > {
-  const { length, butt, tip, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeCue.Dimension, number>
-  >;
-  const { buttSize, shaft } = dimensions.choices;
-  const y: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { butt: 1 } }] },
-    { butt },
-  );
-  const start: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: -0.5, powers: { length: 1 } }] },
-    { length },
-  );
-  const quarter: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.25, powers: { length: 1 } }] },
-    { length },
-  );
-  const half: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { length: 1 } }] },
-    { length },
-  );
-  const back: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 3 / 8, powers: { butt: 1 } },
-        { factor: 1 / 8, powers: { tip: 1 } },
-      ],
-    },
-    { butt, tip },
-  );
-  const front: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1 / 8, powers: { butt: 1 } },
-        { factor: 3 / 8, powers: { tip: 1 } },
-      ],
-    },
-    { butt, tip },
-  );
+  const length = { dimension: "length" } as const;
+  const butt = { dimension: "butt" } as const;
+  const tip = { dimension: "tip" } as const;
+  const mass = { dimension: "mass" } as const;
+  const y = ({ operator: "*", left: butt, right: 0.5 } as const);
+  const start = ({ operator: "*", left: length, right: -0.5 } as const);
+  const quarter = ({ operator: "*", left: length, right: 0.25 } as const);
+  const half = ({ operator: "*", left: length, right: 0.5 } as const);
+  const back = ({ operator: "+", left: { operator: "*", left: butt, right: 3 / 8 }, right: { operator: "*", left: tip, right: 1 / 8 } } as const);
+  const front = ({ operator: "+", left: { operator: "*", left: butt, right: 1 / 8 }, right: { operator: "*", left: tip, right: 3 / 8 } } as const);
   const along = { x: 1, y: 0, z: 0 };
   // The shaft screws into the butt's end; the butt's `+Y` runs along the cue.
   const joint = { part: "butt", align: { y: "max" } } as const;
   return {
-    id,
-    name: `pool cue, ${buttSize} butt, ${shaft} shaft`,
-    dimensions,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "cue",
+    name: "pool cue",
+    draw,
     parts: [
       {
         id: "butt",

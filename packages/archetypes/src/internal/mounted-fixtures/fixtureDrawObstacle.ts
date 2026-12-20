@@ -20,5 +20,9 @@ export const fixtureDrawObstacle: Readonly<
   base: "m",
   ropeDiameter: "m",
   mass: "kg",
-  massPerMetre: "kg",
+  massPerMetre: "kg/m",
+  foot: "m",
+  bottomRail: "m",
+  picket: "m",
+  plate: "m",
 };

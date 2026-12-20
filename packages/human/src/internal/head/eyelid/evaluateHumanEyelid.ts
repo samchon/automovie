@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreEnvelope,
-  AutoMovieCoreSolidVector,
-} from "@automovie/core";
+import { AutoMovieGeometryEnvelope, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanEyeSeat,
@@ -47,12 +44,12 @@ export function evaluateHumanEyelid(
   // Projected coordinates relative to the globe centre.
   const plane: [number, number][] = raw.map(
     (p: AutoMovieVector3Tuple): [number, number] => [
-      AutoMovieCoreSolidVector.dot(
-        AutoMovieCoreSolidVector.sub(p, globe.centre),
+      AutoMovieGeometrySolidVector.dot(
+        AutoMovieGeometrySolidVector.sub(p, globe.centre),
         globe.lateral,
       ),
-      AutoMovieCoreSolidVector.dot(
-        AutoMovieCoreSolidVector.sub(p, globe.centre),
+      AutoMovieGeometrySolidVector.dot(
+        AutoMovieGeometrySolidVector.sub(p, globe.centre),
         globe.up,
       ),
     ],
@@ -113,7 +110,7 @@ export function evaluateHumanEyelid(
   const upperArc: Set<number> = new Set(
     height(first) > height(second) ? first : second,
   );
-  const smooth = AutoMovieCoreEnvelope.prepareSmooth();
+  const smooth = AutoMovieGeometryEnvelope.prepareSmooth();
   const geometry = humanEyeGlobeDerive();
   const radial: number = humanEyeGlobeDimensions.radial;
   const taper = humanEyelidPrepareSmoothstep(0, humanEyelidRule.taper, smooth);
@@ -129,25 +126,25 @@ export function evaluateHumanEyelid(
       const before = plane[(i + count - 1) % count]!;
       const after = plane[(i + 1) % count]!;
       const tl: number = tangent3 === undefined
-        ? after[0] - before[0] : AutoMovieCoreSolidVector.dot(tangent3, globe.lateral);
+        ? after[0] - before[0] : AutoMovieGeometrySolidVector.dot(tangent3, globe.lateral);
       const tv: number = tangent3 === undefined
-        ? after[1] - before[1] : AutoMovieCoreSolidVector.dot(tangent3, globe.up);
+        ? after[1] - before[1] : AutoMovieGeometrySolidVector.dot(tangent3, globe.up);
       const tlen: number = Math.hypot(tl, tv) || 1;
       const t2: [number, number] = [tl / tlen, tv / tlen];
       const o2: [number, number] = [turn * t2[1], -turn * t2[0]];
-      const tangent: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
-        AutoMovieCoreSolidVector.scale(globe.lateral, t2[0]),
-        AutoMovieCoreSolidVector.scale(globe.up, t2[1]),
+      const tangent: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
+        AutoMovieGeometrySolidVector.scale(globe.lateral, t2[0]),
+        AutoMovieGeometrySolidVector.scale(globe.up, t2[1]),
       );
-      const outward: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
-        AutoMovieCoreSolidVector.scale(globe.lateral, o2[0]),
-        AutoMovieCoreSolidVector.scale(globe.up, o2[1]),
+      const outward: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
+        AutoMovieGeometrySolidVector.scale(globe.lateral, o2[0]),
+        AutoMovieGeometrySolidVector.scale(globe.up, o2[1]),
       );
 
       // Posterior edge: on the globe where it lies behind the point, the
       // calibrated depth beyond its silhouette, never inside it.
       const rho: number = Math.hypot(plane[i]![0], plane[i]![1]);
-      const depth: number = AutoMovieCoreSolidVector.dot(AutoMovieCoreSolidVector.sub(p, globe.centre), globe.forward);
+      const depth: number = AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(p, globe.centre), globe.forward);
       const globeDepth: number | null = humanEyeGlobeAnterior(rho, geometry);
       let placed: number = depth;
       if (globeDepth !== null) {
@@ -156,9 +153,9 @@ export function evaluateHumanEyelid(
         const free: number = Math.max(depth, surface);
         placed = w > 0 ? w * surface + (1 - w) * free : free;
       }
-      const contact: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
+      const contact: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
         p,
-        AutoMovieCoreSolidVector.scale(globe.forward, placed - depth),
+        AutoMovieGeometrySolidVector.scale(globe.forward, placed - depth),
       );
 
       const upper: boolean = upperArc.has(i);
@@ -172,9 +169,9 @@ export function evaluateHumanEyelid(
       return {
         phase: phases[i]!,
         contact,
-        anterior: AutoMovieCoreSolidVector.add(
+        anterior: AutoMovieGeometrySolidVector.add(
           contact,
-          AutoMovieCoreSolidVector.add(AutoMovieCoreSolidVector.scale(globe.forward, thickness), AutoMovieCoreSolidVector.scale(outward, humanEyelidRule.offset)),
+          AutoMovieGeometrySolidVector.add(AutoMovieGeometrySolidVector.scale(globe.forward, thickness), AutoMovieGeometrySolidVector.scale(outward, humanEyelidRule.offset)),
         ),
         outward,
         tangent,

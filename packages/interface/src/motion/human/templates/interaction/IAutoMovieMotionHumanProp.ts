@@ -364,7 +364,16 @@ export namespace IAutoMovieMotionHumanProp {
     /** The bone it rides. */
     bone: AutoMovieHumanoidBone;
 
-    /** The prop's frame in the bone's posed frame, metres. */
+    /**
+     * Rest affordance on this prop whose origin sits at `offset.position`.
+     * Omit to place the prop origin. Refuse a missing named affordance.
+     */
+    anchor?: string;
+
+    /**
+     * Anchor position in bone metres and orientation of the prop axes
+     * in the posed bone frame. The affordance's orientation has no effect.
+     */
     offset: IAutoMovieRigidTransform;
   }
 

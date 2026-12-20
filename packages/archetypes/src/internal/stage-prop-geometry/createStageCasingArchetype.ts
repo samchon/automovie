@@ -1,24 +1,22 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeStageCasing } from "../../models/weapons/AutoMovieArchetypeStageCasing";
 import { STAGE_CASING } from "./STAGE_CASING";
 import { declareStageCasing } from "./declareStageCasing";
 
-/** Compile the one catalogued rifle casing. */
+/** Declare the one catalogued rifle casing. */
 export function createStageCasingArchetype(
-  params: AutoMovieArchetypeStageCasing.IParams = {},
-): AutoMovieArchetype.IConstruction<
+  params: AutoMovieArchetypeStageCasing.IParams,
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStageCasing.Affordance,
   AutoMovieArchetypeStageCasing.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeStageCasing.Dimension
-  >({
+  return declareStageCasing(params.location, params.id, {
     family: "stageCasing",
     units: { length: "m", diameter: "m", mass: "kg" },
     choices: {
       model: {
+        value: "springfield",
         options: {
           springfield: {
             figures: {
@@ -31,8 +29,4 @@ export function createStageCasingArchetype(
       },
     },
   });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareStageCasing(dimensions.value, params.id),
-  );
 }

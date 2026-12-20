@@ -1,6 +1,7 @@
+import { AutoMovieGeometryPicture } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { GLTFLoader, type GLTF } from "#three-addon/loaders/GLTFLoader";
-import { AutoMovieCorePicture } from "@automovie/core";
+
 import { AutoMovieExport } from "@automovie/exchange";
 import type {
   IAutoMovieExportAdmission,
@@ -130,7 +131,7 @@ describe("portable surface delivery", (): void => {
     const pixels: Uint8Array<ArrayBuffer> = Uint8Array.of(255, 0, 0, 127, 0, 255, 0, 128, 0, 0, 255, 255, 255, 255, 255, 0);
     model.images = [{
       id: "card", mimeType: "image/png",
-      data: AutoMovieCorePicture.encodeAutoMoviePng({ width: 2, height: 2, channels: 4, pixels }),
+      data: AutoMovieGeometryPicture.encodeAutoMoviePng({ width: 2, height: 2, channels: 4, pixels }),
     }];
     model.parts[0]!.geometry = { type: "mesh", mesh: {
       positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], normals: null,

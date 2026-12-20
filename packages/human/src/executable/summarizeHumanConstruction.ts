@@ -1,4 +1,4 @@
-import type { AutoMovieCoreConstruction } from "@automovie/core";
+import type { AutoMovieGeometryConstruction } from "@automovie/geometry";
 
 import type { IHumanConstructionProfile } from "../internal/construction-profile/IHumanConstructionProfile";
 
@@ -12,27 +12,27 @@ import type { IHumanConstructionProfile } from "../internal/construction-profile
  */
 export function summarizeHumanConstruction(
   construction: IHumanConstructionProfile,
-  body: AutoMovieCoreConstruction.IRealizationProfile,
+  body: AutoMovieGeometryConstruction.IRealizationProfile,
 ): IConstructionBreakdown {
-  const conic: AutoMovieCoreConstruction.IRealizationPhaseProfile = {
+  const conic: AutoMovieGeometryConstruction.IRealizationPhaseProfile = {
     calls: 0,
     exclusiveMs: 0,
   };
-  const loft: AutoMovieCoreConstruction.IRealizationPhaseProfile = {
+  const loft: AutoMovieGeometryConstruction.IRealizationPhaseProfile = {
     calls: 0,
     exclusiveMs: 0,
   };
-  const mergeDiff: AutoMovieCoreConstruction.IRealizationPhaseProfile = {
+  const mergeDiff: AutoMovieGeometryConstruction.IRealizationPhaseProfile = {
     calls: 0,
     exclusiveMs: 0,
   };
-  const mesh: AutoMovieCoreConstruction.IRealizationPhaseProfile = {
+  const mesh: AutoMovieGeometryConstruction.IRealizationPhaseProfile = {
     calls: 0,
     exclusiveMs: 0,
   };
   function add(
-    group: AutoMovieCoreConstruction.IRealizationPhaseProfile,
-    phase: AutoMovieCoreConstruction.IRealizationPhaseProfile,
+    group: AutoMovieGeometryConstruction.IRealizationPhaseProfile,
+    phase: AutoMovieGeometryConstruction.IRealizationPhaseProfile,
   ): void {
     group.calls += phase.calls;
     group.exclusiveMs += phase.exclusiveMs;
@@ -49,7 +49,7 @@ export function summarizeHumanConstruction(
     ) add(conic, phase);
   }
 
-  const runs: AutoMovieCoreConstruction.IRealizationProfile[] = [
+  const runs: AutoMovieGeometryConstruction.IRealizationProfile[] = [
     body,
     ...Object.values(construction.mouthRealizations ?? {}),
   ];
@@ -82,10 +82,10 @@ export function summarizeHumanConstruction(
 }
 
 interface IConstructionBreakdown {
-  readonly conic: AutoMovieCoreConstruction.IRealizationPhaseProfile;
-  readonly loft: AutoMovieCoreConstruction.IRealizationPhaseProfile;
-  readonly mergeDiff: AutoMovieCoreConstruction.IRealizationPhaseProfile;
-  readonly mesh: AutoMovieCoreConstruction.IRealizationPhaseProfile;
+  readonly conic: AutoMovieGeometryConstruction.IRealizationPhaseProfile;
+  readonly loft: AutoMovieGeometryConstruction.IRealizationPhaseProfile;
+  readonly mergeDiff: AutoMovieGeometryConstruction.IRealizationPhaseProfile;
+  readonly mesh: AutoMovieGeometryConstruction.IRealizationPhaseProfile;
   readonly otherMs: number;
   readonly totalMs: number;
 }

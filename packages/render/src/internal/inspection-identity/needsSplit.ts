@@ -1,4 +1,4 @@
-import { AutoMovieCoreGeometry } from "@automovie/core";
+import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/AutoMovieRenderInspectionGeometry";
 import type { ICollisionMotionPose } from "../collision-inspection/ICollisionMotionPose";
@@ -31,7 +31,7 @@ export function needsSplit(
   const bMoved: number = measureCollisionDisplacement(b0, b1);
   if (
     aMoved + bMoved < Math.min(a1.thickness, b1.thickness) / 2 ||
-    !AutoMovieCoreGeometry.subjectBoxesOverlap(
+    !AutoMovieGeometryMeshInspectionOperations.subjectBoxesOverlap(
       boundSweptCollision(a0, a1, aMoved),
       boundSweptCollision(b0, b1, bMoved),
     )

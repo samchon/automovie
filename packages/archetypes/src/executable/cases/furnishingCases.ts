@@ -2,6 +2,7 @@ import { AutoMovieArchetypeDrawerUnit } from "../../models/furniture/AutoMovieAr
 import { AutoMovieArchetypeHingedCabinet } from "../../models/furniture/AutoMovieArchetypeHingedCabinet";
 import { AutoMovieArchetypeMattress } from "../../models/furniture/AutoMovieArchetypeMattress";
 import { AutoMovieArchetypeFireTorch } from "../../models/props/equipment/AutoMovieArchetypeFireTorch";
+import { LIGHT_INPUTS } from "./internal/LIGHT_INPUTS";
 import { AutoMovieArchetypeLantern } from "../../models/props/equipment/AutoMovieArchetypeLantern";
 import { AutoMovieArchetypePendantLamp } from "../../models/props/household/AutoMovieArchetypePendantLamp";
 import type { IArchetypeCase } from "./IArchetypeCase";
@@ -48,10 +49,16 @@ const HUNG: IArchetypePromise = {
   within: 1e-9,
 };
 
+const location = {
+  file: "src/executable/cases/furnishingCases.ts",
+  line: 52,
+  column: 1,
+} as const;
+
 /** The facts that make each furnishing and standing lamp right. */
 export const furnishingCases: Readonly<Record<string, IArchetypeCase>> = {
   "furnishing-loose-mattress": {
-    create: () => AutoMovieArchetypeMattress.create(),
+    create: () => AutoMovieArchetypeMattress.create({ location }),
     promises: [
       STANDING,
       spans("x", "width"),
@@ -61,7 +68,7 @@ export const furnishingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "furnishing-filing-cabinet-shut": {
     create: () =>
-      AutoMovieArchetypeDrawerUnit.create({ kind: "filingCabinet" }),
+      AutoMovieArchetypeDrawerUnit.create({ location, kind: "filingCabinet" }),
     promises: [
       STANDING,
       spans("x", "width"),
@@ -71,21 +78,24 @@ export const furnishingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "furnishing-filing-cabinet-open": {
     create: () =>
-      AutoMovieArchetypeDrawerUnit.create({ kind: "filingCabinet" }),
+      AutoMovieArchetypeDrawerUnit.create({ location, kind: "filingCabinet" }),
     state: { drawer1: 0.15 },
     // A drawer drawn out adds its travel to the cabinet's depth.
     promises: [spans("z", "depth", undefined, 0.15)],
   },
   "furnishing-chest-of-drawers": {
-    create: () => AutoMovieArchetypeDrawerUnit.create({ kind: "chest" }),
+    create: () =>
+      AutoMovieArchetypeDrawerUnit.create({ location, kind: "chest" }),
     promises: [STANDING, spans("x", "width"), spans("y", "height")],
   },
   "furnishing-wardrobe": {
-    create: () => AutoMovieArchetypeHingedCabinet.create({ kind: "wardrobe" }),
+    create: () =>
+      AutoMovieArchetypeHingedCabinet.create({ location, kind: "wardrobe" }),
     promises: [STANDING, spans("x", "width"), spans("y", "height")],
   },
   "furnishing-locker": {
-    create: () => AutoMovieArchetypeHingedCabinet.create({ kind: "locker" }),
+    create: () =>
+      AutoMovieArchetypeHingedCabinet.create({ location, kind: "locker" }),
     // A locker's height is its body's, which stands on its legs.
     promises: [
       STANDING,
@@ -95,7 +105,11 @@ export const furnishingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "furnishing-pendant-lamp": {
-    create: () => AutoMovieArchetypePendantLamp.create(),
+    create: () =>
+      AutoMovieArchetypePendantLamp.create({
+        location,
+        ...LIGHT_INPUTS.pendant,
+      }),
     promises: [
       HUNG,
       spans("y", "cord", ["cord"]),
@@ -115,7 +129,8 @@ export const furnishingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "furnishing-hurricane-lantern": {
-    create: () => AutoMovieArchetypeLantern.create(),
+    create: () =>
+      AutoMovieArchetypeLantern.create({ location, ...LIGHT_INPUTS.lantern }),
     promises: [
       STANDING,
       spans("y", "overall", ["fount", "globe", "cap"]),
@@ -124,7 +139,11 @@ export const furnishingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "furnishing-fire-torch": {
-    create: () => AutoMovieArchetypeFireTorch.create(),
+    create: () =>
+      AutoMovieArchetypeFireTorch.create({
+        location,
+        ...LIGHT_INPUTS.fireTorch,
+      }),
     promises: [
       STANDING,
       spans("y", "length"),

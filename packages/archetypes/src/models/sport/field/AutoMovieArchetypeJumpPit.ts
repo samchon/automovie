@@ -1,6 +1,10 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { JUMP_PIT_RULES_SOURCE } from "../../../internal/track-apparatus/JUMP_PIT_RULES_SOURCE";
 import { createJumpPitArchetype } from "../../../internal/track-apparatus/createJumpPitArchetype";
@@ -18,14 +22,13 @@ export namespace AutoMovieArchetypeJumpPit {
    * `+Y` up, both at the runway's height 0.
    *
    * @param params Any figure the author fixes.
-   * @param seed The seed that draws each figure left free inside its band;
-   *   absent, the middle of each band.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Supply a seed for any unfixed choices or measurements.
+   * @returns The model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeJumpPit.IParams | undefined = undefined,
+    params: AutoMovieArchetypeJumpPit.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeJumpPit.Affordance,
     AutoMovieArchetypeJumpPit.Dimension
   > {
@@ -34,12 +37,6 @@ export namespace AutoMovieArchetypeJumpPit {
 
   /** The board's depth below its top, metres: TR29.2's 0.10 m. */
   export const BOARD_DEPTH: number = 0.1;
-
-  /**
-   * The sand's depth drawn below its top, metres: an estimate, the rules set
-   * none.
-   */
-  export const SAND_DEPTH: number = 0.3;
 
   /**
    * The affordance ids:
@@ -58,8 +55,7 @@ export namespace AutoMovieArchetypeJumpPit {
    * - `gap`: the take-off line to the sand's near end.
    * - `reach`: the take-off line to the sand's far end.
    * - `width`: the sand across the runway.
-   * - `mass`: kilograms, of the board alone (an estimate; the sand is part of the
-   *   ground).
+   * - `mass`: kilograms, of the full installation.
    */
   export type Dimension =
     | "boardLength"
@@ -83,12 +79,16 @@ export namespace AutoMovieArchetypeJumpPit {
 
   /** The parameters: any figure fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
+    mass: number;
+    reach: number;
+    sandDepth: number;
     /** The model's id, unique in a scene; `jumpPit` when absent. */
     id?: string;
   }
 
   /** The band of each figure. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> = {
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> = {
     boardLength: AutoMovieArchetypeBand.metres(
       1.21,
       1.22,
@@ -100,14 +100,6 @@ export namespace AutoMovieArchetypeJumpPit {
       JUMP_PIT_RULES_SOURCE,
     ),
     gap: AutoMovieArchetypeBand.metres(1, 3, JUMP_PIT_RULES_SOURCE),
-    reach: AutoMovieArchetypeBand.metres(10, 11, JUMP_PIT_RULES_SOURCE, true),
     width: AutoMovieArchetypeBand.metres(2.75, 3, JUMP_PIT_RULES_SOURCE),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      10,
-      20,
-      "an estimate of a wooden board 1.22 x 0.20 x 0.10 m",
-      true,
-    ),
   };
 }

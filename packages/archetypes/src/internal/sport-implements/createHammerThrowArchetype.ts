@@ -1,23 +1,19 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeHammerThrow } from "../../models/sport/equipment/AutoMovieArchetypeHammerThrow";
 import { HAMMER_THROW_BANDS } from "./HAMMER_THROW_BANDS";
 import { HAMMER_THROW_UNITS } from "./HAMMER_THROW_UNITS";
 import { declareHammerThrow } from "./declareHammerThrow";
 
-/** Draw and compile a throwing hammer, the men's or the women's. */
+/** Declare a throwing hammer, the men's or the women's. */
 export function createHammerThrowArchetype(
   params: AutoMovieArchetypeHammerThrow.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeHammerThrow.Affordance,
   AutoMovieArchetypeHammerThrow.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeHammerThrow.Dimension,
-    { kind: AutoMovieArchetypeHammerThrow.Kind }
-  >({
+  return declareHammerThrow({
     family: "hammerThrow",
     units: HAMMER_THROW_UNITS,
     seed,
@@ -31,9 +27,5 @@ export function createHammerThrowArchetype(
         },
       },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareHammerThrow(dimensions.value, params.id),
-  );
+  }, params);
 }

@@ -239,7 +239,19 @@ function carRide(): IScene {
             "getIn",
             {
               seat: seat("car", role + "Seat"),
+              approach: {
+                type: "world",
+                transform: {
+                  position: { x: 0.75 * side, y: 0, z: -0.2 },
+                  rotation: { x: 0, y: 0, z: 0, w: 1 },
+                },
+              },
+              settling: 0.35,
+              transfer: 0.85,
+              swing: 0.65,
+              hold: 0.25,
               through: { type: "aperture", entity: "car", id: role + "Aperture" },
+              gap: 0.03,
             },
             { anchor: `${subject}:getIn` },
           ),
@@ -293,7 +305,12 @@ function twoWheelRide(
     // knee comes up: seeded narrower, m1's right thigh, raised 1 mm on the pedal
     // by the corrected sole, met the forearm 1.1 mm deep.
     ...(bicycle
-      ? { params: { saddleHeight: 0.62, handlebarWidth: 0.48 } }
+      ? { params: {
+          wheelDiameter: 0.687, headAngle: 72.5, forkOffset: 0.0475, bottomBracket: 0.275,
+          crank: 0.1725, stance: 0.16, saddleHeight: 0.62, seatAngle: 73, saddleWidth: 0.145,
+          reach: 0.52, stem: 0.105, handlebarWidth: 0.48, gripDiameter: 0.023, mass: 11,
+          chainstay: 0.42, saddleLength: 0.27, pedalWidth: 0.09, pedalDepth: 0.08, lean: 35,
+        } }
       : {}),
   };
   const enter: SceneBuild.Action = bicycle
@@ -304,6 +321,9 @@ function twoWheelRide(
       })
     : act("everydaySit", {
         seat: seat(support.subject, seatName),
+        descent: 0.55,
+        forward: 0.35,
+        settle: 0.4,
         hold: 0.25,
       });
   const leave: SceneBuild.Action = act("bikeTransfer", {
@@ -357,7 +377,15 @@ export const SCENES_VEHICLES: readonly IScene[] = [
       // The trolley's push bar lies 0.56 m behind its centre; the shopper
       // stands 0.35 m behind it and steps up to take it.
       person("pusher", "m1", 0, -0.91, 0, [
-        act("approachCart", { cart: "cart" }),
+        act("approachCart", {
+          cart: "cart",
+          station: {
+            type: "world",
+            transform: { position: { x: 0, y: 0, z: -0.91 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          },
+          steps: { lead: "right", length: 0.55, period: 0.55, swing: 0.4, lift: 0.06 },
+          reach: 0.45,
+        }),
         // The empty trolley's 23 kg, the middle of its mass band, rolling at
         // a coefficient of 0.02 (provisional); shopper and trolley both go
         // 0.35 m on.
@@ -368,6 +396,7 @@ export const SCENES_VEHICLES: readonly IScene[] = [
             { side: "right", site: "rightHandle" },
           ],
           resistance: { type: "weight", coefficient: 0.02, load: 23 },
+          steps: { lead: "right", length: 0.55, period: 0.55, swing: 0.4, lift: 0.06 },
           arrival: {
             position: { x: 0, y: 0, z: 0.35 },
             rotation: { x: 0, y: 0, z: 0, w: 1 },

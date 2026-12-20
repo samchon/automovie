@@ -1,4 +1,4 @@
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import type { ScenicParadeBannerAffordance } from "../../../internal/handheld-accessories/ScenicParadeBannerAffordance";
 import type { ScenicParadeBannerDimension } from "../../../internal/handheld-accessories/ScenicParadeBannerDimension";
 import { createScenicParadeBannerArchetype } from "../../../internal/handheld-accessories/createScenicParadeBannerArchetype";
@@ -12,26 +12,20 @@ export namespace AutoMovieArchetypeScenicParadeBanner {
    * sites on the same motion prop. The face site marks the panel center and spans
    * the panel's front, read with model `+Y` up.
    *
-   * @param params Fixed set dimensions in metres and kilograms, and an optional
-   *   scene-unique id.
-   * @param seed Draws any omitted dimensions. Without a seed, use each band's
-   *   midpoint.
-   * @returns The admitted model or independent authored input findings.
+   * @param params The set measurements, installed mass and source.
+   * @param seed Optional seed recorded with the fixed inputs.
+   * @returns A declaration for the model compiler.
    */
   export function create(
-    params: AutoMovieArchetypeScenicParadeBanner.IParams | undefined = undefined,
+    params: AutoMovieArchetypeScenicParadeBanner.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<ScenicParadeBannerAffordance, ScenicParadeBannerDimension> {
+  ): IAutoMovieModelDeclaration<ScenicParadeBannerAffordance, ScenicParadeBannerDimension> {
     return createScenicParadeBannerArchetype(params, seed);
   }
 
-  /*
-   * Fixed banner dimensions in metres and prop mass in kilograms, plus an
-   * optional scene id. The producer validates overrides against bands that leave
-   * an exposed grip below the panel on each pole.
-   */
-  /** Optional fixed dimensions for a rectangular panel and two matching poles. */
-  export interface IParams extends Partial<Record<ScenicParadeBannerDimension, number>> {
+  /** One finished banner, including both poles. */
+  export interface IParams extends Record<ScenicParadeBannerDimension, number> {
+    location: IAutoMovieCompilerLocation;
     /** Scene-unique id. The producer supplies a default when omitted. */
     id?: string;
   }

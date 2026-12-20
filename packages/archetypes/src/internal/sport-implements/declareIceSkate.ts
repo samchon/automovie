@@ -1,33 +1,34 @@
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeIceSkate } from "../../models/sport/equipment/AutoMovieArchetypeIceSkate";
 import { ICE_SKATE_FIT } from "./ICE_SKATE_FIT";
-import { ICE_SKATE_GEOMETRY } from "./ICE_SKATE_GEOMETRY";
 
 /**
  * A boot on two holders over one steel runner, the toe toward +Z, with the ankle
  * shell over the heel half.
  */
 export function declareIceSkate(
-  dimensions: IAutoMovieModelDimensions<"mass">,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<"mass">,
+  params: AutoMovieArchetypeIceSkate.IParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeIceSkate.Affordance, "mass"> {
-  const { mass } = dimensions.values as Readonly<Record<"mass", number>>;
-  const { width, sole, collar, holder, steel, thickness } = ICE_SKATE_GEOMETRY;
+  const mass = { dimension: "mass" } as const;
+  const { width, sole, collar, holder, steel, thickness } = params;
   const { foot, blade } = ICE_SKATE_FIT;
   const holders = [
     { name: "holder-front", share: 2 / 3 },
     { name: "holder-rear", share: 1 / 3 },
   ] as const;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "iceSkate",
     name: "hockey skate",
-    dimensions,
+    draw,
     parts: [
       {
         id: "boot",
@@ -45,7 +46,7 @@ export function declareIceSkate(
         shape: { type: "box", width: thickness, height: steel, depth: blade },
       },
       ...holders.map(
-        ({ name }): IAutoMovieModelElement => ({
+        ({ name }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, "mass"> => ({
           id: name,
           color: "#ecf0ee",
           shape: {
@@ -60,7 +61,7 @@ export function declareIceSkate(
     connections: [
       { parent: { part: null }, child: { part: "runner", align: { y: "min" } } },
       ...holders.map(
-        ({ name, share }): IAutoMovieModelConnection => ({
+        ({ name, share }): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, "mass"> => ({
           parent: { part: "runner", align: { y: "max", z: { share } } },
           child: { part: name, align: { y: "min" } },
         }),

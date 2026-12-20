@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
@@ -18,7 +18,7 @@ export function computeHumanBreastProjectionShift(
     throw new Error("breast projection scale ratio lambda must be positive");
   return lambda === 1
     ? [0, 0, 0]
-    : AutoMovieCoreSolidVector.scale(
+    : AutoMovieGeometrySolidVector.scale(
         humanSegmentFrameUnit(axis),
         -(lambda - 1) * prepared.anchor,
       );

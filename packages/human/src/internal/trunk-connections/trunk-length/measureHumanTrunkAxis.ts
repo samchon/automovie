@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { humanPathRunsLength } from "../../kinematics/path-runs/humanPathRunsLength";
@@ -17,11 +17,11 @@ export function measureHumanTrunkAxis(
   head: AutoMovieVector3Tuple,
 ): IHumanTrunkAxis {
   const tangent: AutoMovieVector3Tuple = humanSegmentFrameUnit(
-    AutoMovieCoreSolidVector.sub(crown, floor),
+    AutoMovieGeometrySolidVector.sub(crown, floor),
   );
   function station(point: AutoMovieVector3Tuple): number {
-    return AutoMovieCoreSolidVector.dot(
-      AutoMovieCoreSolidVector.sub(point, floor),
+    return AutoMovieGeometrySolidVector.dot(
+      AutoMovieGeometrySolidVector.sub(point, floor),
       tangent,
     );
   }

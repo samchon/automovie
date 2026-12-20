@@ -1,4 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { createVaseArchetype } from "../../../internal/container-geometry/createVaseArchetype";
 import type { AutoMovieArchetypeVessel } from "./AutoMovieArchetypeVessel";
 
@@ -17,9 +18,9 @@ export namespace AutoMovieArchetypeVase {
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
-    params: AutoMovieArchetypeVase.IParams | undefined = undefined,
+    params: AutoMovieArchetypeVase.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeVase.Affordance,
     AutoMovieArchetypeVase.Dimension
   > {
@@ -37,6 +38,6 @@ export namespace AutoMovieArchetypeVase {
   /** Optional scene ID and width, height or mass admitted by the vase bands. */
   export type IParams = Pick<
     AutoMovieArchetypeVessel.IParams,
-    "id" | "diameter" | "height" | "mass"
+    "location" | "id" | "diameter" | "height" | "mass"
   >;
 }

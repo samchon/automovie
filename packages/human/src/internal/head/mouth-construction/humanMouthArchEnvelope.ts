@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieHumanToothPlacement,
   IAutoMovieVector3,
@@ -72,7 +72,7 @@ export function humanMouthArchEnvelope(
   // the 32-gon clearance disc yields the identical grown hull with ~97% fewer
   // points fed to the hull builder.
   const convexHull2D: (points: IAutoMovieVector3[]) => IAutoMovieVector3[] =
-    AutoMovieCoreMath.prepareConvexHull2D();
+    AutoMovieGeometryMath.prepareConvexHull2D();
   const baseHull: IAutoMovieVector3[] = convexHull2D(basePoints);
   let hull: IAutoMovieVector3[];
   if (radius === 0) {

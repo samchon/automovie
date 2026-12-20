@@ -1,4 +1,4 @@
-import { AutoMovieCorePicture } from "@automovie/core";
+import { AutoMovieGeometryPicture } from "@automovie/geometry";
 import type * as THREE from "three";
 
 import type { IInspectionSurface } from "../collision-inspection/IInspectionSurface";
@@ -18,7 +18,7 @@ export function digestRigidCorners(surface: IInspectionSurface): string {
     corners[offset++] = position.getY(vertex);
     corners[offset++] = position.getZ(vertex);
   }
-  return AutoMovieCorePicture.digestAutoMovieBytes(
+  return AutoMovieGeometryPicture.digestAutoMovieBytes(
     new Uint8Array(corners.buffer),
   );
 }

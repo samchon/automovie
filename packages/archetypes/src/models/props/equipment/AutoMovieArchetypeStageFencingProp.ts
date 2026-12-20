@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { STAGE_FENCING_PROP_KINDS } from "../../../internal/stage-prop-geometry/STAGE_FENCING_PROP_KINDS";
 import { STAGE_FENCING_PROP_SABRE_EDGE } from "../../../internal/stage-prop-geometry/STAGE_FENCING_PROP_SABRE_EDGE";
 import type { StageBladeConstructionSpan } from "../../../internal/stage-prop-geometry/StageBladeConstructionSpan";
@@ -15,15 +15,13 @@ export namespace AutoMovieArchetypeStageFencingProp {
    * declares its point; the sabre, which also touches with its blade, declares
    * the edge of its whole blade above the guard.
    *
-   * @param params The scene identity and optional display length in metres,
-   *   with the chosen fencing silhouette.
-   * @param seed Resolves omitted settings.
-   * @returns The admitted screen prop or findings about the authored inputs.
+   * @param params Scene identity, size in metres and complete mass in kilograms.
+   * @returns The padded prop declaration.
    */
   export function create(
     params: AutoMovieArchetypeStageFencingProp.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeStageFencingProp.Affordance,
     AutoMovieArchetypeStageFencingProp.Dimension
   > {
@@ -34,7 +32,7 @@ export namespace AutoMovieArchetypeStageFencingProp {
    * The dimensions this producer draws or derives, in metres unless the draw
    * records kilograms.
    */
-  export type Dimension = "length";
+  export type Dimension = "length" | "mass";
 
   /**
    * The affordance ids. The weapon stands along `+Y` from the handle's end at
@@ -69,7 +67,7 @@ export namespace AutoMovieArchetypeStageFencingProp {
   /** The model identity, dimensions and this form's catalogue choices. */
   export interface IParams extends Pick<
     AutoMovieArchetypeStageBladeProp.IParams,
-    "id" | "length"
+    "id" | "location" | "mass" | "length"
   > {
     /** The profile with the required outline. */
     kind: Kind;

@@ -16,7 +16,6 @@ export type * from "./IAutoMovieHumanoidRetargetCharacterization";
 export type * from "./IAutoMovieHumanoidRetargetResult";
 export type * from "./IAutoMovieHumanoidRigCharacterization";
 export type * from "./IAutoMovieImportedNodeBoneMapping";
-export type * from "./IAutoMoviePreserveRetargetContacts";
 export type * from "./IAutoMovieRetargetHandContact";
 export type * from "./IAutoMovieRetargetPlant";
 export type * from "./IAutoMovieRetargetSiteContact";

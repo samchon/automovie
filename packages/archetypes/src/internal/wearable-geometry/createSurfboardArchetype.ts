@@ -1,8 +1,5 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeSurfboard } from "../../models/sport/equipment/AutoMovieArchetypeSurfboard";
-import { SURFBOARD_BANDS } from "./SURFBOARD_BANDS";
 import { SURFBOARD_MODELS } from "./SURFBOARD_MODELS";
 import { SURFBOARD_UNITS } from "./SURFBOARD_UNITS";
 
@@ -11,47 +8,43 @@ import { SURFBOARD_UNITS } from "./SURFBOARD_UNITS";
  * toward `-Z`.
  */
 export function createSurfboardArchetype(
-  params: AutoMovieArchetypeSurfboard.IParams = {},
+  params: AutoMovieArchetypeSurfboard.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeSurfboard.Affordance,
   AutoMovieArchetypeSurfboard.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeSurfboard.Dimension,
-    { model: AutoMovieArchetypeSurfboard.Model }
-  >({
-    family: "surfboard",
-    units: SURFBOARD_UNITS,
-    seed,
-    fixed: params,
-    bands: SURFBOARD_BANDS,
-    choices: {
-      model: {
-        value: params.model,
-        options: {
-          "5'10": { figures: SURFBOARD_MODELS["5'10"] },
-          "6'0": { figures: SURFBOARD_MODELS["6'0"] },
-          "6'2": { figures: SURFBOARD_MODELS["6'2"] },
+  const width = { dimension: "width" } as const;
+  const thickness = { dimension: "thickness" } as const;
+  const length = { dimension: "length" } as const;
+  const mass = { dimension: "mass" } as const;
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "surfboard",
+    name: "surfboard",
+    draw: {
+      family: "surfboard",
+      units: SURFBOARD_UNITS,
+      seed,
+      fixed: params,
+      limits: {
+        mass: {
+          minimum: 0, maximum: null, open: "minimum", unit: "kg", required: true,
+          source: "Weigh the finished item in kilograms.",
+        },
+      },
+      choices: {
+        model: {
+          value: params.model,
+          options: {
+            "5'10": { figures: SURFBOARD_MODELS["5'10"] },
+            "6'0": { figures: SURFBOARD_MODELS["6'0"] },
+            "6'2": { figures: SURFBOARD_MODELS["6'2"] },
+          },
         },
       },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  const { width, thickness, length, mass } = dimensions.value
-    .values as Readonly<Record<AutoMovieArchetypeSurfboard.Dimension, number>>;
-  const share = (
-    dimension: AutoMovieArchetypeSurfboard.Dimension,
-    factor: number,
-  ): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor, powers: { [dimension]: 1 } }] },
-      dimensions.value.values,
-    );
-  return AutoMovieArchetype.compile({
-    id: params.id,
-    name: `surfboard ${dimensions.value.choices.model}`,
-    dimensions: dimensions.value,
     parts: [
       {
         id: "board",
@@ -68,40 +61,40 @@ export function createSurfboardArchetype(
           { id: "deck", offset: {}, width, depth: length },
           {
             id: "prone",
-            offset: { z: share("length", 1 / 12) },
+            offset: { z: { operator: "*", left: 1 / 12, right: length } },
             width,
-            depth: share("length", 1 / 3),
+            depth: { operator: "*", left: 1 / 3, right: length },
           },
           // The palms press inside the rails, ahead of the prone hips.
           {
             id: "leftPalm",
             offset: {
-              x: share("width", -1 / 3),
-              z: share("length", -1 / 6),
+              x: { operator: "*", left: -1 / 3, right: width },
+              z: { operator: "*", left: -1 / 6, right: length },
             },
-            width: share("width", 1 / 3),
-            depth: share("length", 1 / 6),
+            width: { operator: "*", left: 1 / 3, right: width },
+            depth: { operator: "*", left: 1 / 6, right: length },
           },
           {
             id: "rightPalm",
             offset: {
-              x: share("width", 1 / 3),
-              z: share("length", -1 / 6),
+              x: { operator: "*", left: 1 / 3, right: width },
+              z: { operator: "*", left: -1 / 6, right: length },
             },
-            width: share("width", 1 / 3),
-            depth: share("length", 1 / 6),
+            width: { operator: "*", left: 1 / 3, right: width },
+            depth: { operator: "*", left: 1 / 6, right: length },
           },
           {
             id: "frontStance",
-            offset: { z: share("length", -1 / 5) },
+            offset: { z: { operator: "*", left: -1 / 5, right: length } },
             width,
-            depth: share("length", 1 / 5),
+            depth: { operator: "*", left: 1 / 5, right: length },
           },
           {
             id: "rearStance",
-            offset: { z: share("length", 1 / 5) },
+            offset: { z: { operator: "*", left: 1 / 5, right: length } },
             width,
-            depth: share("length", 1 / 5),
+            depth: { operator: "*", left: 1 / 5, right: length },
           },
         ] as const
       ).map(
@@ -146,5 +139,5 @@ export function createSurfboardArchetype(
       },
     ],
     physics: { mass, material: "composite", acoustic: "plastic" },
-  });
+  };
 }

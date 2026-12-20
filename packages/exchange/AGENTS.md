@@ -1,6 +1,6 @@
 # Exchange
 
-`@automovie/exchange` reads external media and writes portable files in memory. Shared contracts belong to `interface`, geometry, motion and retargeting to `core`, and mesh recovery to `recovery`. The caller owns file and URL access. [Package boundaries](../../.agents/skills/project/SKILL.md#packages)
+`@automovie/exchange` decodes external media and writes portable files in memory. It owns format syntax, byte representation and conversion reports. Shared contracts belong to `interface`, mesh recovery to `recovery`, and geometry, motion, retargeting, timing and loss evaluation to the [compiler](../../.agents/skills/project/SKILL.md#compiler-ownership). The caller owns file and URL access.
 
 ## Decoding
 
@@ -12,7 +12,7 @@ Keep public decoders under `AutoMovieIngest<Format>`. Read bytes or parsed docum
 
 Follow [export](.agents/skills/export/SKILL.md) when holding a source, changing a representation or clock, or qualifying a recipient.
 
-Expose `AutoMovieExport` from the package root. Keep the implementation usable in browsers and Node. Use the public roots of `@automovie/core` and `@automovie/interface`. Keep independent readers and validators in tests.
+Expose `AutoMovieExport` from the package root. Keep the implementation usable in browsers and Node. Use public compiler readers for prepared values and pass decoded observations to the compiler for comparison. Keep independent readers and validators in tests.
 
 Keep admission, preparation and writing separate. [Delivery guide](docs/export.md) · [Numeric domains](../../.agents/skills/development/convention.md#inputs)
 

@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Composes raise and aimed phases with the crossbow stock laid on the sight line at the chosen carriage and a custody carry; the compiler solves the aiming arm.
+Composes `raise` and `aimed` phases through `rangedPlay` aligning the held crossbow's `butt`-to-`rail` stock axis to the authored `goal` via `Reach.arm` while keeping the weapon carried in the shooting hand.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Builds literal raise 0.7 and default hold one phases, an offset goal on the sight line using CROSSBOW_POSES and a carry effect from authored fields, without solving pose.
+Passes authored `goal`, `raise` and `hold` directly into `sight` and `rangedPlay` with symbolic `holder` side resolution, without computing sight lines, arm IK or default presentation durations.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanCrossbow.aim: Composes raise and aimed phases with the crossbow stock laid on the sight line at the chosen carriage and a custody carry; the compiler solves the aiming arm. It promises a held crossbow brought to its carriage and kept in the shooting hand. The feature case `crossbow-aim` in `packages/motions/src/executable/cases/feature/crossbowFeatures.ts` stands, picks the stock bow up by its `grip` in the right hand and aims it, and requires the right hand in contact with the crossbow at `aimed`.
+The runtime case `aim and shoot keep the trigger hand on the stock through recoil` in `packages/motions/src/templates/siege/AutoMovieMotionHumanCrossbow.test.ts` compiles `AutoMovieMotionHumanCrossbow.aim` through `AutoMovieCompiler` and verifies `aimed` precedes the follow-on shot while the trigger hand keeps the crossbow.

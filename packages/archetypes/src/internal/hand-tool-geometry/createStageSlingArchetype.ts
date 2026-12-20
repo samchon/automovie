@@ -1,23 +1,16 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeStageSling } from "../../models/props/equipment/AutoMovieArchetypeStageSling";
 import { declareStageSling } from "./declareStageSling";
 import { drawLongImplement } from "./drawLongImplement";
 
-/** Draw and compile a hand sling. */
+/** Declare a hand sling. */
 export function createStageSlingArchetype(
-  params: AutoMovieArchetypeStageSling.IParams = {},
+  params: AutoMovieArchetypeStageSling.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStageSling.Affordance,
-  AutoMovieArchetypeStageSling.Dimension
+  LongImplementDrawDimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawLongImplement("sling", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareStageSling(dimensions.value, params.id),
-  );
+  return declareStageSling(params, drawLongImplement("sling", params, seed));
 }

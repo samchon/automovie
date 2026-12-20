@@ -1,4 +1,4 @@
-import { AutoMovieCoreLoftChain } from "@automovie/core";
+import { AutoMovieGeometryLoftChain } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -18,8 +18,8 @@ export function humanFootSurfaceCrossing(
   function distance(
     station: number,
   ): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
-    const read: ReturnType<typeof AutoMovieCoreLoftChain.placement> =
-      AutoMovieCoreLoftChain.placement(chain, station);
+    const read: ReturnType<typeof AutoMovieGeometryLoftChain.placement> =
+      AutoMovieGeometryLoftChain.placement(chain, station);
     if (read.warnings !== undefined) warnings.push(...read.warnings);
     if (!read.success) return { ...read, warnings };
     return { success: true, value: along(read.value.axis) - target };

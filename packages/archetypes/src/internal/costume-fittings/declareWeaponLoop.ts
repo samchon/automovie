@@ -1,48 +1,38 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWeaponLoop } from "../../models/weapons/AutoMovieArchetypeWeaponLoop";
-import { WEAPON_LOOP_STRAP } from "./WEAPON_LOOP_STRAP";
-import { WEAPON_LOOP_WALL } from "./WEAPON_LOOP_WALL";
 
 /**
  * Four leather walls about an upright square opening, with a strap on the
  * wearer's side: above a belt loop, along the middle of a back sleeve.
  */
 export function declareWeaponLoop(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeWeaponLoop.Dimension>,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeWeaponLoop.Dimension>,
   params: AutoMovieArchetypeWeaponLoop.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeWeaponLoop.Affordance,
   AutoMovieArchetypeWeaponLoop.Dimension
 > {
-  const { aperture, length, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeWeaponLoop.Dimension, number>
-  >;
+  const aperture = { dimension: "aperture" } as const;
+  const length = { dimension: "length" } as const;
+  const wall = { dimension: "wall" } as const;
+  const strap = { dimension: "strap" } as const;
+  const strapWidth = { dimension: "strapWidth" } as const;
+  const mass = { dimension: "mass" } as const;
   const belt: boolean = params.kind === "belt";
-  const span: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1, powers: { aperture: 1 } },
-        { factor: 2 * WEAPON_LOOP_WALL },
-      ],
-    },
-    { aperture },
-  );
-  const half: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { aperture: 1 } }] },
-    { aperture },
-  );
-  const opposite: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: -0.5, powers: { aperture: 1 } }] },
-    { aperture },
-  );
-  const across = { width: span, depth: WEAPON_LOOP_WALL } as const;
-  const along = { width: WEAPON_LOOP_WALL, depth: aperture } as const;
+  const span = {
+    operator: "+",
+    left: aperture,
+    right: { operator: "*", left: 2, right: wall },
+  } as const;
+  const half = { operator: "*", left: 0.5, right: aperture } as const;
+  const opposite = { operator: "*", left: -0.5, right: aperture } as const;
+  const across = { width: span, depth: wall } as const;
+  const along = { width: wall, depth: aperture } as const;
   const walls = [
     { id: "wallFront", size: across, at: { z: half }, inner: { z: "min" } },
     { id: "wallBack", size: across, at: { z: opposite }, inner: { z: "max" } },
@@ -50,15 +40,22 @@ export function declareWeaponLoop(
     { id: "wallRight", size: along, at: { x: opposite }, inner: { x: "max" } },
   ] as const;
   return {
-    id: params.id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "weaponLoop",
     name: belt ? "belt loop" : "back sleeve",
-    dimensions,
+    draw,
     parts: [
       ...walls.map(
-        (wall): IAutoMovieModelElement => ({
-          id: wall.id,
+        (
+          side,
+        ): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelElement,
+          AutoMovieArchetypeWeaponLoop.Dimension
+        > => ({
+          id: side.id,
           color: "#3a2a1e",
-          shape: { type: "box", height: length, ...wall.size },
+          shape: { type: "box", height: length, ...side.size },
         }),
       ),
       {
@@ -66,16 +63,16 @@ export function declareWeaponLoop(
         color: "#3a2a1e",
         shape: {
           type: "box",
-          width: WEAPON_LOOP_WALL,
-          height: WEAPON_LOOP_STRAP[params.kind],
-          depth: 0.04,
+          width: wall,
+          height: strap,
+          depth: strapWidth,
         },
       },
     ],
     connections: [
-      ...walls.map((wall) => ({
-        parent: { part: null, offset: wall.at },
-        child: { part: wall.id, align: { y: "min", ...wall.inner } as const },
+      ...walls.map((side) => ({
+        parent: { part: null, offset: side.at },
+        child: { part: side.id, align: { y: "min", ...side.inner } as const },
       })),
       {
         parent: {

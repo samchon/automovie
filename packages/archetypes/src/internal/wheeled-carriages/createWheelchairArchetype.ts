@@ -1,19 +1,18 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelJoint,
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeWheelchair } from "../../models/vehicles/land/AutoMovieArchetypeWheelchair";
 import { AXLE } from "../vehicle-structures/AXLE";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
+import { WHEELCHAIR_VEHICLE } from "./WHEELCHAIR_VEHICLE";
 import { WHEELCHAIR_RECIPE_MODELS } from "./WHEELCHAIR_RECIPE_MODELS";
 import { WHEELCHAIR_RECIPE_PLATE } from "./WHEELCHAIR_RECIPE_PLATE";
 import { WHEELCHAIR_RECIPE_RIM } from "./WHEELCHAIR_RECIPE_RIM";
@@ -21,10 +20,8 @@ import { WHEELCHAIR_RECIPE_SEAT_PLANE } from "./WHEELCHAIR_RECIPE_SEAT_PLANE";
 import { WHEELCHAIR_RECIPE_UNITS } from "./WHEELCHAIR_RECIPE_UNITS";
 import { rangesWheelchairRecipe } from "./rangesWheelchairRecipe";
 
-interface IChoices {
-  kind: AutoMovieArchetypeWheelchair.Kind;
-  model?: AutoMovieArchetypeWheelchair.Model;
-}
+type Dimension = AutoMovieArchetypeWheelchair.Dimension;
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, Dimension>;
 
 const FRAME = "#55595f";
 const CLOTH = "#2f3a48";
@@ -32,16 +29,13 @@ const TYRE = "#22262b";
 
 /** A chair on two rear wheels and two casters, with rims when self-propelled. */
 export function createWheelchairArchetype(
-  params: AutoMovieArchetypeWheelchair.IParams = {},
+  params: AutoMovieArchetypeWheelchair.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeWheelchair.Affordance,
   AutoMovieArchetypeWheelchair.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeWheelchair.Dimension,
-    IChoices
-  >({
+  const draw: IAutoMovieModelDraw<Dimension> = {
     family: "wheelchair",
     units: WHEELCHAIR_RECIPE_UNITS,
     seed,
@@ -55,80 +49,48 @@ export function createWheelchairArchetype(
         },
       },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareWheelchair(dimensions.value, params.id),
-  );
-}
-
-/** The sheet's rows of one kind, each with the ranges it states. */
-function modelsOf(
-  kind: AutoMovieArchetypeWheelchair.Kind,
-  value: AutoMovieArchetypeWheelchair.Model | undefined,
-): IAutoMovieModelOption<AutoMovieArchetypeWheelchair.Dimension> {
-  return {
-    choices: {
-      model: {
-        value,
-        options: Object.fromEntries(
-          Object.entries(WHEELCHAIR_RECIPE_MODELS[kind]).map(
-            ([model, figures]) => [
-              model,
-              {
-                figures,
-                bands: rangesWheelchairRecipe(
-                  kind,
-                  model as AutoMovieArchetypeWheelchair.Model,
-                ),
-              },
-            ],
-          ),
-        ),
-      },
-    },
   };
-}
-
-function declareWheelchair(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeWheelchair.Dimension,
-    IChoices
-  >,
-  id: string | undefined,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeWheelchair.Affordance,
-  AutoMovieArchetypeWheelchair.Dimension
-> {
-  const d = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeWheelchair.Dimension, number>
-  >;
-  const selfPropelled: boolean = dimensions.choices.kind === "selfPropelled";
-  const wheel: number = 0.5 * d.wheelDiameter;
-  const caster: number = 0.5 * d.casterDiameter;
-  const arm: number = (d.seatHeight + d.armHeight);
-  const plate: number = (d.seatHeight - d.footDrop);
-  const halfSeat: number = 0.5 * d.seatWidth;
-  const footplateZ: number = (d.length - wheel);
-  /** A place across the chair, this far in from its half width on one side. */
-  const across = (sign: number, inset: number): number =>
-    ((sign / 2) * d.width - sign * inset);
+  const seatWidth = { dimension: "seatWidth" } as const;
+  const seatDepth = { dimension: "seatDepth" } as const;
+  const seatHeight = { dimension: "seatHeight" } as const;
+  const backHeight = { dimension: "backHeight" } as const;
+  const backAngle = { dimension: "backAngle" } as const;
+  const armHeight = { dimension: "armHeight" } as const;
+  const footDrop = { dimension: "footDrop" } as const;
+  const wheelDiameter = { dimension: "wheelDiameter" } as const;
+  const casterDiameter = { dimension: "casterDiameter" } as const;
+  const length = { dimension: "length" } as const;
+  const width = { dimension: "width" } as const;
+  const height = { dimension: "height" } as const;
+  const mass = { dimension: "mass" } as const;
+  const selfPropelled = params.kind !== "transport";
+  const wheel = { operator: "/", left: wheelDiameter, right: 2 } as const;
+  const caster = { operator: "/", left: casterDiameter, right: 2 } as const;
+  const arm = { operator: "+", left: seatHeight, right: armHeight } as const;
+  const plate = { operator: "-", left: seatHeight, right: footDrop } as const;
+  const halfSeat = { operator: "/", left: seatWidth, right: 2 } as const;
+  const footplateZ = { operator: "-", left: length, right: wheel } as const;
+  const across = (sign: number, inset: number): Bind<number> => ({
+    operator: "-",
+    left: { operator: "*", left: sign / 2, right: width },
+    right: sign * inset,
+  });
   // The sheet gives the seat's depth level and the back's height along its
   // slope. The seat's centre line leaves its front edge rearward, a tilt below
   // level, to the plane through the rear wheels' axle; its lower face lies half
   // its thickness under that line.
-  const front: IAutoMovieModelAnchor = {
+  const front: Bind<IAutoMovieModelAnchor> = {
     part: null,
-    offset: { y: d.seatHeight, z: d.seatDepth },
+    offset: { y: seatHeight, z: seatDepth },
     turn: { x: -WHEELCHAIR_RECIPE_SEAT_PLANE },
     reach: { y: -0.015 },
   };
-  const rear: IAutoMovieModelAnchor = {
+  const rear: Bind<IAutoMovieModelAnchor> = {
     part: null,
     cast: {
       from: {
         part: null,
-        offset: { y: d.seatHeight, z: d.seatDepth },
+        offset: { y: seatHeight, z: seatDepth },
         turn: { x: -(90 + WHEELCHAIR_RECIPE_SEAT_PLANE) },
       },
       stop: { plane: { part: null, facing: { out: { x: 0, y: 0, z: 1 } } } },
@@ -142,26 +104,26 @@ function declareWheelchair(
     {
       side: "right",
       sign: -1,
-      x: -halfSeat,
+      x: { operator: "*", left: -1, right: halfSeat },
       outer: "min",
       inner: "max",
     },
   ] as const;
 
-  const boxes: IBoxRow[] = [
+  const boxes: Bind<IBoxRow>[] = [
     {
       id: "back",
-      size: [d.seatWidth, d.backHeight, 0.03],
+      size: [seatWidth, backHeight, 0.03],
       on: {
         part: "seat",
         align: { z: "min" },
         axes: "model",
-        turn: { x: -d.backAngle },
+        turn: { x: { operator: "*", left: -1, right: backAngle } },
       },
       by: { y: "min" },
       color: CLOTH,
     },
-    ...sides.flatMap(({ side, inner }): IBoxRow[] => [
+    ...sides.flatMap(({ side, inner }): Bind<IBoxRow>[] => [
       {
         id: `footplate-${side}`,
         size: [halfSeat, 0.01, WHEELCHAIR_RECIPE_PLATE],
@@ -178,18 +140,18 @@ function declareWheelchair(
       },
       {
         id: `spoke-${side}`,
-        size: [0.006, 1.8 * wheel, 0.02],
+        size: [0.006, { operator: "*", left: 1.8, right: wheel }, 0.02],
         on: { part: `wheel-${side}`, axes: "model" },
         color: FRAME,
       },
     ]),
   ];
-  const bars: IBarRow[] = sides.flatMap(
-    ({ side, sign, x, outer }): IBarRow[] => [
+  const bars: Bind<IBarRow>[] = sides.flatMap(
+    ({ side, sign, x, outer }): Bind<IBarRow>[] => [
       {
         id: `frame-${side}`,
         radius: 0.012,
-        from: { part: null, offset: { x, y: d.casterDiameter } },
+        from: { part: null, offset: { x, y: casterDiameter } },
         // Up the back's slope to the stated height, at the frame's side.
         to: {
           part: null,
@@ -198,7 +160,7 @@ function declareWheelchair(
             stop: {
               plane: {
                 part: null,
-                offset: { y: (d.height - 0.014) },
+                offset: { y: { operator: "-", left: height, right: 0.014 } },
               },
             },
           },
@@ -223,13 +185,13 @@ function declareWheelchair(
         id: `arm-${side}`,
         radius: 0.015,
         from: { part: null, offset: { x, y: arm } },
-        to: { part: null, offset: { x, y: arm, z: d.seatDepth } },
+        to: { part: null, offset: { x, y: arm, z: seatDepth } },
         color: FRAME,
       },
       {
         id: `hanger-${side}`,
         radius: 0.01,
-        from: { part: null, offset: { x, y: d.seatHeight, z: d.seatDepth } },
+        from: { part: null, offset: { x, y: seatHeight, z: seatDepth } },
         to: { part: `footplate-${side}`, align: { x: outer } },
         color: FRAME,
       },
@@ -250,17 +212,17 @@ function declareWheelchair(
         from: {
           part: null,
           offset: {
-            x: (x - 0.015),
+            x: { operator: "-", left: x, right: 0.015 },
             y: caster,
-            z: d.seatDepth,
+            z: seatDepth,
           },
         },
         to: {
           part: null,
           offset: {
-            x: (x + 0.015),
+            x: { operator: "+", left: x, right: 0.015 },
             y: caster,
-            z: d.seatDepth,
+            z: seatDepth,
           },
         },
         color: TYRE,
@@ -270,16 +232,19 @@ function declareWheelchair(
         id: `fork-${side}`,
         radius: 0.01,
         from: { part: `caster-${side}` },
-        to: { part: null, offset: { x, y: d.seatHeight, z: d.seatDepth } },
+        to: { part: null, offset: { x, y: seatHeight, z: seatDepth } },
         color: FRAME,
       },
     ],
   );
-  const { parts, connections } = declareBoxes(boxes);
+  const { parts, connections } = declareBoxes<Dimension>(boxes);
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "wheelchair",
     name: selfPropelled ? "wheelchair" : "transport wheelchair",
-    dimensions,
+    draw,
+    runningGear: WHEELCHAIR_VEHICLE,
     parts: [
       ...parts,
       {
@@ -287,21 +252,21 @@ function declareWheelchair(
         color: CLOTH,
         shape: {
           type: "plate",
-          width: d.seatWidth,
+          width: seatWidth,
           thickness: 0.03,
           from: rear,
           to: front,
           lies: "above",
         },
       },
-      ...declareBars(bars),
+      ...declareBars<Dimension>(bars),
     ],
     connections,
     joints: sides.flatMap(
       ({
         side,
         sign,
-      }): IAutoMovieModelJoint<AutoMovieArchetypeWheelchair.Affordance>[] => [
+      }): Bind<IAutoMovieModelJoint<AutoMovieArchetypeWheelchair.Affordance>>[] => [
         {
           id: `${side}Footplate`,
           kind: "pedal",
@@ -343,11 +308,11 @@ function declareWheelchair(
       {
         id: "seat",
         kind: "seat",
-        at: { part: null, offset: { y: d.seatHeight, z: d.seatDepth } },
+        at: { part: null, offset: { y: seatHeight, z: seatDepth } },
         materialPart: "seat",
-        depth: d.seatDepth,
-        width: d.seatWidth,
-        back: d.backHeight,
+        depth: seatDepth,
+        width: seatWidth,
+        back: backHeight,
         footrests: { left: "leftFootplate", right: "rightFootplate" },
       },
       ...sides.map(({ side, sign }) => ({
@@ -377,14 +342,42 @@ function declareWheelchair(
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "power" as const,
-        length: d.seatDepth,
+        length: seatDepth,
       })),
     ],
     physics: {
-      mass: d.mass,
+      mass: mass,
       material: "composite",
       acoustic: "metal",
       rests: "rubber",
+    },
+  };
+}
+
+/** The sheet's rows of one kind, each with the ranges it states. */
+function modelsOf(
+  kind: AutoMovieArchetypeWheelchair.Kind,
+  value: AutoMovieArchetypeWheelchair.Model | undefined,
+): IAutoMovieModelOption<AutoMovieArchetypeWheelchair.Dimension> {
+  return {
+    choices: {
+      model: {
+        value,
+        options: Object.fromEntries(
+          Object.entries(WHEELCHAIR_RECIPE_MODELS[kind]).map(
+            ([model, figures]) => [
+              model,
+              {
+                figures,
+                bands: rangesWheelchairRecipe(
+                  kind,
+                  model,
+                ),
+              },
+            ],
+          ),
+        ),
+      },
     },
   };
 }

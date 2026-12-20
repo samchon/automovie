@@ -1,5 +1,8 @@
-import type { IAutoMovieConstraintError, IAutoMovieResult } from "@automovie/interface";
-import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
+import type {
+  IAutoMovieConstraintError,
+  IAutoMoviePerformanceReader,
+  IAutoMovieResult,
+} from "@automovie/interface";
 import { strict as assert } from "node:assert";
 
 import { BakedTake } from "../baked/BakedTake";
@@ -48,7 +51,7 @@ export namespace checkSceneTakes {
     composition: IPlaygroundComposition;
 
     /** The performance planned and posed for the track. */
-    performance: AutoMovieMotionHumanPerformance;
+    performance: IAutoMoviePerformanceReader;
 
     /** The take decoded from its baked format. */
     baked: ITake;
@@ -74,7 +77,7 @@ export namespace checkSceneTakes {
 
 
     interface ICastInspection {
-      performance: AutoMovieMotionHumanPerformance | undefined;
+      performance: IAutoMoviePerformanceReader | undefined;
     }
   }
 
@@ -148,11 +151,11 @@ export namespace checkSceneTakes {
     job: ITakeJob,
     composition: IPlaygroundComposition,
   ): IResult {
-    let performance: AutoMovieMotionHumanPerformance | undefined;
+    let performance: IAutoMoviePerformanceReader | undefined;
     const result: ReturnType<typeof TakeCompute.take> = TakeCompute.take(
       composition,
       SCENE_FPS,
-      (built: AutoMovieMotionHumanPerformance | undefined): void => {
+      (built: IAutoMoviePerformanceReader | undefined): void => {
         performance = built;
       },
     );
@@ -174,7 +177,7 @@ export namespace checkSceneTakes {
   export function prepareAdmission(
     composition: IPlaygroundComposition,
     result: ReturnType<typeof TakeCompute.take>,
-    performance: AutoMovieMotionHumanPerformance | undefined,
+    performance: IAutoMoviePerformanceReader | undefined,
     encoded?: Uint8Array,
   ): (job: ITakeJob) => IResult {
     if (!("track" in result))

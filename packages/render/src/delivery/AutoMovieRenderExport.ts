@@ -12,8 +12,8 @@ import type {
   IAutoMovieResolveOutput,
   IAutoMovieRestFrame,
   IAutoMovieResult,
-  IAutoMovieScene,
-  IAutoMovieShot,
+  IAutoMovieSceneDisplay,
+  IAutoMovieShotDisplay,
 } from "@automovie/interface";
 
 import { prepareExportClip } from "../internal/export-production/prepareExportClip";
@@ -201,7 +201,7 @@ export namespace AutoMovieRenderExport {
   export interface IStage extends Pick<IAutoMovieExportSource.IShot,
     "camera" | "aspectRatio" | "crop" | "topology"> {
     /** Stage with inherited opening state already applied. */
-    readonly scene: IAutoMovieScene;
+    readonly scene: IAutoMovieSceneDisplay;
 
     /**
      * Local output seconds since origin, with sourceStartSeconds + rate * time
@@ -213,7 +213,7 @@ export namespace AutoMovieRenderExport {
      * Omitted native tracks. The adapter reports the ones active in the
      * selected range without publishing cue content or loading resources.
      */
-    readonly omitted?: Pick<IAutoMovieShot,
+    readonly omitted?: Pick<IAutoMovieShotDisplay,
       "surfaceGraphics" | "practicalSurfaces" | "flames" | "polygonBodyCues" | "footfalls" | "cameraIntent">;
 
     /** Report other unrepresented tracks. The adapter adds the shot scope. */
@@ -235,8 +235,8 @@ export namespace AutoMovieRenderExport {
   /** Camera and lights on a single pinned occurrence's affine playback clock. */
   export interface IOptics extends Pick<IClip, "id" | "duration" | "clock"> {
     /** Resolved opening stage, including inherited photometric settings. */
-    readonly scene: Pick<IAutoMovieScene, "id" | "cameras" | "lights">;
+    readonly scene: Pick<IAutoMovieSceneDisplay, "id" | "cameras" | "lights">;
     /** Native tracks from the same admitted shot. */
-    readonly shot: Pick<IAutoMovieShot, "camera" | "cameraMotion" | "lightMotions">;
+    readonly shot: Pick<IAutoMovieShotDisplay, "camera" | "cameraMotion" | "lightMotions">;
   }
 }

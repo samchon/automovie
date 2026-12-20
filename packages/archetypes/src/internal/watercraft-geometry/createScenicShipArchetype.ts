@@ -1,12 +1,10 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
   IAutoMovieModelElement,
+  IAutoMovieModelLimit,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeScenicShip } from "../../models/vehicles/water/AutoMovieArchetypeScenicShip";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBars } from "../vehicle-structures/declareBars";
@@ -14,13 +12,33 @@ import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { SCENIC_SHIP_PASSAGE } from "./SCENIC_SHIP_PASSAGE";
 import { SCENIC_SHIP_PROFILES } from "./SCENIC_SHIP_PROFILES";
 import { SCENIC_SHIP_UNITS } from "./SCENIC_SHIP_UNITS";
-import { bandsScenicShip } from "./bandsScenicShip";
 import { declareShipOars } from "./declareShipOars";
 import { declareShipSails } from "./declareShipSails";
 
 type Affordance = AutoMovieArchetypeScenicShip.Affordance;
 type Dimension = AutoMovieArchetypeScenicShip.Dimension;
 type Kind = AutoMovieArchetypeScenicShip.Kind;
+type Expr =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
+type BoundVector3 = IAutoMovieModelDeclaration.IBind<
+  IAutoMovieVector3,
+  Dimension
+>;
+type ShipBoxRow = IAutoMovieModelDeclaration.IBind<IBoxRow, Dimension>;
+
+const scale = (factor: number, right: Expr): Expr => ({
+  operator: "*",
+  left: factor,
+  right,
+});
+
+const add = (left: Expr, right: Expr): Expr => ({
+  operator: "+",
+  left,
+  right,
+});
 
 const NAMES: Readonly<Record<Kind, string>> = {
   oared: "oared ship",
@@ -28,113 +46,113 @@ const NAMES: Readonly<Record<Kind, string>> = {
   wheelhouse: "wheelhouse vessel",
 };
 
+function shipLimits(
+  source: string,
+): Readonly<Record<Dimension, IAutoMovieModelLimit<Dimension>>> {
+  const positive = (unit: "m" | "kg"): IAutoMovieModelLimit<Dimension> => ({
+    minimum: 0,
+    maximum: null,
+    open: "minimum",
+    required: true,
+    unit,
+    source,
+  });
+  return {
+    length: positive("m"),
+    beam: positive("m"),
+    draft: positive("m"),
+    freeboard: positive("m"),
+    mass: positive("kg"),
+  };
+}
+
 /** A rigid, fictional ship for people on deck. */
 export function createScenicShipArchetype(
   params: AutoMovieArchetypeScenicShip.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<Affordance, Dimension> {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    Dimension,
-    { kind: Kind }
-  >({
-    family: "scenic ship",
-    units: SCENIC_SHIP_UNITS,
-    seed,
-    fixed: params,
-    choices: {
-      kind: {
-        value: params.kind,
-        options: {
-          oared: { bands: bandsScenicShip(SCENIC_SHIP_PROFILES.oared) },
-          squareSail: {
-            bands: bandsScenicShip(SCENIC_SHIP_PROFILES.squareSail),
-          },
-          wheelhouse: {
-            bands: bandsScenicShip(SCENIC_SHIP_PROFILES.wheelhouse),
-          },
-        },
-      },
-    },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareScenicShip(dimensions.value, params.id),
-  );
-}
-
-function declareScenicShip(
-  dimensions: IAutoMovieModelDimensions<Dimension, { kind: Kind }>,
-  id: string | undefined,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind } = dimensions.choices;
-  const d = dimensions.values as Readonly<Record<Dimension, number>>;
+  const { kind } = params;
   const { gap, width, rail, radius } = SCENIC_SHIP_PASSAGE;
-  const half: number = 0.5 * d.beam;
-  const deck: number = d.freeboard;
-  const helm: number = (kind === "wheelhouse" ? 0.16 : -0.322) * d.length;
+  const length: Expr = { dimension: "length" };
+  const beam: Expr = { dimension: "beam" };
+  const draft: Expr = { dimension: "draft" };
+  const deck: Expr = { dimension: "freeboard" };
+  const half: Expr = scale(0.5, beam);
+  const helm: Expr = scale(kind === "wheelhouse" ? 0.16 : -0.322, length);
   // Station and the deck's half-width there.
-  const sections: readonly (readonly [number, number])[] = [
-    [
-      -0.5 * d.length,
-      SCENIC_SHIP_PROFILES[kind].stern * half,
-    ],
-    [(-1 / 3) * d.length, half],
-    [(1 / 3) * d.length, half],
-    [0.5 * d.length, 0.035 * half],
+  const sections: readonly (readonly [Expr, Expr])[] = [
+    [scale(-0.5, length), scale(0.5 * SCENIC_SHIP_PROFILES[kind].stern, beam)],
+    [scale(-1 / 3, length), half],
+    [scale(1 / 3, length), half],
+    [scale(0.5, length), scale(0.5 * 0.035, beam)],
   ];
   const tone: string = "#beac8d";
   const railing = (
     sign: number,
-    stations: readonly (readonly [number, number])[],
-  ): IAutoMovieVector3[] =>
+    stations: readonly (readonly [Expr, Expr])[],
+  ): BoundVector3[] =>
     stations.map(([z, x]) => ({
-      x: sign * x,
-      y: (deck + rail),
+      x: scale(sign, x),
+      y: add(deck, rail),
       z,
     }));
   // The port rail stops at the two edges of the boarding gap.
-  const rails: readonly (readonly [string, IAutoMovieVector3[]])[] = [
+  const rails: readonly (readonly [string, BoundVector3[]])[] = [
     ["starboard", railing(-1, sections)],
     ["port-aft", railing(1, [...sections.slice(0, 2), [-gap / 2, half]])],
     ["port-fore", railing(1, [[gap / 2, half], ...sections.slice(2)])],
   ];
   const fittings: Pick<
-    IAutoMovieModelDeclaration<Affordance>,
+    IAutoMovieModelDeclaration<Affordance, Dimension>,
     "parts" | "connections" | "sites"
   > =
     kind === "oared"
-      ? declareShipOars(d)
+      ? declareShipOars()
       : kind === "squareSail"
-        ? { parts: declareShipSails(d) }
-        : declareBoxes(wheelhouse(d, helm));
-  const pedestal = declareBoxes([
+        ? { parts: declareShipSails() }
+        : declareBoxes<Dimension>(wheelhouse(helm));
+  const pedestal = declareBoxes<Dimension>([
     {
       // A plain pedestal shows the performer which way to face.
       id: "helm-pedestal",
       size: [0.36, 0.9, 0.24],
       on: {
         part: null,
-        offset: { y: deck, z: (helm + 0.6) },
+        offset: { y: deck, z: add(helm, 0.6) },
       },
       by: { y: "min" },
       color: "#695442",
     },
   ]);
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "scenicShip",
     name: NAMES[kind],
-    dimensions,
+    draw: {
+      family: "scenic ship",
+      units: SCENIC_SHIP_UNITS,
+      seed,
+      fixed: params,
+      choices: {
+        kind: {
+          value: params.kind,
+          options: {
+            oared: { limits: shipLimits(SCENIC_SHIP_PROFILES.oared.source) },
+            squareSail: {
+              limits: shipLimits(SCENIC_SHIP_PROFILES.squareSail.source),
+            },
+            wheelhouse: {
+              limits: shipLimits(SCENIC_SHIP_PROFILES.wheelhouse.source),
+            },
+          },
+        },
+      },
+    },
     parts: [
       ...(
         [
-          [
-            "hull-bottom",
-            -d.draft,
-            0.44,
-            0,
-            0.87,
-            "#8b4e35",
-          ],
+          ["hull-bottom", scale(-1, draft), 0.44, 0, 0.87, "#8b4e35"],
           [
             "hull-topsides",
             0,
@@ -145,36 +163,54 @@ function declareScenicShip(
           ],
         ] as const
       ).map(
-        ([part, low, lower, high, upper, color]): IAutoMovieModelElement => ({
+        ([
+          part,
+          low,
+          lower,
+          high,
+          upper,
+          color,
+        ]): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelElement,
+          Dimension
+        > => ({
           id: part,
           shape: {
             type: "loft",
             outer: sections.map(([z, x]) => [
-              { x: -lower * x, y: low, z },
-              { x: -upper * x, y: high, z },
-              { x: upper * x, y: high, z },
-              { x: lower * x, y: low, z },
+              { x: scale(-lower, x), y: low, z },
+              { x: scale(-upper, x), y: high, z },
+              { x: scale(upper, x), y: high, z },
+              { x: scale(lower, x), y: low, z },
             ]),
           },
           color,
         }),
       ),
-      ...rails.flatMap(([side, points]): IAutoMovieModelElement[] => [
-        {
-          id: `rail-${side}`,
-          shape: { type: "path", radius, points },
-          color: tone,
-        },
-        ...declareBars(
-          points.map((top, k) => ({
-            id: `post-${side}-${k}`,
-            radius,
-            from: { part: null, offset: { ...top, y: deck } },
-            to: { part: null, offset: top },
+      ...rails.flatMap(
+        ([
+          side,
+          points,
+        ]): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelElement,
+          Dimension
+        >[] => [
+          {
+            id: `rail-${side}`,
+            shape: { type: "path", radius, points },
             color: tone,
-          })),
-        ),
-      ]),
+          },
+          ...declareBars<Dimension>(
+            points.map((top, k) => ({
+              id: `post-${side}-${k}`,
+              radius,
+              from: { part: null, offset: { ...top, y: deck } },
+              to: { part: null, offset: top },
+              color: tone,
+            })),
+          ),
+        ],
+      ),
       ...fittings.parts,
       ...pedestal.parts,
     ],
@@ -185,17 +221,17 @@ function declareScenicShip(
         kind: "surface",
         at: {
           part: null,
-          offset: { x: (half - width / 2), y: deck },
+          offset: { x: { operator: "-", left: half, right: width / 2 }, y: deck },
         },
         width,
-        depth: (2 / 3) * d.length,
+        depth: scale(2 / 3, length),
       },
       {
         id: "boarding",
         kind: "surface",
         at: {
           part: null,
-          offset: { x: (half - width / 2), y: deck },
+          offset: { x: { operator: "-", left: half, right: width / 2 }, y: deck },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         width: gap - 2 * radius,
@@ -206,10 +242,10 @@ function declareScenicShip(
         kind: "surface",
         at: {
           part: null,
-          offset: { y: deck, z: -0.24 * d.length },
+          offset: { y: deck, z: scale(-0.24, length) },
         },
-        width: 0.38 * d.beam,
-        depth: 0.07 * d.length,
+        width: scale(0.38, beam),
+        depth: scale(0.07, length),
       },
       {
         id: "helm",
@@ -221,21 +257,19 @@ function declareScenicShip(
       ...(fittings.sites ?? []),
     ],
     physics: {
-      mass: d.mass,
+      mass: { dimension: "mass" },
       material: kind === "wheelhouse" ? "steel" : "wood",
     },
   };
 }
 
 /** A house with a glazed front, open aft, its roof 2.15 m over the deck. */
-function wheelhouse(
-  d: Readonly<Record<Dimension, number>>,
-  helm: number,
-): IBoxRow[] {
+function wheelhouse(helm: Expr): ShipBoxRow[] {
   const wall = { thickness: 0.12, height: 1.05 };
   const opening: number = 2.15 - wall.height;
-  const width: number = 0.49 * d.beam;
-  const length: number = 0.23 * d.length;
+  const width: Expr = scale(0.49, { dimension: "beam" });
+  const length: Expr = scale(0.23, { dimension: "length" });
+  const freeboard: Expr = { dimension: "freeboard" };
   const paint = { color: "#d8dadd" };
   const sides = [
     [-1, "min"],
@@ -247,7 +281,7 @@ function wheelhouse(
       size: [width, 0.14, length],
       on: {
         part: null,
-        offset: { y: (d.freeboard + 2.15), z: helm },
+        offset: { y: add(freeboard, 2.15), z: helm },
       },
       ...paint,
     },
@@ -257,8 +291,8 @@ function wheelhouse(
       on: {
         part: null,
         offset: {
-          y: d.freeboard,
-          z: (helm + 0.5 * length),
+          y: freeboard,
+          z: add(helm, scale(0.5, length)),
         },
       },
       by: { y: "min", z: "max" },
@@ -275,15 +309,15 @@ function wheelhouse(
       by: { y: "min" },
       color: "#557485",
     },
-    ...sides.flatMap(([side, edge]): IBoxRow[] => [
+    ...sides.flatMap(([side, edge]): ShipBoxRow[] => [
       {
         id: `wheelhouse-side-${side}`,
         size: [wall.thickness, wall.height, length],
         on: {
           part: null,
           offset: {
-            x: 0.5 * side * width,
-            y: d.freeboard,
+            x: scale(0.5 * side, width),
+            y: freeboard,
             z: helm,
           },
         },
@@ -296,7 +330,7 @@ function wheelhouse(
           ["fore", "max"],
         ] as const
       ).map(
-        ([end, face]): IBoxRow => ({
+        ([end, face]): ShipBoxRow => ({
           id: `wheelhouse-pillar-${side}-${end}`,
           size: [wall.thickness, opening, wall.thickness],
           on: {

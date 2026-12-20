@@ -7,7 +7,15 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieMotionCloth } from "./AutoMovieMotionCloth";
-import { playMovement } from "../../../internal/test/motions/entity/playMovement";
+import {
+  type IMovementModel,
+  movementModel,
+  playMovement,
+} from "../../../internal/test/motions/entity/playMovement";
+
+import { AutoMovieMotionGarmentPose } from "./AutoMovieMotionGarmentPose";
+import { AutoMovieMotionGarmentClosures } from "./AutoMovieMotionGarmentClosures";
+import { AutoMovieMotionGarmentDressing } from "./AutoMovieMotionGarmentDressing";
 
 /** A triangle of cloth, one corner free and two pinned. */
 const PATCH: IAutoMovieIndexedSoftCloth = {
@@ -84,22 +92,25 @@ const PROP: IAutoMovieEntity<"root"> = {
  * away and is slowed by it.
  */
 test("a capsule runs into a pinned patch, moves it and is slowed", (): void => {
+  const identity = { x: 0, y: 0, z: 0, w: 1 } as const;
   const pins = [
-    { particle: 1, position: { x: 1, y: 0, z: 0 } },
-    { particle: 2, position: { x: 1, y: 0, z: 1 } },
+    { particle: 1, target: { type: "world" as const, transform: { position: { x: 1, y: 0, z: 0 }, rotation: identity } } },
+    { particle: 2, target: { type: "world" as const, transform: { position: { x: 1, y: 0, z: 1 }, rotation: identity } } },
   ];
-  const moved = playMovement(
+  const prop: IMovementModel = movementModel(PROP);
+  const moved: ReturnType<typeof playMovement> = playMovement(
     AutoMovieMotionCloth.capsuleExchange({
       domain: PATCH,
       start: 0,
-      pins: [pins, pins, pins, pins],
-      prop: PROP,
+      pins,
+      prop: prop.reference,
       from: {
         position: { x: -0.5, y: 0, z: 0 },
         rotation: { x: 0, y: 0, z: 0, w: 1 },
       },
       velocity: { x: 0.75, y: 0, z: 0 },
     }),
+    prop,
   );
   if (!moved.success) assert.fail(JSON.stringify(moved.errors));
   const value: IAutoMovieMotionMoved = moved.value;
@@ -109,3 +120,37 @@ test("a capsule runs into a pinned patch, moves it and is slowed", (): void => {
   const reached: number = value.bodies[0]!.pose(0.75).root.position.x;
   assert.ok(reached < free, `the capsule reaches ${reached}, as if nothing`);
 });
+test("cloth declarations keep a shared cut and the authored crossing and closure times", () => {
+  const follow = AutoMovieMotionGarmentPose.follow({ cloth: PATCH, wearer: "actor" });
+  assert.equal(follow.type, "clothFollow");
+  assert.equal(follow.cloth, PATCH);
+  const topology = {
+    type: "layer", layer: "coat",
+    dressing: {
+      type: "reference", target: "dressing", id: "costume",
+      location: { file: "packages/motions/src/primitives/entity/prop/AutoMovieMotionCloth.test.ts", line: 128, column: 5 },
+    },
+  } as const;
+  const closure = AutoMovieMotionGarmentClosures.prepare({
+    topology, garment: "coat", performer: "actor", sites: ["base", "top"],
+    mechanism: { type: "zipper", width: 0.01 },
+    strokes: [{ type: "zip", grip: "right", brace: "left", start: 2, end: 3, travel: 1 }],
+  });
+  const dressing = AutoMovieMotionGarmentDressing.prepare({
+    topology, item: "coat", garment: "shirt",
+    supports: [{
+      owner: "hanger", particle: 0, start: 0, end: 5,
+      anchor: { type: "site", entity: "rack", site: "hook" },
+    }],
+    passages: [
+      { limb: "rightHand", opening: "cuff", direction: "enter", start: 0, time: 1, end: 2 },
+      { limb: "rightHand", opening: "cuff", direction: "remove", start: 3, time: 4, end: 5 },
+    ],
+  });
+  assert.equal(closure.topology, dressing.topology);
+  assert.equal(closure.type, "clothClosure");
+  assert.equal(dressing.type, "clothDressing");
+  assert.equal(dressing.passages[0]!.end, closure.strokes[0]!.start);
+  assert.equal(dressing.passages[1]!.start, closure.strokes[0]!.end);
+});
+

@@ -1,3 +1,4 @@
+import type { IAutoMovieCompilerNode } from "../../compiler";
 import type { IAutoMovieMotionAgendaCommand } from "./IAutoMovieMotionAgendaCommand";
 import type { IAutoMovieMotionCall } from "./IAutoMovieMotionCall";
 import type { IAutoMovieMotionCapture } from "./IAutoMovieMotionCapture";
@@ -10,14 +11,19 @@ import type { IAutoMovieMotionCompute } from "./IAutoMovieMotionCompute";
 import type { IAutoMovieMotionCurve } from "./IAutoMovieMotionCurve";
 import type { IAutoMovieMotionEmit } from "./IAutoMovieMotionEmit";
 import type { IAutoMovieMotionHold } from "./IAutoMovieMotionHold";
-import type { IAutoMovieMotionOpaque } from "./IAutoMovieMotionOpaque";
 import type { IAutoMovieMotionRead } from "./IAutoMovieMotionRead";
 import type { IAutoMovieMotionReceive } from "./IAutoMovieMotionReceive";
 import type { IAutoMovieMotionRepeat } from "./IAutoMovieMotionRepeat";
 import type { IAutoMovieMotionSolve } from "./IAutoMovieMotionSolve";
 
-/** An ordered operation in a reusable motion definition. */
-export type IAutoMovieMotionCommand =
+/**
+ * A named operation in a reusable motion definition.
+ *
+ * Its id selects outputs and its location identifies the authored input.
+ * A diagnostic label changes neither. Calls nested in a repeat or choice
+ * inherit the enclosing command site.
+ */
+export type IAutoMovieMotionCommand = IAutoMovieCompilerNode & (
   | IAutoMovieMotionClockCommand
   | IAutoMovieMotionAgendaCommand
   | IAutoMovieMotionCall
@@ -30,8 +36,8 @@ export type IAutoMovieMotionCommand =
   | IAutoMovieMotionCurve
   | IAutoMovieMotionEmit
   | IAutoMovieMotionHold
-  | IAutoMovieMotionOpaque
   | IAutoMovieMotionRead
   | IAutoMovieMotionReceive
   | IAutoMovieMotionRepeat
-  | IAutoMovieMotionSolve;
+  | IAutoMovieMotionSolve
+);

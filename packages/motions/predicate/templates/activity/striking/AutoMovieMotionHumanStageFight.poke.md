@@ -2,11 +2,11 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Composes repeated forefinger pokes to the partner's region through the touch template with the poke preset; the compiler solves the touch and count motion.
+The index fingertip repeats the path between contact and withdrawal.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Spreads literal HUMAN_STAGE_TOUCH.poke settings and the dominant-hand default onto the authored params before Touch.touch, without reading the target.
+AutoMovieMotionHumanStageFight.poke binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

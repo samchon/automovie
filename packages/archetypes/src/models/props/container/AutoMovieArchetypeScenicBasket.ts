@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createScenicBasketArchetype } from "../../../internal/container-geometry/createScenicBasketArchetype";
 import type { AutoMovieArchetypeScenicContainer } from "./AutoMovieArchetypeScenicContainer";
 
@@ -12,15 +12,13 @@ export namespace AutoMovieArchetypeScenicBasket {
    *
    * @param params Required basket kind, optional scene ID and dimensions in the
    *   selected bands. The default ID is `scenicContainer`.
-   * @param seed Numeric seed for omitted values. Seedless outer sizes are 0.32
-   *   by 0.32 by 0.21 metres for the coil basket and 0.51 by 0.395 by 0.455
-   *   metres for the fish basket, in X/Z/Y order.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Explicit seed for any sourced ranges.
+   * @returns The model declaration.
    */
   export function create(
     params: AutoMovieArchetypeScenicBasket.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeScenicBasket.Affordance,
     AutoMovieArchetypeScenicBasket.Dimension
   > {
@@ -45,7 +43,7 @@ export namespace AutoMovieArchetypeScenicBasket {
    */
   export interface IParams extends Pick<
     AutoMovieArchetypeScenicContainer.IParams,
-    "id" | "width" | "depth" | "height" | "mass"
+    "location" | "id" | "width" | "depth" | "height" | "mass"
   > {
     /** Chooses the lidded or open shape and its supported placement site. */
     kind: Kind;

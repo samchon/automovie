@@ -1,4 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { createCookingPotArchetype } from "../../../internal/container-geometry/createCookingPotArchetype";
 import { type AutoMovieArchetypeVessel } from "../container/AutoMovieArchetypeVessel";
 
@@ -20,7 +21,7 @@ export namespace AutoMovieArchetypeCookingPot {
   export function create(
     params: AutoMovieArchetypeCookingPot.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeCookingPot.Affordance,
     AutoMovieArchetypeCookingPot.Dimension
   > {
@@ -58,7 +59,7 @@ export namespace AutoMovieArchetypeCookingPot {
    */
   export interface IParams extends Pick<
     AutoMovieArchetypeVessel.IParams,
-    "id" | "diameter" | "height" | "mass"
+    "location" | "id" | "diameter" | "height" | "mass"
   > {
     /** Selects `saucepan` for a long handle or `stockpot` for side handles. */
     kind: Kind;

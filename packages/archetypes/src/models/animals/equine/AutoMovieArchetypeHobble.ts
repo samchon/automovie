@@ -1,5 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { createHobble } from "../../../internal/equine-equipment/createHobble";
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import { declareHobble } from "../../../internal/equine-equipment/declareHobble";
 
 /** A fore hobble fitted to one equid's cannons. */
 export namespace AutoMovieArchetypeHobble {
@@ -15,11 +15,11 @@ export namespace AutoMovieArchetypeHobble {
    * authored.
    *
    * @param fit The cannon radius, strap length and optional scene id.
-   * @returns The fitted hobble or findings about the cannon radius and cuff clearance.
+   * @returns The hobble declaration with its cuff clearance requirement.
    */
   export function create(
     fit: AutoMovieArchetypeHobble.IFit,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     never,
     AutoMovieArchetypeHobble.Dimension
   >;
@@ -28,7 +28,7 @@ export namespace AutoMovieArchetypeHobble {
   export function create(
     cannon: number,
     params: AutoMovieArchetypeHobble.IParams,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     never,
     AutoMovieArchetypeHobble.Dimension
   >;
@@ -37,17 +37,17 @@ export namespace AutoMovieArchetypeHobble {
     ...args:
       | [fit: AutoMovieArchetypeHobble.IFit]
       | [cannon: number, params: AutoMovieArchetypeHobble.IParams]
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     never,
     AutoMovieArchetypeHobble.Dimension
   > {
     return args.length === 1
-      ? createHobble(args[0].cannon, args[0])
-      : createHobble(args[0], args[1]);
+      ? declareHobble(args[0].cannon, args[0])
+      : declareHobble(args[0], args[1]);
   }
 
   /** The measures a hobble is fitted to, metres. */
-  export type Dimension = "cannon" | "strap";
+  export type Dimension = "cannon" | "strap" | "cuffDiameter";
 
   /** One saved fitting, including the equid's cannon radius in metres. */
   export interface IFit extends IParams {
@@ -57,8 +57,9 @@ export namespace AutoMovieArchetypeHobble {
 
   /** The strap's length between the cuffs and the model's scene id. */
   export interface IParams {
+    readonly location: IAutoMovieCompilerLocation;
     /**
-     * The most the cuffs' middles stand apart, metres, no less than the two
+     * The most the cuffs' middles stand apart, metres, greater than the two
      * cuffs are wide.
      */
     strap: number;

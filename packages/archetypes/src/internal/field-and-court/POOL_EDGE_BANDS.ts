@@ -16,13 +16,6 @@ export const POOL_EDGE_BANDS: Readonly<
 > = {
   deckEdge: {
     ...POOL_EDGE_WALL,
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      3000,
-      6000,
-      `${AutoMovieArchetypeBand.TYPICAL_MASS}: a concrete wall segment of this size`,
-      true,
-    ),
   },
   startingPlatform: {
     ...POOL_EDGE_WALL,
@@ -46,13 +39,6 @@ export const POOL_EDGE_BANDS: Readonly<
       0.3,
       0.41,
       `${POOL_EDGE_FR_SOURCE} FR 2.7: backstroke grips 0.3 to 0.6 m above the water, parallel to the end wall and not protruding beyond it; the model keeps them under the least platform's front, 0.5 m less half its 0.5 m top's fall at 10 degrees and the 0.04 m slab`,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      3050,
-      6100,
-      `${AutoMovieArchetypeBand.TYPICAL_MASS}: a concrete wall segment with a platform of some 50 to 100 kg`,
-      true,
     ),
   },
 };

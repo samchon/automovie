@@ -2,113 +2,71 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory draws the bicycle dimensions through `AutoMovieCoreModelCompiler.draw` and passes only declared frame bars, wheels, saddle, handlebar, cranks, connections, joints, sites, material and mass to `AutoMovieArchetype.compile`; the model compiler computes the placed geometry, mass and articulation frames.
+The declaration connects the two wheel spins, head angle, chain and crank to one frame. The SDK resolves stem selection, fork position and single-track running gear.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Its helpers return declaration rows and anchor data only; the compiler-owned calls are genuine model compiler `draw` and `compile` services, with no hidden loft, sweep, boolean, mass sum, solver or placement routine.
+Frame bars reference their endpoints. The producer states the chainring and sprocket pairs and leaves axle offsets and caster to the compiler.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeBicycle.create` builds the bicycle from its class, frame, wheel and drivetrain options; `archetypeFamilies.test.ts` checks its sound default, band extrema and out-of-band refusals under the shared model laws, while `bicycleCases.ts` and `roadVehicleModels.test.ts` check its frame, gearing and reach promises.
-
-# src/models/vehicles/land/AutoMovieArchetypeBicycle.ts#AutoMovieArchetypeBicycle.vehicle
-
-## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
-
-Passes the bicycle's vehicle command, `BICYCLE_VEHICLE` with the rider's gears, to the compiled model pose's `vehicle`, which measures the wheelbase, rear axle offset, wheel radius and caster from the compiled wheel spins and the drawn head angle.
-
-## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
-
-The family holds only the command data; every measured value of the sheet is computed by the compiled model pose.
-
-## @evidence .agents/skills/contracts/models.md#feature-promise-test
-
-The source function `AutoMovieArchetypeBicycle.vehicle` reports the finished bicycle's two-wheel running gear, wheelbase, rear offset and chain gears; `roadVehicleModels.test.ts` checks the single-track axles, head-angle rake and the 34-by-17 chain and configured gears.
+bicycleCases.ts compares frame reach with the saddle and crank. roadVehicleModels.test.ts checks the fork offset, level axles, wheelbase over 24 seeds and both supplied and standard gearing.
 
 # src/models/vehicles/land/AutoMovieArchetypeCar.ts#AutoMovieArchetypeCar.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory draws class, model, tyre and drive choices and dimensions through `AutoMovieCoreModelCompiler.draw` and passes only declared shell, rear, wheel, door, seat and control parts, connections, joints, sites, mass and materials to `AutoMovieArchetype.compile`; the model compiler computes the placed geometry, mass and contacts.
+Each vehicle class offers manufacturer rows and compatible tyres. The author supplies missing installation measurements, including the seat setback and pedal plane. The SDK resolves the selected cabin, doors, suspension and Ackermann running gear.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Its helpers assemble model option tables and declaration rows from the drawn dimensions and anchors; the compiler-owned calls are genuine model compiler `draw`, `derive` and `compile` services, with no hidden loft, sweep, boolean, mass sum, solver or placement routine.
+The four spins name their carriers. The front pivots define the track, and each front wheel follows the column. The model compiler resolves those relationships and publishes the poses.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeCar.create` draws the selected car class, read model, tyre and drive choices and compiles their body, wheel and cabin contacts; `archetypeFamilies.test.ts` checks its sound default, band extrema and refusals under the shared model laws, and `carCases.ts` plus `roadVehicleModels.test.ts` check the read models, steering, pedals and door openings.
-
-# src/models/vehicles/land/AutoMovieArchetypeCar.ts#AutoMovieArchetypeCar.vehicle
-
-## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
-
-Passes the car's vehicle command, `CAR_VEHICLE`, to the compiled model pose's `vehicle`, which measures the track between the compiled steering pivots and the wheelbase, rear offset, ratio, lock and wheel radius from the drawn dimensions.
-
-## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
-
-The family holds only the command data; every measured value of the sheet is computed by the compiled model pose.
-
-## @evidence .agents/skills/contracts/models.md#feature-promise-test
-
-The source function `AutoMovieArchetypeCar.vehicle` reports Ackermann steering, wheelbase, rear offset, track, lock and four road-wheel spins; `roadVehicleModels.test.ts` checks the steering ratio, lock, track and every wheel mapping for each car class.
+AutoMovieArchetypeCar.test.ts checks independent seat and pedal measurements and invalid inputs. AutoMovieArchetypeUnits.test.ts measures two installed tyre sizes. roadVehicleModels.test.ts covers steering, door openings and isolation of published data.
 
 # src/models/vehicles/land/AutoMovieArchetypeCarriage.ts#AutoMovieArchetypeCarriage.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory draws the carriage's read model and dimensions through `AutoMovieCoreModelCompiler.draw` and compiles only declared body, gear, wheel, joint, site, material and mass records through `AutoMovieArchetype.compile`; the model compiler computes the placed geometry, repeated spokes, mass and contacts.
+The producer fixes the cart kind for its brougham body and hitch. The supplied location, measurements and seed belong to the same declaration as the selected cart.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Its helpers assemble cart forms, anchors and declaration rows; compiler-owned calls are genuine model compiler `draw`, `fits` and `compile` services, with no hidden loft, sweep, boolean, mass sum, solver or placement routine.
+The shared cart declaration binds profile dimensions to anchors. The SDK selects the model, connects its parts and publishes its sites.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeCarriage.create` selects the carriage kind with its read brougham model and tack; `AutoMovieArchetypeCart.test.ts` verifies its parts, dimensions and affordances match `AutoMovieArchetypeCart.create` for the carriage kind, checks the shared model laws and refuses negative mass, while `cartModels.test.ts` checks the same kind's fixed figures, ranges and refusals.
+The source function `AutoMovieArchetypeCarriage.create` selects the carriage kind with its read brougham model and tack. `AutoMovieArchetypeCart.test.ts` verifies its parts, dimensions and affordances match `AutoMovieArchetypeCart.create` for the carriage kind, checks the shared model laws and refuses negative mass, while `cartModels.test.ts` checks the same kind's fixed figures, ranges and refusals.
 
 # src/models/vehicles/land/AutoMovieArchetypeCart.ts#AutoMovieArchetypeCart.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory dispatches to each carrier's declaration, which draws dimensions and choices through `AutoMovieCoreModelCompiler.draw` and compiles only declared body, wheel, gear, joint, site, material and mass records through `AutoMovieArchetype.compile`; the model compiler computes the placed geometry, repeated spokes, mass and contacts.
+The chosen cart profile declares its measured figures, missing installation dimensions, wheel spins, coupling and any turning axle. Pushed carriers omit the towing declaration.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Its helpers assemble model option tables, band choices and declaration rows; compiler-owned calls are genuine model compiler `draw`, `fits`, `derive` and `compile` services, with no hidden loft, sweep, boolean, mass sum, solver or placement routine.
+The SDK selects a compatible row and resolves the shaft, wheel and axle anchors. The producer supplies the measured clearances and references their dimensions throughout the model.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeCart.create` dispatches each wheeled carrier kind and its read models, shaft and castor options; `archetypeFamilies.test.ts` exercises the family variants, `cartModels.test.ts` checks every model's fixed figures, ranges and refusals, and `cartCases.ts`, `cartClearance.test.ts`, `cartFloor.test.ts`, `chariotPoleCases.ts` and `chariotWheels.test.ts` check the carrier-specific geometry promises.
-
-# src/models/vehicles/land/AutoMovieArchetypeCart.ts#AutoMovieArchetypeCart.towed
-
-## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
-
-Passes the cart's towed command, `CART_TOWED`, to the compiled model pose's `vehicle`, which reads the coupling, measures each axle on its spins, reads the front axle's lock and refuses missing or skewed contacts.
-
-## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
-
-The family holds only the command data; the axles, radii, lock and refusals are computed by the compiled model pose.
-
-## @evidence .agents/skills/contracts/models.md#feature-promise-test
-
-The source function `AutoMovieArchetypeCart.towed` reports a drawn cart's coupling, axle, lock and wheel sheet and refuses a pushed kind or skewed axle; `towedCart.test.ts` checks the two-wheeled trailer and wagon axles, the pushed-kind refusals and the reposed wagon's shared transverse-axle refusal.
+cartModels.test.ts checks complete rows and refusals. towedCart.test.ts checks two-wheel coupling, wagon steering, a missing spin and a skewed axle. cartClearance.test.ts and cartFloor.test.ts exercise the physical clearances and load floor.
 
 # src/models/vehicles/land/AutoMovieArchetypeChariot.ts#AutoMovieArchetypeChariot.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory draws the chariot's dimensions and choices through `AutoMovieCoreModelCompiler.draw` and compiles only declared floor, siding, pole, wheel, joint, site, material and mass records through `AutoMovieArchetype.compile`; the model compiler computes the placed geometry, repeated spokes, mass and contacts.
+The producer fixes the cart kind for its standing floor, pole and paired wheels. The supplied location, measurements and seed belong to the same declaration as the selected cart.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Its helpers assemble cart forms, pole anchors and declaration rows; compiler-owned calls are genuine model compiler `draw` and `compile` services, with no hidden loft, sweep, boolean, mass sum, solver or placement routine.
+The shared cart declaration binds profile dimensions to anchors. The SDK selects the model, connects its parts and publishes its sites.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeChariot.create` selects the chariot kind and its read Carter model; `AutoMovieArchetypeCart.test.ts` checks its generated parts, dimensions and affordances match the cart kind, checks the shared model laws and refuses negative mass, while `chariotPoleCases.ts` and `chariotWheels.test.ts` check the same kind's pole and wheel promises.
+The source function `AutoMovieArchetypeChariot.create` selects the chariot kind and its read Carter model. `AutoMovieArchetypeCart.test.ts` checks its generated parts, dimensions and affordances match the cart kind, checks the shared model laws and refuses negative mass, while `chariotPoleCases.ts` and `chariotWheels.test.ts` check the same kind's pole and wheel promises.
 
 # src/models/vehicles/land/AutoMovieArchetypeDragged.ts#AutoMovieArchetypeDragged.create
 
@@ -128,127 +86,113 @@ The source function `AutoMovieArchetypeDragged.create` draws the selected dragge
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory draws the cart's model, shafts and dimensions through `AutoMovieCoreModelCompiler.draw`, settles the shaft-dependent clearance with a declared own-dimension law, and compiles only declared body, shaft, joint, site, material and mass records through `AutoMovieArchetype.compile`; the model compiler computes the placed geometry, mass and contacts.
+The producer fixes the cart kind for its horse shafts and harness clearance. The supplied location, measurements and seed belong to the same declaration as the selected cart.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Its helpers assemble cart forms, anchors and declaration rows; compiler-owned calls are genuine model compiler `draw`, `fits`, `derive` and `compile` services, with no hidden loft, sweep, boolean, mass sum, solver or placement routine.
+The shared cart declaration binds profile dimensions to anchors. The SDK selects the model, connects its parts and publishes its sites.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeHorseCart.create` builds the horse cart and its read shafts and clearance; `AutoMovieArchetypeCart.test.ts` checks its parts, dimensions, affordances and shared model laws against the cart kind and refuses negative mass, while `cartClearance.test.ts` checks the shaft reach and horse-gap promises for the same cart kind.
+The source function `AutoMovieArchetypeHorseCart.create` builds the horse cart and its read shafts and clearance. `AutoMovieArchetypeCart.test.ts` checks its parts, dimensions, affordances and shared model laws against the cart kind and refuses negative mass, while `cartClearance.test.ts` checks the shaft reach and horse-gap promises for the same cart kind.
 
 # src/models/vehicles/land/AutoMovieArchetypeLimber.ts#AutoMovieArchetypeLimber.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory draws the limber's dimensions through `AutoMovieCoreModelCompiler.draw` and compiles only declared frame, chest, pole, pintle, wheel, joint, site, material and mass records through `AutoMovieArchetype.compile`; the model compiler computes the placed geometry, mass and contacts.
+The producer fixes the cart kind for its chest, pintle and pole. The supplied location, measurements and seed belong to the same declaration as the selected cart.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Its helpers assemble cart forms, anchors and declaration rows; compiler-owned calls are genuine model compiler `draw` and `compile` services, with no hidden loft, sweep, boolean, mass sum, solver or placement routine.
+The shared cart declaration binds profile dimensions to anchors. The SDK selects the model, connects its parts and publishes its sites.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeLimber.create` builds the two-wheeled limber with its chest, seat, pintle and pole; `AutoMovieArchetypeCart.test.ts` checks the wrapper's parts, dimensions, affordances and shared model laws against the cart kind and refuses negative mass, while `cartModels.test.ts` checks the limber kind's free and fixed figures.
+The source function `AutoMovieArchetypeLimber.create` builds the two-wheeled limber with its chest, seat, pintle and pole. `AutoMovieArchetypeCart.test.ts` checks the wrapper's parts, dimensions, affordances and shared model laws against the cart kind and refuses negative mass, while `cartModels.test.ts` checks the limber kind's free and fixed figures.
 
 # src/models/vehicles/land/AutoMovieArchetypeMotorcycle.ts#AutoMovieArchetypeMotorcycle.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory draws the kind, read model and dimensions through `AutoMovieCoreModelCompiler.draw` and compiles only declared wheel, fork, handlebar, peg, seat, body, floorboard, shield, joint, site, material and mass records through `AutoMovieArchetype.compile`; the model compiler computes the placed geometry, mass and contacts.
+The declaration selects a motorcycle or scooter profile with its tyre options, grip positions and foot supports. The SDK resolves wheel placement and running gear from the spins.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Its helpers assemble model option tables and declaration rows from the drawn dimensions; compiler-owned calls are genuine model compiler `draw` and `compile` services, with no hidden loft, sweep, boolean, mass sum, solver or placement routine.
+Frame members meet at declared anchors. The fork and swing arms straddle the tyres. An articulated fork needs a named joint, while a measured rest angle alone supplies no joint.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeMotorcycle.create` draws the motorcycle or scooter model and builds its wheels, seat, pegs and controls; `archetypeFamilies.test.ts` checks its sound default, band extrema and refusals under the shared model laws, and `motorcycleCases.ts` plus `roadVehicleModels.test.ts` check the seating, model builds and tyre refusal.
-
-# src/models/vehicles/land/AutoMovieArchetypeMotorcycle.ts#AutoMovieArchetypeMotorcycle.vehicle
-
-## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
-
-Passes the machine's vehicle command, `MOTORCYCLE_VEHICLE`, to the compiled model pose's `vehicle`, which computes the wheelbase and rear offset from the drawn wheelbase.
-
-## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
-
-The family holds only the command data; every measured value of the sheet is computed by the compiled model pose.
-
-## @evidence .agents/skills/contracts/models.md#feature-promise-test
-
-The source function `AutoMovieArchetypeMotorcycle.vehicle` reports the finished machine's two-wheel sheet with wheelbase, centred rear offset, lean and no fork caster; `roadVehicleModels.test.ts` checks those fields for the motorcycle and scooter forms.
+roadVehicleModels.test.ts checks body and fork clearances, handlebar connections, foot supports, tyre refusals and complete model selection across 200 seeds.
 
 # src/models/vehicles/land/AutoMovieArchetypePram.ts#AutoMovieArchetypePram.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory draws the pram dimensions through `AutoMovieCoreModelCompiler.draw` and compiles only declared wheel, bassinet, push-rod, bar, connection, site, material and mass records through `AutoMovieArchetype.compile`; the model compiler computes the placed geometry, mass and contacts.
+`AutoMovieArchetypePram.create` forwards to `createPramArchetype`, returning an `IAutoMovieModelDeclaration` directly with `PRAM_BANDS`, required authored limits for bassinet clearance, depth, floor height, push-bar reach and grip diameter, wheels, push rods, bar, contacts and mass; the model compiler computes all draws, geometry, mass properties and contact frames.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Its helpers assemble declaration rows from the drawn dimensions and fixed construction data; compiler-owned calls are genuine model compiler `draw` and `compile` services, with no hidden loft, sweep, boolean, mass sum, solver or placement routine.
+`createPramArchetype` emits plain declaration nodes and arithmetic expressions over named dimensions only, with no local draw, compile calls or hardcoded bassinet or push-bar estimates.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypePram.create` draws the pram's wheels, bassinet, push rod and bar; `archetypeFamilies.test.ts` checks its sound default, band extrema and refusals under the shared model laws, and `pramCases.ts` plus `structureModels.test.ts` check the wheel width, bar and bed placement promises.
+`AutoMovieArchetypePram.create` declares the pram's wheels, bassinet, push rods and handle bar; `archetypeFamilies.test.ts` checks its default, band extrema and refusals, and `pramCases.ts` plus `structureModels.test.ts` check wheel track, push-bar length and height, and bassinet bed placement.
 
 # src/models/vehicles/land/AutoMovieArchetypeRickshaw.ts#AutoMovieArchetypeRickshaw.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory draws the rickshaw's read model and dimensions through `AutoMovieCoreModelCompiler.draw` and compiles only declared floor, seat, backrest, shaft, wheel, spoke, joint, site, material and mass records through `AutoMovieArchetype.compile`; the model compiler computes the placed geometry, repeated spokes, mass and contacts.
+The producer fixes the cart kind for its runner shafts and seat. The supplied location, measurements and seed belong to the same declaration as the selected cart.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Its helpers assemble cart forms, anchors and declaration rows; compiler-owned calls are genuine model compiler `draw`, `fits` and `compile` services, with no hidden loft, sweep, boolean, mass sum, solver or placement routine.
+The shared cart declaration binds profile dimensions to anchors. The SDK selects the model, connects its parts and publishes its sites.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeRickshaw.create` builds the runner-drawn rickshaw and its read Edo and Powerhouse models; `AutoMovieArchetypeCart.test.ts` checks the wrapper's parts, dimensions, affordances and shared model laws against the cart kind and refuses negative mass, while `cartModels.test.ts` checks the rickshaw kind's fixed figures, model refusals and ranges.
+The source function `AutoMovieArchetypeRickshaw.create` builds the runner-drawn rickshaw and its read Edo and Powerhouse models. `AutoMovieArchetypeCart.test.ts` checks the wrapper's parts, dimensions, affordances and shared model laws against the cart kind and refuses negative mass, while `cartModels.test.ts` checks the rickshaw kind's fixed figures, model refusals and ranges.
 
 # src/models/vehicles/land/AutoMovieArchetypeShoppingTrolley.ts#AutoMovieArchetypeShoppingTrolley.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory draws the trolley's dimensions and castor choice through `AutoMovieCoreModelCompiler.draw` and compiles only declared basket, chassis, castor, upright, arm, handle, connection, site, material and mass records through `AutoMovieArchetype.compile`; the model compiler computes the placed geometry and mass.
+The producer fixes the cart kind for its basket and four castors. The supplied location, measurements and seed belong to the same declaration as the selected cart.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Its helpers assemble cart forms, anchors and declaration rows; compiler-owned calls are genuine model compiler `draw` and `compile` services, with no hidden loft, sweep, boolean, mass sum, solver or placement routine.
+The shared cart declaration binds profile dimensions to anchors. The SDK selects the model, connects its parts and publishes its sites.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeShoppingTrolley.create` builds the four-castor shopping trolley with its back bar and basket floor; `AutoMovieArchetypeCart.test.ts` checks its parts, dimensions, affordances and shared model laws against the trolley kind and refuses negative mass, while `cartModels.test.ts` checks the trolley kind's castor and model options and refusals.
+The source function `AutoMovieArchetypeShoppingTrolley.create` builds the four-castor shopping trolley with its back bar and basket floor. `AutoMovieArchetypeCart.test.ts` checks its parts, dimensions, affordances and shared model laws against the trolley kind and refuses negative mass, while `cartModels.test.ts` checks the trolley kind's castor and model options and refusals.
 
 # src/models/vehicles/land/AutoMovieArchetypeTransitBus.ts#AutoMovieArchetypeTransitBus.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory draws the aisle width through `AutoMovieCoreModelCompiler.draw` and compiles only declared body, window-bay repeat, door, seat, bar, joint, site and mass records through `AutoMovieArchetype.compile`; the model compiler computes the placed geometry, repeated bays, mass and contacts.
+The producer returns an `IAutoMovieModelDeclaration` directly with the `aisleWidth` draw band, fixed body/door/seat/bar parts, window-bay repeats, slider joints, sites and curb mass; the model compiler draws the aisle width and computes placed geometry, repeated bays, mass and contacts.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Its helpers assemble fixed recipe declaration rows and repeat rows; compiler-owned calls are genuine model compiler `draw` and `compile` services, with no hidden loft, sweep, boolean, mass sum, solver or placement routine.
+Its helpers assemble declarative box, bar and window-bay rows and bind seat support offsets and aisle width to `aisleWidth`; no loft, sweep, boolean, mass sum, solver or placement routine runs in the producer.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeTransitBus.create` builds the transit bus's floor aisle, doors, poles, seats and deck strips; `passengerVehicleModels.test.ts` checks the bus mass, aisle band, door operation, pole clearances, seats and deck strips, and `transitBusCases.ts` checks its public case promises with the shared model laws.
+The source function `AutoMovieArchetypeTransitBus.create` declares the transit bus's floor aisle, doors, poles, seats and deck strips; `passengerVehicleModels.test.ts` compiles and inspects the bus mass, aisle band, door operation, pole clearances, seats and deck strips through prepared model reads, and `transitBusCases.ts` checks its public case promises with the shared model laws.
 
 # src/models/vehicles/land/AutoMovieArchetypeWagon.ts#AutoMovieArchetypeWagon.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory draws the wagon's dimensions through `AutoMovieCoreModelCompiler.draw` and compiles only declared bed, board, gear, wheel, spoke, joint, site, material and mass records through `AutoMovieArchetype.compile`; the model compiler computes the placed geometry, repeated spokes, mass and contacts.
+The producer fixes the cart kind for its load bed, pole and steering axle. The supplied location, measurements and seed belong to the same declaration as the selected cart.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Its helpers assemble cart forms, anchors and declaration rows; compiler-owned calls are genuine model compiler `draw` and `compile` services, with no hidden loft, sweep, boolean, mass sum, solver or placement routine.
+The shared cart declaration binds profile dimensions to anchors. The SDK selects the model, connects its parts and publishes its sites.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeWagon.create` builds the four-wheeled wagon with its bed, turning front axle and pole; `AutoMovieArchetypeCart.test.ts` checks its parts, dimensions, affordances and shared model laws against the wagon kind and refuses negative mass, while `cartCases.ts`, `cartFloor.test.ts` and `cartModels.test.ts` check the Army wagon figures, grounded wheels and free dimensions.
+The source function `AutoMovieArchetypeWagon.create` builds the four-wheeled wagon with its bed, turning front axle and pole. `AutoMovieArchetypeCart.test.ts` checks its parts, dimensions, affordances and shared model laws against the wagon kind and refuses negative mass, while `cartCases.ts`, `cartFloor.test.ts` and `cartModels.test.ts` check the Army wagon figures, grounded wheels and free dimensions.
 
 # src/models/vehicles/land/AutoMovieArchetypeWheelService.ts#AutoMovieArchetypeWheelService.createHub
 
@@ -324,29 +268,29 @@ The source function `AutoMovieArchetypeWheelService.createJack` builds the rack 
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory draws the wheelbarrow dimensions through `AutoMovieCoreModelCompiler.draw` and compiles only declared tray, wheel, shaft, grip, leg, connection, site, material and mass records through `AutoMovieArchetype.compile`; the model compiler computes the placed geometry, mass and contacts.
+The producer fixes the cart kind for its tray, single wheel and two grips. The supplied location, measurements and seed belong to the same declaration as the selected cart.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Its helpers assemble cart forms, anchors and declaration rows; compiler-owned calls are genuine model compiler `draw` and `compile` services, with no hidden loft, sweep, boolean, mass sum, solver or placement routine.
+The shared cart declaration binds profile dimensions to anchors. The SDK selects the model, connects its parts and publishes its sites.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeWheelbarrow.create` builds the wheelbarrow's tray, front wheel, legs and two push handles; `AutoMovieArchetypeCart.test.ts` checks its parts, dimensions, affordances and shared model laws against the wheelbarrow kind and refuses negative mass, while `cartCases.ts` checks the Matador wheelbarrow grip spacing, handle height and tray promises.
+The source function `AutoMovieArchetypeWheelbarrow.create` builds the wheelbarrow's tray, front wheel, legs and two push handles. `AutoMovieArchetypeCart.test.ts` checks its parts, dimensions, affordances and shared model laws against the wheelbarrow kind and refuses negative mass, while `cartCases.ts` checks the Matador wheelbarrow grip spacing, handle height and tray promises.
 
 # src/models/vehicles/land/AutoMovieArchetypeWheelchair.ts#AutoMovieArchetypeWheelchair.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory draws the kind, read model and dimensions through `AutoMovieCoreModelCompiler.draw` and compiles only declared seat, back, arm, frame, footplate, wheel, spoke, caster, fork, joint, site, material and mass records through `AutoMovieArchetype.compile`; the model compiler computes the placed geometry, mass and contacts.
+Each manual chair selects one catalogue row, its adjustment ranges and its wheel equipment. The declaration names the two rear spins for the differential drive.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Its helpers assemble model option tables and declaration rows from the drawn dimensions; compiler-owned calls are genuine model compiler `draw` and `compile` services, with no hidden loft, sweep, boolean, mass sum, solver or placement routine.
+The wheel diameter and handrim diameter remain separate measurements. The compiler reads the axle and rolling radii from the resolved chair.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeWheelchair.create` draws the selected manual chair model and builds its seat, back, armrests, footplates, handrims and wheels; `wheelchairCases.ts` checks the read model's seat, height, arm and wheel figures, `waterCraftModels.test.ts` checks the seated body and handrim presence, and `AutoMovieArchetypeWheelchair.test.ts` checks the ranges and refusals.
+AutoMovieArchetypeWheelchair.test.ts checks rear wheel spins, differential drive, the transport chair and foot-drop ranges. wheelchairCases.ts checks the selected seat, arm and wheel dimensions.
 
 # src/models/vehicles/land/AutoMovieArchetypeWheelchair.ts#AutoMovieArchetypeWheelchair.ranges
 
@@ -361,17 +305,3 @@ The helper only converts published sheet figures into band data and finds the na
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
 The source function `AutoMovieArchetypeWheelchair.ranges` returns the footrest and optional overall-length bands of a named chair model; `AutoMovieArchetypeWheelchair.test.ts` checks both kinds' foot-drop bands are positive ordered ranges and refuses a negative foot-drop value through the public factory.
-
-# src/models/vehicles/land/AutoMovieArchetypeWheelchair.ts#AutoMovieArchetypeWheelchair.vehicle
-
-## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
-
-Passes the chair's vehicle command, `WHEELCHAIR_VEHICLE`, to the compiled model pose's `vehicle`, which measures the rear axle offset on the compiled wheel spin and the wheel radius from the drawn diameter.
-
-## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
-
-The family holds only the command data; every measured value of the sheet is computed by the compiled model pose.
-
-## @evidence .agents/skills/contracts/models.md#feature-promise-test
-
-The source function `AutoMovieArchetypeWheelchair.vehicle` reports the differential running gear's rear offset and two rear wheel spins with the tyre radius; `AutoMovieArchetypeWheelchair.test.ts` checks the exact sheet and radius and verifies a transport chair carries no handrim while a self-propelled one does.

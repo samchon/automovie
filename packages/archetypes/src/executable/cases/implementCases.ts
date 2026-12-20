@@ -1,3 +1,8 @@
+import { JACKET_INPUTS } from "./internal/JACKET_INPUTS";
+import { FIREARM_SIEGE_INPUTS } from "./internal/FIREARM_SIEGE_INPUTS";
+import { FISHING_INPUTS } from "./internal/FISHING_INPUTS";
+import { LONG_TOOL_INPUTS } from "./internal/LONG_TOOL_INPUTS";
+import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeHoseLine } from "../../models/props/equipment/AutoMovieArchetypeHoseLine";
 import { AutoMovieArchetypeLure } from "../../models/props/equipment/AutoMovieArchetypeLure";
 import { AutoMovieArchetypeSledgehammer } from "../../models/props/equipment/AutoMovieArchetypeSledgehammer";
@@ -45,6 +50,12 @@ function reaches(along: "y" | "z"): IArchetypePromise {
   };
 }
 
+const SLEDGE_LOCATION = {
+  file: "src/executable/cases/implementCases.ts",
+  line: 53,
+  column: 25,
+} as const;
+
 /** A two-handed striking tool standing on its head with the handle up. */
 function sledge(
   params: AutoMovieArchetypeSledgehammer.IParams,
@@ -68,11 +79,24 @@ function sledge(
 /** The facts of long implements, a lure, a hose line and a stage jacket. */
 export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   "implement-sledgehammer": sledge(
-    { kind: "sledgehammer", length: 0.9 },
+    {
+      location: SLEDGE_LOCATION,
+      kind: "sledgehammer",
+      length: 0.9,
+      head: 0.19,
+      headMass: 3.5,
+      mass: 4.5,
+    },
     { read: { type: "dimension", id: "head" }, times: 0.5 },
   ),
   "implement-pickaxe": sledge(
-    { kind: "pickaxe" },
+    {
+      location: SLEDGE_LOCATION,
+      kind: "pickaxe",
+      length: 0.9,
+      headMass: 3.5,
+      mass: 4.5,
+    },
     {
       read: {
         type: "distance",
@@ -86,14 +110,17 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     // The whole weighs at least its head and its hickory handle.
     create: () =>
       AutoMovieArchetypeSledgehammer.create({
+        location: SLEDGE_LOCATION,
         kind: "sledgehammer",
+        length: 0.9,
+        head: 0.19,
         headMass: 4.5,
         mass: 4.5,
       }),
     refused: true,
   },
   "implement-fishing-rod": {
-    create: () => AutoMovieArchetypeFishingRod.create(),
+    create: () => AutoMovieArchetypeFishingRod.create(LONG_TOOL_INPUTS.fishingRod, 1),
     promises: [
       reaches("y"),
       apart(null, "tip", "y", {
@@ -105,7 +132,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "implement-lure": {
-    create: () => AutoMovieArchetypeLure.create(),
+    create: () => AutoMovieArchetypeLure.create(FISHING_INPUTS.lure),
     promises: [
       apart(null, "eye", "z", {
         equals: { read: { type: "dimension", id: "length" }, times: 0.5 },
@@ -113,10 +140,14 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "implement-hose-line": {
-    create: () => ({
-      success: true,
-      value: AutoMovieArchetypeHoseLine.create(),
-    }),
+    create: () =>
+      AutoMovieArchetypeHoseLine.create({
+        location: {
+          file: "src/executable/cases/implementCases.ts",
+          line: 136,
+          column: 7,
+        },
+      }),
     promises: [
       apart(null, "tip", "z", {
         equals: { read: { type: "dimension", id: "length" } },
@@ -129,7 +160,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "implement-transition-rack": {
-    create: () => AutoMovieArchetypeTransitionRack.create({}, 1),
+    create: () => AutoMovieArchetypeTransitionRack.create({ location: { file: "src/executable/cases/implementCases.ts", line: 133, column: 19 },  ...SPORT_INPUTS.transitionRack,  }, 1),
     promises: [
       {
         name: "the rack's frames stand on the floor",
@@ -168,7 +199,18 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "implement-long-gun-carbine": {
-    create: () => AutoMovieArchetypeLongGun.create({ kind: "carbine" }, 1),
+    create: () =>
+      AutoMovieArchetypeLongGun.create(
+        {
+          location: {
+            file: "src/executable/cases/implementCases.ts",
+            line: 197,
+            column: 7,
+          },
+          ...FIREARM_SIEGE_INPUTS.longGun.carbine,
+        },
+        1,
+      ),
     promises: [
       {
         name: "the gun lies from its butt at the origin to its muzzle at its length",
@@ -212,7 +254,18 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "implement-handgun-fullsize": {
-    create: () => AutoMovieArchetypeHandgun.create({ frame: "fullSize" }, 1),
+    create: () =>
+      AutoMovieArchetypeHandgun.create(
+        {
+          location: {
+            file: "src/executable/cases/implementCases.ts",
+            line: 241,
+            column: 7,
+          },
+          ...FIREARM_SIEGE_INPUTS.handgun.fullSize,
+        },
+        1,
+      ),
     promises: [
       {
         name: "the pistol spans its length from backstrap to muzzle",
@@ -240,7 +293,18 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "implement-cannon-field-gun": {
-    create: () => AutoMovieArchetypeCannon.create({ kind: "fieldGun" }, 1),
+    create: () =>
+      AutoMovieArchetypeCannon.create(
+        {
+          location: {
+            file: "src/executable/cases/implementCases.ts",
+            line: 269,
+            column: 7,
+          },
+          ...FIREARM_SIEGE_INPUTS.cannon.fieldGun,
+        },
+        1,
+      ),
     promises: [
       {
         name: "the field gun stands on its wheels and trail",
@@ -263,7 +327,17 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "implement-siege-engine-trebuchet": {
     create: () =>
-      AutoMovieArchetypeSiegeEngine.create({ kind: "trebuchet" }, 1),
+      AutoMovieArchetypeSiegeEngine.create(
+        {
+          location: {
+            file: "src/executable/cases/implementCases.ts",
+            line: 292,
+            column: 7,
+          },
+          ...FIREARM_SIEGE_INPUTS.siege.trebuchet,
+        },
+        1,
+      ),
     promises: [
       {
         name: "the engine stands on its base",
@@ -290,7 +364,20 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "implement-trebuchet": {
-    create: () => AutoMovieArchetypeTrebuchet.create({}, 1),
+    create: () => {
+      const { kind: _kind, ...trebuchet } = FIREARM_SIEGE_INPUTS.siege.trebuchet;
+      return AutoMovieArchetypeTrebuchet.create(
+        {
+          location: {
+            file: "src/executable/cases/implementCases.ts",
+            line: 319,
+            column: 14,
+          },
+          ...trebuchet,
+        },
+        1,
+      );
+    },
     promises: [
       {
         name: "the trebuchet stands on its base",
@@ -317,10 +404,14 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "implement-stage-matchlock": {
-    create: () => ({
-      success: true,
-      value: AutoMovieArchetypeStageMatchlock.create({}),
-    }),
+    create: () =>
+      AutoMovieArchetypeStageMatchlock.create({
+        location: {
+          file: "src/executable/cases/implementCases.ts",
+          line: 405,
+          column: 7,
+        },
+      }),
     promises: [
       {
         name: "the matchlock runs from its butt at the origin to its muzzle at its length",
@@ -348,10 +439,14 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "implement-stage-percussion-rifle": {
-    create: () => ({
-      success: true,
-      value: AutoMovieArchetypeStagePercussionRifle.create({}),
-    }),
+    create: () =>
+      AutoMovieArchetypeStagePercussionRifle.create({
+        location: {
+          file: "src/executable/cases/implementCases.ts",
+          line: 436,
+          column: 7,
+        },
+      }),
     promises: [
       {
         name: "the rifle runs from its butt at the origin to its muzzle at its length",
@@ -373,7 +468,14 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "implement-stage-bayonet": {
-    create: () => AutoMovieArchetypeStageBayonet.create({}),
+    create: () =>
+      AutoMovieArchetypeStageBayonet.create({
+        location: {
+          file: "src/executable/cases/implementCases.ts",
+          line: 459,
+          column: 7,
+        },
+      }),
     promises: [
       {
         name: "the tip stands a blade length above the shoulder at the origin",
@@ -394,7 +496,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "implement-stage-jacket": {
-    create: () => AutoMovieArchetypeStageJacket.create(),
+    create: () => AutoMovieArchetypeStageJacket.create(JACKET_INPUTS),
     promises: [
       apart("leftSleeveOpening", "leftSleeveExit", "y", {
         equals: { read: { type: "dimension", id: "sleeveLength" }, times: -1 },

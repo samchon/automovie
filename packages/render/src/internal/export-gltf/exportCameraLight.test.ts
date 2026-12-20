@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { type GLTF, GLTFLoader } from "#three-addon/loaders/GLTFLoader";
-import { AutoMovieCoreResolve } from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieExport } from "@automovie/exchange";
 import type {
   IAutoMovieClip,
@@ -13,11 +13,11 @@ import type {
   IAutoMovieExportSource,
   IAutoMovieLight,
   IAutoMovieLightBase,
-  IAutoMovieScene,
+  IAutoMovieSceneDisplay,
   IAutoMovieTransform,
 } from "@automovie/interface";
 import * as THREE from "three";
-import { describe, test } from "vitest";
+import { describe, onTestFinished, test } from "vitest";
 
 import { AutoMovieRenderExport } from "../../delivery";
 
@@ -32,7 +32,7 @@ const request: IAutoMovieExportScene = {
   limits: { captureBytes: 1024, outputBytes: 65536, samples: 1 },
 };
 
-function stage(): IAutoMovieScene {
+function stage(): IAutoMovieSceneDisplay {
   const transform: IAutoMovieTransform = {
     translation: { x: 1, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
     scale: { x: 1, y: 1, z: 1 },
@@ -58,7 +58,7 @@ function stage(): IAutoMovieScene {
 }
 
 async function prepare(
-  scene: IAutoMovieScene,
+  scene: IAutoMovieSceneDisplay,
   options: IAutoMovieExportScene,
   clips: IAutoMovieExportSource.IClip[] = [],
 ): ReturnType<IAutoMovieExportAdmission["prepare"]> {
@@ -124,7 +124,7 @@ describe("staged camera and light delivery", (): void => {
   });
 
   test("seeks retimed native camera and punctual motion through independently loaded nodes", async (): Promise<void> => {
-    const scene: IAutoMovieScene = stage();
+    const scene: IAutoMovieSceneDisplay = stage();
     const bound: ReturnType<typeof AutoMovieRenderExport.prepareOptics> = AutoMovieRenderExport.prepareOptics({
       id: "take", duration: 1, clock: { sourceStartSeconds: 1, rate: 2 }, scene,
       shot: {
@@ -168,7 +168,7 @@ describe("staged camera and light delivery", (): void => {
   });
 
   test("uses the exact one-sided light cut after a trim, with escaped IDs and degree conversion", (): void => {
-    const scene: IAutoMovieScene = stage();
+    const scene: IAutoMovieSceneDisplay = stage();
     scene.lights[0]!.id = "key/~";
     const clip: IAutoMovieClip = {
       id: "cues", duration: 4, loop: "none", name: null,
@@ -205,7 +205,7 @@ describe("staged camera and light delivery", (): void => {
   });
 
   test("retains an exactly playable STEP after inverse cancellation without moving a nearby cut", (): void => {
-    const scene: IAutoMovieScene = stage();
+    const scene: IAutoMovieSceneDisplay = stage();
     for (const at of [0.55, 0.55000001]) {
       const bound: ReturnType<typeof AutoMovieRenderExport.prepareOptics> = AutoMovieRenderExport.prepareOptics({
         id: "take", scene, clock: { sourceStartSeconds: 0.1, rate: 0.9 }, duration: 1,
@@ -225,6 +225,8 @@ describe("staged camera and light delivery", (): void => {
   });
 
   test("binds both sides of a cropped camera cut with inherited light and visible focus loss", async (): Promise<void> => {
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+    onTestFinished((): void => compiler.close());
     const crop: NonNullable<AutoMovieRenderExport.IStage["crop"]> = {
       left: 0.125, top: 0, right: 0.875, bottom: 1,
     };
@@ -240,8 +242,8 @@ describe("staged camera and light delivery", (): void => {
           models: [], resources: [], opening: stage().lights, release(): void {},
           advance(entry: AutoMovieRenderExport.IEntry, opening: IAutoMovieLight[]): IAutoMovieLight[] {
             assert.equal(entry.shot, "first");
-            const resolved: ReturnType<typeof AutoMovieCoreResolve.resolveShotLighting> =
-              AutoMovieCoreResolve.resolveShotLighting({ lights: opening, seconds: 1, clips: [{
+            const resolved: ReturnType<typeof compiler.film.lighting> =
+              compiler.film.lighting({ lights: opening, seconds: 1, clips: [{
                 id: "carry", duration: 1, loop: "none", name: null, tracks: [{
                   channel: { kind: "pointer", pointer: "/lights/key/intensity", valueType: "scalar" },
                   interpolation: "step", times: [0, 1], values: [30, 48],
@@ -251,7 +253,7 @@ describe("staged camera and light delivery", (): void => {
             return resolved.value;
           },
           stage(entry: AutoMovieRenderExport.IEntry, opening: IAutoMovieLight[]): AutoMovieRenderExport.IStage {
-            const scene: IAutoMovieScene = stage();
+            const scene: IAutoMovieSceneDisplay = stage();
             scene.id = entry.shot;
             scene.lights = opening;
             scene.cameras.push({ ...scene.cameras[0]!, id: "close", fovY: 45 });
@@ -332,12 +334,12 @@ describe("staged camera and light delivery", (): void => {
   test("refuses an unapproved cone, a collapsed transition, an unknown aspect or an omitted panel", async (): Promise<void> => {
     assert.ok(!(await prepare(stage(), { ...request, allow: [] })).success);
     assert.ok(!(await prepare(stage(), { ...request, aspectRatio: undefined })).success);
-    const narrow: IAutoMovieScene = stage();
+    const narrow: IAutoMovieSceneDisplay = stage();
     const spot: IAutoMovieLight = narrow.lights[0]!;
     assert.ok(spot.type === "spot");
     spot.coneAngle = 0.01;
     assert.ok(!(await prepare(narrow, request)).success);
-    const area: IAutoMovieScene = stage();
+    const area: IAutoMovieSceneDisplay = stage();
     area.lights.push({ ...area.lights[0]!, type: "area", id: "panel", width: 2, height: 3 });
     assert.ok(!(await prepare(area, request)).success);
     const permitted: Awaited<ReturnType<typeof prepare>> = await prepare(area, {

@@ -1,6 +1,6 @@
 # Replay a performance
 
-Record bindings, seeds, ordered live observations, requested channels and times, events and outputs.
+Record declarations, bindings, seeds, ordered state reads, requested channels and times, events and outputs.
 
 Replay a fresh preparation and the changed revision. Check physical laws independently of agreement.
 
@@ -10,4 +10,4 @@ Read a late instant first. Seek forward, backward, repeatedly and in shuffled or
 
 Include the nearest representable times on both sides of seams. Count reads to prove a direct seek requires no warm-up or intervening frames.
 
-Compare values, rates, contact intervals, event order, warnings, refusal order and usable prefixes separately. Exercise a successful miss, an inactive throwing reader and a reached failure.
+Compare values, rates, contact intervals, event order, warnings, refusal order and usable prefixes separately. Exercise a successful miss, a branch whose execution would fail but is never selected, and a reached failure. Compare an edited database with a fresh compilation, including a change to an interpolation key outside the sampled window.

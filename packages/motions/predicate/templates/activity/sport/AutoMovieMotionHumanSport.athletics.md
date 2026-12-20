@@ -2,11 +2,11 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Composes the crouch, set, gun and optional drive phases with block support bearings, hand shapes, trunk lean and rear-leg recovery; the compiler solves the start and drive.
+The start uses named plates or the trochanter to lateral malleolus measurement of Cavedon et al. (2019), Methods, doi 10.1371/journal.pone.0213979. The set fits the marked knee and hip angles and sex-specific centre constraints on four supports. The drive releases the hands, rear pedal and front pedal at distinct stated times.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Delegates to playSprintStart, which writes literal crouch half share, split drive phases, cited angle ranges and block or line proportional targets from authored params, without computing the sprint.
+AutoMovieMotionHumanSport.athletics binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

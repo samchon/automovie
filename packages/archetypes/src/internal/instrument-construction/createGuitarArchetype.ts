@@ -1,21 +1,24 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeGuitar } from "../../models/music/AutoMovieArchetypeGuitar";
+import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 import { declareGuitar } from "../stringed-instruments/declareGuitar";
-import { drawInstrument } from "./drawInstrument";
+import { INSTRUMENT_OPTIONS } from "./INSTRUMENT_OPTIONS";
+import { INSTRUMENT_BUILD_UNITS } from "./INSTRUMENT_BUILD_UNITS";
 
 /** A steel-string guitar with numbered fret and string contacts. */
 export function createGuitarArchetype(
-  params: AutoMovieArchetypeGuitar.IParams = {},
+  params: AutoMovieArchetypeGuitar.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeGuitar.Affordance,
-  AutoMovieArchetypeGuitar.Dimension
+  AutoMovieArchetypeInstrument.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawInstrument("guitar", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(declareGuitar(dimensions.value, params.id));
+  return declareGuitar(params, {
+    family: "instrument",
+    units: INSTRUMENT_BUILD_UNITS,
+    seed,
+    fixed: params,
+    choices: { kind: { value: "guitar", options: INSTRUMENT_OPTIONS } },
+  });
 }

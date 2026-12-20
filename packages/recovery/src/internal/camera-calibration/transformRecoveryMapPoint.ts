@@ -1,4 +1,4 @@
-import { AutoMovieCoreMatrix3 } from "@automovie/core";
+import { AutoMovieGeometryMatrix3 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryMapPose,
@@ -14,7 +14,7 @@ export function transformRecoveryMapPoint(
   pose: IAutoMovieRecoveryMapPose,
   point: Readonly<AutoMovieVector3Tuple>,
 ): IRecoveryMapPointCoordinates {
-  const rotated: AutoMovieVector3Tuple = AutoMovieCoreMatrix3.apply(
+  const rotated: AutoMovieVector3Tuple = AutoMovieGeometryMatrix3.apply(
     pose.rotation,
     point,
   );

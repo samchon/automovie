@@ -1,9 +1,8 @@
-import { AutoMovieCoreMotionSampling } from "@automovie/core";
-
+import { AutoMovieGeometryMotionSampling } from "@automovie/geometry";
 import type { IHumanBreastAttachmentParams } from "./IHumanBreastAttachmentParams";
 
 const smoothstep: (t: number) => number =
-  AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
+  AutoMovieGeometryMotionSampling.prepareMinimumJerk().share;
 
 /**
  * Evaluate the C2 anatomical wall modulation factor (excluding outer loop fade)

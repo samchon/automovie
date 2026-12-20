@@ -2,11 +2,11 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Returns one or both arm reach operands holding gloves at the guard; the compiler fits the reach and elbow placement.
+Bind the requested glove or both gloves to live targets. The elbow follows its own pole when supplied. The other arm remains available when only one hand guards.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Delegates to declareGuardHold, which assembles proportional glove targets and elbow pole targets from authored shares without inverse kinematics.
+AutoMovieMotionHumanGuard.hold binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

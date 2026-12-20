@@ -2,11 +2,11 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Composes the arm overlay and grip on the animal's live lead site over the approach, hold and let-go clock; the compiler plans the arm and contact.
+The handler grips the moving lead without custody or body recourse. The authored reach and return occupy opposite ends of the duration.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Builds literal phase lengths with the hold as duration minus twice transition and a handleGrip declaration, reading no animal pose at build time.
+AutoMovieMotionHumanAnimalLeading.leadAnimal binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

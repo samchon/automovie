@@ -1,37 +1,29 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDiscus } from "../../models/sport/equipment/AutoMovieArchetypeDiscus";
 
 /** A disc lying flat on the floor, its centre thickness throughout. */
 export function declareDiscus(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeDiscus.Dimension,
-    { kind: AutoMovieArchetypeDiscus.Kind }
-  >,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeDiscus.Dimension>,
+  params: AutoMovieArchetypeDiscus.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeDiscus.Affordance,
   AutoMovieArchetypeDiscus.Dimension
 > {
-  const { diameter, thickness, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeDiscus.Dimension, number>
-  >;
-  const ledge: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.25, powers: { diameter: 1 } }] },
-    { diameter },
-  );
-  const radius: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1 / 2, powers: { diameter: 1 } }] },
-    { diameter },
-  );
+  const diameter = { dimension: "diameter" } as const;
+  const thickness = { dimension: "thickness" } as const;
+  const mass = { dimension: "mass" } as const;
+  const ledge = ({ operator: "*", left: diameter, right: 0.25 } as const);
+  const radius = ({ operator: "*", left: diameter, right: 1 / 2 } as const);
   return {
-    id,
-    name: `${dimensions.choices.kind}'s discus`,
-    dimensions,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "discus",
+    name: `${(params.kind)}'s discus`,
+    draw,
     parts: [
       {
         id: "disc",

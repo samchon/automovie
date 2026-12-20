@@ -1,6 +1,6 @@
 # Environments
 
-Build a furnished room, terrain or outdoor set with `AutoMovieArchetypeEnvironment` or `AutoMovieArchetypeEnvironmentFurnishing` from `@automovie/archetypes/environments`. Their JSDoc owns their inputs and relations.
+Declare a furnished room, terrain or outdoor set through the environment SDK. Read the installed declarations' JSDoc for supported inputs and relations. The compiler resolves seeds, placement, support and clearance.
 
 ## Choosing the source
 
@@ -22,7 +22,7 @@ Place each piece by the relation that states the intent, from those the builders
 - a named anchor in the item's `at`, such as table `stack` or a terrain amenity
 - a terrain pad or the start or end frame of a terrain path
 
-Define furnished rooms with `AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom`.
+Declare each furnished room's dimensions, openings, furnishing roles and relations.
 
 Type a coordinate only when no relation states the intent. A relation keeps its meaning when a reseeded model changes size, and a coordinate does not.
 
@@ -35,7 +35,7 @@ Type a coordinate only when no relation states the intent. A relation keeps its 
    - First capture each interior from its stations, then the shot camera.
 5. Repeat it through a kit count, woods outline or instance set.
 
-To capture stations, spread `AutoMovieRenderInspectionCamera.stationViews(environment)` into the production's `views` before the production's own views, so the production's names win a clash. Name the stations in the capture's `views` as `station/<space>/<station>`. Each room has four centre views, four corner views and one threshold view per opening, with eyes kept clear of its furniture. A station with no clear eye has no view, so check that part of the room from a fixed view.
+Use published station views before the production's own views so the production's names win a clash. Select `station/<space>/<station>` in the capture's `views`. Check the four centre views, four corners and one threshold view per opening. A station with no clear eye has no view, so inspect that part of the room from a fixed view.
 
 ## Support
 
@@ -51,7 +51,7 @@ The `support` findings refuse nothing, because a piece can be meant to fly. Each
 
 ## Clearance
 
-The `clearance` findings refuse nothing, because a beat may never open a door that far. Each one names a door, gate or lift leaf and a piece it meets. An `exact` finding gives `blockedAt`, the travel from closed at which they first meet. It is in radians for a swinging leaf and metres for a sliding one. A `bounds` finding gives none, so read it as meeting at rest unless step 4's capture shows otherwise. Compare `blockedAt` with the travel the beats play the leaf through:
+Each clearance finding names a door, gate or lift leaf and a piece it meets. An `exact` finding gives `blockedAt`, the travel from closed at which they first meet. It is in radians for a swinging leaf and metres for a sliding one. A bounds overlap alone leaves the contact unresolved. Request the compiler's clearance check over the played travel. A capture alone cannot certify it.
 
 | Beats play the leaf | Outcome |
 | --- | --- |
@@ -62,7 +62,7 @@ To keep furnishing out of a swing, give the room a `keepClear` area over it.
 
 ## Refusals
 
-When `AutoMovieArchetypeEnvironment.create` returns `success: false`, inspect each entry in `errors`. For a room layout error with `domain: "archetype"`, read the failing field from `IAutoMovieArchetypeError.axis` and follow `fix`. Use `feasible` when it gives a range or alternatives.
+Read each compiler finding at the authored field. Use the reported correction and feasible range or alternatives when supplied.
 
 | Refused | Value |
 | --- | --- |
@@ -76,4 +76,4 @@ The nearest clear origin keeps the piece's heading; `fix` says so when the room 
 
 ## Budgets
 
-The builders refuse an instance set, a wood or a terrain lattice beyond its budget. The refusal's `feasible.maximum` is the budget, and its `fix` names what lowers it. Change what the refusal names, or split an instance set into more sets.
+The compiler refuses an instance set, a wood or a terrain lattice beyond its budget. Use the stated maximum and correction. Split an instance set only where the budget applies per set.

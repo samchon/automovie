@@ -9,5 +9,7 @@ export const TRAMPOLINE_UNITS: Readonly<
   height: "m",
   width: "m",
   length: "m",
+  bedThickness: "m",
+  railRadius: "m",
   mass: "kg",
 };

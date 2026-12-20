@@ -1,18 +1,31 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanClimbStairs,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanTerrain } from "../../../templates/locomotion/terrain/AutoMovieMotionHumanTerrain";
+import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
+
+interface ITerrainStage {
+  stairs?: IAutoMovieMotionHumanClimbStairs.ISteps;
+  allFours?: {
+    standingDuration: number;
+    allFoursDuration: number;
+    bear: number;
+  };
+}
 
 /**
  * Ground that is not a plain level floor: a walk through a medium ends on the
  * point it was sent to, and a flight of stairs ends with both feet bearing on
  * its last tread.
  */
-export function terrainFeatures(): readonly IMotionFeatureCase[] {
+export function terrainFeatures(stage: ITerrainStage = {}): readonly IMotionFeatureCase[] {
   return [
     ...(
       [
@@ -23,12 +36,13 @@ export function terrainFeatures(): readonly IMotionFeatureCase[] {
     ).map(
       ([label, medium]): IMotionFeatureCase => ({
         name: `terrain-medium-walk-${label}`,
+        location: { file: "packages/motions/src/executable/cases/feature/terrainFeatures.ts", line: 39, column: 9 },
         performers: [{ subject: "a", body: "m-average" }],
         composition: AutoMovieMotionHumanChain.subject("a").play({
-          name: "mediumWalk",
-          template: AutoMovieMotionHumanTerrain.mediumWalk,
-          params: medium === undefined ? { to: AHEAD } : { to: AHEAD, medium },
-        }).node,
+          id: "mediumWalk",
+          location: { file: "packages/motions/src/executable/cases/feature/terrainFeatures.ts", line: 43, column: 11 },
+          ...AutoMovieMotionHumanTerrain.mediumWalk(medium === undefined ? { to: AHEAD } : { to: AHEAD, medium }),
+        }),
         promises: [
           {
             type: "meet",
@@ -51,12 +65,18 @@ export function terrainFeatures(): readonly IMotionFeatureCase[] {
     ).map(
       ([label, params]): IMotionFeatureCase => ({
         name: `terrain-climb-stairs-${label}`,
+        location: { file: "packages/motions/src/executable/cases/feature/terrainFeatures.ts", line: 68, column: 9 },
         performers: [{ subject: "a", body: "m-average" }],
-        composition: AutoMovieMotionHumanChain.subject("a").play({
-          name: "climbStairs",
-          template: AutoMovieMotionHumanTerrain.climbStairs,
-          params,
-        }).node,
+        get composition() {
+          return AutoMovieMotionHumanChain.subject("a").play({
+            id: "climbStairs",
+            location: { file: "packages/motions/src/executable/cases/feature/terrainFeatures.ts", line: 73, column: 13 },
+            ...AutoMovieMotionHumanTerrain.climbStairs({
+              ...params,
+              steps: need(stage.stairs, "Stair climbing needs step period, swing, settle, clearance and edge setback."),
+            }),
+          });
+        },
         promises: [
           {
             type: "order",
@@ -83,19 +103,20 @@ export function terrainFeatures(): readonly IMotionFeatureCase[] {
     ).map(
       ([label, slide]): IMotionFeatureCase => ({
         name: `terrain-traverse-${label}`,
+        location: { file: "packages/motions/src/executable/cases/feature/terrainFeatures.ts", line: 106, column: 9 },
         performers: [{ subject: "a", body: "m-average" }],
         composition: AutoMovieMotionHumanChain.subject("a").play({
-          name: "traverse",
-          template: AutoMovieMotionHumanTerrain.traverse,
-          params: {
+          id: "traverse",
+          location: { file: "packages/motions/src/executable/cases/feature/terrainFeatures.ts", line: 110, column: 11 },
+          ...AutoMovieMotionHumanTerrain.traverse({
             steps: [
               step("left", 0.4, 0.6),
               step("right", 0.8, 0.6),
               { ...step("left", 1.2, 0.6), slide },
             ],
             settle: 0.5,
-          },
-        }).node,
+          }),
+        }),
         promises: [
           { type: "order", instants: ["footfall1", "footfall2", "arrived"] },
           {
@@ -104,7 +125,7 @@ export function terrainFeatures(): readonly IMotionFeatureCase[] {
             from: "footfall1",
             to: "arrived",
             measure: "floor",
-            minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+            minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
           },
           ...(["leftFoot", "rightFoot"] as const).map(
             (part): IMotionFeaturePromise => ({
@@ -123,31 +144,41 @@ export function terrainFeatures(): readonly IMotionFeatureCase[] {
       // The body is carried from standing onto hands and knees: the hands and
       // knees bear where the second stance holds, and the feet bear no more.
       name: "terrain-support-all-fours",
+      location: { file: "packages/motions/src/executable/cases/feature/terrainFeatures.ts", line: 147, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
-      composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "support",
-        template: AutoMovieMotionHumanTerrain.support,
-        params: {
-          stances: [
-            {
-              contacts: [
-                { part: "leftFoot", kind: "bear" },
-                { part: "rightFoot", kind: "bear" },
-              ],
-              event: "standing",
-            },
-            {
-              contacts: [
-                { part: "leftHand", kind: "bear" },
-                { part: "rightHand", kind: "bear" },
-                { part: "leftKnee", kind: "bear" },
-                { part: "rightKnee", kind: "bear" },
-              ],
-              event: "allFours",
-            },
-          ],
-        },
-      }).node,
+      get composition() {
+        const spec = need(
+          stage.allFours,
+          "Support transfer to all fours needs stance durations and bear transfer timing.",
+        );
+        return AutoMovieMotionHumanChain.subject("a").play({
+          id: "support",
+          location: { file: "packages/motions/src/executable/cases/feature/terrainFeatures.ts", line: 156, column: 11 },
+          ...AutoMovieMotionHumanTerrain.support({
+            stances: [
+              {
+                contacts: [
+                  { part: "leftFoot", kind: "bear" },
+                  { part: "rightFoot", kind: "bear" },
+                ],
+                duration: spec.standingDuration,
+                event: "standing",
+              },
+              {
+                contacts: [
+                  { part: "leftHand", kind: "bear" },
+                  { part: "rightHand", kind: "bear" },
+                  { part: "leftKnee", kind: "bear" },
+                  { part: "rightKnee", kind: "bear" },
+                ],
+                duration: spec.allFoursDuration,
+                bear: spec.bear,
+                event: "allFours",
+              },
+            ],
+          }),
+        });
+      },
       promises: [
         { type: "order", instants: ["standing", "allFours"] },
         // A knee bears through its lower leg.

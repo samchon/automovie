@@ -173,9 +173,9 @@ export interface IAutoMovieHumanLimbGoal {
 
   /**
    * Whether the hand touches its site at this instant (a ball it pushes off,
-   * a sphere its palms close on): the arm planner meets the site exactly, to
-   * the precision the touch is read to, or refuses the instant, rather than
-   * within the site's region. Within the region when absent.
+   * a sphere its palms close on). Aim at the site itself. The exact reach
+   * check concerns the end joint. A material point needs its own bound to
+   * certify contact. When absent, aim within the site's region.
    */
   touch?: true;
 

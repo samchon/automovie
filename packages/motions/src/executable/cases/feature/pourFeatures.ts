@@ -1,17 +1,25 @@
-import { AutoMovieArchetypePourVessel } from "@automovie/archetypes";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../../internal/object-affordances/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
+import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
+
+interface IPourStage {
+  pitcher?: IAutoMovieModelDeclaration;
+  cup?: IAutoMovieModelDeclaration;
+}
 
 /**
  * A held pitcher pours into a placed cup: its lip comes over the cup's mouth,
  * the pitcher stays gripped through the flow and ends where it began.
  */
-export function pourFeatures(): readonly IMotionFeatureCase[] {
+export function pourFeatures(stage: IPourStage = {}): readonly IMotionFeatureCase[] {
   const event = (name: string): IMotionFeatureCase.IEvent => ({
     type: "event",
     subject: "a",
@@ -26,30 +34,32 @@ export function pourFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "handling-pour-into-cup",
+      location: { file: "packages/motions/src/executable/cases/feature/pourFeatures.ts", line: 36, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
-      props: [
-        {
-          ...AutoMovieMotionHumanObject.prop(
-            "pitcher",
-            requireArchetypeFixture(
-              AutoMovieArchetypePourVessel.create({ kind: "pitcher" }),
-            ),
-            { at: { x: 0, y: 0, z: 0 }, yaw: 0 },
-          ),
-          held: { subject: "a", side: "right", site: "handle" },
-        },
-        AutoMovieMotionHumanObject.prop(
-          "cup",
-          requireArchetypeFixture(
-            AutoMovieArchetypePourVessel.create({ kind: "cup", id: "cup" }),
-          ),
-          { at: { x: -0.1, y: 0.9, z: 0.35 }, yaw: 0 },
-        ),
-      ],
+      get props() {
+        return [
+          {
+            ...AutoMovieMotionHumanObject.prop({
+              id: "pitcher",
+              location: { file: "packages/motions/src/executable/cases/feature/pourFeatures.ts", line: 42, column: 15 },
+              subject: need(stage.pitcher, "Pouring needs a pitcher model declaration with handle and lip sites."),
+              frame: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY },
+            }),
+            held: { subject: "a", side: "right" as const, site: "handle" },
+          },
+          AutoMovieMotionHumanObject.prop({
+            id: "cup",
+            location: { file: "packages/motions/src/executable/cases/feature/pourFeatures.ts", line: 50, column: 13 },
+            subject: need(stage.cup, "Pouring needs a cup model declaration with a mouth site."),
+            frame: { position: { x: -0.1, y: 0.9, z: 0.35 }, rotation: IDENTITY },
+          }),
+        ];
+      },
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "pour",
-        template: AutoMovieMotionHumanHandling.pour,
-        params: {
+        id: "pour",
+        location: { file: "packages/motions/src/executable/cases/feature/pourFeatures.ts", line: 59, column: 9 },
+        ...AutoMovieMotionHumanHandling.pour({
+          hand: "right",
           source: "pitcher",
           target: "cup",
           tilt: 70,
@@ -65,8 +75,8 @@ export function pourFeatures(): readonly IMotionFeatureCase[] {
           targetMl: 0,
           capacityMl: 250,
           transferMl: 150,
-        },
-      }).node,
+        }),
+      }),
       promises: [
         { type: "order", instants: [event("flowStart"), event("flowEnd")] },
         {
@@ -104,6 +114,8 @@ export function pourFeatures(): readonly IMotionFeatureCase[] {
     },
   ];
 }
+
+const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
 /** Metres the source's lip stands above the recipient's mouth. */
 const GAP: number = 0.06;

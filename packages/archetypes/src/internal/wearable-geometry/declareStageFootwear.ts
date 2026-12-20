@@ -1,6 +1,7 @@
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStageFootwear } from "../../models/props/equipment/AutoMovieArchetypeStageFootwear";
@@ -8,30 +9,39 @@ import type { IStageFootwearProfile } from "./IStageFootwearProfile";
 import { STAGE_FOOTWEAR_HEEL_SEAT } from "./STAGE_FOOTWEAR_HEEL_SEAT";
 import { STAGE_FOOTWEAR_PROFILES } from "./STAGE_FOOTWEAR_PROFILES";
 
+type Dimension = AutoMovieArchetypeStageFootwear.Dimension;
+
 /**
  * A sole with four upright walls round a clear foot cavity, and a round pull
  * loop on two stays behind the heel.
  */
 export function declareStageFootwear(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeStageFootwear.Dimension,
-    { kind: AutoMovieArchetypeStageFootwear.Kind }
-  >,
+  kind: AutoMovieArchetypeStageFootwear.Kind,
+  draw: IAutoMovieModelDraw<Dimension>,
+  location: IAutoMovieCompilerLocation,
   id: string | undefined,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStageFootwear.Affordance,
-  AutoMovieArchetypeStageFootwear.Dimension
+  Dimension
 > {
-  const { kind } = dimensions.choices;
-  const { length, width, height } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeStageFootwear.Dimension, number>
-  >;
   const {
     thickness: wall,
     tint: color,
     mass,
   }: IStageFootwearProfile = STAGE_FOOTWEAR_PROFILES[kind];
-  const outer: number = length + 2 * wall;
+  const length = { dimension: "length" } as const;
+  const width = { dimension: "width" } as const;
+  const height = { dimension: "height" } as const;
+  const outer: IAutoMovieModelDeclaration.IArithmetic<Dimension> = {
+    operator: "+",
+    left: length,
+    right: 2 * wall,
+  };
+  const outerWidth: IAutoMovieModelDeclaration.IArithmetic<Dimension> = {
+    operator: "+",
+    left: width,
+    right: 2 * wall,
+  };
   const heelSeat: number = wall + STAGE_FOOTWEAR_HEEL_SEAT;
   const uppers = [
     { id: "left-upper", side: "max", grip: "heelLeft", out: 1 },
@@ -51,16 +61,18 @@ export function declareStageFootwear(
       }) as const,
   );
   return {
-    id,
+    type: "model",
+    location,
+    id: id ?? `stage-${kind}`,
     name: kind === "shoe" ? "stage slip-on shoe" : "stage ankle sock",
-    dimensions,
+    draw,
     parts: [
       {
         id: "sole",
         color,
         shape: {
           type: "box",
-          width: width + 2 * wall,
+          width: outerWidth,
           height: wall,
           depth: outer,
         },

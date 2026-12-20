@@ -6,7 +6,7 @@ import { AutoMovieArchetypeHorse } from "../../models/animals/equine/AutoMovieAr
 import { AutoMovieArchetypePony } from "../../models/animals/equine/AutoMovieArchetypePony";
 import { AutoMovieArchetypeCamel } from "../../models/animals/wildlife/AutoMovieArchetypeCamel";
 import { AutoMovieArchetypeDeer } from "../../models/animals/wildlife/AutoMovieArchetypeDeer";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
+import { EQUID_INPUTS } from "../cases/internal/EQUID_INPUTS";
 import type { ArchetypeCaptureSubjectFactory } from "./capture-subjects/ArchetypeCaptureSubjectFactory";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
 import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
@@ -22,25 +22,25 @@ export function archetypeCaptureQuadrupeds(): Readonly<
   return {
     "canonical-quadrupeds": (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
-        horse: requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "both" })),
-        pony: requireArchetypeFixture(AutoMovieArchetypePony.create({ tack: "both" })),
-        donkey: requireArchetypeFixture(AutoMovieArchetypeDonkey.create({ tack: "both" })),
-        mule: requireArchetypeFixture(AutoMovieArchetypeMule.create({ tack: "both" })),
-        dog: requireArchetypeFixture(
-          AutoMovieArchetypeDog.create({
+        horse: AutoMovieArchetypeHorse.create({
+          ...EQUID_INPUTS.horse, ...EQUID_INPUTS.equipment.both, mass: 665,
+        }),
+        pony: AutoMovieArchetypePony.create({
+          ...EQUID_INPUTS.pony, ...EQUID_INPUTS.equipment.both, mass: 245,
+        }),
+        donkey: AutoMovieArchetypeDonkey.create({
+          ...EQUID_INPUTS.donkey, ...EQUID_INPUTS.equipment.both, mass: 375,
+        }),
+        mule: AutoMovieArchetypeMule.create({
+          ...EQUID_INPUTS.mule, ...EQUID_INPUTS.equipment.both, mass: 305,
+        }),
+        dog: AutoMovieArchetypeDog.create({ location: { file: "src/executable/internal/archetypeCaptureQuadrupeds.ts", line: 29, column: 14 },
             ...AutoMovieArchetypeDog.REFERENCE,
-            cohort: "pet",
+            cohort: "pet", tempo: 0,
           }),
-        ),
-        ox: requireArchetypeFixture(
-          AutoMovieArchetypeOx.create(AutoMovieArchetypeOx.REFERENCE),
-        ),
-        camel: requireArchetypeFixture(
-          AutoMovieArchetypeCamel.create(AutoMovieArchetypeCamel.REFERENCE),
-        ),
-        deer: requireArchetypeFixture(
-          AutoMovieArchetypeDeer.create(AutoMovieArchetypeDeer.REFERENCE),
-        ),
+        ox: AutoMovieArchetypeOx.create({ location: { file: "src/executable/internal/archetypeCaptureQuadrupeds.ts", line: 33, column: 13 },  ...AutoMovieArchetypeOx.REFERENCE, tempo: 0 }),
+        camel: AutoMovieArchetypeCamel.create({ location: { file: "src/executable/internal/archetypeCaptureQuadrupeds.ts", line: 34, column: 16 },  ...AutoMovieArchetypeCamel.REFERENCE, tempo: 0 }),
+        deer: AutoMovieArchetypeDeer.create({ location: { file: "src/executable/internal/archetypeCaptureQuadrupeds.ts", line: 35, column: 15 },  ...AutoMovieArchetypeDeer.REFERENCE, tempo: 0 }),
       }),
   };
 }

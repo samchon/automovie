@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCorePopulationRuntime } from "@automovie/core";
+import { AutoMovieGeometryPopulationRuntime } from "@automovie/geometry";
 import type {
   IAutoMovieCompiledInstancePrototype,
   IAutoMovieCompiledInstanceSet,
@@ -18,7 +18,7 @@ import { prepareInstanceSetPrototypeRepresentation } from "./prepareInstanceSetP
 
 describe("prepareInstanceSetPrototypeRepresentation", (): void => {
   const instanceSet: IAutoMovieCompiledInstanceSet =
-    AutoMovieCorePopulationRuntime.materializeCompiledInstanceSet({
+    AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet({
       instanceSet: {
         id: "crates",
         model: "box",

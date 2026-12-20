@@ -6,7 +6,7 @@ import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVecto
  *
  * The bar is a straight `strut` with flat ends and a stated thickness. It bends
  * from its first anchor over `length` and stays straight beyond. Its links are
- * published as `<part>-0`, `<part>-1` and so on from the first anchor, and the
+ * numbered from zero in the part's feature order from the first anchor. The
  * last one, which has no hinge, stays with the model. The hinge `<id>1` joins
  * the first two links; each hinge carries the link before it and rides the next
  * hinge. A joint, site or line on the bar moves with the link it lies on, and a

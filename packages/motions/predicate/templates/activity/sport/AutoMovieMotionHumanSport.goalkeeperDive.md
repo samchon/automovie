@@ -2,11 +2,11 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Composes the push-off, sagittal turning flight and side slide arrival on the ground; the compiler solves the dive launch, airborne turn and contact stop.
+The standing push launches the body into a sagittal quarter turn. The selected side takes the landing and slides under the authored friction from the incoming tangent.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Delegates to playGroundDefense, which writes a literal quarter somersault sign from the authored side and a slide arrival request using side, feet and friction, without computing the dive.
+AutoMovieMotionHumanSport.goalkeeperDive binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

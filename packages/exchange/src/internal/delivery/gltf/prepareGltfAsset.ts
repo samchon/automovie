@@ -1,9 +1,6 @@
-import {
-  AutoMovieCoreMath,
-  AutoMovieCoreMatrix4,
-  AutoMovieCoreModel,
-} from "@automovie/core";
+import { AutoMovieGeometryMath, AutoMovieGeometryMatrix4, AutoMovieGeometryProductionModelOperations } from "@automovie/geometry";
 import type {
+  IAutoMovieCompilerModel,
   IAutoMovieExportError,
   IAutoMovieExportObservation,
   IAutoMovieExportOptions,
@@ -16,7 +13,7 @@ import type {
   IAutoMovieMeshSkin,
   IAutoMovieModel,
   IAutoMovieModelPart,
-  IAutoMovieScene,
+  IAutoMovieSceneDisplay,
   IAutoMovieSceneNode,
   IAutoMovieTransform,
 } from "@automovie/interface";
@@ -27,15 +24,12 @@ import { exportError } from "../admission/exportError";
 import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfEvaluation } from "./IGltfEvaluation";
 import type { IGltfGeometry } from "./IGltfGeometry";
-import type { IGltfGeometryBlock } from "./IGltfGeometryBlock";
 import type { IGltfMaterial } from "./IGltfMaterial";
 import type { IGltfMaterialExtensions } from "./IGltfMaterialExtensions";
 import type { IGltfReduction } from "./IGltfReduction";
 import type { IGltfRig } from "./IGltfRig";
-import type { IGltfSampleBudget } from "./IGltfSampleBudget";
 import type { IGltfTextureInfo } from "./IGltfTextureInfo";
 import { bindGltfSkin } from "./bindGltfSkin";
-import { deriveGltfTangents } from "./deriveGltfTangents";
 import { isClosedGltfVolume } from "./isClosedGltfVolume";
 import { placeGltfGeometry } from "./placeGltfGeometry";
 import { planGltfAttribute } from "./planGltfAttribute";
@@ -52,12 +46,11 @@ export function prepareGltfAsset(
   outcomes: IAutoMovieExportOutcome[],
   errors: IAutoMovieExportError[],
   catalog: IExportCatalog,
-  samples: IGltfSampleBudget,
   evaluation: IGltfEvaluation,
 ): IGltfAsset {
   const initial: number = errors.length;
-  const { compose, multiply } = AutoMovieCoreMatrix4;
-  const { partMatrices: modelPartMatrices } = AutoMovieCoreModel;
+  const { compose, multiply } = AutoMovieGeometryMatrix4;
+  const { modelPartMatrices } = AutoMovieGeometryProductionModelOperations;
   const asset: IGltfAsset = {
     buffer: {
       length: 0,
@@ -100,7 +93,7 @@ export function prepareGltfAsset(
   if (request.type === "model")
     place(models.get(request.model)!, null, null, ["model", request.model]);
   else {
-    const scene: IAutoMovieScene = catalog.scenes.get(request.scene)!;
+    const scene: IAutoMovieSceneDisplay = catalog.scenes.get(request.scene)!;
     if (request.type === "selection") {
       const nodes: Map<string, IAutoMovieSceneNode> = new Map();
       for (const node of scene.nodes) nodes.set(node.id, node);
@@ -114,15 +107,34 @@ export function prepareGltfAsset(
         ]);
       }
     } else {
-      prepareGltfScene(asset, request, scene, outcomes, errors);
+      prepareGltfScene(asset, request, scene, outcomes, errors, catalog.compiler().film);
       for (const node of scene.nodes)
         place(models.get(node.model)!, node.transform, null, ["scene", scene.id, "placement", node.id]);
     }
   }
   if (asset.roots.length === 0 && errors.length === initial)
     refuse("scene", "The selection has no deliverable nodes.");
-  if (request.evaluation.type !== "rest")
-    prepareGltfAnimation(asset, request, catalog.clips, outcomes, samples, studies, errors, evaluation);
+  if (request.evaluation.type !== "rest") {
+    const first: number = evaluation.targets.length;
+    prepareGltfAnimation(asset, request, catalog.clips, outcomes, errors, evaluation);
+    if (studies.length && errors.length === initial) {
+      const document: string | undefined = evaluation.targets[first]?.bindings[0]?.entryId;
+      if (document === undefined) {
+        refuse("influences", "A posed skin requires a bound destination clip.");
+        return asset;
+      }
+      for (const { node, joints, inverse, source, geometry, evidence } of studies) {
+        const { indices, weights } = geometry.influences!;
+        evaluation.influences.push({
+          study: {
+            document, node, joints, inverse, source, indices, weights,
+            positions: geometry.positions, targets: geometry.source.targets,
+          },
+          evidence,
+        });
+      }
+    }
+  }
   return asset;
 
   function refuse(path: string, reason: string): void {
@@ -284,13 +296,18 @@ export function prepareGltfAsset(
             );
             return;
           }
-          const block: IGltfGeometryBlock | undefined = evaluation.geometry?.get(
-            part.geometry,
-          );
-          const tangents: Float32Array | null = block?.tangents ??
-            deriveGltfTangents(streams.source, streams.positions, streams.normals);
-          if (!tangents)
-            return refuse(address, "The source tangent frame is not representable on this UV chart.");
+          if (!streams.uvs)
+            return refuse(address, "A tangent frame requires texture coordinates.");
+          const frameResult: ReturnType<IAutoMovieCompilerModel["tangents"]> =
+            catalog.compiler().model.tangents({
+              positions: streams.positions,
+              normals: streams.normals,
+              uvs: streams.uvs,
+              indices: streams.source.indices,
+            });
+          if (!frameResult.success)
+            return refuse(address, frameResult.errors.map((finding) => finding.reason).join(" "));
+          const tangents: Float32Array = frameResult.value;
           const tangent: number | IAutoMovieExportError = planGltfAttribute(
             asset.buffer,
             "TANGENT",
@@ -303,7 +320,6 @@ export function prepareGltfAsset(
             return;
           }
           streams.tangent = tangent;
-          if (block) block.tangents = tangents;
         }
         const attributes: Record<string, number> = frame
           ? { ...streams.attributes, TANGENT: streams.tangent! }
@@ -552,6 +568,6 @@ export function prepareGltfAsset(
         linear[3 * row + column] = value;
       }
     }
-    return AutoMovieCoreMath.determinantMatrix3(linear) > 0;
+    return AutoMovieGeometryMath.determinantMatrix3(linear) > 0;
   }
 }

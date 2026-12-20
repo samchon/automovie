@@ -1,14 +1,10 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
-import { PROJECTILE_DRAG_AREA } from "../stage-prop-geometry/PROJECTILE_DRAG_AREA";
-import { PROJECTILE_FLIGHT } from "../stage-prop-geometry/PROJECTILE_FLIGHT";
 import { PROJECTILE_STEEL_OVER_ASH } from "../stage-prop-geometry/PROJECTILE_STEEL_OVER_ASH";
-import { STAGE_SHAFT_TOKEN_PINCH } from "../stage-prop-geometry/STAGE_SHAFT_TOKEN_PINCH";
 import { STAGE_TOKEN_NAMES } from "../stage-prop-geometry/STAGE_TOKEN_NAMES";
 
 /**
@@ -17,41 +13,34 @@ import { STAGE_TOKEN_NAMES } from "../stage-prop-geometry/STAGE_TOKEN_NAMES";
  */
 export function declareProjectileShaft(
   kind: "arrow" | "bolt",
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeProjectile.Dimension>,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeProjectile.Dimension>,
+  params: AutoMovieArchetypeProjectile.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeProjectile.Affordance,
   AutoMovieArchetypeProjectile.Dimension
 > {
-  const {
-    length,
-    diameter,
-    headWidth,
-    mass,
-    head = 0,
-  } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeProjectile.Dimension, number>
-  >;
+  const length = { dimension: "length" } as const;
+  const diameter = { dimension: "diameter" } as const;
+  const head = { dimension: "head" } as const;
+  const headWidth = { dimension: "headWidth" } as const;
+  const pinch = { dimension: "pinch" } as const;
+  const mass = { dimension: "mass" } as const;
   const headed: boolean = kind === "bolt";
-  // The wooden shaft is what the head leaves of the length.
-  const wood: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1, powers: { length: 1 } },
-        { factor: -1, powers: { head: 1 } },
-      ],
-    },
-    { length, head },
-  );
-  const radius: number = 0.5 * diameter;
+  const wood = headed
+    ? ({ operator: "-", left: length, right: head } as const)
+    : length;
+  const radius = { operator: "*", left: 0.5, right: diameter } as const;
+  const headRadius = { operator: "*", left: 0.5, right: headWidth } as const;
   const pinched = {
     out: { x: 0, y: 0, z: -1 },
     along: { x: 0, y: 1, z: 0 },
   } as const;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "projectile",
     name: STAGE_TOKEN_NAMES[kind],
-    dimensions,
+    draw,
     parts: [
       {
         id: "shaft",
@@ -72,7 +61,7 @@ export function declareProjectileShaft(
               surface: "steel",
               shape: {
                 type: "cylinder",
-                radius: 0.5 * headWidth,
+                radius: headRadius,
                 height: head,
               },
             },
@@ -101,19 +90,18 @@ export function declareProjectileShaft(
         length: wood,
       },
       {
-        // The fingers pinch the shaft just ahead of the nock to set it on a string.
         id: "nockGrip",
         kind: "handle",
         symmetry: "round",
         at: {
           part: "shaft",
           align: { y: "min" },
-          offset: { y: STAGE_SHAFT_TOKEN_PINCH },
+          offset: { y: pinch },
           facing: pinched,
         },
         grip: "precision",
         aperture: diameter,
-        length: STAGE_SHAFT_TOKEN_PINCH,
+        length: pinch,
       },
       {
         id: "nock",
@@ -133,17 +121,16 @@ export function declareProjectileShaft(
     ],
     physics: {
       mass,
-      material: "composite",
-      acoustic: "metal",
+      material: headed ? "composite" : "wood",
+      ...(headed ? { acoustic: "metal" as const } : {}),
       rests: "wood",
-      ...(headed
+      ground: params.ground,
+      ...(params.dragCoefficient === undefined
         ? {}
         : {
             drag: {
-              coefficient: PROJECTILE_FLIGHT.arrow,
-              area: AutoMovieCoreModelCompiler.derive(PROJECTILE_DRAG_AREA, {
-                diameter,
-              }),
+              coefficient: { dimension: "dragCoefficient" },
+              area: { type: "circle", diameter },
             },
           }),
     },

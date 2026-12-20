@@ -6,7 +6,7 @@ Motion template. It composes a held chopstick pair's pinch and reopening by carr
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It calls `src/internal/utensil-actions/prepareHumanChopstickPinch.ts#prepareHumanChopstickPinch`, which only emits the custody carry and hand-drive declarations from the pair, side and index site bound to the precompiled `CHOPSTICK_PINCH` template. The Motion compiler solves the digit, hinge and hand motion.
+The index site drives the upper stick while the entered grip retains the lower stick.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

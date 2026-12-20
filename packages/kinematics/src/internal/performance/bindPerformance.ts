@@ -1,0 +1,168 @@
+import { AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
+import type {
+  IAutoMovieCompilerEnvironment,
+  IAutoMovieCompilerFinding,
+  IAutoMovieCompilerRequest,
+  IAutoMovieEnvironment,
+  IAutoMovieEnvironmentCollisionShape,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import { prepareKeepClear } from "../human-clearance/prepareKeepClear";
+import { prepareDrives } from "../human-drive/prepareDrives";
+import { prepareGroupContacts } from "../group-contacts/prepareGroupContacts";
+import type { IHumanAction } from "../human-action/IHumanAction";
+import { prepareHumanTracks } from "../human-action/prepareHumanTracks";
+import { motionFailure } from "../motion/motionFailure";
+import { prepareDomains } from "../playback/prepareDomains";
+import type { installReplay } from "../playback/installReplay";
+import { selectWindow } from "./selectWindow";
+import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
+import { MotionEnvelope } from "./MotionEnvelope";
+import { prepareEntityTracks } from "./prepareEntityTracks";
+import { preparePropSites } from "./preparePropSites";
+import { prepareRootTracks } from "./prepareRootTracks";
+import { prepareSubject } from "./prepareSubject";
+import { retainedMotion } from "./retainedMotion";
+import { bindKinematicReader } from "./bindKinematicReader";
+import type { IRig } from "./retainedRigs";
+
+export function bindPerformance(
+  request: IAutoMovieCompilerRequest,
+  snapshot: IPerformanceSnapshot,
+  demand: Reader.IRequest,
+  recording: boolean = false,
+  replay?: ReturnType<typeof installReplay>,
+): IAutoMovieResult<Reader, IAutoMovieCompilerFinding, Reader | null> {
+  const { timing, environment, selection } = snapshot;
+  const interval: Reader["interval"] = demand.interval ?? timing.interval;
+  if (!(interval.start >= timing.interval.start && interval.end <= timing.interval.end && interval.end >= interval.start))
+    return motionFailure("motion.window", "range", null,
+      "an interval covered by the performance", "The requested interval is outside playback.");
+  let placements: readonly IAutoMovieEnvironment.IPlacement[] = [];
+  if (environment && snapshot.performers.some((p) => p.source.type === "placement")) {
+    const compiled: ReturnType<IAutoMovieCompilerEnvironment["compile"]> = request.environment.compile({
+      target: "environment", id: environment.id, scope: environment.type === "reference" ? environment.scope
+        : [...(selection.scope ?? []), { type: "performance", id: selection.id }],
+    });
+    if (!compiled.success) return compiled;
+    placements = compiled.value.placements;
+  }
+  const domains = snapshot.simulations.some((row) => row.kind !== "kinematic") ||
+    snapshot.forces.length !== 0 || snapshot.props.some((row) => row.soft);
+  const passages = snapshot.releaseOnly ? [] : timing.humans?.filter((action) => action.parts.some((part) => part.type === "keepClear")) ?? [];
+  const extra = new Set(demand.shapes);
+  for (const action of passages) {
+    extra.add(action.row.performer);
+    for (const part of action.parts) if (part.type === "keepClear" && part.props.obstacle.type === "entity" &&
+        timing.performers.includes(part.props.obstacle.entity)) extra.add(part.props.obstacle.entity);
+  }
+  const needed = passages.length ? { ...demand, shapes: [...extra] } : demand;
+  const domainActors = new Set(snapshot.domainActors);
+  const performers: Reader.ISubject[] = [];
+  const rigs = new Map<string, IRig>();
+  const shapes: IAutoMovieEnvironmentCollisionShape[] = [];
+  const used: Set<string> = new Set();
+  for (const row of snapshot.performers) {
+    if (row.source.type === "placement") {
+      const identity: string = JSON.stringify([row.source.path, row.source.iterations]);
+      if (used.has(identity)) return motionFailure("motion.entry", "duplicate", row.id,
+        "one controller per placement", "Two performers control the same placed instance.");
+      used.add(identity);
+    }
+    const prepared = prepareSubject(request, snapshot, row, needed, placements, recording || domainActors.has(row.id));
+    if (!prepared.success) return prepared;
+    if (prepared.value.rig) rigs.set(row.id, prepared.value.rig);
+    performers.push(prepared.value.subject);
+    shapes.push(...prepared.value.shapes);
+  }
+  const simulations: Reader.ISimulation[] = [];
+  for (const [i, window] of snapshot.simulations.entries()) {
+    const duration: number = window.end - window.start;
+    if (window.kind === "kinematic") {
+      if (!(window.start >= 0 && duration > 0 && window.end <= timing.interval.end))
+        return motionFailure("motion.simulate", "timing", i, "a covered kinematic interval",
+          "The kinematic interval is outside the performance.", ["simulations", i]);
+      simulations.push({ window, duration });
+      continue;
+    }
+  }
+  const props = preparePropSites(request, snapshot);
+  if (!props.success) return props;
+  const drive = prepareDrives(snapshot, request, props.value);
+  if (!drive.success) return drive;
+  const drives = drive.value;
+  for (const p of props.value.declarations) if (p.tracks?.length && drives.has(p.id))
+    return motionFailure("motion.drive", "service", p.id, "one composed articulation timeline",
+      "Self-driven tracks and placed drives cannot be resolved independently.");
+  const fixed = new Map(props.value.declarations.filter((p) =>
+    p.fixed && !drives.has(p.id) && !p.tracks?.length && !p.soft && !p.softSpan).map((p) => [p.id, p.frame]));
+  const sites = props.value.sites;
+  const sources = new Map(performers.map((actor) => [actor.id, actor]));
+  function station(id: string, site: string | undefined, until: number) {
+    const actor = sources.get(id);
+    if (actor && !rigs.get(id)?.human &&
+        !timing.entities?.some((item) => item.performer === id && item.clock.start < until) &&
+        !timing.tracks.some((item) => item.performer === id && item.start < until) &&
+        !timing.humans?.some((item) => item.row.performer === id && item.row.entry < until)) {
+      if (site === undefined) return actor.root;
+      const frame = actor.frames.find((f) => f.type === "site" && f.path.length === 1 && f.path[0] === site);
+      return frame && { position: frame.world.translation, rotation: frame.world.rotation };
+    }
+    const frame = fixed.get(id);
+    if (!frame || site === undefined) return frame;
+    const local = sites.get(id)?.get(site);
+    return local && Rigid.prepareCompose(frame)(local);
+  }
+  function frozen(id: string, site: string | undefined, entry: number) {
+    if (drives.has(id)) return drives.at(id, site, { filmSecond: entry });
+    const prop = props.value?.declarations.find((item) => item.id === id);
+    if (!prop || prop.fixed) return station(id, site, entry);
+    if (prop.held || prop.worn || prop.mounted || prop.mate || prop.tracks?.length || prop.soft || prop.softSpan)
+      return undefined;
+    if (!site) return prop.frame;
+    const local = sites.get(id)?.get(site);
+    return local && Rigid.prepareCompose(prop.frame)(local);
+  }
+  const plans: ReturnType<typeof prepareRootTracks>[] = [];
+  const pending = new Set<IHumanAction.Part>();
+  for (const row of performers) {
+    const tracks = prepareEntityTracks(request, row, timing);
+    if (!tracks.success) return tracks;
+    const rig = rigs.get(row.id);
+    const animation = prepareHumanTracks(row, rig, timing.humans ?? [], pending, station, frozen);
+    if (!animation.success) return animation;
+    if (rig && animation.value.airborne.length) rigs.set(row.id, { ...rig, airborne: animation.value.airborne });
+    plans.push(prepareRootTracks(row, shapes, timing.tracks, timing.interval, tracks.value, rig, animation.value));
+  }
+  const groups = snapshot.groupContacts.length ? prepareGroupContacts(snapshot, plans, rigs) : undefined;
+  if (groups && !groups.success && !groups.value) return { ...groups, value: null };
+  const resultReader = bindKinematicReader(snapshot, needed, {
+    performers, plans, rigs, props: { ...props.value, drives }, pending, station, groups: groups?.value ?? undefined,
+    simulations, recording, domains: domains || !!passages.length, request,
+  });
+  if (!resultReader.success || snapshot.releaseOnly) return resultReader;
+  const native = domains ? prepareDomains(request, snapshot, resultReader.value, replay) : resultReader;
+  if (!native.value) return native;
+  const reader = native.value;
+  if (!groups && !domains)
+    Object.defineProperty(reader, retainedMotion, { value: new MotionEnvelope(plans, selection, reader) });
+  const errors = [...(groups && !groups.success ? groups.errors : []), ...(native.success ? [] : native.errors)];
+  let end = interval.end;
+  for (const { row, force } of timing.humans ?? []) {
+    if (!force?.refusal || row.entry + force.push > row.interval.end) continue;
+    errors.push(force.refusal);
+    end = Math.min(end, row.entry + force.push);
+  }
+  if (end < interval.start) return { success: false, value: null, errors };
+  for (const action of passages) {
+    const proof = prepareKeepClear(action, reader, { snapshot, request });
+    if (!proof.success) errors.push(...proof.errors);
+  }
+  const limited = end < interval.end ? { ...demand, interval: { start: interval.start, end } } : demand;
+  const window = domains || passages.length || limited !== demand
+    ? selectWindow(reader, limited, !recording, !!passages.length) : native;
+  if (!window.value) return window;
+  return errors.length ? { success: false, errors, value: window.value } : window;
+}

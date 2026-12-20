@@ -1,68 +1,63 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
-  IAutoMovieModelLaw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTightrope } from "../../models/gym/AutoMovieArchetypeTightrope";
-import { TIGHTROPE_POST } from "./TIGHTROPE_POST";
 
 /** A level wire along X between two posts that stand just outside its span. */
 export function declareTightrope(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeTightrope.Dimension>,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeTightrope.Dimension>,
+  params: Pick<AutoMovieArchetypeTightrope.IParams, "location" | "id">,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeTightrope.Affordance,
   AutoMovieArchetypeTightrope.Dimension
 > {
-  const values = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeTightrope.Dimension, number>
-  >;
-  const { height, span, diameter, mass } = values;
-  /** A sum of drawn figures and constants, in metres. */
-  const sum = (
-    ...terms: IAutoMovieModelLaw.ITerm<AutoMovieArchetypeTightrope.Dimension>[]
-  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
-  const end: number = sum({ factor: 0.5, powers: { span: 1 } });
+  const height = { dimension: "height" } as const;
+  const span = { dimension: "span" } as const;
+  const diameter = { dimension: "diameter" } as const;
+  const mass = { dimension: "mass" } as const;
+  const postRadius = { dimension: "postRadius" } as const;
+  const overhang = { dimension: "overhang" } as const;
+  const end = { operator: "*", left: 0.5, right: span } as const;
   const posts = [
-    { id: "post-left", end: "max", out: TIGHTROPE_POST },
-    { id: "post-right", end: "min", out: -TIGHTROPE_POST },
+    { id: "post-left", end: "max", out: postRadius },
+    { id: "post-right", end: "min", out: { operator: "*", left: -1, right: postRadius } },
   ] as const;
   return {
-    id,
+    type: "model", location: params.location, id: params.id ?? "tightrope",
     name: "tightrope",
-    dimensions,
+    draw,
     parts: [
       {
         id: "wire",
         color: "#c8c3b8",
         shape: {
           type: "strut",
-          radius: sum({ factor: 0.5, powers: { diameter: 1 } }),
+          radius: { operator: "*", left: 0.5, right: diameter },
           from: {
             part: null,
-            offset: { x: sum({ factor: -0.5, powers: { span: 1 } }), y: height },
+            offset: { x: { operator: "*", left: -0.5, right: span }, y: height },
           },
           to: { part: null, offset: { x: end, y: height } },
         },
       },
-      ...posts.map((post): IAutoMovieModelElement => {
-        // A post stands one post radius outside the wire's end and rises 0.1 m
+      ...posts.map((post): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeTightrope.Dimension> => {
+        // A post stands one post radius outside the wire's end and rises
         // above it, from the floor.
         const head = {
           part: "wire",
           align: { y: post.end },
           axes: "model",
-          offset: { x: post.out, y: 0.1 },
+          offset: { x: post.out, y: overhang },
         } as const;
         return {
           id: post.id,
           color: "#6b5a46",
           shape: {
             type: "strut",
-            radius: TIGHTROPE_POST,
+            radius: postRadius,
             from: {
               part: null,
               cast: {

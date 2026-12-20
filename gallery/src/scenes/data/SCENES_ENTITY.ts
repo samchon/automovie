@@ -10,6 +10,7 @@ import type { IPlaygroundEntityGroupLaw } from "../../playground/structures/IPla
 import type { IPlaygroundEntityLaw } from "../../playground/structures/IPlaygroundEntityLaw";
 import type { IPlaygroundWaterLaw } from "../../playground/structures/IPlaygroundWaterLaw";
 import type { IScene } from "../structures/IScene";
+import { GALLERY_CARS } from "./GALLERY_CARS";
 import { SceneBuild } from "./SceneBuild";
 
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -92,6 +93,18 @@ const FLOCK = {
 };
 
 /** Read a named SDK law on a stock entity through a serializable composition. */
+const FISH = {
+  length: 0.3175, peduncle: 0.269875,
+  widths: [0.012, 0.025, 0.038, 0.034, 0.027, 0.019, 0.014],
+  depths: [0.022, 0.046, 0.07, 0.062, 0.049, 0.037, 0.025],
+  caudalSpread: 0.076, dorsalHeight: 0.025, pectoralLength: 0.025, finThickness: 0.002,
+} as const;
+
+const SNAKE = {
+  length: 0.99, mass: 0.45, headRadius: 0.012,
+  radii: [0.009, 0.01, 0.011, 0.012, 0.013, 0.013, 0.013, 0.013, 0.013, 0.013, 0.013, 0.008, 0.002],
+} as const;
+
 function study(
   id: string,
   title: string,
@@ -347,7 +360,7 @@ export const SCENES_ENTITY: readonly IScene[] = [
   study("aircraft-climb", "Propeller aircraft climb", "A stock aircraft climbs on a straight course with its propeller turning.", "createAircraft", {
     name: "AutoMovieMotionAircraft.flight",
     params: {
-      propeller: "propeller",
+      propeller: { link: "propeller", unit: "rpm", keys: [{ at: "start", rate: 1800 }] },
       course: {
         start: { time: 0, position: { x: 0, y: 3, z: -12 }, heading: 0, climb: 3, speed: 15 },
         legs: [{ type: "climb", length: 24, angle: 6, speed: 16 }],
@@ -358,7 +371,8 @@ export const SCENES_ENTITY: readonly IScene[] = [
   study("aircraft-bank", "Banked aircraft pass", "A powered aircraft banks into a curved pass.", "createAircraft", {
     name: "AutoMovieMotionAircraft.along",
     params: {
-      propeller: "propeller", bank: 30,
+      propeller: { link: "propeller", unit: "rpm", keys: [{ at: "start", rate: 1800 }] },
+      bank: 30,
       trajectory: {
         start: { x: 0, z: -10, heading: 0 }, time: 0, cruise: 8,
         startSpeed: 8, endSpeed: 8, legs: [{ kind: "turn", radius: 16, angle: 65 }],
@@ -403,11 +417,11 @@ export const SCENES_ENTITY: readonly IScene[] = [
   study("fish-tail", "Body and tail wave", "A lateral wave grows toward the fish's tail while the snout stays in place.", "createFish", {
     name: "AutoMovieMotionFish.bodyTailPose",
     params: { tailAmplitude: 0.1, frequency: 3, start: 0, end: 3 },
-  }, 3),
+  }, 3, { params: FISH }),
   study("snake-serpentine", "Serpentine body wave", "The snake's articulated body carries a wave from head to tail.", "createSnake", {
     name: "AutoMovieMotionSnake.serpentinePose",
     params: { wavelength: 2 / 3, frequency: 1, winding: 40, start: 0, end: 3 },
-  }, 3),
+  }, 3, { params: SNAKE }),
   groupStudy("flock", "Birds align in a flock", "The birds turn toward a shared destination while keeping space between neighbours.", "createBird", {
     name: "AutoMovieMotionFlock.plan", subjects: ["lead", "left", "right"],
     params: { ...FLOCK, goal: { x: 0, y: 1.5, z: 6 }, start: 0, end: 4 },
@@ -419,7 +433,7 @@ export const SCENES_ENTITY: readonly IScene[] = [
   groupStudy("fish-school", "Fish school between two depths", "The moving school stays between the riverbed and its surface.", "createFish", {
     name: "AutoMovieMotionFlock.school", subjects: ["lead", "left", "right"],
     params: { ...FLOCK, bottom: 1, surface: 2, start: 0, end: 4 },
-  }, 4),
+  }, 4, { params: FISH }),
   groupStudy("insect-swarm", "Bees in a swarm", "Bees attract and avoid one another without aligning their headings.", "createInsect", {
     name: "AutoMovieMotionFlock.swarm", subjects: ["lead", "left", "right"],
     params: { ...FLOCK, start: 0, end: 4 },
@@ -493,16 +507,16 @@ export const SCENES_ENTITY: readonly IScene[] = [
         { id: "rear", lane: "through", distance: 3, speed: 3, start: 0, length: 4.4, width: 1.75 },
       ], start: 0, end: 2.5,
     },
-  }, 2.5, { kind: "sedan" }),
+  }, 2.5, { kind: "sedan", params: GALLERY_CARS.sedan }),
   study("vehicle-drift", "Car countersteers through a slide", "The chassis yaws across the route while the wheels keep rolling.", "createCar", {
     name: "AutoMovieMotionVehicle.drift", params: { trajectory: ROAD, slide: { ...SLIP, angle: 15 } },
-  }, 8, { kind: "sedan" }),
+  }, 8, { kind: "sedan", params: GALLERY_CARS.sedan }),
   study("vehicle-skid", "Car skids in a straight line", "The rear wheels lock over a named stretch of road without yawing the chassis.", "createCar", {
     name: "AutoMovieMotionVehicle.skid", params: { trajectory: ROAD, slide: SLIP },
-  }, 8, { kind: "sedan" }),
+  }, 8, { kind: "sedan", params: GALLERY_CARS.sedan }),
   study("vehicle-handbrake", "Car turns under the handbrake", "The rear wheels lock while the chassis turns through the slide.", "createCar", {
     name: "AutoMovieMotionVehicle.handbrakeTurn", params: { trajectory: ROAD, slide: { ...SLIP, angle: 20 } },
-  }, 8, { kind: "sedan" }),
+  }, 8, { kind: "sedan", params: GALLERY_CARS.sedan }),
   study("spacecraft-slew", "Spacecraft attitude change", "The spacecraft turns between two still orientations without changing its position.", "createSpacecraft", {
     name: "AutoMovieMotionSpacecraft.slew", params: { position: ZERO, turn: {
       from: IDENTITY, to: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
@@ -537,24 +551,30 @@ export const SCENES_ENTITY: readonly IScene[] = [
     } },
   }, 12),
   study("quadruped-pose", "Quadruped posture keys", "The dog bends its head and returns through declared posture keys.", "createDog", {
-    name: "AutoMovieMotionLegged.pose", params: { keys: [
-      { time: 0, posture: "stand" },
-      { time: 1.5, posture: "stand", turns: { head: [12, 0, 0] } },
-      { time: 3, posture: "stand" },
-    ] },
+    name: "AutoMovieMotionLegged.pose", params: {
+      ground: { type: "plane", height: 0 },
+      keys: [
+        { time: 0, posture: "stand" },
+        { time: 1.5, posture: "stand", turns: { head: [12, 0, 0] } },
+        { time: 3, posture: "stand" },
+      ],
+    },
   }, 3, { params: DOG }),
   study("quadruped-sit", "Dog sits", "The dog settles onto its haunches.", "createDog", {
-    name: "AutoMovieMotionQuadruped.sit", params: { start: 0.25, end: 3.25 },
+    name: "AutoMovieMotionQuadruped.sit", params: { ground: { type: "plane", height: 0 }, start: 0.25, end: 3.25 },
   }, 3.5, { params: DOG }),
   study("quadruped-stand", "Dog stands", "The seated dog rises from its haunches and holds a square stance.", "createDog", {
-    name: "AutoMovieMotionQuadruped.stand", params: { start: 0.25, end: 3.25 },
+    name: "AutoMovieMotionQuadruped.stand", params: { ground: { type: "plane", height: 0 }, start: 0.25, end: 3.25 },
   }, 3.5, { params: DOG }),
   study("quadruped-attend", "Dog turns toward a cue", "The dog holds its stance and turns its head when the cue arrives.", "createDog", {
-    name: "AutoMovieMotionQuadruped.attend", params: { start: 0, cue: 0.5, focused: 1.5, turns: { head: [0, 12, 0] } },
+    name: "AutoMovieMotionQuadruped.attend", params: { ground: { type: "plane", height: 0 }, start: 0, cue: 0.5, focused: 1.5, turns: { head: [0, 12, 0] } },
   }, 2, { params: DOG }),
   study("quadruped-shake", "Dog shakes in place", "The dog shakes its head and returns to rest with its feet planted.", "createDog", {
-    name: "AutoMovieMotionQuadruped.shake", params: { window: {
-      start: 0.25, end: 1.5, links: ["head"], rate: 3, amplitude: 9,
-    } },
+    name: "AutoMovieMotionQuadruped.shake", params: {
+      ground: { type: "plane", height: 0 },
+      window: {
+        start: 0.25, end: 1.5, links: ["head"], rate: 3, amplitude: 9,
+      },
+    },
   }, 2, { params: DOG }),
 ];

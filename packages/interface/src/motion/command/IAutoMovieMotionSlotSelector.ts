@@ -9,11 +9,6 @@ export interface IAutoMovieMotionSlotSelector {
    */
   readonly type: "positive" | "outcome" | "contact";
 
-  /**
-   * Earlier command producing the tested value.
-   *
-   * @minimum 0
-   * @multipleOf 1
-   */
-  readonly slot: number;
+  /** Id of the earlier command producing the tested value. */
+  readonly slot: string;
 }

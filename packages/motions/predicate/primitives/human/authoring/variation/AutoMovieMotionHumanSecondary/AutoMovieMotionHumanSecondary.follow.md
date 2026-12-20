@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. Returns the IAutoMovieMotionHumanPartFollow declaration { type: "follow", props } for the authored bone chain, driver, window and compliance values; the Motion compiler solves the settling follow motion.
+Kinematics drives the chain from the keyed pose beneath it. Author its natural frequency in hertz and damping ratio explicitly. Zero damping permits continued oscillation until the window releases the chain.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
@@ -10,4 +10,4 @@ AutoMovieMotionHumanSecondary.follow constructs only the literal follow operatio
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanSecondary.follow declares a chain follow part for a driver, chain, window, frequency and damping. The public SDK tests 'declares a limp chain that swings after its accelerating driver and replays deterministically' and 'refuses an invalid limp chain and response values' in packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanSecondary.test.ts verify that the hand follows an accelerating root, replays identically, reports the secondary default keys, and refuses a nonpositive frequency, negative damping or empty chain at their paths.
+The public SDK test in `AutoMovieMotionHumanSecondary.test.ts` checks wrist motion behind an accelerating root, release at the named boundary and repeatable seeks. It checks that preparation accepts zero damping and identifies invalid or missing response values at their authored paths.

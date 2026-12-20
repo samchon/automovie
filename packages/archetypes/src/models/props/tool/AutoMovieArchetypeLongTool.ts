@@ -1,12 +1,11 @@
-import type { AutoMovieModelUnit } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { ILongImplementDrawKindModels } from "../../../internal/hand-tool-geometry/ILongImplementDrawKindModels";
 import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
 import { LONG_IMPLEMENT_DRAW_BANDS } from "../../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_BANDS";
-import { LONG_IMPLEMENT_DRAW_BLADE_WIDTH } from "../../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_BLADE_WIDTH";
-import { LONG_IMPLEMENT_DRAW_D_GRIP } from "../../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_D_GRIP";
-import { LONG_IMPLEMENT_DRAW_HEAD_WIDTH } from "../../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_HEAD_WIDTH";
 import { LONG_IMPLEMENT_DRAW_KINDS } from "../../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_KINDS";
 import { LONG_IMPLEMENT_DRAW_MODELS } from "../../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_MODELS";
 import { LONG_IMPLEMENT_DRAW_ROD_GRIP } from "../../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_ROD_GRIP";
@@ -36,15 +35,13 @@ export namespace AutoMovieArchetypeLongTool {
    *
    * @param params The saved kind, fixed values, optional identifier and model
    *   when applicable.
-   * @param seed The seed that draws the saved dimensions and model, or
-   *   undefined for the original defaults.
-   * @returns The admitted model or independent authored input findings.
-
+   * @param seed Select omitted catalogue measurements.
+   * @returns The selected declaration.
    */
   export function create(
     params: AutoMovieArchetypeLongTool.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeLongTool.Affordance,
     AutoMovieArchetypeLongTool.Dimension
   > {
@@ -74,15 +71,6 @@ export namespace AutoMovieArchetypeLongTool {
    * (https://www.ccohs.ca/oshanswers/ergonomics/handtools/tooldesign.html).
    */
   export const ROD_GRIP: number = LONG_IMPLEMENT_DRAW_ROD_GRIP;
-
-  /** The width of a broom's or a mop's head along `+X`, metres: an estimate. */
-  export const HEAD_WIDTH: number = LONG_IMPLEMENT_DRAW_HEAD_WIDTH;
-
-  /** The width of a shovel's blade along `+X`, metres: an estimate. */
-  export const BLADE_WIDTH: number = LONG_IMPLEMENT_DRAW_BLADE_WIDTH;
-
-  /** The length of a shovel's D grip cross bar, metres: an estimate. */
-  export const D_GRIP: number = LONG_IMPLEMENT_DRAW_D_GRIP;
 
   /**
    * The affordance ids across the long tools; each kind builds the subset its

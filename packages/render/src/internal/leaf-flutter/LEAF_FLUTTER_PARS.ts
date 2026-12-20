@@ -1,13 +1,13 @@
 import { LEAF_FLUTTER_GUSTS } from "./LEAF_FLUTTER_GUSTS";
 
 /**
- * The leaf's declarations: the wind's numbers from `AutoMovieCoreWind.leaves`,
+ * The leaf's declarations: the wind's numbers from `AutoMoviePhysicsWind.leaves`,
  * each leaf's base and tip, and the turn about the base in world space.
  *
  * The turn is `atan(slope * p)` about `d × across`, `d` the unit way from base to
  * tip and `across` the shear-scaled mean square to it at the stem's midpoint:
  * the tip's turn of Habel, Kusternig and Wimmer (2009) that
- * `AutoMovieCoreWind.sway` gives the same beam there. Its cosine and sine come
+ * `AutoMoviePhysicsWind.sway` gives the same beam there. Its cosine and sine come
  * from the tangent alone, and the rotation from Rodrigues' formula. Each gust's
  * phase arrives already advanced to the frame's second.
  */

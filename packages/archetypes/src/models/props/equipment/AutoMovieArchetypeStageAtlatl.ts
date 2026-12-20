@@ -1,4 +1,6 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
+import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createStageAtlatlArchetype } from "../../../internal/hand-tool-geometry/createStageAtlatlArchetype";
 
 /** An inert atlatl after a measured Basketmaker thrower. */
@@ -6,17 +8,16 @@ export namespace AutoMovieArchetypeStageAtlatl {
   /**
    * A flat spear-thrower with a handle at its butt and a spur near its end.
    *
-   * @param params The optional scene id and any fixed dimension in metres or
-   *   kilograms.
-   * @param seed Draws the rest; absent, every band gives its midpoint.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Location and measured inputs for the selected implement.
+   * @param seed Select any omitted catalogue values.
+   * @returns The declaration and its named contacts.
    */
   export function create(
-    params?: AutoMovieArchetypeStageAtlatl.IParams,
+    params: AutoMovieArchetypeStageAtlatl.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeStageAtlatl.Affordance,
-    AutoMovieArchetypeStageAtlatl.Dimension
+    LongImplementDrawDimension
   > {
     return createStageAtlatlArchetype(params, seed);
   }
@@ -41,6 +42,7 @@ export namespace AutoMovieArchetypeStageAtlatl {
    * of the handle from the butt.
    */
   export type Dimension =
+    | "thickness"
     | "gripSetback"
     | "length"
     | "mass"
@@ -48,8 +50,6 @@ export namespace AutoMovieArchetypeStageAtlatl {
     | "width";
 
   /** The scene id and the dimensions to fix. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
-    /** Scene-unique model id. */
-    id?: string;
-  }
+
+  export type IParams = Omit<Extract<ILongImplementDrawParams, { kind: "atlatl" }>, "kind">;
 }

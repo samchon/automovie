@@ -1,17 +1,16 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-import type { IAutoMovieModelRoundSection } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelRoundSection,
+} from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCyclingHelmet } from "../../models/props/equipment/AutoMovieArchetypeCyclingHelmet";
 import { CYCLING_HELMET_COLOR } from "./CYCLING_HELMET_COLOR";
 import { CYCLING_HELMET_LOWER_RISE } from "./CYCLING_HELMET_LOWER_RISE";
 import { CYCLING_HELMET_LOWER_SCALE } from "./CYCLING_HELMET_LOWER_SCALE";
 import { CYCLING_HELMET_SECTORS } from "./CYCLING_HELMET_SECTORS";
-import { CYCLING_HELMET_SIDE_RISE } from "./CYCLING_HELMET_SIDE_RISE";
 import { CYCLING_HELMET_TOP_SCALE } from "./CYCLING_HELMET_TOP_SCALE";
 import { CYCLING_HELMET_UPPER_RISE } from "./CYCLING_HELMET_UPPER_RISE";
 import { CYCLING_HELMET_UPPER_SCALE } from "./CYCLING_HELMET_UPPER_SCALE";
-import { WORN_PROP_DRAW_SHELL } from "./WORN_PROP_DRAW_SHELL";
 import { drawWearable } from "./drawWearable";
 
 /**
@@ -24,103 +23,64 @@ import { drawWearable } from "./drawWearable";
  * side (-X), `brace` on the left.
  */
 export function createCyclingHelmetArchetype(
-  params: AutoMovieArchetypeCyclingHelmet.IParams = {},
+  params: AutoMovieArchetypeCyclingHelmet.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeCyclingHelmet.Affordance,
   AutoMovieArchetypeCyclingHelmet.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawWearable("helmet", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const { width, height, depth, mass } = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeCyclingHelmet.Dimension, number>
-  >;
-  const seat: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1, powers: { height: 1 } },
-        { factor: -WORN_PROP_DRAW_SHELL },
-      ],
+  const width = { dimension: "width" } as const;
+  const height = { dimension: "height" } as const;
+  const depth = { dimension: "depth" } as const;
+  const mass = { dimension: "mass" } as const;
+  const thickness = { dimension: "thickness" } as const;
+  const holdShare = { dimension: "holdShare" } as const;
+  const seat = { operator: "-", left: height, right: thickness } as const;
+  const seam = {
+    operator: "+", left: CYCLING_HELMET_TOP_SCALE,
+    right: {
+      operator: "*", left: (CYCLING_HELMET_UPPER_SCALE - CYCLING_HELMET_TOP_SCALE) / (1 - CYCLING_HELMET_UPPER_RISE),
+      right: { operator: "/", left: thickness, right: height },
     },
-    { height },
-  );
-  // The share of the rim's width the straight slopes between the sections have
-  // at the seat, one shell below the top.
-  const seam: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: CYCLING_HELMET_TOP_SCALE },
-        {
-          factor:
-            ((CYCLING_HELMET_UPPER_SCALE - CYCLING_HELMET_TOP_SCALE) *
-              WORN_PROP_DRAW_SHELL) /
-            (1 - CYCLING_HELMET_UPPER_RISE),
-          powers: { height: -1 },
-        },
-      ],
+  } as const;
+  const side = {
+    operator: "+", left: CYCLING_HELMET_UPPER_SCALE,
+    right: {
+      operator: "*", left: (CYCLING_HELMET_LOWER_SCALE - CYCLING_HELMET_UPPER_SCALE) / (CYCLING_HELMET_UPPER_RISE - CYCLING_HELMET_LOWER_RISE),
+      right: { operator: "-", left: CYCLING_HELMET_UPPER_RISE, right: holdShare },
     },
-    { height },
-  );
-  const side: number =
-    CYCLING_HELMET_UPPER_SCALE +
-    ((CYCLING_HELMET_LOWER_SCALE - CYCLING_HELMET_UPPER_SCALE) *
-      (CYCLING_HELMET_UPPER_RISE - CYCLING_HELMET_SIDE_RISE)) /
-      (CYCLING_HELMET_UPPER_RISE - CYCLING_HELMET_LOWER_RISE);
-  const rise = (share: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor: share, powers: { height: 1 } }] },
-      { height },
-    );
+  } as const;
+  type Dimension = AutoMovieArchetypeCyclingHelmet.Dimension;
+  type Amount = IAutoMovieModelDeclaration.INode<number, Dimension>;
+  const rise = (share: Amount) => ({ operator: "*", left: share, right: height } as const);
   const wall = [
     { y: 0, scale: 1 },
-    {
-      y: rise(CYCLING_HELMET_LOWER_RISE),
-      scale: CYCLING_HELMET_LOWER_SCALE,
-    },
-    {
-      y: rise(CYCLING_HELMET_UPPER_RISE),
-      scale: CYCLING_HELMET_UPPER_SCALE,
-    },
+    { y: rise(CYCLING_HELMET_LOWER_RISE), scale: CYCLING_HELMET_LOWER_SCALE },
+    { y: rise(CYCLING_HELMET_UPPER_RISE), scale: CYCLING_HELMET_UPPER_SCALE },
     { y: seat, scale: seam },
   ] as const;
-  // A section's half span, less the shell's share of the width inside it.
-  const radius = (scale: number, span: number, shell: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      {
-        terms: [
-          { factor: 0.5, powers: { scale: 1, span: 1 } },
-          { factor: -shell, powers: { span: 1, width: -1 } },
-        ],
-      },
-      { scale, span, width },
-    );
   const ring = (
-    y: number,
-    scale: number,
-    shell: number = 0,
-  ): IAutoMovieModelRoundSection => ({
-    y,
-    radius: {
-      x: radius(scale, width, shell),
-      z: radius(scale, depth, shell),
-    },
-    segments: CYCLING_HELMET_SECTORS,
-  });
-  // The side wall's outward normal, from its run between the two sections.
-  const lean = (
-    factor: number,
-    dimension: number,
-  ): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor, powers: { dimension: 1 } }] },
-      { dimension },
-    );
-  return AutoMovieArchetype.compile({
-    id: params.id,
+    y: Amount, scale: Amount, inner = false,
+  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelRoundSection, Dimension> => {
+    const outer = { operator: "*", left: 0.5, right: scale } as const;
+    const share = inner ? {
+      operator: "-", left: outer, right: { operator: "/", left: thickness, right: width },
+    } as const : outer;
+    return {
+      y,
+      radius: {
+        x: { operator: "*", left: share, right: width },
+        z: { operator: "*", left: share, right: depth },
+      },
+      segments: CYCLING_HELMET_SECTORS,
+    };
+  };
+  const lean = (factor: number, dimension: Amount) =>
+    ({ operator: "*", left: factor, right: dimension } as const);
+  return {
+    type: "model", id: params.id ?? "wearable", location: params.location,
     name: "helmet",
-    dimensions: dimensions.value,
+    draw: drawWearable("helmet", params, seed),
     parts: [
       {
         id: "shell",
@@ -136,7 +96,7 @@ export function createCyclingHelmetArchetype(
           type: "loft",
           outer: wall.map(({ y, scale }) => ring(y, scale)),
           inner: wall.map(({ y, scale }) =>
-            ring(y, scale, WORN_PROP_DRAW_SHELL),
+            ring(y, scale, true),
           ),
           closed: true,
         },
@@ -158,8 +118,8 @@ export function createCyclingHelmetArchetype(
             at: {
               part: null,
               offset: {
-                x: lean((sign * side) / 2, width),
-                y: rise(CYCLING_HELMET_SIDE_RISE),
+                x: lean(sign / 2, { operator: "*", left: side, right: width }),
+                y: rise(holdShare),
               },
               facing: {
                 out: {
@@ -179,7 +139,7 @@ export function createCyclingHelmetArchetype(
               },
             },
             grip: "power",
-            aperture: WORN_PROP_DRAW_SHELL,
+            aperture: thickness,
           }) as const,
       ),
       {
@@ -193,5 +153,5 @@ export function createCyclingHelmetArchetype(
       },
     ],
     physics: { mass, material: "composite", acoustic: "plastic" },
-  });
+  };
 }

@@ -2,11 +2,11 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. It composes a held tool's squeeze, hold and release of one joint, with an optional approach move to an authored working pose and a `handDriveHeld` operand over the squeeze/actuated/release/end instants, decisive at `actuated`.
+The held tool keeps its optional working pose through the full squeeze, dwell and return. The selected digit follows the driven site from squeeze to end.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It calls `src/internal/held-prop/prepareHeldToolWorkAction.ts#prepareHeldToolWorkAction`, which builds fixed phase lengths, a custody carry or custody move path declaration and a `handDriveHeld` operand bound to the precompiled `HELD_TOOL_WORK` template. The Motion compiler solves the tool placement, digit travel and joint motion.
+AutoMovieMotionHumanHeldTool.workHeld binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

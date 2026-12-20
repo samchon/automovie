@@ -1,6 +1,10 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { SKI_BANDS } from "../../../internal/sport-implements/SKI_BANDS";
 import { SKI_LENGTHS } from "../../../internal/sport-implements/SKI_LENGTHS";
 import { SKI_UNITS } from "../../../internal/sport-implements/SKI_UNITS";
@@ -20,16 +24,13 @@ export namespace AutoMovieArchetypeSki {
    * binding is represented by its stance anchor.
    *
    * @param params The length LINE lists and any dimension the author fixes.
-   * @param seed The seed that draws the length when it is not given and every
-   *   dimension left free inside its band; absent, the first length and the
-   *   middle of each band.
-   * @returns The admitted model or independent authored input findings.
-
+   * @param seed Supply a seed for any unfixed choices or measurements.
+   * @returns The model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeSki.IParams | undefined = undefined,
+    params: AutoMovieArchetypeSki.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeSki.Affordance,
     AutoMovieArchetypeSki.Dimension
   > {
@@ -80,6 +81,7 @@ export namespace AutoMovieArchetypeSki {
   export interface IParams extends Partial<
     Record<Exclude<Dimension, "length">, number>
   > {
+    location: IAutoMovieCompilerLocation;
     /** LINE Blend's size, which sets `length`; drawn from the seed when absent. */
     size?: Length;
 
@@ -89,6 +91,6 @@ export namespace AutoMovieArchetypeSki {
 
   /** The band of each free dimension. */
   export const BANDS: Readonly<
-    Record<Exclude<Dimension, "length">, IAutoMovieModelBand>
+    Partial<Record<Exclude<Dimension, "length">, IAutoMovieModelBand>>
   > = SKI_BANDS;
 }

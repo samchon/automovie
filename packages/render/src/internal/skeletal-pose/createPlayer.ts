@@ -1,4 +1,3 @@
-import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointAxes,
@@ -9,8 +8,7 @@ import type {
 
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import type { IPlayer } from "./IPlayer";
-import { prepareApplyPose } from "./prepareApplyPose";
-import { prepareApplySceneExpression } from "./prepareApplySceneExpression";
+import { prepareRebindableApplyPose } from "./prepareRebindableApplyPose";
 import { prepareDeferredMotionSampler } from "./prepareDeferredMotionSampler";
 
 /**
@@ -32,19 +30,14 @@ export function createPlayer(
   return {
     target,
     sampleMotion: prepareDeferredMotionSampler(motion),
-    cursor: { segment: 0 },
-    express: AutoMovieCoreKinematics.prepareResolveExpressionJoints(
-      skeleton,
-      target.expressionJoints ?? [],
-      target.visemeJoints ?? [],
-    ),
-    look: AutoMovieCoreKinematics.prepareResolveLookAt(target.lookAt),
-    clamp: clampToRom
-      ? AutoMovieCoreKinematics.prepareClampPose(skeleton)
-      : undefined,
-    place: prepareApplyPose(target, skeleton, jointAxes, restFrames),
-    applyExpression: prepareApplySceneExpression(target),
-    lastSample: null,
+    play: prepareRebindableApplyPose(target, skeleton, jointAxes, restFrames, {
+      clampToRom,
+      ...(target.expressionJoints && { expressionJoints: target.expressionJoints }),
+      ...(target.visemeJoints && { visemeJoints: target.visemeJoints }),
+      ...(target.lookAt && { lookAt: target.lookAt }),
+      visemeTargets: target.visemeTargets === true,
+    }).play,
+    lastExpression: null,
     lastUpdateSeconds: null,
   };
 }

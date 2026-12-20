@@ -1,80 +1,73 @@
-import {
-  AutoMovieHumanParameters,
-  AutoMovieHumanCanonicalBody as Body,
-} from "@automovie/human";
-import { AutoMovieRenderHumanPolygon } from "@automovie/render";
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieHumanParameters } from "@automovie/human";
+import type {
+  IAutoMovieHumanInput,
+  IAutoMovieModelProducts,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import * as THREE from "three";
 
 import type { IRegeneration } from "./IRegeneration";
 
-/** Sample the stock polygon without a renderer or an inference session. */
+/** Regenerate registered polygon coordinates directly from the saved measurements. */
 export function regenerateHuman(
   { parameters }: AutoMovieHumanParameters.IAdmission, exportRig: boolean = false,
 ): IRegeneration {
-  const body = Body.prepare(parameters, { id: "subject", mass: 65 });
-  const drawing = AutoMovieRenderHumanPolygon.build(Body.display(body));
+  const input: IAutoMovieHumanInput = {
+    type: "human", id: "subject", parameters,
+    location: { file: "regenerateHuman.ts", line: 16, column: 3 },
+  };
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
-    drawing.object.updateMatrixWorld(true);
+    const body = compiler.model.product(input, { type: "humanoid" });
+    if (!body.success) assert.fail(JSON.stringify(body.errors));
+    const rest = compiler.model.product(input, { type: "polygonModules" });
+    if (!rest.success) assert.fail(JSON.stringify(rest.errors));
     const parts: Record<string, number[]> = {};
     const rig: IRegeneration["rig"] = exportRig
-      ? { skeleton: body.skeleton, modules: {}, bent: {} }
+      ? { skeleton: body.value.skeleton, modules: {}, bent: {} }
       : undefined;
-    const carriers = rig &&
-      new Map(body.joints.map(({ bone, carrier }) => [bone, carrier]));
-    const point = new THREE.Vector3();
-    for (const [id, mesh] of drawing.parts) {
-      const position = mesh.geometry.getAttribute("position");
-      const vertices: number[] = [];
-      for (let i = 0; i < position.count; ++i) {
-        point.fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld);
-        vertices.push(point.x, point.y, point.z);
-      }
-      parts[id] = vertices;
-      if (rig && carriers) {
-        const carrier = carriers.get(id);
-        const index = mesh.geometry.getIndex();
-        assert.ok(carrier && index, id);
-        rig.modules[id] = { carrier, indices: Array.from(index.array) };
-      }
+    for (const { bone, carrier, positions, indices } of rest.value) {
+      assert.ok(!Object.hasOwn(parts, bone), bone);
+      parts[bone] = [...positions];
+      if (rig) rig.modules[bone] = { carrier, indices: [...indices] };
     }
     if (rig) {
-      drawing.setPose(
-        Body.display(body, {
-          skeleton: body.skeleton.id,
+      const bent = compiler.model.product(input, {
+        type: "polygonModules",
+        pose: {
+          skeleton: rig.skeleton.id,
           root: null,
           joints: [
             { bone: "leftLowerArm", flexion: 90, abduction: null, twist: null },
           ],
-        }),
-      );
-      drawing.object.updateMatrixWorld(true);
-      for (const [id, mesh] of drawing.parts) {
-        const attribute = mesh.geometry.getAttribute("position");
-        const vertices: number[] = [];
-        for (let i = 0; i < attribute.count; ++i) {
-          point.fromBufferAttribute(attribute, i).applyMatrix4(
-            mesh.matrixWorld,
-          );
-          vertices.push(point.x, point.y, point.z);
-        }
-        rig.bent[id] = vertices;
+        },
+      });
+      if (!bent.success) assert.fail(JSON.stringify(bent.errors));
+      assert.equal(bent.value.length, rest.value.length);
+      for (const [index, posed] of bent.value.entries()) {
+        const bind: IAutoMovieModelProducts.IPolygonModule = rest.value[index]!;
+        assert.equal(posed.bone, bind.bone);
+        assert.equal(posed.carrier, bind.carrier);
+        assert.deepEqual(posed.indices, bind.indices);
+        assert.equal(posed.positions.length, bind.positions.length);
+        rig.bent[posed.bone] = [...posed.positions];
       }
     }
-    const spine = body.joints.find(({ bone }) => bone === "spine");
-    const chest = body.joints.find(({ bone }) => bone === "chest");
+    const { joints } = body.value;
+    const spine = joints.find(({ bone }) => bone === "spine");
+    const chest = joints.find(({ bone }) => bone === "chest");
     assert.ok(spine && chest);
     return {
       parameters,
-      joints: body.joints.flatMap((joint) => joint.position),
+      joints: joints.flatMap((joint) => joint.position),
       spineHeight: spine.position[1],
       chestHeight: chest.position[1],
       parts,
       rig,
     };
   } finally {
-    drawing.dispose();
+    compiler.close();
   }
 }
 

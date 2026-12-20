@@ -1,10 +1,12 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { SEESAW_BANDS } from "../../../internal/mounted-fixtures/SEESAW_BANDS";
 import { SEESAW_UNITS } from "../../../internal/mounted-fixtures/SEESAW_UNITS";
-import { beamSeesawArchetype } from "../../../internal/mounted-fixtures/beamSeesawArchetype";
-import { createSeesawArchetype } from "../../../internal/mounted-fixtures/createSeesawArchetype";
+import { declareSeesawBeam } from "../../../internal/mounted-fixtures/declareSeesawBeam";
+import { declareSeesaw } from "../../../internal/mounted-fixtures/declareSeesaw";
 
 /** Constructs the seesaw archetype from its recipe. */
 export namespace AutoMovieArchetypeSeesaw {
@@ -19,17 +21,15 @@ export namespace AutoMovieArchetypeSeesaw {
    * it.
    *
    * @param params Fixed dimensions.
-   * @param seed The seed for any unfixed dimension.
-   * @returns The admitted model or independent authored input findings.
+   * @returns The fixed assembly declaration.
    */
   export function create(
-    params: AutoMovieArchetypeSeesaw.IParams | undefined = undefined,
-    seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+    params: AutoMovieArchetypeSeesaw.IParams,
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeSeesaw.Affordance,
     AutoMovieArchetypeSeesaw.Dimension
   > {
-    return createSeesawArchetype(params, seed);
+    return declareSeesaw(params);
   }
 
   /* The seesaw's dimensions and its rocking beam. */
@@ -52,11 +52,7 @@ export namespace AutoMovieArchetypeSeesaw {
    *   seat's inboard front edge, 0.3 m from its end, with `+Y` up and `+Z`
    *   pointing back toward the end.
    * - `frontLeftHandle`, `frontRightHandle`, `rearLeftHandle`, `rearRightHandle`:
-   *   the two hands' places on each end's handle bar, 0.3 m inboard of the seat
-   *   and 0.45 m above it, 0.12 m to either side of the beam, named for the
-   *   rider's left and right. Each is a 0.1 m handle a hand grips in a power
-   *   grip round its 30 mm, with `+X` across the beam and `+Y` pointing toward
-   *   that end; any turn about it is the same grasp.
+   *   the two grip segments of each bar, named for the rider's left and right.
    */
   export type BeamAffordance =
     | "frontSeat"
@@ -69,10 +65,24 @@ export namespace AutoMovieArchetypeSeesaw {
   /** The beam's length in metres and mass in kilograms. */
   export type BeamDimension = "length" | "mass";
 
-  /** The dimensions the author fixes inside their bands. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  /** Installed and moving parts, in metres and kilograms. */
+  export interface IParams extends Readonly<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
     /** The scene's model identifier, `seesaw` when omitted. */
     id?: string;
+    beamMass: number;
+    beamWidth: number;
+    beamDepth: number;
+    postWidth: number;
+    seatWidth: number;
+    seatDepth: number;
+    seatThickness: number;
+    handleRise: number;
+    handleInset: number;
+    handleDiameter: number;
+    gripOffset: number;
+    gripLength: number;
+    groundWidth: number;
   }
 
   /** Units recorded in the model's draw provenance. */
@@ -80,9 +90,6 @@ export namespace AutoMovieArchetypeSeesaw {
     Record<Dimension, AutoMovieModelUnit>
   > = SEESAW_UNITS;
 
-  /** The dimensions' bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
-    SEESAW_BANDS;
 
   /**
    * The beam with its seats and handles as one rigid model whose origin is the
@@ -93,8 +100,8 @@ export namespace AutoMovieArchetypeSeesaw {
    * @returns The beam model.
    */
   export function beam(
-    seesaw: Pick<AutoMovieArchetype<Affordance, Dimension>, "dimensions">,
-  ): AutoMovieArchetype<BeamAffordance, BeamDimension> {
-    return beamSeesawArchetype(seesaw);
+    seesaw: IParams,
+  ): IAutoMovieModelDeclaration<BeamAffordance, BeamDimension> {
+    return declareSeesawBeam(seesaw);
   }
 }

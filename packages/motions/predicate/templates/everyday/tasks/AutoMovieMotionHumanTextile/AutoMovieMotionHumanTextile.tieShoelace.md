@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. Composes the cross, thread and cinch strokes through src/internal/textile-actions/handleTextile.ts#handleTextile with the authored anchored course, named events and decisive cinched.
+The hands cross, thread and cinch free ends against an anchor.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-AutoMovieMotionHumanTextile.tieShoelace delegates the authored two-hand strokes and contacts to handleTextile, which emits grip, transport and release declarations; the Motion compiler solves the hands and checks the declared contacts.
+The grip targets request anchored material throughout.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The source function `AutoMovieMotionHumanTextile.tieShoelace` crosses, threads and cinches an anchored lace by two free-end material particle grips through `crossed`, `threaded`, `cinched` and `released`, decided at `cinched`. Its test `crosses, threads and cinches an anchored lace through two grips` in `packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanTextile.test.ts` specifies those cue times at 0.5, 0.75, 1 and 1.25 s and two hand grip contacts, and requires that the same strokes on a lace with no anchored particle are refused. The function itself reads no prop: it hands the anchored course and the three strokes to `handleTextile`, so whether a lace can be tied is judged where its grips are compiled.
+The lace case requires both grips and rejects a loose lace.

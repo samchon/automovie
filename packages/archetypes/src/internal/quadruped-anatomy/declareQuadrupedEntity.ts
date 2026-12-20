@@ -1,4 +1,4 @@
-import type { IAutoMovieModelEntity } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMovieModelEntity } from "@automovie/interface";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { QUADRUPED_SCAPULA_BONES } from "./QUADRUPED_SCAPULA_BONES";
@@ -18,8 +18,8 @@ import { soleQuadrupedLimb } from "./soleQuadrupedLimb";
 export function declareQuadrupedEntity(
   body: Readonly<AutoMovieArchetypeQuadrupedBody.IBody>,
   foot: "hoof" | "paw",
-  headRadius: number,
-): IAutoMovieModelEntity {
+  headRadius: IAutoMovieModelDeclaration.IBind<number, string>,
+): IAutoMovieModelDeclaration.INode<IAutoMovieModelEntity, string> {
   return {
     profile: "quadruped",
     root: "trunk",

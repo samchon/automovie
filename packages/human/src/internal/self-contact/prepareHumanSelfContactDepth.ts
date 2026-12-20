@@ -1,4 +1,4 @@
-import { AutoMovieCoreGeometry } from "@automovie/core";
+import { AutoMovieGeometryMeshQueryHierarchyOperations as Hierarchy } from "@automovie/geometry";
 import type {
   IAutoMovieMeshQueryHierarchy,
   IAutoMovieVector3,
@@ -294,12 +294,12 @@ export function prepareHumanSelfContactDepth(
       node: IAutoMovieMeshQueryHierarchy<IHumanContactBucket>,
     ): void {
       if (node.type === "branch") {
-        const left: number = AutoMovieCoreGeometry.boundMeshQueryPoint(
+        const left: number = Hierarchy.boundMeshQueryPoint(
           node.left,
           point,
           best2,
         );
-        const right: number = AutoMovieCoreGeometry.boundMeshQueryPoint(
+        const right: number = Hierarchy.boundMeshQueryPoint(
           node.right,
           point,
           best2,
@@ -315,7 +315,7 @@ export function prepareHumanSelfContactDepth(
       }
       for (const bucket of node.triangles) {
         if (
-          AutoMovieCoreGeometry.boundMeshQueryPoint(bucket, point, best2) >
+          Hierarchy.boundMeshQueryPoint(bucket, point, best2) >
           best2
         )
           continue;

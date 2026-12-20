@@ -1,71 +1,46 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeSmoking } from "../../models/props/equipment/AutoMovieArchetypeSmoking";
 import type { AutoMovieArchetypeLighter } from "../../models/props/household/AutoMovieArchetypeLighter";
 import { drawSmoking } from "./drawSmoking";
 
 /** A pocket lighter standing on its base, its spark wheel across the top. */
 export function createLighterArchetype(
-  params: AutoMovieArchetypeLighter.IParams = {},
+  params: AutoMovieArchetypeLighter.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeLighter.Affordance,
-  AutoMovieArchetypeLighter.Dimension
+  AutoMovieArchetypeSmoking.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawSmoking("lighter", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const {
-    width,
-    length: height,
-    diameter: depth,
-    mass,
-  } = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeLighter.Dimension, number>
-  >;
+  const width = { dimension: "width" } as const;
+  const height = { dimension: "length" } as const;
+  const depth = { dimension: "diameter" } as const;
   // The wheel's radius is a share of the case depth, and the body is what the
   // wheel's diameter leaves of the height.
-  const wheel: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.3, powers: { depth: 1 } }] },
-    { depth },
-  );
-  const body: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1, powers: { height: 1 } },
-        { factor: -2, powers: { wheel: 1 } },
-      ],
-    },
-    { height, wheel },
-  );
-  const side: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.2, powers: { width: 1 } }] },
-    { width },
-  );
-  const axle: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.1, powers: { depth: 1 } }] },
-    { depth },
-  );
-  const valve: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: -0.25, powers: { depth: 1 } }] },
-    { depth },
-  );
+  const wheel = { operator: "*", left: 0.3, right: depth } as const;
+  const body = {
+    operator: "-",
+    left: height,
+    right: { operator: "*", left: 2, right: wheel },
+  } as const;
+  const side = { operator: "*", left: 0.2, right: width } as const;
+  const axle = { operator: "*", left: 0.1, right: depth } as const;
+  const valve = { operator: "*", left: -0.25, right: depth } as const;
   const flame = {
-    y: AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor: 2, powers: { wheel: 1 } }, { factor: 0.015 }] },
-      { wheel },
-    ),
-    z: AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor: 0.3, powers: { depth: 1 } }] },
-      { depth },
-    ),
-  };
+    y: {
+      operator: "+",
+      left: { operator: "*", left: 2, right: wheel },
+      right: 0.015,
+    },
+    z: { operator: "*", left: 0.3, right: depth },
+  } as const;
   const top = { part: "body", align: { y: "max" } } as const;
-  return AutoMovieArchetype.compile({
-    id: params.id,
-    name: `lighter ${dimensions.value.choices.model}`,
-    dimensions: dimensions.value,
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "lighter",
+    name: params.model !== undefined ? `lighter ${params.model}` : "lighter",
+    draw: drawSmoking("lighter", params, seed),
     parts: [
       {
         id: "body",
@@ -77,7 +52,14 @@ export function createLighterArchetype(
         shape: {
           type: "strut",
           radius: wheel,
-          from: { ...top, offset: { x: -side, y: wheel, z: axle } },
+          from: {
+            ...top,
+            offset: {
+              x: { operator: "*", left: -1, right: side },
+              y: wheel,
+              z: axle,
+            },
+          },
           to: { ...top, offset: { x: side, y: wheel, z: axle } },
         },
         color: "#8a8d91",
@@ -126,6 +108,10 @@ export function createLighterArchetype(
         at: { ...top, offset: flame },
       },
     ],
-    physics: { mass, material: "composite", acoustic: "soft" },
-  });
+    physics: {
+      mass: { dimension: "mass" },
+      material: "composite",
+      acoustic: "soft",
+    },
+  };
 }

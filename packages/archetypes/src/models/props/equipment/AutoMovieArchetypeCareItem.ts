@@ -1,9 +1,10 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { GROOMING_PROP_DRAW_BANDS } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_BANDS";
-import { GROOMING_PROP_DRAW_BULLET } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_BULLET";
-import { GROOMING_PROP_DRAW_CARTRIDGE } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_CARTRIDGE";
 import { GROOMING_PROP_DRAW_KINDS } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_KINDS";
 import { GROOMING_PROP_DRAW_MODELS } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_MODELS";
 import { GROOMING_PROP_DRAW_TUBE_LENGTHS } from "../../../internal/handheld-accessories/GROOMING_PROP_DRAW_TUBE_LENGTHS";
@@ -13,9 +14,7 @@ import type { GroomingPropDrawDimension } from "../../../internal/handheld-acces
 import type { GroomingPropDrawFigures } from "../../../internal/handheld-accessories/GroomingPropDrawFigures";
 import type { GroomingPropDrawKind } from "../../../internal/handheld-accessories/GroomingPropDrawKind";
 import type { GroomingPropDrawModel } from "../../../internal/handheld-accessories/GroomingPropDrawModel";
-import type { IGroomingPropDrawCartridge } from "../../../internal/handheld-accessories/IGroomingPropDrawCartridge";
 import type { IGroomingPropDrawKindModels } from "../../../internal/handheld-accessories/IGroomingPropDrawKindModels";
-import type { IGroomingPropDrawParams } from "../../../internal/handheld-accessories/IGroomingPropDrawParams";
 import { createCareItemArchetype } from "../../../internal/seeded-parameters/createCareItemArchetype";
 import { AutoMovieArchetypeSqueezeTube } from "../container/AutoMovieArchetypeSqueezeTube";
 import { AutoMovieArchetypeComb } from "../household/AutoMovieArchetypeComb";
@@ -31,15 +30,13 @@ export namespace AutoMovieArchetypeCareItem {
    *
    * @param params A saved kind, optional scene ID and applicable fixed
    *   measurements. Only tube and razor recipes use the model field.
-   * @param seed Numeric seed for omitted values and models. Without it the
-   *   default tube is `alltub13_5` and the default razor is `edwinJagger`.
-   * @returns The admitted model or independent authored input findings.The default scene ID is `careItem`.
-
+   * @param seed Optional stream for model choice and tube length.
+   * @returns A model declaration.
    */
   export function create(
     params: AutoMovieArchetypeCareItem.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeCareItem.Affordance,
     AutoMovieArchetypeCareItem.Dimension
   > {
@@ -60,12 +57,6 @@ export namespace AutoMovieArchetypeCareItem {
   /** The six accepted saved selectors in gallery order. */
   export const KINDS: readonly Kind[] = GROOMING_PROP_DRAW_KINDS;
 
-  /** Estimated razor head size in metres, 0.04 across X and 0.015 along Z. */
-  export const CARTRIDGE: Readonly<IGroomingPropDrawCartridge> =
-    GROOMING_PROP_DRAW_CARTRIDGE;
-
-  /** Exposed length of the lipstick bullet in metres, 0.015. */
-  export const BULLET: number = GROOMING_PROP_DRAW_BULLET;
 
   /**
    * The affordance ids across the six kinds; each kind's own producer documents
@@ -78,7 +69,7 @@ export namespace AutoMovieArchetypeCareItem {
    * - `face`: the working face: a tissue's wiping face up, a comb's teeth down, a
    *   toothbrush's bristles up, a razor's cartridge up, a lipstick bullet's tip
    *   along its axis, or a tube's nozzle along its axis.
-   * - `cap`: a tube's cap, a control turned two turns to open; only the tube has
+   * - `cap`: a tube's cap, a control with measured opening travel; only the tube has
    *   it.
    */
   export type Affordance = GroomingPropDrawAffordance;
@@ -98,7 +89,13 @@ export namespace AutoMovieArchetypeCareItem {
    * Saved selector, optional scene ID, applicable finite measurements and tube
    * or razor model.
    */
-  export type IParams = IGroomingPropDrawParams;
+  export type IParams =
+    | ({ kind: "toothbrush" } & AutoMovieArchetypeToothbrush.IParams)
+    | ({ kind: "comb" } & AutoMovieArchetypeComb.IParams)
+    | ({ kind: "tissue" } & AutoMovieArchetypeTissue.IParams)
+    | ({ kind: "razor" } & AutoMovieArchetypeShavingRazor.IParams)
+    | ({ kind: "lipstick" } & AutoMovieArchetypeLipstick.IParams)
+    | ({ kind: "tube" } & AutoMovieArchetypeSqueezeTube.IParams);
 
   /** Recorded tube diameter or correlated razor length and mass. */
   export type Figures = GroomingPropDrawFigures;

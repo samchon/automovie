@@ -1,0 +1,226 @@
+import type {
+  IAutoMovieCompilerQueryContext as Context,
+  IAutoMovieCompilerRegistry as Registry,
+  IAutoMovieMotionPerformance as Performance,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import { prepareAgreement } from "../agreed-timing/prepareAgreement";
+import type { IHumanAction } from "../human-action/IHumanAction";
+import type { IHumanSelection } from "../human-selection/IHumanSelection";
+import { prepareHumanDraw } from "../human-selection/prepareHumanDraw";
+import { motionFinding } from "../motion/motionFinding";
+import type { IPerformanceCall } from "./IPerformanceCall";
+import type { IPerformanceTiming } from "./IPerformanceTiming";
+import { indexBeatCues } from "./indexBeatCues";
+import type { IPlacedTrack } from "./IPlacedTrack";
+import { deliverCues } from "./deliverCues";
+import { placeAction } from "./placeAction";
+import type { registerPhaseClock } from "./registerPhaseClock";
+import { resolveInstant } from "./resolveInstant";
+
+/** Follow explicit timing dependencies, retaining authored order for equal-time effects. */
+export function schedulePerformance(
+  context: Context,
+  clock: ReturnType<typeof registerPhaseClock>,
+  performers: readonly string[],
+  calls: readonly IPerformanceCall[],
+  cues: readonly Reader.ICue[],
+  selection?: Pick<IHumanSelection, "performers" | "props" | "siteBone">,
+): IAutoMovieResult<IPerformanceTiming, Registry.IRelative<string>, IPerformanceTiming> {
+  const errors: Registry.IRelative<string>[] = [];
+  const humans: IHumanAction[] = [];
+  const entities: IPerformanceTiming.IEntity[] = [];
+  const tracks: IPlacedTrack[] = [];
+  const active: Set<IPerformanceCall> = new Set();
+  const done: Map<IPerformanceCall, readonly Reader.IAction[]> = new Map();
+  const index: Map<string, Map<string, IPerformanceCall>> = new Map();
+  const previous: Map<IPerformanceCall, IPerformanceCall> = new Map();
+  const next = new Map<IPerformanceCall, IPerformanceCall>();
+  const latest: Map<string, IPerformanceCall> = new Map();
+  for (const performer of performers) index.set(performer, new Map());
+  for (const call of calls) {
+    index.get(call.performer)!.set(call.action.id, call);
+    if (call.action.overlay === undefined) {
+      const before: IPerformanceCall | undefined = latest.get(call.performer);
+      if (before) {
+        previous.set(call, before);
+        next.set(before, call);
+      }
+      latest.set(call.performer, call);
+    }
+  }
+  function lookup(key: Performance.IActionKey): readonly Reader.IAction[] {
+    const call: IPerformanceCall | undefined = index.get(key.performer)?.get(key.action);
+    return call ? place(call) : [];
+  }
+  function when(at: Performance.IStart): number | null {
+    if (typeof at === "number") return at;
+    if (at.type === "join") {
+      let last: number = 0;
+      for (const key of at.after) {
+        const rows: readonly Reader.IAction[] = lookup(key);
+        if (!rows.length) return null;
+        last = Math.max(last, rows[rows.length - 1]!.interval.end);
+      }
+      return last;
+    }
+    if (at.latency !== undefined) return null;
+    const actions: readonly Reader.IAction[] = at.type === "instant"
+      ? lookup({ performer: at.performer, action: at.anchor }) : [];
+    return resolveInstant({ actions, cues, interactions: [] }, at);
+  }
+  const starts = new Map<IPerformanceCall, number>();
+  function startOf(call: IPerformanceCall): number | null {
+    const known = starts.get(call);
+    if (known !== undefined) return known;
+    if (active.has(call) || done.has(call)) return null;
+    const { action, performer } = call;
+    const parent = action.overlay === undefined ? previous.get(call) : index.get(performer)?.get(action.overlay);
+    if (!parent && action.overlay !== undefined) return null;
+    const chain = parent ? place(parent) : [];
+    if (parent && !chain.length) return null;
+    const opening = !chain.length ? 0 : action.overlay === undefined
+      ? chain[chain.length - 1]!.interval.end : chain[0]!.interval.start;
+    const time = action.at === undefined ? opening : when(action.at);
+    if (time === null || !Number.isFinite(time) || time < opening) return null;
+    starts.set(call, time);
+    return time;
+  }
+  // Resolve a peer's wait only when its selected phase is evaluated. A
+  // duration-only phase has no dependency on unrelated prior action rows.
+  let beatIndex: ReturnType<typeof indexBeatCues> | undefined;
+  const measure: typeof clock = (ctx, { input }) => {
+    const prior = new Set<Reader.IAction>();
+    const beats = new Map<string, number>();
+    function visit(length: typeof input.sequence.phases[number]["length"]): void {
+      if (typeof length === "number") return;
+      if (length.type === "until") for (const row of lookup(length.against)) prior.add(row);
+      else if (length.type === "beat" && length.source.type !== "tempo") {
+        const key = JSON.stringify([length.source.entity, length.source.event ?? "beat"]);
+        beats.set(key, Math.max(beats.get(key) ?? 0, length.count));
+      } else if (length.type === "longest") length.of.forEach(visit);
+      else if (length.type === "entered") visit(length.otherwise);
+    }
+    for (const phase of input.sequence.phases) visit(phase.length);
+    const selected: Reader.ICue[] = [];
+    for (const [key, count] of beats) {
+      beatIndex ??= indexBeatCues(cues);
+      let taken = 0;
+      for (const cue of beatIndex.get(key) ?? []) {
+        if (cue.filmSecond < input.start) continue;
+        selected.push(cue);
+        if (++taken === count) break;
+      }
+    }
+    return clock(ctx, { type: "content", input: { ...input, prior: [...prior], cues: selected } });
+  };
+  const state = {
+    draw: prepareHumanDraw((key) => context.digest(key)),
+    performers: selection?.performers ?? performers.map((id) => ({ id })),
+    get props() { return selection?.props ?? []; },
+    siteBone: selection?.siteBone,
+    against(key: Performance.IActionKey) {
+      if (!lookup(key).length) return [];
+      return humans.filter(({ row }) => row.performer === key.performer && row.action === key.action);
+    },
+    beforeHands(actor: string, start: number): void {
+      // An earlier grip can belong to a performer declared later in the cast.
+      for (const other of index.get(actor)?.values() ?? []) {
+        if (done.has(other) || active.has(other)) continue;
+        const opening = startOf(other);
+        if (opening !== null && opening < start) place(other);
+      }
+    },
+  };
+  const agree = prepareAgreement(context, measure, calls, startOf);
+  function place(call: IPerformanceCall): readonly Reader.IAction[] {
+    const cached: readonly Reader.IAction[] | undefined = done.get(call);
+    if (cached) return cached;
+    const { action, performer } = call;
+    const path: (string | number)[] = ["performers", call.index, "actions", call.ordinal];
+    function refuse(kind: string, reason: string, field: string, dropped?: string): readonly Reader.IAction[] {
+      const error: Registry.IRelative<string> = motionFinding("motion.schedule", kind, [...path, field],
+        action.id, "a uniquely resolved feasible action time", reason, "Check the action dependency and its clock.");
+      errors.push(dropped ? { ...error, firstDroppedAction: dropped } : error);
+      active.delete(call);
+      done.set(call, []);
+      return [];
+    }
+    if (active.has(call)) return refuse("cycle", "The timing chain returns to this occurrence.", "at");
+    active.add(call);
+    const parent: IPerformanceCall | undefined = action.overlay === undefined ? previous.get(call)
+      : index.get(performer)?.get(action.overlay);
+    if (action.overlay !== undefined && !parent) return refuse("reference", "The carrier is absent.", "overlay");
+    const chain: readonly Reader.IAction[] = parent ? place(parent) : [];
+    if (parent && !chain.length) return refuse("dependency", "The entry action was dropped.",
+      action.overlay === undefined ? "at" : "overlay", parent.action.id);
+    const opening: number = !chain.length ? 0 : action.overlay === undefined
+      ? chain[chain.length - 1]!.interval.end : chain[0]!.interval.start;
+    const start: number | null = starts.get(call) ?? (action.at === undefined ? opening : when(action.at));
+    if (start === null || !Number.isFinite(start)) return refuse("reference", "The start cue is unresolved.", "at");
+    if (start < opening) return refuse("timing", "The action overlaps its predecessor.", "at");
+    starts.set(call, start);
+    if (parent?.action.interruptedBy && action.overlay === undefined && start !== opening)
+      return refuse("timing", "The interrupting action must begin at the exact cut.", "at");
+    const cut = action.until?.type === "instant" &&
+      (action.until.performer !== performer || action.until.anchor !== action.id)
+      ? lookup({ performer: action.until.performer, action: action.until.anchor }) : [];
+    const prior = cut === chain ? chain : [...chain, ...cut];
+    const pendingTracks: IPlacedTrack[] = [];
+    const pendingEntities: IPerformanceTiming.IEntity[] = [];
+    const pendingHumans: IHumanAction[] = [];
+    const placed: ReturnType<typeof placeAction> = placeAction(context, measure, call, start,
+      { actions: prior, cues, interactions: [] }, pendingTracks, pendingEntities, pendingHumans, agree, humans, next.get(call), state);
+    if (!placed.success) {
+      errors.push(...placed.errors.map((e) => ({ ...e, segments: [...path, ...e.segments] })));
+      active.delete(call);
+      done.set(call, []);
+      return [];
+    }
+    const rows: readonly Reader.IAction[] = placed.value;
+    if (action.overlay !== undefined && rows[rows.length - 1]!.interval.end > chain[chain.length - 1]!.interval.end)
+      return refuse("timing", "The overlay outlasts its carrier.", "overlay");
+    for (const pin of action.pins ?? []) {
+      const matches: Reader.IAnchor[] = rows.flatMap((row) => row.instants.filter((item) => item.name === pin.name));
+      if (matches.length !== 1 || when(pin.at) !== matches[0]!.filmSecond)
+        return refuse("timing", "The realized instant misses its pin.", "pins");
+    }
+    if (done.has(call)) return [];
+    tracks.push(...pendingTracks);
+    entities.push(...pendingEntities);
+    humans.push(...pendingHumans);
+    active.delete(call);
+    done.set(call, rows);
+    return rows;
+  }
+  const actions: Reader.IAction[] = calls.flatMap((call) => place(call));
+  if (humans.length) {
+    const order = new Map(actions.map(({ occurrence }, i) => [occurrence, i]));
+    humans.sort((a, b) => order.get(a.row.occurrence)! - order.get(b.row.occurrence)!);
+  }
+  const delivered = deliverCues(cues, humans, performers, errors);
+  tracks.sort((a, b) => a.start - b.start);
+  const writers: Map<string, IPlacedTrack> = new Map();
+  for (const item of tracks) {
+    const key = item.command.type === "hold" ? item.command.constant : item.command.keys;
+    const channels = key.type === "transform" ? ["position", "rotation"] : [key.type];
+    for (const channel of channels) {
+      const id: string = JSON.stringify([key.channel.entity, key.channel.name, channel]);
+      const writer = writers.get(id);
+      if (writer && writer.stop > item.start)
+        errors.push(motionFinding("motion.channel", "conflict", [], item.action, "a single active writer",
+          "Two actions write one quantity at the same time.", "Separate the action intervals."));
+      if (!writer || writer.stop < item.stop) writers.set(id, item);
+    }
+  }
+  const end: number = actions.reduce((maximum, row) => Math.max(maximum, row.interval.end), 0);
+  const events: Reader.IEvent[] = actions.flatMap((row) => row.events)
+    .filter((event) => event.filmSecond >= 0 && event.filmSecond < end)
+    .sort((a, b) => a.filmSecond - b.filmSecond);
+  const value: IPerformanceTiming = { interval: { start: 0, end }, performers, actions, cues: delivered, events, interactions: [],
+    humans, entities, tracks, calls: calls.map(({ index, ordinal, action }) => ({ index, ordinal, action: action.id })),
+  };
+  return errors.length ? { success: false, value, errors } : { success: true, value };
+}

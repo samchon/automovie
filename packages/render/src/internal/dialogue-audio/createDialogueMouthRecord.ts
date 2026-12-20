@@ -1,4 +1,4 @@
-import { AutoMovieCoreSound } from "@automovie/core";
+import { AutoMovieFilmSound } from "@automovie/film";
 import type {
   IAutoMovieDialogueMouthTrack,
   IAutoMovieDrawnMouth,
@@ -11,7 +11,7 @@ import type { IDialogueMouthRecord } from "./IDialogueMouthRecord";
  * Open the dialogue mouths a draw page hands its subject over `track`.
  *
  * Each read samples the track with engine's
- * `AutoMovieCoreSound.sampleDialogueMouth`, returns a fresh value and
+ * `AutoMovieFilmSound.sampleDialogueMouth`, returns a fresh value and
  * replaces the actor's recorded value of the same form, so after a placement
  * that places other seconds and then the drawn one again, the record holds
  * the drawn second's values.
@@ -31,7 +31,7 @@ export function createDialogueMouthRecord(
     read,
     mouths: {
       jaw: (actor: string, seconds: number): number => {
-        const jaw: number = AutoMovieCoreSound.sampleDialogueMouth({
+        const jaw: number = AutoMovieFilmSound.sampleDialogueMouth({
           track,
           actor,
           seconds,
@@ -44,7 +44,7 @@ export function createDialogueMouthRecord(
         seconds: number,
       ): IAutoMovieHumanVisemeWeights => {
         const visemes: IAutoMovieHumanVisemeWeights =
-          AutoMovieCoreSound.sampleDialogueMouth({
+          AutoMovieFilmSound.sampleDialogueMouth({
             track,
             actor,
             seconds,

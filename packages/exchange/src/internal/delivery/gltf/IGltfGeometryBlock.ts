@@ -14,7 +14,4 @@ export interface IGltfGeometryBlock {
   readonly accessors: IGltfBuffer["accessors"];
   readonly length: number;
   readonly geometry: IGltfGeometry;
-
-  /** Local tangent data, derived only for a consuming material. */
-  tangents?: Float32Array;
 }

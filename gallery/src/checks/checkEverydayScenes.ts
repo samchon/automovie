@@ -1,30 +1,23 @@
 import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreKinematics,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryFilmToleranceOperations,
+  AutoMovieGeometryPhysics,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
-  IAutoMovieHumanoidSurfaces,
-  IAutoMovieMotionEvent,
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanSegment,
+  IAutoMoviePerformanceReader,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanFoot,
   AutoMovieMotionHumanHandFrame,
-  AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanSignature,
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 import { Group, type Object3D, PointLight } from "three";
 
-import { requireSceneResult } from "./requireSceneResult";
 import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
 import type { IPlaygroundTimeline } from "../playground/structures/IPlaygroundTimeline";
 import { SCENES } from "../scenes/SCENES";
@@ -35,8 +28,10 @@ import { SceneArchetype } from "../scenes/package/SceneArchetype";
 import { scenePracticalLight } from "../scenes/package/scenePracticalLight";
 import type { IScene } from "../scenes/structures/IScene";
 import { TakeCompute } from "../takes/package/TakeCompute";
+import { readPerformance } from "../takes/package/readPerformance";
 import type { ITake } from "../takes/structures/ITake";
 import type { checkSceneTakes } from "./checkSceneTakes";
+import { requireSceneResult } from "./requireSceneResult";
 
 /** How deep the palm may press into the hip's skin, metres. */
 const PRESS: number = 0.005;
@@ -121,40 +116,47 @@ export namespace checkEverydayScenes {
 
 /** The rehearsed reactions share a clock and keep the actors on separate marks. */
 function checkGrappling({ performance }: checkSceneTakes.IPlayed): void {
-  const first = performance.segments("ari").filter(({ name }) => name === "grapple");
-  const second = performance.segments("bez").filter(({ name }) => name === "grapple");
+  const first = readPerformance.actions(performance, "ari", false).filter(({ program }) => program === "grapple");
+  const second = readPerformance.actions(performance, "bez", false).filter(({ program }) => program === "grapple");
   assert.equal(first.length, 2);
   assert.equal(second.length, first.length);
-  const actors = ["ari", "bez"].map((subject) => performance.bones(subject));
-  const hips = AutoMovieCoreBoneIndex.hips;
+  const actors = ["ari", "bez"].map((subject) => readPerformance.bones(performance, subject));
+  const hips = AutoMovieGeometryBoneIndex.hips;
   for (const [index, action] of first.entries()) {
     const other = second[index]!;
     for (const event of ["accent", "settled"]) {
       const time = cue(action, event);
       assert(Math.abs(time - cue(other, event)) <= 1e-9);
       const [a, b] = actors.map((read) => read(time)[hips]!.worldPosition);
-      assert(AutoMovieCoreVector3.distance(a!, b!) > 1, "the reactions stay on each actor's own mark");
+      assert(AutoMovieGeometryVector3.distance(a!, b!) > 1, "the reactions stay on each actor's own mark");
     }
+    const contacts = performance.contacts.filter(
+      (contact) =>
+        (contact.performer === "ari" && contact.action === action.action) ||
+        (contact.performer === "bez" && contact.action === other.action),
+    );
     assert(
-      [...action.motion.contacts, ...other.motion.contacts].every(({ support }) => support.kind !== "person"),
+      contacts.every(({ support }) => support.kind !== "person"),
       "both actors perform the scripted response independently",
     );
   }
 }
 
 /** Both elbows bear while the displayed clasp travels with the theatrical pin. */
-function checkArmWrestle({ performance }: checkSceneTakes.IPlayed): void {
-  const challenger = named(performance.segments("tad"), "armWrestleRole");
-  const champion = named(performance.segments("uri"), "armWrestleRole");
+function checkArmWrestle({ composition, performance }: checkSceneTakes.IPlayed): void {
+  const challenger = named(readPerformance.actions(performance, "tad", false), "armWrestleRole");
+  const champion = named(readPerformance.actions(performance, "uri", false), "armWrestleRole");
   const go = cue(challenger, "go");
   const pin = cue(challenger, "pin");
   assert(Math.abs(go - cue(champion, "go")) <= 1e-9);
   assert(Math.abs(pin - cue(champion, "pin")) <= 1e-9);
   assert(pin > go);
-  for (const [action, partner] of [[challenger, "uri"], [champion, "tad"]] as const)
+  for (const [action, partner] of [[challenger, "uri"], [champion, "tad"]] as const) {
+    const actionContacts = performance.contacts.filter(
+      (contact) => contact.performer === action.performer && contact.action === action.action,
+    );
     for (const time of [go, pin]) {
-      const share = (time - action.offset) / action.motion.end;
-      const held = action.motion.contacts.filter(({ start, end }) => start <= share && share < end);
+      const held = actionContacts.filter(({ start, end }) => start <= time && time <= end);
       assert(held.some(({ kind, part, support }) =>
         kind === "bear" && part === "rightLowerArm" && support.kind === "prop" && support.subject === "table",
       ));
@@ -162,85 +164,89 @@ function checkArmWrestle({ performance }: checkSceneTakes.IPlayed): void {
         kind === "grip" && part === "rightHand" && support.kind === "person" && support.subject === partner,
       ));
     }
-  const elbow: number = AutoMovieCoreBoneIndex.rightLowerArm;
+  }
+  const elbow: number = AutoMovieGeometryBoneIndex.rightLowerArm;
   const subjects = ["tad", "uri"] as const;
-  const palms = subjects.map((subject) =>
-    AutoMovieMotionHumanHandFrame.prepareAt(performance, subject, "right", "palm", "flat"),
-  );
-  const bones = subjects.map((subject) => performance.bones(subject));
+  const bones = subjects.map((subject) => readPerformance.bones(performance, subject));
+  const palms = subjects.map((subject, index) => {
+    const body = readPerformance.bodyOf(composition, subject);
+    const site = readPerformance.prepareBoneSite(body, AutoMovieMotionHumanHandFrame.site("right", "palm"), subject);
+    return (time: number) => site.at(bones[index]!(time));
+  });
   const set = cue(challenger, "set");
   const bearings = bones.map((read) => read(set)[elbow]!.worldPosition);
   const turn = cue(challenger, "turn");
   for (const time of [set, go, turn, pin]) {
     assert(
-      AutoMovieCoreVector3.distance(palms[0]!(time).point, palms[1]!(time).point) <=
-        AutoMovieCoreFilmTolerance.SITE,
+      AutoMovieGeometryVector3.distance(palms[0]!(time).point, palms[1]!(time).point) <=
+        AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       "the displayed right palms stay clasped",
     );
     for (const [index, read] of bones.entries())
       assert(
-        AutoMovieCoreVector3.distance(read(time)[elbow]!.worldPosition, bearings[index]!) <=
-          AutoMovieCoreFilmTolerance.SITE,
+        AutoMovieGeometryVector3.distance(read(time)[elbow]!.worldPosition, bearings[index]!) <=
+          AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         "the displayed right elbow stays on the tabletop",
       );
   }
 }
 
 /** Read the displayed paper, pen, piano key and held screen at contact. */
-function checkFingers({ performance }: checkSceneTakes.IPlayed): void {
-  const write = requireSceneResult(performance.time({ of: "written-mark", event: "strokeStart" }));
-  const paper: IAutoMovieRigidTransform = requireSceneResult(performance.site("paper", "face")(write));
-  const nib: IAutoMovieRigidTransform = requireSceneResult(performance.site("pen", "face")(write));
+function checkFingers({ composition, performance }: checkSceneTakes.IPlayed): void {
+  const write = readPerformance.instant(performance, "written-mark", "strokeStart");
+  const paper: IAutoMovieRigidTransform = requireSceneResult(readPerformance.site(performance, "paper", "face")(write));
+  const nib: IAutoMovieRigidTransform = requireSceneResult(readPerformance.site(performance, "pen", "face")(write));
   const normal = (rotation: typeof paper.rotation) =>
-    AutoMovieCoreQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 });
+    AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 });
   const onPlane = (point: typeof paper.position, site: typeof paper): boolean =>
-    Math.abs(AutoMovieCoreVector3.dot(
-      AutoMovieCoreVector3.subtract(point, site.position),
+    Math.abs(AutoMovieGeometryVector3.dot(
+      AutoMovieGeometryVector3.subtract(point, site.position),
       normal(site.rotation),
-    )) <= AutoMovieCoreFilmTolerance.SITE;
+    )) <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
   assert(onPlane(nib.position, paper), "the pen nib lands on the writing surface");
-  const start = requireSceneResult(performance.time({ of: "pen-turn", event: "start" }));
-  const turned = requireSceneResult(performance.time({ of: "pen-turn", event: "regrasped" }));
-  const prop: ReturnType<typeof performance.site> = performance.site("pen", "face");
+  const start = readPerformance.instant(performance, "pen-turn", "start");
+  const turned = readPerformance.instant(performance, "pen-turn", "regrasped");
+  const prop = readPerformance.site(performance, "pen", "face");
   const before: IAutoMovieRigidTransform["rotation"] = requireSceneResult(prop(start)).rotation;
   const after: IAutoMovieRigidTransform["rotation"] = requireSceneResult(prop(turned)).rotation;
   assert(
-    Math.abs(AutoMovieCoreQuaternion.dot(before, after)) < 1 - 1e-6,
+    Math.abs(AutoMovieGeometryQuaternion.dot(before, after)) < 1 - 1e-6,
     "the held pen changes its displayed orientation during the regrasp",
   );
 
-  const note = requireSceneResult(performance.time({ of: "piano-phrase", event: "press1" }));
-  assert(performance.state("piano")(note + 0.125).key40! > 0, "the stock middle C key moves");
-  const guitar = named(performance.segments("gui"), "play");
+  const note = readPerformance.instant(performance, "piano-phrase", "press1");
+  assert(readPerformance.state(performance, "piano")(note + 0.125).key40! > 0, "the stock middle C key moves");
+  const guitar = named(readPerformance.actions(performance, "gui", false), "play");
   const phrase = cue(guitar, "press1");
-  const thigh = guitar.context.body.surfaces.regions.thighFrontLeft;
-  const thighPoint = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(thigh);
-  const thighBone = AutoMovieCoreBoneIndex[thigh.bone];
-  const lap: IAutoMovieRigidTransform = requireSceneResult(performance.site("guitar", "lap")(phrase));
-  const posedThigh = performance.bones("gui")(phrase)[thighBone]!;
+  const guiBody = readPerformance.bodyOf(composition, "gui");
+  const thigh = readPerformance.prepareBoneSite(guiBody, "thighFrontLeft", "gui");
+  const lap: IAutoMovieRigidTransform = requireSceneResult(readPerformance.site(performance, "guitar", "lap")(phrase));
   assert(
-    AutoMovieCoreVector3.distance(lap.position, thighPoint(posedThigh)) <= AutoMovieCoreFilmTolerance.SITE,
+    AutoMovieGeometryVector3.distance(lap.position, thigh.at(readPerformance.bones(performance, "gui")(phrase)).point) <=
+      AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
     "the displayed guitar rim rests on the playing actor's thigh",
   );
-  const thumb = AutoMovieMotionHumanHandFrame.prepareAt(performance, "wri", "right", "thumbPad");
-  const screen: ReturnType<typeof performance.site> = performance.site("phone", "screen");
+  const wriBody = readPerformance.bodyOf(composition, "wri");
+  const wriBones = readPerformance.bones(performance, "wri");
+  const thumb = readPerformance.prepareBoneSite(wriBody, AutoMovieMotionHumanHandFrame.site("right", "thumbPad"), "wri");
+  const screen = readPerformance.site(performance, "phone", "screen");
   for (const event of ["tap1", "tap2", "tap3"]) {
-    const time = requireSceneResult(performance.time({ of: "text-reply", event }));
-    assert(onPlane(thumb(time).point, requireSceneResult(screen(time))), "the displayed thumb reaches the held phone");
+    const time = readPerformance.instant(performance, "text-reply", event);
+    assert(onPlane(thumb.at(wriBones(time)).point, requireSceneResult(screen(time))), "the displayed thumb reaches the held phone");
   }
 }
 
 /** Check the posed foot at every numbered forefoot landing. */
-function checkTiptoe({ performance }: checkSceneTakes.IPlayed): void {
-  const tiptoe = named(performance.segments("ike"), "tiptoe");
+function checkTiptoe({ composition, performance }: checkSceneTakes.IPlayed): void {
+  const tiptoe = named(readPerformance.actions(performance, "ike", false), "tiptoe");
   const arrived = cue(tiptoe, "arrive");
-  const bones = performance.bones("ike");
+  const body = readPerformance.bodyOf(composition, "ike");
+  const bones = readPerformance.bones(performance, "ike");
   for (const side of ["left", "right"] as const) {
-    const read = AutoMovieMotionHumanSignature.prepareFootSockets(tiptoe.context.body, side);
-    const strikes = tiptoe.motion.events.filter(({ name }) => name.startsWith(`${side}ForefootStrike`));
+    const read = readPerformance.prepareBoneFootSockets(body, side, "ike");
+    const strikes = tiptoe.events.filter(({ name }) => name.startsWith(`${side}ForefootStrike`));
     assert(strikes.length > 0, `${side} foot has a forefoot landing`);
-    for (const { time } of strikes) {
-      const second = tiptoe.offset + time;
+    for (const { filmSecond: second } of strikes) {
       assert(second <= arrived, `${side} foot lands before arrival`);
       const [heel, ball, toe] = read(bones(second));
       assert(heel!.point.y > AutoMovieMotionHumanFoot.BEARING, `${side} heel stays above the floor`);
@@ -251,54 +257,63 @@ function checkTiptoe({ performance }: checkSceneTakes.IPlayed): void {
 
 /** Follow the platter through both grips and the spoon from plate to mouth. */
 function checkDinner({ performance }: checkSceneTakes.IPlayed): void {
-  const platter = performance.prop("platter");
-  const release = requireSceneResult(performance.time({ of: "dinner-pass", event: "release" }));
+  const platter = readPerformance.prop(performance, "platter");
+  const release = readPerformance.instant(performance, "dinner-pass", "release");
+  const holdsProp = (subject: string, side: "left" | "right", prop: string, time: number): boolean =>
+    performance.custody.some(
+      (row) =>
+        row.carrier === subject &&
+        row.prop === prop &&
+        (row.site.toLowerCase().includes(side) || row.bone?.startsWith(side)) &&
+        row.interval.start <= time + 1e-9 &&
+        row.interval.end >= time - 1e-9,
+    );
   for (const [subject, side] of [["ade", "left"], ["ben", "right"]] as const) {
-    const actions = performance.segments(subject);
+    const actions = readPerformance.actions(performance, subject, false);
     const pickup = named(actions, "pickUp");
     const placement = named(actions, "putDown");
-    assert.equal(placement.context.entry.holds[side], "platter");
+    assert(holdsProp(subject, side, "platter", placement.entry), `${subject} holds platter at putDown entry`);
     const closed = cue(pickup, "gripClosed");
     const lifted = cue(pickup, "lifted");
     const placed = cue(placement, "placed");
     assert(closed < lifted && lifted < placed);
-    assert(subject === "ade" ? placed <= release : release <= pickup.entryTime);
+    assert(subject === "ade" ? placed <= release : release <= pickup.entry);
     const from = platter(closed).position;
     const to = platter(placed).position;
-    assert(platter(lifted).position.y > Math.max(from.y, to.y) + AutoMovieCoreFilmTolerance.SITE,
+    assert(platter(lifted).position.y > Math.max(from.y, to.y) + AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       `${subject} lifts the platter clear of the table`);
-    assert(to.x > from.x + AutoMovieCoreFilmTolerance.SITE,
+    assert(to.x > from.x + AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       `${subject} moves the platter toward Ben`);
   }
-  const segments = performance.segments("cam");
-  const scoop = segments.find(({ name }) => name === "scoop");
-  const eating = segments.find(({ name }) => name === "handToFace");
+  const segments = readPerformance.actions(performance, "cam", false);
+  const scoop = segments.find(({ program }) => program === "scoop");
+  const eating = segments.find(({ program }) => program === "handToFace");
   assert.ok(scoop && eating, "Cam scoops the portion and brings it to the mouth");
-  assert.equal(scoop.context.entry.holds.right, "spoon");
-  assert.equal(eating.context.entry.holds.right, "spoon");
-  const loaded = scoop.motion.events.find(({ name }) => name === "scooped");
-  const mouth = eating.motion.events.find(({ name }) => name === "atMouth");
+  assert(holdsProp("cam", "right", "spoon", scoop.entry), "Cam holds spoon at scoop entry");
+  assert(holdsProp("cam", "right", "spoon", eating.entry), "Cam holds spoon at handToFace entry");
+  const loaded = scoop.events.find(({ name }) => name === "scooped");
+  const mouth = eating.events.find(({ name }) => name === "atMouth");
   assert.ok(loaded && mouth, "the loading and mouth cues are present");
-  const portion = performance.prop("morsel");
-  const spoon: ReturnType<typeof performance.site> = performance.site("spoon", "face");
-  const loadTime: number = scoop.offset + loaded.time;
-  const mouthTime: number = eating.offset + mouth.time;
+  const portion = readPerformance.prop(performance, "morsel");
+  const spoon = readPerformance.site(performance, "spoon", "face");
+  const loadTime: number = loaded.filmSecond;
+  const mouthTime: number = mouth.filmSecond;
   for (const time of [loadTime, mouthTime])
     assert.ok(
-      AutoMovieCoreVector3.distance(portion(time).position, requireSceneResult(spoon(time)).position) <=
-        AutoMovieCoreFilmTolerance.SITE,
+      AutoMovieGeometryVector3.distance(portion(time).position, requireSceneResult(spoon(time)).position) <=
+        AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       "the portion stays on the displayed spoon bowl",
     );
   assert.ok(
-    portion(mouthTime).position.y - portion(loadTime).position.y > AutoMovieCoreFilmTolerance.SITE,
+    portion(mouthTime).position.y - portion(loadTime).position.y > AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
     "lifting the spoon carries the portion off the plate",
   );
 }
 
 /** Dee's recovery and Eve's hip hold on one Fall and Rise take. */
 function checkFall(played: checkSceneTakes.IPlayed): void {
-  checkRecovery(played.performance, played.take.label);
-  checkHipHold(played.performance, played.take.label);
+  checkRecovery(played.composition, played.performance, played.take.label);
+  checkHipHold(played.composition, played.performance, played.take.label);
 }
 
 /**
@@ -306,7 +321,7 @@ function checkFall(played: checkSceneTakes.IPlayed): void {
  * track.
  */
 function checkOffice(played: checkSceneTakes.IPlayed): void {
-  checkThinkingHold(played.performance);
+  checkThinkingHold(played.composition, played.performance);
   const office: IScene = played.scene;
   const composition: IPlaygroundComposition = played.composition;
   const take: ITake = played.baked;
@@ -377,23 +392,32 @@ function checkOffice(played: checkSceneTakes.IPlayed): void {
 
 /** Dee keeps both sites in contact throughout the standing thinking hold. */
 function checkThinkingHold(
-  performance: IAutoMovieMotionHumanPerformance.IView,
+  composition: IPlaygroundComposition,
+  performance: IAutoMoviePerformanceReader,
 ): void {
-  const dee = performance.segments("dee");
+  const dee = readPerformance.actions(performance, "dee", false);
   const thinking = named(dee, "thinking");
   const placed = cue(thinking, "placed");
-  assert(named(dee, "rise").end <= thinking.entryTime, "Dee rises before thinking");
-  assert(thinking.entryTime < placed && placed < thinking.end, "Dee reaches before holding");
-  assert(Math.abs(thinking.end - placed - 1.5) < 1e-9, "Dee holds for the authored 1.5 seconds");
+  assert(named(dee, "rise").interval.end <= thinking.entry, "Dee rises before thinking");
+  assert(thinking.entry < placed && placed < thinking.interval.end, "Dee reaches before holding");
+  assert(Math.abs(thinking.interval.end - placed - 1.5) < 1e-9, "Dee holds for the authored 1.5 seconds");
 
-  const { sockets, regions } = thinking.context.body.surfaces;
+  const body = readPerformance.bodyOf(composition, "dee");
   const pairs = [
-    { name: "fist on chin", hand: locate(sockets.fistRight), support: locate(regions.chin) },
-    { name: "palm under elbow", hand: locate(sockets.palmLeft), support: locate(regions.elbowRight) },
+    {
+      name: "fist on chin",
+      hand: readPerformance.prepareBoneSite(body, "fistRight", "dee"),
+      support: readPerformance.prepareBoneSite(body, "chin", "dee"),
+    },
+    {
+      name: "palm under elbow",
+      hand: readPerformance.prepareBoneSite(body, "palmLeft", "dee"),
+      support: readPerformance.prepareBoneSite(body, "elbowRight", "dee"),
+    },
   ];
-  const bonesAt = performance.bones("dee");
-  const times = new Set([placed, thinking.end]);
-  for (let frame = Math.ceil(placed * SCENE_FPS); frame < thinking.end * SCENE_FPS; ++frame)
+  const bonesAt = readPerformance.bones(performance, "dee");
+  const times = new Set([placed, thinking.interval.end]);
+  for (let frame = Math.ceil(placed * SCENE_FPS); frame < thinking.interval.end * SCENE_FPS; ++frame)
     times.add(frame / SCENE_FPS);
   const ordered = [...times].sort((a, b) => a - b);
   const forward = ordered.map(observe);
@@ -404,48 +428,39 @@ function checkThinkingHold(
   function observe(time: number) {
     const bones = bonesAt(time);
     return pairs.map(({ name, hand, support }) => {
-      const from = hand(bones);
-      const to = support(bones);
-      const gap = AutoMovieCoreVector3.distance(from, to);
-      assert(gap <= AutoMovieCoreFilmTolerance.SITE, `${name} misses by ${gap} m at ${time} s`);
+      const from = hand.at(bones).point;
+      const to = support.at(bones).point;
+      const gap = AutoMovieGeometryVector3.distance(from, to);
+      assert(gap <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE, `${name} misses by ${gap} m at ${time} s`);
       return [from, to];
     });
-  }
-
-  function locate(surface: IAutoMovieHumanoidSurfaces.IFrame) {
-    const place = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(surface);
-    const index = AutoMovieCoreBoneIndex[surface.bone];
-    return (bones: IAutoMovieResolvedBones) => place(bones[index]!);
   }
 }
 
 /** Dee is caught by her recovery steps and stands again on both soles. */
 function checkRecovery(
-  performance: IAutoMovieMotionHumanPerformance.IView,
+  composition: IPlaygroundComposition,
+  performance: IAutoMoviePerformanceReader,
   label: string,
 ): void {
-  const dee: readonly IAutoMovieMotionHumanSegment[] =
-    performance.segments("dee");
-  const recovery: IAutoMovieMotionHumanSegment = named(dee, "balanceRecovery");
-  const rise: IAutoMovieMotionHumanSegment = named(dee, "getUp");
+  const dee = readPerformance.actions(performance, "dee", false);
+  const recovery = named(dee, "balanceRecovery");
+  const rise = named(dee, "getUp");
+  const body = readPerformance.bodyOf(composition, "dee");
   const feet = (["left", "right"] as const).map((side) => ({
     side,
-    read: AutoMovieMotionHumanSignature.prepareFootSockets(
-      recovery.context.body,
-      side,
-    ),
+    read: readPerformance.prepareBoneFootSockets(body, side, "dee"),
   }));
-  const bonesAt = performance.bones("dee");
+  const bonesAt = readPerformance.bones(performance, "dee");
   for (const [seconds, beat] of [
     [cue(recovery, "capture1"), "caught"],
-    [rise.end, "risen"],
+    [rise.interval.end, "risen"],
   ] as const) {
-    const bones: IAutoMovieResolvedBones =
-      bonesAt(seconds);
+    const bones: IAutoMovieResolvedBones = bonesAt(seconds);
     for (const { side, read } of feet)
       assert(
         read(bones).some(
-          (socket: IAutoMovieMotionHumanFoot.ISocket): boolean =>
+          (socket: Pick<IAutoMovieMotionHumanFoot.ISocket, "point">): boolean =>
             Math.abs(socket.point.y) <= AutoMovieMotionHumanFoot.BEARING,
         ),
         `${label}: Dee's ${side} sole bears on the floor when ${beat}`,
@@ -455,35 +470,38 @@ function checkRecovery(
 
 /** Eve's right palm stays on her own hip from the touch's ready to its relax. */
 function checkHipHold(
-  performance: IAutoMovieMotionHumanPerformance.IView,
+  composition: IPlaygroundComposition,
+  performance: IAutoMoviePerformanceReader,
   label: string,
 ): void {
-  const eve: readonly IAutoMovieMotionHumanSegment[] =
-    performance.segments("eve");
-  const touch: IAutoMovieMotionHumanSegment = named(eve, "touch");
-  const body: IAutoMovieMotionHumanBody = touch.context.body;
+  const eve = readPerformance.actions(performance, "eve", false);
+  const touch = named(eve, "touch");
   const ready: number = cue(touch, "ready");
   const relax: number = cue(touch, "relax");
-  assert(named(eve, "kneel").end <= ready, label + " touches after the kneel");
-  assert(named(eve, "wipe").entryTime > relax, label + " wipes after the touch");
-  const surface = body.surfaces.regions.hipRight;
-  const locate = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(surface);
-  const colliders = AutoMovieMotionHumanPosture.prepareColliderDistance(body);
-  const posed = performance.bones("eve");
+  assert(named(eve, "kneel").interval.end <= ready, label + " touches after the kneel");
+  assert(named(eve, "wipe").entry > relax, label + " wipes after the touch");
+  const body = readPerformance.bodyOf(composition, "eve");
+  const hip = readPerformance.prepareBoneSite(body, "hipRight", "eve");
+  const handShapes = readPerformance.colliderSegments(body, "eve")
+    .find(({ bone }) => bone === "rightHand")?.shapes ?? [];
+  assert(handShapes.length > 0, `${label}: rightHand has physical shapes`);
+  const handProbes = handShapes.map((shape) =>
+    AutoMovieGeometryPhysics.preparePhysicalShapeSegmentDistance(shape),
+  );
+  const posed = readPerformance.bones(performance, "eve");
   for (
     let frame: number = Math.ceil(ready * SCENE_FPS);
     frame < relax * SCENE_FPS;
     frame++
   ) {
-    const bones: IAutoMovieResolvedBones =
-      posed(frame / SCENE_FPS);
-
-    // The visible hip is a physical patch. Read its central skin point on
-    // the posed pelvis independently of the aim used to bring the hand in.
-    const hand = AutoMovieCoreBoneIndex.rightHand;
-    const selected: IAutoMovieResolvedBones = Object.assign([], { [hand]: bones[hand] });
-    const point = locate(bones[AutoMovieCoreBoneIndex[surface.bone]]!);
-    const distance: number = colliders(selected)(point, point).distance;
+    const bones: IAutoMovieResolvedBones = posed(frame / SCENE_FPS);
+    const hand = bones[AutoMovieGeometryBoneIndex.rightHand]!;
+    const handPose: IAutoMovieRigidTransform = {
+      position: hand.worldPosition,
+      rotation: hand.worldRotation,
+    };
+    const point = hip.at(bones).point;
+    const distance: number = Math.min(...handProbes.map((probe) => probe(handPose)(point, point)));
     assert(
       distance <= 0 && distance >= -PRESS,
       `${label}: palm-to-hip distance ${distance} m`,
@@ -493,24 +511,19 @@ function checkHipHold(
 
 /** The first segment of an action. */
 function named(
-  segments: readonly IAutoMovieMotionHumanSegment[],
+  segments: readonly IAutoMoviePerformanceReader.IAction[],
   name: string,
-): IAutoMovieMotionHumanSegment {
-  const segment: IAutoMovieMotionHumanSegment | undefined = segments.find(
-    (candidate: IAutoMovieMotionHumanSegment): boolean =>
-      candidate.name === name,
+): IAutoMoviePerformanceReader.IAction {
+  const segment = segments.find(
+    (candidate): boolean => candidate.program === name,
   );
   assert(segment, name + " is performed");
   return segment;
 }
 
 /** The film second of a segment's named event. */
-function cue(segment: IAutoMovieMotionHumanSegment, name: string): number {
-  const event: IAutoMovieMotionEvent | undefined = segment.motion.events.find(
-    (candidate: IAutoMovieMotionEvent): boolean => candidate.name === name,
-  );
-  assert(event, segment.name + " supplies " + name);
-  return segment.offset + event.time;
+function cue(segment: IAutoMoviePerformanceReader.IAction, name: string): number {
+  return readPerformance.eventTime(segment, name);
 }
 
 /** A composition's placed object by its scene id. */

@@ -1,4 +1,4 @@
-import { AutoMovieCorePlayback } from "@automovie/core";
+import { liveLayer } from "../draw-session/liveLayer";
 import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieSceneCollision,
@@ -76,28 +76,21 @@ export function inspectFilmProduction(
     );
   const roleSource: ReturnType<typeof PLACED_CONTACT_ROLES.get> =
     checks === undefined ? undefined : PLACED_CONTACT_ROLES.get(checks);
-  const humanSource: unknown =
-    sample.mode === "viewer"
-      ? undefined
-      : props.readHumanPerformance !== undefined
-        ? props.readHumanPerformance()
-        : production.humanPerformance?.();
+  const custody = sample.mode === "viewer" ? undefined : props.custody;
 
   function layersAt(
     seconds: number,
   ): AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] {
-    const entries = production.playback?.timeline.entries;
+    const reader = production.playback?.production;
     const current: boolean = seconds === sample.time.filmTime;
-    const entry = current || entries === undefined
-      ? undefined
-      : AutoMovieCorePlayback.playbackEntryAt(entries, seconds);
+    const entry = current || !reader ? null : liveLayer(reader, seconds);
     const placed: typeof sample = current ? sample : {
       ...sample,
       time: {
         filmTime: seconds,
-        ...(entry === undefined ? {} : { shot: {
-          path: entry.shot,
-          time: AutoMovieCorePlayback.playbackEntryTime(entry, seconds),
+        ...(entry === null ? {} : { shot: {
+          path: entry.view.shotId,
+          time: entry.view.shotSecond,
         } }),
       },
     };
@@ -109,7 +102,7 @@ export function inspectFilmProduction(
         ? placedRoles
         : selectPlacedContactRoles(roleSource, seconds);
     const resolved: AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] =
-      roles.length === 0 && humanSource === undefined ? layers : layers.map((
+      roles.length === 0 && custody === undefined ? layers : layers.map((
         layer,
       ) => {
         const frontiers: NonNullable<Parameters<typeof readRenderInspectionEntityPath>[0]["frontiers"]> = new Map();
@@ -121,8 +114,8 @@ export function inspectFilmProduction(
               first: readRenderInspectionEntityPath({ root: layer.root, object: first, frontiers }),
               second: readRenderInspectionEntityPath({ root: layer.root, object: second, frontiers }),
             });
-        if (humanSource !== undefined)
-          roleWindows.push(...collectHumanCustodyAllowances(layer.root, humanSource));
+        if (custody !== undefined)
+          roleWindows.push(...collectHumanCustodyAllowances(layer.root, custody));
         return roleWindows.length === 0
           ? layer
           : { ...layer, filmContactAllowances: [...(layer.filmContactAllowances ?? []), ...roleWindows] };

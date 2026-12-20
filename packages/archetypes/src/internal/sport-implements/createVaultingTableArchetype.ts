@@ -1,26 +1,25 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeVaultingTable } from "../../models/sport/court/AutoMovieArchetypeVaultingTable";
 import { VAULTING_TABLE_BANDS } from "./VAULTING_TABLE_BANDS";
 import { VAULTING_TABLE_UNITS } from "./VAULTING_TABLE_UNITS";
 import { declareVaultingTable } from "./declareVaultingTable";
 
-/** Draw and compile a vaulting table. */
+/** Declare a vaulting table. */
 export function createVaultingTableArchetype(
   params: AutoMovieArchetypeVaultingTable.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeVaultingTable.Affordance,
   AutoMovieArchetypeVaultingTable.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeVaultingTable.Dimension,
-    { kind: AutoMovieArchetypeVaultingTable.Kind }
-  >({
+  return declareVaultingTable({
     family: "vaultingTable",
     units: VAULTING_TABLE_UNITS,
     seed,
+    limits: {
+      mass: { unit: "kg", minimum: 0, open: "minimum", maximum: null, required: true, source: "Weigh the complete assembly in kilograms." },
+    },
     fixed: params,
     choices: {
       kind: {
@@ -31,9 +30,5 @@ export function createVaultingTableArchetype(
         },
       },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareVaultingTable(dimensions.value, params.id),
-  );
+  }, params);
 }

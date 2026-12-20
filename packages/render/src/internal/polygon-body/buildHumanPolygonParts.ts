@@ -1,7 +1,5 @@
-import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   IAutoMovieHumanBindBone,
-  IAutoMovieHumanSkeleton,
   IAutoMovieResolveHumanoidRingModules,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -18,7 +16,7 @@ import type { IHumanPolygonSection } from "./IHumanPolygonSection";
  * collision surface share every vertex.
  */
 export function buildHumanPolygonParts(
-  output: Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed">,
+  modules: readonly IAutoMovieResolveHumanoidRingModules.IModule[],
   boneAt: (name: string) => IAutoMovieHumanBindBone,
   add: (
     bone: IAutoMovieHumanBindBone,
@@ -33,9 +31,7 @@ export function buildHumanPolygonParts(
     return new THREE.Vector3(value.x, value.y, value.z);
   }
   let headObject: THREE.Group | undefined;
-  for (const module of AutoMovieCoreKinematics.resolveAutoMovieHumanoidRingModules(
-    output.bones,
-  )) {
+  for (const module of modules) {
     const group: THREE.Group = add(
       boneAt(module.bone),
       module.rings.map(

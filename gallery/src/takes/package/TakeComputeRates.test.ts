@@ -118,3 +118,17 @@ test("water and spray match at every shared second, and a changed or missing sam
     "spray:" + fountain.subject,
   );
 });
+
+test("unknown body refusal preserves structured findings and skips second-rate preparation work", (): void => {
+  const broken: IPlaygroundComposition = {
+    ...PAIR,
+    performers: [{ ...PAIR.performers[0]!, body: "missing-body" }],
+  };
+  const prepared: TakeCompute.IPrepared = TakeCompute.prepare(broken);
+  const first = prepared.record(FILM_FPS);
+  assert.ok(!("track" in first), "unknown body refuses the take");
+  assert.ok(first.errors?.some((error) => error.path === "performers.body"));
+  const second = countPreparationWork(() => prepared.record(SCENE_FPS));
+  assert.deepEqual([second.phases, second.actions], [{}, 0], "refused preparation is never recomputed");
+  assert.ok(second.value !== undefined && !("track" in second.value));
+});

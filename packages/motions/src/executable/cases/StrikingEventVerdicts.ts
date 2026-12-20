@@ -1,5 +1,3 @@
-import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
-
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { StrikingVerdicts } from "./StrikingVerdicts";
 
@@ -9,19 +7,12 @@ import { StrikingVerdicts } from "./StrikingVerdicts";
  * outcome, and whether a late kick redirect is refused.
  */
 export namespace StrikingEventVerdicts {
-  /*
-   * Whether a defence's own events class as its declared outcome: in time when
-   * the guard is set by the contact, late when it is set within half its
-   * movement after it, and failed otherwise.
-   * Parameter id: The defender's subject id.
-   * Parameter segment: The defence's segment.
-   * Returns: The defence verdict; a plan missing its read, set or contact event
-   * fails.
-   */
   export function defence(
     id: string,
-    segment: StrikingVerdicts.ITimed &
-      Pick<IAutoMovieMotionHumanSegment, "id" | "params">,
+    segment: StrikingVerdicts.ITimed & {
+      id: string;
+      params: IDefenceParams;
+    },
   ): IMotionCaptureCase.IVerdict {
     const name: string = `${id} ${segment.id} defence`;
     const read: number | undefined = StrikingVerdicts.at(segment, "read");
@@ -49,16 +40,8 @@ export namespace StrikingEventVerdicts {
     };
   }
 
-  /*
-   * Whether a redirect after the chamber key is refused as an illegal cut into
-   * a kick; any other error, or none, fails.
-   * Parameter attempt: Builds the late redirect.
-   * Returns: The refusal verdict.
-   */
   export function refusal(attempt: () => unknown): IMotionCaptureCase.IVerdict {
     let message: string | undefined;
-
-    // Process boundary: the attempt's thrown message is the verdict this case reports.
     try {
       attempt();
     } catch (error) {
@@ -73,7 +56,4 @@ export namespace StrikingEventVerdicts {
   }
 }
 
-/*
- * The record of `IDefenceParams`'s site.
- */
 type IDefenceParams = { outcome?: string };

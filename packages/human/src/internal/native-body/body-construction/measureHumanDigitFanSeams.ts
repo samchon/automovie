@@ -1,4 +1,4 @@
-import { AutoMovieCoreLoftPoint } from "@automovie/core";
+import { AutoMovieGeometryLoftPoint } from "@automovie/geometry";
 import type {
   IAutoMovieHumanConicLoft,
   IAutoMovieViewLoft,
@@ -56,7 +56,7 @@ export function measureHumanDigitFanSeams(
   if (end.chain === null)
     throw new Error("fanSeams: the " + which + " does not loft");
   const stationAt: (phase: number) => number[] = humanCalibratedSection(
-    AutoMovieCoreLoftPoint.sampler(end.chain, station),
+    AutoMovieGeometryLoftPoint.sampler(end.chain, station),
   );
   const seams: [number, number][] = [];
   for (let i: number = 0; i + 1 < rows.length; ++i) {
@@ -111,7 +111,7 @@ export function measureHumanDigitFanSeams(
       throw new Error("fanSeams: " + digit.name + " does not loft");
     const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> =
       loft.chain;
-    const knotAt: (t: number) => number[] = humanCalibratedSection(AutoMovieCoreLoftPoint.sampler(
+    const knotAt: (t: number) => number[] = humanCalibratedSection(AutoMovieGeometryLoftPoint.sampler(
       chain,
       digit.knots[0]!,
     ));

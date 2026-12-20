@@ -1,9 +1,4 @@
-import { AutoMovieCoreGarmentCompiler } from "@automovie/core";
-import type {
-  IAutoMovieArchetypeError,
-  IAutoMovieGarmentCut,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import { declareShirt } from "../../internal/garment-shirt/declareShirt";
 
@@ -15,8 +10,7 @@ import { declareShirt } from "../../internal/garment-shirt/declareShirt";
 export namespace AutoMovieArchetypeShirt {
   /**
    * Arcs from centre front or centre back to the side, one per body
-   * quadrant. `AutoMovieHumanGarmentWearer.section` measures skin arcs in
-   * this form.
+   * quadrant. Give a section name instead to size the cut on a wearer.
    */
   export interface IQuarters {
     readonly frontLeft: number;
@@ -30,7 +24,7 @@ export namespace AutoMovieArchetypeShirt {
     /** Distance below the armhole base. */
     readonly drop: number;
     /** Skin arcs at this level. */
-    readonly arcs: IQuarters;
+    readonly arcs: string | IQuarters;
     /** Signed addition to each arc. */
     readonly ease: IQuarters;
   }
@@ -74,11 +68,11 @@ export namespace AutoMovieArchetypeShirt {
     readonly left: ISide;
     readonly right?: ISide;
     /** Skin arcs at the chest, level with the armhole base. */
-    readonly chest: IQuarters;
+    readonly chest: string | IQuarters;
     /** Signed addition to each chest arc. */
     readonly chestEase: IQuarters;
     /** Skin arcs at the level of the hem. */
-    readonly hip: IQuarters;
+    readonly hip: string | IQuarters;
     /** Signed addition to each hem arc. */
     readonly hipEase: IQuarters;
     /**
@@ -137,7 +131,7 @@ export namespace AutoMovieArchetypeShirt {
   }
 
   /**
-   * Cut the open shirt, its buttons named as closures but not fastened.
+   * Declare an open shirt with unfastened button closures.
    *
    * Each quarter of the torso takes its own chest, and both faces of a side move
    * alike from there to the waist and the hem. The two halves of a sleeve have
@@ -146,11 +140,12 @@ export namespace AutoMovieArchetypeShirt {
    * A support places the shirt by the point midway between its shoulder tips.
    *
    * @param params The wearer's measures with the shirt's signed ease.
-   * @returns The cut, ready for a support, or every finding on the measures.
+   * @returns The shirt pieces, seam constraints and closures for the cut.
    */
   export function draft(
+    location: IAutoMovieCompilerLocation,
     params: IParams,
-  ): IAutoMovieResult<IAutoMovieGarmentCut, IAutoMovieArchetypeError, null> {
-    return AutoMovieCoreGarmentCompiler.cut(declareShirt(params));
+  ): IAutoMovieGarmentDeclaration {
+    return declareShirt(location, params);
   }
 }

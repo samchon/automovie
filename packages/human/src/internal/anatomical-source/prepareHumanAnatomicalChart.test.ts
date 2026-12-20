@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
 import { nclose } from "@automovie/config";
-import { AutoMovieCoreViewLoft } from "@automovie/core";
+import { AutoMovieGeometryViewLoft } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionSource,
@@ -50,7 +50,7 @@ function publication(mirror: boolean, scale: number): {
   const part: IAutoMovieViewPart = humanNativeSourceLawCreate(
     original, original.axis, [scale, 1], [],
   );
-  const loft: IAutoMovieViewLoft.IResult = AutoMovieCoreViewLoft.create(part);
+  const loft: IAutoMovieViewLoft.IResult = AutoMovieGeometryViewLoft.create(part);
   assert.ok(loft.surface && loft.chain);
   const result: ReturnType<typeof prepareHumanAnatomicalSources> =
     prepareHumanAnatomicalSources([{

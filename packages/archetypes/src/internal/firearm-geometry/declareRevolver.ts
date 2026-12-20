@@ -1,20 +1,24 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
-import { QUOTIENT } from "../model-laws/QUOTIENT";
-import { combine } from "../model-laws/combine";
 import { HANDGUN_ACTIONS_CHAMBERS } from "../stage-mechanisms/HANDGUN_ACTIONS_CHAMBERS";
 import { HANDGUN_ACTIONS_ESTIMATES } from "../stage-mechanisms/HANDGUN_ACTIONS_ESTIMATES";
 import { HANDGUN_ACTIONS_HAMMER } from "../stage-mechanisms/HANDGUN_ACTIONS_HAMMER";
 import { HANDGUN_NAMES } from "../stage-mechanisms/HANDGUN_NAMES";
 import { declareHandgunHold } from "./declareHandgunHold";
 import { declareHandgunSights } from "./declareHandgunSights";
+
+type Dimension = AutoMovieArchetypeHandgun.Dimension;
+type Quantity =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
 
 /**
  * A revolver: the frame over the grip, as wide as the cylinder it holds, the
@@ -25,50 +29,37 @@ import { declareHandgunSights } from "./declareHandgunSights";
  * swings out on the right.
  */
 export function declareRevolver(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeHandgun.Dimension>,
+  location: IAutoMovieCompilerLocation,
   rounds: number,
   id: string | undefined,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeHandgun.Affordance,
-  AutoMovieArchetypeHandgun.Dimension
-> {
-  const { length, height, width, barrel, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeHandgun.Dimension, number>
-  >;
+  draw: IAutoMovieModelDraw<Dimension>,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeHandgun.Affordance, Dimension> {
   const e: typeof HANDGUN_ACTIONS_ESTIMATES = HANDGUN_ACTIONS_ESTIMATES;
   const color: string = "#2c2f33";
-  const bore: number = combine([1, height], [-1, e.bore]);
-  const muzzle: number = combine([1, length], [-1, e.tip]);
-  const breech: number = combine([1, muzzle], [-1, barrel]);
-  const back: number = combine([1, breech], [-1, e.cylinder]);
+  const height: Quantity = { dimension: "height" };
+  const width: Quantity = { dimension: "width" };
+  const length: Quantity = { dimension: "length" };
+  const barrel: Quantity = { dimension: "barrel" };
+  const bore: Quantity = { operator: "-", left: height, right: e.bore };
+  const muzzle: Quantity = { operator: "-", left: length, right: e.tip };
+  const breech: Quantity = { operator: "-", left: muzzle, right: barrel };
+  const back: Quantity = { operator: "-", left: breech, right: e.cylinder };
   /** The cylinder's turn after `chambers` chambers, degrees. */
   const turned = (chambers: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor: 360, powers: { chambers: 1, count: -1 } }] },
-      { chambers, count: HANDGUN_ACTIONS_CHAMBERS },
-    );
+    (360 * chambers) / HANDGUN_ACTIONS_CHAMBERS;
   // The spur's read travel along its arc about the pivot.
-  const cocked: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1, powers: { full: 1, spur: -1, degree: -1 } }] },
-    {
-      full: HANDGUN_ACTIONS_HAMMER.full,
-      spur: e.spur,
-      degree: AutoMovieArchetypeUnits.DEGREE,
-    },
-  );
-  // Where its maker gives none: from the groove behind the cylinder to the muzzle.
-  const sightRadius: number =
-    dimensions.values.sightRadius ?? combine([1, barrel], [1, e.cylinder]);
+  const cocked: number =
+    HANDGUN_ACTIONS_HAMMER.full / (e.spur * AutoMovieArchetypeUnits.DEGREE);
   const hold = declareHandgunHold(
-    dimensions,
-    combine([1, bore], [-1, e.bore]),
+    { operator: "-", left: bore, right: e.bore },
     color,
   );
   return {
-    id,
+    type: "model",
+    location,
+    id: id ?? "revolver",
     name: HANDGUN_NAMES.revolver,
-    dimensions,
-    derived: { sightRadius },
+    draw,
     parts: [
       ...hold.parts,
       {
@@ -81,7 +72,7 @@ export function declareRevolver(
         color,
         shape: {
           type: "strut",
-          radius: combine([0.5, width]),
+          radius: { operator: "*", left: width, right: 0.5 },
           from: {
             part: "frame",
             align: { z: "max" },
@@ -164,10 +155,7 @@ export function declareRevolver(
         follows: {
           type: "ratio",
           id: "hammer",
-          ratio: AutoMovieCoreModelCompiler.derive(QUOTIENT, {
-            a: turned(1),
-            b: cocked,
-          }),
+          ratio: turned(1) / cocked,
         },
       },
       {
@@ -185,7 +173,7 @@ export function declareRevolver(
     ],
     sites: [
       ...hold.sites,
-      ...declareHandgunSights(sightRadius, e.cylinder, "surface"),
+      ...declareHandgunSights({ dimension: "sightRadius" }, e.cylinder, "surface"),
       ...(
         [
           "chamber1",
@@ -199,7 +187,10 @@ export function declareRevolver(
         (
           chamber,
           k: number,
-        ): IAutoMovieModelSite<AutoMovieArchetypeHandgun.Affordance> => ({
+        ): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelSite<AutoMovieArchetypeHandgun.Affordance>,
+          Dimension
+        > => ({
           id: chamber,
           kind: "socket",
           at: {
@@ -212,7 +203,10 @@ export function declareRevolver(
       ),
     ],
     physics: {
-      mass: combine([1, rounds], [1, mass]),
+      mass:
+        rounds > 0
+          ? { operator: "+", left: { dimension: "mass" }, right: rounds }
+          : { dimension: "mass" },
       material: "composite",
       acoustic: "metal",
     },

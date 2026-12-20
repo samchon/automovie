@@ -1,42 +1,15 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import { SMOKING_CIGARETTE_SOURCE } from "./SMOKING_CIGARETTE_SOURCE";
 import type { SmokingPropDrawDimension } from "./SmokingPropDrawDimension";
 import type { SmokingPropDrawKind } from "./SmokingPropDrawKind";
 
 /**
- * The band of each free dimension, by kind; a lighter's are its model's.
+ * The band of each free dimension, by kind; a lighter's are its model's and
+ * a cigarette's dimensions are authored explicitly.
  */
 export const SMOKING_PROP_DRAW_BANDS: Readonly<
   Record<SmokingPropDrawKind, Readonly<Partial<Record<SmokingPropDrawDimension, IAutoMovieModelBand>>>>
 > = {
-  cigarette: {
-    length: AutoMovieArchetypeBand.metres(
-      0.07,
-      0.1,
-      SMOKING_CIGARETTE_SOURCE,
-      true,
-    ),
-    diameter: AutoMovieArchetypeBand.metres(
-      0.0079,
-      0.0079,
-      SMOKING_CIGARETTE_SOURCE,
-      true,
-    ),
-    filter: AutoMovieArchetypeBand.metres(
-      0.02,
-      0.027,
-      SMOKING_CIGARETTE_SOURCE,
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      0.0008,
-      0.001,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
-  },
+  cigarette: {},
   lighter: {},
 };

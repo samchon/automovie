@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreConstruction } from "@automovie/core";
+import { AutoMovieGeometryConstruction } from "@automovie/geometry";
 import type {
   IAutoMovieConstruction,
   IAutoMovieConstructionKnot,
@@ -252,11 +252,11 @@ describe("inspectHumanPreparationProfiles", (): void => {
     const construction: IAutoMovieConstruction =
       syntheticCylinderConstruction();
     const unprofiled: IAutoMovieConstructionRealization.IRealization =
-      AutoMovieCoreConstruction.realize(construction, { chord: 0.005 });
-    const realizationProfile: AutoMovieCoreConstruction.IRealizationProfile =
-      AutoMovieCoreConstruction.createRealizationProfile();
+      AutoMovieGeometryConstruction.realize(construction, { chord: 0.005 });
+    const realizationProfile: AutoMovieGeometryConstruction.IRealizationProfile =
+      AutoMovieGeometryConstruction.createRealizationProfile();
     const profiled: IAutoMovieConstructionRealization.IRealization =
-      AutoMovieCoreConstruction.realize(construction, {
+      AutoMovieGeometryConstruction.realize(construction, {
         chord: 0.005,
         profile: realizationProfile,
       });
@@ -322,12 +322,12 @@ describe("inspectHumanPreparationProfiles", (): void => {
     );
     assert.ok(diagnostics.summary.realizationPhases > 0);
     assert.ok(diagnostics.summary.realizationFamilies > 0);
-    const extractedRealization: AutoMovieCoreConstruction.IRealizationProfile =
-      extracted.realizationProfile as unknown as AutoMovieCoreConstruction.IRealizationProfile;
+    const extractedRealization: AutoMovieGeometryConstruction.IRealizationProfile =
+      extracted.realizationProfile as unknown as AutoMovieGeometryConstruction.IRealizationProfile;
     const phaseSum: number = Object.values(extractedRealization.phases).reduce(
       (
         sum: number,
-        entry: AutoMovieCoreConstruction.IRealizationPhaseProfile,
+        entry: AutoMovieGeometryConstruction.IRealizationPhaseProfile,
       ): number => sum + entry.exclusiveMs,
       0,
     );
@@ -336,7 +336,7 @@ describe("inspectHumanPreparationProfiles", (): void => {
     ).reduce(
       (
         sum: number,
-        entry: AutoMovieCoreConstruction.IRealizationFamilyProfile,
+        entry: AutoMovieGeometryConstruction.IRealizationFamilyProfile,
       ): number => sum + entry.exclusiveMs,
       0,
     );
@@ -370,9 +370,9 @@ describe("inspectHumanPreparationProfiles", (): void => {
   });
 
   test("detects omitted construction stages, missing leaf breakdown fields, and invalid counters", (): void => {
-    const realizationProfile: AutoMovieCoreConstruction.IRealizationProfile =
-      AutoMovieCoreConstruction.createRealizationProfile();
-    AutoMovieCoreConstruction.realize(syntheticCylinderConstruction(), {
+    const realizationProfile: AutoMovieGeometryConstruction.IRealizationProfile =
+      AutoMovieGeometryConstruction.createRealizationProfile();
+    AutoMovieGeometryConstruction.realize(syntheticCylinderConstruction(), {
       chord: 0.005,
       profile: realizationProfile,
     });
@@ -429,9 +429,9 @@ describe("inspectHumanPreparationProfiles", (): void => {
   test("detects any dropped realization aggregate counter, family counter, or empty mesh totals", (): void => {
     const baseConstruction: IHumanConstructionProfile =
       buildCompleteConstructionProfile();
-    const baseRealization: AutoMovieCoreConstruction.IRealizationProfile =
-      AutoMovieCoreConstruction.createRealizationProfile();
-    AutoMovieCoreConstruction.realize(syntheticCylinderConstruction(), {
+    const baseRealization: AutoMovieGeometryConstruction.IRealizationProfile =
+      AutoMovieGeometryConstruction.createRealizationProfile();
+    AutoMovieGeometryConstruction.realize(syntheticCylinderConstruction(), {
       chord: 0.005,
       profile: baseRealization,
     });
@@ -532,9 +532,9 @@ describe("inspectHumanPreparationProfiles", (): void => {
   test("detects missing skin sub-stages, omitted archive encode phases, and archive byte mismatches", (): void => {
     const baseConstruction: IHumanConstructionProfile =
       buildCompleteConstructionProfile();
-    const baseRealization: AutoMovieCoreConstruction.IRealizationProfile =
-      AutoMovieCoreConstruction.createRealizationProfile();
-    AutoMovieCoreConstruction.realize(syntheticCylinderConstruction(), {
+    const baseRealization: AutoMovieGeometryConstruction.IRealizationProfile =
+      AutoMovieGeometryConstruction.createRealizationProfile();
+    AutoMovieGeometryConstruction.realize(syntheticCylinderConstruction(), {
       chord: 0.005,
       profile: baseRealization,
     });

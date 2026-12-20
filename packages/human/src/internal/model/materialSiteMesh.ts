@@ -1,0 +1,96 @@
+import { AutoMovieGeometryHumanoidRings } from "@automovie/geometry";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieModelReader,
+  IAutoMovieResolveHumanoidRingModules,
+  IAutoMovieResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { humanObservationFrame } from "./humanObservationFrame";
+import { humanPolygonMesh } from "./humanPolygonMesh";
+import { materialSiteFailure } from "./materialSiteFailure";
+import type { materialSiteInput } from "./materialSiteInput";
+
+type Bone = IAutoMovieResolveHumanoidRingModules.IBone;
+type Point = IAutoMovieVector3;
+type Result<T> = IAutoMovieResult<T, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null>;
+
+interface ISeat {
+  bone: "hips";
+  point: Point;
+}
+
+interface ISurface {
+  bone: Exclude<AutoMovieHumanoidBone, "hips">;
+  origin: Point;
+  toward: Point;
+  mesh: ReturnType<typeof humanPolygonMesh>;
+}
+
+export function materialSiteMesh(input: ReturnType<typeof materialSiteInput>): Result<ISeat | ISurface> {
+  const { bone, names, observations } = input;
+  try {
+    const bones: Bone[] = [];
+    for (const name of names) {
+      const selected = observations.filter((item) => item.joint === name);
+      const item = selected[0];
+      if (!item || selected.length !== 1 || !item.source.trim())
+        throw new Error(`Expected one attributed T observation for ${name}.`);
+      const frame = humanObservationFrame(item.frame);
+      if (!frame) throw new Error(`Unknown observation frame on ${name}.`);
+      const unit = frame.unitsPerMetre;
+      const convert = (p: Point): [number, number, number] => {
+        if (!Number.isFinite(Math.hypot(p.x, p.y, p.z))) throw new Error(`Invalid point on ${name}.`);
+        return frame.ring(p);
+      };
+      if (!(item.radius && item.radius > 0 && Number.isFinite(item.radius)))
+        throw new Error(`Missing positive T radius on ${name}.`);
+      if (name.endsWith("Hand") && !(item.wristRadius && item.wristRadius > 0 && Number.isFinite(item.wristRadius)))
+        throw new Error(`Missing positive T wrist radius on ${name}.`);
+      if (name.endsWith("Distal") && !item.toward) throw new Error(`Missing tip on ${name}.`);
+      const trunk: boolean = name === "chest" || name === "hips" || name === "spine";
+      const section = trunk ? item.section : undefined;
+      if (trunk && (!section || !(section.depth > 0 && section.breadth > 0) ||
+          !Number.isFinite(section.depth) || !Number.isFinite(section.breadth) ||
+          (section.height !== undefined && !Number.isFinite(section.height))))
+        throw new Error(`Missing or invalid measured T ${name} section.`);
+      bones.push({
+        ...(section ? { section: {
+          depth: section.depth / unit, breadth: section.breadth / unit,
+          ...(section.height === undefined ? {} : { height: section.height / unit }),
+        } } : {}),
+        bone: name, parent: bone.endsWith("LowerLeg")
+          ? name === bone ? names[2]! : name === names[1] ? bone : null
+          : name === bone || bone === "chest" ? null : bone,
+        position: convert(item.center), radius: item.radius / unit,
+        tip: name.endsWith("Distal") ? convert(item.toward!) : null,
+        ...(name.endsWith("Hand") ? { wristRadius: item.wristRadius! / unit } : {}),
+      });
+    }
+    const selected = AutoMovieGeometryHumanoidRings.resolve(bones, bone).find((item) => item.bone === bone);
+    if (!selected) throw new Error(`Missing surface for ${bone}.`);
+    const point = ([z, y, x]: readonly number[]): Point => ({ x: x!, y: y!, z: z! });
+    const origin: Point = point(bones[0]!.position);
+    if (bone === "hips") {
+      // The lower ring centre is the shared vertex of the polygon's flat cap.
+      // OpenSim 7e60ab548bd7, Simulation/Model/Station.cpp:44-50,74-78 and
+      // Simulation/tests/testPoints.cpp:61-85 store a station in its carrier.
+      const cap: IAutoMovieResolveHumanoidRingModules.IRing = selected.rings[0]!;
+      const offset: Point = {
+        x: cap.centre.z - origin.x, y: cap.centre.y - origin.y, z: cap.centre.x - origin.z,
+      };
+      if (selected.basePole || !(cap.depth > 0 && cap.breadth > 0 && offset.y < 0 &&
+          Number.isFinite(Math.hypot(offset.x, offset.y, offset.z))))
+        throw new Error("Missing lower support plane on the pelvis.");
+      return { success: true, value: { bone, point: offset } };
+    }
+    const toward: Point = point(bones[0]!.tip ?? (bone.endsWith("Hand")
+      ? bones.find((row: Bone): boolean => row.bone.endsWith("MiddleProximal"))!
+      : bones[1]!).position);
+    return { success: true, value: { bone, origin, toward, mesh: humanPolygonMesh(selected) } };
+  } catch (error) {
+    return materialSiteFailure(bone, error);
+  }
+}

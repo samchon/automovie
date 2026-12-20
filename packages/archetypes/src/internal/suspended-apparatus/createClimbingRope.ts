@@ -1,28 +1,28 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeClimbingRope } from "../../models/gym/AutoMovieArchetypeClimbingRope";
-import { CLIMBING_ROPE_BANDS } from "./CLIMBING_ROPE_BANDS";
 import { CLIMBING_ROPE_UNITS } from "./CLIMBING_ROPE_UNITS";
 import { declareClimbingRope } from "./declareClimbingRope";
 
-/** Draw and compile a climbing rope. */
+/** Declare a climbing rope. */
 export function createClimbingRope(
-  params: AutoMovieArchetypeClimbingRope.IParams = {},
+  params: AutoMovieArchetypeClimbingRope.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeClimbingRope.Affordance,
   AutoMovieArchetypeClimbingRope.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw({
+  const { id, location, ...fixed } = params;
+  return declareClimbingRope({
     family: "climbingRope",
     units: CLIMBING_ROPE_UNITS,
     seed,
-    fixed: params,
-    bands: CLIMBING_ROPE_BANDS,
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareClimbingRope(dimensions.value, params.id),
-  );
+    fixed,
+    limits: {
+      anchor: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured anchor of the installed apparatus." },
+      length: { required: true, minimum: 0, maximum: "anchor", open: "minimum", unit: "m", source: "Measured length of the installed apparatus." },
+      diameter: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured diameter of the installed apparatus." },
+      mass: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "kg", source: "Measured mass of the installed apparatus." },
+    },
+
+  }, { id, location });
 }

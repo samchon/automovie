@@ -2,11 +2,11 @@
 
 ## Model compiler boundary
 
-A family or shared base declares only what [The compiler builds every model](../construction/principle.md#owners) allows and builds against the bases that [Write a family](../construction/family.md#find-the-base) names. The Model compiler and shared bases compute every result its call path needs.
+Check the need for the model, its variants and each control against the intended use. The [family](../construction/family.md) declares those choices through the SDK. The compiler resolves dimensions, assembles the model and computes physical properties, fit and site frames.
 
 ## No hidden calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder, or renamed to hide one. Every compiler-owned path reached from the family or shared base is a genuine compiler service.
+Apply the [ownership test](../construction/principle.md#recognize-a-bypass) to every helper. Reject a wrapper that returns a precomputed result under a declaration name.
 
 ## Feature promise test
 

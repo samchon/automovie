@@ -1,4 +1,4 @@
-import { AutoMovieCoreGeometry } from "@automovie/core";
+import { AutoMovieGeometryMeshBuildingOperations as Mesh } from "@automovie/geometry";
 import type {
   IAutoMovieHumanEyelid,
   IAutoMovieProfilePoint,
@@ -12,18 +12,25 @@ import type { IPrepareHumanSkinOptions } from "./IPrepareHumanSkinOptions";
 export function registerHumanBodyEyes(
   lids: readonly IAutoMovieHumanEyelid.IColumns[],
   detail: "reference" | "master",
+  maximumSagMm?: number,
 ): NonNullable<IPrepareHumanSkinOptions["eyePieces"]> {
   const { radial, limbusRadius, cornealRadius } = humanEyeGlobeDimensions;
   const { axial, cornealCentre, apex } = humanEyeGlobeDerive();
   // Bound each circular chord's sag in mm. An ellipse is a contraction
   // of the circle on its larger semi-axis. Preserve the exact limbus.
-  const sag: number = detail === "master" ? 0.1 : 0.025;
-  const step = (radius: number): number => 2 * Math.acos(1 - sag / radius);
+  const sag: number = Math.min(detail === "master" ? 0.1 : 0.025, maximumSagMm ?? Infinity);
+  // The half-angle identity avoids subtracting a tiny sag from one.
+  const step = (radius: number): number => maximumSagMm === undefined
+    ? 2 * Math.acos(1 - sag / radius)
+    : 4 * Math.asin(Math.sqrt(sag / (2 * radius)));
   const segments: number = 4 * Math.ceil(Math.PI / (2 * step(radial)));
   const sclera: number = Math.PI - Math.asin(limbusRadius / radial);
   const cornea: number = Math.asin(limbusRadius / cornealRadius);
   const back: number = Math.ceil(sclera / step(Math.max(axial, radial)));
   const front: number = Math.ceil(cornea / step(cornealRadius));
+  // revolveMeridians emits six indices per quad into one ECMAScript array.
+  if (!(6 * segments * (back + front) <= 0xffff_ffff))
+    throw new RangeError("The requested eye chord exceeds the index array capacity.");
   const profile: IAutoMovieProfilePoint[] = [];
   for (let i = 0; i <= back; ++i) {
     const angle = sclera * i / back;
@@ -40,7 +47,7 @@ export function registerHumanBodyEyes(
     });
   }
   profile.push({ x: 0, y: apex / 1000 });
-  const mesh = AutoMovieCoreGeometry.revolveProfile({ profile, segments });
+  const mesh = Mesh.revolveMeridians({ profile, segments });
   // Rigid pieces carry no UV seam. Share the first meridian and both
   // poles, dropping only the collapsed half of each pole quad.
   const map: number[] = [];

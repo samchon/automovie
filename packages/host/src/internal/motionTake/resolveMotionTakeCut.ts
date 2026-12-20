@@ -1,13 +1,7 @@
-import {
-  AutoMovieCoreEditorial,
-  AutoMovieCoreMotionTake,
-  AutoMovieCorePlayback,
-} from "@automovie/core";
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
-  IAutoMovieConstraintError,
-  IAutoMovieCut,
-  IAutoMovieMotionTakeAnchor,
-  IAutoMoviePreparePlaybackTimeline,
+  IAutoMovieCompilerFilm,
+  IAutoMovieCompilerFinding,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -16,47 +10,39 @@ import type { IAutoMovieHostMotionTakeSource } from "../../motionTake/IAutoMovie
 import type { IMotionTakeSelection } from "./IMotionTakeSelection";
 import type { IResolvedMotionTakeCut } from "./IResolvedMotionTakeCut";
 
-/**
- * Admit the registered edit and resolve one exact occurrence through the
- * editorial owner.
- *
- * @param source The take source's edit and authored shots.
- * @param selection The saved anchor or the selected output time.
- * @returns The cut sequence, its prepared timeline and the resolved anchor.
- */
+/** Retain this source independently of subsequent edits to the same sequence. */
 export function resolveMotionTakeCut(
-  { edit, shots }: Pick<IAutoMovieHostMotionTakeSource, "edit" | "shots">,
+  compiler: AutoMovieCompiler,
+  source: Pick<IAutoMovieHostMotionTakeSource, "declarations" | "sequence">,
   selection: IMotionTakeSelection,
-): IAutoMovieResult<IResolvedMotionTakeCut, IAutoMovieConstraintError, AutoMovieHostMotionTake.ICutTimeline | null> {
-  const cut: IAutoMovieCut = AutoMovieCoreEditorial.cutSequence(edit, [
-    ...shots,
-  ]);
-  if (!cut.success) return cut;
-  const { sequence }: IAutoMovieCut.IData = cut.value;
-  const prepared: IAutoMoviePreparePlaybackTimeline.IResult = AutoMovieCorePlayback.preparePlaybackTimeline(
-    sequence,
-    shots,
-  );
-  const value: AutoMovieHostMotionTake.ICutTimeline = {
-    sequence,
-    shots,
-    prepared,
-  };
-  const anchored: IAutoMovieResult<IAutoMovieMotionTakeAnchor, IAutoMovieConstraintError, null> =
-    AutoMovieCoreMotionTake.resolveMotionTakeAnchor(
-      sequence,
-      prepared,
-      selection,
-    );
-  const warnings: readonly IAutoMovieConstraintError[] = [
-    ...(cut.warnings ?? []),
-    ...(anchored.warnings ?? []),
+): IAutoMovieResult<IResolvedMotionTakeCut, IAutoMovieCompilerFinding, AutoMovieHostMotionTake.ICutTimeline | null> {
+  const submitted: ReturnType<AutoMovieCompiler["replace"]> =
+    compiler.replace(source.declarations);
+  if (!submitted.success) return submitted;
+  const prepared: ReturnType<IAutoMovieCompilerFilm["prepare"]> =
+    compiler.film.prepare(source.sequence);
+  const warnings: IAutoMovieCompilerFinding[] = [
+    ...(submitted.warnings ?? []),
+    ...(prepared.warnings ?? []),
   ];
+  if (!prepared.success) return { ...prepared, warnings };
+  const cut: AutoMovieHostMotionTake.ICutTimeline = { production: prepared.value };
+  const anchored: ReturnType<IAutoMovieCompilerFilm["anchor"]> =
+    compiler.film.anchor(
+      {
+        type: "selection",
+        production: prepared.value,
+        ...(selection.entry === undefined ? {} : { entry: selection.entry }),
+      },
+      selection.outputSeconds,
+      selection.side,
+    );
+  warnings.push(...(anchored.warnings ?? []));
   return anchored.success
     ? {
         success: true,
-        value: { ...value, anchor: anchored.value },
-        ...(warnings.length !== 0 ? { warnings } : {}),
+        value: { ...cut, occurrence: anchored.value, anchor: anchored.value.saved },
+        warnings,
       }
-    : { ...anchored, value, ...(warnings.length !== 0 ? { warnings } : {}) };
+    : { ...anchored, value: cut, warnings };
 }

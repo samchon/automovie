@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. It names an object's seat and its footrest and handhold data for sitting actions; the Motion object compiler reads the seat affordance the sitter follows.
+The carrier id and optional seat point select a seat. The compiler follows the linked supports on the moving carrier.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-It calls `src/compiler/AutoMovieMotionObjectCompiler.ts#AutoMovieMotionObjectCompiler.seat`, which selects the named or first seat affordance and copies its literal depth, back, astride, mount, footrest and handhold fields. The primitive computes no seat transform.
+The declaration contains identifiers and authored inputs only. It reads no prepared geometry or live transforms.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanObject.prepareSeat: Motion primitive. It names an object's seat and its footrest and handhold data for sitting actions; the Motion object compiler reads the seat affordance the sitter follows. The concrete case `carrier-car-get-in` in `packages/motions/src/executable/cases/feature/carrierFeatures.ts` exercises `AutoMovieMotionHumanObject.prepareSeat` through the public motion composition.
+AutoMovieMotionHumanCar.test.ts checks the pelvis and both footrests during entry. The case has not been run on the new SDK.

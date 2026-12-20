@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Moves between an edge seat and lying on a raised surface through floorLieOnSurface, declaring lowering or sit-up and lateral phases around AutoMovieMotionHumanBase.lieOn and returning the prepared transition.
+Bind lieOn to an edge and a surface on the same prop.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-floorLieOnSurface builds literal phase names, ranges and times from the authored prop, surface, edge, position, rise and hold and compiles through prepareFloorBase; the compiler computes the edge transition and lying support.
+The template names the phases and supports. The compiler resolves body placement, contact continuity and operation durations.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanFloor.lieOnSurface declares: Moves between an edge seat and lying on a raised surface through floorLieOnSurface, declaring lowering or sit-up and lateral phases around AutoMovieMotionHumanBase.lieOn and returning the prepared transition. The public SDK feature cases in packages/motions/src/executable/cases/feature/floorFeatures.ts ("getUp", "lieDown", "floor-lie-still") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.
+See `src/templates/locomotion/floor/AutoMovieMotionHumanFloor.test.ts`. The bed test checks both lateral transfers and carrier contact. This SDK case is unverified.

@@ -11,5 +11,6 @@ export const HAND_TOOL_DRAW_UNITS: Readonly<
   blade: "m",
   bladeWidth: "m",
   bowl: "m",
+  headMass: "kg",
   mass: "kg",
 };

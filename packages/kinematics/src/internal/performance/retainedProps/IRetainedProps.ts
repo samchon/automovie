@@ -1,0 +1,31 @@
+import type { IAutoMovieMotionHumanProp, IAutoMovieMotionHumanSheath, IAutoMovieMotionMoved, IAutoMoviePerformanceReader as Reader, IAutoMovieRigidTransform } from "@automovie/interface";
+
+import type { IDrives } from "../../human-drive/IDrives";
+import type { IFlightBody } from "../../projectile-flight/IFlightBody";
+import type { IPreparedFlights } from "../../projectile-flight/IPreparedFlights";
+import type { IReplayInput } from "../../playback/IReplayInput";
+import type { IPerformanceSnapshot } from "../IPerformanceSnapshot";
+
+export interface IRetainedProps {
+  /** Original material and posed boundaries for movements that alter constraints. */
+  readonly materials?: ReadonlyMap<string, IReplayInput>;
+  readonly participants?: ReadonlyMap<string, IAutoMovieMotionHumanProp>;
+  readonly apertures?: ReadonlyMap<string, { width: number; height: number }>;
+  readonly movements?: (id: string) => readonly {
+    readonly action?: string;
+    readonly body: IAutoMovieMotionMoved.IBody;
+    readonly stop: number;
+  }[] | undefined;
+  readonly sheaths?: ReadonlyMap<string, IAutoMovieMotionHumanSheath.IStaging>;
+  readonly drives?: IDrives;
+  readonly bodies?: ReadonlyMap<string, IFlightBody>;
+  readonly spheres?: ReadonlyMap<string, NonNullable<IFlightBody["sphere"]>>;
+  readonly releases?: IPreparedFlights["releases"];
+  readonly terminal?: number;
+  readonly placed?: (id: string, instant: Reader.IInstant) => IAutoMovieRigidTransform | null;
+  readonly carrier?: (
+    subject: string, site: string | undefined, instant: Reader.IInstant, selected?: Reader.ISubject,
+  ) => IAutoMovieRigidTransform | undefined;
+  readonly declarations: IPerformanceSnapshot["props"];
+  readonly sites: ReadonlyMap<string, ReadonlyMap<string, IAutoMovieRigidTransform>>;
+}

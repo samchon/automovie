@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Returns a keyed stand declaration lifting one hoof 0.12 m and striking it down where it stood; the compiler fits the stamp.
+Raise a hoof and land it at the entered position.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Calls declareEquineAct with literal reach y 0.12 and zero bear share for the named limb, without ground-contact solving.
+The primitive supplies authored values and symbolic targets. The compiler resolves the movement at film time.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionEquine.stamp: Returns a keyed stand declaration lifting one hoof 0.12 m and striking it down where it stood; the compiler fits the stamp. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquine.test.ts` ("equine act %s compiles over its authored phases", row `stamp`) exercises `AutoMovieMotionEquine.stamp` directly and asserts that equine act stamp compiles over its authored phases.
+`AutoMovieMotionEquine.test.ts` requires a positive played interval for the horse act. Execution is pending.

@@ -1,6 +1,5 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { HandToolDrawDimension } from "./HandToolDrawDimension";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeTableKnife } from "../../models/props/tool/AutoMovieArchetypeTableKnife";
 import { HAND_TOOL_DRAW_KNIFE_THICKNESS } from "./HAND_TOOL_DRAW_KNIFE_THICKNESS";
 import { declareToolHandle } from "./declareToolHandle";
@@ -11,40 +10,27 @@ import { drawHandTool } from "./drawHandTool";
  * toward `-Z` and the edge toward `+Z`.
  */
 export function createTableKnifeArchetype(
-  params: AutoMovieArchetypeTableKnife.IParams = {},
+  params: AutoMovieArchetypeTableKnife.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeTableKnife.Affordance,
-  AutoMovieArchetypeTableKnife.Dimension
+  HandToolDrawDimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawHandTool("knife", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const values = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeTableKnife.Dimension, number>
-  >;
-  const { blade, bladeWidth, mass } = values;
+  const length = { dimension: "length" } as const;
+  const blade = { dimension: "blade" } as const;
+  const bladeWidth = { dimension: "bladeWidth" } as const;
+  const mass = { dimension: "mass" } as const;
   const handle = declareToolHandle(
-    [
-      { factor: 1, powers: { length: 1 } },
-      { factor: -1, powers: { blade: 1 } },
-    ],
-    values,
+    { operator: "-", left: length, right: blade },
     { precision: true },
   );
-  const thickness: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: HAND_TOOL_DRAW_KNIFE_THICKNESS, powers: { bladeWidth: 1 } },
-      ],
-    },
-    values,
-  );
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  const thickness = { operator: "*", left: HAND_TOOL_DRAW_KNIFE_THICKNESS, right: bladeWidth } as const;
+  return {
+    type: "model",
+    id: params.id ?? "tool",
+    location: params.location,
     name: "knife",
-    dimensions: dimensions.value,
+    draw: drawHandTool("knife", params, seed),
     parts: [
       handle.part,
       {
@@ -79,5 +65,5 @@ export function createTableKnifeArchetype(
       },
     ],
     physics: { mass, material: "composite", acoustic: "metal" },
-  });
+  };
 }

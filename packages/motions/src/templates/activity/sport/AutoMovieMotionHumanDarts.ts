@@ -1,16 +1,11 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionError,
   IAutoMovieMotionFrameTargetSite,
-  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPartLimb,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { defineHumanCuts } from "../../../internal/action-cuts/defineHumanCuts";
-import { keyJoints } from "../../../internal/layered-action/keyJoints";
-import { performLayered } from "../../../internal/layered-action/performLayered";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPose } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
@@ -21,6 +16,8 @@ export namespace AutoMovieMotionHumanDarts {
   export interface IThrow {
     /** The dart in the throwing hand. */
     dart: string;
+    /** Seconds for a cut to standing from relax, when requested. */
+    blend?: number;
     /** The throwing hand. */
     side: AutoMovieHumanSide;
     /** The scoring site on the dartboard. */
@@ -48,68 +45,60 @@ export namespace AutoMovieMotionHumanDarts {
   }
 
   /**
-   * Throw a held dart at a dartboard from a still stand.
-   *
-   * The arm takes the authored angles at `ready`, `release` and `relax`. The
-   * hand opens at `release`, where the dart leaves for the board. Its arrival
-   * scatters with the thrower's skill. A stand can cut in from `relax`.
-   *
-   * @param context The thrower, the dart, the board site, the arm's angles and
-   *   the seconds.
-   * @returns The throw, `release` decisive.
-   * @see https://doi.org/10.1371/journal.pone.0088536 Nasu, Matsuo and Kadota (2014), release timing and throwing-arm trajectory.
-   * @mechanics delegated
+   * Release the dart at the authored arm key and open the hand through follow-through.
+   * @see https://doi.org/10.1371/journal.pone.0088536
    */
   export function throwDart(
-    context: IAutoMovieMotionHumanActionContext<IThrow>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const p: IThrow = context.params;
-    return performLayered(context, {
-      decisive: "release",
-      interrupts: CUTS,
-      timing: {
-        phases: [
-          { name: "prepare", length: p.prepare, fixed: true, event: false },
-          { name: "ready", length: p.deliver, fixed: true },
-          { name: "release", length: p.follow, fixed: true },
-          { name: "relax", length: p.recover, fixed: true },
-        ],
+    p: IThrow,
+  ): Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding"> {
+    return {
+      name: "throwDart",
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "enteredStanding", props: {} },
+        parts: [{ type: "inputs", name: "delivery", over: ["base"], chained: true }],
+        policy: { decisive: "release" },
       },
-      limbs: [
-        AutoMovieMotionHumanPose.keys({
-          channels: [`${p.side}Arm`],
-          frame: "entry",
-          keys: [
-            keyJoints("start"),
-            keyJoints("ready", p.ready),
-            keyJoints("release", p.released),
-            keyJoints("relax", p.followed),
-            keyJoints("end"),
+      binding: {
+        ...(p.blend === undefined ? {} : {
+          interrupts: {
+            stand: [{ window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0, blend: p.blend }],
+          },
+        }),
+        timing: {
+          phases: [
+            { name: "prepare", length: p.prepare, fixed: true, event: false },
+            { name: "ready", length: p.deliver, fixed: true },
+            { name: "release", length: p.follow, fixed: true },
+            { name: "relax", length: p.recover, fixed: true },
           ],
-        }),
-      ],
-      effects: [
-        AutoMovieMotionHumanCustody.prepareLaunch({
-          prop: p.dart,
-          sides: [p.side],
-          time: "release",
-          aim: { type: "target", target: p.board, duration: p.flight },
-        }),
-        AutoMovieMotionHumanHand.shape({
-          side: p.side,
-          shape: "flat",
-          start: "release",
-          end: "relax",
-        }),
-      ],
-    });
+        },
+        groups: {
+          delivery: [
+            AutoMovieMotionHumanPose.keys({
+              channels: [`${p.side}Arm`], frame: "entry",
+              keys: [
+                { time: "start", posture: arm({}) },
+                { time: "ready", posture: arm(p.ready) },
+                { time: "release", posture: arm(p.released) },
+                { time: "relax", posture: arm(p.followed) },
+                { time: "end", posture: arm({}) },
+              ],
+            }),
+            AutoMovieMotionHumanCustody.prepareLaunch({
+              prop: p.dart, sides: [p.side], time: "release",
+              aim: { type: "target", target: p.board, duration: p.flight },
+            }),
+            AutoMovieMotionHumanHand.shape({
+              side: p.side, shape: "flat", start: "release", end: "relax",
+            }),
+          ],
+        },
+      },
+    };
   }
 
-  const CUTS = defineHumanCuts({
-    rows: [{ target: "stand", window: "fromRelax", blend: "smooth" }],
-  });
+  function arm(joints: IAutoMovieMotionHumanPosture["joints"]): IAutoMovieMotionHumanPartLimb.IPosture {
+    return { root: { x: 0, y: 0, z: 0 }, yaw: 0, pitch: 0, roll: 0, limbs: {}, joints };
+  }
 }

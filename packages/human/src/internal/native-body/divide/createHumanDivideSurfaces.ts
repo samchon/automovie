@@ -1,5 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
-
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { IHumanDivide } from "./IHumanDivide";
 import type { IHumanDivideReachParams } from "./IHumanDivideReachParams";
 
@@ -43,14 +42,14 @@ export function createHumanDivideSurfaces(
     let least: number = Infinity;
     for (let i: number = 0; i + 1 < path.length; ++i) {
       const a: IHumanDivide.V = path[i]!;
-      const e: IHumanDivide.V = AutoMovieCoreSolidVector.sub(path[i + 1]!, a);
-      const ee: number = AutoMovieCoreSolidVector.dot(e, e);
+      const e: IHumanDivide.V = AutoMovieGeometrySolidVector.sub(path[i + 1]!, a);
+      const ee: number = AutoMovieGeometrySolidVector.dot(e, e);
       const t: number = Math.max(
         0,
         Math.min(
           i + 2 === path.length ? Infinity : 1,
-          AutoMovieCoreSolidVector.dot(
-            AutoMovieCoreSolidVector.sub(p, a),
+          AutoMovieGeometrySolidVector.dot(
+            AutoMovieGeometrySolidVector.sub(p, a),
             e,
           ) / (ee || 1),
         ),
@@ -80,7 +79,7 @@ export function createHumanDivideSurfaces(
       far: [surface.part],
       side: surface.side,
       within: (p: IHumanDivide.V): boolean =>
-        AutoMovieCoreSolidVector.distance(p, surface.centre) <
+        AutoMovieGeometrySolidVector.distance(p, surface.centre) <
           surface.reach || tubed(p, surface.path) < surface.tube,
       anchor: surface.centre,
       reach: surface.reach,
@@ -127,7 +126,7 @@ export function createHumanDivideSurfaces(
   ): void {
     const axes: IHumanDivide.V[] = digits.map(
       (d: IHumanDivide.IDigit): IHumanDivide.V =>
-        unit(AutoMovieCoreSolidVector.sub(d.second, d.first)),
+        unit(AutoMovieGeometrySolidVector.sub(d.second, d.first)),
     );
     out.push({
       name: "heads." + label,
@@ -150,11 +149,11 @@ export function createHumanDivideSurfaces(
         side: plane(
           centre,
           toward(
-            AutoMovieCoreSolidVector.cross(
-              unit(AutoMovieCoreSolidVector.add(axes[i]!, axes[i + 1]!)),
+            AutoMovieGeometrySolidVector.cross(
+              unit(AutoMovieGeometrySolidVector.add(axes[i]!, axes[i + 1]!)),
               up,
             ),
-            AutoMovieCoreSolidVector.sub(b.first, a.first),
+            AutoMovieGeometrySolidVector.sub(b.first, a.first),
           ),
         ),
         anchor: centre,
@@ -168,9 +167,9 @@ export function createHumanDivideSurfaces(
     parts.hand,
     input.ends.hand,
     unit(
-      AutoMovieCoreSolidVector.cross(
-        AutoMovieCoreSolidVector.sub(input.fingers.at(-1)!.first, input.wrist),
-        AutoMovieCoreSolidVector.sub(input.fingers[0]!.first, input.wrist),
+      AutoMovieGeometrySolidVector.cross(
+        AutoMovieGeometrySolidVector.sub(input.fingers.at(-1)!.first, input.wrist),
+        AutoMovieGeometrySolidVector.sub(input.fingers[0]!.first, input.wrist),
       ),
     ),
     "hand",
@@ -200,7 +199,7 @@ export function createHumanDivideSurfaces(
 }
 
 function unit(a: IHumanDivide.V): IHumanDivide.V {
-  const u: IHumanDivide.V | null = AutoMovieCoreSolidVector.unit(a);
+  const u: IHumanDivide.V | null = AutoMovieGeometrySolidVector.unit(a);
   if (u === null) throw new Error("divide: a direction has no length");
   return u;
 }
@@ -218,14 +217,14 @@ function plane(
 ): (p: IHumanDivide.V) => number {
   const n: IHumanDivide.V = unit(normal);
   return (p: IHumanDivide.V): number =>
-    AutoMovieCoreSolidVector.dot(AutoMovieCoreSolidVector.sub(p, point), n);
+    AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(p, point), n);
 }
 
 function toward(
   normal: IHumanDivide.V,
   direction: IHumanDivide.V,
 ): IHumanDivide.V {
-  return AutoMovieCoreSolidVector.dot(normal, direction) > 0
+  return AutoMovieGeometrySolidVector.dot(normal, direction) > 0
     ? normal
     : [-normal[0], -normal[1], -normal[2]];
 }

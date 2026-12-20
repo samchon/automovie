@@ -1,8 +1,10 @@
+import type { IAutoMovieCompilerUse } from "../../compiler";
+import type { IAutoMovieHumanInput } from "../../human";
+import type { IAutoMoviePose } from "../../pose";
 import type { IAutoMovieMotionHumanMeeting } from "../human/templates/interaction/IAutoMovieMotionHumanMeeting";
 
 /**
- * Hold a key pose of two or more performers, fitted to their own bodies with its
- * contacts kept.
+ * Fit a shared pose while preserving contact between performers.
  */
 export interface IAutoMovieMotionHumanPartMeetingPose<
   Instant extends string = string,
@@ -11,5 +13,18 @@ export interface IAutoMovieMotionHumanPartMeetingPose<
   readonly type: "meetingPose";
 
   /** The performers, the key pose, its contacts and the window. */
-  readonly props: IAutoMovieMotionHumanMeeting.IMesh<Instant>;
+  readonly props: IAutoMovieMotionHumanPartMeetingPose.IProps<Instant>;
+}
+
+export namespace IAutoMovieMotionHumanPartMeetingPose {
+  export interface IProps<Instant extends string>
+    extends Omit<IAutoMovieMotionHumanMeeting.IMesh<Instant>, "pose"> {
+    /** Resolve the reference skeleton and pose in the shared meeting frame. */
+    readonly pose: Readonly<Record<string, IAutoMovieMotionHumanPartMeetingPose.IParticipant>>;
+  }
+
+  export interface IParticipant {
+    readonly body: IAutoMovieCompilerUse<IAutoMovieHumanInput>;
+    readonly pose: IAutoMoviePose;
+  }
 }

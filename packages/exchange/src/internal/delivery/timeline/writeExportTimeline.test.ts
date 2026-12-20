@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import type {
-  IAutoMovieDeliveredCutEntry,
+  IAutoMovieCompilerFilm,
   IAutoMovieExportTimeline,
+  IAutoMovieExportTimelineShots,
   IAutoMovieProductionFrameRate,
-  IAutoMovieSequenceEntry,
+  IAutoMovieSequenceDisplay,
   IAutoMovieTransition,
 } from "@automovie/interface";
 import { describe, test } from "vitest";
@@ -12,58 +13,123 @@ import { AutoMovieExport } from "../../../export/AutoMovieExport";
 
 const FPS: IAutoMovieProductionFrameRate = { numerator: 24, denominator: 1 };
 
-/** One entry of a cut in output frames of 24 per second. */
+/** One play or gap entry of a cut in output frames of 24 per second. */
+type IEntry = IPlay | IGap;
+
 interface IPlay {
   shot: string;
   frames: number;
   offset?: number;
   rate?: number;
-  transition?: IAutoMovieTransition;
+  transition?: Omit<IAutoMovieTransition, "location">;
 }
 
-/** Lay `plays` end to end, each transition pulling its entry forward. */
-function cutOf(plays: readonly IPlay[]): {
-  cut: IAutoMovieDeliveredCutEntry[];
-  shots: IAutoMovieSequenceEntry[];
+interface IGap {
+  gap: string;
+  frames: number;
+}
+
+/** Lay `items` end to end with central spans and adjacent transition handles. */
+function cutOf(items: readonly IEntry[]): {
+  cut: IAutoMovieCompilerFilm.ICutEntry[];
+  entries: IAutoMovieSequenceDisplay.IEntry[];
+  duration: number;
 } {
-  const starts: number[] = [];
-  let end: number = 0;
-  for (const play of plays) {
-    const start: number = end - 24 * (play.transition?.duration ?? 0);
-    starts.push(start);
-    end = start + play.frames;
+  const entries: IAutoMovieSequenceDisplay.IEntry[] = [];
+  const cut: IAutoMovieCompilerFilm.ICutEntry[] = [];
+  let cursorFrames: number = 0;
+  let firstLive: number = 0;
+  for (const [index, item] of items.entries()) {
+    const startFrame: number = cursorFrames;
+    const endFrame: number = startFrame + item.frames;
+    cursorFrames = endFrame;
+    const start: number = startFrame / 24;
+    const end: number = endFrame / 24;
+    const endLive: number = Math.ceil(endFrame - 1e-9);
+    const liveFrames: readonly [number, number] = [firstLive, endLive];
+    firstLive = endLive;
+    if ("gap" in item) {
+      const entry: IAutoMovieSequenceDisplay.IEntry = {
+        type: "gap",
+        entryId: item.gap,
+        start,
+        end,
+        activeStart: start,
+        activeEnd: end,
+        play: null,
+        filler: { r: 0, g: 0, b: 0, a: 1, hex: null },
+        frames: item.frames,
+      };
+      entries.push(entry);
+      cut.push({ ...entry, liveFrames });
+      continue;
+    }
+    const previous: IEntry | undefined = items[index - 1];
+    const incoming: Omit<IAutoMovieTransition, "location"> | null =
+      previous !== undefined && "shot" in previous
+        ? (previous.transition ?? null)
+        : null;
+    const outgoing: Omit<IAutoMovieTransition, "location"> | null =
+      item.transition ?? null;
+    const playbackRate: number = item.rate ?? 1;
+    const activeStart: number = start - (incoming?.inOffset ?? 0);
+    const activeEnd: number = end + (outgoing?.outOffset ?? 0);
+    const centralStart: number = item.offset ?? 0;
+    const centralDuration: number = (end - start) * playbackRate;
+    const centralEnd: number = centralStart + centralDuration;
+    const trimStart: number =
+      centralStart - (incoming?.inOffset ?? 0) * playbackRate;
+    const trimEnd: number =
+      centralEnd + (outgoing?.outOffset ?? 0) * playbackRate;
+    const entry: IAutoMovieSequenceDisplay.IEntry = {
+      type: "play",
+      entryId: `play-${index}`,
+      start,
+      end,
+      activeStart,
+      activeEnd,
+      filler: null,
+      play: {
+        shotId: item.shot,
+        playbackRate,
+        central: {
+          start: centralStart,
+          end: centralEnd,
+          duration: centralDuration,
+        },
+        trim: {
+          start: trimStart,
+          end: trimEnd,
+          duration: trimEnd - trimStart,
+        },
+        played: activeEnd - activeStart,
+        transition: outgoing,
+      },
+    };
+    entries.push(entry);
+    cut.push({ ...entry, liveFrames });
   }
-  return {
-    cut: plays.map((play: IPlay, index: number): IAutoMovieDeliveredCutEntry => ({
-      entry: index,
-      shot: play.shot,
-      start: starts[index]! / 24,
-      played: play.frames / 24,
-      offset: play.offset ?? 0,
-      ...(play.rate === undefined ? {} : { playbackRate: play.rate }),
-      liveFrames: [starts[index]!, starts[index + 1] ?? end],
-    })),
-    shots: plays.map((play: IPlay): IAutoMovieSequenceEntry => ({
-      shot: play.shot,
-      trim: null,
-      transition: play.transition ?? null,
-      ...(play.rate === undefined ? {} : { playbackRate: play.rate }),
-    })),
-  };
+  return { cut, entries, duration: cursorFrames / 24 };
 }
 
 function propsOf(
-  plays: readonly IPlay[],
+  items: readonly IEntry[],
   media: IAutoMovieExportTimeline["media"],
   change: Partial<IAutoMovieExportTimeline> = {},
 ): IAutoMovieExportTimeline {
-  const { cut, shots } = cutOf(plays);
+  const { cut, entries, duration } = cutOf(items);
   return {
     name: "Cut",
     schema: "0.18.1",
     frameRate: FPS,
     cut,
-    sequence: { id: "cut", name: null, fps: 24, shots },
+    sequence: {
+      id: "cut",
+      name: null,
+      rate: change.frameRate ?? FPS,
+      duration,
+      entries,
+    },
     markers: [],
     media,
     ...change,
@@ -149,9 +215,18 @@ describe("AutoMovieExport.timeline", (): void => {
     const { video } = write(
       propsOf(
         [
-          { shot: "a", frames: 24, rate: 2 },
-          { shot: "b", frames: 12, transition: { kind: "fade", duration: 0.5 } },
-          { shot: "c", frames: 24, transition: { kind: "crossDissolve", duration: 0.5 } },
+          {
+            shot: "a",
+            frames: 24.25,
+            rate: 2,
+            transition: { kind: "fade", inOffset: 0, outOffset: 0.25 },
+          },
+          {
+            shot: "b",
+            frames: 0.25,
+            transition: { kind: "crossDissolve", inOffset: 0, outOffset: 0.25 },
+          },
+          { shot: "c", frames: 23.5 },
         ],
         { type: "delivered", path: "film.mp4" },
       ),
@@ -165,12 +240,17 @@ describe("AutoMovieExport.timeline", (): void => {
     );
   });
 
-  test("writes a dissolve that reads the outgoing take past its clip, and reports one frame too few", (): void => {
+  test("writes a dissolve that reads adjacent takes past their clips, and reports one frame too few", (): void => {
     const plays: IPlay[] = [
-      { shot: "a", frames: 48, offset: 1 },
-      { shot: "b", frames: 36, transition: { kind: "crossDissolve", duration: 0.5 } },
+      {
+        shot: "a",
+        frames: 36,
+        offset: 1,
+        transition: { kind: "crossDissolve", inOffset: 0, outOffset: 0.5 },
+      },
+      { shot: "b", frames: 36 },
     ];
-    function media(frames: number): IAutoMovieExportTimeline.IShots {
+    function media(frames: number): IAutoMovieExportTimelineShots {
       return { type: "shots", shots: { a: take(frames), b: take(36) } };
     }
     const { video, losses } = write(propsOf(plays, media(72)));
@@ -191,21 +271,71 @@ describe("AutoMovieExport.timeline", (): void => {
       write(propsOf(plays, media(71))).losses.map(({ kind, path }) => [kind, path]),
       [["handle", "cut[0]"]],
     );
+
+    // Symmetrical handles also check the incoming take's head handle.
+    const symmetric: IPlay[] = [
+      {
+        shot: "a",
+        frames: 36,
+        offset: 1,
+        transition: { kind: "crossDissolve", inOffset: 0.25, outOffset: 0.5 },
+      },
+      { shot: "b", frames: 36, offset: 0.25 },
+    ];
+    const headOk = write(
+      propsOf(symmetric, { type: "shots", shots: { a: take(72), b: take(42) } }),
+    );
+    assert.deepEqual(headOk.losses, []);
+    assert.deepEqual(
+      [headOk.video[1].in_offset.value, headOk.video[1].out_offset.value],
+      [6, 12],
+    );
+    assert.deepEqual(
+      write(
+        propsOf(symmetric, {
+          type: "shots",
+          shots: { a: take(72), b: { ...take(42), start: 0.125 } },
+        }),
+      ).losses.map(({ kind, path }) => [kind, path]),
+      [["handle", "cut[1]"]],
+    );
+  });
+
+  test("writes a gap as an OpenTimelineIO gap over per-shot takes", (): void => {
+    const { video, losses } = write(
+      propsOf(
+        [{ shot: "a", frames: 24 }, { gap: "black", frames: 12 }, { shot: "b", frames: 24 }],
+        { type: "shots", shots: { a: take(24), b: take(24) } },
+      ),
+    );
+    assert.deepEqual(losses, []);
+    assert.deepEqual(
+      video.map((item: any): unknown => [item.OTIO_SCHEMA, item.name, ...rangeOf(item.source_range)]),
+      [
+        ["Clip.2", "0:a", 0, 24, 24, 24],
+        ["Gap.1", "1:black", 0, 24, 12, 24],
+        ["Clip.2", "2:b", 0, 24, 24, 24],
+      ],
+    );
   });
 
   test("states a fade and a missing take as losses", (): void => {
     const { video, losses } = write(
       propsOf(
         [
-          { shot: "a", frames: 48 },
-          { shot: "b", frames: 48, transition: { kind: "fade", duration: 1 } },
+          {
+            shot: "a",
+            frames: 24,
+            transition: { kind: "fade", inOffset: 0, outOffset: 1 },
+          },
+          { shot: "b", frames: 48 },
         ],
         { type: "shots", shots: { a: take(48) } },
       ),
     );
     assert.deepEqual(losses.map(({ kind, path }) => [kind, path]), [
       ["media", "cut[1]"],
-      ["transition", "sequence.shots[1].transition"],
+      ["transition", "sequence.entries[0].play.transition"],
     ]);
     assert.equal(video[1].transition_type, "Custom_Transition");
     assert.equal(video[1].metadata.automovie.kind, "fade");
@@ -257,7 +387,7 @@ describe("AutoMovieExport.timeline", (): void => {
       }),
     );
     assert.deepEqual(between.losses.map(({ kind, path }) => [kind, path]), [
-      ["frame", "cut[0].offset"],
+      ["frame", "cut[0].play.central.start"],
     ]);
     assert.equal(between.video[0].source_range.start_time.value, 15);
   });
@@ -319,8 +449,12 @@ describe("AutoMovieExport.timeline", (): void => {
     const { timeline } = write(
       propsOf(
         [
-          { shot: "a", frames: 24 },
-          { shot: "b", frames: 24, transition: { kind: "crossDissolve", duration: 0.25 } },
+          {
+            shot: "a",
+            frames: 18,
+            transition: { kind: "crossDissolve", inOffset: 0, outOffset: 0.25 },
+          },
+          { shot: "b", frames: 24 },
         ],
         { type: "shots", shots: { a: take(24), b: take(24) } },
       ),
@@ -395,22 +529,27 @@ describe("AutoMovieExport.timeline", (): void => {
       refuse({ cut: [good.cut[0]!, { ...good.cut[1]!, liveFrames: [25, 48] }] }),
       ["cut[1].liveFrames"],
     );
+    const first = good.sequence.entries[0]!;
+    assert.equal(first.type, "play");
     assert.deepEqual(
       refuse({
         sequence: {
           ...good.sequence,
-          shots: [
-            good.sequence.shots[0]!,
+          entries: [
             {
-              ...good.sequence.shots[1]!,
-              transition: { kind: "crossDissolve", duration: 0.25 },
+              ...first,
+              play: {
+                ...first.play,
+                transition: { kind: "crossDissolve", inOffset: 0, outOffset: 0.25 },
+              },
             },
+            good.sequence.entries[1]!,
           ],
         },
       }),
-      ["cut[1]"],
+      ["cut[0]"],
     );
-    assert.deepEqual(refuse({ cut: [], sequence: { ...good.sequence, shots: [] } }), ["cut"]);
+    assert.deepEqual(refuse({ cut: [], sequence: { ...good.sequence, entries: [] } }), ["cut"]);
     for (const path of ["/film.mp4", "C:/film.mp4", "../film.mp4", "a\\film.mp4", ""])
       assert.deepEqual(refuse({ media: { type: "delivered", path } }), ["media.path"], path);
   });

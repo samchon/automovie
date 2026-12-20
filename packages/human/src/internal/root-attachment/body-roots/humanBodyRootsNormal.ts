@@ -1,7 +1,7 @@
 import {
-  AutoMovieCoreLoftChain,
-  AutoMovieCoreSolidVector,
-} from "@automovie/core";
+  AutoMovieGeometryLoftChain,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -56,11 +56,11 @@ export function humanBodyRootsNormal(
   );
   if (sampled.warnings !== undefined) warnings.push(...sampled.warnings);
   if (!sampled.success) return { ...sampled, warnings };
-  const ds: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+  const ds: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
     above.value,
     below.value,
   );
-  const dt: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+  const dt: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
     after.value,
     before.value,
   );
@@ -73,7 +73,7 @@ export function humanBodyRootsNormal(
   const p: AutoMovieVector3Tuple = sampled.value;
   const y0: number = chain.layers[0]!.y;
   const y1: number = chain.layers[chain.layers.length - 1]!.y;
-  const placed: ReturnType<typeof AutoMovieCoreLoftChain.placement> = AutoMovieCoreLoftChain.placement(
+  const placed: ReturnType<typeof AutoMovieGeometryLoftChain.placement> = AutoMovieGeometryLoftChain.placement(
     chain,
     Math.min(y1, Math.max(y0, s)),
   );

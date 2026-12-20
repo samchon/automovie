@@ -1,8 +1,11 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { POOL_EDGE_BANDS } from "../../../internal/field-and-court/POOL_EDGE_BANDS";
-import { POOL_EDGE_ESTIMATES } from "../../../internal/field-and-court/POOL_EDGE_ESTIMATES";
 import { POOL_EDGE_UNITS } from "../../../internal/field-and-court/POOL_EDGE_UNITS";
 import { createPoolEdgeArchetype } from "../../../internal/field-and-court/createPoolEdgeArchetype";
 
@@ -65,6 +68,12 @@ export namespace AutoMovieArchetypePoolEdge {
    * its band.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
+    deck: number;
+    ledge: number;
+    recess: number;
+    grip: number;
+    mass: number;
     /** Which segment. */
     kind: Kind;
 
@@ -91,14 +100,13 @@ export namespace AutoMovieArchetypePoolEdge {
    * the wall.
    *
    * @param params Segment kind, optional scene ID and fixed dimensions.
-   * @param seed Draws omitted dimensions within their bands. Omit it to use
-   *   each band's midpoint.
-   * @returns The admitted model or findings about the authored inputs.
+   * @param seed Supply a seed for any unfixed choices or measurements.
+   * @returns The model declaration.
    */
   export function create(
     params: AutoMovieArchetypePoolEdge.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypePoolEdge.Affordance,
     AutoMovieArchetypePoolEdge.Dimension
   > {
@@ -113,37 +121,8 @@ export namespace AutoMovieArchetypePoolEdge {
     Record<Dimension, AutoMovieModelUnit>
   > = POOL_EDGE_UNITS;
 
-  /**
-   * Construction sizes in metres.
-   *
-   * `deck` extends behind the lip and sets the depth of `deckFace`. `ledge` is
-   * the rest ledge thickness. `slab` is the 0.04 m starting platform top
-   * thickness from FR 2.7. `recess` measures how far the pedestal stands behind
-   * the wall, and `grip` is the bar's drawn diameter. The other sizes are
-   * staging estimates.
-   */
-  export const ESTIMATES: Readonly<IEstimates> = POOL_EDGE_ESTIMATES;
-
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = POOL_EDGE_BANDS;
-
-  /** The pool edge's construction sizes, the shape of `ESTIMATES`. */
-  export interface IEstimates {
-    /** How far the deck extends behind the lip, setting `deckFace`, metres. */
-    deck: number;
-
-    /** The rest ledge's thickness, metres. */
-    ledge: number;
-
-    /** The starting platform top's thickness, metres, from FR 2.7. */
-    slab: number;
-
-    /** How far the pedestal stands behind the wall, metres. */
-    recess: number;
-
-    /** The grab bar's drawn diameter, metres. */
-    grip: number;
-  }
 }

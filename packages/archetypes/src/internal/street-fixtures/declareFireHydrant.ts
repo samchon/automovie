@@ -1,59 +1,48 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
+  IAutoMovieCompilerLocation,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFireHydrant } from "../../models/architecture/structure/AutoMovieArchetypeFireHydrant";
 import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
 import { FIRE_HYDRANT_BORES } from "./FIRE_HYDRANT_BORES";
-import type { IStreetFixtureChoices } from "./IStreetFixtureChoices";
 
 /**
  * A barrel under its operating nut, with the pumper nozzle toward `+Z` and a
  * hose nozzle to either side, all three from the barrel's axis.
  */
 export function declareFireHydrant(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeStreetFixture.Dimension,
-    IStreetFixtureChoices
-  >,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeStreetFixture.Dimension>,
+  params: { location: IAutoMovieCompilerLocation; id?: string },
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeFireHydrant.Affordance,
   AutoMovieArchetypeStreetFixture.Dimension
 > {
-  const { height, diameter, nozzleHeight, pumperReach, hoseReach, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeFireHydrant.Dimension, number>
-    >;
+  const height = { dimension: "height" } as const;
+  const diameter = { dimension: "diameter" } as const;
+  const nozzleHeight = { dimension: "nozzleHeight" } as const;
+  const pumperReach = { dimension: "pumperReach" } as const;
+  const hoseReach = { dimension: "hoseReach" } as const;
+  const mass = { dimension: "mass" } as const;
   const { pumper, hose, nut } = FIRE_HYDRANT_BORES;
   const red: string = "#c8102e";
   const axis = { part: null, offset: { y: nozzleHeight } } as const;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "hydrant",
     name: "fire hydrant",
-    dimensions,
+    draw,
     parts: [
       {
         id: "barrel",
         color: red,
         shape: {
           type: "cylinder",
-          radius: AutoMovieCoreModelCompiler.derive(
-            { terms: [{ factor: 0.5, powers: { diameter: 1 } }] },
-            { diameter },
-          ),
+          radius: { operator: "*", left: 0.5, right: diameter },
           // Up to the operating nut.
-          height: AutoMovieCoreModelCompiler.derive(
-            {
-              terms: [
-                { factor: 1, powers: { height: 1 } },
-                { factor: -nut },
-              ],
-            },
-            { height },
-          ),
+          height: { operator: "-", left: height, right: nut },
         },
       },
       {
@@ -67,7 +56,7 @@ export function declareFireHydrant(
         shape: {
           type: "strut",
           radius: pumper / 2,
-          from: axis,
+          from: { ...axis, reach: { z: { operator: "*", left: 0.5, right: diameter } } },
           to: { ...axis, reach: { z: pumperReach } },
         },
       },
@@ -77,7 +66,7 @@ export function declareFireHydrant(
         shape: {
           type: "strut",
           radius: hose / 2,
-          from: axis,
+          from: { ...axis, reach: { x: { operator: "*", left: 0.5, right: diameter } } },
           to: { ...axis, reach: { x: hoseReach } },
         },
       },
@@ -87,14 +76,11 @@ export function declareFireHydrant(
         shape: {
           type: "strut",
           radius: hose / 2,
-          from: axis,
+          from: { ...axis, reach: { x: { operator: "*", left: -0.5, right: diameter } } },
           to: {
             ...axis,
             reach: {
-              x: AutoMovieCoreModelCompiler.derive(
-                { terms: [{ factor: -1, powers: { hoseReach: 1 } }] },
-                { hoseReach },
-              ),
+              x: { operator: "*", left: -1, right: hoseReach },
             },
           },
         },

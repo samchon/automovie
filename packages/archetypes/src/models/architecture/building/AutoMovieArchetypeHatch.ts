@@ -1,6 +1,5 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { HATCH_BANDS } from "../../../internal/building-openings/HATCH_BANDS";
 import { HATCH_UNITS } from "../../../internal/building-openings/HATCH_UNITS";
 import { createHatchArchetype } from "../../../internal/building-openings/createHatchArchetype";
@@ -19,13 +18,14 @@ export namespace AutoMovieArchetypeHatch {
    *
    * @param params Optional scene ID and finite mass within the band. The default
    *   ID is `hatch`.
-   * @param seed Numeric seed for omitted mass. Omission uses 66.5 kilograms.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Compiler seed for free measurements and options. Supply all
+   *   free inputs when no enclosing seed is available.
+   * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeHatch.IParams | undefined = undefined,
+    params: AutoMovieArchetypeHatch.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeHatch.Affordance,
     AutoMovieArchetypeHatch.Dimension
   > {
@@ -45,6 +45,8 @@ export namespace AutoMovieArchetypeHatch {
 
   /** Optional scene ID and finite mass in the hatch band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    readonly location: IAutoMovieCompilerLocation;
+
     /** Scene object ID, defaulting to `hatch`. */
     id?: string;
   }

@@ -1,4 +1,4 @@
-import type { AutoMovieCoreWind } from "@automovie/core";
+import type { AutoMoviePhysicsWind } from "@automovie/physics";
 import type { IAutoMovieWind } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -26,6 +26,6 @@ export namespace IAutoMovieRenderPrepareLeavesProps {
     mesh: THREE.Mesh;
 
     /** Its stem as a beam, carrying one blade's area as `leaves`. */
-    beam: AutoMovieCoreWind.IBeam;
+    beam: AutoMoviePhysicsWind.IBeam;
   }
 }

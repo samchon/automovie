@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. Returns the prepared imaginary-wall palm press from src/internal/expressive/expressiveMimeWall.ts#expressiveMimeWall, composing the entered base with a flat-palm reach to the authored world frame, hold and withdrawal.
+The palm reaches the world frame at wallTouched, pauses without taking support and withdraws from wallReleased.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-AutoMovieMotionHumanExpressive.mimeWall calls expressiveMimeWall, which declares the palm reach, target frame contact, hold and return events from authored parameters; the Motion compiler solves the arm motion.
+The open palm return uses the world target and two cues. The compiler fits the arm and checks reach.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanExpressive.mimeWall declares: Returns the prepared imaginary-wall palm press from src/internal/expressive/expressiveMimeWall.ts#expressiveMimeWall, composing the entered base with a flat-palm reach to the authored world frame, hold and withdrawal. The public SDK feature cases in packages/motions/src/executable/cases/feature/expressiveFeatures.ts ("mimeWall"); packages/motions/src/templates/expression/expressive/AutoMovieMotionHumanExpressive.test.ts ("expressive plan", "Exercise the fingerspelling, wall mime and coin reveal templates") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.
+AutoMovieMotionHumanExpressive.test.ts measures the palm during and after the hold, checks the foot contacts and requests an unreachable wall.

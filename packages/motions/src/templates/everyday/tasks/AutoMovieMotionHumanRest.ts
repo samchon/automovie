@@ -1,33 +1,135 @@
 import type {
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPrepared,
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPartReachArm,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanRest,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { rest as restPlacementRest } from "../../../internal/rest-placement/rest";
+import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
-/** Rests the hands on the performer's own body. */
+/** Rest one or both hands without replacing the entered support. */
 export namespace AutoMovieMotionHumanRest {
-  /**
-   * Bring the hands to their rest places and hold them there.
-   *
-   * Both hands arrive together at `placed` and stay until the next action. Hands
-   * clasped behind the back first hang beside the thighs (`lowered`), and crossed
-   * hands close round the arms they lie on (`wrapped`). Only the arms move, so it
-   * plays over any support or a walk.
-   *
-   * @param context The occurrence, with each hand's place and the hold.
-   * @returns The prepared rest.
-   */
+  type Place = IAutoMovieMotionHumanRest.Place;
+  type Arm = IAutoMovieMotionHumanPartReachArm["props"];
+
+  function goal(side: AutoMovieHumanSide, place: Place, paired: boolean): IAutoMovieMotionHumanEffectorGoal {
+    const left: boolean = side === "left";
+    function palm(target: IAutoMovieMotionFrameTarget): IAutoMovieMotionHumanEffectorGoal {
+      return { effector: { type: "hand", side, surface: "palm" }, target, align: "contact" };
+    }
+    switch (place) {
+      case "side":
+        return {
+          effector: { type: "hand", side, surface: "grip" },
+          target: { type: "place", name: "hang", side }, align: "frame",
+        };
+      case "pocket":
+        return palm({ type: "site", site: left ? "pocketFrontLeft" : "pocketFrontRight" });
+      case "hip":
+        return palm({ type: "site", site: left ? "hipLeft" : "hipRight" });
+      case "behindHead":
+        return palm({ type: "place", name: "behindHead", side });
+      case "claspedFront":
+        return palm({ type: "place", name: "clasp", side });
+      case "claspedBehind":
+        return {
+          effector: { type: "hand", side, surface: "handBack" },
+          target: { type: "site", site: left ? "lowerBack" : "palmLeft" }, align: "contact",
+        };
+      case "crossed":
+        return palm({ type: "site", site: left ? "upperArmRight" : "upperArmLeft" });
+      case "elbowSupport":
+        return palm({ type: "site", site: left ? "elbowRight" : "elbowLeft" });
+      case "chinRest":
+        return {
+          effector: { type: "hand", side, surface: "fist" },
+          target: paired ? { type: "place", name: "chinOnFists", side } : { type: "site", site: "chin" },
+          align: "contact",
+        };
+    }
+  }
+
+  /** Arrive together and hold. Crossed arms finish closing within the hold. */
   export function rest(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRest.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return restPlacementRest(context);
+    p: IAutoMovieMotionHumanRest.IParams & {
+      hold: number;
+      /** Seconds to lower before behind-the-back approach. Omit for compiler transport timing. */
+      lower?: number;
+      /** Seconds to reach the resting hand placement. Omit for compiler transport timing. */
+      approach?: number;
+      /** Seconds to wrap crossed hands inside `hold`. Omit for compiler grip closure timing. */
+      close?: number;
+    },
+  ): Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding"> {
+    const work: IAutoMovieMotionHumanOperand[] = [];
+    const approach: IAutoMovieMotionHumanPhases.Length[] = [];
+    const lower: IAutoMovieMotionHumanPhases.Length[] = [];
+    function arm(side: AutoMovieHumanSide, place: Place | undefined): Arm | undefined {
+      if (place === undefined || place === "side") return undefined;
+      const target = goal(side, place, p.left === p.right);
+      const stages: Arm["stages"][number][] = [];
+      const limb = side === "left" ? "leftArm" : "rightArm";
+      if (place === "claspedBehind") {
+        const hang = goal(side, "side", false);
+        stages.push({ type: "goal", goal: hang, start: "lowered", end: "lowered" });
+        lower.push({
+          type: "transport",
+          reach: AutoMovieMotionHumanReach.travel({ side, limb, target: hang.target, effector: hang.effector }),
+        });
+        approach.push({ type: "transport", reach: { type: "frames", from: hang.target, to: target.target } });
+      } else {
+        approach.push({
+          type: "transport",
+          reach: AutoMovieMotionHumanReach.travel({ side, limb, target: target.target, effector: target.effector }),
+        });
+      }
+      stages.push({ type: "goal", goal: target, start: "placed", end: "end" });
+      if (place === "chinRest")
+        work.push(AutoMovieMotionHumanHand.shape({ side, shape: "fist", start: "start" }));
+      if (place === "crossed")
+        work.push(AutoMovieMotionHumanHand.close({
+          side, target: { type: "site", site: side === "left" ? "upperArmRight" : "upperArmLeft" },
+          start: "wrapped", open: { start: "placed" },
+        }));
+      return { side, stages, recourse: [] };
+    }
+    const left = arm("left", p.left);
+    const right = arm("right", p.right);
+    if (left && right) work.unshift(AutoMovieMotionHumanReach.both({ left, right }));
+    else if (left || right) work.unshift(AutoMovieMotionHumanReach.arm((left ?? right)!));
+
+    const phases: IAutoMovieMotionHumanPhases.IPhase[] = [];
+    if (lower.length)
+      phases.push({ name: "lower", length: p.lower ?? { type: "longest", of: lower }, event: false });
+    if (approach.length)
+      phases.push({
+        name: lower.length ? "lowered" : "approach", event: lower.length !== 0,
+        length: p.approach ?? { type: "longest", of: approach },
+      });
+    if (p.left === "crossed") {
+      const lead: IAutoMovieMotionHumanPhases.Length = p.close ?? { type: "default", key: "grip.closure" };
+      const split = {
+        type: "split", of: p.hold, lead, exact: true,
+      } as const;
+      phases.push(
+        { name: "placed", length: { ...split, take: "lead" }, fixed: true },
+        { name: "wrapped", length: { ...split, take: "rest" }, fixed: true },
+      );
+    } else phases.push({ name: "placed", length: p.hold, fixed: true });
+    return {
+      name: "rest",
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "entered", props: {} },
+        parts: [{ type: "inputs", name: "arms", over: ["base"] }],
+        policy: { decisive: "placed", overlay: true },
+      },
+      binding: { timing: { phases }, groups: { arms: work } },
+    };
   }
 }

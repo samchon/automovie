@@ -1,4 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeStreetFixture } from "./AutoMovieArchetypeStreetFixture";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createTrafficConeArchetype } from "../../../internal/street-fixtures/createTrafficConeArchetype";
 
 /** Public operations for Auto Movie Archetype Traffic Cone. */
@@ -12,15 +13,15 @@ export namespace AutoMovieArchetypeTrafficCone {
    * @param params The scene identifier, model choice and supported dimension
    *   overrides.
    * @param seed Resolves unspecified values.
-   * @returns The admitted model or independent authored input findings.
+   * @returns The model declaration.
 
    */
   export function create(
-    params: AutoMovieArchetypeTrafficCone.IParams | undefined = undefined,
+    params: AutoMovieArchetypeTrafficCone.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeTrafficCone.Affordance,
-    AutoMovieArchetypeTrafficCone.Dimension
+    AutoMovieArchetypeStreetFixture.Dimension
   > {
     return createTrafficConeArchetype(params, seed);
   }
@@ -29,7 +30,7 @@ export namespace AutoMovieArchetypeTrafficCone {
    * The MUTCD's traffic cone classes (2009 MUTCD Section 6F.64), each fixing
    * the cone's `height`:
    *
-   * - `cone 18 in`: the 18 in cone; the default.
+   * - `cone 18 in`: the 18 in cone.
    * - `cone 28 in`: the 28 in cone.
    */
   export type Model = "cone 18 in" | "cone 28 in";
@@ -56,6 +57,13 @@ export namespace AutoMovieArchetypeTrafficCone {
    * height class.
    */
   export interface IParams extends Partial<Record<Fixed, number>> {
+    location: IAutoMovieCompilerLocation;
+    /** Plate thickness in metres. */
+    baseHeight: number;
+    /** Measurements for the 18 inch cone. The 28 inch model supplies these. */
+    base?: number;
+    foot?: number;
+    tip?: number;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
 

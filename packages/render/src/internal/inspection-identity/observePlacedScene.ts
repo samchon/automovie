@@ -1,5 +1,5 @@
-import { AutoMovieCoreCollision } from "@automovie/core";
-import type {
+import { inspectPlacement } from "../collision-inspection/inspectPlacement";
+import type { IAutoMovieCompilerInspection,
   IAutoMovieInspectionDiagnostics,
   IAutoMoviePlacedContinuity,
 } from "@automovie/interface";
@@ -35,6 +35,13 @@ import { withReceivedContact } from "./withReceivedContact";
 export function observePlacedScene(
   props: IAutoMovieRenderObservePlacedSceneProps,
 ): IAutoMovieRenderObservePlacedSceneResult {
+  return inspectPlacement((inspection) => readPlacedScene(inspection, props));
+}
+
+function readPlacedScene(
+  inspection: IAutoMovieCompilerInspection,
+  props: IAutoMovieRenderObservePlacedSceneProps,
+): IAutoMovieRenderObservePlacedSceneResult {
   const { scene, camera, physicalFrame, checks, time } = props;
   const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [];
   const coverage: IAutoMovieInspectionDiagnostics.ICoverage[] = [
@@ -45,7 +52,7 @@ export function observePlacedScene(
     for (const [body, segments] of Object.entries(physicalFrame.bodies))
       for (const [bone, segment] of Object.entries(segments)) {
         const result: IAutoMoviePlacedContinuity.IResult =
-          AutoMovieCoreCollision.measurePlacedContinuity({
+          inspection.continuity({
             kind: "transform",
             path: `physical.bodies[${JSON.stringify(body)}][${JSON.stringify(bone)}]`,
             observation: {
@@ -89,6 +96,7 @@ export function observePlacedScene(
       scene,
       matrices,
       rule.input,
+      inspection,
     );
     if (!observed.success) {
       coverage.push({

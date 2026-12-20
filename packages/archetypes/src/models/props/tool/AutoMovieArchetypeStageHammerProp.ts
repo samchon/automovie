@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createStageHammerPropArchetype } from "../../../internal/stage-prop-geometry/createStageHammerPropArchetype";
 import { type AutoMovieArchetypeStageWeaponProp } from "../equipment/AutoMovieArchetypeStageWeaponProp";
 
@@ -10,15 +10,13 @@ export namespace AutoMovieArchetypeStageHammerProp {
    * A digital asymmetrical block marks the visible face above one hand contact.
    * Display height is along +Y.
    *
-   * @param params The scene identity and optional total display height in
-   *   metres.
-   * @param seed Resolves omitted settings.
-   * @returns The admitted screen prop or findings about the authored inputs.
+   * @param params Scene identity, size in metres and complete mass in kilograms.
+   * @returns The padded prop declaration.
    */
   export function create(
-    params: AutoMovieArchetypeStageHammerProp.IParams | undefined = undefined,
+    params: AutoMovieArchetypeStageHammerProp.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeStageHammerProp.Affordance,
     AutoMovieArchetypeStageHammerProp.Dimension
   > {
@@ -29,7 +27,7 @@ export namespace AutoMovieArchetypeStageHammerProp {
    * The dimensions this producer draws or derives, in metres unless the draw
    * records kilograms.
    */
-  export type Dimension = "height";
+  export type Dimension = "height" | "mass";
 
   /**
    * The stage weapon props' shared affordance ids, documented on
@@ -38,9 +36,9 @@ export namespace AutoMovieArchetypeStageHammerProp {
    */
   export type Affordance = AutoMovieArchetypeStageWeaponProp.Affordance;
 
-  /** The model's scene id and an override of the prop's height, metres. */
+  /** The model's scene id and the authored height, metres. */
   export type IParams = Pick<
     AutoMovieArchetypeStageWeaponProp.IParams,
-    "id" | "height"
+    "id" | "location" | "mass" | "height"
   >;
 }

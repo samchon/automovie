@@ -12,4 +12,6 @@ export const BOW_UNITS: Readonly<
   draw: "N",
   nockHeight: "m",
   mass: "kg",
+  triggerTravel: "m",
+  riserLength: "m",
 };

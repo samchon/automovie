@@ -6,6 +6,9 @@ export interface IHumanSkinPrepareRunFailure {
   /** Distinguishes a failed preparation from a capability gap. */
   type: "run";
 
+  /** Child boundary that refused this run. */
+  stage?: "spawn" | "timeout" | "exit" | "report";
+
   /** The exit, timeout or report failure. */
   message: string;
 }

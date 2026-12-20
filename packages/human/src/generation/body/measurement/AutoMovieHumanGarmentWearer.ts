@@ -5,15 +5,24 @@ import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSkinInstance,
   IAutoMovieResult,
+  IAutoMoviePhysicalProfile,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { garmentProfileWearer } from "../../../internal/garment-wearer/garmentProfileWearer";
 import { garmentWearer } from "../../../internal/garment-wearer/garmentWearer";
 import { garmentWearerSection } from "../../../internal/garment-wearer/garmentWearerSection";
 
 /** Bind a cut to a prepared individual without changing appearance. */
 export namespace AutoMovieHumanGarmentWearer {
   export type Result<T> = IAutoMovieResult<T, IAutoMovieGeometryError, null>;
+
+  /** Use closed collider shells for a body with a physical profile. */
+  export function profile(
+    profile: IAutoMoviePhysicalProfile,
+  ): Result<IAutoMovieGarmentWearer> {
+    return garmentProfileWearer(profile);
+  }
 
   /** A person's own measures and the place they hang from. */
   export interface IMeasurement {

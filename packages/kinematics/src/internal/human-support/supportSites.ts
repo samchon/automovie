@@ -1,0 +1,51 @@
+import type { IAutoMovieMotionFrameTarget as Target } from "@automovie/interface";
+
+import type { IHumanAction } from "../human-action/IHumanAction";
+import { coupledStance } from "../human-stance/coupledStance";
+import { supportSite } from "./supportSite";
+
+export function supportSites(action: IHumanAction): readonly string[] {
+  const names: Set<string> = new Set();
+  function visit(target: Target): void {
+    if (target.type === "site" && (target.entity ?? action.row.performer) === action.row.performer)
+      names.add(target.site);
+    if (target.type === "offset" || target.type === "proportional" || target.type === "extended") visit(target.of);
+    if (target.type === "proportional")
+      for (const ref of [target.toward, target.x?.from, target.y?.from, target.z?.from])
+        if (ref) visit(ref);
+  }
+  for (const part of action.parts) {
+    if (part.type === "entered" || part.type === "enteredStanding" || part.type === "standingEntry")
+      for (const side of part.props.require?.planted ?? []) names.add(side === "left" ? "ballLeft" : "ballRight");
+    if (part.type === "lieDown") names.add("seat").add("heelLeft").add("heelRight");
+    if (part.type === "stepShuffle") names.add("ballLeft").add("ballRight");
+    if (part.type === "footSlide" || (part.type === "footPlant" && !action.parts.some((p) => p.type === "ride"))) {
+      const point = part.type === "footSlide" ? part.props.part : part.props.point;
+      names.add((point ?? "sole") + (part.props.side === "left" ? "Left" : "Right"));
+      if (part.type === "footPlant" && part.props.target) visit(part.props.target);
+    } else if (part.type === "footwork") {
+      for (const step of part.props.steps) {
+        names.add((step.point ?? "ball") + (step.side === "left" ? "Left" : "Right"));
+        visit(step.target);
+      }
+    } else if (part.type === "support") {
+      const { contacts, stances } = part.props;
+      const footprint: boolean = coupledStance(part.props);
+      const { row } = action;
+      const begins = (name?: string) => name === undefined ||
+        row.instants.some((i) => i.name === name && i.filmSecond === row.interval.start);
+      if (stances ? !begins(stances[0]?.time) : !contacts.some((c) => begins(c.start)))
+        names.add("soleLeft").add("soleRight");
+      for (const { effector, target } of stances ? stances.flatMap((s) => s.contacts) : contacts) {
+        const name: string | undefined = supportSite(effector);
+        if (name) names.add(name);
+        if (footprint && effector.type === "foot") {
+          const suffix: string = effector.side === "left" ? "Left" : "Right";
+          names.add("heel" + suffix).add("toe" + suffix);
+        }
+        if (target && "type" in target && target.type !== "seat") visit(target);
+      }
+    }
+  }
+  return [...names];
+}

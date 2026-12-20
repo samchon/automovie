@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { type GLTF, GLTFLoader } from "#three-addon/loaders/GLTFLoader";
 import { nclose } from "@automovie/config";
-import { AutoMovieCoreGeometry } from "@automovie/core";
+import { AutoMovieGeometryBicubicAtlasOperations, AutoMovieGeometryPrimitiveMeshingOperations } from "@automovie/geometry";
 import { AutoMovieExport } from "@automovie/exchange";
 import type {
   IAutoMovieBicubicAtlasGeometry,
@@ -258,7 +258,7 @@ describe("exported vertex normals against Three r187 computeVertexNormals", (): 
     ];
     for (const shape of shapes) {
       const input: IAutoMovieGeometry = { type: "primitive", shape };
-      const geometry: THREE.BufferGeometry = await deliver(input, AutoMovieCoreGeometry.tessellate(shape), true);
+      const geometry: THREE.BufferGeometry = await deliver(input, AutoMovieGeometryPrimitiveMeshingOperations.tessellate(shape), true);
       const exported: ArrayLike<number> = geometry.getAttribute("normal").array;
       const render: Float32Array = shade(input);
       geometry.dispose();
@@ -285,8 +285,8 @@ describe("exported vertex normals against Three r187 computeVertexNormals", (): 
       maxCells: 1024,
       maxVertices: 16384,
     };
-    const realized: ReturnType<typeof AutoMovieCoreGeometry.realizeBicubicAtlas64> =
-      AutoMovieCoreGeometry.realizeBicubicAtlas64(input);
+    const realized: ReturnType<typeof AutoMovieGeometryBicubicAtlasOperations.realizeBicubicAtlas64> =
+      AutoMovieGeometryBicubicAtlasOperations.realizeBicubicAtlas64(input);
     assert.ok(realized.success && realized.value.complete, JSON.stringify({
       errors: realized.success ? [] : realized.errors,
       diagnostics: realized.value?.diagnostics,

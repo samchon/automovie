@@ -5,6 +5,7 @@ import { archetypeCaptureCatalog } from "../internal/archetypeCaptureCatalog";
 import type { ArchetypeCaptureSubjectFactory } from "../internal/capture-subjects/ArchetypeCaptureSubjectFactory";
 import type { IArchetypeCaptureMember } from "../internal/capture-subjects/IArchetypeCaptureMember";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { archetypeFamilyCompiler } from "./internal/archetypeFamilyCompiler";
 import { checkArchetypeCase } from "./internal/checkArchetypeCase";
 import { inspectArchetypeModel } from "./internal/inspectArchetypeModel";
 import { listArchetypeCases } from "./listArchetypeCases";
@@ -25,10 +26,12 @@ describe("every model of a capture subject is sound", (): void => {
     (_name: string, create: ArchetypeCaptureSubjectFactory): void => {
       assert.deepEqual(
         create().members.flatMap(
-          ({ name, archetype }: IArchetypeCaptureMember): string[] =>
-            inspectArchetypeModel(archetype).map(
-              (finding: string): string => `${name}: ${finding}`,
-            ),
+          ({ name, publication }: IArchetypeCaptureMember): string[] =>
+            publication === undefined
+              ? []
+              : inspectArchetypeModel(archetypeFamilyCompiler, publication).map(
+                  (finding: string): string => `${name}: ${finding}`,
+                ),
         ),
         [],
       );

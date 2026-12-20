@@ -1,4 +1,4 @@
-import { AutoMovieCoreViewSection } from "@automovie/core";
+import { AutoMovieGeometryViewSection } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHeadEarRidge,
@@ -201,7 +201,7 @@ export function humanHeadEarRidgeOf(
                 value:
                   typeof shared === "object"
                     ? shared.inputs.shoulders[quarter]!
-                    : AutoMovieCoreViewSection.ELLIPSE,
+                    : AutoMovieGeometryViewSection.ELLIPSE,
                 ...(jet === undefined ? {} : { jet }),
               };
             },

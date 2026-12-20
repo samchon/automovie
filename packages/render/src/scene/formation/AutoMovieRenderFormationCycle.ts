@@ -1,4 +1,4 @@
-import type { AutoMovieCorePopulationFormation } from "@automovie/core";
+import type { AutoMovieGeometryPopulationFormation } from "@automovie/geometry";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieFormationCadenceSegment,
@@ -82,7 +82,7 @@ export namespace AutoMovieRenderFormationCycle {
    *
    * The poses are the given pose takes
    * (`IAutoMovieRenderBakeFormationCycleProps.takes`, a performed member's
-   * cycle) or, without them, come from {@link AutoMovieCoreMotionClip.prepareGaitMotion}, whose keyframe `i` of
+   * cycle) or, without them, come from the compiler motion gait reader, whose keyframe `i` of
    * `samples` sits exactly at cycle position `i / samples`. The loop-closing
    * duplicate is omitted because texture playback wraps the last column to the
    * first. This bake uses the pose writer from {@link prepareApplyPose}, as
@@ -146,7 +146,7 @@ export namespace AutoMovieRenderFormationCycle {
   /** Prepare this tier's completed cadence history and its live uniform write. */
   export function prepareApplyFormationCycleCadence(
     cycle: IAutoMovieRenderFormationCycle,
-    segments: AutoMovieCorePopulationFormation.IFormationCadenceReader,
+    segments: AutoMovieGeometryPopulationFormation.IFormationCadenceReader,
   ): (t: number) => void {
     return prepareApplyFormationCycleCadenceImplementation(cycle, segments);
   }

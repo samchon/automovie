@@ -1,4 +1,8 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { TRANSIT_BUS_FLOOR } from "../../../internal/road-vehicle-geometry/TRANSIT_BUS_FLOOR";
 import { createTransitBusArchetype } from "../../../internal/road-vehicle-geometry/createTransitBusArchetype";
 
@@ -24,15 +28,15 @@ export namespace AutoMovieArchetypeTransitBus {
    * passenger routes and handhold use. The grasping diameter follows
    * [§1192.29(b)](https://www.access-board.gov/ada/vehicles/subpart-b/).
    *
-   * @param params The scene id.
+   * @param params Source location, optional scene id and optional aisle width.
    * @param seed Draws the aisle width in the Xcelsior seat-model range. Omit it
    *   for the nominal 0.59 m aisle.
-   * @returns The admitted model or independent authored input findings.
+   * @returns The transit bus model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeTransitBus.IParams | undefined = undefined,
+    params: AutoMovieArchetypeTransitBus.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeTransitBus.Affordance,
     AutoMovieArchetypeTransitBus.Dimension
   > {
@@ -40,10 +44,16 @@ export namespace AutoMovieArchetypeTransitBus {
   }
 
   /* Authorable passenger contacts and door controls in the bus frame. */
-  /** Optional scene identifier for the bus. */
+  /** Source location, optional scene identifier and optional aisle width. */
   export interface IParams {
+    /** Where the production declares this model. */
+    location: IAutoMovieCompilerLocation;
+
     /** Unique in the scene; defaults to `transitBus`. */
     id?: string;
+
+    /** Clear aisle width between the opposing seat cushions, metres. */
+    aisleWidth?: number;
   }
 
   /** The clear span in metres between the innermost seat edges. */

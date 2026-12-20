@@ -1,7 +1,7 @@
 import {
-  AutoMovieCoreSeamStation,
-  AutoMovieCoreSolidVector,
-} from "@automovie/core";
+  AutoMovieGeometrySeamStation,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -27,9 +27,9 @@ export function humanFootToeChainOf(
 ): IAutoMovieLoftChain {
   const [up, side]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = axes;
   function ringAt(s: number): AutoMovieVector3Tuple[] {
-    const c: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
+    const c: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
       t.head,
-      AutoMovieCoreSolidVector.scale(t.tangent, s),
+      AutoMovieGeometrySolidVector.scale(t.tangent, s),
     );
     const size: [number, number, number] = t.size(s);
 
@@ -40,18 +40,18 @@ export function humanFootToeChainOf(
       t.order,
     ).map(
       (q: AutoMovieVector2Tuple): AutoMovieVector3Tuple =>
-        AutoMovieCoreSolidVector.add(c, AutoMovieCoreSolidVector.add(AutoMovieCoreSolidVector.scale(side, q[0]), AutoMovieCoreSolidVector.scale(up, q[1]))),
+        AutoMovieGeometrySolidVector.add(c, AutoMovieGeometrySolidVector.add(AutoMovieGeometrySolidVector.scale(side, q[0]), AutoMovieGeometrySolidVector.scale(up, q[1]))),
     );
   }
-  const normal: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
+  const normal: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
     t.tangent,
     -1,
   );
   function frameAt(s: number): IAutoMovieLoftSectionFrame {
     return humanLimbFrame(
-      AutoMovieCoreSolidVector.add(
+      AutoMovieGeometrySolidVector.add(
         t.head,
-        AutoMovieCoreSolidVector.scale(t.tangent, s),
+        AutoMovieGeometrySolidVector.scale(t.tangent, s),
       ),
       normal,
       up,
@@ -90,7 +90,7 @@ export function humanFootToeChainOf(
     },
   );
 
-  return AutoMovieCoreSeamStation.continuous({
+  return AutoMovieGeometrySeamStation.continuous({
     name,
     basis: "spline",
     order: t.order,

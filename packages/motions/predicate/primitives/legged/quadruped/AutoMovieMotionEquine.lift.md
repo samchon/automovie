@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Returns a three-hoof stand declaration with one fore or hind limb folded through the hold; the compiler fits the folded limb.
+Fold one limb and keep the other three planted.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Selects the cited EQUINE_FOLDS fore or hind tuple from the authored limb and delegates to declareEquineFold, without bend solving.
+The primitive supplies authored values and symbolic targets. The compiler resolves the movement at film time.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionEquine.lift: Returns a three-hoof stand declaration with one fore or hind limb folded through the hold; the compiler fits the folded limb. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquine.test.ts` ("equine act %s compiles over its authored phases", row `lift`) exercises `AutoMovieMotionEquine.lift` directly and asserts that equine act lift compiles over its authored phases.
+`AutoMovieMotionEquine.test.ts` requires a positive played interval for the horse act. Execution is pending.

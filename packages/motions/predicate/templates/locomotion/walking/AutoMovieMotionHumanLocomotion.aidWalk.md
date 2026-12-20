@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Runs an aided station-to-station walk through performAidWalk, which builds the support contact sequence and hand grips on the authored clock and returns the prepared result.
+Bind the held tip, feet and hand grips to authored station times. Bracing sets the load share and pause explicitly. AutoMovieMotionHumanLocomotion.test.ts checks both the walker and cane contact windows.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-performAidWalk only maps authored stations through declareAidStation into phase and contact declarations, uses floorPoint for the world origin, attaches Grip.on groups and binds them to its module-constant AutoMovieMotionCompiler.human composition; its share arithmetic and AID_STEP_SHARES values are authored data, not solver work.
+AutoMovieMotionHumanLocomotion.aidWalk binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-AutoMovieMotionHumanLocomotion.aidWalk declares: Runs an aided station-to-station walk through performAidWalk, which builds the support contact sequence and hand grips on the authored clock and returns the prepared result. The public SDK feature cases in packages/motions/src/executable/cases/feature/locomotionFeatures.ts ("travel", "navigate", "turnInPlace") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.
+Bind the held tip, feet and hand grips to authored station times. Bracing sets the load share and pause explicitly. AutoMovieMotionHumanLocomotion.test.ts checks both the walker and cane contact windows. The public SDK feature cases in packages/motions/src/executable/cases/feature/locomotionFeatures.ts ("travel", "navigate", "turnInPlace") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

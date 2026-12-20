@@ -58,15 +58,15 @@ The source function `AutoMovieArchetypeCanoePaddle.create` builds the canoe padd
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory admits the site length and beam with `AutoMovieCoreModelCompiler.fits`, draws the drawing dimensions through `AutoMovieCoreModelCompiler.draw`, and compiles only declared plate, stanchion, rail, repeat, site and material records through `AutoMovieArchetype.compile`; the model compiler computes the placed geometry, repeat counts, mass and contacts.
+`AutoMovieArchetypeDeck.create` forwards to `createDeckArchetype`, returning an `IAutoMovieModelDeclaration` directly with ISO 5480 guardrail `DECK_BANDS`, required site `length`, `beam` (bounded strictly above `minBeam = 2 * breadth`) and `plate` limits, declared plate, stanchion, toprail and lower-rail repeats, sites and steel density; the model compiler resolves all draws, repeat counts, geometry, mass properties and contacts.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Its helpers assemble band and declaration records; compiler-owned calls are genuine model compiler `fits`, `draw`, `derive` and `compile` services, with no hidden solver, search, boolean, mass sum or placement routine.
+`createDeckArchetype` emits plain declaration nodes and arithmetic expressions over named dimensions only, with no local `fits`, `draw`, `derive` or `compile` calls and no hardcoded deck-plate thickness estimate.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The source function `AutoMovieArchetypeDeck.create` builds the deck plates, stanchions, toprail and walking surface from the site length and beam; `deckCases.ts` checks its public case promises with the shared model laws, and `structureModels.test.ts` checks the walking surface and toprail plus the refusals for no length and too narrow a beam.
+`AutoMovieArchetypeDeck.create` declares the weather deck, stanchions, toprails, lower rails and walking surface; `deckCases.ts` checks stanchion spacing and rail openings, and `structureModels.test.ts` checks walking surface width, toprail height, lower-rail opening and refusal of zero length or beam no wider than two stanchions.
 
 # src/models/vehicles/water/AutoMovieArchetypeDinghy.ts#AutoMovieArchetypeDinghy.create
 

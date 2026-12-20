@@ -1,5 +1,6 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
 import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createShovelArchetype } from "../../../internal/hand-tool-geometry/createShovelArchetype";
 
 /** Public operations for Auto Movie Archetype Shovel. */
@@ -7,22 +8,16 @@ export namespace AutoMovieArchetypeShovel {
   /**
    * Shovel resting on its blade edge with a two-hand shaft and top D grip.
    *
-   * @param params The optional scene ID and any fixed free dimension in metres
-   *   or kilograms.
-   * @param seed The seed for the recorded recipe. Without a seed, the draw uses
-   *   the original defaults.
-   * @returns The admitted model or independent authored input findings.
-
+   * @param params Location and measured inputs for the selected implement.
+   * @param seed Select any omitted catalogue values.
+   * @returns The declaration and its named contacts.
    */
   export function create(
-    params: Pick<
-      ILongImplementDrawParams,
-      "id" | "length" | "shaftDiameter" | "mass"
-    > | undefined = undefined,
+    params: IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeShovel.Affordance,
-    AutoMovieArchetypeShovel.Dimension
+    LongImplementDrawDimension
   > {
     return createShovelArchetype(params, seed);
   }
@@ -48,5 +43,7 @@ export namespace AutoMovieArchetypeShovel {
    * The dimensions this producer draws or derives, in metres unless the draw
    * records kilograms.
    */
-  export type Dimension = "length" | "mass" | "shaftDiameter";
+  export type Dimension = "width" | "crossbar" |  "length" | "mass" | "shaftDiameter";
+
+  export type IParams = Omit<Extract<ILongImplementDrawParams, { kind: "shovel" }>, "kind">;
 }

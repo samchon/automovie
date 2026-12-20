@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   AutoMovieSemanticKind,
-  IAutoMovieScene,
+  IAutoMovieSceneDisplay,
   IAutoMovieSemanticMask,
   IAutoMovieSemanticMaskEntry,
 } from "@automovie/interface";
@@ -17,7 +17,7 @@ function entry(id: string, kind: AutoMovieSemanticKind, nodes: string[]): IAutoM
 
 describe("auditSceneSemanticMask", (): void => {
   test("counts meshes outside every addressed subtree and lists entries no root resolved", (): void => {
-    const design: IAutoMovieScene = sceneFixture();
+    const design: IAutoMovieSceneDisplay = sceneFixture();
     const scene: THREE.Scene = new THREE.Scene();
     design.nodes.forEach((): void => {
       const group: THREE.Group = new THREE.Group();

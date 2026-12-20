@@ -1,6 +1,5 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 
@@ -14,23 +13,17 @@ import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieA
  * estimates for the rigid prop.
  */
 export function createCymbal(
-  params: AutoMovieArchetypeInstrument.ICreateCymbalParams = {},
-): AutoMovieArchetype.IConstruction<"edge" | "bell", never> {
-  const dimensions = AutoMovieCoreModelCompiler.draw<never>({
-    family: "cymbal",
-    units: {},
-  });
-  if (!dimensions.success) return dimensions;
-  const height: number = 0.85;
-  const thickness: number = 0.002;
-  const joint: number = 0.18;
-  const leg: number = 0.009;
+  params: AutoMovieArchetypeInstrument.ICreateCymbalParams,
+): IAutoMovieModelDeclaration<"edge" | "bell", never> {
+  const { height, thickness, joint, leg } = params;
   const bronze: string = "#c89439";
   const steel: string = "#8c969c";
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "cymbal",
     name: "mounted cymbal",
-    dimensions: dimensions.value,
+    draw: { family: "cymbal", units: {} },
     parts: [
       {
         id: "plate",
@@ -46,9 +39,9 @@ export function createCymbal(
         id: "bell",
         shape: {
           type: "strut",
-          radius: 0.055,
+          radius: params.bellRadius,
           from: { part: "plate", align: { y: "max" } },
-          to: { part: "plate", align: { y: "max" }, offset: { y: 0.022 } },
+          to: { part: "plate", align: { y: "max" }, offset: { y: params.bellRise } },
         },
         color: bronze,
       },
@@ -56,7 +49,7 @@ export function createCymbal(
         id: "mast",
         shape: {
           type: "strut",
-          radius: 0.011,
+          radius: params.mastRadius,
           from: { part: null, offset: { y: joint } },
           to: { part: "plate", align: { y: "min" } },
         },
@@ -68,7 +61,7 @@ export function createCymbal(
           type: "strut",
           radius: leg,
           from: { part: null, offset: { y: joint } },
-          to: { part: null, offset: { y: leg }, reach: { z: 0.25 } },
+          to: { part: null, offset: { y: leg }, reach: { z: params.reach } },
           round: true,
         },
         color: steel,
@@ -89,6 +82,6 @@ export function createCymbal(
         at: { part: "bell", align: { y: "max" } },
       },
     ],
-    physics: { mass: 3, material: "composite", acoustic: "metal" },
-  });
+    physics: { mass: params.mass, material: "composite", acoustic: "metal" },
+  };
 }

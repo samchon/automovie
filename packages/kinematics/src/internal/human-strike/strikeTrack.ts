@@ -1,0 +1,192 @@
+import {
+  AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryInterpolationOperations as Interpolation,
+  AutoMovieGeometryMath as Math3,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryRotationOperations as Rotation,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieCompilerFinding,
+  IAutoMovieMotionFrameTarget as Target,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieQuaternion as Quaternion,
+  IAutoMovieResult,
+  IAutoMovieRigidTransform as Frame,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
+
+import { prepareRigidPath } from "../human-custody/prepareRigidPath";
+import { goalFrame } from "../human-goals/goalFrame";
+import type { IGoalContext } from "../human-goals/IGoalContext";
+import { prepareAxisWrist } from "../human-held-reach/prepareAxisWrist";
+import { motionFailure } from "../motion/motionFailure";
+import type { IStrikeMaterial } from "./IStrikeMaterial";
+import type { IStrikePlan } from "./IStrikePlan";
+import type { IStrikeTrack } from "./IStrikeTrack";
+
+export function strikeTrack(
+  context: IGoalContext,
+  row: Reader.IAction,
+  plan: IStrikePlan,
+  material: IStrikeMaterial,
+): IAutoMovieResult<IStrikeTrack, IAutoMovieCompilerFinding, null> {
+  const { performer, action } = row;
+  const { limb, side, goal, start, delivery, contact, turn, end, back, direction, speed, follow, swing } = plan;
+  const { frame, alignment } = material;
+  const path: string[] = [action, limb];
+  const arm: boolean = limb.endsWith("Arm");
+  const bone: AutoMovieHumanoidBone = arm ? `${side}Hand` : `${side}Foot`;
+  const lower: AutoMovieHumanoidBone = arm ? `${side}LowerArm` : `${side}LowerLeg`;
+  function joint(instant: Reader.IInstant): Frame | undefined {
+    const actor = context.base(performer, instant);
+    const tip = actor?.bones?.[Index[bone]];
+    return actor && tip && Rigid.prepareCompose(actor.root)(Rigid.bone(tip));
+  }
+  function locate(target: Target, instant: Reader.IInstant): IAutoMovieResult<Frame, IAutoMovieCompilerFinding, null> {
+    if (target.type === "world") return { success: true, value: target.transform };
+    const owner = context.base(performer, instant);
+    return owner ? goalFrame(context, target, instant, owner) : motionFailure("motion.strike", "reference",
+      performer, "the placed base at the strike instant", "No target frame can be resolved.", path);
+  }
+  const entry = joint({ filmSecond: start });
+  if (!entry) return motionFailure("motion.strike", "reference", bone, "the entered end joint",
+    "The delivery has no starting pose.", path);
+  const entered: Frame = Rigid.prepareCompose(entry)(frame);
+  const parent = Rigid.prepareParent(frame);
+  const forward: Vector = { x: 0, y: 0, z: 1 };
+  const up: Vector = { x: 0, y: 1, z: 0 };
+  const axis = alignment === "shaft" || alignment === "axis" ? prepareAxisWrist(frame, entry) : undefined;
+  // ozz-animation 744eb9d9 src/animation/runtime/ik_aim_job.cc:123-183,
+  // test/animation/runtime/ik_aim_job_tests.cc:157-191. A cut turns the
+  // edge into the stroke while the shaft lies along the target's +Z.
+  if ((alignment === "edge" || swing) && !(Math.abs(direction.z) <= 128 * Number.EPSILON))
+    return motionFailure("motion.strike", "range", action, "a stroke perpendicular to the working line",
+      "The cutting direction and shaft cannot share a rigid frame.", path);
+  const turnLocal: Quaternion = alignment === "edge" ? Rotation.aimPlane(forward, up, forward, direction, 0)
+    : alignment === "shaft" ? Rotation.shortestArcBetween(forward, direction)
+    : alignment === "contact" ? { x: 0, y: 0, z: 1, w: 0 } : Q.identity();
+  function landing(target: Frame): Frame {
+    const placed: Frame = goal.offset ? Rigid.prepareCompose(target)(goal.offset) : target;
+    const pose: Frame = { position: placed.position, rotation: Q.multiply(placed.rotation, turnLocal) };
+    return axis ? Rigid.prepareCompose(axis(pose))(frame) : pose;
+  }
+  const target = locate(goal.target, plan.launch ? { filmSecond: start } : { filmSecond: contact, side: "left" });
+  if (!target.success) return target;
+  const hit: Frame = landing(target.value);
+  const drive: Vector = Q.rotateVector(target.value.rotation, direction);
+  const velocity: Vector = V.scale(drive, speed);
+  const live: boolean = goal.target.type !== "world" && goal.track !== "frozen";
+  // Keep the signed arc, including turns larger than half a revolution.
+  // three.js 7817146 src/math/Quaternion.js:378-389 and
+  // test/unit/src/math/Quaternion.tests.js:417-438.
+  const normal: Vector | undefined = swing ? V.cross(Q.rotateVector(hit.rotation, forward), drive) : undefined;
+  if (normal && !(V.length(normal) > 0))
+    return motionFailure("motion.strike", "range", action, "a swing plane",
+      "The leading direction is parallel to the shaft.", path);
+  const arc = normal && Q.prepareAxisAngle(normal);
+  const inverseHit: Quaternion | undefined = live ? Q.inverse(hit.rotation) : undefined;
+  let chamber: Frame = entered;
+  if (plan.windup || swing) {
+    const place = plan.windup?.target && locate(plan.windup.target, { filmSecond: delivery });
+    if (place && !place.success) return place;
+    if (swing && plan.windup?.rotation)
+      return motionFailure("motion.strike", "conflict", action, "one windup orientation",
+        "A swing and a joint rotation both set the windup.", path);
+    // For positive swing the point leads along drive. Rotate the shaft
+    // backwards from impact about shaft x drive to recover the windup.
+    const rotation: Quaternion = arc && swing
+      ? Q.multiply(arc(-swing), hit.rotation)
+      : plan.windup?.rotation ? Q.multiply(plan.windup.rotation, frame.rotation) : hit.rotation;
+    chamber = { position: place ? place.value.position : entered.position, rotation };
+    if (delivery === start && (V.distance(entered.position, chamber.position) !== 0 ||
+        Q.angle(entered.rotation, chamber.rotation) !== 0))
+      return motionFailure("motion.strike", "timing", action, "time to enter the windup",
+        "The entered pose differs from the requested windup.", path);
+  }
+  const approach = delivery > start ? prepareRigidPath([
+    { time: start, pose: entered }, { time: delivery, pose: chamber },
+  ]) : null;
+  const duration: number = contact - delivery;
+  const travel: number = turn - contact;
+  // Drake a09e1934 common/trajectories/piecewise_polynomial.cc:942-977,
+  // test/piecewise_polynomial_generation_test.cc:469-497. Match the two
+  // material velocities in metres per second, before inverting the grip.
+  // A stop has an incoming tangent only. On positive follow the derivative
+  // has Bernstein controls speed, 3 * follow / travel - speed, 0.
+  if (!(speed * duration < Infinity && speed * travel < Infinity && speed * travel <= 3 * follow))
+    return motionFailure("motion.strike", "timing", action, "a representable, forward follow-through",
+      "The requested speed and turn time would overshoot the stated travel.", path);
+  const onward = travel > 0 ? Math3.prepareCubicHermiteValue(0, speed, follow, 0, travel) : undefined;
+  // three.js 7817146 src/math/Quaternion.js:709-760 and test/unit/src/math/Quaternion.tests.js:97-158.
+  const position = V.prepareLerp(chamber.position, hit.position);
+  const attitude = arc && swing
+    ? (share: number): Quaternion => Q.multiply(arc((share - 1) * swing), hit.rotation)
+    : Q.prepareSlerp(chamber.rotation, hit.rotation);
+  const finish: Frame = plan.feint === undefined
+    ? { position: V.addScaled(hit.position, drive, follow), rotation: hit.rotation }
+    : { position: position(plan.feint), rotation: attitude(plan.feint) };
+  if (![entered, chamber, hit, finish].every((pose: Frame) =>
+    [...Object.values(pose.position), ...Object.values(pose.rotation)].every(Number.isFinite)) ||
+      !Object.values(velocity).every(Number.isFinite))
+    return motionFailure("motion.strike", "range", action, "representable strike frames and speed",
+      "The stroke exceeds the available coordinate range.", path);
+  let recovery: ((second: number) => Frame) | null = null;
+  if (back !== undefined && turn < end) {
+    const rest = joint({ filmSecond: back, side: "left" });
+    if (!rest) return motionFailure("motion.strike", "reference", bone, "the base at recovery",
+      "The terminal joint has no return pose.", path);
+    recovery = prepareRigidPath([{ time: turn, pose: finish },
+      { time: back, pose: Rigid.prepareCompose(rest)(frame) }]);
+  }
+  return { success: true, value: {
+    point: { bone, side, effector: goal.effector, frame, axis: alignment === "shaft" ? "z" : "y", velocity },
+    track: {
+      performer, action, limb, start, end,
+      held: goal.effector.type === "held" ? goal.effector.prop : undefined,
+      at(instant, owner) {
+        const t: number = instant.filmSecond;
+        if (t < start || t > end) return { success: true, value: null };
+        const middle = owner.bones?.[Index[lower]];
+        if (!middle) return motionFailure("motion.strike", "reference", lower, "the posed middle joint",
+          "The strike has no bend plane.", path);
+        const pole = plan.pole && goalFrame(context, plan.pole, instant, owner);
+        if (pole && !pole.success) return pole;
+        const bend: Vector = pole ? pole.value.position : Rigid.preparePoint(owner.root)(middle.worldPosition);
+        let pose: Frame;
+        if (approach && t < delivery) pose = approach(t);
+        else if (t < contact) {
+          const moving = live && goalFrame(context, goal.target, instant, owner);
+          if (moving && !moving.success) return moving;
+          const mark: Frame = moving ? landing(moving.value) : hit;
+          const [h00, , h01, h11] = Interpolation.cubicHermiteBasis((t - delivery) / duration, 0);
+          const share: number = h01 * (plan.feint ?? 1);
+          // Release the live displacement with the Hermite start weight.
+          // Its value and derivative vanish at impact, so the carrier's
+          // speed cannot add to the requested world contact velocity.
+          const point: Vector = moving
+            ? V.addScaled(position(share), V.subtract(mark.position, hit.position), share * h00)
+            : position(share);
+          pose = {
+            position: plan.feint === undefined ? V.addScaled(point, velocity, duration * h11) : point,
+            rotation: moving && inverseHit
+              ? Q.multiply(Q.prepareSlerp(Q.identity(), Q.multiply(mark.rotation, inverseHit))(share * h00), attitude(share))
+              : attitude(share),
+          };
+        } else if (onward && t < turn) pose = { position: V.addScaled(hit.position, drive,
+          onward((t - contact) / travel)), rotation: hit.rotation };
+        else pose = recovery ? recovery(t) : finish;
+        const tip: Frame = parent(pose);
+        if (![...Object.values(tip.position), ...Object.values(tip.rotation)].every(Number.isFinite))
+          return motionFailure("motion.strike", "range", action, "a representable end-joint frame",
+            "The strike exceeds the available coordinate range.", path);
+        return { success: true, value: {
+          point: tip.position, rotation: tip.rotation, bend, reach: "exact",
+          ...(t === contact && plan.feint === undefined ? { contact: frame.position, touch: true } : {}),
+        } };
+      },
+    },
+  } };
+}

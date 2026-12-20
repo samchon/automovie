@@ -1,11 +1,15 @@
+import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeFootballFlag } from "../../models/sport/equipment/AutoMovieArchetypeFootballFlag";
 import { AutoMovieArchetypeLacrosseCrosse } from "../../models/sport/equipment/AutoMovieArchetypeLacrosseCrosse";
 import { AutoMovieArchetypeLariat } from "../../models/sport/equipment/AutoMovieArchetypeLariat";
 import { AutoMovieArchetypePoloMallet } from "../../models/sport/equipment/AutoMovieArchetypePoloMallet";
 import { AutoMovieArchetypeRelayBaton } from "../../models/sport/equipment/AutoMovieArchetypeRelayBaton";
 import { AutoMovieArchetypeArrow } from "../../models/archery/AutoMovieArchetypeArrow";
+import { COSTUME_INPUTS } from "./internal/COSTUME_INPUTS";
+import { PROJECTILE_INPUTS } from "./internal/PROJECTILE_INPUTS";
 import { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
 import { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
+import { BLADE_PROP_INPUTS } from "./internal/BLADE_PROP_INPUTS";
 import { AutoMovieArchetypeMagazine } from "../../models/weapons/AutoMovieArchetypeMagazine";
 import { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
 import { AutoMovieArchetypeShield } from "../../models/weapons/AutoMovieArchetypeShield";
@@ -24,7 +28,7 @@ const RIMS: string[] = Array.from({ length: 12 }, (_, i: number): string => `rim
 /** The implements a player carries, wears or swings: a flag, crosse, lariat, mallet and baton. */
 export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
   "carried-football-flag": {
-    create: () => AutoMovieArchetypeFootballFlag.create({}, 1),
+    create: () => AutoMovieArchetypeFootballFlag.create({ location: { file: "src/executable/cases/carriedCases.ts", line: 28, column: 19 },  ...SPORT_INPUTS.footballFlag,  }, 1),
     promises: [
       {
         name: "the strip hangs down from its socket at the origin",
@@ -40,7 +44,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "carried-lacrosse-crosse": {
-    create: () => AutoMovieArchetypeLacrosseCrosse.create({}, 3),
+    create: () => AutoMovieArchetypeLacrosseCrosse.create({ location: { file: "src/executable/cases/carriedCases.ts", line: 44, column: 19 },  ...SPORT_INPUTS.lacrosse,  }, 3),
     promises: [
       {
         name: "the scoop is on the floor",
@@ -67,7 +71,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "carried-lariat": {
-    create: () => AutoMovieArchetypeLariat.create({ loop: 1.6, spoke: 1.2 }, 2),
+    create: () => AutoMovieArchetypeLariat.create({ location: { file: "src/executable/cases/carriedCases.ts", line: 71, column: 19 },  ...SPORT_INPUTS.lariat, loop: 1.6, spoke: 1.2 }, 2),
     promises: [
       {
         name: "the hondo knot sits at the loop's far side",
@@ -94,7 +98,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "carried-polo-mallet": {
-    create: () => AutoMovieArchetypePoloMallet.create({ length: 1.3 }, 3),
+    create: () => AutoMovieArchetypePoloMallet.create({ location: { file: "src/executable/cases/carriedCases.ts", line: 98, column: 19 },  ...SPORT_INPUTS.poloMallet, length: 1.3 }, 3),
     promises: [
       {
         name: "the head lies on the ground",
@@ -121,7 +125,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "carried-bow-longbow": {
-    create: () => AutoMovieArchetypeBow.create({ kind: "longbow" }, 1),
+    create: () => AutoMovieArchetypeBow.create({ location: { file: "src/executable/cases/carriedCases.ts", line: 124, column: 19 }, kind: "longbow", nockHeight: 0.012 }, 1),
     promises: [
       {
         name: "the longbow stands braced on its lower tip",
@@ -143,7 +147,18 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "carried-arrow": {
-    create: () => AutoMovieArchetypeArrow.create({ model: "westminster" }, 1),
+    create: () =>
+      AutoMovieArchetypeArrow.create(
+        {
+          location: {
+            file: "src/executable/cases/carriedCases.ts",
+            line: 149,
+            column: 7,
+          },
+          ...PROJECTILE_INPUTS.arrow,
+        },
+        1,
+      ),
     promises: [
       {
         name: "the arrow stands from its nock at the origin to its point at its length",
@@ -171,7 +186,18 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "carried-shield-round": {
-    create: () => AutoMovieArchetypeShield.create({ kind: "round" }, 1),
+    create: () =>
+      AutoMovieArchetypeShield.create(
+        {
+          location: {
+            file: "src/executable/cases/carriedCases.ts",
+            line: 188,
+            column: 7,
+          },
+          ...BLADE_PROP_INPUTS.shield.round,
+        },
+        1,
+      ),
     promises: [
       {
         name: "the shield's face looks out along +Z",
@@ -201,7 +227,19 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "carried-holster-low-ride": {
     create: () =>
-      AutoMovieArchetypeHolster.create({ kind: "holster", model: "lowRide" }, 1),
+      AutoMovieArchetypeHolster.create(
+        {
+          location: {
+            file: "src/executable/cases/carriedCases.ts",
+            line: 217,
+            column: 7,
+          },
+          kind: "holster",
+          model: "lowRide",
+          ...COSTUME_INPUTS.holster,
+        },
+        1,
+      ),
     promises: [
       {
         name: "the belt loop hangs at the origin",
@@ -229,7 +267,18 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "carried-magazine-pistol": {
-    create: () => AutoMovieArchetypeMagazine.create({ kind: "pistol" }, 1),
+    create: () =>
+      AutoMovieArchetypeMagazine.create(
+        {
+          location: {
+            file: "src/executable/cases/carriedCases.ts",
+            line: 258,
+            column: 7,
+          },
+          kind: "pistol",
+        },
+        1,
+      ),
     promises: [
       {
         name: "the magazine stands on its base plate",
@@ -268,7 +317,19 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "carried-weapon-loop": {
-    create: () => AutoMovieArchetypeWeaponLoop.create({ kind: "belt" }, 1),
+    create: () =>
+      AutoMovieArchetypeWeaponLoop.create(
+        {
+          location: {
+            file: "src/executable/cases/carriedCases.ts",
+            line: 294,
+            column: 7,
+          },
+          kind: "belt",
+          ...COSTUME_INPUTS.beltLoop,
+        },
+        1,
+      ),
     promises: [
       {
         name: "the opening stands at the top facing up",
@@ -285,7 +346,19 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "carried-projectile-ball": {
-    create: () => AutoMovieArchetypeProjectile.create({ kind: "ball" }, 1),
+    create: () =>
+      AutoMovieArchetypeProjectile.create(
+        {
+          location: {
+            file: "src/executable/cases/carriedCases.ts",
+            line: 302,
+            column: 7,
+          },
+          kind: "ball",
+          ...PROJECTILE_INPUTS.ball,
+        },
+        1,
+      ),
     promises: [
       {
         name: "the ball rests on the floor",
@@ -325,7 +398,18 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "carried-stage-blade-carrier": {
     create: () =>
-      AutoMovieArchetypeStageBladeCarrier.create({ kind: "scabbard" }, 1),
+      AutoMovieArchetypeStageBladeCarrier.create(
+        {
+          location: {
+            file: "src/executable/cases/carriedCases.ts",
+            line: 373,
+            column: 7,
+          },
+          kind: "scabbard",
+          ...COSTUME_INPUTS.scabbard,
+        },
+        1,
+      ),
     promises: [
       {
         name: "the scabbard stands on its chape at the origin",
@@ -364,7 +448,19 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "carried-stage-holster": {
-    create: () => AutoMovieArchetypeStageHolster.create({ model: "lowRide" }, 1),
+    create: () =>
+      AutoMovieArchetypeStageHolster.create(
+        {
+          location: {
+            file: "src/executable/cases/carriedCases.ts",
+            line: 422,
+            column: 7,
+          },
+          model: "lowRide",
+          ...COSTUME_INPUTS.holster,
+        },
+        1,
+      ),
     promises: [
       {
         name: "the belt hook stands at the origin",
@@ -392,7 +488,18 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "carried-stage-quiver": {
-    create: () => AutoMovieArchetypeStageQuiver.create({}, 3),
+    create: () =>
+      AutoMovieArchetypeStageQuiver.create(
+        {
+          location: {
+            file: "src/executable/cases/carriedCases.ts",
+            line: 460,
+            column: 7,
+          },
+          ...COSTUME_INPUTS.quiver,
+        },
+        3,
+      ),
     promises: [
       {
         name: "the quiver stands on its bottom",
@@ -432,7 +539,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "carried-stage-hand-bow": {
     create: () =>
-      AutoMovieArchetypeStageHandBowProp.create({ kind: "longbow" }, 1),
+      AutoMovieArchetypeStageHandBowProp.create({ location: { file: "src/executable/cases/carriedCases.ts", line: 435, column: 7 }, kind: "longbow", nockHeight: 0.012 }, 1),
     promises: [
       {
         name: "the display bow stands on its lower tip",
@@ -454,7 +561,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "carried-stage-stock-bow": {
-    create: () => AutoMovieArchetypeStageStockBowProp.create({}, 1),
+    create: () => AutoMovieArchetypeStageStockBowProp.create({ location: { file: "src/executable/cases/carriedCases.ts", line: 457, column: 19 }, triggerTravel: 0.004 }, 1),
     promises: [
       {
         name: "the crossbow's stock butt stands at the origin along the stock",
@@ -477,7 +584,18 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "carried-stage-shaft-token": {
     create: () =>
-      AutoMovieArchetypeStageShaftToken.create({ kind: "arrow" }, 1),
+      AutoMovieArchetypeStageShaftToken.create(
+        {
+          location: {
+            file: "src/executable/cases/carriedCases.ts",
+            line: 506,
+            column: 7,
+          },
+          kind: "arrow",
+          ...PROJECTILE_INPUTS.arrow,
+        },
+        1,
+      ),
     promises: [
       {
         name: "the token stands from its nock at the origin to its tip at its length",
@@ -499,7 +617,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "carried-relay-baton": {
-    create: () => AutoMovieArchetypeRelayBaton.create({}, 4),
+    create: () => AutoMovieArchetypeRelayBaton.create({ location: { file: "src/executable/cases/carriedCases.ts", line: 503, column: 19 },  ...SPORT_INPUTS.relayBaton,  }, 4),
     promises: [
       {
         name: "the baton weighs at least the rule's 50 g",

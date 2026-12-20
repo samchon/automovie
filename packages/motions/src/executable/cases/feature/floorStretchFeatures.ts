@@ -1,11 +1,17 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanStretching } from "../../../templates/activity/exercise/AutoMovieMotionHumanStretching";
 import { AutoMovieMotionHumanFloor } from "../../../templates/locomotion/floor/AutoMovieMotionHumanFloor";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
+
+interface IFloorStretchStage {
+  sit?: Parameters<typeof AutoMovieMotionHumanFloor.sitOnFloor>[0];
+  lie?: Omit<Parameters<typeof AutoMovieMotionHumanFloor.lieStill>[0], "kind">;
+}
 
 /**
  * Stretches done on the floor. A fold out of the long sit reaches and holds for
@@ -13,30 +19,33 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
  * knee opens as far as the case states; the supine contract-relax stretch holds
  * the leg at the first angle and then at the deeper one.
  */
-export function floorStretchFeatures(): readonly IMotionFeatureCase[] {
-  const angle: number = AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE;
-  const sit = (): AutoMovieMotionHumanChain =>
+export function floorStretchFeatures(stage: IFloorStretchStage = {}): readonly IMotionFeatureCase[] {
+  const angle: number = AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE;
+  const sitSpec = stage.sit ?? FLOOR_SETUP;
+  const lieSpec = stage.lie ?? FLOOR_SETUP;
+  const sit = (): AutoMovieMotionHumanChainCore =>
     AutoMovieMotionHumanChain.subject("a").play({
-      name: "sit",
-      template: AutoMovieMotionHumanFloor.sitOnFloor,
-      params: {},
+      id: "sit",
+      location: { file: "packages/motions/src/executable/cases/feature/floorStretchFeatures.ts", line: 22, column: 7 },
+      ...AutoMovieMotionHumanFloor.sitOnFloor(sitSpec),
     });
   return [
     {
       name: "floor-stretch-seated-fold",
+      location: { file: "packages/motions/src/executable/cases/feature/floorStretchFeatures.ts", line: 28, column: 7 },
       performers: [PERFORMER],
       composition: sit().play({
-        name: "fold",
-        template: AutoMovieMotionHumanStretching.seatedFold,
-        params: { bend: BEND, ...TIMES },
-      }).node,
+        id: "fold",
+        location: { file: "packages/motions/src/executable/cases/feature/floorStretchFeatures.ts", line: 32, column: 9 },
+        ...AutoMovieMotionHumanStretching.seatedFold({ bend: BEND, ...TIMES }),
+      }),
       promises: [
         { type: "order", instants: [at("reached"), at("release")] },
         {
           type: "last",
           from: at("reached"),
           to: at("release"),
-          minimum: TIMES.hold - AutoMovieCoreFilmTolerance.REFINEMENT,
+          minimum: TIMES.hold - AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         },
         // Both legs stay straight through the fold.
         ...(["leftLowerLeg", "rightLowerLeg"] as const).map(
@@ -56,19 +65,20 @@ export function floorStretchFeatures(): readonly IMotionFeatureCase[] {
         const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
         return {
           name: `floor-stretch-hurdler-${side}`,
+          location: { file: "packages/motions/src/executable/cases/feature/floorStretchFeatures.ts", line: 61, column: 11 },
           performers: [PERFORMER],
           composition: sit().play({
-            name: "fold",
-            template: AutoMovieMotionHumanStretching.hurdlerStretch,
-            params: { bend: BEND, ...TIMES, side, bent: BENT },
-          }).node,
+            id: "fold",
+            location: { file: "packages/motions/src/executable/cases/feature/floorStretchFeatures.ts", line: 65, column: 13 },
+            ...AutoMovieMotionHumanStretching.hurdlerStretch({ bend: BEND, ...TIMES, side, bent: BENT }),
+          }),
           promises: [
             { type: "order", instants: [at("reached"), at("release")] },
             {
               type: "last",
               from: at("reached"),
               to: at("release"),
-              minimum: TIMES.hold - AutoMovieCoreFilmTolerance.REFINEMENT,
+              minimum: TIMES.hold - AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
             },
             // The named leg stays straight and the other knee bends as stated.
             {
@@ -94,18 +104,19 @@ export function floorStretchFeatures(): readonly IMotionFeatureCase[] {
     ...(["left", "right"] as const).map(
       (side): IMotionFeatureCase => ({
         name: `floor-stretch-pnf-hamstring-${side}`,
+        location: { file: "packages/motions/src/executable/cases/feature/floorStretchFeatures.ts", line: 100, column: 9 },
         performers: [PERFORMER],
         composition: AutoMovieMotionHumanChain.subject("a")
           .play({
-            name: "lie",
-            template: AutoMovieMotionHumanFloor.lieStill,
-            params: { kind: "supine" },
+            id: "lie",
+            location: { file: "packages/motions/src/executable/cases/feature/floorStretchFeatures.ts", line: 105, column: 13 },
+            ...AutoMovieMotionHumanFloor.lieStill({ ...lieSpec, kind: "supine" }),
           })
           .play({
-            name: "pnf",
-            template: AutoMovieMotionHumanStretching.pnfHamstring,
-            params: { side, ...PNF },
-          }).node,
+            id: "pnf",
+            location: { file: "packages/motions/src/executable/cases/feature/floorStretchFeatures.ts", line: 110, column: 13 },
+            ...AutoMovieMotionHumanStretching.pnfHamstring({ side, ...PNF }),
+          }),
         promises: [
           {
             type: "order",
@@ -154,6 +165,9 @@ function at(event: string, action: string = "fold"): IMotionFeatureCase.IEvent {
 
 /** Pelvis pitch, lumbar and thoracic flexion the case asks of the fold. */
 const BEND = [40, 15, 10] as const;
+
+/** Seconds the case asks to enter and hold the floor sitting and supine setups. */
+const FLOOR_SETUP = { stage: 1.2, hold: 0.5 } as const;
 
 /** Seconds the case asks to enter, hold and release a fold. */
 const TIMES = { enter: 1.5, hold: 3, release: 1.5 } as const;

@@ -1,7 +1,6 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeJumpPit } from "../../models/sport/field/AutoMovieArchetypeJumpPit";
@@ -11,30 +10,25 @@ import { AutoMovieArchetypeJumpPit } from "../../models/sport/field/AutoMovieArc
  * sunk flush with the runway.
  */
 export function declareJumpPit(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeJumpPit.Dimension>,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeJumpPit.Dimension>,
+  params: AutoMovieArchetypeJumpPit.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeJumpPit.Affordance,
   AutoMovieArchetypeJumpPit.Dimension
 > {
-  const values = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeJumpPit.Dimension, number>
-  >;
-  const { boardLength, boardWidth, gap, width, mass } = values;
+  const boardLength = { dimension: "boardLength" } as const;
+  const boardWidth = { dimension: "boardWidth" } as const;
+  const gap = { dimension: "gap" } as const;
+  const width = { dimension: "width" } as const;
+  const mass = { dimension: "mass" } as const;
   // The sand runs from the gap's far side to the reach.
-  const length: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1, powers: { reach: 1 } },
-        { factor: -1, powers: { gap: 1 } },
-      ],
-    },
-    values,
-  );
+  const length = ({ operator: "+", left: { dimension: "reach" }, right: { operator: "*", left: { dimension: "gap" }, right: -1 } } as const);
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "jumpPit",
     name: "long jump pit",
-    dimensions,
+    draw,
     parts: [
       {
         id: "board",
@@ -52,7 +46,7 @@ export function declareJumpPit(
         shape: {
           type: "box",
           width,
-          height: AutoMovieArchetypeJumpPit.SAND_DEPTH,
+          height: params.sandDepth,
           depth: length,
         },
       },

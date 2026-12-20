@@ -1,46 +1,30 @@
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
-import { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
-import { AutoMovieArchetypeStageBladeCarrier } from "../../models/weapons/AutoMovieArchetypeStageBladeCarrier";
-import { AutoMovieArchetypeStageHolster } from "../../models/weapons/AutoMovieArchetypeStageHolster";
-import { AutoMovieArchetypeStagePouch } from "../../models/weapons/AutoMovieArchetypeStagePouch";
-import { AutoMovieArchetypeStageQuiver } from "../../models/weapons/AutoMovieArchetypeStageQuiver";
-import type { IArchetypeDispatch } from "./IArchetypeDispatch";
-import { refuseArchetypeVariant } from "./refuseArchetypeVariant";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
+import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
+import { declareBladeCarrier } from "../costume-fittings/declareBladeCarrier";
+import { declareCartridgeBox } from "../costume-fittings/declareCartridgeBox";
+import { declareHolster } from "../costume-fittings/declareHolster";
+import { declareQuiver } from "../costume-fittings/declareQuiver";
+import { drawHolster } from "../costume-fittings/drawHolster";
 
 /**
- * A container worn on the body that a weapon or its ammunition is drawn from
- * and returned to: a belt holster for a handgun, a sword's scabbard, a knife's
- * or a dagger's sheath, an archer's quiver, or a soldier's cartridge box.
+ * Declare a container worn on the body that a weapon or its ammunition is drawn
+ * from and returned to: a belt holster for a handgun, a sword's scabbard, a
+ * knife's or a dagger's sheath, an archer's quiver, or a soldier's cartridge
+ * box.
  */
 export function createHolsterArchetype(
-  params: AutoMovieArchetypeHolster.IParams = {},
+  params: AutoMovieArchetypeHolster.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeHolster.Affordance,
   AutoMovieArchetypeHolster.Dimension
 > {
   const kind: AutoMovieArchetypeHolster.Kind = params.kind ?? "holster";
-  // Each variant admits the saved parameters with its own draw, so the table
-  // holds its producers as dispatch methods.
-  const variants: Readonly<
-    Record<
-      AutoMovieArchetypeHolster.Kind,
-      IArchetypeDispatch<
-        Omit<AutoMovieArchetypeHolster.IParams, "kind">,
-        AutoMovieArchetype.IConstruction<
-          AutoMovieArchetypeHolster.Affordance,
-          AutoMovieArchetypeHolster.Dimension
-        >
-      >
-    >
-  > = {
-    holster: { build: AutoMovieArchetypeStageHolster.create },
-    scabbard: { build: AutoMovieArchetypeStageBladeCarrier.create },
-    sheath: { build: AutoMovieArchetypeStageBladeCarrier.create },
-    quiver: { build: AutoMovieArchetypeStageQuiver.create },
-    pouch: { build: AutoMovieArchetypeStagePouch.create },
-  };
-  if (!Object.hasOwn(variants, kind))
-    return refuseArchetypeVariant("holster", "kind", kind, variants);
-  return variants[kind].build(params, seed);
+  const draw = drawHolster(kind, params, seed);
+  if (kind === "scabbard" || kind === "sheath")
+    return declareBladeCarrier(kind, draw, params);
+  if (kind === "quiver") return declareQuiver(draw, params);
+  if (kind === "pouch") return declareCartridgeBox(draw, params);
+  return declareHolster(draw, params);
 }

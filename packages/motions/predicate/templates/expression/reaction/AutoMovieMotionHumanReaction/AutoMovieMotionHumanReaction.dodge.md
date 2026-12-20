@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. Delegates to AutoMovieMotionHumanStrike.step with direction right and one step for the authored step length, turn and guard, composing the striking template.
+The near foot steps right and the other follows to restore the stance.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-AutoMovieMotionHumanReaction.dodge forwards the occurrence with the fixed right direction and single-step count to the strike-step template; the Motion compiler solves the step and guard.
+One shuffle names the stance direction, travel, optional turn and two step intervals. The compiler chooses the leading foot and fits the step.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanReaction.dodge declares: Delegates to AutoMovieMotionHumanStrike.step with direction right and one step for the authored step length, turn and guard, composing the striking template. The public SDK test packages/motions/src/templates/expression/reaction/AutoMovieMotionHumanReaction.test.ts ("records both feet and the seat", "sport balance recovery plan", "Start the capture response at the scheduled disturbance cue") exercises this behavior through the public SDK and checks the compiled result.
+AutoMovieMotionHumanReaction.test.ts reads both soles at entry, the lead landing and the end of the following step.

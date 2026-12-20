@@ -2,44 +2,28 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTargetSite,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBikeTransfer,
-  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanRide,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { CARRIED_GLIDE } from "../../internal/vehicle-riding/CARRIED_GLIDE";
-import { CARRIED_RIDE } from "../../internal/vehicle-riding/CARRIED_RIDE";
-import { bicycleDismount } from "../../internal/vehicle-riding/bicycleDismount";
-import { bicycleMount } from "../../internal/vehicle-riding/bicycleMount";
-import { handlebarRide } from "../../internal/vehicle-riding/handlebarRide";
-import { seatedRide } from "../../internal/vehicle-riding/seatedRide";
-import { waterGlide } from "../../internal/vehicle-riding/waterGlide";
+import { AutoMovieMotionHumanBase as Base } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /** Riding and gliding actions on authored carrier and runner motion. */
 export namespace AutoMovieMotionHumanVehicleRiding {
-  /**
-   * Mount or dismount an independently placed bicycle that stands still.
-   *
-   * Mounting starts on the ground past the race line and publishes
-   * `mountLinePlant`. Dismounting starts seated on the bicycle, lands short of
-   * the line and publishes `dismountLinePlant`.
-   *
-   * @param context The rider, bicycle and the permitted side of the race line.
-   * @returns The prepared body, bicycle contacts and ground-contact cue.
-   * @mechanics delegated
-   */
-  export function bikeTransfer(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBikeTransfer>,
-  ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
-    return context.params.mode === "mount"
-      ? bicycleMount(context)
-      : bicycleDismount(context);
+  type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
+  type Refusal = IAutoMovieResult.IFailure<null, IAutoMovieMotionError>;
+
+  /** Preserve the requested race line until the compiler can admit the measured sole plant. */
+  export function bikeTransfer(props: IAutoMovieMotionHumanBikeTransfer): Refusal {
+    return unavailable("bikeTransfer", "line", props,
+      "The compiler cannot yet test the planted sole against the oriented race line.");
   }
 
-  /** Timed travel on two worn skate runners. */
   export interface IRollerSkate extends Omit<
     IAutoMovieMotionHumanBase.IGlideTravel,
     "start" | "end" | "strokes"
@@ -155,258 +139,232 @@ export namespace AutoMovieMotionHumanVehicleRiding {
     grips: IAutoMovieMotionHumanBase.IFeet;
   }
 
-  /**
-   * Push left, push right, then coast or brake on two worn roller skates.
-   *
-   * Enter standing on both runners. Supply their worn sites, a route in
-   * world metres and a speed cap. The base follows the route and banks
-   * into bends using the shared glide command.
-   *
-   * @mechanics delegated
-   */
-  export function rollerSkate(
-    context: IAutoMovieMotionHumanActionContext<IRollerSkate>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const { leftPush, rightPush, coast, crouch, ...route }: IRollerSkate =
-      context.params;
-    return CARRIED_GLIDE(context, {
-      timing: {
-        phases: [
-          { name: "leftPush", length: leftPush, fixed: true },
-          { name: "rightPush", length: rightPush, fixed: true },
-          { name: "coast", length: coast, fixed: true },
+  /** Alternate pushes on the two runners before coasting along the route. */
+  export function rollerSkate({ leftPush, rightPush, coast, crouch, ...route }: IRollerSkate): Play {
+    return carried("rollerSkate", Base.glide({
+      on: {
+        type: "runner", ...route, start: "start", end: "end",
+        strokes: [
+          { side: "left", start: "leftPush", end: "rightPush" },
+          { side: "right", start: "rightPush", end: "coast" },
         ],
       },
-      operands: [
-        {
-          type: "glide",
-          props: {
-            on: {
-              type: "runner",
-              ...route,
-              start: "start",
-              end: "end",
-              strokes: [
-                { side: "left", start: "leftPush", end: "rightPush" },
-                { side: "right", start: "rightPush", end: "coast" },
-              ],
-            },
-            crouch,
-          },
+      ...(crouch === undefined ? {} : { crouch }),
+    }), [
+      { name: "leftPush", length: leftPush, fixed: true },
+      { name: "rightPush", length: rightPush, fixed: true },
+      { name: "coast", length: coast, fixed: true },
+    ], "leftPush");
+  }
+
+  /** Follow the saddle while the balls of the feet follow their own crank sites. */
+  export function unicycle({ duration, pedals, ...seat }: IUnicycle): Play {
+    return carried("unicycle", Base.ride({ ...seat, posture: "seat" }),
+      [{ name: "pedal", length: duration, fixed: true }], "pedal",
+      (["left", "right"] as const).map((side) => ({
+        type: "footPlant", props: {
+          side, target: pedals[side], point: "ball", start: "start", end: "end", track: "live", fall: 0,
         },
-      ],
-      groups: [[]],
-      decisive: "leftPush",
-    });
+      })));
   }
 
-  /**
-   * Carry a seated unicyclist on its saddle, with both balls of the feet on
-   * the live pedals. The cycle and its balance come from the authored carrier.
-   *
-   * @returns The prepared rider or the entry, duration or pedal findings.
-   * @mechanics delegated
-   */
-  export function unicycle(
-    context: IAutoMovieMotionHumanActionContext<IUnicycle>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const { duration, pedals, ...seat }: IUnicycle = context.params;
-    return CARRIED_RIDE(context, {
-      timing: { phases: [{ name: "pedal", length: duration, fixed: true }] },
-      operands: [{ type: "ride", props: { ...seat, posture: "seat" } }],
-      groups: [
-        (["left", "right"] as const).map((side) => ({
-          type: "footPlant",
-          props: {
-            side,
-            target: pedals[side],
-            point: "ball",
-            start: "start",
-            end: "end",
-            track: "live",
-            fall: 0,
-          },
-        })),
-      ],
-      decisive: "pedal",
-    });
+  /** Hold the sail boom on a loaded deck. */
+  export function windsurf(props: IWaterGlide): Play {
+    return water("windsurf", "boomHeld", props);
   }
 
-  /**
-   * Follow a sailboard's deck sites while taking the boom in both hands.
-   * The deck stance responds to the sail's supplied pull.
-   *
-   * @mechanics delegated
-   */
-  export function windsurf(
-    context: IAutoMovieMotionHumanActionContext<IWaterGlide>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return waterGlide(context, "boomHeld");
+  /** Reach the kite bar while the board carries both feet. */
+  export function kitesurf(props: IWaterGlide): Play {
+    return water("kitesurf", "barHeld", props);
   }
 
-  /**
-   * Follow a kiteboard's deck sites while taking the kite bar in both hands.
-   * The deck stance responds to the kite's supplied pull.
-   *
-   * @mechanics delegated
-   */
-  export function kitesurf(
-    context: IAutoMovieMotionHumanActionContext<IWaterGlide>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return waterGlide(context, "barHeld");
+  /** Take both tow grips while keeping each foot on its own ski. */
+  export function waterSki(props: IWaterGlide): Play {
+    return water("waterSki", "towHeld", props);
   }
 
-  /**
-   * Follow two ski sites while taking the tow handle in both hands. The
-   * deck stance responds to the boat's supplied pull.
-   *
-   * @mechanics delegated
-   */
-  export function waterSki(
-    context: IAutoMovieMotionHumanActionContext<IWaterGlide>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return waterGlide(context, "towHeld");
+  function water(name: string, cue: string, p: IWaterGlide): Play {
+    return carried(name, Base.glide({
+      on: { type: "deck", feet: p.feet, pull: p.pull },
+      ...(p.crouch === undefined ? {} : { crouch: p.crouch }),
+    }), approach(p, cue), cue, grips(p.grips, cue));
   }
 
-  /**
-   * Ride a moving elephant astride, with the seat and both thighs carried at
-   * the declared site. Enter in the supported pose that will ride the animal.
-   *
-   * @returns The prepared rider or the entry, duration or saddle findings.
-   * @mechanics delegated
-   */
-  export function rideElephant(
-    context: IAutoMovieMotionHumanActionContext<ISeatRide>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const { duration, ...seat }: ISeatRide = context.params;
-    return CARRIED_RIDE(context, {
-      timing: { phases: [{ name: "riding", length: duration, fixed: true }] },
-      operands: [{ type: "ride", props: { ...seat, posture: "astride" } }],
-      groups: [[]],
-      decisive: "riding",
-    });
+  /** Ride astride the named support on the elephant. */
+  export function rideElephant({ duration, ...seat }: ISeatRide): Play {
+    return carried("rideElephant", Base.ride({ ...seat, posture: "astride" }),
+      [{ name: "riding", length: duration, fixed: true }], "riding");
   }
 
-  /**
-   * Ride a mechanical bull astride with a single hand on the live handle.
-   * The entry pose rides the translated and tilted saddle. The optional
-   * attitude share controls how much the rider counter-tilts.
-   *
-   * @mechanics delegated
-   */
-  export function rideMechanicalBull(
-    context: IAutoMovieMotionHumanActionContext<IMechanicalBull>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const { duration, approach, handle, hand, ...seat }: IMechanicalBull =
-      context.params;
-    return CARRIED_RIDE(context, {
-      timing: {
-        phases: [
-          { name: "approach", length: approach, fixed: true },
-          { name: "handleHeld", length: duration, fixed: true },
-        ],
+  /** Keep one hand on the moving handle and leave the other free. */
+  export function rideMechanicalBull(p: IMechanicalBull): Play {
+    const { duration, approach: reach, hand, handle, ...seat } = p;
+    return carried("rideMechanicalBull", Base.ride({ ...seat, posture: "astride" }),
+      approach({ duration, approach: reach }, "handleHeld"), "handleHeld",
+      [{ type: "gripOn", props: { target: handle, side: hand, time: "handleHeld", take: false } }]);
+  }
+
+  /** Seated transfer from the floor to a stopped motorcycle's footrests. */
+  export interface IMountSeated {
+    /** Stopped carrier and its load-bearing saddle. */
+    on: string;
+    seat: string;
+    /** Footrest and inner-thigh contact sites on each side. */
+    feet: Record<AutoMovieHumanSide, string>;
+    flanks: Record<AutoMovieHumanSide, string>;
+    /** Seconds on the ground before both soles leave, zero for immediate departure. */
+    leave: number;
+    /** Positive seconds in transit and then in supported contact before riding. */
+    transfer: number;
+    dwell: number;
+    /** Sole clearance in metres during the transfer. */
+    lift: number;
+  }
+
+  /** Keep the pelvis seated while both soles leave the ground and settle on their pegs. */
+  export function mountSeated(p: IMountSeated): Play {
+    const site = (name: string): IAutoMovieMotionFrameTargetSite =>
+      ({ type: "site", entity: p.on, site: name });
+    const leave = p.leave === 0 ? "start" : "leave";
+    const legs = (side: AutoMovieHumanSide): IAutoMovieMotionHumanBase.ISupportContact<string>[] => [
+      { effector: { type: "foot", side, point: "sole" }, end: leave, lift: p.lift },
+      { effector: { type: "foot", side, point: "sole" }, target: site(p.feet[side]), start: "land" },
+      {
+        effector: { type: "region", region: side === "left" ? "thighInnerLeft" : "thighInnerRight" },
+        target: site(p.flanks[side]), start: "land",
       },
-      operands: [{ type: "ride", props: { ...seat, posture: "astride" } }],
-      groups: [
-        [
-          {
-            type: "gripOn",
-            props: {
-              target: handle,
-              side: hand,
-              time: "handleHeld",
-              take: false,
-            },
-          },
-        ],
-      ],
-      decisive: "handleHeld",
+    ];
+    return {
+      name: "mountSeated",
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", name: "mount", operation: "support" },
+        parts: [], policy: { decisive: "land" },
+      },
+      binding: {
+        timing: { phases: [
+          ...(leave === "start" ? [] : [{ name: "grounded", length: p.leave, fixed: true }]),
+          { name: "leave", length: p.transfer, fixed: true },
+          { name: "land", length: p.dwell, fixed: true },
+        ] },
+        operands: { mount: Base.support<string>({
+          balance: "free", ends: "seated",
+          contacts: [
+            { effector: { type: "pelvis", point: "seat" }, target: site(p.seat) },
+            ...legs("left"), ...legs("right"),
+          ],
+        }) },
+      },
+    };
+  }
+
+  /** Follow the carrier's own lean astride rigid pegs. */
+  export function rideMotorcycle(p: IHandlebarRide): Play {
+    return bars("rideMotorcycle", "astride", p);
+  }
+
+  /** The seated rider follows the scooter's lean on its two floorboard sites. */
+  export function rideScooter(p: IHandlebarRide): Play {
+    return bars("rideScooter", "seat", p);
+  }
+
+  function bars(name: string, posture: "seat" | "astride", p: IHandlebarRide): Play {
+    return carried(name, Base.ride({ site: p.site, posture, feet: p.feet, share: 0, attitude: 0 }),
+      approach(p, "barHeld"), "barHeld", grips(p.grips, "barHeld"));
+  }
+
+  type GripSites = Partial<IAutoMovieMotionHumanBase.IFeet>;
+  type Phase = IAutoMovieMotionHumanPhases.IPhase;
+
+  function approach(p: { approach: number; duration: number }, cue: string): Phase[] {
+    return [
+      { name: "approach", length: p.approach, fixed: true },
+      { name: cue, length: p.duration, fixed: true },
+    ];
+  }
+
+  function grips(sites: GripSites, time: string): IAutoMovieMotionHumanOperand<string>[] {
+    const parts: IAutoMovieMotionHumanOperand<string>[] = [];
+    for (const side of ["left", "right"] as const) {
+      const target = sites[side];
+      if (target !== undefined)
+        parts.push({ type: "gripOn", props: { target, side, time, take: false } });
+    }
+    return parts;
+  }
+
+  /** A ride whose grip approach is included in the total duration. */
+  export type ISeated = Pick<IAutoMovieMotionHumanRide.IParams, "on" | "duration" | "seat"> & {
+    posture: "seat" | "astride";
+    share: number;
+    feet?: Record<AutoMovieHumanSide, string>;
+    rising?: never;
+    equestrian?: never;
+    placeFeet?: never;
+  } & (
+    | { hands: Partial<Record<AutoMovieHumanSide, string>>; approach: number }
+    | { hands?: never; approach?: never }
+  );
+
+  /** Keep the rider on a root or seat and follow named grips and footrests. */
+  export function rideSeated(p: ISeated): Play;
+  export function rideSeated(p: IAutoMovieMotionHumanRide.IParams): Refusal;
+  export function rideSeated(p: ISeated | IAutoMovieMotionHumanRide.IParams): Play | Refusal {
+    if (p.rising !== undefined || p.equestrian !== undefined)
+      return unavailable("rideSeated", p.rising === undefined ? "equestrian" : "rising", p,
+        "A seat transform alone cannot express stride posting or jump posture cues.");
+    if (!("posture" in p))
+      return unavailable("rideSeated", "posture", p,
+        "The ride needs an explicit posture, lean share, paired rests and timing for named grips.");
+    const site = (id: string): IAutoMovieMotionFrameTargetSite => ({ type: "site", entity: p.on, site: id });
+    const ride = Base.ride({
+      site: p.seat === undefined ? { type: "root", entity: p.on } : site(p.seat),
+      share: p.share, posture: p.posture,
+      ...(p.feet === undefined ? {} : { feet: { left: site(p.feet.left), right: site(p.feet.right) } }),
     });
+    if (p.hands === undefined)
+      return carried("rideSeated", ride, [{ name: "riding", length: p.duration, fixed: true }], "riding");
+    const targets: GripSites = {
+      ...(p.hands.left === undefined ? {} : { left: site(p.hands.left) }),
+      ...(p.hands.right === undefined ? {} : { right: site(p.hands.right) }),
+    };
+    return carried("rideSeated", ride, [
+      { name: "riding", length: p.approach, fixed: true },
+      { name: "gripsHeld", length: p.duration - p.approach, fixed: true },
+    ], "riding", grips(targets, "gripsHeld"));
   }
 
-  /**
-   * Carry the astride entry with soles already on the seat's rigid pegs.
-   * Reach its moving bar grips. The carrier includes cornering lean, as in Jolt's
-   * MotorcycleController (MIT, 7f019b736a52c6ab2585583d588308cd50615292).
-   *
-   * @mechanics delegated
-   */
-  export function rideMotorcycle(
-    context: IAutoMovieMotionHumanActionContext<IHandlebarRide>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return handlebarRide(context, "astride");
+  function carried(
+    name: string,
+    base: ReturnType<typeof Base.ride> | ReturnType<typeof Base.glide>,
+    phases: readonly Phase[],
+    decisive: string,
+    parts: readonly IAutoMovieMotionHumanOperand<string>[] = [],
+  ): Play {
+    return {
+      name,
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", name: "carrier", operation: base.type },
+        parts: parts.length ? [{ type: "inputs", name: "contacts", over: ["base"] }] : [],
+        policy: { decisive, yields: ["head", "leftArm", "rightArm", "leftHand", "rightHand", "trunkTurn"] },
+      },
+      binding: {
+        timing: { phases }, operands: { carrier: base },
+        ...(parts.length ? { groups: { contacts: parts } } : {}),
+      },
+    };
   }
 
-  /**
-   * Ride a seated scooter with both soles on its floorboard and the hands on
-   * its moving bar grips. The rider follows the scooter's authored lean.
-   *
-   * @mechanics delegated
-   */
-  export function rideScooter(
-    context: IAutoMovieMotionHumanActionContext<IHandlebarRide>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return handlebarRide(context, "seat");
-  }
-
-  /**
-   * Ride a car, a bicycle or a horse seated on it.
-   *
-   * Enter seated on the support, as `sit` on its seat leaves the body. The
-   * seat carries the body for `duration` seconds; named feet stay on their
-   * pedals or stirrups and named hands take their grips or reins by 0.6 s.
-   * `rising` posts to a trot. The head, hands, arms and the trunk's turn are
-   * yielded, so looking, waving, steering and aiming from the saddle play
-   * over the ride, and any action may cut into it with an inertialized blend.
-   *
-   * @param context The seated occurrence and the support, feet and hands.
-   * @returns The prepared ride, one `riding` span, or the support findings with
-   *   any usable part of the ride already prepared.
-   * @mechanics delegated
-   */
-  export function rideSeated(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRide.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return seatedRide(context);
+  function unavailable(act: string, axis: string, value: unknown, reason: string): Refusal {
+    return {
+      success: false, value: null,
+      errors: [{
+        domain: "motion", severity: "error", kind: "service", performer: "", instance: 0,
+        act, axis, path: act + "." + axis, value, feasible: null, reason,
+        expected: "A supported carrier contact and motion declaration",
+        fix: "Keep the requested carrier and supply the missing motion law or authored inputs.",
+      }],
+    };
   }
 }

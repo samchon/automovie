@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Performs a bodyweight drill through repeatStance using the authored row from DRILL_ROWS with options and the working side, or the dominant side of the row's working limb, composing repeated postures over planted feet and returning the prepared drill.
+Hold the planted side through the working limb's reach and release. Bind the heel, elbow or inner thigh where the drill needs contact.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-drill selects the cited DRILL_ROWS table entry and passes authored options with the working side or its side rule to repeatStance, which declares the row's postures for each side with Phases.repeat, Base.support, optional Custody.prepareCarry and performLayered; the compiler picks the side as the action is entered, and no joint pose or timing is computed here.
+The compiler fits the clinical targets, resolves self-contact and applies manner to the repeated movement.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanDrill.drill declares: Performs a bodyweight drill through repeatStance using the authored row from DRILL_ROWS with options and the working side, or the dominant side of the row's working limb, composing repeated postures over planted feet and returning the prepared drill. The public SDK feature cases in packages/motions/src/executable/cases/feature/drillFeatures.ts ("drill") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.
+See `src/executable/cases/feature/drillFeatures.ts`. Check squat height, raised thigh angle, held duration and which foot bears. This SDK case is unverified.

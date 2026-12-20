@@ -1,8 +1,8 @@
 import {
-  AutoMovieCoreViewOutline,
-  AutoMovieCoreViewOutlineRead,
-  AutoMovieCoreViewParameter,
-} from "@automovie/core";
+  AutoMovieGeometryViewOutline,
+  AutoMovieGeometryViewOutlineRead,
+  AutoMovieGeometryViewParameter,
+} from "@automovie/geometry";
 import type {
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
@@ -22,7 +22,7 @@ export function humanTrunkConnectionReplace(
   target: HumanTrunkConnectionScalar,
 ): IAutoMovieViewPart.IOutline {
   const preparedResult: IAutoMovieViewOutline.IResult =
-    AutoMovieCoreViewOutline.create(outline, ends);
+    AutoMovieGeometryViewOutline.create(outline, ends);
   if (!preparedResult.success)
     throw new Error(humanResultReason(preparedResult));
   const prepared: IAutoMovieViewOutline.IOutline = preparedResult.value;
@@ -33,9 +33,9 @@ export function humanTrunkConnectionReplace(
   )
     throw new Error("Connection is not an existing source partition");
   const span: number =
-    AutoMovieCoreViewParameter.at(prepared.parameter, prepared.domain[1]) -
-    AutoMovieCoreViewParameter.at(prepared.parameter, prepared.domain[0]);
-  const inverse: [number, number] | null = AutoMovieCoreViewParameter.inverseJet(
+    AutoMovieGeometryViewParameter.at(prepared.parameter, prepared.domain[1]) -
+    AutoMovieGeometryViewParameter.at(prepared.parameter, prepared.domain[0]);
+  const inverse: [number, number] | null = AutoMovieGeometryViewParameter.inverseJet(
     prepared.parameter,
     at,
   );
@@ -43,7 +43,7 @@ export function humanTrunkConnectionReplace(
     throw new Error("Connection needs a regular source-coordinate transfer");
   const knots: IAutoMovieViewPart.IKnot[] = prepared.knots.map(
     (knot: IAutoMovieViewPart.IKnot): IAutoMovieViewPart.IKnot => {
-      const oldResult = AutoMovieCoreViewOutlineRead.at(prepared, knot.station);
+      const oldResult = AutoMovieGeometryViewOutlineRead.at(prepared, knot.station);
       if (!oldResult.success) throw new Error(humanResultReason(oldResult));
       const old = oldResult.value;
       const own: boolean = knot.station === at;

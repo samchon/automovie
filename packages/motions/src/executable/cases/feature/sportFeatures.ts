@@ -1,53 +1,71 @@
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import {
   AutoMovieArchetypeBench,
-  AutoMovieArchetypeSphericalBall,
 } from "@automovie/archetypes";
-import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance } from "@automovie/core";
+
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanProp,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanFootOffset } from "../../../internal/jump/prepareHumanFootOffset";
-import { requireArchetypeFixture } from "../../../internal/object-affordances/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanSport } from "../../../templates/activity/sport/AutoMovieMotionHumanSport";
-import { FamilyCaseKit } from "../FamilyCaseKit";
+import { requireValue } from "../requireValue";
 import { ballStrikeCaseBall } from "../internal/ballStrikeCaseBall";
+import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
+
+type Sprint = Extract<AutoMovieMotionHumanSport.ISprintStart, { legLength: number; drive: number }>;
+type Fielding = Pick<Extract<AutoMovieMotionHumanSport.IBaseball, { kind: "catcherCrouch" }>, "throwing" | "set">;
+interface ISportStage {
+  football?: ballStrikeCaseBall.Declaration;
+  kick?: AutoMovieMotionHumanSport.IDelivery;
+  hammer?: Record<"heel" | "ball" | "plant", IAutoMovieVector3>;
+  sprint?: Omit<Sprint, "front" | "hold" | "drive">;
+  catcherCrouch?: Fielding;
+  groundBall?: Fielding & { diameter: number };
+  dig?: AutoMovieMotionHumanSport.ITeamStroke;
+  set?: AutoMovieMotionHumanSport.ITeamStroke;
+  throwIn?: AutoMovieMotionHumanSport.ITeamStroke;
+  bench?: AutoMovieArchetypeBench.IParams & { seed?: number };
+  vault?: Omit<Parameters<typeof AutoMovieMotionHumanSport.parkourVault>[0], "kind" | "over" | "hand">;
+}
 
 /**
  * A standing instep kick leaves a lying football still until the foot reaches
  * it and sends it away afterwards; a keeper's dive to either side takes off,
  * lands and ends low and to that side.
  */
-export function sportFeatures(): readonly IMotionFeatureCase[] {
+export function sportFeatures(stage: ISportStage = {}): readonly IMotionFeatureCase[] {
   return [
-    kick(),
+    kick(stage),
     dive("left"),
     dive("right"),
-    sprintStart(),
-    mimed("dig"),
-    mimed("set"),
-    mimed("throwIn"),
+    sprintStart(stage),
+    mimed(stage, "dig"),
+    mimed(stage, "set"),
+    mimed(stage, "throwIn"),
     slidingTackle(),
-    fielding("catcherCrouch"),
-    fielding("groundBall"),
-    stepVault(),
-    chestTrap(),
-    thighTrap(),
-    hammerTurn(),
+    fielding(stage, "catcherCrouch"),
+    fielding(stage, "groundBall"),
+    stepVault(stage),
+    chestTrap(stage),
+    thighTrap(stage),
+    hammerTurn(stage),
   ];
 }
 
-/** A football hanging a radius ahead of the chest mark, as the header delivers it. */
-function hanging(): IAutoMovieMotionHumanProp {
-  return requireArchetypeFixture(
-    ballStrikeCaseBall((radius) => ({ ...TRAP, z: TRAP.z + radius })),
-  ).prop;
+/** The traps share a chest mark. The kick starts on the floor. */
+function football(stage: ISportStage, place: (radius: number) => IAutoMovieVector3) {
+  const resolve = () => requireValue(ballStrikeCaseBall(place, "football",
+    need(stage.football, "Missing football grip and seed or measured diameter and mass.")));
+  let ball: ReturnType<typeof resolve> | undefined;
+  return () => {
+    if (ball === undefined) ball = resolve();
+    return ball;
+  };
 }
 
 /**
@@ -55,14 +73,14 @@ function hanging(): IAutoMovieMotionHumanProp {
  * the right thigh, raised on the left foot, which takes its speed at `trap`
  * and steps back down to a standing end.
  */
-function thighTrap(): IMotionFeatureCase {
+function thighTrap(stage: ISportStage): IMotionFeatureCase {
   const at = (action: string, event: string): IMotionFeatureCase.IEvent => ({
     type: "event",
     subject: "a",
     event,
     action,
   });
-  const ball = hanging();
+  const resolve = football(stage, (radius) => ({ ...TRAP, z: TRAP.z + radius }));
   const upright = { yaw: 0, pitch: 0, roll: 0, lift: 0, joints: {} } as const;
   const raised = {
     ...upright,
@@ -70,19 +88,21 @@ function thighTrap(): IMotionFeatureCase {
   } as const;
   return {
     name: "sport-thigh-trap",
+    location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 87, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
-    props: [ball],
+    get props() { return [resolve().prop]; },
+    get solids() { return { ball: resolve().shapes }; },
     composition: AutoMovieMotionHumanChain.subject("a")
       .play({
-        name: "chestTrap",
-        template: AutoMovieMotionHumanSport.chestTrap,
-        params: { ball: ball.subject, point: TRAP, impact: 0.28, recovery: 0.035 },
+        id: "chestTrap",
+        location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 94, column: 9 },
+        ...AutoMovieMotionHumanSport.chestTrap({ ball: "ball", point: TRAP, impact: 0.28, recovery: 0.035 }),
       })
       .play({
-        name: "thighTrap",
-        template: AutoMovieMotionHumanSport.thighTrap,
-        params: {
-          ball: ball.subject,
+        id: "thighTrap",
+        location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 99, column: 9 },
+        ...AutoMovieMotionHumanSport.thighTrap({
+          ball: "ball",
           side: "right",
           share: 0.55,
           gather: { seconds: 0.025, posture: upright },
@@ -90,8 +110,8 @@ function thighTrap(): IMotionFeatureCase {
           receive: { seconds: 0.015, posture: raised },
           lower: { seconds: 0.24, posture: upright },
           settle: { seconds: 0.24, posture: upright },
-        },
-      }).node,
+        }),
+      }),
     promises: [
       { type: "order", instants: [at("chestTrap", "trap"), at("thighTrap", "trap")] },
       {
@@ -107,7 +127,7 @@ function thighTrap(): IMotionFeatureCase {
         from: { type: "film", bound: "start" },
         to: { type: "film", bound: "end" },
         measure: "floor",
-        maximum: AutoMovieCoreFilmTolerance.SLIP,
+        maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SLIP,
       },
       { type: "end", base: "standing" },
     ],
@@ -118,26 +138,28 @@ function thighTrap(): IMotionFeatureCase {
  * A football hanging at chest height a hand ahead is trapped on the chest: it
  * stays where it hangs until `trap`, then drops, and both feet stay planted.
  */
-function chestTrap(): IMotionFeatureCase {
+function chestTrap(stage: ISportStage): IMotionFeatureCase {
   const at = (event: string): IMotionFeatureCase.IEvent => ({
     type: "event",
     subject: "a",
     event,
     action: "chestTrap",
   });
-  const ball = hanging();
-  const centre: IMotionFeaturePoint = { type: "site", prop: ball.subject, site: "grip" };
+  const resolve = football(stage, (radius) => ({ ...TRAP, z: TRAP.z + radius }));
+  const centre: IMotionFeaturePoint = { type: "site", prop: "ball", site: "grip" };
   const start: IMotionFeatureCase.IFilm = { type: "film", bound: "start" };
   const end: IMotionFeatureCase.IFilm = { type: "film", bound: "end" };
   return {
     name: "sport-chest-trap",
+    location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 150, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
-    props: [ball],
+    get props() { return [resolve().prop]; },
+    get solids() { return { ball: resolve().shapes }; },
     composition: AutoMovieMotionHumanChain.subject("a").play({
-      name: "chestTrap",
-      template: AutoMovieMotionHumanSport.chestTrap,
-      params: { ball: ball.subject, point: TRAP, impact: 0.28, recovery: 0.4 },
-    }).node,
+      id: "chestTrap",
+      location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 156, column: 7 },
+      ...AutoMovieMotionHumanSport.chestTrap({ ball: "ball", point: TRAP, impact: 0.28, recovery: 0.4 }),
+    }),
     promises: [
       { type: "order", instants: [at("prepare"), at("trap"), at("relax")] },
       {
@@ -146,7 +168,7 @@ function chestTrap(): IMotionFeatureCase {
         from: start,
         to: at("trap"),
         measure: "distance",
-        maximum: AutoMovieCoreFilmTolerance.SITE,
+        maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       },
       {
         type: "travel",
@@ -154,7 +176,7 @@ function chestTrap(): IMotionFeatureCase {
         from: at("trap"),
         to: end,
         measure: "height",
-        maximum: -AutoMovieCoreFilmTolerance.REFINEMENT,
+        maximum: -AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
       },
       ...(["soleLeft", "soleRight"] as const).map(
         (socket) =>
@@ -164,7 +186,7 @@ function chestTrap(): IMotionFeatureCase {
             from: start,
             to: end,
             measure: "floor",
-            maximum: AutoMovieCoreFilmTolerance.SLIP,
+            maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SLIP,
           }) as const,
       ),
     ],
@@ -177,7 +199,7 @@ function chestTrap(): IMotionFeatureCase {
  * its own, then the right sole plants on its mark, and the thrower ends
  * standing.
  */
-function hammerTurn(): IMotionFeatureCase {
+function hammerTurn(stage: ISportStage): IMotionFeatureCase {
   const at = (event: string): IMotionFeatureCase.IEvent => ({
     type: "event",
     subject: "a",
@@ -185,12 +207,11 @@ function hammerTurn(): IMotionFeatureCase {
     action: "hammerTurn",
   });
   const mark = (point: IAutoMovieVector3, yaw: number) => {
-    const half: number = (yaw * Math.PI) / 360;
     return {
       type: "world",
       transform: {
         position: point,
-        rotation: { x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) },
+        rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw),
       },
     } as const;
   };
@@ -207,45 +228,48 @@ function hammerTurn(): IMotionFeatureCase {
       leftFoot: [10, 0, 0], rightFoot: [10, 0, 0],
     },
   } as const);
-  const spots = marks();
+  const marks = () => need(stage.hammer, "Hammer turn needs the left heel and ball and right sole marks for this performer.");
   const meets = (
     socket: "heelLeft" | "ballLeft" | "soleRight",
-    point: IAutoMovieVector3,
+    mark: "heel" | "ball" | "plant",
     event: string,
   ): IMotionFeatureCase["promises"][number] => ({
     type: "meet",
     a: { type: "socket", subject: "a", socket },
-    b: { type: "world", point },
+    b: { type: "world", get point() { return marks()[mark]; } },
     on: "floor",
     during: { type: "at", instants: [at(event)] },
   });
   return {
     name: "sport-hammer-turn",
+    location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 241, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
-    composition: AutoMovieMotionHumanChain.subject("a").play({
-      name: "hammerTurn",
-      template: AutoMovieMotionHumanSport.hammerTurn,
-      params: {
-        pivot: "left",
-        windup: { seconds: 0.62, posture: posture(0, 14) },
-        turns: [
-          {
-            heel: { seconds: 0.38, posture: posture(-156, 16), target: mark(spots.heel, -65) },
-            ball: { seconds: 0.38, posture: posture(-316, 13), target: mark(spots.ball, -242) },
-            plant: { seconds: 0.16, posture: posture(-360, 11), target: mark(spots.plant, -360) },
-          },
-        ],
-        recovery: { seconds: 0.68, posture: posture(-360, 6) },
-      },
-    }).node,
+    get composition() {
+      return AutoMovieMotionHumanChain.subject("a").play({
+        id: "hammerTurn",
+        location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 246, column: 9 },
+        ...AutoMovieMotionHumanSport.hammerTurn({
+          pivot: "left",
+          windup: { seconds: 0.62, posture: posture(0, 14) },
+          turns: [
+            {
+              heel: { seconds: 0.38, posture: posture(-156, 16), target: mark(marks().heel, -65) },
+              ball: { seconds: 0.38, posture: posture(-316, 13), target: mark(marks().ball, -242) },
+              plant: { seconds: 0.16, posture: posture(-360, 11), target: mark(marks().plant, -360) },
+            },
+          ],
+          recovery: { seconds: 0.68, posture: posture(-360, 6) },
+        }),
+      });
+    },
     promises: [
       {
         type: "order",
         instants: [at("windup"), at("heel"), at("ball1"), at("plant1"), at("turn1")],
       },
-      meets("heelLeft", spots.heel, "heel"),
-      meets("ballLeft", spots.ball, "ball1"),
-      meets("soleRight", spots.plant, "plant1"),
+      meets("heelLeft", "heel", "heel"),
+      meets("ballLeft", "ball", "ball1"),
+      meets("soleRight", "plant", "plant1"),
       { type: "end", base: "standing" },
     ],
   };
@@ -258,41 +282,10 @@ function hammerTurn(): IMotionFeatureCase {
 const TRAP: IAutoMovieVector3 = { x: 0, y: 1.23, z: 0.16 };
 
 /**
- * The gallery hammer throw's first marks, laid as it lays them but from this
- * body's own feet at rest: the left heel where it stands, the left ball a
- * heel-to-ball length ahead of it with the foot facing -156 degrees, and the
- * right sole at its standing offset from the left heel, placed from the next
- * heel a heel-to-ball length behind that ball.
- */
-function marks(): Record<"heel" | "ball" | "plant", IAutoMovieVector3> {
-  const body = FamilyCaseKit.body("m-average").body;
-  const floor = (side: AutoMovieHumanSide, point: "heel" | "ball" | "sole"): IAutoMovieVector3 => {
-    const foot: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex[`${side}Foot`]]!;
-    const offset: IAutoMovieVector3 = prepareHumanFootOffset(body, side, point)();
-    return { x: foot.x + offset.x, y: 0, z: foot.z + offset.z };
-  };
-  const heel: IAutoMovieVector3 = floor("left", "heel");
-  const rest: IAutoMovieVector3 = floor("left", "ball");
-  const length: number = Math.hypot(rest.x - heel.x, rest.z - heel.z);
-  const facing: number = (-156 * Math.PI) / 180;
-  const ball: IAutoMovieVector3 = {
-    x: heel.x + length * Math.sin(facing),
-    y: 0,
-    z: heel.z + length * Math.cos(facing),
-  };
-  const sole: IAutoMovieVector3 = floor("right", "sole");
-  return {
-    heel,
-    ball,
-    plant: { x: ball.x + sole.x - heel.x, y: 0, z: ball.z - length + sole.z - heel.z },
-  };
-}
-
-/**
  * A step vault bears on the left palm and the right foot on a low top, crosses
  * it and stands beyond.
  */
-function stepVault(): IMotionFeatureCase {
+function stepVault(stage: ISportStage): IMotionFeatureCase {
   const at = (event: string): IMotionFeatureCase.IEvent => ({
     type: "event",
     subject: "a",
@@ -301,20 +294,26 @@ function stepVault(): IMotionFeatureCase {
   });
   return {
     name: "sport-step-vault",
+    location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 293, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
-    props: [
-      AutoMovieMotionHumanObject.prop(
-        "bench",
-        requireArchetypeFixture(AutoMovieArchetypeBench.create({})),
+    get props() {
+      const { seed, ...bench } = need(stage.bench, "Vault needs bench dimensions and mass.");
+      return [AutoMovieMotionHumanObject.prop({
+        id: "bench",
+        location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 299, column: 9 },
+        subject: AutoMovieArchetypeBench.create(bench, seed),
         // Its length across the path, just ahead.
-        { at: { x: 0, y: 0, z: 0.6 }, yaw: 90, fixed: true },
-      ),
-    ],
-    composition: AutoMovieMotionHumanChain.subject("a").play({
-      name: "parkourVault",
-      template: AutoMovieMotionHumanSport.parkourVault,
-      params: { kind: "vault", over: { prop: "bench", point: "surface" } },
-    }).node,
+        frame: { position: { x: 0, y: 0, z: 0.6 }, rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90) },
+        fixed: true,
+      })];
+    },
+    get composition() {
+      return AutoMovieMotionHumanChain.subject("a").play({
+        id: "parkourVault",
+        location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 309, column: 9 },
+        ...AutoMovieMotionHumanSport.parkourVault({ ...need(stage.vault, "Vault needs palm and foot depths, spread, clearance and landing."), hand: "left", kind: "vault", over: { prop: "bench", point: "surface" } }),
+      });
+    },
     promises: [
       {
         type: "order",
@@ -360,11 +359,12 @@ function slidingTackle(): IMotionFeatureCase {
   };
   return {
     name: "sport-sliding-tackle",
+    location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 358, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     composition: AutoMovieMotionHumanChain.subject("a").play({
-      name: "slidingTackle",
-      template: AutoMovieMotionHumanSport.slidingTackle,
-      params: {
+      id: "slidingTackle",
+      location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 362, column: 7 },
+      ...AutoMovieMotionHumanSport.slidingTackle({
         side: "right",
         lean: 0.2,
         feet: "both",
@@ -372,8 +372,8 @@ function slidingTackle(): IMotionFeatureCase {
         velocity: { x: 0, y: 1, z: 2.5 },
         friction: 0.6,
         settle: 1,
-      },
-    }).node,
+      }),
+    }),
     promises: [
       { type: "order", instants: [at("flight"), at("touchdown")] },
       {
@@ -390,14 +390,14 @@ function slidingTackle(): IMotionFeatureCase {
         from: at("touchdown"),
         to: { type: "film", bound: "end" },
         measure: "floor",
-        minimum: AutoMovieCoreFilmTolerance.SITE,
+        minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       },
     ],
   };
 }
 
 /** A fielder sinks into the position, holds it and stands again. */
-function fielding(kind: "catcherCrouch" | "groundBall"): IMotionFeatureCase {
+function fielding(stage: ISportStage, kind: "catcherCrouch" | "groundBall"): IMotionFeatureCase {
   const at = (event: string): IMotionFeatureCase.IEvent => ({
     type: "event",
     subject: "a",
@@ -412,16 +412,20 @@ function fielding(kind: "catcherCrouch" | "groundBall"): IMotionFeatureCase {
   };
   return {
     name: `sport-baseball-${kind}`,
+    location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 411, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
-    composition: AutoMovieMotionHumanChain.subject("a").play({
-      name: "baseball",
-      template: AutoMovieMotionHumanSport.baseball,
-      params:
-        kind === "catcherCrouch"
-          ? // The catcher's target in the public contract's own example.
-            { kind, hold: 0.5, glove: { x: 0.1, y: -0.3, z: 0.55 } }
-          : { kind, hold: 0.5 },
-    }).node,
+    get composition() {
+      return AutoMovieMotionHumanChain.subject("a").play({
+        id: "baseball",
+        location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 416, column: 9 },
+        ...AutoMovieMotionHumanSport.baseball(
+          kind === "catcherCrouch"
+            ? // The catcher's target in the public contract's own example.
+              { ...need(stage.catcherCrouch, "Catcher needs throwing side and set time."), kind, hold: 0.5, glove: { x: 0.1, y: -0.3, z: 0.55 } }
+            : { ...need(stage.groundBall, "Ground ball needs throwing side, set time and diameter."), kind, hold: 0.5 },
+        ),
+      });
+    },
     promises: [
       {
         type: "order",
@@ -441,7 +445,7 @@ function fielding(kind: "catcherCrouch" | "groundBall"): IMotionFeatureCase {
 }
 
 /** A team skill that needs no ball runs its stroke and ends standing. */
-function mimed(kind: "dig" | "set" | "throwIn"): IMotionFeatureCase {
+function mimed(stage: ISportStage, kind: "dig" | "set" | "throwIn"): IMotionFeatureCase {
   const at = (event: string): IMotionFeatureCase.IEvent => ({
     type: "event",
     subject: "a",
@@ -450,12 +454,19 @@ function mimed(kind: "dig" | "set" | "throwIn"): IMotionFeatureCase {
   });
   return {
     name: `sport-ball-${kind}`,
+    location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 453, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
-    composition: AutoMovieMotionHumanChain.subject("a").play({
-      name: "ballSport",
-      template: AutoMovieMotionHumanSport.ballSport,
-      params: { kind },
-    }).node,
+    get composition() {
+      const spec = need(stage[kind], kind + " needs body beats, arm goals and recovery.");
+      const props: AutoMovieMotionHumanSport.ITeam = kind === "throwIn"
+        ? { ...spec, kind: "throwIn" }
+        : { ...spec, kind };
+      return AutoMovieMotionHumanChain.subject("a").play({
+        id: "ballSport",
+        location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 458, column: 9 },
+        ...AutoMovieMotionHumanSport.ballSport(props),
+      });
+    },
     promises: [
       {
         type: "order",
@@ -473,7 +484,7 @@ function mimed(kind: "dig" | "set" | "throwIn"): IMotionFeatureCase {
 }
 
 /** A block start: on the marks, set, away at the gun. */
-function sprintStart(): IMotionFeatureCase {
+function sprintStart(stage: ISportStage): IMotionFeatureCase {
   const at = (event: string): IMotionFeatureCase.IEvent => ({
     type: "event",
     subject: "a",
@@ -497,12 +508,15 @@ function sprintStart(): IMotionFeatureCase {
   });
   return {
     name: "sport-sprint-start",
+    location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 503, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
-    composition: AutoMovieMotionHumanChain.subject("a").play({
-      name: "athletics",
-      template: AutoMovieMotionHumanSport.athletics,
-      params: { front: "left", hold: 1, drive: 0.35 },
-    }).node,
+    get composition() {
+      return AutoMovieMotionHumanChain.subject("a").play({
+        id: "athletics",
+        location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 508, column: 9 },
+        ...AutoMovieMotionHumanSport.athletics({ ...need(stage.sprint, "Sprint needs measured leg length, start line, landmarks, body poses and phase times."), front: "left", hold: 1, drive: 0.35 }),
+      });
+    },
     promises: [
       {
         type: "order",
@@ -525,7 +539,7 @@ function sprintStart(): IMotionFeatureCase {
         from: at("onYourMarks"),
         to: at("set"),
         measure: "height",
-        minimum: AutoMovieCoreFilmTolerance.SITE,
+        minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       },
       {
         type: "travel",
@@ -533,36 +547,41 @@ function sprintStart(): IMotionFeatureCase {
         from: at("gun"),
         to: at("blockExit"),
         measure: "floor",
-        minimum: AutoMovieCoreFilmTolerance.SITE,
+        minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       },
     ],
   };
 }
 
-function kick(): IMotionFeatureCase {
+function kick(stage: ISportStage): IMotionFeatureCase {
   const at = (event: string): IMotionFeatureCase.IEvent => ({
     type: "event",
     subject: "a",
     event,
     action: "kickBall",
   });
-  const ball = football();
+  const resolve = football(stage, (radius) => ({ x: -0.1, y: radius, z: 0.3 }));
   return {
     name: "sport-kick-ball",
+    location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 558, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
-    props: [ball],
-    composition: AutoMovieMotionHumanChain.subject("a").play({
-      name: "kickBall",
-      template: AutoMovieMotionHumanSport.kickBall,
-      params: {
-        ball: ball.subject,
-        foot: "right",
-        backswing: 0.2,
-        followThrough: 0.2,
-        recovery: 0.4,
-        speed: 5,
-      },
-    }).node,
+    get props() { return [resolve().prop]; },
+    get solids() { return { ball: resolve().shapes }; },
+    get composition() {
+      return AutoMovieMotionHumanChain.subject("a").play({
+        id: "kickBall",
+        location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 565, column: 9 },
+        ...AutoMovieMotionHumanSport.kickBall({
+          ball: "ball",
+          ...need(stage.kick, "Kick needs contact speed and follow distance."),
+          foot: "right",
+          backswing: 0.2,
+          followThrough: 0.2,
+          recovery: 0.4,
+          speed: 5,
+        }),
+      });
+    },
     promises: [
       {
         type: "order",
@@ -576,19 +595,19 @@ function kick(): IMotionFeatureCase {
       },
       {
         type: "travel",
-        point: { type: "site", prop: ball.subject, site: "grip" },
+        point: { type: "site", prop: "ball", site: "grip" },
         from: { type: "film", bound: "start" },
         to: at("stroke"),
         measure: "distance",
-        maximum: AutoMovieCoreFilmTolerance.SITE,
+        maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       },
       {
         type: "travel",
-        point: { type: "site", prop: ball.subject, site: "grip" },
+        point: { type: "site", prop: "ball", site: "grip" },
         from: at("stroke"),
         to: { type: "film", bound: "end" },
         measure: "floor",
-        minimum: AutoMovieCoreFilmTolerance.SITE,
+        minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       },
     ],
   };
@@ -604,11 +623,12 @@ function dive(side: AutoMovieHumanSide): IMotionFeatureCase {
   const start: IMotionFeatureCase.IFilm = { type: "film", bound: "start" };
   return {
     name: `sport-keeper-dive-${side}`,
+    location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 618, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     composition: AutoMovieMotionHumanChain.subject("a").play({
-      name: "goalkeeperDive",
-      template: AutoMovieMotionHumanSport.goalkeeperDive,
-      params: {
+      id: "goalkeeperDive",
+      location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 622, column: 7 },
+      ...AutoMovieMotionHumanSport.goalkeeperDive({
         side,
         feet: "both",
         push: 0.3,
@@ -616,8 +636,8 @@ function dive(side: AutoMovieHumanSide): IMotionFeatureCase {
         velocity: { x: side === "left" ? 2 : -2, y: 1.5, z: 0 },
         friction: 0.6,
         settle: 1,
-      },
-    }).node,
+      }),
+    }),
     promises: [
       { type: "order", instants: [at("flight"), at("touchdown")] },
       {
@@ -638,13 +658,4 @@ function dive(side: AutoMovieHumanSide): IMotionFeatureCase {
       },
     ],
   };
-}
-
-/** A football lying just ahead of the right foot. */
-function football(): IAutoMovieMotionHumanProp {
-  return AutoMovieMotionHumanObject.prop(
-    "football",
-    requireArchetypeFixture(AutoMovieArchetypeSphericalBall.create()),
-    { at: { x: -0.1, y: 0, z: 0.3 }, yaw: 0 },
-  );
 }

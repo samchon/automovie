@@ -4,8 +4,15 @@ import type { ArchetypePoint } from "./ArchetypePoint";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 
+const specimens = {
+  dining: { kind: "dining", mass: 34 },
+  counter: { kind: "counter", mass: 65, length: 1.8 },
+  altar: { kind: "altar", mass: 145 },
+  pupilDesk: { kind: "pupilDesk" },
+} as const;
+
 /** The four ledges run each along one edge of the top, from one corner to the next. */
-function ledges(kind: AutoMovieArchetypeTable.IParams["kind"]): IArchetypeCase {
+function ledges(kind: keyof typeof specimens): IArchetypeCase {
   const corner = (
     x: "min" | "max",
     z: "min" | "max",
@@ -17,7 +24,7 @@ function ledges(kind: AutoMovieArchetypeTable.IParams["kind"]): IArchetypeCase {
     ["right", corner("min", "min"), corner("min", "max")],
   ];
   return {
-    create: () => AutoMovieArchetypeTable.create({ kind } as never, 42),
+    create: () => AutoMovieArchetypeTable.create({ location: { file: "src/executable/cases/tableCases.ts", line: 27, column: 19 },  ...specimens[kind] }, 42),
     promises: edges.flatMap(
       ([id, first, last]): IArchetypePromise[] =>
         (
@@ -43,11 +50,11 @@ function ledges(kind: AutoMovieArchetypeTable.IParams["kind"]): IArchetypeCase {
 
 /** Each support stands on the floor and holds the top from its underside. */
 function holds(
-  kind: AutoMovieArchetypeTable.IParams["kind"],
+  kind: keyof typeof specimens,
   supports: readonly string[],
 ): IArchetypeCase {
   return {
-    create: () => AutoMovieArchetypeTable.create({ kind } as never, 42),
+    create: () => AutoMovieArchetypeTable.create({ location: { file: "src/executable/cases/tableCases.ts", line: 57, column: 19 },  ...specimens[kind] }, 42),
     promises: supports.flatMap((part): IArchetypePromise[] => [
       {
         name: `the ${part} stands on the floor`,
@@ -93,7 +100,7 @@ export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
   "table-supports-altar": holds("altar", ["pedestal-left", "pedestal-right"]),
   "table-supports-counter": holds("counter", ["base"]),
   "table-service-counter-standard": {
-    create: () => AutoMovieArchetypeTable.create({ kind: "serviceCounter" }),
+    create: () => AutoMovieArchetypeTable.create({ location: { file: "src/executable/cases/tableCases.ts", line: 103, column: 19 },  kind: "serviceCounter", size: "length30", mass: 62 }),
     promises: [
       {
         name: "the standard service counter's top is 30 in long (Delfield)",
@@ -104,7 +111,7 @@ export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "table-bar": {
-    create: () => AutoMovieArchetypeTable.create({ kind: "bar" }),
+    create: () => AutoMovieArchetypeTable.create({ location: { file: "src/executable/cases/tableCases.ts", line: 114, column: 19 },  kind: "bar", length: 1.8, mass: 79 }, 42),
     promises: [
       {
         name: "a bar counter leaves 12 in of knee room under its top's front (NKBA Guideline 9)",
@@ -132,9 +139,9 @@ export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "table-service-counter-length36": {
     create: () =>
-      AutoMovieArchetypeTable.create({
+      AutoMovieArchetypeTable.create({ location: { file: "src/executable/cases/tableCases.ts", line: 142, column: 7 }, 
         kind: "serviceCounter",
-        size: "length36",
+        size: "length36", mass: 72,
       }),
     promises: [
       {
@@ -143,26 +150,18 @@ export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 36 * AutoMovieArchetypeUnits.INCH,
         within: 1e-12,
       },
-      {
-        name: "the stacking site's far end stays inside the top's right edge",
-        read: {
-          type: "distance",
-          from: { site: "stack", u: 1 },
-          to: { parts: ["top"], align: { x: "max" } },
-          along: "x",
+      ...(["x", "z"] as const).flatMap((along): IArchetypePromise[] => [
+        {
+          name: `the complete stacking polygon stays inside the upper ${along} edge`,
+          read: { type: "siteExtent", site: "stack", along, end: "max" },
+          most: { read: { type: "extent", parts: ["top"], along, end: "max" } },
         },
-        least: 0,
-      },
-      {
-        name: "the stacking site's near end stays inside the top's left edge",
-        read: {
-          type: "distance",
-          from: { parts: ["top"], align: { x: "min" } },
-          to: { site: "stack", u: 0 },
-          along: "x",
+        {
+          name: `the complete stacking polygon stays inside the lower ${along} edge`,
+          read: { type: "siteExtent", site: "stack", along, end: "min" },
+          least: { read: { type: "extent", parts: ["top"], along, end: "min" } },
         },
-        least: 0,
-      },
+      ]),
     ],
   },
 };

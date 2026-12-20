@@ -1,76 +1,37 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBathtub } from "../../models/architecture/interior/AutoMovieArchetypeBathtub";
 import type { AutoMovieArchetypeSanitary } from "../../models/architecture/interior/AutoMovieArchetypeSanitary";
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { SANITARY_CONSTRUCTION_CHINA as CHINA } from "./SANITARY_CONSTRUCTION_CHINA";
 import { drawSanitary } from "./drawSanitary";
 
 /** A wall-backed bathtub with a front rim and a well floor. */
 export function createBathtubArchetype(
-  params: AutoMovieArchetypeBathtub.IParams = {},
+  params: AutoMovieArchetypeBathtub.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeBathtub.Affordance,
-  AutoMovieArchetypeBathtub.Dimension
-> {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawSanitary("bathtub", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareBathtub(dimensions.value, params.id),
-  );
-}
-
-/**
- * A floor slab and four walls up to the rim round a well centred in the plan.
- *
- * The well's floor stands the sheet's water depth below the rim: the depth to
- * the overflow, so the true floor lies a little lower.
- */
-function declareBathtub(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeSanitary.Dimension,
-    object
-  >,
-  id: string | undefined,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBathtub.Affordance,
   AutoMovieArchetypeSanitary.Dimension
 > {
-  const { rim, length, width, waterDepth, wellLength, wellWidth, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeSanitary.Dimension, number>
-    >;
-  const law = (
-    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
-  ): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms },
-      { rim, length, width, waterDepth, wellLength, wellWidth },
-    );
-  const end: number = law([
-    { factor: 0.5, powers: { length: 1 } },
-    { factor: -0.5, powers: { wellLength: 1 } },
-  ]);
-  const side: number = law([
-    { factor: 0.5, powers: { width: 1 } },
-    { factor: -0.5, powers: { wellWidth: 1 } },
-  ]);
-  const floor: number = law([
-    { factor: 1, powers: { rim: 1 } },
-    { factor: -1, powers: { waterDepth: 1 } },
-  ]);
-  const sitting: number = law([{ factor: 0.5, powers: { wellLength: 1 } }]);
+  const rim = { dimension: "rim" } as const;
+  const length = { dimension: "length" } as const;
+  const width = { dimension: "width" } as const;
+  const wellDepth = { dimension: "wellDepth" } as const;
+  const wellLength = { dimension: "wellLength" } as const;
+  const wellWidth = { dimension: "wellWidth" } as const;
+  const mass = { dimension: "mass" } as const;
+  const end = { operator: "*", left: 0.5, right: { operator: "-", left: length, right: wellLength } } as const;
+  const side = { operator: "*", left: 0.5, right: { operator: "-", left: width, right: wellWidth } } as const;
+  const floor = { operator: "-", left: rim, right: wellDepth } as const;
+  const sitting = { operator: "*", left: 0.5, right: wellLength } as const;
   return {
-    id,
+    type: "model",
+    id: params.id ?? "bathtub",
+    location: params.location,
     name: "bath",
-    dimensions,
+    draw: drawSanitary("bathtub", params, seed),
     parts: [
       {
         id: "floor",
@@ -84,12 +45,12 @@ function declareBathtub(
       },
       {
         id: "back",
-        shape: { type: "box", width: length, height: waterDepth, depth: side },
+        shape: { type: "box", width: length, height: wellDepth, depth: side },
         color: CHINA,
       },
       {
         id: "apron",
-        shape: { type: "box", width: length, height: waterDepth, depth: side },
+        shape: { type: "box", width: length, height: wellDepth, depth: side },
         color: CHINA,
       },
       {
@@ -97,7 +58,7 @@ function declareBathtub(
         shape: {
           type: "box",
           width: end,
-          height: waterDepth,
+          height: wellDepth,
           depth: wellWidth,
         },
         color: CHINA,
@@ -107,7 +68,7 @@ function declareBathtub(
         shape: {
           type: "box",
           width: end,
-          height: waterDepth,
+          height: wellDepth,
           depth: wellWidth,
         },
         color: CHINA,
@@ -172,7 +133,7 @@ function declareBathtub(
         },
         depth: sitting,
         width: wellWidth,
-        back: waterDepth,
+        back: wellDepth,
       },
       {
         id: "backrest",
@@ -183,7 +144,7 @@ function declareBathtub(
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
         width: wellWidth,
-        depth: waterDepth,
+        depth: wellDepth,
       },
     ],
     physics: { mass, material: "composite", acoustic: "metal" },

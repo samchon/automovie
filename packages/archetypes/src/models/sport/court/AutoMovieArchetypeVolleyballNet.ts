@@ -1,6 +1,6 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createVolleyballNetArchetype } from "../../../internal/field-and-court/createVolleyballNetArchetype";
-import { type AutoMovieArchetypeGoal } from "../field/AutoMovieArchetypeGoal";
+import type { AutoMovieArchetypeGoal } from "../field/AutoMovieArchetypeGoal";
 
 /** Public operations for Auto Movie Archetype Volleyball Net. */
 export namespace AutoMovieArchetypeVolleyballNet {
@@ -12,17 +12,15 @@ export namespace AutoMovieArchetypeVolleyballNet {
    *
    * @param params The identifier, net class and optional dimensions. The class
    *   supplies the top height.
-   * @param seed The seed draws the class and free dimensions. Without a seed,
-   *   the men's class and band midpoints apply.
-   * @returns The admitted model or independent authored input findings.
-
+   * @param seed Supply a seed for any unfixed choices or measurements.
+   * @returns The model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeVolleyballNet.IParams | undefined = undefined,
+    params: AutoMovieArchetypeVolleyballNet.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeVolleyballNet.Affordance,
-    AutoMovieArchetypeVolleyballNet.Dimension
+    AutoMovieArchetypeGoal.Dimension
   > {
     return createVolleyballNetArchetype(params, seed);
   }
@@ -54,7 +52,9 @@ export namespace AutoMovieArchetypeVolleyballNet {
   export type Affordance = "leftPost" | "rightPost" | "top";
 
   /** The identifier and overrides that apply to this profile. */
-  export type IParams = Pick<
+  export type IParams = { location: IAutoMovieCompilerLocation;
+    /** Density relative to the unweighted parts of this model. */
+    netDensity: number; mass: number; postDiameter: number; meshDepth: number; antennaRadius: number; } & Pick<
     AutoMovieArchetypeGoal.IParams,
     "id" | "width" | "board" | "offset" | "post" | "mass" | "net"
   >;

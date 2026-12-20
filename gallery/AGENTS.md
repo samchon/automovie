@@ -1,11 +1,11 @@
 # Gallery
 
-`@automovie/gallery` is the private workspace package that owns the shared scene catalog, archetype registry, motion inventory, playground compositions, take computation pipeline, baked take codec and scene checks consumed by `@automovie/website` and `@automovie/test`. Product behavior belongs to `packages/*`, and pages, static export and bake orchestration belong to `website/`.
+`@automovie/gallery` owns the shared scene catalog, archetype registry, motion inventory, playground compositions, baked take codec and scene checks for `@automovie/website` and `@automovie/test`. It composes declarations and requests takes through the [compiler SDK](../.agents/skills/project/SKILL.md#compiler-ownership). Product behavior belongs to `packages/*`. Pages, static export and bake orchestration belong to `website/`.
 
 | Task | Skill |
 | --- | --- |
 | Write a scene, set its status or bind package exports, bodies and saved names | [Scenes](.agents/skills/scenes/SKILL.md) |
-| Compute, reuse or store a take | [Takes](.agents/skills/takes/SKILL.md) |
+| Request, sample or store a take | [Takes](.agents/skills/takes/SKILL.md) |
 | Judge played takes or profile scenes | [Scene checks](.agents/skills/checks/SKILL.md) |
 
 ## Catalogs and checks

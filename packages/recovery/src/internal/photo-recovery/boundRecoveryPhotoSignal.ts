@@ -1,5 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
-
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IRecoveryPhotoRow } from "./IRecoveryPhotoRow";
 import { exactRecoveryPhotoZero } from "./exactRecoveryPhotoZero";
 
@@ -25,7 +24,7 @@ export function boundRecoveryPhotoSignal(
   radii: readonly (number | null)[],
   direction: readonly number[],
 ): number | null {
-  const step: typeof AutoMovieCoreMath.adjacentFloat64 = AutoMovieCoreMath.adjacentFloat64;
+  const step: typeof AutoMovieGeometryMath.adjacentFloat64 = AutoMovieGeometryMath.adjacentFloat64;
   let numerator: number = 0;
   let squaredNorm: number = 0;
   for (let i: number = 0; i < rows.length; i++) {

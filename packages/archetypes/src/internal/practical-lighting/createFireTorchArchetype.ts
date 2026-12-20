@@ -1,46 +1,36 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeFireTorch } from "../../models/props/equipment/AutoMovieArchetypeFireTorch";
 import { drawLight } from "./drawLight";
 
-/** A period torch standing upright, its wick head round the shaft's top. */
+/** A period torch standing upright, its wick head mounted above the gripped shaft. */
 export function createFireTorchArchetype(
-  params: AutoMovieArchetypeFireTorch.IParams = {},
+  params: AutoMovieArchetypeFireTorch.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeFireTorch.Affordance,
   AutoMovieArchetypeFireTorch.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawLight("fireTorch", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const { length, diameter, headDiameter, mass } = dimensions.value
-    .values as Readonly<Record<AutoMovieArchetypeFireTorch.Dimension, number>>;
-  // The wick head is as tall as it is wide.
-  const held: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1, powers: { length: 1 } },
-        { factor: -1, powers: { headDiameter: 1 } },
-      ],
-    },
-    { length, headDiameter },
-  );
-  const top = { part: "shaft", align: { y: "max" } } as const;
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  const length = { dimension: "length" } as const;
+  const diameter = { dimension: "diameter" } as const;
+  const headDiameter = { dimension: "headDiameter" } as const;
+  const mass = { dimension: "mass" } as const;
+  // The wick head is as tall as it is wide, leaving the shaft clear below it.
+  const held = { operator: "-", left: length, right: headDiameter } as const;
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "light",
     name: "fire torch",
-    dimensions: dimensions.value,
+    draw: drawLight("fireTorch", params, seed),
     parts: [
       {
         id: "shaft",
         shape: {
           type: "strut",
-          radius: 0.5 * diameter,
+          radius: { operator: "*", left: 0.5, right: diameter },
           from: { part: null },
-          to: { part: null, offset: { y: length } },
+          to: { part: null, offset: { y: held } },
         },
         color: "#6b4a2b",
       },
@@ -48,9 +38,9 @@ export function createFireTorchArchetype(
         id: "head",
         shape: {
           type: "strut",
-          radius: 0.5 * headDiameter,
-          from: { ...top, offset: { y: -headDiameter } },
-          to: top,
+          radius: { operator: "*", left: 0.5, right: headDiameter },
+          from: { part: "shaft", align: { y: "max" } },
+          to: { part: null, offset: { y: length } },
         },
         color: "#3a3330",
       },
@@ -72,9 +62,9 @@ export function createFireTorchArchetype(
         id: "light",
         kind: "socket",
         direction: "along",
-        at: top,
+        at: { part: "head", align: { y: "max" } },
       },
     ],
     physics: { mass, material: "composite", acoustic: "wood" },
-  });
+  };
 }

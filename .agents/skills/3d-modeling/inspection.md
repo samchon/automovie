@@ -4,7 +4,7 @@ Inspect a form under visual debugging with the checks below.
 
 ## Measures
 
-<!-- @reference AutoMovieCoreSupportValidation.detectSupportToppling and [Kiln's asset review](https://github.com/instruktlabs/kiln/blob/e94c2dd861fe2474af0132783e0580b7bd0105e9/skills/kiln-author-asset/SKILL.md#review-what-matters). -->
+<!-- @reference [Kiln's asset review](https://github.com/instruktlabs/kiln/blob/e94c2dd861fe2474af0132783e0580b7bd0105e9/skills/kiln-author-asset/SKILL.md#review-what-matters). -->
 
 Settle these by measurement before looking. Before measuring, write each one that has a field into the form's `IAutoMovieFormExpectation`:
 
@@ -15,7 +15,7 @@ Settle these by measurement before looking. Before measuring, write each one tha
 - open edges and edges that more than two triangles share;
 - reversed faces, triangles without area and a surface passing through itself.
 
-Check the form against the expectation with `AutoMovieCoreGeometry.checkFormExpectation` from `@automovie/core`. The check also tries the form's box and convex hull, which a useful expectation rejects. When it reports either as loose, add the empty point or genus that tells the form from it. List it in `matches` when the form is meant to equal it.
+Request the compiler's form expectation check through the SDK. Use compiler measurements and certificates for the physical checks below. Check the form's box and convex hull as controls. When the expectation accepts either by mistake, add the empty point or genus that tells the form from it. List it in `matches` when the form is meant to equal it.
 
 The check measures `pairs` on placed parts. Measure any other clearance or contact, such as one a placement solves for, on each part's transformed vertices. A rotated part's rest or axis-aligned bounds miss its tilted extremes.
 

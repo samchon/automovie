@@ -1,346 +1,288 @@
 import type {
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanFanSelfHeld,
-  IAutoMovieMotionHumanHandToFace,
-  IAutoMovieMotionHumanLexiconHabitParams,
-  IAutoMovieMotionHumanPlaying,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieResult,
+  AutoMovieHumanSide,
+  AutoMovieHumanoidRegion,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanEffector,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanReach,
 } from "@automovie/interface";
 
-import { HABIT_ROWS } from "../../../internal/face-gestures/hand-to-face-rows/HABIT_ROWS";
-import { PHOTOGRAPH_SITES } from "../../../internal/face-gestures/hand-to-face-rows/PHOTOGRAPH_SITES";
-import { playFaceTask } from "../../../internal/face-gestures/playFaceTask";
-import { AutoMovieMotionHumanEveryday } from "./AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanLook } from "../../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
+import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanPose } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
+import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
-/** Everyday action templates for bringing a hand or held prop to the face. */
+/** Hand-to-face movements, grooming and held displays. */
 export namespace AutoMovieMotionHumanFace {
-  /**
-   * Bring up the left wrist to read a watch and return the arm after the hold.
-   *
-   * @param context The occurrence and its entry posture.
-   * @returns The glance with its `atWatch` event.
-   */
-  export function checkWatch(
-    context: IAutoMovieMotionHumanActionContext,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return handToFace({
-      ...context,
-      params: {
-        hand: "left",
-        kind: { type: "row", row: HABIT_ROWS.checkWatch },
-      },
-    });
+  export type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
+  type Operation = IAutoMovieMotionHumanOperand;
+  type Target = IAutoMovieMotionFrameTarget;
+
+  /** Seconds to arrive, dwell after the task and return to entry. */
+  export interface IVisit {
+    approach: number;
+    hold: IAutoMovieMotionHumanPhases.Length;
+    recover: number;
   }
 
-  /**
-   * Rub across the nose bridge twice before lowering the hand.
-   *
-   * @param context The occurrence and its entry posture.
-   * @returns The rub with its `atEyes` event.
-   */
-  export function rubEyes(
-    context: IAutoMovieMotionHumanActionContext,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return handToFace({
-      ...context,
-      params: { kind: { type: "row", row: HABIT_ROWS.rubEyes } },
-    });
-  }
+  /** A held working site replaces the mimed hand surface. */
+  export type ITool = { prop: string; point: string } | { prop?: never; point?: never };
+  type Hand = IVisit & { hand: AutoMovieHumanSide };
+  type Tool = Hand & ITool;
+  type Sweep = { strokeSeconds: number; to: Target };
 
-  /**
-   * Bring a hand, an implied tool or a held prop to the face for a daily task.
-   *
-   * Each row names its face region, its stroke and the event of its arrival.
-   * `taskEnd` ends the strokes, and the hand starts back at `relax`.
-   *
-   * A free hand defaults to the performer's dominant side. A held prop stays in
-   * its hand and presents its working site to the face.
-   *
-   * @param context The occurrence with its task, hold and optional prop.
-   * @returns The task, with the row's arrival as its decisive event.
-   */
-  export function handToFace(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHandToFace.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return playFaceTask(context);
-  }
-
-  /**
-   * Raise a held or implied phone into reading position, then lower it.
-   *
-   * @param context The occurrence with the phone, acting hand and optional dwell.
-   * @returns The reading task with `atSheet` at the viewing pose.
-   */
-  export function checkPhone(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconHabitParams["checkPhone"]>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return handToFace({
-      ...context,
-      params: { point: "screen", ...context.params, kind: "read" },
-    });
-  }
-
-  /**
-   * Bring a held camera to the viewfinder and steady its second handle.
-   *
-   * The camera's `screen` comes to the nose bridge with its lens on the framing
-   * target, and the other hand takes its `support` end.
-   *
-   * @param context The held camera, framing target and optional dwell.
-   * @returns The viewfinder task with `atViewfinder` at first arrival,
-   *   `strokeStart` as the shutter is pressed after the support hand arrives and
-   *   `strokeEnd` as its button comes back up.
-   */
-  export function photograph(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconHabitParams["photograph"]>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const {
-      target,
-      ...params
-    }: IAutoMovieMotionHumanLexiconHabitParams["photograph"] = context.params;
-    return handToFace({
-      ...context,
-      params: {
-        ...params,
-        kind: { type: "row", row: HABIT_ROWS.photograph },
-        point: PHOTOGRAPH_SITES.point,
-        other: PHOTOGRAPH_SITES.other,
-        aim: { site: PHOTOGRAPH_SITES.lens, target },
-      },
-    });
-  }
-
-  /**
-   * Declare a photograph's camera presentation to the grasp taken before it.
-   *
-   * The earlier `pickUp` then holds the camera by its `grip` so that the
-   * `screen` can come to the face, the `lens` can aim at the framing target and
-   * the other hand can take the `support` end.
-   *
-   * @param params The held camera, framing target and optional hand and dwell.
-   * @returns The playing with its presentation.
-   */
-  export function photographPlaying(
-    params: IAutoMovieMotionHumanLexiconHabitParams["photograph"],
-  ): IAutoMovieMotionHumanPlaying<IAutoMovieMotionHumanLexiconHabitParams["photograph"]> {
+  function play(
+    name: string, p: IVisit, arrival: string, stroke: number,
+    require: IAutoMovieMotionHumanBase.IEntryRequirement, work: readonly Operation[],
+  ): IPlay {
+    const cut = [{ window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0 }] as const;
     return {
-      name: "photograph",
-      template: photograph,
-      params,
+      name,
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "entered", props: { require } },
+        parts: [{ type: "inputs", name: "task", over: ["base"] }],
+        policy: {
+          family: "handToFace", overlay: true, decisive: arrival,
+          interrupts: { stand: cut, walk: cut, gesture: cut, putDown: cut },
+        },
+      },
+      binding: {
+        timing: {
+          phases: [
+            { name: "approach", length: p.approach, fixed: true, event: false },
+            { name: "ready", length: stroke, fixed: true },
+            { name: "strokeEnd", length: p.hold, still: true, fixed: true },
+            { name: "relax", length: p.recover, fixed: true },
+          ],
+          names: {
+            ready: arrival === "contact" ? ["contact", "strokeStart"] : [arrival, "contact", "strokeStart"],
+            strokeEnd: "taskEnd", relax: "release",
+          },
+        },
+        groups: { task: work },
+      },
+    };
+  }
+
+  function entry(hand: AutoMovieHumanSide, prop?: string): IAutoMovieMotionHumanBase.IEntryRequirement {
+    return prop === undefined ? { free: [hand] } : { held: [{ side: hand, prop }] };
+  }
+
+  function bow(degrees: number): Operation {
+    return AutoMovieMotionHumanPose.add<string>({
+      angles: { head: [degrees, 0, 0] }, start: "start", end: "end",
+      rise: { start: "start", end: "ready" }, fall: { start: "relax", end: "end" },
+    });
+  }
+
+  function reach(
+    side: AutoMovieHumanSide, effector: IAutoMovieMotionHumanEffector,
+    target: Target, align: "frame" | "contact", sweep?: { to: Target; count: number },
+  ): Operation {
+    const goal = { effector, target, align };
+    const stages: IAutoMovieMotionHumanReach.IStage<string>[] = [];
+    if (sweep !== undefined) {
+      stages.push(
+        { type: "goal", start: "ready", goal },
+        {
+          type: "stroke", start: "strokeStart", end: "strokeEnd", count: sweep.count,
+          stroke: { type: "between", from: goal, to: { ...goal, target: sweep.to } },
+        },
+      );
+    }
+    stages.push({ type: "goal", start: sweep === undefined ? "ready" : "strokeEnd", end: "relax", goal });
+    return AutoMovieMotionHumanReach.arm<string>({ side, back: "end", stages });
+  }
+
+  function tool(p: Tool, surface: IAutoMovieMotionHumanHand.Surface): IAutoMovieMotionHumanEffector {
+    return p.prop === undefined
+      ? { type: "hand", side: p.hand, surface }
+      : { type: "held", prop: p.prop, site: p.point };
+  }
+
+  function contact(subject: string, side: AutoMovieHumanSide, region: AutoMovieHumanoidRegion): Operation {
+    return {
+      type: "contact", props: {
+        part: side === "left" ? "leftHand" : "rightHand", kind: "grip",
+        support: { kind: "person", subject, type: "region", region }, start: "ready", end: "relax",
+      },
+    };
+  }
+
+  /** Bring a hand or held prop to a live region using the named face operation. */
+  export function handToFace(p: Hand & {
+    region: AutoMovieHumanoidRegion;
+    contact: IAutoMovieMotionHumanReach.IFace<string>["contact"];
+    arrival: string;
+    prop?: string;
+    strokeSeconds: number;
+  }): IPlay {
+    return play("handToFace", p, p.arrival, p.strokeSeconds, entry(p.hand, p.prop), [
+      AutoMovieMotionHumanReach.face<string>({
+        side: p.hand, region: p.region, contact: p.contact, start: "ready", end: "relax",
+        ...(p.prop === undefined ? {} : { prop: p.prop }),
+      }),
+    ]);
+  }
+
+  /** Raise the left wrist to the watch-reading frame. */
+  export function checkWatch(p: IVisit & { target: Target }): IPlay {
+    return play("checkWatch", p, "atWatch", 0, entry("left"), [
+      reach("left", { type: "hand", side: "left", surface: "wrist" }, p.target, "frame"),
+    ]);
+  }
+
+  /** Rub twice from the bridge of the nose with the index tip. */
+  export function rubEyes(p: Hand & Sweep & { subject: string }): IPlay {
+    return play("rubEyes", p, "atEyes", p.strokeSeconds, entry(p.hand), [
+      reach(p.hand, { type: "hand", side: p.hand, surface: "indexTip" },
+        { type: "site", site: "noseBridge" }, "contact", { to: p.to, count: 2 }),
+      contact(p.subject, p.hand, "noseBridge"),
+    ]);
+  }
+
+  /** A held screen or the hand frame for a mimed display. */
+  export type IDisplay = Hand & { prop?: string; target: Target };
+
+  function display(p: IDisplay): Operation {
+    return reach(p.hand, p.prop === undefined
+      ? { type: "hand", side: p.hand, surface: "grip" }
+      : { type: "held", prop: p.prop, site: "screen" }, p.target, "frame");
+  }
+
+  /** Read the screen at the authored head flexion and viewing frame. */
+  export function checkPhone(p: IDisplay & { head: number }): IPlay {
+    return play("checkPhone", p, "atSheet", 0, entry(p.hand, p.prop), [bow(p.head), display(p)]);
+  }
+
+  /** Present the screen at the extended selfie frame. */
+  export function selfie(p: IDisplay): IPlay {
+    return play("selfie", p, "atCamera", 0, entry(p.hand, p.prop), [display(p)]);
+  }
+
+  /** The author may leave the operating side to the actual camera grip. */
+  export interface IPhotograph extends IVisit {
+    prop: string;
+    hand?: AutoMovieHumanSide;
+    target: Target;
+  }
+
+  /** Hold the screen at the nose bridge and aim the lens while supporting the camera. */
+  export function photograph(p: IPhotograph): IPlay {
+    const { hand, prop, target } = p;
+    const by = { type: "holder", prop } as const;
+    function camera(side: AutoMovieHumanSide): readonly [Operation, Operation, Operation] {
+      const other = side === "left" ? "right" : "left";
+      return [
+        reach(side, { type: "held", prop, site: "screen" }, { type: "site", site: "noseBridge" }, "contact"),
+        AutoMovieMotionHumanLook.aim<string>({
+          effector: { type: "held", prop, site: "lens" }, target,
+          axis: { x: 0, y: 1, z: 0 }, root: side === "left" ? "leftHand" : "rightHand",
+          start: "start", end: "end",
+          rise: { start: "start", end: "ready" }, fall: { start: "relax", end: "end" },
+        }),
+        AutoMovieMotionHumanGrip.on<string>({
+          side: other, target: { type: "site", entity: prop, site: "support" },
+          time: "ready", release: "relax", back: "end",
+        }),
+      ];
+    }
+    if (hand !== undefined)
+      return play("photograph", p, "atCamera", 0, {
+        held: [{ prop, side: hand }], free: [hand === "left" ? "right" : "left"],
+      }, camera(hand));
+    const left = camera("left");
+    const right = camera("right");
+    return play("photograph", p, "atCamera", 0, { held: [{ prop }] },
+      left.map((part, index) => ({ type: "sided", by, left: part, right: right[index]! })));
+  }
+
+  /** Keep the lens target and the supporting handle available to the preceding pickup. */
+  export function photographPlaying(p: IPhotograph) {
+    return {
+      ...photograph(p),
       presentation: {
-        prop: params.prop,
-        ...(params.hand === undefined ? {} : { side: params.hand }),
-        handle: PHOTOGRAPH_SITES.handle,
-        point: PHOTOGRAPH_SITES.point,
-        aim: { site: PHOTOGRAPH_SITES.lens, target: params.target },
-        other: PHOTOGRAPH_SITES.other,
+        prop: p.prop, ...(p.hand === undefined ? {} : { side: p.hand }), handle: "grip", point: "screen",
+        aim: { site: "lens", target: p.target }, other: "support",
       },
     };
   }
 
   /**
-   * Present a held or implied phone at eye level for a selfie.
+   * Hold the mouthpiece at the lips over the published puff interval.
+   * A mime supplies its grip frame because there is no measured mouthpiece.
    *
-   * The screen faces the performer at the acting arm's length.
-   *
-   * @param context The occurrence with the phone, acting hand and optional dwell.
-   * @returns The presentation with `atCamera` at arrival.
-   */
-  export function selfie(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconHabitParams["selfie"]>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return handToFace({
-      ...context,
-      params: {
-        ...context.params,
-        kind: { type: "row", row: HABIT_ROWS.selfie },
-      },
-    });
-  }
-
-  /**
-   * Bring the cigarette's mouthpiece to the lips, then return the hand.
-   *
-   * The dwell varies from the Pennsylvania study's 1.6 s mean to the rounded
-   * 2.1 s mean of the roll-your-own arm of NCT04844762.
-   *
-   * @param context The occurrence with a held cigarette or an implied prop.
-   * @returns The task with `atMouth` before the dwell.
    * @see https://pmc.ncbi.nlm.nih.gov/articles/PMC6348467/
    * @see https://clinicaltrials.gov/study/NCT04844762?tab=results
    */
-  export function smoke(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconHabitParams["smoke"]>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return handToFace({
-      ...context,
-      params: {
-        ...context.params,
-        kind: { type: "row", row: HABIT_ROWS.smoke },
-        hold: {
-          type: "range",
-          between: { minimumDuration: 1.6, maximumDuration: 2.1 },
-        },
+  export function smoke(p: Omit<Hand, "hold"> & (
+    | { prop: string; point: string }
+    | { prop?: never; target: Target }
+  )): IPlay {
+    const visit: Hand = {
+      ...p,
+      hold: {
+        type: "between", key: "smoke.puff", minimum: 1.6, maximum: 2.1,
+        source: { type: "cited", citation: "Pennsylvania Adult Smoking Study, PMC6348467, mean puff duration and NCT04844762 results, roll-your-own arm, rounded mean puff duration." },
       },
-    });
+    };
+    return play("smoke", visit, "atMouth", 0, entry(p.hand, p.prop), [
+      p.prop === undefined
+        ? reach(p.hand, { type: "hand", side: p.hand, surface: "grip" }, p.target, "frame")
+        : reach(p.hand, { type: "held", prop: p.prop, site: p.point }, { type: "site", site: "mouth" }, "contact"),
+    ]);
   }
 
-  /**
-   * Bring a held or implied lighter toward the end of an implied cigarette.
-   *
-   * The hand stops ahead of the lips and touches nothing.
-   *
-   * @param context The occurrence with the lighter or free hand and optional dwell.
-   * @returns The approach and return with `atFlame` at arrival.
-   */
-  export function lightCigarette(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconHabitParams["lightCigarette"]>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return handToFace({
-      ...context,
-      params: {
-        ...context.params,
-        kind: { type: "row", row: HABIT_ROWS.lightCigarette },
-      },
-    });
+  /** Stop the lighter ahead of the lips without declaring contact. */
+  export function lightCigarette(p: Tool & { target: Target }): IPlay {
+    return play("lightCigarette", p, "atFlame", 0, entry(p.hand, p.prop), [
+      reach(p.hand, tool(p, "palm"), p.target, "frame"),
+    ]);
   }
 
-  /**
-   * Draw a held lipstick's working point or an implied tip across the lips.
-   *
-   * @param context The occurrence with the acting hand and optional prop.
-   * @returns The task with `atMouth` before its stroke.
-   */
-  export function applyLipstick(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconHabitParams["applyLipstick"]>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return handToFace({
-      ...context,
-      params: {
-        ...context.params,
-        kind: { type: "row", row: HABIT_ROWS.applyLipstick },
-      },
-    });
+  /** Sweep the working tip across the lips and back. */
+  export function applyLipstick(p: Tool & Sweep & { subject: string }): IPlay {
+    return play("applyLipstick", p, "atMouth", p.strokeSeconds, entry(p.hand, p.prop), [
+      reach(p.hand, tool(p, "indexTip"), { type: "site", site: "mouth" }, "contact", { to: p.to, count: 1 }),
+      ...(p.prop === undefined ? [contact(p.subject, p.hand, "mouth")] : []),
+    ]);
   }
 
-  /**
-   * Stroke both cheeks twice with open palms.
-   *
-   * @param context The occurrence with two free hands.
-   * @returns The task with `atFace` at arrival.
-   */
-  export function applyCream(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconHabitParams["applyCream"]>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return handToFace({
-      ...context,
-      params: {
-        ...context.params,
-        kind: { type: "row", row: HABIT_ROWS.applyCream },
-      },
-    });
+  /** Stroke each cheek twice with a flat palm. */
+  export function applyCream(p: IVisit & {
+    subject: string; left: Target; right: Target; strokeSeconds: number;
+  }): IPlay {
+    const hands = ["left", "right"] as const;
+    return play("applyCream", p, "atFace", p.strokeSeconds, { free: hands }, hands.flatMap((side) => {
+      const site = side === "left" ? "cheekLeft" : "cheekRight";
+      return [
+        AutoMovieMotionHumanHand.shape<string>({ side, shape: "flat", start: "start", end: "end" }),
+        reach(side, { type: "hand", side, surface: "palm" }, { type: "site", site }, "contact",
+          { to: p[side], count: 2 }),
+        contact(p.subject, side, site),
+      ];
+    }));
   }
 
-  /**
-   * Bow the head to meet a tissue or a miming palm, then lower the hand.
-   *
-   * @param context The acting hand, authored bow and optional held tissue.
-   * @returns The task with `atNose` at arrival.
-   */
-  export function blowNose(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconHabitParams["blowNose"]>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const {
-      head,
-      ...params
-    }: IAutoMovieMotionHumanLexiconHabitParams["blowNose"] = context.params;
-    return handToFace({
-      ...context,
-      params: {
-        ...params,
-        kind: { type: "row", row: { ...HABIT_ROWS.blowNose, head } },
-      },
-    });
+  /** Bow to the tissue or miming palm and recover after release. */
+  export function blowNose(p: Tool & { subject: string; head: number }): IPlay {
+    return play("blowNose", p, "atNose", 0, entry(p.hand, p.prop), [
+      bow(p.head),
+      reach(p.hand, tool(p, "palm"), { type: "site", site: "nose" }, "contact"),
+      ...(p.prop === undefined ? [contact(p.subject, p.hand, "nose")] : []),
+    ]);
   }
 
-  /**
-   * Fan beside the face with six beats of a hand or held fan.
-   *
-   * A free hand waves. A held fan's working point moves outside the cheek.
-   *
-   * @param context The occurrence with one free hand or the held fan and its clearance.
-   * @returns The wave, or the fan's task with `atFan` at arrival.
-   */
-  export function fanSelf(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconHabitParams["fanSelf"]>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    if ("prop" in context.params) {
-      const { distance, ...held }: IAutoMovieMotionHumanFanSelfHeld =
-        context.params;
-      return handToFace({
-        ...context,
-        params: {
-          ...held,
-          kind: {
-            type: "row",
-            row: { ...HABIT_ROWS.fanSelf, outward: distance },
-          },
-        },
-      });
-    }
-    return AutoMovieMotionHumanEveryday.gesture({
-      ...context,
-      params: { ...context.params, kind: "wave", count: 6 },
-    });
+  /** Fan beside the face for six strokes, using a free palm or a held fan. */
+  export function fanSelf(p: Tool & Sweep & { target: Target }): IPlay {
+    return play("fanSelf", p, "atFace", p.strokeSeconds, entry(p.hand, p.prop), [
+      reach(p.hand, tool(p, "palm"), p.target, "frame", { to: p.to, count: 6 }),
+    ]);
   }
 }

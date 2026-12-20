@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreSolidVector,
-  AutoMovieCoreViewAxis,
-} from "@automovie/core";
+import { AutoMovieGeometrySolidVector, AutoMovieGeometryViewAxis } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionOutlineRange,
@@ -99,10 +96,10 @@ export function humanToothCrown(
   const count: number = Math.max(2, Math.ceil(edge / step));
   return {
     name,
-    axis: AutoMovieCoreViewAxis.straight(
-      AutoMovieCoreSolidVector.sub(
+    axis: AutoMovieGeometryViewAxis.straight(
+      AutoMovieGeometrySolidVector.sub(
         [...tooth.neck] as AutoMovieVector3Tuple,
-        AutoMovieCoreSolidVector.scale(crown.axis, stub),
+        AutoMovieGeometrySolidVector.scale(crown.axis, stub),
       ),
       crown.u,
       crown.v,

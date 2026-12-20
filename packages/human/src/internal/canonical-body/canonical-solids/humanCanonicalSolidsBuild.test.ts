@@ -1,6 +1,11 @@
+import {
+  AutoMovieGeometryHumanoidRings,
+  AutoMovieGeometryPhysicalHullFaces,
+  AutoMovieGeometryPhysics,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreKinematics, AutoMovieCorePhysicalHullFaces, AutoMovieCorePhysics } from "@automovie/core";
+
 import type { IAutoMovieHumanCanonicalBody, IAutoMovieHumanCanonicalSolids, IAutoMovieResolveHumanoidRingModules, IAutoMovieVector3 } from "@automovie/interface";
 
 import { M_AVERAGE } from "../../test/people/M_AVERAGE";
@@ -77,7 +82,7 @@ describe("humanCanonicalSolidsBuild", () => {
         });
       byBone.set(id, vertices);
     }
-    for (const module of AutoMovieCoreKinematics.resolveAutoMovieHumanoidRingModules(display.bones)) {
+    for (const module of AutoMovieGeometryHumanoidRings.resolve(display.bones)) {
       if (HUMAN_CANONICAL_SOLIDS_DIGIT.test(module.bone)) continue;
       const drawn: IAutoMovieVector3[] = module.rings.flatMap(
         (ring: IAutoMovieResolveHumanoidRingModules.IRing): IAutoMovieVector3[] => ring.points,
@@ -102,8 +107,8 @@ describe("humanCanonicalSolidsBuild", () => {
   test("stores each hull's points about its own centroid with its volume and principal moments", () => {
     for (const solid of solids) {
       assert.ok(solid.volume > 0, solid.id);
-      const mass: ReturnType<typeof AutoMovieCorePhysics.hullFacesMass> = AutoMovieCorePhysics.hullFacesMass(
-        AutoMovieCorePhysicalHullFaces.build(solid.points),
+      const mass: ReturnType<typeof AutoMovieGeometryPhysics.hullFacesMass> = AutoMovieGeometryPhysics.hullFacesMass(
+        AutoMovieGeometryPhysicalHullFaces.build(solid.points),
       );
       assert.ok(Math.hypot(mass.centerOfMass.x, mass.centerOfMass.y, mass.centerOfMass.z) < 1e-12, solid.id);
       assert.ok(Math.abs(mass.volume - solid.volume) < 1e-12 * solid.volume, solid.id);

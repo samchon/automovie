@@ -1,6 +1,6 @@
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
@@ -8,26 +8,29 @@ import { STAGE_TOKEN_NAMES } from "../stage-prop-geometry/STAGE_TOKEN_NAMES";
 
 /** A paper cartridge upright on its ball end, its powder end on top. */
 export function declareProjectileCartridge(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeProjectile.Dimension>,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeProjectile.Dimension>,
+  params: AutoMovieArchetypeProjectile.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeProjectile.Affordance,
   AutoMovieArchetypeProjectile.Dimension
 > {
-  const { length, diameter, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeProjectile.Dimension, number>
-  >;
+  const diameter = { dimension: "diameter" } as const;
+  const length = { dimension: "length" } as const;
+  const mass = { dimension: "mass" } as const;
+  const radius = { operator: "*", left: 0.5, right: diameter } as const;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "projectile",
     name: STAGE_TOKEN_NAMES.cartridge,
-    dimensions,
+    draw,
     parts: [
       {
         id: "paper",
         color: "#d8cfb8",
         shape: {
           type: "cylinder",
-          radius: 0.5 * diameter,
+          radius,
           height: length,
         },
       },

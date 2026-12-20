@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath, AutoMovieCoreViewAxis } from "@automovie/core";
+import { AutoMovieGeometryMath, AutoMovieGeometryViewAxis } from "@automovie/geometry";
 import type {
   IAutoMovieHumanHeadDome,
   IAutoMovieViewPart,
@@ -80,14 +80,14 @@ export function humanHeadDomeOf(
                 ? sign * e0
                 : sign *
                   e0 *
-                  AutoMovieCoreMath.pow(1 - AutoMovieCoreMath.pow((s - sink) / rise, profile), 1 / profile),
+                  AutoMovieGeometryMath.pow(1 - AutoMovieGeometryMath.pow((s - sink) / rise, profile), 1 / profile),
         }),
       ),
     };
   }
   return {
     name: dome.name,
-    axis: AutoMovieCoreViewAxis.straight(origin, u, v),
+    axis: AutoMovieGeometryViewAxis.straight(origin, u, v),
     stations,
     front: {
       positive: outline(dome.extents[0], 1),

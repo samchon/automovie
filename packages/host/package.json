@@ -103,7 +103,9 @@
     "./executable": "./src/executable/run.ts"
   },
   "dependencies": {
-    "@automovie/core": "workspace:^",
+    "@automovie/compiler": "workspace:^",
+    "@automovie/film": "workspace:^",
+    "@automovie/geometry": "workspace:^",
     "@automovie/interface": "workspace:^"
   }
 }

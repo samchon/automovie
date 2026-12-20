@@ -1,4 +1,4 @@
-import { AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
 import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMoviePose,
@@ -34,7 +34,7 @@ export function humanCaptureBodyDistance(
 ): number {
   if (frames.length === 0) return humanCaptureSphereDistance(size / 2);
   const resolve: (pose: IAutoMoviePose) => readonly IAutoMovieResolvedBone[] =
-    AutoMovieCoreKinematics.prepareResolvePose(
+    AutoMovieGeometryKinematicsOperations.prepareResolvePose(
       prepared.skeleton,
       prepared.jointAxes,
       prepared.restFrames,

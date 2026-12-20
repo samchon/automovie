@@ -1,58 +1,35 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { AutoMovieArchetypeCareItem } from "../../models/props/equipment/AutoMovieArchetypeCareItem";
 import type { AutoMovieArchetypeLipstick } from "../../models/props/equipment/AutoMovieArchetypeLipstick";
-import { combine } from "../model-laws/combine";
-import { GROOMING_PROP_DRAW_BULLET } from "./GROOMING_PROP_DRAW_BULLET";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
-import type { IGroomingPropDrawParams } from "./IGroomingPropDrawParams";
 import { drawCareItem } from "./drawCareItem";
 
 /** A lipstick case lying along `+Z`, its bullet out of its far end. */
 export function createLipstickArchetype(
-  params: Pick<
-    IGroomingPropDrawParams,
-    "id" | "length" | "width" | "mass"
-  > = {},
+  params: AutoMovieArchetypeLipstick.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeLipstick.Affordance,
-  AutoMovieArchetypeLipstick.Dimension
+  AutoMovieArchetypeCareItem.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawCareItem("lipstick", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const { length, width, mass } = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeLipstick.Dimension, number>
-  >;
-  // The case ends where the bullet, which tops the drawn length, comes out of
-  // it, and the bullet is narrower than the case.
-  const casing: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1, powers: { length: 1 } },
-        { factor: -GROOMING_PROP_DRAW_BULLET },
-      ],
-    },
-    { length },
-  );
-  const bullet: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.3, powers: { width: 1 } }] },
-    { width },
-  );
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  const caseLength = { dimension: "caseLength" } as const;
+  const width = { dimension: "width" } as const;
+  const mass = { dimension: "mass" } as const;
+  const exposure = { dimension: "exposure" } as const;
+  const tipDiameter = { dimension: "tipDiameter" } as const;
+  const bullet = { operator: "*", left: 0.5, right: tipDiameter } as const;
+  return {
+    type: "model", location: params.location, id: params.id ?? "careItem",
     name: GROOMING_PROP_DRAW_NAMES.lipstick,
-    dimensions: dimensions.value,
+    draw: drawCareItem("lipstick", params, seed),
     parts: [
       {
         id: "case",
         shape: {
           type: "strut",
-          radius: combine([0.5, width]),
+          radius: { operator: "*", left: 0.5, right: width },
           from: { part: null },
-          to: { part: null, offset: { z: casing } },
+          to: { part: null, offset: { z: caseLength } },
         },
         color: "#1d1f22",
       },
@@ -65,7 +42,7 @@ export function createLipstickArchetype(
           to: {
             part: "case",
             align: { y: "max" },
-            offset: { y: GROOMING_PROP_DRAW_BULLET },
+            offset: { y: exposure },
           },
         },
         color: "#b22234",
@@ -84,7 +61,7 @@ export function createLipstickArchetype(
         },
         grip: "precision",
         aperture: width,
-        length: casing,
+        length: caseLength,
       },
       {
         id: "face",
@@ -99,5 +76,5 @@ export function createLipstickArchetype(
       },
     ],
     physics: { mass, material: "composite", acoustic: "plastic" },
-  });
+  };
 }

@@ -1,4 +1,7 @@
-import { AutoMovieCoreMath, AutoMovieCoreModelValidation } from "@automovie/core";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryModelValidationOperations as Validation,
+} from "@automovie/geometry";
 import type {
   IAutoMovieHumanParameters,
   IAutoMovieHumanPreparedSkin,
@@ -86,8 +89,8 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
   }, 600_000);
 
   test("delivers a valid model on the same surface", (): void => {
-    const report: ReturnType<typeof AutoMovieCoreModelValidation.validateModel> =
-      AutoMovieCoreModelValidation.validateModel({ model: drawn.model });
+    const report: ReturnType<typeof Validation.validateModel> =
+      Validation.validateModel({ model: drawn.model });
     assert.ok(report.success, JSON.stringify(report).slice(0, 2000));
     const split: IAutoMovieMesh = bodyOf(drawn);
     const indices: ArrayLike<number> = readPreparedMeshBuffers(split)?.indices ?? split.indices!;
@@ -265,7 +268,7 @@ function texels(uvs: Float64Array, t: number): number[] {
 /** IEC 61966-2-1 decoding of one byte. */
 function decode(byte: number): number {
   const value: number = byte / 255;
-  return value <= 0.04045 ? value / 12.92 : AutoMovieCoreMath.pow((value + 0.055) / 1.055, 2.4);
+  return value <= 0.04045 ? value / 12.92 : AutoMovieGeometryMath.pow((value + 0.055) / 1.055, 2.4);
 }
 
 /** Pixels of the RGB image one binding names. */

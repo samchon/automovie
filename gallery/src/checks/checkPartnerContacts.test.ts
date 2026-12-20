@@ -1,10 +1,10 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieMotionHumanSegment, IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { beforeAll, describe, test, vi } from "vitest";
 
 import { SceneTrack } from "../scenes/SceneTrack";
+import { readPerformance } from "../takes/package/readPerformance";
 import type { ITake } from "../takes/structures/ITake";
 import { checkPartnerContacts } from "./checkPartnerContacts";
 import { checkSceneTakes } from "./checkSceneTakes";
@@ -96,24 +96,29 @@ function displaced(
   return { ...take, baked: { ...take.baked, track } };
 }
 
-/** A performance view whose one action names another target region. */
+/** A played take whose composition names another target region on one action. */
 function retargeted(
   take: checkSceneTakes.IPlayed,
   subject: string,
   action: string,
   region: string,
 ): checkSceneTakes.IPlayed {
-  const original: AutoMovieMotionHumanPerformance = take.performance;
-  const view = {
-    segments: (performer: string): IAutoMovieMotionHumanSegment[] =>
-      original.segments(performer).map((segment: IAutoMovieMotionHumanSegment): IAutoMovieMotionHumanSegment => {
-        if (performer !== subject || segment.id !== action) return segment;
-        const params = segment.params as { target: object };
-        return { ...segment, params: { ...params, target: { ...params.target, region } } };
-      }),
-    bones: (performer: string) => original.bones(performer),
-  };
-  return { ...take, performance: view as unknown as AutoMovieMotionHumanPerformance };
+  const composition = structuredClone(take.composition);
+  const performer = composition.performers.find((candidate) => candidate.subject === subject)!;
+  const entry = performer.actions.find(
+    (candidate) => (candidate.anchor ?? candidate.name) === action,
+  )!;
+  const params = entry.params as { target?: Record<string, unknown> };
+  if (params.target !== undefined) {
+    entry.params = {
+      ...params,
+      target:
+        params.target.type === "site"
+          ? { ...params.target, site: region }
+          : { ...params.target, region },
+    };
+  }
+  return { ...take, composition };
 }
 
 describe("partner contacts", () => {
@@ -215,7 +220,11 @@ describe("partner contacts", () => {
      */
     test("reject a moved region, a wrong region, an early arrival, a sunk hand and a late slap", { timeout: PLAY }, () => {
       const press = landing(low, "w3", "firmPress");
-      const region = low.performance.segments("w1")[0]!.context.body.surfaces.regions.shoulderLeft.bone;
+      const region = readPerformance.humanoidSite(
+        readPerformance.bodyOf(low.composition, "w1"),
+        "shoulderLeft",
+        "w1",
+      ).bone;
       const reject = (take: checkSceneTakes.IPlayed, pattern: RegExp): string => {
         const failures: string = landing(take, "w3", "firmPress").failures.join("\n");
         assert.match(failures, pattern);
@@ -236,11 +245,11 @@ describe("partner contacts", () => {
       reject(retimed(low, "w3", "firmPress", "ready", -0.4), /^performance .*w1\.shoulderLeft is [\d.]+ mm off the region/m);
 
       const middle: number = (press.ready + press.relax) / 2;
-      const into: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-        low.performance.bones("w1")(middle)[AutoMovieCoreBoneIndex[region]]!.worldPosition,
-        low.performance.bones("w3")(middle)[AutoMovieCoreBoneIndex.rightHand]!.worldPosition,
+      const into: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
+        readPerformance.bones(low.performance, "w1")(middle)[AutoMovieGeometryBoneIndex[region]]!.worldPosition,
+        readPerformance.bones(low.performance, "w3")(middle)[AutoMovieGeometryBoneIndex.rightHand]!.worldPosition,
       );
-      const length: number = AutoMovieCoreVector3.length(into);
+      const length: number = AutoMovieGeometryVector3.length(into);
       const sunk = reject(
         displaced(
           low, "w3", (bone: string): boolean => RIGHT_HAND.test(bone),

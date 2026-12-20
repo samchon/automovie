@@ -1,35 +1,62 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { PlaygroundBodies } from "@automovie/gallery/compute";
-import type { IAutoMovieMotionHumanTemplate } from "@automovie/interface";
+import type { IAutoMovieMotionHumanComposition, IAutoMovieMotionPerformance } from "@automovie/interface";
 import {
-  AutoMovieMotionCompiler,
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanGait,
-  AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
 
-import { admitted, origin, type IProfileEntityPlan } from "./profile-entities/plan";
+import { admitted, origin, profileEntityLocation, type IProfileEntityPlan } from "./profile-entities/plan";
 
 /** Compile a pause that carries the actor's walking destination into the wave. */
 export function profileCompiledPause(): IProfileEntityPlan {
-  const hold: IAutoMovieMotionHumanTemplate = AutoMovieMotionCompiler.human<"hold">({
+  const hold: IAutoMovieMotionHumanComposition<"hold"> = {
     type: "human",
     timing: { type: "sequence", props: { phases: [{ name: "hold", length: 1, still: true }] } },
     base: { type: "entered", props: {} },
     parts: [],
     policy: {},
-  });
-  const performance: AutoMovieMotionHumanPerformance = admitted(AutoMovieMotionHumanPerformance.prepare({
-    seed: "lobby",
+  };
+  const track = AutoMovieMotionHumanChain.subject("a")
+    .play({ id: "walk", location: profileEntityLocation, ...AutoMovieMotionHumanGait.walk({ to: { x: 0, y: 0, z: 2 } }) })
+    .play({ id: "hold", name: "hold", location: profileEntityLocation, law: hold })
+    .play({
+      id: "wave",
+      location: profileEntityLocation,
+      ...AutoMovieMotionHumanEveryday.gesture({
+        kind: "palmsTogether",
+        site: { type: "world", transform: { position: { x: 0, y: 1.15, z: 2.3 }, rotation: origin.rotation } },
+        hold: 0.6,
+      }),
+    });
+  const source: IAutoMovieMotionPerformance = {
+    type: "performance",
+    id: "profile-compiled-pause",
+    location: profileEntityLocation,
     performers: [{
-      subject: "a", body: PlaygroundBodies.get("m1").body, at: origin.position, yaw: 0,
-      proficiency: { type: "level", level: "trained" },
+      id: "a",
+      location: profileEntityLocation,
+      seed: "lobby",
+      source: {
+        type: "spawn",
+        subject: PlaygroundBodies.source("m1", "a"),
+        frame: origin,
+      },
+      profile: { proficiency: { type: "level", level: "trained" } },
+      actions: track.actions,
     }],
-    composition: AutoMovieMotionHumanChain.subject("a")
-      .play({ name: "walk", template: AutoMovieMotionHumanGait.walk, params: { to: { x: 0, y: 0, z: 2 } } })
-      .play({ name: "hold", template: hold, params: {} })
-      .play({ name: "wave", template: AutoMovieMotionHumanEveryday.gesture, params: { kind: "wave", count: 3 } })
-      .node,
-  }));
-  return { duration: performance.end, read: performance.pose("a") };
+  };
+  const compiler = new AutoMovieCompiler();
+  try {
+    const performance = admitted(compiler.motion.prepare(source, { keypoints: ["a"] }));
+    return {
+      duration: performance.interval.end,
+      read(time: number) {
+        return admitted(performance.read({ filmSecond: time })).performers[0]!;
+      },
+    };
+  } finally {
+    compiler.close();
+  }
 }

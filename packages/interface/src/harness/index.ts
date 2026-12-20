@@ -56,4 +56,3 @@ export type * from "./IAutoMovieScriptIntentNode";
 export type * from "./IAutoMovieScriptNode";
 export type * from "./IAutoMovieScriptNodeBase";
 export type * from "./IAutoMovieScriptSceneNode";
-export type * from "./IAutoMovieTimingAnchor";

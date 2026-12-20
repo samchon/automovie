@@ -1,7 +1,9 @@
 import type {
   IAutoMovieDeliveryContentAudit,
+  IAutoMovieFilmFrameClock,
   IAutoMovieInspectionPick,
   IAutoMovieInspectionPickPoint,
+  IAutoMovieProductionFrameRate,
 } from "@automovie/interface";
 import type * as Render from "@automovie/render";
 import { randomUUID } from "node:crypto";
@@ -10,6 +12,7 @@ import * as path from "node:path";
 
 import type { AutoMovieHostReview } from "../../review/AutoMovieHostReview";
 import type { IAutoMovieHostReviewObservation } from "../../review/IAutoMovieHostReviewObservation";
+import { isDeliveryRatio } from "../delivery/isDeliveryRatio";
 import { resolveFfmpeg } from "../ffmpeg/resolveFfmpeg";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import { hashFile } from "../file/hashFile";
@@ -212,10 +215,10 @@ async function drawPicks(
     Array.isArray(entry) && typeof entry[1] === "string"
       ? entry[1].split(",").length
       : 0;
-  const { AutoMovieCoreCaptureRecord } = await import("@automovie/core");
+  const { AutoMovieGeometryCaptureRecord } = await import("@automovie/geometry");
   const results: IAutoMovieInspectionPick[] | null =
     record(row) && row.success === true
-      ? AutoMovieCoreCaptureRecord.picks(row.picks)
+      ? AutoMovieGeometryCaptureRecord.picks(row.picks)
       : null;
   if (results === null || asked === 0 || results.length !== asked)
     throw new Error(
@@ -331,14 +334,13 @@ async function readClock(
   delivery: unknown,
   sha256: string,
 ): Promise<IAutoMovieReviewClock | null> {
-  const { AutoMovieCoreFrameClock } = await import("@automovie/core");
   if (
     !record(delivery) ||
     !record(delivery.source) ||
     delivery.source.sha256 !== sha256 ||
     !record(delivery.expected) ||
     !positiveInteger(delivery.expected.frameCount) ||
-    !AutoMovieCoreFrameClock.isRatio(delivery.expected.frameRate) ||
+    !isDeliveryRatio(delivery.expected.frameRate) ||
     !record(delivery.streams) ||
     !record(delivery.streams.video)
   )
@@ -351,26 +353,29 @@ async function readClock(
     !record(video.end) ||
     video.start.ticks !== 0 ||
     !positiveInteger(video.end.ticks) ||
-    !AutoMovieCoreFrameClock.isRatio(video.start.timeBase) ||
-    !AutoMovieCoreFrameClock.isRatio(video.end.timeBase) ||
+    !isDeliveryRatio(video.start.timeBase) ||
+    !isDeliveryRatio(video.end.timeBase) ||
     video.end.timeBase[0] !== video.start.timeBase[0] ||
     video.end.timeBase[1] !== video.start.timeBase[1]
   )
     return null;
   const count: number = delivery.expected.frameCount;
   const timeBase: IAutoMovieDeliveryContentAudit.Ratio = video.start.timeBase;
-  const rate: IAutoMovieDeliveryContentAudit.Ratio =
-    delivery.expected.frameRate;
-  const ticksPerFrame: number | null = AutoMovieCoreFrameClock.ticksPerFrame(
-    timeBase,
-    rate,
-  );
-  if (
-    ticksPerFrame === null ||
-    AutoMovieCoreFrameClock.boundary(count, ticksPerFrame) !== video.end.ticks
-  )
-    return null;
-  return { frameCount: count, timeBase, ticksPerFrame };
+  const { AutoMovieCompiler } = await import("@automovie/compiler");
+  const compiler: InstanceType<typeof AutoMovieCompiler> = new AutoMovieCompiler();
+  try {
+    const clock: IAutoMovieFilmFrameClock = compiler.film.clock;
+    const rate: IAutoMovieProductionFrameRate | null = clock.rate(delivery.expected.frameRate).value;
+    const ticksPerFrame: number | null = rate && clock.ticksPerFrame(timeBase, rate).value;
+    if (
+      ticksPerFrame === null ||
+      clock.boundary(count, ticksPerFrame).value !== video.end.ticks
+    )
+      return null;
+    return { frameCount: count, timeBase, ticksPerFrame };
+  } finally {
+    compiler.close();
+  }
 }
 
 /**
@@ -474,14 +479,24 @@ function resolveCut(
   let selected: IResolveCutSelected | null = null;
   let nextFrame: number = 0;
   let touching: number = 0;
-  for (const entry of cut as unknown[]) {
+  for (const [index, entry] of (cut as unknown[]).entries()) {
     if (
       !record(entry) ||
-      !whole(entry.entry) ||
-      typeof entry.shot !== "string" ||
-      entry.shot.trim() === "" ||
+      typeof entry.entryId !== "string" ||
+      entry.entryId.trim() === "" ||
       !nonnegative(entry.start) ||
-      !nonnegative(entry.played) ||
+      !nonnegative(entry.end) ||
+      !nonnegative(entry.activeStart) ||
+      !nonnegative(entry.activeEnd) ||
+      entry.activeStart > entry.start ||
+      entry.end < entry.start ||
+      entry.end > entry.activeEnd ||
+      (entry.type === "gap"
+        ? entry.play !== null
+        : entry.type !== "play" ||
+          !record(entry.play) ||
+          typeof entry.play.shotId !== "string" ||
+          entry.play.shotId.trim() === "") ||
       !Array.isArray(entry.liveFrames) ||
       entry.liveFrames.length !== 2 ||
       !whole(entry.liveFrames[0]) ||
@@ -495,12 +510,13 @@ function resolveCut(
         reason: "The published cut is incomplete",
       };
     nextFrame = entry.liveFrames[1];
-    if (entry.start < end && start < entry.start + entry.played) touching++;
+    if (entry.activeStart < end && start < entry.activeEnd) touching++;
     if (
+      record(entry.play) && typeof entry.play.shotId === "string" &&
       entry.liveFrames[0] <= observed.firstFrame &&
       observed.endFrame <= entry.liveFrames[1]
     )
-      selected = { entry: entry.entry, shot: entry.shot };
+      selected = { entry: index, shot: entry.play.shotId };
   }
   if (nextFrame !== clock.frameCount)
     return {
@@ -619,9 +635,11 @@ function originalAddress(
     replacement.cut.every(
       (item: unknown): boolean =>
         record(item) &&
-        typeof item.shot === "string" &&
-        item.shot.trim() !== "" &&
-        item.shot !== shot,
+        ((item.type === "gap" && item.play === null) ||
+          (item.type === "play" && record(item.play) &&
+            typeof item.play.shotId === "string" &&
+            item.play.shotId.trim() !== "" &&
+            item.play.shotId !== shot)),
     )
     ? `${occurrence} Shot ${shot} is absent from the replacement cut.`
     : occurrence;

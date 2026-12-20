@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanLegAxis,
@@ -29,9 +29,9 @@ export function humanLegAxisInterpolated(
   const mb: AutoMovieVector3Tuple = rate(first + i + 1);
   return [0, 1, 2].map(
     (c: number): number =>
-      (2 * AutoMovieCoreMath.pow(f, 3) - 3 * f ** 2 + 1) * a[c]! +
-      (AutoMovieCoreMath.pow(f, 3) - 2 * f ** 2 + f) * ma[c]! +
-      (3 * f ** 2 - 2 * AutoMovieCoreMath.pow(f, 3)) * b[c]! +
-      (AutoMovieCoreMath.pow(f, 3) - f ** 2) * mb[c]!,
+      (2 * AutoMovieGeometryMath.pow(f, 3) - 3 * f ** 2 + 1) * a[c]! +
+      (AutoMovieGeometryMath.pow(f, 3) - 2 * f ** 2 + f) * ma[c]! +
+      (3 * f ** 2 - 2 * AutoMovieGeometryMath.pow(f, 3)) * b[c]! +
+      (AutoMovieGeometryMath.pow(f, 3) - f ** 2) * mb[c]!,
   ) as AutoMovieVector3Tuple;
 }

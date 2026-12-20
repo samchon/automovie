@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
 import { nclose } from "@automovie/config";
-import { AutoMovieCoreSolidChain } from "@automovie/core";
+import { AutoMovieGeometrySolidChain } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionChartPoint,
@@ -120,8 +120,8 @@ test("empty selection touches no geometry and certified repeats reuse a clean sa
   assert.ok(sampleOnce(empty, []).success);
   const original: IAutoMovieHumanBodyTree.IOutput = trim(1);
   const chain: IAutoMovieLoftChain = original.chains[0]!;
-  const actual: ReturnType<typeof AutoMovieCoreSolidChain.surface> =
-    AutoMovieCoreSolidChain.surface(chain);
+  const actual: ReturnType<typeof AutoMovieGeometrySolidChain.surface> =
+    AutoMovieGeometrySolidChain.surface(chain);
   assert.ok(actual.success);
   let reads: number = 0;
   const scratch: AutoMovieVector3Tuple = [1, 2, 3];
@@ -162,7 +162,7 @@ test("empty selection touches no geometry and certified repeats reuse a clean sa
 test("repeated effectful boundary samples retain warnings and later failures", (): void => {
   const original: IAutoMovieHumanBodyTree.IOutput = trim(1);
   const base: IAutoMovieLoftChain = original.chains[0]!;
-  const made: ReturnType<typeof AutoMovieCoreSolidChain.surface> = AutoMovieCoreSolidChain.surface(base);
+  const made: ReturnType<typeof AutoMovieGeometrySolidChain.surface> = AutoMovieGeometrySolidChain.surface(base);
   assert.ok(made.success);
   let calls: number = 0;
   const warning: IAutoMovieGeometryError = {
@@ -268,7 +268,7 @@ test("a prepared reader keeps one surface and preserves the exact sampling contr
 test("untrusted callbacks retain independent values and warning-bearing samples always replay", (): void => {
   const original: IAutoMovieHumanBodyTree.IOutput = trim(1);
   const base: IAutoMovieLoftChain = original.chains[0]!;
-  const actual: ReturnType<typeof AutoMovieCoreSolidChain.surface> = AutoMovieCoreSolidChain.surface(base);
+  const actual: ReturnType<typeof AutoMovieGeometrySolidChain.surface> = AutoMovieGeometrySolidChain.surface(base);
   assert.ok(actual.success);
   const warning: IAutoMovieGeometryError = {
     domain: "geometry", kind: "surface", severity: "warning", path: "edge",
@@ -309,7 +309,7 @@ test("untrusted callbacks retain independent values and warning-bearing samples 
 test("a non-finite position is rejected at every demand even for a deterministic supplier", (): void => {
   const original: IAutoMovieHumanBodyTree.IOutput = trim(1);
   const chain: IAutoMovieLoftChain = original.chains[0]!;
-  const native: ReturnType<typeof AutoMovieCoreSolidChain.surface> = AutoMovieCoreSolidChain.surface(chain);
+  const native: ReturnType<typeof AutoMovieGeometrySolidChain.surface> = AutoMovieGeometrySolidChain.surface(chain);
   assert.ok(native.success);
   const surface: IAutoMovieSolidSurface = {
     ...native.value,

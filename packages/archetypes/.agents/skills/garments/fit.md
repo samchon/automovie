@@ -1,6 +1,6 @@
 # Garment fit
 
-These rules govern the shared cloth services.
+These checks apply to the compiler's cloth services. Use a placement method only within its documented assumptions and with a source for its algorithm and parameters. Report missing support for a method instead of inventing an initial placement.
 
 ## Correspondence
 
@@ -36,7 +36,7 @@ Clip a partially required face at the material boundary. Choose interior witness
 
 Check cloth against the body, other layers and itself separately, including where coverage passes. Test edges against opposing triangle interiors, including when all vertices clear the surface. Check for cloth wholly inside a closed obstacle.
 
-Check vertex–face and edge–edge distances over each swept interval under the root `optimization` skill. Include thickness and required clearance.
+Bound vertex–face and edge–edge distances over each whole swept interval. Include the motion of both surfaces, thickness, required clearance and numerical error. Report an unresolved interval if the bound cannot establish clearance.
 
 Keep the worst pair, time and [separation witnesses](../verification/fit.md).
 
@@ -54,7 +54,7 @@ Find the contacts again at the delivered pose. Solve for their compressive force
 
 ## Retention
 
-Judge dimensional fit, retention and pressure separately. Release temporary pins before the [final check](#final-check). A prescribed attachment cannot establish frictional retention. Motions checks retention as the wearer moves.
+Judge dimensional fit, retention and pressure separately. Release temporary pins before the [final check](#final-check). A prescribed attachment cannot establish frictional retention. The motion compiler checks retention as the wearer moves.
 
 Track the same two material points across each step. Friction opposes their relative tangential travel. Common translation must dissipate no energy.
 

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryPicture, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { nclose } from "@automovie/config";
 import type {
@@ -12,7 +13,7 @@ import type {
   IAutoMovieMaterial,
   IAutoMovieModel,
   IAutoMovieModelPart,
-  IAutoMovieScene,
+  IAutoMovieSceneDisplay,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -31,7 +32,6 @@ import {
 } from "@gltf-transform/core";
 import { describe, test } from "vitest";
 
-import { AutoMovieCorePicture, AutoMovieCoreVector3 } from "@automovie/core";
 import { AutoMovieExport, AutoMovieIngestExternalModel } from "../../../index";
 import { createExportModel } from "../../../internal/test/export/createExportModel";
 import { checkGltfFiles } from "../../../internal/test/export/checkGltfFiles";
@@ -58,7 +58,7 @@ function generation(): IAutoMovieExportSource.IGeneration {
   const model: IAutoMovieModel = createExportModel();
   model.parts[0]!.material = null;
   model.parts[0]!.transform = transform(1, 1);
-  const stage: IAutoMovieScene = {
+  const stage: IAutoMovieSceneDisplay = {
     id: "street", name: null, cameras: [], lights: [],
     nodes: [
       { id: "left", model: model.id, transform: transform(-4, 1), pose: null, motion: null },
@@ -136,8 +136,8 @@ describe("rest geometry delivery", (): void => {
         const c: IAutoMovieVector3 = vertex(positions, i + 2);
         const normal: IAutoMovieVector3 = vertex(normals, i);
         const face: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-        AutoMovieCoreVector3.crossDifferenceInto(face, a, b, c);
-        assert.ok(AutoMovieCoreVector3.dot(face, normal) > 0);
+        AutoMovieGeometryVector3.crossDifferenceInto(face, a, b, c);
+        assert.ok(AutoMovieGeometryVector3.dot(face, normal) > 0);
         if (b.y === a.y && c.y === a.y) {
           ++caps;
           assert.ok(nclose(normal.y * a.y, 0.25, 0));
@@ -276,7 +276,7 @@ describe("rest geometry delivery", (): void => {
     input.scenes[0]!.nodes[1]!.transform.scale.x = 1;
     model.images = [{
       id: "tilted", mimeType: "image/png",
-      data: AutoMovieCorePicture.encodeAutoMoviePng({
+      data: AutoMovieGeometryPicture.encodeAutoMoviePng({
         width: 1, height: 1, channels: 3, pixels: Uint8Array.of(128, 192, 240),
       }),
     }];
@@ -428,7 +428,7 @@ describe("rest geometry delivery", (): void => {
   test.each(["gltf", "glb"] as const)("shares PNG content for independent material IDs in %s", async (format: "glb" | "gltf"): Promise<void> => {
     const input: IAutoMovieExportSource.IGeneration = generation();
     const model: IAutoMovieModel = input.models[0]!;
-    const data: string = AutoMovieCorePicture.encodeAutoMoviePng({
+    const data: string = AutoMovieGeometryPicture.encodeAutoMoviePng({
       width: 2, height: 2, channels: 4,
       pixels: Uint8Array.of(255, 0, 0, 127, 0, 255, 0, 128, 0, 0, 255, 255, 255, 255, 255, 0),
     });

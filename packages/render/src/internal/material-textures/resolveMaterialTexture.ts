@@ -1,4 +1,4 @@
-import { AutoMovieCoreRenderTexture } from "@automovie/core";
+import { AutoMovieGeometryRenderTexture } from "@automovie/geometry";
 import type {
   AutoMovieTextureBinding,
   IAutoMovieTextureReference,
@@ -30,7 +30,7 @@ export function resolveMaterialTexture(
   // The slot is known here, so this is the one normalization on this path;
   // the resolver and every state write below read the canonical reference.
   const reference: IAutoMovieTextureReference =
-    AutoMovieCoreRenderTexture.normalizeBinding(binding, slotColorSpace);
+    AutoMovieGeometryRenderTexture.normalizeBinding(binding, slotColorSpace);
   const texture: THREE.Texture | undefined = resolver(reference);
   if (texture === undefined) return null;
   const colorSpace: THREE.ColorSpace =

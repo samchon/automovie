@@ -6,7 +6,7 @@ Motion template. It composes a two-handed mop's shared course with both shaft gr
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It calls `src/internal/floor-cleaning/prepareHumanMop.ts#prepareHumanMop`, which passes the grip sites and optional approach seconds to `prepareHumanCleaningStroke`; that helper emits literal custodyShare holders, approach/phase lengths, path poses and repeat-grip cuts bound to `CLEANING_STROKE`. The Motion compiler solves the mop, two hands and stance.
+The first key names the simultaneous grip closure when the performer starts empty-handed. Entered grips use the same path.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

@@ -1,4 +1,4 @@
-import { AutoMovieCoreProjection } from "@automovie/core";
+import type { IAutoMovieCompilerFilm } from "@automovie/compiler";
 import type {
   IAutoMovieControlRecordCamera,
   IAutoMovieDrawnFilmCameras,
@@ -11,6 +11,7 @@ import type {
  * is no pinhole camera, because the record would place its channels nowhere.
  */
 export function recordControlCamera(
+  film: IAutoMovieCompilerFilm,
   index: number,
   seconds: number,
   cameras: IAutoMovieDrawnFilmCameras | undefined,
@@ -22,23 +23,20 @@ export function recordControlCamera(
     seconds,
     guide: source(cameras.shown),
     film: cameras.layers.map(
-      (
-        layer: IAutoMovieDrawnFilmCameras.ILayer,
-      ): IAutoMovieControlRecordCamera.ILayer => ({
+      (layer: IAutoMovieDrawnFilmCameras.ILayer): IAutoMovieControlRecordCamera.ILayer => ({
         ...source(layer),
         weight: layer.weight,
       }),
     ),
   };
-}
 
-function source(
-  drawn: IAutoMovieDrawnFilmCameras.ISource,
-): IAutoMovieControlRecordCamera.ISource {
-  return {
-    entry: drawn.entry,
-    shot: drawn.shot,
-    time: drawn.time,
-    camera: AutoMovieCoreProjection.readPinholeCamera(drawn.projection),
-  };
+  function source(drawn: IAutoMovieDrawnFilmCameras.ISource): IAutoMovieControlRecordCamera.ISource {
+    const result: ReturnType<IAutoMovieCompilerFilm["pinhole"]> =
+      film.pinhole(drawn.projection);
+    if (!result.success)
+      throw new Error(result.errors.map((finding) => finding.reason).join(" "), {
+        cause: result.errors,
+      });
+    return { entry: drawn.entry, shot: drawn.shot, time: drawn.time, camera: result.value };
+  }
 }

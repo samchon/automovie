@@ -8,6 +8,11 @@ export interface IAutoMovieCameraInspectionMeasuredOcclusion {
   /** The isolated and visible pixel counts. */
   pixels: IAutoMovieCameraInspection.IPixels;
 
-  /** Visible share of the isolated pixels. */
+  /**
+   * Occluded fraction of the isolated pixels. Zero isolated pixels have no measured ratio.
+   *
+   * @minimum 0
+   * @maximum 1
+   */
   ratio: number;
 }

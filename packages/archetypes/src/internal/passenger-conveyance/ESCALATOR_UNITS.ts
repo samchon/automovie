@@ -11,6 +11,7 @@ export const ESCALATOR_UNITS: Readonly<
   handrail: "m",
   mass: "kg",
   incline: "degrees",
+  flat: "m",
   level: "",
   upperRadius: "m",
   lowerRadius: "m",

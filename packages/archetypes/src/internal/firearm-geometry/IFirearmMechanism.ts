@@ -5,10 +5,14 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
  * guns carry.
  *
  * @template Id The mechanism's joint and site ids.
+ * @template Dimension The enclosing gun's dimension ids.
  */
-export type IFirearmMechanism<Id extends string> = Required<
+export type IFirearmMechanism<
+  Id extends string,
+  Dimension extends string = string,
+> = Required<
   Pick<
-    IAutoMovieModelDeclaration<Id>,
+    IAutoMovieModelDeclaration<Id, Dimension>,
     "parts" | "connections" | "joints" | "sites"
   >
 >;

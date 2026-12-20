@@ -1,6 +1,8 @@
+import type { IAutoMovieCompilerModel } from "@automovie/compiler";
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import type * as THREE from "three";
 
+import { declareHumanPolygonBody } from "../../internal/polygon-body/declareHumanPolygonBody";
 import { bindCollisionAssembly } from "../../internal/collision-inspection/bindCollisionAssembly";
 import { bindCollisionCord } from "../../internal/collision-inspection/bindCollisionCord";
 import { bindCollisionInstances } from "../../internal/collision-inspection/bindCollisionInstances";
@@ -195,6 +197,18 @@ export namespace AutoMovieRenderCollisionSource {
      * for a body with no give.
      */
     readonly give: number;
+  }
+
+  /**
+   * Bind the result of `compiler.model.polygonContacts` to a drawn polygon.
+   * Reuse the same result for instances with the same profile and part ids.
+   */
+  export function bindPolygonBody(
+    root: THREE.Object3D,
+    parts: ReadonlyMap<string, THREE.Object3D>,
+    contacts: IAutoMovieCompilerModel.IPolygonContacts,
+  ): void {
+    declareHumanPolygonBody(root, parts, contacts);
   }
 
   /**

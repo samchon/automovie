@@ -1,3 +1,5 @@
+import { AutoMovieFilmSound } from "@automovie/film";
+import { createTestProduction } from "../test/engine/createTestProduction";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -166,6 +168,21 @@ describe("mixFilmSound", (): void => {
     assert.deepEqual(reads.filter((path: string): boolean => path === "cue.wav"), ["cue.wav"]);
   });
 
+  test("places a retained contact only on the incoming side at 30000/1001 fps", (): void => {
+    const cut: number = 7 / (30_000 / 1001);
+    const source = {
+      shot: "knock", wooden: true,
+      events: [{ id: "tap", kind: "contact", seconds: cut }],
+    } as const;
+    const prepared = lowerFilmEventSound(createTestProduction([
+      { ...source, duration: cut },
+      { ...source, start: cut, duration: 1.001 - cut },
+    ], { numerator: 30_000, denominator: 1001 }));
+    assert(prepared.success);
+    assert.deepEqual(prepared.value.events.map(({ id, frame }) => [id, frame]),
+      [["1:knock:tap", 7]]);
+  });
+
   test("places a footfall on the incoming side of a cut at 30000/1001 fps", async (): Promise<void> => {
     const fps: number = 30_000 / 1001;
     const cut: number = 7 / fps;
@@ -203,15 +220,15 @@ describe("mixFilmSound", (): void => {
         }],
       },
     };
-    const eventPreparation: IAutoMovieMixFilmSound.IEventPreparation = lowerFilmEventSound(
-      "walk",
-      { fps, durationSeconds },
-      { shots: { [shot]: { compiled, contract: { events: [] } } } },
-      [
-        { entry: 0, shot, start: 0, played: cut, offset: 0 },
-        { entry: 1, shot, start: cut, played: durationSeconds - cut, offset: cut },
-      ],
-    );
+    const eventPreparation: IAutoMovieMixFilmSound.IEventPreparation =
+      AutoMovieFilmSound.prepareFilmSoundEvents({
+        film: "walk", fps, totalFrames: 30,
+        shots: new Map([[shot, { compiled, contract: { events: [] } }]]),
+        entries: [
+          { entry: 0, shot, start: 0, played: cut, offset: 0 },
+          { entry: 1, shot, start: cut, played: durationSeconds - cut, offset: cut },
+        ],
+      });
     const mixed: IAutoMovieMixFilmSound.IResult = requireVideoValue(await mixFilmSound({
       sound: { lines: [], cues: [], speakers: [] },
       frameRate: { numerator: 30_000, denominator: 1001 },

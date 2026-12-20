@@ -1,8 +1,8 @@
 import {
-  AutoMovieCoreMath,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieFitHumanPhysicalStandingPose,
   IAutoMovieQuaternion,
@@ -43,40 +43,40 @@ export function swingHumanPhysicalShank(
     { ...poses, [ankleBone]: foot },
     ankleBone,
   );
-  const thigh: number = AutoMovieCoreVector3.length(
-    AutoMovieCoreVector3.subtract(knee, hip),
+  const thigh: number = AutoMovieGeometryVector3.length(
+    AutoMovieGeometryVector3.subtract(knee, hip),
   );
-  const shank: number = AutoMovieCoreVector3.length(
-    AutoMovieCoreVector3.subtract(ankle, knee),
+  const shank: number = AutoMovieGeometryVector3.length(
+    AutoMovieGeometryVector3.subtract(ankle, knee),
   );
   if (
     Math.abs(
-      AutoMovieCoreVector3.length(
-        AutoMovieCoreVector3.subtract(target, knee),
+      AutoMovieGeometryVector3.length(
+        AutoMovieGeometryVector3.subtract(target, knee),
       ) - shank,
     ) > REACH_ROUNDOFF
   ) {
-    const reach: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(target, hip);
-    const distance: number = AutoMovieCoreVector3.length(reach);
+    const reach: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(target, hip);
+    const distance: number = AutoMovieGeometryVector3.length(reach);
     if (distance <= 0 || distance > thigh + shank) return false;
-    const axis: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+    const axis: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
       reach,
       1 / distance,
     );
-    const bend: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(knee, hip);
+    const bend: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(knee, hip);
     const across = (v: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieCoreVector3.subtract(
+      AutoMovieGeometryVector3.subtract(
         v,
-        AutoMovieCoreVector3.scale(axis, AutoMovieCoreVector3.dot(v, axis)),
+        AutoMovieGeometryVector3.scale(axis, AutoMovieGeometryVector3.dot(v, axis)),
       );
     const residual: IAutoMovieVector3 = across(bend);
     // A straight leg has no current bend plane: its residual is then only the
     // rounding of this projection, so the knee bends forward, toward the toes.
-    const lift: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
-      AutoMovieCoreVector3.length(residual) > BEND_ROUNDING * thigh
+    const lift: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(
+      AutoMovieGeometryVector3.length(residual) > BEND_ROUNDING * thigh
         ? residual
         : across(
-            AutoMovieCoreVector3.subtract(
+            AutoMovieGeometryVector3.subtract(
               humanPhysicalSoleAnchor(profile, poses, toes),
               ankle,
             ),
@@ -92,93 +92,93 @@ export function swingHumanPhysicalShank(
         ),
       ),
     );
-    const bent: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+    const bent: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
       hip,
-      AutoMovieCoreVector3.add(
-        AutoMovieCoreVector3.scale(axis, thigh * Math.cos(angle)),
-        AutoMovieCoreVector3.scale(lift, thigh * Math.sin(angle)),
+      AutoMovieGeometryVector3.add(
+        AutoMovieGeometryVector3.scale(axis, thigh * Math.cos(angle)),
+        AutoMovieGeometryVector3.scale(lift, thigh * Math.sin(angle)),
       ),
     );
     const turnUpper: IAutoMovieQuaternion =
-      AutoMovieCoreMath.rotationBetween(
+      AutoMovieGeometryMath.rotationBetween(
         bend,
-        AutoMovieCoreVector3.subtract(bent, hip),
+        AutoMovieGeometryVector3.subtract(bent, hip),
       );
     poses[upper] = {
-      position: AutoMovieCoreVector3.add(
+      position: AutoMovieGeometryVector3.add(
         hip,
-        AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieGeometryQuaternion.rotateVector(
           turnUpper,
-          AutoMovieCoreVector3.subtract(poses[upper]!.position, hip),
+          AutoMovieGeometryVector3.subtract(poses[upper]!.position, hip),
         ),
       ),
-      rotation: AutoMovieCoreQuaternion.multiply(
+      rotation: AutoMovieGeometryQuaternion.multiply(
         turnUpper,
         poses[upper]!.rotation,
       ),
     };
     poses[lower] = {
-      position: AutoMovieCoreVector3.add(
+      position: AutoMovieGeometryVector3.add(
         bent,
-        AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieGeometryQuaternion.rotateVector(
           turnUpper,
-          AutoMovieCoreVector3.subtract(poses[lower]!.position, knee),
+          AutoMovieGeometryVector3.subtract(poses[lower]!.position, knee),
         ),
       ),
-      rotation: AutoMovieCoreQuaternion.multiply(
+      rotation: AutoMovieGeometryQuaternion.multiply(
         turnUpper,
         poses[lower]!.rotation,
       ),
     };
-    ankle = AutoMovieCoreVector3.add(
+    ankle = AutoMovieGeometryVector3.add(
       bent,
-      AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieGeometryQuaternion.rotateVector(
         turnUpper,
-        AutoMovieCoreVector3.subtract(ankle, knee),
+        AutoMovieGeometryVector3.subtract(ankle, knee),
       ),
     );
     knee = bent;
   }
-  const turnLower: IAutoMovieQuaternion = AutoMovieCoreMath.rotationBetween(
-    AutoMovieCoreVector3.subtract(ankle, knee),
-    AutoMovieCoreVector3.subtract(target, knee),
+  const turnLower: IAutoMovieQuaternion = AutoMovieGeometryMath.rotationBetween(
+    AutoMovieGeometryVector3.subtract(ankle, knee),
+    AutoMovieGeometryVector3.subtract(target, knee),
   );
   const toesLocal: IAutoMovieRigidTransform = {
-    position: AutoMovieCoreQuaternion.rotateVector(
-      AutoMovieCoreQuaternion.inverse(poses[ankleBone]!.rotation),
-      AutoMovieCoreVector3.subtract(
+    position: AutoMovieGeometryQuaternion.rotateVector(
+      AutoMovieGeometryQuaternion.inverse(poses[ankleBone]!.rotation),
+      AutoMovieGeometryVector3.subtract(
         poses[toes]!.position,
         poses[ankleBone]!.position,
       ),
     ),
-    rotation: AutoMovieCoreQuaternion.multiply(
-      AutoMovieCoreQuaternion.inverse(poses[ankleBone]!.rotation),
+    rotation: AutoMovieGeometryQuaternion.multiply(
+      AutoMovieGeometryQuaternion.inverse(poses[ankleBone]!.rotation),
       poses[toes]!.rotation,
     ),
   };
   poses[lower] = {
-    position: AutoMovieCoreVector3.add(
+    position: AutoMovieGeometryVector3.add(
       knee,
-      AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieGeometryQuaternion.rotateVector(
         turnLower,
-        AutoMovieCoreVector3.subtract(poses[lower]!.position, knee),
+        AutoMovieGeometryVector3.subtract(poses[lower]!.position, knee),
       ),
     ),
-    rotation: AutoMovieCoreQuaternion.multiply(
+    rotation: AutoMovieGeometryQuaternion.multiply(
       turnLower,
       poses[lower]!.rotation,
     ),
   };
   poses[ankleBone] = foot;
   poses[toes] = {
-    position: AutoMovieCoreVector3.add(
+    position: AutoMovieGeometryVector3.add(
       foot.position,
-      AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieGeometryQuaternion.rotateVector(
         foot.rotation,
         toesLocal.position,
       ),
     ),
-    rotation: AutoMovieCoreQuaternion.multiply(
+    rotation: AutoMovieGeometryQuaternion.multiply(
       foot.rotation,
       toesLocal.rotation,
     ),

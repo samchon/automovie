@@ -1,16 +1,13 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
-  IAutoMovieModelLaw,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTennisNet } from "../../models/sport/court/AutoMovieArchetypeTennisNet";
 import type { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieArchetypeGoal";
-import { HALF } from "../model-laws/HALF";
 import { TENNIS_NET_PITCH } from "../racquet-geometry/TENNIS_NET_PITCH";
 import { TENNIS_NET_TAPE } from "../racquet-geometry/TENNIS_NET_TAPE";
 import { TENNIS_NET_TWINE } from "../racquet-geometry/TENNIS_NET_TWINE";
@@ -25,72 +22,30 @@ import { TENNIS_NET_THICKNESS } from "./TENNIS_NET_THICKNESS";
  * strap, and the taped net under it.
  */
 export function declareTennisNet(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeGoal.Dimension>,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeGoal.Dimension>,
+  params: AutoMovieArchetypeTennisNet.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeTennisNet.Affordance,
   AutoMovieArchetypeGoal.Dimension
 > {
-  const values = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeTennisNet.Dimension, number>
-  >;
-  const { height, post, bar, mass } = values;
-  /** A sum of drawn figures and constants, in metres. */
-  const sum = (
-    ...terms: IAutoMovieModelLaw.ITerm<AutoMovieArchetypeTennisNet.Dimension>[]
-  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
-  const across = (side: number): number =>
-    sum(
-      { factor: side * 0.5, powers: { width: 1 } },
-      { factor: side, powers: { offset: 1 } },
-    );
-  const span: number = across(1);
-  const tall: number = sum(
-    { factor: 1, powers: { post: 1 } },
-    { factor: TENNIS_NET_POST_ABOVE },
-  );
+  const height = { dimension: "height" } as const;
+  const post = { dimension: "post" } as const;
+  const bar = { dimension: "bar" } as const;
+  const mass = { dimension: "mass" } as const;
+  const across = (side: number) => ({ operator: "+", left: { operator: "*", left: { dimension: "width" }, right: side * 0.5 }, right: { operator: "*", left: { dimension: "offset" }, right: side } } as const);
+  const span = across(1);
+  const tall = ({ operator: "+", left: { dimension: "post" }, right: TENNIS_NET_POST_ABOVE } as const);
   // The tape hangs from the cord's top, and the netting ends behind it.
   /** A measure of the cord, tape and twine, metres. */
-  const netting = (
-    ...terms: IAutoMovieModelLaw.ITerm<"cord" | "tape" | "twine">[]
-  ): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms },
-      { cord: TENNIS_NET_CORD, tape: TENNIS_NET_TAPE, twine: TENNIS_NET_TWINE },
-    );
-  const fold: number = netting(
-    { factor: 0.5, powers: { cord: 1 } },
-    { factor: -0.5, powers: { tape: 1 } },
-  );
-  const hem: number = netting(
-    { factor: 0.5, powers: { cord: 1 } },
-    { factor: -1, powers: { tape: 1 } },
-    { factor: 1, powers: { twine: 1 } },
-  );
-  const foot: number = netting({ factor: 0.5, powers: { twine: 1 } });
-  const binding: number = netting(
-    { factor: 1, powers: { cord: 1 } },
-    { factor: 1, powers: { twine: 1 } },
-  );
-  const bound: number = AutoMovieCoreModelCompiler.derive(HALF, {
-    a: binding,
-  });
-  const postHem: number = sum(
-    { factor: 1, powers: { post: 1 } },
-    { factor: hem },
-  );
-  const centreHem: number = sum(
-    { factor: 1, powers: { height: 1 } },
-    { factor: hem },
-  );
-  const postFold: number = sum(
-    { factor: 1, powers: { post: 1 } },
-    { factor: fold },
-  );
-  const centreFold: number = sum(
-    { factor: 1, powers: { height: 1 } },
-    { factor: fold },
-  );
+  const fold: number = (TENNIS_NET_CORD - TENNIS_NET_TAPE) / 2;
+  const hem: number = TENNIS_NET_CORD / 2 - TENNIS_NET_TAPE + TENNIS_NET_TWINE;
+  const foot: number = TENNIS_NET_TWINE / 2;
+  const binding: number = TENNIS_NET_CORD + TENNIS_NET_TWINE;
+  const bound: number = binding / 2;
+  const postHem = ({ operator: "+", left: { dimension: "post" }, right: hem } as const);
+  const centreHem = ({ operator: "+", left: { dimension: "height" }, right: hem } as const);
+  const postFold = ({ operator: "+", left: { dimension: "post" }, right: fold } as const);
+  const centreFold = ({ operator: "+", left: { dimension: "height" }, right: fold } as const);
   const sides = [
     { name: "left", site: "leftPost", x: span, inner: "min" },
     { name: "right", site: "rightPost", x: across(-1), inner: "max" },
@@ -98,11 +53,11 @@ export function declareTennisNet(
   function tape(
     part: string,
     broad: number,
-    from: { x: number; y: number },
-    to: { x: number; y: number },
+    from: IAutoMovieModelDeclaration.IBind<{ x: number; y: number }, AutoMovieArchetypeGoal.Dimension>,
+    to: IAutoMovieModelDeclaration.IBind<{ x: number; y: number }, AutoMovieArchetypeGoal.Dimension>,
     normal: { x: number; y: number; z: number },
-  ): IAutoMovieModelElement {
-    const half: number = AutoMovieCoreModelCompiler.derive(HALF, { a: broad });
+  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeGoal.Dimension> {
+    const half: number = broad / 2;
     return {
       id: part,
       color: "#f7f7f7",
@@ -136,11 +91,13 @@ export function declareTennisNet(
     };
   }
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "tennisNet",
     name: GOAL_BUILD_NAMES.tennisNet,
-    dimensions,
+    draw,
     parts: [
-      ...sides.flatMap(({ name, x }): IAutoMovieModelElement[] => [
+      ...sides.flatMap(({ name, x }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeGoal.Dimension>[] => [
         {
           id: `post-${name}`,
           color: "#2e5d3a",
@@ -151,7 +108,7 @@ export function declareTennisNet(
           color: "#f7f7f7",
           shape: {
             type: "strut",
-            radius: netting({ factor: 0.5, powers: { cord: 1 } }),
+            radius: TENNIS_NET_CORD / 2,
             from: { part: null, offset: { x, y: post } },
             to: { part: null, offset: { y: height } },
           },
@@ -160,7 +117,7 @@ export function declareTennisNet(
           // An undrawn panel that stops the ball and weighs behind the netting.
           id: `net-${name}`,
           color: "#1d1d1d",
-          density: 0.05,
+          density: params.netDensity,
           opacity: 0,
           shape: {
             type: "box",
@@ -183,7 +140,7 @@ export function declareTennisNet(
             pitch: TENNIS_NET_PITCH,
             width: TENNIS_NET_TWINE,
             depth: TENNIS_NET_TWINE,
-            lap: netting({ factor: 2 / 3, powers: { twine: 1 } }),
+            lap: (2 * TENNIS_NET_TWINE) / 3,
           },
         },
         tape(
@@ -202,7 +159,7 @@ export function declareTennisNet(
         { x: 1, y: 0, z: 0 },
       ),
     ],
-    connections: sides.flatMap(({ name, x, inner }): IAutoMovieModelConnection[] => [
+    connections: sides.flatMap(({ name, x, inner }): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeGoal.Dimension>[] => [
       {
         parent: { part: null, offset: { x } },
         child: { part: `post-${name}`, align: { y: "min" } },
@@ -227,7 +184,7 @@ export function declareTennisNet(
         ({
           name,
           site,
-        }): IAutoMovieModelSite<AutoMovieArchetypeTennisNet.Affordance> => ({
+        }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeTennisNet.Affordance>, AutoMovieArchetypeGoal.Dimension> => ({
           id: site,
           kind: "bar",
           symmetry: "half",

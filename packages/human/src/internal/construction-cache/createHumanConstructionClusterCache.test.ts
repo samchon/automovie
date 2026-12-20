@@ -1,4 +1,4 @@
-import { AutoMovieCoreViewAxis, AutoMovieCoreViewSection } from "@automovie/core";
+import { AutoMovieGeometryViewAxis, AutoMovieGeometryViewSection } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionNode,
   IAutoMovieConstructionPort,
@@ -70,7 +70,7 @@ function makeSyntheticPart(name: string): IAutoMovieViewPart {
   };
   return {
     name,
-    axis: AutoMovieCoreViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 0, 1]),
+    axis: AutoMovieGeometryViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 0, 1]),
     stations,
     front: { positive: outline, negative: negOutline },
     side: { positive: outline, negative: negOutline },
@@ -78,8 +78,8 @@ function makeSyntheticPart(name: string): IAutoMovieViewPart {
       kind: "shoulder",
       shoulder: {
         knots: [
-          { site: `${name}.s0`, station: 0, value: AutoMovieCoreViewSection.ELLIPSE },
-          { site: `${name}.s1`, station: 20, value: AutoMovieCoreViewSection.ELLIPSE },
+          { site: `${name}.s0`, station: 0, value: AutoMovieGeometryViewSection.ELLIPSE },
+          { site: `${name}.s1`, station: 20, value: AutoMovieGeometryViewSection.ELLIPSE },
         ],
       },
     },

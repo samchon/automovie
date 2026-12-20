@@ -2,50 +2,77 @@ import {
   AutoMovieArchetypeInstrument,
   AutoMovieArchetypeViolin,
 } from "@automovie/archetypes";
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
+import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../../internal/object-affordances/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanMusic } from "../../../templates/performance/music/AutoMovieMotionHumanMusic";
+import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+
+interface IViolinStage {
+  violin?: Omit<AutoMovieArchetypeViolin.IParams, "location" | "id"> & { seed?: number };
+  bow?: Omit<AutoMovieArchetypeInstrument.ICreateViolinBowParams, "location" | "id">;
+  stroke?: Omit<AutoMovieMotionHumanMusic.IBow, "bow" | "violin" | "string" | "direction">;
+}
 
 /**
  * A held bow is drawn along the outer string from its first sound to its lift,
  * with the right hand keeping the bow.
  */
-export function violinFeatures(): readonly IMotionFeatureCase[] {
+export function violinFeatures(stage: IViolinStage = {}): readonly IMotionFeatureCase[] {
   return (["down", "up"] as const).map(
     (direction): IMotionFeatureCase => ({
       name: `violin-bow-${direction}`,
+      location: { file: "packages/motions/src/executable/cases/feature/violinFeatures.ts", line: 27, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
-      props: [
-        AutoMovieMotionHumanObject.prop(
-          "violin",
-          requireArchetypeFixture(AutoMovieArchetypeViolin.create()),
-          { at: { x: 0.15, y: 1.42, z: 0.2 }, yaw: 0, fixed: true },
-        ),
-        {
-          ...AutoMovieMotionHumanObject.prop(
-            "bow",
-            requireArchetypeFixture(
-              AutoMovieArchetypeInstrument.createViolinBow(),
+      get props() {
+        const { seed, ...violinParams } = need(stage.violin, "Violin bowing needs violin mass, scroll and optional dimensions.");
+        const bowParams = need(stage.bow, "Violin bowing needs bow stick, frog, tip and ribbon dimensions.");
+        return [
+          AutoMovieMotionHumanObject.prop({
+            id: "violin",
+            location: { file: "packages/motions/src/executable/cases/feature/violinFeatures.ts", line: 34, column: 13 },
+            subject: AutoMovieArchetypeViolin.create(
+              {
+                ...violinParams,
+                id: "violin",
+                location: { file: "packages/motions/src/executable/cases/feature/violinFeatures.ts", line: 38, column: 17 },
+              },
+              seed,
             ),
-            { at: { x: -0.2, y: 1.35, z: 0.25 }, yaw: 0 },
-          ),
-          held: { subject: "a", side: "right", site: "grip" },
-        },
-      ],
-      composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "bow",
-        template: AutoMovieMotionHumanMusic.bowViolin,
-        params: {
-          bow: "bow",
-          violin: "violin",
-          string: "string1",
-          direction,
-        },
-      }).node,
+            frame: { position: { x: 0.15, y: 1.42, z: 0.2 }, rotation: IDENTITY },
+            fixed: true,
+          }),
+          {
+            ...AutoMovieMotionHumanObject.prop({
+              id: "bow",
+              location: { file: "packages/motions/src/executable/cases/feature/violinFeatures.ts", line: 47, column: 15 },
+              subject: AutoMovieArchetypeInstrument.createViolinBow({
+                ...bowParams,
+                id: "bow",
+                location: { file: "packages/motions/src/executable/cases/feature/violinFeatures.ts", line: 51, column: 17 },
+              }),
+              frame: { position: { x: -0.2, y: 1.35, z: 0.25 }, rotation: IDENTITY },
+            }),
+            held: { subject: "a", side: "right" as const, site: "grip" },
+          },
+        ];
+      },
+      get composition() {
+        return AutoMovieMotionHumanChain.subject("a").play({
+          id: "bow",
+          location: { file: "packages/motions/src/executable/cases/feature/violinFeatures.ts", line: 63, column: 11 },
+          ...AutoMovieMotionHumanMusic.bowViolin({
+            ...need(stage.stroke, "Violin bowing needs tilt, sounding point, hair travel, clearance and phase durations."),
+            bow: "bow",
+            violin: "violin",
+            string: "string1",
+            direction,
+          }),
+        });
+      },
       promises: [
         { type: "order", instants: ["contact", "lift"] },
         {
@@ -53,7 +80,7 @@ export function violinFeatures(): readonly IMotionFeatureCase[] {
           point: { type: "site", prop: "bow", site: "hairFrog" },
           from: "contact",
           to: "lift",
-          minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         },
         {
           type: "contact",
@@ -67,3 +94,5 @@ export function violinFeatures(): readonly IMotionFeatureCase[] {
     }),
   );
 }
+
+const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };

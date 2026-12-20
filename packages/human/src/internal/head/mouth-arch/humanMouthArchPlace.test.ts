@@ -1,10 +1,11 @@
-import assert from "node:assert/strict";
 import {
-  AutoMovieCoreLoftViewRead,
-  AutoMovieCoreLoftViewSource,
-  AutoMovieCoreSolidVector as Vector,
-  AutoMovieCoreViewSection,
-} from "@automovie/core";
+  AutoMovieGeometryLoftViewRead,
+  AutoMovieGeometryLoftViewSource,
+  AutoMovieGeometrySolidVector as Vector,
+  AutoMovieGeometryViewSection,
+} from "@automovie/geometry";
+import assert from "node:assert/strict";
+
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanMouthConstruction,
@@ -79,23 +80,23 @@ function plane(
  */
 function reach(tooth: IAutoMovieHumanToothPlacement, direction: [number, number]): number {
   const crown: IHumanToothCrownSections = humanToothCrownSections(tooth);
-  const prepared = AutoMovieCoreLoftViewSource.create(
+  const prepared = AutoMovieGeometryLoftViewSource.create(
     humanToothCrown(tooth, crown, 1),
   );
   assert.ok(prepared !== null && prepared.success, `${tooth.name} has no loft source`);
   const station: number = HUMAN_MOUTH_PRIOR_GINGIVA / 2 + humanMouthArchContact(tooth.crown);
-  const sample = AutoMovieCoreLoftViewRead.values(
+  const sample = AutoMovieGeometryLoftViewRead.values(
     prepared.value,
     station,
   );
   assert.ok(sample.success);
-  const section: IAutoMovieViewSection.ISection = AutoMovieCoreViewSection.bare(
+  const section: IAutoMovieViewSection.ISection = AutoMovieGeometryViewSection.bare(
     { extents: sample.value.extents as IAutoMovieQuarters<number> },
     sample.value.shoulders as IAutoMovieQuarters<number>,
   );
   const at: AutoMovieVector3Tuple = Vector.combine([[1, tooth.neck], [humanMouthArchContact(tooth.crown), crown.axis]]);
   function along(angle: number): number {
-    const [radius] = AutoMovieCoreViewSection.radius(section, angle);
+    const [radius] = AutoMovieGeometryViewSection.radius(section, angle);
     const p: AutoMovieVector3Tuple = Vector.combine([
       [1, at],
       [radius * Math.cos(angle), crown.u],
@@ -125,7 +126,7 @@ function reach(tooth: IAutoMovieHumanToothPlacement, direction: [number, number]
 function surface(tooth: IAutoMovieHumanToothPlacement): AutoMovieVector3Tuple[] {
   const crown: IHumanToothCrownSections = humanToothCrownSections(tooth);
   const part: IAutoMovieViewPart = humanToothCrown(tooth, crown, 1);
-  const prepared = AutoMovieCoreLoftViewSource.create(part);
+  const prepared = AutoMovieGeometryLoftViewSource.create(part);
   assert.ok(prepared !== null && prepared.success, `${tooth.name} has no loft source`);
   const origin: AutoMovieVector3Tuple = Vector.combine([
     [1, tooth.neck],
@@ -137,15 +138,15 @@ function surface(tooth: IAutoMovieHumanToothPlacement): AutoMovieVector3Tuple[] 
   for (let j: number = 1; j < n; ++j) {
     const station: number = (j * height) / n;
     const sample =
-      AutoMovieCoreLoftViewRead.values(prepared.value, station);
+      AutoMovieGeometryLoftViewRead.values(prepared.value, station);
     assert.ok(sample.success);
-    const section: IAutoMovieViewSection.ISection = AutoMovieCoreViewSection.bare(
+    const section: IAutoMovieViewSection.ISection = AutoMovieGeometryViewSection.bare(
       { extents: sample.value.extents as IAutoMovieQuarters<number> },
       sample.value.shoulders as IAutoMovieQuarters<number>,
     );
     for (let k: number = 0; k < HUMAN_CROWN_SAMPLES; ++k) {
       const angle: number = (2 * Math.PI * k) / HUMAN_CROWN_SAMPLES;
-      const [radius] = AutoMovieCoreViewSection.radius(section, angle);
+      const [radius] = AutoMovieGeometryViewSection.radius(section, angle);
       points.push(
         Vector.combine([
           [1, origin],

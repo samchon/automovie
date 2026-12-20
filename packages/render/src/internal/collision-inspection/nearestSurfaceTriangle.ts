@@ -1,4 +1,4 @@
-import { AutoMovieCoreGeometry } from "@automovie/core";
+import { AutoMovieGeometryMeshQueryHierarchyOperations } from "@automovie/geometry";
 import * as THREE from "three";
 
 import type { ICollisionTriangleSurface } from "./ICollisionTriangleSurface";
@@ -11,7 +11,7 @@ import type { INearestSurfaceTriangle } from "./INearestSurfaceTriangle";
  *
  * Mirrors FCL `MeshDistanceTraversalNode` (`ae86ecd`,
  * `include/fcl/narrowphase/detail/traversal/distance/mesh_distance_traversal_node-inl.h`,
- * BSD-3-Clause) and `@automovie/core`'s `createSignedMeshQueryVisit`: visits
+ * BSD-3-Clause) and the original `createSignedMeshQueryVisit`: visits
  * the nearer child box first and prunes any node or leaf triangle whose box
  * squared distance exceeds the running best. Ties break by smallest triangle
  * ordinal so the winning triangle matches a linear scan in submitted order.
@@ -35,7 +35,7 @@ export function nearestSurfaceTriangle(
     if (node.type === "leaf") {
       for (const entry of node.triangles) {
         if (
-          AutoMovieCoreGeometry.boundMeshQueryPoint(entry, query, bestSq) >
+          AutoMovieGeometryMeshQueryHierarchyOperations.boundMeshQueryPoint(entry, query, bestSq) >
           bestSq
         )
           continue;
@@ -60,12 +60,12 @@ export function nearestSurfaceTriangle(
       }
       return;
     }
-    const leftDistSq: number = AutoMovieCoreGeometry.boundMeshQueryPoint(
+    const leftDistSq: number = AutoMovieGeometryMeshQueryHierarchyOperations.boundMeshQueryPoint(
       node.left,
       query,
       bestSq,
     );
-    const rightDistSq: number = AutoMovieCoreGeometry.boundMeshQueryPoint(
+    const rightDistSq: number = AutoMovieGeometryMeshQueryHierarchyOperations.boundMeshQueryPoint(
       node.right,
       query,
       bestSq,
@@ -81,7 +81,7 @@ export function nearestSurfaceTriangle(
 
   visit(
     hierarchy,
-    AutoMovieCoreGeometry.boundMeshQueryPoint(hierarchy, query, bestSq),
+    AutoMovieGeometryMeshQueryHierarchyOperations.boundMeshQueryPoint(hierarchy, query, bestSq),
   );
   return {
     nearest: owner < 0 ? Infinity : Math.sqrt(bestSq),

@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. Returns the prepared cross-touch sequence from src/internal/ritual/signOfCross.ts#signOfCross for the authored hand and Latin or Byzantine rite, composing the forehead, sternum and shoulder touch declarations and return for the Motion compiler.
+The middle finger touches forehead and sternum before the shoulders in rite order.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-AutoMovieMotionHumanRitual.signOfCross delegates to ritualSignOfCross, which emits the ordered touch regions, fingertip contact stages and rest return declarations; the Motion compiler solves each arm reach and contact.
+The compiler measures the first approach, successive site distances and return.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanRitual.signOfCross declares: Returns the prepared cross-touch sequence from src/internal/ritual/signOfCross.ts#signOfCross for the authored hand and Latin or Byzantine rite, composing the forehead, sternum and shoulder touch declarations and return for the Motion compiler. The public SDK feature cases in packages/motions/src/executable/cases/feature/mannerFeatures.ts ("cross", "genuflect", "kneel") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.
+The two signing cases in `mannerFeatures.ts` require opposite shoulder orders.

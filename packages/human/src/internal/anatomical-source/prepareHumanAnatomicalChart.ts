@@ -1,4 +1,4 @@
-import { AutoMovieCoreLoftChain } from "@automovie/core";
+import { AutoMovieGeometryLoftChain } from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftChain,
@@ -103,6 +103,6 @@ export function prepareHumanAnatomicalChart(
       return humanResultFailure("Missing section chain.", "station", station, "a prepared chain");
     // Core's ring owns its returned array and each figure point for these
     // native conic lofts. Do not retain them in the source or the reader.
-    return AutoMovieCoreLoftChain.ring(chain, station, captured);
+    return AutoMovieGeometryLoftChain.ring(chain, station, captured);
   }
 }

@@ -10,4 +10,6 @@ export const HANDCUFFS_UNITS: Readonly<
   chain: "m",
   length: "m",
   mass: "kg",
+  maximumLength: "m", strand: "m", link: "m",
+  boxLength: "m", boxWidth: "m", boxHeight: "m",
 };

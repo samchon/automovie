@@ -1,10 +1,10 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { WOODEN_DUMMY_BANDS } from "../../internal/training-apparatus/WOODEN_DUMMY_BANDS";
-import { WOODEN_DUMMY_MIDDLE_TO_LEG } from "../../internal/training-apparatus/WOODEN_DUMMY_MIDDLE_TO_LEG";
 import { WOODEN_DUMMY_UNITS } from "../../internal/training-apparatus/WOODEN_DUMMY_UNITS";
-import { WOODEN_DUMMY_UPPER_TO_MIDDLE } from "../../internal/training-apparatus/WOODEN_DUMMY_UPPER_TO_MIDDLE";
 import { createWoodenDummyArchetype } from "../../internal/training-apparatus/createWoodenDummyArchetype";
 
 /** Constructs the wooden dummy archetype from its recipe. */
@@ -17,19 +17,16 @@ export namespace AutoMovieArchetypeWoodenDummy {
    * leg reaching toward `+Z`, the side the trainee stands on. Its affordances are
    * the surfaces a strike lands on: `trunk`, the trunk's face between the upper
    * and middle arms; `armLeft` and `armRight`, the upper arms' ends, `armMiddle`
-   * the middle arm's, and `leg`, the leg's knee where it bends down. Each faces
-   * `+Z` except the leg's, which faces up and forward. The upper arms' height is
-   * the trainee's shoulder's, which the listings leave to the stand; its band is
-   * provisional.
+   * the middle arm's, and `leg`, the leg's knee where it bends down. The upright trunk faces forward and the arm contacts lie on the top rims. The shoulder height and limb placement come from the mounted specimen.
    *
-   * @param params Any dimension the author fixes.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Measurements and source for one apparatus.
+   * @param seed Selects any unspecified catalogue or regulation dimensions.
+   * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeWoodenDummy.IParams | undefined = undefined,
+    params: AutoMovieArchetypeWoodenDummy.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeWoodenDummy.Affordance,
     AutoMovieArchetypeWoodenDummy.Dimension
   > {
@@ -67,26 +64,20 @@ export namespace AutoMovieArchetypeWoodenDummy {
     | "arm"
     | "leg"
     | "shoulder"
-    | "mass";
-
-  /** The upper arms' height above the middle arm's, metres: 9.5 in. */
-  export const UPPER_TO_MIDDLE: number = WOODEN_DUMMY_UPPER_TO_MIDDLE;
-
-  /** The middle arm's height above the leg's, metres: 13 in. */
-  export const MIDDLE_TO_LEG: number = WOODEN_DUMMY_MIDDLE_TO_LEG;
+    | "upperDrop" | "lowerDrop" | "armRadius" | "legRadius" | "root" | "tip" | "kneeReach" | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = WOODEN_DUMMY_UNITS;
 
-  /** The parameters: any free dimension fixed to a value inside its band. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  /** Measurements of the installed apparatus. */
+  export interface IParams extends Record<Dimension, number> {
+    location: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `woodenDummy` when absent. */
     id?: string;
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
-    WOODEN_DUMMY_BANDS;
+  export const BANDS = {} as const;
 }

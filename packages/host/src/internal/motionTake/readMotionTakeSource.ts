@@ -1,5 +1,6 @@
+import { AutoMovieGeometryText } from "@automovie/geometry";
 import { importProductionCheckEntry } from "#production-check-entry";
-import { AutoMovieCoreText } from "@automovie/core";
+
 import type {
   IAutoMovieMotionTake,
   IAutoMovieMotionTakeProvenance,
@@ -63,7 +64,7 @@ export async function readMotionTakeSource(
   const installed: Map<string, string> = new Map();
   const resolved: Set<string> = new Set();
   for (const { name, issuer } of [
-    { name: "@automovie/core", issuer: "package.json" },
+    { name: "@automovie/compiler", issuer: "package.json" },
     { name: "@automovie/motions", issuer: "package.json" },
     ...graph.packages,
   ]) {
@@ -135,7 +136,7 @@ export async function readMotionTakeSource(
   const files: IAutoMovieMotionTakeProvenance["files"][number][] = [];
   for (const path of [
     ...new Set([...graph.files.map((file) => file.path), ...recipe.assets]),
-  ].sort(AutoMovieCoreText.compareCodeUnits)) {
+  ].sort(AutoMovieGeometryText.compareCodeUnits)) {
     const sha256: string =
       measured.get(path) ??
       (await hashFile(await resolveMotionTakePath(root, path, "read")));
@@ -149,13 +150,7 @@ export async function readMotionTakeSource(
         ...[...installed].map(([id, version]) => ({ id, version })),
         ...recipe.bindings.map(({ id, version }) => ({ id, version })),
       ],
-      seeds: [
-        ...recipe.seeds,
-        ...Object.entries(recipe.human).map(([shot, input]) => ({
-          id: `human:${shot}`,
-          value: input.seed,
-        })),
-      ],
+      seeds: recipe.seeds,
     },
   };
 }

@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionGround } from "../../trajectory/IAutoMovieMotionGround";
+import type { IAutoMovieMotionGroundSource } from "../../IAutoMovieMotionGroundSource";
 import type { IAutoMovieMotionMovement } from "./IAutoMovieMotionMovement";
 
 /** The hitch of another moving entity, on that entity's film clock. */
@@ -18,6 +18,6 @@ export interface IAutoMovieMotionGuideLeader {
   /** The film second the tow ends, the leader's end when absent. */
   readonly end?: number;
 
-  /** The ground the wheels roll on; level under the leader when absent. */
-  readonly surface?: IAutoMovieMotionGround;
+  /** Omission requests the leader's support. Refuse when it is unavailable. */
+  readonly surface?: IAutoMovieMotionGroundSource;
 }

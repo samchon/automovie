@@ -1,6 +1,4 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeJumpRope } from "../../models/gym/AutoMovieArchetypeJumpRope";
 import { JUMP_ROPE_BANDS } from "./JUMP_ROPE_BANDS";
 import { JUMP_ROPE_HANDLES } from "./JUMP_ROPE_HANDLES";
@@ -8,22 +6,20 @@ import { JUMP_ROPE_UNITS } from "./JUMP_ROPE_UNITS";
 import type { JumpRopeHandleDimension } from "./JumpRopeHandleDimension";
 import { declareJumpRopeHandle } from "./declareJumpRopeHandle";
 
-/** Draw and compile one skipping rope handle. */
+/** Declare one skipping rope handle. */
 export function createJumpRopeHandleArchetype(
   params: Pick<
     AutoMovieArchetypeJumpRope.IParams,
-    "handle" | "id" | "gripDiameter"
-  > = {},
+    "handle" | "id" | "gripDiameter" | "location" | "mass"
+  >,
   seed?: number,
-): AutoMovieArchetype.IConstruction<"grip" | "cordSocket", JumpRopeHandleDimension> {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    JumpRopeHandleDimension,
-    { handle: AutoMovieArchetypeJumpRope.Handle }
-  >({
+): IAutoMovieModelDeclaration<"grip" | "cordSocket", JumpRopeHandleDimension> {
+  return declareJumpRopeHandle({
     family: "jumpRopeHandle",
     units: JUMP_ROPE_UNITS,
     seed,
-    fixed: params,
+    fixed: { gripDiameter: params.gripDiameter, mass: params.mass },
+    limits: { mass: { unit: "kg", required: true, minimum: 0, maximum: null, open: "minimum", source: "One weighed handle." } },
     bands: { gripDiameter: JUMP_ROPE_BANDS.gripDiameter },
     choices: {
       handle: {
@@ -35,9 +31,5 @@ export function createJumpRopeHandleArchetype(
         },
       },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareJumpRopeHandle(dimensions.value, params.id),
-  );
+  }, params);
 }

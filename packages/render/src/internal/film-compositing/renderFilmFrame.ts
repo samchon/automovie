@@ -1,4 +1,3 @@
-import { AutoMovieCoreProduction } from "@automovie/core";
 import type { AutoMovieGuidePass } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -8,13 +7,12 @@ import { renderFadeToBlackFrame } from "./renderFadeToBlackFrame";
 import { resolveFilmBeautyCompositionImplementation } from "./resolveFilmBeautyCompositionImplementation";
 
 /**
- * Render already sampled film layers through one beauty/guide boundary.
+ * Render already sampled film layers through one beauty boundary.
  *
  * Layer sample fields are opaque to this owner. An optional preparation
  * callback samples the selected source before its draw, including each source
  * of a dissolve. The render callback owns its reversible pass configuration.
- * Beauty preserves direct, fade and dissolve weights; structural passes consume
- * the Engine's single full-weight dominant layer with incoming winning a tie.
+ * Beauty preserves direct, fade and dissolve weights.
  * Input admission happens before either callback can alter the display. With
  * `transparent`, a beauty fade falls toward a fully transparent pixel instead
  * of opaque black, as `renderFadeToBlackFrame` states; a dissolve mixes
@@ -45,12 +43,8 @@ export function renderFilmFrame<Layer extends { weight: number }>(
     prepareLayer?.(layer);
     renderLayer(layer, pass);
   }
-  if (pass !== "beauty") {
-    const selected: ReturnType<
-      typeof AutoMovieCoreProduction.productionRenderLayersForPass<Layer>
-    > = AutoMovieCoreProduction.productionRenderLayersForPass({ layers }, pass);
-    draw(selected[0]!);
-  } else if (composition.kind === "direct") draw(composition.layer);
+  if (pass !== "beauty") throw new Error("Structural passes draw the selected production layer directly.");
+  if (composition.kind === "direct") draw(composition.layer);
   else if (composition.kind === "fade")
     renderFadeToBlackFrame(
       renderer,

@@ -1,4 +1,4 @@
-import { AutoMovieCoreCurve } from "@automovie/core";
+import { AutoMovieGeometryCurve } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHeadTapeSource,
@@ -27,14 +27,14 @@ export function humanHeadTapeSourceMeasure(
   // The two half paths have equal speed at conjugate phases. Integrate each
   // original panel on one half for trials only. Publication measures both.
   const mirrored: boolean = symmetry === "sagittal";
-  const measured: IAutoMovieHumanHeadTapeSource.MeasureResult = AutoMovieCoreCurve.measureCurveLength64(
+  const measured: IAutoMovieHumanHeadTapeSource.MeasureResult = AutoMovieGeometryCurve.measureCurveLength64(
     sites
       .slice(1, mirrored ? sites.indexOf(Math.PI) + 1 : undefined)
       .map(
         (
           high: number,
           index: number,
-        ): Parameters<typeof AutoMovieCoreCurve.measureCurveLength64>[0][number] => ({
+        ): Parameters<typeof AutoMovieGeometryCurve.measureCurveLength64>[0][number] => ({
           domain: { start: sites[index]!, end: high },
           derivative: (phase: number): AutoMovieVector3Tuple =>
             humanHeadTapeSourcePath(reader, plane, phase, sources).derivative,

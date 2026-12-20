@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreConstruction } from "@automovie/core";
+import { AutoMovieGeometryConstruction } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionCurve,
   IAutoMovieInspectionLegendEntry,
@@ -268,7 +268,7 @@ describe("selection", (): void => {
       };
     }
     const marks: IAutoMovieMark[] =
-      AutoMovieCoreConstruction.markConstructionCurves(
+      AutoMovieGeometryConstruction.markConstructionCurves(
         [ring(0, 0), ring(1, 1), ring(2, 2)],
         "hero",
       );
@@ -1359,7 +1359,7 @@ describe("curves and defects", (): void => {
       true,
     );
     const marks: IAutoMovieMark[] =
-      AutoMovieCoreConstruction.markConstructionCurves(
+      AutoMovieGeometryConstruction.markConstructionCurves(
         [ring, guide, axis],
         "panel",
       );
@@ -1406,7 +1406,7 @@ describe("curves and defects", (): void => {
         readMarkPolyline(marks[0]).closed &&
         !readMarkPolyline(marks[1]).closed,
     );
-    assert.deepEqual(AutoMovieCoreConstruction.markConstructionCurves([guide], "").map(
+    assert.deepEqual(AutoMovieGeometryConstruction.markConstructionCurves([guide], "").map(
         (mark: IAutoMovieMark) => [mark.path, mark.anchor],
       ),
       [["torso/guide/0", ""]],

@@ -2,11 +2,11 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Composes the chosen team ball skill by delegating to the court pass, court ball, contest, racket stroke or team skill template; the compiler solves the skill.
+Court plays share the pass, dribble, ready and contest templates. Planted team skills use five stated body marks. A real throw releases through the marked point and a bounce pass aims the centre one radius above the floor.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Switches on the authored kind and forwards the param fields with literal kind and family names to the matching declaration, without computing any ball or body motion.
+AutoMovieMotionHumanSport.ballSport binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

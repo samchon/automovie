@@ -1,19 +1,14 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-import type { IAutoMovieModelSite } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMovieModelSite } from "@automovie/interface";
 
-/**
- * The top of a mattress as the surface a sleeper lies on, and its two long
- * edges as seats facing out.
- */
+import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
+
+/** One sleeping surface and the two outward facing seats on its long edges. */
 export function declareBedSites(
   mattress: string,
-  width: number,
-  length: number,
-): readonly IAutoMovieModelSite<"surface" | "leftSide" | "rightSide">[] {
-  const half: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { width: 1 } }] },
-    { width },
-  );
+  width: IAutoMovieModelDeclaration.IQuantity<"width">,
+  length: IAutoMovieModelDeclaration.IQuantity<"length">,
+): readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<"surface" | "leftSide" | "rightSide">, AutoMovieArchetypeBed.Dimension>[] {
+  const half = { operator: "/", left: width, right: 2 } as const;
   return [
     {
       id: "surface",

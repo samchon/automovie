@@ -1,4 +1,4 @@
-import { AutoMovieCoreRenderShadow } from "@automovie/core";
+import { AutoMovieFilmRenderShadow } from "@automovie/film";
 import type {
   IAutoMovieLight,
   IAutoMovieSceneShadows,
@@ -27,8 +27,8 @@ export function assertSceneShadowProfile(
     if (light !== null) lights.push(light);
   });
   const profile: ReturnType<
-    typeof AutoMovieCoreRenderShadow.resolveAutoMovieShadowProfile
-  > = AutoMovieCoreRenderShadow.resolveAutoMovieShadowProfile({
+    typeof AutoMovieFilmRenderShadow.resolveAutoMovieShadowProfile
+  > = AutoMovieFilmRenderShadow.resolveAutoMovieShadowProfile({
     lights,
     shadows,
   });

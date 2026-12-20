@@ -1,7 +1,8 @@
-import { AutoMovieMotionHumanVerdicts } from "@automovie/motions";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { PlaygroundPerformance } from "../playground/package/PlaygroundPerformance";
+import { readPerformance } from "../takes/package/readPerformance";
 import { checkSceneTakes } from "./checkSceneTakes";
 
 /** The open palms fit, but a finger used to close through the other forearm. */
@@ -17,10 +18,19 @@ test("the meeting handshake clears both forearms through contact and release", (
       return { ...performer, actions: performer.actions.slice(0, end + 1) };
     });
   assert.equal(performers.length, 2);
-  const played = checkSceneTakes.play(job, { ...composition, performers });
-  assert.ok(played.success, played.success ? undefined : JSON.stringify(played.errors));
-  const performance = played.value.performance;
-  assert.ok(performance);
-  for (const hz of [24, 96])
-    assert.deepEqual(AutoMovieMotionHumanVerdicts.read(performance, hz).findings, []);
+  const sub = { ...composition, performers };
+  const people = performers.map(({ subject }) => subject);
+  const built = PlaygroundPerformance.prepare(
+    sub,
+    undefined,
+    undefined,
+    false,
+    { keypoints: people, shapes: people, mass: people },
+  );
+  assert.ok(built.success, built.success ? undefined : JSON.stringify(built.errors));
+  for (const hz of [24, 96]) {
+    const report = readPerformance.humanVerdicts(built.value.performance, hz);
+    assert.ok(report.success, report.success ? undefined : JSON.stringify(report.errors));
+    assert.deepEqual(report.value.findings, []);
+  }
 });

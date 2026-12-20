@@ -1,6 +1,8 @@
-import type { IAutoMoviePlaybackLayer } from "@automovie/interface";
+import type { IAutoMovieColor, IAutoMoviePlaybackLayer } from "@automovie/interface";
 
 export interface IPlanDrawPictureResult {
+  /** The authored linear fill for a gap without a shot. */
+  readonly filler?: Readonly<IAutoMovieColor>;
   /**
    * The layers a film picture composites, outgoing first, or null.
    */
@@ -14,5 +16,5 @@ export interface IPlanDrawPictureResult {
   /**
    * The entry and shot the picture is placed as, or null without a `cut`.
    */
-  placed: Pick<IAutoMoviePlaybackLayer, "entry" | "shot"> | null;
+  placed: IAutoMoviePlaybackLayer | null;
 }

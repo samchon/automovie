@@ -1,4 +1,4 @@
-import { AutoMovieCoreLoftViewSource } from "@automovie/core";
+import { AutoMovieGeometryLoftViewSource } from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftViewSource,
@@ -20,7 +20,7 @@ export function humanGlutealParentPrepare(part: IAutoMovieViewPart): IAutoMovieR
   null
 > {
   const result: IAutoMovieLoftViewSource.IResult | null =
-    AutoMovieCoreLoftViewSource.create(part);
+    AutoMovieGeometryLoftViewSource.create(part);
   if (result === null)
     return humanResultFailure(
       `${part.name}: gluteal contact needs the actual prepared direct-fullness source.`,

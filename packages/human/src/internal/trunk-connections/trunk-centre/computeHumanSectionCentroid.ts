@@ -1,4 +1,4 @@
-import { AutoMovieCoreViewChain } from "@automovie/core";
+import { AutoMovieGeometryViewChain } from "@automovie/geometry";
 import type { IAutoMovieViewChain } from "@automovie/interface";
 
 /**
@@ -31,7 +31,7 @@ export function computeHumanSectionCentroid(
   let v: number = 0;
   for (let j: number = 0; j < quadraturePhases; ++j) {
     const t: number = (2 * Math.PI * j) / quadraturePhases;
-    const r: number = AutoMovieCoreViewChain.radius(section, t);
+    const r: number = AutoMovieGeometryViewChain.radius(section, t);
     const r2: number = r * r;
     const r3: number = r2 * r;
     area += r2;

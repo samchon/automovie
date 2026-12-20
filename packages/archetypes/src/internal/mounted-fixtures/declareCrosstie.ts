@@ -1,29 +1,29 @@
+import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCrosstie } from "../../models/architecture/structure/AutoMovieArchetypeCrosstie";
-import type { ICrosstieChoices } from "./ICrosstieChoices";
 
 /** A sawn timber lying across the approach, stepped on or over. */
 export function declareCrosstie(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeCrosstie.Dimension,
-    ICrosstieChoices
-  >,
-  id: string | undefined,
+  params: AutoMovieArchetypeCrosstie.IParams,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeObstacle.Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeCrosstie.Affordance,
-  AutoMovieArchetypeCrosstie.Dimension
+  AutoMovieArchetypeObstacle.Dimension
 > {
-  const { length, height, width, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeCrosstie.Dimension, number>
-  >;
+  const length = { dimension: "length" } as const;
+  const height = { dimension: "height" } as const;
+  const width = { dimension: "width" } as const;
+  const mass = { dimension: "mass" } as const;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "crosstie",
     name: "railway crosstie",
-    dimensions,
+    draw,
     parts: [
       {
         id: "crosstie",

@@ -32,7 +32,7 @@ export interface IAutoMovieMotionHumanComposition<
   /** Append bound default uses to the standing base after all active layers have run. */
   readonly bindBaseDefaults?: true;
 
-  /** Support for this action, occupying slot zero. */
+  /** Support for this action, available in the reserved slot "base". */
   readonly base: IAutoMovieMotionHumanPart<Phase | Alias | "start" | "end">;
 
   /**
@@ -68,17 +68,23 @@ export interface IAutoMovieMotionHumanComposition<
    */
   readonly independentPrefix?: number;
 
-  /** Parts in authoring order, including later parts that can report findings. */
+  /**
+   * Parts run in authored order.
+   *
+   * Name any outcome needed elsewhere with
+   * "as". Names are unique across stages and parts. Refuse missing, duplicate
+   * and forward references before running an operation.
+   */
   readonly parts: readonly (
-    | IAutoMovieMotionHumanPart<Phase | Alias | "start" | "end">
-    | IAutoMovieMotionHumanPartInputs
+    (IAutoMovieMotionHumanPart<Phase | Alias | "start" | "end"> | IAutoMovieMotionHumanPartInputs)
+    & Partial<Readonly<Record<"as", string>>>
   )[];
 
   /** Ordered rows after the fixed publication slots, on a full clock. */
   readonly each?: IAutoMovieMotionHumanEach;
 
-  /** Append a bound list of existing outcomes after all declared operations. */
-  readonly tail?: IAutoMovieMotionHumanPartPrepared;
+  /** Append earlier command outcomes in this order. Empty appends nothing. */
+  readonly tail?: readonly IAutoMovieMotionHumanPartPrepared[];
 
   /** Events, interruption rules and other action-level choices. */
   readonly policy: Omit<IAutoMovieMotionHumanAuthoring.IPrepareResult, "phases" | "base" | "parts">;

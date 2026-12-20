@@ -1,27 +1,29 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeGolfClub } from "../../models/sport/equipment/AutoMovieArchetypeGolfClub";
 import { GOLF_CLUB_BANDS } from "./GOLF_CLUB_BANDS";
 import { GOLF_CLUB_UNITS } from "./GOLF_CLUB_UNITS";
 import { declareGolfClub } from "./declareGolfClub";
 
-/** Draw and compile a golf club. */
+/** Declare a golf club. */
 export function createGolfClubArchetype(
   params: AutoMovieArchetypeGolfClub.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeGolfClub.Affordance,
   AutoMovieArchetypeGolfClub.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeGolfClub.Dimension,
-    { kind: AutoMovieArchetypeGolfClub.Kind }
-  >({
+  return declareGolfClub({
     family: "golfClub",
     units: GOLF_CLUB_UNITS,
     seed,
     fixed: params,
+    limits: {
+      headWidth: { unit: "m", minimum: 0, open: "minimum", maximum: null, required: true, source: "Measured headWidth of the selected equipment" },
+      headDepth: { unit: "m", minimum: 0, open: "minimum", maximum: null, required: true, source: "Measured headDepth of the selected equipment" },
+      gripDiameter: { unit: "m", minimum: 0, open: "minimum", maximum: 1.75 * 0.0254, required: true, source: "R&A Equipment Rules 2.3b(iii), grip diameter" },
+      mass: { unit: "kg", minimum: 0, open: "minimum", maximum: null, required: true, source: "Measured mass of the selected equipment" },
+    },
     choices: {
       kind: {
         value: params.kind,
@@ -32,9 +34,5 @@ export function createGolfClubArchetype(
         },
       },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareGolfClub(dimensions.value, params.id),
-  );
+  }, params);
 }

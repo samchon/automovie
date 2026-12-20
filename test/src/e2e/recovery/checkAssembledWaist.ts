@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreConstruction,
-  AutoMovieCoreMeshExtract,
-} from "@automovie/core";
+import { AutoMovieGeometryConstruction, AutoMovieGeometryMeshExtract } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionRealization,
   IAutoMovieHumanBodyLane,
@@ -16,14 +13,14 @@ export function checkAssembledWaist(
   scale: number,
 ): void {
   if (!lane.root) assert.fail(JSON.stringify(lane.diagnostics));
-  const assembly: IAutoMovieConstructionRealization.IRealization = AutoMovieCoreConstruction.realize(
+  const assembly: IAutoMovieConstructionRealization.IRealization = AutoMovieGeometryConstruction.realize(
     { name: "body", root: lane.root },
     { chord: lane.limits.gap / 1000, skin: true, sources: lane.sourceParts },
   );
   const { positions, indices } = assembly.mesh;
   // The body tree is in calibration metres. Convert to subject millimetres
   // before intersecting the section. With normal Y, its axes are Z and X.
-  const [cut] = AutoMovieCoreMeshExtract.outline(
+  const [cut] = AutoMovieGeometryMeshExtract.outline(
     {
       positions: Float64Array.from(
         positions,

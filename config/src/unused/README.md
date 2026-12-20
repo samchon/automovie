@@ -9,7 +9,7 @@ pnpm unused motions archetypes --apply  # delete what it lists
 
 ## Rules
 
-- The roots are `src/index.ts` and every non-test file below `src/executable/`. A file they reach through imports stays.
+- Start at the [SDK entries and binaries](../sdk/readSdkPackage.ts) declared in the package's publication manifest and every non-test file below `src/executable/`. This keeps independent public subpaths without requiring a re-export from the root. Keep the files these entries import.
 - Another package uses a file only through the package entry, so its imports never keep a file.
 - Only a `*.test.ts` or `*.test.tsx` file is a test. A test never keeps a file.
 - Every other unreached file is deleted, except fixtures below `src/internal/test/`.

@@ -1,9 +1,9 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { IMotionCaptureCase } from "../../internal/IMotionCaptureCase";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
-import { formatHumanRefusal } from "../../../internal/human-refusal-diagnostics/formatHumanRefusal";
 import { checkMotionFeatureCase } from "./checkMotionFeatureCase";
 import { playMotionFeatureCase } from "./playMotionFeatureCase";
 import { readMotionFeatureInstant } from "./readMotionFeatureInstant";
@@ -14,8 +14,8 @@ const [shard, shards]: number[] = (process.env.MOTION_CASE_SHARD ?? "0/1")
   .split("/")
   .map(Number);
 
-describe("motion feature cases", () => {
-  const families = listMotionFeatureFamilies();
+describe("motion feature cases", async () => {
+  const families = await listMotionFeatureFamilies();
   const features: readonly IMotionFeatureCase[] = families.flatMap(
     ({ cases }) => cases,
   );
@@ -27,6 +27,11 @@ describe("motion feature cases", () => {
       test(`${family}-cases-cannot-be-listed`, () => {
         throw failure;
       });
+
+  test("independent pass and dribble declarations remain discoverable", () => {
+    for (const name of ["throw-pass", "court-dribble"])
+      assert.ok(features.find((row) => row.name === name)?.composition, name);
+  });
 
   test("have names of their own", () => {
     const names: string[] = features.map(({ name }): string => name);
@@ -45,10 +50,15 @@ describe("motion feature cases", () => {
     const cued = (cue: string): IMotionFeatureCase =>
       features.find(({ name }): boolean => name === `gaze-look-cued-${cue}`)!;
     function gazeOn(feature: IMotionFeatureCase, seed: string): number | string {
-      const played = playMotionFeatureCase({ ...feature, seed });
-      return played.success
-        ? readMotionFeatureInstant(played.value, "gazeOn")
-        : played.errors.map(formatHumanRefusal).join("\n");
+      const compiler = new AutoMovieCompiler();
+      try {
+        const played = playMotionFeatureCase(compiler, { ...feature, seed });
+        return played.success
+          ? readMotionFeatureInstant(played.value, "gazeOn")
+          : JSON.stringify(played.errors);
+      } finally {
+        compiler.close();
+      }
     }
     const seeds: string[] = Array.from({ length: 8 }, (_, i) => `cue-sense-${i}`);
     const seen: (number | string)[] = seeds.map((seed) => gazeOn(cued("seen"), seed));
@@ -74,17 +84,22 @@ describe("motion feature cases", () => {
   for (const [index, feature] of features.entries())
     if (index % shards! === shard)
       test(feature.name, () => {
-        const capture: IMotionCaptureCase = checkMotionFeatureCase(feature);
-        assert.deepEqual(
-          [
-            ...(capture.diagnostics ?? [])
-              .filter(({ severity }): boolean => severity === "error")
-              .map((error): string => `${"axis" in error ? error.axis : error.path}: ${error.reason}`),
-            ...(capture.verdicts ?? [])
-              .filter(({ passed }): boolean => !passed)
-              .map((verdict): string => `${verdict.name}: ${verdict.detail}`),
-          ],
-          [],
-        );
+        const compiler = new AutoMovieCompiler();
+        try {
+          const capture: IMotionCaptureCase = checkMotionFeatureCase(compiler, feature);
+          assert.deepEqual(
+            [
+              ...(capture.diagnostics ?? [])
+                .filter(({ severity }): boolean => severity === "error")
+                .map((error): string => `${"axis" in error ? error.axis : error.path}: ${error.reason}`),
+              ...(capture.verdicts ?? [])
+                .filter(({ passed }): boolean => !passed)
+                .map((verdict): string => `${verdict.name}: ${verdict.detail}`),
+            ],
+            [],
+          );
+        } finally {
+          compiler.close();
+        }
       });
 });

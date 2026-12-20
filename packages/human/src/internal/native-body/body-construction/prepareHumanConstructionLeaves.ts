@@ -1,10 +1,10 @@
 import {
-  AutoMovieCoreLoftFrameSource,
-  AutoMovieCoreLoftPoint,
-  AutoMovieCoreLoftSectionSource,
-  AutoMovieCoreLoftViewSource,
-  AutoMovieCoreViewLoft,
-} from "@automovie/core";
+  AutoMovieGeometryLoftFrameSource,
+  AutoMovieGeometryLoftPoint,
+  AutoMovieGeometryLoftSectionSource,
+  AutoMovieGeometryLoftViewSource,
+  AutoMovieGeometryViewLoft,
+} from "@automovie/geometry";
 import type {
   IAutoMovieConstructionNode,
   IAutoMovieHumanConicLoft,
@@ -368,7 +368,7 @@ export function prepareHumanConstructionLeaves(
     phaseCount: number,
   ): Float64Array {
     const at: (phase: number) => number[] = humanCalibratedSection(
-      AutoMovieCoreLoftPoint.sampler(chain, station),
+      AutoMovieGeometryLoftPoint.sampler(chain, station),
     );
     const out: Float64Array = new Float64Array(3 * phaseCount);
     for (let j: number = 0; j < phaseCount; ++j) {
@@ -427,7 +427,7 @@ export function prepareHumanConstructionLeaves(
         activeChain = measureIf(
           "leaf.domed.loftCreate",
           (): IAutoMovieViewLoft.IResult =>
-            AutoMovieCoreViewLoft.create(probePart),
+            AutoMovieGeometryViewLoft.create(probePart),
         ).chain;
       }
       return activeChain;
@@ -605,7 +605,7 @@ export function prepareHumanConstructionLeaves(
         const loft: IAutoMovieViewLoft.IResult = measureIf(
           "leaf.swept.loftCreate",
           (): IAutoMovieViewLoft.IResult =>
-            AutoMovieCoreViewLoft.create(probePart),
+            AutoMovieGeometryViewLoft.create(probePart),
         );
         if (loft.chain === null)
           return { stations, chain: null, unchanged: true, loftBuilt: true };
@@ -791,7 +791,7 @@ export function prepareHumanConstructionLeaves(
     );
     // When every probed station lies strictly inside the wall (outside caps),
     // retain the direct view-source chain directly instead of fitting full
-    // spline layers + surface via AutoMovieCoreViewLoft.create (~230 ms saved).
+    // spline layers + surface via AutoMovieGeometryViewLoft.create (~230 ms saved).
     const [foldBottom, foldTop]: [
       IAutoMovieHumanConicLoft.ITip | null,
       IAutoMovieHumanConicLoft.ITip | null,
@@ -801,7 +801,7 @@ export function prepareHumanConstructionLeaves(
       (foldBottom === null || stations[0]! >= foldBottom.from) &&
       (foldTop === null || stations[stations.length - 1]! <= foldTop.from);
     const directProbe: IAutoMovieLoftViewSource.IResult | null = allInWall
-      ? AutoMovieCoreLoftViewSource.create(probePart)
+      ? AutoMovieGeometryLoftViewSource.create(probePart)
       : null;
     let chain: IAutoMovieLoftChain | null = null;
     let loft: IAutoMovieViewLoft.IResult | null = null;
@@ -836,11 +836,11 @@ export function prepareHumanConstructionLeaves(
           ? {}
           : { reliefs: probePart.reliefs }),
       };
-      lightChain = AutoMovieCoreLoftFrameSource.retain(
+      lightChain = AutoMovieGeometryLoftFrameSource.retain(
         lightChain,
         probePart.axis,
       );
-      lightChain = AutoMovieCoreLoftSectionSource.retain(
+      lightChain = AutoMovieGeometryLoftSectionSource.retain(
         lightChain,
         directSource,
       );
@@ -850,7 +850,7 @@ export function prepareHumanConstructionLeaves(
       loft = measureIf(
         "leaf.folded.loftCreate",
         (): IAutoMovieViewLoft.IResult =>
-          AutoMovieCoreViewLoft.create(probePart),
+          AutoMovieGeometryViewLoft.create(probePart),
       );
       chain = loft.chain;
     }

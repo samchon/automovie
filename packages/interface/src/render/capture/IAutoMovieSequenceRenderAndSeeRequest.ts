@@ -1,17 +1,13 @@
 import type { IAutoMovieRenderSpec } from "../../cinematics/IAutoMovieRenderSpec";
-import type { IAutoMovieSequence } from "../../cinematics/IAutoMovieSequence";
-import type { IAutoMovieShot } from "../../cinematics/IAutoMovieShot";
+import type { IAutoMovieProductionReader } from "../../film";
 import type { IAutoMovieSequenceRenderAdapters } from "./IAutoMovieSequenceRenderAdapters";
 
 /** Host-supplied request for building a sequence manifest and rendering it. */
 export interface IAutoMovieSequenceRenderAndSeeRequest {
-  /** Sequence being rendered. */
-  sequence: IAutoMovieSequence;
+  /** Retained edit shared with planning and its delivered cut. */
+  readonly production: IAutoMovieProductionReader;
 
-  /** Committed shots referenced by the sequence. */
-  shots: IAutoMovieShot[];
-
-  /** Render parameters whose target must equal `sequence.id`. */
+  /** Render parameters whose target must equal `production.sequenceId`. */
   spec: IAutoMovieRenderSpec;
 
   /** Directory where captured frames are written. */

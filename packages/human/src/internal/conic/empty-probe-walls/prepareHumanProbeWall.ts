@@ -1,4 +1,7 @@
-import { AutoMovieCoreGeometry, AutoMovieCoreViewChain } from "@automovie/core";
+import {
+  AutoMovieGeometryConicOperations as Conic,
+  AutoMovieGeometryViewChain,
+} from "@automovie/geometry";
 import type {
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanConicSection,
@@ -38,7 +41,7 @@ export function prepareHumanProbeWall(
     family,
     axis,
     section: (station: number): IAutoMovieViewChain.ISection =>
-      AutoMovieCoreViewChain.of(resolve(read(station)).input),
+      AutoMovieGeometryViewChain.of(resolve(read(station)).input),
     spacing: (station: number): number => girthAt(station) / count,
   };
 }
@@ -56,5 +59,5 @@ function girth(
     );
     return (Math.max(...values) - Math.min(...values)) / 2;
   });
-  return AutoMovieCoreGeometry.ellipsePerimeterRamanujan1(a!, b!);
+  return Conic.ellipsePerimeterRamanujan1(a!, b!);
 }

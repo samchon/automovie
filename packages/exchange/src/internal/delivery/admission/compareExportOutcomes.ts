@@ -1,4 +1,4 @@
-import { AutoMovieCoreText } from "@automovie/core";
+import { AutoMovieGeometryText } from "@automovie/geometry";
 import type { IAutoMovieExportOutcome } from "@automovie/interface";
 
 /** Order addresses by their original components, never by an escaped path. */
@@ -6,7 +6,7 @@ export function compareExportOutcomes(
   left: IAutoMovieExportOutcome,
   right: IAutoMovieExportOutcome,
 ): number {
-  const { compareCodeUnits } = AutoMovieCoreText;
+  const { compareCodeUnits } = AutoMovieGeometryText;
   const length: number = Math.min(left.source.length, right.source.length);
   for (let i: number = 0; i < length; ++i) {
     const order: number = compareCodeUnits(left.source[i]!, right.source[i]!);

@@ -1,4 +1,4 @@
-import { AutoMovieCoreIllinois } from "@automovie/core";
+import { AutoMovieGeometryIllinois } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieGeometryError,
@@ -32,7 +32,7 @@ export function humanTrunkSectionCrossing(
     first ??= last;
     return sample.value[1] - across;
   }
-  const root: IAutoMovieRootSearch = AutoMovieCoreIllinois.search(
+  const root: IAutoMovieRootSearch = AutoMovieGeometryIllinois.search(
     residual,
     lower,
     upper,

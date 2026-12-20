@@ -1,8 +1,8 @@
 import {
-  AutoMovieCoreLoftSectionNative,
-  AutoMovieCoreLoftViewRead,
-  AutoMovieCoreLoftViewSource,
-} from "@automovie/core";
+  AutoMovieGeometryLoftSectionNative,
+  AutoMovieGeometryLoftViewRead,
+  AutoMovieGeometryLoftViewSource,
+} from "@automovie/geometry";
 import type {
   IAutoMovieHumanHeadDome,
   IAutoMovieHumanHeadDomeHost,
@@ -27,7 +27,7 @@ export function humanHeadDomeHostContact(
   dome: Omit<IAutoMovieHumanHeadDome.IDome, "host">,
 ): IAutoMovieHumanHeadDomeHost.IHost {
   const admitted: IAutoMovieLoftViewSource.IResult | null =
-    AutoMovieCoreLoftViewSource.create(parent);
+    AutoMovieGeometryLoftViewSource.create(parent);
   if (admitted === null || !admitted.success)
     throw new Error(
       `Dome parent ${parent.name} has no admitted original direct field`,
@@ -116,7 +116,7 @@ export function humanHeadDomeHostContact(
     ]),
   ].sort((a: number, b: number): number => a - b);
   function readValues(station: number): IAutoMovieLoftViewRead.IValues {
-    const reading = AutoMovieCoreLoftViewRead.values(source, station);
+    const reading = AutoMovieGeometryLoftViewRead.values(source, station);
     if (!reading.success)
       throw new Error(`Dome parent ${parent.name}: ${humanResultReason(reading)}`);
     return reading.value;
@@ -127,7 +127,7 @@ export function humanHeadDomeHostContact(
     values === null ||
     values.extents.some((extent: number): boolean => extent === 0)
       ? null
-      : humanCalibratedSection(AutoMovieCoreLoftSectionNative.phase(values));
+      : humanCalibratedSection(AutoMovieGeometryLoftSectionNative.phase(values));
   function read(parameter: number): IContactReadResult {
     const point: [number, number, number] = dome.origin.map(
       (value: number, i: number): number =>
@@ -187,7 +187,7 @@ export function humanHeadDomeHostContact(
       return { host, residual: Math.hypot(...local), regular: false };
     if (inputs.extents.some((extent: number): boolean => extent === 0))
       throw new Error(`Dome ${dome.name} reached a singular parent section`);
-    const native: IAutoMovieLoftSectionPhase = (phase ?? humanCalibratedSection(AutoMovieCoreLoftSectionNative.phase(inputs)))(
+    const native: IAutoMovieLoftSectionPhase = (phase ?? humanCalibratedSection(AutoMovieGeometryLoftSectionNative.phase(inputs)))(
       Math.atan2(local[1], local[0]),
     );
     return {

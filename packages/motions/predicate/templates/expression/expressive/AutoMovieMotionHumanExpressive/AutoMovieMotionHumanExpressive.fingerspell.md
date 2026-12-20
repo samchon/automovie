@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. Returns the prepared one-handed fingerspelling from src/internal/expressive/expressiveFingerspell.ts#expressiveFingerspell, composing the entered raised hand with the authored letter digit keys, approach and recovery phases and cited keyed sequence timing.
+The signing hand passes through each numbered letter and holds the final shape until spellingEnded. The digits then return to entry.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-AutoMovieMotionHumanExpressive.fingerspell delegates to expressiveFingerspell, which emits the digit key declarations and spelling clock from the caller's handshapes and seconds; the Motion compiler poses the hand and checks cross-digit clearance.
+The letter order supplies handSequence keys. The compiler binds the free hand and resolves the digit trajectories on the authored clock.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanExpressive.fingerspell declares: Returns the prepared one-handed fingerspelling from src/internal/expressive/expressiveFingerspell.ts#expressiveFingerspell, composing the entered raised hand with the authored letter digit keys, approach and recovery phases and cited keyed sequence timing. The public SDK test packages/motions/src/templates/expression/expressive/AutoMovieMotionHumanExpressive.test.ts ("expressive plan", "Exercise the fingerspelling, wall mime and coin reveal templates") exercises this behavior through the public SDK and checks the compiled result.
+AutoMovieMotionHumanExpressive.test.ts reads the two hands out of order under two seeds and checks refusal for coincident letters and an occupied signing hand.

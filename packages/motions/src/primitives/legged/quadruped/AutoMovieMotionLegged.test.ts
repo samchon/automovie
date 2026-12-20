@@ -1,123 +1,152 @@
 import {
-  type AutoMovieArchetype,
   AutoMovieArchetypeCamel,
   AutoMovieArchetypeCat,
   AutoMovieArchetypeDog,
 } from "@automovie/archetypes";
-import {
-  AutoMovieCoreEntity,
-  AutoMovieCoreMotionTrajectoryPlanner,
-  AutoMovieCoreQuaternion,
-} from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
-  AutoMovieQuadrupedLink,
-  IAutoMovieEntity,
-  IAutoMovieMotionLegged,
-  IAutoMovieMotionOutput,
+  IAutoMovieCompilerLocation,
+  IAutoMovieMotionLeggedFootfallsOutput,
   IAutoMovieMotionPose,
   IAutoMovieMotionTrajectory,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { onTestFinished, test } from "vitest";
 
-import { playMovementRig } from "../../../internal/test/motions/entity/playMovement";
+import {
+  type IMovementModel,
+  movementModel,
+  playMovementRig,
+} from "../../../internal/test/motions/entity/playMovement";
+import { walkingTable } from "../../../internal/test/motions/walkingTable";
 import { AutoMovieMotionLegged } from "./AutoMovieMotionLegged";
-import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
-import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
-import { AutoMovieMotionFactory } from "../../../compiler/AutoMovieMotionFactory";
 import { AutoMovieMotionQuadrupedGait } from "./AutoMovieMotionQuadrupedGait";
 
 type Kind = "dog" | "cat" | "camel";
 
-function animal(kind: Kind): AutoMovieArchetype<string, string> {
-  if (kind === "dog")
-    return requireArchetypeFixture(AutoMovieArchetypeDog.create(AutoMovieArchetypeDog.REFERENCE, 3));
-  if (kind === "cat") return requireArchetypeFixture(AutoMovieArchetypeCat.create(undefined, 3));
-  return requireArchetypeFixture(AutoMovieArchetypeCamel.create(AutoMovieArchetypeCamel.REFERENCE, 3));
-}
+const location: IAutoMovieCompilerLocation = {
+  file: "packages/motions/src/primitives/legged/quadruped/AutoMovieMotionLegged.test.ts",
+  line: 61,
+  column: 19,
+};
 
-/** A straight walk at a measured speed of the kind's table. */
-function walking(kind: Kind, tempo: number) {
-  const model: AutoMovieArchetype<string, string> = animal(kind);
-  const entity = AutoMovieCoreEntity.fromModel(model) as IAutoMovieEntity<AutoMovieQuadrupedLink>;
-  const rest = AutoMovieCoreEntity.prepare(entity).pose({
-    root: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieCoreQuaternion.identity() },
-    links: {},
-    travels: {},
-  });
-  const table = AutoMovieMotionQuadrupedGait.TABLES[kind];
+function course(kind: Kind) {
+  const table = walkingTable(kind);
   const speed: number = table.gaits.walk!.rows[0]!.speed;
-  const route: IAutoMovieMotionTrajectory.IResult = AutoMovieCoreMotionTrajectoryPlanner.plan({
+  const trajectory: IAutoMovieMotionTrajectory.ITrajectory = {
     start: { x: 0, z: 0, heading: 0 },
     legs: [{ kind: "straight", length: 6 }],
     cruise: speed,
     startSpeed: speed,
     endSpeed: speed,
-  });
-  if (!route.success) assert.fail(route.errors[0]!.reason);
-  const timing: IAutoMovieMotionLegged.IProps = {
-    table,
-    body: {
-      withers: model.dimensions.withersHeight!,
-      hip: rest.links.leftHindFemur.position.y,
-      mass: model.properties.mass,
-      tempo,
-    },
-    trajectory: route.value,
   };
-  return { entity, timing };
+  return { table, trajectory };
 }
 
-/** The footfalls the compiler plans for that walk. */
-function footfalls(kind: Kind, tempo: number): IAutoMovieMotionLegged.IPlanResult {
-  const scope = AutoMovieMotionFactory.scope("walk", { walk: "leggedTiming" });
-  const timing = scope.solve("timing", { type: "leggedTiming", timing: "walk" });
-  const steps = scope.solve("steps", { type: "leggedFootfalls", timing });
-  const compiled = AutoMovieMotionCompiler.compile({ roots: [scope.define(steps)] });
-  if (!compiled.success) assert.fail(compiled.errors[0]!.reason);
-  const bound = compiled.value.bind([{
-    type: "leggedTiming",
-    name: "walk",
-    generation: 1,
-    value: walking(kind, tempo).timing,
+function dog(id: string): IMovementModel {
+  return movementModel(AutoMovieArchetypeDog.create({ location: { file: "packages/motions/src/primitives/legged/quadruped/AutoMovieMotionLegged.test.ts", line: 46, column: 24 }, id, mass: 22, cohort: "pet", tempo: 0 }));
+}
+
+/** Footfall timing can run without fitting a pose or asking for a surface. */
+function footfalls(kind: Kind, tempo: number): IAutoMovieMotionLeggedFootfallsOutput["value"] {
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  onTestFinished(() => compiler.close());
+  const animal = kind === "dog" ? dog("dog") : kind === "cat"
+    ? movementModel(AutoMovieArchetypeCat.create({ location: { file: "packages/motions/src/primitives/legged/quadruped/AutoMovieMotionLegged.test.ts", line: 54, column: 21 }, id: "cat" }, 3))
+    : movementModel(AutoMovieArchetypeCamel.create({ location: { file: "packages/motions/src/primitives/legged/quadruped/AutoMovieMotionLegged.test.ts", line: 55, column: 21 }, ...AutoMovieArchetypeCamel.REFERENCE, id: "camel" }, 3));
+  const submitted = compiler.replace([animal.declaration]);
+  if (!submitted.success) assert.fail(JSON.stringify(submitted.errors));
+  const program = compiler.motion.program({
+    type: "program", id: "walk", location,
+    parameters: [{ type: "leggedTiming", name: "walk" }],
+    commands: [
+      { type: "solve", id: "timing", location, law: { type: "leggedTiming", timing: "walk" } },
+      { type: "solve", id: "steps", location, law: { type: "leggedFootfalls", timing: "timing" } },
+    ],
+    outputs: ["steps"],
+  });
+  if (!program.success) assert.fail(JSON.stringify(program.errors));
+  const { table, trajectory } = course(kind);
+  const bound = program.value.bind([{
+    type: "leggedTiming", name: "walk",
+    value: {
+      type: "model", table, trajectory, model: animal.reference, tempo,
+    },
   }]);
-  if (!bound.success) assert.fail(bound.errors[0]!.reason);
-  const output: IAutoMovieMotionOutput | undefined = bound.value[0];
+  if (!bound.success) assert.fail(JSON.stringify(bound.errors));
+  const output = bound.value[0];
   assert.ok(output?.type === "leggedFootfalls");
   return output.value;
 }
 
-/** The walk's pose one second in, fitted to the dog by the compiler. */
-function fittedPose(tempo: number): IAutoMovieMotionPose<string> {
-  const { entity, timing } = walking("dog", tempo);
-  const scope = AutoMovieMotionFactory.scope("walk", { walk: "leggedTiming", dog: "leggedSupport" });
-  const clock = scope.solve("timing", { type: "leggedTiming", timing: "walk" });
-  const move = scope.solve("move", { type: "leggedMove", timing: clock, support: "dog" });
-  const compiled = AutoMovieMotionCompiler.compile({ roots: [scope.define(move)] });
-  if (!compiled.success) assert.fail(compiled.errors[0]!.reason);
-  const bound = compiled.value.bind([
-    { type: "leggedTiming", name: "walk", generation: 1, value: timing },
-    { type: "leggedSupport", name: "dog", generation: 1, value: { entity } },
+function fitted(tempo: number, mismatch: boolean, path = course("dog")) {
+  const model = dog("dog");
+  const other = movementModel(AutoMovieArchetypeCat.create({ location: { file: "packages/motions/src/primitives/legged/quadruped/AutoMovieMotionLegged.test.ts", line: 83, column: 31 }, id: "cat" }, 3));
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  onTestFinished(() => compiler.close());
+  const submission = compiler.replace([model.declaration, other.declaration]);
+  if (!submission.success) assert.fail(JSON.stringify(submission.errors));
+  const program = compiler.motion.program({
+    type: "program", id: "walk", location,
+    parameters: [
+      { type: "leggedTiming", name: "walk" },
+      { type: "leggedSupport", name: "support" },
+    ],
+    commands: [
+      { type: "solve", id: "timing", location, law: { type: "leggedTiming", timing: "walk" } },
+      { type: "solve", id: "steps", location, law: { type: "leggedFootfalls", timing: "timing" } },
+      { type: "solve", id: "move", location, law: { type: "leggedMove", timing: "timing", support: "support" } },
+    ],
+    outputs: ["steps", "move"],
+  });
+  if (!program.success) assert.fail(JSON.stringify(program.errors));
+  return program.value.bind([
+    {
+      type: "leggedTiming", name: "walk",
+      value: { type: "model", model: model.reference, tempo, ...path },
+    },
+    {
+      type: "leggedSupport", name: "support",
+      model: mismatch ? other.reference : model.reference,
+      ground: { type: "plane", height: 0 },
+    },
   ]);
-  if (!bound.success) assert.fail(bound.errors[0]!.reason);
-  const output: IAutoMovieMotionOutput | undefined = bound.value[0];
-  assert.ok(output?.type === "leggedMove");
-  if (!output.value.success) assert.fail(output.value.errors[0]!.reason);
-  return output.value.value.plan.pose(1);
 }
+
+function fittedPose(tempo: number): IAutoMovieMotionPose<string> {
+  const bound = fitted(tempo, false);
+  if (!bound.success) assert.fail(JSON.stringify(bound.errors));
+  const [steps, move] = bound.value;
+  assert.ok(steps?.type === "leggedFootfalls" && move?.type === "leggedMove");
+  if (!steps.value.success) assert.fail(JSON.stringify(steps.value.errors));
+  if (!move.value.success) assert.fail(JSON.stringify(move.value.errors));
+  assert.deepEqual(move.value.value.footfalls.strides, steps.value.value.strides);
+  return move.value.value.plan.pose(1);
+}
+
+test("timing from a dog cannot drive the support of a different animal", () => {
+  const bound = fitted(0, true);
+  if (!bound.success) {
+    assert.ok(bound.errors.length > 0);
+    return;
+  }
+  const move = bound.value[1];
+  assert.ok(move?.type === "leggedMove" && !move.value.success);
+  assert.ok(move.value.errors.length > 0);
+});
 
 /** Seconds of the walk stride the plan opens with. */
 function strideTime(kind: Kind, tempo: number): number {
-  const planned: IAutoMovieMotionLegged.IPlanResult = footfalls(kind, tempo);
+  const planned: IAutoMovieMotionLeggedFootfallsOutput["value"] = footfalls(kind, tempo);
   if (!planned.success) assert.fail(planned.errors[0]!.reason);
-  const stride: IAutoMovieMotionLegged.IStride = planned.value.strides[0]!;
+  const stride = planned.value.strides[0]!;
   assert.equal(stride.gait, "walk");
   return stride.end - stride.start;
 }
 
 test("a tempo outside -1 to 1 is refused at the body's tempo", (): void => {
   for (const kind of ["dog", "cat", "camel"] as const) {
-    const refused: IAutoMovieMotionLegged.IPlanResult = footfalls(kind, 10);
+    const refused: IAutoMovieMotionLeggedFootfallsOutput["value"] = footfalls(kind, 10);
     assert.ok(!refused.success, kind);
     assert.equal(refused.errors[0]!.axis, "body.tempo", kind);
   }
@@ -137,8 +166,11 @@ test("a dog's tempo changes the pose of its fitted walk", (): void => {
 
 test("a dog's tempo changes the pose of its legged movement", (): void => {
   const pose = (tempo: number): IAutoMovieMotionPose<string> => {
-    const { entity, timing } = walking("dog", tempo);
-    return playMovementRig(AutoMovieMotionLegged.move({ ...timing, entity })).pose(1);
+    const model = dog("walker");
+    return playMovementRig(AutoMovieMotionLegged.move({
+      ...course("dog"), model: model.reference, tempo,
+      ground: { type: "plane", height: 0 },
+    }), model).pose(1);
   };
   assert.notDeepEqual(pose(1).links, pose(0).links);
 });
@@ -147,4 +179,41 @@ test("a camel's walk, with no measured spread, keeps its stride time at any temp
   const usual: number = strideTime("camel", 0);
   assert.equal(strideTime("camel", 1), usual);
   assert.equal(strideTime("camel", -1), usual);
+});
+
+test("dog trot carries diagonal contact times into the posed export interval", (): void => {
+  const bound = fitted(0, false, {
+    table: AutoMovieMotionQuadrupedGait.dogTrot({
+      reference: 0.55,
+      follow: { fore: 0.3, hind: 0.3 },
+      bob: 0,
+      nod: { range: 0, timing: "bob" },
+      lift: { fore: 0.04, hind: 0.04 },
+      fold: { fore: 45, hind: 30 },
+    }),
+    trajectory: {
+      start: { x: 0, z: 0, heading: 0 },
+      legs: [{ kind: "straight", length: 20 }],
+      cruise: 2.69,
+      startSpeed: 2.69,
+      endSpeed: 2.69,
+    },
+  });
+  if (!bound.success) assert.fail(JSON.stringify(bound.errors));
+  const [steps, move] = bound.value;
+  assert.ok(steps?.type === "leggedFootfalls" && move?.type === "leggedMove");
+  if (!steps.value.success) assert.fail(JSON.stringify(steps.value.errors));
+  if (!move.value.success) assert.fail(JSON.stringify(move.value.errors));
+  const { strides, stances } = steps.value.value;
+  assert.equal(strides[0]?.gait, "trot");
+  assert.ok(Math.abs(strides[0]!.end - strides[0]!.start - 0.57) < 1e-9);
+  const fore = stances.find((stance) => stance.effector === "leftFore");
+  const hind = stances.find((stance) => stance.effector === "rightHind");
+  assert.ok(fore && hind);
+  assert.equal(fore.start, hind.start);
+  assert.ok(Math.abs(fore.end - fore.start - 0.23) < 1e-9);
+  assert.ok(Math.abs(hind.end - hind.start - 0.21) < 1e-9);
+  assert.deepEqual(move.value.value.footfalls.stances, stances);
+  const plan = move.value.value.plan;
+  assert.notDeepEqual(plan.pose(0).links, plan.pose(0.4).links);
 });

@@ -1,20 +1,32 @@
-import { AutoMovieArchetypeCar } from "@automovie/archetypes";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieExport } from "@automovie/exchange";
 import type {
+  IAutoMovieCompilerFinding,
+  IAutoMovieModel,
+  IAutoMovieModelProducts,
+  IAutoMovieResult,
   IAutoMovieExportOutcome,
   IAutoMovieExportSource,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
+import { exportSedan } from "./internal/exportSedan";
+
 /** Check the installed construction and delivery packages against the same wheel centres. */
 export async function test_sdk_export_vehicle(): Promise<void> {
-  const built: ReturnType<typeof AutoMovieArchetypeCar.create> =
-    AutoMovieArchetypeCar.create({ kind: "sedan", model: "corolla" }, 42);
-  assert.ok(built.success);
-  const model: typeof built.value = built.value;
-  const chassis: ReturnType<typeof AutoMovieArchetypeCar.vehicle> = AutoMovieArchetypeCar.vehicle(
-    model,
-  );
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  const built: ReturnType<typeof compiler.model.compile> = compiler.model.compile(exportSedan());
+  if (!built.success) assert.fail(JSON.stringify(built.errors));
+  const scene: IAutoMovieResult<IAutoMovieModel, IAutoMovieCompilerFinding, null> =
+    compiler.model.product(built.value, { type: "scene" });
+  const gear: IAutoMovieResult<IAutoMovieModelProducts["runningGear"], IAutoMovieCompilerFinding, null> =
+    compiler.model.product(built.value, { type: "runningGear" });
+  compiler.close();
+  if (!scene.success) assert.fail(JSON.stringify(scene.errors));
+  if (!gear.success) assert.fail(JSON.stringify(gear.errors));
+  const model: IAutoMovieModel = scene.value;
+  const chassis: IAutoMovieModelProducts["runningGear"] = gear.value;
+  assert.equal(chassis.type, "ackermann");
   let releases: number = 0;
   const admitted: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit(
     {

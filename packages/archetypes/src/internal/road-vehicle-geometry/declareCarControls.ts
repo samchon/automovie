@@ -1,10 +1,11 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-import type { IAutoMovieModelAnchor } from "@automovie/interface";
+import type {
+  IAutoMovieModelAnchor,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+import type { CarDimension } from "./CarDimension";
 
-import { combine } from "../model-laws/combine";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { CAR_LOOKS } from "./CAR_LOOKS";
-import { CAR_SEAT_AFT } from "./CAR_SEAT_AFT";
 import { CAR_RECIPE_BALL } from "./CAR_RECIPE_BALL";
 import { CAR_RECIPE_FOOT } from "./CAR_RECIPE_FOOT";
 import { CAR_RECIPE_WHEEL_AFT } from "./CAR_RECIPE_WHEEL_AFT";
@@ -12,6 +13,8 @@ import { CAR_RECIPE_WHEEL_HEIGHT } from "./CAR_RECIPE_WHEEL_HEIGHT";
 import type { ICarGroup } from "./ICarGroup";
 import type { ICarLayout } from "./ICarLayout";
 import { shiftCarAnchor } from "./shiftCarAnchor";
+
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
 
 /**
  * The steering wheel on its column, the accelerator under the driver's right
@@ -21,17 +24,12 @@ import { shiftCarAnchor } from "./shiftCarAnchor";
 export function declareCarControls(l: ICarLayout): ICarGroup {
   const { steeringDiameter, steeringAngle, lockTurns, pedalTravel } = l.d;
   const rim = { part: "steering-rim" };
-  const radius: number = combine([0.5, steeringDiameter]);
-  const spoke: number = -radius;
-  const lean: number = -l.pedal;
-  // SAE J1516: the ball of foot lies its tool reference distance ahead of the
-  // seating reference point, and the heel point 203 mm back down the pedal
-  // plane from it.
-  const ball: number = AutoMovieCoreModelCompiler.derive(CAR_SEAT_AFT, {
-    seatHeight: l.d.seatHeight,
-  });
+  const radius: Bind<number> = { operator: "*", left: 0.5, right: steeringDiameter };
+  const spoke: Bind<number> = { operator: "*", left: -1, right: radius } as const;
+  const lean: Bind<number> = { operator: "*", left: -1, right: l.pedal } as const;
+  const ball = l.d.seatAft;
   const ballFloor = shiftCarAnchor(l.at.seat, { z: ball });
-  const heel: IAutoMovieModelAnchor = {
+  const heel: Bind<IAutoMovieModelAnchor> = {
     part: null,
     cast: {
       from: {
@@ -43,15 +41,21 @@ export function declareCarControls(l: ICarLayout): ICarGroup {
       stop: { plane: ballFloor },
     },
   };
-  const sole = (x: number) => shiftCarAnchor(heel, { x });
+  const sole = (x: Bind<number>) => shiftCarAnchor(heel, { x });
   return {
     parts: [
       {
         id: "steering-rim",
-        shape: { type: "cylinder", radius, height: 0.03 },
+        shape: {
+          type: "tube",
+          segments: 32,
+          stations: [-0.015, 0.015].map((y) => ({
+            y, outer: radius, inner: { operator: "-" as const, left: radius, right: 0.03 },
+          })),
+        },
         ...CAR_LOOKS.dark,
       },
-      ...declareBars([
+      ...declareBars<CarDimension>([
         {
           id: "steering-column",
           radius: 0.02,
@@ -62,8 +66,8 @@ export function declareCarControls(l: ICarLayout): ICarGroup {
         {
           id: "steering-spoke",
           radius: 0.008,
-          from: { ...rim, offset: { x: spoke, y: 0.02 } },
-          to: { ...rim, offset: { x: radius, y: 0.02 } },
+          from: { ...rim, offset: { x: spoke } },
+          to: { ...rim, offset: { x: radius } },
           ...CAR_LOOKS.metal,
         },
       ]),
@@ -80,16 +84,16 @@ export function declareCarControls(l: ICarLayout): ICarGroup {
           ...shiftCarAnchor(l.at.seat, {
             x: l.driver,
             y: CAR_RECIPE_WHEEL_HEIGHT,
-            z: combine([1, ball], [-1, CAR_RECIPE_WHEEL_AFT]),
+            z: { operator: "-", left: ball, right: CAR_RECIPE_WHEEL_AFT },
           }),
-          turn: { x: combine([1, steeringAngle], [-1, 90]) },
+          turn: { x: { operator: "-", left: steeringAngle, right: 90 } },
         },
         child: rim,
       },
       {
         // Up the pedal plane from the heel point to the ball of foot.
         parent: {
-          ...sole(combine([1, l.driver], [-1, CAR_RECIPE_FOOT])),
+          ...sole({ operator: "-", left: l.driver, right: CAR_RECIPE_FOOT }),
           turn: { x: lean },
           reach: { z: CAR_RECIPE_BALL },
         },
@@ -106,7 +110,7 @@ export function declareCarControls(l: ICarLayout): ICarGroup {
         grip: "power",
         aperture: 0.03,
         radius,
-        travel: combine([180, lockTurns]),
+        travel: { operator: "*", left: 180, right: lockTurns },
       },
       {
         id: "accelerator",
@@ -136,15 +140,15 @@ export function declareCarControls(l: ICarLayout): ICarGroup {
         [
           [
             "driverLeftRest",
-            combine([1, l.driver], [1, CAR_RECIPE_FOOT]),
+            { operator: "+", left: l.driver, right: CAR_RECIPE_FOOT },
           ],
           [
             "passengerLeftRest",
-            combine([1, CAR_RECIPE_FOOT], [-1, l.driver]),
+            { operator: "-", left: CAR_RECIPE_FOOT, right: l.driver },
           ],
           [
             "passengerRightRest",
-            combine([-1, l.driver], [-1, CAR_RECIPE_FOOT]),
+            { operator: "-", left: { operator: "*", left: -1, right: l.driver }, right: CAR_RECIPE_FOOT },
           ],
         ] as const
       ).map(

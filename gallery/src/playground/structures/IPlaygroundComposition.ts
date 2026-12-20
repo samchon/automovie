@@ -1,4 +1,5 @@
 import type {
+  AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   IAutoMovieIntent,
   IAutoMovieMotionHumanChainCore,
@@ -6,6 +7,7 @@ import type {
   IAutoMovieMotionHumanImpulse,
   IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionHumanProp,
+  IAutoMovieMotionRowing,
   IAutoMovieMotionTrajectory,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -217,7 +219,7 @@ export namespace IPlaygroundComposition {
   }
 
   /** Plain values for producer dimensions and nested equipment fittings. */
-  export type IObjectParameter = number | string | IObjectParameters;
+  export type IObjectParameter = number | string | readonly number[] | IObjectParameters;
 
   /** Named values in a placed object's producer parameters. */
   export interface IObjectParameters {
@@ -325,7 +327,7 @@ export namespace IPlaygroundComposition {
     subject: string;
 
     /** The bone it rides, such as `hips`. */
-    bone: string;
+    bone: AutoMovieHumanoidBone;
 
     /** Its frame in the bone's posed frame: metres and a unit quaternion. */
     offset: IWearOffset;
@@ -457,6 +459,10 @@ export namespace IPlaygroundComposition {
     driveEnd: number;
     recoveryStart: number;
     bladeClearance: number;
+    catch: number;
+    finish: number;
+    slip: IAutoMovieMotionRowing.ISlip;
+    rhythm: IAutoMovieMotionRowing.IRhythm;
   }
 
   interface IVehiclePlacement {

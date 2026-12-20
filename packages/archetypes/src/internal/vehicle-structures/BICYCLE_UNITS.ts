@@ -19,5 +19,10 @@ export const BICYCLE_UNITS: Readonly<
   stem: "m",
   handlebarWidth: "m",
   gripDiameter: "m",
+  chainstay: "m",
+  saddleLength: "m",
+  pedalWidth: "m",
+  pedalDepth: "m",
+  lean: "degrees",
   mass: "kg",
 };

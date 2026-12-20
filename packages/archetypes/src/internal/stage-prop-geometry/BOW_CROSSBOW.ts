@@ -13,9 +13,7 @@ import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchet
  * "turned round in a complete circle thirty times" for it, and `handle`, that
  * handle's 9 in (p. 134); `axle`, the cranequin's pin "about seven inches
  * behind the catch" (p. 134); `trigger` and `triggerDiameter`, the trigger's
- * handle, "8¼ in. long and ⅜ in. diameter" (p. 98); `release`, the trigger's
- * point going "⅛ in. ... into the notch in the nut" (p. 98), taken as its
- * travel, provisional, since the handle's own travel is unread; `stirrup`,
+ * handle, "8¼ in. long and ⅜ in. diameter" (p. 98); `stirrup`,
  * its tread's width, the bow's 1⅝ in at its centre (p. 104); `thickness`, the
  * bow's "½ in." at its centre (p. 101), drawn as the bow's round section and
  * the stirrup's iron. The cranequin's axle direction and the stirrup's height
@@ -39,7 +37,6 @@ export const BOW_CROSSBOW: Readonly<AutoMovieArchetypeBow.ICrossbow> = {
   axle: 7 * AutoMovieArchetypeUnits.INCH,
   trigger: 8.25 * AutoMovieArchetypeUnits.INCH,
   triggerDiameter: 0.375 * AutoMovieArchetypeUnits.INCH,
-  release: 0.125 * AutoMovieArchetypeUnits.INCH,
   stirrup: (13 / 8) * AutoMovieArchetypeUnits.INCH,
   thickness: 0.5 * AutoMovieArchetypeUnits.INCH,
 };

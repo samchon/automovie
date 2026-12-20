@@ -1,6 +1,3 @@
-/**
- * A modern molded dairy crate, the collection example about 0.34 m square and
- * 0.28 m high.
- */
-export const SCENIC_CONTAINER_CRATE_SOURCE: string =
-  "Illustrative sizes around The Henry Ford's 13.25 in square, 11 in tall milk crate (https://www.thehenryford.org/collections/explore/artifact/269409).";
+/** Outside dimensions and tare of the same stock crate. */
+export const SCENIC_CONTAINER_CRATE_SOURCE =
+  "Thunderbird THU01-16QMILKCRATE-BLK, 13 x 13 x 11 in, 3.2 lb empty (https://dacocorp.com/product/16-quart-plastic-milk-crate/).";

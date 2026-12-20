@@ -4,6 +4,7 @@ import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVe
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
 import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieHumanoidRegion } from "../../../skeleton/AutoMovieHumanoidRegion";
+import type { IAutoMovieMotionPerformance } from "../../IAutoMovieMotionPerformance";
 import type { IAutoMovieMotionHumanEnteredRoute } from "../../command/IAutoMovieMotionHumanEnteredRoute";
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
 import type {
@@ -154,11 +155,25 @@ export namespace IAutoMovieMotionHumanBase {
     /** The feet that must bear; neither has to when absent. */
     planted?: readonly AutoMovieHumanSide[];
 
+    /**
+     * Each part must already bear in the stated way on entry. A lying base
+     * alone cannot establish that the back is supported. Omit for no such
+     * requirement.
+     */
+    bearing?: readonly Pick<IAutoMovieMotionHumanEntryState.ISupport, "part" | "kind">[];
+
     /** The hands that must hold nothing and bear nothing; none when absent. */
     free?: readonly AutoMovieHumanSide[];
 
     /** The props the hands must hold; none when absent. */
     held?: readonly IEntryHeld[];
+
+    /**
+     * Require the textile's hoist to be attached to the named staff on
+     * entry. Refuse when the attachment cannot be established. A grip on
+     * the staff is a separate requirement under `held`. Omit to skip this check.
+     */
+    hoist?: IEntryHoist;
 
     /** Other performers the action requires to act with; none when absent. */
     partner?: readonly IEntryPartner[];
@@ -171,6 +186,23 @@ export namespace IAutoMovieMotionHumanBase {
 
     /** The hand that holds it; either one when absent. */
     side?: AutoMovieHumanSide;
+
+    /**
+     * Require this parry to have met the held blade at the preceding
+     * strike's stop. Its wielded target must identify that strike, which
+     * must permit the take. The wielder keeps the same grip into this
+     * action. Refuse an ambiguous match or an unverified meeting.
+     */
+    takenBy?: IAutoMovieMotionPerformance.IActionKey;
+  }
+
+  /** Two distinct prop subjects joined along the textile's hoist. */
+  export interface IEntryHoist {
+    /** The textile whose edge is attached. */
+    textile: string;
+
+    /** The staff carrying that edge. */
+    staff: string;
   }
 
   /** Another performer an action requires at entry. */
@@ -568,9 +600,12 @@ export namespace IAutoMovieMotionHumanBase {
      */
     via?: readonly IAutoMovieMotionFrameTarget[];
 
+    /** Explicit walking steps and closing contact on one regular clock. */
+    steps?: IAutoMovieMotionHumanWalkParams.ISteps;
+
     /**
      * The pace: a walking pace (`slow`, `normal`, `fast`) walks and a running
-     * pace (`jog`, `run`, `sprint`) runs; `normal` when absent.
+     * pace (`jog`, `run`, `sprint`) runs. Use `normal` when both pace and steps are absent.
      */
     pace?:
       | IAutoMovieMotionHumanGait.WalkPace
@@ -1399,8 +1434,10 @@ export namespace IAutoMovieMotionHumanBase {
     bounce?: IAutoMovieMotionHumanBaseBounce<Instant>;
 
     /**
-     * The swing's clearance over the floor, metres, a share of stature or a
-     * distance in the performer's measures; a walking swing's when absent.
+     * Swing clearance above the floor in metres, a share of stature or a
+     * distance in the performer's measures. A swing without an explicit lift
+     * requires a sourced step.clearance in metres. A slide or a foot that
+     * stays planted needs no swing clearance.
      */
     lift?:
       | number
@@ -1652,7 +1689,7 @@ export namespace IAutoMovieMotionHumanBase {
       | IAutoMovieMotionFrameTarget
       | IAutoMovieMotionFrameTargetProportional
       | IAutoMovieMotionTarget
-      | IAutoMovieMotionHumanBaseSupportSeat;
+      | IAutoMovieMotionHumanBaseSupportSeat<Instant>;
 
     /**
      * The instant whose posture decides how far ahead of or behind the target
@@ -1677,8 +1714,11 @@ export namespace IAutoMovieMotionHumanBase {
     end?: Instant;
 
     /**
-     * Metres the part lifts clear between two contacts; 0.05 when absent. A
-     * posture key between the two states the part's pose there instead.
+     * Metres the part lifts clear between two contacts. A posture key between
+     * the two states the part's pose there instead. Require a finite lift
+     * when an intervening swing would otherwise lack a clearance.
+     *
+     * @minimum 0
      */
     lift?: number;
 
@@ -1689,8 +1729,14 @@ export namespace IAutoMovieMotionHumanBase {
     friction?: number;
 
     /**
-     * The weight the support takes. It shares the body's weight with the other
-     * supports when absent.
+     * The share of body weight this support takes. When all supports are
+     * new and none states a load, they share the weight equally. For
+     * example, two hands taking the full weight on a bar each bear half.
+     * A continuing grip preserves its incoming load unless an explicit
+     * load changes it.
+     *
+     * Record a load-bearing grip's share on the prepared contact. A grip
+     * window without a load carries no body weight.
      */
     load?: ISupportLoad<Instant>;
   }

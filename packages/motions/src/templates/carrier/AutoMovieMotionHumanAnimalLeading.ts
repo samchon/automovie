@@ -1,63 +1,39 @@
-import type {
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanLeadAnimal,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanLeadAnimal } from "@automovie/interface";
 
-import { CARRIED_HANDS } from "../../internal/carrier/CARRIED_HANDS";
-import { CARRIED_HOLD } from "../../internal/carrier/CARRIED_HOLD";
-import { handleGrip } from "../../internal/carrier/handleGrip";
+import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
-/** Handler motions that read an independently planned digital animal. */
+/** Handler motions that follow a separately staged animal. */
 export namespace AutoMovieMotionHumanAnimalLeading {
-  /**
-   * Close one hand on an animal's live lead site over an authored walk.
-   *
-   * The arm follows the material frame at each film second and releases on
-   * the authored clock. The grip leaves the animal on its own motion plan.
-   * The carrier keeps the actor's base and other arm.
-   *
-   * Events: `grip` (decisive) at the end of acquisition, `release` as the
-   * hand starts returning, and the material grasp's closure and opening events.
-   *
-   * @param context The handler, staged moving animal, lead site and clock.
-   * @returns The single-arm overlay and its non-carrying grip.
-   * @mechanics delegated
-   */
+  /** Keep one hand on the moving lead without taking custody of the animal. */
   export function leadAnimal(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLeadAnimal>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const {
-      hand,
-      on,
-      point = "lead",
-      transition,
-    }: IAutoMovieMotionHumanLeadAnimal = context.params;
-    return CARRIED_HANDS(context, {
-      timing: {
-        phases: [
-          { name: "approach", length: transition, fixed: true, event: false },
-          { name: "hold", length: CARRIED_HOLD, fixed: true, event: false },
-          { name: "letGo", length: transition, fixed: true, event: false },
-        ],
+    { on, point = "lead", hand, transition, duration }: IAutoMovieMotionHumanLeadAnimal,
+  ): Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding"> {
+    return {
+      name: "leadAnimal",
+      law: {
+        type: "human", timing: { type: "input" }, base: { type: "entered", props: {} },
+        parts: [{ type: "input", name: "lead", operation: "gripOn", over: ["base"] }],
+        policy: { decisive: "grip" },
       },
-      groups: [
-        [
-          handleGrip(on, point, hand, {
-            time: "hold",
-            release: "letGo",
-            back: "end",
-            recourse: [],
-          }),
-        ],
-      ],
-      decisive: "grip",
-    });
+      binding: {
+        timing: {
+          phases: [
+            { name: "approach", length: transition, fixed: true, event: false },
+            { name: "grip", length: duration - 2 * transition, fixed: true },
+            { name: "release", length: transition, fixed: true },
+          ],
+        },
+        operands: {
+          lead: {
+            type: "gripOn",
+            props: {
+              target: { type: "site", entity: on, site: point },
+              side: hand, start: "start", time: "grip", release: "release", back: "end",
+              take: false, recourse: [],
+            },
+          },
+        },
+      },
+    };
   }
 }

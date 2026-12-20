@@ -1,28 +1,40 @@
-import {
-  AutoMovieArchetypeCleaning,
-  AutoMovieArchetypePourVessel,
-} from "@automovie/archetypes";
-import {
-  AutoMovieCoreFilmTolerance,
-  AutoMovieCoreQuaternion,
-} from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
+
 import type {
   IAutoMovieMotionFrameTargetWorld,
-  IAutoMovieMotionHumanProp,
+  IAutoMovieBody,
+  IAutoMovieModelDeclaration,
+  IAutoMovieMotionPerformance,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../../internal/object-affordances/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanHousehold } from "../../../templates/everyday/household/AutoMovieMotionHumanHousehold";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
+import { rigidCaptureProp } from "../internal/rigidCaptureProp";
 import { toolCaseContact } from "../internal/toolCaseContact";
+import { MissingMotionFeatureInput } from "./MissingMotionFeatureInput";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
+
+interface IHouseholdStage {
+  cloth?: { model: IAutoMovieModelDeclaration; lift: number } &
+    Pick<AutoMovieMotionHumanHousehold.ILoadLaundry, "setback" | "retreat">;
+  sponge?: { model: IAutoMovieModelDeclaration; lift: number };
+  cup?: { model: IAutoMovieModelDeclaration; lift: number };
+  knife?: { body: IAutoMovieBody; lift: number };
+  inhaler?: { body: IAutoMovieBody; lift: number };
+}
+
+function item<T>(input: T | undefined, name: string): T {
+  if (input === undefined) throw new MissingMotionFeatureInput(`Missing ${name} physical declaration and pickup lift.`);
+  return input;
+}
 
 /**
  * A held household object keeps its grip through its work: the laundry leaves
@@ -30,29 +42,34 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
  * down onto the board, an inhaler's mouthpiece reaches the mouth, and a
  * medicine cup's lip stays on the mouth from the raise through the tip.
  */
-export function householdFeatures(): readonly IMotionFeatureCase[] {
+export function householdFeatures(stage: IHouseholdStage = {}): readonly IMotionFeatureCase[] {
   const laundry = (event: string): IMotionFeatureCase.IEvent =>
     at(event, "loadLaundry");
   return [
     {
-      // Played through its playing, which names the action `loadLaundry`.
       name: "household-load-laundry",
+      location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 50, column: 7 },
       performers: [PERFORMER],
-      props: [cloth()],
-      composition: taken().play(
-        AutoMovieMotionHumanHousehold.loadLaundryPlaying({
-          bundle: "item",
-          side: "right",
-          baseSite: "face",
-          receiving: world(
-            { x: -0.15, y: 0.9, z: 0.4 },
-            AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(180),
-          ),
-          approachSeconds: 0.8,
-          dwellSeconds: 0.3,
-          retractSeconds: 0.6,
-        }),
-      ).node,
+      get props() { return [onShelf(item(stage.cloth, "cloth").model)]; },
+      get composition() {
+        const { lift, setback, retreat } = item(stage.cloth, "cloth");
+        return taken(lift).play({
+          id: "loadLaundry",
+          location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 57, column: 11 },
+          ...AutoMovieMotionHumanHousehold.loadLaundry({
+            bundle: "item", setback, retreat,
+            side: "right",
+            baseSite: "face",
+            receiving: world(
+              { x: -0.15, y: 0.9, z: 0.4 },
+              AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(180),
+            ),
+            approachSeconds: 0.8,
+            dwellSeconds: 0.3,
+            retractSeconds: 0.6,
+          }),
+        });
+      },
       promises: [
         { type: "order", instants: [laundry("loaded"), laundry("released")] },
         {
@@ -73,24 +90,27 @@ export function householdFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "household-wash-dish",
+      location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 92, column: 7 },
       performers: [PERFORMER],
-      props: [sponge()],
-      composition: taken().play({
-        name: "work",
-        template: AutoMovieMotionHumanHousehold.washDish,
-        params: {
-          sponge: "item",
-          side: "right",
-          dish: world({ x: -0.15, y: 0.87, z: 0.35 }),
-          contact: pose(0, 0, -0.04),
-          far: pose(0, 0, 0.04),
-          clear: pose(0, 0.05, -0.04),
-          approachSeconds: 0.7,
-          outSeconds: 0.4,
-          backSeconds: 0.4,
-          liftSeconds: 0.5,
-        },
-      }).node,
+      get props() { return [onShelf(item(stage.sponge, "sponge").model)]; },
+      get composition() {
+        return taken(item(stage.sponge, "sponge").lift).play({
+          id: "work",
+          location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 98, column: 11 },
+          ...AutoMovieMotionHumanHousehold.washDish({
+            sponge: "item",
+            side: "right",
+            dish: world({ x: -0.15, y: 0.87, z: 0.35 }),
+            contact: pose(0, 0, -0.04),
+            far: pose(0, 0, 0.04),
+            clear: pose(0, 0.05, -0.04),
+            approachSeconds: 0.7,
+            outSeconds: 0.4,
+            backSeconds: 0.4,
+            liftSeconds: 0.5,
+          }),
+        });
+      },
       promises: [
         {
           type: "order",
@@ -102,7 +122,7 @@ export function householdFeatures(): readonly IMotionFeatureCase[] {
           from: at("scrubStart"),
           to: at("scrubTurn"),
           measure: "floor",
-          minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         },
         {
           type: "travel",
@@ -110,7 +130,7 @@ export function householdFeatures(): readonly IMotionFeatureCase[] {
           from: at("scrubStart"),
           to: at("scrubEnd"),
           measure: "distance",
-          maximum: AutoMovieCoreFilmTolerance.SITE,
+          maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
         held(at("scrubTurn")),
         held({ type: "film", bound: "end" }),
@@ -118,23 +138,26 @@ export function householdFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "household-chop-on-board",
+      location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 140, column: 7 },
       performers: [PERFORMER],
-      props: [slim(0.28, 0.012, LAID)],
-      composition: taken().play({
-        name: "work",
-        template: AutoMovieMotionHumanHousehold.chopOnBoard,
-        params: {
-          knife: "item",
-          side: "right",
-          board: world({ x: -0.12, y: 0.87, z: 0.22 }),
-          raised: pose(0, 0.1, 0, LAID),
-          cut: pose(0, 0.012, 0.02, LAID),
-          clear: pose(0, 0.04, 0.02, LAID),
-          raiseSeconds: 0.5,
-          cutSeconds: 0.25,
-          liftSeconds: 0.35,
-        },
-      }).node,
+      get props() { return [slim(item(stage.knife, "knife").body, 0.28, 0.012, 0.1, LAID)]; },
+      get composition() {
+        return taken(item(stage.knife, "knife").lift).play({
+          id: "work",
+          location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 146, column: 11 },
+          ...AutoMovieMotionHumanHousehold.chopOnBoard({
+            knife: "item",
+            side: "right",
+            board: world({ x: -0.12, y: 0.87, z: 0.22 }),
+            raised: pose(0, 0.1, 0, LAID),
+            cut: pose(0, 0.012, 0.02, LAID),
+            clear: pose(0, 0.04, 0.02, LAID),
+            raiseSeconds: 0.5,
+            cutSeconds: 0.25,
+            liftSeconds: 0.35,
+          }),
+        });
+      },
       promises: [
         { type: "order", instants: [at("raised"), at("cut")] },
         {
@@ -143,7 +166,7 @@ export function householdFeatures(): readonly IMotionFeatureCase[] {
           from: at("raised"),
           to: at("cut"),
           measure: "height",
-          maximum: -AutoMovieCoreFilmTolerance.REFINEMENT,
+          maximum: -AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         },
         held(at("cut")),
         held({ type: "film", bound: "end" }),
@@ -151,24 +174,28 @@ export function householdFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "household-use-inhaler",
+      location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 176, column: 7 },
       performers: [PERFORMER],
-      props: [slim(0.09, 0.015, AutoMovieCoreQuaternion.identity())],
-      composition: taken().play({
-        name: "work",
-        template: AutoMovieMotionHumanHousehold.useInhaler,
-        params: {
-          inhaler: "item",
-          side: "right",
-          mouth: { type: "site", site: "mouth" },
-          sealed: atMouth(mouthpiece(0.015), UPRIGHT),
-          lowered: lowered(atMouth(mouthpiece(0.015), UPRIGHT)),
-          press: { type: "pose", digit: "index", flexion: [20, 15, 5] },
-          raiseSeconds: 0.8,
-          pressSeconds: 0.25,
-          releaseSeconds: 0.3,
-          lowerSeconds: 0.7,
-        },
-      }).node,
+      get props() { return [slim(item(stage.inhaler, "inhaler").body, 0.09, 0.015, 0.09, AutoMovieGeometryQuaternion.identity())]; },
+      get composition() {
+        const sealed = atMouth(mouthpiece(0.015), UPRIGHT);
+        return taken(item(stage.inhaler, "inhaler").lift).play({
+          id: "work",
+          location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 183, column: 11 },
+          ...AutoMovieMotionHumanHousehold.useInhaler({
+            inhaler: "item",
+            side: "right",
+            mouth: { type: "site", site: "mouth" },
+            sealed,
+            lowered: lowered(sealed),
+            press: { type: "pose", digit: "index", flexion: [20, 15, 5] },
+            raiseSeconds: 0.8,
+            pressSeconds: 0.25,
+            releaseSeconds: 0.3,
+            lowerSeconds: 0.7,
+          }),
+        });
+      },
       promises: [
         { type: "order", instants: [at("sealed"), at("actuated")] },
         {
@@ -180,7 +207,7 @@ export function householdFeatures(): readonly IMotionFeatureCase[] {
         held({ type: "film", bound: "end" }),
       ],
     },
-    medicine(),
+    medicine(stage.cup),
   ];
 }
 
@@ -190,42 +217,47 @@ export function householdFeatures(): readonly IMotionFeatureCase[] {
  * about that lip, and lowered: the lip is on the mouth at the raise and at the
  * tip, and the cup stays in hand.
  */
-function medicine(): IMotionFeatureCase {
-  const model = requireArchetypeFixture(
-    AutoMovieArchetypePourVessel.create({ kind: "cup", id: "cup" }),
-  );
-  const lip: IAutoMovieVector3 = model.affordances.find(
-    (site) => site.id === "lip",
-  )!.frame.translation;
+function medicine(cup: IHouseholdStage["cup"]): IMotionFeatureCase {
   // Turned half round so the lip faces the mouth, then stood up in its frame.
-  const facing: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+  const facing: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
     UPRIGHT,
-    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(180),
+    AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(180),
   );
-  const tipped: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
-    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-30),
+  const tipped: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
+    AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-30),
     facing,
   );
   return {
     name: "household-take-medicine",
+    location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 231, column: 5 },
     performers: [PERFORMER],
-    props: [AutoMovieMotionHumanObject.prop("item", model, { at: SHELF, yaw: 0 })],
-    composition: taken("handle").play({
-      name: "work",
-      template: AutoMovieMotionHumanHousehold.takeMedicine,
-      params: {
-        cup: "item",
-        side: "right",
-        mouth: { type: "site", site: "mouth" },
-        atLips: atMouth(lip, facing),
-        tipped: atMouth(lip, tipped),
-        lowered: lowered(atMouth(lip, facing)),
-        raiseSeconds: 0.8,
-        tipSeconds: 0.4,
-        dwellSeconds: 0.5,
-        lowerSeconds: 0.7,
-      },
-    }).node,
+    get composition() { return taken(item(cup, "cup").lift, "handle"); },
+    get placement(): NonNullable<IMotionFeatureCase["placement"]> {
+      const { model } = item(cup, "cup");
+      return {
+        model, site: "lip",
+        place: () => ({ props: [onShelf(model)] }),
+        continueWith(track, lip) {
+          const atLips = atMouth(lip, facing);
+          return track.play({
+            id: "work",
+            location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 243, column: 13 },
+            ...AutoMovieMotionHumanHousehold.takeMedicine({
+              cup: "item",
+              side: "right",
+              mouth: { type: "site", site: "mouth" },
+              atLips,
+              tipped: atMouth(lip, tipped),
+              lowered: lowered(atLips),
+              raiseSeconds: 0.8,
+              tipSeconds: 0.4,
+              dwellSeconds: 0.5,
+              lowerSeconds: 0.7,
+            }),
+          });
+        },
+      };
+    },
     promises: [
       { type: "order", instants: [at("atLips"), at("tipped"), at("lower")] },
       {
@@ -240,17 +272,17 @@ function medicine(): IMotionFeatureCase {
 }
 
 /** Stand, then take the object from the bench beside the right hand. */
-function taken(handle: string = "grip"): AutoMovieMotionHumanChain {
+function taken(lift: number, handle: string = "grip"): AutoMovieMotionHumanChainCore {
   return AutoMovieMotionHumanChain.subject("a")
     .play({
-      name: "stand",
-      template: AutoMovieMotionHumanEveryday.stand,
-      params: { hold: 0.3 },
+      id: "stand",
+      location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 278, column: 7 },
+      ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
     })
     .play({
-      name: "pickUp",
-      template: AutoMovieMotionHumanHandling.pickUp,
-      params: { prop: "item", handle, hand: "right" },
+      id: "pickUp",
+      location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 283, column: 7 },
+      ...AutoMovieMotionHumanHandling.pickUp({ prop: "item", handle, hand: "right", lift }),
     });
 }
 
@@ -271,24 +303,13 @@ function at(event: string, action: string = "work"): IMotionFeatureCase.IEvent {
   return { type: "event", subject: "a", event, action };
 }
 
-function cloth(): IAutoMovieMotionHumanProp {
-  return AutoMovieMotionHumanObject.prop(
-    "item",
-    requireArchetypeFixture(
-      AutoMovieArchetypeCleaning.create({ kind: "cloth" }),
-    ),
-    { at: SHELF, yaw: 0 },
-  );
-}
-
-function sponge(): IAutoMovieMotionHumanProp {
-  return AutoMovieMotionHumanObject.prop(
-    "item",
-    requireArchetypeFixture(
-      AutoMovieArchetypeCleaning.create({ kind: "sponge" }),
-    ),
-    { at: SHELF, yaw: 0 },
-  );
+function onShelf(subject: IAutoMovieModelDeclaration): IAutoMovieMotionPerformance.IProp {
+  return AutoMovieMotionHumanObject.prop({
+    id: "item",
+    location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 308, column: 5 },
+    subject,
+    frame: { position: SHELF, rotation: AutoMovieGeometryQuaternion.identity() },
+  });
 }
 
 /**
@@ -296,29 +317,34 @@ function sponge(): IAutoMovieMotionHumanProp {
  * `mouthpiece` jutting from its near side as an inhaler's does.
  */
 function slim(
+  body: IAutoMovieBody,
   length: number,
   radius: number,
+  gripLength: number,
   rotation: IAutoMovieQuaternion,
-): IAutoMovieMotionHumanProp {
+): IAutoMovieMotionPerformance.IProp {
   const x: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
-  return {
-    subject: "item",
-    frame: { position: SHELF, rotation },
-    points: {},
-    shapes: [
+  return rigidCaptureProp(
+    {
+      id: "item",
+      location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 329, column: 7 },
+      frame: { position: SHELF, rotation }, points: {},
+    },
+    "household-item", body,
+    [
       {
         id: "body",
         material: "wood",
         transform: {
           position: { x: 0, y: length / 2, z: 0 },
-          rotation: AutoMovieCoreQuaternion.identity(),
+          rotation: AutoMovieGeometryQuaternion.identity(),
         },
         kind: "capsule",
         radius,
-        halfLength: Math.max(0, length / 2 - radius),
+        halfLength: length / 2 - radius,
       },
     ],
-    affordances: [
+    [
       toolCaseContact(
         "mouthpiece",
         "surface",
@@ -332,10 +358,10 @@ function slim(
         { x: -radius, y: length / 2, z: 0 },
         { x: -1, y: 0, z: 0 },
         { x: 0, y: 1, z: 0 },
-        { grip: "power", aperture: 2 * radius, length: Math.min(0.1, length) },
+        { grip: "power", aperture: 2 * radius, length: gripLength },
       ),
     ],
-  };
+  );
 }
 
 /** An inhaler's mouthpiece juts 30 mm past its canister. */
@@ -351,14 +377,9 @@ function atMouth(
   point: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion,
 ): IAutoMovieRigidTransform {
-  const turned: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
-    rotation,
-    point,
-  );
-  return {
-    position: { x: -turned.x, y: -turned.y, z: -turned.z },
-    rotation,
-  };
+  return AutoMovieGeometryRigidTransform.prepareParent({
+    position: point, rotation: AutoMovieGeometryQuaternion.identity(),
+  })({ position: { x: 0, y: 0, z: 0 }, rotation });
 }
 
 /** The object lowered to the chest, ahead of and below the mouth. */
@@ -375,7 +396,7 @@ function lowered(sealed: IAutoMovieRigidTransform): IAutoMovieRigidTransform {
 
 function world(
   position: IAutoMovieVector3,
-  rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity(),
+  rotation: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.identity(),
 ): IAutoMovieMotionFrameTargetWorld {
   return { type: "world", transform: { position, rotation } };
 }
@@ -384,7 +405,7 @@ function pose(
   x: number,
   y: number,
   z: number,
-  rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity(),
+  rotation: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.identity(),
 ): IAutoMovieRigidTransform {
   return { position: { x, y, z }, rotation };
 }
@@ -399,14 +420,14 @@ const PERFORMER: IMotionFeatureCase.IPerformer = {
 const SHELF: IAutoMovieVector3 = { x: -0.25, y: 0.95, z: 0.3 };
 
 /** An object's +Y stood up in the mouth's frame, where up is -Z. */
-const UPRIGHT: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle({
+const UPRIGHT: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.prepareAxisAngle({
   x: 1,
   y: 0,
   z: 0,
 })(-90);
 
 /** A long object laid level, its +Y ahead. */
-const LAID: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle({
+const LAID: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.prepareAxisAngle({
   x: 1,
   y: 0,
   z: 0,

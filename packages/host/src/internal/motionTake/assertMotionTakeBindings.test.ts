@@ -7,13 +7,12 @@ import { assertMotionTakeBindings } from "./assertMotionTakeBindings";
 /** A source holding only what the check reads: bindings, human inputs and a branch suffix. */
 function source(props: {
   bindings?: IMotionTakeBindings["bindings"][number][];
-  human?: IMotionTakeBindings["human"];
+  human?: object;
   suffix?: unknown;
 }): IMotionTakeBindings {
   return {
     bindings: props.bindings ?? [],
-    human: props.human ?? {},
-    ...(props.suffix === undefined ? {} : { branch: { suffix: props.suffix } }),
+    declarations: { human: props.human ?? {}, suffix: props.suffix },
   };
 }
 
@@ -25,11 +24,17 @@ function bind(
 }
 
 /** Human inputs whose one performer-free input `hero` also carries the given author data. */
-function hero(data: object): IMotionTakeBindings["human"] {
+function hero(data: object): object {
   return { hero: Object.assign({ performers: [] }, data) };
 }
 
 describe("assertMotionTakeBindings", () => {
+  test("checks callable inputs of the trusted continuation", () => {
+    assert.throws(() => assertMotionTakeBindings({
+      ...source({}), branch: { edit: { suffix: [{ invoke: () => 1 }] } },
+    }), /branch\.edit\.suffix\.0\.invoke/);
+  });
+
   test("admits owner data whose every callable is a named binding, wherever it sits", () => {
     const sway = (): number => 1;
     const lean = (): number => 2;
@@ -52,16 +57,16 @@ describe("assertMotionTakeBindings", () => {
   test("refuses an unbound callable and names its field", () => {
     const sway = (): number => 1;
     const opaque = (): number => 1;
-    const cases: [IMotionTakeBindings["human"], unknown, string][] = [
-      [hero({ cue: { play: opaque } }), undefined, "human.hero.cue.play"],
-      [hero({ cues: [sway, opaque] }), undefined, "human.hero.cues.1"],
+    const cases: [object, unknown, string][] = [
+      [hero({ cue: { play: opaque } }), undefined, "declarations.human.hero.cue.play"],
+      [hero({ cues: [sway, opaque] }), undefined, "declarations.human.hero.cues.1"],
       // A map yields its entries as [key, value] pairs.
       [
         hero({ cues: new Map([["k", opaque]]) }),
         undefined,
-        "human.hero.cues[].1",
+        "declarations.human.hero.cues[].1",
       ],
-      [{}, { plays: [opaque] }, "branch.suffix.plays.0"],
+      [{}, { plays: [opaque] }, "declarations.suffix.plays.0"],
     ];
     for (const [human, suffix, field] of cases)
       assert.throws(
@@ -85,7 +90,7 @@ describe("assertMotionTakeBindings", () => {
     assert.throws(
       () => assertMotionTakeBindings(source({ human: hero({ data }) })),
       {
-        message: "take-provider: opaque accessor at human.hero.data.lazy",
+        message: "take-provider: opaque accessor at declarations.human.hero.data.lazy",
       },
     );
     assert.equal(called, false);
@@ -105,9 +110,9 @@ describe("assertMotionTakeBindings", () => {
       );
   });
 
-  test("skips performer bodies, typed arrays and repeated objects, but walks symbol keys", () => {
+  test("skips typed arrays and repeated objects, but walks symbol keys", () => {
     const opaque = (): number => 1;
-    const body = { reader: opaque };
+    const body = { id: "person" };
     const cyclic: Record<string, unknown> = { samples: new Float32Array(4) };
     cyclic.self = cyclic;
     const input = { performers: [{ body }], body, data: cyclic };
@@ -119,7 +124,7 @@ describe("assertMotionTakeBindings", () => {
       () =>
         assertMotionTakeBindings(source({ human: hero({ [symbol]: opaque }) })),
       {
-        message: "take-provider: opaque provider at human.hero.Symbol(hidden)",
+        message: "take-provider: opaque provider at declarations.human.hero.Symbol(hidden)",
       },
     );
   });

@@ -1,11 +1,8 @@
-import { AutoMovieCoreGarmentCompiler } from "@automovie/core";
 import type {
-  IAutoMovieArchetypeError,
-  IAutoMovieGarmentStretchFit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieGarmentStretchSet,
   IAutoMovieGarmentSupport,
-  IAutoMovieGarmentWearer,
   IAutoMovieHumanUnderwear,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { declareUnderwear } from "../../internal/underwear/declareUnderwear";
@@ -13,24 +10,24 @@ import { declareUnderwear } from "../../internal/underwear/declareUnderwear";
 /** Opaque knitted garments next to the skin: a bra, briefs and boxer briefs. */
 export namespace AutoMovieArchetypeUnderwear {
   /**
-   * The body a set is cut for, in metres. The names are FreeSewing's, which
+   * Use section names for wearer girths or metres for an independent draft. The names are FreeSewing's, which
    * explains how to take each one: https://freesewing.eu/docs/measurements.
    */
   export interface IMeasures {
     /** Girth of the waist. */
-    readonly waist: number;
+    readonly waist: number | string;
 
     /** Girth of the hips, where a low waistband sits. */
-    readonly hips: number;
+    readonly hips: number | string;
 
     /** Fullest girth of the seat. */
-    readonly seat: number;
+    readonly seat: number | string;
 
     /** Girth of the thigh just below the crotch. */
     readonly upperLeg: number;
 
     /** Fullest girth of the chest. */
-    readonly chest: number;
+    readonly chest: number | string;
 
     /** Girth of the neck. */
     readonly neck: number;
@@ -114,31 +111,21 @@ export namespace AutoMovieArchetypeUnderwear {
   };
 
   /**
-   * Cut the chosen garments, put them on a neutral wearer, the lower one first,
-   * and let them follow the skin in every pose.
+   * Declare the chosen garments in dressing order, lower layer first.
    *
    * Draw the layers opaquely, and only in a pose whose coverage report
    * succeeds. The report covers the measured pose and not the motion between
    * poses. A garment chosen as `none` leaves its region uncovered.
    *
-   * @param wearer The neutral skin.
    * @param params The wearer's measures and the cloth.
    * @param underwear The garments and their colour.
-   * @returns The fitted layers with their update for a posed skin, or the
-   *   reasons why the wearer cannot take them.
+   * @returns The layers, support and coverage requirements for fitting.
    */
-  export function preparePose(
-    wearer: IAutoMovieGarmentWearer,
+  export function draft(
+    location: IAutoMovieCompilerLocation,
     params: IParams,
     underwear: IAutoMovieHumanUnderwear = SPORTS,
-  ): IAutoMovieResult<
-    IAutoMovieGarmentStretchFit,
-    IAutoMovieArchetypeError,
-    null
-  > {
-    return AutoMovieCoreGarmentCompiler.layer(
-      wearer,
-      declareUnderwear(params, underwear),
-    );
+  ): IAutoMovieGarmentStretchSet {
+    return declareUnderwear(location, params, underwear);
   }
 }

@@ -9,7 +9,7 @@ import type {
 /** Sailing, calm-water planing and the wake of a straight run. */
 export namespace AutoMovieMotionSail {
   /** The displayed boat and the run's first and last film seconds. */
-  export type IRun = Pick<IAutoMovieMotionMovementEntity, "entity" | "start" | "end">;
+  export type IRun = Pick<IAutoMovieMotionMovementEntity, "model" | "start" | "end">;
 
   /** A hull and its sails in a constant true wind on one heading. */
   export interface ISail extends IRun, Omit<IAutoMovieMotionCourseSail, "type" | "turn"> {}
@@ -28,8 +28,8 @@ export namespace AutoMovieMotionSail {
 
   /** Hold one heading at the speed, leeway, heel and trim the wind gives. */
   export function steady(props: ISail): IAutoMovieMotionMovementEntity {
-    const { entity, start, end, ...course } = props;
-    return { type: "entity", entity, start, end, course: { type: "sail", ...course } };
+    const { model, start, end, ...course } = props;
+    return { type: "entity", model, start, end, course: { type: "sail", ...course } };
   }
 
   /**
@@ -50,8 +50,8 @@ export namespace AutoMovieMotionSail {
    * @see {@link https://www.ittc.info/media/11780/75-02-02-01.pdf#page=6 | ITTC 7.5-02-02-01 (2021), section 3.3.3, static immersion datum}
    */
   export function plane(props: IPlane): IAutoMovieMotionMovementEntity {
-    const { entity, start, end, ...course } = props;
-    return { type: "entity", entity, start, end, course: { type: "planing", ...course } };
+    const { model, start, end, ...course } = props;
+    return { type: "entity", model, start, end, course: { type: "planing", ...course } };
   }
 
   /** Raise a hull-relative wake behind a boat at one constant speed. */

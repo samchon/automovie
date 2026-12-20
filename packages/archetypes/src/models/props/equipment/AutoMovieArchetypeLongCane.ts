@@ -1,8 +1,11 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { LONG_CANE_BANDS } from "../../../internal/handheld-accessories/LONG_CANE_BANDS";
-import { LONG_CANE_GRIP } from "../../../internal/handheld-accessories/LONG_CANE_GRIP";
 import { LONG_CANE_UNITS } from "../../../internal/handheld-accessories/LONG_CANE_UNITS";
 import { createLongCaneArchetype } from "../../../internal/handheld-accessories/createLongCaneArchetype";
 
@@ -18,16 +21,14 @@ export namespace AutoMovieArchetypeLongCane {
    * along the shaft, where the hand holds it as a pencil-like extension of the
    * index finger.
    *
-   * @param params Any dimension the author fixes inside its band, and an
-   *   optional scene id.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, the middle of each band.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Source and measured support geometry in metres and kilograms.
+   * @param seed Stream for an adjustable setting.
+   * @returns A support declaration with its grip and floor contacts.
    */
   export function create(
-    params: AutoMovieArchetypeLongCane.IParams | undefined = undefined,
+    params: AutoMovieArchetypeLongCane.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeLongCane.Affordance,
     AutoMovieArchetypeLongCane.Dimension
   > {
@@ -37,7 +38,7 @@ export namespace AutoMovieArchetypeLongCane {
   /**
    * The affordance ids. The cane lies along `+Y` from its tip at the origin:
    *
-   * - `grip`: the handle at the top, `GRIP` long and centred half that below the
+   * - `grip`: the handle at the top, `gripLength` long and centred half that below the
    *   top, where one hand holds the cane in a power grip as an extension of the
    *   index finger. Its frame sits on the axis with `+X` along the shaft and
    *   `+Y` along `+Z`; any turn about it is the same grasp.
@@ -47,23 +48,20 @@ export namespace AutoMovieArchetypeLongCane {
   export type Affordance = "grip" | "tip";
 
   /** The dimensions the author may fix inside their bands. */
-  export type Dimension = "length" | "diameter" | "mass";
+  export type Dimension = "length" | "diameter" | "mass" | "gripLength" | "gripDiameter";
 
-  /** The grip's length along the shaft, metres (provisional: a hand's breadth). */
-  export const GRIP: number = LONG_CANE_GRIP;
-
-  /** Each dimension's unit. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieModelUnit>
-  > = LONG_CANE_UNITS;
-
-  /** The dimensions fixed by the author, and an optional scene id. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
-    /** A unique scene identifier, defaulting to the family name. */
+  /** Source and independent measurements. */
+  export interface IParams {
+    location: IAutoMovieCompilerLocation;
     id?: string;
+    length: number;
+    diameter: number;
+    mass: number;
+    gripLength: number;
+    gripDiameter: number;
   }
 
-  /** The sourced bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
-    LONG_CANE_BANDS;
+  /** Manufacturer envelope. */
+  export const BANDS: Readonly<Record<"length", IAutoMovieModelBand>> = LONG_CANE_BANDS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = LONG_CANE_UNITS;
 }

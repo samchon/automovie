@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
@@ -391,7 +391,7 @@ export function buildHumanNail(
     const levelDorsal: AutoMovieVector3Tuple = unit(
       mix(frame.dorsal, Math.cos(move[0]!), read.lateral, Math.sin(move[0]!)),
     );
-    const sideways: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
+    const sideways: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(
       frame.distal,
       levelDorsal,
     );
@@ -409,8 +409,8 @@ export function buildHumanNail(
         shifted,
         1,
         distal,
-        AutoMovieCoreSolidVector.dot(
-          AutoMovieCoreSolidVector.sub(segment.origin, shifted),
+        AutoMovieGeometrySolidVector.dot(
+          AutoMovieGeometrySolidVector.sub(segment.origin, shifted),
           distal,
         ),
       ),
@@ -496,7 +496,7 @@ export function buildHumanNail(
   const distal: AutoMovieVector3Tuple = unit(
     mix(frame.distal, Math.cos(pitch), frame.dorsal, Math.sin(pitch)),
   );
-  const pitchedDorsal: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
+  const pitchedDorsal: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(
     lateral,
     distal,
   );
@@ -1296,7 +1296,7 @@ function createReader(
   ringCount: number,
   grid?: IHumanNailSkinGrid,
 ): IReader {
-  let lateral: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
+  let lateral: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(
     frame.distal,
     frame.dorsal,
   );
@@ -2041,7 +2041,7 @@ function createReader(
   // A cut belongs to one frame. Once its last query is complete, reuse the
   // column buffers and the frame-independent phase plan for the next fit.
   function align(next: IAutoMovieHumanNail.IFrame): void {
-    lateral = AutoMovieCoreSolidVector.cross(next.distal, next.dorsal);
+    lateral = AutoMovieGeometrySolidVector.cross(next.distal, next.dorsal);
     [ox, oy, oz] = next.origin;
     [dx, dy, dz] = next.distal;
     [ux, uy, uz] = next.dorsal;

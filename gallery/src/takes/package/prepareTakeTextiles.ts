@@ -1,37 +1,85 @@
-import { AutoMovieCoreSoftBody } from "@automovie/core";
-import type { IAutoMovieError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieError,
+  IAutoMovieMotionPerformance,
+  IAutoMoviePerformanceReader,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { PlaygroundConstraintRefusal } from "../../playground/package/PlaygroundConstraintRefusal";
-import type { PlaygroundPerformance } from "../../playground/package/PlaygroundPerformance";
 import { playgroundTrousers } from "../../playground/package/playgroundTrousers";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { ITake } from "../structures/ITake";
 
+type SoftPropDomain = NonNullable<IAutoMovieMotionPerformance.IProp["soft"]>;
+
+/** Narrow soft-domain shape inspected when preparing take textile tracks. */
+export type TextileSoftDomain =
+  | {
+    readonly type: "lattice";
+    readonly lattice: { readonly columns: number };
+    readonly contact?: { readonly thickness?: number } | null;
+  }
+  | { readonly type: "indexed-cloth" }
+  | { readonly type: "layer" }
+  | { readonly type: "clothFollow"; readonly cloth: TextileSoftDomain }
+  | {
+    readonly type: Exclude<SoftPropDomain["type"], "lattice" | "indexed-cloth" | "clothFollow">;
+  };
+
+/** Minimal built-performance contract required to bind take textile tracks. */
+export interface ITextileSourceInput {
+  readonly textiles?: readonly {
+    readonly id: string;
+    readonly soft?: TextileSoftDomain;
+  }[];
+  readonly performance: {
+    readonly interval: IAutoMoviePerformanceReader["interval"];
+    readonly read: (
+      instant: IAutoMoviePerformanceReader.IInstant,
+    ) => IAutoMovieResult<Pick<IAutoMoviePerformanceReader.ISample, "effects">, IAutoMovieError, null>;
+  };
+}
+
 /**
  * Prepare each admitted native textile once, then bind a new set of tracks to
- * the frame grid of each recording.
+ * the frame grid of each recording. Consumes the compiler's displayed cloth
+ * surfaces directly from `sample.effects` without projecting particles locally.
  */
 export function prepareTakeTextiles(
-  built: PlaygroundPerformance.IBuilt,
+  built: ITextileSourceInput,
   objects: readonly IPlaygroundComposition.IObject[],
   garments: readonly IPlaygroundComposition.IGarment[],
-):IAutoMovieResult<ITextileSource, IAutoMovieError> {
+): IAutoMovieResult<ITextileSource, IAutoMovieError> {
   const errors: IAutoMovieError[] = [];
   const warnings: IAutoMovieError[] = [];
-  const readers = (built.textiles ?? []).flatMap(({ subject, soft }) => {
+  const textiles = built.textiles ?? [];
+  let openingEffects: readonly IAutoMoviePerformanceReader.IEffect[] | undefined;
+  let openingFailed: boolean = false;
+  if (textiles.length > 0) {
+    const probe = built.performance.read({ filmSecond: built.performance.interval.start });
+    warnings.push(...(probe.warnings ?? []));
+    if (!probe.success) {
+      errors.push(...probe.errors);
+      openingFailed = true;
+    } else {
+      openingEffects = probe.value.effects;
+    }
+  }
+  const readers = textiles.flatMap(({ id: subject, soft }) => {
     if (soft === undefined) throw new Error(`No soft domain for ${subject}`);
-    if ("type" in soft && soft.type !== "indexed-cloth") {
+    const domain = soft.type === "clothFollow" ? soft.cloth : soft;
+    if (domain.type !== "indexed-cloth" && domain.type !== "lattice") {
       errors.push(PlaygroundConstraintRefusal.finding(
-        subject, "soft", soft.type,
-        `The ${soft.type} declaration has no compiled surface for recording.`,
+        subject, "soft", domain.type,
+        `The ${domain.type} declaration has no compiled surface for recording.`,
         "Supply the compiled particle domain for this take.",
       ));
       return [];
     }
     const staff = objects.find((object) => object.subject === subject)?.soft?.staff;
     const sewn: boolean = garments.some((garment) => garment.subject === subject);
-    const columns ="lattice" in soft ? soft.lattice.columns : undefined;
-    const cordRadius = columns === 1 ? soft.contact?.thickness : undefined;
+    const columns = domain.type === "lattice" ? domain.lattice.columns : undefined;
+    const cordRadius = domain.type === "lattice" && columns === 1 ? domain.contact?.thickness : undefined;
     if (columns === 1 && cordRadius === undefined) {
       errors.push(PlaygroundConstraintRefusal.finding(
         subject, "soft.contact.thickness", cordRadius,
@@ -40,12 +88,16 @@ export function prepareTakeTextiles(
       ));
       return [];
     }
-    const prepared = built.performance.soft(subject);
-    warnings.push(...(prepared.warnings ?? []));
-    if (!prepared.success) errors.push(...prepared.errors);
-    const read = prepared.value;
-    if (read === null) return [];
-    const project = AutoMovieCoreSoftBody.prepareSoftBodySurfaceGeometry(soft);
+    if (openingFailed) return [];
+    const openingSurface = findClothEffect(openingEffects, subject);
+    if (openingSurface === undefined) {
+      errors.push(PlaygroundConstraintRefusal.finding(
+        subject, "effects", null,
+        `The compiler produced no displayed cloth surface for ${subject} at ${built.performance.interval.start} s.`,
+        "Ensure the performance prepares a compiled cloth surface for this subject.",
+      ));
+      return [];
+    }
     return [(): ITextileReader => {
       const track: ITake.ITextile = {
         subject,
@@ -59,9 +111,21 @@ export function prepareTakeTextiles(
       };
       return {
         track,
-        sample(seconds: number): void {
-          const step = Math.floor(seconds / soft.solver.fixedStepDuration);
-          const { mesh, ...surface } = project({ positions: read(seconds), step });
+        sample(
+          seconds: number,
+          effects?: readonly IAutoMoviePerformanceReader.IEffect[],
+        ): void {
+          let sourceEffects = effects;
+          if (sourceEffects === undefined) {
+            const read = built.performance.read({ filmSecond: seconds });
+            if (!read.success)
+              throw new Error(read.errors.map((error) => error.reason).join("\n"));
+            sourceEffects = read.value.effects;
+          }
+          const effect = findClothEffect(sourceEffects, subject);
+          if (effect === undefined)
+            throw new Error(`Missing compiled cloth surface for ${subject} at ${seconds} s.`);
+          const { mesh, ...surface } = effect.surface;
           if (track.frames.length === 0)
             track.topology = { indices: mesh.indices, uvs: mesh.uvs };
           track.frames.push({ ...surface, mesh: { positions: mesh.positions, normals: mesh.normals } });
@@ -74,8 +138,11 @@ export function prepareTakeTextiles(
       const bound: ITextileReader[] = readers.map((bind) => bind());
       return {
         tracks: bound.map(({ track }) => track),
-        sample(seconds: number): void {
-          for (const reader of bound) reader.sample(seconds);
+        sample(
+          seconds: number,
+          effects?: readonly IAutoMoviePerformanceReader.IEffect[],
+        ): void {
+          for (const reader of bound) reader.sample(seconds, effects);
         },
       };
     },
@@ -83,6 +150,16 @@ export function prepareTakeTextiles(
   return errors.length === 0
     ? { success: true, value, warnings }
     : { success: false, value, errors, warnings };
+}
+
+function findClothEffect(
+  effects: readonly IAutoMoviePerformanceReader.IEffect[] | undefined,
+  subject: string,
+): Extract<IAutoMoviePerformanceReader.IEffect, { type: "cloth" }> | undefined {
+  return effects?.find(
+    (candidate): candidate is Extract<IAutoMoviePerformanceReader.IEffect, { type: "cloth" }> =>
+      candidate.type === "cloth" && candidate.subject === subject,
+  );
 }
 
 /** The prepared textiles, bound to new tracks for each recording. */
@@ -93,10 +170,10 @@ interface ITextileSource {
 /** One textile's track and the reader that appends its frames. */
 interface ITextileReader {
   track: ITake.ITextile;
-  sample(seconds: number): void;
+  sample(seconds: number, effects?: readonly IAutoMoviePerformanceReader.IEffect[]): void;
 }
 
 interface ITextileSampler {
   tracks: ITake.ITextile[];
-  sample(seconds: number): void;
+  sample(seconds: number, effects?: readonly IAutoMoviePerformanceReader.IEffect[]): void;
 }

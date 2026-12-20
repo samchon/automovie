@@ -104,13 +104,13 @@ export namespace AutoMovieRenderDraw {
    * outgoing placement if the subject has no `seekShot`.
    *
    * @param name The subject's name, included in placement errors.
-   * @param scene The subject's sequence, cut and optional seekShot.
+   * @param scene The subject's retained production, cut and optional seekShot.
    * @param seconds The second drawn on the playback clock.
    * @returns Transition layers, or null for a single live placement.
    */
   export function planLayers(
     name: string,
-    scene: Pick<IAutoMovieRenderDrawScene, "sequence" | "cut" | "seekShot">,
+    scene: Pick<IAutoMovieRenderDrawScene, "production" | "cut" | "seekShot">,
     seconds: number,
   ): IAutoMoviePlaybackLayer[] | null {
     return planDrawLayers(name, scene, seconds);
@@ -118,6 +118,7 @@ export namespace AutoMovieRenderDraw {
 
   /** The transition layers and placement selected for a picture. */
   export interface IPlanPicture {
+    readonly filler?: IPlanDrawPictureResult["filler"];
     /** Transition layers, or null outside a transition. */
     layers: IAutoMoviePlaybackLayer[] | null;
     /** The layer shown most, or null outside a transition. */
@@ -133,13 +134,13 @@ export namespace AutoMovieRenderDraw {
    * Outside a transition, place the live entry and leave the shown layer null.
    *
    * @param name The subject's name, included in placement errors.
-   * @param scene The subject's sequence, cut and optional seekShot.
+   * @param scene The subject's retained production, cut and optional seekShot.
    * @param seconds The second drawn on the playback clock.
    * @returns The transition layers, shown layer and placed entry.
    */
   export function planPicture(
     name: string,
-    scene: Pick<IAutoMovieRenderDrawScene, "sequence" | "cut" | "seekShot">,
+    scene: Pick<IAutoMovieRenderDrawScene, "production" | "cut" | "seekShot">,
     seconds: number,
   ): IPlanDrawPictureResult {
     return planDrawPicture(name, scene, seconds);
@@ -282,8 +283,7 @@ export namespace AutoMovieRenderDraw {
    * picture outside every transition is drawn exactly as a subject without a
    * sequence is, except that a shutter sample or a trail time outside the live
    * entry's span, the film's first frame included, places that entry rather
-   * than another shot, its handle by `seekShot` or without `seekShot` its
-   * nearest live second by `seek`, and that a fitted view's framing second
+   * than another shot, its handle by `seekShot`, and that a fitted view's framing second
    * inside a transition is placed as that transition's picture shows it,
    * through `seekShot`. Without `seekShot`, such a framing second is refused
    * like any picture inside a transition, which refuses the fitted view's every
@@ -364,12 +364,7 @@ export namespace AutoMovieRenderDraw {
    * clamp, holding their end states. So a frame or a trail at a hard cut shows
    * only the entry's own shot.
    *
-   * A subject without `seekShot`, which only a transition requires and whose
-   * transitions `AutoMovieRenderDraw.planLayers` refuses, has no clock but
-   * `seek`: a second outside the entry's live span is held at the nearest
-   * second the entry is live at, its in-point or the last representable second
-   * before the next entry's start, so a cut's first frame shows nothing of the
-   * previous shot and only its shutter trail is shorter.
+   * A subject without `seekShot` refuses a non-live placement.
    *
    * @param name The subject's name, which an error names.
    * @param scene The created subject.
@@ -381,7 +376,7 @@ export namespace AutoMovieRenderDraw {
    */
   export function placeAutoMovieDrawLayer(
     name: string,
-    scene: Pick<IAutoMovieRenderDrawScene, "cut" | "seek" | "seekShot">,
+    scene: Pick<IAutoMovieRenderDrawScene, "production" | "cut" | "seek" | "seekShot">,
     layer: Pick<IAutoMoviePlaybackLayer, "entry" | "shot"> | null,
     seconds: number,
   ): Promise<void> {

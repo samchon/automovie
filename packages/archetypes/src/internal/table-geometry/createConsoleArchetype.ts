@@ -1,21 +1,16 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
-  IAutoMovieModelDraw,
   IAutoMovieModelElement,
+  IAutoMovieModelLimit,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeConsole } from "../../models/furniture/AutoMovieArchetypeConsole";
 import { CONSOLE_BANDS } from "./CONSOLE_BANDS";
 import { CONSOLE_SIZES } from "./CONSOLE_SIZES";
 import { CONSOLE_UNITS } from "./CONSOLE_UNITS";
 
-interface IChoices {
-  size: AutoMovieArchetypeConsole.Size;
-}
+type Dimension = AutoMovieArchetypeConsole.Dimension;
 
 /**
  * A Winsted E-SOC base console's overall depth, 34-5/8 in, and its work
@@ -34,64 +29,53 @@ const PANELS = [
   { id: "panel-right", edge: "min" },
 ] as const;
 
+const MASS_LIMIT: IAutoMovieModelLimit<Dimension> = {
+  minimum: 0,
+  maximum: null,
+  open: "minimum",
+  required: true,
+  unit: "kg",
+  source: "Supply the measured empty control console mass in kilograms.",
+};
+
 /** A control console with two end panels and a recessed equipment body. */
 export function createConsoleArchetype(
-  params: AutoMovieArchetypeConsole.IParams = {},
+  params: AutoMovieArchetypeConsole.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeConsole.Affordance,
-  AutoMovieArchetypeConsole.Dimension
+  Dimension
 > {
-  const draw: IAutoMovieModelDraw<
-    AutoMovieArchetypeConsole.Dimension,
-    IChoices
-  > = {
-    family: "console",
-    units: CONSOLE_UNITS,
-    seed,
-    fixed: params,
-    bands: CONSOLE_BANDS,
-    choices: {
-      size: {
-        value: params.size,
-        options: {
-          "48in": { figures: CONSOLE_SIZES["48in"] },
-          "60in": { figures: CONSOLE_SIZES["60in"] },
-          "72in": { figures: CONSOLE_SIZES["72in"] },
+  const width = { dimension: "width" } as const;
+  const height = { dimension: "height" } as const;
+  const leg: IAutoMovieModelDeclaration.IArithmetic<Dimension> = {
+    operator: "-",
+    left: height,
+    right: THICKNESS,
+  };
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "console",
+    name: params.size ? `control console ${params.size}` : "control console",
+    draw: {
+      family: "console",
+      units: CONSOLE_UNITS,
+      seed,
+      fixed: params,
+      bands: CONSOLE_BANDS,
+      limits: { mass: MASS_LIMIT },
+      choices: {
+        size: {
+          value: params.size ?? (seed === undefined ? "48in" : undefined),
+          options: {
+            "48in": { figures: CONSOLE_SIZES["48in"] },
+            "60in": { figures: CONSOLE_SIZES["60in"] },
+            "72in": { figures: CONSOLE_SIZES["72in"] },
+          },
         },
       },
     },
-  };
-  const dimensions = AutoMovieCoreModelCompiler.draw(draw);
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareConsole(dimensions.value, params.id),
-  );
-}
-
-function declareConsole(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeConsole.Dimension,
-    IChoices
-  >,
-  id: string | undefined,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeConsole.Affordance,
-  AutoMovieArchetypeConsole.Dimension
-> {
-  const { width, height, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeConsole.Dimension, number>
-  >;
-  const leg: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [{ factor: 1, powers: { height: 1 } }, { factor: -THICKNESS }],
-    },
-    { height },
-  );
-  return {
-    id,
-    name: `control console ${dimensions.choices.size}`,
-    dimensions,
     parts: [
       {
         id: "surface",
@@ -99,7 +83,12 @@ function declareConsole(
         color: "#c9c4b8",
       },
       ...PANELS.map(
-        (panel): IAutoMovieModelElement => ({
+        (
+          panel,
+        ): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelElement,
+          Dimension
+        > => ({
           id: panel.id,
           shape: {
             type: "box",
@@ -148,6 +137,10 @@ function declareConsole(
         length: width,
       },
     ],
-    physics: { mass, material: "composite", acoustic: "metal" },
+    physics: {
+      mass: { dimension: "mass" },
+      material: "composite",
+      acoustic: "metal",
+    },
   };
 }

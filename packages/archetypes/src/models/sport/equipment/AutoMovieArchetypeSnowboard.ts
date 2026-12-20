@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createSnowboardArchetype } from "../../../internal/sport-implements/createSnowboardArchetype";
 
 /** Public operations for Auto Movie Archetype Snowboard. */
@@ -7,17 +7,17 @@ export namespace AutoMovieArchetypeSnowboard {
    * A coarse snowboard with distinct binding sites and visible raised ends. The
    * nose is along -Z. The waist, length and stance width follow Burton's 154 cm
    * Custom Camber. Adjacent panels share section vertices. Tip widths,
-   * thickness and rise are provisional. Bindings are simple contact pads.
+   * thickness and rise are authored. Bindings are simple contact pads.
    * https://www.burton.com/en-us/products/mens-burton-custom-camber-snowboard-106881
    *
    * @param params Optional scene id and mass in kilograms.
-   * @param seed Draws the mass if the author leaves it open.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Supply a seed for any unfixed choices or measurements.
+   * @returns The model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeSnowboard.IParams | undefined = undefined,
+    params: AutoMovieArchetypeSnowboard.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<AutoMovieArchetypeSnowboard.Affordance, "mass"> {
+  ): IAutoMovieModelDeclaration<AutoMovieArchetypeSnowboard.Affordance, "mass"> {
     return createSnowboardArchetype(params, seed);
   }
 
@@ -43,13 +43,14 @@ export namespace AutoMovieArchetypeSnowboard {
 
   /** Optional scene identity and fixed mass. */
   export interface IParams {
+    location: IAutoMovieCompilerLocation;
+    mass: number;
+    hip: number;
+    tip: number;
+    thickness: number;
+    rise: number;
     /** Scene id, unique if a scene has multiple snowboards. */
     id?: string;
 
-    /**
-     * Mass in kilograms. Drawn from the documented provisional band when
-     * absent.
-     */
-    mass?: number;
-  }
+    }
 }

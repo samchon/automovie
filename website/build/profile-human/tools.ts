@@ -1,61 +1,56 @@
-import { AutoMovieCoreQuaternion } from "@automovie/core";
-import { SceneBuild } from "@automovie/gallery";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { ArchetypeRegistry, SceneBuild } from "@automovie/gallery";
 import type {
-  IAutoMovieAffordance, IAutoMovieMotionFrameTargetWorld, IAutoMovieMotionHumanProp, IAutoMovieRigidTransform,
+  IAutoMovieAffordance,
+  IAutoMovieMotionFrameTargetWorld,
+  IAutoMovieMotionPerformance,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanObject } from "@automovie/motions";
 
-import { origin } from "../profile-entities/plan";
-import { held, inHand, pose, site, stage, stock, type HumanCases } from "./stage";
+import { origin, profileEntityLocation } from "../profile-entities/plan";
+import { held, inHand, modelSolids, pose, rigProp, shaft, site, stage, stock, type HumanCases } from "./stage";
 
 /** A hand tool placed at working height so pickUp enters with a working wrist. */
-function stagedTrigger(name: string, at: IAutoMovieRigidTransform): IAutoMovieMotionHumanProp {
+function stagedTrigger(name: string, at: IAutoMovieRigidTransform): IAutoMovieMotionPerformance.IProp {
   const grip: IAutoMovieAffordance = {
     ...site("grip", "bar"), aperture: 0.03, symmetry: "round",
   };
-  return AutoMovieMotionHumanObject.prop(name, {
-    affordances: [
-      grip,
-      { ...site("slide", "slider", { x: 0, y: 0.03, z: 0.018 }), travel: 0.002 },
-      { ...site("pad", "button", { x: 0, y: 0.03, z: 0.018 }), rides: "slide" },
-      site("tip", "socket", { x: 0, y: 0.055, z: 0.14 }),
-    ],
-    shapes: () => [{
-      id: "shaft", kind: "capsule", material: "wood", radius: 0.015, halfLength: 0.055,
-      transform: {
-        position: { x: 0, y: 0, z: 0 },
-        rotation: { x: 0, y: 0, z: -Math.SQRT1_2, w: Math.SQRT1_2 },
-      },
-    }],
-  }, at);
+  return rigProp(name, at, [
+    grip,
+    { ...site("slide", "slider", { x: 0, y: 0.03, z: 0.018 }), travel: 0.002 },
+    { ...site("pad", "button", { x: 0, y: 0.03, z: 0.018 }), rides: "slide" },
+    site("tip", "socket", { x: 0, y: 0.055, z: 0.14 }),
+  ], [shaft(-0.07, 0.07, 0.015)], {
+    links: [{ id: "slide", axis: { x: 1, y: 0, z: 0 }, travel: 0.002 }],
+  });
 }
 
 /** A hand tool whose moving control owns one contact pad. */
-function trigger(name: string): IAutoMovieMotionHumanProp {
+function trigger(name: string): IAutoMovieMotionPerformance.IProp {
   return held(name, "right", [
     { ...site("slide", "slider", { x: 0, y: 0.03, z: 0.018 }), travel: 0.002 },
     { ...site("pad", "button", { x: 0, y: 0.03, z: 0.018 }), rides: "slide" },
     site("tip", "socket", { x: 0, y: 0.055, z: 0.14 }),
-  ]);
+  ], "a", [{ id: "slide", axis: { x: 1, y: 0, z: 0 }, travel: 0.002 }]);
 }
 
 /** Keep the factory's shaft and bristles, with one grip at each hand's height. */
-function broom(frame: IAutoMovieRigidTransform): IAutoMovieMotionHumanProp {
-  const model: IAutoMovieMotionHumanProp = stock("broom", "createBroom", frame);
-  const shaft = model.affordances?.find(({ id }) => id === "shaft");
-  if (!shaft || !model.shapes) throw new Error("The broom needs its shaft and physical geometry");
+function broom(frame: IAutoMovieRigidTransform): IAutoMovieMotionPerformance.IProp {
+  const model = ArchetypeRegistry.build("createBroom", {});
+  const shaftSite = model.affordances.find(({ id }) => id === "shaft");
+  const shapes = modelSolids(model.declaration);
+  if (!shaftSite || !shapes.length) throw new Error("The broom needs its shaft and physical geometry");
   const grips: IAutoMovieAffordance[] = [1.17, 0.93].map((y, i) => ({
-    ...shaft, id: i === 0 ? "upper" : "lower", grip: "power", length: 0.12,
-    frame: { ...shaft.frame, translation: { x: 0, y, z: 0 } },
+    ...shaftSite, id: i === 0 ? "upper" : "lower", grip: "power", length: 0.12,
+    frame: { ...shaftSite.frame, translation: { x: 0, y, z: 0 } },
   }));
-  return AutoMovieMotionHumanObject.prop("broom", {
-    affordances: [...model.affordances!, ...grips], shapes: () => [...model.shapes!],
-  }, frame);
+  return rigProp("broom", frame, [...model.affordances, ...grips], shapes);
 }
 
 /** Local turns about the vessel axis or the fastener axis. */
 function turn(degrees: number, y: number = 0): IAutoMovieRigidTransform {
-  return { position: { x: 0, y, z: 0 }, rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(degrees) };
+  return { position: { x: 0, y, z: 0 }, rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(degrees) };
 }
 
 export function tools(cases: HumanCases): void {
@@ -81,17 +76,34 @@ export function tools(cases: HumanCases): void {
     chopsticks: "sticks", side: "right", indexSite: "indexPad",
     pinchSeconds: 0.25, dwellSeconds: 0.25, openSeconds: 0.375,
   }), () => {
-    const sticks: IAutoMovieMotionHumanProp = inHand("sticks", "createChopsticks", "grip");
-    const contacts: readonly IAutoMovieAffordance[] = sticks.affordances!;
-    const grip: IAutoMovieAffordance = contacts.find((a) => a.id === "grip")!;
+    const model = ArchetypeRegistry.build("createChopsticks", { id: "sticks" });
+    const grip: IAutoMovieAffordance = model.affordance("grip");
+    const declaration = {
+      ...model.declaration,
+      id: "sticks",
+      sites: [
+        ...(model.declaration.sites ?? []),
+        {
+          id: "indexPad",
+          kind: "surface" as const,
+          at: { part: null, offset: grip.frame.translation },
+          rides: "pinch",
+        },
+      ],
+    };
     return [{
-      ...sticks,
-      affordances: [...contacts, { ...site("indexPad", "surface", grip.frame.translation), rides: "pinch" }],
+      ...AutoMovieMotionHumanObject.prop({
+        id: "sticks",
+        location: profileEntityLocation,
+        subject: declaration,
+        frame: origin,
+      }),
+      held: { subject: "a", side: "right", site: "grip" },
     }];
   });
   const knifeAt = pose(-0.18, 1.05, 0.24);
-  const knifeProp = stock("knife", "createTableKnife", knifeAt);
-  const bladeFace = knifeProp.affordances!.find(({ id }) => id === "face")!.frame.translation;
+  const knifeModel = ArchetypeRegistry.build("createTableKnife", {});
+  const bladeFace = knifeModel.affordance("face").frame.translation;
   stage(cases, act("cutWithKnifeAndFork", {
     knife: "knife", knifeSide: "right", blade: "face", fork: "fork", forkSide: "left",
     course: {
@@ -120,7 +132,7 @@ export function tools(cases: HumanCases): void {
   const mouth: IAutoMovieMotionFrameTargetWorld = { type: "world", transform: pose(0, 1.55, 0.13) };
   stage(cases, act("takeMedicine", {
     cup: "cup", side: "right", mouth, atLips: pose(0, -0.06, 0.04),
-    tipped: { position: { x: 0, y: -0.045, z: 0.065 }, rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(20) },
+    tipped: { position: { x: 0, y: -0.045, z: 0.065 }, rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(20) },
     lowered: pose(-0.15, -0.35, 0.2), raiseSeconds: 1, tipSeconds: 0.45, dwellSeconds: 0.4, lowerSeconds: 1,
   }), () => [inHand("cup", "createDrinkware", "body", "right", { kind: "cup" })]);
   stage(cases, act("useInhaler", {
@@ -145,19 +157,10 @@ export function tools(cases: HumanCases): void {
     far: pose(0, 0, 0.05), recovered: origin, strokeSeconds: 0.65, recoverSeconds: 0.65,
   } as const;
   stage(cases, act("vacuum", { ...floor, tool: "vacuum", side: "right", grip: "grip" }), () => [
-    AutoMovieMotionHumanObject.prop("vacuum", {
-      affordances: [
-        { ...site("grip", "bar"), aperture: 0.03, symmetry: "round" },
-        site("head", "surface", { x: 0, y: -1.02, z: 0.39 }),
-      ],
-      shapes: () => [{
-        id: "shaft", kind: "capsule", material: "wood", radius: 0.015, halfLength: 0.055,
-        transform: {
-          position: { x: 0, y: 0, z: 0 },
-          rotation: { x: 0, y: 0, z: -Math.SQRT1_2, w: Math.SQRT1_2 },
-        },
-      }],
-    }, floor.frame.transform),
+    rigProp("vacuum", floor.frame.transform, [
+      { ...site("grip", "bar"), aperture: 0.03, symmetry: "round" },
+      site("head", "surface", { x: 0, y: -1.02, z: 0.39 }),
+    ], [shaft(-0.07, 0.07, 0.015)]),
   ], [act("pickUp", { prop: "vacuum", handle: "grip", hand: "right", lift: 0 })]);
   const sweep: IAutoMovieMotionFrameTargetWorld = { type: "world", transform: pose(0, 0, 0.3) };
   stage(cases, act("sweep", {

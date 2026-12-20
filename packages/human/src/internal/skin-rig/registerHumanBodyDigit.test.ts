@@ -1,4 +1,4 @@
-import { AutoMovieCoreConstruction } from "@automovie/core";
+import { AutoMovieGeometryConstruction } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -17,7 +17,7 @@ test("a generated ring finger follows its own hand through archived and direct p
   assert.ok(digit);
   const { view, part } = digit.definition;
   assert.ok(view && part);
-  const assembly = AutoMovieCoreConstruction.realize(
+  const assembly = AutoMovieGeometryConstruction.realize(
     { name: "ring", root: view },
     { skin: true, chord: 0.00005, sources: new Map([[view.name, part]]) },
   );

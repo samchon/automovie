@@ -1,51 +1,39 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { HandToolDrawDimension } from "./HandToolDrawDimension";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeFork } from "../../models/props/household/AutoMovieArchetypeFork";
-import { HAND_TOOL_DRAW_TINES } from "./HAND_TOOL_DRAW_TINES";
-import type { IHandToolDrawParams } from "./IHandToolDrawParams";
 import { declareToolHandle } from "./declareToolHandle";
 import { drawHandTool } from "./drawHandTool";
 
 /** A steel fork with its butt at Y zero and its tines toward `+Y`. */
 export function createForkArchetype(
-  params: Pick<
-    IHandToolDrawParams,
-    "id" | "length" | "gripDiameter" | "mass"
-  > = {},
+  params: AutoMovieArchetypeFork.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeFork.Affordance,
-  AutoMovieArchetypeFork.Dimension
+  HandToolDrawDimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawHandTool("fork", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const values = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeFork.Dimension, number>
-  >;
-  const { mass } = values;
+  const length = { dimension: "length" } as const;
+  const blade = { dimension: "blade" } as const;
+  const bladeWidth = { dimension: "bladeWidth" } as const;
+  const mass = { dimension: "mass" } as const;
   const handle = declareToolHandle(
-    [
-      { factor: 1, powers: { length: 1 } },
-      { factor: -HAND_TOOL_DRAW_TINES.length },
-    ],
-    values,
+    { operator: "-", left: length, right: blade },
     { steel: true, precision: true },
   );
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  return {
+    type: "model",
+    id: params.id ?? "tool",
+    location: params.location,
     name: "fork",
-    dimensions: dimensions.value,
+    draw: drawHandTool("fork", params, seed),
     parts: [
       handle.part,
       {
         id: "tines",
         shape: {
           type: "box",
-          width: HAND_TOOL_DRAW_TINES.width,
-          height: HAND_TOOL_DRAW_TINES.length,
+          width: bladeWidth,
+          height: blade,
           depth: 0.002,
         },
         color: "#b9bcc0",
@@ -73,5 +61,5 @@ export function createForkArchetype(
       acoustic: "metal",
       rests: "steel",
     },
-  });
+  };
 }

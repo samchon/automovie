@@ -5,19 +5,14 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
 import type { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
 import { ROCK_GRAVITY } from "../rock-geometry/ROCK_GRAVITY";
 import { PROJECTILE_ARROW_SOURCE } from "./PROJECTILE_ARROW_SOURCE";
-import { PROJECTILE_BALL_SOURCE } from "./PROJECTILE_BALL_SOURCE";
-import { PROJECTILE_BOLT_SOURCE } from "./PROJECTILE_BOLT_SOURCE";
 import { PROJECTILE_CARTRIDGE_SOURCE } from "./PROJECTILE_CARTRIDGE_SOURCE";
 import { PROJECTILE_M67_SOURCE } from "./PROJECTILE_M67_SOURCE";
 import { PROJECTILE_STONE_SOURCE } from "./PROJECTILE_STONE_SOURCE";
 
 /**
- * The band of each free dimension of createProjectile an object leaves,
- * by kind, with the sources they are read at: kept apart from the producer so
- * each file stays within its size. Read only as `AutoMovieArchetypeProjectile.BANDS`; an
- * arrow's and a bolt's provisional bands are drawn only for the object that
- * does not give the figure, a stone's specific gravity is granite's as
- * `createRock` reads it, and every band names its source.
+ * Cited non-provisional bands for projectile dimensions by kind. Dimensions
+ * whose primary records omit a value are left unbanded and required as
+ * explicit author inputs.
  */
 export const PROJECTILE_BANDS: Readonly<
   Record<
@@ -29,38 +24,11 @@ export const PROJECTILE_BANDS: Readonly<
     >
   >
 > = {
-  ball: {
-    diameter: AutoMovieArchetypeBand.metres(
-      0.66 * AutoMovieArchetypeUnits.INCH,
-      0.72 * AutoMovieArchetypeUnits.INCH,
-      PROJECTILE_BALL_SOURCE,
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      AutoMovieArchetypeUnits.POUND / 14,
-      AutoMovieArchetypeUnits.POUND / 14,
-      `${PROJECTILE_BALL_SOURCE}: a pound over fourteen`,
-      true,
-    ),
-  },
+  ball: {},
   arrow: {
     length: AutoMovieArchetypeBand.metres(0.715, 0.854, PROJECTILE_ARROW_SOURCE),
-    diameter: AutoMovieArchetypeBand.metres(
-      0.011,
-      0.013,
-      `${PROJECTILE_ARROW_SOURCE}: AZ472/19's own not stated`,
-      true,
-    ),
   },
-  bolt: {
-    diameter: AutoMovieArchetypeBand.metres(
-      0.0136,
-      0.0136,
-      `${PROJECTILE_BOLT_SOURCE}: Met 33754's shaft not stated; NMM 11461's, the one read`,
-      true,
-    ),
-  },
+  bolt: {},
   roundShot: {},
   grenade: {
     diameter: AutoMovieArchetypeBand.metres(
@@ -81,12 +49,6 @@ export const PROJECTILE_BANDS: Readonly<
     ),
   },
   cartridge: {
-    diameter: AutoMovieArchetypeBand.metres(
-      0.65 * AutoMovieArchetypeUnits.INCH,
-      0.65 * AutoMovieArchetypeUnits.INCH,
-      `${PROJECTILE_CARTRIDGE_SOURCE}: the paper rolled on a former "of the same diameter as the ball", the ball .65 in; the paper's thickness, unread, not added`,
-      true,
-    ),
     length: AutoMovieArchetypeBand.metres(
       2.6 * AutoMovieArchetypeUnits.INCH,
       2.6 * AutoMovieArchetypeUnits.INCH,

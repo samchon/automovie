@@ -1,4 +1,4 @@
-import { AutoMovieCorePhysicalGeometry } from "@automovie/core";
+import { AutoMoviePhysicsPhysicalGeometry } from "@automovie/physics";
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
@@ -24,8 +24,8 @@ import { syncPersistentCollisionWorld } from "./syncPersistentCollisionWorld";
 
 describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
   test("a cached batch blocker keeps live collection and retains only current rigid hits", async (): Promise<void> => {
-    const geometry: Awaited<ReturnType<typeof AutoMovieCorePhysicalGeometry.prepare>> =
-      await AutoMovieCorePhysicalGeometry.prepare();
+    const geometry: Awaited<ReturnType<typeof AutoMoviePhysicsPhysicalGeometry.prepare>> =
+      await AutoMoviePhysicsPhysicalGeometry.prepare();
     const scene: THREE.Scene = new THREE.Scene();
     const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera();
     const box: THREE.BoxGeometry = new THREE.BoxGeometry();
@@ -90,8 +90,8 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
   });
 
   test("reuses a fixed contact across authored layers and regrades film-clock windows on seeks", async (): Promise<void> => {
-    const native: Awaited<ReturnType<typeof AutoMovieCorePhysicalGeometry.prepare>> =
-      await AutoMovieCorePhysicalGeometry.prepare();
+    const native: Awaited<ReturnType<typeof AutoMoviePhysicsPhysicalGeometry.prepare>> =
+      await AutoMoviePhysicsPhysicalGeometry.prepare();
     let contacts: number = 0;
     const geometry: Pick<typeof native, "contact"> = {
       contact: (...args: Parameters<typeof native.contact>): ReturnType<typeof native.contact> => {
@@ -156,7 +156,7 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
   });
 
   test("promotes static bodies to FIXED_SET, skips static-vs-static work, detects late moves and matches cold collision output", async (): Promise<void> => {
-    const geometry = await AutoMovieCorePhysicalGeometry.prepare();
+    const geometry = await AutoMoviePhysicsPhysicalGeometry.prepare();
     const scene: THREE.Scene = new THREE.Scene();
     const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
     const floorGeo: THREE.BoxGeometry = new THREE.BoxGeometry(10, 0.2, 10);
@@ -254,7 +254,7 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
   });
 
   test("keeps a rigidly moving assembly incremental without rebuild, and invalidates when hinged internally", async (): Promise<void> => {
-    const geometry = await AutoMovieCorePhysicalGeometry.prepare();
+    const geometry = await AutoMoviePhysicsPhysicalGeometry.prepare();
     const scene: THREE.Scene = new THREE.Scene();
     const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
     const boxGeo: THREE.BoxGeometry = new THREE.BoxGeometry(0.4, 0.4, 0.4);
@@ -307,7 +307,7 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
   });
 
   test("re-reads a material edited in place as the cold path does", async (): Promise<void> => {
-    const geometry = await AutoMovieCorePhysicalGeometry.prepare();
+    const geometry = await AutoMoviePhysicsPhysicalGeometry.prepare();
     const scene: THREE.Scene = new THREE.Scene();
     const floorMaterial: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
     const propMaterial: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
@@ -363,7 +363,7 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
   });
 
   test("reads no part of a subtree that is no solid and keeps the world through its changes", async (): Promise<void> => {
-    const geometry = await AutoMovieCorePhysicalGeometry.prepare();
+    const geometry = await AutoMoviePhysicsPhysicalGeometry.prepare();
     const scene: THREE.Scene = new THREE.Scene();
     const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
     const floorGeo: THREE.BoxGeometry = new THREE.BoxGeometry(10, 0.2, 10);
@@ -428,8 +428,8 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
    * Verify the authored shell through both collision readers and the depth mask.
    */
   test("reads an authored translucent shell as a solid without making it an opaque blocker", async (): Promise<void> => {
-    const geometry: Awaited<ReturnType<typeof AutoMovieCorePhysicalGeometry.prepare>> =
-      await AutoMovieCorePhysicalGeometry.prepare();
+    const geometry: Awaited<ReturnType<typeof AutoMoviePhysicsPhysicalGeometry.prepare>> =
+      await AutoMoviePhysicsPhysicalGeometry.prepare();
     const scene: THREE.Scene = new THREE.Scene();
     const glass: THREE.MeshPhysicalMaterial = AutoMovieRenderMaterial.build({
       id: "shell",

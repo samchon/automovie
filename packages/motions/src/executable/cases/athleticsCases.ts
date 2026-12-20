@@ -1,181 +1,154 @@
-import { AutoMovieCoreKinematics } from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPerformance,
-  IAutoMovieResolveCenterOfMass,
-  IAutoMovieResolvedBones,
-  IAutoMovieVector3,
+  IAutoMovieCompilerMotion,
+  IAutoMovieHumanInput,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBody } from "../../primitives/human/body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanSport } from "../../templates/activity/sport/AutoMovieMotionHumanSport";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
-import { MotionBodies } from "../internal/MotionBodies";
-import type { humanPolygonMan } from "../internal/humanPolygonMan";
-import { HumanPopulation } from "../population/HumanPopulation";
-import type { HumanPopulationEnds } from "../population/HumanPopulationEnds";
-import type { HumanPopulationSurvey } from "../population/HumanPopulationSurvey";
-import { FamilyCaseKit } from "./FamilyCaseKit";
-import { StanceVerdicts } from "./StanceVerdicts";
-import { TouchVerdicts } from "./TouchVerdicts";
+import { captureBody } from "./captureBody";
+import { captureFigures } from "./captureFigures";
+import { capturePerformance } from "./capturePerformance";
+import { requireValue } from "./requireValue";
+import { captureTimes } from "./captureTimes";
+import { readMotionFeatureInstant } from "./feature/readMotionFeatureInstant";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-import { requireCapturePerformance } from "./internal/requireCapturePerformance";
+import { refusedCapture } from "./refusedCapture";
+import { StanceVerdicts } from "./StanceVerdicts";
+
+type Sprint = Omit<
+  Extract<AutoMovieMotionHumanSport.ISprintStart, { legLength: number; drive?: never }>,
+  "front" | "hold"
+>;
+
+interface IAthleticsStage {
+  sprint?: Sprint;
+}
+
+const RATE = { numerator: 24, denominator: 1 } as const;
+
+const LEGS: Record<
+  AutoMovieHumanSide,
+  readonly [AutoMovieHumanoidBone, AutoMovieHumanoidBone, AutoMovieHumanoidBone]
+> = {
+  left: ["leftUpperLeg", "leftLowerLeg", "leftFoot"],
+  right: ["rightUpperLeg", "rightLowerLeg", "rightFoot"],
+};
 
 /*
  * Capture case of the sprint start: `athletics-set`, the crouch from quiet
  * standing into the set position, held 1.5 s to the gun.
  *
- * It reports foot slip at most 5 mm in the set (the issue's block contact bound
- * before block clearance) and no range-of-motion overshoot; through the hold,
- * the front knee's included angle within 10 degrees of 90 and the rear knee's
- * within one standard deviation (11 degrees) of 117 (Cavedon et al. 2019, table
- * 2, anthropometry-driven setting). Each bridge hand's thumb and index distal
- * phalanges, which the set bears on the track, stay within 10 mm of the floor,
- * and the centre of mass stays its sex's distance behind the line within the
- * limb fit's 1 mm: 22.9 cm for a man (Slawinski et al. 2010, as Valamatos et
- * al. 2022, section 4.1.2, report it), 16.2 cm for a woman (Ciacci et al.
- * 2017). Each body is made with its surveyed person's sex. The block settings determine hip height; it is not a fixed level
- * relative to the shoulders.
- * Parameter bodies: The bodies; `m-average` when absent.
- * Returns: The cases.
+ * It reports foot slip at most 5 mm in the set and no range-of-motion
+ * overshoot; through the hold, the front knee's included angle within 10
+ * degrees of 90 and the rear knee's within one standard deviation (11 degrees)
+ * of 117 (Cavedon et al. 2019, table 2, anthropometry-driven setting). Each
+ * bridge hand's thumb and index distal phalanges stay within 10 mm of the
+ * floor, and the centre of mass stays its sex's distance behind the line
+ * within 1 mm: 22.9 cm for a man (Slawinski et al. 2010), 16.2 cm for a woman
+ * (Ciacci et al. 2017).
  */
 export function* athleticsCases(
-  bodies: readonly string[] = ["m-average"],
+  bodies: readonly (string | IAutoMovieHumanInput)[] = ["m-average"],
+  stage: IAthleticsStage = {},
 ): Iterable<IMotionCaptureCase> {
-  const out: IMotionCaptureCase[] = [];
-  for (const id of bodies) {
-    const man: humanPolygonMan.IPolygonMan = MotionBodies.population(id);
-    // The surveyed person's sex: the set's centre-of-mass stratum is the
-    // body's own.
-    const sex: HumanPopulationSurvey.Sex | undefined = HumanPopulation.ENDS.find(
-      (end: HumanPopulationEnds.IEnd): boolean => end.name === id,
-    )?.sex;
-    if (sex === undefined) throw new Error(`No population body is named ${id}`);
-    const body: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.create(
-      man.body.skeleton,
-      man.body.profile,
-      man.body.anthropometry,
-      sex,
-    );
-    const name: string = `athletics-set${bodies.length === 1 ? "" : `-${id}`}`;
-    let performance: IAutoMovieMotionHumanPerformance.IView;
-
-    // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
-    try {
-      performance = requireCapturePerformance({
-        seed: "athletics",
-        performers: [
-          {
-            subject: "a",
-            body,
-            at: { x: 0, y: 0, z: 0 },
-            yaw: 0,
-            proficiency: { type: "level", level: "trained" as const },
-          },
-        ],
-        composition: AutoMovieMotionHumanChain.subject("a").play({
-          name: "athletics",
-          template: AutoMovieMotionHumanSport.athletics,
-          params: {},
-        }).node,
-      });
-    } catch (error) {
-      out.push(FamilyCaseKit.refused(name, error));
+  const location = { file: "packages/motions/src/executable/cases/athleticsCases.ts", line: 70, column: 13 };
+  for (const input of bodies) {
+    const id = typeof input === "string" ? input : input.id;
+    const name = `athletics-set${bodies.length === 1 ? "" : `-${id}`}`;
+    if (!stage.sprint) {
+      yield refusedCapture(
+        name,
+        "Sprint start needs measured leg length, start line, landmarks, body poses and phase times.",
+      );
       continue;
     }
-    const set: number = TouchVerdicts.event(performance, "a", "set");
-    const gun: number = TouchVerdicts.event(performance, "a", "gun");
-    const window: number[] = [];
-    for (let t: number = set; t <= gun + 1e-9; t += 1 / 24) window.push(t);
-    const mass: IAutoMovieResolveCenterOfMass.IModel =
-      AutoMovieCoreKinematics.resolveAutoMovieCenterOfMass(
-        body.skeleton,
-        body.profile,
-      );
-    const legs: Record<
-      AutoMovieHumanSide,
-      [AutoMovieHumanoidBone, AutoMovieHumanoidBone, AutoMovieHumanoidBone]
-    > = {
-      left: ["leftUpperLeg", "leftLowerLeg", "leftFoot"],
-      right: ["rightUpperLeg", "rightLowerLeg", "rightFoot"],
-    };
-    function knee(
-      side: AutoMovieHumanSide,
-      want: number,
-      limit: number,
-    ): IMotionCaptureCase.IVerdict {
-      const included: ReturnType<typeof StanceVerdicts.prepareIncluded> =
-        StanceVerdicts.prepareIncluded(performance, "a", ...legs[side]);
-      return everydayVerdicts.within(
-        `${side} knee's included angle off ${want} deg through the set`,
-        Math.max(
-          ...window.map((t: number): number => Math.abs(included(t) - want)),
-        ),
-        limit,
-        "deg",
-      );
-    }
-    const bonesOf: ReturnType<typeof performance.bones> =
-      performance.bones("a");
-    const verdicts: IMotionCaptureCase.IVerdict[] = [
-      ...everydayVerdicts.standard(performance, "a", body),
-      knee("left", 90, 10),
-      knee("right", 117, 11),
-    ];
-    // The set's bridge hand bears on the thumb's and the index finger's
-    // distal phalanges, its palm raised: the set fit bears each on the track.
-    for (const side of ["left", "right"] as const)
-      for (const digit of ["Thumb", "Index"] as const) {
-        const bone: string = `${side}${digit}Distal`;
-        const lowest: (t: number) => number = FamilyCaseKit.prepareLowest(
-          performance,
-          body,
-          "a",
-          (b: string): boolean => b === bone,
-        );
-        verdicts.push(
-          TouchVerdicts.within(
-            `${side} ${digit.toLowerCase()} on the floor`,
-            (t: number): number => Math.abs(lowest(t)),
-            window,
-            0.01,
-          ),
+    const compiler = new AutoMovieCompiler();
+    try {
+      const body = captureBody(input, location);
+      const sex = body.parameters.body.anatomy.sex;
+      if (sex === undefined) throw new Error(`Missing declared sex for ${id}.`);
+      const footLength = requireValue(compiler.model.product(body, { type: "bodyMeasure", name: "footLength" }));
+      const { source, bodies: cast } = capturePerformance({
+        name, location, seed: "athletics",
+        performers: [{ subject: "a", body }],
+        composition: AutoMovieMotionHumanChain.subject("a").play({
+          id: "athletics", location,
+          ...AutoMovieMotionHumanSport.athletics({ ...stage.sprint, front: "left", hold: 1.5 }),
+        }),
+      });
+      const { motion } = compiler;
+      const played = motion.prepare(source, {
+        shapes: ["a"], keypoints: ["a"], polygon: ["a"], mass: ["a"],
+      });
+      const reader = requireValue(played);
+      const set = readMotionFeatureInstant(reader, { type: "event", action: "athletics", subject: "a", event: "set" });
+      if (typeof set === "string") throw new Error(set);
+      const gun = readMotionFeatureInstant(reader, { type: "event", action: "athletics", subject: "a", event: "gun" });
+      if (typeof gun === "string") throw new Error(gun);
+      const sampling: IAutoMovieCompilerMotion.ISampling = {
+        interval: { start: set, end: gun }, rate: RATE,
+      };
+      const playback: everydayVerdicts.IPlayback = { motion, reader };
+      function knee(side: AutoMovieHumanSide, want: number, limit: number): IMotionCaptureCase.IVerdict {
+        const { min, max } = StanceVerdicts.includedRange(playback, "a", ...LEGS[side], sampling);
+        return everydayVerdicts.within(
+          `${side} knee's included angle off ${want} deg through the set`,
+          Math.max(Math.abs(min.value - want), Math.abs(max.value - want)),
+          limit,
+          "deg",
         );
       }
-    const place: ReturnType<
-      typeof AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace
-    > =
-      AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace(mass);
-    verdicts.push(
-      TouchVerdicts.within(
-        "centre of mass behind the start line",
-        (t: number): number => {
-          const bones: IAutoMovieResolvedBones = bonesOf(t);
-          const centre: IAutoMovieVector3 = place(bones);
-          return Math.abs(
-            body.measure.footLength -
-              centre.z -
-              { female: 0.162, male: 0.229 }[sex],
-          );
-        },
-        window,
-        0.001,
-      ),
-    );
-    out.push({
-      name,
-      times: TouchVerdicts.times(performance.end, 0.125, [
-        [set, "set"],
-        [gun, "gun"],
-      ]),
-      performers: [TouchVerdicts.figure(performance, "a", man)],
-      verdicts,
-    });
-    // Release this body's performances before the next body is built.
-    yield* out.splice(0);
+      const verdicts: IMotionCaptureCase.IVerdict[] = [
+        ...everydayVerdicts.standard(playback, "a"),
+        knee("left", 90, 10),
+        knee("right", 117, 11),
+      ];
+      for (const side of ["left", "right"] as const)
+        for (const digit of ["Thumb", "Index"] as const) {
+          const bone: AutoMovieHumanoidBone = `${side}${digit}Distal`;
+          let worst = 0;
+          for (let frame = 0; set + frame / RATE.numerator <= gun + 1e-9; ++frame) {
+            const extent = requireValue(motion.boneExtent(reader, {
+              subject: "a", bones: [bone], along: { x: 0, y: 1, z: 0 },
+              at: { filmSecond: set + frame / RATE.numerator },
+            }));
+            worst = Math.max(worst, Math.abs(extent.min));
+          }
+          verdicts.push(everydayVerdicts.within(`${side} ${digit.toLowerCase()} on the floor`, worst, 0.01, "mm"));
+        }
+      const centre: IAutoMovieCompilerMotion.ICenterOfMass = { type: "centerOfMass", performer: "a" };
+      const line: IAutoMovieCompilerMotion.IPoint = { type: "point", point: { x: 0, y: 0, z: footLength } };
+      const minBehind = requireValue(motion.compareFrames(reader, {
+        first: centre, second: line, measure: "depth", extremum: "minimum", at: sampling,
+      })).value;
+      const maxBehind = requireValue(motion.compareFrames(reader, {
+        first: centre, second: line, measure: "depth", extremum: "maximum", at: sampling,
+      })).value;
+      const targetBehind = { female: 0.162, male: 0.229 }[sex];
+      verdicts.push(
+        everydayVerdicts.within(
+          "centre of mass behind the start line",
+          Math.max(Math.abs(minBehind - targetBehind), Math.abs(maxBehind - targetBehind)),
+          0.001,
+          "mm",
+        ),
+      );
+      yield captureFigures(compiler, reader, cast, {
+        name, verdicts,
+        times: captureTimes(reader.interval, 0.125, [[set, "set"], [gun, "gun"]]),
+        diagnostics: played.warnings ?? [],
+      });
+    } catch (error) {
+      yield {
+        ...refusedCapture(name, error),
+        ...(error instanceof AggregateError ? { diagnostics: error.errors } : {}),
+      };
+    } finally {
+      compiler.close();
+    }
   }
-  yield* out;
 }

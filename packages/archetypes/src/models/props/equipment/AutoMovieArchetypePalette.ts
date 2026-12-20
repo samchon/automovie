@@ -1,4 +1,8 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { PALETTE_KINDS } from "../../../internal/handheld-accessories/PALETTE_KINDS";
 import { createPaletteArchetype } from "../../../internal/handheld-accessories/createPaletteArchetype";
 
@@ -15,12 +19,12 @@ export namespace AutoMovieArchetypePalette {
    * the working surface, `width` along `X` and `depth` along `Z` a hand's
    * breadth in from the hold.
    *
-   * @param params The kind and the optional scene id.
-   * @returns The board and its contacts in metres, or a finding for an unknown kind.
+   * @param params Source location, kind and optional scene id.
+   * @returns The board declaration and its contacts in metres.
    */
   export function create(
     params: AutoMovieArchetypePalette.IParams,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypePalette.Affordance,
     AutoMovieArchetypePalette.Dimension
   > {
@@ -57,8 +61,11 @@ export namespace AutoMovieArchetypePalette {
   /** The width, the depth and the mass. */
   export type Dimension = "width" | "depth" | "mass";
 
-  /** The kind and the scene id. */
+  /** Source location, kind and scene id. */
   export interface IParams {
+    /** Authoring source location. */
+    location: IAutoMovieCompilerLocation;
+
     /** Which board. */
     kind: Kind;
 

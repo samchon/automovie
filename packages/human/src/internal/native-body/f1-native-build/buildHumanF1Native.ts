@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -88,7 +88,7 @@ export function buildHumanF1Native(
   );
   // The person's trunk course in f1's material stations: the trunk's length stretches it between the hip centres and suprasternale.
   // How far the pelvis moved: a person's legs stand the figure on the floor (`AutoMovieHumanF1SegmentLengths.stand`).
-  const rootMove: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+  const rootMove: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
     resolveHumanPlacementFrame("pelvis", bone.frames).origin,
     resolveHumanPlacementFrame("pelvis", original.frames).origin,
   );
@@ -108,11 +108,11 @@ export function buildHumanF1Native(
   );
   const trunkFrame: IAutoMovieLoftSectionFrame = trunkAxis.at(0);
   const tangent: AutoMovieVector3Tuple = humanSegmentFrameUnit(
-    AutoMovieCoreSolidVector.cross(trunkFrame.v, trunkFrame.u),
+    AutoMovieGeometrySolidVector.cross(trunkFrame.v, trunkFrame.u),
   );
   function stationOf(point: AutoMovieVector3Tuple): number {
-    return AutoMovieCoreSolidVector.dot(
-      AutoMovieCoreSolidVector.sub(point, trunkFrame.origin),
+    return AutoMovieGeometrySolidVector.dot(
+      AutoMovieGeometrySolidVector.sub(point, trunkFrame.origin),
       tangent,
     );
   }
@@ -281,7 +281,7 @@ export function buildHumanF1Native(
     ...buildHumanBreastProjectionReliefs(
       breastProjection,
       fields.breastProjection / zero.breastProjection,
-      AutoMovieCoreSolidVector.sub(
+      AutoMovieGeometrySolidVector.sub(
         bone.body.breast.centres[1]! as AutoMovieVector3Tuple,
         bone.body.breast.centres[0]! as AutoMovieVector3Tuple,
       ),
@@ -479,7 +479,7 @@ export function buildHumanF1Native(
     (): AutoMovieVector2Tuple => nostrilScale,
     translateHumanViewAxis(
       cutterAxis,
-      AutoMovieCoreSolidVector.scale(
+      AutoMovieGeometrySolidVector.scale(
         resolveHumanPlacementFrame("head", bone.frames).axes[0],
         advance,
       ),
@@ -602,9 +602,9 @@ export function buildHumanF1Native(
         const point: AutoMovieVector3Tuple = bone.point(name);
         const owner: string | undefined = preset.placing.points[name]?.frame;
         if (owner === "ear")
-          return AutoMovieCoreSolidVector.add(point, earShift);
+          return AutoMovieGeometrySolidVector.add(point, earShift);
         if (owner === "eye")
-          return AutoMovieCoreSolidVector.add(point, eyeShift);
+          return AutoMovieGeometrySolidVector.add(point, eyeShift);
         return name === "armpit" || name === "breastFan"
           ? personSkinPoint(point)
           : point;

@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Executes a two-leg route with a timed intermediate stop through performRouteWithStop, which declares first and resume phases and composes an AutoMovieMotionHumanBase.travel pass at the stop.
+Tie the intermediate target to resume on a single travel operation with two timed legs.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-performRouteWithStop only builds literal phase spans from firstSeconds and secondSeconds and carries the authored stop target and route fields into Base.travel before binding them to its module-constant AutoMovieMotionCompiler.human composition; no route, stop time or posture is solved here.
+AutoMovieMotionHumanLocomotion.routeWithStop binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-AutoMovieMotionHumanLocomotion.routeWithStop declares: Executes a two-leg route with a timed intermediate stop through performRouteWithStop, which declares first and resume phases and composes an AutoMovieMotionHumanBase.travel pass at the stop. The public SDK feature cases in packages/motions/src/executable/cases/feature/locomotionFeatures.ts ("travel", "navigate", "turnInPlace") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.
+Tie the intermediate target to resume on a single travel operation with two timed legs. The public SDK feature cases in packages/motions/src/executable/cases/feature/locomotionFeatures.ts ("travel", "navigate", "turnInPlace") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

@@ -1,118 +1,99 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeMotorcycle } from "../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
 import type { IBarRow } from "./IBarRow";
 import type { IBoxRow } from "./IBoxRow";
-import { MOTORCYCLE_BANDS } from "./MOTORCYCLE_BANDS";
-import { MOTORCYCLE_FORK } from "./MOTORCYCLE_FORK";
+import { MOTORCYCLE_LEAN } from "./MOTORCYCLE_LEAN";
 import { MOTORCYCLE_MODELS } from "./MOTORCYCLE_MODELS";
-import { MOTORCYCLE_PEG } from "./MOTORCYCLE_PEG";
-import { MOTORCYCLE_SEAT } from "./MOTORCYCLE_SEAT";
 import { MOTORCYCLE_UNITS } from "./MOTORCYCLE_UNITS";
 import { UPRIGHT } from "./UPRIGHT";
 import { declareBars } from "./declareBars";
 import { declareBoxes } from "./declareBoxes";
 
-interface IChoices {
-  kind: AutoMovieArchetypeMotorcycle.Kind;
-  model: AutoMovieArchetypeMotorcycle.Model;
-}
+type Dimension = AutoMovieArchetypeMotorcycle.Dimension;
+type Bar = IAutoMovieModelDeclaration.IBind<IBarRow, Dimension>;
+type Box = IAutoMovieModelDeclaration.IBind<IBoxRow, Dimension>;
 
-/** A motorcycle or a step-through scooter. */
+const LENGTH = {
+  required: true, minimum: 0, maximum: null, open: "minimum",
+  unit: "m", source: "Positive rider contact and frame dimensions.",
+} as const;
+
+/** Declare the selected vehicle and its rider contacts. */
 export function createMotorcycleArchetype(
   params: AutoMovieArchetypeMotorcycle.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeMotorcycle.Affordance,
   AutoMovieArchetypeMotorcycle.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawMotorcycle(params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareMotorcycle(dimensions.value, params.id),
-  );
-}
-
-function drawMotorcycle(
-  params: AutoMovieArchetypeMotorcycle.IParams,
-  seed: number | undefined,
-): IAutoMovieModelDraw<
-  AutoMovieArchetypeMotorcycle.Dimension,
-  Pick<IChoices, "kind">
-> {
-  const { motorcycle, scooter } = MOTORCYCLE_MODELS;
-  return {
+  const { kind, id, location, model, ...fixed } = params;
+  const scooter = kind === "scooter";
+  const draw: IAutoMovieModelDraw<Dimension> = {
     family: "motorcycle",
     units: MOTORCYCLE_UNITS,
     seed,
-    fixed: params,
+    fixed,
+    limits: {
+      gripDiameter: LENGTH, footrestHeight: LENGTH,
+      seatWidth: LENGTH, seatDepth: LENGTH, forkRise: LENGTH, forkBack: LENGTH,
+      ...(scooter ? {} : { pegRadius: LENGTH }),
+    },
     choices: {
       kind: {
-        value: params.kind,
+        value: kind,
         options: {
           motorcycle: {
-            bands: MOTORCYCLE_BANDS.motorcycle,
-            choices: {
-              model: {
-                value: params.model,
-                options: {
-                  cb500Hornet: { figures: motorcycle.cb500Hornet! },
-                  mt07: { figures: motorcycle.mt07! },
-                },
-              },
-            },
+            choices: { model: { value: model, options: {
+              cb500Hornet: { figures: MOTORCYCLE_MODELS.motorcycle.cb500Hornet! },
+              mt07: { figures: MOTORCYCLE_MODELS.motorcycle.mt07! },
+            } } },
           },
           scooter: {
-            bands: MOTORCYCLE_BANDS.scooter,
-            choices: {
-              model: {
-                value: params.model,
-                options: { pcx125: { figures: scooter.pcx125! } },
-              },
-            },
+            choices: { model: { value: model, options: {
+              pcx125: { figures: MOTORCYCLE_MODELS.scooter.pcx125! },
+            } } },
           },
         },
       },
     },
   };
-}
-
-function declareMotorcycle(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeMotorcycle.Dimension,
-    Pick<IChoices, "kind">
-  >,
-  id: string | undefined,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeMotorcycle.Affordance,
-  AutoMovieArchetypeMotorcycle.Dimension
-> {
-  const d = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeMotorcycle.Dimension, number>
-  >;
-  const kind: AutoMovieArchetypeMotorcycle.Kind = dimensions.choices.kind;
-  const scooter: boolean = kind === "scooter";
-  // The seat is behind the middle, and a scooter's floorboard ahead of it.
-  const seatStation: number = -0.175 * d.wheelbase;
-  const boardStation: number = seatStation + 0.45;
-  // A motorcycle's body fills the frame between the wheels down to the rear
-  // axle or the pegs' underside, so each peg's inner end stays on it. A
-  // scooter's stops at the floorboard, so the space over the board is open.
-  const rear: number = -0.05 - 0.35 * d.wheelbase;
-  const front: number = scooter
-    ? boardStation - 0.2
-    : -0.05 + 0.35 * d.wheelbase;
-  const under: number = scooter
-    ? d.footrestHeight - 0.03
-    : Math.min(0.5 * d.wheelDiameter, d.footrestHeight - 2 * MOTORCYCLE_PEG);
+  const wheelbase = { dimension: "wheelbase" } as const;
+  const seatHeight = { dimension: "seatHeight" } as const;
+  const peg = { dimension: "pegRadius" } as const;
+  const rearRadius = { operator: "*", left: 0.5, right: { dimension: "wheelDiameter" } } as const;
+  const seatStation = { operator: "*", left: -0.175, right: wheelbase } as const;
+  // The frame ends inside both tyre tangents. The board and shield share
+  // the available span between the seat pedestal and the front tyre.
+  const frontRadius = { operator: "*", left: 0.5, right: { dimension: "frontWheelDiameter" } } as const;
+  const axle = { operator: "*", left: 0.5, right: wheelbase } as const;
+  const rearAxle = { operator: "*", left: -0.5, right: wheelbase } as const;
+  const rear = {
+    operator: "+", left: rearAxle, right: { operator: "+", left: rearRadius, right: 0.02 },
+  } as const;
+  const frontLimit = {
+    operator: "-", left: axle, right: { operator: "+", left: frontRadius, right: 0.02 },
+  } as const;
+  const front = scooter
+    ? { operator: "+", left: seatStation, right: 0.25 } as const
+    : frontLimit;
+  const boardDepth = {
+    operator: "-", left: { operator: "-", left: frontLimit, right: front }, right: 0.04,
+  } as const;
+  const under = scooter ? params.footrestHeight - 0.03 : {
+    operator: "min", left: rearRadius, right: {
+      operator: "-", left: params.footrestHeight, right: { operator: "*", left: 2, right: peg },
+    },
+  } as const;
+  const bodyHeight = { operator: "-", left: seatHeight, right: under } as const;
+  const handle = { operator: "+", left: seatHeight, right: params.forkRise } as const;
+  const reach = { operator: "-", left: axle, right: params.forkBack } as const;
+  const halfbar = { operator: "*", left: 0.5, right: { dimension: "width" } } as const;
+  const pegHeight = { operator: "-", left: params.footrestHeight, right: peg } as const;
+  const pegStation = { operator: "+", left: seatStation, right: 0.05 } as const;
   const sides = [
     { side: "left", sign: 1, end: "max" },
     { side: "right", sign: -1, end: "min" },
@@ -120,25 +101,18 @@ function declareMotorcycle(
 
   // The front axle's place, the handlebar's height and station and half-width,
   // and the pegs' height and station.
-  const axle: number = 0.5 * d.wheelbase;
-  const handle: number = d.seatHeight + 0.22;
-  const reach: number = axle - 0.32;
-  const halfbar: number = 0.5 * d.width;
-  const pegHeight: number = d.footrestHeight - MOTORCYCLE_PEG;
-  const pegStation: number = seatStation + 0.05;
-
-  const bars: IBarRow[] = [
+  const bars: Bar[] = [
     ...(
       [
-        ["wheel-front", 0.5 * d.frontWheelDiameter, axle],
+        ["wheel-front", frontRadius, axle],
         [
           "wheel-rear",
-          0.5 * d.wheelDiameter,
-          -axle,
+          rearRadius,
+          rearAxle,
         ],
       ] as const
     ).map(
-      ([wheel, radius, z]): IBarRow => ({
+      ([wheel, radius, z]): Bar => ({
         id: wheel,
         radius,
         from: { part: null, offset: { x: -0.05, y: radius, z } },
@@ -147,25 +121,38 @@ function declareMotorcycle(
         surface: "rubber",
       }),
     ),
-    {
-      id: "fork",
-      radius: 0.025,
-      from: { part: "wheel-front" },
-      to: {
-        part: null,
-        offset: {
-          y: d.seatHeight + MOTORCYCLE_FORK.rise,
-          z: axle - MOTORCYCLE_FORK.back,
-        },
+    // Two legs straddle the tyre. Each end seats on a transverse axle.
+    ...(["front", "rear"] as const).flatMap((end): Bar[] => [
+      {
+        id: `${end}-axle`,
+        radius: 0.012,
+        from: { part: `wheel-${end}`, axes: "model", offset: { x: -0.09 } },
+        to: { part: `wheel-${end}`, axes: "model", offset: { x: 0.09 } },
+        color: "#8a8d91",
       },
-      color: "#8a8d91",
+      ...sides.map(({ side, sign }): Bar => ({
+        id: `${end === "front" ? "fork" : "swingarm"}-${side}`,
+        radius: 0.018,
+        from: { part: `${end}-axle`, axes: "model", offset: { x: sign * 0.08 } },
+        to: end === "front"
+          ? { part: "handlebar", axes: "model", offset: { x: sign * 0.08 } }
+          : { part: "body", align: { z: "min" }, offset: { x: sign * 0.08 } },
+        color: "#8a8d91",
+      })),
+    ]),
+    {
+      id: "head-tube",
+      radius: 0.025,
+      from: { part: scooter ? "shield" : "body", align: { y: "max", z: "max" } },
+      to: { part: "handlebar" },
+      color: "#a33a2c",
     },
     {
       id: "handlebar",
-      radius: 0.5 * d.gripDiameter,
+      radius: 0.5 * params.gripDiameter,
       from: {
         part: null,
-        offset: { x: -halfbar, y: handle, z: reach },
+        offset: { x: { operator: "*", left: -1, right: halfbar }, y: handle, z: reach },
       },
       to: { part: null, offset: { x: halfbar, y: handle, z: reach } },
       color: "#55595f",
@@ -173,9 +160,9 @@ function declareMotorcycle(
     ...(scooter
       ? []
       : sides.map(
-          ({ side, sign }): IBarRow => ({
+          ({ side, sign }): Bar => ({
             id: `peg-${side}`,
-            radius: MOTORCYCLE_PEG,
+            radius: peg,
             from: {
               part: null,
               offset: { x: sign * 0.15, y: pegHeight, z: pegStation },
@@ -188,17 +175,17 @@ function declareMotorcycle(
           }),
         )),
   ];
-  const boxes: IBoxRow[] = [
+  const boxes: Box[] = [
     {
       id: "seat",
-      size: [MOTORCYCLE_SEAT.width, 0.06, MOTORCYCLE_SEAT.depth],
-      on: { part: null, offset: { y: d.seatHeight, z: seatStation } },
+      size: [params.seatWidth, 0.06, params.seatDepth],
+      on: { part: null, offset: { y: seatHeight, z: seatStation } },
       by: { y: "max" },
       color: "#22262b",
     },
     {
       id: "body",
-      size: [0.3, d.seatHeight - under - 0.06, front - rear],
+      size: [0.3, { operator: "-", left: bodyHeight, right: 0.06 }, { operator: "-", left: front, right: rear }],
       on: { part: null, offset: { y: under, z: rear } },
       by: { y: "min", z: "min" },
       color: "#a33a2c",
@@ -207,31 +194,40 @@ function declareMotorcycle(
       ? ([
           {
             id: "floorboard",
-            size: [0.4, 0.03, 0.4],
+            size: [0.4, 0.03, boardDepth],
             on: {
               part: null,
-              offset: { y: d.footrestHeight, z: boardStation },
+              offset: { y: params.footrestHeight, z: front },
             },
-            by: { y: "max" },
+            by: { y: "max", z: "min" },
             color: "#55595f",
           },
           // The front shield's thickness and height are picture only.
           {
             id: "shield",
-            size: [0.4, d.seatHeight - under + 0.1, 0.04],
+            size: [0.4, { operator: "+", left: bodyHeight, right: 0.1 }, 0.04],
             on: { part: "floorboard", align: { y: "min", z: "max" } },
-            by: { y: "min" },
+            by: { y: "min", z: "min" },
             color: "#a33a2c",
           },
-        ] satisfies IBoxRow[])
+        ] satisfies Box[])
       : []),
   ];
-  const placed = declareBoxes(boxes);
+  const placed = declareBoxes<Dimension>(boxes);
   return {
-    id,
+    id: id ?? "motorcycle",
+    type: "model",
+    location,
     name: kind,
-    dimensions,
-    parts: [...declareBars(bars), ...placed.parts],
+    draw,
+    runningGear: {
+      type: "two-wheel",
+      wheelbase,
+      rear: axle,
+      lean: MOTORCYCLE_LEAN,
+      wheels: [],
+    },
+    parts: [...declareBars<Dimension>(bars), ...placed.parts],
     connections: placed.connections,
     joints: scooter
       ? [
@@ -240,7 +236,7 @@ function declareMotorcycle(
             kind: "pedal",
             at: { part: "floorboard", align: { y: "max" } },
             width: 0.4,
-            depth: 0.4,
+            depth: boardDepth,
             carries: [],
           },
         ]
@@ -249,7 +245,7 @@ function declareMotorcycle(
           kind: "pedal",
           at: {
             part: `peg-${side}`,
-            offset: { x: sign * 0.025, y: MOTORCYCLE_PEG },
+            offset: { x: sign * 0.025, y: peg },
             ...UPRIGHT,
           },
           width: 0.1,
@@ -261,14 +257,26 @@ function declareMotorcycle(
         id: "seat",
         kind: "seat",
         at: { part: "seat", align: { y: "max", z: "max" } },
-        depth: MOTORCYCLE_SEAT.depth,
-        width: MOTORCYCLE_SEAT.width,
+        depth: params.seatDepth,
+        width: params.seatWidth,
         // A scooter is sat on with the legs ahead on its floorboard.
         astride: !scooter,
         footrests: scooter
           ? { left: "leftFloorboard", right: "rightFloorboard" }
           : { left: "leftFootrest", right: "rightFootrest" },
       },
+      ...(scooter ? [] : sides.map(({ side, sign, end }) => ({
+        id: `${side}Flank` as const,
+        kind: "surface" as const,
+        at: {
+          part: "seat",
+          align: { x: end },
+          facing: {
+            out: { x: sign, y: 0, z: 0 },
+            along: { x: 0, y: 0, z: 1 },
+          },
+        },
+      }))),
       ...sides.map(({ side, sign, end }) => ({
         id: `${side}Grip` as const,
         kind: "handle" as const,
@@ -280,7 +288,7 @@ function declareMotorcycle(
           ...UPRIGHT,
         },
         grip: "power" as const,
-        aperture: d.gripDiameter,
+        aperture: params.gripDiameter,
         length: 0.12,
       })),
       ...(scooter
@@ -296,7 +304,7 @@ function declareMotorcycle(
         : []),
     ],
     physics: {
-      mass: d.mass,
+      mass: { dimension: "mass" },
       material: "composite",
       acoustic: "metal",
       rests: "rubber",

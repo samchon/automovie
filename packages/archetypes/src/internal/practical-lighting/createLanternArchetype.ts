@@ -1,10 +1,10 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-import type { IAutoMovieModelShapeStrut } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelShapeStrut,
+} from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeLantern } from "../../models/props/equipment/AutoMovieArchetypeLantern";
 import { LIGHT_GLOBE_TOP } from "./LIGHT_GLOBE_TOP";
-import { LIGHT_LANTERN_ESTIMATES } from "./LIGHT_LANTERN_ESTIMATES";
 import { drawLight } from "./drawLight";
 
 /** The painted tin of the fount and the cap. */
@@ -15,21 +15,23 @@ const WIRE: string = "#4a4d50";
 
 /** A hurricane lantern standing on its fount with its bail raised along X. */
 export function createLanternArchetype(
-  params: AutoMovieArchetypeLantern.IParams = {},
+  params: AutoMovieArchetypeLantern.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeLantern.Affordance,
   AutoMovieArchetypeLantern.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawLight("lantern", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const { overall, bail, base, height, shade, mass } = dimensions.value
-    .values as Readonly<Record<AutoMovieArchetypeLantern.Dimension, number>>;
-  const { fount, wire, globe } = LIGHT_LANTERN_ESTIMATES;
-  const side: number = 0.5 * base;
-  const globed: number = 0.5 * shade;
+  const overall = { dimension: "overall" } as const;
+  const bail = { dimension: "bail" } as const;
+  const base = { dimension: "base" } as const;
+  const height = { dimension: "height" } as const;
+  const shade = { dimension: "shade" } as const;
+  const mass = { dimension: "mass" } as const;
+  const fount = { dimension: "fount" } as const;
+  const wire = { dimension: "wire" } as const;
+  const side = { operator: "*", left: 0.5, right: base } as const;
+  const globed = { operator: "*", left: 0.5, right: shade } as const;
+  const wireRadius = { operator: "/", left: wire, right: 2 } as const;
   const lid = { part: "fount", align: { y: "max" } } as const;
   const crown = { part: "globe", align: { y: "max" } } as const;
   // The bail is held at its middle, the frame kept square to the model.
@@ -39,19 +41,31 @@ export function createLanternArchetype(
     facing: { out: { x: 0, y: 1, z: 0 } },
   } as const;
   // The raised height is read at the top of the wire.
-  const hang: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1, powers: { bail: 1 } }, { factor: -wire / 2 }] },
-    { bail },
-  );
+  const hang = { operator: "-", left: bail, right: wireRadius } as const;
   // A side wire rises from the fount's rim to the raised bail.
-  const wireOf = (x: "min" | "max"): Pick<IAutoMovieModelShapeStrut, "from" | "to"> => ({
+  const wireOf = (
+    x: "min" | "max",
+  ): Pick<
+    IAutoMovieModelDeclaration.IBind<
+      IAutoMovieModelShapeStrut,
+      AutoMovieArchetypeLantern.Dimension
+    >,
+    "from" | "to"
+  > => ({
     from: { part: "fount", align: { x, y: "max" } },
-    to: { part: "fount", align: { x, y: "min" }, axes: "model", offset: { y: hang } },
+    to: {
+      part: "fount",
+      align: { x, y: "min" },
+      axes: "model",
+      offset: { y: hang },
+    },
   });
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "light",
     name: "lantern",
-    dimensions: dimensions.value,
+    draw: drawLight("lantern", params, seed),
     parts: [
       {
         id: "fount",
@@ -72,7 +86,8 @@ export function createLanternArchetype(
           to: { ...lid, offset: { y: height } },
         },
         color: "#e8eef0",
-        opacity: globe,
+        // Blended glass swatch so a staged emitter stays visible inside the globe.
+        opacity: 0.15,
       },
       {
         id: "cap",
@@ -88,7 +103,7 @@ export function createLanternArchetype(
         id: "bailLeft",
         shape: {
           type: "strut",
-          radius: wire / 2,
+          radius: wireRadius,
           ...wireOf("max"),
         },
         color: WIRE,
@@ -97,7 +112,7 @@ export function createLanternArchetype(
         id: "bailRight",
         shape: {
           type: "strut",
-          radius: wire / 2,
+          radius: wireRadius,
           ...wireOf("min"),
         },
         color: WIRE,
@@ -106,7 +121,7 @@ export function createLanternArchetype(
         id: "bail",
         shape: {
           type: "strut",
-          radius: wire / 2,
+          radius: wireRadius,
           from: { part: "bailRight", align: { y: "max" } },
           to: { part: "bailLeft", align: { y: "max" } },
         },
@@ -132,5 +147,5 @@ export function createLanternArchetype(
       },
     ],
     physics: { mass, material: "composite", acoustic: "metal" },
-  });
+  };
 }

@@ -1,6 +1,7 @@
 import { AutoMovieHostMotionTake } from "@automovie/host";
 import type {
-  IAutoMovieMotionHumanPerformer,
+  IAutoMovieCompilerMotion,
+  IAutoMoviePerformanceReader,
   IAutoMovieMotionTake,
 } from "@automovie/interface";
 import { build } from "esbuild";
@@ -11,7 +12,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 
 import { repositoryRoot } from "../../internal/evidence/repositoryRoot";
-import { humanFixture } from "../../internal/human/fixtures/humanFixture";
+import { M_AVERAGE } from "../../internal/people/M_AVERAGE";
 
 /**
  * `automovie motion-take` loads a production's authored source natively with
@@ -47,21 +48,34 @@ export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
     const repo: string = repositoryRoot();
     const modules: string = path.join(folder, "node_modules");
     const motionPackage: string = path.join(modules, "@automovie", "motions");
-    const corePackage: string = path.join(modules, "@automovie", "core");
+    const compilerPackage: string = path.join(modules, "@automovie", "compiler");
     const esbuildPackage: string = path.join(modules, "esbuild");
     const authoring: string = path.join(folder, "authoring");
-    const performer: Omit<IAutoMovieMotionHumanPerformer, "body"> = {
-      subject: "actor",
-      at: { x: 0, y: 0, z: 0 },
-      yaw: 0,
-      proficiency: { type: "level", level: "trained" },
-    };
-    const standProvider: readonly string[] = [
+    const source = (branch: boolean): string => [
+      'import motions from "@automovie/motions";',
+      'import rig from "./rig.json" with { type: "json" };',
+      'import { production } from "./identity";',
+      'import { timeline } from "@test/timeline";',
+      "export function createMotionTakeSource() {",
+      '  const location = { file: "' + (branch ? BRANCH : ORIGINAL) + '", line: 5, column: 1 };',
       "  const template = motions.AutoMovieMotionHumanEveryday.stand;",
       '  const bindings = [{ id: "fixture:stand", version: "1", value: template }];',
-    ];
+      '  const actor = motions.AutoMovieMotionHumanChain.subject("actor");',
+      '  const first = actor.play({ id: "first", location, ...template({ hold: 1, sway: 0 }) });',
+      branch
+        ? '  const tail = { id: "new-tail", location, ...template({ hold: 1, sway: 0.04 }) };'
+        : '  const tail = { id: "old-tail", location, ...template({ hold: 1, sway: 0 }) };',
+      '  const actions = first.play(tail).actions;',
+      '  const declarations = timeline(rig, actions);',
+      '  return { production, sequence: "edit", declarations, assets: [], bindings, seeds: [],',
+      branch
+        ? '    take: "replacement", branch: { artifact: "saved.json", source: "authoring/source.ts", edit: { after: { performer: "actor", action: "first" }, suffix: [{ performer: "actor", actions: actor.play(tail).actions }] } },'
+        : '    take: "original",',
+      "  };",
+      "}",
+    ].join("\n");
     await Promise.all(
-      [motionPackage, corePackage, esbuildPackage, authoring].map((directory) =>
+      [motionPackage, compilerPackage, esbuildPackage, authoring].map((directory) =>
         fs.mkdir(directory, { recursive: true }),
       ),
     );
@@ -84,8 +98,8 @@ export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
         '{"name":"@automovie/motions","version":"0.0.0","main":"index.cjs"}',
       ),
       fs.writeFile(
-        path.join(corePackage, "package.json"),
-        '{"name":"@automovie/core","version":"0.0.0"}',
+        path.join(compilerPackage, "package.json"),
+        '{"name":"@automovie/compiler","version":"0.0.0"}',
       ),
       fs.writeFile(
         path.join(esbuildPackage, "index.cjs"),
@@ -104,7 +118,7 @@ export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
       ),
       fs.writeFile(
         path.join(authoring, "rig.json"),
-        JSON.stringify(await humanFixture("m-average")),
+        JSON.stringify(M_AVERAGE),
       ),
       fs.writeFile(
         path.join(authoring, "identity.ts"),
@@ -112,57 +126,60 @@ export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
       ),
       fs.writeFile(
         path.join(authoring, "timeline.ts"),
-        [
-          'const shot = { id: "shot", name: null, scene: "stage", camera: "wide", cameraMotion: null, duration: 2, performances: [], objectMotions: [] };',
-          "export const shots = [shot];",
-          'export const edit = { sequence: { id: "edit", name: "Edit" }, fps: 24,',
-          "  entries: [",
-          "    { shot: shot.id, trim: { start: 0, duration: 0.5 }, playbackRate: 2, transition: null },",
-          "    { shot: shot.id, trim: { start: 0.5, duration: 1.5 }, transition: null },",
-          '  ], pacing: "Hold the view.", continuity: "Keep the source time.",',
-          "};",
-        ].join("\n"),
+        `export function timeline(rig, actions) {
+          const location = { file: "authoring/timeline.ts", line: 1, column: 1 };
+          const rotation = { x: 0, y: 0, z: 0, w: 1 };
+          const performance = {
+            type: "performance", id: "standing", location,
+            performers: [{
+              id: "actor", location, seed: "standing", actions,
+              profile: { proficiency: { type: "level", level: "trained" } },
+              source: {
+                type: "spawn",
+                frame: { position: { x: 0, y: 0, z: 0 }, rotation },
+                subject: {
+                  type: "human", id: "body", location,
+                  parameters: rig.params, massKg: rig.mass,
+                },
+              },
+            }],
+          };
+          const shot = {
+            type: "shot", id: "shot", location, name: null,
+            scene: { type: "scene", id: "stage", name: null, location, performance },
+            source: {
+              start: { type: "second", seconds: 0, location },
+              end: { type: "second", seconds: 2, location },
+            },
+            subjects: [],
+            placement: {
+              type: "fixed", location,
+              frame: { position: { x: 0, y: 1, z: 4 }, rotation },
+            },
+            solve: { type: "track", location },
+            lens: {
+              location, focalLength: 50, sensorWidth: 36, sensorHeight: 24,
+              shiftX: 0, shiftY: 0, near: 0.1, far: 100,
+            },
+            focus: { type: "distance", location, metres: 4 },
+            exposure: { location, aperture: 4, shutter: 1 / 48, iso: 100, circleOfConfusion: 0.03 },
+            clearance: { type: "refuse", location, radius: 0.1 },
+            lightSet: null,
+          };
+          const reference = { type: "reference", target: "shot", id: "shot", location };
+          const play = (id, start, duration, playbackRate) => ({
+            type: "play", id, location, shot: reference, playbackRate, transition: null,
+            trim: { type: "seconds", location, start, duration },
+          });
+          return [shot, {
+            type: "sequence", id: "edit", location, name: "Edit",
+            rate: { numerator: 24, denominator: 1 },
+            entries: [play("head", 0, 0.5, 2), play("tail", 0.5, 1.5, 1)],
+          }];
+        }`,
       ),
-      fs.writeFile(
-        path.join(authoring, "source.ts"),
-        [
-          'import motions from "@automovie/motions";',
-          'import rig from "./rig.json" with { type: "json" };',
-          'import { production } from "./identity";',
-          'import { edit, shots } from "@test/timeline";',
-          "export function createMotionTakeSource() {",
-          ...standProvider,
-          "  const body = motions.AutoMovieMotionHumanBody.create(rig.skeleton, rig.profile, rig.anthropometry);",
-          '  const actor = motions.AutoMovieMotionHumanChain.subject("actor");',
-          "  const stand = (anchor: string) => actor.play({",
-          '    name: "stand", template,',
-          "    params: { hold: 1, sway: 0 }, anchor,",
-          "  }).node;",
-          '  return { production, take: "original", edit, shots, assets: [], bindings, seeds: [], human: { shot: {',
-          `    seed: "standing", performers: [{ ...${JSON.stringify(performer)}, body }],`,
-          '    composition: { type: "sequence", parts: [stand("first"), stand("old-tail")] },',
-          "  } } };",
-          "}",
-        ].join("\n"),
-      ),
-      fs.writeFile(
-        path.join(authoring, "branch.ts"),
-        [
-          'import motions from "@automovie/motions";',
-          'import { production } from "./identity";',
-          'import { edit, shots } from "@test/timeline";',
-          "export function createMotionTakeSource() {",
-          ...standProvider,
-          '  const suffix = motions.AutoMovieMotionHumanChain.subject("actor").play({',
-          '    name: "stand", template,',
-          '    params: { hold: 1, sway: 0.04 }, anchor: "new-tail",',
-          "  }).node;",
-          '  return { production, take: "replacement", edit, shots, assets: [], bindings, seeds: [], human: {},',
-          '    branch: { artifact: "saved.json", source: "authoring/source.ts", retainedParts: 1, suffix },',
-          "  };",
-          "}",
-        ].join("\n"),
-      ),
+      fs.writeFile(path.join(authoring, "source.ts"), source(false)),
+      fs.writeFile(path.join(authoring, "branch.ts"), source(true)),
     ]);
   }
 
@@ -202,19 +219,11 @@ export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
     assert(reopenedResult.success);
     const { take, replay }: AutoMovieHostMotionTake.IOpenResult =
       reopenedResult.value;
-    const performance: AutoMovieHostMotionTake.IPerformance =
-      replay.performanceAt(take.anchor.sourceSeconds);
-    const reopened: { take: IAutoMovieMotionTake; poses: object } = {
-      take,
-      poses: Object.fromEntries(
-        performance.performers.map(({ subject }) => [
-          subject,
-          performance.pose(subject)(take.anchor.sourceSeconds),
-        ]),
-      ),
-    };
-    assert.equal(reopened.take.take, "original");
-    assert.deepEqual(Object.keys(reopened.poses), ["actor"]);
+    assert.equal(take.take, "original");
+    assert.equal(replay.sample.filmSecond, take.anchor.sourceSeconds);
+    assert.deepEqual(replay.sample.performers.map(({ id }) => id), ["actor"]);
+    const actor: IAutoMoviePerformanceReader.ISubject = replay.sample.performers[0]!;
+    assert.ok(actor.motion || actor.clinical);
 
     // Branches a replacement tail while retaining the first stand and its timing.
     const branch: Awaited<ReturnType<typeof AutoMovieHostMotionTake.open>> =
@@ -236,18 +245,19 @@ export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
     const alternative: AutoMovieHostMotionTake.IOpenResult =
       alternativeResult.value;
     assert.equal(alternative.take.parent?.path, "saved.json");
-    assert.ok(Math.abs(alternative.replay.branchStart! - 1) <= 1e-12);
-    for (const [seconds, segments] of [
-      [0.5, ["first", "old-tail"]],
-      [1, ["first", "new-tail"]],
-    ] as const)
-      assert.deepEqual(
-        alternative.replay
-          .performanceAt(seconds)
-          .segments("actor")
-          .map((segment) => segment.id),
-        segments,
-      );
+    const continuation: IAutoMovieCompilerMotion.IBranch | undefined =
+      alternative.replay.continuation;
+    assert.ok(continuation);
+    assert.ok(Math.abs(continuation.branchStart - 1) <= 1e-12);
+    assert.deepEqual(continuation.source.actions.map(({ action }) => action), ["first", "old-tail"]);
+    assert.deepEqual(continuation.branch.actions.map(({ action }) => action), ["first", "new-tail"]);
+    assert.equal(continuation.branch.actions[1]!.entry, continuation.branchStart);
+    const prefix: ReturnType<typeof continuation.branch.read> = continuation.branch.read({ filmSecond: 0.5 });
+    const original: ReturnType<typeof continuation.source.read> = continuation.source.read({ filmSecond: 0.5 });
+    assert.ok(prefix.success && original.success);
+    assert.deepEqual(prefix.value, original.value);
+    const joined: ReturnType<typeof continuation.branch.read> = continuation.branch.read({ filmSecond: 1 });
+    assert.ok(joined.success);
 
     // Refuses a duplicate destination and a changed install or source when reopened.
     const lockfile: string = path.join(root, "pnpm-lock.yaml");

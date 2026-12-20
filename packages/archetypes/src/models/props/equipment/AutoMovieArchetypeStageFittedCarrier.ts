@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createStageFittedCarrierArchetype } from "../../../internal/stage-prop-geometry/createStageFittedCarrierArchetype";
 
 /** A carrier fitted to the padded two-handed sword. */
@@ -11,13 +11,12 @@ export namespace AutoMovieArchetypeStageFittedCarrier {
    * base and its guard sits above the physical mouth. At "opening" the whole
    * display clears the mouth. The "belt" hook faces the wearer along −X.
    *
-   * @param params The length of the sword it is made for and an optional id.
-   * @returns The carrier with its model-space contacts, or findings about the
-   *   length.
+   * @param params Scene identity, size in metres and complete mass in kilograms.
+   * @returns The padded prop declaration.
    */
   export function create(
-    params?: AutoMovieArchetypeStageFittedCarrier.IParams,
-  ): AutoMovieArchetype.IConstruction<
+    params: AutoMovieArchetypeStageFittedCarrier.IParams,
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeStageFittedCarrier.Affordance,
     AutoMovieArchetypeStageFittedCarrier.Dimension
   > {
@@ -44,16 +43,18 @@ export namespace AutoMovieArchetypeStageFittedCarrier {
    * The length of the sword it is made for, the carrier's outer length along +Y
    * and its square clear channel width, metres.
    */
-  export type Dimension = "display" | "length" | "opening";
+  export type Dimension = "mass" | "display" | "length" | "opening";
 
   /** The sword the carrier is made for and its scene identity. */
   export interface IParams {
+    location: IAutoMovieCompilerLocation;
+    /** Mass of the complete prop in kilograms. */
+    mass: number;
     /**
      * Length of the padded two-handed sword it holds, metres: the `length` given
-     * to `AutoMovieArchetypeStageTwoHandedSwordProp`. That sword's own default
-     * when absent.
+     * to `AutoMovieArchetypeStageTwoHandedSwordProp`.
      */
-    display?: number;
+    display: number;
 
     /** The carrier model's own id, distinct from the display's id. */
     id?: string;

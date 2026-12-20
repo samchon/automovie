@@ -1,0 +1,261 @@
+import type {
+  AutoMovieHumanJointName,
+  AutoMovieHumanPoseChannel,
+  AutoMovieHumanoidRegion,
+  AutoMovieHumanoidSocket,
+  AutoMovieModelMaterial,
+  IAutoMovieBodyMeasure,
+  IAutoMovieCompilerFinding,
+  IAutoMovieCompilerSelection,
+  IAutoMovieDeclaration,
+  IAutoMovieHumanInput,
+  IAutoMovieModelProducts,
+  IAutoMovieModelPublication,
+  IAutoMovieModelReader,
+  IAutoMoviePhysicalProfile,
+  IAutoMoviePose,
+  IAutoMovieResolveHumanoidRingModules,
+  IAutoMovieResult,
+  IAutoMovieVector3,
+} from "..";
+
+/** Demand independent projections of a declared or supplied model. */
+export interface IAutoMovieCompilerModel {
+  /**
+   * Compile a registered model or an independent declaration.
+   *
+   * Resolve local dependencies in the current module without changing it.
+   * Report independent errors in declaration order with their part paths and
+   * current source chains. Skip checks that require a failed prerequisite.
+   * Compilation requires no renderer or graphics context.
+   * For meshes used as solids for mass or collision, refuse open boundaries,
+   * inconsistent winding and nonpositive volume. A display mesh alone makes
+   * no claim of being a solid.
+   */
+  compile(
+    model: IAutoMovieCompilerModel.ISource,
+  ): IAutoMovieResult<IAutoMovieModelPublication, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
+
+  /** Resolve only the requested rest product. An unavailable measurement refuses. */
+  product<const Request extends IAutoMovieCompilerModel.IProduct>(
+    ...request: Request
+  ): IAutoMovieResult<IAutoMovieModelProducts[Request[1]["type"]], IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
+
+  /**
+   * Derive a four-component tangent and handedness per vertex.
+   *
+   * Refuse singular or nonconformal UV charts and conflicting frames at a
+   * shared vertex. An exported basis must agree with derivative shading.
+   */
+  tangents(
+    request: IAutoMovieCompilerModel.ITangents,
+  ): IAutoMovieResult<Float32Array, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
+
+  /** Resolve polygon sections from measured bind bones without constructing a skin. */
+  rings(
+    bones: readonly IAutoMovieResolveHumanoidRingModules.IBone[],
+  ): IAutoMovieResult<IAutoMovieCompilerModel.IRings, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
+
+  /**
+   * Bind the emitted polygon parts to the collision profile once per body.
+   *
+   * Reject duplicate identifiers and ambiguous carriers. Keep parts without
+   * a carrier eligible for collision with every other part.
+   */
+  polygonContacts(
+    profile: IAutoMoviePhysicalProfile,
+    partIds: readonly string[],
+  ): IAutoMovieResult<IAutoMovieCompilerModel.IPolygonContacts, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
+
+  /** Verify the preparation identity and encode the skin with its supplied skeleton. */
+  encodeSkin(
+    preparation: IAutoMovieModelProducts.ISkinPreparation,
+  ): IAutoMovieResult<IAutoMovieModelProducts.ISkinArchive, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
+
+  /** Bind the named sites and tables to this immutable model occurrence. */
+  prepare(
+    model: IAutoMovieCompilerModel.ISource | IAutoMovieModelPublication,
+    request: IAutoMovieModelReader.IPreparation,
+  ): IAutoMovieResult<IAutoMovieModelReader, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
+}
+
+export declare namespace IAutoMovieCompilerModel {
+  /** Binary32 mesh attributes in shared vertex order before splitting the surface. */
+  export interface ITangents {
+    /** XYZ triples in metres. */
+    readonly positions: Float32Array;
+    /** Unit XYZ triples. */
+    readonly normals: Float32Array;
+    /** One UV pair per vertex. */
+    readonly uvs: Float32Array;
+    /** Triangle indices or null for successive triples of vertices. */
+    readonly indices: readonly number[] | null;
+  }
+
+  /** A string selects the shared model id space. Other roots keep their tag. */
+  export type ISource =
+    | string
+    | IAutoMovieCompilerModel.IInput<"model" | "supplied-model" | "human" | "skin" | "dressing">;
+
+  /** Typed selection or one-shot declaration. */
+  export type IInput<Tag extends IAutoMovieDeclaration["type"]> =
+    | IAutoMovieCompilerSelection<Tag>
+    | Extract<IAutoMovieDeclaration, Record<"type", Tag>>;
+
+  /** Additional inputs required by the state or material being measured. */
+  export interface IArguments {
+    readonly bodyMeasure: IAutoMovieCompilerModel.IBodyMeasure;
+    readonly control: IAutoMovieCompilerModel.IControl;
+    readonly kinematics: IAutoMovieCompilerModel.IKinematics;
+    readonly humanoidSite: IAutoMovieCompilerModel.IHumanoidSite;
+    readonly polygonModules: IAutoMovieCompilerModel.IPolygonModules;
+    readonly appearance: IAutoMovieCompilerModel.IAppearance;
+    readonly dressed: IAutoMovieCompilerModel.IDressed;
+    readonly section: IAutoMovieCompilerModel.ISection;
+    readonly cut: IAutoMovieCompilerModel.ICut;
+    readonly surface: IAutoMovieCompilerModel.ISurface;
+    readonly friction: IAutoMovieCompilerModel.IFriction;
+    /** Axis through a point in model metres, with a unit direction. */
+    readonly moment: IAutoMovieCompilerModel.IMoment;
+    readonly jointMoment: IAutoMovieCompilerModel.IJointMoment;
+    readonly jointResistance: IAutoMovieCompilerModel.IJointResistance;
+  }
+
+  /** Resolve only the observations required for the named measurement. */
+  export interface IBodyMeasure {
+    readonly name: keyof IAutoMovieBodyMeasure;
+  }
+
+  export interface IControl {
+    readonly path: AutoMovieHumanPoseChannel;
+    readonly pose: IAutoMovieHumanInput.IPose;
+  }
+
+  /** Select one material frame from the measured side of the body. */
+  export interface IHumanoidSite {
+    /** Shared names select the oriented socket. Refuse missing measurements. */
+    readonly site: AutoMovieHumanoidSocket | AutoMovieHumanoidRegion;
+  }
+
+  /** Pose the measured modules on the canonical rig. */
+  export interface IPolygonModules {
+    /** Sparse canonical pose. Omit to request the T-pose bind. */
+    readonly pose?: IAutoMoviePose;
+  }
+
+  /** Apply the subject's surface choices to the neutral skin. */
+  export interface IAppearance {
+    /**
+     * Square skin image edge in pixels. Refuse an image too small for the
+     * face charts. Changing this size leaves the anatomical bind unchanged.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     * @default 4096
+     */
+    readonly size?: number;
+  }
+
+  export interface IKinematics {
+    readonly pose: IAutoMovieHumanInput.IPose;
+    /**
+     * Request these joint frames or omit for the full skeleton.
+     *
+     * Require observed pivots, parents and frame references for the requested
+     * chains and validate all supplied pose channels. An unrelated branch,
+     * bind registration and skin measurements are not prerequisites.
+     */
+    readonly joints?: readonly AutoMovieHumanJointName[];
+  }
+
+  export interface IDressed {
+    readonly pose: IAutoMovieHumanInput.IPose;
+  }
+
+  export interface ISection {
+    readonly name: string;
+  }
+
+  export interface ICut {
+    readonly dressing?: IAutoMovieCompilerSelection<"dressing">;
+  }
+
+  export interface ISurface {
+    readonly part: string;
+  }
+
+  export interface IFriction {
+    /**
+     * A part id selects its surface or the model material when uncoated.
+     * Use null for the model's declared support contact material (`physics.rests`).
+     * A missing contact material or unmeasured pair makes the query fail.
+     */
+    readonly part: string | null;
+    /** Material of the actual opposing surface. */
+    readonly against: AutoMovieModelMaterial;
+  }
+
+  export interface IMoment {
+    readonly point: IAutoMovieVector3;
+    readonly direction: IAutoMovieVector3;
+  }
+
+  export interface IJointMoment {
+    readonly joint: string;
+    readonly channel: string;
+  }
+
+  export interface IJointResistance {
+    readonly joint: string;
+    readonly channel: string;
+    readonly site: string;
+    /**
+     * Tangential force overcoming dry friction at the named site, in newtons.
+     *
+     * @minimum 0
+     */
+    readonly force: number;
+  }
+
+  /** Neutral sections in the bind frame, retaining the bone of each module. */
+  export interface IRings {
+    readonly modules: readonly IAutoMovieResolveHumanoidRingModules.IModule[];
+    /**
+     * Permitted surface compression in metres.
+     *
+     * @minimum 0
+     */
+    readonly give: number;
+  }
+
+  /** Contact policy for the displayed polygon parts, independent of their pose. */
+  export interface IPolygonContacts extends Pick<IAutoMovieCompilerModel.IRings, "give"> {
+    /** Each excluded unordered pair of distinct part identifiers occurs once. */
+    readonly exclusions: readonly (readonly [string, string])[];
+  }
+
+  /** Only products with distinct source requirements narrow the common input. */
+  export type ISubject<Name extends keyof IAutoMovieModelProducts> =
+    Name extends "anthropometry" | "measure" | "bodyMeasure" | "skeleton" | "humanoid" | "humanoidSite" | "humanSegments" | "jointTable" | "polygon" | "polygonBind" | "polygonModules" | "kinematics" | "control"
+      ? IAutoMovieCompilerModel.IInput<"human">
+      : Name extends "skin" | "skinPreparation" | "appearance"
+        ? IAutoMovieCompilerModel.IInput<"skin">
+        : Name extends "cut"
+          ? IAutoMovieCompilerModel.IInput<"garment">
+          : Name extends "wearer" | "garmentMeasurements" | "section" | "layers" | "fit" | "dressed"
+            ? IAutoMovieCompilerModel.IInput<"dressing">
+            : IAutoMovieCompilerModel.ISource | IAutoMovieModelPublication;
+
+  /** One product discriminator, independent of the source's spelling. */
+  export interface ISelection<Name extends keyof IAutoMovieModelProducts> {
+    readonly type: Name;
+  }
+
+  /** Preserve the source, required arguments and inferred value together. */
+  export type IProduct = {
+    [Name in keyof IAutoMovieModelProducts]: readonly [
+      model: IAutoMovieCompilerModel.ISubject<Name>,
+      request: IAutoMovieCompilerModel.ISelection<Name> & (Name extends keyof IAutoMovieCompilerModel.IArguments ? IAutoMovieCompilerModel.IArguments[Name] : unknown),
+    ];
+  }[keyof IAutoMovieModelProducts];
+}

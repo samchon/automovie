@@ -1,4 +1,4 @@
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import type { AutoMovieArchetypeWheelbarrow } from "../../models/vehicles/land/AutoMovieArchetypeWheelbarrow";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
@@ -10,48 +10,46 @@ import { declareCart } from "./declareCart";
 import { drawCart } from "./drawCart";
 import { placeCart } from "./placeCart";
 
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, AutoMovieArchetypeCart.Dimension>;
+
 /** Wheelbarrow. */
 export function createWheelbarrowArchetype(
-  params: Omit<AutoMovieArchetypeCart.IParams, "kind"> = {},
+  params: Omit<AutoMovieArchetypeCart.IParams, "kind">,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeWheelbarrow.Affordance,
-  AutoMovieArchetypeWheelbarrow.Dimension
+  AutoMovieArchetypeCart.Dimension
 > {
-  const dimensions = drawCart("wheelbarrow", params, seed);
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareCart(dimensions.value, params.id, [
-      declareWheelbarrow(
-        dimensions.value.values as Readonly<
-          Record<AutoMovieArchetypeCart.Dimension, number>
-        >,
-      ),
-    ]),
-  );
+  return declareCart("wheelbarrow", params, drawCart("wheelbarrow", params, seed), [declareWheelbarrow()]);
 }
 
 /** A tray over one front wheel, two legs behind and two handles reaching back. */
-function declareWheelbarrow(
-  d: Readonly<Record<AutoMovieArchetypeCart.Dimension, number>>,
-): ICartForm {
-  const grip: number = 0.5 * d.gripDiameter;
-  const wheel: number = 0.5 * d.wheelDiameter;
-  const back: number = -0.5 * d.length;
-  const rear: number = (back + AutoMovieArchetypeCart.GRIP);
-  const axle: number = (0.5 * d.length - wheel);
+function declareWheelbarrow(): ICartForm {
+  const d = {
+    gripDiameter: { dimension: "gripDiameter" },
+    handleHeight: { dimension: "handleHeight" },
+    handleSpacing: { dimension: "handleSpacing" },
+    length: { dimension: "length" },
+    wheelDiameter: { dimension: "wheelDiameter" },
+    width: { dimension: "width" },
+  } as const;
+  const grip = { operator: "*", left: 0.5, right: d.gripDiameter } as const;
+  const wheel = { operator: "*", left: 0.5, right: d.wheelDiameter } as const;
+  const back = { operator: "*", left: -0.5, right: d.length } as const;
+  const rear = { operator: "+", left: back, right: AutoMovieArchetypeCart.GRIP } as const;
+  const axle = { operator: "-", left: { operator: "*", left: 0.5, right: d.length }, right: wheel } as const;
   // The tray's 0.88 m length and 0.3 m depth are authored.
   const tray: number = 0.88;
-  const prop: number = (d.handleHeight - 0.2);
+  const prop = { operator: "-", left: d.handleHeight, right: 0.2 } as const;
   const steel = { color: "#8a8d91" };
-  const { parts, connections } = declareBoxes([
+  const { parts, connections } = declareBoxes<AutoMovieArchetypeCart.Dimension>([
     {
       id: "tray",
       size: [d.width, 0.3, tray],
       on: placeCart(
         0,
-        (d.handleHeight - 0.05),
-        (0.5 * d.length - d.wheelDiameter - tray / 2 + 0.2),
+        { operator: "-", left: d.handleHeight, right: 0.05 },
+        { operator: "+", left: { operator: "-", left: { operator: "-", left: { operator: "*", left: 0.5, right: d.length }, right: d.wheelDiameter }, right: { operator: "/", left: tray, right: 2 } }, right: 0.2 },
       ),
       color: "#4f7f5a",
       density: 0.2,
@@ -60,7 +58,7 @@ function declareWheelbarrow(
   return {
     parts: [
       ...parts,
-      ...declareBars([
+      ...declareBars<AutoMovieArchetypeCart.Dimension>([
         {
           id: "wheel",
           radius: wheel,
@@ -69,9 +67,9 @@ function declareWheelbarrow(
           color: "#22262b",
           surface: "rubber",
         },
-        ...CART_SIDES.flatMap(({ side, sign }): IBarRow[] => {
-          const x: number = (sign / 2) * d.handleSpacing;
-          const foot: number = 0.8 * x;
+        ...CART_SIDES.flatMap(({ side, sign }): Bind<IBarRow>[] => {
+          const x = { operator: "*", left: { operator: "/", left: sign, right: 2 }, right: d.handleSpacing } as const;
+          const foot = { operator: "*", left: 0.8, right: x } as const;
           return [
             {
               id: `shaft-${side}`,

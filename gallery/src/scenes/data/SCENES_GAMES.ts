@@ -1,13 +1,31 @@
-import { AutoMovieArchetypeGlove } from "@automovie/archetypes";
-import { AutoMovieCoreQuaternion, AutoMovieCoreTransform, AutoMovieCoreVector3 } from "@automovie/core";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryTransform,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetProportional,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanHammerTurn,
+  IAutoMovieMotionHumanPartReachArm,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPose,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import type {
+  AutoMovieMotionHumanFloor,
+  AutoMovieMotionHumanMartialArt,
+  AutoMovieMotionHumanSport,
+  AutoMovieMotionHumanWorkout,
+} from "@automovie/motions";
 
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
+import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
 import type { IScene } from "../structures/IScene";
 import { CATCHER_GLOVE } from "./CATCHER_GLOVE";
 import { FIST_PUMP } from "./FIST_PUMP";
@@ -31,22 +49,655 @@ import {
 } from "./sportImpact";
 import { floorTumble } from "./tumblingCourse";
 
-const { act, at, object, person, scene, to }: typeof SceneBuild = SceneBuild;
+const { act, object, person, scene, to }: typeof SceneBuild = SceneBuild;
+
+const IDENTITY_ROTATION = { x: 0, y: 0, z: 0, w: 1 } as const;
+
+const UPRIGHT_POSE: IAutoMovieMotionHumanExerciseKey.IKey = {
+  yaw: 0,
+  pitch: 0,
+  roll: 0,
+  lift: 0,
+  joints: {},
+};
+
+const TUCK_SHAPE: IAutoMovieMotionHumanExerciseKey.IShape = {
+  trunk: { spine: [30, 0, 0], neck: 25 },
+  both: { hip: 110, knee: 125 },
+};
+
+const FLOOR_ROLL: AutoMovieMotionHumanFloor.IRoll = {
+  tuck: TUCK_SHAPE,
+  crouch: 0.8,
+  invert: 0.5,
+  land: 0.5,
+  rise: 1.0,
+};
+
+const HANDSTAND_FOLDED: IAutoMovieMotionHumanExerciseKey.IKey = {
+  pitch: 120,
+  roll: 0,
+  yaw: 0,
+  lift: 0,
+  joints: { leftUpperArm: [120, 0, 0], rightUpperArm: [120, 0, 0] },
+};
+
+const HEAD: IAutoMovieMotionFrameTarget = { type: "link", link: "head" };
+
+const BASKETBALL_SHOULDER_FRAME: IAutoMovieMotionFrameTarget = {
+  type: "between",
+  a: { type: "place", name: "shoulder", side: "left" },
+  b: { type: "place", name: "shoulder", side: "right" },
+  axes: "root",
+};
+
+function armLengths(
+  share: number,
+): IAutoMovieMotionFrameTargetProportional.IDistance {
+  return { shares: { upperArm: share, forearm: share } };
+}
+
+function palmGoal(
+  side: AutoMovieHumanSide,
+  place: IAutoMovieMotionFrameTarget,
+  normal: IAutoMovieVector3,
+  fingers: IAutoMovieVector3,
+): IAutoMovieMotionHumanEffectorGoal {
+  const out: 1 | -1 = side === "left" ? 1 : -1;
+  return {
+    effector: { type: "hand", side, surface: "palm" },
+    target: {
+      type: "proportional",
+      of: place,
+      axes: "heading",
+      facing: {
+        y: { ...normal, x: out * normal.x },
+        z: { ...fingers, x: out * fingers.x },
+        exact: "y",
+      },
+    },
+    align: "frame",
+    track: "live",
+  };
+}
+
+function handballThrowStroke(
+  hand: AutoMovieHumanSide,
+): AutoMovieMotionHumanSport.ITeamStroke {
+  const sign: 1 | -1 = hand === "left" ? 1 : -1;
+  const placed = (
+    atPos: readonly [number, number, number],
+  ): IAutoMovieMotionHumanEffectorGoal => ({
+    effector: { type: "hand", side: hand, surface: "palm" },
+    target: {
+      type: "proportional",
+      of: BASKETBALL_SHOULDER_FRAME,
+      x: {
+        shares: {
+          shoulderHalfWidth: sign,
+          upperArm: sign * atPos[0],
+          forearm: sign * atPos[0],
+        },
+      },
+      y: armLengths(atPos[1]),
+      z: armLengths(atPos[2]),
+      facing: { y: { x: 0, y: 0, z: 1 }, z: { x: 0, y: 1, z: 0 }, exact: "y" },
+    },
+    align: "frame",
+    track: "live",
+  });
+  const readyPose: IAutoMovieMotionHumanExerciseKey.IKey = {
+    ...UPRIGHT_POSE,
+    pitch: 12,
+    lift: -0.035,
+  };
+  return {
+    beats: {
+      ready: { seconds: 0.48, posture: readyPose },
+      strokeStart: { seconds: 0.05, posture: readyPose },
+      stroke: { seconds: 0.22, posture: UPRIGHT_POSE },
+      strokeEnd: { seconds: 0.2, posture: UPRIGHT_POSE },
+      relax: { seconds: 0.2, posture: UPRIGHT_POSE },
+    },
+    recovery: 0.5,
+    arms: [
+      {
+        side: hand,
+        elbow: { type: "preset", preset: "forward" },
+        shape: "flat",
+        recourse: [],
+        back: "end",
+        stages: [
+          { type: "goal", goal: placed([0.37, 0.4, -0.2]), start: "ready", end: "strokeStart" },
+          { type: "goal", goal: placed([0.18, 0.6, 0.51]), start: "stroke" },
+          { type: "goal", goal: placed([0.18, 0.24, 0.66]), start: "strokeEnd", end: "relax" },
+        ],
+      },
+    ],
+  };
+}
+
+function volleyDigArm(
+  side: AutoMovieHumanSide,
+): IAutoMovieMotionHumanPartReachArm<string>["props"] {
+  const platform = (below: number): IAutoMovieMotionHumanEffectorGoal => {
+    const along: IAutoMovieVector3 = {
+      x: 0,
+      y: -Math.sin((below * Math.PI) / 180),
+      z: Math.cos((below * Math.PI) / 180),
+    };
+    return palmGoal(
+      side,
+      {
+        type: "proportional",
+        of: BASKETBALL_SHOULDER_FRAME,
+        y: armLengths(along.y),
+        z: armLengths(along.z),
+      },
+      { x: -1, y: 0, z: 0 },
+      along,
+    );
+  };
+  return {
+    side,
+    elbow: { type: "preset", preset: "forward" },
+    shape: "flat",
+    recourse: [],
+    back: "end",
+    stages: [
+      { type: "goal", goal: platform(40), start: "ready", end: "strokeStart" },
+      { type: "goal", goal: platform(30), start: "stroke", end: "relax" },
+    ],
+  };
+}
+
+const VOLLEY_DIG_STROKE: AutoMovieMotionHumanSport.ITeamStroke = {
+  beats: {
+    ready: { seconds: 0.5, posture: { ...UPRIGHT_POSE, pitch: 25, lift: -0.08 } },
+    strokeStart: { seconds: 0.05, posture: { ...UPRIGHT_POSE, pitch: 25, lift: -0.08 } },
+    stroke: { seconds: 0.25, posture: { ...UPRIGHT_POSE, pitch: 25, lift: -0.08 } },
+    strokeEnd: { seconds: 0.2, posture: { ...UPRIGHT_POSE, pitch: 25, lift: -0.08 } },
+    relax: { seconds: 0.2, posture: UPRIGHT_POSE },
+  },
+  recovery: 0.5,
+  arms: [volleyDigArm("left"), volleyDigArm("right")],
+};
+
+function volleySetArm(
+  side: AutoMovieHumanSide,
+): IAutoMovieMotionHumanPartReachArm<string>["props"] {
+  const out: 1 | -1 = side === "left" ? 1 : -1;
+  const setting = (
+    height: IAutoMovieMotionFrameTargetProportional.IDistance,
+  ): IAutoMovieMotionHumanEffectorGoal =>
+    palmGoal(
+      side,
+      {
+        type: "proportional",
+        of: { type: "root" },
+        x: { shares: { shoulderHalfWidth: 0.6 * out } },
+        y: height,
+        z: armLengths(0.1),
+      },
+      { x: -0.3, y: 0.7, z: 0.648 },
+      { x: 0.356, y: 0.712, z: -0.605 },
+    );
+  return {
+    side,
+    elbow: { type: "preset", preset: "raised" },
+    shape: "flat",
+    recourse: [],
+    back: "end",
+    stages: [
+      {
+        type: "goal",
+        goal: setting({ shares: { stature: 1 } }),
+        start: "ready",
+        end: "strokeStart",
+      },
+      {
+        type: "goal",
+        goal: setting({ shares: { shoulderHeight: 1, upperArm: 0.92, forearm: 0.92 } }),
+        start: "stroke",
+        end: "relax",
+      },
+    ],
+  };
+}
+
+const VOLLEY_SET_STROKE: AutoMovieMotionHumanSport.ITeamStroke = {
+  beats: {
+    ready: { seconds: 0.5, posture: { ...UPRIGHT_POSE, pitch: 5, lift: -0.05 } },
+    strokeStart: { seconds: 0.05, posture: { ...UPRIGHT_POSE, pitch: 5, lift: -0.05 } },
+    stroke: { seconds: 0.25, posture: UPRIGHT_POSE },
+    strokeEnd: { seconds: 0.2, posture: UPRIGHT_POSE },
+    relax: { seconds: 0.2, posture: UPRIGHT_POSE },
+  },
+  recovery: 0.5,
+  arms: [volleySetArm("left"), volleySetArm("right")],
+};
+
+function volleySpikeArm(
+  side: AutoMovieHumanSide,
+): IAutoMovieMotionHumanPartReachArm<string>["props"] {
+  const striking: boolean = side === "right";
+  const out: -1 = -1;
+  const atOffset = (
+    offset: readonly [number, number, number],
+  ): IAutoMovieMotionHumanEffectorGoal => ({
+    effector: { type: "hand", side },
+    target: {
+      type: "proportional",
+      of: BASKETBALL_SHOULDER_FRAME,
+      x: armLengths(out * offset[0]),
+      y: armLengths(offset[1]),
+      z: armLengths(offset[2]),
+      facing: {
+        y: { x: 0, y: -0.29, z: 1 },
+        z: { x: 0, y: 1, z: 0 },
+        exact: "y",
+      },
+    },
+    align: "frame",
+    track: "live",
+  });
+  return {
+    side,
+    elbow: { type: "preset", preset: "raised" },
+    shape: "flat",
+    recourse: [],
+    back: "end",
+    stages: striking
+      ? [
+          { type: "goal", goal: atOffset([0.54, 0.8, -0.12]), start: "ready", end: "strokeStart" },
+          { type: "goal", goal: atOffset([0.42, 0.61, 0.32]), start: "stroke" },
+          { type: "goal", goal: atOffset([0.3, 0.42, 0.76]), start: "strokeEnd", end: "relax" },
+        ]
+      : [
+          { type: "goal", goal: atOffset([-0.28, 0.57, 0.25]), start: "ready" },
+          { type: "goal", goal: atOffset([-0.39, 0.57, 0.15]), start: "stroke", end: "relax" },
+        ],
+  };
+}
+
+const VOLLEY_SPIKE_STROKE: AutoMovieMotionHumanSport.ITeamStroke = {
+  beats: {
+    ready: { seconds: 0.38, posture: { ...UPRIGHT_POSE, yaw: 17, pitch: -9, lift: -0.091 } },
+    strokeStart: { seconds: 0.05, posture: { ...UPRIGHT_POSE, yaw: 17, pitch: -9, lift: -0.091 } },
+    stroke: { seconds: 0.3, posture: { ...UPRIGHT_POSE, yaw: -9, pitch: 12 } },
+    strokeEnd: { seconds: 0.2, posture: { ...UPRIGHT_POSE, yaw: -9, pitch: 12 } },
+    relax: { seconds: 0.2, posture: UPRIGHT_POSE },
+  },
+  recovery: 0.54,
+  arms: [volleySpikeArm("right"), volleySpikeArm("left")],
+};
+
+const CHEST_PASS_MARKS = {
+  ready: { x: 0, y: -0.2, z: 0.31 },
+  stroke: { x: 0, y: -0.25, z: 0.76 },
+  strokeEnd: { x: 0.06, y: -0.25, z: 0.84 },
+} as const;
+
+function courtReadyHand(side: AutoMovieHumanSide): IAutoMovieMotionHumanEffectorGoal {
+  const outward: number = side === "left" ? 0.3 : -0.3;
+  return {
+    effector: { type: "hand", side },
+    target: {
+      type: "proportional",
+      of: { type: "place", name: "shoulder", side },
+      x: { shares: { upperArm: outward, forearm: outward } },
+      y: { shares: { upperArm: -0.22, forearm: -0.22 } },
+      z: { shares: { upperArm: 0.44, forearm: 0.44 } },
+    },
+    track: "live",
+  };
+}
+
+const COURT_READY_BASE = {
+  hands: {
+    left: courtReadyHand("left"),
+    right: courtReadyHand("right"),
+  },
+  set: 0.3,
+  relax: 0.3,
+  depth: 0.04,
+  pitch: 8,
+} as const;
+
+const SPRINT_START: Omit<
+  Extract<AutoMovieMotionHumanSport.ISprintStart, { legLength: number; drive?: never }>,
+  "hold"
+> = {
+  front: "left",
+  line: { type: "root" },
+  frontStep: 0.4,
+  rearStep: 0.4,
+  raise: 0.5,
+  marks: { trunk: { pitch: 60 } },
+  set: { trunk: { pitch: 40 } },
+  landmarks: {
+    frontHip: [{ bone: "leftUpperLeg" }],
+    frontKnee: [{ bone: "leftLowerLeg" }],
+    frontAnkle: [{ bone: "leftFoot" }],
+    frontShoulder: [{ bone: "leftUpperArm" }],
+    rearHip: [{ bone: "rightUpperLeg" }],
+    rearKnee: [{ bone: "rightLowerLeg" }],
+    rearAnkle: [{ bone: "rightFoot" }],
+  },
+  legLength: 0.9,
+};
+
+const FIST_BUMP_PARTICIPANTS = [
+  { performer: "w1", action: "vl-bump-w1", side: "right", role: "initiator" },
+  { performer: "w2", action: "vl-bump-w2", side: "right", role: "responder" },
+] as const;
+
+const MARTIAL_STEP: AutoMovieMotionHumanMartialArt.IStep = {
+  lead: "left",
+  target: {
+    type: "proportional",
+    of: { type: "site", site: "soleLeft" },
+    axes: "heading",
+    z: { metres: 0.45 },
+  },
+  lift: 0.06,
+  shift: 0.35,
+  enter: 0.45,
+  ready: { posture: { trunk: { pitch: 4 } } },
+  exit: 0.5,
+  settle: 0.3,
+};
+
+const HORSE_STANCE_STEP: AutoMovieMotionHumanMartialArt.IStep = {
+  lead: "left",
+  target: {
+    type: "proportional",
+    of: { type: "site", site: "soleLeft" },
+    axes: "heading",
+    x: { metres: 0.35 },
+  },
+  lift: 0.06,
+  shift: 0.35,
+  enter: 0.45,
+  ready: { posture: { both: { hip: 55, knee: 60 } } },
+  exit: 0.5,
+  settle: 0.3,
+};
+
+function standingWorkout(
+  kind: AutoMovieMotionHumanWorkout.Standing,
+  count: number,
+  effort: IAutoMovieMotionHumanPose.IBodyShape,
+  options: {
+    side?: AutoMovieHumanSide;
+    rest?: IAutoMovieMotionHumanPose.IBodyShape | "entered";
+    tempo: AutoMovieMotionHumanWorkout.IRepetition["tempo"];
+    pause?: number;
+  },
+): SceneBuild.Action {
+  return act("workout", {
+    kind,
+    count,
+    tempo: options.tempo,
+    pause: options.pause ?? 0,
+    effort,
+    rest: options.rest ?? "entered",
+    ...(options.side === undefined ? {} : { side: options.side }),
+  });
+}
+
+const ARM_CIRCLES_REST: IAutoMovieMotionHumanPose.IBodyShape = {
+  pitch: 0,
+  roll: 0,
+  yaw: 0,
+  joints: {
+    leftUpperArm: [0, 5, 0],
+    rightUpperArm: [0, 5, 0],
+    leftLowerArm: [3, 0, 0],
+    rightLowerArm: [3, 0, 0],
+  },
+};
+
+const ARM_CIRCLES_EFFORT: IAutoMovieMotionHumanPose.IBodyShape = {
+  pitch: 0,
+  roll: 0,
+  yaw: 0,
+  joints: {
+    leftUpperArm: [175, 5, 0],
+    rightUpperArm: [175, 5, 0],
+    leftLowerArm: [3, 0, 0],
+    rightLowerArm: [3, 0, 0],
+  },
+};
+
+const LEG_SWINGS_EFFORT: IAutoMovieMotionHumanPose.IBodyShape = {
+  pitch: 0,
+  roll: 0,
+  yaw: 0,
+  joints: {
+    rightUpperLeg: [60, 0, 0],
+    rightLowerLeg: [5, 0, 0],
+  },
+};
+
+const BLOCK_CHAMBER_REST: IAutoMovieMotionHumanPose.IBodyShape = {
+  pitch: 0,
+  roll: 0,
+  yaw: 0,
+  joints: {
+    leftUpperArm: [-10, 5, 0],
+    leftLowerArm: [90, 0, 0],
+    rightUpperArm: [60, 0, 0],
+    rightLowerArm: [140, 0, 0],
+  },
+};
+
+const LOW_BLOCK_EFFORT: IAutoMovieMotionHumanPose.IBodyShape = {
+  pitch: 0,
+  roll: 0,
+  yaw: 0,
+  joints: {
+    leftUpperArm: [-10, 5, 0],
+    leftLowerArm: [90, 0, 0],
+    rightUpperArm: [30, 10, 0],
+    rightLowerArm: [10, 0, 0],
+  },
+};
+
+const RISING_BLOCK_EFFORT: IAutoMovieMotionHumanPose.IBodyShape = {
+  pitch: 0,
+  roll: 0,
+  yaw: 0,
+  joints: {
+    leftUpperArm: [-10, 5, 0],
+    leftLowerArm: [90, 0, 0],
+    rightUpperArm: [100, 30, 0],
+    rightLowerArm: [100, 0, 0],
+  },
+};
+
+function stepGlove(
+  side: AutoMovieHumanSide,
+  leads: boolean,
+): { fist: IAutoMovieMotionFrameTarget; elbow: IAutoMovieMotionFrameTarget } {
+  const shoulder: IAutoMovieMotionFrameTarget = {
+    type: "link",
+    link: `${side}UpperArm`,
+  };
+  const ear: IAutoMovieMotionFrameTarget = {
+    type: "site",
+    site: side === "left" ? "earLeft" : "earRight",
+  };
+  const jaw: IAutoMovieMotionFrameTarget = {
+    type: "site",
+    site: side === "left" ? "jawLeft" : "jawRight",
+  };
+  const outward: 1 | -1 = side === "left" ? 1 : -1;
+  return {
+    fist: {
+      type: "proportional",
+      of: HEAD,
+      axes: "heading",
+      x: leads
+        ? { from: shoulder }
+        : { from: ear, shares: { forearmRadius: outward } },
+      y: { from: ear },
+      z: { from: jaw, shares: { forearmRadius: 2, forearm: 0.25 } },
+    },
+    elbow: {
+      type: "proportional",
+      of: HEAD,
+      axes: "heading",
+      x: { from: shoulder },
+      y: { from: shoulder, shares: { upperArm: -0.8 } },
+      z: { from: shoulder, shares: { upperArm: 0.5 } },
+    },
+  };
+}
+
+const STEP_GLOVES: SceneBuildTypes.ActionParams<"step">["gloves"] = {
+  left: { lead: stepGlove("left", true), rear: stepGlove("right", false) },
+  right: { lead: stepGlove("right", true), rear: stepGlove("left", false) },
+};
+
+function stepParams(
+  direction: "forward" | "back" | "left" | "right",
+  steps: number,
+  length: number = 0.22,
+): SceneBuildTypes.ActionParams<"step"> {
+  const first: AutoMovieHumanSide =
+    direction === "forward" || direction === "left" ? "left" : "right";
+  const second: AutoMovieHumanSide = first === "left" ? "right" : "left";
+  const axis: "x" | "z" =
+    direction === "left" || direction === "right" ? "x" : "z";
+  const sign: 1 | -1 =
+    direction === "forward" || direction === "left" ? 1 : -1;
+  const phases: IAutoMovieMotionHumanPhases.IPhase<string>[] = [];
+  const footfalls: IAutoMovieMotionHumanBase.IFootfall<string>[] = [];
+  let prev: string = "start";
+  for (let i: number = 0; i < steps; i++) {
+    const dist: number = sign * length * (i + 1);
+    const mid: string = `lead${i + 1}`;
+    const land: string = i + 1 === steps ? "set" : `follow${i + 1}`;
+    phases.push(
+      { name: mid, length: 0.2, fixed: true, event: false },
+      { name: land, length: 0.2, fixed: true, event: i + 1 === steps },
+    );
+    footfalls.push(
+      {
+        side: first,
+        leave: prev,
+        time: mid,
+        point: "sole",
+        target: {
+          type: "proportional",
+          of: {
+            type: "site",
+            site: first === "left" ? "soleLeft" : "soleRight",
+          },
+          axes: "stance",
+          [axis]: { metres: dist },
+        },
+      },
+      {
+        side: second,
+        leave: mid,
+        time: land,
+        point: "sole",
+        target: {
+          type: "proportional",
+          of: {
+            type: "site",
+            site: second === "left" ? "soleLeft" : "soleRight",
+          },
+          axes: "stance",
+          [axis]: { metres: dist },
+        },
+      },
+    );
+    prev = land;
+  }
+  return {
+    timing: { phases },
+    feet: { steps: footfalls, lift: 0.05 },
+    gloves: STEP_GLOVES,
+  };
+}
+
+function bounceBeats(
+  count: number,
+): SceneBuild.Action {
+  const first: AutoMovieMotionHumanWorkout.IBeat = {
+    leave: "leave1",
+    time: "beat1",
+    side: "left",
+  };
+  const rest: AutoMovieMotionHumanWorkout.IBeat[] = [];
+  for (let i = 1; i < count; i++) {
+    rest.push({
+      leave: `leave${i + 1}`,
+      time: `beat${i + 1}`,
+      side: i % 2 === 0 ? "left" : "right",
+    });
+  }
+  return act("dance", {
+    kind: "bounce",
+    bpm: 120,
+    lead: 0.4,
+    beats: [first, ...rest],
+    excursion: READY_BOUNCE,
+  });
+}
+
+function readyRacket(
+  hold: number,
+  implement?: string,
+): AutoMovieMotionHumanSport.IRacket {
+  const params = racketReady(hold, implement);
+  if (!("address" in params)) {
+    throw new Error("racketReady did not return an address position");
+  }
+  return { ...params, first: "right", hand: "right", lift: 0.05 };
+}
+
+function golfClubAddress(
+  implement: string,
+  hold: number,
+): AutoMovieMotionHumanSport.IRacket {
+  const params = golfAddress(implement, hold);
+  if (!("address" in params)) {
+    throw new Error("golfAddress did not return an address position");
+  }
+  return { ...params, first: "right", hand: "right", lift: 0.05 };
+}
+
+function batterAddress(bat: string): AutoMovieMotionHumanSport.IBaseball {
+  const params = battingAddress(bat);
+  if (params.kind !== "battingStance") {
+    throw new Error("battingAddress did not return a batting stance");
+  }
+  return { ...params, first: "right", hand: "right", lift: 0.05 };
+}
+
+function worldFrame(position: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
+  return { type: "world", transform: { position, rotation: IDENTITY_ROTATION } };
+}
 
 /** Seat the real glove's wrist opening on the left hand, with its pocket on the palm side. */
 function fielderGlove(): ReturnType<typeof object> {
-  const glove = ArchetypeRegistry.requireValue(AutoMovieArchetypeGlove.create({ kind: "fielder" }));
+  const gloveParams = { mass: 0.6, thickness: 0.07 } as const;
+  const glove = ArchetypeRegistry.build("createGlove", { kind: "fielder", ...gloveParams }, 21);
   const opening = glove.affordance("hand").frame.translation;
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   // The canonical left hand has its fingers along +X and its palm toward -Y.
-  const { rotation } = AutoMovieCoreTransform.facing(zero, { x: 0, y: -1, z: 0 }, { x: 0, y: 0, z: 1 });
+  const { rotation } = AutoMovieGeometryTransform.facing(zero, { x: 0, y: -1, z: 0 }, { x: 0, y: 0, z: 1 });
   return {
-    ...object("fielder-glove", "createGlove", "fielder", 0, 0),
+    ...object("fielder-glove", "createGlove", "fielder", 0, 0, 0, 0, gloveParams),
     worn: {
       subject: "fie",
       bone: "leftHand",
       offset: {
-        position: AutoMovieCoreVector3.scale(AutoMovieCoreQuaternion.rotateVector(rotation, opening), -1),
+        position: AutoMovieGeometryVector3.scale(AutoMovieGeometryQuaternion.rotateVector(rotation, opening), -1),
         rotation,
       },
     },
@@ -128,7 +779,7 @@ function salto(
       apex: 0.7,
       push: 0.5,
       depth: 90,
-      shape: "tuck",
+      shape: TUCK_SHAPE,
       to: spot(x, z, yaw),
     }),
     act("land", { recover: TAKE_OFF.recover }),
@@ -159,7 +810,7 @@ function spot(
 }
 
 /** The planted circle mark and accelerating heel-ball turns for each throw. */
-function hammerTurn(count: number, release: boolean): IAutoMovieMotionHumanHammerTurn {
+function hammerTurn(count: number, release: boolean): AutoMovieMotionHumanSport.IHammer {
   const posture = (yaw: number, pitch: number): IAutoMovieMotionHumanExerciseKey.IKey => ({
     yaw, pitch, roll: 0, lift: 0,
     joints: {
@@ -182,24 +833,28 @@ function hammerTurn(count: number, release: boolean): IAutoMovieMotionHumanHamme
   const stepDz: number = ballDz - footLen;
   const startHeelX: number = 0.0905;
   const startHeelZ: number = -0.0675;
+  const makeTurn = (index: number): IAutoMovieMotionHumanHammerTurn.ITurn => {
+    const yaw: number = -360 * index;
+    const pace: number = release ? 1 - index * 0.12 : 1;
+    const hx: number = startHeelX + index * stepDx;
+    const hz: number = startHeelZ + index * stepDz;
+    const bx: number = hx + ballDx;
+    const bz: number = hz + ballDz;
+    const nextHx: number = hx + stepDx;
+    const nextHz: number = hz + stepDz;
+    return {
+      heel: { seconds: 0.38 * pace, posture: posture(yaw - 156, 16), target: spot(hx, hz, yaw - 65) },
+      ball: { seconds: 0.38 * pace, posture: posture(yaw - 316, 13), target: spot(bx, bz, yaw - 242) },
+      plant: { seconds: 0.16 * pace, posture: posture(yaw - 360, 11), target: spot(nextHx - 0.181, nextHz + 0.149, yaw - 360) },
+    };
+  };
+  const firstTurn = makeTurn(0);
+  const restTurns: IAutoMovieMotionHumanHammerTurn.ITurn[] = [];
+  for (let i = 1; i < count; i++) restTurns.push(makeTurn(i));
   return {
     pivot: "left",
     windup: { seconds: 0.62, posture: posture(0, 14) },
-    turns: Array.from({ length: count }, (_, index) => {
-      const yaw: number = -360 * index;
-      const pace: number = release ? 1 - index * 0.12 : 1;
-      const hx: number = startHeelX + index * stepDx;
-      const hz: number = startHeelZ + index * stepDz;
-      const bx: number = hx + ballDx;
-      const bz: number = hz + ballDz;
-      const nextHx: number = hx + stepDx;
-      const nextHz: number = hz + stepDz;
-      return {
-        heel: { seconds: 0.38 * pace, posture: posture(yaw - 156, 16), target: spot(hx, hz, yaw - 65) },
-        ball: { seconds: 0.38 * pace, posture: posture(yaw - 316, 13), target: spot(bx, bz, yaw - 242) },
-        plant: { seconds: 0.16 * pace, posture: posture(yaw - 360, 11), target: spot(nextHx - 0.181, nextHz + 0.149, yaw - 360) },
-      };
-    }),
+    turns: [firstTurn, ...restTurns],
     release,
     recovery: { seconds: 0.68, posture: posture(-360 * count - (release ? 36 : 0), 6) },
     ...(release ? {
@@ -236,6 +891,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         }),
         act("pickUp", {
           prop: "bea-racket",
+          hand: "right",
           handle: "grip",
           lift: 0.1,
           use: { tip: "sweetSpot", line: "oblique" },
@@ -244,6 +900,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         act(
           "ballSport",
           {
+            ...handballThrowStroke("left"),
             kind: "handballThrow",
             hand: "left",
             prop: "tennis-ball",
@@ -252,30 +909,32 @@ export const SCENES_GAMES: readonly IScene[] = [
           },
           { anchor: "tennis-feed" },
         ),
-        act("racket", racketReady(0.4, "bea-racket")),
-        act("step", { direction: "left", steps: 1, length: 0.14 }),
-        act("step", { direction: "right", steps: 1, length: 0.14 }),
-        act("racket", racketReady(0.4, "bea-racket")),
-        act("step", { direction: "right", steps: 1, length: 0.14 }),
-        act("step", { direction: "left", steps: 1, length: 0.14 }),
-        act("racket", racketReady(0.4, "bea-racket")),
+        act("racket", readyRacket(0.4, "bea-racket")),
+        act("step", stepParams("left", 1, 0.14)),
+        act("step", stepParams("right", 1, 0.14)),
+        act("racket", readyRacket(0.4, "bea-racket")),
+        act("step", stepParams("right", 1, 0.14)),
+        act("step", stepParams("left", 1, 0.14)),
+        act("racket", readyRacket(0.4, "bea-racket")),
       ]),
       person("ana", "f1", 0, 0, 0, [
         act("pickUp", {
           prop: "ana-racket",
+          hand: "right",
           handle: "grip",
           lift: 0.11,
           use: { tip: "sweetSpot", line: "oblique" },
         }),
-        act("racket", racketReady(0.25, "ana-racket")),
-        act("step", { direction: "right", steps: 1, length: 0.14 }),
-        act("step", { direction: "left", steps: 1, length: 0.14 }),
-        act("splitStep", { split: racketSplit(), implement: "ana-racket" }),
+        act("racket", readyRacket(0.25, "ana-racket")),
+        act("step", stepParams("right", 1, 0.14)),
+        act("step", stepParams("left", 1, 0.14)),
+        act("splitStep", { split: racketSplit(), hand: "right", implement: "ana-racket" }),
         act(
           "forehand",
           {
             tool: "ana-racket",
             ball: "tennis-ball",
+            hand: "right",
             target: {
               kind: "point",
               frame: "world",
@@ -284,18 +943,20 @@ export const SCENES_GAMES: readonly IScene[] = [
             impact: 0.55,
             recovery: 0.4,
             speed: 8.9,
+            contactSpeed: 21,
+            follow: 0.45,
           },
           {
             anchor: "tennis-return",
             sync: { of: "tennis-feed", event: "stroke", offset: 0.85 - 0.55 },
           },
         ),
-        act("step", { direction: "right", steps: 1, length: 0.14 }),
-        act("step", { direction: "left", steps: 1, length: 0.14 }),
-        act("racket", racketReady(0.4, "ana-racket")),
-        act("splitStep", { split: racketSplit(), implement: "ana-racket" }),
-        act("step", { direction: "left", steps: 1, length: 0.14 }),
-        act("step", { direction: "right", steps: 1, length: 0.14 }),
+        act("step", stepParams("right", 1, 0.14)),
+        act("step", stepParams("left", 1, 0.14)),
+        act("racket", readyRacket(0.4, "ana-racket")),
+        act("splitStep", { split: racketSplit(), hand: "right", implement: "ana-racket" }),
+        act("step", stepParams("left", 1, 0.14)),
+        act("step", stepParams("right", 1, 0.14)),
       ]),
     ],
     [
@@ -373,7 +1034,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           lift: 0.05,
           use: { tip: "strike", line: "square" },
         }),
-        act("baseball", battingAddress("bat")),
+        act("baseball", batterAddress("bat")),
         act(
           "baseballHit",
           BASEBALL_HIT,
@@ -384,7 +1045,12 @@ export const SCENES_GAMES: readonly IScene[] = [
         ),
       ]),
       person("cat", "f2", 0, 0, 0, [
-        act("catcherCrouch", { hold: 4, glove: CATCHER_GLOVE }),
+        act("catcherCrouch", {
+          throwing: "right",
+          set: 0.45,
+          hold: 4,
+          glove: CATCHER_GLOVE,
+        }),
       ]),
       // Face back along the drive. Leave the glove ahead of the crouch
       // and to the fielder's left on the first hop.
@@ -392,10 +1058,13 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("stand", { hold: 1 }),
         act(
           "fieldGrounder",
-          { hold: 1.8, grounder: { ball: "baseball", partner: "hit", glove: "fielder-glove" } },
+          {
+            set: 0.5, hold: 1.8, relax: 0.5, side: "left", knee: 90, pitch: 35,
+            grounder: { ball: "baseball", partner: { performer: "batter", action: "hit" }, glove: "fielder-glove" },
+          },
           {
             sync: { of: "hit", event: "impact", align: "ready", offset: GROUND_CATCH_TIME },
-            catching: { prop: "baseball", hands: ["left"] },
+
           },
         ),
       ]),
@@ -421,89 +1090,89 @@ export const SCENES_GAMES: readonly IScene[] = [
     [
       // The libero waits with both hands apart and open between digs.
       person("v1", "f1", -1, -1, 0, [
-        act("ballSport", { kind: "ready", hold: 0.8 }),
-        act("volleyDig", {}, { anchor: "vb-dig1" }),
+        act("ballSport", { kind: "ready", hold: 0.8, ...COURT_READY_BASE }),
+        act("volleyDig", VOLLEY_DIG_STROKE, { anchor: "vb-dig1" }),
         // Give the setter the same reset beat between all three exchanges.
-        act("ballSport", { kind: "ready", hold: 1.3 }),
-        act("volleyDig", {}, { anchor: "vb-dig2" }),
-        act("ballSport", { kind: "ready", hold: 1.3 }),
-        act("volleyDig", {}, { anchor: "vb-dig3" }),
-        act("ballSport", { kind: "ready", hold: 1.4 }),
-        act("gesture", { kind: "fistPump", count: 2, pump: FIST_PUMP }),
+        act("ballSport", { kind: "ready", hold: 1.3, ...COURT_READY_BASE }),
+        act("volleyDig", VOLLEY_DIG_STROKE, { anchor: "vb-dig2" }),
+        act("ballSport", { kind: "ready", hold: 1.3, ...COURT_READY_BASE }),
+        act("volleyDig", VOLLEY_DIG_STROKE, { anchor: "vb-dig3" }),
+        act("ballSport", { kind: "ready", hold: 1.4, ...COURT_READY_BASE }),
+        act("gesture", galleryGestureStroke({ kind: "fistPump", count: 2, pump: FIST_PUMP })),
       ]),
       person("v2", "f2", 0, 0, 0, [
-        act("ballSport", { kind: "ready", hold: 0.8 }),
+        act("ballSport", { kind: "ready", hold: 0.8, ...COURT_READY_BASE }),
         act("stand", { hold: 1.5 }),
         act(
           "volleySet",
-          {},
+          VOLLEY_SET_STROKE,
           {
             anchor: "vb-set1",
             sync: { of: "vb-dig1", event: "stroke", offset: 0.15 },
           },
         ),
-        act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 1 }),
+        bounceBeats(1),
         act("stand", { hold: 1.5 }),
         act(
           "volleySet",
-          {},
+          VOLLEY_SET_STROKE,
           {
             anchor: "vb-set2",
             sync: { of: "vb-dig2", event: "stroke", offset: 0.15 },
           },
         ),
-        act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 1 }),
+        bounceBeats(1),
         act("stand", { hold: 1.5 }),
         act(
           "volleySet",
-          {},
+          VOLLEY_SET_STROKE,
           {
             anchor: "vb-set3",
             sync: { of: "vb-dig3", event: "stroke", offset: 0.15 },
           },
         ),
         act("stand", { hold: 0.3 }),
-        act("ballSport", { kind: "ready", hold: 0.7 }),
-        act("gesture", { kind: "cheer" }),
+        act("ballSport", { kind: "ready", hold: 0.7, ...COURT_READY_BASE }),
+        act("gesture", galleryGestureStroke({ kind: "cheer" })),
       ]),
       person("v3", "m1", 1, 0.2, 0, [
-        act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 5 }),
+        bounceBeats(5),
         act("stand", { hold: 1.5 }),
         act(
           "ballSport",
-          { kind: "volleyballSpike" },
+          { kind: "volleyballSpike", ...VOLLEY_SPIKE_STROKE },
           {
             anchor: "vb-spike1",
             sync: { of: "vb-set1", event: "stroke", offset: 0.65 },
           },
         ),
-        act("step", { direction: "back", steps: 1 }),
-        act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 2 }),
+        act("step", stepParams("back", 1)),
+        bounceBeats(2),
         act("stand", { hold: 1.5 }),
         act(
           "ballSport",
-          { kind: "volleyballSpike" },
+          { kind: "volleyballSpike", ...VOLLEY_SPIKE_STROKE },
           {
             anchor: "vb-spike2",
             sync: { of: "vb-set2", event: "stroke", offset: 0.65 },
           },
         ),
-        act("step", { direction: "back", steps: 1 }),
-        act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 2 }),
+        act("step", stepParams("back", 1)),
+        bounceBeats(2),
         act("stand", { hold: 1.5 }),
         act(
           "ballSport",
-          { kind: "volleyballSpike" },
+          { kind: "volleyballSpike", ...VOLLEY_SPIKE_STROKE },
           {
             anchor: "vb-spike3",
             sync: { of: "vb-set3", event: "stroke", offset: 0.65 },
           },
         ),
-        act("step", { direction: "back", steps: 1 }),
-        act("gesture", { kind: "fistPump", count: 3, pump: FIST_PUMP }),
+        act("step", stepParams("back", 1)),
+        act("gesture", galleryGestureStroke({ kind: "fistPump", count: 3, pump: FIST_PUMP })),
       ]),
       person("v4", "m2", 1.5, 2.6, 180, [
-        act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 5 }),
+        bounceBeats(5),
         act("stand", { hold: 1.5, sway: 0 }),
         // The block's apex meets the spike: the feet leave the 0.25 s a 0.3 m
         // rise takes, sqrt(2 apex / g), before the spiker's stroke.
@@ -515,8 +1184,8 @@ export const SCENES_GAMES: readonly IScene[] = [
             offset: -0.25,
           },
         }),
-        act("step", { direction: "back", steps: 1 }),
-        act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 1 }),
+        act("step", stepParams("back", 1)),
+        bounceBeats(1),
         act("stand", { hold: 1, sway: 0 }),
         ...leap(1.5, 2.4, 180, {
           sync: {
@@ -526,8 +1195,8 @@ export const SCENES_GAMES: readonly IScene[] = [
             offset: -0.25,
           },
         }),
-        act("step", { direction: "back", steps: 1 }),
-        act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 1 }),
+        act("step", stepParams("back", 1)),
+        bounceBeats(1),
         act("stand", { hold: 1, sway: 0 }),
         ...leap(1.5, 2.4, 180, {
           sync: {
@@ -557,8 +1226,13 @@ export const SCENES_GAMES: readonly IScene[] = [
       person("kic", "m1", 0, 0, 0, [
         act("walk", { to: to(0, -1), face: 0 }),
         act("rest", { left: "hip", right: "hip", hold: 1.8 }),
-        act("look", { target: at("kee", "face"), duration: 1.2 }),
-        act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 4 }),
+        act("look", {
+          target: { type: "site", entity: "kee", site: "face" },
+          rise: 0.3,
+          hold: 0.6,
+          fall: 0.3,
+        }),
+        bounceBeats(4),
         act("stand", { hold: 0.9 }),
         act("run", { to: to(0, 1), pace: "sprint" }),
         act(
@@ -572,20 +1246,28 @@ export const SCENES_GAMES: readonly IScene[] = [
             },
             speed: 22,
             lift: 4,
+            contactSpeed: 22,
+            follow: 0.3,
             ...INSTEP_KICK,
           },
           { anchor: "pen-kick" },
         ),
-        act("gesture", { kind: "fistPump", count: 1, pump: FIST_PUMP }),
+        act("gesture", galleryGestureStroke({ kind: "fistPump", count: 1, pump: FIST_PUMP })),
       ]),
       person("kee", "m2", 0, 11, 180, [
-        act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 3 }),
-        act("step", { direction: "left", steps: 1 }),
-        act("step", { direction: "right", steps: 1 }),
-        act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 3 }),
-        act("step", { direction: "right", steps: 1 }),
-        act("step", { direction: "left", steps: 1 }),
-        act("crouch", { hold: 0.3 }),
+        bounceBeats(3),
+        act("step", stepParams("left", 1)),
+        act("step", stepParams("right", 1)),
+        bounceBeats(3),
+        act("step", stepParams("right", 1)),
+        act("step", stepParams("left", 1)),
+        act("crouch", {
+          depth: { type: "knee", degrees: 70 },
+          pitch: 18,
+          descend: 0.35,
+          hold: 0.3,
+          ascend: 0.35,
+        }),
         act("stand", { hold: 4.5, sway: 0 }),
         act(
           "goalkeeperDiveLeft",
@@ -594,9 +1276,9 @@ export const SCENES_GAMES: readonly IScene[] = [
         ),
       ]),
       person("def", "f1", 3, 3, 349, [
-        act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 4 }),
+        bounceBeats(4),
         act("rest", { left: "hip", right: "hip", hold: 1.2 }),
-        act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 4 }),
+        bounceBeats(4),
         act("stand", { hold: 4.5 }),
         act(
           "run",
@@ -634,13 +1316,15 @@ export const SCENES_GAMES: readonly IScene[] = [
           lift: 0.05,
           use: { tip: "head", line: "forearm" },
         }),
-        act("racket", golfAddress("driver", 0.8)),
+        act("racket", golfClubAddress("driver", 0.8)),
         act("golfDrive", GOLF_DRIVE),
         // Turn down the line before looking beyond the head's field of view.
         act("turnInPlace", { facing: { type: "yaw", yaw: 90 }, seconds: 5 }),
         act("look", {
-          target: { kind: "point", frame: "world", at: { x: 40, y: 15, z: 0.6 } },
-          duration: 1.6,
+          target: worldFrame({ x: 40, y: 15, z: 0.6 }),
+          rise: 0.35,
+          hold: 0.9,
+          fall: 0.35,
         }),
       ]),
       // On the green she crouches behind the ball to read the line, then
@@ -648,7 +1332,13 @@ export const SCENES_GAMES: readonly IScene[] = [
       {
         ...person("g2", "f1", 2.35, 1.1, 0, [
           // Read the line with both hands free to brace on the knees.
-          act("crouch", { depth: "full", hold: 1.2 }),
+          act("crouch", {
+            depth: { type: "knee", degrees: 145 },
+            pitch: 25,
+            descend: 0.5,
+            hold: 1.2,
+            ascend: 0.5,
+          }),
           act("pickUp", {
             prop: "putter",
             hand: "right",
@@ -656,10 +1346,15 @@ export const SCENES_GAMES: readonly IScene[] = [
             lift: 0.05,
             use: { tip: "head", line: "forearm" },
           }),
-          act("racket", golfAddress("putter", 0.6)),
+          act("racket", golfClubAddress("putter", 0.6)),
           act("golfPutt", GOLF_PUTT),
           act("turnInPlace", { facing: { type: "yaw", yaw: 90 }, seconds: 5 }),
-          act("look", { target: { kind: "prop", subject: "green", point: "cup" }, duration: 1.5 }),
+          act("look", {
+            target: { type: "site", entity: "green", site: "cup" },
+            rise: 0.35,
+            hold: 0.8,
+            fall: 0.35,
+          }),
         ]),
         y: GREEN_TOP,
       },
@@ -691,24 +1386,29 @@ export const SCENES_GAMES: readonly IScene[] = [
     "gymnastics",
     [
       person("g1", "f1", -3, -2, 90, [
-        act("tumble", floorTumble("cartwheel", "left", -3, -2, 90)),
-        act("tumble", floorTumble("roundOff", "left", -3, -3.61, 90)),
-        act("tumble", floorTumble("frontHandspring", "left", -0.8, -3.61, 270)),
-        act("gesture", { kind: "cheer" }),
-        act("tumble", floorTumble("cartwheel", "right", -3, -3.61, 270)),
-        act("tumble", floorTumble("roundOff", "right", -3, -5.22, 270)),
-        act("tumble", floorTumble("frontHandspring", "right", -5.2, -5.22, 90)),
-        act("gesture", { kind: "cheer" }),
+        act("tumble", { ...floorTumble("cartwheel", "left", -3, -2, 90), blend: 0.15 }),
+        act("tumble", { ...floorTumble("roundOff", "left", -3, -3.61, 90), blend: 0.15 }),
+        act("tumble", { ...floorTumble("frontHandspring", "left", -0.8, -3.61, 270), blend: 0.15 }),
+        act("gesture", galleryGestureStroke({ kind: "cheer" })),
+        act("tumble", { ...floorTumble("cartwheel", "right", -3, -3.61, 270), blend: 0.15 }),
+        act("tumble", { ...floorTumble("roundOff", "right", -3, -5.22, 270), blend: 0.15 }),
+        act("tumble", { ...floorTumble("frontHandspring", "right", -5.2, -5.22, 90), blend: 0.15 }),
+        act("gesture", galleryGestureStroke({ kind: "cheer" })),
       ]),
       person("g2", "f2", -3, 1, 90, [
-        act("forwardRoll"),
-        act("backwardRoll"),
-        act("handstand", { hold: 0.5 }),
+        act("forwardRoll", FLOOR_ROLL),
+        act("backwardRoll", FLOOR_ROLL),
+        act("handstand", {
+          hold: 0.5,
+          foldSeconds: 0.7,
+          invertSeconds: 1.0,
+          folded: HANDSTAND_FOLDED,
+        }),
         act("stand", { hold: 0.3 }),
-        act("forwardRoll"),
+        act("forwardRoll", FLOOR_ROLL),
         act("walk", { to: to(-2, 1), face: 90 }),
-        act("tumble", floorTumble("cartwheel", "right", -2, 1, 90)),
-        act("gesture", { kind: "cheer" }),
+        act("tumble", { ...floorTumble("cartwheel", "right", -2, 1, 90), blend: 0.15 }),
+        act("gesture", galleryGestureStroke({ kind: "cheer" })),
       ]),
       // Each standing salto travels about a metre ahead or 0.7 m back, the
       // scene's choice: a stand carries the body little, unlike a run-up.
@@ -719,9 +1419,9 @@ export const SCENES_GAMES: readonly IScene[] = [
         ...leap(0.3, 4, 90),
         ...salto("frontSalto", 1.3, 4, 90),
         ...salto("backSalto", 0.6, 4, 90),
-        act("tumble", floorTumble("cartwheel", "right", 0.6, 4, 90)),
-        act("tumble", floorTumble("roundOff", "right", 0.6, 5.61, 90)),
-        act("gesture", { kind: "cheer" }),
+        act("tumble", { ...floorTumble("cartwheel", "right", 0.6, 4, 90), blend: 0.15 }),
+        act("tumble", { ...floorTumble("roundOff", "right", 0.6, 5.61, 90), blend: 0.15 }),
+        act("gesture", galleryGestureStroke({ kind: "cheer" })),
       ]),
     ],
   ),
@@ -739,9 +1439,15 @@ export const SCENES_GAMES: readonly IScene[] = [
     "jumps",
     [
       person("hj", "f1", -4, -1.5, 90, [
-        act("workout", { kind: "legSwings", count: 4 }),
+        standingWorkout("legSwings", 4, LEG_SWINGS_EFFORT, {
+          side: "right",
+          tempo: { eccentricDuration: 0.4, bottomPauseDuration: 0, concentricDuration: 0.5 },
+        }),
         act("stand", { hold: 0.3 }),
-        act("workout", { kind: "armCircles", count: 1 }),
+        standingWorkout("armCircles", 1, ARM_CIRCLES_EFFORT, {
+          rest: ARM_CIRCLES_REST,
+          tempo: { eccentricDuration: 0.7, bottomPauseDuration: 0, concentricDuration: 0.7 },
+        }),
         act("stand", { hold: 1 }),
         act("gestureClap", {}, { anchor: "hj-clap" }),
         // The approach meets the bar on a curve, then passes the right
@@ -764,6 +1470,7 @@ export const SCENES_GAMES: readonly IScene[] = [
             push: 0.16,
             velocity: { x: 3.8, y: 4.6, z: 0.15 },
             twists: 0.5,
+            arch: { trunk: { pitch: -15 } },
             bar: "bar",
             mat: { type: "site", entity: "mat", site: "surface" },
             frequency: 5,
@@ -774,15 +1481,24 @@ export const SCENES_GAMES: readonly IScene[] = [
         ),
       ]),
       person("pv", "m1", -4, 4, 90, [
-        act("workout", { kind: "armCircles", count: 2 }),
-        act("athletics", { hold: 1 }),
+        standingWorkout("armCircles", 2, ARM_CIRCLES_EFFORT, {
+          rest: ARM_CIRCLES_REST,
+          tempo: { eccentricDuration: 0.7, bottomPauseDuration: 0, concentricDuration: 0.7 },
+        }),
+        act("athletics", { ...SPRINT_START, hold: 1 }),
         act("run", { to: to(1, 4), pace: "sprint" }),
         act("stand", { hold: 2 }),
         act("gestureClap", {}, { sync: { of: "hj-clap" } }),
-        act("look", { target: at("hj", "face"), cue: "seen", duration: 2 }),
+        act("look", {
+          target: { type: "site", entity: "hj", site: "face" },
+          cue: "seen",
+          rise: 0.35,
+          hold: 1.3,
+          fall: 0.35,
+        }),
         act(
           "gesture",
-          { kind: "fistPump", count: 2, pump: FIST_PUMP },
+          galleryGestureStroke({ kind: "fistPump", count: 2, pump: FIST_PUMP }),
           { sync: { of: "hj-flop", event: "touchdown" } },
         ),
       ]),
@@ -820,7 +1536,7 @@ export const SCENES_GAMES: readonly IScene[] = [
       // in adjacent lanes, timed so the outgoing palm lies squarely inside the
       // incoming runner's reach across all body and proficiency takes.
       person("r1", "m1", -7, 0, 90, [
-        act("athletics", { hold: 1.3 }),
+        act("athletics", { ...SPRINT_START, hold: 1.3 }),
         act(
           "sprint",
           { to: to(3, 0) },
@@ -839,7 +1555,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("jog", { to: to(4.5, -1.4), face: 90 }),
         act("rest", { left: "hip", right: "hip", hold: 1.8 }),
         act("walk", { to: to(8, -1.4), face: 90 }),
-        act("gesture", { kind: "fistPump", count: 2, pump: FIST_PUMP }),
+        act("gesture", galleryGestureStroke({ kind: "fistPump", count: 2, pump: FIST_PUMP })),
       ]),
       person("r2", "f1", -6.96, 0.42, 90, [
         // The receiver is on their feet before the first runner starts.
@@ -879,7 +1595,10 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("walk", { to: to(18.34, 2), face: 90 }),
       ]),
       person("r3", "m2", 3.39, 0, 90, [
-        act("workout", { kind: "armCircles", count: 1 }),
+        standingWorkout("armCircles", 1, ARM_CIRCLES_EFFORT, {
+          rest: ARM_CIRCLES_REST,
+          tempo: { eccentricDuration: 0.7, bottomPauseDuration: 0, concentricDuration: 0.7 },
+        }),
         act("stand", { hold: 0.5 }),
         act(
           "sprint",
@@ -916,8 +1635,14 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("walk", { to: to(26.19, -1.4), face: 90 }),
       ]),
       person("r4", "f2", 13.88, 0.42, 90, [
-        act("workout", { kind: "armCircles", count: 1 }),
-        act("workout", { kind: "legSwings", count: 1 }),
+        standingWorkout("armCircles", 1, ARM_CIRCLES_EFFORT, {
+          rest: ARM_CIRCLES_REST,
+          tempo: { eccentricDuration: 0.7, bottomPauseDuration: 0, concentricDuration: 0.7 },
+        }),
+        standingWorkout("legSwings", 1, LEG_SWINGS_EFFORT, {
+          side: "right",
+          tempo: { eccentricDuration: 0.4, bottomPauseDuration: 0, concentricDuration: 0.5 },
+        }),
         act("stand", { hold: 0.5 }),
         act(
           "sprint",
@@ -934,8 +1659,8 @@ export const SCENES_GAMES: readonly IScene[] = [
             ],
           },
         ),
-        act("gesture", { kind: "fistPump", count: 2, pump: FIST_PUMP }),
-        act("gesture", { kind: "cheer" }),
+        act("gesture", galleryGestureStroke({ kind: "fistPump", count: 2, pump: FIST_PUMP })),
+        act("gesture", galleryGestureStroke({ kind: "cheer" })),
       ]),
     ],
   ),
@@ -953,11 +1678,22 @@ export const SCENES_GAMES: readonly IScene[] = [
     [
       person("w1", "m1", 0, -5, 0, [
         act("jog", { to: to(0, 0), face: 0 }),
-        act("gesture", { kind: "fistPump", count: 3, pump: FIST_PUMP }),
-        act("gesture", { kind: "cheer" }),
-        act("fistBump", { partner: "w2" }),
+        act("gesture", galleryGestureStroke({ kind: "fistPump", count: 3, pump: FIST_PUMP })),
+        act("gesture", galleryGestureStroke({ kind: "cheer" })),
+        act(
+          "fistBump",
+          {
+            approach: 0.35,
+            hold: 0.25,
+            withdraw: 0.35,
+            width: 0.08,
+            role: "initiator",
+            participants: FIST_BUMP_PARTICIPANTS,
+          },
+          { anchor: "vl-bump-w1" },
+        ),
         act("gestureWave", { count: 3 }),
-        act("gesture", { kind: "fistPump", count: 2, pump: FIST_PUMP }),
+        act("gesture", galleryGestureStroke({ kind: "fistPump", count: 2, pump: FIST_PUMP })),
       ]),
       // The third keeps his distance until he comes in for the hand on the
       // shoulder.
@@ -967,16 +1703,33 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("rest", { left: "hip", right: "hip", hold: 1.6 }),
         act("gestureClap"),
         act("rest", { left: "hip", right: "hip", hold: 1.2 }),
-        act("fistBump", { partner: "w1" }),
+        act(
+          "fistBump",
+          {
+            approach: 0.35,
+            hold: 0.25,
+            withdraw: 0.35,
+            width: 0.08,
+            role: "responder",
+            participants: FIST_BUMP_PARTICIPANTS,
+          },
+          { anchor: "vl-bump-w2" },
+        ),
         act("thumbsUp"),
         act("rest", { left: "hip", right: "hip", hold: 1.6 }),
         act("gestureClap"),
       ]),
       person("w3", "m2", -1.6, 0.05, 90, [
-        act("rest", { left: "behindHead", right: "behindHead" }),
+        act("rest", { left: "behindHead", right: "behindHead", hold: 0.8 }),
         act("walk", { to: to(-0.56, 0.05), face: 90 }),
-        act("firmPress", { target: at("w1", "shoulderRight") }),
-        act("step", { direction: "back", steps: 2 }),
+        act("firmPress", {
+          side: "right",
+          approach: 0.35,
+          hold: 0.6,
+          withdraw: 0.35,
+          target: { type: "site", entity: "w1", site: "shoulderRight" },
+        }),
+        act("step", stepParams("back", 2)),
         act("gestureClap"),
         act("rest", { left: "hip", right: "hip", hold: 1.2 }),
         act("thumbsUp"),
@@ -997,10 +1750,11 @@ export const SCENES_GAMES: readonly IScene[] = [
     "ball-yard",
     [
       person("th", "m1", 0, 0, 0, [
-        act("pickUp", { prop: "handball", handle: "grip", hand: "right" }),
+        act("pickUp", { prop: "handball", handle: "grip", hand: "right", lift: 0.08 }),
         act(
           "ballSport",
           {
+            ...handballThrowStroke("right"),
             kind: "handballThrow",
             hand: "right",
             prop: "handball",
@@ -1013,53 +1767,60 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("gestureBeckon"),
         ...leap(0, 1.8, 0),
         act("jog", { to: to(-1.5, 2.6), face: 45 }),
-        act("gesture", { kind: "fistPump", count: 3, pump: FIST_PUMP }),
+        act("gesture", galleryGestureStroke({ kind: "fistPump", count: 3, pump: FIST_PUMP })),
         act("walk", { to: to(-0.4, 1.8), face: 0 }),
       ]),
       person("ca", "f1", 0, 5, 180, [
         act(
           "catchObject",
-          { partner: "th", ball: "handball", intercept: YARD_THROW_SECONDS },
-          { catching: { prop: "handball", hands: ["left", "right"] } },
+          { partner: { performer: "th", action: "th" }, give: 1.15, ball: "handball", intercept: YARD_THROW_SECONDS },
         ),
         act(
           "chestPass",
           {
+            prepare: 0.37, attack: 0.24, follow: 0.22, hold: 0.85, relax: 0.34, depth: 0.025, pitch: 6,
             prop: "handball",
             at: { x: 1.45, y: 1.3, z: 2 },
             flightDuration: YARD_PASS_SECONDS,
+            marks: CHEST_PASS_MARKS,
           },
           { anchor: "by-pass" },
         ),
         act("gestureClap"),
         ...leap(0, 4.6, 180),
         act("jog", { to: to(-0.8, 5.4), face: 180 }),
-        act("gesture", { kind: "fistPump", count: 3, pump: FIST_PUMP }),
+        act("gesture", galleryGestureStroke({ kind: "fistPump", count: 3, pump: FIST_PUMP })),
         act("rest", { left: "hip", right: "hip", hold: 1.6 }),
       ]),
       person("ki", "m2", 2, 2, 270, [
         act("kickBall", {
           ball: "football",
+          foot: "right",
           speed: YARD_KICK_SPEED,
+          contactSpeed: 14,
+          follow: 0.3,
           ...INSTEP_KICK,
         }),
         act("gestureBeckon"),
         act(
           "catchObject",
-          { partner: "by-pass", ball: "handball", intercept: YARD_PASS_SECONDS },
-          { catching: { prop: "handball", hands: ["left", "right"] } },
+          { partner: { performer: "ca", action: "by-pass" }, give: 1.15, ball: "handball", intercept: YARD_PASS_SECONDS },
         ),
         // He lets the caught ball down to the ground beside his way, so his
         // hands are free to cheer. The aim is the ball's centre as it lands.
         act("chestPass", {
+          prepare: 0.37, attack: 0.24, follow: 0.22, hold: 0.85, relax: 0.34, depth: 0.025, pitch: 6,
           prop: "handball",
           at: { x: 1.1, y: 0.1, z: 2.3 },
           flightDuration: 0.5,
+          marks: CHEST_PASS_MARKS,
         }),
         act("walk", { to: to(2, 1.3), face: 270 }),
         act("kickLeft", {
           ball: "football2",
           speed: YARD_KICK_SPEED,
+          contactSpeed: 14,
+          follow: 0.3,
           ...INSTEP_KICK,
         }),
         act("gestureCheer"),
@@ -1087,32 +1848,68 @@ export const SCENES_GAMES: readonly IScene[] = [
     "forms",
     [
       person("k2", "f1", 0, 0, 0, [
-        act("frontStance", { hold: 0.5 }),
-        act("workout", { kind: "lowBlock", count: 2 }),
-        act("workout", { kind: "risingBlock", count: 2 }),
-        act("martialArt", { kind: "horseStance", hold: 1 }),
-        act("karatePunches", { count: 4 }),
+        act("frontStance", { ...MARTIAL_STEP, hands: "fist", hold: 0.5 }),
+        standingWorkout("lowBlock", 2, LOW_BLOCK_EFFORT, {
+          rest: BLOCK_CHAMBER_REST,
+          tempo: { eccentricDuration: 0.2, bottomPauseDuration: 0.3, concentricDuration: 0.3 },
+        }),
+        standingWorkout("risingBlock", 2, RISING_BLOCK_EFFORT, {
+          rest: BLOCK_CHAMBER_REST,
+          tempo: { eccentricDuration: 0.2, bottomPauseDuration: 0.3, concentricDuration: 0.3 },
+        }),
+        act("martialArt", { ...HORSE_STANCE_STEP, kind: "horseStance", hands: "fist", hold: 1 }),
+        act("karatePunches", {
+          ...MARTIAL_STEP,
+          count: 4,
+          extend: 0.15,
+          pause: 0.25,
+          left: { posture: { trunk: { yaw: -10 } } },
+          right: { posture: { trunk: { yaw: 10 } } },
+        }),
         // The group bows after the last student finishes resetting to stand.
         act("stand", { hold: 0.5 }, { anchor: "mf-ready" }),
-        act("gesture", { kind: "bow" }),
+        act("gesture", galleryGestureStroke({ kind: "bow" })),
       ]),
       person("k1", "m1", -1.2, 0, 0, [
-        act("martialArt", { kind: "horseStance", hold: 1 }),
-        act("karatePunches", { count: 4 }),
-        act("frontStance", { hold: 0.5 }),
-        act("workout", { kind: "lowBlock", count: 2 }),
-        act("workout", { kind: "risingBlock", count: 2 }),
-        act("gesture", { kind: "bow" }, { sync: { of: "mf-ready", event: "end" } }),
+        act("martialArt", { ...HORSE_STANCE_STEP, kind: "horseStance", hands: "fist", hold: 1 }),
+        act("karatePunches", {
+          ...MARTIAL_STEP,
+          count: 4,
+          extend: 0.15,
+          pause: 0.25,
+          left: { posture: { trunk: { yaw: -10 } } },
+          right: { posture: { trunk: { yaw: 10 } } },
+        }),
+        act("frontStance", { ...MARTIAL_STEP, hands: "fist", hold: 0.5 }),
+        standingWorkout("lowBlock", 2, LOW_BLOCK_EFFORT, {
+          rest: BLOCK_CHAMBER_REST,
+          tempo: { eccentricDuration: 0.2, bottomPauseDuration: 0.3, concentricDuration: 0.3 },
+        }),
+        standingWorkout("risingBlock", 2, RISING_BLOCK_EFFORT, {
+          rest: BLOCK_CHAMBER_REST,
+          tempo: { eccentricDuration: 0.2, bottomPauseDuration: 0.3, concentricDuration: 0.3 },
+        }),
+        act("gesture", galleryGestureStroke({ kind: "bow" }), { sync: { of: "mf-ready", event: "end" } }),
       ]),
       person("k3", "m2", 1.2, 0, 0, [
-        act("martialArt", { kind: "taiChiTransfer" }, { anchor: "mf-tai" }),
         act(
           "martialArt",
-          { kind: "horseStance", hold: 1.5 },
+          {
+            ...MARTIAL_STEP,
+            kind: "taiChiTransfer",
+            hands: "flat",
+            outward: { seconds: 1.5, posture: { trunk: { pitch: 8 } } },
+            inward: { seconds: 1.5, posture: { trunk: { pitch: -4 } } },
+          },
+          { anchor: "mf-tai" },
+        ),
+        act(
+          "martialArt",
+          { ...HORSE_STANCE_STEP, kind: "horseStance", hands: "fist", hold: 1.5 },
           { sync: { of: "mf-tai", event: "relax" } },
         ),
         act("stand", { hold: 3 }),
-        act("gesture", { kind: "bow" }, { sync: { of: "mf-ready", event: "end" } }),
+        act("gesture", galleryGestureStroke({ kind: "bow" }), { sync: { of: "mf-ready", event: "end" } }),
       ]),
     ],
   ),
@@ -1130,17 +1927,22 @@ export const SCENES_GAMES: readonly IScene[] = [
     [
       person("thr", "m2", 0, -2.2, 0, [
         act("walk", { to: to(0, 0), face: 0 }),
-        act("workout", { kind: "armCircles", count: 2 }),
+        standingWorkout("armCircles", 2, ARM_CIRCLES_EFFORT, {
+          rest: ARM_CIRCLES_REST,
+          tempo: { eccentricDuration: 0.7, bottomPauseDuration: 0, concentricDuration: 0.7 },
+        }),
         act("hammerTurn", hammerTurn(2, false)),
         act("walk", { to: to(0, 0), face: 0 }),
         act("stand", { hold: 0.4 }),
         act("pickUp", { prop: "hammer", hand: "right", handle: "handle", along: 0.65, lift: 0.08 }),
         act("hammerTurn", hammerTurn(3, true), { anchor: "hammer-release" }),
         act("look", {
-          target: { kind: "prop", subject: "hammer", point: "head" },
-          duration: 1.2,
+          target: { type: "site", entity: "hammer", site: "head" },
+          rise: 0.35,
+          hold: 0.5,
+          fall: 0.35,
         }),
-        act("gesture", { kind: "fistPump", count: 3, pump: FIST_PUMP }),
+        act("gesture", galleryGestureStroke({ kind: "fistPump", count: 3, pump: FIST_PUMP })),
       ]),
     ],
     [object("hammer", "createHammerThrow", "men", -0.35, 0.32)],

@@ -1,0 +1,250 @@
+import type {
+  AutoMovieEnvironmentFindingKind, IAutoMovieCompiledEnvironment, IAutoMovieCompilerEnvironment,
+  IAutoMovieCompilerFinding, IAutoMovieCompilerRegistry, IAutoMovieCompilerRequest, IAutoMovieCompilerSelection,
+  IAutoMovieEnvironmentAnchor, IAutoMovieEnvironmentDeclaration, IAutoMovieEnvironmentReader, IAutoMovieEnvironmentWalkable,
+  IAutoMovieMotionHumanObstacle, IAutoMovieOpeningClearance, IAutoMovieResult, IAutoMovieSetPieceSupport,
+} from "@automovie/interface";
+
+import { familyFinding } from "../family/familyFinding";
+import { prepareSpaceObservationStations } from "../built-space-observation/prepareSpaceObservationStations";
+import { finiteInputs } from "../family/finiteInputs";
+import type { IEnvironmentInput } from "./IEnvironmentInput";
+import type { IEnvironmentState } from "./IEnvironmentState";
+import { collisionIndex } from "./collisionIndex";
+import { environmentAttempt } from "./environmentAttempt";
+import { environmentGround } from "./environmentGround";
+import { environmentInput } from "./environmentInput";
+import { environmentLayout } from "./environmentLayout";
+import { environmentReader } from "./environmentReader";
+import { environmentReport } from "./environmentReport";
+import { firstBlock } from "./firstBlock";
+import { terrainDrawing } from "./terrainDrawing";
+import { openingClearances } from "./openingClearances";
+import { walkableRegions } from "./walkableRegions";
+
+export function installEnvironment(
+  registry: IAutoMovieCompilerRegistry,
+): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerEnvironment {
+  type Key = IAutoMovieCompilerEnvironment.IKey;
+  type Result<T> = IAutoMovieResult<T, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+  interface IRetained {
+    readonly state: IEnvironmentState;
+    readonly instances: readonly IAutoMovieCompilerEnvironment.IInstances[];
+    readonly query: ReturnType<typeof collisionIndex<IEnvironmentState["collisions"][number]>>;
+    readonly worldKey: string;
+  }
+  const retained: WeakMap<IAutoMovieCompiledEnvironment, IRetained> = new WeakMap();
+  const layout = registry.register<IEnvironmentInput, IEnvironmentState, AutoMovieEnvironmentFindingKind, "content">({
+    name: "environment.layout", keying: "content",
+    execute(context, { input }) {
+      const errors = finiteInputs("environment.layout", input.source);
+      if (errors.length) return { success: false, value: null, errors };
+      return environmentAttempt("environment.layout", () => environmentLayout(input,
+        (value: unknown): string => context.digest(value)));
+    },
+  });
+  const navigation = registry.register<Pick<IEnvironmentState, "patches" | "portals"> &
+    { spaceId: string; agent: IAutoMovieEnvironmentWalkable.IAgent }, IAutoMovieEnvironmentWalkable,
+    AutoMovieEnvironmentFindingKind, "content">({
+    name: "environment.walkable", keying: "content",
+    execute(_, { input }) {
+      return environmentAttempt("environment.walkable", () => walkableRegions(input, input.spaceId, input.agent));
+    },
+  });
+  const report = registry.register<Parameters<typeof environmentReport>[0], IAutoMovieSetPieceSupport[],
+    AutoMovieEnvironmentFindingKind, "content">({
+    name: "environment.supportReport", keying: "content",
+    execute(_, { input }) {
+      return environmentAttempt("environment.supportReport", () => environmentReport(input));
+    },
+  });
+  const sweeps = registry.register<IEnvironmentState.ISweeps, IAutoMovieOpeningClearance[],
+    AutoMovieEnvironmentFindingKind, "content">({
+    name: "environment.clearances", keying: "content",
+    execute(_, { input }) {
+      return environmentAttempt("environment.clearances", () => openingClearances(input));
+    },
+  });
+  const terrain = registry.register<IEnvironmentState.ITerrain, IAutoMovieCompilerEnvironment.IDraw,
+    AutoMovieEnvironmentFindingKind, "content">({
+    name: "environment.terrain", keying: "content",
+    execute(_, { input }) {
+      return environmentAttempt("environment.terrain", () => terrainDrawing(input));
+    },
+  });
+  const passage = registry.register<IAutoMovieCompilerEnvironment.IPassage, IAutoMovieMotionHumanObstacle.IBlock | null,
+    AutoMovieEnvironmentFindingKind, "content">({
+    name: "environment.passage", keying: "content",
+    execute(context, { input }) {
+      const errors = finiteInputs("environment.passage", input);
+      if (errors.length) return { success: false, value: null, errors };
+      return environmentAttempt("environment.passage", () => context.service("environment.passage", firstBlock, input));
+    },
+  });
+  return (request: IAutoMovieCompilerRequest): IAutoMovieCompilerEnvironment => {
+    return {
+      compile,
+      firstBlock: (input) => request.run({}, (context) => passage(context, { type: "content", input })),
+      anchor: ({ environment, path }) => read(environment, (state) => find(state.anchors, path)),
+      anchors: (key) => read(key, (state) => state.anchors),
+      architecture: (key) => read(key, (state) => state.buildings),
+      instances(key) {
+        const result = resolve(key);
+        if (!result.success) return result;
+        return environmentAttempt("environment.instances", () => result.value.instances.map(({ prototypes, ...set }) =>
+          ({ ...structuredClone(set), prototypes: prototypes.map(({ id, model }) => ({ id, model })) })));
+      },
+      props: (key) => read(key, (state) => state.props),
+      mounts: (key) => read(key, (state) => state.mounts),
+      display(key) {
+        const result = resolve(key);
+        if (!result.success) return result;
+        const { state } = result.value;
+        const drawings = new Map(state.drawings.map((row) => [row.placement, row]));
+        for (const input of state.terrain) {
+          const draw = request.run({}, (context) => terrain(context, { type: "content", input }));
+          if (!draw.success) return draw;
+          drawings.set(input.placement, draw.value);
+        }
+        return environmentAttempt("environment.display", () => structuredClone(
+          state.layout.placements.map(({ id }) => drawings.get(id)!)));
+      },
+      supportReport(key) {
+        const result = resolve(key);
+        if (!result.success) return result;
+        const { layout, patches, drawings, terrain, mounts, props } = result.value.state;
+        return request.run({}, (context) => report(context, { type: "content",
+          input: { layout, patches, drawings, terrain, mounts, props } }));
+      },
+      clearances(key) {
+        const result = resolve(key);
+        if (!result.success) return result;
+        return request.run({}, (context) => sweeps(context, { type: "content", input: result.value.state.sweeps }));
+      },
+      lights: (key) => read(key, (state) => {
+        const images = state.sets.flatMap((set) => set.image ? [set.image] : []);
+        if (images.length > 1 && images.some((image) => JSON.stringify(image) !== JSON.stringify(images[0])))
+          throw new RangeError("Unfiltered image lighting is ambiguous");
+        return state.lights.length || images.length ? { lights: state.lights, image: images[0] ?? null } : null;
+      }),
+      lightSets: (key) => read(key, (state) => state.sets),
+      collisionWorld: (key) => read(key, (state, view) => ({
+        key: view.worldKey, anchored: state.collisions.filter((s) => s.anchored),
+        movable: state.collisions.filter((s) => !s.anchored),
+      })),
+      collisionWithin: ({ environment, bound }) => read(environment, (_, view) => view.query(bound)),
+      ground: ({ environment, ...point }) => read(environment, (state) => {
+        layer(state, point.spaceId);
+        return environmentGround(state.patches, new Set([point.spaceId]))(point);
+      }),
+      supports: ({ environment, spaceId, kind }) => read(environment, (state) => {
+        layer(state, spaceId);
+        return state.patches.filter((p) => p.support.spaceId === spaceId && (!kind || p.support.kind === kind))
+          .map((p) => p.support);
+      }),
+      stations: ({ environment, spaceId }) => read(environment, (state) => {
+        layer(state, spaceId);
+        const space = state.layout.spaces.find((item) => item.id === spaceId)!;
+        const building = state.buildings.find((item) => item.id === spaceId.split("/")[0] + "/" + spaceId.split("/")[1]);
+        if (!building) return [];
+        const room: string = space.path.slice(1).join("/");
+        if (!building.spaces.some((item) => item.id === room)) return [];
+        return prepareSpaceObservationStations(building, room, {
+          obstacles: state.layout.placements.flatMap((p) => p.bounds && p.entryId !== space.path[0] ? [p.bounds] : []),
+        });
+      }),
+      walkable({ environment, spaceId, agent }) {
+        const result = resolve(environment);
+        if (!result.success) return result;
+        const { state } = result.value;
+        const selected = environmentAttempt("environment.walkable", () => {
+          layer(state, spaceId);
+          return { spaceId, agent, patches: state.patches.filter((p) => p.support.spaceId === spaceId),
+            portals: state.portals.filter((p) => p.spaceId === spaceId) };
+        });
+        if (!selected.success) return selected;
+        return request.run({}, (context) => navigation(context, { type: "content", input: selected.value }));
+      },
+      routeGraph: (key) => read(key, (state) => ({ portals: state.portals, links: state.links })),
+      fixture: ({ environment, path }) => read(environment, (state) => {
+        const fixture = state.fixtures.get(JSON.stringify(path));
+        if (!fixture) throw new RangeError("Unknown fixture path");
+        return fixture;
+      }),
+      track: ({ environment, path }) => read(environment, (state) => {
+        const track = state.tracks.get(JSON.stringify(path));
+        if (!track) throw new RangeError("Unknown track path");
+        return track;
+      }),
+      prepare({ environment, ...input }): Result<IAutoMovieEnvironmentReader> {
+        const result = resolve(environment);
+        if (!result.success) return result;
+        return environmentAttempt("environment.prepare", () => environmentReader(result.value.state, input));
+      },
+    };
+
+    function compile(
+      key: string | IAutoMovieEnvironmentDeclaration | IAutoMovieCompilerSelection<"environment">,
+    ): Result<IAutoMovieCompiledEnvironment> {
+      const local = typeof key === "object" && "type" in key ? key : undefined;
+      const bound = local ? request.with(local) : request;
+      const selection: IAutoMovieCompilerSelection<"environment"> = typeof key === "string"
+        ? { target: "environment", id: key } : "target" in key ? key : { target: "environment", id: key.id };
+      const data = environmentInput(bound, selection);
+      if (!data.success && data.value === null) return { success: false, value: null, errors: data.errors };
+      const input = data.value!;
+      const result = bound.run({ selection }, (context) => layout(context, { type: "content", input }));
+      if (!data.success) {
+        const blocked = new Set(input.unavailable);
+        const independent = result.success ? [] : result.errors.filter((e) => e.segments[0] !== "entries" ||
+          !blocked.has(String(e.segments[1])));
+        return { success: false, value: null, errors: [...data.errors, ...independent] };
+      }
+      if (!result.success) return result;
+      const state = result.value;
+      const world = bound.run<string, "range">({ selection }, (context) =>
+        ({ success: true, value: context.digest(state.collisions) }));
+      if (!world.success) return world;
+      // The data boundary clones buffers. Reattach the actual compiler-owned
+      // publication handles to the detached occurrence rows after that boundary.
+      const models = new Map([...input.models.values()].map(({ publication }) =>
+        [JSON.stringify([publication.key, publication.model.id]), publication]));
+      const snapshot: IAutoMovieCompiledEnvironment = {
+        ...structuredClone(state.layout), placements: state.layout.placements.map((placement) => {
+          const model = placement.model;
+          return { ...structuredClone(placement),
+            model: model ? models.get(JSON.stringify([model.key, model.model.id]))! : null };
+        }),
+      };
+      const instances = state.instances.map(({ prototypes, ...set }) => ({ ...set, prototypes: prototypes.map(({ id, model }) =>
+        ({ id, model: models.get(JSON.stringify([model.key, model.model.id]))! })) }));
+      retained.set(snapshot, { state, instances, query: collisionIndex(state.collisions), worldKey: world.value });
+      return { success: true, value: snapshot };
+    }
+
+    function resolve(key: Key): Result<IRetained> {
+      const snapshot = typeof key === "object" && "key" in key ? { success: true as const, value: key } : compile(key);
+      if (!snapshot.success) return snapshot;
+      const entry = retained.get(snapshot.value);
+      if (entry && snapshot.value.key === entry.state.layout.key) return { success: true, value: entry };
+      return { success: false, value: null, errors: [familyFinding("environment.snapshot", "reference", [], null,
+        "Unknown environment occurrence.", "Use this compiler's retained environment.")] };
+    }
+
+    function read<Value>(key: Key, operation: (state: IEnvironmentState, view: IRetained) => Value): Result<Value> {
+      const result = resolve(key);
+      if (!result.success) return result;
+      return environmentAttempt("environment.read", () => structuredClone(operation(result.value.state, result.value)));
+    }
+
+    function layer(state: IEnvironmentState, spaceId: string): void {
+      if (!state.layout.spaces.some((s) => s.id === spaceId)) throw new RangeError(`Unknown layer ${spaceId}`);
+    }
+
+    function find(anchors: readonly IAutoMovieEnvironmentAnchor[], path: IAutoMovieEnvironmentAnchor["path"]): IAutoMovieEnvironmentAnchor {
+      const result = anchors.find((a) => a.path.length === path.length && a.path.every((p, i) => p === path[i]));
+      if (!result) throw new RangeError(`Unknown anchor ${JSON.stringify(path)}`);
+      return result;
+    }
+  };
+}

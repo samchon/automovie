@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Returns an entity movement placing an elevator and declaring per-trip door and car track profiles with rated limits; the compiler drives the elevator.
+The car and its shared and landing-specific doors use one indexed travel. The compiler schedules each phase under the rated limits.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Flattens the authored trips into literal shut, depart, arrive and open track records using the given duration, landing values and rated limits only.
+The movement passes the stop table unchanged and names four cues per trip. The compiler selects followers and refuses overlapping trips and unknown stops.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionFixture.elevator: Returns an entity movement placing an elevator and declaring per-trip door and car track profiles with rated limits; the compiler drives the elevator. The public SDK test `packages/motions/src/primitives/entity/fixture/AutoMovieMotionFixture.test.ts` ("an elevator rides between its landings and moves the doors at each stop") exercises `AutoMovieMotionFixture.elevator` directly and asserts that an elevator rides between its landings and moves the doors at each stop.
+The public SDK test `packages/motions/src/primitives/entity/fixture/AutoMovieMotionFixture.test.ts` exercises `AutoMovieMotionFixture.elevator` in "an elevator rides between its landings and moves the doors at each stop".

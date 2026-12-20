@@ -1,11 +1,8 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-import type {
+﻿import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeSpacecraft } from "../../models/vehicles/air/AutoMovieArchetypeSpacecraft";
 import type { IBarRow } from "./IBarRow";
 import type { IBoxRow } from "./IBoxRow";
@@ -21,6 +18,11 @@ const DECK: string = "#64717a";
 const HATCH: string = "#d18a47";
 const GLAZING: string = "#284955";
 const RAIL: string = "#dfb144";
+
+type Bind<Value> = IAutoMovieModelDeclaration.IBind<
+  Value,
+  AutoMovieArchetypeSpacecraft.Dimension
+>;
 
 /** The grips' radius, and the hatch grip's and the handrails' lengths, metres. */
 const GRIP: number = 0.016;
@@ -39,49 +41,29 @@ const CONSOLE = { height: 0.86, width: 0.72, depth: 0.44 } as const;
 
 /** A civilian spacecraft set with a cabin, a rear hatch and a crew station. */
 export function createSpacecraftArchetype(
-  params: AutoMovieArchetypeSpacecraft.IParams = {},
+  params: AutoMovieArchetypeSpacecraft.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeSpacecraft.Affordance,
-  AutoMovieArchetypeSpacecraft.Dimension
-> {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeSpacecraft.Dimension
-  >({
-    family: "spacecraft",
-    units: SPACECRAFT_UNITS,
-    seed,
-    fixed: params,
-    bands: SPACECRAFT_BANDS,
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareSpacecraft(dimensions.value, params.id),
-  );
-}
-
-function declareSpacecraft(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeSpacecraft.Dimension>,
-  id: string | undefined,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeSpacecraft.Affordance,
   AutoMovieArchetypeSpacecraft.Dimension
 > {
-  const { length, width, cabinHeight, hatchWidth, hatchHeight, walkwayLength } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeSpacecraft.DrawnDimension, number>
-    >;
+  const length = { dimension: "length" } as const;
+  const width = { dimension: "width" } as const;
+  const cabinHeight = { dimension: "cabinHeight" } as const;
+  const hatchWidth = { dimension: "hatchWidth" } as const;
+  const hatchHeight = { dimension: "hatchHeight" } as const;
+  const walkwayLength = { dimension: "walkwayLength" } as const;
   // The nose tapers over the front 30 percent to 60 percent of the width.
-  const cabin: number = 0.7 * length;
-  const noseWidth: number = 0.6 * width;
-  const sill: number = 0.48 * cabinHeight;
-  const windscreen: number = 0.36 * cabinHeight;
-  const half: number = 0.5 * width;
+  const cabin: Bind<number> = { operator: "*", left: 0.7, right: length };
+  const noseWidth: Bind<number> = { operator: "*", left: 0.6, right: width };
+  const sill: Bind<number> = { operator: "*", left: 0.48, right: cabinHeight };
+  const windscreen: Bind<number> = { operator: "*", left: 0.36, right: cabinHeight };
+  const half: Bind<number> = { operator: "*", left: 0.5, right: width };
   // The furniture keeps the line from the hatch to the crew station clear.
-  const station: number = (half - 0.6);
-  const stern: number = -0.5 * length;
+  const station: Bind<number> = { operator: "-", left: half, right: 0.6 };
+  const stern: Bind<number> = { operator: "*", left: -0.5, right: length };
 
-  const boxes: IBoxRow[] = [
+  const boxes: Bind<IBoxRow>[] = [
     {
       id: "cabin-deck",
       size: [width, SPACECRAFT_PANEL, cabin],
@@ -113,7 +95,7 @@ function declareSpacecraft(
     {
       id: "nose-sill",
       size: [noseWidth, sill, SPACECRAFT_PANEL],
-      on: { part: null, offset: { z: 0.5 * length } },
+      on: { part: null, offset: { z: { operator: "*", left: 0.5, right: length } } },
       by: { y: "min", z: "max" },
       color: HULL,
     },
@@ -128,7 +110,7 @@ function declareSpacecraft(
       id: "nose-brow",
       size: [
         noseWidth,
-        (cabinHeight - sill - windscreen),
+        { operator: "-", left: { operator: "-", left: cabinHeight, right: sill }, right: windscreen },
         SPACECRAFT_PANEL,
       ],
       on: { part: "windscreen", align: { y: "max" } },
@@ -141,10 +123,10 @@ function declareSpacecraft(
         ["rear-port", "cabin-port", "min", "max"],
       ] as const
     ).map(
-      ([jamb, wall, inner, outer]): IBoxRow => ({
+      ([jamb, wall, inner, outer]): Bind<IBoxRow> => ({
         id: jamb,
         size: [
-          (0.5 * width - 0.5 * hatchWidth - SPACECRAFT_PANEL),
+          { operator: "-", left: { operator: "-", left: half, right: { operator: "*", left: 0.5, right: hatchWidth } }, right: SPACECRAFT_PANEL },
           cabinHeight,
           SPACECRAFT_PANEL,
         ],
@@ -157,7 +139,7 @@ function declareSpacecraft(
       id: "rear-lintel",
       size: [
         hatchWidth,
-        (cabinHeight - hatchHeight),
+        { operator: "-", left: cabinHeight, right: hatchHeight },
         SPACECRAFT_PANEL,
       ],
       on: { part: "rear-port", align: { x: "min", y: "max" } },
@@ -178,7 +160,7 @@ function declareSpacecraft(
         ["hatch-grip-top", 1],
       ] as const
     ).map(
-      ([bracket, end]): IBoxRow => ({
+      ([bracket, end]): Bind<IBoxRow> => ({
         id: bracket,
         size: [2 * GRIP, 2 * GRIP, 2 * GRIP],
         on: {
@@ -240,14 +222,14 @@ function declareSpacecraft(
       by: { y: "max" },
       color: DECK,
     },
-    ...HANDRAILS.flatMap(({ rail, setback }): IBoxRow[] =>
+    ...HANDRAILS.flatMap(({ rail, setback }): Bind<IBoxRow>[] =>
       (
         [
           ["aft", -1],
           ["forward", 1],
         ] as const
       ).map(
-        ([end, sign]): IBoxRow => ({
+        ([end, sign]): Bind<IBoxRow> => ({
           id: `${rail}-${end}-bracket`,
           size: [0.1, 2 * GRIP, 2 * GRIP],
           on: {
@@ -261,7 +243,7 @@ function declareSpacecraft(
       ),
     ),
   ];
-  const bars: IBarRow[] = [
+  const bars: Bind<IBarRow>[] = [
     {
       id: "hatch-grip",
       radius: GRIP,
@@ -270,7 +252,7 @@ function declareSpacecraft(
       color: GLAZING,
     },
     ...HANDRAILS.map(
-      ({ rail }): IBarRow => ({
+      ({ rail }): Bind<IBarRow> => ({
         id: rail,
         radius: GRIP,
         from: { part: `${rail}-aft-bracket`, align: { x: "max" } },
@@ -281,11 +263,11 @@ function declareSpacecraft(
   ];
   // Each nose panel runs from its edges at the cabin to its edges at the
   // windscreen.
-  const tip: number = 0.5 * noseWidth;
-  const port: number = -half;
-  const tipPort: number = -tip;
+  const tip: Bind<number> = { operator: "*", left: 0.5, right: noseWidth };
+  const port: Bind<number> = { operator: "*", left: -1, right: half };
+  const tipPort: Bind<number> = { operator: "*", left: -1, right: tip };
   const walls = { low: 0, high: cabinHeight, color: HULL } as const;
-  const ahead: number = (length - cabin);
+  const ahead: Bind<number> = { operator: "-", left: length, right: cabin };
   const nose = [
     {
       id: "nose-deck",
@@ -300,27 +282,35 @@ function declareSpacecraft(
       cabin: [port, half],
       tip: [tipPort, tip],
       low: cabinHeight,
-      high: (cabinHeight + SPACECRAFT_PANEL),
+      high: { operator: "+", left: cabinHeight, right: SPACECRAFT_PANEL },
       color: HULL,
     },
     {
       id: "nose-port",
-      cabin: [(half - SPACECRAFT_PANEL), half],
-      tip: [(tip - SPACECRAFT_PANEL), tip],
+      cabin: [{ operator: "-", left: half, right: SPACECRAFT_PANEL }, half],
+      tip: [{ operator: "-", left: tip, right: SPACECRAFT_PANEL }, tip],
       ...walls,
     },
     {
       id: "nose-starboard",
-      cabin: [port, (SPACECRAFT_PANEL - half)],
-      tip: [tipPort, (SPACECRAFT_PANEL - tip)],
+      cabin: [port, { operator: "-", left: SPACECRAFT_PANEL, right: half }],
+      tip: [tipPort, { operator: "-", left: SPACECRAFT_PANEL, right: tip }],
       ...walls,
     },
-  ];
-  const placed = declareBoxes(boxes);
+  ] as const;
+  const placed = declareBoxes<AutoMovieArchetypeSpacecraft.Dimension>(boxes);
   return {
-    id,
+    type: "model",
+    id: params.id ?? "spacecraft",
+    location: params.location,
     name: "spacecraft",
-    dimensions,
+    draw: {
+      family: "spacecraft",
+      units: SPACECRAFT_UNITS,
+      seed,
+      fixed: params,
+      bands: SPACECRAFT_BANDS,
+    },
     parts: [
       ...placed.parts,
       ...nose.map(
@@ -335,9 +325,9 @@ function declareSpacecraft(
               ]),
             },
             color,
-          }) satisfies IAutoMovieModelElement,
+          }) satisfies Bind<IAutoMovieModelElement>,
       ),
-      ...declareBars(bars),
+      ...declareBars<AutoMovieArchetypeSpacecraft.Dimension>(bars),
     ],
     connections: [
       ...placed.connections,
@@ -353,7 +343,7 @@ function declareSpacecraft(
         at: {
           part: "rear-starboard",
           align: { x: "max", y: "min", z: "min" },
-          offset: { y: 0.5 * hatchHeight },
+          offset: { y: { operator: "*", left: 0.5, right: hatchHeight } },
         },
         travel: 90,
         carries: [

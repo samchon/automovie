@@ -1,5 +1,6 @@
+import { AutoMovieGeometryLoftRelief } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
-import { AutoMovieCoreLoftRelief } from "@automovie/core";
+
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanArmAxis,
@@ -202,7 +203,7 @@ describe("humanArmTubePrepare", (): void => {
       const within: boolean = theta < Math.PI;
       assert.equal(reads - before, within ? per : 0, `phase ${theta}`);
       // r = K (rho + d) with the unit circle rho = 1.
-      const d: number = AutoMovieCoreLoftRelief.height(plain, s, theta)[0];
+      const d: number = AutoMovieGeometryLoftRelief.height(plain, s, theta)[0];
       assert.ok(within ? d > 0 : d === 0);
       assert.ok(nclose(Math.hypot(p[0], p[2]), k * (1 + d), 1e-9), `radius at ${theta}`);
     }

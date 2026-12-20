@@ -1,8 +1,8 @@
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieCoreSolidVector } from "@automovie/core";
-import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { humanLegVectorRotate } from "./humanLegVectorRotate";
 
@@ -17,7 +17,7 @@ test("turns a vector about a unit axis by the right-hand rule", () => {
   const v: AutoMovieVector3Tuple = [3, -2, 4];
   for (const angle of [0.3, -1.1, Math.PI]) {
     const out: AutoMovieVector3Tuple = humanLegVectorRotate(v, axis, angle);
-    assert(Math.abs(AutoMovieCoreSolidVector.dot(out, axis) - AutoMovieCoreSolidVector.dot(v, axis)) <= 1e-12);
+    assert(Math.abs(AutoMovieGeometrySolidVector.dot(out, axis) - AutoMovieGeometrySolidVector.dot(v, axis)) <= 1e-12);
     assert(Math.abs(Math.hypot(...out) - Math.hypot(...v)) <= 1e-12);
   }
 

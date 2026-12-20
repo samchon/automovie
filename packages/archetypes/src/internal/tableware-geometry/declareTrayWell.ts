@@ -1,11 +1,9 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";
-
-import { TRAY_WALL } from "./TRAY_WALL";
 
 const WALLS = [
   { id: "wallFront", edge: { z: "max" } },
@@ -15,44 +13,52 @@ const WALLS = [
 ] as const;
 
 /** The floor, four walls and inside a tray and a basket share. */
-export function declareTrayWell(
-  width: number,
-  depth: number,
-  height: number,
+export function declareTrayWell<
+  Dimension extends "width" | "depth" | "height" | "wall" | string,
+>(
   color: string,
 ): {
-  parts: readonly IAutoMovieModelElement[];
-  connections: readonly IAutoMovieModelConnection[];
-  inside: IAutoMovieModelSite<"inside">;
+  parts: readonly IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelElement,
+    Dimension
+  >[];
+  connections: readonly IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelConnection,
+    Dimension
+  >[];
+  inside: IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelSite<"inside">,
+    Dimension
+  >;
 } {
-  const less = (size: number, walls: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      {
-        terms: [
-          { factor: 1, powers: { size: 1 } },
-          { factor: -walls * TRAY_WALL },
-        ],
-      },
-      { size },
-    );
-  const tall: number = less(height, 1);
-  const inner: number = less(depth, 2);
-  const span: number = less(width, 2);
+  const width = { dimension: "width" as Dimension };
+  const depth = { dimension: "depth" as Dimension };
+  const height = { dimension: "height" as Dimension };
+  const wall = { dimension: "wall" as Dimension };
+  const twoWalls = { operator: "*" as const, left: 2, right: wall };
+  const tall = { operator: "-" as const, left: height, right: wall };
+  const inner = { operator: "-" as const, left: depth, right: twoWalls };
+  const span = { operator: "-" as const, left: width, right: twoWalls };
   return {
     parts: [
       {
         id: "floor",
-        shape: { type: "box", width, height: TRAY_WALL, depth },
+        shape: { type: "box", width, height: wall, depth },
         color,
       },
       ...WALLS.map(
-        (wall): IAutoMovieModelElement => ({
-          id: wall.id,
+        (
+          side,
+        ): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelElement,
+          Dimension
+        > => ({
+          id: side.id,
           shape: {
             type: "box",
-            width: "z" in wall.edge ? width : TRAY_WALL,
+            width: "z" in side.edge ? width : wall,
             height: tall,
-            depth: "z" in wall.edge ? TRAY_WALL : inner,
+            depth: "z" in side.edge ? wall : inner,
           },
           color,
         }),
@@ -61,9 +67,14 @@ export function declareTrayWell(
     connections: [
       { parent: { part: null }, child: { part: "floor", align: { y: "min" } } },
       ...WALLS.map(
-        (wall): IAutoMovieModelConnection => ({
-          parent: { part: "floor", align: { ...wall.edge, y: "max" } },
-          child: { part: wall.id, align: { ...wall.edge, y: "min" } },
+        (
+          side,
+        ): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelConnection,
+          Dimension
+        > => ({
+          parent: { part: "floor", align: { ...side.edge, y: "max" } },
+          child: { part: side.id, align: { ...side.edge, y: "min" } },
         }),
       ),
     ],

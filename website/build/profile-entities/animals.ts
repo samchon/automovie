@@ -1,81 +1,162 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieArchetypeCar,
-  AutoMovieArchetypeEquineGait,
+  AutoMovieArchetypeEquine,
   AutoMovieArchetypeHorse,
-  AutoMovieArchetypeQuadrupedEntity,
 } from "@automovie/archetypes";
-import { AutoMovieCoreEntity, AutoMovieCoreMotionPath, AutoMovieCoreMotionTrajectoryPlanner } from "@automovie/core";
-import type { IAutoMovieMotionCycle, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionCycle,
+  IAutoMovieMotionMovement,
+  IAutoMovieMotionTrajectory,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import {
   AutoMovieMotionCrab,
+  AutoMovieMotionEquineGait,
   AutoMovieMotionFish,
   AutoMovieMotionFrog,
   AutoMovieMotionInvertebrate,
   AutoMovieMotionJellyfish,
   AutoMovieMotionLegged,
+  AutoMovieMotionQuadrupedGait,
   AutoMovieMotionSnake,
   AutoMovieMotionSquid,
   AutoMovieMotionVehicle,
 } from "@automovie/motions";
-import { admitted, origin, type IProfileEntityPlan, type ProfileEntityFactory } from "./plan";
+import {
+  admitted,
+  compileMovement,
+  modelRef,
+  origin,
+  profileEntityLocation,
+  type IProfileEntityPlan,
+  type ProfileEntityFactory,
+} from "./plan";
 
 const window = { start: 0, end: 2, frequency: 2 };
 const tripod: AutoMovieMotionInvertebrate.ITripod = {
-  ...window, pairs: [{ left: "L1", right: "R1" }, { left: "L2", right: "R2" }, { left: "L3", right: "R3" }],
+  ...window,
+  pairs: [
+    { left: "L1", right: "R1" },
+    { left: "L2", right: "R2" },
+    { left: "L3", right: "R3" },
+  ],
 };
 const tetrapod: AutoMovieMotionInvertebrate.ITetrapod = {
-  ...window, pairs: [...tripod.pairs, { left: "L4", right: "R4" }],
+  ...window,
+  pairs: [...tripod.pairs, { left: "L4", right: "R4" }],
 };
 
+const HORSE_WALK_TABLE: AutoMovieMotionQuadrupedGait.ITable =
+  AutoMovieMotionQuadrupedGait.walk({
+    reference: 1.6,
+    rows: AutoMovieMotionEquineGait.WALK,
+    phases: { leftFore: 0, rightFore: 0.5, leftHind: 0.75, rightHind: 0.25 },
+    bob: 0,
+    nod: { range: 0, timing: "support" },
+    lift: { fore: 0.04, hind: 0.04 },
+    fold: { fore: 45, hind: 30 },
+    follow: { fore: 0.3, hind: 0.3 },
+  });
+
 /** Read both phase and stance data for a consumer scheduling foot contacts. */
-function stride(cycle: IAutoMovieMotionCycle, duration: number = window.end): IProfileEntityPlan {
-  return { duration, read: (t: number) => ({ phase: cycle.phase(t), feet: cycle.footfalls(t) }) };
+function stride(
+  movement: IAutoMovieMotionMovement,
+  duration: number = window.end,
+): IProfileEntityPlan {
+  const body = compileMovement(movement).bodies[0];
+  if (body === undefined) throw new Error("Movement produced no body");
+  const cycle: IAutoMovieMotionCycle | undefined = body.cycles[0];
+  if (cycle === undefined) throw new Error("Movement produced no stride cycle");
+  return {
+    duration: body.end > 0 ? body.end : duration,
+    read: (t: number) => ({ phase: cycle.phase(t), feet: cycle.footfalls(t) }),
+  };
 }
 
 /** One pair per segment behind a legless head, following a straight metre. */
 function myriapod(): IProfileEntityPlan {
-  const plan = admitted(AutoMovieMotionInvertebrate.myriapodTravel({
-    path: admitted(AutoMovieCoreMotionPath.prepare({
-      points: [origin.position, { x: 0, y: 0, z: 1 }], join: "straight",
-    })),
-    head: (t: number): number => 0.5 + t / 8,
-    segments: [
-      { link: "head", length: 0.125, pairs: [] },
-      { link: "front", length: 0.125, pairs: [tripod.pairs[0]] },
-      { link: "rear", length: 0.125, pairs: [tripod.pairs[1]] },
-    ],
-    stride: { ...window, duty: 0.75, lag: 0.875 },
-  }));
-  const feet = stride(plan.stride);
-  return { duration: feet.duration, read: (t: number) => ({ body: plan.body.at(t), stride: feet.read(t) }) };
+  const moved = compileMovement(
+    AutoMovieMotionInvertebrate.myriapodTravel({
+      path: { points: [origin.position, { x: 0, y: 0, z: 1 }], join: "straight" },
+      run: [
+        { time: 0, distance: 0.5 },
+        { time: 2, distance: 0.75 },
+      ],
+      segments: [
+        { id: "head", length: 0.125, pairs: [] },
+        { id: "front", length: 0.125, pairs: [tripod.pairs[0]] },
+        { id: "rear", length: 0.125, pairs: [tripod.pairs[1]] },
+      ],
+      stride: { ...window, duty: 0.75, lag: 0.875 },
+    }),
+  );
+  const body = moved.bodies[0]!;
+  const cycle = body.cycles[0]!;
+  return {
+    duration: window.end,
+    read: (t: number) => ({
+      body: body.pose(t),
+      stride: { phase: cycle.phase(t), feet: cycle.footfalls(t) },
+    }),
+  };
 }
 
 /** Two contraction, refill and coast cycles in world space. */
 function swim(kind: "pulse" | "jet"): IProfileEntityPlan {
   const timing = {
-    mass: 1, drag: 1, period: 2, contraction: 0.25, refill: 0.25, closing: 0.4,
-    start: 0, count: 2, origin: { x: 0, y: -2, z: 0 },
+    mass: 1,
+    drag: 1,
+    period: 2,
+    contraction: 0.25,
+    refill: 0.25,
+    closing: 0.4,
+    start: 0,
+    count: 2,
+    origin: { x: 0, y: -2, z: 0 },
   };
-  const plan = kind === "pulse"
-    ? admitted(AutoMovieMotionJellyfish.pulse({
-      ...timing, radius: 0.1, depth: 0.08, opening: 0.04, direction: { x: 0, y: 1, z: 0 },
-    }))
-    : admitted(AutoMovieMotionSquid.jet({
-      ...timing, radius: 0.07, depth: 0.25, opening: 0.025, direction: { x: 1, y: 0, z: 0 },
-    }));
-  return { duration: plan.end, read: (t: number) => ({ body: plan.at(t), closing: plan.closing(t) }) };
+  const movement =
+    kind === "pulse"
+      ? AutoMovieMotionJellyfish.pulse({
+          ...timing,
+          radius: 0.1,
+          depth: 0.08,
+          opening: 0.04,
+          direction: { x: 0, y: 1, z: 0 },
+        })
+      : AutoMovieMotionSquid.jet({
+          ...timing,
+          radius: 0.07,
+          depth: 0.25,
+          opening: 0.025,
+          direction: { x: 1, y: 0, z: 0 },
+        });
+  const body = compileMovement(movement).bodies[0]!;
+  return {
+    duration: body.end,
+    read: (t: number) => body.pose(t),
+  };
 }
 
 /** A level three-metre run at a steady walk. */
-function straight() {
-  return admitted(AutoMovieCoreMotionTrajectoryPlanner.plan({
-    start: { x: 0, z: 0, heading: 0 }, legs: [{ kind: "straight", length: 3 }],
-    cruise: 1.5, startSpeed: 1.5, endSpeed: 1.5,
-  }));
+function straight(): IAutoMovieMotionTrajectory.ITrajectory {
+  return {
+    start: { x: 0, z: 0, heading: 0 },
+    legs: [{ kind: "straight", length: 3 }],
+    cruise: 1.5,
+    startSpeed: 1.5,
+    endSpeed: 1.5,
+  };
 }
 
-const ground = { height: (): number => 0 };
-const material = { spacing: 1 / 32, compliance: 1 / 1024000, depth: 0.01, compression: 1, repose: 45 };
+const ground = { type: "plane" as const, height: 0 };
+const material = {
+  spacing: 1 / 32,
+  compliance: 1 / 1024000,
+  depth: 0.01,
+  compression: 1,
+  repose: 45,
+};
 
 /** A grid-aligned four-by-six-cell contact around the displayed sole or tread. */
 function patch(point: IAutoMovieVector3) {
@@ -83,7 +164,8 @@ function patch(point: IAutoMovieVector3) {
   const x = Math.round(point.x / step) * step;
   const z = Math.round(point.z / step) * step;
   return {
-    x, z,
+    x,
+    z,
     outline: [
       { x: x - 2 * step, y: 0, z: z - 3 * step },
       { x: x + 2 * step, y: 0, z: z - 3 * step },
@@ -95,93 +177,187 @@ function patch(point: IAutoMovieVector3) {
 
 /** Observe the first complete hoof contact throughout stance and after lift. */
 function hoof(): IProfileEntityPlan {
-  const horse = admitted(AutoMovieArchetypeHorse.create({}, 1));
-  const entity = AutoMovieArchetypeQuadrupedEntity.of(horse);
-  const movement = admitted(AutoMovieMotionLegged.move({
-    table: AutoMovieArchetypeEquineGait.TABLE, entity, ground, trajectory: straight(),
-    body: { withers: horse.dimensions.withersHeight!, hip: 0.98, mass: 500 },
-  }));
-  const { plan, footfalls } = movement;
-  const stance = footfalls.stances.findIndex(({ start, end }) => plan.start < start && start < end && end < plan.end);
-  const contact = footfalls.stances[stance];
-  if (!contact) throw new Error("No complete hoof contact");
-  const sole = AutoMovieCoreEntity.prepare(entity).pose(plan.pose(contact.start)).effectors[contact.effector]!;
+  const horse = AutoMovieArchetypeHorse.create(
+    {
+      location: profileEntityLocation,
+      id: "horse",
+      body: AutoMovieArchetypeHorse.BODY,
+      tack: "bare",
+      tempo: 0,
+      withersHeight: AutoMovieArchetypeEquine.JENSEN.withers,
+      girth: AutoMovieArchetypeEquine.JENSEN.girth,
+      mass: AutoMovieArchetypeEquine.JENSEN.mass,
+      saddleBehind: 0.45,
+    },
+    1,
+  );
+  const movement = AutoMovieMotionLegged.move({
+    table: HORSE_WALK_TABLE,
+    model: modelRef("horse", "model"),
+    ground,
+    trajectory: straight(),
+  });
+  const body = compileMovement(movement, [horse]).bodies[0]!;
+  const strideCycle = body.cycles[0];
+  if (strideCycle === undefined) throw new Error("No hoof stride cycle");
+  const mid = body.start + (body.end - body.start) / 2;
+  const sample = strideCycle.footfalls(mid);
+  const phase = strideCycle.phase(mid);
+  const planted = sample.find((foot) => ((phase - foot.touchdown + 1) % 1) < foot.duty) ?? sample[0];
+  if (planted === undefined) throw new Error("No complete hoof contact");
+  const sole = body.frame("effector", planted.effector, body.start + 0.5);
+  if (sole === null) throw new Error("Missing hoof effector frame");
   const { x, z, outline } = patch(sole.position);
-  const surface = admitted(AutoMovieMotionLegged.imprint({
-    movement, ground, material, contacts: [{ stance, load: 120, outline }],
-  }));
-  return { duration: plan.end, read: (t: number) => surface.at(t).height(x, z) };
+  const imprinted = compileMovement(
+    AutoMovieMotionLegged.imprint({
+      source: movement,
+      material,
+      contacts: [{ stance: 0, load: 120, outline }],
+    }),
+    [horse],
+  );
+  if (imprinted.surface === undefined) throw new Error("Missing imprint surface");
+  return {
+    duration: body.end,
+    read: (t: number) => imprinted.surface!.at(t)(x, z).height,
+  };
 }
 
 /** One section under each wheel after the sedan has started moving. */
 function tyres(): IProfileEntityPlan {
-  const car = admitted(AutoMovieArchetypeCar.create({ kind: "sedan" }));
-  const vehicle = AutoMovieArchetypeCar.vehicle(car);
-  const entity = AutoMovieCoreEntity.fromModel(car);
-  const plan = admitted(AutoMovieMotionVehicle.drive({ entity, vehicle, trajectory: straight() }));
+  const car = AutoMovieArchetypeCar.create({
+    location: profileEntityLocation,
+    id: "car",
+    kind: "sedan",
+  });
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  let wheelLinks: readonly string[];
+  try {
+    const gear = admitted(compiler.model.product(car, { type: "runningGear" }));
+    if (gear.type !== "ackermann" && gear.type !== "differential")
+      throw new Error("Expected wheeled running gear for sedan");
+    wheelLinks = gear.wheels.map(({ spin }) => spin);
+  } finally {
+    compiler.close();
+  }
+  const drive = AutoMovieMotionVehicle.drive({
+    model: modelRef("car", "model"),
+    trajectory: straight(),
+  });
+  const body = compileMovement(drive, [car]).bodies[0]!;
   const start = 0.5;
-  const wheels = vehicle.wheels.map(({ spin }) => spin);
-  const links = AutoMovieCoreEntity.prepare(entity).links!(wheels)(plan.pose(start));
-  const marks = vehicle.wheels.map(({ spin }) => ({ wheel: spin, ...patch(links[spin]!.position) }));
-  const surface = admitted(AutoMovieMotionVehicle.imprint({
-    vehicle, plan, ground, material,
-    contacts: marks.map(({ wheel, outline }) => ({ wheel, outline, start, end: 0.625, load: 240 })),
-  }));
+  const marks = wheelLinks.map((wheel) => {
+    const frame = body.frame("link", wheel, start);
+    if (frame === null) throw new Error(`Missing wheel link ${wheel}`);
+    return { wheel, ...patch(frame.position) };
+  });
+  const imprinted = compileMovement(
+    AutoMovieMotionVehicle.imprint({
+      source: drive,
+      material,
+      contacts: marks.map(({ wheel, outline }) => ({
+        wheel,
+        outline,
+        start,
+        end: 0.625,
+        load: 240,
+      })),
+    }),
+    [car],
+  );
+  if (imprinted.surface === undefined) throw new Error("Missing road imprint surface");
   return {
-    duration: plan.end,
+    duration: body.end,
     read(t: number): number[] {
-      const road = surface.at(t);
-      return marks.map(({ x, z }) => road.height(x, z));
+      const road = imprinted.surface!.at(t);
+      return marks.map(({ x, z }) => road(x, z).height);
     },
   };
 }
 
 /** Unbound waves, gait clocks, whole-body motion and surface responses. */
 export const animalFixtures: Record<string, ProfileEntityFactory> = {
-  "AutoMovieMotionFish.bodyTail": () => ({
-    duration: 2,
-    read: admitted(AutoMovieMotionFish.bodyTail({
-      links: [0.125, 0.125, 0.25, 0.25, 0.25], wavelength: 1, frequency: 2, phase: 0.5625,
-      amplitude: (distance: number): number => 0.06 * distance,
-    })).at,
-  }),
+  "AutoMovieMotionFish.bodyTail": () => {
+    const body = compileMovement(
+      AutoMovieMotionFish.bodyTail({
+        links: [0.125, 0.125, 0.25, 0.25, 0.25],
+        wavelength: 1,
+        frequency: 2,
+        phase: 0.5625,
+        amplitudes: [0, 0.0075, 0.015, 0.03, 0.045, 0.06],
+      }),
+    ).bodies[0]!;
+    return { duration: 2, read: (t: number) => body.pose(t) };
+  },
   "AutoMovieMotionJellyfish.pulse": () => swim("pulse"),
-  "AutoMovieMotionSnake.serpentine": () => ({
-    duration: 2,
-    read: admitted(AutoMovieMotionSnake.serpentine({
-      links: [0.15, 0.15, 0.15], wavelength: 0.9, frequency: 2, winding: 32, phase: 0.625,
-    })).at,
-  }),
+  "AutoMovieMotionSnake.serpentine": () => {
+    const body = compileMovement(
+      AutoMovieMotionSnake.serpentine({
+        links: [0.15, 0.15, 0.15],
+        wavelength: 0.9,
+        frequency: 2,
+        winding: 32,
+        phase: 0.625,
+      }),
+    ).bodies[0]!;
+    return { duration: 2, read: (t: number) => body.pose(t) };
+  },
   "AutoMovieMotionSquid.jet": () => swim("jet"),
-  "AutoMovieMotionCrab.alternatingTetrapod": () => stride(admitted(AutoMovieMotionCrab.alternatingTetrapod({
-    ...tetrapod, duty: 0.5,
-  }))),
-  "AutoMovieMotionCrab.metachronal": () => stride(admitted(AutoMovieMotionCrab.metachronal({
-    ...tetrapod, duty: 0.75, lag: 0.125, opposition: 0.375,
-  }))),
+  "AutoMovieMotionCrab.alternatingTetrapod": () =>
+    stride(
+      AutoMovieMotionCrab.alternatingTetrapod({
+        ...tetrapod,
+        duty: 0.5,
+      }),
+    ),
+  "AutoMovieMotionCrab.metachronal": () =>
+    stride(
+      AutoMovieMotionCrab.metachronal({
+        ...tetrapod,
+        duty: 0.75,
+        lag: 0.125,
+        opposition: 0.375,
+      }),
+    ),
   "AutoMovieMotionFrog.hop": () => {
-    const plan = admitted(AutoMovieMotionFrog.hop({
-      mass: 0.1, stiffness: 100, leg: 0.12, apex: 0.08, distance: 0, count: 2, origin: origin.position,
-    }));
-    return { duration: plan.end, read: (t: number) => ({ body: plan.at(t), leg: plan.leg(t) }) };
+    const body = compileMovement(
+      AutoMovieMotionFrog.hop({
+        mass: 0.1,
+        stiffness: 100,
+        leg: 0.12,
+        apex: 0.08,
+        distance: 0,
+        count: 2,
+        origin: origin.position,
+      }),
+    ).bodies[0]!;
+    return { duration: body.end, read: (t: number) => body.pose(t) };
   },
-  "AutoMovieMotionInvertebrate.insectTripod": () => stride(admitted(AutoMovieMotionInvertebrate.insectTripod(tripod))),
+  "AutoMovieMotionInvertebrate.insectTripod": () =>
+    stride(AutoMovieMotionInvertebrate.insectTripod(tripod)),
   "AutoMovieMotionInvertebrate.myriapodTravel": myriapod,
-  "AutoMovieMotionInvertebrate.spiderTetrapod": () => stride(admitted(AutoMovieMotionInvertebrate.spiderTetrapod(tetrapod))),
-  "AutoMovieMotionInvertebrate.wormUndulation": () => ({
-    duration: 2,
-    read: admitted(AutoMovieMotionInvertebrate.wormUndulation({
-      links: [0.00015, 0.00015, 0.00015], wavelength: 0.0009, frequency: 2, winding: 32, phase: 0.625,
-    })).at,
-  }),
-  "AutoMovieMotionLegged.imprint": hoof,
-  "AutoMovieMotionLegged.plan": () => {
-    const trajectory = straight();
-    const plan = admitted(AutoMovieMotionLegged.plan({
-      table: AutoMovieArchetypeEquineGait.TABLE, trajectory,
-      body: { withers: AutoMovieArchetypeEquineGait.REFERENCE, hip: 0.85, mass: 400 },
-    }));
-    return stride(plan.cycle, trajectory.end);
+  "AutoMovieMotionInvertebrate.spiderTetrapod": () =>
+    stride(AutoMovieMotionInvertebrate.spiderTetrapod(tetrapod)),
+  "AutoMovieMotionInvertebrate.wormUndulation": () => {
+    const body = compileMovement(
+      AutoMovieMotionInvertebrate.wormUndulation({
+        links: [0.00015, 0.00015, 0.00015],
+        wavelength: 0.0009,
+        frequency: 2,
+        winding: 32,
+        phase: 0.625,
+      }),
+    ).bodies[0]!;
+    return { duration: 2, read: (t: number) => body.pose(t) };
   },
+  "AutoMovieMotionLegged.imprint": hoof,
+  "AutoMovieMotionLegged.plan": () =>
+    stride(
+      AutoMovieMotionLegged.plan({
+        table: HORSE_WALK_TABLE,
+        trajectory: straight(),
+        body: { withers: HORSE_WALK_TABLE.reference, hip: 0.85, mass: 400 },
+      }),
+    ),
   "AutoMovieMotionVehicle.imprint": tyres,
 };

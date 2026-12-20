@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Composes either a knob turn of the elevating screw or a held handspike touch to traverse the piece; the compiler solves the reach and operation.
+Composes gun laying by either driving the elevating `screw` with a gripping `turn` mechanism through `AutoMovieMotionHumanAffordance.operate` or holding the trail `handspike` with a live `reachArm` contact through the authored `hold`.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Selects the literal knob or hold operation fields from the authored kind using default screw and handspike points, without aiming the gun.
+Maps the authored `elevate` turn degrees or `traverse` hold seconds, site override and hand onto pure affordance or reach-arm declaration data; the compiler computes approach durations, screw articulation and hand contact.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanCannon.point: Composes either a knob turn of the elevating screw or a held handspike touch to traverse the piece; the compiler solves the reach and operation. The SDK test file `packages/motions/src/templates/cannon/AutoMovieMotionHumanCannon.test.ts` plays the feature cases `cannon-point-elevate` and `cannon-point-traverse`. An average performer stands facing the stock field gun's elevating screw, or its trail handspike. After a 0.3 s stand, the performer plays `point`: a 30° screw turn, or a handspike touch held 0.3 s. Each case requires `ready`, `strokeEnd` and `relax` in order, and the right hand in contact with the gun from `ready` to `strokeEnd`.
+The runtime cases `cannon-point-elevate` and `cannon-point-traverse` in `packages/motions/src/templates/cannon/AutoMovieMotionHumanCannon.test.ts` compile both `AutoMovieMotionHumanCannon.point` kinds through `AutoMovieCompiler` and check `ready`, `strokeEnd` and `relax` order plus right-hand contact with the gun from `ready` to `strokeEnd`.

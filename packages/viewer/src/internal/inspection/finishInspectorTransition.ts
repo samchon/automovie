@@ -1,5 +1,5 @@
-import type {
-  AutoMovieRenderDraw,
+import {
+  type AutoMovieRenderDraw,
   AutoMovieRenderDrawFilm,
 } from "@automovie/render";
 
@@ -25,6 +25,10 @@ export function finishInspectorTransition<
   const composition: AutoMovieRenderDraw.ILayerComposition | null =
     transition.composition;
   const renderer: TRenderer | null = transition.compositor;
+  if (renderer && transition.filler) {
+    AutoMovieRenderDrawFilm.clearFiller(renderer, transition.filler);
+    return true;
+  }
   if (composition === null || renderer === null) return false;
   if (composition.shown !== null) {
     paint();

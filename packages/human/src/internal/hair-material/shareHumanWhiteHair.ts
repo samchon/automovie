@@ -1,5 +1,4 @@
-import { AutoMovieCoreRandom } from "@automovie/core";
-
+import { AutoMovieGeometryRandom } from "@automovie/geometry";
 import type { IHumanHairMixture } from "./IHumanHairMixture";
 
 /**
@@ -14,7 +13,7 @@ export function shareHumanWhiteHair(
   seed: number,
 ): number {
   const { least, most }: typeof mixture = mixture;
-  return least + (most - least) * AutoMovieCoreRandom.createRandom(
-    AutoMovieCoreRandom.deriveSeed(String(seed), "hair.white"),
+  return least + (most - least) * AutoMovieGeometryRandom.createRandom(
+    AutoMovieGeometryRandom.deriveSeed(String(seed), "hair.white"),
   ).float(0);
 }

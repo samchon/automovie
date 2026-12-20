@@ -1,51 +1,48 @@
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeVaultingTable } from "../../models/sport/court/AutoMovieArchetypeVaultingTable";
-import { VAULTING_TABLE_BASE } from "./VAULTING_TABLE_BASE";
-import { VAULTING_TABLE_COLUMN } from "./VAULTING_TABLE_COLUMN";
-import { VAULTING_TABLE_TOP } from "./VAULTING_TABLE_TOP";
 
 /** A padded top on one column over a heavy base plate. */
 export function declareVaultingTable(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeVaultingTable.Dimension,
-    { kind: AutoMovieArchetypeVaultingTable.Kind }
-  >,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeVaultingTable.Dimension>,
+  params: AutoMovieArchetypeVaultingTable.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeVaultingTable.Affordance,
   AutoMovieArchetypeVaultingTable.Dimension
 > {
-  const { height, length, width, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeVaultingTable.Dimension, number>
-  >;
+  const height = { dimension: "height" } as const;
+  const length = { dimension: "length" } as const;
+  const width = { dimension: "width" } as const;
+  const mass = { dimension: "mass" } as const;
   const steel: string = "#55595f";
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "vaultingTable",
     name: "vaulting table",
-    dimensions,
+    draw,
     parts: [
       {
         id: "base",
         color: steel,
-        density: 4,
+        density: params.frameDensity,
         shape: {
           type: "box",
           width,
-          height: VAULTING_TABLE_BASE,
+          height: params.baseThickness,
           depth: length,
         },
       },
       {
         id: "column",
         color: steel,
-        density: 4,
+        density: params.frameDensity,
         shape: {
           type: "strut",
-          radius: VAULTING_TABLE_COLUMN / 2,
+          radius: params.columnDiameter / 2,
           from: { part: "base", align: { y: "max" } },
           to: { part: "top", align: { y: "min" } },
         },
@@ -56,7 +53,7 @@ export function declareVaultingTable(
         shape: {
           type: "box",
           width,
-          height: VAULTING_TABLE_TOP,
+          height: params.topThickness,
           depth: length,
         },
       },

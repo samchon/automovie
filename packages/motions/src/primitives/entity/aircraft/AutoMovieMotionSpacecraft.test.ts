@@ -1,11 +1,6 @@
-import { AutoMovieArchetypeSphericalBall } from "@automovie/archetypes";
-import {
-  AutoMovieCoreEntity,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+
 import type {
-  IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -14,14 +9,12 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieMotionSpacecraft } from "./AutoMovieMotionSpacecraft";
-import { playMovementRig } from "../../../internal/test/motions/entity/playMovement";
-import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
+import { type IMovementModel, movementModel, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
+import { movementRig } from "../../../internal/test/motions/movementRig";
 
-// Any rigid model stands for the craft: only its root is flown.
-const craft = (): IAutoMovieEntity =>
-  AutoMovieCoreEntity.fromModel(
-    requireArchetypeFixture(AutoMovieArchetypeSphericalBall.create()),
-  );
+const craft: IMovementModel = movementModel(movementRig.entity("craft", [
+  movementRig.bone("root", null, movementRig.ORIGIN.position, { type: "fixed" }),
+]));
 
 /**
  * A craft turning in place keeps its position and ends at the asked attitude.
@@ -29,14 +22,14 @@ const craft = (): IAutoMovieEntity =>
 test("a slew turns the craft in place from one attitude to the other", (): void => {
   const position: IAutoMovieVector3 = { x: 1, y: 2, z: 3 };
   const from: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
-  const to: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle({
+  const to: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.prepareAxisAngle({
     x: 0,
     y: 1,
     z: 0,
   })(90);
   const plan: IAutoMovieMotionEntityPlan = playMovementRig(
     AutoMovieMotionSpacecraft.slew({
-      entity: craft(),
+      model: craft.reference,
       position,
       turn: {
         from,
@@ -47,16 +40,17 @@ test("a slew turns the craft in place from one attitude to the other", (): void 
         jerk: 60,
       },
     }),
+    craft,
   );
   // 90 degrees at 30 degrees per second is well over by 20 s.
   for (const time of [0, 1, 2.5, 20])
     assert.ok(
-      AutoMovieCoreVector3.distance(plan.pose(time).root.position, position) <=
+      AutoMovieGeometryVector3.distance(plan.pose(time).root.position, position) <=
         1e-9,
       `the craft leaves its position at ${time} s`,
     );
   const degrees = (a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): number =>
-    (AutoMovieCoreQuaternion.angle(a, b) * 180) / Math.PI;
+    (AutoMovieGeometryQuaternion.angle(a, b) * 180) / Math.PI;
   assert.ok(degrees(plan.pose(0).root.rotation, from) <= 1e-6);
   assert.ok(degrees(plan.pose(20).root.rotation, to) <= 1e-6);
 });
@@ -66,7 +60,7 @@ test("a powered landing sets the craft on its pad at touchdown", (): void => {
   const pad: IAutoMovieVector3 = { x: 5, y: 0, z: 0 };
   const plan: IAutoMovieMotionEntityPlan = playMovementRig(
     AutoMovieMotionSpacecraft.land({
-      entity: craft(),
+      model: craft.reference,
       course: {
         from: {
           position: { x: 0, y: 100, z: 0 },
@@ -82,11 +76,12 @@ test("a powered landing sets the craft on its pad at touchdown", (): void => {
         gravity: 9.81,
       },
     }),
+    craft,
   );
   const landed: IAutoMovieVector3 = plan.pose(20).root.position;
   assert.ok(
-    AutoMovieCoreVector3.distance(landed, pad) <= 1e-6,
-    `the craft touches down ${AutoMovieCoreVector3.distance(landed, pad)} m off the pad`,
+    AutoMovieGeometryVector3.distance(landed, pad) <= 1e-6,
+    `the craft touches down ${AutoMovieGeometryVector3.distance(landed, pad)} m off the pad`,
   );
 });
 
@@ -94,7 +89,7 @@ test("a powered landing sets the craft on its pad at touchdown", (): void => {
 test("orbit coasts on authored elements at their radial distance", (): void => {
   const plan: IAutoMovieMotionEntityPlan = playMovementRig(
     AutoMovieMotionSpacecraft.orbit({
-      entity: craft(),
+      model: craft.reference,
       course: {
         epoch: 0,
         mu: 160,
@@ -108,19 +103,20 @@ test("orbit coasts on authored elements at their radial distance", (): void => {
         },
       },
     }),
+    craft,
   );
   const first: IAutoMovieVector3 = plan.pose(0).root.position;
   const later: IAutoMovieVector3 = plan.pose(4).root.position;
-  assert.ok(Math.abs(AutoMovieCoreVector3.length(first) - 20) <= 1e-6, `${AutoMovieCoreVector3.length(first)}`);
-  assert.ok(Math.abs(AutoMovieCoreVector3.length(later) - 20) <= 1e-6, `${AutoMovieCoreVector3.length(later)}`);
-  assert.ok(AutoMovieCoreVector3.distance(first, later) > 1);
+  assert.ok(Math.abs(AutoMovieGeometryVector3.length(first) - 20) <= 1e-6, `${AutoMovieGeometryVector3.length(first)}`);
+  assert.ok(Math.abs(AutoMovieGeometryVector3.length(later) - 20) <= 1e-6, `${AutoMovieGeometryVector3.length(later)}`);
+  assert.ok(AutoMovieGeometryVector3.distance(first, later) > 1);
 });
 
 /** An orbit entered from a position and velocity follows the same circle. */
 test("orbitFromState derives the coast from the authored entry state", (): void => {
   const plan: IAutoMovieMotionEntityPlan = playMovementRig(
     AutoMovieMotionSpacecraft.orbitFromState({
-      entity: craft(),
+      model: craft.reference,
       epoch: 0,
       mu: 160,
       state: {
@@ -128,9 +124,10 @@ test("orbitFromState derives the coast from the authored entry state", (): void 
         velocity: { x: Math.sqrt(160 / 20), y: 0, z: 0 },
       },
     }),
+    craft,
   );
-  assert.ok(AutoMovieCoreVector3.distance(plan.pose(0).root.position, { x: 0, y: 0, z: 20 }) <= 1e-6);
-  assert.ok(Math.abs(AutoMovieCoreVector3.length(plan.pose(5).root.position) - 20) <= 1e-6);
+  assert.ok(AutoMovieGeometryVector3.distance(plan.pose(0).root.position, { x: 0, y: 0, z: 20 }) <= 1e-6);
+  assert.ok(Math.abs(AutoMovieGeometryVector3.length(plan.pose(5).root.position) - 20) <= 1e-6);
 });
 
 /** A staged launch lifts the craft off its pad and pitches it over on the heading. */
@@ -138,7 +135,7 @@ test("launch climbs from the pad through its staged thrust", (): void => {
   const pad: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const plan: IAutoMovieMotionEntityPlan = playMovementRig(
     AutoMovieMotionSpacecraft.launch({
-      entity: craft(),
+      model: craft.reference,
       course: {
         pad,
         start: 0.25,
@@ -149,8 +146,9 @@ test("launch climbs from the pad through its staged thrust", (): void => {
         pitch: 15,
       },
     }),
+    craft,
   );
-  assert.ok(AutoMovieCoreVector3.distance(plan.pose(0.25).root.position, pad) <= 1e-6);
+  assert.ok(AutoMovieGeometryVector3.distance(plan.pose(0.25).root.position, pad) <= 1e-6);
   assert.ok(plan.pose(3).root.position.y > 0.1);
 });
 
@@ -159,7 +157,7 @@ test("dock reaches the port at contact along the approach axis", (): void => {
   const port: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const plan: IAutoMovieMotionEntityPlan = playMovementRig(
     AutoMovieMotionSpacecraft.dock({
-      entity: craft(),
+      model: craft.reference,
       course: {
         rate: 0.001,
         from: { position: { x: 2, y: 0, z: -14 }, velocity: { x: 0, y: 0, z: 0 } },
@@ -172,6 +170,7 @@ test("dock reaches the port at contact along the approach axis", (): void => {
         end: 12,
       },
     }),
+    craft,
   );
-  assert.ok(AutoMovieCoreVector3.distance(plan.pose(12).root.position, port) <= 1e-4);
+  assert.ok(AutoMovieGeometryVector3.distance(plan.pose(12).root.position, port) <= 1e-4);
 });

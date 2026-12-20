@@ -11,13 +11,13 @@ import { BALL_BUILD_UNITS } from "./BALL_BUILD_UNITS";
  * The dimensions of a ball or a puck. Every kind is offered, so a dimension only
  * another kind has is refused.
  */
-export function drawBall<Kind extends AutoMovieArchetypeBall.Kind>(
-  kind: Kind,
+export function drawBall(
+  kind: AutoMovieArchetypeBall.Kind,
   params: Readonly<
     Partial<Record<AutoMovieArchetypeBall.Dimension, number>>
   >,
   seed: number | undefined,
-): IAutoMovieModelDraw<AutoMovieArchetypeBall.Dimension, { kind: Kind }> {
+): IAutoMovieModelDraw<AutoMovieArchetypeBall.Dimension> {
   return {
     family: "ball",
     units: BALL_BUILD_UNITS,
@@ -33,12 +33,7 @@ export function drawBall<Kind extends AutoMovieArchetypeBall.Kind>(
               IAutoMovieModelOption<AutoMovieArchetypeBall.Dimension>,
             ] => [name, { bands }],
           ),
-        ) as Readonly<
-          Record<
-            Kind,
-            IAutoMovieModelOption<AutoMovieArchetypeBall.Dimension>
-          >
-        >,
+        ),
       },
     },
   };

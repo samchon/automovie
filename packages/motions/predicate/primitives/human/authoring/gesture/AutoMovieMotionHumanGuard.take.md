@@ -2,11 +2,11 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Returns the footwork, pose and trunk-turn operand declarations for taking a fighting stance; the compiler solves feet, posture and contacts.
+The rear foot lands first. The entered lead selects the pair of authored sole targets and corresponding torso turn. The explicit neck tuck, knee depth and optional bounce share the stance interval.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Delegates to declareGuardStance, which only builds proportional footfall targets, pose angles and trunk turn records from authored stance ranges.
+AutoMovieMotionHumanGuard.take binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

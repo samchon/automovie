@@ -76,7 +76,7 @@ describe("compileRecoveryImageLoft", (): void => {
     const result = compileRecoveryImageLoft(recipe, conflicting);
     assert.ok(result.success && result.value !== null, recoveryReasons(result).join(" "));
     assert.equal(result.type, "partial");
-    const atlas = result.value.model.parts[0]?.geometry;
+    const atlas = result.value.model.source.model.parts[0]?.geometry;
     assert.ok(atlas?.type === "bicubic-atlas");
     assert.equal(atlas.tolerance, configured.tolerance);
     assert.equal(atlas.maxCells, configured.maxCells);

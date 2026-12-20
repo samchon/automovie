@@ -1,16 +1,13 @@
-import type { IAutoMovieModelVehicle } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMovieModelVehicle } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWheelchair } from "../../models/vehicles/land/AutoMovieArchetypeWheelchair";
 
-type Measure = IAutoMovieModelVehicle.IMeasure<
-  AutoMovieArchetypeWheelchair.Affordance,
-  AutoMovieArchetypeWheelchair.Dimension
->;
-
-/** Half the drawn wheel's diameter. */
-const RADIUS: Measure = {
-  law: { terms: [{ factor: 0.5, powers: { wheelDiameter: 1 } }] },
-};
+/** Half the selected rear wheel diameter, in metres. */
+const RADIUS = {
+  operator: "/",
+  left: { dimension: "wheelDiameter" },
+  right: 2,
+} as const;
 
 /**
  * The chair's running gear as a vehicle law reads it
@@ -18,10 +15,10 @@ const RADIUS: Measure = {
  * vehicle, its root on the rear axle's line, its two rear wheels rolling their
  * own paths about the axle's turn centre on their spins.
  */
-export const WHEELCHAIR_VEHICLE: IAutoMovieModelVehicle.IDifferential<
+export const WHEELCHAIR_VEHICLE: IAutoMovieModelDeclaration.INode<IAutoMovieModelVehicle.IDifferential<
   AutoMovieArchetypeWheelchair.Affordance,
   AutoMovieArchetypeWheelchair.Dimension
-> = {
+>, AutoMovieArchetypeWheelchair.Dimension> = {
   type: "differential",
   rear: { along: "z", from: "leftSpin" },
   wheels: [

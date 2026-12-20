@@ -1,8 +1,7 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMachine } from "../../models/architecture/interior/AutoMovieArchetypeMachine";
 import type { AutoMovieArchetypePayStation } from "../../models/architecture/structure/AutoMovieArchetypePayStation";
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { declareServiceCabinet } from "./declareServiceCabinet";
 import { drawMachine } from "./drawMachine";
 
@@ -20,36 +19,28 @@ const HEAD = { width: 0.475, height: 0.226, depth: 0.379 } as const;
  * contact.
  */
 export function createPayStationArchetype(
-  params: AutoMovieArchetypePayStation.IParams = {},
+  params: AutoMovieArchetypePayStation.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypePayStation.Affordance,
-  AutoMovieArchetypePayStation.Dimension
+  AutoMovieArchetypeMachine.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawMachine("payStation", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  const size = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeMachine.Dimension, number>
-  >;
-  const cabinet = declareServiceCabinet(size, BLUE);
-  return AutoMovieArchetype.compile<
-    AutoMovieArchetypePayStation.Affordance,
-    AutoMovieArchetypeMachine.Dimension
-  >({
-    id: params.id,
+  const cabinet = declareServiceCabinet(BLUE);
+  return {
+    type: "model",
+    location: params.location,
+    id: params.id ?? "payStation",
     name: "pay station",
-    dimensions: dimensions.value,
+    draw: drawMachine("payStation", params, seed),
     parts: [
       cabinet.part,
       {
         id: "spacer",
         shape: {
           type: "box",
-          width: size.width,
+          width: { dimension: "width" },
           height: SPACER,
-          depth: size.depth,
+          depth: { dimension: "depth" },
         },
         color: BLUE,
       },
@@ -67,6 +58,10 @@ export function createPayStationArchetype(
       },
     ],
     sites: cabinet.sites,
-    physics: { mass: size.mass, material: "composite", acoustic: "metal" },
-  });
+    physics: {
+      mass: { dimension: "mass" },
+      material: "composite",
+      acoustic: "metal",
+    },
+  };
 }

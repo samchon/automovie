@@ -1,4 +1,4 @@
-import { AutoMovieCoreQuaternion } from "@automovie/core";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   AutoMovieBodyHelperBone,
   AutoMovieHumanoidBone,
@@ -15,7 +15,7 @@ import { segmentFrameToQuaternion } from "../skin-rig/segmentFrameToQuaternion";
 import { HUMAN_TWIST_SEGMENTS } from "./HUMAN_TWIST_SEGMENTS";
 import type { IHumanTwistSegment } from "./IHumanTwistSegment";
 
-const Q = AutoMovieCoreQuaternion;
+const Q = AutoMovieGeometryQuaternion;
 
 /**
  * Derive the twist helpers of a Human's limb segments from its rest bones.

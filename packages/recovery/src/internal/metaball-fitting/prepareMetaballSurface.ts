@@ -1,7 +1,7 @@
 import {
-  AutoMovieCoreMeshCrossingQuery,
-  AutoMovieCoreSolidVector as V,
-} from "@automovie/core";
+  AutoMovieGeometryMeshCrossingQuery,
+  AutoMovieGeometrySolidVector as V,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
   IAutoMovieRecoveryMeshIncidencePreparation,
@@ -117,7 +117,7 @@ export function prepareMetaballSurface(
     skin: null,
   };
   if (
-    AutoMovieCoreMeshCrossingQuery.prepareSelf(mesh)(mesh.positions).crossings.length
+    AutoMovieGeometryMeshCrossingQuery.prepareSelf(mesh)(mesh.positions).crossings.length
   )
     diagnostics.push("Self-crossing surface.");
   return {

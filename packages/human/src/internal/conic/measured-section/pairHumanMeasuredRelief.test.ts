@@ -1,5 +1,6 @@
+import { AutoMovieGeometryLoftRelief } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
-import { AutoMovieCoreLoftRelief } from "@automovie/core";
+
 import type { IAutoMovieLoftRelief } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -26,14 +27,14 @@ test("changing a flank window carries its reflected height and reverses only its
       }, { name: "opposite", axis: [0, 0, -1], turn: [-1, 0, 0] });
     for (const s of [15, 28]) {
       const t: number = start + 0.3;
-      const [h, ds, dt] = AutoMovieCoreLoftRelief.height(left, s, t);
-      const [other, along, across] = AutoMovieCoreLoftRelief.height(right, s, -t);
+      const [h, ds, dt] = AutoMovieGeometryLoftRelief.height(left, s, t);
+      const [other, along, across] = AutoMovieGeometryLoftRelief.height(right, s, -t);
       assert.ok(h > 0 && ds !== 0 && dt !== 0);
       assert.ok(nclose(other, h, 1e-12));
       assert.ok(nclose(along, ds, 1e-12));
       assert.ok(nclose(across, -dt, 1e-12));
-      const [a] = AutoMovieCoreLoftRelief.direction(left, t);
-      const [b] = AutoMovieCoreLoftRelief.direction(right, -t);
+      const [a] = AutoMovieGeometryLoftRelief.direction(left, t);
+      const [b] = AutoMovieGeometryLoftRelief.direction(right, -t);
       assert.ok(nclose(a[0], b[0], 1e-12));
       assert.ok(nclose(a[2], -b[2], 1e-12));
     }

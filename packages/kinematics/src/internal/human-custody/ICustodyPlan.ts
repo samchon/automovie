@@ -1,0 +1,19 @@
+import type {
+  IAutoMovieCompilerFinding,
+  IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieRigidTransform as Frame,
+} from "@automovie/interface";
+
+import type { IGoalTrack } from "../human-goals/IGoalTrack";
+import type { IArmTrack } from "./IArmTrack";
+
+export interface ICustodyPlan {
+  /** Bind transferred sockets after the reaching arms have their fitted poses. */
+  attach?(reader: Reader): IAutoMovieResult<null, IAutoMovieCompilerFinding, null>;
+  readonly custody: readonly Reader.ICustody[];
+  readonly contacts: readonly Reader.IContact[];
+  readonly goals?: readonly IGoalTrack[];
+  readonly arms: readonly IArmTrack[];
+  placed(id: string, instant: Reader.IInstant): Frame | null;
+}

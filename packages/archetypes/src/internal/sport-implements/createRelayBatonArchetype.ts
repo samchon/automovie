@@ -1,28 +1,26 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRelayBaton } from "../../models/sport/equipment/AutoMovieArchetypeRelayBaton";
 import { RELAY_BATON_BANDS } from "./RELAY_BATON_BANDS";
 import { RELAY_BATON_UNITS } from "./RELAY_BATON_UNITS";
 import { declareRelayBaton } from "./declareRelayBaton";
 
-/** Draw and compile a relay baton. */
+/** Declare a relay baton. */
 export function createRelayBatonArchetype(
-  params: AutoMovieArchetypeRelayBaton.IParams = {},
+  params: AutoMovieArchetypeRelayBaton.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeRelayBaton.Affordance,
   AutoMovieArchetypeRelayBaton.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw({
+  return declareRelayBaton({
     family: "relayBaton",
     units: RELAY_BATON_UNITS,
     seed,
     fixed: params,
+    limits: {
+      mass: { unit: "kg", required: true, minimum: 0.05, maximum: null, source: "World Athletics TR24 baton minimum mass" },
+    },
     bands: RELAY_BATON_BANDS,
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareRelayBaton(dimensions.value, params.id),
-  );
+  }, params);
 }

@@ -1,4 +1,4 @@
-import { AutoMovieCoreCurveGrid64 } from "@automovie/core";
+import { AutoMovieGeometryCurveGrid64 } from "@automovie/geometry";
 import type {
   IAutoMovieCubicBezierCurve64,
   IAutoMovieCurveGrid64,
@@ -99,8 +99,8 @@ export function reconstructRecoveryOpenRun(
           guides.add(phase);
         }
       }
-      const prepared: ReturnType<typeof AutoMovieCoreCurveGrid64.tessellate> =
-        AutoMovieCoreCurveGrid64.tessellate({
+      const prepared: ReturnType<typeof AutoMovieGeometryCurveGrid64.tessellate> =
+        AutoMovieGeometryCurveGrid64.tessellate({
           name: id,
           topologyDomain: id,
           stations: nodes.map(
@@ -122,7 +122,7 @@ export function reconstructRecoveryOpenRun(
       }
       if (prepared.warnings !== undefined) record.findings = prepared.warnings;
       const grid: IAutoMovieCurveGrid64.IResult = prepared.value;
-      base.model.parts.push({
+      base.model.source.model.parts.push({
         id,
         name: null,
         geometry: { type: "mesh", mesh: grid.mesh },

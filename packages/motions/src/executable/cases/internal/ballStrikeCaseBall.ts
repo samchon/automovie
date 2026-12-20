@@ -1,56 +1,61 @@
 import { AutoMovieArchetypeSphericalBall } from "@automovie/archetypes";
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
-  IAutoMovieArchetypeError,
-  IAutoMovieMotionHumanProp,
+  IAutoMovieError,
+  IAutoMovieMotionPerformance,
+  IAutoMoviePhysicalShapeSphere,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
- * A ball as a prop: the archetype's affordances, collider and rigid body, its
- * sphere's centre placed where `place` puts it for the ball's radius.
- * Parameter place: The centre, world metres, for a radius.
- * Parameter kind: The ball; a football when absent.
- * Returns: The ball, its radius and its centre.
- */
+export namespace ballStrikeCaseBall {
+  /** A seeded draw or the authored dimensions of this particular ball. */
+  export type Declaration = Pick<AutoMovieArchetypeSphericalBall.IParams, "location" | "grip"> &
+    ({ seed: number; diameter?: number; mass?: number } |
+     { seed?: never; diameter: number; mass: number });
+
+  /** Placed ball prop with its collision sphere, radius, and world centre. */
+  export interface IProp {
+    prop: IAutoMovieMotionPerformance.IProp;
+    shapes: readonly [IAutoMoviePhysicalShapeSphere];
+    radius: number;
+    centre: IAutoMovieVector3;
+  }
+}
+
+/** Place the model's own collision sphere at the requested world centre. */
 export function ballStrikeCaseBall(
   place: (radius: number) => IAutoMovieVector3,
   kind: AutoMovieArchetypeSphericalBall.Kind = "football",
-): IAutoMovieResult<IBallCaseProp, IAutoMovieArchetypeError, null> {
-  const authored = AutoMovieArchetypeSphericalBall.create({
-    id: "ball",
-    kind,
-  });
-  if (!authored.success) return { ...authored, value: null };
-  const model = authored.value;
-  const shapes = model.shapes();
-  const [shape] = shapes;
-  if (shape?.kind !== "sphere") throw new Error(`Expected a ${kind} sphere`);
-  const centre: IAutoMovieVector3 = place(shape.radius);
-  const value: IBallCaseProp = {
-    radius: shape.radius,
-    centre,
-    prop: {
-      subject: "ball",
-      frame: {
-        position: AutoMovieCoreVector3.subtract(
-          centre,
-          shape.transform.position,
-        ),
-        rotation: { x: 0, y: 0, z: 0, w: 1 },
+  declaration?: ballStrikeCaseBall.Declaration,
+): IAutoMovieResult<ballStrikeCaseBall.IProp, IAutoMovieError, null> {
+  if (!declaration)
+    throw new Error(`The ${kind} needs an authored grip and either a draw seed or both diameter and mass.`);
+  const { seed, ...params } = declaration;
+  const subject = AutoMovieArchetypeSphericalBall.create({ ...params, id: "ball", kind }, seed);
+  const compiler = new AutoMovieCompiler();
+  try {
+    const reader = compiler.model.prepare(subject, { tables: ["solids"], sites: [] });
+    if (!reader.success) return reader;
+    const result = reader.value.read({ type: "solids", state: {} });
+    const warnings = [...(reader.warnings ?? []), ...(result.warnings ?? [])];
+    if (!result.success) return { ...result, warnings };
+    const [shape] = result.value.solids;
+    if (shape?.kind !== "sphere" || result.value.solids.length !== 1)
+      throw new Error(`Expected one ${kind} sphere.`);
+    const centre = place(shape.radius);
+    const frame = AutoMovieGeometryRigidTransform.prepareParent(shape.transform)({
+      position: centre, rotation: shape.transform.rotation,
+    });
+    return {
+      success: true, warnings,
+      value: {
+        radius: shape.radius, centre, shapes: [shape],
+        prop: { id: "ball", location: declaration.location, subject, frame, points: {} },
       },
-      points: {},
-      affordances: model.affordances,
-      shapes,
-      body: model.body,
-    },
-  };
-  return { ...authored, value };
-}
-
-interface IBallCaseProp {
-  prop: IAutoMovieMotionHumanProp;
-  radius: number;
-  centre: IAutoMovieVector3;
+    };
+  } finally {
+    compiler.close();
+  }
 }

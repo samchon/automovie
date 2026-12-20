@@ -1,160 +1,156 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetOffset,
   IAutoMovieMotionFrameTargetSite,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieResult,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { fingerActsCountMoney } from "../../../internal/finger-acts/fingerActsCountMoney";
-import { fingerActsDealCard } from "../../../internal/finger-acts/fingerActsDealCard";
-import { fingerActsRegrasp } from "../../../internal/finger-acts/fingerActsRegrasp";
-import { fingerActsText } from "../../../internal/finger-acts/fingerActsText";
-import { fingerActsTurnPage } from "../../../internal/finger-acts/fingerActsTurnPage";
+import { AutoMovieMotionHumanCustody as Custody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanHand as Hand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanReach as Reach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
-/** Action templates for the digits' fine work on small surfaces and held objects. */
+/** Fine work on small surfaces and held objects. */
 export namespace AutoMovieMotionHumanFingerActs {
-  /**
-   * Enter text with the thumbs on a supported or held touchscreen.
-   *
-   * Enter with the wrists already beside the supported screen. Each tap lands
-   * the named thumb pad at its key, holds until release and lifts to its hover
-   * before the next tap. After the last lift, both thumbs return to their
-   * entered angles. Azenkot and Zhai (MobileHCI 2012) measured two-thumb text
-   * entry with each thumb serving a region of the keyboard. The caller assigns
-   * the keys to the thumbs and supplies exact tap times for the shot. When
-   * `held` is supplied, one hand keeps custody of the device, the other
-   * thumb types, and that wrist stays in the screen's frame through all taps.
-   * An optional display move carries both the screen and the typing wrist.
-   *
-   * `tap1`, `tap1Released` and `tap1Lifted` name the first key's boundaries,
-   * followed by the corresponding events of subsequent taps. The last tap is
-   * decisive. A cut to stand or walk may begin after the last lift.
-   *
-   * @param context The entered wrists, touchscreen and timed taps.
-   * @returns The typed taps, with the last one decisive.
-   * @see https://doi.org/10.1145/2371574.2371612
-   * @mechanics delegated
-   */
-  export function text(
-    context: IAutoMovieMotionHumanActionContext<IText>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return fingerActsText(context);
+  type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
+
+  /** Enter the taps in playback order. A held screen carries the free wrist. */
+  export function text({ taps, settle, held, blend }: IText): Play {
+    const phases: IAutoMovieMotionHumanPhases.IPhase[] = [];
+    const parts: IAutoMovieMotionHumanOperand<string>[] = [];
+    const keys: Record<AutoMovieHumanSide, IAutoMovieMotionHumanHand.ISequenceKey<string>[]> = {
+      left: [], right: [],
+    };
+    const last = `tap${taps.length}`;
+    for (const [index, tap] of taps.entries()) {
+      const time = `tap${index + 1}`;
+      phases.push(
+        { name: index === 0 ? "approach" : `tap${index}Lifted`, length: tap.approach, fixed: true, event: index !== 0 },
+        { name: time, length: tap.dwell, fixed: true },
+        { name: time + "Released", length: tap.lift, fixed: true },
+      );
+      const pad = { type: "contact", digit: "thumbPad", target: tap.key } as const;
+      keys[tap.side].push(
+        { time, digits: [pad], stop: true },
+        { time: time + "Released", digits: [{ ...pad, hold: false }], stop: true },
+        { time: time + "Lifted", digits: [{ ...pad, target: tap.hover, hold: false }] },
+      );
+    }
+    phases.push({ name: last + "Lifted", length: settle, fixed: true });
+    if (held !== undefined) {
+      const side = taps[0].side;
+      if (held.move !== undefined)
+        parts.push(Custody.move({
+          prop: held.prop, lead: side === "left" ? "right" : "left", frame: held.move.frame,
+          path: [
+            { time: "start", pose: { type: "root", entity: held.prop } },
+            { time: last, pose: held.move.pose },
+          ],
+        }));
+      parts.push(Reach.arm({
+        side, start: "start", back: "end",
+        stages: [{
+          type: "goal", start: "tap1", end: last + "Lifted",
+          goal: {
+            effector: { type: "hand", side, surface: "wrist" }, align: "frame",
+            target: {
+              type: "offset", of: { type: "site", entity: held.prop, site: held.screen },
+              transform: held.wrist,
+            },
+          },
+        }],
+      }));
+    }
+    for (const side of ["left", "right"] as const)
+      if (keys[side].length !== 0)
+        parts.push(Hand.sequence({ side, keys: keys[side], back: "end" }));
+    return play("text", last, { phases }, parts, last + "Lifted", blend);
   }
 
-  /**
-   * Pinch and turn one articulated page of a supported book.
-   *
-   * The hand closes on `page-edge` at `pageHeld`, drives the `page` hinge
-   * until `pageTurned` and returns empty while the leaf keeps its final angle.
-   * The single rigid leaf follows the book's articulation. For observed finger
-   * contact during manual page turns, see "A Study on Pressure Modulation
-   * for Biomimetic Fine Manipulation", § IV.
-   *
-   * A cut to stand or walk may begin once the page has turned and the hand
-   * starts its release.
-   *
-   * @param context The supported book, operating hand, angle and phase times.
-   * @returns The page grip, drive and release, with `pageTurned` decisive.
-   * @see https://api.repository.cam.ac.uk/server/api/core/bitstreams/4d1c1392-b98d-4319-b8ce-cb00bee54afa/content
-   * @mechanics delegated
-   */
-  export function turnPage(
-    context: IAutoMovieMotionHumanActionContext<ITurnPage>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return fingerActsTurnPage(context);
+  /** Pinch the edge and drive its native page hinge by the signed angle in degrees. */
+  export function turnPage(p: ITurnPage): Play {
+    return play("turnPage", "pageTurned", {
+      phases: [
+        { name: "approach", length: p.approach, event: false, fixed: true },
+        { name: "pageHeld", length: p.turn, fixed: true },
+        { name: "pageTurned", length: p.recover, fixed: true },
+      ],
+    }, [{
+      type: "gripDrive",
+      props: {
+        target: { type: "site", entity: p.book, site: "page-edge" },
+        effector: { type: "hand", side: p.side, surface: "grip" },
+        mechanism: { type: "swing", angle: p.angle, toward: "hinge" },
+        time: "pageHeld", holdEnd: "pageTurned", release: "pageTurned", end: "end",
+      },
+    }], "pageTurned", p.blend);
   }
 
-  /**
-   * Lay one already pinched playing card at its dealt position.
-   *
-   * `cardLanded` marks contact with the destination. At `cardDealt` the hand
-   * releases the card and starts to return empty. This is one placement in a
-   * deal, after the card has been separated from the deck. Stage the card's
-   * face and heading with the destination frame.
-   *
-   * @param context The entered card grip, fixed destination and phase lengths.
-   * @returns The placement and release, with `cardDealt` decisive.
-   * @see https://github.com/shlomif/PySolFC/blob/0d48f10c96a1040a432f2f3bf6697d1a340e01f4/pysollib/stack.py#L1728-L1740
-   * @mechanics delegated
-   */
-  export function dealCard(
-    context: IAutoMovieMotionHumanActionContext<IPiecePlacement>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return fingerActsDealCard(context);
+  /** Land an already pinched card on its mark, release it and return empty. */
+  export function dealCard(p: IPiecePlacement): Play {
+    return place(p, "dealCard", "cardLanded", "cardDealt");
   }
 
-  /**
-   * Count one already pinched banknote or coin by placing it on a mark.
-   *
-   * `pieceLanded` marks contact with the tray or counted pile. At the
-   * decisive cue `pieceCounted`, the grip releases and the hand returns
-   * empty. Stage the piece separately from the uncounted pile at entry.
-   *
-   * @param context The entered grip, fixed destination and phase lengths.
-   * @returns The placement and release, with `pieceCounted` decisive.
-   * @mechanics delegated
-   */
-  export function countMoney(
-    context: IAutoMovieMotionHumanActionContext<IPiecePlacement>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return fingerActsCountMoney(context);
+  /** Count one separately held note or coin at release. */
+  export function countMoney(p: IPiecePlacement): Play {
+    return place(p, "countMoney", "pieceLanded", "pieceCounted");
   }
 
-  /**
-   * Move a held object within or with its hand without setting it down.
-   *
-   * `move` names the change. `twist` turns the hand and the object together
-   * about one of the object's axes (a key in a lock, a cap). `shift` slides it
-   * in the still hand to the grip another of its sites takes (a pen turned into
-   * a writing grip). `roll` walks a round object across the fingers, `stow`
-   * tucks a small one into the palm and leaves the pinch free, and `pass` hands
-   * it to the performer's other hand. The digits keep the hand's shape
-   * while the object moves. The forearm's arc bounds a twist at 160 degrees;
-   * turn further in several regrasps.
-   *
-   * Enter with the object held in `side`. The move starts at entry and ends at
-   * the decisive `regrasped`, when the new grip has closed. No measured time
-   * for an in-hand regrasp was found, so the caller states the move's length.
-   * A cut to stand or walk may begin at `regrasped`.
-   *
-   * @param context The held object, its hand, the move and its length.
-   * @returns The object's move in the hand, with `regrasped` decisive.
-   * @mechanics delegated
-   */
-  export function regrasp(
-    context: IAutoMovieMotionHumanActionContext<IRegrasp>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return fingerActsRegrasp(context);
+  function place(p: IPiecePlacement, name: string, landed: string, released: string): Play {
+    return play(name, released, {
+      phases: [
+        { name: "approach", length: p.approach, event: false, fixed: true },
+        { name: landed, length: p.hold, fixed: true },
+        { name: released, length: p.recover, fixed: true },
+      ],
+    }, [Custody.place({
+      prop: p.piece, side: p.side, target: { type: "rest", on: p.target },
+      ...(p.bearing === undefined ? {} : { via: p.bearing }),
+      start: "start", time: landed, holdEnd: released, end: "end",
+    })]);
+  }
+
+  /** Complete the in-hand move without an intervening placement or free flight. */
+  export function regrasp({ prop, side, move, duration, blend }: IRegrasp): Play {
+    return play("regrasp", "regrasped", {
+      phases: [{ name: "move", length: duration, event: false, fixed: true }],
+      names: { end: "regrasped" },
+    }, [Custody.regrip({ prop, side, move, start: "start", end: "end" })], "regrasped", blend);
+  }
+
+  function play(
+    name: string,
+    decisive: string,
+    timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
+    parts: readonly IAutoMovieMotionHumanOperand<string>[],
+    cut?: string,
+    blend?: number,
+  ): Play {
+    const transition = cut === undefined || blend === undefined ? undefined
+      : { window: { start: cut, end: 1 }, kind: "inertialize", entry: 0, blend } as const;
+    return {
+      name,
+      law: {
+        type: "human", timing: { type: "input" }, base: { type: "entered", props: {} },
+        parts: [{ type: "inputs", name: "work", over: ["base"], chained: true }],
+        policy: { decisive },
+      },
+      binding: {
+        timing, groups: { work: parts },
+        ...(transition === undefined ? {} : { interrupts: { stand: [transition], walk: [transition] } }),
+      },
+    };
   }
 
   /** An authored sequence of thumb taps on one supported touchscreen. */
   export interface IText {
+    /** Seconds to blend into a stand or walk when a cut is requested. */
+    blend?: number;
     /** Taps in playback order. Without `held`, include at least one per thumb. */
     taps: readonly [IThumbTap, IThumbTap, ...IThumbTap[]];
 
@@ -212,6 +208,8 @@ export namespace AutoMovieMotionHumanFingerActs {
 
   /** A modeled book leaf turned by its precision edge grip. */
   export interface ITurnPage {
+    /** Seconds to blend into a stand or walk when a cut is requested. */
+    blend?: number;
     /** The supported book with a `page-edge` grip riding its `page` hinge. */
     book: string;
 
@@ -265,6 +263,8 @@ export namespace AutoMovieMotionHumanFingerActs {
 
   /** A held object moved within or with the hand that holds it. */
   export interface IRegrasp {
+    /** Seconds to blend into a stand or walk when a cut is requested. */
+    blend?: number;
     /** The object, held by `side` at entry. */
     prop: string;
 

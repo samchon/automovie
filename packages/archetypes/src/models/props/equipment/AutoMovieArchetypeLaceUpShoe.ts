@@ -1,4 +1,8 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { createLaceUpShoeArchetype } from "../../../internal/wearable-geometry/createLaceUpShoeArchetype";
 
 /** A table prop with open eyelets for a separately authored lace. */
@@ -13,9 +17,9 @@ export namespace AutoMovieArchetypeLaceUpShoe {
    * @returns The shoe and its named apertures, or independent sizing findings.
    */
   export function create(
-    params: IParams = {},
+    params: IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<Affordance, Dimension> {
+  ): IAutoMovieModelDeclaration<Affordance, Dimension> {
     return createLaceUpShoeArchetype(params, seed);
   }
 
@@ -25,8 +29,11 @@ export namespace AutoMovieArchetypeLaceUpShoe {
   /** Sole footprint dimensions in metres. */
   export type Dimension = "length" | "width";
 
-  /** Footprint dimension choices and a unique scene identity. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  /** Source location, required sole footprint dimensions and optional scene identity. */
+  export interface IParams extends Record<Dimension, number> {
+    /** Where the production declares this model. */
+    readonly location: IAutoMovieCompilerLocation;
+
     /** Unique scene prop id. */
     id?: string;
   }

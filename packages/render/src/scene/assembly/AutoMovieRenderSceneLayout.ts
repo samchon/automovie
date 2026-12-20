@@ -4,7 +4,7 @@ import type {
   IAutoMovieModel,
   IAutoMovieRenderSoftPropFrame,
   IAutoMovieResult,
-  IAutoMovieScene,
+  IAutoMovieSceneDisplay,
 } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -270,7 +270,7 @@ export namespace AutoMovieRenderSceneLayout {
   /** Inputs to build a rendered scene from authored scene data and model owners. */
   export interface IBuildSceneProps {
     /** Authored scene graph: nodes, cameras, lights, space, and environment. */
-    scene: IAutoMovieScene;
+    scene: IAutoMovieSceneDisplay;
     /** Resolve each node's model identifier to an already built object. */
     getModelObject: (
       modelId: string,
@@ -281,7 +281,7 @@ export namespace AutoMovieRenderSceneLayout {
     softFrame?: readonly IAutoMovieRenderSoftPropFrame[];
   }
   /**
-   * Build a `three.js` scene from an {@link IAutoMovieScene}.
+   * Build a `three.js` scene from a {@link IAutoMovieSceneDisplay}.
    *
    * `getModelObject` resolves a node's `model` id to a built
    * {@link IAutoMovieRenderModelObject}. If the same model id appears in

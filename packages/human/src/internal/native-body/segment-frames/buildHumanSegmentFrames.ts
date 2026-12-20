@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanSegmentFrame,
@@ -66,7 +66,7 @@ export function buildHumanSegmentFrames(
 ): IAutoMovieHumanF1Frames.ISegment[] {
   if (!(params.breastOriginDepthMm > 0))
     throw new Error("segment frames require positive breastOriginDepthMm");
-  if (AutoMovieCoreSolidVector.norm(params.auriclePlaneNormal) === 0)
+  if (AutoMovieGeometrySolidVector.norm(params.auriclePlaneNormal) === 0)
     throw new Error("segment frames require non-zero auriclePlaneNormal");
   if (joints.plate.length < 2)
     throw new Error("segment frames require at least two auricle plate centres");
@@ -119,7 +119,7 @@ export function buildHumanSegmentFrames(
     "Origin tragion. Y the auricle's long axis, from the plate path's first centre below the lobule to its last above the helix; Z the injected auricle plane normal made square to Y, out; X = Y x Z, forward.",
     humanSegmentFrameFromYZ(
       landmarks.tragion,
-      AutoMovieCoreSolidVector.sub(
+      AutoMovieGeometrySolidVector.sub(
         joints.plate[joints.plate.length - 1]!,
         joints.plate[0]!,
       ),
@@ -132,10 +132,10 @@ export function buildHumanSegmentFrames(
     "Origin subnasale. Y from subnasale to nasion (Farkas's nose height); Z the normal of the plane through nasion, subnasale and pronasale, (prn - sn) x (n - sn), to the right; X = Y x Z, forward.",
     humanSegmentFrameFromYZ(
       landmarks.subnasale,
-      AutoMovieCoreSolidVector.sub(landmarks.nasion, landmarks.subnasale),
-      AutoMovieCoreSolidVector.cross(
-        AutoMovieCoreSolidVector.sub(landmarks.pronasale, landmarks.subnasale),
-        AutoMovieCoreSolidVector.sub(landmarks.nasion, landmarks.subnasale),
+      AutoMovieGeometrySolidVector.sub(landmarks.nasion, landmarks.subnasale),
+      AutoMovieGeometrySolidVector.cross(
+        AutoMovieGeometrySolidVector.sub(landmarks.pronasale, landmarks.subnasale),
+        AutoMovieGeometrySolidVector.sub(landmarks.nasion, landmarks.subnasale),
       ),
     ),
   );
@@ -162,16 +162,16 @@ export function buildHumanSegmentFrames(
     ),
   );
   const breastNormal: AutoMovieVector3Tuple = humanSegmentFrameUnit(
-    AutoMovieCoreSolidVector.sub(joints.breastTip, joints.breastRoot),
+    AutoMovieGeometrySolidVector.sub(joints.breastTip, joints.breastRoot),
   );
   add(
     "breast",
     "thorax",
     "Origin the dome's top, breastOriginDepthMm along the skin's normal from the path's root. X that normal, out; Y the thorax's Y made square to X; Z = X x Y.",
     humanSegmentFrameFromXY(
-      AutoMovieCoreSolidVector.add(
+      AutoMovieGeometrySolidVector.add(
         joints.breastRoot,
-        AutoMovieCoreSolidVector.scale(breastNormal, params.breastOriginDepthMm),
+        AutoMovieGeometrySolidVector.scale(breastNormal, params.breastOriginDepthMm),
       ),
       breastNormal,
       thorax.axes[1],
@@ -207,8 +207,8 @@ export function buildHumanSegmentFrames(
     "Wu et al. 2005 4.3.4, third metacarpal: Y from its head (middle1) to its base (metacarpalBase), proximal. Z is the radial direction across the knuckles, from fifth metacarpal head (pinky1) to second (index1), made square to Y; X = Y x Z, volar. Origin the wrist centre (hand).",
     humanSegmentFrameFromYZ(
       joints.hand,
-      AutoMovieCoreSolidVector.sub(landmarks.metacarpalBase, joints.middle1),
-      AutoMovieCoreSolidVector.sub(joints.index1, joints.pinky1),
+      AutoMovieGeometrySolidVector.sub(landmarks.metacarpalBase, joints.middle1),
+      AutoMovieGeometrySolidVector.sub(joints.index1, joints.pinky1),
     ),
   );
   const fingers: readonly (readonly [string, readonly AutoMovieVector3Tuple[]])[] =
@@ -239,7 +239,7 @@ export function buildHumanSegmentFrames(
           ") to it, proximal; Z the parent's Z made square to Y; X = Y x Z, volar.",
         humanSegmentFrameFromYZ(
           points[k]!,
-          AutoMovieCoreSolidVector.sub(points[k]!, points[k + 1]!),
+          AutoMovieGeometrySolidVector.sub(points[k]!, points[k + 1]!),
           z,
         ),
       );
@@ -254,7 +254,7 @@ export function buildHumanSegmentFrames(
     joints.thumbPad,
   ];
   let thumbParent: string = "hand";
-  let thumbX: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
+  let thumbX: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
     hand.axes[2],
     -1,
   );
@@ -276,7 +276,7 @@ export function buildHumanSegmentFrames(
         "; Z = X x Y.",
       humanSegmentFrameFromYX(
         thumb[k]!,
-        AutoMovieCoreSolidVector.sub(thumb[k]!, thumb[k + 1]!),
+        AutoMovieGeometrySolidVector.sub(thumb[k]!, thumb[k + 1]!),
         thumbX,
       ),
     );
@@ -302,8 +302,8 @@ export function buildHumanSegmentFrames(
     "Wu et al. 2002 3.3 with substitutes: IM is the ankle centre (foot), IC the knee centre (calf), and Z the femoral epicondyle line made square to the long axis (zero tibial torsion). Y from ankle centre to knee centre; X = Y x Z. Origin the knee centre.",
     humanSegmentFrameFromYZ(
       joints.calf,
-      AutoMovieCoreSolidVector.sub(joints.calf, joints.foot),
-      AutoMovieCoreSolidVector.sub(
+      AutoMovieGeometrySolidVector.sub(joints.calf, joints.foot),
+      AutoMovieGeometrySolidVector.sub(
         landmarks.femoralEpicondyleLateral,
         landmarks.femoralEpicondyleMedial,
       ),
@@ -316,7 +316,7 @@ export function buildHumanSegmentFrames(
     humanSegmentFrameFromYX(
       joints.foot,
       [0, 1, 0],
-      AutoMovieCoreSolidVector.sub(joints.indextoe1, landmarks.pternion),
+      AutoMovieGeometrySolidVector.sub(joints.indextoe1, landmarks.pternion),
     ),
   );
   const toes: readonly (readonly [string, readonly AutoMovieVector3Tuple[]])[] =
@@ -349,7 +349,7 @@ export function buildHumanSegmentFrames(
           ", distal; Y the parent's Y made square to X, dorsal; Z = X x Y.",
         humanSegmentFrameFromXY(
           points[k]!,
-          AutoMovieCoreSolidVector.sub(points[k + 1]!, points[k]!),
+          AutoMovieGeometrySolidVector.sub(points[k + 1]!, points[k]!),
           y,
         ),
       );

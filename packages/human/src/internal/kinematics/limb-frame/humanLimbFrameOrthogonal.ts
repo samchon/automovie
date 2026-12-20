@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { humanLimbFrameUnit } from "./humanLimbFrameUnit";
@@ -11,9 +11,9 @@ export function humanLimbFrameOrthogonal(
   n: AutoMovieVector3Tuple,
 ): AutoMovieVector3Tuple {
   return humanLimbFrameUnit(
-    AutoMovieCoreSolidVector.sub(
+    AutoMovieGeometrySolidVector.sub(
       u,
-      AutoMovieCoreSolidVector.scale(n, AutoMovieCoreSolidVector.dot(u, n)),
+      AutoMovieGeometrySolidVector.scale(n, AutoMovieGeometrySolidVector.dot(u, n)),
     ),
   );
 }

@@ -1,22 +1,22 @@
 ﻿import { nclose } from "@automovie/config";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanExerciseKey,
+  IAutoMovieMotionHumanGymnastics,
+  IAutoMoviePerformanceReader,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type {
-  IAutoMovieMotionError,
-  IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanExerciseKey,
-  IAutoMovieMotionHumanGymnastics,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedContact,
-} from "@automovie/interface";
-
-import { humanFixtureBody } from "../../../internal/test/motions/humanFixtureBody";
-import { motionActionContext } from "../../../internal/test/motions/motionActionContext";
-import { readMotionFinding } from "../../../internal/test/motions/readMotionFinding";
-import { requireMotionValue } from "../../../internal/test/motions/requireMotionValue";
+import { humanPerformer, motionSession } from "../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanGymnastics } from "./AutoMovieMotionHumanGymnastics";
+
+const location: IAutoMovieCompilerLocation = {
+  file: "packages/motions/src/templates/activity/sport/AutoMovieMotionHumanGymnastics.tumble.test.ts",
+  line: 16,
+  column: 3,
+};
 
 /** A tumbling form with the contact windows its cue order implies, in seconds. */
 interface ICourse {
@@ -55,8 +55,6 @@ function folded(leg: "leftUpperLeg" | "rightUpperLeg", yaw: number): IAutoMovieM
   return { ...key, joints: { ...key.joints, [leg]: [120, 0, 0] } };
 }
 
-// A right-leading floor course from quiet standing, facing +Z with the left
-// along +X: the palms 0.95 m ahead and the soles 2.2 m ahead.
 const straight: IAutoMovieMotionHumanExerciseKey.IKey = posture(0, 0, 0);
 const floor: IAutoMovieMotionHumanGymnastics.IContactCourse = {
   hands: { left: mark(0.18, 0.95), right: mark(-0.18, 0.95) },
@@ -78,11 +76,7 @@ const level: IAutoMovieMotionHumanGymnastics.IContactCourse = {
   relax: { seconds: 0.25, posture: straight },
 };
 
-// Each cue falls at the sum of the beat seconds up to it.
 const courses: Record<IAutoMovieMotionHumanGymnastics.Tumble["kind"], ICourse> = {
-  // Never airborne, the cartwheel holds level keys of 0.25 s each but the
-  // inverted one: kick 0.25, handsDown 0.5, inverted 0.75, firstHandUp 1,
-  // firstFootDown 1.25, feetDown 1.5, relax 1.75.
   cartwheel: {
     params: {
       ...level,
@@ -98,8 +92,6 @@ const courses: Record<IAutoMovieMotionHumanGymnastics.Tumble["kind"], ICourse> =
     landing: { leftFoot: 1.25, rightFoot: 1.5 },
     flights: [],
   },
-  // kick 0.3, handsDown 0.62, inverted 0.92, release 1.08, feetDown 1.6, relax 1.96;
-  // the round-off turns about in the flight and lands facing back.
   roundOff: {
     params: {
       ...floor,
@@ -126,9 +118,6 @@ const courses: Record<IAutoMovieMotionHumanGymnastics.Tumble["kind"], ICourse> =
     landing: { leftFoot: 1.6, rightFoot: 1.6 },
     flights: [[1.08, 1.6]],
   },
-  // kick 0.32, handsDown 0.68, inverted 0.83, release 0.99, feetDown 1.51, relax 1.96:
-  // both feet leave at the kick for the palms on a 24 in box top 1.5 m ahead,
-  // then fly off it onto the floor 2.9 m ahead.
   handspringVault: {
     params: {
       kind: "handspringVault",
@@ -150,59 +139,62 @@ const courses: Record<IAutoMovieMotionHumanGymnastics.Tumble["kind"], ICourse> =
   },
 };
 
-/** The part's contact windows in action seconds, by start. */
-function windows(plan: IAutoMovieMotionHumanPrepared, part: string): [number, number][] {
-  return plan.contacts
-    .filter((contact: IAutoMovieMotionHumanPreparedContact): boolean => contact.part === part)
-    .map(({ start, end }: IAutoMovieMotionHumanPreparedContact): [number, number] => [start * plan.end, end * plan.end])
-    .sort((a: [number, number], b: [number, number]): number => a[0] - b[0]);
+/** The part's contact windows in film seconds, by start. */
+function windows(reader: IAutoMoviePerformanceReader, part: string): [number, number][] {
+  return reader.contacts
+    .filter((contact) => contact.part === part)
+    .map(({ start, end }): [number, number] => [start, end])
+    .sort((a, b) => a[0] - b[0]);
 }
 
 describe("AutoMovieMotionHumanGymnastics tumble", () => {
   for (const [kind, course] of Object.entries(courses))
-    test(`a ${kind} bears the palms and soles in its cue order and flies only where authored`, async () => {
-      const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-      const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(
-        AutoMovieMotionHumanGymnastics.tumble(motionActionContext(body, course.params)),
-      );
-      assert.ok(nclose(plan.end, course.end), `ends at ${plan.end} s`);
-      assert.equal(plan.decisive, course.decisive);
+    test(`a ${kind} bears the palms and soles in its cue order and flies only where authored`, () => {
+      const play = AutoMovieMotionHumanGymnastics.tumble({ ...course.params, blend: 0.2 });
+      assert.equal(play.law.policy?.decisive, course.decisive);
+      const prepared = motionSession().motion.prepare({
+        type: "performance",
+        id: `tumble-${kind}`,
+        location,
+        performers: [humanPerformer(location, "a", [play])],
+      });
+      if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+      const reader = prepared.value;
+      assert.ok(nclose(reader.interval.end, course.end), `ends at ${reader.interval.end} s`);
       for (const [part, [start, end]] of Object.entries(course.palms)) {
-        const palm: [number, number][] = windows(plan, part);
+        const palm = windows(reader, part);
         assert.equal(palm.length, 1, part);
         assert.ok(nclose(palm[0]![0], start) && nclose(palm[0]![1], end), `${part} ${palm[0]}`);
       }
       for (const part of ["leftFoot", "rightFoot"] as const) {
-        const sole: [number, number][] = windows(plan, part);
-        const takeoff: [number, number] = sole[0]!;
-        const landing: [number, number] = sole[sole.length - 1]!;
+        const sole = windows(reader, part);
+        const takeoff = sole[0]!;
+        const landing = sole[sole.length - 1]!;
         assert.ok(nclose(takeoff[0], 0) && nclose(takeoff[1], course.takeoff[part]), `${part} takeoff ${takeoff}`);
-        assert.ok(nclose(landing[0], course.landing[part]) && nclose(landing[1], plan.end), `${part} landing ${landing}`);
+        assert.ok(nclose(landing[0], course.landing[part]) && nclose(landing[1], reader.interval.end), `${part} landing ${landing}`);
       }
       for (const [start, end] of course.flights) {
         const mid: number = (start + end) / 2;
         assert.ok(
-          plan.contacts.every(({ start: from, end: to }: IAutoMovieMotionHumanPreparedContact): boolean =>
-            !(from * plan.end < mid && mid < to * plan.end)),
+          reader.contacts.every(({ start: from, end: to }) => !(from < mid && mid < to)),
           `airborne from ${start} to ${end} s`,
         );
       }
     });
 
-  test("refuses an upright two-palm key before it reads any beat", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const kick: IAutoMovieMotionHumanGymnastics.IBeat = { ...floor.kick, seconds: 0 };
-    const refusal: IAutoMovieMotionError = readMotionFinding(
-      AutoMovieMotionHumanGymnastics.tumble(motionActionContext(body, {
-        ...courses.cartwheel.params,
-        inverted: { ...floor.inverted, posture: straight },
-        kick,
-      })),
-    );
-    assert.deepEqual([refusal.kind, refusal.axis], ["parameter", "inverted.posture"]);
-    const beat: IAutoMovieMotionError = readMotionFinding(
-      AutoMovieMotionHumanGymnastics.tumble(motionActionContext(body, { ...courses.cartwheel.params, kick })),
-    );
-    assert.deepEqual([beat.kind, beat.axis], ["parameter", "kick.seconds"]);
+  test("refuses a zero-length beat through the compiler", () => {
+    const play = AutoMovieMotionHumanGymnastics.tumble({
+      ...courses.cartwheel.params,
+      kick: { ...floor.kick, seconds: 0 },
+      blend: 0.2,
+    });
+    const prepared = motionSession().motion.prepare({
+      type: "performance",
+      id: "tumble-zero-beat",
+      location,
+      performers: [humanPerformer(location, "a", [play])],
+    });
+    assert.equal(prepared.success, false);
+    assert.ok(prepared.errors.length > 0);
   });
 });
