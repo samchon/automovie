@@ -2,6 +2,7 @@ import type { IAutoMovieCompilerQueryContext, IAutoMovieSequence, IAutoMovieSequ
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { refuse } from "../diagnostics/refuse";
 import type { ISourceRange } from "./ISourceRange";
 import { activeSpans } from "./activeSpans";
 import { exactSeconds } from "./exactSeconds";
@@ -19,6 +20,25 @@ const edit: IAutoMovieCompilerQueryContext.IData<IAutoMovieSequence> = {
 };
 const range: ISourceRange = { start: exactSeconds(3), end: exactSeconds(7), events: [] };
 const sources: Map<string, ISourceRange> = new Map([["a", range], ["b", range]]);
+
+test("locates each missing shot once without concatenating diagnostic roots", (): void => {
+  const missing: ReturnType<typeof refuse> = refuse("film.bind", "edit", ["id"], "s",
+    "One declared shot", "The shot is absent.", "Choose an available shot.");
+  const sdk = { ...missing, errors: [{ ...missing.errors[0]!, path: "$.id", iterations: [3],
+    feasible: { kind: "alternatives" as const, values: ["available"] } }] };
+  const invalid: ReturnType<typeof refuse> = refuse("film.bind", "edit", ["events", 1, "id"], "x",
+    "A unique event", "The event is repeated.", "Rename the event.");
+  const result: ReturnType<typeof layoutEdit> = layoutEdit(edit, new Map(),
+    new Map<number, typeof missing>([[0, sdk], [1, invalid]]));
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map((error) => [error.path, error.segments]), [
+    ["$input.entries[0].shot.id", ["entries", 0, "shot", "id"]],
+    ["$input.entries[1].shot.events[1].id", ["entries", 1, "shot", "events", 1, "id"]],
+  ]);
+  assert.deepEqual(result.errors[0]?.feasible, { kind: "alternatives", values: ["available"] });
+  assert.deepEqual(result.errors[0]?.iterations, [3]);
+  assert.equal(sdk.errors[0]!.path, "$.id");
+});
 
 test("keeps both sides of a cut and repeated source coordinates distinct", (): void => {
   const result: ReturnType<typeof layoutEdit> = layoutEdit(edit, sources);

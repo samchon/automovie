@@ -29,7 +29,7 @@ export function playEvents(
       for (const fact of event.predicates ?? []) if (fact.kind === "joint-angle") joints.add(fact.actor);
     const projected: ReturnType<typeof request.motion.prepare> = request.motion.prepare(binding.performance,
       { interval, keypoints: [...joints] });
-    if (!projected.success) return refuse("film.events", "service", ["entries", span.entry.entryId], binding.performance.id,
+    if (!projected.success) return refuse("film.events", "service", ["scene", "performance"], binding.performance.id,
       "A performance event window", projected.errors[0]!.reason, projected.errors[0]!.fix);
     reader = projected.value;
   }

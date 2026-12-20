@@ -5,6 +5,7 @@ import type { IBoundEdit } from "../binding/IBoundEdit";
 import type { IFilmResult } from "../binding/IFilmResult";
 import type { filmQueries } from "../binding/filmQueries";
 import { refuse } from "../diagnostics/refuse";
+import { playFailure } from "../diagnostics/playFailure";
 import type { ISpan } from "../edit-clock/ISpan";
 import type { IShotReader } from "./IShotReader";
 import { ProductionReader } from "./ProductionReader";
@@ -26,10 +27,10 @@ export function prepareProduction(
     if (input.type === "gap") continue;
     const binding: IBinding = bound.bindings.get(input.id)!;
     const prepared: IFilmResult<IShotReader> = preparePlay(request, queries, binding, edit, span);
-    if (!prepared.success) return prepared;
+    if (!prepared.success) return playFailure(i, prepared);
     plays.set(input.id, prepared.value);
     const visible: ReturnType<typeof playEvents> = playEvents(request, edit, span, binding, prepared.value);
-    if (!visible.success) return visible;
+    if (!visible.success) return playFailure(i, visible);
     for (const event of visible.value) events.push(event);
     for (const [j, id] of (input.requiredEvents ?? []).entries())
       if (visible.value.filter((event: IAutoMovieCompilerFilm.IEvent): boolean =>

@@ -1,9 +1,10 @@
 import type {
-  AutoMovieFilmFindingKind, IAutoMovieCompilerFinding, IAutoMovieCompilerOwner,
+  AutoMovieFilmFindingKind, IAutoMovieCompilerOwner,
   IAutoMovieCompilerQueryContext, IAutoMovieCompilerRequest, IAutoMovieCompilerSelection,
   IAutoMovieFilmSequenceKey, IAutoMovieSequence,
 } from "@automovie/interface";
 
+import type { playFailure } from "../diagnostics/playFailure";
 import { refuse } from "../diagnostics/refuse";
 import type { ISourceRange } from "../edit-clock/ISourceRange";
 import { layoutEdit } from "../edit-clock/layoutEdit";
@@ -48,22 +49,18 @@ export function bindEdit(
     "An existing sequence", "The selected edit is absent.", "Choose a sequence in this scope.");
   const bindings: Map<string, IBinding> = new Map();
   const ranges: Map<string, ISourceRange> = new Map();
-  const errors: IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>[] = [];
+  const failures: Map<number, ReturnType<typeof playFailure>> = new Map();
   let next: number = 0;
   for (const [index, entry] of projection.value.entries.entries()) {
     if (entry.type !== "play") continue;
     const bound: IFilmResult<IBinding> = bindShot(request, selected[next++]!);
-    if (!bound.success) for (const error of bound.errors) errors.push({ ...error,
-      segments: ["entries", index, "shot", ...error.segments],
-      path: `$input.entries[${index}].shot${error.path.replace(/^\$input/u, "")}`,
-    });
+    if (!bound.success) failures.set(index, bound);
     else {
       bindings.set(entry.id, bound.value);
       ranges.set(entry.id, bound.value.range);
     }
   }
-  const result: ReturnType<typeof layoutEdit> = layoutEdit(projection.value, ranges);
-  if (!result.success) return { success: false, value: null, errors: [...errors, ...result.errors] };
-  if (errors.length) return { success: false, value: null, errors };
+  const result: ReturnType<typeof layoutEdit> = layoutEdit(projection.value, ranges, failures);
+  if (!result.success) return result;
   return { success: true, value: { sequence: projection.value, edit: result.value, bindings } };
 }

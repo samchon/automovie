@@ -9,8 +9,8 @@ import type {
 export function prepareBuildup(
   buildup: IAutoMovieBuildup,
 ): IAutoMovieResult<IAutoMovieBuildup.IPrepared, IAutoMovieConstraintError, null> {
-  const stages: IAutoMovieBuildup.IStage[] = [...buildup.stages];
-  const parts: IAutoMovieBuildup.IPart[] = [...buildup.parts];
+  const stages: IAutoMovieBuildup.IStage[] = buildup.stages.map(({ id, label }) => ({ id, label }));
+  const parts: IAutoMovieBuildup.IPart[] = buildup.parts.map(({ pattern, enters, leaves }) => ({ pattern, enters, leaves }));
   const positions: Map<string, number> = new Map();
   for (const [index, entry] of stages.entries()) {
     if (positions.has(entry.id))
@@ -70,11 +70,11 @@ export function prepareBuildup(
         const absent: IAutoMovieBuildup.IPart[] = [];
         for (const [partIndex, part] of parts.entries()) {
           const [enters, leaves]: [number, number] = spans[partIndex]!;
-          (enters <= index && index < leaves ? present : absent).push(part);
+          (enters <= index && index < leaves ? present : absent).push({ ...part });
         }
         return {
           success: true,
-          value: { stage: stages[index]!, index, present, absent },
+          value: { stage: { ...stages[index]! }, index, present, absent },
         };
       },
     },

@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { filmFinding } from "../diagnostics/filmFinding";
+import { playFailure } from "../diagnostics/playFailure";
 import type { IPreparedFrameClock } from "../production-clock/IPreparedFrameClock";
 import { exactFrameCount } from "../production-clock/exactFrameCount";
 import { prepareFrameClock } from "../production-clock/prepareFrameClock";
@@ -30,6 +31,7 @@ import { subtractTime } from "./subtractTime";
 export function layoutEdit(
   sequence: IAutoMovieCompilerQueryContext.IData<IAutoMovieSequence>,
   sources: ReadonlyMap<string, ISourceRange>,
+  failures?: ReadonlyMap<number, ReturnType<typeof playFailure>>,
 ): IAutoMovieResult<IEdit, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null> {
   const errors: IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>[] = [];
   const spans: ISpan[] = [];
@@ -75,6 +77,11 @@ export function layoutEdit(
       !(transition.inOffset >= 0 && transition.outOffset >= 0 &&
         transition.inOffset + transition.outOffset > 0 && transition.inOffset + transition.outOffset <= Number.MAX_VALUE)))
       fault(i, "transition", transition, "Invalid transition or missing next play.", "Join consecutive plays with nonnegative handles of positive total length.");
+    const failure: ReturnType<typeof playFailure> | undefined = failures?.get(i);
+    if (failure) {
+      for (const issue of playFailure(i, failure).errors) errors.push(issue);
+      continue;
+    }
     const source: ISourceRange | undefined = sources.get(entryId);
     if (!source) {
       fault(i, "shot", input.shot.id, "No bound source.", "Select an available shot.");

@@ -3,6 +3,8 @@ import type {
   IAutoMovieCompilerFinding,
 } from "@automovie/interface";
 
+import { filmPath } from "./filmPath";
+
 export function filmFinding(
   producer: string,
   kind: AutoMovieFilmFindingKind,
@@ -12,11 +14,8 @@ export function filmFinding(
   reason: string,
   fix: string,
 ): IAutoMovieCompilerFinding<AutoMovieFilmFindingKind> {
-  let path: string = "$input";
-  for (const segment of segments)
-    path += typeof segment === "number" ? `[${segment}]` : `.${segment}`;
   return {
-    domain: "compiler", severity: "error", kind, producer, path, segments,
+    domain: "compiler", severity: "error", kind, producer, path: filmPath(segments), segments,
     sources: [], iterations: [], value, expected, reason, fix,
   };
 }

@@ -6,6 +6,7 @@ import type { IFilmResult } from "../binding/IFilmResult";
 import { bindEdit } from "../binding/bindEdit";
 import type { filmQueries } from "../binding/filmQueries";
 import { refuse } from "../diagnostics/refuse";
+import { playFailure } from "../diagnostics/playFailure";
 import type { IEdit } from "../edit-clock/IEdit";
 import type { ISpan } from "../edit-clock/ISpan";
 import { addTime } from "../edit-clock/addTime";
@@ -41,11 +42,12 @@ export function inspectFilm(
       { type: "sequence-key", sequenceId: subject.sequenceId, scope: subject.scope ?? [] });
     if (!bound.success) return bound;
     const { edit, bindings } = bound.value;
-    const span: ISpan | undefined = edit.spans.find((item): boolean => item.entry.entryId === subject.entryId);
+    const index: number = edit.spans.findIndex((item): boolean => item.entry.entryId === subject.entryId);
+    const span: ISpan | undefined = edit.spans[index];
     const binding = bindings.get(subject.entryId);
     if (!binding || !span || start < span.entry.activeStart || end > span.entry.activeEnd) return invalid();
     const play: IFilmResult<IShotReader> = preparePlay(request, queries, binding, edit, span, check);
-    if (!play.success) return play;
+    if (!play.success) return playFailure(index, play);
     occurrence = { edit, span };
     reader = play.value;
   } else if (subject.type === "retained") {

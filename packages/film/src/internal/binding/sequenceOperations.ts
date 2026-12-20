@@ -1,6 +1,7 @@
 import type { IAutoMovieCompilerFilm, IAutoMovieCompilerRequest, IAutoMovieProductionReader } from "@automovie/interface";
 
 import { refuse } from "../diagnostics/refuse";
+import { playFailure } from "../diagnostics/playFailure";
 import { scheduleEdit } from "../edit-clock/scheduleEdit";
 import { ProductionReader } from "../reader/ProductionReader";
 import { playEvents } from "../reader/playEvents";
@@ -51,11 +52,11 @@ export function sequenceOperations(
       const result: IFilmResult<IBoundEdit> = bound(input, scope);
       if (!result.success) return result;
       const events: IAutoMovieCompilerFilm.IEvent[] = [];
-      for (const span of result.value.edit.spans) {
+      for (const [index, span] of result.value.edit.spans.entries()) {
         if (!span.entry.play) continue;
         const projected: ReturnType<typeof playEvents> = playEvents(scope, result.value.edit,
           span, result.value.bindings.get(span.entry.entryId)!);
-        if (!projected.success) return projected;
+        if (!projected.success) return playFailure(index, projected);
         for (const event of projected.value) events.push(event);
       }
       return { success: true, value: events.sort((a: IAutoMovieCompilerFilm.IEvent, b: IAutoMovieCompilerFilm.IEvent): number =>

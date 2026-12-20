@@ -66,10 +66,30 @@ void test("stands a part over the half-open interval from its entry to its exit"
   ]);
 });
 
-void test("returns the input records in input order", (): void => {
-  const props: IAutoMovieBuildupState = resolved("props");
-  assert.strictEqual(props.present[0], DRESSING.parts[0]);
-  assert.strictEqual(props.stage, DRESSING.stages[2]);
+void test("keeps the admitted stage order and part intervals across caller edits and refused reads", (): void => {
+  const input: IAutoMovieBuildup = structuredClone(DRESSING);
+  const prepared: ReturnType<typeof prepareBuildup> = prepareBuildup(input);
+  assert.ok(prepared.success);
+  const { at, positions } = prepared.value;
+  input.stages[0]!.id = "replacement";
+  input.stages[0]!.label = "new";
+  input.parts[0]!.pattern = "new wall";
+  input.parts[3]!.enters = "floor";
+  input.parts.reverse();
+  const first: ReturnType<typeof at> = at("floor");
+  assert.ok(first.success);
+  assert.deepEqual(first.value, resolved("floor"));
+  assert.equal(positions.get("floor"), 0);
+  first.value.stage.id = "edited";
+  first.value.present[0]!.pattern = "changed";
+  first.value.absent[0]!.leaves = "large";
+  first.value.present.length = 0;
+  assert.ok(!at("replacement").success);
+  for (const stage of ["props", "large", "floor"]) {
+    const next: ReturnType<typeof at> = at(stage);
+    assert.ok(next.success);
+    assert.deepEqual(next.value, resolved(stage));
+  }
 });
 
 void test("refuses a duplicate stage, an undeclared stage, an empty span and an unknown asked stage", (): void => {
