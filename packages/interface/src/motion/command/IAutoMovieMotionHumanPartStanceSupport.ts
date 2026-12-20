@@ -24,7 +24,8 @@ export namespace IAutoMovieMotionHumanPartStanceSupport {
   export interface IEvent {
     readonly name: string;
     /**
-     * Zero-based stance in this sequence.
+     * Zero-based index in `props.stances`, independent of the selected
+     * entry route. Generated event names count any entry stances first.
      *
      * @minimum 0
      * @multipleOf 1
