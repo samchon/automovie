@@ -16,6 +16,7 @@ import { motionFailure } from "../motion/motionFailure";
 import type { IEntityClock } from "../movement/IEntityClock";
 import { prepareMovementClock } from "../movement/prepareMovementClock";
 import { executeProgram } from "../program/executeProgram";
+import { prepareFlightLaws } from "../projectile-flight/prepareFlightLaws";
 import type { IPerformanceCall } from "./IPerformanceCall";
 import type { IPerformanceTiming } from "./IPerformanceTiming";
 import type { IPlacedTrack } from "./IPlacedTrack";
@@ -72,9 +73,10 @@ export function placeAction(
     return call.entry?.();
   }
   const pendingBodies: IEntityClock[] = [];
+  const evaluateFlight = prepareFlightLaws();
   const result: ReturnType<IAutoMovieMotionPlan["bind"]> = executeProgram(program, action.bindings, {
     track: (track, command) => { sources.set(track, command); },
-    evaluate(command, occurrence, input) {
+    evaluate(command, occurrence, input, slot) {
       if (command.type === "solve" && command.law.type === "movement") {
         const bound = input(command.law.movement);
         if (bound?.type !== "movement" || !("name" in bound) ||
@@ -89,7 +91,7 @@ export function placeAction(
         movements.set(output, timeline);
         return output;
       }
-      if (command.type !== "compose") return null;
+      if (command.type !== "compose") return evaluateFlight(command, occurrence, input, slot);
       const human: ReturnType<typeof input> = input(command.input);
       if (human?.type !== "human" || human.performer !== performer) return null;
       const parameters: Record<string, number> = Object.create(null);

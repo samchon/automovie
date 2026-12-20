@@ -40,6 +40,7 @@ export function admitProgram(
     active.add(identity);
     const inputs: Map<string, IAutoMovieMotionParameter> = new Map();
     const slots: Set<string> = new Set();
+    const flightSlots = new Map<string, "flightLaunch" | "flightImpact">();
     const children: IMotionProgram[][] = [];
     for (const [i, param] of parameters.entries()) {
       if (!param.name || inputs.has(param.name)) error(["parameters", i, "name"], param.name,
@@ -114,7 +115,31 @@ export function admitProgram(
           for (const cut of command.cuts) parameter(cut, "seconds", "cuts", "local");
           break;
         case "compose": parameter(command.input, "human", "input"); break;
-        case "receive": parameter(command.input, command.kind, "input"); break;
+        case "receive":
+          parameter(command.input, command.kind, "input");
+          if (command.kind === "flightImpact") flightSlots.set(command.id, command.kind);
+          break;
+        case "solve": {
+          const { law } = command;
+          function binding(name: string, kind: string, key: string): void {
+            if (inputs.get(name)?.type !== kind)
+              error([...here, "law", key], name, "a " + kind + " parameter");
+          }
+          if (law.type === "flightLaunch") {
+            binding(law.launch, "flightLaunch", "launch");
+            flightSlots.set(command.id, law.type);
+          } else if (law.type === "flightImpact") {
+            if (flightSlots.get(law.flight) !== "flightLaunch")
+              error([...here, "law", "flight"], law.flight, "an earlier flight launch");
+            binding(law.plane, "flightPlane", "plane");
+            flightSlots.set(command.id, law.type);
+          } else if (law.type === "flightContinuation") {
+            if (flightSlots.get(law.impact) !== "flightImpact")
+              error([...here, "law", "impact"], law.impact, "an earlier impact or received impact");
+            binding(law.bounce, "flightBounce", "bounce");
+          }
+          break;
+        }
         case "capture": slot(command.movement, "movement"); break;
         case "composeFrame": slot(command.parent, "parent"); slot(command.local, "local"); break;
         case "compute": operand(command.left, "left"); operand(command.right, "right"); break;
