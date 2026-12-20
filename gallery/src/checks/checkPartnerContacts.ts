@@ -206,16 +206,19 @@ export namespace checkPartnerContacts {
    * declared above this namespace.
    */
   export const READERS: readonly checkSceneTakes.IReader[] = SCENES.filter(
-    (scene: IScene): boolean =>
-      scene.composition !== null &&
-      scene.refusedUntil === undefined &&
-      scene.composition.performers.some(
+    (scene: IScene): boolean => {
+      if (scene.composition === null || scene.refusedUntil !== undefined) return false;
+      const performers: ReadonlySet<string> = new Set(
+        scene.composition.performers.map(({ subject }: IPlaygroundComposition.IPerformer): string => subject),
+      );
+      return scene.composition.performers.some(
         (performer: IPlaygroundComposition.IPerformer): boolean =>
           performer.actions.some(
             (action: IPlaygroundComposition.IAction): boolean =>
-              row(action.name, action.params, performer.subject) !== null,
+              row(action.name, action.params, performer.subject, performers) !== null,
           ),
-      ),
+      );
+    },
   ).map(
     (scene: IScene): checkSceneTakes.IReader => ({
       scene: scene.id,
@@ -247,6 +250,9 @@ export namespace checkPartnerContacts {
     const { performance, baked, composition, take } = played;
     const decoded: IDecoded = prepareContactTrack(baked);
     const contacts: IContact[] = [];
+    const performers: ReadonlySet<string> = new Set(
+      composition.performers.map(({ subject }: IPlaygroundComposition.IPerformer): string => subject),
+    );
     for (const performer of composition.performers) {
       const { subject } = performer;
       const segments = readPerformance.actions(performance, subject, false);
@@ -260,7 +266,7 @@ export namespace checkPartnerContacts {
           (candidate) => candidate.name === segment.program && (candidate.anchor ?? candidate.name) === segment.action,
         )[occ];
         if (authoredAction === undefined) continue;
-        const authored: IRow | null = row(segment.program, authoredAction.params, subject);
+        const authored: IRow | null = row(segment.program, authoredAction.params, subject, performers);
         if (authored === null) continue;
         contacts.push(
           land({
@@ -467,7 +473,12 @@ function surfaceToEffector(surface: unknown): IAutoMovieMotionHumanTouchEffector
 }
 
 /** The authored landing of a touch row on a partner, or null when it lands no bare hand on one. */
-function row(name: string, params: object, self: string): IRow | null {
+function row(
+  name: string,
+  params: object,
+  self: string,
+  performers: ReadonlySet<string>,
+): IRow | null {
   const law: ILaw | undefined = LAWS.get(name);
   if (law === undefined) return null;
   const merged: Record<string, unknown> = { ...params, ...law };
@@ -485,7 +496,7 @@ function row(name: string, params: object, self: string): IRow | null {
     for (const raw of merged.hands) {
       if (typeof raw !== "object" || raw === null) return null;
       const item = raw as Record<string, unknown>;
-      const target = person(item.target, self);
+      const target = person(item.target, self, performers);
       if (target === undefined) return null;
       const effector = surfaceToEffector(item.surface);
       if (effector === undefined || !PARTS.has(effector)) return null;
@@ -506,12 +517,12 @@ function row(name: string, params: object, self: string): IRow | null {
     };
   }
 
-  const target: IAutoMovieMotionTargetPerson | undefined = person(merged.target, self);
+  const target: IAutoMovieMotionTargetPerson | undefined = person(merged.target, self, performers);
   if (target === undefined) return null;
   const effector: IAutoMovieMotionHumanTouchEffectors.With =
     (merged.effector as IAutoMovieMotionHumanTouchEffectors.With | undefined) ?? "palm";
   if (!PARTS.has(effector)) return null;
-  const other: IAutoMovieMotionTargetPerson | undefined = person(merged.other, self);
+  const other: IAutoMovieMotionTargetPerson | undefined = person(merged.other, self, performers);
   if (merged.other !== undefined && other === undefined) return null;
   const rawSide: unknown = merged.hand ?? merged.side;
   const hand: AutoMovieHumanSide | undefined =
@@ -533,13 +544,18 @@ function row(name: string, params: object, self: string): IRow | null {
 }
 
 /** A target on another performer's region, in migrated `{ type: "site", entity, site }` or legacy `{ kind: "person", subject, region }` form. */
-function person(target: unknown, self: string): IAutoMovieMotionTargetPerson | undefined {
+function person(
+  target: unknown,
+  self: string,
+  performers: ReadonlySet<string>,
+): IAutoMovieMotionTargetPerson | undefined {
   if (typeof target !== "object" || target === null) return undefined;
   const record = target as Record<string, unknown>;
   if (
     record.type === "site" &&
     typeof record.entity === "string" &&
     record.entity !== self &&
+    performers.has(record.entity) &&
     typeof record.site === "string"
   ) {
     return {
