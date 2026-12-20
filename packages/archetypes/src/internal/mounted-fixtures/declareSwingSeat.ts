@@ -1,4 +1,3 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
@@ -12,55 +11,56 @@ import type { AutoMovieArchetypeSwing } from "../../models/architecture/structur
  * model's origin.
  */
 export function declareSwingSeat(
-  swing: Readonly<Record<AutoMovieArchetypeSwing.Dimension, number>>,
+  swing: AutoMovieArchetypeSwing.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeSwing.SeatAffordance,
   AutoMovieArchetypeSwing.SeatDimension
 > {
   const { seatWidth: width, seatDepth: depth, grip } = swing;
-  const law = (
-    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
-  ): number => AutoMovieCoreModelCompiler.derive({ terms }, swing);
-  const length: number = law([
-    { factor: 1, powers: { pivot: 1 } },
-    { factor: -1, powers: { clearance: 1 } },
-  ]);
-  const drop: number = law([
-    { factor: -1, powers: { pivot: 1 } },
-    { factor: 1, powers: { clearance: 1 } },
-  ]);
-  // A rubber seat of about 2 kg with its chains: a provisional estimate.
-  const mass: number = 4;
+  const { pivot, clearance, seatMass: mass, thickness, chainDiameter, gripLength } = swing;
   const chains = [
     {
       id: "rightChain",
       link: "rightChainLink",
       side: "min",
-      x: law([{ factor: -0.5, powers: { seatWidth: 1 } }]),
+      x: -width / 2,
     },
     {
       id: "leftChain",
       link: "leftChainLink",
       side: "max",
-      x: law([{ factor: 0.5, powers: { seatWidth: 1 } }]),
+      x: width / 2,
     },
   ] as const;
   return {
+    type: "model",
+    id: swing.id === undefined ? "swingSeat" : `${swing.id}-seat`,
+    location: swing.location,
     name: "swing seat",
-    dimensions: {
+    draw: {
       family: "swingSeat",
-      values: {},
-      choices: {},
-      bands: {},
-      figures: {},
-      units: { length: "m", width: "m", depth: "m", mass: "kg" },
+      units: {
+        pivot: "m", clearance: "m", length: "m", width: "m", depth: "m",
+        mass: "kg", grip: "m", gripLength: "m", thickness: "m", chainDiameter: "m",
+      },
+      fixed: { pivot, clearance, width, depth, mass, grip, gripLength, thickness, chainDiameter },
+      laws: {
+        length: { operator: "-", left: { dimension: "pivot" }, right: { dimension: "clearance" } },
+      },
+      limits: {
+        clearance: { unit: "m", minimum: "thickness", maximum: "pivot", open: "both", required: true, source: "Suspended seat clearance" },
+        gripLength: { unit: "m", minimum: 0, maximum: null, open: "minimum", required: true, source: "Usable chain length" },
+      },
+      constraints: [
+        { terms: { length: 1, grip: -1, gripLength: -0.5 }, minimum: 0, reason: "The full grip must lie below the pivot." },
+        { terms: { grip: 1, gripLength: -0.5 }, minimum: 0, reason: "The grip must clear the seat." },
+      ],
     },
-    derived: { length, width, depth, mass },
     parts: [
       {
         id: "seat",
         color: "#222222",
-        shape: { type: "box", width, height: 0.03, depth },
+        shape: { type: "box", width, height: thickness, depth },
       },
       ...chains.map(
         ({ link, side, x }): IAutoMovieModelElement => ({
@@ -68,7 +68,7 @@ export function declareSwingSeat(
           color: "#9a9a9a",
           shape: {
             type: "strut",
-            radius: 0.008,
+            radius: chainDiameter / 2,
             from: { part: null, offset: { x } },
             to: { part: "seat", align: { x: side, y: "max" } },
           },
@@ -77,7 +77,7 @@ export function declareSwingSeat(
     ],
     connections: [
       {
-        parent: { part: null, offset: { y: drop } },
+        parent: { part: null, offset: { y: { operator: "*", left: -1, right: { dimension: "length" } } } },
         child: { part: "seat", align: { y: "max" } },
       },
     ],
@@ -100,8 +100,8 @@ export function declareSwingSeat(
               along: { x: 0, y: 1, z: 0 },
             },
           },
-          length: 0.2,
-          aperture: 0.02,
+          length: gripLength,
+          aperture: chainDiameter,
         }),
       ),
       {

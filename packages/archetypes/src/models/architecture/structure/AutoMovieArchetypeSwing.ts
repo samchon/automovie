@@ -1,10 +1,9 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { SWING_BANDS } from "../../../internal/mounted-fixtures/SWING_BANDS";
 import { SWING_UNITS } from "../../../internal/mounted-fixtures/SWING_UNITS";
 import { createSwingArchetype } from "../../../internal/mounted-fixtures/createSwingArchetype";
-import { seatSwingArchetype } from "../../../internal/mounted-fixtures/seatSwingArchetype";
+import { declareSwingSeat } from "../../../internal/mounted-fixtures/declareSwingSeat";
 
 /** Constructs the swing archetype from its recipe. */
 export namespace AutoMovieArchetypeSwing {
@@ -19,24 +18,22 @@ export namespace AutoMovieArchetypeSwing {
    * rotation of its frame about the pivot axis swings it.
    *
    * @param params Fixed dimensions.
-   * @param seed The seed for any unfixed dimension.
-   * @returns The admitted model or findings about the authored inputs.
+   * @returns The fixed frame declaration.
    */
   export function create(
-    params: AutoMovieArchetypeSwing.IParams | undefined = undefined,
-    seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+    params: AutoMovieArchetypeSwing.IParams,
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeSwing.Affordance,
     AutoMovieArchetypeSwing.Dimension
   > {
-    return createSwingArchetype(params, seed);
+    return createSwingArchetype(params);
   }
 
   /* The swing's dimensions and its hanging seat. */
   /**
    * The frame's affordance id `ground`: the ground under the beam, an unrotated
    * surface frame at the origin with `+Y` up, where a rider stands, pushes off
-   * and lands. It spans the posts along `X`, the seat's width plus 0.6 m, and
+   * and lands. It spans the posts along `X`, the seat's width plus both side allowances, and
    * twice the `pivot` height along `Z`, the seat's swing.
    */
   export type Affordance = "ground";
@@ -60,44 +57,36 @@ export namespace AutoMovieArchetypeSwing {
    * - `seat`: the sitting surface, `length` below the pivot, an unrotated seat
    *   frame at its front edge on `+Z`, `seatWidth` wide and `seatDepth` deep.
    * - `leftChain`, `rightChain`: where the seated rider holds the chains on `+X`
-   *   and `-X`, the swing's `grip` above the seat. Each is a 0.2 m handle a
-   *   hand grips in a power grip round its 20 mm, with `+X` up the chain and
+   *   and `-X`, the swing's `grip` above the seat. Each is a handle a
+   *   hand grips in a power grip round the chain, with `+X` up the chain and
    *   `+Y` along `-Z`; any turn about it is the same grasp.
    */
   export type SeatAffordance = "seat" | "leftChain" | "rightChain";
 
-  /**
-   * The hanging seat's hanging length, width and depth in metres, and mass in
-   * kilograms.
-   */
-  export type SeatDimension = "length" | "width" | "depth" | "mass";
+  /** Dimensions of the seat assembly, including the derived suspension length. */
+  export type SeatDimension = "pivot" | "clearance" | "length" | "width" | "depth" | "mass" | "grip" | "gripLength" | "thickness" | "chainDiameter";
 
-  /** The dimensions the author fixes inside their bands. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
-    /** The scene's model identifier, `swing` when omitted. */
+  /** The installation and its separate moving assembly, metres and kilograms. */
+  export interface IParams extends Readonly<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
     id?: string;
+    /** Distance from each seat edge to the corresponding post centre. */
+    sideAllowance: number;
+    postDiameter: number;
+    beamDiameter: number;
+    seatMass: number;
+    thickness: number;
+    chainDiameter: number;
+    gripLength: number;
   }
 
-  /** Units recorded in the model's draw provenance. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieModelUnit>
-  > = SWING_UNITS;
+  /** Units of the installed frame. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = SWING_UNITS;
 
-  /** The dimensions' bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
-    SWING_BANDS;
-
-  /**
-   * The seat with its chains as one rigid model whose origin is the pivot: the
-   * sitting surface hangs `length` below it, and each chain grip is the swing's
-   * `grip` above the seat on its chain.
-   *
-   * @param swing The swing whose seat this is.
-   * @returns The hanging seat model.
-   */
+  /** The moving assembly at rest, relative to the frame's pivot. */
   export function seat(
-    swing: Pick<AutoMovieArchetype<Affordance, Dimension>, "dimensions">,
-  ): AutoMovieArchetype<SeatAffordance, SeatDimension> {
-    return seatSwingArchetype(swing);
+    params: IParams,
+  ): IAutoMovieModelDeclaration<SeatAffordance, SeatDimension> {
+    return declareSwingSeat(params);
   }
 }
