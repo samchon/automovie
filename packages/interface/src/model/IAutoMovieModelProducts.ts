@@ -239,10 +239,11 @@ export namespace IAutoMovieModelProducts {
     /** Shared T-pose used by both drawings. */
     readonly skeleton: IAutoMovieHumanSharedSkeleton;
     /**
-     * Observed native bind stations in canonical metres, when registered.
+     * Native bind stations in canonical metres, when registered.
      *
-     * Match stations to the T-pose by path and joint identity. Refuse a
-     * construction requiring a correspondence that has not been measured.
+     * Use the supplied observations when present. Otherwise use the shared
+     * Human calibration for admitted parameters. Match stations to the T-pose
+     * by path and joint identity and refuse missing correspondences.
      */
     readonly bind?: readonly IAutoMovieHumanSharedSkeleton.ILine[];
     readonly construction: Omit<IAutoMovieHumanConstructionInput, "location" | "id" | "type" | "human">;

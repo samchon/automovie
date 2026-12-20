@@ -290,11 +290,18 @@ export interface IAutoMovieCompilerMotion {
    * Omit the interval for the complete performance. Preserve action and
    * occurrence attribution, including partner checks. An unresolved bound
    * cannot yield a clean report. Use continuity for a single joint-path audit.
+   *
+   * Supply a decoded cast to audit the placements shown during playback.
+   * The retained performance supplies the clock, rig and contact declarations.
+   * Reconstruct relative rotations from displayed parents and children.
+   * Refuse missing placements or unresolved constrained root rotations.
+   * Never substitute live poses or rates for missing display evidence.
    */
   humanVerdicts(
     performance: IAutoMoviePerformanceReader,
     rate: IAutoMovieProductionFrameRate,
     interval?: IAutoMovieMotionInterval,
+    display?: IAutoMovieCompilerMotion.IDisplayedCast,
   ): IAutoMovieResult<IAutoMovieMotionHumanVerdicts.IReport, IAutoMovieCompilerFinding, null>;
 
   /**
@@ -551,6 +558,29 @@ export interface IAutoMovieCompilerMotion {
 }
 
 export declare namespace IAutoMovieCompilerMotion {
+  /** Synchronous playback observation on the retained performance clock. */
+  export interface IDisplayedCast {
+    /**
+     * Read all Human subjects together once per audit instant, in seconds.
+     * Each subject occurs exactly once. The reader owns the returned data.
+     */
+    read(seconds: number): readonly IDisplayedSubject[];
+  }
+
+  /** One displayed pose with every canonical carrier represented once. */
+  export interface IDisplayedSubject {
+    /** Subject identity in the retained performance. */
+    readonly subject: string;
+    /** Absolute placements, independent of array order. */
+    readonly bones: readonly IDisplayedBone[];
+  }
+
+  /** Bone frame in canonical world coordinates, in metres with a unit rotation. */
+  export interface IDisplayedBone extends IAutoMovieRigidTransform {
+    /** Canonical skeleton identity after resolving display aliases. */
+    readonly bone: AutoMovieHumanoidBone;
+  }
+
   /** Body segments and a rigid probe carried by a prop on the same clock. */
   export interface IRigidProbe {
     readonly subject: string;
