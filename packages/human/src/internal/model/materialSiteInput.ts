@@ -1,6 +1,7 @@
 import type { AutoMovieHumanoidBone, IAutoMovieCompilerModel, IAutoMovieHumanInput } from "@automovie/interface";
 
 import { chestSite } from "./chestSite";
+import { headSite } from "./headSite";
 
 type Site = IAutoMovieCompilerModel.IHumanoidSite["site"];
 type Observation = IAutoMovieHumanInput.IObservation;
@@ -19,6 +20,7 @@ export function materialSiteInput(site: Site, observations: readonly Observation
       observations: observations.filter((item: Observation): boolean => item.posture === "T" && names.includes(item.joint)),
     };
   }
+  if (headSite(site)) return select("head", "neck", "jaw");
   if (chestSite(site)) return select("chest", "neck", "head", "leftUpperArm", "rightUpperArm");
   if (site === "seat") return select("hips", "spine", "leftUpperLeg", "rightUpperLeg");
   const side: "left" | "right" = site.endsWith("Left") ? "left" : "right";

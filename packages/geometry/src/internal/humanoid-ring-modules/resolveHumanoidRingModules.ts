@@ -161,7 +161,7 @@ export function resolveHumanoidRingModules(
       throw new Error("A polygon foot needs a horizontal heel-to-tip direction");
     return scale(axis, 1 / length);
   }
-  if (selected !== undefined && selected !== "chest") {
+  if (selected !== undefined && selected !== "chest" && selected !== "head") {
     if (selected === "leftHand" || selected === "rightHand")
       palm(selected === "leftHand" ? "left" : "right");
     else if (selected === "hips")
@@ -236,11 +236,103 @@ export function resolveHumanoidRingModules(
       throw new Error(`Invalid trunk section on ${bone.bone}`);
     return { centre, depth: site.depth / 2, breadth: site.breadth / 2 };
   }
+  const neck: Bone = boneAt("neck");
+  const head: Bone = boneAt("head");
+  const neckTop: number = neck.radius * 0.92;
+  const lowerNeck: IAutoMovieVector3 = at(neck);
+  const headCentre: IAutoMovieVector3 = at(head);
+  // Vertebral centres lie behind the throat. Align the anterior surfaces
+  // at the atlas's anterior tangent and share the lower section with chest.
+  const throat: number = headCentre.x + neckTop;
+  const neckBase: ISection = section(
+    { ...lowerNeck, x: throat - neck.radius },
+    neck.radius,
+    neck.radius,
+  );
+  const neckRings: ISection[] = [
+    neckBase,
+    section({ ...headCentre, x: throat - neckTop }, neckTop, neckTop),
+  ];
+  if (selected === "head") {
+    addHead();
+    return modules;
+  }
+  function addHead(): void {
+    // The neck and head stay on their own rigid pivots. The lower head ring
+    // reaches the existing chin landmark and overlaps the neck behind the pivot;
+    // it alone is pitched along that jaw line. The cranial rings stay square to
+    // the upright head, so the brow, the eyes' front and the ears keep their
+    // places and the face regions their anatomy.
+    const crown: IAutoMovieVector3 =
+      head.tip !== null
+        ? vector(head.tip)
+        : addVector3(at(head), {
+            x: 0,
+            y: 2 * head.radius,
+            z: 0,
+          });
+    const jawTip: readonly [number, number, number] | null | undefined =
+      named.get("jaw")?.tip;
+    const behind: number = neckRings[1]!.centre.x - neckTop;
+    let jawRing: ISection = neckRings[1]!;
+    if (
+      jawTip !== null &&
+      jawTip !== undefined &&
+      jawTip[0] > headCentre.x &&
+      jawTip[1] < headCentre.y
+    ) {
+      const backY: number = headCentre.y - neckTop * NECK_PITCH_TANGENT;
+      const slope: number = (jawTip[1] - backY) / (jawTip[0] - behind);
+      const frameScale: number = Math.hypot(1, slope);
+      jawRing = {
+        centre: {
+          x: (behind + jawTip[0]) / 2,
+          y: (backY + jawTip[1]) / 2,
+          z: headCentre.z,
+        },
+        depth: ((jawTip[0] - behind) / 2) * frameScale,
+        breadth: neckTop,
+        normal: { x: -slope, y: 1, z: 0 },
+      };
+    }
+    const crownAt: (ratio: number) => IAutoMovieVector3 =
+      prepareLerp(headCentre, crown);
+    // FaceBase 3D Facial Norms, age 23, European Caucasian combined group:
+    // 148.12 mm maximum width over 191.36 mm maximum length, rounded to 0.77
+    // (Weinberg et al., doi:10.1597/15-199, CDC tables 39061/DS2 pp. 3, 19).
+    // The stylized vault takes that ratio at the brow. Both measurements are
+    // skull maxima; the selection of the brow as their section is authored.
+    // Preserve the brow's circumference and front edge.
+    const cranialBreadthRatio: number = 0.77;
+    const depth: number =
+      (2 * Math.PI * head.radius) /
+      ellipsePerimeterRamanujan1(1, cranialBreadthRatio);
+    const brow: IAutoMovieVector3 = crownAt(0.35);
+    const previousBrow: ISection = section(brow, head.radius, 0.92 * head.radius);
+    brow.x += previousBrow.depth - depth;
+    const band: number = (0.75 - 0.35) / (1 - 0.35);
+    const topBand: IAutoMovieVector3 = prepareLerp(brow, crown)(band);
+    const topScale: number = Math.sqrt(1 - band * band);
+    add(
+      head,
+      [
+        jawRing,
+        { centre: brow, depth, breadth: depth * cranialBreadthRatio },
+        {
+          centre: topBand,
+          depth: depth * topScale,
+          breadth: depth * topScale * cranialBreadthRatio,
+        },
+      ],
+      UP,
+      null,
+      crown,
+    );
+  }
+
   const lowerTrunk: [Bone, Bone] | undefined =
     selected === "chest" ? undefined : [boneAt("hips"), boneAt("spine")];
   const chest: Bone = boneAt("chest");
-  const neck: Bone = boneAt("neck");
-  const head: Bone = boneAt("head");
   const leftArm: Bone = boneAt("leftUpperArm");
   const rightArm: Bone = boneAt("rightUpperArm");
   const shoulderBreadth: number = span(leftArm, rightArm, chest.radius);
@@ -255,17 +347,6 @@ export function resolveHumanoidRingModules(
     shoulderCentre,
     chest.radius,
     shoulderBreadth,
-  );
-  const neckTop: number = neck.radius * 0.92;
-  const lowerNeck: IAutoMovieVector3 = at(neck);
-  const headCentre: IAutoMovieVector3 = at(head);
-  // Vertebral centres lie behind the throat. Align the anterior surfaces
-  // at the atlas's anterior tangent and share the lower section with chest.
-  const throat: number = headCentre.x + neckTop;
-  const neckBase: ISection = section(
-    { ...lowerNeck, x: throat - neck.radius },
-    neck.radius,
-    neck.radius,
   );
   function addChest(pelvisTopY?: number): void {
     // The midpoint of a quarter-ellipse keeps the shoulder cap on the broad
@@ -324,80 +405,7 @@ export function resolveHumanoidRingModules(
     null,
   );
 
-  // The neck and head stay on their own rigid pivots. The lower head ring
-  // reaches the existing chin landmark and overlaps the neck behind the pivot;
-  // it alone is pitched along that jaw line. The cranial rings stay square to
-  // the upright head, so the brow, the eyes' front and the ears keep their
-  // places and the face regions their anatomy.
-  const crown: IAutoMovieVector3 =
-    head.tip !== null
-      ? vector(head.tip)
-      : addVector3(at(head), {
-          x: 0,
-          y: 2 * head.radius,
-          z: 0,
-        });
-  const neckRings: ISection[] = [
-    neckBase,
-    section({ ...headCentre, x: throat - neckTop }, neckTop, neckTop),
-  ];
-  const jawTip: readonly [number, number, number] | null | undefined =
-    named.get("jaw")?.tip;
-  const behind: number = neckRings[1]!.centre.x - neckTop;
-  let jawRing: ISection = neckRings[1]!;
-  if (
-    jawTip !== null &&
-    jawTip !== undefined &&
-    jawTip[0] > headCentre.x &&
-    jawTip[1] < headCentre.y
-  ) {
-    const backY: number = headCentre.y - neckTop * NECK_PITCH_TANGENT;
-    const slope: number = (jawTip[1] - backY) / (jawTip[0] - behind);
-    const frameScale: number = Math.hypot(1, slope);
-    jawRing = {
-      centre: {
-        x: (behind + jawTip[0]) / 2,
-        y: (backY + jawTip[1]) / 2,
-        z: headCentre.z,
-      },
-      depth: ((jawTip[0] - behind) / 2) * frameScale,
-      breadth: neckTop,
-      normal: { x: -slope, y: 1, z: 0 },
-    };
-  }
-  const crownAt: (ratio: number) => IAutoMovieVector3 =
-    prepareLerp(headCentre, crown);
-  // FaceBase 3D Facial Norms, age 23, European Caucasian combined group:
-  // 148.12 mm maximum width over 191.36 mm maximum length, rounded to 0.77
-  // (Weinberg et al., doi:10.1597/15-199, CDC tables 39061/DS2 pp. 3, 19).
-  // The stylized vault takes that ratio at the brow. Both measurements are
-  // skull maxima; the selection of the brow as their section is authored.
-  // Preserve the brow's circumference and front edge.
-  const cranialBreadthRatio: number = 0.77;
-  const depth: number =
-    (2 * Math.PI * head.radius) /
-    ellipsePerimeterRamanujan1(1, cranialBreadthRatio);
-  const brow: IAutoMovieVector3 = crownAt(0.35);
-  const previousBrow: ISection = section(brow, head.radius, 0.92 * head.radius);
-  brow.x += previousBrow.depth - depth;
-  const band: number = (0.75 - 0.35) / (1 - 0.35);
-  const topBand: IAutoMovieVector3 = prepareLerp(brow, crown)(band);
-  const topScale: number = Math.sqrt(1 - band * band);
-  add(
-    head,
-    [
-      jawRing,
-      { centre: brow, depth, breadth: depth * cranialBreadthRatio },
-      {
-        centre: topBand,
-        depth: depth * topScale,
-        breadth: depth * topScale * cranialBreadthRatio,
-      },
-    ],
-    UP,
-    null,
-    crown,
-  );
+  addHead();
   addChest(pelvisTopY);
   // The throat lies in front of the cervical pivot. Continue its own
   // section into the chest so extension does not lift the throat clear.

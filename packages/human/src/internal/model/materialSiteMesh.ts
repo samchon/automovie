@@ -26,6 +26,7 @@ interface ISurface {
   bone: Exclude<AutoMovieHumanoidBone, "hips">;
   origin: Point;
   toward: Point;
+  centre?: Point;
   shoulders?: { leftUpperArm: Point; rightUpperArm: Point };
   mesh: ReturnType<typeof humanPolygonMesh>;
 }
@@ -56,7 +57,8 @@ export function materialSiteMesh(input: ReturnType<typeof materialSiteInput>): R
         throw new Error(`Missing positive T radius on ${name}.`);
       if (name.endsWith("Hand") && !(item.wristRadius && item.wristRadius > 0 && Number.isFinite(item.wristRadius)))
         throw new Error(`Missing positive T wrist radius on ${name}.`);
-      if (name.endsWith("Distal") && !item.toward) throw new Error(`Missing tip on ${name}.`);
+      const tip = name.endsWith("Distal") || (bone === "head" && (name === "head" || name === "jaw"));
+      if (tip && !item.toward) throw new Error(`Missing tip on ${name}.`);
       const trunk: boolean = name === "chest" || name === "hips" || name === "spine";
       const section = trunk ? item.section : undefined;
       if (trunk && (!section || !(section.depth > 0 && section.breadth > 0) ||
@@ -72,7 +74,7 @@ export function materialSiteMesh(input: ReturnType<typeof materialSiteInput>): R
           ? name === bone ? names[2]! : name === names[1] ? bone : null
           : name === bone || bone === "chest" ? null : bone,
         position: convert(item.center), radius: item.radius / unit,
-        tip: name.endsWith("Distal") ? convert(item.toward!) : null,
+        tip: tip ? convert(item.toward!) : null,
         ...(name.endsWith("Hand") ? { wristRadius: item.wristRadius! / unit } : {}),
       });
     }
@@ -97,6 +99,19 @@ export function materialSiteMesh(input: ReturnType<typeof materialSiteInput>): R
       ? bones.find((row: Bone): boolean => row.bone.endsWith("MiddleProximal"))!
       : bones[1]!).position);
     const surface: ISurface = { bone, origin, toward, mesh: humanPolygonMesh(selected) };
+    if (bone === "head") {
+      const p = surface.mesh.positions;
+      const middle = (axis: number): number => {
+        let low = Infinity;
+        let high = -Infinity;
+        for (let i = axis; i < p.length; i += 3) {
+          low = Math.min(low, p[i]!);
+          high = Math.max(high, p[i]!);
+        }
+        return (low + high) * 0.5;
+      };
+      surface.centre = { x: middle(0), y: middle(1), z: middle(2) };
+    }
     if (bone === "chest")
       surface.shoulders = {
         leftUpperArm: point(bones.find((row) => row.bone === "leftUpperArm")!.position),

@@ -37,6 +37,10 @@ test("rounds the silhouette from neck to hips and keeps the limb pivots", (): vo
   near(chest[2]!.depth, 0.055);
 
   const skull: Ring[] = rings("head");
+  assert.deepEqual(
+    resolveHumanoidRingModules(bones.filter(({ bone }) => ["neck", "head", "jaw"].includes(bone)), "head"),
+    modules.filter(({ bone }) => bone === "head"),
+  );
   assert.equal(skull.length, 3);
   near(skull[1]!.centre.x + skull[1]!.depth, 0.10156521739130435);
   assert.ok(skull[1]!.centre.x - skull[1]!.depth < -0.092);

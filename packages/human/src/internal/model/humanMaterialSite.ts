@@ -15,6 +15,7 @@ import type {
 
 import { materialSiteFailure } from "./materialSiteFailure";
 import { chestSite } from "./chestSite";
+import { headSite } from "./headSite";
 import type { materialSiteMesh } from "./materialSiteMesh";
 
 type Site = IAutoMovieCompilerModel.IHumanoidSite["site"];
@@ -55,7 +56,7 @@ export function humanMaterialSite(site: Site, surface: ReturnType<typeof materia
       return { point: V.addScaled(start, direction, hit.distance), triangle: hit.triangle };
     }
     const axis = unit(V.subtract(toward, origin));
-    if (chestSite(site) || site === "thighInnerLeft" || site === "thighInnerRight" ||
+    if (headSite(site) || chestSite(site) || site === "thighInnerLeft" || site === "thighInnerRight" ||
         site === "elbowLeft" || site === "elbowRight" ||
         site === "wristLeft" || site === "wristRight" ||
         site === "forearmLeft" || site === "forearmRight" ||
@@ -70,7 +71,7 @@ export function humanMaterialSite(site: Site, surface: ReturnType<typeof materia
       } else {
         const region: IAutoMovieHumanoidSurfaceRegions.IDefinition | undefined =
           AutoMovieGeometryKinematicsOperations.HUMANOID_SURFACE_REGION_TABLE[site];
-        const endpoint: string = site === "shoulderLeft" ? "leftUpperArm" :
+        const endpoint: string = bone === "head" ? "centre" : site === "shoulderLeft" ? "leftUpperArm" :
           site === "shoulderRight" ? "rightUpperArm" : bone === "chest" ? "neck" :
           bone === "leftLowerArm" ? "leftHand" : bone === "rightLowerArm" ? "rightHand" :
           site === "kneeLeft" ? "leftFoot" : site === "kneeRight" ? "rightFoot" :
@@ -84,7 +85,10 @@ export function humanMaterialSite(site: Site, surface: ReturnType<typeof materia
           end = surface.value.shoulders[endpoint];
           reference = forward;
         }
-        start = V.prepareLerp(origin, end)(region.station.share);
+        if (endpoint === "centre") {
+          if (!surface.value.centre) throw new Error("Missing measured head centre.");
+          start = surface.value.centre;
+        } else start = V.prepareLerp(origin, end)(region.station.share);
         direction = unit(region.direction);
       }
       const hit = exit(start, direction);
