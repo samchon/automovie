@@ -1,0 +1,56 @@
+import assert from "node:assert/strict";
+
+import type {
+  IAutoMovieGarmentStretchFit,
+  IAutoMovieGarmentStretchSet,
+  IAutoMovieModelProducts,
+} from "@automovie/interface";
+import { test } from "vitest";
+
+import { measureDressingCoverage } from "./measureDressingCoverage";
+
+const wearer: IAutoMovieModelProducts["wearer"] = {
+  positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2],
+  joints: {
+    leftUpperLeg: { x: 1, y: 0, z: 0 }, rightUpperLeg: { x: -1, y: 0, z: 0 },
+    leftUpperArm: { x: 1, y: 1, z: 0 }, rightUpperArm: { x: -1, y: 1, z: 0 },
+  },
+};
+const part: IAutoMovieGarmentStretchSet.IPart = {
+  frame: { axis: "hips", unit: "hips", midline: "torso" },
+  bounds: [{ type: "above", height: { torso: 0 } }, { type: "within", width: 1 }],
+};
+const coverage: IAutoMovieGarmentStretchSet.ICoverage = {
+  standoff: { minimum: 0.25, maximum: 0.5 },
+  regions: [{ name: "front", by: ["panel"], parts: [part, part] }],
+};
+const layer: IAutoMovieGarmentStretchFit.ILayer = {
+  name: "panel", indices: [0, 1, 2], positions: new Float64Array(9),
+  color: { r: 1, g: 0, b: 0, a: null, hex: "#ff0000" },
+};
+
+test("coverage uses the actual draw buffers, accepts closed standoff and never doubles area", (): void => {
+  function read(depth: number, tip: number = depth): IAutoMovieGarmentStretchFit.IRegion {
+    const draw: Float32Array = new Float32Array([0, 0, depth, 1, 0, depth, 0, 1, tip]);
+    return measureDressingCoverage(wearer, wearer.positions, [layer, layer], [draw, draw], coverage).regions[0]!;
+  }
+  assert.deepEqual(read(0.25), {
+    name: "front", success: true, required: 0.5, uncovered: 0, unresolved: 0, reason: null,
+  });
+  assert.ok(read(0.5).success);
+  assert.equal(read(0.5 + 2 ** -24).uncovered, 0.5);
+  assert.equal(read(-0.25).uncovered, 0.5);
+  assert.equal(read(0.25, 0.75).unresolved, 0.5);
+});
+
+test("coverage follows neutral material bounds and measures area on the posed skin", (): void => {
+  const posed: number[] = [0, 0, 0, 2, 0, 0, 0, 1, 0];
+  const chart: number[] = [0, 0, 0.5, 2, 0, 0.5, 0, 1, 0.5];
+  const result: IAutoMovieGarmentStretchFit.IReport = measureDressingCoverage(wearer, posed, [layer], [chart], {
+    ...coverage, regions: [{ name: "half", by: ["panel"], parts: [{
+      ...part, bounds: [{ type: "within", width: 0.5 }],
+    }] }],
+  });
+  assert.ok(result.success);
+  assert.equal(result.regions[0]!.required, 0.75);
+});

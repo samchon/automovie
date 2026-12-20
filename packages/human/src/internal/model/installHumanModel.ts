@@ -8,6 +8,7 @@ import type {
   IAutoMovieCompilerRequest,
   IAutoMovieDressing,
   IAutoMovieDressingSurface,
+  IAutoMovieGarmentStretchFit,
   IAutoMovieHumanBodyAnatomy,
   IAutoMovieHumanExtremityDimensions,
   IAutoMovieHumanInput,
@@ -182,7 +183,8 @@ export function installHumanModel(
               const neutral: IProjection<"wearer"> = results.wearer!();
               if (!neutral.success) return neutral;
               const member: ReturnType<typeof dressing> = dressing()!;
-              return bindDressingFit(neutral.value, member.field("layers")!.value, placed.value, member.field("coverage")?.value);
+              return bindDressingFit(neutral.value, member.field("layers")!.value, placed.value,
+                member.field("coverage")?.value, surface()?.vertices);
             },
             scene: (): IProjection<"scene"> => {
               if (typeof source !== "string" && (
@@ -212,15 +214,33 @@ export function installHumanModel(
               if (!neutral.success) return neutral;
               if (demand.type === "dressed" && Object.keys(demand.pose).length)
                 return unavailable("dressed", "a posed surface binding");
-              if (dressing()?.field("coverage")?.value?.regions.length)
-                return unavailable("dressed", "certified coverage over each requested region");
               const { positions, indices, physicalVertices }: IAutoMovieModelProducts["wearer"] = neutral.value;
+              const member: ReturnType<typeof dressing> = dressing()!;
+              const coverage: IAutoMovieDressing["coverage"] = member.field("coverage")?.value;
+              let report: IAutoMovieGarmentStretchFit.IReport | null = null;
+              if (coverage) {
+                const binding: IProjection<"fit"> = bindDressingFit(neutral.value, member.field("layers")!.value,
+                  placed.value, coverage, surface()?.vertices);
+                if (!binding.success) return binding;
+                const buffers: Float32Array[] = binding.value.layers.map(
+                  (layer: IAutoMovieGarmentStretchFit.ILayer): Float32Array => new Float32Array(layer.positions.length),
+                );
+                report = binding.value.update(positions, buffers);
+                if (!report.success) return {
+                  success: false, value: null,
+                  errors: [humanFinding("human.dressed", "uncertain", ["coverage"], "fully covered skin regions",
+                    report.regions.filter((region: IAutoMovieGarmentStretchFit.IRegion): boolean => !region.success)
+                      .map((region: IAutoMovieGarmentStretchFit.IRegion): string =>
+                        region.reason ?? `${region.name}: uncovered ${region.uncovered}, unresolved ${region.unresolved} square metres.`)
+                      .join(" ") || "The draw buffers do not preserve the admitted fit.")],
+                };
+              }
               return { success: true, value: {
                 body: [{
                   positions: Array.from(positions), indices: Array.from(indices), normals: null, uvs: null, skin: null,
                   ...(physicalVertices ? { physicalVertices } : {}),
                 }],
-                layers: placed.value, report: null, coverage: [],
+                layers: placed.value, report, coverage: [],
               } };
             },
             anthropometry: (): IProjection<"anthropometry"> => {
