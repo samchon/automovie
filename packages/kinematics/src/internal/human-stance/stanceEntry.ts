@@ -86,7 +86,7 @@ export function stanceEntry(
         ? stances.find((s, j) => covers(s.time, stances[j + 1]?.time))?.contacts ?? []
         : contacts.filter((c) => covers(c.start, c.end));
       if (!held.length) {
-        if (stances ? time(stances[0]!.time) >= stop :
+        if (stances ? stances.length && time(stances[0]!.time) >= stop :
           contacts.every((c) => c.start !== undefined && time(c.start) >= stop)) continue;
         return undefined;
       }
@@ -94,7 +94,12 @@ export function stanceEntry(
       for (const { effector, target, kind } of held) {
         const part: Support.Part | undefined = partOf(effector);
         if (!part || (kind && kind !== "bear")) return undefined;
-        entry.set(part, { effector, target, kind });
+        // A relative target of the prior action has already moved into
+        // place. Pin the entered site instead of applying that offset again.
+        const fixed = target && ("kind" in target
+          ? target.kind === "prop" || (target.kind === "point" && target.frame === "world")
+          : target.type === "world" || (target.type === "proportional" && "minimumJerk" in base.props));
+        entry.set(part, { effector, target: fixed ? target : undefined, kind });
       }
       return entry;
     }
