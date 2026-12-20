@@ -355,14 +355,14 @@ describe("AutoMovieArchetypeEnvironmentFurnishing", (): void => {
     assert.ok(moved.success, JSON.stringify(moved));
     const chair = environmentAnchor(moved.value, "room", "table-2", "chair-near").position;
     assert.ok(nclose(chair.x, 3, 1e-9) && nclose(chair.z, 2, 1e-9), JSON.stringify(chair));
-    for (const role of ["table-1", "table-1/chair-near", "table-1/chair-far"])
+    for (const role of [["table-1"], ["table-1", "chair-near"], ["table-1", "chair-far"]] as const)
       assert.ok(
         vclose(
-          environmentAnchor(moved.value, "room", role).position,
-          environmentAnchor(plain.value, "room", role).position,
+          environmentAnchor(moved.value, "room", ...role).position,
+          environmentAnchor(plain.value, "room", ...role).position,
           1e-9,
         ),
-        role,
+        role.join("/"),
       );
     const refused = cafe({ "table-3": { at: { x: 0, z: 0 } } });
     assert.ok(!refused.success, "admitted");

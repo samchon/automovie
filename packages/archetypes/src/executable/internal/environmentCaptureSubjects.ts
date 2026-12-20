@@ -258,7 +258,8 @@ const HOUSE: IAutoMovieEnvironmentDeclaration = {
                     id: "study-door",
                     kind: "door",
                     between: { from: "landing", to: "study" },
-                    offset: -1.3,
+                    // The wall's +X points away from the filing cabinet.
+                    offset: 1.3,
                     open: 90,
                   },
                   window("bedroom-view", "bedroom", { x: 10, z: 0 }, { x: 10, z: 5 }),

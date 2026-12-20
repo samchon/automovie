@@ -38,7 +38,8 @@ export function createCafeKit(
       {
         id: "counter",
         model: counter,
-        relation: { type: "wall", wall: "-z" },
+        // Leave the row's starting corner free for the first dining groups.
+        relation: { type: "wall", wall: "-z", along: { align: "end" }, withClear: true },
         clear: [
           {
             name: "service approach",
