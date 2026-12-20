@@ -1,7 +1,7 @@
 import { AutoMovieGeometryCurve } from "@automovie/geometry";
 import type {
   IAutoMovieContourLoft64,
-  IAutoMovieModel,
+  IAutoMovieModelPart,
   IAutoMovieReconstructRecovery,
   IAutoMovieRecoveryAnalyticRealization,
   IAutoMovieRecoveryError,
@@ -17,6 +17,8 @@ import {
 import {
   realizeRecoveryTensorFamilies,
 } from "../atlas-compilation/realizeRecoveryTensorFamilies";
+
+import { recoveredModel } from "./recoveredModel";
 
 /**
  * Generate saved ordinary tensor families and retained curve-only event or
@@ -94,17 +96,7 @@ export function reconstructRecovery(
       observeWork: options.observeWork ?? false,
     });
   const generated: IAutoMovieContourLoft64.IResult | null = contour.value;
-  const model: IAutoMovieModel = {
-    id: "recovered-curves",
-    name: null,
-    origin: "generated",
-    parts: [],
-    skeleton: null,
-    body: null,
-    materials: [],
-    asset: null,
-  };
-  model.parts.push(...tensor.parts, ...analytic.parts);
+  const parts: IAutoMovieModelPart[] = [...tensor.parts, ...analytic.parts];
   const construction: IAutoMovieRecoveryTensorRealization["construction"] = [
     ...(generated?.construction ?? []),
     ...tensor.construction,
@@ -117,7 +109,7 @@ export function reconstructRecovery(
       ),
     );
   if (generated !== null && generated.mesh.indices!.length > 0)
-    model.parts.push({
+    parts.push({
       id: "recovery.curve-loft",
       name: null,
       geometry: { type: "mesh", mesh: generated.mesh },
@@ -148,7 +140,7 @@ export function reconstructRecovery(
     }];
   });
   return {
-    model,
+    model: recoveredModel("recovered-curves", "reconstructRecovery.ts", parts),
     construction,
     diagnostics,
     unresolved,

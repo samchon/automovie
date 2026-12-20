@@ -9,6 +9,7 @@ import type {
   IAutoMovieRecoverySupportRealization,
 } from "@automovie/interface";
 
+import { recoveredModel } from "../artifact-reconstruction/recoveredModel";
 import { completeRecovery } from "../operation-results/completeRecovery";
 import { interruptedRecovery } from "../operation-results/interruptedRecovery";
 import { recoveryGeometryFinding } from "../operation-results/recoveryGeometryFinding";
@@ -99,25 +100,16 @@ export function compileRecoverySupportLoft(
       return interruptedRecovery(operator, { ...realized, value: null, errors: realized.errors.map(recoveryGeometryFinding), warnings });
     const generated: NonNullable<(typeof realized)["value"]> = realized.value!;
     const value: IAutoMovieRecoverySupportRealization = {
-      model: {
-        id: recipe.objectId,
-        name: null,
-        origin: "generated",
-        skeleton: null,
-        body: null,
-        asset: null,
-        materials: [],
-        parts: [
-          {
-            id: "lateral-surface",
-            name: null,
-            material: null,
-            attachedBone: null,
-            transform: null,
-            geometry: { type: "mesh", mesh: generated.mesh },
-          },
-        ],
-      },
+      model: recoveredModel(recipe.objectId, "compileRecoverySupportLoft.ts", [
+        {
+          id: "lateral-surface",
+          name: null,
+          material: null,
+          attachedBone: null,
+          transform: null,
+          geometry: { type: "mesh", mesh: generated.mesh },
+        },
+      ]),
       construction: generated.construction,
       generation: {
         events: generated.events,

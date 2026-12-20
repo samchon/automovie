@@ -122,7 +122,7 @@ export function reconstructRecoveryOpenRun(
       }
       if (prepared.warnings !== undefined) record.findings = prepared.warnings;
       const grid: IAutoMovieCurveGrid64.IResult = prepared.value;
-      base.model.parts.push({
+      base.model.source.model.parts.push({
         id,
         name: null,
         geometry: { type: "mesh", mesh: grid.mesh },
