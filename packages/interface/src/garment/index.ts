@@ -1,3 +1,4 @@
+export type * from "./IAutoMovieDressing";
 export type * from "./IAutoMovieGarmentClosure";
 export type * from "./IAutoMovieGarmentCut";
 export type * from "./IAutoMovieGarmentDart";

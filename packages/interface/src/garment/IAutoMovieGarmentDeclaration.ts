@@ -1,4 +1,6 @@
+import type { IAutoMovieCompilerNode } from "../compiler";
 import type { IAutoMovieVector2 } from "../geometry/primitive/IAutoMovieVector2";
+import type { IAutoMovieGarmentSection } from "./IAutoMovieGarmentSection";
 import type { IAutoMovieGarmentClosure } from "./IAutoMovieGarmentClosure";
 import type { IAutoMovieGarmentLimit } from "./IAutoMovieGarmentLimit";
 import type { IAutoMovieGarmentNotch } from "./IAutoMovieGarmentNotch";
@@ -13,7 +15,8 @@ import type { IAutoMovieGarmentSeam } from "./IAutoMovieGarmentSeam";
  * Draw each piece in its own chart, with local `+Y` up and the cloth to the
  * left of its stitch loop.
  */
-export interface IAutoMovieGarmentDeclaration {
+export interface IAutoMovieGarmentDeclaration extends IAutoMovieCompilerNode {
+  readonly type: "garment";
   /** Readable name, such as `trousers`. */
   readonly name: string;
 
@@ -84,21 +87,15 @@ export namespace IAutoMovieGarmentDeclaration {
     readonly value: Formula;
   }
 
-  /**
-   * A number, a figure named in `figures` before this one, or one operation on
-   * formulas: their sum, their product, the least or the most of them, the
-   * tangent of an angle in degrees, or the `value` of the choice whose `by` is
-   * least, the earlier one of equal ones.
-   */
-  export type Formula =
-    | number
-    | string
-    | { readonly sum: readonly Formula[] }
-    | { readonly product: readonly Formula[] }
-    | { readonly least: readonly Formula[] }
-    | { readonly most: readonly Formula[] }
-    | { readonly tan: Formula }
-    | { readonly leastBy: readonly { readonly by: Formula; readonly value: Formula }[] };
+  /** A literal, an earlier figure or a required wearer measurement in metres. */
+  export type Formula = number | string | ISectionMeasure;
+
+  /** Refuse a missing section instead of estimating a girth from a size label. */
+  export interface ISectionMeasure {
+    readonly type: "section";
+    readonly section: string;
+    readonly arc: Exclude<keyof IAutoMovieGarmentSection, "center">;
+  }
 
   /** A number, or the name of a figure. */
   export type Amount = number | string;
