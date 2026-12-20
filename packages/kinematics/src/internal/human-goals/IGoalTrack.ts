@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 export interface IGoalTrack {
-  /** The arm is free before and after one held frame on its own body. */
+  /** The arm is free before and after a single held frame. */
   readonly freeArm?: {
     /** The held target is fixed in world coordinates. */
     readonly fixed?: boolean;

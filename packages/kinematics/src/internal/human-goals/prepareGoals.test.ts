@@ -258,6 +258,20 @@ test("clasped palms pump together in world up and stay opposed through release",
   assert.ok(!prepare(pump("first"), pump("second", 0.08, 1)).success);
 });
 
+test("a stationary world palm frees only the unconstrained approach and departure", () => {
+  for (const touch of [true, undefined] as const) {
+    const result = prepare(action("a", { type: "reachArm", props: {
+      side: "right", start: "start", back: "end",
+      stages: [{ type: "goal", touch, start: "meet", end: "next",
+        goal: { effector: right, align: "frame", target: { type: "world", transform: origin } } }],
+    } }));
+    assert.ok(result.success);
+    const track = result.value.arms[0]!;
+    assert.equal(track.freeArm?.fixed, touch ? undefined : true);
+    for (const t of [2, 3, 1]) assert.deepEqual(read(track, t).point, { ...zero, y: -palm.y });
+  }
+});
+
 test("a declined handshake reaches the authored offer without claiming the responder's palm", () => {
   const roles = [{ name: "first", subject: "a", side: "right" }, { name: "second", subject: "b", side: "right" }] as const;
   const point = { x: 0.1, y: 1.1, z: 0.4 };

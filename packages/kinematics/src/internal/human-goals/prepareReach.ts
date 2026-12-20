@@ -181,11 +181,16 @@ export function prepareReach(
   const offer = opening.type === "goal" && !opening.touch && target?.type === "meeting" &&
     target.meeting.kind === "handshake" && target.meeting.at?.type === "world" &&
     prepared[0]!.start < release;
-  const free = !repeat && stages.length === 1 && !elbow && !enteredWrist && !held && (local || offer) &&
+  // A world hold prescribes the palm only from arrival through release.
+  // Interpolating the wrist in space before contact can force a straight
+  // resting arm through an infeasible swivel despite valid endpoints.
+  const world = opening.type === "goal" && !opening.touch && !props.shape &&
+    target?.type === "world" && effector?.type === "hand" && (effector.surface ?? "palm") === "palm";
+  const free = !repeat && stages.length === 1 && !elbow && !enteredWrist && !held && (local || offer || world) &&
     back === end && start < prepared[0]!.start && release < end;
   return { success: true, value: {
     performer, action, held, limb: `${side}Arm`, start, end, contacts,
-    freeArm: free ? { arrival: prepared[0]!.start, release, fixed: offer,
+    freeArm: free ? { arrival: prepared[0]!.start, release, fixed: offer || world,
       base: (instant) => context.base(performer, instant) } : undefined,
     at(instant, owner) {
       const t = instant.filmSecond;
