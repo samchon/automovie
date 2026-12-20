@@ -14,6 +14,7 @@ import { inverse, multiply, prepareFromEuler, rotateVector } from "../rotation/q
 import { add, dot, scale, subtract } from "../vectors/vector3";
 import type { IModelPlacement } from "./IModelPlacement";
 import { castModelAnchor } from "./castModelAnchor";
+import { extrusionEdge } from "./extrusionEdge";
 import { modelPartName } from "./modelPartName";
 import { placementExtent } from "./placementExtent";
 
@@ -81,6 +82,10 @@ export function modelAnchor(
       }
     }
     if (!Number.isFinite(best)) throw new RangeError("A farthest point needs a support shape");
+  } else if (anchor.station && "edge" in anchor.station) {
+    if (placed?.element.shape.type !== "extrusion" || feature !== undefined)
+      throw new RangeError("An edge station requires the original extrusion outline");
+    frame = compose(placed.frame, extrusionEdge(placed.element.shape.outer, anchor.station));
   } else if (anchor.station && "at" in anchor.station && anchor.station.angle === undefined) {
     const { min, max } = bounds();
     base.y = min.y + anchor.station.at * (max.y - min.y);

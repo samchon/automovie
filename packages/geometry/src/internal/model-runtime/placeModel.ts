@@ -124,7 +124,9 @@ export function placeModel(
     const link = connections.get(name);
     const shape: IAutoMovieModelShape = resolve(element.shape);
     const forms: readonly IModelForm[] = build(shape, !!input.physics && !element.drawn, index);
-    const item: IModelPlacement = { element, forms, frame: identity() };
+    const item: IModelPlacement = {
+      element: shape === element.shape ? element : { ...element, shape }, forms, frame: identity(),
+    };
     if (link) {
       if (shape.type === "strut" || shape.type === "plate" || shape.type === "oval" || link.child.axes === "model")
         throw new RangeError(`Part ${name} already determines its own placement`);

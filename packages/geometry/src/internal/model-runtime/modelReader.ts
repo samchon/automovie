@@ -36,7 +36,8 @@ export function modelReader(
   if (tables.size !== preparation.tables.length || sites.size !== preparation.sites.length)
     throw new RangeError("Duplicate table or site in model preparation");
   for (const id of sites)
-    if (!record.model.affordances.some((a) => a.id === id)) throw new RangeError(`Missing site ${id}`);
+    if (!record.model.affordances.some((a) => a.id === id))
+      throw new RangeError(`Missing site ${id}. Available sites include ${record.model.affordances.map((a) => a.id).join(", ") || "none"}.`);
   const state: ReturnType<typeof modelState> = modelState(record);
   const pose: ReturnType<typeof poseModel> = poseModel(record);
   const meshes: Map<string, IAutoMovieMesh> = new Map();
