@@ -1,9 +1,7 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
-  IAutoMovieModelLaw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBalanceBeam } from "../../models/gym/AutoMovieArchetypeBalanceBeam";
@@ -15,42 +13,28 @@ import type { AutoMovieArchetypeBalanceBeam } from "../../models/gym/AutoMovieAr
  * width.
  */
 export function declareBalanceBeam(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeBalanceBeam.Dimension>,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeBalanceBeam.Dimension>,
+  params: Pick<AutoMovieArchetypeBalanceBeam.IParams, "location" | "id">,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBalanceBeam.Affordance,
   AutoMovieArchetypeBalanceBeam.Dimension
 > {
-  const values = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeBalanceBeam.Dimension, number>
-  >;
-  const { length, height, width, mass } = values;
-  const base: number = 0.08;
-  /** A sum of drawn figures and constants, in metres. */
-  const sum = (
-    ...terms: IAutoMovieModelLaw.ITerm<AutoMovieArchetypeBalanceBeam.Dimension>[]
-  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
-  // Each stand's middle lies 0.28 of the beam's length from the beam's middle.
-  const along: number = sum({ factor: 0.28, powers: { length: 1 } });
-  // A stand fills the gap between its foot and the beam's underside.
-  const tall: number = sum(
-    { factor: 1, powers: { height: 1 } },
-    { factor: -1, powers: { sectionDepth: 1 } },
-    { factor: -base },
-  );
+  const length = { dimension: "length" } as const;
+  const width = { dimension: "width" } as const;
+  const height = { dimension: "height" } as const;
+  const sectionDepth = { dimension: "sectionDepth" } as const;
+  const sectionWidth = { dimension: "sectionWidth" } as const;
+  const mass = { dimension: "mass" } as const;
+  const base = 0.08;
+  const tall = { operator: "-", left: { operator: "-", left: height, right: sectionDepth }, right: base } as const;
   const stands = [
-    { name: "back", z: sum({ factor: -0.28, powers: { length: 1 } }) },
-    { name: "front", z: along },
+    { name: "back", z: { operator: "*", left: -0.28, right: length } },
+    { name: "front", z: { operator: "*", left: 0.28, right: length } },
   ] as const;
-  /** Half of one of the beam's section figures, to either side of its axis. */
-  const half = (
-    name: "width" | "sectionWidth" | "sectionDepth",
-    factor: 0.5 | -0.5,
-  ): number => sum({ factor, powers: { [name]: 1 } });
   return {
-    id,
+    type: "model", location: params.location, id: params.id ?? "balanceBeam",
     name: "balance beam",
-    dimensions,
+    draw,
     parts: [
       {
         id: "beam",
@@ -58,17 +42,17 @@ export function declareBalanceBeam(
         shape: {
           type: "extrusion",
           outer: [
-            { x: half("width", -0.5), y: half("sectionDepth", 0.5) },
-            { x: half("width", 0.5), y: half("sectionDepth", 0.5) },
-            { x: half("sectionWidth", 0.5), y: 0 },
-            { x: half("width", 0.5), y: half("sectionDepth", -0.5) },
-            { x: half("width", -0.5), y: half("sectionDepth", -0.5) },
-            { x: half("sectionWidth", -0.5), y: 0 },
+            { x: { operator: "*", left: -0.5, right: width }, y: { operator: "*", left: 0.5, right: sectionDepth } },
+            { x: { operator: "*", left: 0.5, right: width }, y: { operator: "*", left: 0.5, right: sectionDepth } },
+            { x: { operator: "*", left: 0.5, right: sectionWidth }, y: 0 },
+            { x: { operator: "*", left: 0.5, right: width }, y: { operator: "*", left: -0.5, right: sectionDepth } },
+            { x: { operator: "*", left: -0.5, right: width }, y: { operator: "*", left: -0.5, right: sectionDepth } },
+            { x: { operator: "*", left: -0.5, right: sectionWidth }, y: 0 },
           ],
           depth: length,
         },
       },
-      ...stands.flatMap(({ name }): IAutoMovieModelElement[] => [
+      ...stands.flatMap(({ name }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBalanceBeam.Dimension>[] => [
         {
           id: `foot-${name}`,
           color: "#484e5b",

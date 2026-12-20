@@ -1,28 +1,26 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeUnevenBars } from "../../models/gym/AutoMovieArchetypeUnevenBars";
 import { UNEVEN_BARS_BANDS } from "./UNEVEN_BARS_BANDS";
 import { UNEVEN_BARS_UNITS } from "./UNEVEN_BARS_UNITS";
 import { declareUnevenBars } from "./declareUnevenBars";
 
-/** Draw and compile competition uneven bars at the chosen inner diagonal. */
+/** Declare competition uneven bars at the chosen inner diagonal. */
 export function createUnevenBarsArchetype(
-  params: AutoMovieArchetypeUnevenBars.IParams = {},
+  params: AutoMovieArchetypeUnevenBars.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeUnevenBars.Affordance,
   AutoMovieArchetypeUnevenBars.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw({
+  const { location, id, ...fixed } = params;
+  return declareUnevenBars({
     family: "unevenBars",
     units: UNEVEN_BARS_UNITS,
     seed,
-    fixed: params,
+    fixed,
+    limits: {
+      mass: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "kg", source: "Weighed installed apparatus." },
+    },
     bands: UNEVEN_BARS_BANDS,
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareUnevenBars(dimensions.value, params.id),
-  );
+  }, { location, id });
 }

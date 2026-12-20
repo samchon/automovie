@@ -4,9 +4,9 @@ import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand
 import type { AutoMovieArchetypeUnevenBars } from "../../models/gym/AutoMovieArchetypeUnevenBars";
 import { UNEVEN_BARS_NORMS_SOURCE } from "./UNEVEN_BARS_NORMS_SOURCE";
 
-/** The uneven bars' standard-height competition setup and a provisional model mass. */
+/** The uneven bars' standard-height competition setup. */
 export const UNEVEN_BARS_BANDS: Readonly<
-  Record<AutoMovieArchetypeUnevenBars.Dimension, IAutoMovieModelBand>
+  Partial<Record<AutoMovieArchetypeUnevenBars.Dimension, IAutoMovieModelBand>>
 > = {
   length: AutoMovieArchetypeBand.metres(2.39, 2.41, UNEVEN_BARS_NORMS_SOURCE),
   diameter: AutoMovieArchetypeBand.metres(
@@ -21,11 +21,4 @@ export const UNEVEN_BARS_BANDS: Readonly<
     UNEVEN_BARS_NORMS_SOURCE,
   ),
   diagonal: AutoMovieArchetypeBand.metres(1.3, 1.81, UNEVEN_BARS_NORMS_SOURCE),
-  mass: AutoMovieArchetypeBand.of(
-    "kg",
-    100,
-    120,
-    "Provisional model mass. SPIETH Munich lists a 121 kg shipping weight (https://www.spieth-gymnastics.com/uneven-bars-munich/1383220).",
-    true,
-  ),
 };

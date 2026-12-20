@@ -1,6 +1,6 @@
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { SPRINGBOARD_BANDS } from "../../internal/training-apparatus/SPRINGBOARD_BANDS";
 import { SPRINGBOARD_UNITS } from "../../internal/training-apparatus/SPRINGBOARD_UNITS";
 import { createSpringboardArchetype } from "../../internal/training-apparatus/createSpringboardArchetype";
@@ -15,15 +15,14 @@ export namespace AutoMovieArchetypeSpringboard {
    * `surface` is its top, `+Y` up, drawn level at the board's height (a first
    * pass: the real board rises toward its front edge).
    *
-   * @param params Any figure the author fixes.
-   * @param seed The seed that draws each figure left free inside its band;
-   *   absent, the middle of each band.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Installed mass, regulation dimensions and source.
+   * @param seed Selects unspecified dimensions within their tolerances.
+   * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeSpringboard.IParams | undefined = undefined,
+    params: AutoMovieArchetypeSpringboard.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeSpringboard.Affordance,
     AutoMovieArchetypeSpringboard.Dimension
   > {
@@ -50,11 +49,13 @@ export namespace AutoMovieArchetypeSpringboard {
 
   /** The parameters: any figure fixed inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
+    mass: number;
     /** The model's id, unique in a scene; `springboard` when absent. */
     id?: string;
   }
 
   /** The band of each figure. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
     SPRINGBOARD_BANDS;
 }

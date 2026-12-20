@@ -1,6 +1,6 @@
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { BALANCE_BEAM_BANDS } from "../../internal/balance-apparatus/BALANCE_BEAM_BANDS";
 import { BALANCE_BEAM_UNITS } from "../../internal/balance-apparatus/BALANCE_BEAM_UNITS";
 import { createBalanceBeamArchetype } from "../../internal/balance-apparatus/createBalanceBeamArchetype";
@@ -12,15 +12,14 @@ export namespace AutoMovieArchetypeBalanceBeam {
    * and two floor stands. The beam runs along Z with its base at floor level
    * and its top socket at the centre of the bearing surface.
    *
-   * @param params Fixed dimensions within the admitted model bands and its id.
-   * @param seed Draws any unspecified size inside its band; absent selects the
-   *   midpoint.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Installed mass, regulation dimensions and source.
+   * @param seed Selects unspecified dimensions within their tolerances.
+   * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeBalanceBeam.IParams | undefined = undefined,
+    params: AutoMovieArchetypeBalanceBeam.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeBalanceBeam.Affordance,
     AutoMovieArchetypeBalanceBeam.Dimension
   > {
@@ -50,6 +49,8 @@ export namespace AutoMovieArchetypeBalanceBeam {
 
   /** Fixed dimension overrides and the scene model id. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
+    mass: number;
     /** Model id, defaulting to the producer id. */
     id?: string;
   }
@@ -59,7 +60,7 @@ export namespace AutoMovieArchetypeBalanceBeam {
     Record<Dimension, AutoMovieModelUnit>
   > = BALANCE_BEAM_UNITS;
 
-  /** Competition tolerances and a provisional mass for the coarse model. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
+  /** Competition tolerances. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
     BALANCE_BEAM_BANDS;
 }
