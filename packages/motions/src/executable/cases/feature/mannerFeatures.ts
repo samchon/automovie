@@ -3,7 +3,6 @@ import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/ch
 import { AutoMovieMotionHumanExpression } from "../../../templates/everyday/tasks/AutoMovieMotionHumanExpression";
 import { AutoMovieMotionHumanRitual } from "../../../templates/everyday/tasks/AutoMovieMotionHumanRitual";
 import { AutoMovieMotionHumanStandingTransitions } from "../../../templates/everyday/tasks/AutoMovieMotionHumanStandingTransitions";
-import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
 type Pain = AutoMovieMotionHumanExpression.IPainClutch;
@@ -29,13 +28,12 @@ export function mannerFeatures(stage: IMannerStage = {}): readonly IMotionFeatur
     { type: "order", instants: events },
   ];
   return [
-    // The sign-of-cross contract assigns the right hand to an omitted hand.
     play(
       "ritual-sign-of-cross-latin",
       () => AutoMovieMotionHumanChain.subject("a").play({
         id: "cross",
         location: { file: "packages/motions/src/executable/cases/feature/mannerFeatures.ts", line: 36, column: 9 },
-        ...AutoMovieMotionHumanRitual.signOfCross({ hand: "right", rite: "latin" }),
+        ...AutoMovieMotionHumanRitual.signOfCross({ hand: "right", rite: "latin", approach: 0.45, touch: 0.35, recover: 0.45 }),
       }),
       order("forehead", "sternum", "shoulderLeft", "shoulderRight"),
     ),
@@ -44,7 +42,7 @@ export function mannerFeatures(stage: IMannerStage = {}): readonly IMotionFeatur
       () => AutoMovieMotionHumanChain.subject("a").play({
         id: "cross",
         location: { file: "packages/motions/src/executable/cases/feature/mannerFeatures.ts", line: 45, column: 9 },
-        ...AutoMovieMotionHumanRitual.signOfCross({ hand: "right", rite: "byzantine" }),
+        ...AutoMovieMotionHumanRitual.signOfCross({ hand: "right", rite: "byzantine", approach: 0.45, touch: 0.35, recover: 0.45 }),
       }),
       order("forehead", "sternum", "shoulderRight", "shoulderLeft"),
     ),
@@ -53,7 +51,7 @@ export function mannerFeatures(stage: IMannerStage = {}): readonly IMotionFeatur
       () => AutoMovieMotionHumanChain.subject("a").play({
         id: "genuflect",
         location: { file: "packages/motions/src/executable/cases/feature/mannerFeatures.ts", line: 54, column: 9 },
-        ...AutoMovieMotionHumanRitual.genuflect(need(stage.genuflect, "Genuflection needs step, lower, settle and posture.")),
+        ...AutoMovieMotionHumanRitual.genuflect(stage.genuflect ?? DEFAULT_GENUFLECT),
       }),
       [
         ...order("stepBack", "kneeContact", "settled", "kneeOff", "stood"),
@@ -65,7 +63,7 @@ export function mannerFeatures(stage: IMannerStage = {}): readonly IMotionFeatur
       () => AutoMovieMotionHumanChain.subject("a").play({
         id: "kneel",
         location: { file: "packages/motions/src/executable/cases/feature/mannerFeatures.ts", line: 66, column: 9 },
-        ...AutoMovieMotionHumanStandingTransitions.kneelBriefly(need(stage.kneel, "Kneeling needs support, timing and posture.")),
+        ...AutoMovieMotionHumanStandingTransitions.kneelBriefly(stage.kneel ?? DEFAULT_KNEEL),
       }),
       [
         ...order("kneeContact", "settled", "stood"),
@@ -77,7 +75,7 @@ export function mannerFeatures(stage: IMannerStage = {}): readonly IMotionFeatur
       () => AutoMovieMotionHumanChain.subject("a").play({
         id: "squat",
         location: { file: "packages/motions/src/executable/cases/feature/mannerFeatures.ts", line: 78, column: 9 },
-        ...AutoMovieMotionHumanStandingTransitions.squatSit(need(stage.squat, "Squat needs depth, pitch, descent and ascent.")),
+        ...AutoMovieMotionHumanStandingTransitions.squatSit(stage.squat ?? DEFAULT_SQUAT),
       }),
       [
         ...order("descend", "lowest", "ascend"),
@@ -89,7 +87,7 @@ export function mannerFeatures(stage: IMannerStage = {}): readonly IMotionFeatur
       () => AutoMovieMotionHumanChain.subject("a").play({
         id: "laugh",
         location: { file: "packages/motions/src/executable/cases/feature/mannerFeatures.ts", line: 90, column: 9 },
-        ...AutoMovieMotionHumanExpression.laugh(need(stage.laugh, "Laughter needs approach, recovery and voiced pulses.")),
+        ...AutoMovieMotionHumanExpression.laugh(stage.laugh ?? DEFAULT_LAUGH),
       }),
       [...order("voice", "recover"), { type: "end", base: "standing" }],
     ),
@@ -98,7 +96,7 @@ export function mannerFeatures(stage: IMannerStage = {}): readonly IMotionFeatur
       () => AutoMovieMotionHumanChain.subject("a").play({
         id: "cry",
         location: { file: "packages/motions/src/executable/cases/feature/mannerFeatures.ts", line: 99, column: 9 },
-        ...AutoMovieMotionHumanExpression.cry(need(stage.cry, "Crying needs approach, recovery and sob pulses.")),
+        ...AutoMovieMotionHumanExpression.cry(stage.cry ?? DEFAULT_CRY),
       }),
       [...order("cover", "release"), { type: "end", base: "standing" }],
     ),
@@ -108,7 +106,7 @@ export function mannerFeatures(stage: IMannerStage = {}): readonly IMotionFeatur
         () => AutoMovieMotionHumanChain.subject("a").play({
           id: "vocalize",
           location: { file: "packages/motions/src/executable/cases/feature/mannerFeatures.ts", line: 109, column: 11 },
-          ...AutoMovieMotionHumanExpression.vocalize({ ...need(stage.voice?.[kind], `${kind} needs timing and jaw and head angles.`), kind }),
+          ...AutoMovieMotionHumanExpression.vocalize({ ...(stage.voice?.[kind] ?? DEFAULT_VOICE[kind]), kind }),
         }),
         [...order("voice", "recover"), { type: "end", base: "standing" }],
       ),
@@ -120,8 +118,8 @@ export function mannerFeatures(stage: IMannerStage = {}): readonly IMotionFeatur
           id: "clutch",
           location: { file: "packages/motions/src/executable/cases/feature/mannerFeatures.ts", line: 120, column: 11 },
           ...AutoMovieMotionHumanExpression.painClutch(site === "back"
-            ? { ...need(stage.pain?.back, "Back clutch needs hand, timing, guard and turn."), site }
-            : { ...need(stage.pain?.[site], `${site} clutch needs hand, timing and guard.`), site }),
+            ? { ...(stage.pain?.back ?? DEFAULT_PAIN_BACK), site }
+            : { ...(stage.pain?.[site] ?? DEFAULT_PAIN), site }),
         }),
         [...order("grip", "release"), { type: "end", base: "standing" }],
       ),
@@ -143,3 +141,62 @@ function play(
     promises,
   };
 }
+
+const DEFAULT_GENUFLECT: NonNullable<IMannerStage["genuflect"]> = {
+  step: 0.4,
+  lower: 0.45,
+  settle: 0.25,
+  posture: { pitch: 0, roll: 0, yaw: 0, lift: 0, joints: {} },
+};
+
+const DEFAULT_KNEEL: NonNullable<IMannerStage["kneel"]> = {
+  kind: "one",
+  knee: "right",
+  step: 0.4,
+  lower: 0.45,
+  settle: 0.25,
+  posture: { pitch: 0, roll: 0, yaw: 0, lift: 0, joints: {} },
+};
+
+const DEFAULT_SQUAT: NonNullable<IMannerStage["squat"]> = {
+  degrees: 120,
+  pitch: 20,
+  descend: 0.6,
+  ascend: 0.6,
+};
+
+const DEFAULT_LAUGH: NonNullable<IMannerStage["laugh"]> = {
+  approach: 0.2,
+  recover: 0.3,
+  pulses: [
+    { duration: 0.35, peak: 0.15, angles: { jaw: [18, 0, 0], chest: [4, 0, 0], leftShoulder: [6, 0, 0], rightShoulder: [6, 0, 0] } },
+    { duration: 0.35, peak: 0.15, angles: { jaw: [14, 0, 0], chest: [3, 0, 0], leftShoulder: [4, 0, 0], rightShoulder: [4, 0, 0] } },
+  ],
+};
+
+const DEFAULT_CRY: NonNullable<IMannerStage["cry"]> = {
+  approach: 0.3,
+  recover: 0.35,
+  pulses: [
+    { duration: 0.5, peak: 0.2, angles: { chest: [-5, 0, 0], leftShoulder: [8, 0, 0], rightShoulder: [8, 0, 0] } },
+    { duration: 0.5, peak: 0.2, angles: { chest: [-4, 0, 0], leftShoulder: [6, 0, 0], rightShoulder: [6, 0, 0] } },
+  ],
+};
+
+const DEFAULT_VOICE: Readonly<Record<"scream" | "shout", Omit<AutoMovieMotionHumanExpression.IVocalize, "kind">>> = {
+  scream: { approach: 0.25, hold: 0.6, recover: 0.35, angles: { jaw: [30, 0, 0], head: [-10, 0, 0] } },
+  shout: { approach: 0.25, hold: 0.6, recover: 0.35, angles: { jaw: [22, 0, 0], head: [-6, 0, 0] } },
+};
+
+const DEFAULT_PAIN: Omit<Extract<Pain, { site: "head" | "chest" | "neck" }>, "site"> = {
+  hand: "right",
+  approach: 0.35,
+  hold: 0.6,
+  recover: 0.4,
+  guard: { spine: [10, 0, 0] },
+};
+
+const DEFAULT_PAIN_BACK: Omit<Extract<Pain, { site: "back" }>, "site"> = {
+  ...DEFAULT_PAIN,
+  turn: 0,
+};

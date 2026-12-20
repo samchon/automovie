@@ -4,9 +4,14 @@ import { test } from "vitest";
 
 import { affordanceFeatures } from "./affordanceFeatures";
 import { archeryFeatures } from "./archeryFeatures";
+import { benchFeatures } from "./benchFeatures";
+import { bringFeatures } from "./bringFeatures";
+import { carrierFeatures } from "./carrierFeatures";
+import { carrierTakeFeatures } from "./carrierTakeFeatures";
 import { catchFeatures } from "./catchFeatures";
 import { checkMotionFeatureCase } from "./checkMotionFeatureCase";
 import { crossbowFeatures } from "./crossbowFeatures";
+import { crouchFeatures } from "./crouchFeatures";
 import { custodyFeatures } from "./custodyFeatures";
 import { dartFeatures } from "./dartFeatures";
 import { dressFeatures } from "./dressFeatures";
@@ -15,20 +20,25 @@ import { faceRestFeatures } from "./faceRestFeatures";
 import { fastenFeatures } from "./fastenFeatures";
 import { firearmFeatures } from "./firearmFeatures";
 import { floorFeatures } from "./floorFeatures";
+import { gestureFeatures } from "./gestureFeatures";
 import { groupFeatures } from "./groupFeatures";
 import { handlingFeatures } from "./handlingFeatures";
 import { helmetFeatures } from "./helmetFeatures";
 import { householdFeatures } from "./householdFeatures";
+import { mannerFeatures } from "./mannerFeatures";
 import { martialArtFeatures } from "./martialArtFeatures";
+import { matFeatures } from "./matFeatures";
 import { musicFeatures } from "./musicFeatures";
 import { playFeatures } from "./playFeatures";
 import { pourFeatures } from "./pourFeatures";
+import { propCueFeatures } from "./propCueFeatures";
 import { reachArmFeatures } from "./reachArmFeatures";
 import { reachFeatures } from "./reachFeatures";
 import { reactionFeatures } from "./reactionFeatures";
 import { releaseFeatures } from "./releaseFeatures";
 import { rideFeatures } from "./rideFeatures";
 import { rifleFeatures } from "./rifleFeatures";
+import { sceneFeatures } from "./sceneFeatures";
 import { socialFeatures } from "./socialFeatures";
 import { sportFeatures } from "./sportFeatures";
 import { sportFieldFeatures } from "./sportFieldFeatures";
@@ -221,6 +231,16 @@ test("stabilized interaction, weapon, reach, touch, music, face and martial feat
     ...stageFightFeatures(),
     ...pourFeatures(),
     ...custodyFeatures(),
+    ...crouchFeatures(),
+    ...mannerFeatures(),
+    ...matFeatures(),
+    ...gestureFeatures(),
+    ...carrierFeatures(),
+    ...benchFeatures(),
+    ...propCueFeatures(),
+    ...sceneFeatures(),
+    ...bringFeatures(),
+    ...carrierTakeFeatures(),
   ];
   assert.ok(rows.length > 100);
   const compiler = new AutoMovieCompiler();

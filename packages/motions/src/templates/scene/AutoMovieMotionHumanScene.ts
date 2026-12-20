@@ -121,15 +121,30 @@ export namespace AutoMovieMotionHumanScene {
   /** Move the same mug from its grip to the named receiver or world mark. */
   export function clearMug(
     chain: Chain,
-    clear: IAutoMovieMotionHumanScene.IClearMug & Placed & { hand: AutoMovieHumanSide; lift: number },
+    clear: IAutoMovieMotionHumanScene.IClearMug & Placed & {
+      hand: AutoMovieHumanSide;
+      lift: number;
+      pickUp?: Pick<Handling.IPickUp, "reach" | "gripClosed" | "liftOff" | "lifted" | "carry">;
+      putDown?: Pick<Handling.IPutDown, "carry" | "placed" | "release" | "setback" | "retreat" | "releaseSeconds">;
+    },
     anchor = "putDown",
   ): Chain {
-    const { location, mug: prop, handle, hand, lift, walk, deposit } = clear;
-    const lifted = chain.play({ id: "pickUp", location, ...Handling.pickUp({ prop, handle, hand, lift }) });
+    const { location, mug: prop, handle, hand, lift, walk, deposit, pickUp, putDown } = clear;
+    const lifted = chain.play({
+      id: "pickUp",
+      location,
+      ...Handling.pickUp({ prop, handle, hand, lift, ...pickUp }),
+    });
     const carried = walk ? lifted.play({ id: "walk", location, ...Gait.walk(walk) }) : lifted;
-    return carried.play({ id: anchor, location, ...Handling.putDown(deposit.type === "receptacle"
-      ? { type: "socket", prop, hand, onto: deposit.onto }
-      : { type: "world", prop, hand, to: deposit.to }) });
+    return carried.play({
+      id: anchor,
+      location,
+      ...Handling.putDown(
+        deposit.type === "receptacle"
+          ? { prop, hand, onto: deposit.onto, ...putDown }
+          : { prop, hand, to: deposit.to, ...putDown },
+      ),
+    });
   }
 
   export type IAddress = Placed & { speaker: string; cue: Start } & (

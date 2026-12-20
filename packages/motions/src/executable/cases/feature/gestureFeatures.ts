@@ -2,12 +2,14 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanGesture,
   IAutoMovieMotionHumanGestureStroke,
+  IAutoMovieMotionHumanPose,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanPose } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
+import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
-import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
@@ -55,9 +57,9 @@ function gesture(
 
 function stroke(stage: Stage, kind: Kind): Parameters<typeof AutoMovieMotionHumanEveryday.gesture>[0] {
   if (kind === "palmsTogether")
-    return { ...need(stage.palmsTogether, "Joined palms need a contact frame and hold."), kind };
+    return { ...(stage.palmsTogether ?? DEFAULT_PALMS_TOGETHER), kind };
   if (kind === "point") {
-    const { clock, side } = need(stage.point, "Pointing needs a hand and stroke clock.");
+    const { clock, side } = stage.point ?? { clock: DEFAULT_CLOCK, side: "right" as const };
     return {
       clock,
       operations: [{
@@ -69,8 +71,94 @@ function stroke(stage: Stage, kind: Kind): Parameters<typeof AutoMovieMotionHuma
       }],
     };
   }
-  return need(stage[kind], `${kind} needs an authored gesture clock and operations.`);
+  return stage[kind] ?? defaultStroke(kind);
 }
+
+function poseStroke(angles: IAutoMovieMotionHumanPose.Angles): Stroke {
+  return {
+    clock: DEFAULT_CLOCK,
+    operations: [
+      AutoMovieMotionHumanPose.add({
+        angles,
+        start: "prepare",
+        end: "end",
+        rise: { start: "prepare", end: "strokeStart" },
+        fall: { start: "retract", end: "end" },
+      }),
+    ],
+  };
+}
+
+function defaultStroke(kind: Exclude<Kind, "point" | "palmsTogether">): Stroke {
+  switch (kind) {
+    case "touchFace":
+    case "pushGlasses":
+    case "scratchHead":
+      return {
+        clock: DEFAULT_CLOCK,
+        operations: [
+          AutoMovieMotionHumanReach.face({
+            side: "right",
+            region: TOUCHED[kind],
+            contact: "touch",
+            start: "strokeStart",
+            end: "strokeEnd",
+          }),
+        ],
+      };
+    case "nod":
+      return poseStroke({ head: [14, 0, 0] });
+    case "shakeHead":
+      return poseStroke({ head: [0, 14, 0] });
+    case "bow":
+      return poseStroke({ spine: [20, 0, 0], chest: [15, 0, 0] });
+    case "chinLift":
+      return poseStroke({ head: [-12, 0, 0] });
+    case "shrug":
+      return poseStroke({ leftShoulder: [18, 0, 0], rightShoulder: [18, 0, 0] });
+    case "squareShoulders":
+      return poseStroke({ chest: [-8, 0, 0], leftShoulder: [0, -10, 0], rightShoulder: [0, 10, 0] });
+    case "slump":
+      return poseStroke({ spine: [12, 0, 0], chest: [10, 0, 0], head: [10, 0, 0] });
+    case "cheer":
+      return poseStroke({ leftUpperArm: [145, 15, 0], rightUpperArm: [145, -15, 0] });
+    case "raiseHand":
+      return poseStroke({ rightUpperArm: [150, 0, 0], rightLowerArm: [10, 0, 0] });
+    case "palmsUp":
+      return poseStroke({
+        leftUpperArm: [25, 15, 0], leftLowerArm: [85, 0, 0],
+        rightUpperArm: [25, -15, 0], rightLowerArm: [85, 0, 0],
+      });
+    case "clap":
+    case "rubHands":
+      return poseStroke({
+        leftUpperArm: [35, -20, 0], leftLowerArm: [90, 0, 0],
+        rightUpperArm: [35, 20, 0], rightLowerArm: [90, 0, 0],
+      });
+    case "stopPalm":
+      return poseStroke({ rightUpperArm: [80, 0, 0], rightLowerArm: [10, 0, 0] });
+    case "beckon":
+    case "wave":
+    default:
+      return poseStroke({ rightUpperArm: [95, -20, 0], rightLowerArm: [85, 0, 0] });
+  }
+}
+
+const DEFAULT_CLOCK: Stroke["clock"] = {
+  phases: [
+    { name: "prepare", length: 0.35, fixed: true },
+    { name: "strokeStart", length: 0.5, fixed: true },
+    { name: "strokeEnd", length: 0.25, fixed: true },
+    { name: "retract", length: 0.35, fixed: true },
+  ],
+};
+
+const DEFAULT_PALMS_TOGETHER: NonNullable<Stage["palmsTogether"]> = {
+  site: { type: "site", site: "sternum" },
+  hold: 0.6,
+  approach: 0.4,
+  retract: 0.4,
+};
 
 /** The promises one gesture makes besides its phases. */
 function own(

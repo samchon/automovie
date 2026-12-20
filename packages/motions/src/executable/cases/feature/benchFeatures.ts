@@ -14,7 +14,6 @@ import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoM
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanMat } from "../../../templates/activity/exercise/AutoMovieMotionHumanMat";
 import { toolCaseContact } from "../internal/toolCaseContact";
-import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
@@ -94,7 +93,7 @@ function benchPressCase(input?: IPressEquipment): IMotionFeatureCase {
     location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 93, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     get props(): readonly IAutoMovieMotionPerformance.IProp[] {
-      const equipment = need(input, "Bench press needs a measured flat bench, men's bar, grip dimensions and load.");
+      const equipment = input ?? DEFAULT_EQUIPMENT;
       return [
         AutoMovieMotionHumanObject.prop({
           id: "bench",
@@ -201,3 +200,23 @@ function bench(): IAutoMovieMotionPerformance.IProp {
     },
   };
 }
+
+const DEFAULT_EQUIPMENT: IPressEquipment = {
+  bench: {
+    location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 204, column: 3 },
+    length: 1.25,
+    mass: 30,
+    pad: 0.05,
+    leg: 0.03,
+    inset: 0.15,
+    seat: 0.3,
+  },
+  bar: {
+    location: { file: "packages/motions/src/executable/cases/feature/benchFeatures.ts", line: 214, column: 3 },
+    grip: 0.6,
+    hand: 0.1,
+    load: 0,
+  },
+  benchSeed: 1,
+  barSeed: 1,
+};
