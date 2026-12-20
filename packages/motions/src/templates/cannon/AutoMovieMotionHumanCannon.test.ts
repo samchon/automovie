@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { requireArchetypeFixture } from "../../internal/object-affordances/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../internal/test/requireArchetypeFixture";
 import { checkMotionFeatureCase } from "../../executable/cases/feature/checkMotionFeatureCase";
 import type { IMotionFeatureCase } from "../../executable/cases/feature/IMotionFeatureCase";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";

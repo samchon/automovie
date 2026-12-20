@@ -23,7 +23,7 @@ import {
 import type { IMotionFeatureCase } from "../../../../executable/cases/feature/IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "../../../../executable/cases/feature/IMotionFeaturePromise";
 import { THROW_CASE_BALL } from "../../../../executable/cases/THROW_CASE_BALL";
-import { requireArchetypeFixture } from "../../../../internal/object-affordances/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../../internal/test/requireArchetypeFixture";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 
 describe("AutoMovieMotionHumanIntercept", () => {

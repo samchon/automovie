@@ -24,7 +24,7 @@ import {
 } from "../../../../index";
 import type { IMotionFeatureCase } from "../../../../executable/cases/feature/IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "../../../../executable/cases/feature/IMotionFeaturePromise";
-import { requireArchetypeFixture } from "../../../../internal/object-affordances/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../../internal/test/requireArchetypeFixture";
 import { compileHumanOperand } from "../../../../internal/test/motions/compileHumanOperand";
 import { humanFixtureBody } from "../../../../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../../../../internal/test/motions/motionActionContext";

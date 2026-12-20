@@ -27,7 +27,7 @@ import type { IMotionFeatureCase } from "../../../../executable/cases/feature/IM
 import type { IMotionFeaturePromise } from "../../../../executable/cases/feature/IMotionFeaturePromise";
 import { playMotionFeatureCase } from "../../../../executable/cases/feature/playMotionFeatureCase";
 import { readMotionFeatureInstant } from "../../../../executable/cases/feature/readMotionFeatureInstant";
-import { requireArchetypeFixture } from "../../../../internal/object-affordances/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../../internal/test/requireArchetypeFixture";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 
 /** The bodies every played case runs on, by their fixture names. */

@@ -4,7 +4,7 @@ import { AutoMovieArchetypeTable } from "@automovie/archetypes";
 
 import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../../internal/object-affordances/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanSelectiveSetDown } from "../../../templates/interaction/handling/AutoMovieMotionHumanSelectiveSetDown";
 import { toolCaseContact } from "../internal/toolCaseContact";

@@ -23,7 +23,7 @@ import {
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
 } from "../../../index";
-import { requireArchetypeFixture } from "../../../internal/object-affordances/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { humanFixtureBody } from "../../../internal/test/motions/humanFixtureBody";
 
 /** A length on the film's refinement grid, so places within it read alike. */

@@ -20,7 +20,7 @@ import {
 } from "../../../../index";
 import { listMotionFeatureTimes } from "../../../../executable/cases/feature/listMotionFeatureTimes";
 import { toolCaseContact } from "../../../../executable/cases/internal/toolCaseContact";
-import { requireArchetypeFixture } from "../../../../internal/object-affordances/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../../internal/test/requireArchetypeFixture";
 import { humanFixtureBody } from "../../../../internal/test/motions/humanFixtureBody";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 

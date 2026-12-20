@@ -25,7 +25,7 @@ import { beforeAll, describe, test } from "vitest";
 
 import { AutoMovieMotionCompiler } from "../../../../compiler/AutoMovieMotionCompiler";
 import { evaluatorPrepareRead } from "../../../../internal/evaluator/evaluatorPrepareRead";
-import { requireArchetypeFixture } from "../../../../internal/object-affordances/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../../internal/test/requireArchetypeFixture";
 import { stagedHangHoldName } from "../../../../internal/suspension-exercise/stagedHangHoldName";
 import { humanFixtureBody } from "../../../../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../../../../internal/test/motions/motionActionContext";

@@ -7,7 +7,7 @@ import type {
 import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
-import { requireArchetypeFixture } from "../../../internal/object-affordances/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";

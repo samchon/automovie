@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeLadder } from "@automovie/archetypes";
 import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 
-import { requireArchetypeFixture } from "../../../internal/object-affordances/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 
 /*

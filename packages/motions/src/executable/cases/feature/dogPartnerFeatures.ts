@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeDog } from "@automovie/archetypes";
 
-import { requireArchetypeFixture } from "../../../internal/object-affordances/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanScene } from "../../../templates/scene/AutoMovieMotionHumanScene";

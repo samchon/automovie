@@ -38,7 +38,7 @@ import {
   AutoMovieMotionHumanStep,
   AutoMovieMotionHumanVerdicts,
 } from "../../../../index";
-import { requireArchetypeFixture } from "../../../../internal/object-affordances/requireArchetypeFixture";
+import { requireArchetypeFixture } from "../../../../internal/test/requireArchetypeFixture";
 import { humanFixtureBody } from "../../../../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../../../../internal/test/motions/motionActionContext";
 import { preparedMotion } from "../../../../internal/test/motions/preparedMotion";
