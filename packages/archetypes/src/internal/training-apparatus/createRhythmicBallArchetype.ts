@@ -1,28 +1,25 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeRhythmicBall } from "../../models/gym/AutoMovieArchetypeRhythmicBall";
 import { RHYTHMIC_BALL_BANDS } from "./RHYTHMIC_BALL_BANDS";
 import { RHYTHMIC_BALL_UNITS } from "./RHYTHMIC_BALL_UNITS";
 import { declareRhythmicBall } from "./declareRhythmicBall";
 
-/** Draw and compile a competition ball for rhythmic gymnastics. */
+/** Declare a competition ball for rhythmic gymnastics. */
 export function createRhythmicBallArchetype(
-  params: AutoMovieArchetypeRhythmicBall.IParams = {},
+  params: AutoMovieArchetypeRhythmicBall.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeRhythmicBall.Affordance,
   AutoMovieArchetypeRhythmicBall.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw({
+  return declareRhythmicBall({
     family: "rhythmicBall",
     units: RHYTHMIC_BALL_UNITS,
     seed,
-    fixed: params,
+    fixed: { diameter: params.diameter, mass: params.mass },
+    limits: {
+      mass: { required: true, minimum: 0.4, maximum: null, unit: "kg", source: "World Gymnastics RG 4 minimum ball mass of 400 g." },
+    },
     bands: RHYTHMIC_BALL_BANDS,
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareRhythmicBall(dimensions.value, params.id),
-  );
+  }, params);
 }

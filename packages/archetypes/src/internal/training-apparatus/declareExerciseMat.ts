@@ -1,32 +1,27 @@
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeExerciseMat } from "../../models/gym/AutoMovieArchetypeExerciseMat";
 
 /** A foam mat lying flat on the floor, its length along Z. */
 export function declareExerciseMat(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeExerciseMat.Dimension,
-    {
-      kind: AutoMovieArchetypeExerciseMat.Kind;
-      size?: AutoMovieArchetypeExerciseMat.Size;
-    }
-  >,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeExerciseMat.Dimension>,
+  params: AutoMovieArchetypeExerciseMat.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeExerciseMat.Affordance,
   AutoMovieArchetypeExerciseMat.Dimension
 > {
-  const { length, width, thickness, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeExerciseMat.Dimension, number>
-  >;
-  const { kind, size } = dimensions.choices;
+  const length = { dimension: "length" } as const;
+  const width = { dimension: "width" } as const;
+  const thickness = { dimension: "thickness" } as const;
+  const mass = { dimension: "mass" } as const;
+  const { kind, size } = params;
   return {
-    id,
+    type: "model", location: params.location, id: params.id ?? "exerciseMat",
     name: size === undefined ? `${kind} mat` : `${kind} mat ${size}`,
-    dimensions,
+    draw,
     parts: [
       {
         id: "mat",

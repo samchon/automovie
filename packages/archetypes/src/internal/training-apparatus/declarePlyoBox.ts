@@ -1,28 +1,27 @@
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePlyoBox } from "../../models/gym/AutoMovieArchetypePlyoBox";
 
 /** A closed wooden box on the floor, stepped or jumped onto. */
 export function declarePlyoBox(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypePlyoBox.Dimension,
-    { kind: AutoMovieArchetypePlyoBox.Kind }
-  >,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypePlyoBox.Dimension>,
+  params: AutoMovieArchetypePlyoBox.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypePlyoBox.Affordance,
   AutoMovieArchetypePlyoBox.Dimension
 > {
-  const { height, width, depth, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypePlyoBox.Dimension, number>
-  >;
+  const height = { dimension: "height" } as const;
+  const width = { dimension: "width" } as const;
+  const depth = { dimension: "depth" } as const;
+  const mass = { dimension: "mass" } as const;
+
   return {
-    id,
+    type: "model", location: params.location, id: params.id ?? "plyoBox",
     name: "plyometric box",
-    dimensions,
+    draw,
     parts: [
       { id: "box", color: "#c9a36b", shape: { type: "box", width, height, depth } },
     ],

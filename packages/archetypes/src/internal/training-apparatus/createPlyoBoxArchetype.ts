@@ -1,36 +1,37 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypePlyoBox } from "../../models/gym/AutoMovieArchetypePlyoBox";
-import { PLYO_BOX_BANDS } from "./PLYO_BOX_BANDS";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { PLYO_BOX_UNITS } from "./PLYO_BOX_UNITS";
 import { declarePlyoBox } from "./declarePlyoBox";
 
-/** Draw and compile a plyometric box. */
+/** Declare a plyometric box. */
 export function createPlyoBoxArchetype(
   params: AutoMovieArchetypePlyoBox.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypePlyoBox.Affordance,
   AutoMovieArchetypePlyoBox.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypePlyoBox.Dimension,
-    { kind: AutoMovieArchetypePlyoBox.Kind }
-  >({
+  // The training cases specify the 20–30 inch class. This is a design limit,
+  // not a distribution of manufactured sizes.
+  const side = {
+    required: true, minimum: 20 * AutoMovieArchetypeUnits.INCH, maximum: 30 * AutoMovieArchetypeUnits.INCH,
+    unit: "m", source: "20–30 inch training box design envelope.",
+  } as const;
+  return declarePlyoBox({
     family: "plyoBox",
     units: PLYO_BOX_UNITS,
     seed,
-    fixed: params,
+    fixed: { width: params.width, height: params.height, depth: params.depth, mass: params.mass },
+    limits: {
+      width: side, height: side, depth: side,
+      mass: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "kg", source: "Weighed box." },
+    },
     choices: {
       kind: {
         value: params.kind ?? "wood",
-        options: { wood: { bands: PLYO_BOX_BANDS.wood } },
+        options: { wood: {} },
       },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declarePlyoBox(dimensions.value, params.id),
-  );
+  }, params);
 }
