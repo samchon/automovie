@@ -1,55 +1,39 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import * as path from "node:path";
+import type { AutoMovieCompiler, IAutoMovieCompilerStorage } from "@automovie/compiler";
+import type { IAutoMovieCompilerMotion } from "@automovie/interface";
 
-import { hashText } from "../file/hashText";
-import { readErrorCode } from "../file/readErrorCode";
+import { hashBytes } from "../file/hashBytes";
 import type { IMotionArchive } from "./IMotionArchive";
-import { decodeMotionArchive } from "./decodeMotionArchive";
-import { encodeMotionArchive } from "./encodeMotionArchive";
+import type { IMotionModule } from "./IMotionModule";
 import { runMotionBundle } from "./runMotionBundle";
 
-/**
- * Bind each result to the complete compiled input, runtime and archive format.
- * Verify the payload before reuse. Interrupted writes are cache misses.
- */
+/** Keep private query bytes on the server. Publish only detached schedules. */
 export async function loadMotionArchive(
-  root: string,
+  compiler: AutoMovieCompiler,
+  storage: IAutoMovieCompilerStorage,
   entry: string,
   bundle: string,
 ): Promise<IMotionArchive> {
-  // Identical bundles can read different __filename and __dirname values.
-  const key: string = hashText(
-    `motion-v4\n${process.version}\n${process.platform}\n${process.arch}\n${JSON.stringify(entry)}\n${bundle}`,
-  );
-  const directory: string = path.join(
-    root,
-    "node_modules",
-    ".cache",
-    "automovie",
-    "motion",
-  );
-  const file: string = path.join(directory, `${key}.bin`);
-  try {
-    const archive: Buffer = await readFile(file);
-    const body: Buffer | undefined = decodeMotionArchive(
-      key,
-      archive,
-      console.error,
-    );
-    if (body !== undefined) return { key, cache: "hit", bytes: body };
-  } catch (error) {
-    if (readErrorCode(error) !== "ENOENT") throw error;
-  }
-  const messages: string[] = [];
-  const bytes: Buffer = await runMotionBundle(
-    entry,
-    bundle,
-    (line: string): void => {
-      messages.push(line);
-      console.error(line);
-    },
-  );
-  await mkdir(directory, { recursive: true });
-  await writeFile(file, encodeMotionArchive(key, messages.join("\n"), bytes));
-  return { key, cache: "miss", bytes };
+  const source: IMotionModule = await runMotionBundle(entry, bundle, console.error);
+  const session: AutoMovieCompiler = compiler.open(entry);
+  const submitted: ReturnType<AutoMovieCompiler["replace"]> =
+    session.replace(source.declarations);
+  if (!submitted.success)
+    throw new Error(JSON.stringify(submitted.errors), { cause: submitted.errors });
+  for (const warning of submitted.warnings ?? []) console.error(JSON.stringify(warning));
+  const adopted: Awaited<ReturnType<AutoMovieCompiler["archive"]>> =
+    await session.archive({ target: "performance", id: source.performance }, storage);
+  if (!adopted.success)
+    throw new Error(JSON.stringify(adopted.errors), { cause: adopted.errors });
+  for (const warning of adopted.warnings ?? []) console.error(JSON.stringify(warning));
+  const recording: ReturnType<IAutoMovieCompilerMotion["record"]> =
+    session.motion.record(source.performance, source.rates);
+  if (!recording.success)
+    throw new Error(JSON.stringify(recording.errors), { cause: recording.errors });
+  for (const warning of recording.warnings ?? []) console.error(JSON.stringify(warning));
+  const payload: Buffer = Buffer.from(JSON.stringify(recording.value.decoded));
+  return {
+    key: hashBytes(payload),
+    cache: adopted.value.type === "restored" ? "hit" : "miss",
+    bytes: payload,
+  };
 }
