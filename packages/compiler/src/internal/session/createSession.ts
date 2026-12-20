@@ -29,7 +29,7 @@ export function createSession(props: AutoMovieCompiler.IProps, services: IServic
   let environment: ReturnType<IServices["environment"]> | undefined;
   let motion: ReturnType<IServices["motion"]> | undefined;
   let film: ReturnType<IServices["film"]> | undefined;
-  function anatomy(request: IAutoMovieCompilerRequest): Omit<IAutoMovieCompilerModel, "tangents"> {
+  function anatomy(request: IAutoMovieCompilerRequest): Pick<IAutoMovieCompilerModel, "product" | "encodeSkin"> {
     return (human ??= services.human(registry))(request);
   }
   function bind(source: string | ISourcePin, locals: readonly IAutoMovieDeclaration[]): IView {

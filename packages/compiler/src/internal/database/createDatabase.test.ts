@@ -17,6 +17,31 @@ import type { IDatabase } from "./IDatabase";
 import type { ISourcePin } from "./ISourcePin";
 import { createDatabase } from "./createDatabase";
 
+test("separate live inputs, distinct retained snapshots and transient request peaks", (): void => {
+  const db: IDatabase = createDatabase({ capacity: 0 });
+  db.submit("", [program("one")]);
+  const prior: number = db.memory().inputs;
+  db.submit("", { add: [program("two")] });
+  const a: ISourcePin = db.pin("");
+  const b: ISourcePin = db.pin("");
+  assert.equal(db.memory().snapshots, 1);
+  assert.equal(db.memory().pinned, 0);
+  db.submit("", { update: [program("one", "new")] });
+  assert.equal(db.memory().pinned, prior);
+  a.release();
+  assert.equal(db.memory().pinned, prior);
+  b.release();
+  assert.equal(db.memory().pinned, 0);
+  const allocate = query(db, "large", () => new Uint8Array(8192));
+  read(db, (ctx) => allocate(ctx, ""));
+  assert.ok(db.memory().peak >= 8192);
+  assert.equal(db.memory().retained, 0);
+  read(db, () => 1);
+  assert.equal(db.memory().peak, 0);
+  db.close();
+  assert.equal(db.memory().inputs, 0);
+});
+
 test("membership, optional fields, entry isolation and remove/recreate", () => {
   const executed: string[] = [];
   const db: IDatabase = createDatabase({ observe(event: IAutoMovieCompilerExecution): void {

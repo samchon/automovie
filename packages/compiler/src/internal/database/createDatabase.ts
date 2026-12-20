@@ -15,6 +15,7 @@ import { finding, report } from "../diagnostics";
 import { emptyForest, type IForest, type IRoot, indexForest, rootKey, snapshotRoot, stage } from "../inputs";
 import { createContext, createStore, type IFrame, type IRequest, type IStore, register, trim } from "../memo";
 import type { IDatabase } from "./IDatabase";
+import type { IMemory } from "./IMemory";
 import type { ISourcePin } from "./ISourcePin";
 
 export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase {
@@ -26,6 +27,22 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
   let writing: boolean = false;
   let closed: boolean = false;
   let bundle: string | undefined;
+  function memory(): IMemory {
+    const snapshots: Set<IForest> = new Set(pins.values());
+    const seen: Set<IRoot> = new Set();
+    function count(forests: Iterable<IForest>): number {
+      let bytes: number = 0;
+      for (const forest of forests)
+        for (const root of forest.roots.values())
+          if (!seen.has(root)) {
+            seen.add(root);
+            bytes += root.bytes;
+          }
+      return bytes;
+    }
+    const inputs: number = count(entries.values());
+    return { retained: store.bytes, peak: store.peak, inputs, pinned: count(snapshots), snapshots: snapshots.size };
+  }
   function idle(): void {
     if (active || writing) throw new Error("Compiler operation during an active transaction");
   }
@@ -117,6 +134,7 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
         store, entry, forest, namespace, stack: new Map(), transient: new Set(), frame,
       };
       active = request;
+      store.peak = store.bytes;
       try {
         request.context = createContext(request, frame);
         const result: IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback> =
@@ -148,6 +166,7 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
     store.allocations.clear();
     store.queries.clear();
     store.bytes = 0;
+    store.peak = 0;
   }
   function install<Key, Value, Kind extends string, Mode extends "content" | "occurrence">(
     definition: IAutoMovieCompilerRegistry.IDefinition<Key, Value, Kind, Mode>,
@@ -158,5 +177,5 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
     if (closed) throw new Error("Closed compiler session");
     return register(store, (): IRequest | undefined => active, definition);
   }
-  return { store, signal: lifetime.signal, submit, bind, snapshot, pin, close, register: install };
+  return { store, signal: lifetime.signal, memory, submit, bind, snapshot, pin, close, register: install };
 }

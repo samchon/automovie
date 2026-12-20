@@ -7,7 +7,7 @@ import type {
   IAutoMovieDeclaration,
 } from "@automovie/interface";
 
-import { compareKeys, digest, encode, type IEncoding } from "../content";
+import { compareKeys, encode, type IEncoding } from "../content";
 import { finding } from "../diagnostics";
 import type { IForest } from "./IForest";
 import type { IMember } from "./IMember";
@@ -128,7 +128,10 @@ export function snapshotRoot(
           for (const [name, item] of Object.entries(data)) {
             const encoded: IEncoding = encode(item);
             keys.set(name, AutoMovieGeometryPicture.digestAutoMovieBytes(encoded.bytes));
-            if (path.length === 0) bytes += encoded.bytes.length + encode(name).bytes.length;
+            if (path.length === 0) {
+              bytes += encoded.overhead + encode(name).bytes.length;
+              for (const size of encoded.owners.values()) bytes += size;
+            }
           }
           const member: IMember = reviseMember(prior, revision, { type: owner.type, id: owner.id },
             [...scope], [...sources], data, keys);
@@ -143,5 +146,9 @@ export function snapshotRoot(
     }
   }
   visit(node, "");
-  return { node: root!, children, positions: digest(positions), locations, scopes, bytes };
+  const metadata: IEncoding = encode(positions);
+  return {
+    node: root!, children, locations, scopes, bytes: bytes + metadata.bytes.length,
+    positions: AutoMovieGeometryPicture.digestAutoMovieBytes(metadata.bytes),
+  };
 }
