@@ -33,10 +33,13 @@ export namespace AutoMovieMotionCannon {
 
   /** The crew running the carriage forward again. */
   export interface IRecoilRunUp {
-    /** The film second they start, at or after `recoilEnd`. */
+    /** Measure both times from this cue. Without it, use film seconds. */
+    after?: "recoilEnd";
+
+    /** When they start, at or after `recoilEnd`. */
     start: number;
 
-    /** The film second the piece is back in battery, after `start`. */
+    /** When the piece is back in battery, after `start`. */
     end: number;
 
     /** The wheels that roll forward under it; none when absent. */
@@ -134,6 +137,7 @@ export namespace AutoMovieMotionCannon {
               {
                 type: "track" as const,
                 link,
+                  ...(runUp.after === undefined ? {} : { after: runUp.after }),
                 profile: {
                   type: "minimum-jerk" as const,
                   from: travel,

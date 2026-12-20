@@ -40,6 +40,20 @@ const ball: IMovementModel = movementModel(
 );
 
 describe("AutoMovieMotionCannon", () => {
+  test("one plan schedules the return relative to the measured recoil end", () => {
+    for (const mass of [900, 1800]) {
+      const plan = playMovementRig(AutoMovieMotionCannon.recoil({
+        model: gun.reference,
+        placement: ORIGIN,
+        recoil: { link: "recoil", start: 0.2, travel: 0.8, mass, shot: { mass: SHOT_MASS, speed: 400 } },
+        runUp: { after: "recoilEnd", start: 0.5, end: 2.5 },
+      }), gun);
+      const time = (name: string): number => plan.instants.find((row) => row.name === name)!.time;
+      assert.equal(time("runUpStart"), time("recoilEnd") + 0.5);
+      assert.equal(time("inBattery"), time("recoilEnd") + 2.5);
+    }
+  });
+
   test("recoil runs the carriage back its travel from the shot's momentum, braked evenly so a carriage twice as heavy takes twice as long, holds the laid elevation and runs up to battery", (): void => {
     const recoiled = (travel: number, mass: number, elevation: number, runUp: { start: number; end: number } = { start: 4, end: 5 }) =>
       AutoMovieMotionCannon.recoil({
