@@ -67,7 +67,11 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
   ): ReturnType<IDatabase["submit"]> {
     idle();
     const current: IForest | undefined = snapshot(entry);
-    if (!current) throw new Error("Closed compiler session");
+    if (!current) return {
+      success: false, value: null, errors: [finding("stale", [], [], entry,
+        "A live compiler session", "The session closed or its compiler bundle changed.",
+        "Open a fresh compiler session and resubmit the entry.")],
+    };
     writing = true;
     try {
       const next: ReturnType<typeof stage> = stage(current, change);

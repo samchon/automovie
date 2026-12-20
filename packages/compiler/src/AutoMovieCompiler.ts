@@ -29,6 +29,7 @@ import type {
  *
  * Start with an empty module. Each edit copies its inputs and returns whether
  * the module changed. A refusal leaves the previous module and readers usable.
+ * Edits after close or a compiler bundle change return a stale finding.
  * Report independent errors in input order at the first failing stage.
  * A missing reference prevents only reads that depend on it.
  *
@@ -77,14 +78,14 @@ export class AutoMovieCompiler {
   /** Append one declaration. A duplicate refuses with both locations. */
   public add(
     node: IAutoMovieDeclaration,
-  ): IAutoMovieResult<boolean, IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>, null> {
+  ): IAutoMovieResult<boolean, IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind | "stale">, null> {
     return this.edit({ add: [node] });
   }
 
   /** Replace an existing root in place. A missing target refuses. */
   public update(
     node: IAutoMovieDeclaration,
-  ): IAutoMovieResult<boolean, IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>, null> {
+  ): IAutoMovieResult<boolean, IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind | "stale">, null> {
     return this.edit({ update: [node] });
   }
 
@@ -92,21 +93,21 @@ export class AutoMovieCompiler {
   public remove(
     type: IAutoMovieDeclaration["type"],
     id: string,
-  ): IAutoMovieResult<boolean, IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>, null> {
+  ): IAutoMovieResult<boolean, IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind | "stale">, null> {
     return this.edit({ remove: [{ type, id }] });
   }
 
   /** Commit disjoint changes together. Omitted roots remain in place. */
   public edit(
     change: IAutoMovieCompilerEdit,
-  ): IAutoMovieResult<boolean, IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>, null> {
+  ): IAutoMovieResult<boolean, IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind | "stale">, null> {
     return this.session.database.submit(this.entry, change);
   }
 
   /** Submit the entire ordered forest. Omitted roots disappear. Empty clears it. */
   public replace(
     nodes: readonly IAutoMovieDeclaration[],
-  ): IAutoMovieResult<boolean, IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>, null> {
+  ): IAutoMovieResult<boolean, IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind | "stale">, null> {
     return this.session.database.submit(this.entry, nodes);
   }
 

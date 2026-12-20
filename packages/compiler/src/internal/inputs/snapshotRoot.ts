@@ -38,19 +38,40 @@ export function snapshotRoot(
   const scope: IAutoMovieCompilerOwner[] = [];
   let bytes: number = 0;
   let root: IMember | undefined;
+  function comparable(key: unknown): boolean {
+    if (Array.isArray(key)) return key.every(comparable);
+    return key === null || (typeof key !== "object" && typeof key !== "symbol" && typeof key !== "function");
+  }
   function visit(value: unknown, field: string, siblings?: Map<string, IAutoMovieCompilerLocation>): unknown {
     if (typeof value === "function") {
       errors.push(finding("function", [...segments, ...path], [...sources], null,
         "Declarative data", "A function cannot be stored as input.", "Supply a declaration or a reference."));
       return;
     }
+    if (typeof value === "symbol") {
+      errors.push(finding("unsupported", [...segments, ...path], [...sources], String(value),
+        "Declarative data", "A symbol has no portable identity.", "Supply a string identifier."));
+      return;
+    }
     if (value === null || typeof value !== "object") return value;
     // structuredClone preserves shared storage and copies the entire backing
     // allocation for a slice. Only visible bytes participate in input identity.
-    if (ArrayBuffer.isView(value)
-        && (!(value.buffer instanceof ArrayBuffer) || value.byteLength !== value.buffer.byteLength))
-      return decode(encode(value).bytes);
-    if (ArrayBuffer.isView(value) || value instanceof ArrayBuffer) return structuredClone(value);
+    if (ArrayBuffer.isView(value) || value instanceof ArrayBuffer) {
+      // A detached DataView throws on byteLength. Let cloning distinguish a
+      // detached buffer from an attached empty one before reading the view.
+      if (ArrayBuffer.isView(value)
+          && (!(value.buffer instanceof ArrayBuffer)
+            || (value.buffer.byteLength > 0 && value.byteLength !== value.buffer.byteLength)))
+        return decode(encode(value).bytes);
+      try {
+        return structuredClone(value);
+      } catch (error) {
+        if (!(error instanceof DOMException && error.name === "DataCloneError")) throw error;
+        errors.push(finding("unsupported", [...segments, ...path], [...sources], null,
+          "Readable binary data", "The buffer or view cannot be copied.", "Supply an attached buffer with a valid view."));
+        return;
+      }
+    }
     if (active.has(value)) {
       errors.push(finding("cycle", [...segments, ...path], [...sources], null,
         "Finite inline containment", "An inline child contains an ancestor.", "Use a named reference."));
@@ -77,13 +98,35 @@ export function snapshotRoot(
         });
       }
       if (value instanceof Map) {
-        const map: Map<unknown, unknown> = new Map();
-        for (const key of [...value.keys()].sort(compareKeys)) {
-          path.push(map.size);
-          map.set(visit(key, field), visit(value.get(key), field));
+        // Inspect keys before sorting so a cycle or a nonportable key cannot
+        // reach the comparator. Keep findings in the author's insertion order.
+        const entries: [unknown, unknown][] = [];
+        const order: number[] = [];
+        const before: number = errors.length;
+        for (const [key, item] of value) {
+          path.push(entries.length);
+          const count: number = errors.length;
+          const copy: unknown = visit(key, field);
+          if (count === errors.length && !comparable(copy))
+            errors.push(finding("unsupported", [...segments, ...path], [...sources], null,
+              "A scalar or path", "Object identity cannot be preserved as a map key.", "Use an identifier or index."));
+          if (count === errors.length) order.push(entries.length);
+          entries.push([copy, visit(item, field)]);
           path.pop();
         }
-        return map;
+        order.sort((left, right) => compareKeys(entries[left][0], entries[right][0]));
+        for (let i: number = 1; i < order.length; ++i) {
+          const key: unknown = entries[order[i]][0];
+          if (Array.isArray(key) && compareKeys(key, entries[order[i - 1]][0]) === 0)
+            errors.push(finding("duplicate", [...segments, ...path, order[i]], [...sources], key,
+              "Distinct map paths", "An earlier key names the same path.", "Use a unique path."));
+        }
+        if (errors.length !== before) {
+          const index: number = segments.length + path.length;
+          errors.push(...errors.splice(before).sort((a, b) => compareKeys(a.segments[index], b.segments[index])));
+          return;
+        }
+        return new Map(order.map((index) => entries[index]));
       }
       const record: Readonly<Record<string, unknown>> = value as Readonly<Record<string, unknown>>;
       const source: unknown = record.location;

@@ -67,6 +67,56 @@ test("open independent entries and retain a source across a refused batch and li
   assert.equal(expired.errors[0].kind, "stale");
 });
 
+test("edits refuse a changed bundle and a closed entry", async (): Promise<void> => {
+  const sdk: typeof import("./index") = await import("./index");
+  let compilerDigest: string = "initial";
+  const compiler: AutoMovieCompiler = new sdk.AutoMovieCompiler({
+    identity: (): IAutoMovieCompilerStorage.IIdentity => ({
+      compilerDigest, productionDigest: "source", runtime: "node", platform: "win32", architecture: "x64",
+    }),
+  }).open("scene");
+  assert.ok(compiler.add(box()).success);
+  compilerDigest = "changed";
+  for (const result of [compiler.update(box(2)), compiler.replace([])]) {
+    assert.ok(!result.success);
+    assert.equal(result.value, null);
+    assert.deepEqual(result.errors.map((error) => [error.kind, error.value]), [["stale", "scene"]]);
+  }
+});
+
+test("reject detached data and symbols at their source without replacing the accepted model", async (): Promise<void> => {
+  const sdk: typeof import("./index") = await import("./index");
+  const compiler: AutoMovieCompiler = new sdk.AutoMovieCompiler();
+  assert.ok(compiler.add(box()).success);
+  const data: Uint8Array = new Uint8Array(4);
+  structuredClone(data, { transfer: [data.buffer] });
+  const next: ReturnType<typeof box> & { payload: unknown[] } = {
+    ...box(2), payload: [data, data.buffer, Symbol("value"), (): number => 3],
+  };
+  const result: ReturnType<typeof compiler.update> = compiler.update(next);
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map((error) => [error.kind, error.path, error.sources]), [
+    ["unsupported", "$.update[0].payload[0]", [next.location]],
+    ["unsupported", "$.update[0].payload[1]", [next.location]],
+    ["unsupported", "$.update[0].payload[2]", [next.location]],
+    ["function", "$.update[0].payload[3]", [next.location]],
+  ]);
+  assert.equal(width(compiler.model), 1);
+  compiler.close();
+});
+
+test("inline admission refuses symbols before content encoding", async (): Promise<void> => {
+  const sdk: typeof import("./index") = await import("./index");
+  const compiler: AutoMovieCompiler = new sdk.AutoMovieCompiler();
+  const input: ReturnType<typeof box> & { payload: symbol } = { ...box(), payload: Symbol() };
+  const result: ReturnType<IAutoMovieCompilerModel["product"]> =
+    compiler.model.product(input, { type: "restExtent" });
+  assert.ok(!result.success);
+  assert.equal(result.errors[0].kind, "unsupported");
+  assert.deepEqual(result.errors[0].sources, [input.location]);
+  compiler.close();
+});
+
 test("share Human sections across entries while isolating writable results and released pins", async (): Promise<void> => {
   const sdk: typeof import("./index") = await import("./index");
   const executions: string[] = [];

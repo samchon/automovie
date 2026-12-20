@@ -28,7 +28,7 @@ export interface IDatabase extends IAutoMovieCompilerRegistry {
   submit(
     entry: string,
     change: readonly IAutoMovieDeclaration[] | IAutoMovieCompilerEdit,
-  ): IAutoMovieResult<boolean, IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>, null>;
+  ): IAutoMovieResult<boolean, IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind | "stale">, null>;
 
   /** Freeze the current source until the caller releases it. */
   pin(entry: string): ISourcePin;

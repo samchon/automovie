@@ -54,6 +54,20 @@ test("snapshot input buffers and order map keys without mutating the sender", ()
   assert.deepEqual(saved.get(10), new Uint8Array([1, 2, 3]));
 });
 
+test.each([
+  { keys: [["a", 1], ["a", 1]], kind: "duplicate", index: 1 },
+  { keys: [{ id: 1 }, { id: 2 }], kind: "unsupported", index: 0 },
+])("refuse $kind map keys at admission", ({ keys, kind, index }): void => {
+  const payload: Map<unknown, number> = new Map();
+  for (const key of keys) payload.set(key, payload.size);
+  const input: IAutoMovieMotionDefinition & { payload: typeof payload } = { ...program, payload };
+  const result: ReturnType<typeof stage> = stage(emptyForest(), [input]);
+  assert.ok(!result.success);
+  assert.equal(result.errors[0].kind, kind);
+  assert.deepEqual(result.errors[0].segments, [0, "payload", index]);
+  assert.deepEqual(result.errors[0].sources, [program.location]);
+});
+
 test("an invalid batch preserves the accepted forest and reports independent conflicts", (): void => {
   const batch: ReturnType<typeof stage> = stage(emptyForest(), [program]);
   assert.ok(batch.success);
