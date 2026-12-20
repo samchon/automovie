@@ -34,7 +34,7 @@ export interface IAutoMovieCompilerMotion {
   prepare(
     performance: IAutoMoviePerformanceReader.ISource,
     request?: IAutoMoviePerformanceReader.IRequest,
-  ): IAutoMovieResult<IAutoMoviePerformanceReader, IAutoMovieCompilerFinding | IAutoMovieMotionError, IAutoMoviePerformanceReader | null>;
+  ): IAutoMovieResult<IAutoMoviePerformanceReader, IAutoMovieCompilerMotion.IFinding, IAutoMoviePerformanceReader | null>;
   /** Inspect all independent actions, including those after a dropped action. */
   diagnose(
     performance: IAutoMoviePerformanceReader.ISource,
@@ -62,7 +62,7 @@ export interface IAutoMovieCompilerMotion {
     performance: IAutoMoviePerformanceReader.ISource,
     rates: readonly IAutoMovieProductionFrameRate[],
     request?: IAutoMoviePerformanceReader.IRequest,
-  ): IAutoMovieResult<IAutoMovieCompilerMotion.IRecording, IAutoMovieCompilerFinding | IAutoMovieMotionError, IAutoMovieCompilerMotion.IPreview | null>;
+  ): IAutoMovieResult<IAutoMovieCompilerMotion.IRecording, IAutoMovieCompilerMotion.IFinding, IAutoMovieCompilerMotion.IPreview | null>;
   /** Check coverage, source and track order, then reconstruct held props. */
   replay(
     recording: IAutoMovieCompilerMotion.IRecording,
@@ -71,12 +71,18 @@ export interface IAutoMovieCompilerMotion {
 }
 
 export declare namespace IAutoMovieCompilerMotion {
+  /** Resolve the current caller chain on both native and structural failures. */
+  type IFinding = IAutoMovieCompilerFinding | IPlacedError;
+
+  interface IPlacedError extends IAutoMovieMotionError,
+    Pick<IAutoMovieCompilerFinding, "sources" | "segments" | "iterations"> {}
+
   /** A diagnostic row grants no playback or publication rights. */
   interface IOutcome {
     readonly performer: string;
     readonly action: string;
     /** Native findings preserve the action, occurrence, axis, value and feasible range. */
-    readonly findings: readonly IAutoMovieMotionError[];
+    readonly findings: readonly IPlacedError[];
     /** A failed row has no played span. Dependent skips identify firstDroppedAction. */
     readonly outcome: IAutoMovieCompilerResult<IAutoMoviePerformanceReader.IAction>;
   }

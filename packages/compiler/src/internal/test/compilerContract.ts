@@ -150,7 +150,12 @@ if (!missing.success)
 const otherUse = compiler.motion.prepare({
   ...performance, location: { ...location, file: "other.ts" },
 });
-if (!otherUse.success) otherUse.errors.map(error => error.sources);
+if (!otherUse.success)
+  for (const error of otherUse.errors) {
+    error.sources.map(source => [source.file, source.line, source.column]);
+    if (error.domain === "motion") error.axis satisfies string;
+    else error.producer satisfies string;
+  }
 // @ts-expect-error A performance selection cannot bind to an environment.
 compiler.environment.compile(selected);
 const film = compiler.film.prepare({
