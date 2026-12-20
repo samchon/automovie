@@ -126,6 +126,34 @@ test("an elastic strut binds its tip, hand, line and child joint to the measured
   assert.throws(() => compile({ ...pole, joints: [{ ...pole.joints[0]!, id: "bend2" }] }));
 });
 
+test("a cuff measures its open disc at the site plane, including the supporting post", (): void => {
+  const cuff: IModelInput = { ...panel, joints: [], connections: [],
+    parts: [{ id: "cuff", shape: { type: "tube", segments: 4, stations: [
+      { y: -1, inner: 2, outer: 3 }, { y: 1, inner: 2, outer: 3 },
+    ] }], sites: [{ id: "hole", kind: "circular-aperture", at: { part: "cuff" } }],
+  };
+  assert.ok(Math.abs(compile(cuff).model.affordances[0]!.radius! - Math.SQRT2) < 1e-12);
+  const withPost: IModelInput = { ...cuff, parts: [...cuff.parts,
+    { id: "post", shape: { type: "capsule", height: 1, radius: 0.5 } }],
+    connections: [{ parent: { part: null, offset: { x: 1, y: 0.8 } }, child: { part: "post" } }],
+  };
+  assert.ok(Math.abs(compile(withPost).model.affordances[0]!.radius! - 0.6) < 1e-12);
+  assert.throws(() => compile({ ...withPost, connections: [] }));
+  const box: IModelInput = { ...withPost, parts: [...cuff.parts,
+    { id: "post", shape: { type: "box", width: 1, height: 2, depth: 1 } }] };
+  assert.equal(compile(box).model.affordances[0]!.radius, 0.5);
+});
+
+test("a bore measures just the two tube walls ahead of its origin", (): void => {
+  const record = compile({ ...panel, joints: [], connections: [],
+    parts: [{ id: "tube", shape: { type: "tube", segments: 8, stations: [
+      { y: -1, inner: 1, outer: 2 }, { y: 1, inner: 1, outer: 2 },
+    ] }], sites: [{ id: "vent", kind: "surface", at: { part: null, offset: { x: -4, z: 0.25 },
+      facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } } }, depth: { through: "tube" } }],
+  });
+  assert.ok(Math.abs(record.model.affordances[0]!.depth! - 2) < 1e-12);
+});
+
 test("a farthest point follows the model axis across a quarter-turned shaft", (): void => {
   const record = compile({ ...panel, connections: [], joints: [],
     parts: [{ id: "shaft", shape: { type: "strut", radius: 0.01,

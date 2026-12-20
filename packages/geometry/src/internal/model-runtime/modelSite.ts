@@ -12,6 +12,7 @@ import type { IModelPlacement } from "./IModelPlacement";
 import { modelPartForms } from "./modelPartForms";
 import { siteCover } from "./siteCover";
 import { siteFace } from "./siteFace";
+import { siteThickness } from "./siteThickness";
 import { modelPartName } from "./modelPartName";
 import { partSpan } from "./partSpan";
 import type { placeModel } from "./placeModel";
@@ -108,16 +109,20 @@ export function modelSite(
     if (typeof value === "number") return value;
     if ("between" in value) return length(subtract(layout.anchor(value.between[0]).translation,
       layout.anchor(value.between[1]).translation));
-    if ("through" in value) return interval(value.through, "y")[1];
+    if ("through" in value) {
+      const piece = layout.placed.get(value.through);
+      if (!piece || piece.element.drawn) throw new RangeError(`Unknown solid ${value.through}`);
+      return siteThickness(frame, piece);
+    }
     const [min, max] = interval(value.part, axis);
     return max - min;
   }
 
-  function interval(id: string, axis: "x" | "y" | "z"): [number, number] {
+  function interval(id: string, axis: "x" | "z"): [number, number] {
     const piece: IModelPlacement | undefined = layout.placed.get(id);
     if (!piece) throw new RangeError(`Unknown site support ${id}`);
     const direction: IAutoMovieVector3 = rotateVector(frame.rotation, {
-      x: Number(axis === "x"), y: Number(axis === "y"), z: Number(axis === "z"),
+      x: Number(axis === "x"), y: 0, z: Number(axis === "z"),
     });
     let low: number = Infinity;
     let high: number = -Infinity;

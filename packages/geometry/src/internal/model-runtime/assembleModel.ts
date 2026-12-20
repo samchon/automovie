@@ -29,6 +29,7 @@ import { modelPartName } from "./modelPartName";
 import { modelSite } from "./modelSite";
 import { placeAssembly } from "./placeAssembly";
 import { placeModel } from "./placeModel";
+import { siteAperture } from "./siteAperture";
 
 export function assembleModel(
   source: IModelInput,
@@ -124,6 +125,8 @@ export function assembleModel(
     let part: string | null;
     try {
       value = modelSite(site, layout, owners);
+      if (site.kind === "circular-aperture" && site.radius === undefined)
+        value.radius = siteAperture(value.frame, solids.values());
       const carrier = support(site.at.part, value.frame.translation);
       part = carrier?.part.id ?? null;
       if (carrier && site.materialPart === carrier.element.id && layout.placed.get(carrier.element.id)?.bend)
