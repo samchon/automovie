@@ -70,6 +70,7 @@ export function prepareFootwork(
     let socket: Vector | undefined;
     let plant = row.interval.start;
     let current = initial;
+    let highest = initial.position.y, lowest = initial.position.y;
     function hold(until: number): void {
       if (plant < until || (plant === until && until === input.end))
         contacts.push({ performer, action, kind: "plant", part: `${side}Foot`, counterpart: null,
@@ -89,9 +90,13 @@ export function prepareFootwork(
     }
     return { initial, hip, pole, reach: thigh + shin, inner: Math.abs(thigh - shin), at, hold,
       get frame() { return current; },
-      move(step: IStep, target: Frame, next: Reader.IContact["support"]) {
+      get highest() { return highest; },
+      get lowest() { return lowest; },
+      move(step: IStep, target: Frame, next: Reader.IContact["support"], lift: number) {
         hold(step.start);
         steps.push(step);
+        highest = Math.max(highest, current.position.y + lift, target.position.y);
+        lowest = Math.min(lowest, target.position.y);
         current = target;
         socket = step.socket;
         support = next;
@@ -104,7 +109,6 @@ export function prepareFootwork(
   const legs = { left: a, right: b };
   let last = start;
   let clearance: number | undefined;
-  let liftBound = 0;
   for (const [index, step] of props.steps.entries()) {
     const { side, stay, slide, point = "ball" } = step;
     const leave = step.leave === undefined ? last : times.get(step.leave);
@@ -143,9 +147,8 @@ export function prepareFootwork(
     const lift = slide ? 0 : clearance!;
     const swing = supportSwing(foot.frame, next, leave, touch, lift);
     if (!swing) return fail("steps", "Swing exceeds the representable time or distance range.", "range", index);
-    liftBound = Math.max(liftBound, lift);
     foot.move({ start: leave, end: touch, swing, socket: socket.position }, next,
-      platform?.support ?? target.support);
+      platform?.support ?? target.support, lift);
     knots.add(leave).add(leave + (touch - leave) / 2).add(touch);
     if (!slide) footfalls.push({
       id: JSON.stringify([performer, action, row.occurrence.path, row.occurrence.iterations, "footwork", index]),
@@ -217,11 +220,11 @@ export function prepareFootwork(
       const ratio = (Math.hypot(hip.x - ankle.x, hip.z - ankle.z) + shiftBound) / chain.reach;
       if (!(ratio < 1)) return fail("steps", "The horizontal step exceeds the reach bound.", "reach");
       const depth = chain.reach * Math.sqrt((1 - ratio) * (1 + ratio));
-      dropBound = Math.max(dropBound, root.position.y + chain.hip.y - chain.initial.position.y - depth);
+      dropBound = Math.max(dropBound, root.position.y + chain.hip.y - chain.lowest - depth);
     }
   }
   for (const chain of [a, b])
-    if (!(root.position.y + chain.hip.y - chain.initial.position.y - dropBound - liftBound > chain.inner))
+    if (!(root.position.y + chain.hip.y - chain.highest - dropBound > chain.inner))
       return fail("lift", "Pelvis and swing exceed the folded reach bound.", "reach");
   function at(second: number, left: boolean): ITravelPose {
     const l = a!.at(second, left), r = b!.at(second, left);

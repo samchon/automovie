@@ -31,6 +31,7 @@ import { supportPosture } from "./supportPosture";
 import { supportSocket } from "./supportSocket";
 import { supportSwing } from "./supportSwing";
 import { supportTrajectory } from "./supportTrajectory";
+import { supportVelocity } from "./supportVelocity";
 import { supportWindows } from "./supportWindows";
 
 interface IKey {
@@ -111,7 +112,7 @@ export function prepareBearings(
   const footfalls: Reader.IFootfall[] = [];
   const active = new Set<IBearing>();
   const trunk = bearings.filter((item) => !item.limb);
-  const flightContacts = new Set<number>();
+  const incoming = new Map<number, Bone>();
   const poles = new Map<Limb, Vector>();
   const zero: Vector = { x: 0, y: 0, z: 0 };
   const entryHip = input.bones[Index.hips];
@@ -189,7 +190,8 @@ export function prepareBearings(
         const chain = holds.get(limb) ?? [];
         const preceding = last.get(limb);
         const flight = landings.get(item.start);
-        if (preceding && flight !== preceding.end && previousKey <= preceding.end) {
+        const transfer = preceding && flight !== preceding.end && previousKey <= preceding.end;
+        if (preceding && transfer) {
           const lift = preceding.lift ?? item.lift;
           if (lift === undefined) return fail("contacts", "A transfer needs an explicit lift or intermediate key.", limb);
           const swing = supportSwing(preceding.goal!, goal, preceding.end, item.start, lift);
@@ -206,8 +208,9 @@ export function prepareBearings(
             contact: socket.position, reach: "exact", planted: true };
         } });
         holds.set(limb, chain);
-        if (leg && item.start > start && preceding?.end !== item.start) {
-          if (flight !== undefined) flightContacts.add(footfalls.length);
+        if (leg && item.start > start && item.start <= row.interval.end && preceding?.end !== item.start &&
+            !inherited.some((c) => c.end === item.start && c.part === item.part)) {
+          if (!transfer) incoming.set(footfalls.length, rig.sites.get(item.site)!.bone);
           footfalls.push({ id: JSON.stringify([performer, action, row.occurrence.path, row.occurrence.iterations,
             "support", item.part, item.start]), performer, filmSecond: item.start,
             foot: `${side}Foot`, point: target.position, velocity: zero });
@@ -245,10 +248,7 @@ export function prepareBearings(
   if (!body || !path || !(body.spin <= Number.MAX_VALUE) || [...body.rates.values()].some((v) => !(v <= Number.MAX_VALUE)))
     return fail("flights", "Missing launch, absorption or representable pose rates.", action, "timing");
   for (const t of path.knots) knots.add(t);
-  for (const i of flightContacts) {
-    const event = footfalls[i]!;
-    footfalls[i] = { ...event, velocity: path.at(event.filmSecond, true).velocity };
-  }
+  const relative = supportVelocity(rig);
   for (const item of bearings) contacts.push({
     performer, action, start: item.start, end: item.end, support: item.support!, counterpart: null,
     part: item.part, region: item.region, kind: item.part === "seat" ? "seat" :
@@ -272,16 +272,17 @@ export function prepareBearings(
       if (item && (second < item.end || (second === item.end && (left || second === end || item.start === item.end))))
         limbs[limb] = item.at(second, frame);
     }
-    let velocity: Vector | null = point.velocity;
+    let velocity = point.velocity;
     if (trunk.length) {
       let lo = 0, hi = trunk.length;
       while (lo < hi) {
         const mid = Math.floor((lo + hi) / 2);
-        if (trunk[mid]!.start <= second) lo = mid + 1;
+        const time = trunk[mid]!.start;
+        if (time < second || (time === second && !left)) lo = mid + 1;
         else hi = mid;
       }
       const pin = trunk[lo - 1];
-      if (pin && second > pin.start && second < pin.end) {
+      if (pin && (second < pin.end || (second === pin.end && left))) {
         const joints = new Map(entry);
         for (const j of state.joints) joints.set(j.bone, j);
         const bones = rig.resolve!({ skeleton: rig.skeleton!.id, root: null, joints: [...joints.values()] });
@@ -290,10 +291,25 @@ export function prepareBearings(
         const correction = V.subtract(anchored, frame.position);
         frame.position = anchored;
         for (const goal of Object.values(limbs)) goal.bend = V.add(goal.bend, correction);
-        velocity = null;
+        const motion = relative(rig.sites.get(pin.site)!.bone, pin.frame!.position, frame,
+          state.angularVelocity!, bones, state.joints, body!.jointRates(second, left));
+        velocity = V.scale(motion, -1);
       }
     }
     return { root: frame, joints: state.joints, velocity, angularVelocity: state.angularVelocity!, limbs };
+  }
+  for (const [i, carrier] of incoming) {
+    const event = footfalls[i]!;
+    const pose = at(event.filmSecond, true);
+    const joints = new Map(entry);
+    for (const j of pose.joints) joints.set(j.bone, j);
+    const bones = rig.resolve!({ skeleton: rig.skeleton!.id, root: null, joints: [...joints.values()] });
+    const motion = relative(carrier, event.point, pose.root, pose.angularVelocity,
+      bones, pose.joints, body.jointRates(event.filmSecond, true));
+    const velocity = V.add(pose.velocity!, motion);
+    if (!(V.length(velocity) <= Number.MAX_VALUE))
+      return fail("contacts", "Unrepresentable landing velocity.", event.filmSecond, "range");
+    footfalls[i] = { ...event, velocity };
   }
   return { success: true, value: { contacts, footfalls, knots: [...knots], at } };
 }
