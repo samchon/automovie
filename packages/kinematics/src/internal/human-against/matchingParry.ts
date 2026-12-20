@@ -30,7 +30,8 @@ export function matchingParry(
           other.performer === row.performer && other.action === row.action);
         const [locator] = candidates;
         const tool = locator?.tool;
-        if (candidates.length !== 1 || !locator || !tool || tool.prop === strike.tool?.prop ||
+        if (candidates.length !== 1 || !locator || !tool || locator.row.entry !== row.entry ||
+            locator.row.interval.end !== row.interval.end || tool.prop === strike.tool?.prop ||
             tool.side !== side || tool.prop !== effector.prop ||
             tool.from !== effector.axis.from || tool.tip !== effector.axis.to) return undefined;
         if (match) return undefined;

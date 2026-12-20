@@ -59,8 +59,11 @@ export function prepareAgainst(
       return motionFailure("motion.against", "reference", against.action,
         "a strike at a named region of the requester", "The strike identifies no such region.", path);
     const name: string = struck.type === "site" ? struck.site : struck.link;
-    const site = context.rigs.get(performer)?.sites.get(name);
+    const rig = context.rigs.get(performer);
+    const site = rig?.sites.get(name);
     const bone: Bone | undefined = site?.bone ?? (Object.hasOwn(Index, name) ? name as Bone : undefined);
+    if (!bone && rig?.human) return motionFailure("motion.against", "reference", name,
+      "a measured body region", "The human rig lacks the targeted region.", path);
     const windows = context.driven.get(performer)?.get(bone ?? name);
     position = (instant, owner, left) => {
       const t: number = instant.filmSecond;
@@ -71,7 +74,8 @@ export function prepareAgainst(
         const local: Vector = site ? Rigid.preparePoint(Rigid.bone(joint))(site.frame.position) : joint.worldPosition;
         return Rigid.preparePoint(owner.root)(local);
       }
-      return owner.frames.find((frame) => (frame.type === "site" || frame.type === "joint") &&
+      if (rig?.human) return undefined;
+      return owner.frames.find((frame) => frame.type === (struck.type === "site" ? "site" : "joint") &&
         frame.path.length === 1 && frame.path[0] === name)?.world.translation;
     };
   }

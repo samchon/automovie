@@ -28,7 +28,8 @@ export function witnessParry(
   const guard = toolGrip(locator, reader.custody, reader.interval.end);
   if (!props || !tool || !other || !grip || !guard || contact === undefined ||
       point?.effector.type !== "held" || point.effector.prop !== tool.prop || point.side !== tool.side ||
-      grip.interval.end < contact || guard.interval.end < contact)
+      grip.interval.end < contact || (grip.interval.end === contact && contact < reader.interval.end) ||
+      guard.interval.end < contact)
     return motionFailure("motion.against", "reference", row.action, "two held blades at the stop",
       "The strike and parry do not retain both tools through contact.", path);
   const a = bladePoint(props, tool, attackShare);
