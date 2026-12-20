@@ -181,6 +181,34 @@ describe("selectFilmSubject", (): void => {
     assert.equal(record.disposed, 1);
   });
 
+  test("reports an unavailable inspection play only during capture and delivery", async (): Promise<void> => {
+    const { film: source, record } = film({
+      playback: { production: createTestProduction([{ shot: "studio", duration: 4 }]) },
+      inspectionPerformance: { source: { entryId: "absent" }, paths: {} },
+    });
+    const mounted = await selectFilmSubject("inspection", source).create();
+    try {
+      const sample = {
+        time: { filmTime: 1 }, scene: mounted.scene, camera: mounted.camera,
+        width: mounted.width, height: mounted.height,
+      };
+      const preview = mounted.inspectPlaced?.({ ...sample, mode: "viewer" });
+      assert.ok(preview);
+      assert.ok(!preview.findings.some(({ check }) => check === "performance-admission"));
+      for (const mode of ["capture", "delivery"] as const) {
+        const diagnostics = mounted.inspectPlaced?.({ ...sample, mode });
+        const finding = diagnostics?.findings.find(({ check }) => check === "performance-admission");
+        assert.ok(finding?.source);
+        assert.equal(finding.source.domain, "compiler");
+        assert.equal(finding.category, "error");
+        assert.equal(finding.message, finding.source.reason);
+      }
+    } finally {
+      mounted.dispose();
+    }
+    assert.equal(record.disposed, 1);
+  });
+
   test("preserves a projection execution error alongside a disposal error", async (): Promise<void> => {
     const failing = film({
       playback: {

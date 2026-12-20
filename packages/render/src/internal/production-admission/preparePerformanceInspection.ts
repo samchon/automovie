@@ -54,14 +54,16 @@ export function preparePerformanceInspection(
       else for (const span of result.value) {
         const visible = project({ start: span.start, end: span.end });
         if (visible) spans.push({
-          ...span, start: visible.start, end: visible.end, clipped: visible.source.end !== span.end,
+          ...span, start: visible.start, end: visible.end, clipped: visible.source.end < span.end,
         });
       }
     } finally {
       compiler.close();
     }
   }
-  const read = projectAttentionSpans(spans, paths, frameAt);
+  const read: ReturnType<typeof projectMotionDiagnostics> = spans.length
+    ? projectAttentionSpans(spans, paths, frameAt)
+    : () => ({ findings: [], coverage: [] });
   if (!errors.length) return { custody, diagnostics: read };
   const refused = projectInspectionRefusal("performance-admission", errors);
   return {
