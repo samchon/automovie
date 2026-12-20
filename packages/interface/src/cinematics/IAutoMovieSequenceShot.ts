@@ -7,7 +7,7 @@ import type { IAutoMovieTrim } from "./IAutoMovieTrim";
 export interface IAutoMovieSequenceShot extends IAutoMovieCompilerNode {
   readonly type: "play";
   readonly shot: IAutoMovieCompilerUse<IAutoMovieShot>;
-  /** Shot-local retained span, null for the entire source range. */
+  /** Central shot-local span excluding transition handles, null for the entire source. */
   readonly trim: IAutoMovieTrim | null;
 
   /**

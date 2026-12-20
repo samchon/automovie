@@ -1,6 +1,6 @@
 import type { IAutoMovieCompilerLocation } from "../../compiler";
 import type { IAutoMovieShotAnchor } from "./IAutoMovieShotAnchor";
-import type { IAutoMovieShotJoint } from "./IAutoMovieShotJoint";
+import type { IAutoMovieShotTarget } from "./IAutoMovieShotTarget";
 
 /** Sweep toward the desired camera. Godot 7c97c297793c spring_arm_3d.cpp:185–205. */
 export interface IAutoMovieShotPush {
@@ -12,6 +12,6 @@ export interface IAutoMovieShotPush {
    * @exclusiveMinimum 0
    */
   readonly radius: number;
-  /** Ignore only a joint's carrier during travel. Check all bodies at rest. */
-  readonly safe: IAutoMovieShotAnchor | IAutoMovieShotJoint;
+  /** Exclude only the selected carrier during travel. Recheck every body at rest. */
+  readonly safe: IAutoMovieShotAnchor | IAutoMovieShotTarget;
 }

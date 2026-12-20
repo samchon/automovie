@@ -7,9 +7,9 @@ export interface IAutoMovieShotGroup {
   readonly type: "group";
   readonly location: IAutoMovieCompilerLocation;
   /**
-   * Region ids whose joint positions constrain the fit.
+   * Regions contributing points to the fit at the given orientation.
    *
-   * @minItems 3
+   * @minItems 1
    * @uniqueItems
    */
   readonly regions: readonly string[];

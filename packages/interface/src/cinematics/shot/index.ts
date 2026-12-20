@@ -18,6 +18,7 @@ export type * from "./IAutoMovieShotPlacement";
 export type * from "./IAutoMovieShotPush";
 export type * from "./IAutoMovieShotRefuse";
 export type * from "./IAutoMovieShotRegion";
+export type * from "./IAutoMovieShotTarget";
 export type * from "./IAutoMovieShotSecond";
 export type * from "./IAutoMovieShotSingle";
 export type * from "./IAutoMovieShotSolve";

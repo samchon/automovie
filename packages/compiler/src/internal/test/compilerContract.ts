@@ -193,12 +193,21 @@ const repeated = compiler.film.prepare({
       transition: { location, kind: "crossDissolve", inOffset: 0.5, outOffset: 0 },
     },
     {
-      type: "play", id: "slow", location, shot: reference, trim, playbackRate: 0.5,
+      type: "play", id: "slow", location, shot: reference,
+      trim: { location, start: 0.75, duration: 1.75 }, playbackRate: 0.5,
       transition: null,
     },
   ],
 });
 if (repeated.success) {
+  // Expected visible spans [0, 1) and [0.5, 4.5), source trims [0.5, 2.5) each.
+  const spans = compiler.film.layout(repeated.value);
+  if (spans.success)
+    spans.value.entries.map(entry => [entry.play?.central, entry.play?.trim, entry.play?.played]);
+  // At 4 fps the 18 encoded frames exclude the terminal pose.
+  const schedule = compiler.film.schedule(repeated.value);
+  if (schedule.success) schedule.value.frames.map(row => repeated.value.frame(row.index));
+  // At frame 3 the incoming shot reads 0.625 s and the outgoing shot reads 2 s.
   const frame = repeated.value.read(0.75);
   if (frame.success && frame.value.picture.type === "blend") {
     frame.value.picture.incoming.view.shotSecond satisfies number;
@@ -207,13 +216,53 @@ if (repeated.success) {
   const play = { production: repeated.value, entryId: "slow" };
   compiler.film.anchor(play, 0.75, "after");
   compiler.film.inspect({
+    check: "visibility",
     subject: play,
     target: "guest",
     interval: [0.5, 1],
     representation: "display",
     grid: { origin: 0, rate: repeated.value.rate },
   });
+  const events = compiler.film.events(repeated.value);
+  if (events.success)
+    events.value.map(row => [row.entryId, row.frame, row.action?.name,
+      row.sound?.contact?.participants, row.sound?.distanceMeters]);
 }
+const subframe = compiler.film.inspect({
+  subject: { sequenceId: "seq", entryId: "short" }, target: "guest",
+  check: "clearance", interval: [0.01, 0.02], representation: "proxy",
+  grid: { origin: 0, rate: { numerator: 30, denominator: 1 } },
+});
+if (subframe.success) {
+  // A pushed play needs one start sample and zero encoded frames in this interval.
+  const starts = subframe.value.samples.filter(sample => sample.origin.type === "start");
+  const frames = subframe.value.samples.filter(sample => sample.origin.type === "frame");
+  [starts.length, frames.length, subframe.value.verdict.type];
+  for (const sample of starts)
+    if (sample.sweep?.type === "hit") sample.sweep.safeFraction satisfies number;
+  subframe.value.evidence.map(piece => [piece.shapes, piece.domain, piece.verdict.type]);
+}
+compiler.film.inspect({
+  subject: shot, target: "face", check: "visibility", interval: [0, 1],
+  grid: null, representation: "display",
+  occlusions: [{ blocker: "lamp", interval: [0, 0.25], reason: "reveal" }],
+});
+const truck = {
+  type: "path", location, rotation: { x: 0, y: 0, z: 0, w: 1 },
+  path: { join: "straight", points: [{ x: 0, y: 0, z: 0 }, { x: 6, y: 0, z: 0 }] },
+  keys: [{ location, seconds: 0, distance: 0 }, { location, seconds: 3, distance: 6 }],
+} as const;
+const view = compiler.film.view({
+  ...shot, placement: truck,
+  focus: { type: "site", location, performer: "door", path: ["bell", "button"] },
+}, 2);
+if (view.success) [view.value.pupilDiameter, view.value.focusPoint, view.value.exposure];
+compiler.film.view({ ...shot, placement: {
+  type: "fixed", location, anchor: ["west/door", "hinge"],
+  frame: { position: { x: 0, y: 0, z: 0 }, rotation: truck.rotation },
+} }, 0);
+// @ts-expect-error A flat string loses the distinction between two literal paths.
+compiler.film.view({ ...shot, placement: { type: "fixed", location, anchor: "west/door/hinge", frame: { position: { x: 0, y: 0, z: 0 }, rotation: truck.rotation } } }, 0);
 const delivery = compiler.film.planDelivery(transfer);
 if (delivery.success) {
   const assessment = compiler.film.assessDelivery(delivery.value, decoded);

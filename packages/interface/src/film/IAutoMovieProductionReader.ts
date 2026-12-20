@@ -20,6 +20,8 @@ export interface IAutoMovieProductionReader extends IAutoMovieCompilerReader<
   readonly sequenceId: string;
   readonly rate: IAutoMovieProductionFrameRate;
   readonly duration: number;
+  /** Address an encoded frame by integer index without a seconds round trip. */
+  frame(index: number): IAutoMovieCompilerResult<IAutoMovieProductionReader.IFrame, AutoMovieFilmFindingKind>;
   /**
    * Present an exact limit. Left selects the outgoing side, right the incoming
    * side. Only the left limit exists at duration. Neither emits an event,

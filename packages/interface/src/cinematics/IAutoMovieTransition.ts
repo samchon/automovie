@@ -3,7 +3,8 @@ import type { IAutoMovieCompilerLocation } from "../compiler";
 /**
  * Handles around a cut. OpenTimelineIO 363d71e8a986 track.cpp:86–89.
  *
- * The sum must be positive and shorter than either played span. Both
+ * The sum must be positive and shorter than each active span including
+ * both handles. The central span can be shorter than the blend. Both
  * extended trims must fit their sources. Overlapping blends are invalid.
  */
 export interface IAutoMovieTransition {

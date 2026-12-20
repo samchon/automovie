@@ -1,4 +1,5 @@
 import type { IAutoMovieCompilerNode, IAutoMovieCompilerUse } from "../compiler";
+import type { IAutoMovieShotEventContract } from "../production";
 import type { IAutoMovieScene } from "../scene";
 import type {
   IAutoMovieShotBound,
@@ -25,6 +26,8 @@ export interface IAutoMovieShot extends IAutoMovieCompilerNode {
   readonly source: IAutoMovieShot.ISource;
   /** Empty for an establishing shot. Regions can share a performer. */
   readonly subjects: readonly IAutoMovieShotRegion[];
+  /** Source events before trimming, scaling and placing repeated occurrences. */
+  readonly events?: readonly IAutoMovieShot.IEvent[];
   readonly placement: IAutoMovieShotPlacement;
   readonly solve: IAutoMovieShotSolve;
   readonly lens: IAutoMovieShotLens;
@@ -37,6 +40,13 @@ export interface IAutoMovieShot extends IAutoMovieCompilerNode {
 
 /** Both endpoints resolve against this shot's performance. */
 export namespace IAutoMovieShot {
+  export interface IEvent extends IAutoMovieCompilerNode {
+    readonly at: IAutoMovieShotBound;
+    readonly kind: IAutoMovieShotEventContract["kind"];
+    readonly subjects: readonly [string, ...string[]];
+    readonly predicates?: IAutoMovieShotEventContract["predicates"];
+  }
+
   /** OpenTimelineIO 363d71e8a986 item.cpp:60–84. */
   export interface ISource {
     readonly start: IAutoMovieShotBound;

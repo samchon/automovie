@@ -1,16 +1,19 @@
 import type { IAutoMovieCompilerLocation } from "../../compiler";
+import type { IAutoMovieQuaternion } from "../../geometry";
 import type { IAutoMovieMotionSpatialPath } from "../../motion";
 
 /**
  * Dolly path. Blender a9adc6870907 constraint.cc:1525–1651.
  *
- * Camera −Z follows the tangent and +Y follows the path up axis.
+ * With no rotation, camera −Z follows the tangent and +Y the path up axis.
  */
 export interface IAutoMovieShotPath {
   readonly type: "path";
   readonly location: IAutoMovieCompilerLocation;
   /** World metres, with tilt around the forward tangent. */
   readonly path: IAutoMovieMotionSpatialPath;
+  /** Fixed world rotation independent of the path, e.g. a lateral truck. */
+  readonly rotation?: IAutoMovieQuaternion;
 
   /**
    * Increasing shot times covering every requested instant. Distance is

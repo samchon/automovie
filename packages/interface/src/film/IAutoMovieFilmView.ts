@@ -1,4 +1,5 @@
-import type { IAutoMovieResolvedCamera } from "../cinematics";
+import type { IAutoMovieResolvedCamera, IAutoMovieShotExposure, IAutoMovieShotLens } from "../cinematics";
+import type { IAutoMovieVector3 } from "../geometry";
 import type { IAutoMovieCompiledEnvironment, IAutoMovieEnvironmentLightSet } from "../environment";
 import type { IAutoMoviePerformanceReader } from "../motion";
 
@@ -18,6 +19,13 @@ export interface IAutoMovieFilmView {
   readonly projection: IAutoMovieFilmView.IProjection;
   /** Positive axial depth in metres. */
   readonly focus: number;
+  /** Resolved world point in metres. Null for explicit axial distance. */
+  readonly focusPoint: IAutoMovieVector3 | null;
+  /** Physical lens and photographic settings at the actual pose. */
+  readonly lens: Omit<IAutoMovieShotLens, "location">;
+  readonly settings: Omit<IAutoMovieShotExposure, "location">;
+  /** Entrance pupil diameter in millimetres, independent of exposure gain. */
+  readonly pupilDiameter: number;
   /** Linear scene luminance multiplier before the display transform. */
   readonly exposure: number;
 }
