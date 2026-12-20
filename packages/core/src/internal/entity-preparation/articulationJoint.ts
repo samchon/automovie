@@ -7,7 +7,8 @@ import type {
   IAutoMovieJointRevolute,
 } from "@automovie/interface";
 
-import { couplingOf } from "./couplingOf";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
+const couplingOf = SharedKinematics.couplingOf;
 
 const affordanceTravelRange = AutoMovieGeometryAffordanceAdmissionOperations.affordanceTravelRange;
 

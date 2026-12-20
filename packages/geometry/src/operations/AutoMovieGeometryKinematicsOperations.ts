@@ -1,3 +1,5 @@
+import { couplingOf as internalCouplingOf } from "../internal/entity-preparation/couplingOf";
+import { slotOf as internalSlotOf } from "../internal/entity-preparation/slotOf";
 import type { IPlacedEntity as internalIPlacedEntity } from "../internal/entity-preparation/IPlacedEntity";
 import type { IPlacedPart as internalIPlacedPart } from "../internal/entity-reader/IPlacedPart";
 import type { IArticulatedRigBinding as internalIArticulatedRigBinding } from "../internal/articulated-rig/IArticulatedRigBinding";
@@ -149,4 +151,6 @@ export namespace AutoMovieGeometryKinematicsOperations {
   export type IArticulatedRigBinding<Link extends string> = internalIArticulatedRigBinding<Link>;
   export type IPlacedPart<Link extends string> = internalIPlacedPart<Link>;
   export type IPlacedEntity<Link extends string, Site extends string> = internalIPlacedEntity<Link, Site>;
+  export const slotOf = internalSlotOf;
+  export const couplingOf = internalCouplingOf;
 }
