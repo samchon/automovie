@@ -1,3 +1,7 @@
+import { AutoMovieArchetypeTightrope } from "../../models/gym/AutoMovieArchetypeTightrope";
+import { AutoMovieArchetypeStilt } from "../../models/gym/AutoMovieArchetypeStilt";
+import { AutoMovieArchetypeBalancePole } from "../../models/gym/AutoMovieArchetypeBalancePole";
+import { AutoMovieArchetypeClimbingRope } from "../../models/gym/AutoMovieArchetypeClimbingRope";
 import { AutoMovieArchetypeStillRings } from "../../models/gym/AutoMovieArchetypeStillRings";
 import type { IAutoMovieModelDeclaration, IAutoMovieModelReader } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -130,4 +134,23 @@ test("the left suspension swings without carrying the other ring or the beam", (
     near(grip.y, 5.9 - 3.014 * Math.sqrt(3) / 2);
     near(grip.z, angle > 0 ? -1.507 : 1.507);
   }
+});
+
+test("a straight rope may touch the floor but cannot keep hidden length below it", () => {
+  const input = GYM_INPUTS.climbingRope;
+  const { reader } = prepare(AutoMovieArchetypeClimbingRope.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 141, column: 30 },  ...input, length: input.anchor }));
+  near(archetypeExtent(reader, "y", ["rope"]).low, 0);
+  const result = compiler.model.compile(AutoMovieArchetypeClimbingRope.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 143, column: 41 },  ...input, length: 5.01 }));
+  assert.ok(!result.success);
+  assert.ok(result.errors.some(({ segments }) => segments.includes("length")));
+});
+
+test("handholds and physical supports must fit the measured apparatus", () => {
+  for (const declaration of [
+    AutoMovieArchetypeBalancePole.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 150, column: 5 },  ...GYM_INPUTS.balancePole, length: 0.71 }),
+    AutoMovieArchetypeBalancePole.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 151, column: 5 },  ...GYM_INPUTS.balancePole, grip: 0.1 }),
+    AutoMovieArchetypeTightrope.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 152, column: 5 },  ...GYM_INPUTS.tightrope, overhang: 0.01 }),
+    AutoMovieArchetypeStilt.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 153, column: 5 },  ...GYM_INPUTS.stilt, platform: 0.65 }),
+    AutoMovieArchetypeStilt.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 154, column: 5 },  ...GYM_INPUTS.stilt, width: 0.04 }),
+  ]) assert.ok(!compiler.model.compile(declaration).success, declaration.name);
 });

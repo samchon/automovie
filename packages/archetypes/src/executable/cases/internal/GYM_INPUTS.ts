@@ -1,5 +1,9 @@
 /** Synthetic assembly measurements for declaration and furnishing cases. */
 export const GYM_INPUTS = {
+  climbingRope: { anchor: 5, length: 4, mass: 3.6, diameter: 0.04 },
+  balancePole: { length: 6, grip: 0.6, hand: 0.12, diameter: 0.03, mass: 8 },
+  stilt: { height: 0.65, width: 0.1, length: 0.27, poleDiameter: 0.05, platform: 0.03, mass: 2.5 },
+  tightrope: { height: 1.2, span: 8, diameter: 0.022, postRadius: 0.06, overhang: 0.1, mass: 87 },
   bench: {
     kind: "flat", length: 1.25, mass: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3,
   },

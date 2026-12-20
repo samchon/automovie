@@ -287,7 +287,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-balance-pole": {
-    create: () => AutoMovieArchetypeBalancePole.create({}, 1),
+    create: () => AutoMovieArchetypeBalancePole.create({ location: { file: "src/executable/cases/gymCases.ts", line: 290, column: 19 },  ...GYM_INPUTS.balancePole }, 1),
     promises: [
       spans("x", "length"),
       {
@@ -315,7 +315,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-climbing-rope": {
-    create: () => AutoMovieArchetypeClimbingRope.create({ anchor: 5, length: 4 }, 1),
+    create: () => AutoMovieArchetypeClimbingRope.create({ location: { file: "src/executable/cases/gymCases.ts", line: 318, column: 19 },  ...GYM_INPUTS.climbingRope }, 1),
     promises: [
       {
         name: "the rope hangs from its anchor to its free end below",
@@ -620,7 +620,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-stilt": {
-    create: () => AutoMovieArchetypeStilt.create({}, 1),
+    create: () => AutoMovieArchetypeStilt.create({ location: { file: "src/executable/cases/gymCases.ts", line: 623, column: 19 },  ...GYM_INPUTS.stilt }, 1),
     promises: [
       FLOOR,
       spans("z", "length"),
@@ -639,7 +639,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-tightrope": {
-    create: () => AutoMovieArchetypeTightrope.create({}, 1),
+    create: () => AutoMovieArchetypeTightrope.create({ location: { file: "src/executable/cases/gymCases.ts", line: 642, column: 19 },  ...GYM_INPUTS.tightrope }, 1),
     promises: [
       FLOOR,
       spans("x", "span", ["wire"]),
