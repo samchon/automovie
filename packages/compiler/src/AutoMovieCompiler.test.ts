@@ -304,6 +304,46 @@ test("standalone model and environment compilers isolate declarations, edits and
   }
 });
 
+test("equal model keys do not transfer publication ownership between standalone sessions", async (): Promise<void> => {
+  const sdk: typeof import("./index") = await import("./index");
+  const first = new sdk.AutoMovieCompilerModel();
+  const second = new sdk.AutoMovieCompilerModel();
+  try {
+    assert.equal(first.add(box(2)).value, true);
+    assert.equal(second.add(box(2)).value, true);
+    const pin: IAutoMovieCompilerPin = first.pin();
+    try {
+      const original = pin.model.compile("box");
+      const independent = second.compile("box");
+      assert.ok(original.success && independent.success);
+      assert.equal(original.value.key, independent.value.key);
+      const foreign = second.product(original.value, { type: "restExtent" });
+      assert.ok(!foreign.success);
+      assert.equal(foreign.errors[0].kind, "reference");
+      assert.equal(foreign.errors[0].producer, "model.publication");
+
+      assert.equal(first.update(box(4)).value, true);
+      assert.equal(width(first), 4);
+      assert.equal(width(pin.model), 2);
+      const retained = first.product(original.value, { type: "restExtent" });
+      assert.ok(retained.success);
+      assert.equal(retained.value.max.x - retained.value.min.x, 2);
+      first.close();
+      const expired = pin.model.compile("box");
+      assert.ok(!expired.success);
+      assert.equal(expired.errors[0].kind, "stale");
+      const live = second.product(independent.value, { type: "restExtent" });
+      assert.ok(live.success);
+      assert.equal(live.value.max.x - live.value.min.x, 2);
+    } finally {
+      pin.release();
+    }
+  } finally {
+    first.close();
+    second.close();
+  }
+});
+
 test("standalone motion and film readers outlive their own compiler sessions", async (): Promise<void> => {
   const sdk: typeof import("./index") = await import("./index");
   const motion = new sdk.AutoMovieCompilerMotion();
