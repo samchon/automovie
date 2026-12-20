@@ -3,6 +3,7 @@ import {
   AutoMovieGeometryHumanoidJointAxes,
   AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryTransform as Transform,
 } from "@automovie/geometry";
 import { AutoMovieHumanoidRestFrame } from "@automovie/human";
@@ -18,6 +19,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { preparePerformanceReader } from "../performance/preparePerformanceReader";
+import { prepareHandContacts } from "../human-hand/prepareHandContacts";
+import type { IHumanAction } from "../human-action/IHumanAction";
 import type { IRig } from "../performance/retainedRigs";
 import { powerGrip } from "./powerGrip";
 
@@ -101,7 +104,7 @@ for (const side of ["left", "right"] as const)
       for (const digit of fit.digits) {
         assert.ok(nclose(digit.gap, digit.measuredGap, 1e-9));
         if (digit.digit === "Index")
-          assert.ok(digit.measuredGap >= 0 && digit.measuredGap <= 0.1 * Math.PI / 180 * 0.01);
+          assert.ok(digit.measuredGap >= 0 && digit.measuredGap <= 0.1 * Math.PI / 180 * 0.01, JSON.stringify(digit));
         else {
           assert.ok(digit.measuredGap > 0);
           for (const [i, joint] of digit.joints.entries()) {
@@ -117,6 +120,78 @@ test("a subnormal scan step cannot skip a contact between two clear poses", () =
   const result = powerGrip(retain(hand("right")), { ...request, step: Number.MIN_VALUE });
   assert.ok(result.success);
   assert.ok(nclose(result.value.digits[1]!.joints[0]!.flexion, 60, 0.01));
+});
+
+test("a closing hand measures a rigid target once and replays the aperture, hold and release in either order", () => {
+  const rig = hand("right");
+  const pose = { skeleton: rig.skeleton!.id, root: null, joints: [] };
+  const bones = rig.resolve!(pose);
+  const wrist = { position: { ...origin, x: 0.1, y: 0.06 }, rotation: Q.identity() };
+  const root = Rigid.prepareParent(Rigid.bone(bones.find((b) => b?.bone === "rightHand")!))(wrist);
+  const actor: Reader.ISubject = {
+    id: "a", root, motion: { pose, expression: null }, bones, placement: null, frames: [], clinical: null,
+    polygon: null, velocity: null, angularVelocity: null, limbs: [], travel: [], layers: [], coverage: null,
+    surfaces: [], bindings: [],
+  };
+  const interval = { start: 0, end: 3 };
+  const row: Reader.IAction = {
+    performer: "a", action: "grasp", program: "grasp", occurrence: { root: "grasp", path: [], iterations: [] },
+    role: null, overlay: null, entry: 0, interval, entryBase: "standing", exitBase: "standing",
+    defaults: [], variations: [], requested: undefined, decisive: null, events: [],
+    instants: ["start", "touch", "release", "end"].map((name, filmSecond) => ({ name, filmSecond })),
+  };
+  function bind(peak?: number, aperture = 10, radius = 0.02) {
+    const command: Reader.IAction = peak === undefined ? row : { ...row, defaults: [{
+      key: "grip.preshapePeak", unit: "", value: peak, source: { type: "cited", citation: "Synthetic timing" },
+      overridden: true,
+    }] };
+    const action: IHumanAction = { row: command, parts: [{ type: "handClose",
+      approach: { start: "start", joints: { rightIndexProximal: [aperture, 0, 0] } },
+      props: { side: "right", target: { type: "site", entity: "ball", site: "centre" },
+        start: "touch", end: "release" },
+    }] };
+    const frame = { position: origin, rotation: Q.identity() };
+    return prepareHandContacts({ timing: {
+      interval, humans: [action], performers: ["a"], actions: [command], tracks: [], calls: [], cues: [], events: [], interactions: [],
+    } }, {
+      actors: new Set(["a"]), rigs: new Map([["a", rig]]), terminal: 3, base: () => actor,
+      declarations: new Map(), driven: new Map(), props: {
+        declarations: [], sites: new Map(), participants: new Map([["ball", {
+          subject: "ball", frame, fixed: true, points: { centre: { point: origin, normal: forward } },
+          get shapes(): readonly IAutoMoviePhysicalShape[] {
+            ++reads;
+            return [{ id: "surface", material: "", kind: "sphere", radius, transform: frame }];
+          },
+        }]]),
+      },
+    });
+  }
+  let reads = 0;
+  const plan = bind();
+  assert.ok(plan.success, plan.success ? undefined : JSON.stringify(plan.errors));
+  assert.equal(reads, 1);
+  assert.deepEqual(plan.value.contacts.map(({ start, end }) => [start, end]), [[1, 2]]);
+  const apply = plan.value.apply!;
+  function angle(filmSecond: number, sample = apply): number {
+    const result = sample({ filmSecond }, actor);
+    assert.ok(result.success);
+    return result.value.motion!.pose.joints.find((joint) => joint.bone === "rightIndexProximal")!.flexion!;
+  }
+  assert.equal(angle(3), 0);
+  assert.equal(angle(0.65), 10);
+  assert.ok(nclose(angle(1), 60, 0.01));
+  assert.equal(angle(0), 0);
+  const held = angle(1);
+  for (let i = 96; i >= 0; --i) assert.equal(angle(1 + i / 96), held);
+  assert.equal(reads, 1);
+  const changed = bind(0.4);
+  assert.ok(changed.success);
+  assert.equal(angle(0.4, changed.value.apply!), 10);
+  assert.equal(angle(0.65), 10);
+  for (const result of [bind(1), bind(undefined, 160), bind(undefined, 10, 0.08)]) {
+    assert.ok(!result.success);
+    assert.ok(["range", "reach"].includes(result.errors[0]!.kind));
+  }
 });
 
 test("an initially penetrating capsule stays signed after an off-axis wrist placement", () => {

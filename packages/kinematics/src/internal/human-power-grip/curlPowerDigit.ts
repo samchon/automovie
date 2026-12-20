@@ -89,11 +89,16 @@ export function curlPowerDigit(
       const high: number = trial > low ? Math.min(limit, trial) : Math3.adjacentFloat64(low, true);
       const next: number = gap(high);
       if (!(Math.abs(next) < Infinity)) return null;
+      // A tangency can round to opposite sides in wrist and full-body FK.
+      // Keep half the angular resolution for the bracket and the other
+      // half for clearance on its open side. Never move an embedded start.
+      const resolution = Rom.ROM_TOLERANCE / 2;
       if (next <= 0) {
-        joint.flexion = Math3.bracketedCrossing({
+        const bracket = Math3.bracketedCrossing({
           f: gap, past: (value: number) => value <= 0, low, high,
-          known: { low: open, high: next }, tolerance: Rom.ROM_TOLERANCE,
-        }).low;
+          known: { low: open, high: next }, tolerance: resolution,
+        });
+        joint.flexion = Math.max(0, bracket.low - resolution);
         break;
       }
       open = next;
