@@ -9,6 +9,7 @@ import type {
   IAutoMovieCompilerFinding,
   IAutoMovieHumanLimbGoal,
   IAutoMovieJointPose,
+  IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
   IAutoMovieVector3 as Vector,
@@ -32,6 +33,7 @@ export function prepareContactLean(
   rig: IRig,
   root: Frame,
   entered: readonly IAutoMovieJointPose[],
+  sources?: ReadonlyMap<string, Reader.ISubject>,
 ): IAutoMovieResult<ISupportTrack, IAutoMovieCompilerFinding, null> {
   const { row } = action;
   const { toward, share, angle, shift = 0, rise, fall, peak = 1, within, prepares } = part.props;
@@ -52,9 +54,26 @@ export function prepareContactLean(
     return fail("The response needs an ordered arrival, hold and recovery.");
   const target = toward.target;
   let name: string | undefined;
+  let pull: Frame | undefined;
   for (const partner of actions) {
     if (partner.row.performer !== target.entity || partner.row.entry > start || partner.row.interval.end < start) continue;
     for (const reach of partner.parts) {
+      if (reach.type === "gripOn") {
+        const grip = reach.props;
+        if (grip.target.type !== "site" || grip.target.entity !== row.performer || grip.target.along ||
+            grip.offset || grip.take || handSite(grip.side) !== target.site ||
+            partner.row.instants.find((time) => time.name === grip.time)?.filmSecond !== start) continue;
+        if (name) return fail("Two contacts claim the reacting site.");
+        // The force of a pull follows the line between standing actors.
+        // The local radius of the gripped arm points sideways even when
+        // the partner pulls straight ahead.
+        pull = sources?.get(partner.row.performer)?.root;
+        if (!pull || actions.some((item) => item.row.performer === partner.row.performer &&
+            item.row.entry < start && (item.travel || item.aerial || item.tumble)))
+          return fail("The moving gripper has no fixed stance at contact.");
+        name = grip.target.site;
+        continue;
+      }
       if (reach.type !== "reachArm") continue;
       const stage = reach.props.stages[0];
       if (stage?.type !== "goal" || !stage.touch || stage.goal.offset || stage.goal.effector.type !== "hand" ||
@@ -71,7 +90,7 @@ export function prepareContactLean(
   const bone = bones[Index[site.bone]], hips = bones[Index.hips];
   if (!bone || !hips) return fail("The material or pelvis has no entered frame.");
   const local = Rigid.preparePoint(Rigid.bone(bone))(site.frame.position);
-  const d = V.subtract(local, hips.worldPosition);
+  const d = pull ? Rigid.prepareRelative(root)(pull).position : V.subtract(local, hips.worldPosition);
   if (!(Math.hypot(d.x, d.z) > 0)) return fail("The contact lies on the hip axis.");
   const direction = V.normalize({ x: d.x, y: 0, z: d.z });
   const axis = { x: direction.z, y: 0, z: -direction.x };

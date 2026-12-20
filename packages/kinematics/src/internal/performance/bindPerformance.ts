@@ -149,7 +149,7 @@ export function bindPerformance(
     const tracks = prepareEntityTracks(request, row, timing);
     if (!tracks.success) return tracks;
     const rig = rigs.get(row.id);
-    const animation = prepareHumanTracks(row, rig, timing.humans ?? [], pending, station, frozen, props.value, observe);
+    const animation = prepareHumanTracks(row, rig, timing.humans ?? [], pending, station, frozen, props.value, observe, sources);
     if (!animation.success) return animation;
     if (rig && animation.value.airborne.length) rigs.set(row.id, { ...rig, airborne: animation.value.airborne });
     plans[i] = prepareRootTracks(row, shapes, timing.tracks, timing.interval, tracks.value, rig, animation.value);
