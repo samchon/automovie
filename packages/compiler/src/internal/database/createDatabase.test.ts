@@ -99,6 +99,19 @@ test("bound owners shadow the live source without advancing its revision", (): v
   assert.equal(read(db, (ctx) => name(ctx, "a")), "published");
 });
 
+test("an expired pin refuses a first demand without repopulating the closed database", (): void => {
+  const db: IDatabase = createDatabase();
+  const pin: ISourcePin = db.pin("");
+  db.close();
+  const call: ReturnType<typeof query<number>> = query(db, "late", () => assert.fail("closed query executed"));
+  const result: ReturnType<IAutoMovieCompilerRequest["run"]> =
+    db.bind(pin, [])({}, (ctx) => ({ success: true, value: call(ctx, "") }));
+  assert.ok(!result.success);
+  assert.equal(result.errors[0].kind, "stale");
+  assert.equal(db.store.queries.size, 0);
+  pin.release();
+});
+
 test("isolate an exposure edit from the model and program nested under a play", (): void => {
   const calls: string[] = [];
   const db: IDatabase = createDatabase({
