@@ -1,23 +1,22 @@
-import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeWheelService } from "../../models/vehicles/land/AutoMovieArchetypeWheelService";
 import { AXLE } from "../vehicle-structures/AXLE";
 import { WHEEL_SERVICE_SIZE } from "./WHEEL_SERVICE_SIZE";
-import { compileWheelServicePart } from "./compileWheelServicePart";
+import { declareWheelServicePart } from "./declareWheelServicePart";
 
 /** A socket with a hexagonal recess on a cranked bar. */
 export function createWheelServiceWrench(
-  id: string | undefined,
-): AutoMovieArchetype<AutoMovieArchetypeWheelService.WrenchAffordance, "mass"> {
+  { id, location, mass }: AutoMovieArchetypeWheelService.IParams,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeWheelService.WrenchAffordance, "mass"> {
   const size: typeof WHEEL_SERVICE_SIZE = WHEEL_SERVICE_SIZE;
   const bore: number = size.fastenerRadius + size.socketClearance;
   // The bar stands clear of the tyre's outward face when both drives mate.
   const elbow: number =
     size.width - size.pilotLength - size.fastenerStem - size.fastenerHead + 0.045;
-  return compileWheelServicePart<AutoMovieArchetypeWheelService.WrenchAffordance>({
+  return declareWheelServicePart<AutoMovieArchetypeWheelService.WrenchAffordance>({
     family: "lugWrench",
     name: "socket wrench",
-    id,
-    mass: 1.1,
+    id, location, mass,
     parts: [
       {
         id: "socket-wall",

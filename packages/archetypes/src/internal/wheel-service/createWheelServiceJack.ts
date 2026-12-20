@@ -1,18 +1,18 @@
-import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeWheelService } from "../../models/vehicles/land/AutoMovieArchetypeWheelService";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { WHEEL_SERVICE_SIZE } from "./WHEEL_SERVICE_SIZE";
-import { compileWheelServicePart } from "./compileWheelServicePart";
+import { declareWheelServicePart } from "./declareWheelServicePart";
 
 const HOUSING = { color: "#ad3827", surface: "steel" } as const;
 const STEEL = { color: "#777f88", surface: "steel" } as const;
 
 /** A rack in a square guide, raised by a crank on its pinion. */
 export function createWheelServiceJack(
-  id: string | undefined,
-): AutoMovieArchetype<AutoMovieArchetypeWheelService.JackAffordance, "mass"> {
+  { id, location, mass }: AutoMovieArchetypeWheelService.IParams,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeWheelService.JackAffordance, "mass"> {
   const size: typeof WHEEL_SERVICE_SIZE = WHEEL_SERVICE_SIZE;
   const guide: number = 0.163;
   const opening: number = 0.048;
@@ -74,11 +74,10 @@ export function createWheelServiceJack(
     },
   ];
   const { parts, connections } = declareBoxes(boxes);
-  return compileWheelServicePart<AutoMovieArchetypeWheelService.JackAffordance>({
+  return declareWheelServicePart<AutoMovieArchetypeWheelService.JackAffordance>({
     family: "serviceJack",
     name: "rack jack",
-    id,
-    mass: 4.8,
+    id, location, mass,
     rests: "steel",
     parts: [
       ...parts,

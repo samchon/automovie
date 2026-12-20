@@ -1,19 +1,18 @@
-import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeWheelService } from "../../models/vehicles/land/AutoMovieArchetypeWheelService";
 import { AXLE } from "../vehicle-structures/AXLE";
 import { WHEEL_SERVICE_SIZE } from "./WHEEL_SERVICE_SIZE";
-import { compileWheelServicePart } from "./compileWheelServicePart";
+import { declareWheelServicePart } from "./declareWheelServicePart";
 
 /** A fixed carrier with the concentric flange and pilot a wheel seats on. */
 export function createWheelServiceHub(
-  id: string | undefined,
-): AutoMovieArchetype<AutoMovieArchetypeWheelService.HubAffordance, "mass"> {
+  { id, location, mass }: AutoMovieArchetypeWheelService.IParams,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeWheelService.HubAffordance, "mass"> {
   const size: typeof WHEEL_SERVICE_SIZE = WHEEL_SERVICE_SIZE;
-  return compileWheelServicePart<AutoMovieArchetypeWheelService.HubAffordance>({
+  return declareWheelServicePart<AutoMovieArchetypeWheelService.HubAffordance>({
     family: "wheelHub",
     name: "wheel hub",
-    id,
-    mass: 5,
+    id, location, mass,
     parts: [
       {
         id: "carrier",

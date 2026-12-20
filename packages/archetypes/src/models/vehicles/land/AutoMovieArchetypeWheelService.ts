@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createWheelServiceFastener } from "../../../internal/wheel-service/createWheelServiceFastener";
 import { createWheelServiceHub } from "../../../internal/wheel-service/createWheelServiceHub";
 import { createWheelServiceJack } from "../../../internal/wheel-service/createWheelServiceJack";
@@ -9,6 +9,9 @@ import { createWheelServiceWrench } from "../../../internal/wheel-service/create
 export namespace AutoMovieArchetypeWheelService {
   /** Each part has an independent, authorable scene identity. */
   export interface IParams {
+    location: IAutoMovieCompilerLocation;
+    /** Weighed component in kilograms. */
+    mass: number;
     /** Scene id. Omitting it uses the component's stable stock id. */
     id?: string;
   }
@@ -39,13 +42,13 @@ export namespace AutoMovieArchetypeWheelService {
    * exterior face. Both frames point their +Y along the axle. `liftPoint`
    * lies on the inboard carrier's underside and faces down.
    *
-   * @param params Optional scene id, defaulting to `wheelHub`.
+   * @param params Location, component mass and optional scene id, defaulting to `wheelHub`.
    * @returns The rigid carrier, flange and pilot.
    */
   export function createHub(
-    params?: IParams,
-  ): AutoMovieArchetype<HubAffordance, Dimension> {
-    return createWheelServiceHub(params?.id);
+    params: IParams,
+  ): IAutoMovieModelDeclaration<HubAffordance, Dimension> {
+    return createWheelServiceHub(params);
   }
 
   /**
@@ -56,13 +59,13 @@ export namespace AutoMovieArchetypeWheelService {
    * hook contacts at Z = +0.32 m and -0.32 m as viewed from +X, with their
    * local +X along the tyre's tangent and +Y facing radially outward.
    *
-   * @param params Optional scene id, defaulting to `serviceWheel`.
+   * @param params Location, component mass and optional scene id, defaulting to `serviceWheel`.
    * @returns An independently carryable rigid wheel with a physical bore.
    */
   export function createWheel(
-    params?: IParams,
-  ): AutoMovieArchetype<WheelAffordance, Dimension> {
-    return createWheelServiceWheel(params?.id);
+    params: IParams,
+  ): IAutoMovieModelDeclaration<WheelAffordance, Dimension> {
+    return createWheelServiceWheel(params);
   }
 
   /**
@@ -72,13 +75,13 @@ export namespace AutoMovieArchetypeWheelService {
    * about model +X. The `drive` frame keeps the hex's phase at its exterior
    * face, so aligning the wrench's `drive` follows the turned fastener.
    *
-   * @param params Optional scene id, defaulting to `wheelFastener`.
+   * @param params Location, component mass and optional scene id, defaulting to `wheelFastener`.
    * @returns The mounting face, rotating head and carried drive site.
    */
   export function createFastener(
-    params?: IParams,
-  ): AutoMovieArchetype<FastenerAffordance, Dimension> {
-    return createWheelServiceFastener(params?.id);
+    params: IParams,
+  ): IAutoMovieModelDeclaration<FastenerAffordance, Dimension> {
+    return createWheelServiceFastener(params);
   }
 
   /**
@@ -89,13 +92,13 @@ export namespace AutoMovieArchetypeWheelService {
    * sideways once beyond the tyre's face. `grip` wraps that bar along its
    * +Y model direction and faces +X from its centre.
    *
-   * @param params Optional scene id, defaulting to `lugWrench`.
+   * @param params Location, component mass and optional scene id, defaulting to `lugWrench`.
    * @returns A rigid wrench with drive and hand grip contacts.
    */
   export function createWrench(
-    params?: IParams,
-  ): AutoMovieArchetype<WrenchAffordance, Dimension> {
-    return createWheelServiceWrench(params?.id);
+    params: IParams,
+  ): IAutoMovieModelDeclaration<WrenchAffordance, Dimension> {
+    return createWheelServiceWrench(params);
   }
 
   /**
@@ -106,12 +109,12 @@ export namespace AutoMovieArchetypeWheelService {
    * `saddle` from 0.22 to 0.30 m. At rest the saddle is level with the hub's
    * underside when the two floor origins have equal height.
    *
-   * @param params Optional scene id, defaulting to `serviceJack`.
+   * @param params Location, component mass and optional scene id, defaulting to `serviceJack`.
    * @returns The crank, linked rack and upward saddle contact.
    */
   export function createJack(
-    params?: IParams,
-  ): AutoMovieArchetype<JackAffordance, Dimension> {
-    return createWheelServiceJack(params?.id);
+    params: IParams,
+  ): IAutoMovieModelDeclaration<JackAffordance, Dimension> {
+    return createWheelServiceJack(params);
   }
 }
