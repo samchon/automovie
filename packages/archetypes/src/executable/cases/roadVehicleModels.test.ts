@@ -365,6 +365,24 @@ describe("a motorcycle's seating and models", (): void => {
       );
   });
 
+  test("keeps the body and fork legs off each tyre and connects both handlebars", (): void => {
+    for (const kind of AutoMovieArchetypeMotorcycle.KINDS) {
+      const machine = build(kind, 31);
+      const reader = requireArchetypeFixture(compiler.model.prepare(machine, {
+        tables: ["gap"], sites: [],
+      }));
+      const gap = (from: string[], to: string[]) => requireArchetypeFixture(reader.read({
+        type: "gap", state: {}, from, to,
+      })).metres;
+      assert.ok(gap(["wheel-front", "wheel-rear"], [
+        "body", "fork-left", "fork-right", "swingarm-left", "swingarm-right",
+        ...(kind === "scooter" ? ["shield", "floorboard"] : []),
+      ]) > 0, kind);
+      for (const support of ["head-tube", "fork-left", "fork-right"])
+        near(gap([support], ["handlebar"]), 0, support);
+    }
+  });
+
   // Honda UK's CB500 Hornet and PCX125 pages, Yamaha's 2019 MT-07 factsheet.
   test("builds each read model whole over 200 seeds", (): void => {
     const tyre = (width: number, aspect: number, rim: number): number =>

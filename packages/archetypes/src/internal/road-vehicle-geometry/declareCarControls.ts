@@ -44,7 +44,13 @@ export function declareCarControls(l: ICarLayout): ICarGroup {
     parts: [
       {
         id: "steering-rim",
-        shape: { type: "cylinder", radius, height: 0.03 },
+        shape: {
+          type: "tube",
+          segments: 32,
+          stations: [-0.015, 0.015].map((y) => ({
+            y, outer: radius, inner: { operator: "-" as const, left: radius, right: 0.03 },
+          })),
+        },
         ...CAR_LOOKS.dark,
       },
       ...declareBars<CarDimension>([
@@ -58,8 +64,8 @@ export function declareCarControls(l: ICarLayout): ICarGroup {
         {
           id: "steering-spoke",
           radius: 0.008,
-          from: { ...rim, offset: { x: spoke, y: 0.02 } },
-          to: { ...rim, offset: { x: radius, y: 0.02 } },
+          from: { ...rim, offset: { x: spoke } },
+          to: { ...rim, offset: { x: radius } },
           ...CAR_LOOKS.metal,
         },
       ]),
