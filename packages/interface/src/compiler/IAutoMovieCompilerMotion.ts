@@ -3,9 +3,12 @@ import type {
   IAutoMovieCompilerLocated,
   IAutoMovieCompilerSelection,
   IAutoMovieCompilerVerdict,
+  IAutoMovieMotionCondition,
+  IAutoMovieMotionConditionVerdict,
   IAutoMovieMotionError,
   IAutoMovieMotionDefinition,
   IAutoMovieMotionInterval,
+  IAutoMovieMotionMoved,
   IAutoMovieMotionPerformance,
   IAutoMovieMotionPlan,
   IAutoMoviePerformanceReader,
@@ -51,6 +54,12 @@ export interface IAutoMovieCompilerMotion {
   diagnose(
     performance: IAutoMoviePerformanceReader.ISource,
   ): IAutoMovieResult<readonly IAutoMovieCompilerMotion.IOutcome[], IAutoMovieCompilerFinding, null>;
+
+  /** Judge a condition on prepared movements or one performance. Refuse missing subjects. */
+  judge(
+    source: IAutoMoviePerformanceReader.ISource | readonly IAutoMovieMotionMoved[],
+    condition: IAutoMovieMotionCondition,
+  ): IAutoMovieResult<IAutoMovieMotionConditionVerdict, IAutoMovieCompilerMotion.IFinding, null>;
 
   /** Assess the entire performance. Passing samples alone cannot establish a proof. */
   audit(
@@ -117,7 +126,7 @@ export interface IAutoMovieCompilerMotion {
 
   /** Check coverage, source and track order, then reconstruct held props. */
   replay(
-    recording: IAutoMovieCompilerMotion.IRecording,
+    recording: IAutoMovieCompilerMotion.IRecording | IAutoMoviePerformanceReader.ISource,
     decoded: IAutoMovieCompilerMotion.IDecoded,
   ): IAutoMovieResult<IAutoMoviePerformanceReader, IAutoMovieCompilerFinding, null>;
 }
@@ -188,10 +197,13 @@ export declare namespace IAutoMovieCompilerMotion {
   export interface IRecording extends IAutoMovieCompilerMotion.IPreview {
     /** Compiler-computed identity covering the source, bind, placement and schedules. */
     readonly source: string;
+    /** Detached playback data in schedule order. Transfer these rows without the reader. */
+    readonly decoded: readonly IAutoMovieCompilerMotion.IDecoded[];
   }
 
   /** Match each rate, instant, link, attachment and particle before playback. */
   export interface IDecoded {
+    /** Identity of the bound source and this schedule, verifiable in a separate session. */
     readonly source: string;
     readonly rate: IAutoMovieProductionFrameRate;
     readonly tracks: readonly IAutoMovieCompilerMotion.ITrack[];
