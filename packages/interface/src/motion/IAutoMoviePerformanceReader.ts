@@ -25,6 +25,7 @@ import type { IAutoMoviePerformancePart } from "./IAutoMoviePerformancePart";
 import type { IAutoMoviePerformanceSite } from "./IAutoMoviePerformanceSite";
 import type { IAutoMoviePerformanceWater } from "./IAutoMoviePerformanceWater";
 import type { IAutoMovieMotionOccurrence } from "./command/IAutoMovieMotionOccurrence";
+import type { IAutoMovieMotionHumanBase } from "./human/authoring/IAutoMovieMotionHumanBase";
 import type { AutoMovieHumanLimb } from "./human/body/AutoMovieHumanLimb";
 import type { IAutoMovieMotionHumanPerformance } from "./human/performance/IAutoMovieMotionHumanPerformance";
 import type { IAutoMovieMotionHumanPerformanceAim } from "./human/performance/IAutoMovieMotionHumanPerformanceAim";
@@ -167,6 +168,10 @@ export namespace IAutoMoviePerformanceReader {
     readonly overlay: string | null;
     /** Entry and played interval in film seconds. */
     readonly entry: number;
+    /** Displayed support at entry. Null for a track without a human base. */
+    readonly entryBase: IAutoMovieMotionHumanBase.Kind | null;
+    /** Support at the actual exit, including an interrupted exit. */
+    readonly exitBase: IAutoMovieMotionHumanBase.Kind | null;
     readonly interval: IAutoMovieMotionInterval;
     /** Film second, null if no decisive event was declared. */
     readonly decisive: number | null;
