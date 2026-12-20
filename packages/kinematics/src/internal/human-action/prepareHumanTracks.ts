@@ -34,6 +34,7 @@ import { motionFailure } from "../motion/motionFailure";
 import type { IRig } from "../performance/retainedRigs";
 import type { IHumanAction } from "./IHumanAction";
 import { prepareLimbFit } from "./prepareLimbFit";
+import { prepareLook } from "./prepareLook";
 import { prepareOpenPalm } from "./prepareOpenPalm";
 import { prepareTrunk } from "./prepareTrunk";
 import { poseKeys } from "./poseKeys";
@@ -269,7 +270,8 @@ export function prepareHumanTracks(
         continue;
       }
       const trunk = part.type === "trunkTurn" || part.type === "trunkLean" || part.type === "trunkCrouch";
-      if ((trunk || (pending && part.type === "reachArm" && part.props.shape === "flat") ||
+      const look = part.type === "lookAt" || part.type === "lookTilt";
+      if ((look || trunk || (pending && part.type === "reachArm" && part.props.shape === "flat") ||
           part.type === "poseKeys" || part.type === "handSequence" || part.type === "handShape" ||
           part.type === "reachOpenPalmReturn") &&
           rig?.skeleton && rig.resolve) {
@@ -284,6 +286,9 @@ export function prepareHumanTracks(
             "a complete arm chain", "The reaching hand cannot be posed.");
         }
         const hand = part.type === "poseKeys" ? undefined
+          : look ? prepareLook(part, times, subject.id, placement, entered, rig, tracks,
+            part.type === "lookAt" && part.props.track === "frozen" && frozen
+              ? (id, site) => frozen(id, site, times.get(part.props.start) ?? row.entry) : fixed)
           : trunk ? prepareTrunk(part, times, placement, entered, rig)
           : part.type === "reachOpenPalmReturn" ? prepareOpenPalm(row, part.props, placement, {
             skeleton: rig.skeleton.id, root: subject.motion?.pose.root ?? null, joints: entered,
