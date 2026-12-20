@@ -148,7 +148,7 @@ export function prepareSubject(
     names.add(site);
   for (const action of ownActions) {
     const receiver = action.intercept?.part.props.receiver;
-    if (receiver?.type === "palms") names.add("palmLeft").add("palmRight");
+    if (receiver?.type === "palms" || receiver?.type === "surface") names.add("palmLeft").add("palmRight");
     if (receiver?.type === "grip" && receiver.side) names.add(receiver.side === "left" ? "gripLeft" : "gripRight");
     const hanging = action.parts.some(isHanging);
     if (hanging || (action.aerial && action.row.entryBase === "hanging"))

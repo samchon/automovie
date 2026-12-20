@@ -121,10 +121,10 @@ function receiver(): IRig {
   };
 }
 
-function prefix(end: number = 2.5, interactions: Reader.IInteraction[] = [event], custody: Reader.ICustody[] = []) {
+function prefix(end: number = 2.5, interactions: Reader.IInteraction[] = [event], custody: Reader.ICustody[] = [], z = 2.25) {
   const rig: IRig = receiver();
   const actor: Reader.ISubject = {
-    id: "b", root: { position: { x: 0, y: 1, z: 2.25 }, rotation: turn },
+    id: "b", root: { position: { x: 0, y: 1, z }, rotation: turn },
     bones: rig.resolve!({ skeleton: "receiver", root: null, joints: [] }),
     motion: null, placement: null, frames: [], clinical: null, polygon: null, velocity: null,
     angularVelocity: null, limbs: [], travel: [], layers: [], coverage: null, surfaces: [], bindings: [],
@@ -147,6 +147,56 @@ function prefix(end: number = 2.5, interactions: Reader.IInteraction[] = [event]
   }, undefined, new Map([["b", rig]]));
   return { actor, rig, reader, reads };
 }
+
+test("a copied grouped clock reads exactly one matching receiver", () => {
+  const context = { digest: (value: unknown) => JSON.stringify(value) };
+  const placed = (operation: Intercept, group: Intercept[]): IPerformanceCall => ({
+    ...call(part),
+    program: {
+      ...call(part).program,
+      commands: [{ type: "compose", input: "actor", id: "body", law: {
+        type: "human", timing: { type: "input" }, base: { type: "entered", props: {} },
+        parts: [{ type: "inputs", name: "catches", over: ["base"] }], policy: {},
+      } }],
+    },
+    action: { ...call(part).action, bindings: [{
+      type: "human", name: "actor", performer: "b", binding: {
+        timing: { phases: [
+          { name: "approach", fixed: true, event: false, length: { type: "operation", operation, end: "caught" } },
+          { name: "contact", fixed: true, length: 0.125 },
+        ] },
+        groups: { catches: group },
+      },
+    }] },
+  });
+  const cloned = structuredClone(part);
+  const request = interceptRequest(placed(cloned, [part]), 1.75, context);
+  assert.ok(request.success && request.value?.part === part);
+  for (const group of [[], [part, part]])
+    assert.equal(interceptRequest(placed(cloned, group), 1.75, context).success, false);
+  for (const patch of [
+    { after: 0.25 }, { prop: "another" }, { against: { performer: "a", action: "other" } },
+    { receiver: { type: "grip", side: "right" } as const },
+  ]) {
+    const other: Intercept = { type: "intercept", props: { ...part.props, ...patch } };
+    assert.equal(interceptRequest(placed(other, [part]), 1.75, context).success, false);
+  }
+});
+
+test("a stop requires forward clearance and distinct free hands", () => {
+  const late = prefix(2.5, [event], [], 1.625);
+  const miss = prepareIntercept(snapshot, late.reader, bind());
+  assert.ok(!miss.success && miss.errors[0]?.kind === "reach");
+  const { reader } = prefix();
+  for (const sides of [[], ["left", "left"]] as const) {
+    const repeated = bind({ type: "intercept", props: { ...part.props, receiver: { type: "surface", sides } } });
+    assert.equal(prepareIntercept(snapshot, reader, repeated).success, false);
+  }
+  const pocket = bind({ type: "intercept", props: { ...part.props, receiver: {
+    type: "pocket", target: { type: "worn", prop: "missing", site: "pocket" }, side: "left",
+  } } });
+  assert.equal(prepareIntercept(snapshot, reader, pocket).success, false);
+});
 
 test("a rotated centre meets the plane at the incoming end, on the film clock of the receiver", () => {
   const { clock } = bind();
@@ -185,6 +235,7 @@ test("both fitted palms keep opposite shell contacts under one continuous custod
   const result = prepareIntercept(snapshot, reader, bind());
   assert.ok(result.success);
   const { custody, arms, contacts, placed } = result.value;
+  assert.ok(custody);
   assert.equal(custody.carrier, "b");
   assert.equal(custody.site, "palmLeft");
   assert.deepEqual(contacts.map((contact) => contact.region), ["palmLeft", "palmRight"]);
@@ -231,6 +282,7 @@ test("a launch-relative delay closes only the stated grip on the oriented handle
     assert.ok(result.success);
     const { arms, custody } = result.value;
     assert.equal(arms.length, 1);
+    assert.ok(custody);
     assert.equal(custody.bone, side + "Hand");
     const goal = arms[0]!.at({ filmSecond: 2.5 }, actor);
     assert.ok(goal.success && goal.value);
@@ -293,6 +345,23 @@ test("the actual release clocks one receiver and transfers the ball at the right
     timing: { ...snapshot.timing, actions: [row, catchRow.row, settled, { ...settled, overlay: "gesture" }], humans: [...declared.timing.humans!, catchRow] } };
   const ready = bindKinematicReader(full, { performers: ["b"], keypoints: ["b"] }, source);
   assert.ok(ready.success);
+  const stop: Intercept = { type: "intercept", props: {
+    ...part.props, receiver: { type: "surface", sides: ["left", "right"] },
+  } };
+  const open = bindKinematicReader({ ...full, timing: { ...full.timing, humans: [
+    ...declared.timing.humans!, { ...catchRow, parts: [stop], intercept: { ...catchRow.intercept!, part: stop } },
+  ] } }, { performers: ["b"], keypoints: ["b"] }, source);
+  assert.ok(open.success);
+  assert.equal(open.value.custody.some((hold) => hold.carrier === "b"), false);
+  assert.deepEqual(open.value.contacts.filter((contact) => contact.performer === "b")
+    .map(({ kind, start, end }) => [kind, start, end]), [["bear", 2.5, 2.625], ["bear", 2.5, 2.625]]);
+  const rest = open.value.prop("ball", { filmSecond: 2.625, side: "left" });
+  const drop = open.value.prop("ball", { filmSecond: 2.625, side: "right" });
+  const falling = open.value.prop("ball", { filmSecond: 2.75 });
+  assert.ok(rest.success && drop.success && falling.success);
+  assert.deepEqual(drop.value, rest.value);
+  assert.ok(vclose(falling.value.position, { ...rest.value.position,
+    y: rest.value.position.y - Gravity.STANDARD / 128 }, 1e-12));
   // A crossing clock requires constant horizontal velocity. The same
   // declared delay can instead consume the drag-aware incoming state.
   const medium = { ...source, props: { ...source.props, bodies: new Map([["ball", {

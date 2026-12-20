@@ -87,7 +87,7 @@ describe("AutoMovieMotionHumanIntercept", () => {
 
   test("solve ends the approach at the instant the hands meet the ball, for an early and a late meeting", (): void => {
     keeps([FLIGHT, FLIGHT + 0.1].map((after) => ({
-      ...caught(`intercept-solve-${after}`, (flight) => AutoMovieMotionHumanIntercept.takePaired({ ...flight, after }), ["left", "right"], true),
+      ...caught(`intercept-solve-${after}`, (flight) => AutoMovieMotionHumanIntercept.takePaired(flight), ["left", "right"], true, after),
       // Neither instant comes before the other: the approach ends at the catch.
       promises: [
         { type: "order", instants: [received("contact"), received("caught")] },
@@ -105,6 +105,9 @@ const TARGET: IAutoMovieVector3 = { x: 0, y: 1.2, z: 2.2 };
 
 /** The pass's flight, seconds, which is also when the receiver meets it. */
 const FLIGHT = 0.42;
+
+/** Both performers stay planted through the end of the receiver's give. */
+const GIVE = 1.15;
 
 /** The ball's radius, metres, from its sphere. */
 const BALL_RADIUS: number = 0.085;
@@ -140,6 +143,7 @@ function caught(
   ) => IAutoMovieMotionHumanPartIntercept<string>,
   hands: readonly AutoMovieHumanSide[],
   keep: boolean,
+  duration = FLIGHT,
 ): playHumanOperand.IProps {
   return {
     name,
@@ -154,10 +158,10 @@ function caught(
       AutoMovieMotionHumanChain.subject("a").play({
         id: "chestPass", location,
         ...AutoMovieMotionHumanCourt.chestPass({
-          prop: THROW_CASE_BALL.id, at: TARGET, flightDuration: FLIGHT,
-          // Count one beat per phase. Keep the passer upright and open
-          // the palms one quarter arm length each after the midline push.
-          prepare: FLIGHT, attack: FLIGHT, follow: FLIGHT, hold: FLIGHT, relax: FLIGHT,
+          prop: THROW_CASE_BALL.id, at: TARGET, flightDuration: duration,
+          // Hold the follow-through until one beat before the receiver
+          // settles, then return to rest while the feet stay planted.
+          prepare: FLIGHT, attack: FLIGHT, follow: duration, hold: GIVE - FLIGHT, relax: FLIGHT,
           depth: 0, pitch: 0,
           marks: {
             ready: { x: 0, y: -1 / 4, z: 1 / 3 },
@@ -172,13 +176,13 @@ function caught(
         assert.ok(operation && operation.type === "intercept");
         return AutoMovieMotionHumanIntercept.solve(operation);
       } },
-      { name: "contact", length: 1.15, event: true },
+      { name: "contact", length: GIVE, event: true },
     ],
     declare: () => [
       declare({
         prop: THROW_CASE_BALL.id,
         against: { performer: "a", action: "chestPass" },
-        after: FLIGHT,
+        after: duration,
         start: "start",
         time: "contact",
         end: "end",

@@ -18,6 +18,7 @@ import { prepareLimbBinder } from "../human-action/prepareLimbBinder";
 import type { ApplyGoals } from "../human-action/ApplyGoals";
 import { mergeGrips } from "../human-action/mergeGrips";
 import { prepareGripGoals } from "../human-action/prepareGripGoals";
+import { prepareSurfaceDrop } from "../human-intercept/prepareSurfaceDrop";
 import { prepareIntercept } from "../human-intercept/prepareIntercept";
 import type { IInterceptPlan } from "../human-intercept/IInterceptPlan";
 import { prepareCustody } from "../human-custody/prepareCustody";
@@ -125,7 +126,7 @@ export function bindKinematicReader(
   const shaped = new Set(demand.shapes);
   function prepareReader(fits: Fits, full: boolean, flights?: IPreparedFlights,
     catches?: ReadonlyMap<string, IInterceptPlan>, published: Reader["contacts"] = contacts): Reader {
-    const custody = catches ? [...held.custody, ...Array.from(catches.values(), (item) => item.custody)] : held.custody;
+    const custody = catches ? [...held.custody, ...[...catches.values()].flatMap((item) => item.custody ?? [])] : held.custody;
     const gripContacts = catches ? carrying(custody, published) : gripsInHand;
     const complete = full || domains;
     const actors = complete ? undefined : order;
@@ -176,7 +177,9 @@ export function bindKinematicReader(
       } };
     }, undefined, { ...material, terminal, fits,
       movements: (id) => complete || ids.has(id) ? plans[byId.get(id) ?? -1]?.movements : undefined,
-      releases: flights?.releases, placed: held.placed, carrier: carrier(fits) }, undefined, rigs.size ? rigs : undefined);
+      releases: flights?.releases,
+      placed: catches ? (id, instant) => catches.get(id)?.placed(id, instant) ?? held.placed(id, instant) : held.placed,
+      carrier: carrier(fits) }, undefined, rigs.size ? rigs : undefined);
   }
   const arms: IGoalTrack[] = [...(held.goals ?? [])];
   // A supporting wrist cannot read a moving grip until its lead reach
@@ -383,10 +386,17 @@ export function bindKinematicReader(
   const catches = new Map<string, IInterceptPlan>();
   const receiving: IGoalTrack[] = [];
   const occupied = mergeGrips(grips.value, arms);
-  for (const request of requests) {
-    const plan = prepareIntercept(snapshot, incoming, { ...request, terminal });
+  const drops: IPreparedFlights[] = [];
+  for (const reception of requests) {
+    const binding = { ...reception, terminal };
+    const plan = prepareIntercept(snapshot, incoming, binding);
     if (!plan.success) return plan;
-    const { prop } = plan.value.custody;
+    const { prop, receiver } = reception.part.props;
+    if (receiver.type === "surface" && reception.clock.secured < terminal) {
+      const drop = prepareSurfaceDrop(snapshot, incoming, request, binding, plan.value);
+      if (!drop.success) return drop;
+      drops.push(drop.value);
+    }
     if (catches.has(prop)) return motionFailure("motion.intercept", "conflict", prop,
       "a unique receiving grip", "Another receiver already controls this prop.");
     for (const arm of plan.value.arms)
@@ -396,6 +406,15 @@ export function bindKinematicReader(
           "Another goal already controls the receiving arm.", [arm.performer, arm.action, arm.limb]);
     catches.set(prop, plan.value);
     receiving.push(...plan.value.arms);
+  }
+  if (drops.length) {
+    if (paths) drops.unshift(paths);
+    paths = {
+      releases: new Map(drops.flatMap((batch) => [...batch.releases])),
+      launches: drops.flatMap((batch) => batch.launches),
+      interactions: drops.flatMap((batch) => batch.interactions).sort((a, b) => a.filmSecond - b.filmSecond),
+      read: (instant) => drops.flatMap((batch) => batch.read(instant)),
+    };
   }
   const received = prepareGoalFits(receiving, rigs, terminal, bind);
   if (!received.success) return received;

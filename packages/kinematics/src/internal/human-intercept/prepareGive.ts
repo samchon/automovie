@@ -14,14 +14,16 @@ export function prepareGive(
   { caught, secured }: IInterceptClock,
   incoming: Frame,
   velocity: Vector,
+  braking: number = secured - caught,
 ): ((second: number) => Vector) | null {
-  const duration: number = secured - caught;
+  const duration: number = Math.min(secured - caught, braking);
+  if (!(duration > 0 && caught + duration > caught)) return null;
   const distance: Vector = V.scale(velocity, duration / 2);
   for (const axis of ["x", "y", "z"] as const)
     if (!(Math.abs(incoming.position[axis]) + Math.abs(distance[axis]) <= Number.MAX_VALUE) ||
         (velocity[axis] !== 0 && distance[axis] === 0)) return null;
   return (second: number): Vector => {
-    if (second >= secured) return distance;
+    if (second >= secured || second - caught >= duration) return distance;
     const u: number = (second - caught) / duration;
     return V.scale(distance, u * (2 - u));
   };
