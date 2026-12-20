@@ -23,12 +23,14 @@ import { motionFailure } from "../motion/motionFailure";
 import type { ITracePath } from "./ITracePath";
 import { traceFrame } from "./traceFrame";
 
+import type { TraceEntry } from "./TraceEntry";
+
 export function prepareTraceTrack(
   context: IGoalContext,
   row: Reader.IAction,
   props: Extract<IHumanAction.Part, { type: "traceAlong" }>["props"],
   path: ITracePath,
-  entered: IGoalContext["base"] = context.base,
+  entered: TraceEntry = context.base,
 ): Result<IGoalTrack, Finding, null> {
   const { performer, action } = row;
   const { effector, frame, elbow, contact } = props;
@@ -55,6 +57,7 @@ export function prepareTraceTrack(
 
   const entry: Reader.IInstant = { filmSecond: start, side: hold.interval.start < start ? "left" : "right" };
   const owner = entered(performer, entry);
+  if (owner && "success" in owner) return owner;
   const hand = owner?.bones?.[Index[`${side}Hand`]];
   const middle = owner?.bones?.[Index[`${side}LowerArm`]];
   if (!owner || !hand || !middle)

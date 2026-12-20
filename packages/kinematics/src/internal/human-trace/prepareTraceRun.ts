@@ -9,6 +9,7 @@ import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import type { IPreparedTrace } from "./IPreparedTrace";
 import { prepareTracePath } from "./prepareTracePath";
 import { prepareTraceTrack } from "./prepareTraceTrack";
+import type { TraceEntry } from "./TraceEntry";
 
 /**
  * Prepare adjacent strokes of one rigid tool on stationary surfaces. Only
@@ -18,7 +19,8 @@ import { prepareTraceTrack } from "./prepareTraceTrack";
 export function prepareTraceRun(
   actions: readonly IHumanAction[],
   context: IGoalContext,
-  bind: (span: IGoalTrack) => IGoalContext["base"] | undefined,
+  bind: (span: IGoalTrack) => TraceEntry | undefined,
+  entered: TraceEntry = context.base,
 ): Result<IPreparedTrace, Finding, null> | undefined {
   if (actions.length < 2) return undefined;
   const performer = actions[0]!.row.performer;
@@ -51,7 +53,7 @@ export function prepareTraceRun(
     hold.interval.start <= start && hold.interval.end >= end)) return undefined;
 
   const arms: IGoalTrack[] = [];
-  let entry = context.base;
+  let entry = entered;
   for (const [index, part] of parts.entries()) {
     const { row } = actions[index]!;
     const path = prepareTracePath(row, part.props);

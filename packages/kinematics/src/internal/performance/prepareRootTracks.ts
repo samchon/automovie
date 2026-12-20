@@ -149,7 +149,8 @@ export function prepareRootTracks(
       limbs: keys?.limbs ?? subject.limbs,
       motion: keys?.motion ?? subject.motion, bones: keys?.bones ?? subject.bones };
   }
-  function sample({ filmSecond, side }: Reader.IInstant, offset?: Vector, apply?: ApplyGoals): { subject: Reader.ISubject; shapes: Shape[]; errors?: IAutoMovieCompilerFinding[] } {
+  function sample({ filmSecond, side }: Reader.IInstant, offset?: Vector, apply?: ApplyGoals,
+    demand: "subject" | "full" = "full"): { subject: Reader.ISubject; shapes: Shape[]; errors?: IAutoMovieCompilerFinding[] } {
     const { errors, unknownVelocity, ...state } = pose(filmSecond, side === "left");
     const entity = movement(filmSecond, side === "left");
     const other = !side && filmSecond > interval.start && filmSecond < interval.end &&
@@ -187,7 +188,7 @@ export function prepareRootTracks(
         return { ...frame, world: Transform.of(posed.position, posed.rotation, scale) };
       }),
     };
-    return { subject: value, errors, shapes: solids.map(({ shape, frame, bounds, carrier }) => {
+    return { subject: value, errors, shapes: demand === "subject" ? [] : solids.map(({ shape, frame, bounds, carrier }) => {
       const anchor = carrier && rig && state.bones && rigSite(rig, state.bones, carrier);
       const posed = world(anchor ? Rigid.prepareCompose(anchor)(frame) : frame);
       return { ...shape, frame: posed, bounds: bounds ? bounds(posed) : shape.bounds };

@@ -34,6 +34,22 @@ function body(id: string, x: number, tracks: IPlacedTrack[]) {
   return prepareRootTracks(subject, [shape], tracks, interval);
 }
 
+test("entry pose queries omit solid projection without changing the displayed subject", () => {
+  const { subject, shapes } = body("a", 0, []).sample({ filmSecond: 0 });
+  let reads = 0;
+  const solids = Array.from({ length: 32 }, (_, i) => ({
+    ...shapes[0]!, get id() { ++reads; return String(i); },
+  }));
+  const plan = prepareRootTracks(subject, solids, [track], interval);
+  reads = 0;
+  const entry = plan.sample({ filmSecond: 0.05 }, undefined, undefined, "subject");
+  assert.equal(reads, 0);
+  assert.equal(entry.shapes.length, 0);
+  const displayed = plan.sample({ filmSecond: 0.05 });
+  assert.equal(reads, solids.length);
+  assert.deepEqual(entry.subject, displayed.subject);
+});
+
 test("a linear root reaches 10 m/s and crosses a blocker between clear endpoints", () => {
   const plans = [body("a", 0, [track]), body("b", 0.5, [])];
   const envelope = new MotionEnvelope(plans);

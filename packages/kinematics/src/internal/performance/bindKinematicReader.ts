@@ -70,11 +70,14 @@ export function bindKinematicReader(
   if (!custody.success) return custody;
   const offsets = groups?.offsets;
   type Fits = ReadonlyMap<string, ApplyGoals>;
-  const base = (id: string, instant: Reader.IInstant, fits?: Fits): Reader.ISubject | undefined => {
+  const subjectAt = (id: string, instant: Reader.IInstant, fits?: Fits) => {
     const index = byId.get(id);
     if (index === undefined) return undefined;
-    const sample = plans[index]!.sample(instant, offsets?.get(id), fits?.get(id));
-    return sample.errors?.length ? undefined : sample.subject;
+    return plans[index]!.sample(instant, offsets?.get(id), fits?.get(id), "subject");
+  };
+  const base = (id: string, instant: Reader.IInstant, fits?: Fits): Reader.ISubject | undefined => {
+    const sample = subjectAt(id, instant, fits);
+    return sample?.errors?.length ? undefined : sample?.subject;
   };
   function carrier(fits?: Fits): NonNullable<IRetainedProps["carrier"]> {
     return (id, site, instant, selected) => {
@@ -281,12 +284,17 @@ export function bindKinematicReader(
     }
     const traces = timing.humans?.filter(({ parts }) => parts.some((part) => part.type === "traceAlong"))
       .sort((a, b) => a.row.entry - b.row.entry) ?? [];
+    const traceEntry = (incoming: Fits) => (id: string, instant: Reader.IInstant) => {
+      const sample = subjectAt(id, instant, incoming);
+      return sample?.errors?.length
+        ? { success: false as const, value: null, errors: sample.errors } : sample?.subject;
+    };
     const run = traces.length > 1 && prepareTraceRun(traces, context(fits), (span) => {
       const bound = prepareGoalFits(mergeGrips(grips.value, [...arms, span]), rigs, terminal);
       if (!bound.success) return undefined;
       const incoming = fitRiders(roots, rigs, bound.value);
-      return (id, instant) => base(id, instant, incoming);
-    });
+      return traceEntry(incoming);
+    }, traceEntry(fits));
     if (run) {
       if (!run.success) return run;
       collect(run.value);
@@ -294,7 +302,7 @@ export function bindKinematicReader(
       if (!combined.success) return combined;
     } else for (const action of traces) {
       const trace = prepareTrace({ ...snapshot, timing: { ...timing, humans: [action] } },
-        context(fits));
+        context(fits), traceEntry(fits));
       if (!trace.success) return trace;
       collect(trace.value);
       if (trace.value.arms.length) {
