@@ -195,11 +195,17 @@ export function installHumanModel(
       return humanPolygonModules(rig.value, mesh.value, pose);
     },
   });
-  const table: IQuery<IAutoMovieHumanSharedSkeleton, "jointTable"> = registry.register<IAutoMovieHumanSharedSkeleton, IAutoMovieHumanJointTable, IAutoMovieModelReader.Finding, "content">({
+  type IControls = Parameters<typeof humanJointTable>[0];
+  const table: IQuery<IControls, "jointTable"> = registry.register<IControls, IAutoMovieHumanJointTable, IAutoMovieModelReader.Finding, "content">({
     name: "human.jointTable", keying: "content",
-    execute: (_context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<IAutoMovieHumanSharedSkeleton>): IProjection<"jointTable"> =>
+    execute: (_context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<IControls>): IProjection<"jointTable"> =>
       ({ success: true, value: humanJointTable(key.input) }),
   });
+  // Clinical axes follow the ordered controls. Changing a segment's length
+  // moves its pivot but keeps those controls and their ranges.
+  function controls(context: IAutoMovieCompilerQueryContext, rig: IAutoMovieHumanSharedSkeleton): IProjection<"jointTable"> {
+    return table(context, { type: "content", input: { bones: rig.bones.map(({ bone }) => ({ bone })) } });
+  }
   type IMeasureInput = ReturnType<typeof humanMeasureInput>;
   const dimension: IQuery<IMeasureInput, "bodyMeasure"> = registry.register<
     IMeasureInput, number, IAutoMovieModelReader.Finding, "content"
@@ -586,7 +592,7 @@ export function installHumanModel(
             jointTable: (): IProjection<"jointTable"> => {
               const rig: IProjection<"skeleton"> = results.skeleton!();
               if (!rig.success) return rig;
-              const joints: IProjection<"jointTable"> = table(context, { type: "content", input: rig.value });
+              const joints = controls(context, rig.value);
               if (!joints.success || demand.type === "control") return joints;
               const member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieHumanInput> = find(context, source)!;
               const prior: IAutoMovieHumanSurveyPrior | undefined = member.field("prior")?.value;
@@ -659,7 +665,7 @@ export function installHumanModel(
                 ? results.skeleton!()
                 : paths(context, { type: "content", input: humanPosePaths(observations, demand) });
               if (!rig.success) return rig;
-              const joints: IProjection<"jointTable"> = table(context, { type: "content", input: rig.value });
+              const joints = controls(context, rig.value);
               if (!joints.success) return joints;
               return pose(context, { type: "content", input: { rig: rig.value, joints: joints.value, demand } });
             },

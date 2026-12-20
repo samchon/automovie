@@ -40,7 +40,9 @@ export function humanHumanoid(
       pivots.set(carrier, centre);
       bones.push({
         bone: carrier, parent: ancestor, constraint: null,
-        rest: {
+        // A direct parent already owns this relative transform. Only a
+        // collapsed anatomical link changes the origin of the carrier.
+        rest: parent === ancestor ? rest : {
           ...rest,
           translation: ancestor === null ? centre : AutoMovieGeometryVector3.subtract(centre, pivots.get(ancestor)!),
         },
