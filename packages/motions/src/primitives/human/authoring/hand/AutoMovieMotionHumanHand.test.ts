@@ -115,6 +115,7 @@ describe("AutoMovieMotionHumanHand", () => {
             stages: [{ type: "goal", start: "grasp", end: "letGo", goal: { effector: { type: "hand", side: "right", surface: "grip" }, target: grip, align: "frame" } }],
             start: "start",
             back: "end",
+            recourse: ["lean"],
           }),
           AutoMovieMotionHumanHand.close({ side: "right", target: grip, start: "grasp", end: "letGo", open: { start: "reach" } }),
         ],

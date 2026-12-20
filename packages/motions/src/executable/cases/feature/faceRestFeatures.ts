@@ -183,6 +183,8 @@ function rest(
   name: string,
   params: IAutoMovieMotionHumanRest.IParams,
 ): IMotionFeatureCase {
+  const claspedBehind = params.left === "claspedBehind" || params.right === "claspedBehind";
+  const crossed = params.left === "crossed" || params.right === "crossed";
   return {
     name,
     location: { file: "packages/motions/src/executable/cases/feature/faceRestFeatures.ts", line: 187, column: 5 },
@@ -190,7 +192,13 @@ function rest(
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: "rest",
       location: { file: "packages/motions/src/executable/cases/feature/faceRestFeatures.ts", line: 191, column: 7 },
-      ...AutoMovieMotionHumanRest.rest({ ...params, hold: 1 }),
+      ...AutoMovieMotionHumanRest.rest({
+        ...params,
+        hold: 1,
+        approach: 0.45,
+        ...(claspedBehind ? { lower: 0.3 } : {}),
+        ...(crossed ? { close: 0.2 } : {}),
+      }),
     }),
     promises: [
       ...(["leftHand", "rightHand"] as const).map(

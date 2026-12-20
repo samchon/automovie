@@ -62,7 +62,7 @@ export function musicFeatures(stage: IMusicStage = {}): readonly IMotionFeatureC
           .play({
             id: "take",
             location: { file: "packages/motions/src/executable/cases/feature/musicFeatures.ts", line: 66, column: 13 },
-            ...AutoMovieMotionHumanHandling.pickUp({ prop: "baton", handle: "grip", hand: "right", lift: 0, reach: 0.35, gripClosed: 0 }),
+            ...AutoMovieMotionHumanHandling.pickUp({ prop: "baton", handle: "grip", hand: "right", lift: 0.05, reach: 0.35, gripClosed: 0.12, liftOff: 0.15, lifted: 0.2 }),
           })
           .play({
             id: "conduct",

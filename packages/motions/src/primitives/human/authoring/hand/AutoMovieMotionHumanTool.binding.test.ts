@@ -18,7 +18,7 @@ test("the hammer uses one stroke for the arm and the operation clock", () => {
   assert.equal(work.operation.props.cycleSeconds, 1);
   assert.equal(stage.events, "contact");
   assert.deepEqual(stage.stroke, { type: "pivot", goal: on, about: "wrist", angle: 45 });
-  assert.deepEqual(operation.props.recourse, ["lean"]);
+  assert.equal(operation.props.recourse, undefined);
 });
 
 test("both axe hands follow the same contact names and shaft slide", () => {

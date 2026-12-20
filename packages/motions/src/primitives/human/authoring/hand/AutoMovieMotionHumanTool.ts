@@ -95,7 +95,6 @@ export namespace AutoMovieMotionHumanTool {
         type: "reachArm",
         props: {
           side: props.side,
-          ...(props.tool === "hammer" ? { recourse: ["lean"] } : {}),
           stages: [
             { type: "goal", goal, start: "ready" },
             {
