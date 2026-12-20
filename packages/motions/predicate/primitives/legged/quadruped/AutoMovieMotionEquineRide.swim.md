@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Returns a legged swim summary with diagonal limb strokes and authored neck turn over the supplied window; the compiler animates the swimming legs.
+Put the authored fore and hind joint cycles on opposite diagonal phases.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Maps cited EQUINE_STROKES and EQUINE_LIMB_LINKS into literal per-limb stroke records at phases zero and one half and mirrors the neck turn, without evaluating limb angles.
+The primitive selects named links and authored gait inputs. The compiler owns the trajectory, stride events and support fit.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionEquineRide.swim: Returns a legged swim summary with diagonal limb strokes and authored neck turn over the supplied window; the compiler animates the swimming legs. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquineRide.test.ts` ("equine ride swim compiles the diagonal stroke figure") exercises `AutoMovieMotionEquineRide.swim` directly and asserts that equine ride swim compiles the diagonal stroke figure.
+`AutoMovieMotionEquineRide.test.ts` requests a timed movement on the horse model with this declaration and requires a positive interval. The new case is unverified.

@@ -1,28 +1,17 @@
-import { EQUINE_GAIT_BREEDS } from "../../../internal/quadruped-gait/EQUINE_GAIT_BREEDS";
-import type { AutoMovieMotionQuadrupedGait } from "./AutoMovieMotionQuadrupedGait";
+import type { IAutoMovieGaitTable } from "@automovie/interface";
 
-/** The gaits of each horse breed. */
+/** Speed, stride period, standard deviation and stance time for the observed walk. */
 export namespace AutoMovieMotionEquineGait {
-  /** The horse breeds with a gait table, under the names their models take. */
-  export type Breed =
-    | "warmblood"
-    | "icelandic"
-    | "walking"
-    | "racking"
-    | "foxTrotter"
-    | "peruvian"
-    | "pasoFino";
-
   /**
-   * Each breed's gaits, for the `table` of `AutoMovieMotionLegged`.
-   *
-   * Every breed has the horse's walk, trot, canter and gallop, which the speed
-   * chooses, and its passage, piaffe and rein-back. A breed's own gaits are taken
-   * only when named: the Icelandic horse's `tolt` and `pace`, the walking
-   * horse's `runningWalk`, the racking horse's `rack`, the fox trotter's
-   * `foxTrot`, the Peruvian Paso's `pasoLlano` and the Paso Fino's `pasoCorto`.
+   * Robilliard, Pfau and Wilson (2007), J Exp Biol 210:187, Table 2.
+   * Speeds in m/s and durations in seconds. Use the first fore and hind
+   * columns consistently. A breed or another gait needs its own evidence.
    */
-  export const TABLES: Readonly<
-    Record<Breed, AutoMovieMotionQuadrupedGait.ITable>
-  > = EQUINE_GAIT_BREEDS;
+  export const WALK: readonly IAutoMovieGaitTable.IRow[] = [
+    { speed: 1, stride: 1.121, deviation: 0.12, stance: 0.733, hindStance: 0.763 },
+    { speed: 1.5, stride: 0.904, deviation: 0.079, stance: 0.54, hindStance: 0.563 },
+    { speed: 2, stride: 0.887, deviation: 0.077, stance: 0.526, hindStance: 0.532 },
+    { speed: 2.5, stride: 0.714, deviation: 0.113, stance: 0.384, hindStance: 0.39 },
+    { speed: 3, stride: 0.654, deviation: 0.106, stance: 0.307, hindStance: 0.336 },
+  ];
 }

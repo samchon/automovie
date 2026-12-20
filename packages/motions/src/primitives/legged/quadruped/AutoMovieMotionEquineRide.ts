@@ -6,14 +6,8 @@ import type {
   IAutoMovieMotionLeggedLameness,
   IAutoMovieMotionLeggedPull,
   IAutoMovieMotionMovementDrawn,
-  IAutoMovieMotionMovementLegged,
+  IAutoMovieMotionMovementGait,
 } from "@automovie/interface";
-
-import { EQUINE_BEARING } from "../../../internal/equine-posture/EQUINE_BEARING";
-import { EQUINE_HITCHES } from "../../../internal/equine-posture/EQUINE_HITCHES";
-import { EQUINE_LAMENESS } from "../../../internal/equine-posture/EQUINE_LAMENESS";
-import { EQUINE_LIMB_LINKS } from "../../../internal/equine-posture/EQUINE_LIMB_LINKS";
-import { EQUINE_STROKES } from "../../../internal/equine-posture/EQUINE_STROKES";
 
 /**
  * What a horse does in its gaits: the `figures` and the `breath` of its legged
@@ -88,17 +82,15 @@ export namespace AutoMovieMotionEquineRide {
    * of height, 2 m of spread and 4 m of water.
    */
   export function jump(
-    props: IAutoMovieMotionEquine.IJump,
+    props: IAutoMovieMotionEquine.IJump & Pick<IAutoMovieMotionLeggedFigure.ILeap, "gather" | "landing">,
   ): IAutoMovieMotionLeggedFigure.ILeap {
     const fold: number = (128.3 + 130.7) / 2;
     return {
       type: "leap",
       ...props,
-      gather: 0.05,
-      landing: 0.05,
       turns: {
-        [EQUINE_LIMB_LINKS.leftFore[2]]: [fold, 0, 0],
-        [EQUINE_LIMB_LINKS.rightFore[2]]: [fold, 0, 0],
+        leftForeCannon: [fold, 0, 0],
+        rightForeCannon: [fold, 0, 0],
       },
       shortening: 0.4 / 1.553,
       pitchRate: 110.38,
@@ -110,13 +102,12 @@ export namespace AutoMovieMotionEquineRide {
    * line, the walk's footfalls kept.
    */
   export function spanishWalk(
-    props: IAutoMovieMotionLeggedFigure.IWindow,
+    props: IAutoMovieMotionLeggedFigure.IWindow & { turn: number },
   ): IAutoMovieMotionLeggedFigure.ISwing {
     return {
       type: "swing",
       ...props,
       effectors: ["leftFore", "rightFore"],
-      turn: -60,
       straight: true,
     };
   }
@@ -139,16 +130,13 @@ export namespace AutoMovieMotionEquineRide {
    * to steer.
    */
   export function bankSlide(
-    props: IAutoMovieMotionLeggedFigure.IWindow,
+    props: IAutoMovieMotionLeggedFigure.IWindow & Pick<IAutoMovieMotionLeggedFigure.ISlide,
+      "advance" | "fold" | "pitch" | "lift">,
   ): IAutoMovieMotionLeggedFigure.ISlide {
     return {
       type: "slide",
       ...props,
       effectors: ["leftHind", "rightHind"],
-      advance: { share: 0.25 },
-      fold: 40,
-      pitch: 20,
-      lift: 1,
     };
   }
 
@@ -157,93 +145,65 @@ export namespace AutoMovieMotionEquineRide {
    * reach up the face together, then the hinds land under the body.
    */
   export function scramble(
-    props: IAutoMovieMotionEquine.IScramble,
+    props: IAutoMovieMotionEquine.IScramble & Pick<IAutoMovieMotionLeggedFigure.IBound, "lifts" | "fold">,
   ): IAutoMovieMotionLeggedFigure.IBound {
     const { bound, ...window } = props;
     return {
       type: "bound",
       ...window,
       length: bound,
-      lifts: { leftFore: 0.3, rightFore: 0.3, leftHind: 0.15, rightHind: 0.15 },
-      fold: 40,
     };
   }
 
-  /**
-   * Swim, the diagonal pairs stroking half a cycle apart.
-   *
-   * The studies filmed the left limbs only, so the pairs' phase is authored.
-   */
+  /** Four angles along one limb, from the shoulder or hip to the fetlock. */
+  export type IAngles = Omit<IAutoMovieMotionLeggedFigure.IStrokeJoint, "link" | "angle">;
+  export type IStroke = readonly [IAngles, IAngles, IAngles, IAngles];
+
+  /** Diagonal pairs share a stroke phase. The author supplies both joint cycles. */
   export function swim(
-    props: IAutoMovieMotionEquine.ISwim,
+    props: IAutoMovieMotionEquine.ISwim & { fore: IStroke; hind: IStroke },
   ): IAutoMovieMotionLeggedFigure.ISwim {
-    const { neck, ...swim } = props;
-    const stroke = (
-      limb: AutoMovieQuadrupedLimb,
-      phase: number,
-    ): IAutoMovieMotionLeggedFigure.IStroke => ({
-      phase,
-      joints: EQUINE_STROKES[
-        limb === "leftFore" || limb === "rightFore" ? "fore" : "hind"
-      ].map((angles, index: number) => ({
-        link: EQUINE_LIMB_LINKS[limb][index]!,
-        angle: index === 0 ? "slope" : "included",
-        ...angles,
-      })),
-    });
+    const { neck, fore, hind, ...window } = props;
     return {
       type: "swim",
-      ...swim,
+      ...window,
       strokes: [
-        stroke("leftFore", 0),
-        stroke("rightHind", 0),
-        stroke("rightFore", 0.5),
-        stroke("leftHind", 0.5),
+        stroke("leftFore", 0, fore),
+        stroke("rightHind", 0, hind),
+        stroke("rightFore", 0.5, fore),
+        stroke("leftHind", 0.5, hind),
       ],
       turns: { neck: [-neck, 0, 0] },
     };
   }
 
-  /**
-   * Breathe 12 times a minute at rest, the middle of the 8 to 16 of the MSD
-   * Veterinary Manual, and once a stride at the canter and gallop, fullest as
-   * the left fore lands (Lafortuna et al. 1996, J Exp Biol 166:19).
-   *
-   * The ribcage swells 4 mm at rest and 12 mm in a stride's breath, and the
-   * nostrils widen by 0.6 at 90 breaths a minute.
-   *
-   * @param efforts The efforts it recovers from.
-   */
-  export function breathe(
-    efforts?: readonly IAutoMovieMotionLeggedBreath.IEffort[],
-  ): IAutoMovieMotionLeggedBreath {
+  function stroke(
+    limb: AutoMovieQuadrupedLimb,
+    phase: number,
+    angles: IStroke,
+  ): IAutoMovieMotionLeggedFigure.IStroke {
+    const fore: boolean = limb === "leftFore" || limb === "rightFore";
     return {
-      ribcage: "ribcage-breathing",
-      nostrils: ["leftNostril", "rightNostril"],
-      rest: { rate: 12, depth: 0.004 },
-      coupled: {
-        gaits: ["canter", "gallop"],
-        effector: "leftFore",
-        depth: 0.012,
-      },
-      flare: { rate: 90, widen: 0.6 },
-      efforts,
+      phase,
+      joints: [
+        { ...angles[0], link: limb + (fore ? "Humerus" : "Femur"), angle: "slope" },
+        { ...angles[1], link: limb + (fore ? "Radius" : "Tibia"), angle: "included" },
+        { ...angles[2], link: limb + "Cannon", angle: "included" },
+        { ...angles[3], link: limb + "Pastern", angle: "included" },
+      ],
     };
   }
 
-  /** Follow at the mare's flank in the foal's own gaits. */
-  export function follow(
-    props: IAutoMovieMotionEquine.IFollow,
-  ): IAutoMovieMotionMovementLegged {
-    const { mare, side, out, back, ...foal } = props;
+  /** Couple canter and gallop breathing to left fore contact (Lafortuna et al. 1996). */
+  export function breathe(
+    props: Pick<IAutoMovieMotionLeggedBreath, "rest" | "flare" | "efforts"> & { depth: number },
+  ): IAutoMovieMotionLeggedBreath {
+    const { depth, ...breath } = props;
     return {
-      ...foal,
-      type: "legged",
-      trajectory: {
-        type: "beside",
-        leader: mare,
-        offset: { x: side === "left" ? out : -out, z: -back },
-      },
+      ...breath,
+      ribcage: "ribcage-breathing",
+      nostrils: ["leftNostril", "rightNostril"],
+      coupled: { gaits: ["canter", "gallop"], effector: "leftFore", depth },
     };
   }
 
@@ -258,8 +218,9 @@ export namespace AutoMovieMotionEquineRide {
    * 50:1418-1422). No opened source gives the seconds, so the caller states them.
    */
   export function cut(
-    props: IAutoMovieMotionEquine.ICut,
-  ): IAutoMovieMotionMovementLegged {
+    props: Omit<IAutoMovieMotionMovementGait, "type" | "trajectory" | "attention"> &
+      Pick<IAutoMovieMotionEquine.ICut, "cow" | "offset" | "delay" | "watch">,
+  ): IAutoMovieMotionMovementGait {
     const { cow, offset, delay, watch, ...horse } = props;
     return {
       ...horse,
@@ -294,9 +255,9 @@ export namespace AutoMovieMotionEquineRide {
    * Review, W0613T).
    */
   export function draw(
-    props: Omit<IAutoMovieMotionLeggedPull, "bearing" | "links">,
+    props: Omit<IAutoMovieMotionLeggedPull, "links">,
   ): IAutoMovieMotionLeggedPull {
-    return { ...props, bearing: EQUINE_BEARING, links: ["neck", "head"] };
+    return { ...props, links: ["neck", "head"] };
   }
 
   /**
@@ -307,19 +268,21 @@ export namespace AutoMovieMotionEquineRide {
    * difference between the head's two lowest points and 3 mm between the
    * pelvis's. The withers move 0.55 mm the other way for each millimetre of the
    * pelvis's (Rhodin et al. 2018, Equine Vet J 50:818,
-   * https://pmc.ncbi.nlm.nih.gov/articles/PMC6175082/). Mild doubles them and
-   * moderate takes four times as much; both multiples are authored.
+   * https://pmc.ncbi.nlm.nih.gov/articles/PMC6175082/). Supply the observed
+   * excursion in metres and any compensating nod of the head.
    */
   export function lame(
-    props: IAutoMovieMotionEquine.ILame,
+    props: Pick<IAutoMovieMotionLeggedLameness, "limb"> & {
+      excursion: number;
+      nod?: number;
+    },
   ): IAutoMovieMotionLeggedLameness {
-    const { limb, degree, nod } = props;
-    const { head, pelvis } = EQUINE_LAMENESS[degree];
+    const { limb, excursion, nod } = props;
     const fore: boolean = limb === "leftFore" || limb === "rightFore";
     return {
       limb,
-      head: fore ? head : nod === true ? EQUINE_LAMENESS.subtle.head : 0,
-      pelvis: fore ? 0 : pelvis,
+      head: fore ? excursion : nod ?? 0,
+      pelvis: fore ? 0 : excursion,
       withers: -0.55,
     };
   }
@@ -365,10 +328,10 @@ export namespace AutoMovieMotionEquineRide {
    * @returns One movement a horse, in the order given.
    */
   export function team(
-    props: IAutoMovieMotionEquine.ITeam,
-  ): IAutoMovieMotionMovementLegged[] {
-    return EQUINE_HITCHES[props.hitch].map(
-      ([spacings, ranks], index: number): IAutoMovieMotionMovementLegged => {
+    props: ITeam,
+  ): IAutoMovieMotionMovementGait[] {
+    return PLACES[props.hitch].map(
+      ([spacings, ranks], index: number): IAutoMovieMotionMovementGait => {
         const { ahead, ...horse } = props.horses[index]!;
         return {
           ...horse,
@@ -386,4 +349,23 @@ export namespace AutoMovieMotionEquineRide {
       },
     );
   }
+  /** One movement per place, in rank order with the left wheeler first. */
+  export type IHorse = Omit<IAutoMovieMotionMovementGait, "type" | "trajectory"> & {
+    ahead: number;
+  };
+  export type ITeam = Omit<IAutoMovieMotionEquine.ITeam, "horses" | "hitch"> & (
+    | { hitch: "pair" | "tandem"; horses: readonly [IHorse, IHorse] }
+    | { hitch: "quadriga" | "fourInHand"; horses: readonly [IHorse, IHorse, IHorse, IHorse] }
+    | { hitch: "sixUp"; horses: readonly [IHorse, IHorse, IHorse, IHorse, IHorse, IHorse] }
+  );
+
+  /** Lateral spacing units and ranks forward from the pole. */
+  const PLACES: Record<ITeam["hitch"], readonly (readonly [number, number])[]> = {
+    pair: [[0.5, 0], [-0.5, 0]],
+    tandem: [[0, 0], [0, 1]],
+    fourInHand: [[0.5, 0], [-0.5, 0], [0.5, 1], [-0.5, 1]],
+    quadriga: [[0.5, 0], [-0.5, 0], [1.5, 0], [-1.5, 0]],
+    sixUp: [[0.5, 0], [-0.5, 0], [0.5, 1], [-0.5, 1], [0.5, 2], [-0.5, 2]],
+  };
+
 }

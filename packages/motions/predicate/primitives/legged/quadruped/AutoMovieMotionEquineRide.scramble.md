@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Returns a legged bound summary scrambling up a steep bank by paired fore and hind bounds; the compiler solves the climbing motion.
+Declare the length, limb lifts and fold of each bound.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Writes literal lift shares for each limb, fold 40 and the authored bound length into a bound record, without computing limb trajectories.
+The primitive selects named links and authored gait inputs. The compiler owns the trajectory, stride events and support fit.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionEquineRide.scramble: Returns a legged bound summary scrambling up a steep bank by paired fore and hind bounds; the compiler solves the climbing motion. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquineRide.test.ts` ("equine ride scramble compiles the bounding climb") exercises `AutoMovieMotionEquineRide.scramble` directly and asserts that equine ride scramble compiles the bounding climb.
+`AutoMovieMotionEquineRide.test.ts` requests a timed movement on the horse model with this declaration and requires a positive interval. The new case is unverified.

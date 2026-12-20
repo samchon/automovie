@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Returns a legged movement trajectory following the mare at the authored side offset; the compiler keeps the foal beside the leader.
+Name the mare movement and the offset beside it.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Builds a literal beside trajectory whose offset x is signed from side and whose z is the authored back value, with no formation solving.
+The primitive selects named links and authored gait inputs. The compiler owns the trajectory, stride events and support fit.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionEquineRide.follow: Returns a legged movement trajectory following the mare at the authored side offset; the compiler keeps the foal beside the leader. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquineRide.test.ts` ("equine ride follow keeps a foal beside its mare") exercises `AutoMovieMotionEquineRide.follow` directly and asserts that equine ride follow keeps a foal beside its mare.
+`AutoMovieMotionEquineRide.test.ts` compares the world positions of the leader and follower. The new case is unverified.

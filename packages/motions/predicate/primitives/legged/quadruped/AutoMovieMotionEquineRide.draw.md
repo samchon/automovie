@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Returns legged pull parameters carrying the authored pull settings, cited bearing data and neck/head links; the compiler solves leaning into the collar.
+Apply the supplied bearing observations to a pull at the named harness site.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Copies the props and attaches the static EQUINE_BEARING record and literal neck/head link list, without computing body lean.
+The primitive selects named links and authored gait inputs. The compiler owns the trajectory, stride events and support fit.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionEquineRide.draw: Returns legged pull parameters carrying the authored pull settings, cited bearing data and neck/head links; the compiler solves leaning into the collar. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquineRide.test.ts` ("equine ride draw compiles a legged movement leaning into its load") exercises `AutoMovieMotionEquineRide.draw` directly and asserts that equine ride draw compiles a legged movement leaning into its load.
+`AutoMovieMotionEquineRide.test.ts` requests a timed movement on the horse model with this declaration and requires a positive interval. The new case is unverified.

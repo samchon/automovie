@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Returns a drawn movement carrying furrow works with the share and right handle rests and coupling; the compiler solves the ploughing travel.
+Name the share, handle and furrow intervals on the drawn model.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Maps authored furrows to literal work records with site share and the cited two-foot entry converted to metres, keeping coupling and rests literal without path computation.
+The primitive selects named links and authored gait inputs. The compiler owns the trajectory, stride events and support fit.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionEquineRide.plough: Returns a drawn movement carrying furrow works with the share and right handle rests and coupling; the compiler solves the ploughing travel. The public SDK test `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquineRide.test.ts` ("equine ride plough declares its furrows as drawn work") exercises `AutoMovieMotionEquineRide.plough` directly and asserts that equine ride plough declares its furrows as drawn work.
+`AutoMovieMotionEquineRide.test.ts` checks the work declaration, entry length and number of furrows. The new case is unverified.
