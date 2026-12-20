@@ -7,7 +7,6 @@ import type {
   IAutoMovieResult, IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 import { AutoMoviePhysicsPhysicalBalance as Balance } from "@automovie/physics";
-import { AutoMovieHumanDefaultHumanoidRom as Rom } from "@automovie/human";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
 import type { ISupportTrack } from "../human-support/ISupportTrack";
@@ -45,22 +44,36 @@ export function prepareAnswerForce(
       if (start < end) contacts.push({ performer: row.performer, action: row.action,
         part: foot, kind: "plant", support, counterpart: null, start, end });
     }
-    for (const step of swings) {
+    // A stationary foot changes from sharing weight to single support and
+    // back at the other foot's lift and landing.
+    if (!refusal) for (const step of span.swings) {
       plant(row.entry + step.start);
+      start = row.entry + step.start;
+      if (step.bone !== foot) plant(row.entry + step.end);
       start = row.entry + step.end;
     }
     plant(refusal ? row.entry + push : row.interval.end);
-    const extension = -(Rom[side === "left" ? "leftUpperLeg" : "rightUpperLeg"]!.flexion!.min) * Q.DEG2RAD;
     return { foot, ankle, hip, thigh: V.distance(hip, knee), shank: V.distance(knee, ankle.position),
-      extension, reach, swings, side };
+      reach, swings, side };
   });
   function at(second: number): ITravelPose {
     const time = second - row.entry;
     if (refusal || time <= push) return { root: placement, joints: [], limbs: {}, velocity: zero, angularVelocity: zero };
     const state = sample(time);
     const shift = V.subtract(state.center, center);
+    // During a step the pendulum centre is not the pelvis. Carry the
+    // hips over the ankle midpoint, as in IHMC 4d2cfccb
+    // MovingMidFootZUpGroundFrame.java:47-84 and its test:37-90.
+    if (span.swings.length) {
+      shift.x = shift.z = 0;
+      for (const { foot, ankle } of legs) {
+        const placed = state.feet[foot] ?? ankle.position;
+        shift.x += (placed.x - ankle.position.x) / 2;
+        shift.z += (placed.z - ankle.position.z) / 2;
+      }
+    }
     const limbs: ITravelPose["limbs"] = {};
-    for (const { side, ankle, hip, foot, swings, reach, extension, thigh, shank } of legs) {
+    for (const { side, ankle, hip, foot, swings, reach } of legs) {
       const placed = state.feet[foot] ?? ankle.position;
       const point = { ...placed, y: ankle.position.y };
       const swing = swings.find((step) => time > step.start && time < step.end);
@@ -72,15 +85,7 @@ export function prepareAnswerForce(
         point.y += 0.063 * (hip.y - support.height) * bell * bell;
       }
       const radius = Math.hypot(point.x - hip.x - shift.x, point.z - hip.z - shift.z);
-      let height = Math.sqrt(Math.max(0, (reach - radius) * (reach + radius)));
-      const along = Q.rotateVector(inverse, V.subtract(point, V.add(hip, shift))).z;
-      // At the hip extension limit intersect the shank sphere with the
-      // vertical through the ankle to lower the pelvis over the rear leg.
-      if (-along > reach * Math.sin(extension)) {
-        const back = -along - thigh * Math.sin(extension);
-        height = Math.min(height, thigh * Math.cos(extension) +
-          Math.sqrt(Math.max(0, (shank - back) * (shank + back))));
-      }
+      const height = Math.sqrt(Math.max(0, (reach - radius) * (reach + radius)));
       shift.y = Math.min(shift.y, point.y + height - hip.y);
       limbs[side === "left" ? "leftLeg" : "rightLeg"] = {
         point, bend: point, rotation: ankle.rotation, reach: "exact",

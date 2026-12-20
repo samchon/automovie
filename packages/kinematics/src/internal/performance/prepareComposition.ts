@@ -285,7 +285,9 @@ export function prepareComposition(
   if (travel && (travelOffset === undefined || arrival === undefined || travelOffset + travel.seconds !== arrival))
     return motionFailure("motion.travel", "timing", phases.value.seconds, "one complete step sequence",
       "The placed phase clock does not cover exactly the requested steps.");
-  const decisive: string | undefined = binding?.decisive ?? policy.decisive;
+  const failure = force?.refusal ? command.law.onBaseFailure : undefined;
+  const omit = failure?.policy === "omit";
+  const decisive: string | undefined = omit ? undefined : binding?.decisive ?? policy.decisive;
   if (decisive && !phases.value.instants.some((row) => row.name === decisive))
     return motionFailure("motion.phase", "reference", decisive, "a decisive instant on this clock",
       "The decisive instant is missing.");
@@ -302,12 +304,14 @@ export function prepareComposition(
     cues.push({ entity, name, time: instant.filmSecond });
   }
   const value: IAutoMovieMotionHumanPrepared = {
-    end: phases.value.seconds, decisive, family: binding?.family ?? policy.family,
-    interrupts: binding?.interrupts ?? policy.interrupts ?? {},
-    accepts: binding?.accepts ?? policy.accepts, overlay: policy.overlay, physical: policy.physical,
-    physicalWindow: policy.physicalWindow, yields: binding?.yields ?? policy.yields,
-    events: !operation && !shuffle && binding?.omitPhaseEvents ? [] : phases.value.events.map((row) =>
-      ({ name: row.name, time: row.filmSecond })),
+    end: force?.refusal ? force.push : phases.value.seconds, decisive,
+    interrupts: omit ? {} : binding?.interrupts ?? policy.interrupts ?? {},
+    ...(!omit && { family: binding?.family ?? policy.family,
+      accepts: binding?.accepts ?? policy.accepts, overlay: policy.overlay, physical: policy.physical,
+      physicalWindow: policy.physicalWindow, yields: binding?.yields ?? policy.yields }),
+    events: failure?.events === "none" || (!operation && !shuffle && binding?.omitPhaseEvents) ? [] :
+      phases.value.events.filter((row) => failure?.events !== "throughEnd" || row.filmSecond <= force!.push)
+        .map((row) => ({ name: row.name, time: row.filmSecond })),
     tracks: [], inputs: [], contacts: [], claims: [], defaults: [], variations: [], holds: [], wears: [],
     mounts: [], drives: [], launches: [], cues, weapons: [], limits: [], forces: [], flights: 0,
   };
