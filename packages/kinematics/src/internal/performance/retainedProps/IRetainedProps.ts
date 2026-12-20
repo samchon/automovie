@@ -6,6 +6,7 @@ import type { IPreparedFlights } from "../../projectile-flight/IPreparedFlights"
 import type { IPerformanceSnapshot } from "../IPerformanceSnapshot";
 
 export interface IRetainedProps {
+  readonly apertures?: ReadonlyMap<string, { width: number; height: number }>;
   readonly movements?: (id: string) => readonly {
     readonly action?: string;
     readonly body: IAutoMovieMotionMoved.IBody;

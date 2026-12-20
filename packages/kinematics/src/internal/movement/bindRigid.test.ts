@@ -39,6 +39,34 @@ const movement: IAutoMovieMotionMovementRigid = {
   type: "rigid", bodies: [], breaks: fracture, planes: [{ ...plane, friction: 1 / 9.80665 }], end: 5,
 };
 
+test("a rotating shaft meets the nearer sphere before the face and holds the embedded pose", () => {
+  const result = bindRigid(request, occurrence, { type: "rigid", end: 1, bodies: [{
+    from: { position: { x: 0, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    start: 0, velocity: { x: 0, y: 0, z: 10 }, shape: { type: "shaft", length: 0.5, embed: 0.1 },
+  }], targets: [
+    { type: "plane", id: "back", point: { x: 0, y: 0, z: 5 }, normal: { x: 0, y: 0, z: -1 } },
+    { type: "sphere", id: "near", center: { x: 0, y: 1, z: 2 }, radius: 0.5 },
+  ] }, unexpected).value;
+  assert.ok(result.success);
+  const body = result.value.bodies[0]!;
+  assert.deepEqual(body.instants.map(({ name }) => name), ["impact", "impact:near"]);
+  const t: number = body.instants[0]!.time;
+  assert.ok(t > 0.1 && t < 0.15);
+  assert.ok(nclose(body.pose(1).root.position.z, body.pose(t).root.position.z, 1e-12));
+});
+
+test("an elastic return peaks at its initial height without reading the cast", () => {
+  const result = bindRigid(request, occurrence, { type: "rigid", end: 3, bodies: [{
+    from: { position: { x: 0, y: 9.80665 / 2 + 0.5, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    start: 0, velocity: { x: 0, y: 0, z: 2 }, shape: { type: "round", radius: 0.5, gyration: 0.4 },
+  }], planes: [{ ...plane, restitution: 1, friction: 0.3 }] }, unexpected).value;
+  assert.ok(result.success);
+  const body = result.value.bodies[0]!;
+  assert.ok(nclose(body.pose(2).root.position.y, 9.80665 / 2 + 0.5, 1e-12));
+  assert.ok(nclose(body.pose(1).root.position.y, 0.5, 1e-12));
+  assert.ok(nclose(body.pose(2).root.position.z, 4, 1e-12));
+});
+
 test("a landing cue splits the last body and preserves the world directions and site order", () => {
   const result = bindRigid(request, occurrence, movement).value;
   assert.ok(result.success);

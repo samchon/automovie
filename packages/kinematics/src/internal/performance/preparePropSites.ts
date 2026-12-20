@@ -33,6 +33,7 @@ export function preparePropSites(
   const pairs = new Set(props.flatMap(({ mate }) => mate?.type === "socket" ? [mate.carrier, mate.blade] : []));
   const participants = new Map<string, Prop>();
   const sites = new Map<string, Map<string, Frame>>();
+  const apertures = new Map<string, { width: number; height: number }>();
   for (const [index, prop] of props.entries()) {
     const { id, subject, mounted, held, worn, mate } = prop;
     if ([mounted, held, worn, mate, prop.fixed].filter(Boolean).length > 1 ||
@@ -53,8 +54,11 @@ export function preparePropSites(
     if (pairs.has(id)) participants.set(id, { subject: id, frame: prop.frame, points: prop.points,
       affordances: available.value, worn: prop.worn, mounted: prop.mounted, held: prop.held, fixed: prop.fixed });
     const frames = new Map<string, Frame>();
-    for (const item of available.value)
+    for (const item of available.value) {
       frames.set(item.id, { position: item.frame.translation, rotation: item.frame.rotation });
+      if (prop.fixed && item.id === "mouth" && item.kind === "aperture" && item.width && item.height)
+        apertures.set(id, { width: item.width, height: item.height });
+    }
     sites.set(id, frames);
     if (worn?.anchor !== undefined) {
       const anchor = frames.get(worn.anchor);
@@ -82,5 +86,5 @@ export function preparePropSites(
     for (const item of staged.carrier.affordances!)
       if (!frames.has(item.id)) frames.set(item.id, { position: item.frame.translation, rotation: item.frame.rotation });
   }
-  return { success: true, value: { declarations, sites, bodies, spheres, sheaths } };
+  return { success: true, value: { declarations, sites, bodies, spheres, sheaths, apertures } };
 }

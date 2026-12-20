@@ -13,6 +13,7 @@ import { prepareRoute } from "./prepareRoute";
 export function prepareEntityClock(
   source: Extract<IEntityClock["source"], { type: "entity" }>,
   trajectory?: IEntityClock.IInputs["trajectory"],
+  overlap?: (index: number, start: number, available: number) => void,
 ): IEntityClock | null {
   const { course } = source;
   const channels = new Map<string, { link: string; initial: number; moves: IEntityClock.IMove[] }>();
@@ -79,7 +80,7 @@ export function prepareEntityClock(
     }
   } else if (course && course.type !== "translation" && (course.type !== "placement" || course.carrier)) return null;
   if (source.loads?.length) return null;
-  for (const travel of source.travels ?? []) {
+  for (const [index, travel] of (source.travels ?? []).entries()) {
     switch (travel.type) {
       case "rate":
         rates.push(travel);
@@ -97,6 +98,11 @@ export function prepareEntityClock(
         const offset = typeof travel.after === "string" ? times.get(travel.after) : travel.after ?? 0;
         if (offset === undefined || travel.release !== undefined || travel.launch !== undefined) return null;
         const move = prepareMove(travel.profile, offset);
+        const prior = channels.get(travel.link)?.moves.at(-1);
+        if (move && prior && prior.end > move.start) {
+          overlap?.(index, move.start, prior.end);
+          return null;
+        }
         if (!move || !add(travel.link, move) || !cue(travel.begin, move.start) || !cue(travel.finish, move.end))
           return null;
         break;

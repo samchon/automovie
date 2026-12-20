@@ -89,6 +89,11 @@ export function solveMovement(
   if (movement.type === "occurrence")
     return bindPlacedMovement(occurrence, movement, readPerformance?.());
   const result = bindMovement(request, occurrence, movement);
-  return { type: "movement", occurrence, value: result.success
-    ? { success: true, value: { bodies: [result.value] } } : result };
+  if (!result.success) return { type: "movement", occurrence, value: {
+    ...result,
+    errors: result.errors.map((error) => error.source?.domain === "constraint" && error.source.kind === "temporal"
+      ? { ...error.source, segments: error.segments, sources: error.sources, iterations: error.iterations }
+      : error),
+  } };
+  return { type: "movement", occurrence, value: { success: true, value: { bodies: [result.value] } } };
 }

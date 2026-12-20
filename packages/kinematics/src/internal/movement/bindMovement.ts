@@ -92,9 +92,17 @@ export function bindMovement(
     }
   }
   if (errors.length) return { success: false, value: null, errors };
-  const clock = source.type === "entity" && inputs.trajectory
-    ? prepareEntityClock(source, inputs.trajectory)
+  const clock = source.type === "entity"
+    ? prepareEntityClock(source, inputs.trajectory, (index, start, available) => {
+      const path: string = "movement.travels[" + index + "]";
+      const reason: string = "A joint track starts before the preceding movement ends.";
+      const finding = movementFinding(occurrence, "travels." + index, start, reason, "channel");
+      errors.push({ ...finding, path, segments: [...occurrence.path, "travels", index],
+        source: { domain: "constraint", kind: "temporal", severity: "error", path, value: start, reason,
+          expected: "non-overlapping joint tracks", fix: "Begin this track at or after " + available + " seconds." } });
+    })
     : prepareMovementClock(source, inputs.dimensions?.withersHeight, options.stride);
+  if (errors.length) return { success: false, value: null, errors };
   if (!clock) return { success: false, value: null, errors: [movementFinding(occurrence,
     "movement", source.type, "No supported clock for the requested course, gait or joint schedule.", "service")] };
   try {

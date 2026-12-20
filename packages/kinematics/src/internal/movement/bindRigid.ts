@@ -1,3 +1,4 @@
+import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieCompilerRequest,
@@ -14,18 +15,25 @@ import {
   type IAutoMoviePhysicsMotionPlan,
 } from "@automovie/physics";
 
+import { aimVelocity } from "../projectile-flight/aimVelocity";
 import { bindCloth } from "./bindCloth";
+import { bindDeck } from "./bindDeck";
 import { bindFracture } from "./bindFracture";
+import { departureVelocity } from "./departureVelocity";
 import { movementFinding } from "./movementFinding";
+import { prepareBound } from "./prepareBound";
+import { prepareShaft } from "./prepareShaft";
 import { prepareUpright } from "./prepareUpright";
 import { rigidReader } from "./rigidReader";
+import { solveMovement } from "./solveMovement";
+import { watchGoals } from "./watchGoals";
 
 /** Bind a loose prop to its film clock and the rig of its displayed model. */
 export function bindRigid(
   request: IAutoMovieCompilerRequest,
   occurrence: IAutoMovieMotionOccurrence,
   movement: Context.IData<IAutoMovieMotionMovementRigid>,
-  readPerformance?: () => IAutoMoviePerformanceReader | undefined,
+  readPerformance?: (demand?: IAutoMoviePerformanceReader.IRequest) => IAutoMoviePerformanceReader | undefined,
 ): Output {
   function refuse(axis: string, value: unknown, reason: string): Output {
     return { type: "movement", occurrence, value: { success: false, value: null,
@@ -33,15 +41,36 @@ export function bindRigid(
   }
   if (movement.cloth) return bindCloth(request, occurrence, movement);
   const { bodies, planes, end } = movement;
-  if (movement.watch?.length || movement.targets?.length || bodies.length !== (movement.breaks ? 0 : 1))
-    return refuse("bodies", bodies.length, "Coupled bodies and impact watches require a contact solve.");
+  if (bodies.length && bodies.every((body) => body.shape.type === "profile"))
+    return bindDeck(request, occurrence, movement);
+  if (bodies.length !== (movement.breaks ? 0 : 1))
+    return refuse("bodies", bodies.length, "Coupled bodies need measured physical profiles.");
   const plane = planes?.[0];
   if (movement.breaks) return bindFracture(request, occurrence, movement, movement.breaks, readPerformance);
-  if (!plane || planes?.length !== 1 || (plane.restitution ?? 0) !== 0 ||
-      !(plane.normal.y > 0 && (plane.friction ?? 0) >= 0 && (plane.resistance ?? 0) >= 0))
-    return refuse("planes", planes, "Provide one upward, non-bouncing support with nonnegative friction and resistance.");
-  const { shape, model, from, start, velocity = { x: 0, y: 0, z: 0 }, spin, carrier, fixed } = bodies[0]!;
-  if (!("position" in from) || "type" in velocity || fixed || carrier ||
+  const release = bodies[0]!;
+  const { shape, model, from, start, spin, carrier, fixed } = release;
+  if ("source" in from) {
+    const source = solveMovement(request, occurrence, from.source, readPerformance);
+    if (!source.value.success) return source;
+    const leader = source.value.value.bodies.at(-1);
+    const time = typeof from.at === "number" ? from.at : leader?.instants.find(({ name }) => name === from.at)?.time;
+    const frame = time !== undefined && leader?.frame("site", from.site, time);
+    if (!leader || !frame || time === undefined)
+      return refuse("bodies.0.from", from.site, "Supply a posed launch site and an existing cue.");
+    const outgoing = release.velocity ?? departureVelocity(from, leader, frame, time);
+    if (!outgoing) return refuse("bodies.0.velocity", from.site, "The departure needs a resolved release speed.");
+    const result = bindRigid(request, occurrence, { ...movement, bodies: [
+      { ...release, from: frame, start: time, velocity: outgoing },
+    ] }, readPerformance);
+    if (result.value.success) return { type: "movement", occurrence, value: { success: true,
+      value: { bodies: [...source.value.value.bodies, ...result.value.value.bodies] } } };
+    return result;
+  }
+  const initial = release.velocity ?? { x: 0, y: 0, z: 0 };
+  const aimed = "type" in initial ? aimVelocity(from.position, initial) : initial;
+  if (!aimed) return refuse("bodies.0.velocity", initial, "The specified speed cannot reach the target.");
+  const velocity: IAutoMovieVector3 = carrier ? V.add(aimed, carrier) : aimed;
+  if (fixed || (movement.targets?.length && shape.type !== "shaft") ||
       (spin && shape.type !== "round") || (movement.wind && shape.type !== "plate"))
     return refuse("bodies.0", shape.type, "This law needs a direct release in the world frame.");
   if (start === undefined || !Number.isFinite(start) || (end !== undefined && !(end > start && Number.isFinite(end - start))))
@@ -54,7 +83,6 @@ export function bindRigid(
       errors: result.errors.map((error) => movementFinding(occurrence, "bodies.0.model", error.value, error.reason, "parameter", error)) } };
     entity = result.value ?? undefined;
   }
-  const surface: Prop.ISurface = { ...plane, friction: plane.friction ?? 0, resistance: plane.resistance ?? 0 };
   function publish(plan: IAutoMoviePhysicsMotionPlan): Output {
     const stop: number = Math.min(end ?? Infinity, plan.end);
     const body = rigidReader(entity, plan.start, stop,
@@ -62,7 +90,25 @@ export function bindRigid(
       (time) => plan.at(Math.min(stop, time)).transform,
       (time) => time > stop && stop < plan.end ? null : plan.at(time));
     if (!body) return refuse("bodies.0.model", model, "The model cannot hold its resting joint configuration.");
+    if (movement.watch?.length && (shape.type !== "round" || spin || !model ||
+        !watchGoals(body, model.id, shape.radius, movement.watch, readPerformance?.({ performers: [] }))))
+      return refuse("watch", movement.watch, "Goal watches need a named round body and a fixed mouth.");
     return { type: "movement", occurrence, value: { success: true, value: { bodies: [body] } } };
+  }
+  if (shape.type === "shaft" && end !== undefined && !planes?.length) {
+    const plan = prepareShaft(from, velocity, start, end, shape, movement.targets ?? []);
+    return plan ? publish(plan) : refuse("targets", movement.targets, "Invalid shaft flight or target.");
+  }
+  if (!plane || planes?.length !== 1 ||
+      !(plane.normal.y > 0 && (plane.friction ?? 0) >= 0 && (plane.resistance ?? 0) >= 0))
+    return refuse("planes", planes, "Provide one upward support with nonnegative friction and resistance.");
+  const surface: Prop.ISurface = { ...plane, friction: plane.friction ?? 0, resistance: plane.resistance ?? 0 };
+  if (end !== undefined && (shape.type === "upright" || shape.type === "round") &&
+      !plane.normal.x && !plane.normal.z && (velocity.y !== 0 ||
+        from.position.y !== plane.point.y + (shape.type === "round" ? shape.radius : 0)) &&
+      (shape.type === "round" || plane.restitution)) {
+    const plan = !spin && prepareBound(from, velocity, start, end, shape, plane);
+    return plan ? publish(plan) : refuse("bodies.0", shape.type, "The launch needs a resolvable sequence of contacts.");
   }
   if (shape.type === "upright" && end !== undefined) {
     const plan = prepareUpright(from, velocity, plane, start, end);
