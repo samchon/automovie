@@ -164,6 +164,47 @@ test("placement identity precedes playing name and an absent cue never reaches p
   refused(schedule([crossing({ ...contact, offset: 3 }), next]), "until", "timing");
 });
 
+test("the bound successor branch supplies entry consent without placing the other branch", () => {
+  const next: IPerformanceCall = play("next", "answer", { accepts: { stepOver: [landing] } });
+  const other: IPerformanceCall = play("other", "wait", { accepts: {} });
+  function choose(value: string): IPerformanceCall {
+    return { ...next, action: { ...next.action, program: { type: "reference", target: "program", id: "response" }, bindings: [
+      { type: "human", name: "person", performer: "a" }, { type: "selector", name: "reply", value },
+    ] }, program: {
+      id: "response", outputs: ["choose"], children: [[other.program, next.program]],
+      parameters: [{ type: "human", name: "person" }, { type: "selector", name: "reply" }],
+      commands: [{
+        type: "choice", id: "choose", selector: "reply", labels: ["wait", "answer"],
+        cases: ["wait", "answer"].map((label) => ({ label, call: {
+          type: "call" as const, definition: { type: "reference" as const, target: "program" as const, id: label },
+          bindings: [{ type: "input" as const, source: "person", target: "actor" }],
+        } })),
+      }],
+    } };
+  }
+  const source: IPerformanceCall = crossing(contact, {});
+  const measures: string[] = [];
+  assert.ok(schedule([source, choose("answer")], measures).success);
+  assert.equal(measures.length, 2);
+  refused(schedule([source, choose("wait")]), "interruptedBy", "constraint");
+});
+
+test("the next base action can start at the retained anchor but cannot leave a gap", () => {
+  const source: IPerformanceCall = crossing(contact);
+  const next: IPerformanceCall = play("next", "stand", {});
+  const layer: IPerformanceCall = play("watch", "look", {});
+  const overlay: IPerformanceCall = { ...layer, action: {
+    ...layer.action, overlay: "cross", until: { type: "share", ratio: 0.25 },
+  } };
+  const joined: Schedule = schedule([source, overlay, { ...next, ordinal: 2, action: { ...next.action, at: contact } }]);
+  if (!joined.success) assert.fail(JSON.stringify(joined.errors));
+  assert.ok(nclose(joined.value.actions[2]!.entry, 5, 0));
+  const late: Schedule = schedule([source, { ...next, action: { ...next.action, at: 6 } }]);
+  if (late.success) assert.fail("A later onset left a gap at the cut.");
+  assert.equal(late.errors[0]!.kind, "timing");
+  assert.deepEqual(late.errors[0]!.segments, ["performers", 0, "actions", 1, "at"]);
+});
+
 test("an explicit repeat seam selects the ending or opening occurrence and keeps its ordinals", () => {
   const next: IPerformanceCall = play("next", "stand", {});
   function repeat(name: string, index: number, rule: Rule): IPerformanceCall {
