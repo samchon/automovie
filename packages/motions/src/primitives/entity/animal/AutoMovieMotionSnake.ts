@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionMovementEntity,
+  IAutoMovieMotionTravelChainWave,
   IAutoMovieMotionTravelWave,
   IAutoMovieMotionWaveSerpenoid,
   IAutoMovieRigidTransform,
@@ -14,7 +15,12 @@ export namespace AutoMovieMotionSnake {
       Omit<IAutoMovieMotionWaveSerpenoid, "type"> {}
 
   /** A serpentine wave on a snake's own hinges at a fixed placement. */
-  export interface ISerpentinePose<Link extends string> extends ISerpentine {
+  export type ISerpentinePose<Link extends string> = (
+    | ISerpentine
+    | (Omit<IAutoMovieMotionTravelChainWave, "type" | "hinges" | "plane" | "shape"> & {
+        winding: number; bias?: number;
+      })
+  ) & {
     /** The snake, facing its root's `+Z`, with every joint off the chain at rest. */
     model: NonNullable<IAutoMovieMotionMovementEntity["model"]>;
 
@@ -33,7 +39,7 @@ export namespace AutoMovieMotionSnake {
 
     /** The film second it ends, after `start`; the last pose holds after. */
     end: number;
-  }
+  };
 
   /**
    * Undulate a snake laterally in XZ with its head at the origin and +Z ahead.
@@ -65,18 +71,18 @@ export namespace AutoMovieMotionSnake {
     props: ISerpentinePose<Link>,
   ): IAutoMovieMotionMovementEntity {
     const { model, hinges, placement, start, end, winding, bias, ...wave } = props;
+    const plane = { x: 1, y: 0, z: 0 };
+    const shape: IAutoMovieMotionWaveSerpenoid = {
+      type: "serpenoid", winding, ...(bias === undefined ? {} : { bias }),
+    };
     return {
       type: "entity",
       model,
       course: { type: "placement", placement },
       travels: [
-        {
-          type: "wave",
-          ...wave,
-          hinges,
-          plane: { x: 1, y: 0, z: 0 },
-          shape: { type: "serpenoid", winding, ...(bias === undefined ? {} : { bias }) },
-        },
+        "wavelengthRatio" in wave
+          ? { type: "chainWave", ...wave, hinges, plane, shape }
+          : { type: "wave", ...wave, hinges, plane, shape },
       ],
       start,
       end,

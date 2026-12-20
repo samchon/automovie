@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionMovementEntity,
+  IAutoMovieMotionTravelChainWave,
   IAutoMovieMotionTravelWave,
   IAutoMovieMotionWaveTransverse,
   IAutoMovieRigidTransform,
@@ -14,7 +15,12 @@ export namespace AutoMovieMotionFish {
       Omit<IAutoMovieMotionWaveTransverse, "type"> {}
 
   /** A body wave on a fish's own hinges at a fixed placement. */
-  export interface IBodyTailPose<Link extends string> extends IBodyTail {
+  export type IBodyTailPose<Link extends string> = (
+    | IBodyTail
+    | (Omit<IAutoMovieMotionTravelChainWave, "type" | "hinges" | "plane" | "shape"> & {
+        tailRatio: number;
+      })
+  ) & {
     /** The fish, facing its root's `+Z`, with every joint off the chain at rest. */
     model: NonNullable<IAutoMovieMotionMovementEntity["model"]>;
 
@@ -33,7 +39,7 @@ export namespace AutoMovieMotionFish {
 
     /** The film second it ends, after `start`; the last pose holds after. */
     end: number;
-  }
+  };
 
   /**
    * Drive a lateral body wave with the head anchored and +Z ahead.
@@ -70,7 +76,26 @@ export namespace AutoMovieMotionFish {
   export function bodyTailPose<Link extends string>(
     props: IBodyTailPose<Link>,
   ): IAutoMovieMotionMovementEntity {
-    const { model, hinges, placement, start, end, amplitudes, ...wave } = props;
+    const { model, hinges, placement, start, end, ...input } = props;
+    const plane = { x: 1, y: 0, z: 0 };
+    if ("tailRatio" in input) {
+      const { tailRatio, ...wave } = input;
+      return {
+        type: "entity",
+        model,
+        course: { type: "placement", placement },
+        travels: [{
+          type: "chainWave",
+          ...wave,
+          hinges,
+          plane,
+          shape: { type: "quadratic", tailRatio },
+        }],
+        start,
+        end,
+      };
+    }
+    const { amplitudes, ...wave } = input;
     return {
       type: "entity",
       model,
@@ -80,7 +105,7 @@ export namespace AutoMovieMotionFish {
           type: "wave",
           ...wave,
           hinges,
-          plane: { x: 1, y: 0, z: 0 },
+          plane,
           shape: { type: "transverse", amplitudes },
         },
       ],

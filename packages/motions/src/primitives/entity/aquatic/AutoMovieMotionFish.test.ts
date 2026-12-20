@@ -64,7 +64,7 @@ test("the body-and-tail pose swims the stock fish archetype on its own hinges", 
       // Subcarangiform: nothing at the head, growing toward the tail.
       amplitudes: Array.from(
         { length: count + 1 },
-        (_, i): number => 0.1 * length * (i / count) ** 2,
+        (_, i): number => 0.1 * length * (ends[i]! / length) ** 2,
       ),
       model: model.reference,
       hinges,
@@ -74,6 +74,19 @@ test("the body-and-tail pose swims the stock fish archetype on its own hinges", 
     }),
     model,
   );
+  const bound = playMovementRig(
+    AutoMovieMotionFish.bodyTailPose({
+      model: model.reference, hinges, placement, start: 1, end: 4,
+      length: "length", wavelengthRatio: 1, frequency: 3, tailRatio: 0.1,
+    }),
+    model,
+  );
+  for (const t of [1, 1.1, 2.45, 3.7, 4])
+    for (const hinge of hinges) {
+      const angle = bound.pose(t).travels[hinge];
+      assert.ok(angle !== undefined && Number.isFinite(angle));
+      assert.ok(Math.abs(angle - plan.pose(t).travels[hinge]!) < 1e-9);
+    }
   const joints = (t: number): IAutoMovieVector3[] =>
     hinges.map((hinge: string) => plan.frame("link", hinge, t)!.position);
   const first: IAutoMovieVector3[] = joints(1);
